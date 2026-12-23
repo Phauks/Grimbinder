@@ -1459,6 +1459,33 @@ test('the Lunatic has their own bluff set, and more can be added, named and dele
 	await expect(tab).toHaveText('Bluffs 0/3');
 });
 
+test('In play lines up at the end of every bluff row’s band', async ({ page }) => {
+	// Trevor, 2026-12-23: "In play placed weird": it sat midway between each name and the end.
+	await selectionFor(page, 8);
+	const inPlay = ['Chef', 'Investigator', 'Washerwoman', 'Librarian'];
+	await select(page, ...inPlay);
+	await openStep(page, 'Bluffs');
+	await page.getByRole('button', { name: 'Add a set' }).tap();
+	const ends: number[] = [];
+	for (const name of inPlay) {
+		const row = choice(page, `${name}, In play`);
+		await expect(row).toBeVisible();
+		ends.push(
+			await row.evaluate((el) => {
+				const band = el.querySelector('.band')!;
+				const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+				const note = band.querySelector('.note')!.getBoundingClientRect();
+				return (band.getBoundingClientRect().right - note.right) / rem;
+			})
+		);
+	}
+	// Only the check's own place comes after it.
+	for (const end of ends) {
+		expect(end).toBeCloseTo(ends[0], 1);
+		expect(end).toBeLessThan(3);
+	}
+});
+
 test(
 	'Random selection picks new bluffs too, the Lunatic’s as well (M38)',
 	{ tag: '@rule-check' },

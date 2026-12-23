@@ -1324,9 +1324,12 @@ async function openTab(page: Page, name: string) {
 const runName = (name: string, testInfo: TestInfo) =>
 	`${name} ${testInfo.project.name} ${Date.now() % 100000}`;
 
-// Charts (Trevor, 2026-12-18, menu option A): the items ranked one way, narrowed by kind and game;
-// a header sorts the chart another way, and another chart starts from its own order.
-test('Charts rank the items, narrowed by kind and game', async ({ browser }, testInfo) => {
+// Charts (Trevor, 2026-12-18, menu option A): the items ranked one way, narrowed by how long they
+// have been in the Workshop (its own drop-down, 2026-12-23), kind and game; a header sorts the
+// chart another way, and another chart starts from its own order.
+test('Charts rank the items, narrowed by time in the Workshop, kind and game', async ({
+	browser
+}, testInfo) => {
 	// Every run on one server shares its Workshop, so each looks for its own items.
 	const [loved, taken] = ['Loved', 'Taken'].map((word) => runName(word, testInfo));
 	const author = await signedIn(browser, 'chartist');
@@ -1341,6 +1344,18 @@ test('Charts rank the items, narrowed by kind and game', async ({ browser }, tes
 	await post(page, `/api/workshop/items/${ids[0]}/favourite`, { on: true });
 	for (let i = 0; i < 2; i++) await post(page, `/api/workshop/items/${ids[1]}/download`);
 
+	// One published a year and a half ago that someone downloads now trends like any other.
+	const old = Date.now() - 550 * 24 * 60 * 60 * 1000;
+	await page.route('**/api/workshop/items', async (route) => {
+		const response = await route.fetch();
+		const { items } = await response.json();
+		await route.fulfill({
+			response,
+			json: {
+				items: items.map((i: { id: string }) => (i.id === ids[1] ? { ...i, published: old } : i))
+			}
+		});
+	});
 	await page.goto('/workshop/charts');
 	const rows = page
 		.getByTestId('workshop-table')
@@ -1353,6 +1368,13 @@ test('Charts rank the items, narrowed by kind and game', async ({ browser }, tes
 	await expect(rows).toHaveText([loved, taken]);
 	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Most downloaded');
 	await expect(rows).toHaveText([taken, loved]);
+	const age = page.getByRole('combobox', { name: 'Time in the Workshop' });
+	await pickOption(page, age, 'New this week');
+	await expect(rows).toHaveText([loved]);
+	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Trending');
+	await expect(rows).toHaveText([loved]);
+	await pickOption(page, age, 'Any age');
+	await expect(rows).toHaveText([loved, taken]);
 	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Scripts');
 	await expect(rows).toHaveCount(0);
 });

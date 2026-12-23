@@ -21,6 +21,8 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import type { ColumnFilter } from '#lib/ui/table/column-filter.ts';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import { adminStatus } from './admin-status.svelte.ts';
+	import CopyHealthLine from './CopyHealthLine.svelte';
 	import { canPutBack, copyRows, restoreRequest, type CopyRow } from './copy-rows.ts';
 
 	/**
@@ -131,6 +133,8 @@
 		run('takeFailed', async () => {
 			const copy = await takeCopy();
 			copies = [copy, ...copies];
+			// The warning and the menu's count follow; without an answer they wait for the next.
+			void adminStatus.refresh().catch(() => undefined);
 			await open(copy.id);
 			toast(t('server.copies.taken'));
 		});
@@ -152,6 +156,9 @@
 	});
 </script>
 
+<CopyHealthLine>
+	<Button icon="save" disabled={busy} onclick={() => void take()}>{t('server.copies.take')}</Button>
+</CopyHealthLine>
 <div class="tools">
 	<Select
 		label={t('server.copies.copy')}
@@ -161,7 +168,6 @@
 		placeholder={t('common.none')}
 		onChange={(id) => void choose(id)}
 	/>
-	<Button icon="save" disabled={busy} onclick={() => void take()}>{t('server.copies.take')}</Button>
 	<Button
 		variant="accent"
 		icon="restore"

@@ -29,6 +29,7 @@ const allowed = [
 	'src/app.html',
 	'src/lib/core/backgrounds/',
 	'src/lib/core/themes/',
+	'src/lib/core/nomination-clock/',
 	'src/lib/core/avatars/ready-made.ts'
 ];
 // Token files define the shared mixes; board backgrounds, seat frames and laurels are pictures,

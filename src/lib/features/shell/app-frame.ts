@@ -36,7 +36,7 @@ export type GamePage =
 	| '/fake-artist'
 	| '/heads-up'
 	| '/sounds-fishy'
-	| '/secret-hitler'
+	| '/crooked-council'
 	| '/avalon'
 	| '/two-rooms'
 	| '/one-night'
@@ -50,7 +50,7 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/fake-artist',
 	'/heads-up',
 	'/sounds-fishy',
-	'/secret-hitler',
+	'/crooked-council',
 	'/avalon',
 	'/two-rooms',
 	'/one-night',
@@ -84,8 +84,8 @@ export function pagePath(to: FramePage): string {
 			return resolve('/heads-up');
 		case '/sounds-fishy':
 			return resolve('/sounds-fishy');
-		case '/secret-hitler':
-			return resolve('/secret-hitler');
+		case '/crooked-council':
+			return resolve('/crooked-council');
 		case '/avalon':
 			return resolve('/avalon');
 		case '/two-rooms':

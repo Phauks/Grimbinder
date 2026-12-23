@@ -71,6 +71,29 @@
 	);
 </script>
 
+<!-- Passed only when copies are allowed, so other bands keep no empty room for it. -->
+{#snippet copyControls()}
+	<button
+		type="button"
+		class="step"
+		aria-label={t('setup.removeOneOf', { name: character.name })}
+		title={t('setup.removeOne')}
+		disabled={copies === 0}
+		data-testid="remove-copy"
+		onclick={onRemoveCopy}><Icon name="minus" /></button
+	>
+	<span class="count" data-testid="copies">{copies}</span>
+	<button
+		type="button"
+		class="step"
+		aria-label={t('setup.addAnotherOf', { name: character.name })}
+		title={t('setup.addAnother')}
+		disabled={!canAdd}
+		data-testid="add-copy"
+		onclick={onAddCopy}><Icon name="add" /></button
+	>
+{/snippet}
+
 <!--
 	One selectable character, drawn by the shared CharacterRow's ring look, as the script draws
 	it (Trevor, 2026-10-28). Tapping its icon opens its
@@ -89,6 +112,7 @@
 	{note}
 	describedby={bluff ? `${uid}-bluff` : outOfBag ? `${uid}-out` : undefined}
 	onclick={onToggle}
+	bandControls={duplicates ? copyControls : undefined}
 >
 	{#snippet hidden()}
 		{#if bluff}<span id="{uid}-bluff" class="visually-hidden"
@@ -122,29 +146,6 @@
 						data-testid="not-in-bag">{t('setup.notInBag')}</span
 					>{/if}<Icon name="check" />{/if}</span
 		>
-	{/snippet}
-	{#snippet bandControls()}
-		{#if duplicates}
-			<button
-				type="button"
-				class="step"
-				aria-label={t('setup.removeOneOf', { name: character.name })}
-				title={t('setup.removeOne')}
-				disabled={copies === 0}
-				data-testid="remove-copy"
-				onclick={onRemoveCopy}><Icon name="minus" /></button
-			>
-			<span class="count" data-testid="copies">{copies}</span>
-			<button
-				type="button"
-				class="step"
-				aria-label={t('setup.addAnotherOf', { name: character.name })}
-				title={t('setup.addAnother')}
-				disabled={!canAdd}
-				data-testid="add-copy"
-				onclick={onAddCopy}><Icon name="add" /></button
-			>
-		{/if}
 	{/snippet}
 	{#snippet controls()}
 		<!-- Always in place and usable: on an unselected character it chooses it too. -->

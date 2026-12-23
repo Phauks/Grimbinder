@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
- * Avalon on one device passed round, on the election game's screen (Secret Hitler's rounds,
+ * Avalon on one device passed round, on the election game's screen (Crooked Council's rounds,
  * with a quest track on the board): the leader picks a team that may hold themselves, the
  * table approves it, and each seat on it plays a quest card behind the gate, a good seat's Fail
  * greyed out. What the quests decide is checked in src/lib/core/elections/avalon.test.ts.

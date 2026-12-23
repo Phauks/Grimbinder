@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
-import { withCallService } from './call-service.ts';
+import { joinCall, withCallService } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
@@ -59,9 +59,7 @@ test('your microphone and camera are on every tab, and your face on your own sea
 	await expect(mic).toBeDisabled();
 	await expect(camera).toBeDisabled();
 	await takeFirstSeat(phone, 'Ann');
-	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
-	await setup.getByRole('button', { name: 'Join the call' }).tap();
-	await expect(setup).toHaveCount(0);
+	await joinCall(phone);
 	await expect(own).toHaveCount(0);
 
 	// On every tab, big enough to tap, and over no tab.
