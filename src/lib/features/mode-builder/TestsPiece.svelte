@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { withNewTest } from '#lib/core/item-tests/edit-tests.ts';
-	import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
-	import { ELECTION_FORMS } from '#lib/core/item-tests/election-forms.ts';
 	import { rawEntry, type RawEntry } from '#lib/core/item-tests/entry-forms.ts';
 	import { isCheck } from '#lib/core/item-tests/format.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -14,7 +12,7 @@
 	import BuilderTable from './BuilderTable.svelte';
 	import type { PieceProps } from './designer-pieces.ts';
 	import { modeDraft } from './draft.svelte.ts';
-	import RoleBadge from './elections/RoleBadge.svelte';
+	import RoleBadge from './table/RoleBadge.svelte';
 	import JsonField from './JsonField.svelte';
 	import { entryLine, gotText, playersOf } from './test-lines.ts';
 	import { startingScript } from './test-table.ts';
@@ -55,16 +53,16 @@
 
 	/** A new test that checks the game its script plays, for the author to build on. */
 	function addTest() {
-		const first = designer.election ? dealsCheck(designer.electionParts) : gameCheck();
+		const first = designer.tableKind?.firstCheck(designer.gameParts) ?? gameCheck();
 		const names = new Set(tests.map((each) => each.name));
 		let number = tests.length + 1;
 		while (names.has(t('modes.tests.newName', { number }))) number++;
 		const test = { name: t('modes.tests.newName', { number }), steps: [first] };
 		const plays = designer.tableOf(undefined);
-		// A game with characters of its own plays them, and one of elections has none; no script
+		// A game with characters of its own plays them, and one the app runs has none; no script
 		// is needed.
 		const script =
-			plays && !plays.election && !designer.cast.length
+			plays && !plays.roles && !designer.cast.length
 				? startingScript(designer.baseGame?.id, plays.ruleset)
 				: undefined;
 		modeDraft.setTests(withNewTest(designer.testsJson, test, script));
@@ -73,12 +71,6 @@
 	function gameCheck(): RawEntry {
 		const game = designer.baseGame?.id ?? (designer.kind === 'game' ? designer.file.id : undefined);
 		return { probe: 'script.game', is: typeof game === 'string' ? game : '' };
-	}
-	/** How many of its first role the smallest table is dealt. */
-	function dealsCheck({ setup, types }: ElectionParts): RawEntry {
-		const type = types[0]?.id ?? '';
-		const count = setup.counts[setup.min]?.[type] ?? 0;
-		return ELECTION_FORMS.checks.deals!.write({ players: setup.min, type, count });
 	}
 </script>
 
@@ -125,8 +117,8 @@
 					{#each playersOf(test, table) as player, i (i)}
 						<li>
 							<button type="button" class="player" onclick={() => edit({ of: 'player', at: i })}>
-								{#if table?.election}
-									<RoleBadge game={table.election} role={player.id} player={player.name} />
+								{#if table?.roles}
+									<RoleBadge game={table.roles} role={player.id} player={player.name} />
 								{:else}
 									<CharacterPiece
 										template="badge"

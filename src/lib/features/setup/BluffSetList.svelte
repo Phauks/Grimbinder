@@ -1,10 +1,10 @@
 <!--
 	Every bluff set, over the Bluffs step's characters (Trevor, 2026-12-22): the one being filled
-	open, with its three places, and the others on one line each, tapped to switch.
+	open, with its places, and the others on one line each, tapped to switch.
 -->
 <script lang="ts">
 	import type { Character } from '#lib/core/data/index.ts';
-	import { BLUFFS_PER_SET, MAX_BLUFF_SET_NAME } from '#lib/core/engine/index.ts';
+	import { MAX_BLUFF_SET_NAME } from '#lib/core/engine/index.ts';
 	import BluffSetTitle from '#lib/features/bluffs/BluffSetTitle.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -26,7 +26,9 @@
 
 	let { bluffs, chosen }: Props = $props();
 
-	const places = Array.from({ length: BLUFFS_PER_SET }, (_, i) => i);
+	/** A set's places, and one for each bluff it already holds beyond them. */
+	const placesOf = (set: BluffSet) =>
+		Array.from({ length: Math.max(bluffs.perSet, set.bluffs.length) }, (_, i) => i);
 	const clash = (set: BluffSet, c: Character) => set.index === 0 && chosen.includes(c.id);
 
 	let editOpen = $state(false);
@@ -70,7 +72,7 @@
 					</span>
 				</div>
 				<div class="places" data-off={set.off || undefined}>
-					{#each places as place (place)}
+					{#each placesOf(set) as place (place)}
 						{@const character = set.bluffs[place]}
 						{#if character}
 							<!-- eslint-disable grim/names-as-badges -- the place is the badge: icon and name on the team's colour -->
@@ -105,7 +107,7 @@
 				onclick={() => (bluffs.at = set.index)}
 				><span class="line-title"><BluffSetTitle who={set.who} name={set.name} /></span>
 				{#if !set.off}<span class="pics"
-						>{#each places as place (place)}{@const character =
+						>{#each placesOf(set) as place (place)}{@const character =
 								set.bluffs[place]}{#if character}{@render picture(character)}{:else}<span
 									class="pic hole"
 								></span>{/if}{/each}</span

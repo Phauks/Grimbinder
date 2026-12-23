@@ -6,7 +6,7 @@
 	import BuilderRow from './BuilderRow.svelte';
 	import BuilderTable from './BuilderTable.svelte';
 	import { BASE_GAMES, NEW_GAME } from './designer.svelte.ts';
-	import ElectionStart from './elections/ElectionStart.svelte';
+	import TableStart from './table/TableStart.svelte';
 	import type { PieceProps } from './designer-pieces.ts';
 
 	/**
@@ -21,7 +21,7 @@
 	const RULE_ONLY = new Set(['group', 'token']);
 	const shownTop = (name: string) =>
 		name !== 'games' &&
-		(!designer.election || !HOSTED_ONLY.has(name)) &&
+		(!designer.tableKind || !HOSTED_ONLY.has(name)) &&
 		(!GAME_ONLY.has(name) || designer.kind === 'game') &&
 		(!RULE_ONLY.has(name) || designer.kind === 'special-rule');
 	/** Fields only a game a host runs has. */
@@ -66,7 +66,7 @@
 			onChange={(id) => designer.chooseGame(id)}
 		/>
 	</BuilderRow>
-	{#if designer.kind === 'game'}<ElectionStart {designer} />{/if}
+	{#if designer.kind === 'game'}<TableStart {designer} />{/if}
 	{#each fields as field (field.name)}
 		<BuilderField
 			{field}

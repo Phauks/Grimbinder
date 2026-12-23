@@ -14,7 +14,7 @@
 		type CharacterId,
 		type CharacterType
 	} from '#lib/core/data/index.ts';
-	import { BLUFFS_PER_SET, surplusSeats, type Command } from '#lib/core/engine/index.ts';
+	import { surplusSeats, type Command } from '#lib/core/engine/index.ts';
 	import {
 		analyseSelection,
 		planBag,
@@ -53,7 +53,8 @@
 	import { dealStep } from '#lib/features/modes/deal-title.ts';
 	import SetupOffScript from './SetupOffScript.svelte';
 	import GameOptions from './GameOptions.svelte';
-	import { DEMON_SET, bluffsInGame } from '#lib/features/bluffs/bluffs.ts';
+	import { DEMON_SET } from '#lib/features/bluffs/bluffs.ts';
+	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerCountSheet from './PlayerCountSheet.svelte';
@@ -321,15 +322,17 @@
 			.filter((c): c is Character => c !== undefined)
 	);
 	/** The Bluffs step's sets, and the steps of this screen (Trevor, 2026-12-22). */
+	const perSet = $derived(game && port.lookup ? gameBluffs(game, port.lookup) : 0);
 	const bluffs = new BluffSets(() => ({
 		game,
 		characters: port.lookup,
 		chosen: ids,
 		inPlay,
+		perSet,
 		players: s.players,
 		script: choices,
 		send,
-		onFull: () => toast(t('setup.bluffsFull', { count: BLUFFS_PER_SET }))
+		onFull: () => toast(t('setup.bluffsFull', { count: perSet }))
 	}));
 	const steps = new BagSteps(() => ({
 		gameId: game?.gameId,
@@ -337,7 +340,7 @@
 		players: s.players,
 		chosen: Object.values(analysis.chosen).reduce((n, count) => n + count, 0),
 		tokens: analysis.tokens,
-		bluffs: game && port.lookup && bluffsInGame(game, port.lookup) ? bluffs : undefined,
+		bluffs: perSet > 0 ? bluffs : undefined,
 		sameBag,
 		blocked: extrasIncomplete,
 		noBag: dealt !== undefined
