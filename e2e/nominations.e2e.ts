@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickExecuted, startExecution, toDayOne, toFirstNight } from './execution.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { putReminder } from './reminder-bank.ts';
@@ -48,6 +49,8 @@ async function trackNominations(page: Page) {
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(settings).toBeHidden();
+	// Nobody nominates before the first day (Trevor, 2026-12-23).
+	await toDayOne(page);
 }
 
 const sheet = (page: Page) => page.locator('[data-scope="drawer"][data-part="content"]');
@@ -81,6 +84,34 @@ const row = (page: Page, dialog: string, number: number) =>
 		.getByRole('dialog', { name: dialog })
 		.getByRole('listitem')
 		.filter({ hasText: new RegExp(`^${number}`) });
+
+// Trevor (2026-12-23): "Game allows nomination when not in day phase".
+test('nobody nominates in Setup or at night, only by day', async ({ page }) => {
+	await startGame(page);
+	await storytellerSetting(page, 'Track nominations');
+	const marks = page.getByTestId('nomination-marks');
+	const offered = async (byDay: boolean) => {
+		await expect(marks).toHaveCount(byDay ? 8 : 0);
+		const seat = await openSeat(page, 2);
+		for (const row of ['sheet-nominated', 'sheet-nominated-by'])
+			await expect(seat.getByTestId(row)).toBeEnabled({ enabled: byDay });
+		await closeSheet(page);
+	};
+	await offered(false);
+	await toFirstNight(page);
+	await offered(false);
+	await toDayOne(page);
+	await offered(true);
+	await nominate(page, 1, 3);
+	// The day over, its record can still be put right, but nobody new nominates.
+	await startExecution(page);
+	await pickExecuted(page, 'No execution');
+	await expect(marks).toHaveCount(0);
+	await offered(false);
+	const seat = await openSeat(page, 1);
+	await expect(seat.getByTestId('sheet-nominated')).toBeEnabled();
+	await closeSheet(page);
+});
 
 test('the nomination marks sit over the top-left rim, clear of the left night number', async ({
 	page

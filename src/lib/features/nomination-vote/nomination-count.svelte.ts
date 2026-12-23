@@ -24,6 +24,8 @@ interface Pair {
 interface Context {
 	grimoire: Grimoire;
 	characters: CharacterLookup;
+	/** It is the day: a vote left open as night falls is over. */
+	day: boolean;
 }
 
 export class NominationCount {
@@ -39,7 +41,9 @@ export class NominationCount {
 		this.#context = context;
 		$effect(() => {
 			const { vote } = this;
-			if (!vote || this.#entry) return;
+			if (!vote) return;
+			if (!this.#context().day) return this.close();
+			if (this.#entry) return;
 			// Heard once from a player's phone, so it goes in the day's log here. Otherwise a
 			// nomination taken back, or a day that is over, takes its vote with it.
 			if (!vote.byPlayer || this.#heard === vote.voteId) return this.close();

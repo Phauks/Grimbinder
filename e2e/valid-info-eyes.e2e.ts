@@ -99,3 +99,50 @@ test('every Valid Information eye is at the night step’s right edge', async ({
 		await closePane(page);
 	}
 });
+
+// Trevor (2026-12-23): "Cut off for investigator". The strip under the board on a phone listed the
+// characters on one line, which ran off its right edge; they wrap, and the strip scrolls.
+test('the night strip shows every Valid Information name whole', async ({ page }) => {
+	await page.goto('/new');
+	await pickScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	// Beside the board the pane shows the step instead of the strip.
+	test.skip(test.info().project.name !== 'phone', 'the strip is the phone’s');
+	const cast = ['Washerwoman', 'Investigator', 'Ravenkeeper', 'Scarlet Woman', 'Poisoner'];
+	for (const [i, name] of cast.entries()) await setCharacter(page, i + 1, name);
+
+	const strip = page.getByTestId('night-strip');
+	await page
+		.getByRole('list', { name: 'Reminder bank' })
+		.locator('..')
+		.getByRole('button', { name: /^(Start game|Run Night Order)$/ })
+		.tap();
+	const ask = page.getByRole('alertdialog', { name: 'Start the game?' });
+	await expect(strip.or(ask)).toBeVisible();
+	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(strip).toBeVisible();
+
+	const name = strip.locator('[data-walk-name]');
+	for (const title of ['Washerwoman', 'Investigator']) {
+		for (let i = 0; i < 30 && (await name.textContent()) !== title; i++)
+			await strip.getByRole('button', { name: 'Next step' }).tap();
+		await expect(name).toHaveText(title);
+		const info = strip.getByTestId('night-suggested');
+		await info.evaluate((e) => e.scrollIntoView({ block: 'end' }));
+		await page.screenshot({
+			path: `test-results/night-strip-${title}-${test.info().project.name}.png`
+		});
+		const cut = await info.evaluate((e) => {
+			const edge = e.closest('.step')!.getBoundingClientRect().right;
+			return [...e.querySelectorAll('.badge')]
+				.filter((b) => {
+					const label = b.querySelector('.trim')!;
+					return b.getBoundingClientRect().right > edge || label.scrollWidth > label.clientWidth;
+				})
+				.map((b) => b.textContent.trim());
+		});
+		expect(await info.locator('.badge').count()).toBeGreaterThan(1);
+		expect(cut).toEqual([]);
+	}
+});
