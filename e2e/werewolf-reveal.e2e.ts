@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import { toDayOne } from './execution.ts';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { join } from './demo-room.ts';
 import { dealToEveryone } from './deal.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
 
@@ -53,11 +53,8 @@ test("a dead player's character shows on players' phones in Werewolf", async ({
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.goto(board);
 
-	const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
-	await phone.goto(`/join/${code}`);
-	await openProfile(phone);
-	await setPlayerName(phone, 'Ana');
-	await phone.keyboard.press('Escape');
+	// The test's game was never published, so the phone asks before it takes the game's file.
+	const phone = await join(browser, { ...testInfo.project.use }, code, 'Ana', { trust: true });
 	for (const [number, name] of [
 		[1, 'Ana'],
 		[2, 'Bo'],
