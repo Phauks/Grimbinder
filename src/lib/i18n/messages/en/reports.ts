@@ -75,7 +75,8 @@ export const reports = {
 	'reports.pollDelete': 'Delete poll',
 	'reports.pollDeleteTitle': 'Delete this poll for everyone?',
 	'reports.recording': 'Call recording',
-	'reports.recordingSent': 'Which recording it is, so an admin can delete it',
+	'reports.recordingSent':
+		'Which recording it is and when it started. Admins can’t hear it, so say what is wrong.',
 	'reports.recordingDelete': 'Delete recording',
 	'reports.recordingDeleteTitle': 'Delete this recording for everyone?',
 	'reports.messageDeleted': 'Deleted: {text}',

@@ -32,6 +32,8 @@ export const voice = {
 	'voice.record.cameraWhen':
 		'Only in Town by day, while you talk and up to 2 seconds after. Everyone in the call can watch it later. Make sure nobody else is in view.',
 	'voice.record.cameraCant': 'This browser can’t record a camera',
+	'voice.record.near':
+		'Your microphone also picks up people near you. Leave this off if someone there doesn’t want to be recorded.',
 	'voice.record.small':
 		'For people 18 or over. Say no and you can still play. Turn these off in Call at any time, and delete what was recorded of you until the 30 days end. We can’t delete a copy {name} already downloaded.',
 	'voice.record.open': 'Recording of you',
