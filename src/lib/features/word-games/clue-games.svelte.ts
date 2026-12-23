@@ -20,7 +20,7 @@ import {
 } from '#lib/core/word-games/rules.ts';
 import { sourceWords } from '#lib/core/word-games/table.ts';
 import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
-import { clueResult } from '#lib/features/history/table-games.ts';
+import { clueResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 import { wordGame } from '#lib/features/modes/table-games.ts';
 

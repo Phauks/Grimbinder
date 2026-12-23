@@ -13,7 +13,7 @@ import {
 	type ElectionGame,
 	type Random
 } from '#lib/core/elections/game.ts';
-import { electionResult } from '#lib/features/history/table-games.ts';
+import { electionResult } from '#lib/core/stats/table-results.ts';
 import { electionGame } from '#lib/features/modes/table-games.ts';
 import { stampTablePlay } from '#lib/features/history/table-plays.ts';
 import { keepOnEnd } from '#lib/features/history/table-records.ts';
