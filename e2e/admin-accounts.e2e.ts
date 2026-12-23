@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { theMenu } from './shell.ts';
+import { menuAt, goTo } from './shell.ts';
 import { crampedTables, openFilter } from './tables.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
@@ -42,7 +42,7 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 
 	const adminEmail = listedAdmin(testInfo, 4);
 	await signIn(admin, adminEmail);
-	await (await theMenu(admin)).getByRole('link', { name: 'Accounts' }).tap();
+	await goTo(admin, 'Admin', 'Accounts');
 	await expect(admin).toHaveURL(/\/accounts$/);
 	// Every account is listed with no filter on, the most recently used first: the admin's own,
 	// just signed in, is on the first page whatever else the server holds.
@@ -122,7 +122,7 @@ test('an account that is not an admin gets no Accounts', async ({ page }, testIn
 			})
 		).status()
 	).toBe(404);
-	await expect((await theMenu(page)).getByRole('link', { name: 'Accounts' })).toHaveCount(0);
+	await expect((await menuAt(page, 'You')).getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	await page.goto('/accounts');
 	await expect(page.getByText('Only admin accounts see accounts.')).toBeVisible();
 });

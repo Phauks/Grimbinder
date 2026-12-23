@@ -27,6 +27,9 @@
 
 <style>
 	.drawer-nav {
-		margin-top: var(--space-4);
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		padding-top: var(--space-2);
 	}
 </style>

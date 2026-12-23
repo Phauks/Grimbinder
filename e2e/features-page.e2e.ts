@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { theMenu } from './shell.ts';
+import { goTo } from './shell.ts';
 
 // The Features page (plan M95, Trevor 2026-12-16: "one page people can go to to see all the
 // features", option A): a list of the app's parts and the real app beside it (above it on a
@@ -88,10 +88,6 @@ test('the menu leads to it, and Home has no button for it', async ({ page }) => 
 	// Trevor, 2026-12-17: "features should not have a button under new game".
 	await page.goto('/');
 	await expect(page.getByRole('main').getByRole('link', { name: 'Features' })).toHaveCount(0);
-	const menu = await theMenu(page);
-	await menu
-		.getByRole('list', { name: 'App', exact: true })
-		.getByRole('link', { name: 'Features' })
-		.tap();
+	await goTo(page, 'App', 'Features');
 	await expect(page).toHaveURL(/\/features$/);
 });

@@ -171,9 +171,7 @@ test('storing the app on a first visit is not an update @data-check', async ({ p
 	await page.goto('/');
 	await expect(menuButton(page)).toBeVisible();
 	await progress(page, 1_100_000, 1_800_000, 'running');
-	await expect((await theMenu(page)).getByTestId('nav-action-update')).toHaveText(
-		'Check for updates'
-	);
+	await expect((await theMenu(page)).getByTestId('nav-action-update')).toHaveText('Updates');
 	await expect(screenOf(page)).toHaveCount(0);
 });
 
@@ -217,7 +215,7 @@ test("the menu's Check for updates becomes Update now, in the same place", async
 	await page.goto('/about');
 	await page.getByRole('heading', { name: 'About', level: 1 }).tap();
 	const button = (await theMenu(page)).getByTestId('nav-action-update');
-	await expect(button).toHaveText('Check for updates');
+	await expect(button).toHaveText('Updates');
 	await button.tap();
 	await expect(page.getByText('Up to date', { exact: true })).toBeVisible();
 	await expect(button).not.toHaveCSS('transform', /matrix/);
@@ -227,7 +225,8 @@ test("the menu's Check for updates becomes Update now, in the same place", async
 	await expect(button).toHaveText('Updating');
 	await expect(button).toBeDisabled();
 	await sw(page, 'swInstalled');
-	await expect(button).toHaveText('Update now');
+	await expect(button).toHaveText('Update');
+	await expect(button).toHaveAccessibleName('Update now');
 	await expect.poll(() => button.boundingBox()).toEqual(before);
 
 	const loaded = page.waitForEvent('load');

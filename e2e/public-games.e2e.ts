@@ -4,7 +4,7 @@ import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 import { openPane } from './players.ts';
-import { openMenu } from './shell.ts';
+import { goTo } from './shell.ts';
 import { openTab } from './tabs.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
@@ -212,7 +212,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 }) => {
 	const { page } = await signedIn(browser, 'aged');
 	await page.goto('/');
-	await (await openMenu(page)).getByRole('link', { name: 'Age requirements' }).tap();
+	await goTo(page, 'App', 'Age requirements');
 	await expect(page).toHaveURL(/\/ages$/);
 	const rules = page.getByRole('listitem');
 	await expect(rules.filter({ hasText: 'Make an account' })).toContainText('13');

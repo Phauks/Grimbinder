@@ -6,7 +6,7 @@
 	import type { PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 	import { isImageHash, roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 
 	/**
 	 * The Storyteller's profile in a live room, as a player's opens (Trevor, 2026-10-30): the
@@ -26,7 +26,10 @@
 	);
 </script>
 
-<PlayerProfileDialog
+<!-- Downloads when first opened: every screen with a script's byline can open it. -->
+<!-- eslint-disable-next-line grim/names-as-badges -- handed to PlayerProfileDialog, which draws the badge -->
+<LazyDialog
+	load={() => import('./PlayerProfileDialog.svelte')}
 	bind:open
 	name={(name?.trim() || t('modes.storytellerName')) as PlayerName}
 	avatar={parseAvatarId(look?.avatar) ?? 'initials'}

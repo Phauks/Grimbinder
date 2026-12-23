@@ -5,10 +5,14 @@ import {
 	FRIENDS_ITEM,
 	HISTORY_ITEM,
 	isCurrent,
+	menuGroups,
 	NAV_SECTIONS,
-	REPORTS_ITEM
+	REPORTS_ITEM,
+	sectionOf
 } from './nav.ts';
-import { NAV_ITEMS } from './nav.test-support.ts';
+
+/** Every place in Play, Workshop and Create. */
+const NAV_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
 
 describe('navigation', () => {
 	const scripts = NAV_ITEMS.find((item) => item.id === 'scripts')!;
@@ -51,11 +55,31 @@ describe('navigation', () => {
 		// Join game and Resume game are one page (Trevor, 2026-10-28).
 		// Public games are Join game's Public tab (Trevor, 2026-12-18). Groups follow Join game,
 		// apart from Friends (plan M119).
-		expect(NAV_SECTIONS[0].items.map((item) => item.id)).toEqual(['new', 'join', 'groups']);
+		expect(NAV_SECTIONS[0].items.map((item) => item.id)).toEqual(['home', 'new', 'join', 'groups']);
 	});
 
-	it('puts Home first, outside the groups (Trevor, 2026-10-16)', () => {
-		expect(NAV_ITEMS[0].id).toBe('home');
-		expect(NAV_SECTIONS.some((s) => s.items.some((item) => item.id === 'home'))).toBe(false);
+	it('opens the menu on the section of the page (Trevor, 2026-12-23)', () => {
+		const groups = menuGroups(false, false);
+		expect(sectionOf(groups, '/')).toBe('games');
+		expect(sectionOf(groups, '/library')).toBe('workshop');
+		expect(sectionOf(groups, '/messages/abc')).toBe('you');
+		expect(sectionOf(groups, '/privacy')).toBe('app');
+		// Pages the menu doesn't list open it on Play.
+		expect(sectionOf(groups, '/sheet/tb/chef')).toBe('games');
+		expect(sectionOf(groups, '/reports')).toBe('games');
+		expect(sectionOf(menuGroups(true, false), '/reports')).toBe('admin');
+	});
+
+	it('shows Admin to admins alone, with Plans in it until Plans opens to everyone', () => {
+		const ids = (admin: boolean, open: boolean, section: string) =>
+			menuGroups(admin, open)
+				.flat()
+				.find((s) => s.id === section)
+				?.items.map((item) => item.id);
+		expect(ids(false, false, 'admin')).toBeUndefined();
+		expect(ids(true, false, 'admin')).toContain('plans');
+		expect(ids(false, false, 'app')).not.toContain('plans');
+		expect(ids(true, true, 'admin')).not.toContain('plans');
+		expect(ids(false, true, 'app')?.[0]).toBe('plans');
 	});
 });

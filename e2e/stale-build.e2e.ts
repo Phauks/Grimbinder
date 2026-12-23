@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
-import { theMenu } from './shell.ts';
+import { goTo } from './shell.ts';
 
 // The page's own requests, so a route can play the server after a newer deploy.
 test.use({ serviceWorkers: 'block' });
@@ -29,7 +29,7 @@ test("a page whose build's files are gone loads afresh instead of failing", asyn
 		gone ? route.fulfill({ status: 404, body: '' }) : route.fallback()
 	);
 
-	await (await theMenu(page)).getByRole('link', { name: 'Character Analyzer' }).tap();
+	await goTo(page, 'Create', 'Character Analyzer');
 	await expect(page).toHaveURL(/\/character-analyzer$/);
 	await expect(page.getByRole('heading', { name: 'Character Analyzer', level: 1 })).toBeVisible();
 	expect(freshLoads).toBe(1);

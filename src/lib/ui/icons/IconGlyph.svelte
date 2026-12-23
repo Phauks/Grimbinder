@@ -14,7 +14,11 @@
 
 	$effect(() => iconSets.load(set, id));
 
-	const Glyph = $derived(iconSets.get(set)?.[id]);
+	// The outline until another weight has loaded, so a filled icon is never a gap on first paint.
+	const Glyph = $derived(
+		iconSets.get(set)?.[id] ??
+			iconSets.get('ph-regular')?.[id.replace(/-(thin|light|bold|fill|duotone)$/, '')]
+	);
 </script>
 
 <span

@@ -12,7 +12,8 @@
 	 * picked "A: one side rail" over two rows of tabs). It runs down the pane's left; in a wide,
 	 * short pane (under the board on an upright tablet) it runs along the top instead. A line
 	 * parts each group from the next. On a window too short for them all it scrolls, fading at the
-	 * edge that has more. The panels keep their place once shown, as Tabs' do.
+	 * edge that has more. The panels keep their place once shown, as Tabs' do. The app's menu is
+	 * the same rail, on the other side of the screen (NavList; Trevor, 2026-12-23).
 	 */
 	interface Props {
 		value?: T;
@@ -90,6 +91,8 @@
 		flex-direction: column;
 	}
 	.rail-tabs > :global([data-part='root'] > [data-part='list']) {
+		position: relative;
+		display: flex;
 		flex: none;
 		gap: 0;
 		scrollbar-width: none;
@@ -113,7 +116,12 @@
 		gap: calc(0.125 * var(--u));
 		min-height: var(--tap-target);
 		padding: 0;
+		border: 0;
 		border-radius: var(--radius-sm);
+		background: none;
+		color: var(--on-surface-muted);
+		font-family: var(--font-control);
+		font-weight: var(--font-control-weight);
 		font-size: 0.75rem;
 		line-height: 1.2;
 		cursor: pointer;
