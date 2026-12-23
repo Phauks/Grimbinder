@@ -175,6 +175,8 @@
 	function count() {
 		var build = / · ([0-9a-f]{7}) · /.exec(BUILD);
 		if (!build || storageBlocked || navigator.onLine === false) return;
+		// A browser driven by a program counts nothing (src/lib/features/errors/counts.ts).
+		if (navigator.webdriver) return;
 		// Turned off in Settings, Data (src/lib/features/errors/counts-switch.svelte.ts).
 		if (window.localStorage.getItem('grim-games:counts-off:v1') === 'off') return;
 		fetch('/api/counts', {
