@@ -34,6 +34,7 @@ import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
 import * as messages from './messages/messages.ts';
+import * as reported from './messages/reported.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
 
 export {
@@ -169,15 +170,15 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 	}
 
 	messageSeenBy(account: string, chat: string, line: string) {
-		return messages.messageSeenBy(this.env, account, chat, line);
+		return reported.messageSeenBy(this.env, account, chat, line);
 	}
 
 	messageAuthor(chat: string, line: string) {
-		return messages.messageAuthor(this.env, chat, line);
+		return reported.messageAuthor(this.env, chat, line);
 	}
 
 	takeDownMessage(chat: string, line: string) {
-		return messages.takeDownMessage(this.env, chat, line);
+		return reported.takeDownMessage(this.env, chat, line);
 	}
 
 	leaveGroupChat(code: string, account: string) {

@@ -46,7 +46,6 @@ import {
 	type SentLine,
 	type StartedChat
 } from '../../src/lib/features/messages/messages-protocol.ts';
-import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import { withoutBlocked } from '../../src/lib/features/messages/blocked.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
 import type { FriendBook } from '../friends/book.ts';
@@ -89,7 +88,7 @@ const CLOSED: MessagesAnswer = { ok: false, status: 409, error: 'This chat is cl
  */
 const RECENT_READER_MS = 7 * 24 * 60 * 60 * 1000;
 
-function chatRoom(env: MessagesEnv, id: string): DurableObjectStub<AccountChatRoom> {
+export function chatRoom(env: MessagesEnv, id: string): DurableObjectStub<AccountChatRoom> {
 	return env.ACCOUNT_CHATS.get(env.ACCOUNT_CHATS.idFromName(id));
 }
 
@@ -124,7 +123,11 @@ interface Place {
 	members: ChatMember[];
 }
 
-async function placeOf(env: MessagesEnv, me: string, thread: string): Promise<Place | undefined> {
+export async function placeOf(
+	env: MessagesEnv,
+	me: string,
+	thread: string
+): Promise<Place | undefined> {
 	const { chat: id, channel } = chatAndChannel(thread);
 	const chat = chatRoom(env, id);
 	const code = groupOfChat(id);
@@ -361,7 +364,7 @@ async function noteFor(env: MessagesEnv, ids: string[], chat: string, now: numbe
 }
 
 /** Who an open app must be told about a line sent at `at`, `me`'s other devices included. */
-async function readersOf(
+export async function readersOf(
 	place: Pick<Place, 'kind' | 'chat' | 'members'>,
 	at: number
 ): Promise<string[]> {
@@ -372,7 +375,7 @@ async function readersOf(
 }
 
 /** A line's id in a request, as the chat counts them. */
-function lineIn(value: unknown): number | undefined {
+export function lineIn(value: unknown): number | undefined {
 	return typeof value === 'string' && /^[1-9]\d{0,14}$/.test(value) ? Number(value) : undefined;
 }
 
@@ -708,59 +711,6 @@ export async function forgetMessages(env: MessagesEnv, me: string): Promise<void
 			} else await endIfEmpty(env, id, left);
 		})
 	);
-}
-
-/** The words of a line `me` can read, or a channel's name, for a report of it (worker/reports.ts). */
-export async function messageSeenBy(
-	env: MessagesEnv,
-	me: string,
-	chat: string,
-	line: string
-): Promise<string | undefined> {
-	const place = await placeOf(env, me, chat);
-	const id = lineIn(line);
-	if (!place?.joined) return undefined;
-	if (line === CHANNEL_NAME_LINE) {
-		return place.channels.find((channel) => channel.id === place.channel)?.name || undefined;
-	}
-	return id === undefined
-		? undefined
-		: (await place.chat.wrote(place.channel, id, place.since))?.text;
-}
-
-/** Who wrote a line, for a report of it; undefined for a channel's name and a line that is gone. */
-export async function messageAuthor(
-	env: MessagesEnv,
-	id: string,
-	line: string
-): Promise<string | undefined> {
-	const { chat, channel } = chatAndChannel(id);
-	const number = line === CHANNEL_NAME_LINE ? undefined : lineIn(line);
-	return number === undefined
-		? undefined
-		: (await chatRoom(env, chat).wrote(channel, number, 0))?.from;
-}
-
-/**
- * An admin takes down one reported line, or a channel's name; nothing else in its chat is read.
- * Who to tell.
- */
-export async function takeDownMessage(env: MessagesEnv, id: string, line: string): Promise<Tell> {
-	const { chat: of, channel } = chatAndChannel(id);
-	const chat = chatRoom(env, of);
-	const [info, number] = [await chat.info(), lineIn(line)];
-	const nobody: Tell = { to: [], event: { type: 'list' } };
-	if (!info?.channels.some((each) => each.id === channel)) return nobody;
-	const to = () => readersOf({ kind: info.kind, chat, members: info.members }, Date.now());
-	if (line === CHANNEL_NAME_LINE) {
-		await chat.nameChannel(channel, '');
-		return { to: await to(), event: { type: 'list' } };
-	}
-	if (number === undefined || !(await chat.deleteLine('', channel, number, true))) return nobody;
-	return {
-		to: await to(),
-		event: { type: 'deleted', chat: id, line }
-	};
 }
 
 /** Someone left a group, or was removed: they are out of its chat too, and what they wrote stays. */

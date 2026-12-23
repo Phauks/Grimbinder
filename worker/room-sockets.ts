@@ -43,6 +43,14 @@ export function closeSocket(ws: WebSocket, code: number, reason: string): void {
 	}
 }
 
+/** Tells every device the room is over, and closes its sockets. */
+export function closeAll(ctx: DurableObjectState, reason: string): void {
+	for (const socket of ctx.getWebSockets()) {
+		send(socket, { type: 'closed' });
+		closeSocket(socket, 1000, reason);
+	}
+}
+
 /** A phone the Storyteller removed from the room for this game (plan J37). */
 export function refuseRemoved(ws: WebSocket): void {
 	send(ws, { type: 'refused', reason: 'removed' });

@@ -61,7 +61,7 @@ import {
 	type RoomState,
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
-import { liveGame, type LiveGame } from '../src/lib/core/sync/live-games.ts';
+import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
 import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
@@ -73,7 +73,6 @@ import { linkGame, previewResponse } from './room-preview.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import {
 	finishOnLeaving,
-	gamesRun,
 	noteGameOver,
 	notePhones,
 	notePublished,
@@ -92,8 +91,8 @@ import {
 	type RoomFriendsView
 } from './room-friends.ts';
 import {
+	closeAll,
 	closeSocket,
-	hostConnected,
 	memberSockets,
 	presentMembers,
 	tellAdminWatching,
@@ -108,7 +107,6 @@ import {
 	restartStorytellers,
 	keepFeedback,
 	notePresence,
-	reportedAccount,
 	requestAccount,
 	roomPlayers,
 	seatAccount,
@@ -133,6 +131,7 @@ import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
+import { reportedRoom, roomLiveGame } from './room-admin.ts';
 import { cryptoRandom } from './random.ts';
 
 export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
@@ -177,7 +176,7 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	async alarm(): Promise<void> {
-		this.broadcastClosed('Room expired');
+		closeAll(this.ctx, 'Room expired');
 		// Its game stopped being played when the room last heard from anyone.
 		await this.forget('expired', Date.now() - ROOM_IDLE_MS);
 	}
@@ -234,18 +233,7 @@ export class Room extends DurableObject<RoomEnv> {
 	 * noted it; undefined once it is gone.
 	 */
 	async liveGame(code: string, opened?: number): Promise<LiveGame | undefined> {
-		const room = await this.load();
-		if (!room) return undefined;
-		const script = await this.ctx.storage.get<ScriptView>('script');
-		const expires = await this.ctx.storage.getAlarm();
-		const active = expires === null ? Date.now() : expires - ROOM_IDLE_MS;
-		return liveGame(code, room, script?.script, {
-			phones: presentMembers(this.ctx).size,
-			storyteller: hostConnected(this.ctx),
-			games: await gamesRun(this.ctx.storage),
-			active,
-			...(opened === undefined ? {} : { opened })
-		});
+		return roomLiveGame(this.ctx, await this.load(), code, ROOM_IDLE_MS, opened);
 	}
 
 	/** A finished game to the admins' history, after this message is answered. */
@@ -260,12 +248,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** The room's name on Public games, and the account a report of it is about (report-about.ts). */
 	async reported(requester?: string, person?: string) {
-		const room = await this.load();
-		if (!room) return undefined;
-		return {
-			name: (await listing.listedName(this.ctx.storage)) ?? '',
-			account: await reportedAccount(this.ctx, room, requester, person)
-		};
+		return reportedRoom(this.ctx, await this.load(), requester, person);
 	}
 
 	/** The room as its Storyteller's friends tools see it (plan F4-F6, room-friends.ts). */
@@ -696,7 +679,7 @@ export class Room extends DurableObject<RoomEnv> {
 				room = partyHostMessage(room, message, () => crypto.randomUUID(), cryptoRandom, Date.now());
 				break;
 			case 'close':
-				this.broadcastClosed('Room closed');
+				closeAll(this.ctx, 'Room closed');
 				await this.forget('closed', Date.now());
 				return;
 			default:
@@ -795,13 +778,6 @@ export class Room extends DurableObject<RoomEnv> {
 						? town
 						: JSON.stringify(playerView(room, who.memberId, present))
 			);
-		}
-	}
-
-	private broadcastClosed(reason: string): void {
-		for (const socket of this.ctx.getWebSockets()) {
-			send(socket, { type: 'closed' });
-			closeSocket(socket, 1000, reason);
 		}
 	}
 }
