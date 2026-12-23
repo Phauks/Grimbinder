@@ -15,6 +15,7 @@ import {
 } from '../src/lib/features/scripts/bloodstar-api.ts';
 import type { MirroredSource } from './mirror.ts';
 import { USER_AGENT } from './user-agent.ts';
+import { fetchOutside } from './outside-fetch.ts';
 
 const CACHE_SECONDS = 3600;
 /** The list is paths only: a few hundred kilobytes for thousands of scripts. */
@@ -26,9 +27,8 @@ export const bloodstarSource: MirroredSource = {
 	id: 'bloodstar',
 	async build() {
 		const started = Date.now();
-		const response = await fetch(`${BLOODSTAR_ORIGIN}/api/allpublished.php`, {
-			headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
-			redirect: 'follow'
+		const response = await fetchOutside(`${BLOODSTAR_ORIGIN}/api/allpublished.php`, {
+			headers: { Accept: 'application/json', 'User-Agent': USER_AGENT }
 		});
 		if (!response.ok) throw new Error(`Bloodstar answered with HTTP ${response.status}.`);
 		const body = await response.text();
@@ -62,9 +62,8 @@ export async function handleBloodstarScript(url: URL): Promise<Response> {
 		return new Response('Not found', { status: 404 });
 	}
 	try {
-		const response = await fetch(bloodstarScriptUrl({ user, edition }), {
+		const response = await fetchOutside(bloodstarScriptUrl({ user, edition }), {
 			headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
-			redirect: 'follow',
 			cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 		});
 		if (response.status === 404) return new Response('Not found', { status: 404 });
