@@ -1,5 +1,5 @@
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
-import { showCharacters } from '#lib/features/room/show-characters.ts';
+import { showCharacters, showGaps } from '#lib/features/room/show-characters.ts';
 import { dealCheck } from '#lib/features/setup/deal-check.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { SeatPick } from './board.ts';
@@ -56,8 +56,12 @@ export class SeatAsks {
 			icon: 'show',
 			disabled: false,
 			onclick: () => {
+				// Some would see theirs on this device, or not at all: DealCheckBar says who first.
+				if (showGaps(game, characters).length) {
+					dealCheck.asking = true;
+					return;
+				}
 				dealCheck.stop();
-				// Each player sees theirs, on their phone or this device.
 				showCharacters(game, characters);
 			}
 		};

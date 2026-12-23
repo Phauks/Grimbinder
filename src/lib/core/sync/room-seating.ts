@@ -15,13 +15,17 @@ const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLocaleLowerCase
 
 /**
  * The seat changes that make each phone sit where its name is. A seat goes to the phone already
- * in it if the name still matches, else to the first matching phone that is here (`here`), else
- * to the first matching phone. A phone whose name is on no seat leaves its seat.
+ * in it if the name still matches and the phone is part of this game (`atGame`: here, or locked
+ * during it), else to the first matching phone that is here (`here`), else to the one in it,
+ * else to the first matching phone. So a phone from an earlier game never keeps a seat, with its
+ * picture, from the player of that name who is here (Trevor, 2026-12-23). A phone whose name is
+ * on no seat leaves its seat.
  */
 export function seatChanges(
 	members: readonly RoomMember[],
 	seats: readonly { seatId: SeatId; playerName?: string }[],
-	here: (memberId: string) => boolean = () => true
+	here: (memberId: string) => boolean = () => true,
+	atGame: (memberId: string) => boolean = here
 ): SeatChange[] {
 	const want: Record<string, SeatId> = {};
 	const named = members.filter((m) => m.name);
@@ -29,8 +33,11 @@ export function seatChanges(
 		if (!seat.playerName) continue;
 		const name = key(seat.playerName);
 		const free = named.filter((m) => key(m.name!) === name && !(m.memberId in want));
+		const seated = free.find((m) => m.seatId === seat.seatId);
 		const pick =
-			free.find((m) => m.seatId === seat.seatId) ?? free.find((m) => here(m.memberId)) ?? free[0];
+			seated && atGame(seated.memberId)
+				? seated
+				: (free.find((m) => here(m.memberId)) ?? seated ?? free[0]);
 		if (pick) want[pick.memberId] = seat.seatId;
 	}
 	return members.flatMap((m) => {

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import { FILE_ROOM, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
@@ -7,6 +9,8 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import { payments } from './payments-client.ts';
+	import SubscribeSheet from './SubscribeSheet.svelte';
 
 	// Plans, at /plans: Free Forever beside Pro as one table (Trevor, 2026-12-22: "make table
 	// matrix instead of cards"). Admins only until core/payments/plans.ts opens it.
@@ -16,6 +20,19 @@
 			currency: PRO_MONTH.currency,
 			minimumFractionDigits: cents % 100 ? 2 : 0
 		});
+
+	let status = $state.raw<PaymentsStatus>();
+	let buying = $state(false);
+	/** Nothing for someone who has Pro already. */
+	const offers = $derived(status && !status.subscribed ? status.plans : []);
+	$effect(() => {
+		if (account.status !== 'signed-in' || !(PLANS_OPEN || account.admin)) return;
+		// Left as it is when payments can't be reached: the button stays off.
+		payments.status().then(
+			(now) => (status = now),
+			() => {}
+		);
+	});
 
 	/**
 	 * A row: what it is, then what each plan has of it; `true` is a tick. What Pro adds to a game
@@ -74,10 +91,19 @@
 					{/each}
 				</tbody>
 			</table>
-			<!-- In place until buying has its own screen, so nothing moves when it arrives. -->
-			<div class="get"><Button variant="accent" disabled>{t('plans.get')}</Button></div>
+			<!-- Always in place, and disabled while nothing is on sale. -->
+			<div class="get">
+				{#if account.status === 'signed-in'}
+					<Button variant="accent" onclick={() => (buying = true)} disabled={!offers.length}
+						>{status?.subscribed ? t('plans.have') : t('plans.get')}</Button
+					>
+				{:else}
+					<Button variant="accent" href={resolve('/account')}>{t('plans.get')}</Button>
+				{/if}
+			</div>
 			<p class="small">{t('plans.small')}</p>
 		</div>
+		{#if offers.length}<SubscribeSheet bind:open={buying} {offers} />{/if}
 	{:else}
 		<NoneState text={t('plans.notOpen')} />
 	{/if}
