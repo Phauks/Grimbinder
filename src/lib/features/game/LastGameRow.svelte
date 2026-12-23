@@ -2,7 +2,6 @@
 	import { page } from '$app/state';
 	import ResumeGameRow from '#lib/features/room/ResumeGameRow.svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
-	import { endTablePlay } from '#lib/features/history/table-play-links.ts';
 	import { leaveRoom } from '#lib/features/room/room-connection.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
@@ -65,8 +64,10 @@
 			const { forgetGame } = await import('#lib/features/game/forget-game.ts');
 			await forgetGame(gone.gameId);
 		} else if (gone.kind === 'room') await leaveRoom(gone.code);
-		else if (gone.kind === 'table') await endTablePlay(gone.play.game);
-		else {
+		else if (gone.kind === 'table') {
+			const { endTablePlay } = await import('#lib/features/history/table-play-links.ts');
+			await endTablePlay(gone.play.game);
+		} else {
 			const { forgetLocalTown } = await import('#lib/features/player/local-town.svelte.ts');
 			forgetLocalTown(gone.game.visit.key);
 		}
