@@ -1,6 +1,6 @@
 /**
  * The turns of a game of made-up answers, played by its file (`bluff-rules.ts`; Trevor,
- * 2026-12-17: "same thing for facts, if doing something fishy"; picked "Build as mocked",
+ * 2026-12-17: "same thing for facts"; picked "Build as mocked",
  * 2026-12-22): one player, guessing, hears a strange question and an answer from everyone else.
  * One of them gives the real answer; the others, who know it too, make theirs up. The guesser
  * picks out the made-up ones one by one, and may stop at any time, as picking the real one too

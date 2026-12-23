@@ -23,7 +23,7 @@ import {
 	modesAndRules,
 	pickModes
 } from './new-game.ts';
-import { menuButton, theMenu } from './shell.ts';
+import { menuButton, goTo } from './shell.ts';
 import { addChoice, setChoice } from './vote-choice.ts';
 import { aimCamera, qrSrc } from './camera.ts';
 import {
@@ -251,7 +251,10 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await recent.tap();
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	// A phone with a seat opens on the script.
-	await expect(phone.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
+	await expect(phone.getByRole('tab', { name: 'Script', exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
 	await expectSettingsNamed(phone, 'Alex K');
 	const again = await seatSheet(phone);
@@ -922,7 +925,7 @@ test('after a game the room votes on the next script, and the next game opens in
 	await rounds.getByRole('button', { name: 'Close' }).tap();
 
 	// While the vote is open the ballot is the phone's screen, in place of the tabs.
-	await expect(phone.getByRole('tab', { name: 'Script' })).toHaveCount(0);
+	await expect(phone.getByRole('tab', { name: 'Script', exact: true })).toHaveCount(0);
 
 	// No Play while the vote is open (Trevor, 2026-10-26).
 	await expect(results.getByRole('button', { name: 'Play' })).toHaveCount(0);
@@ -2863,7 +2866,7 @@ test('a frame picked while the board is closed is on the seat once it opens @dat
 	}, OLIVE_DEMON);
 	await phone.reload();
 	await told;
-	await (await theMenu(page)).getByRole('link', { name: 'Join game' }).tap();
+	await goTo(page, 'Play', 'Join game');
 	await page.getByRole('link', { name: /Trouble Brewing/ }).tap();
 	await expect(seat.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
 	await phoneContext.close();

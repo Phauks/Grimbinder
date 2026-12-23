@@ -7,6 +7,8 @@ import {
 	parseReportGamePath,
 	parseReportIdPath,
 	parseReportScriptPath,
+	RECORDING_CHAT,
+	reportedThing,
 	REPORT_LIMITS,
 	REPORT_STATUSES
 } from './reports-protocol.ts';
@@ -136,5 +138,26 @@ describe('report statuses', () => {
 describe('closed reports', () => {
 	it("are the Done and Won't fix ones", () => {
 		expect(REPORT_STATUSES.filter(isClosedStatus)).toEqual(['done', 'declined']);
+	});
+});
+
+describe('a report about a call recording', () => {
+	const id = 'a'.repeat(64);
+	const draft = (line: string) =>
+		parseReportDraft({
+			kind: 'removal',
+			title: 'Call recording',
+			body: 'x',
+			message: { chat: RECORDING_CHAT, line }
+		});
+
+	it('names the recording by its id, which no message line is as long as', () => {
+		expect(draft(id)).toMatchObject({ message: { chat: RECORDING_CHAT, line: id } });
+		expect(reportedThing({ chat: RECORDING_CHAT, line: id })).toBe('recording');
+		expect(draft(`${id}0`)).toEqual({ error: 'Bad message' });
+		const message = { chat: 'chat-1', line: id };
+		expect(parseReportDraft({ kind: 'removal', title: 'x', body: 'x', message })).toEqual({
+			error: 'Bad message'
+		});
 	});
 });

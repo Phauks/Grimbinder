@@ -2,6 +2,7 @@
  * Calls to the accounts API (`worker/account/routes.ts`). Every change is a JSON request,
  * which the Worker requires together with our own `Origin`.
  */
+import type { RatingProgress } from '#lib/core/feedback/index.ts';
 import { HELPER_API } from '#lib/core/helper/helper.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
@@ -23,6 +24,7 @@ import type {
 	SyncResponse,
 	UserResponse
 } from './account-protocol.ts';
+import { STORYTELLER_RATING_API } from './account-protocol.ts';
 import type { AccountKey, KeyRequest, CreateKeyResponse, KeysResponse } from './account-keys.ts';
 
 const KEYS_PATH = '/api/account/keys';
@@ -157,6 +159,7 @@ export const accountApi = {
 		call<UserResponse>('/api/account/adult', 'PUT', { adult } satisfies SetAdultRequest).then(
 			(r) => r.user
 		),
+	ratingProgress: () => call<RatingProgress>(STORYTELLER_RATING_API),
 	setPassword: (password: string) =>
 		call<UserResponse>('/api/account/password', 'PUT', { password }).then((r) => r.user),
 	/** Everything stored for the account, for "Download my data". */

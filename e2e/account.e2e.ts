@@ -1,7 +1,7 @@
 import { libraryItem, openImport } from './library-actions.ts';
 import { SESSION_COOKIE } from '../src/lib/features/account/account-protocol.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { openMenu, openSettingsDialog } from './shell.ts';
+import { openSettingsDialog, menuAt, goTo } from './shell.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { openTheme } from './theme.ts';
 import { BRAND } from '../src/lib/core/brand.ts';
@@ -568,7 +568,7 @@ test('Profile in the menu shows who is signed in, and Account opens its settings
 	const email = uniqueEmail('menu');
 	await signInWithCode(page, email);
 	await page.goto('/library');
-	await (await openMenu(page)).getByRole('link', { name: 'Profile', exact: true }).tap();
+	await goTo(page, 'You', 'Profile');
 	await expect(page).toHaveURL(/\/profile$/);
 	const card = page.getByTestId('profile-account');
 	await expect(card).toContainText(email);
@@ -724,7 +724,7 @@ test('Profile in the menu keeps its icon with a character token chosen', async (
 	await profile.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(profile).toBeHidden();
 
-	const link = (await openMenu(page)).getByRole('link', { name: 'Profile', exact: true });
+	const link = (await menuAt(page, 'You')).getByRole('link', { name: 'Profile', exact: true });
 	await expect(link.getByTestId('profile-icon')).toHaveCount(0);
 	await expect(link.locator('img')).toHaveCount(0);
 });

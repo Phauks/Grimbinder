@@ -1,7 +1,10 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { COUNTRY_FLAG_IDS, countryFlagPath } from './country-flags.ts';
+import { countryName } from './country-names.ts';
 import { FLAG_ART } from './flag-art.ts';
 import {
-	FLAG_IDS,
+	DRAWN_FLAG_IDS,
 	nameFlags,
 	parseFlagChoice,
 	parseShownFlags,
@@ -88,5 +91,26 @@ describe('a kept choice', () => {
 });
 
 it('has a drawing for every flag', () => {
-	for (const id of FLAG_IDS) expect(FLAG_ART[id].shapes.length).toBeGreaterThan(0);
+	for (const id of DRAWN_FLAG_IDS) expect(FLAG_ART[id].shapes.length).toBeGreaterThan(0);
+});
+
+// Trevor, 2026-12-23: "Flags with an emoji": Unicode's list, whole and in the order of its names.
+describe('country flags', () => {
+	it('are every one Unicode has, each with a picture, in the order of their names', () => {
+		// 259 places and England, Scotland and Wales (emoji-test.txt, version 18).
+		expect(COUNTRY_FLAG_IDS).toHaveLength(262);
+		const pictures = new URL('../../../../static/', import.meta.url);
+		for (const id of COUNTRY_FLAG_IDS)
+			expect(existsSync(new URL(`.${countryFlagPath(id)}`, pictures)), id).toBe(true);
+		expect(readdirSync(new URL('./data/flags', pictures))).toHaveLength(262);
+		const names = COUNTRY_FLAG_IDS.map(countryName);
+		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
+		for (const name of ['Taiwan', 'Palestinian Territories', 'Kosovo', 'Scotland', 'Wales'])
+			expect(names).toContain(name);
+	});
+
+	it('are sent like the others, and never mixed up with one of them', () => {
+		const ids = ['country-bi', 'bi', 'country-xx', 'country-toString'];
+		expect(parseShownFlags({ ids, place: 'name' })?.ids).toEqual(['country-bi', 'bi']);
+	});
 });

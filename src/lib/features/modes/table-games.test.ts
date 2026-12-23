@@ -62,7 +62,7 @@ describe('the games played on their own screen', () => {
 	it('gives History the teams of every game but Two Rooms, one where nobody has a side', () => {
 		for (const game of TABLE_GAMES) {
 			const teams =
-				game.id === 'two-rooms' ? 0 : ['heads-up', 'sounds-fishy'].includes(game.id) ? 1 : 2;
+				game.id === 'two-rooms' ? 0 : ['heads-up', 'fools-gold'].includes(game.id) ? 1 : 2;
 			expect(Math.min(2, game.teams.length)).toBe(teams);
 		}
 	});
@@ -136,7 +136,7 @@ describe('a secret word game someone made', () => {
 	afterEach(() => customGames.remove('odd-one'));
 
 	it('is in New game and has its own screen', () => {
-		expect(customGames.add(wordFileValue('undercover')).ok).toBe(true);
+		expect(customGames.add(wordFileValue('crossed-wires')).ok).toBe(true);
 		const value = 'own:odd-one';
 		expect(gameOptions()).toContainEqual({ value, label: 'Odd One (Custom)' });
 		expect(isScriptless(value)).toBe(true);
@@ -223,7 +223,7 @@ describe('a game someone made that everyone plays for themselves', () => {
 	});
 
 	it('takes a phone to its screen by the file the room sent', async () => {
-		const answers = { ...bluffGame('sounds-fishy')!, id: 'tall-tales' };
+		const answers = { ...bluffGame('fools-gold')!, id: 'tall-tales' };
 		expect(await partyHref({ kind: 'tall-tales', file: answers }, '123456')).toMatch(
 			/\/bluff-games\/tall-tales#\d{6}$/
 		);
