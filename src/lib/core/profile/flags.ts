@@ -3,14 +3,15 @@
  * with images"): up to two beside their name, or one as a ring round their picture, as each
  * person picks. A flag can say something personal, so nobody has one until they choose it and
  * agree to who sees it; the day they did is kept with it. Every flag is one of ours, drawn in
- * `flag-art.ts`; nobody uploads one.
+ * `flag-art.ts` or a country's (`country-flags.ts`); nobody uploads one.
  *
  * Never logged, counted, searched or used to match people, and only sent where `room-flags.ts`
  * (their games) and `look.ts` (friends, everyone) say.
  */
+import { isCountryFlag, type CountryFlagId } from './country-flags.ts';
 
-/** Every flag, in the order the picker shows them (Trevor, 2026-12-23: "All 18"). */
-export const FLAG_IDS = [
+/** The flags we draw, in the order the picker shows them (Trevor, 2026-12-23: "All 18"). */
+export const DRAWN_FLAG_IDS = [
 	'pride',
 	'progress',
 	'trans',
@@ -30,7 +31,14 @@ export const FLAG_IDS = [
 	'racing',
 	'midnight'
 ] as const;
-export type FlagId = (typeof FLAG_IDS)[number];
+export type DrawnFlagId = (typeof DRAWN_FLAG_IDS)[number];
+export type FlagId = DrawnFlagId | CountryFlagId;
+
+function isFlag(id: unknown): id is FlagId {
+	return (
+		typeof id === 'string' && (DRAWN_FLAG_IDS.some((flag) => flag === id) || isCountryFlag(id))
+	);
+}
 
 /** Where a person's flags show: beside their name, or as a ring round their picture. */
 export const FLAG_PLACES = ['name', 'ring'] as const;
@@ -63,8 +71,7 @@ export function parseShownFlags(raw: unknown): ShownFlags | undefined {
 	const { ids: rawIds, place: rawPlace } = fields(raw);
 	const place = FLAG_PLACES.find((p) => p === rawPlace);
 	if (!place || !Array.isArray(rawIds)) return undefined;
-	const known = rawIds.flatMap((id) => FLAG_IDS.find((flag) => flag === id) ?? []);
-	const ids = [...new Set(known)].slice(0, MAX_FLAGS[place]);
+	const ids = [...new Set(rawIds.filter(isFlag))].slice(0, MAX_FLAGS[place]);
 	return ids.length ? { ids, place } : undefined;
 }
 
