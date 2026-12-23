@@ -3,7 +3,6 @@ export const friends = {
 	'friends.pageTitle': 'Friends',
 	'friends.title': 'Friends',
 	'friends.signedOut': 'Sign in to add friends.',
-	'friends.signIn': 'Sign in',
 	'friends.loading': 'Loading…',
 	'friends.waiting': 'Waiting for you',
 	'friends.waiting.invite': 'Invites you to {title}',

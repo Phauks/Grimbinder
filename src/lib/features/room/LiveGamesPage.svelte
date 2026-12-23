@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { alignmentWord } from '#lib/features/reference/game-words.svelte.ts';
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
@@ -146,7 +147,11 @@
 		}
 	]);
 
-	onMount(() => void load());
+	// Read again once someone signs in here, or into another account.
+	$effect(() => {
+		void account.user?.id;
+		if (account.status !== 'checking') untrack(() => void load());
+	});
 
 	async function load() {
 		try {

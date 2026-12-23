@@ -59,7 +59,8 @@ import {
 import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
 import { emailSender, signInEmail, type EmailEnv } from './email.ts';
 import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/account/account-id.ts';
-import { isAdmin, secondStepFor, type AdminsEnv } from '../admins.ts';
+import { accountType } from './account-type.ts';
+import type { AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
 import { isLeaked, isPersonal } from './password-check.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
@@ -188,20 +189,11 @@ async function signIn(
 		{
 			user: signedIn?.user ?? null,
 			delivery: emailSender(env, url).delivery,
-			...(signedIn && (await adminFacts(env, url, signedIn)))
+			...(signedIn && (await accountType(env, url, userId, signedIn)))
 		} satisfies SessionInfo,
 		200,
 		{ 'Set-Cookie': signedInCookie(cookie, remember) }
 	);
-}
-
-/** What a session's answer says of admin rights. */
-async function adminFacts(env: Env, url: URL, auth: Authenticated) {
-	const [admin, secondStep] = await Promise.all([
-		isAdmin(env, url, auth),
-		secondStepFor(env, url, auth)
-	]);
-	return { admin, ...(secondStep && { secondStep }) };
 }
 
 function readCookie(request: Request): string | undefined {
@@ -677,7 +669,7 @@ export async function handleAccount(
 			{
 				user: auth?.user ?? null,
 				delivery: emailSender(env, url).delivery,
-				...(auth && (await adminFacts(env, url, auth)))
+				...(auth && (await accountType(env, url, auth.userId, auth)))
 			} satisfies SessionInfo,
 			200,
 			// A live session's cookie is renewed, so it ends after 180 days unused (not 180 days
