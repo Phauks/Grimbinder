@@ -1,3 +1,4 @@
+import { libraryItem } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
 
 // A homebrew character whose image won't load (a dead link, or offline) shows TPI's generic
@@ -23,7 +24,7 @@ test('a homebrew image that fails to load falls back to the generic icon', async
 			])
 		)
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText('Dead Link');
+	await expect(libraryItem(page, 'Dead Link')).toBeVisible();
 	await page.goto('/play');
 	const row = page.locator('[data-character="lamplighter"]');
 	await expect(row.getByRole('button', { name: /Lamplighter/ }).locator('img')).toHaveAttribute(
@@ -74,7 +75,7 @@ test.describe('with no service worker', () => {
 				])
 			)
 		});
-		await expect(page.getByTestId('script-details-name')).toHaveText('Hotlink Test');
+		await expect(libraryItem(page, 'Hotlink Test')).toBeVisible();
 		await page.goto('/play');
 		const icon = page
 			.locator('[data-character="oldseadog"]')

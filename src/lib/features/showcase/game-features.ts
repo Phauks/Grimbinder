@@ -119,7 +119,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 			},
 			{
 				id: 'narrator',
-				icon: 'sound',
+				icon: 'soundPlay',
 				title: 'showcase.narrator',
 				line: 'showcase.narratorLine',
 				target: { page: '/new' },

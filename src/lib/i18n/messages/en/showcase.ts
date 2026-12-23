@@ -28,9 +28,6 @@ export const showcase = {
 	'showcase.groupMake': 'Make your own',
 	'showcase.groupLook': 'Looks and sounds',
 	'showcase.groupPeople': 'You and friends',
-	'showcase.narrator': 'No {Host} needed',
-	'showcase.narratorLine':
-		'The app reads the night aloud and keeps the secrets, so everyone at the table plays.',
 	'showcase.campaigns': 'Campaigns',
 	'showcase.campaignsLine':
 		'Some game modes join several games into one, each changed by how the last one ended.',
@@ -60,6 +57,9 @@ export const showcase = {
 	'showcase.nightInfo': "Night info on a player's own screen",
 	'showcase.nightInfoLine':
 		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
+	'showcase.narrator': 'The app reads the night',
+	'showcase.narratorLine':
+		'Pick The app as Host, and it reads each step of a Werewolf night aloud while everyone plays.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',
@@ -100,7 +100,7 @@ export const showcase = {
 	'showcase.raiseHandLine':
 		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
 	'showcase.notes': 'Notes',
-	'showcase.notesLine': 'Notes on each player and on the whole game.',
+	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
 	'showcase.seats': 'Seats',

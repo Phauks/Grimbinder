@@ -19,6 +19,7 @@
 	<p class="icon-credit">{t('shell.iconCredit')}</p>
 	<!-- Their licences travel with the app too: static/licences/noise-removal.txt. -->
 	<p class="icon-credit">{t('shell.noiseCredit')}</p>
+	<p class="icon-credit">{t('shell.voiceCredit')}</p>
 	<SectionStack edge>
 		<PageSection
 			title={t('shell.soundCredits')}
