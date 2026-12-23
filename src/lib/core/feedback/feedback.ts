@@ -29,6 +29,8 @@ export interface GameFeedback {
 	version: typeof FEEDBACK_VERSION;
 	/** Half stars from 0.5 to 5; none when the player didn't rate. */
 	rating?: number;
+	/** The Storyteller's own stars, apart from the game's (Trevor, 2026-12-23); none when not given. */
+	storyteller?: number;
 	/** In `ACCOLADES` order, no repeats. */
 	accolades: AccoladeId[];
 	comment?: string;
@@ -55,7 +57,12 @@ export function emptyFeedback(): GameFeedback {
 
 /** Whether there is anything worth sending: a rating, an accolade or a comment. */
 export function hasFeedback(feedback: GameFeedback): boolean {
-	return feedback.rating !== undefined || feedback.accolades.length > 0 || !!feedback.comment;
+	return (
+		feedback.rating !== undefined ||
+		feedback.storyteller !== undefined ||
+		feedback.accolades.length > 0 ||
+		!!feedback.comment
+	);
 }
 
 /** Adds or removes one accolade, keeping `ACCOLADES` order. */
@@ -84,6 +91,7 @@ export function parseFeedback(raw: unknown): GameFeedback | undefined {
 		anonymous: value.anonymous !== false
 	};
 	if (isRating(value.rating)) feedback.rating = value.rating;
+	if (isRating(value.storyteller)) feedback.storyteller = value.storyteller;
 	if (comment) feedback.comment = comment;
 	return feedback;
 }
@@ -94,24 +102,35 @@ export interface FeedbackSummary {
 	/** Average of the ratings given, to the nearest half star; none when nobody rated. */
 	rating?: number;
 	ratings: number;
+	/** The same for the Storyteller's own stars. */
+	storyteller?: number;
+	storytellerRatings: number;
 	/** How many players gave each accolade, in `ACCOLADES` order. */
 	accolades: { id: AccoladeId; count: number }[];
 }
 
+/** The average of the ratings given, to the nearest half star, and how many there were. */
+function average(ratings: readonly (number | undefined)[]): { rating?: number; count: number } {
+	const rated = ratings.filter((r) => r !== undefined);
+	if (rated.length === 0) return { count: 0 };
+	const mean = rated.reduce((sum, r) => sum + r, 0) / rated.length;
+	return { rating: Math.round(mean * 2) / 2, count: rated.length };
+}
+
 /** Totals for a game's or a script's feedback, as the Storyteller sees it. */
 export function summarizeFeedback(all: readonly GameFeedback[]): FeedbackSummary {
-	const rated = all.flatMap((f) => (f.rating === undefined ? [] : [f.rating]));
+	const game = average(all.map((f) => f.rating));
+	const storyteller = average(all.map((f) => f.storyteller));
 	const summary: FeedbackSummary = {
 		count: all.length,
-		ratings: rated.length,
+		ratings: game.count,
+		storytellerRatings: storyteller.count,
 		accolades: ACCOLADES.map(({ id }) => ({
 			id,
 			count: all.filter((f) => f.accolades.includes(id)).length
 		}))
 	};
-	if (rated.length > 0) {
-		const mean = rated.reduce((sum, r) => sum + r, 0) / rated.length;
-		summary.rating = Math.round(mean * 2) / 2;
-	}
+	if (game.rating !== undefined) summary.rating = game.rating;
+	if (storyteller.rating !== undefined) summary.storyteller = storyteller.rating;
 	return summary;
 }

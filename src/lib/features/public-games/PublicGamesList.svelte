@@ -29,6 +29,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
 	import ListingTags from './ListingTags.svelte';
+	import HostRating from '#lib/features/room/HostRating.svelte';
 	import PingBars from './PingBars.svelte';
 	import { listPublicGames, pingPublicGame } from './public-games-api.ts';
 	import {
@@ -249,7 +250,8 @@
 				{#snippet cell(g, column)}
 					{#if column.id === 'host'}
 						<span class="cell">
-							{#if g.host}<a class="host" href={profileHref(g.host)}>{g.host}</a>{:else}<NoneState
+							{#if g.host}<a class="host" href={profileHref(g.host)}>{g.host}</a
+								>{#if g.hostRating}<HostRating rating={g.hostRating} />{/if}{:else}<NoneState
 									inline
 								/>{/if}
 						</span>
@@ -269,6 +271,13 @@
 											>{` · ${languageName(g.listing.language)}`}</span
 										></span
 									>
+									<!-- On a phone, where the host has no column. -->
+									{#if g.host}
+										<span class="sub by">
+											{g.host}
+											{#if g.hostRating}<HostRating rating={g.hostRating} bare />{/if}
+										</span>
+									{/if}
 								</span>
 								<span class="figs">
 									<span class="fig"
@@ -407,6 +416,12 @@
 			display: none;
 		}
 	}
+	/* The host has a column of its own sooner. */
+	@container data-table (min-width: 40rem) {
+		.sub.by {
+			display: none;
+		}
+	}
 	/* So are the language and the spectators mark, once the widest tables show their columns. */
 	@container data-table (min-width: 57rem) {
 		.lang-line {
@@ -428,6 +443,8 @@
 	}
 	.host {
 		display: block;
+		/* A tall tap target; its words sit in the middle, or right over a rating. */
+		align-content: center;
 		max-inline-size: 100%;
 		overflow: hidden;
 		white-space: nowrap;
@@ -435,6 +452,9 @@
 		color: var(--on-surface);
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
+	}
+	.host:not(:only-child) {
+		align-content: end;
 	}
 	.num {
 		font-variant-numeric: tabular-nums;

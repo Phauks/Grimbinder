@@ -7,9 +7,10 @@
 		checked: boolean;
 		onChange: (checked: boolean) => void;
 		disabled?: boolean;
+		testid?: string;
 	}
 
-	let { description, ...toggle }: Props = $props();
+	let { description, testid, ...toggle }: Props = $props();
 </script>
 
 <!-- An on/off setting; the switch carries its own label so the row is one tap target. -->
@@ -18,6 +19,7 @@
 	data-setting
 	data-search-label={toggle.label}
 	data-search-description={description}
+	data-testid={testid}
 >
 	<Toggle {...toggle} />
 	{#if description}<p class="description">{description}</p>{/if}
