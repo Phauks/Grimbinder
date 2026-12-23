@@ -1,5 +1,6 @@
 /**
- * Sending sign-in emails, behind one interface so the real provider slots in later.
+ * The emails the app sends, what each one says, and how they go out. Each is a function here
+ * that returns `designed(...)`; the look they share is email-design.ts.
  *
  * Production sends real email through Cloudflare Email Service: the `send_email` binding
  * `EMAIL` and the var `EMAIL_FROM` in wrangler.jsonc. It only sends from a domain onboarded
@@ -12,10 +13,11 @@
  * The link in the email is built from the address the request came in on (routes.ts), so the
  * only domain-specific value here is `EMAIL_FROM`.
  */
-import { SITE_URL } from '../../src/lib/core/brand.ts';
+import { BRAND, SITE_URL } from '../../src/lib/core/brand.ts';
 import { SWEEP_DAYS, UNUSED_YEARS } from '../../src/lib/features/account/unused-accounts.ts';
 import type { EmailDelivery } from '../../src/lib/features/account/account-protocol.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
+import { EMAIL_PICTURE, emailHtml, emailText, type EmailContent } from './email-design.ts';
 
 /** The app's name as users see it, shared with the header. */
 const APP_NAME = shell['shell.appName'];
@@ -25,6 +27,8 @@ export interface Email {
 	to: string;
 	subject: string;
 	text: string;
+	/** The designed version. Without it the email goes out as plain text. */
+	html?: string;
 }
 
 export interface EmailSender {
@@ -40,6 +44,7 @@ export interface EmailBinding {
 		subject: string;
 		text: string;
 		html?: string;
+		attachments?: (typeof EMAIL_PICTURE)[];
 	}): Promise<{ messageId: string }>;
 }
 
@@ -50,33 +55,42 @@ export interface EmailEnv {
 	EMAIL_FROM?: string;
 }
 
+/** An email in the app's look, with its plain text version (email-design.ts). */
+function designed(to: string, content: EmailContent): Email {
+	return { to, subject: content.subject, text: emailText(content), html: emailHtml(content) };
+}
+
 /** The sign-in code and link. */
 export function signInEmail(to: string, code: string, link: string): Email {
-	return {
-		to,
+	return designed(to, {
 		subject: `${APP_NAME} sign-in code: ${code}`,
-		text: [
-			`Your ${APP_NAME} sign-in code is ${code}.`,
-			'',
-			`Or open this link on the device you are signing in on:`,
-			link,
-			'',
-			'The code and link work for 10 minutes. If you did not ask to sign in, ignore this email.'
-		].join('\n')
-	};
+		preview: 'Works for 10 minutes. You can also sign in with the button inside.',
+		heading: 'Your sign-in code',
+		blocks: [
+			{ code },
+			{
+				text: 'Type it in on the device you are signing in on, or open this email there and press Sign in.'
+			},
+			{ button: 'Sign in', url: link, lead: 'Sign in:' },
+			{
+				note: 'Both work for 10 minutes. If you did not ask to sign in, ignore this email.'
+			}
+		]
+	});
 }
 
 /** The code that confirms a new address for an existing account. */
 export function changeEmailCode(to: string, code: string): Email {
-	return {
-		to,
+	return designed(to, {
 		subject: `${APP_NAME} code to confirm your new email: ${code}`,
-		text: [
-			`Your code to make this the email address of your ${APP_NAME} account is ${code}.`,
-			'',
-			'The code works for 10 minutes. If you did not ask for this, ignore this email.'
-		].join('\n')
-	};
+		preview: 'Works for 10 minutes.',
+		heading: 'Confirm your new email',
+		blocks: [
+			{ text: `Type this code in to make this the email address of your account at ${APP_NAME}.` },
+			{ code },
+			{ note: 'The code works for 10 minutes. If you did not ask for this, ignore this email.' }
+		]
+	});
 }
 
 /** The code that confirms the person signed in is the account's owner, before a big change. */
@@ -95,16 +109,18 @@ export function confirmCode(to: string, code: string): Email {
 
 /** Sent to the old address once an account's email has changed, so a takeover is noticed. */
 export function emailChangedNotice(to: string, newEmail: string): Email {
-	return {
-		to,
-		subject: `Your ${APP_NAME} email address was changed`,
-		text: [
-			`The email address of your ${APP_NAME} account was changed to ${newEmail}.`,
-			'This address can no longer be used to sign in to it.',
-			'',
-			`If you did not do this, use "Report an issue" in ${APP_NAME} to tell us.`
-		].join('\n')
-	};
+	return designed(to, {
+		subject: `Your email address at ${APP_NAME} was changed`,
+		preview: `It is now ${newEmail}. Was this you?`,
+		heading: 'Your email address was changed',
+		blocks: [
+			{
+				text: `Your account at ${APP_NAME} now uses a new address. This one can no longer sign in to it.`
+			},
+			{ facts: [['New address', newEmail]] },
+			{ text: `If you did not do this, write to us at ${BRAND.supportEmail}.` }
+		]
+	});
 }
 
 /** To the admins, about a report only they read: its number, and none of what it says. */
@@ -122,17 +138,18 @@ export function reportEmail(to: string, id: number): Email {
 
 /** An account nobody used for two years: it goes unless someone signs in (time-limits.ts). */
 export function unusedAccountEmail(to: string): Email {
-	return {
-		to,
+	return designed(to, {
 		subject: `Your account at ${APP_NAME} will be deleted in ${SWEEP_DAYS} days`,
-		text: [
-			`Nobody has used your account at ${APP_NAME} for ${UNUSED_YEARS} years, so it will be deleted in ${SWEEP_DAYS} days, with everything saved to it.`,
-			'',
-			`To keep it, sign in once: ${SITE_URL}/account`,
-			'',
-			'If you no longer want it, you do not need to do anything.'
-		].join('\n')
-	};
+		preview: 'Sign in once to keep it.',
+		heading: `Your account will be deleted in ${SWEEP_DAYS} days`,
+		blocks: [
+			{
+				text: `Nobody has used it for ${UNUSED_YEARS} years, so it will be deleted with everything saved to it. To keep it, sign in once.`
+			},
+			{ button: 'Keep my account', url: `${SITE_URL}/account`, lead: 'Keep my account:' },
+			{ note: 'If you no longer want it, you do not need to do anything.' }
+		]
+	});
 }
 
 class CloudflareSender implements EmailSender {
@@ -147,7 +164,8 @@ class CloudflareSender implements EmailSender {
 			to: message.to,
 			from: { email: this.from, name: APP_NAME },
 			subject: message.subject,
-			text: message.text
+			text: message.text,
+			...(message.html ? { html: message.html, attachments: [EMAIL_PICTURE] } : {})
 		});
 	}
 }
