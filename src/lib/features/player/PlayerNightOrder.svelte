@@ -14,9 +14,11 @@
 		flat?: boolean;
 		/** Where each night's open or closed state is kept on the device. */
 		storageKey?: string;
+		/** The names alone, without their night text. */
+		names?: boolean;
 	}
 
-	let { nights, flat = false, storageKey = 'play:night' }: Props = $props();
+	let { nights, flat = false, storageKey = 'play:night', names = false }: Props = $props();
 </script>
 
 <!-- Who wakes, in order, with TPI's night text (Trevor, 2026-10-15). On screen the nights stack
@@ -27,24 +29,35 @@
 		{#snippet list()}
 			<ol>
 				{#each n.entries as entry, i (i)}
+					{#snippet why()}<span class="why">{entry.out}</span>{/snippet}
 					<!-- Each step as the character row, its night text where the ability goes, and
 					     Dusk, Dawn and the info steps the same row with their picture; no numbers
 					     (Trevor, 2026-11-05: "just don't include numbers"). -->
-					<li data-step={entry.kind === 'marker' ? entry.id : entry.character.id}>
+					<li
+						data-step={entry.kind === 'marker' ? entry.id : entry.character.id}
+						data-place="{n.night}:{entry.kind === 'marker' ? entry.id : entry.character.id}"
+						class:out={entry.out}
+					>
 						{#if entry.kind === 'marker'}
 							{@const said =
 								entry.text ??
 								(isNightMarker(entry.id) ? MARKER_TEXT[entry.id][n.night] : undefined)}
 							<StepPiece
 								step={{ id: entry.id, kind: 'marker', title: entry.title, team: entry.team }}
-								template={said ? 'row' : 'name'}
+								template={said && !names ? 'row' : 'name'}
+								tags={entry.out ? why : undefined}
 								info
 							>
 								{#snippet abilityText()}{said}{/snippet}
 							</StepPiece>
 						{:else}
 							{@const c = entry.character}
-							<StepPiece step={{ id: c.id, kind: 'character', character: c }} template="row" info>
+							<StepPiece
+								step={{ id: c.id, kind: 'character', character: c }}
+								template={names ? 'name' : 'row'}
+								info
+								tags={entry.out ? why : undefined}
+							>
 								{#snippet abilityText()}{#if entry.text}<NightText
 											text={entry.text}
 											character={c}
@@ -66,7 +79,7 @@
 				<Collapsible
 					{title}
 					storageKey="{storageKey}-{n.night}"
-					count={n.entries.filter((e) => e.kind === 'character').length}
+					count={n.entries.filter((e) => e.kind === 'character' && !e.out).length}
 					>{@render list()}</Collapsible
 				>
 			{/if}
@@ -100,6 +113,14 @@
 	}
 	ol {
 		gap: 0;
+	}
+	.out {
+		opacity: 0.55;
+	}
+	.why {
+		font-size: 0.8em;
+		font-weight: var(--text-weight);
+		font-style: italic;
 	}
 	/* A clear line between steps (Trevor, 2026-10-19), with room above and below it. */
 	li {

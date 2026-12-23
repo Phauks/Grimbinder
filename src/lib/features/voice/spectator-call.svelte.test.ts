@@ -24,6 +24,8 @@ it('a spectator listens without being asked for a microphone, and can send once 
 	const { call, sent, view } = phone();
 	view(['audio', 'video']);
 	expect([call.on, call.voiceOn, call.videoOn]).toEqual([true, false, false]);
+	// Room Settings still says what is on for everyone.
+	expect(call.room).toEqual({ voice: true, video: true });
 	await call.join({ mic: true, camera: true });
 	expect(sent).toEqual(['voice-join']);
 	expect(call.muted).toEqual({ audio: true, video: true });

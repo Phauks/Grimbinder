@@ -98,6 +98,19 @@ describe('what the Storyteller gives one player', () => {
 		expect(again).toBe(done);
 	});
 
+	it('takes no one as an answer only where the player may choose no one', () => {
+		const none: ClientMessage = { type: 'night-answer', id: 'i1', seats: [] };
+		const answer = (r: RoomState) => status(r)?.[0]?.answer;
+		expect(answer(send(give(room(), ASK), 'ana', none))).toBeUndefined();
+		const may = give(room(), { ...ASK, orNoOne: true });
+		expect(shown(may, 'ana')).toMatchObject({ kind: 'ask', orNoOne: true });
+		const unknown = send(may, 'ana', { ...none, seats: ['gone' as SeatId] });
+		expect(answer(unknown)).toBeUndefined();
+		const r = send(may, 'ana', none);
+		expect(answer(r)).toEqual([]);
+		expect(shown(r, 'ana')).toBeUndefined();
+	});
+
 	it('keeps a question up until it is answered, and forgets a card once closed', () => {
 		const ask = give(room(), ASK);
 		expect(send(ask, 'ana', { type: 'night-close', id: 'i1' })).toBe(ask);

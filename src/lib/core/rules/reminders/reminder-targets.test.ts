@@ -495,3 +495,32 @@ describe('different to last night', () => {
 		expect(misses(4)).toEqual([]);
 	});
 });
+
+// Trevor, 2026-12-23: a character's own rules say whom it chooses (`chooses`), so the reminder
+// marking them fits only those players, until the reminder has a rule of its own.
+describe('a reminder that marks whom a character chose', () => {
+	const chooser = (rules: object) =>
+		new Map(characters).set('monk', { ...characters.get('monk')!, rules });
+
+	it('fits only the players the choice names', () => {
+		const { session, seats } = grimoire(['monk', 'chef', 'imp!']);
+		const fits = (rules: object) =>
+			seats.filter(
+				(seatId) =>
+					!reminderTargetMisses(
+						session.game,
+						{ characterId: 'monk', label: 'Safe' },
+						seatId,
+						chooser(rules)
+					).length
+			);
+		expect(fits({ chooses: { who: 'alive', count: 2, notSelf: true } })).toEqual([seats[1]]);
+		expect(fits({ chooses: { who: 'dead', count: 'any' } })).toEqual([seats[2]]);
+		expect(
+			fits({
+				chooses: { who: 'dead', count: 'any' },
+				reminderTargets: { Safe: { seat: 'self' } }
+			})
+		).toEqual([seats[0]]);
+	});
+});

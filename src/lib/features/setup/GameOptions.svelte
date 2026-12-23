@@ -13,8 +13,7 @@
 		gameScriptRules
 	} from '#lib/features/modes/game-rules.svelte.ts';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
-	import { choicesOf, type SwitchChoices } from '#lib/features/modes/rule-switches.ts';
-	import { scriptSwitches } from '#lib/features/modes/script-rules.ts';
+	import { choicesOf, type SwitchChoices } from '#lib/core/modes/index.ts';
 	import SpecialRulesDialog from '#lib/features/modes/SpecialRulesDialog.svelte';
 	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -61,7 +60,8 @@
 		const rules = game ? specialRulesOf(game) : [];
 		untrack(() => {
 			ruleIds = game ? gameRuleIds(game) : [];
-			choices = { ...scriptSwitches([game?.script.meta]), ...choicesOf(rules, findRule) };
+			const brought = game ? gameScriptRules(game) : [];
+			choices = choicesOf(rules, (id) => brought.find((r) => r.id === id) ?? findRule(id));
 		});
 	});
 

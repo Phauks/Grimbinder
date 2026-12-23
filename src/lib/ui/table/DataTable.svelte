@@ -10,7 +10,7 @@
 		/** A CSS grid track. Fixed widths keep columns the same whichever rows are drawn. */
 		width?: string;
 		sortable?: boolean;
-		/** With `filterable`: its own filter is set (the button is highlighted). */
+		/** With `filterable`: its own filter is set (Filters says so). */
 		filtered?: boolean;
 		/** With `value`: the filter to use instead of the one its values suggest. */
 		filterKind?: FilterKind;
@@ -19,9 +19,9 @@
 		align?: 'start' | 'end';
 		/** The header shows no visible label (it stays the accessible name). */
 		hideLabel?: boolean;
-		/** `narrow="hide"`: dropped on a narrow table; its filter moves to the first header. */
+		/** `narrow="hide"`: dropped on a narrow table; Filters keeps its filter. */
 		wide?: boolean;
-		/** `wide`, and also dropped on a medium table (under 48rem, e.g. Search on a tablet). */
+		/** `wide`, and also dropped on a medium table (under 57rem, e.g. Search on a tablet). */
 		wider?: boolean;
 		/** The cell has no padding: its content (a full-size button) fills it. */
 		flush?: boolean;
@@ -67,7 +67,6 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { near } from '#lib/ui/near.ts';
-	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import {
 		applyFilters,
 		isActive,
@@ -75,8 +74,8 @@
 		type FilterValue as Value
 	} from '#lib/ui/table/column-filter.ts';
 	import { HiddenColumns, TableWidths } from '#lib/ui/table/column-widths.svelte.ts';
-	import BuiltFilter from '#lib/ui/table/BuiltFilter.svelte';
-	import FilterOptions from '#lib/ui/table/FilterOptions.svelte';
+	import { rowTap } from './row-tap.ts';
+	import TableTools from '#lib/ui/table/TableTools.svelte';
 	import { MAX_WIDTH, columnTrack } from '#lib/ui/table/column-widths.ts';
 	import { RowPaging } from '#lib/ui/table/row-paging.svelte.ts';
 	import { ColumnResize, minWidthOf } from '#lib/ui/table/column-resize.svelte.ts';
@@ -91,7 +90,7 @@
 		cell: Snippet<[T, DataColumn<K, T>]>;
 		sort?: DataSort<K>;
 		onSort?: (column: K) => void;
-		/** Columns' own filters (`filterable`), in a popover from the header; `close` shuts it. */
+		/** Columns' own filters (`filterable`), in the Filters panel; `close` shuts it. */
 		filter?: Snippet<[DataColumn<K, T>, () => void]>;
 		/** The filters the table builds for `value` columns, by column. */
 		columnFilters?: Partial<Record<K, ColumnFilter>>;
@@ -137,11 +136,17 @@
 		 */
 		pageSize?: number;
 		/**
-		 * No box of its own: the table sits flush in a frame that already has one (Trevor,
-		 * 2026-10-18, the Library: "doesn't need to be a separate instance with space between
-		 * the walls").
+		 * The table runs to the walls of a frame around it (Trevor, 2026-10-18, the Library:
+		 * "doesn't need to be a separate instance with space between the walls"), so its rows
+		 * keep their words off them. A table draws no box of its own (Trevor, 2026-12-23).
 		 */
-		frameless?: boolean;
+		framed?: boolean;
+		/**
+		 * What a narrow table's one header row says: `labels`, each column's name over it, or
+		 * `sort`, only what the rows are sorted by. By default `sort` where names can't stand
+		 * over their columns (`secondLine`, `stack`) or the row has one figure to name.
+		 */
+		narrowHeader?: 'labels' | 'sort';
 		/**
 		 * Rows still to come from elsewhere (a site's next pages): their space is kept below
 		 * the drawn rows, and `onend` is called when it comes near.
@@ -174,7 +179,8 @@
 		resizeKey,
 		rowLabel,
 		pageSize,
-		frameless = false,
+		framed = false,
+		narrowHeader,
 		moreRows = 0,
 		onend,
 		columnFilters = $bindable({}),
@@ -191,8 +197,9 @@
 	const columns = $derived(allColumns.filter((c) => keeps(c) || !hidden.has(c.id)));
 	const canFilter = (column: DataColumn<K, T>) =>
 		!!column.value || (!!column.filterable && !!filter);
-	const isFiltered = (column: DataColumn<K, T>) =>
-		column.filterable ? !!column.filtered : isActive(columnFilters[column.id]);
+	const picker = $derived(controls && allColumns.length > 1);
+	const filterable = $derived(columns.filter(canFilter));
+	const hasTools = $derived(picker || filterable.length > 0);
 
 	function setHidden(id: string, hide: boolean) {
 		hidden.set(id, hide);
@@ -221,8 +228,12 @@
 	const track = (column: DataColumn<K, T>) => column.width ?? 'minmax(0, 1fr)';
 	const dragged = (column: DataColumn<K, T>) =>
 		resizable(column) ? widths?.current[column.id] : undefined;
-	/** The header padding the handles take in column `i` (see `th.resizable` below), in --hit. */
+	/**
+	 * The header padding the handles take in column `i` (see `th.resizable` below), in --hit.
+	 * A table that fits its box has them in the gaps between its columns.
+	 */
 	function room(i: number): string | undefined {
+		if (fit !== 'content') return undefined;
 		const end = resizable(columns[i]) ? (i === columns.length - 1 ? 1 : 0.5) : 0;
 		const start = i > 0 && resizable(columns[i - 1]) ? 0.5 : 0;
 		return end + start ? `${end + start} * var(--hit)` : undefined;
@@ -230,7 +241,10 @@
 	// Dragged widths apply to the full table only; narrow tables keep their own tracks.
 	// A resizable column also gets room for its handle, so its header keeps its width.
 	const tracks = $derived(columns.map((c, i) => columnTrack(dragged(c), track(c), room(i))));
-	const template = $derived(tracks.join(' '));
+	/** The header's tools have a track of their own, which the rows leave empty. */
+	const withTools = (tracks: readonly string[]) =>
+		(hasTools ? [...tracks, 'var(--tap-target)'] : tracks).join(' ');
+	const template = $derived(withTools(tracks));
 	const flexible = (track: string) => /fr|%|minmax|auto|content/.test(track);
 	/**
 	 * Where each column that stays in view sideways starts: the columns up to and including
@@ -243,19 +257,32 @@
 			.slice(0, last + 1)
 			.map((_, i) => (i === 0 ? '0rem' : `calc(${tracks.slice(0, i).join(' + ')})`));
 	});
-	const mediumTemplate = $derived(tracks.filter((_, i) => !columns[i].wider).join(' '));
+	const mediumTemplate = $derived(withTools(tracks.filter((_, i) => !columns[i].wider)));
 	const secondLine = $derived(columns.filter((c) => c.secondLine && !c.wide && !c.wider));
+	const kept = $derived(columns.filter((c) => !c.wide && !c.wider));
+	/** The first kept column with a name to show: a narrow header's tools share its place. */
+	const named = $derived(
+		Math.max(
+			0,
+			kept.findIndex((c) => !c.hideLabel)
+		)
+	);
+	/** A narrow table's header row says what it is sorted by, not its columns' names. */
+	const bar = $derived(
+		(hasTools || columns.some((c) => c.sortable)) &&
+			(narrow === 'stack' ||
+				secondLine.length > 0 ||
+				(narrowHeader ? narrowHeader === 'sort' : kept.length <= 2))
+	);
 	// Two lines: the second line's tracks, its first column taking what the others leave.
 	const narrowTemplate = $derived(
 		secondLine.length > 0
-			? secondLine.map((c, i) => (i === 0 ? 'minmax(0, 1fr)' : track(c))).join(' ')
-			: columns
-					.filter((c) => !c.wide && !c.wider)
+			? secondLine
 					.map(track)
+					.map((width, i) => (i > 0 || width.includes('fr') ? width : 'minmax(0, 1fr)'))
 					.join(' ')
+			: kept.map(track).join(' ')
 	);
-	// Filters of columns a narrow table drops; the first header offers them instead.
-	const movedFilters = $derived(columns.filter((c) => (c.wide || c.wider) && canFilter(c)));
 
 	const built = new SvelteSet<string>();
 	let body = $state<HTMLElement>();
@@ -317,19 +344,6 @@
 		}
 	});
 
-	let filterOpen = $state(false);
-	let filterColumn = $state<DataColumn<K, T>>();
-	let filterAnchor = $state<HTMLElement>();
-
-	let pickerOpen = $state(false);
-	let pickerAnchor = $state<HTMLElement>();
-
-	function openFilter(column: DataColumn<K, T>, event: MouseEvent) {
-		filterColumn = column;
-		filterAnchor = event.currentTarget as HTMLElement;
-		filterOpen = true;
-	}
-
 	const resize = new ColumnResize<K>({
 		widths: () => widths,
 		handleRoom: (id) => room(columns.findIndex((c) => c.id === id))
@@ -341,60 +355,29 @@
 	}
 </script>
 
-{#snippet filterButton(column: DataColumn<K, T>, labelled = false)}
-	<button
-		type="button"
-		class="filter"
-		class:labelled
-		class:on={isFiltered(column)}
-		aria-haspopup="dialog"
-		aria-label="Filter {column.label}{isFiltered(column) ? ' (set)' : ''}"
-		onclick={(e) => openFilter(column, e)}
-	>
-		<!-- Moved filters carry their column's name, so several in one header stay distinct. -->
-		{#if labelled}<span class="filter-label" aria-hidden="true">{column.label}</span>{/if}
-		<Icon name="filter" />
-	</button>
-{/snippet}
-
-<!-- Hides and shows columns. `wideOnly`: a narrow table has it on its row of moved filters. -->
-{#snippet columnsButton(wideOnly = false)}
-	<button
-		type="button"
-		class="filter columns-button"
-		class:wide-only={wideOnly}
-		class:on={hidden.count > 0}
-		aria-haspopup="dialog"
-		aria-label="Columns{hidden.count > 0 ? ' (some hidden)' : ''}"
-		onclick={(e) => {
-			pickerAnchor = e.currentTarget;
-			pickerOpen = true;
-		}}
-	>
-		<Icon name="columns" />
-	</button>
-{/snippet}
-
 <!--
 	One table for the whole app (Scripts, Reference). Rows are grid rows with the same fixed
 	tracks, so every row lines up without table layout, and `content-visibility` lets the
 	browser skip rows off screen: sorting 181 Reference rows went from about 1.2 s to 0.2 s
-	at 4x CPU throttling. Sort and filter controls sit in the header row itself.
+	at 4x CPU throttling. Sorting sits in the header row itself, with one Filters button.
+	Thin lines part the rows, with no box around them (Trevor, 2026-12-23: "Open lines").
 -->
 <div
 	class="data-table {narrow}"
 	class:two-line={narrow === 'hide' && secondLine.length > 0}
 	class:fit-content={fit === 'content'}
 	class:boxed
-	class:frameless
+	class:framed
+	class:bar
 	class:fill
 	class:lazy
 	style:--columns={template}
 	style:--columns-medium={mediumTemplate}
+	style:--tools-column={named + 1}
 	style:--columns-narrow={narrowTemplate}
 	style:--row-estimate-line={rowEstimate}
 	style:--row-estimate-two-line={twoLineRowEstimate}
-	{@attach fit === 'content' && watchWidth}
+	{@attach watchWidth}
 >
 	<div
 		class="scroll"
@@ -412,11 +395,10 @@
 							class:wide={column.wide}
 							class:wider={column.wider}
 							class:end={column.align === 'end'}
-							class:control={column.sortable ||
-								canFilter(column) ||
-								(controls && column === fixedColumn)}
 							class:resizable={resizable(column)}
 							class:after-resizable={i > 0 && resizable(columns[i - 1])}
+							class:lead={column === kept[0]}
+							class:shares-tools={column === kept[named]}
 							class:last={i === columns.length - 1}
 							class:sticky={i < stickyStarts.length}
 							class:sticky-end={i === stickyStarts.length - 1}
@@ -424,25 +406,17 @@
 							aria-sort={ariaSort(column)}
 						>
 							<div class="head">
-								{#if column.sortable}
+								{#if column.sortable && !(bar && narrowNow)}
 									<button type="button" class="sort" onclick={() => onSort?.(column.id)}>
 										<span class="label">{column.label}</span>
 										{#if sort?.column === column.id}
 											<Icon
 												name={sort.direction === 'ascending' ? 'sortAscending' : 'sortDescending'}
 											/>
-										{:else}
-											<span class="unsorted"><Icon name="sort" /></span>
 										{/if}
 									</button>
 								{:else}
 									<span class="plain" class:visually-hidden={column.hideLabel}>{column.label}</span>
-								{/if}
-								{#if canFilter(column)}
-									{@render filterButton(column)}
-								{/if}
-								{#if controls && column === fixedColumn && allColumns.length > 1}
-									{@render columnsButton(narrow === 'hide')}
 								{/if}
 							</div>
 							{#if resizable(column)}
@@ -469,27 +443,30 @@
 							{/if}
 						</th>
 					{/each}
-					{#if narrow === 'hide'}
-						<!--
-							A narrow table's dropped columns keep their filters, with Columns, on one
-							wrapping row under the header (Trevor, 2026-10-18: they stacked up in Name).
-						-->
-						<th class="moved" class:has-medium={movedFilters.some((c) => c.wider)}>
-							<div class="head">
-								{#each movedFilters as moved (moved.id)}
-									<span class={moved.wider ? 'medium-only' : 'narrow-only'}
-										>{@render filterButton(moved, true)}</span
-									>
-								{/each}
-								{#if controls && allColumns.length > 1}<span class="narrow-only"
-										>{@render columnsButton()}</span
-									>{/if}
-							</div>
-						</th>
+					{#if hasTools || bar}
+						<td class="tools" class:only-bar={!hasTools}>
+							<TableTools
+								columns={allColumns}
+								shown={columns}
+								{keeps}
+								onshow={(id, show) => setHidden(id, !show)}
+								{picker}
+								{filterable}
+								rows={allRows}
+								filters={columnFilters}
+								onfilter={setFilter}
+								{filter}
+								{empty}
+								bar={bar && narrowNow}
+								{sort}
+								{onSort}
+								lead={kept[named]?.label}
+							/>
+						</td>
 					{/if}
 				</tr>
 			</thead>
-			<tbody bind:this={body}>
+			<tbody bind:this={body} {@attach rowTap}>
 				{#each paging.drawn as row (key(row))}
 					{@const id = key(row)}
 					{@const ready = !lazy || built.has(id)}
@@ -509,6 +486,8 @@
 								<th
 									scope="row"
 									data-col={column.id}
+									class:lead={column === kept[0]}
+									class:flush={column.flush}
 									class:sticky={c < stickyStarts.length}
 									class:sticky-end={c === stickyStarts.length - 1}
 									style:--sticky-start={stickyStarts[c]}
@@ -525,7 +504,9 @@
 									class:wider={column.wider}
 									class:end={column.align === 'end'}
 									class:stack-head={column.stackHead}
+									class:lead={column === kept[0]}
 									class:flush={column.flush}
+									class:tail={column === secondLine.at(-1)}
 									class:sticky={c < stickyStarts.length}
 									class:sticky-end={c === stickyStarts.length - 1}
 									style:--sticky-start={stickyStarts[c]}
@@ -554,40 +535,16 @@
 	</div>
 </div>
 
-<Popover bind:open={filterOpen} anchor={filterAnchor} title="Filter {filterColumn?.label ?? ''}">
-	{#if filterColumn?.filterable && filter}
-		{@render filter(filterColumn, () => (filterOpen = false))}
-	{:else if filterColumn}
-		<BuiltFilter
-			label={filterColumn.label}
-			values={filterColumn.value ? allRows.map(filterColumn.value) : []}
-			current={columnFilters[filterColumn.id]}
-			kind={filterColumn.filterKind}
-			{empty}
-			onchange={(value) => filterColumn && setFilter(filterColumn.id, value)}
-			close={() => (filterOpen = false)}
-		/>
-	{/if}
-</Popover>
-
-<Popover bind:open={pickerOpen} anchor={pickerAnchor} title="Columns">
-	<FilterOptions
-		legend="Columns"
-		hideLegend
-		options={allColumns.map((c) => ({
-			value: c.id,
-			label: c.label,
-			disabled: keeps(c)
-		}))}
-		values={columns.map((c) => c.id)}
-		ontoggle={(id, on) => setHidden(id, !on)}
-	/>
-</Popover>
-
 <style>
 	.data-table {
 		/* A resize handle's width: a full tap target for touch, narrower for a mouse. */
 		--hit: var(--tap-target);
+		/* Space parts the columns and one thin line the rows; the table has no box. */
+		--gap: calc(1.5 * var(--u));
+		/* Above and below each cell. A `flush` cell's own button or link reads it. */
+		--row-pad: calc(0.625 * var(--u));
+		/* From the table's edge to its words: none, so they line up with the page's. */
+		--edge: 0rem;
 		container: data-table / inline-size;
 		min-width: 0;
 		/* Keeps the sticky header and pinned cells' z-index inside the table, so a sticky
@@ -598,14 +555,14 @@
 		max-width: 100%;
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
-		border: var(--card-border);
-		border-radius: var(--card-radius);
-		background: var(--card-background);
 	}
-	.frameless .scroll {
-		border: 0;
-		border-radius: 0;
-		background: none;
+	.framed {
+		--edge: var(--space-3);
+	}
+	/* Its handles take the room between columns, and a cell keeps its own padding, so nothing
+	   shows between a pinned cell and the ones sliding under it. */
+	.fit-content {
+		--gap: 0rem;
 	}
 	.fill {
 		height: 100%;
@@ -651,11 +608,17 @@
 		position: sticky;
 		inset-inline-start: var(--sticky-start);
 		z-index: var(--z-above);
-		background: var(--card-background);
+	}
+	/* Filled as whatever they sit on, so rows pass under them and no band shows at rest. */
+	.fill thead,
+	.boxed thead,
+	.boxed .sticky {
+		background: var(--pin-background, var(--surface));
+		background-attachment: fixed;
 	}
 	/* A line where the scrolling columns slide under. */
-	.sticky-end {
-		box-shadow: inset -1px 0 var(--border);
+	.boxed .sticky-end {
+		box-shadow: inset -1px 0 var(--row-line);
 	}
 	/*
 	 * Pinned header cells sit above the scrolling ones, resize lines included (Trevor,
@@ -667,15 +630,12 @@
 	tbody .sticky {
 		z-index: var(--z-above-2);
 	}
-	thead .sticky,
-	tr.selected > .sticky {
-		background:
-			linear-gradient(var(--surface-selected), var(--surface-selected)), var(--card-background);
-	}
 	tr {
 		display: grid;
 		grid-template-columns: var(--columns);
-		border-bottom: 1px solid var(--border);
+		column-gap: var(--gap);
+		padding-inline: var(--edge);
+		border-bottom: 1px solid var(--row-line);
 	}
 	/*
 	 * Lazy tables' rows off screen skip layout and paint; `auto` remembers each row's real
@@ -692,35 +652,51 @@
 	th,
 	td {
 		min-width: 0;
-		padding: var(--space-1) var(--space-2);
+		padding: var(--row-pad) 0;
 		text-align: start;
+		font-variant-numeric: tabular-nums;
+	}
+	tbody th,
+	tbody td {
+		align-content: center;
+	}
+	.fit-content :is(th, td) {
+		padding-inline: var(--space-2);
 	}
 	.end {
 		text-align: end;
 	}
-	td.flush {
+	tbody .flush {
 		padding: 0;
+	}
+	tbody tr:has(> .flush > :global(:is(a, button):not(:disabled))) {
+		cursor: pointer;
 	}
 	tr.selected {
 		background: var(--surface-selected);
 	}
-	thead {
-		background: var(--surface-selected);
-	}
 	thead tr {
-		border-bottom: var(--card-border);
+		border-bottom-color: var(--head-line);
 	}
-	thead th {
+	thead th,
+	thead td {
 		position: relative;
 		display: flex;
-		align-items: flex-end;
+		align-items: center;
 		padding: 0;
 	}
-	/* The drag handle straddles the header's end edge (inside it for the last column).
-	   A faint line shows where it is. */
+	.tools {
+		justify-content: flex-end;
+	}
+	.only-bar {
+		display: none;
+	}
+	/* The drag handle straddles the header's end edge (inside it for the last column), or sits
+	   in the gap after it. Its line shows under the pointer or in focus. */
 	@media (pointer: fine) {
 		.data-table {
 			--hit: calc(0.75 * var(--u));
+			--row-pad: calc(0.45 * var(--u));
 		}
 	}
 	/*
@@ -736,19 +712,19 @@
 		}
 	}
 	/* Each half of a handle has its own room, so it never covers a sort or filter button. */
-	thead th.resizable {
+	.fit-content thead th.resizable {
 		padding-inline-end: calc(0.5 * var(--hit));
 	}
-	thead th.resizable.last {
+	.fit-content thead th.resizable.last {
 		padding-inline-end: var(--hit);
 	}
-	thead th.after-resizable {
+	.fit-content thead th.after-resizable {
 		padding-inline-start: calc(0.5 * var(--hit));
 	}
 	.resize {
 		position: absolute;
 		inset-block: 0;
-		inset-inline-end: calc(-0.5 * var(--hit));
+		inset-inline-end: calc(-0.5 * (var(--hit) + var(--gap)));
 		z-index: var(--z-above-2);
 		display: flex;
 		justify-content: center;
@@ -757,7 +733,7 @@
 		touch-action: none;
 	}
 	/* The last column's handle stays inside the table, so it never widens the scroll box. */
-	.resize.last {
+	.fit-content .resize.last {
 		inset-inline-end: 0;
 		justify-content: flex-end;
 	}
@@ -766,6 +742,9 @@
 		width: calc(0.125 * var(--u));
 		margin-block: var(--space-2);
 		border-radius: var(--radius-full);
+		background: transparent;
+	}
+	.fit-content .resize::after {
 		background: var(--border);
 	}
 	.resize:hover::after,
@@ -774,11 +753,7 @@
 		width: calc(0.25 * var(--u));
 		background: var(--accent);
 	}
-	/*
-	 * A header keeps its label, sort arrows and filter on one line (Trevor, 2026-10-18: Author's
-	 * buttons dropped under its label); columns are sized to fit them. A narrow table puts the
-	 * filters of the columns it drops on their own row (`.moved`).
-	 */
+	/* A header keeps its label and sort arrow on one line (Trevor, 2026-10-18). */
 	.head {
 		display: flex;
 		align-items: center;
@@ -796,16 +771,19 @@
 		flex: 0 1 auto;
 		min-width: 0;
 		min-height: var(--tap-target);
-		padding: 0 var(--space-2);
+		padding: 0;
 		border: 0;
 		background: none;
 		color: var(--on-surface-muted);
 		font: inherit;
-		font-size: 0.75rem;
-		font-weight: 600;
+		font-size: 0.875rem;
+		font-weight: 500;
 		text-align: start;
 		max-width: 100%;
 		--icon-size: calc(0.95 * var(--u));
+	}
+	.fit-content :is(.sort, .plain) {
+		padding-inline: var(--space-2);
 	}
 	/*
 	 * Labels stay on one line (Trevor, 2026-10-18: Starting alignment took two); columns are
@@ -829,65 +807,16 @@
 	.sort:hover,
 	th[aria-sort='ascending'] .sort,
 	th[aria-sort='descending'] .sort {
-		color: var(--heading);
+		color: var(--on-surface);
 	}
-	.unsorted {
-		display: inline-flex;
-		opacity: 0.45;
+	/* Only the sorted column has an arrow. */
+	th[aria-sort='ascending'] .sort,
+	th[aria-sort='descending'] .sort {
+		font-weight: 700;
 	}
-	.filter {
-		display: grid;
-		place-items: center;
+	.sort :global(.icon) {
 		flex: none;
-		width: var(--tap-target);
-		height: var(--tap-target);
-		padding: 0;
-		border: 0;
-		border-radius: var(--radius-sm);
-		background: none;
-		color: var(--on-surface-muted);
-		cursor: pointer;
-		opacity: 0.6;
-		--icon-size: calc(1 * var(--u));
-	}
-	.filter.labelled {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		width: auto;
-		min-width: var(--tap-target);
-		padding: 0 var(--space-2);
-		font: inherit;
-		font-size: 0.75rem;
-		font-weight: 600;
-		white-space: nowrap;
-		/* Words need 4.5:1: at the icons' 0.6 they were 3.2:1 on the raised surface. */
-		opacity: 0.85;
-	}
-	.filter:hover {
-		opacity: 1;
-	}
-	.filter.on {
-		background: var(--accent);
-		color: var(--on-accent);
-		opacity: 1;
-	}
-	.narrow-only,
-	.medium-only,
-	.moved {
-		display: none;
-	}
-	/* The row of moved filters spans the table; it wraps if they don't fit on one line. */
-	thead th.moved {
-		grid-column: 1 / -1;
-		border-top: 1px solid var(--border);
-	}
-	th.moved .head {
-		flex-wrap: wrap;
-	}
-	/* The column picker sits at the end of the header of the column that can't be hidden. */
-	.columns-button {
-		margin-inline-start: auto;
+		color: var(--heading);
 	}
 	tbody th {
 		font-weight: 600;
@@ -899,7 +828,11 @@
 	.more-rows {
 		height: calc(var(--undrawn) * var(--row-estimate));
 	}
+	.empty {
+		--none-inset: 0rem;
+	}
 	.empty > :global(td) {
+		align-content: center;
 		grid-column: 1 / -1;
 	}
 	.visually-hidden {
@@ -911,19 +844,19 @@
 		white-space: nowrap;
 	}
 
-	/* `hide` on a medium table: the `wider` columns go first; their filters move as below. */
-	@container data-table (max-width: 48rem) {
+	@container data-table (min-width: 60rem) {
+		.data-table:not(.fit-content) tr {
+			column-gap: calc(2 * var(--u));
+		}
+	}
+
+	/* `hide` on a medium table: the `wider` columns go first. */
+	@container data-table (max-width: 57rem) {
 		.hide tr {
 			grid-template-columns: var(--columns-medium);
 		}
 		.hide .wider {
 			display: none;
-		}
-		.hide .medium-only {
-			display: contents;
-		}
-		.hide .moved.has-medium {
-			display: flex;
 		}
 	}
 
@@ -939,15 +872,39 @@
 		.sticky,
 		thead .sticky {
 			position: static;
-			background: none;
-			box-shadow: none;
 		}
-		thead th.resizable,
-		thead th.resizable.last,
-		thead th.after-resizable {
-			padding-inline: 0;
+		tr {
+			column-gap: var(--u);
 		}
-		/* `hide`: the wide columns go; their filters sit in the first header. */
+		/* One line: what the rows are sorted by, then Filters. The columns' names stay for
+		   screen readers. */
+		.bar thead tr {
+			display: block;
+		}
+		.bar thead th {
+			position: absolute;
+			width: 1px; /* px-ok: out of sight, for screen readers */
+			height: 1px; /* px-ok: out of sight, for screen readers */
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.bar .tools {
+			display: block;
+		}
+		/* Under its own names, the tools share the first name's column, so no row gives up room. */
+		.hide:not(.bar) thead tr {
+			grid-auto-flow: dense;
+		}
+		.hide:not(.bar) thead .shares-tools,
+		.hide:not(.bar) .tools {
+			/* Over the pinned name it shares the place of. */
+			z-index: var(--z-above-2);
+			grid-area: 1 / var(--tools-column);
+		}
+		.hide:not(.bar) .tools {
+			justify-self: end;
+		}
+		/* `hide`: the wide columns go. */
 		.hide tr {
 			grid-template-columns: var(--columns-narrow);
 		}
@@ -955,25 +912,25 @@
 		.hide .wider {
 			display: none;
 		}
-		.hide .narrow-only,
-		.hide .medium-only {
-			display: contents;
-		}
-		.hide .moved {
-			display: flex;
-		}
-		.hide .wide-only {
-			display: none;
-		}
 		/* `secondLine`: the first column has the first line to itself; the rest wrap under it. */
 		.two-line table {
 			--row-estimate: var(--row-estimate-two-line);
 		}
-		.two-line tr > :first-child {
+		.two-line .lead {
 			grid-column: 1 / -1;
 		}
 		/* The second line sits close under the first: one row, not two. */
-		.two-line tbody td:not(:first-child) {
+		.two-line tbody td:not(.lead) {
+			padding-top: 0;
+		}
+		/* It ends where the row does. */
+		.two-line .tail,
+		.two-line .tail > :global(*) {
+			justify-content: flex-end;
+			text-align: end;
+		}
+		.two-line tbody td.flush:not(.lead) > :global(*) {
+			min-height: 0;
 			padding-top: 0;
 		}
 
@@ -981,44 +938,18 @@
 		/* clip, not visible: tap areas past a word must not widen the box (no sideways scroll). */
 		.stack .scroll {
 			overflow-x: clip;
-			border: 0;
-			border-radius: 0;
-			background: none;
 		}
 		.stack table {
 			width: auto;
 			min-width: 0;
 		}
-		.stack thead {
-			background: none;
-		}
-		.stack thead tr {
-			display: flex;
-			flex-wrap: wrap;
-			gap: var(--space-1);
-			margin-bottom: var(--space-2);
-			border: 0;
-		}
-		/* Columns with no control are labelled on each row's fields instead. */
-		.stack thead th:not(.control) {
-			display: none;
-		}
-		.stack thead th .head {
-			border: var(--card-border);
-			border-radius: var(--radius-full);
-			background: var(--card-background);
-		}
-		.stack .filter {
-			border-radius: var(--radius-full);
-		}
 		.stack tbody tr {
 			grid-template-columns: auto minmax(0, 1fr);
 			align-items: center;
-			margin-bottom: var(--space-3);
-			padding: var(--space-2);
-			border: var(--card-border);
-			border-radius: var(--card-radius);
-			background: var(--card-background);
+			padding-block: var(--space-3);
+		}
+		.stack tbody :is(th, td) {
+			padding: var(--space-1) 0;
 		}
 		/* As on the cards: the value sits beside its label when there is room, else under it. */
 		.stack tbody td:not(.stack-head) {

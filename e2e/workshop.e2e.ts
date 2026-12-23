@@ -8,6 +8,7 @@ import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { chooseGame, pickOption } from './new-game.ts';
+import { sortBy } from './tables.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
@@ -1385,7 +1386,7 @@ test('Charts rank the items, narrowed by time in the Workshop, kind and game', a
 		.locator('.name')
 		.filter({ hasText: new RegExp(`^(${loved}|${taken})$`) });
 	await expect(rows).toHaveText([loved, taken]);
-	await page.getByRole('columnheader').getByRole('button', { name: 'Downloads' }).first().tap();
+	await sortBy(page.getByTestId('workshop-table'), 'Downloads');
 	await expect(rows).toHaveText([taken, loved]);
 	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Most favourited');
 	await expect(rows).toHaveText([loved, taken]);
@@ -2110,23 +2111,23 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${name}` });
 	await publish.getByLabel("What's new").fill('First version.');
-	// It waits for an answer, and AI used for what AI made.
+	// It waits for an answer, and AI helped create it for what AI made.
 	const send = publish.getByRole('button', { name: 'Publish', exact: true });
 	const words = publish.getByRole('button', { name: 'Words', exact: true });
 	await expect(send).toBeDisabled();
 	await expect(words).toBeDisabled();
-	await pickOption(page, publish.getByRole('combobox', { name: 'AI use' }), 'AI used');
+	await pickOption(page, publish.getByRole('combobox', { name: 'AI use' }), 'AI helped create it');
 	await expect(send).toBeDisabled();
 	await words.tap();
 	await publish.getByRole('button', { name: 'Pictures', exact: true }).tap();
 	await send.tap();
 
 	const said = page.getByTestId('workshop-ai');
-	await expect(said).toContainText('AI used: words, pictures');
+	await expect(said).toContainText('AI helped create it: words, pictures');
 	await expect(said).toContainText('Stated by the author');
 	const itemUrl = page.url();
 
-	// Search finds it under AI used, and not under No AI used.
+	// Search finds it under AI helped create it, and not under No AI used.
 	const reader = (await signedIn(browser, 'chooser')).page;
 	await reader.goto('/scripts');
 	await reader.getByRole('searchbox').fill(name);
@@ -2134,12 +2135,12 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	const filter = reader.getByRole('combobox', { name: 'AI use' });
 	await pickOption(reader, filter, 'No AI used');
 	await expect(row).toHaveCount(0);
-	await pickOption(reader, filter, 'AI used');
+	await pickOption(reader, filter, 'AI helped create it');
 	await expect(row).toBeVisible();
 
 	// Only who works on it changes it, from its page.
 	await reader.goto(itemUrl);
-	await expect(reader.getByTestId('workshop-ai')).toContainText('AI used');
+	await expect(reader.getByTestId('workshop-ai')).toContainText('AI helped create it');
 	await expect(reader.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
 	const change = async (on: Page, use: string) => {
 		await on.getByRole('button', { name: 'Change AI use' }).tap();
@@ -2150,18 +2151,29 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await (await change(page, 'No AI used')).getByRole('button', { name: 'Confirm' }).tap();
 	await expect(said).toContainText('No AI used');
 
+	// Made by people, and AI only turned it into the app's file (Trevor, 2026-12-23).
+	const added = 'AI only added it to the app';
+	await (await change(page, added)).getByRole('button', { name: 'Confirm' }).tap();
+	await expect(said).toContainText(added);
+	await reader.goto('/scripts');
+	await reader.getByRole('searchbox').fill(name);
+	await pickOption(reader, filter, 'AI helped create it');
+	await expect(row).toHaveCount(0);
+	await pickOption(reader, filter, added);
+	await expect(row).toBeVisible();
+
 	// An admin's correction stays: its author can't change it, on the page or with a new version.
 	const adminContext = await browser.newContext(testInfo.project.use);
 	const admin = await adminContext.newPage();
 	await signIn(admin, listedAdmin(testInfo, 9));
 	await admin.goto(itemUrl);
-	const correct = await change(admin, 'AI used');
+	const correct = await change(admin, 'AI helped create it');
 	await correct.getByRole('button', { name: 'Rules', exact: true }).tap();
 	await correct.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(admin.getByTestId('workshop-ai')).toContainText('Corrected by an admin');
 	await adminContext.close();
 	await page.reload();
-	await expect(said).toContainText('AI used: rules');
+	await expect(said).toContainText('AI helped create it: rules');
 	await expect(page.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
 	await page.goto('/library');
 	await page

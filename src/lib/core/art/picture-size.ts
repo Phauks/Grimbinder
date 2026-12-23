@@ -13,7 +13,12 @@ export interface PixelSize {
 /** The most pixels an art pack picture may have on a side. */
 export const MAX_PICTURE_SIDE = 1024;
 
-const DATA_PICTURE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+=*)$/;
+/** The pictures a shared file may hold, by the type a data address names, as people know them. */
+export const PICTURE_TYPES = { png: 'PNG', jpeg: 'JPEG', webp: 'WebP' } as const;
+
+const DATA_PICTURE = new RegExp(
+	`^data:image/(${Object.keys(PICTURE_TYPES).join('|')});base64,([A-Za-z0-9+/]+=*)$`
+);
 
 function bytesOf(base64: string): Uint8Array | undefined {
 	try {

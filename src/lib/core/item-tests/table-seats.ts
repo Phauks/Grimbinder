@@ -1,7 +1,7 @@
 /**
  * What the tests of every game the app runs at a table share (elections, one night games): a
  * seat is its place in the cast or a role, the first seat cast with it, written "@2" or
- * "@merlin" in a free-form value; answers name seats by place, as the games themselves do.
+ * "@lookout" in a free-form value; answers name seats by place, as the games themselves do.
  */
 import { isObject } from '#lib/core/data/validate.ts';
 
@@ -27,7 +27,7 @@ export function castSeat(roles: readonly string[], ref: SeatRef): number {
 	return seat;
 }
 
-/** The value with each "@merlin" or "@2" text as the place it names, once a game is in play. */
+/** The value with each "@lookout" or "@2" text as the place it names, once a game is in play. */
 export function withPlaces(
 	value: unknown,
 	placeOf: ((ref: SeatRef) => number) | undefined

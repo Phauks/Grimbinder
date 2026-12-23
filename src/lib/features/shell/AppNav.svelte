@@ -21,7 +21,7 @@
 		<div class="nav-scroll" data-own-scroll>
 			<div class="brand-row">
 				<NavMenuButton />
-				<a class="brand" href={resolve('/')}><AppName trim /></a>
+				<a class="brand" href={resolve('/')}><AppName /></a>
 			</div>
 			<NavList />
 		</div>
@@ -54,7 +54,8 @@
 			   in a strip above it (Trevor, 2026-11-05). The brand row holds that space instead. */
 			padding: 0 var(--menu-inset) var(--space-4);
 		}
-		/* The app's name beside the hamburger, where the header had them. */
+		/* The app's logo beside the hamburger, where the header had them, no taller than it, so the
+		   row keeps its height. */
 		.brand-row {
 			display: flex;
 			align-items: center;
@@ -63,10 +64,8 @@
 			margin-bottom: var(--space-2);
 		}
 		.brand {
-			font-size: 1.1rem;
+			min-width: 0;
 			text-decoration: none;
-			display: inline-flex;
-			align-items: center;
 		}
 	}
 </style>

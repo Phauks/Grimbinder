@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ICON_SETS, ICON_SLOTS, isIconChoice, type IconSlot } from '#lib/ui/icons/catalogue.ts';
-import { contrastRatio, resolveToken } from '#lib/core/themes/contrast.ts';
+import { readFileSync } from 'node:fs';
+import { contrastRatio, parseHex, resolveToken } from '#lib/core/themes/contrast.ts';
 import { THEMES } from './registry.ts';
 import { FIXED_COLORS } from '#lib/core/themes/team-colors.ts';
 import { EDGE_PAIRS } from '#lib/core/themes/tokens.test-support.ts';
 import { SEMANTIC_TOKENS, TEXT_PAIRS } from '#lib/core/themes/tokens.ts';
+
+const components = readFileSync('src/lib/ui/tokens/components.css', 'utf8');
 
 describe('contrast helpers', () => {
 	it('match the WCAG reference values', () => {
@@ -59,6 +62,27 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
 			const halo = colour('--picture-halo', '--surface');
 			expect(contrastRatio(colour(picture, plain), halo), picture).toBeGreaterThanOrEqual(4.5);
 		}
+	});
+
+	// Chat sits straight on the pane, as its other tabs do (Trevor, 2026-12-23), or on a page.
+	it.each(['--surface-raised', '--surface'])('chat bubbles stand out and read on %s', (behind) => {
+		const colour = (token: string) => resolveToken(token, table);
+		const back = parseHex(colour(behind));
+		const bubble = (name: string) => {
+			const mix = new RegExp(`${name}: color-mix\\(in srgb, var\\((--[\\w-]+)\\) (\\d+)%`).exec(
+				components
+			);
+			const [ink, share] = [parseHex(colour(mix![1])), Number(mix![2]) / 100];
+			const mixed = ink.map((part, i) => Math.round(part * share + back[i] * (1 - share)));
+			return `#${mixed.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+		};
+		const [theirs, own] = [bubble('--chat-bubble'), bubble('--chat-bubble-own')];
+		for (const text of ['--on-surface', '--heading']) {
+			expect(contrastRatio(colour(text), theirs), text).toBeGreaterThanOrEqual(4.5);
+			expect(contrastRatio(colour(text), own), text).toBeGreaterThanOrEqual(4.5);
+		}
+		expect(contrastRatio(theirs, colour(behind))).toBeGreaterThan(1.15);
+		expect(contrastRatio(own, theirs)).toBeGreaterThan(1.25);
 	});
 
 	it('maps icon slots only to bundled catalogue choices', () => {

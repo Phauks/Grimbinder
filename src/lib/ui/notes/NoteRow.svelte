@@ -177,6 +177,8 @@
 	/* The title is written in the same well as the text under it, so the two read as one note
 	   (Trevor, 2026-11-19: they "look and feel different"); a view-only note has neither. */
 	.line :global(.title-field) {
+		flex: 1 1 35%;
+		min-width: 35%;
 		border-radius: var(--radius-md);
 		background: var(--surface-selected);
 	}
@@ -209,15 +211,17 @@
 	.title:disabled {
 		opacity: 1;
 	}
+	/* As wide as whose note it is needs, down to what the title leaves; only then is it cut. */
 	.actions {
 		display: flex;
+		flex: 0 1 auto;
 		align-items: center;
 		gap: var(--space-1);
+		min-width: 0;
 	}
 	.owner {
 		display: flex;
 		align-items: center;
-		max-width: 50%;
 		min-width: 0;
 	}
 	[data-typing] .actions {

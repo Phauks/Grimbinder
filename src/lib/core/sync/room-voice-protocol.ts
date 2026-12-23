@@ -19,7 +19,7 @@ import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { CallPart, Communication, MediaKind, VoicePhase, VoiceView } from './room-voice.ts';
 import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
 
-/** A track this device publishes on its connection: where (`mid`), its name and kind. */
+/** A track this device publishes on its connection: where (`mid`), its name, kind, and if it is `idle`. */
 export interface LocalTrack extends PublishedTrack {
 	mid: string;
 }
@@ -54,6 +54,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-camera'; on: boolean }
 	/** This device turned its microphone off (it sends nothing) or back on. */
 	| { type: 'voice-mic'; on: boolean }
+	/** This device sends its large picture now, as the room asked (`voice-large`). */
+	| { type: 'voice-large' }
 	/** Raise this device's own hand to speak, or lower it (room-voice-hands.ts). */
 	| { type: 'voice-hand'; on: boolean }
 	/**
@@ -118,7 +120,7 @@ export type VoiceClientMessage =
 	  }
 	/** The game's names captions should spell right, such as its script's characters. */
 	| { type: 'voice-caption-words'; words: string[] }
-	/** Each device keeps the lines it heard after the game (`on`), or forgets them (test page). */
+	/** Each device keeps the lines it heard after the game (`on`), or forgets them (no screen yet). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
 	| { type: 'voice-record'; on: boolean };
@@ -162,10 +164,10 @@ export type VoiceServerMessage =
 	/** Cameras may be on: on joining, and when a new month's data brings them back. */
 	| { type: 'voice-cameras-on' }
 	/**
-	 * Send this device's large picture in HD, or at its usual size again: someone shows its face
-	 * big, in a game with Pro.
+	 * Send this device's large picture (`on`), as someone shows its face big, or stop. `hd` in a
+	 * game with Pro. The device answers `voice-large` once it sends it.
 	 */
-	| { type: 'voice-hd'; on: boolean }
+	| { type: 'voice-large'; on: boolean; hd?: true }
 	/** Where to connect: STUN and, when set up, short-lived TURN servers. */
 	| { type: 'voice-ice'; iceServers: { urls: string[]; username?: string; credential?: string }[] }
 	/** Joined: the SFU's answer to the device's offer, when it sent one. */
@@ -252,6 +254,7 @@ const CLIENT_TYPES = new Set([
 	'voice-unseen',
 	'voice-camera',
 	'voice-mic',
+	'voice-large',
 	'voice-hand',
 	'voice-lower-hand',
 	'voice-mirror',
@@ -353,7 +356,12 @@ function cleanTracks(raw: unknown): LocalTrack[] | null {
 	for (const t of raw as Record<string, unknown>[]) {
 		if (typeof t !== 'object' || t === null) return null;
 		if (!isMid(t.mid) || !isName(t.name) || (t.kind !== 'audio' && t.kind !== 'video')) return null;
-		tracks.push({ mid: t.mid, name: t.name, kind: t.kind });
+		tracks.push({
+			mid: t.mid,
+			name: t.name,
+			kind: t.kind,
+			...(t.idle === true && { idle: true })
+		});
 	}
 	return tracks;
 }
@@ -379,6 +387,7 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return sdpOk(m.sdp, MAX_ANSWER) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
 		case 'voice-ready':
 		case 'voice-connected':
+		case 'voice-large':
 		case 'voice-leave':
 		case 'voice-all-to-town':
 		case 'voice-history':
@@ -526,6 +535,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-unseen',
 		'voice-camera',
 		'voice-mic',
+		'voice-large',
 		'voice-hand',
 		'voice-captions',
 		'voice-transcribe-me',

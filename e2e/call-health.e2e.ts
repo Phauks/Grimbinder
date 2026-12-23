@@ -1,15 +1,17 @@
-import { createHash, randomBytes } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
+import { joinCall, withCallService, type CallJoin } from './call-service.ts';
+import { chooseScript, toBoard } from './new-game.ts';
+import { openPane } from './players.ts';
 
 /**
  * Making calls reliable on phones (online play): the call's microphone and camera drop-downs,
  * Mirror my camera, Check microphone, and what a blocked microphone says, on the phone (an
  * iPhone's Safari) and the tablet (Android Chrome). Chromium's fake devices stand in for a real
  * microphone: a beeping "Fake Default Audio Input" and two more. No Realtime app runs in tests,
- * so the call itself says voice is not set up; joining, rejoining, headsets and a mirrored camera
- * are tested against Cloudflare (/mnt/project-files/online-play/cf-reconnect.js) and in
- * core/sync/call-*.test.ts. What a phone offers to send is read from its join, to a pretend room.
+ * so the page's room connection answers for one (call-service.ts); rejoining, headsets and a
+ * mirrored camera are tested against Cloudflare (/mnt/project-files/online-play/cf-reconnect.js)
+ * and in core/sync/call-*.test.ts. What a phone offers to send is read from its join.
  */
 
 // Fake devices, but no fake prompt: a test allows the microphone by granting it, and one that
@@ -21,21 +23,52 @@ test.use({
 	launchOptions: { executablePath: chromiumPath(), args: ['--use-fake-device-for-media-stream'] }
 });
 
-/** A new room, as its Storyteller would open it; this page joins it as a player. */
-async function openCall(page: Page): Promise<void> {
-	const hostKey = randomBytes(32).toString('hex');
-	const hostKeyHash = createHash('sha256').update(hostKey).digest('hex');
-	// Rooms opened are limited per network address; each test's room gets its own.
-	const part = () => Math.floor(Math.random() * 254) + 1;
-	const response = await page.request.post('/api/rooms', {
-		data: { hostKeyHash },
-		headers: { 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` }
-	});
-	const { code } = (await response.json()) as { code: string };
-	await page.goto('/spikes/voice');
-	await page.getByRole('textbox', { name: 'Room code' }).fill(code);
-	await page.getByRole('button', { name: 'Connect' }).tap();
-	await expect(page.getByTestId('voice-status')).toContainText('not set up');
+/**
+ * This page's own game with its call on, as its Storyteller; the set-up opens by itself, before
+ * this device's first call.
+ */
+async function openCall(page: Page): Promise<Locator> {
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	await page.goto(board);
+	const session = await openPane(page, 'Call');
+	await session.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
+	return setupOf(page);
+}
+
+/** The same with Video on too; closed unanswered, the set-up opens again as Video comes on. */
+async function openVideoCall(page: Page): Promise<Locator> {
+	const setup = await openCall(page);
+	await setup.getByRole('button', { name: 'Close' }).tap();
+	await expect(setup).toHaveCount(0);
+	const session = await openPane(page, 'Call');
+	await session.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
+	return setupOf(page);
+}
+
+/** Opens the set-up from the Call view. */
+async function openSetup(page: Page): Promise<Locator> {
+	const session = await openPane(page, 'Call');
+	await session.getByRole('button', { name: /^Microphone and camera/ }).tap();
+	return setupOf(page);
+}
+
+/** The voice and video set-up, once it is open. */
+async function setupOf(page: Page): Promise<Locator> {
+	const setup = page.getByRole('dialog', { name: 'Voice and video' });
+	await expect(setup).toBeVisible();
+	return setup;
+}
+
+/** The app opened again on the same game: its set-up is back, as this device never joined. */
+async function openAgain(page: Page): Promise<Locator> {
+	await page.reload();
+	return setupOf(page);
 }
 
 test.describe('with a working microphone', () => {
@@ -47,6 +80,7 @@ test.describe('with a working microphone', () => {
 		page.on('console', (message) => {
 			if (/noise removal|Content Security/i.test(message.text())) blocked.push(message.text());
 		});
+		await withCallService(page);
 		await openCall(page);
 		const noise = page.getByTestId('call-noise');
 		await expect(noise).toHaveText(/Standard/);
@@ -60,7 +94,7 @@ test.describe('with a working microphone', () => {
 		await expect(level).toHaveAttribute('data-checking', 'false', { timeout: 15_000 });
 		await expect(page.getByTestId('call-problem')).toHaveText('');
 		await expect(noise).toHaveText(/Strong/);
-		await openCall(page);
+		await openAgain(page);
 		await expect(noise).toHaveText(/Strong/);
 		expect(blocked).toEqual([]);
 	});
@@ -70,6 +104,7 @@ test.describe('with a working microphone', () => {
 		context
 	}) => {
 		await context.grantPermissions(['microphone', 'camera']);
+		await withCallService(page);
 		await openCall(page);
 		const level = page.getByTestId('call-level');
 		await page.getByTestId('call-check').tap();
@@ -91,14 +126,15 @@ test.describe('with a working microphone', () => {
 		await expect(mic).toHaveText(/Fake Audio Input 1/);
 
 		// Kept for next time.
-		await openCall(page);
+		await openAgain(page);
 		await expect(page.getByTestId('call-mic-device')).toHaveText(/Fake Audio Input 1/);
 	});
 });
 
 test('Mirror my camera is a switch beside the camera, kept for next time', async ({ page }) => {
-	await openCall(page);
-	const mirror = page.locator('[data-scope="switch"][data-part="root"]', {
+	await withCallService(page);
+	const setup = await openCall(page);
+	const mirror = setup.locator('[data-scope="switch"][data-part="root"]', {
 		hasText: 'Mirror my camera'
 	});
 	const box = mirror.getByRole('checkbox');
@@ -106,7 +142,7 @@ test('Mirror my camera is a switch beside the camera, kept for next time', async
 	await mirror.locator('[data-part="control"]').tap();
 	await expect(box).toBeChecked();
 	// Kept for next time, so a rejoin and the next call send the picture mirrored too.
-	await openCall(page);
+	await openAgain(page);
 	await expect(box).toBeChecked();
 	await mirror.locator('[data-part="control"]').tap();
 	await expect(box).not.toBeChecked();
@@ -116,6 +152,7 @@ test.describe('with the microphone blocked', () => {
 	test('Check microphone says the microphone is blocked and how to allow it on this phone', async ({
 		page
 	}, testInfo) => {
+		await withCallService(page);
 		await openCall(page);
 		await page.getByTestId('call-check').tap();
 		const problem = page.getByTestId('call-problem');
@@ -127,32 +164,6 @@ test.describe('with the microphone blocked', () => {
 		await expect(page.getByTestId('call-level')).toHaveAttribute('data-checking', 'false');
 	});
 });
-
-interface Join {
-	sdp: string;
-	tracks: { mid: string; name: string; kind: string }[];
-}
-
-/** Joins the call of a pretend room with the camera on; what the phone sent to join. */
-async function joinWithCamera(page: Page): Promise<Join> {
-	const joined = new Promise<Join>((resolve) => {
-		void page.routeWebSocket(/\/api\/room\//, (ws) => {
-			ws.onMessage((raw) => {
-				const message = JSON.parse(String(raw)) as { type: string } & Join;
-				if (message.type === 'voice-ready') {
-					ws.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
-					ws.send(JSON.stringify({ type: 'voice-view', on: true, names: {}, you: 'me' }));
-				}
-				if (message.type === 'voice-join') resolve(message);
-			});
-		});
-	});
-	await page.goto('/spikes/voice');
-	await page.getByRole('textbox', { name: 'Room code' }).fill('123456');
-	await page.getByRole('button', { name: 'Connect' }).tap();
-	await page.getByRole('button', { name: 'Join with camera' }).tap();
-	return joined;
-}
 
 /** The video formats each camera stream of `sdp` offers. */
 const videoFormats = (sdp: string) =>
@@ -167,13 +178,23 @@ test('a camera goes out as VP9 only, its small and large pictures apart @data-ch
 	page,
 	context
 }) => {
+	test.setTimeout(60_000);
 	await context.grantPermissions(['microphone', 'camera']);
-	const { sdp, tracks } = await joinWithCamera(page);
+	const joins: CallJoin[] = [];
+	await withCallService(page, (join) => joins.push(join));
+	const setup = await openVideoCall(page);
+	await setup.getByTestId('call-camera').tap();
+	await joinCall(page);
+	await expect.poll(() => joins.length).toBeGreaterThan(0);
+	const [{ sdp, tracks }] = joins;
 	expect(tracks.map((t) => `${t.kind} ${t.name}`)).toEqual([
 		'audio mic',
 		'video cam',
-		'video cam-large'
+		'video cam-large',
+		'audio spare'
 	]);
+	// The large one waits until someone shows this face big.
+	expect(tracks.filter((t) => t.idle).map((t) => t.name)).toEqual(['cam-large', 'spare']);
 	const formats = videoFormats(sdp);
 	expect(formats).toHaveLength(2);
 	for (const offered of formats) {
@@ -186,6 +207,7 @@ test('a browser without VP9 joins with its voice, and says why it has no cameras
 	page,
 	context
 }) => {
+	test.setTimeout(60_000);
 	await context.grantPermissions(['microphone', 'camera']);
 	await page.addInitScript(() => {
 		const all = RTCRtpSender.getCapabilities.bind(RTCRtpSender);
@@ -194,8 +216,14 @@ test('a browser without VP9 joins with its voice, and says why it has no cameras
 			return found && { ...found, codecs: found.codecs.filter((c) => !/vp9/i.test(c.mimeType)) };
 		};
 	});
-	const { sdp, tracks } = await joinWithCamera(page);
-	expect(tracks.map((t) => t.name)).toEqual(['mic']);
-	expect(videoFormats(sdp)).toEqual([]);
-	await expect(page.getByTestId('voice-status')).toContainText('can only use voice in calls');
+	const joins: CallJoin[] = [];
+	await withCallService(page, (join) => joins.push(join));
+	const setup = await openVideoCall(page);
+	await expect(setup.getByTestId('call-camera')).toBeDisabled();
+	await joinCall(page);
+	await expect.poll(() => joins.length).toBeGreaterThan(0);
+	expect(joins[0].tracks.map((t) => t.name)).toEqual(['mic', 'spare']);
+	expect(videoFormats(joins[0].sdp)).toEqual([]);
+	await openSetup(page);
+	await expect(setup.getByTestId('call-problem')).toContainText('can only use voice in calls');
 });

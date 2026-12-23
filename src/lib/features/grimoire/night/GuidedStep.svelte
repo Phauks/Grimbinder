@@ -40,6 +40,8 @@
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
+	import { askedPlayers } from '#lib/core/rules/night/asked-players.ts';
+	import AskTokens from './AskTokens.svelte';
 	import StepReminderRow from './StepReminderRow.svelte';
 	import type { PaneTokenDrag } from '#lib/features/grimoire/hosting/pane-tokens.ts';
 	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
@@ -179,6 +181,16 @@
 		// A jinx's night choice places none of its character's reminders (JinxChoiceStep).
 		tokensOf && !step?.jinxChoice ? tokenRows(game, tokensOf, total) : []
 	);
+	/** The players asked whom they choose, and the row their Ask sits above (AskTokens). */
+	const asks = $derived.by(() => {
+		if (!send.on || !tokensOf || rows.length === 0) return [];
+		const { id } = tokensOf;
+		return send.holders.flatMap((seatId) => {
+			const asked = askedPlayers(game, seatId, id, night, characters);
+			const row = asked && rows.find((r) => r.label === asked.tokens[0]);
+			return row ? [{ seatId, asked, above: row.key }] : [];
+		});
+	});
 
 	let moveConfirm = $state<ReturnType<typeof ReminderMoveConfirm>>();
 	let choosing = $state<{ label: string; at?: { reminderId: string } } | undefined>();
@@ -385,7 +397,17 @@
 {/snippet}
 
 <!-- The night, not the step: the step's row beneath already names it (Trevor, 2026-11-06). -->
-{#snippet reminderRow({ label, at, copy }: (typeof rows)[number])}<StepReminderRow
+{#snippet reminderRow({
+	label,
+	at,
+	copy,
+	key
+}: (typeof rows)[number])}{#each asks.filter((a) => a.above === key) as { seatId, asked } (seatId)}<AskTokens
+			{seatId}
+			{asked}
+			{rows}
+			onplace={(token) => putOn(token.label, token.at, token.seatId)}
+		/>{/each}<StepReminderRow
 		{game}
 		{characters}
 		character={tokensOf}
@@ -470,7 +492,7 @@
 					{holders}
 					together={step.id === 'minioninfo'}
 				/>
-				{#if step.info || numberStep || placedCards.rest.length + placedCards.onLine.flat().length > 0}<StepSendNames
+				{#if step.info || numberStep || asks.length > 0 || placedCards.rest.length + placedCards.onLine.flat().length > 0}<StepSendNames
 					/>{/if}{/if}
 			<!-- What to do comes before any information (Trevor, 2026-10-20). Every step's text
 			     is its Steps, Dusk, Dawn and the info steps too (Trevor, 2026-11-06: "treated

@@ -5,11 +5,12 @@
 	import {
 		combineRules,
 		type GameMode,
-		SPECIAL_RULES,
 		type RuleConflict,
 		type SpecialRule,
 		type StackedPick,
-		STANDARD
+		STANDARD,
+		switched,
+		type SwitchChoices
 	} from '#lib/core/modes/index.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -22,14 +23,13 @@
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-	import { customRules, findRule } from './custom-rules.svelte.ts';
+	import { builtInRules, customRules, findRule } from './custom-rules.svelte.ts';
 	import { allModes, customModes, findMode } from './custom-modes.svelte.ts';
 	import { heldModes, heldRules } from './held-picks.ts';
 	import { betaName, forGame } from './game-fit.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import ShareModeDialog from './ShareModeDialog.svelte';
 	import { shownAbout } from './own-wording.svelte.ts';
-	import { switched, type SwitchChoices } from './rule-switches.ts';
 	import SpecialRuleRow from './SpecialRuleRow.svelte';
 	import { conflictText, matchingRules } from './rule-search.ts';
 
@@ -80,7 +80,7 @@
 		/** The chosen rules' ids, in the order chosen. */
 		ruleIds: readonly string[];
 		onChange: (ids: string[]) => void;
-		/** The Storyteller's choices for rules' own switches (rule-switches.ts). */
+		/** The Storyteller's choices for rules' own switches (core/modes/switches.ts). */
 		choices: SwitchChoices;
 		onSwitch: (choices: SwitchChoices) => void;
 		/** Import, which takes a mode or rule by link, file or JSON. */
@@ -128,7 +128,7 @@
 		forGame(rules, ruleset).filter((r) => !fromScript.some((s) => s.id === r.id));
 	const shownFromScript = $derived(matchingRules(fromScript, term));
 	// With those a game of one's own comes with, which are its author's to change, not this list's.
-	const shown = $derived(matchingRules(listed([...SPECIAL_RULES, ...heldRules()]), term));
+	const shown = $derived(matchingRules(listed([...builtInRules(), ...heldRules()]), term));
 	const shownCustom = $derived(matchingRules(listed(customRules.list), term));
 	/**
 	 * Every game mode for the game but Standard, which is what no mode means; a picked one stays,
