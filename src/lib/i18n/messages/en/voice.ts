@@ -18,7 +18,6 @@ export const voice = {
 	'voice.call.voice': 'Voice',
 	'voice.call.video': 'Video',
 	'voice.call.chat': 'Chat',
-	'voice.call.muteOthers': 'Mute others in nominations',
 	// Recording a game (Trevor, 2026-12-22: "recording and saving videos and audio should be
 	// pro"; words from the privacy review, consent-wording.md).
 	'voice.record.switch': 'Record',
@@ -149,6 +148,9 @@ export const voice = {
 	'voice.health.mirror': 'Mirror my camera',
 	'voice.health.check': 'Check microphone',
 	'voice.health.level': 'Microphone level',
+	'voice.sensitivity.title': 'Sensitivity',
+	'voice.sensitivity.auto': 'Automatic',
+	'voice.sensitivity.all': 'Everything is sent',
 	'voice.noise.title': 'Noise removal',
 	'voice.noise.strong': 'Strong',
 	'voice.noise.strongHint': 'Only your voice. Runs on this device.',
@@ -172,7 +174,6 @@ export const voice = {
 	'voice.moderation.cameraIsOff': 'Camera off',
 	'voice.moderation.removed': 'The {Host} took you out of the call',
 	'voice.notice.muted': 'The {Host} muted you',
-	'voice.notice.quiet': 'You are muted during this nomination',
 	'voice.notice.quietOver': 'You can be heard again',
 	'voice.notice.unmuted': 'The {Host} unmuted you',
 	'voice.notice.cameraOff': 'The {Host} turned off your camera',

@@ -35,7 +35,7 @@ describe('grim/icon-meaning', () => {
 		expect(await problems('<IconButton icon="pen" label="Edit token" onclick={go} />')).toBe(2);
 		expect(
 			await problems(
-				`<IconButton icon="buildCharacter" label={t('library.editCharacter')} onclick={go} />`
+				`<IconButton icon="buildCharacter" label={t('schedule.editGame')} onclick={go} />`
 			)
 		).toBe(1);
 		expect(await problems('<Button icon="notes" onclick={go}>Rename</Button>')).toBe(1);
@@ -47,7 +47,7 @@ describe('grim/icon-meaning', () => {
 	it('allows the pencil, and buttons that say something else', async () => {
 		expect(await problems('<IconButton icon="edit" label="Edit token" onclick={go} />')).toBe(0);
 		expect(
-			await problems(`<IconButton icon="edit" label={t('library.editCharacter')} onclick={go} />`)
+			await problems(`<IconButton icon="edit" label={t('schedule.editGame')} onclick={go} />`)
 		).toBe(0);
 		expect(await problems('<IconButton icon="add" label="Add a seat" onclick={go} />')).toBe(0);
 		expect(await problems('<Button onclick={go}>Edit</Button>')).toBe(0);
