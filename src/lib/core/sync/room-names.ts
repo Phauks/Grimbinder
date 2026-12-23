@@ -9,8 +9,8 @@ const key = (name: string) => name.replace(/\s+/g, ' ').trim().toLocaleLowerCase
 
 /**
  * The numbered name of each member whose name another member already has, by member id, in
- * join order with seated players first. Only the phones at this game count: seated, connected
- * now (`present`), or connected during it.
+ * join order with seated players first. Only the phones at this game count: connected now
+ * (`present`), or connected during it.
  */
 export function numberedNames(
 	room: RoomState,
@@ -55,11 +55,12 @@ export function sameNameIds(room: RoomState, present?: ReadonlySet<string>): str
 	return atGame.flatMap((m) => ((count.get(key(m.name!)) ?? 0) > 1 ? [m.memberId] : []));
 }
 
-/** The named phones at this game: seated, connected now (`present`), or connected during it. */
+/**
+ * The named phones at this game: connected now (`present`), or connected during it. One from an
+ * earlier game that only holds a seat by its name leaves that name to the phone that is here.
+ */
 function namedAtGame(room: RoomState, present?: ReadonlySet<string>): RoomMember[] {
 	return room.members.filter(
-		(m) =>
-			m.name !== undefined &&
-			(m.seatId !== undefined || !present || present.has(m.memberId) || m.game === room.gameId)
+		(m) => m.name !== undefined && (!present || present.has(m.memberId) || m.game === room.gameId)
 	);
 }

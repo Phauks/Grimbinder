@@ -474,10 +474,11 @@ export function bankOwners(
 
 /**
  * A placed reminder's look, for a `BoardReminder` off the board (a seat's sheet, a dialog
- * about it): its words and, for a generic ∞ token, its symbol or copied art.
+ * about it) or one in hand before it is placed: its words and, for a generic ∞ token, its
+ * symbol or copied art.
  */
 export function placedLook(
-	reminder: ReminderInstance,
+	reminder: Omit<ReminderInstance, 'reminderId'>,
 	characters: ReadonlyMap<CharacterId, Character>
 ) {
 	return {

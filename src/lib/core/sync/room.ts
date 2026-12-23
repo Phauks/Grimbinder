@@ -556,8 +556,8 @@ export function unseat(room: RoomState, memberId: string): RoomState {
 /**
  * New public state from the Storyteller. Seats that no longer exist lose their phone; a
  * different game clears every seat, every seat request and any open vote, but names stay.
- * The phones connected now (`present`) become part of a different game; before the room's
- * first game, every phone that joined does.
+ * The phones connected now (`present`) become part of a different game; with no game on the
+ * table, so does every phone that joined since the last one (`betweenGames`).
  */
 export function publish(
 	room: RoomState,
@@ -567,7 +567,8 @@ export function publish(
 ): RoomState {
 	const newGame = room.gameId !== undefined && room.gameId !== gameId;
 	const joins = (m: RoomMember) =>
-		room.gameId !== gameId && (room.gameId === undefined || !!present?.has(m.memberId));
+		room.gameId !== gameId &&
+		((room.gameId === undefined && m.game === undefined) || !!present?.has(m.memberId));
 	const seats = new Set(state.seats.map((s) => s.seatId));
 	const keep = (seatId?: SeatId) => !newGame && seatId !== undefined && seats.has(seatId);
 	// A vote, and the game being over, belong to their game.
