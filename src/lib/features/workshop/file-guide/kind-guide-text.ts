@@ -2,15 +2,17 @@ import type { SharedKind } from '#lib/core/modes/shared-kinds.ts';
 import { FILE_GUIDES, type GuideLimit } from '#lib/core/workshop/file-guide/index.ts';
 import { maxFile } from '#lib/core/workshop/workshop.ts';
 import { guideWriter, type GuideFormat } from '#lib/features/modes/guide-writer.ts';
-import { intl, t } from '#lib/i18n/locale.svelte.ts';
+import { formatMaxBytes } from '#lib/i18n/bytes.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 
-/** A kind's own limits, then the size every file of it is held to. */
+/**
+ * What a file of this kind may be, and the most it may weigh (Trevor, 2026-12-23: "Max File
+ * Size", "acceptable file types", "in kb/mb"), then the kind's own limits.
+ */
 export const guideLimits = (kind: SharedKind): GuideLimit[] => [
-	...FILE_GUIDES[kind].limits,
-	{
-		name: t('workshop.guide.largest'),
-		value: t('workshop.guide.characters', { count: intl.number(maxFile(kind)) })
-	}
+	{ name: t('workshop.guide.types'), value: t('workshop.guide.json') },
+	{ name: t('workshop.guide.maxSize'), value: formatMaxBytes(maxFile(kind)) },
+	...FILE_GUIDES[kind].limits
 ];
 
 /** One kind's page of the File guide as one file to download. */

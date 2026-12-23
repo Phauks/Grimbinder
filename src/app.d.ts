@@ -18,6 +18,8 @@ declare global {
 			drawLocked?: boolean;
 			/** The grimoire was opened with a typed Grim view password, not the link. */
 			password?: boolean;
+			/** The Room was opened by Back from a game chosen in it, so New game is open over it. */
+			back?: boolean;
 		}
 		// interface Platform {}
 	}

@@ -69,6 +69,16 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	// Ann's open page gets it without a reload.
 	await expect(lines(ann.page)).toContainText('Same time Friday?');
 
+	// A pinned message is at hand for both, until either unpins it (Trevor picked it, 2026-12-22).
+	await lineAction(ann.page, 'Same time Friday?', 'Pin');
+	const pinned = (page: Page) => page.getByRole('dialog', { name: 'Pinned messages' });
+	await bob.page.getByTestId('chat-pins').tap();
+	await expect(pinned(bob.page)).toContainText('Same time Friday?');
+	await pinned(bob.page).getByRole('button', { name: 'Unpin' }).tap();
+	await expect(pinned(bob.page)).not.toContainText('Same time Friday?');
+	await bob.page.keyboard.press('Escape');
+	await expect(ann.page.getByTestId('chat-pins')).toBeDisabled();
+
 	// A message deleted by who wrote it goes for both.
 	await lineAction(bob.page, 'Same time Friday?', 'Delete');
 	const sure = bob.page.getByRole('alertdialog', { name: 'Delete this message?' });

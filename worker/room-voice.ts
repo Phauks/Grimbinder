@@ -448,7 +448,8 @@ export function voiceMessage(
 	if (
 		message.type === 'voice-chat' ||
 		message.type === 'voice-chat-edit' ||
-		message.type === 'voice-chat-react'
+		message.type === 'voice-chat-react' ||
+		message.type === 'voice-chat-pin'
 	) {
 		return Promise.all([
 			host.ctx.storage.get<VoiceState>(VOICE_KEY),

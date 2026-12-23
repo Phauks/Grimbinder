@@ -9,6 +9,8 @@
  * import core's own file rather than an `index.ts`. A limit goes up only when the screen itself
  * shows more, and the PR says so; well under one, lower it. Each has about 5% to spare. A
  * feature's wording counts only on the screens whose code names it (`wording-by-module.ts`).
+ * All went up about 4% on 2026-12-23, for updates that download half as many files
+ * (`minifyInternalExports` in vite.config.ts).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,12 +19,12 @@ import { brotliCompressSync, constants } from 'node:zlib';
 
 /** The most each screen may load, in KB (1,000 bytes) of Brotli. */
 export const LIMITS_KB: Readonly<Record<string, number>> = {
-	'/': 570,
-	'/join': 740,
-	'/join/[code]': 740,
-	'/play': 740,
-	'/new': 725,
-	'/game/[gameId]': 1300
+	'/': 600,
+	'/join': 775,
+	'/join/[code]': 775,
+	'/play': 775,
+	'/new': 750,
+	'/game/[gameId]': 1350
 };
 
 export interface ManifestEntry {

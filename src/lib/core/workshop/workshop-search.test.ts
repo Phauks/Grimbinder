@@ -161,6 +161,15 @@ describe('sortItems', () => {
 		]);
 	});
 
+	it('sorts games A to Z by the name the screen shows', () => {
+		const shown = (i: WorkshopItem) => gameName(i.game);
+		expect(names(sortItems(all, { column: 'game', descending: false }, shown))).toEqual([
+			'Hidden Wolves',
+			'Lantern Festival',
+			'Whispering Pines'
+		]);
+	});
+
 	it('sorts the newest update first', () => {
 		expect(names(sortItems(all, { column: 'updated', descending: true }))).toEqual([
 			'Whispering Pines',
@@ -179,5 +188,6 @@ describe('nextWorkshopSort', () => {
 		expect(nextWorkshopSort(turned, 'favourites')).toBeUndefined();
 		expect(nextWorkshopSort(undefined, 'downloads')).toEqual(DEFAULT_SORT);
 		expect(nextWorkshopSort(DEFAULT_SORT, 'name')).toEqual({ column: 'name', descending: false });
+		expect(nextWorkshopSort(DEFAULT_SORT, 'game')).toEqual({ column: 'game', descending: false });
 	});
 });

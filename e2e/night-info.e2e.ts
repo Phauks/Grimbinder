@@ -1,0 +1,149 @@
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { seat, seatSheet } from './first-night.ts';
+import { chooseScript, toBoard } from './new-game.ts';
+import { checklistRow, nightStep } from './night-step.ts';
+import { pickNumber } from './number-select.ts';
+import { openProfile, setPlayerName } from './player-name.ts';
+import { closePane, openPane } from './players.ts';
+import { nameSeat } from './seat-name.ts';
+import { tapStartGame } from './start-game.ts';
+import { openTab } from './tabs.ts';
+
+// A night step on its player's own device in an online game (plan M161; Trevor's pick, 2026-12-23,
+// "A: Middle of the board"). Who may be sent what, and which character a card may name, is unit
+// tested (core/sync/room-night-info.test.ts, info-source.test.ts); here it is on the screens.
+
+const CAST = ['Fortune Teller', 'Spy', 'Imp', 'Monk', 'Empath', 'Chef', 'Butler'];
+
+/** The first night of an online game, with Ann the Fortune Teller and Ben the Spy on their own phones. */
+async function onlineNight(page: Page, browser: Browser, testInfo: TestInfo) {
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await pickNumber(page, 'Players', CAST.length);
+	await toBoard(page);
+	const sheet = seatSheet(page);
+	for (const [i, name] of CAST.entries()) {
+		await seat(page, i + 1).tap();
+		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+		await page
+			.getByRole('dialog', { name: `Character for Seat ${i + 1}` })
+			.getByRole('button', { name: new RegExp(`^${name}(, Recommended)?$`) })
+			.tap();
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+	}
+	await nameSeat(page, 1, 'Ann');
+	await nameSeat(page, 2, 'Ben');
+	await tapStartGame(
+		page,
+		page
+			.getByRole('list', { name: 'Reminder bank' })
+			.locator('..')
+			.getByRole('button', { name: 'Start game', exact: true })
+	);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.goto(board);
+	const session = await openPane(page, 'Call');
+	await session.getByText('Voice', { exact: true }).tap();
+	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
+	await closePane(page);
+	const join = async (name: string) => {
+		const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+		await phone.goto(`/join/${code}`);
+		await openProfile(phone);
+		await setPlayerName(phone, name);
+		await phone.keyboard.press('Escape');
+		await openTab(phone, 'Grim');
+		await expect(phone.locator('[data-testid="grim-seat"][data-mine]')).toBeVisible();
+		return phone;
+	};
+	const ann = await join('Ann');
+	const ben = await join('Ben');
+	await openPane(page, 'Night');
+	const open = async (name: string) => {
+		await checklistRow(page, name).locator('button.main').tap();
+		return nightStep(page, name);
+	};
+	return { ann, ben, open };
+}
+
+test('a night step asks its player and answers on their own board', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(150_000);
+	const { ann, ben, open } = await onlineNight(page, browser, testInfo);
+	const step = await open('Fortune Teller');
+	const ask = step.getByTestId('ask-player');
+	const card = ann.getByTestId('night-info');
+
+	// Asked: Ann's own seats take the choice, and only Ann's board says anything.
+	await ask.tap();
+	await expect(ask).toHaveText(/Asked/);
+	await expect(ask).toBeDisabled();
+	await expect(card).toContainText('Choose 2 players');
+	await expect(card).toContainText('Fortune Teller');
+	const confirm = card.getByRole('button', { name: 'Confirm' });
+	await expect(confirm).toBeDisabled();
+	await ann.getByTestId('grim-seat').nth(2).tap();
+	await ann.getByTestId('grim-seat').nth(3).tap();
+	await confirm.tap();
+	await expect(card).toHaveCount(0);
+
+	// Her choice fills in the step, and its answer goes back to her.
+	const answers = step.getByTestId('night-yes-no');
+	const yes = answers.getByRole('listitem').filter({ hasText: /^\s*Yes/ });
+	const send = yes.getByTestId('send-to-player');
+	const button = send.getByRole('button').last();
+	await button.scrollIntoViewIfNeeded();
+	expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+	// The row, as the button itself sits lower while it is held down.
+	const before = await send.boundingBox();
+	await button.tap();
+	await expect(card).toContainText('Yes');
+	await expect(card).toContainText('Fortune Teller');
+	await expect(send.getByRole('status')).toHaveText('Seen');
+	await expect(button).toHaveAccessibleName('Take back');
+	// Nothing moved as it was sent and seen.
+	expect(await send.boundingBox()).toEqual(before);
+	await expect(ben.getByTestId('night-info')).toHaveCount(0);
+
+	// Closed, it can be sent again, once without saying whose it is, and taken back.
+	await card.getByRole('button', { name: 'Close' }).tap();
+	await expect(card).toHaveCount(0);
+	await expect(button).toHaveAccessibleName('Send to Ann');
+	const names = step.getByTestId('step-send-names');
+	await names.getByText('Name the character on the card').tap();
+	await button.tap();
+	await expect(card).toContainText('Yes');
+	await expect(card).toContainText('Storyteller');
+	await expect(card).not.toContainText('Fortune Teller');
+	await expect(names.getByRole('checkbox')).toBeChecked();
+	await button.tap();
+	await expect(card).toHaveCount(0);
+});
+
+test('the Spy looks at the Grimoire in place of their town', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(150_000);
+	const { ann, ben, open } = await onlineNight(page, browser, testInfo);
+	const step = await open('Spy');
+	await step.getByTestId('send-to-player').getByRole('button').tap();
+	const grimoire = ben.getByTestId('night-grimoire');
+	await expect(grimoire.getByRole('heading', { name: 'Grimoire' })).toBeVisible();
+	await expect(grimoire.locator('[aria-label^="Seat 3:"]')).toHaveAttribute('aria-label', /Imp/);
+	await expect(ben.getByTestId('player-grim')).toHaveCount(0);
+	await expect(ann.getByTestId('night-grimoire')).toHaveCount(0);
+	await expect(step.getByTestId('send-to-player').getByRole('status')).toHaveText('Seen');
+
+	// Closed, their own town is back.
+	await grimoire.getByRole('button', { name: 'Close' }).tap();
+	await expect(grimoire).toHaveCount(0);
+	await expect(ben.getByTestId('player-grim')).toBeVisible();
+});

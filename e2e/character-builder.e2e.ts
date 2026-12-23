@@ -232,6 +232,14 @@ test('an ability gets who it chooses and what happens from drop-downs', async ({
 	await expect(ability).toHaveValue(
 		'Each night*, choose a player (not yourself): they are poisoned a number.'
 	);
+
+	// "A living player" is the same choice as "an alive player" (Trevor, 2026-12-23): one option,
+	// and an ability written the other way shows it.
+	await ability.fill('Each night*, choose a living player: they are drunk.');
+	const chooses = page.getByRole('combobox', { name: 'Chooses' });
+	await expect(chooses).toContainText('choose an alive player');
+	await chooses.tap();
+	await expect(page.getByRole('option', { name: /living/ })).toHaveCount(0);
 });
 
 // Character collections from the builder (Trevor, 2026-10-18: "in character builder, allow
@@ -549,4 +557,29 @@ test("builds a character for another game, with that game's types", async ({ pag
 	await expect(
 		page.getByTestId('character-picker').getByRole('button', { name: 'Alpha', exact: true })
 	).toBeVisible();
+});
+
+// Trevor, 2026-12-23: "when selecting character type, should show details", set by the game. He
+// picked the card under the drop-down, as tall as its tallest type so nothing below moves.
+test("shows what the chosen type is, from its game's file", async ({ page }) => {
+	await page.goto('/build-character');
+	const about = page.getByTestId('type-about');
+	const type = page.getByRole('combobox', { name: 'Character type' });
+	const height = async () => (await about.boundingBox())?.height;
+	await expect(about).toContainText('How many');
+
+	await pickOption(page, type, 'Minion');
+	const shown = (text: string) => about.getByText(text, { exact: true }).filter({ visible: true });
+	await expect(shown('Evil')).toBeVisible();
+	await expect(shown('1 to 3, with 5 to 15 players')).toBeVisible();
+	const before = await height();
+	await pickOption(page, type, 'Traveller');
+	await expect(shown('The Storyteller picks')).toBeVisible();
+	await expect(shown('Evil')).toHaveCount(0);
+	expect(await height()).toBe(before);
+
+	await pickOption(page, page.getByTestId('character-game'), 'Werewolf');
+	await pickOption(page, type, 'Werewolf');
+	await expect(shown('Werewolves')).toBeVisible();
+	await expect(shown('Always 2')).toBeVisible();
 });

@@ -37,6 +37,7 @@ import { readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup, GroupInfo } from './group.ts';
 import { unlistFromGroup } from '../schedule-routes.ts';
+import { handlePolls } from './poll-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
 
@@ -323,6 +324,8 @@ export async function handleGroups(
 	}
 	if (request.method !== 'POST') return fail(404, 'Not found');
 	const body = await readBody(request);
+	const polls = await handlePolls(env, path, accountId, body);
+	if (polls) return polls;
 	switch (path) {
 		case GROUP_CREATE_API:
 			return json(await create(env, accountId, body));

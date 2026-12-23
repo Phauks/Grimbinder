@@ -77,7 +77,11 @@
 							/>
 						{/if}
 						<span class="spacer"></span>
-						<ShowToPlayerButton onclick={() => show(seatId, task)} />
+						<ShowToPlayerButton
+							what="alignment:{seatId}"
+							to={[seatId]}
+							onclick={() => show(seatId, task)}
+						/>
 					</li>
 				{/each}
 				{#if !task.done}
