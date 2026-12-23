@@ -16,6 +16,8 @@ export interface RingRoom {
 	centre: number;
 	/** How tall the middle may be between the seats over and under it, in px. */
 	centreHeight: number;
+	/** The same for a narrow middle, such as a QR code: seats to its sides don't limit it. */
+	coreHeight: number;
 }
 
 /** The largest token, as a share of the board's shorter side. */
@@ -38,6 +40,10 @@ const SIDE_SEAT = 72;
 const SIDE_GAP = 16;
 /** A seat this near the board's middle line, as a share of its height, is beside the middle. */
 const BESIDE = 0.3;
+/** How wide a narrow middle is: a share of the board's shorter side, within these, in px. */
+const CORE_SHARE = 0.45;
+const CORE_MIN = 180;
+const CORE_MAX = 250;
 
 export function ringRoom(
 	points: readonly SeatPoint[],
@@ -73,24 +79,27 @@ export function ringRoom(
 		beside ? inner - Math.max(disc, SIDE_SEAT) - SIDE_GAP : width - 2 * SIDE_GAP
 	);
 	// The middle sits on the board's own middle, so its nearer side sets how tall it may be.
-	const over = at.filter((p) => Math.abs(p.x - width / 2) < (centre + disc) / 2);
 	const mid = height / 2;
-	const centreHeight =
+	const heightOf = (middle: number) =>
 		2 *
 		Math.max(
 			0,
 			Math.min(
 				mid,
-				...over.map((p) =>
-					p.y < mid ? mid - p.y - disc / 2 - NAME - (crowded ? 0 : MARK) : p.y - disc / 2 - mid
-				)
+				...at
+					.filter((p) => Math.abs(p.x - width / 2) < (middle + disc) / 2)
+					.map((p) =>
+						p.y < mid ? mid - p.y - disc / 2 - NAME - (crowded ? 0 : MARK) : p.y - disc / 2 - mid
+					)
 			)
 		);
+	const core = Math.min(CORE_MAX, Math.max(CORE_MIN, CORE_SHARE * Math.min(width, height)));
 	return {
 		disc,
 		crowded,
 		centre,
-		centreHeight,
+		centreHeight: heightOf(centre),
+		coreHeight: heightOf(Math.min(core, centre)),
 		name: Math.max(disc, Math.min(NAME_MAX, gap, edge))
 	};
 }
