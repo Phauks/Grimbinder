@@ -68,7 +68,7 @@
 		{/each}
 	</ul>
 {:else}
-	<NoneState />
+	<NoneState icon="players" text={t('room.waiting.nobody')} />
 {/if}
 
 <ConfirmDialog
