@@ -11,7 +11,9 @@
 	const WHY = {
 		'public-games': 'account.adult.publicGames',
 		recording: 'account.adult.recording',
-		pro: 'account.adult.pro'
+		pro: 'account.adult.pro',
+		// Buying and selling are contracts too.
+		'workshop-sales': 'account.adult.pro'
 	} as const satisfies Record<AdultFeature, MessageKey>;
 
 	let adult = $state(false);

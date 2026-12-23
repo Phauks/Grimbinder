@@ -7,6 +7,7 @@ import { RETIRED_TABLE } from './copies/workshop.ts';
 import { ISSUE_TABLES } from './workshop-issues.ts';
 import { LATELY_TABLE } from './workshop-lately.ts';
 import { PEOPLE_TABLE } from './workshop-people.ts';
+import { SALES_TABLES } from './workshop-sales.ts';
 import { REVIEW_TABLE } from './workshop-reviews.ts';
 
 /** Where an item version's file and tests are kept in R2. */
@@ -24,7 +25,11 @@ const ADDED: Readonly<Record<string, readonly (readonly [name: string, type: str
 		['beta_code', 'TEXT'],
 		['code_uses', 'INTEGER NOT NULL DEFAULT 0'],
 		// Whether AI was used (Trevor, 2026-12-22, workshop-ai.ts); unknown for those before it.
-		['ai', 'TEXT']
+		['ai', 'TEXT'],
+		// Paid items (Trevor, 2026-12-23, workshop-sales.ts).
+		['price', 'INTEGER'],
+		['price_by', 'TEXT'],
+		['withdrawn', 'INTEGER NOT NULL DEFAULT 0']
 	],
 	version: [
 		// Each version's tests file (M100, 2026-12-18).
@@ -64,7 +69,10 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			needs TEXT NOT NULL,
 			facets TEXT NOT NULL DEFAULT '{}',
 			ai TEXT,
-			hidden INTEGER NOT NULL DEFAULT 0
+			hidden INTEGER NOT NULL DEFAULT 0,
+			price INTEGER,
+			price_by TEXT,
+			withdrawn INTEGER NOT NULL DEFAULT 0
 		);
 		CREATE INDEX IF NOT EXISTS item_author ON item (author);
 		CREATE TABLE IF NOT EXISTS version (
@@ -92,6 +100,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 		${REVIEW_TABLE}
 		${ISSUE_TABLES}
 		${PEOPLE_TABLE}
+		${SALES_TABLES}
 	`);
 	const columnsOf = (table: string) =>
 		sql

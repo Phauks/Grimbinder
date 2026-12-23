@@ -49,12 +49,19 @@ describe("a Storyteller's own pack, not on the Workshop", () => {
 		});
 	});
 
+	it('says when the Storyteller bought it, so nobody keeps it', () => {
+		const bought = { ...own, paid: true as const };
+		const offered = setRoomArt(newRoom('host'), { hash: HASH, name: 'Inked', own: bought });
+		expect(offered.art?.own).toEqual(bought);
+	});
+
 	it('changes nothing for malformed facts', () => {
 		const room = newRoom('host');
 		for (const bad of [
 			{ ...own, bytes: 0 },
 			{ ...own, bytes: 3_000_000 },
 			{ ...own, pictures: -1 },
+			{ ...own, paid: 'yes' },
 			{ ...own, sites: ['not a host'] },
 			{ ...own, sites: Array.from({ length: 21 }, (_, i) => `s${i}.com`) }
 		])

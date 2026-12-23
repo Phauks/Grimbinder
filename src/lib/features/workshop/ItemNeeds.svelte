@@ -7,6 +7,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { priceText } from './sales/sales-text.ts';
 	import { libraryVersion } from './workshop-library.svelte.ts';
 	import { kindIcon } from './workshop-text.ts';
 
@@ -14,8 +15,10 @@
 	interface Props {
 		needs: readonly WorkshopItem[];
 		withNeeds: boolean;
+		/** The ids of those the reader has to buy first, which don't download with it. */
+		toBuy?: readonly string[];
 	}
-	let { needs, withNeeds = $bindable() }: Props = $props();
+	let { needs, withNeeds = $bindable(), toBuy = [] }: Props = $props();
 
 	const there = (need: WorkshopItem) => libraryVersion(need.id) !== undefined;
 </script>
@@ -37,6 +40,9 @@
 						{#if there(need)}
 							<Icon name="check" />
 							{t('workshop.inLibrary')}
+						{:else if toBuy.includes(need.id)}
+							<Icon name="buy" />
+							{t('sales.needs.buy', { price: priceText(need.price) })}
 						{:else if withNeeds}
 							<Icon name="download" />
 							{t('workshop.needsWith')}
@@ -50,7 +56,7 @@
 		<Toggle
 			label={t('workshop.needsAll')}
 			checked={withNeeds}
-			disabled={needs.every(there)}
+			disabled={needs.every((need) => there(need) || toBuy.includes(need.id))}
 			onChange={(on) => (withNeeds = on)}
 		/>
 	{/if}

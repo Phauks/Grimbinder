@@ -13,11 +13,13 @@ export const AGES = {
 	/** A recording can be downloaded and shared. */
 	recording: 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
-	pro: 18
+	pro: 18,
+	/** Selling a Workshop item, or buying one. */
+	'workshop-sales': 18
 } as const;
 
 /** What an account's one yes to "Are you 18 or over?" covers. */
-export type AdultFeature = 'public-games' | 'recording' | 'pro';
+export type AdultFeature = 'public-games' | 'recording' | 'pro' | 'workshop-sales';
 
 /** The age that yes is about. */
 export const ADULT_AGE = 18;

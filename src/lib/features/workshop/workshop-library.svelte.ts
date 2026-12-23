@@ -17,6 +17,7 @@ import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import type { FileSource } from '#lib/core/sync/room-art.ts';
 import type { InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
@@ -299,10 +300,11 @@ export function libraryVersion(id: string): number | undefined {
 export function downloadedAs(
 	kind: WorkshopKind,
 	ref: string
-): { id: string; version: number; limited: boolean } | undefined {
+): { id: string; version: number; limited: boolean; paid: boolean } | undefined {
 	for (const [id, entry] of Object.entries(downloads.all)) {
 		if (entry.kind === kind && entry.ref === ref && present(entry)) {
-			return { id, version: entry.version, limited: entry.limited === true };
+			const { version, limited = false, paid = false } = entry;
+			return { id, version, limited, paid };
 		}
 	}
 	return undefined;
@@ -318,6 +320,12 @@ export function workshopItemOf(
 ): { id: string; version: number } | undefined {
 	const item = downloadedAs(kind, ref);
 	return item && !item.limited ? { id: item.id, version: item.version } : undefined;
+}
+
+/** Where the Library's `kind` item `ref` came from, for the room this device offers it to. */
+export function sourceOf(kind: WorkshopKind, ref: string): FileSource {
+	if (downloadedAs(kind, ref)?.paid) return 'bought';
+	return workshopItemOf(kind, ref) ? 'workshop' : 'own';
 }
 
 /**
@@ -463,6 +471,7 @@ export async function addDownload(
 		ref,
 		kept: earlier?.kept,
 		beta: earlier?.beta,
-		limited: download.limited
+		limited: download.limited,
+		paid: download.paid
 	});
 }

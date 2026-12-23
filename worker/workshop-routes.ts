@@ -3,7 +3,8 @@
  * page and download it; publishing, favourites, reviews, issues and taking an item down
  * need an account, and publishing, reviews and issues a username, since the app names who wrote them. Admins hide an item after a report, or
  * take any item down; a hidden item lists nowhere and downloads for nobody. A connector's list
- * is read from its site here (`workshop-connector.ts`).
+ * is read from its site here (`workshop-connector.ts`), and an item with a price downloads for who
+ * bought it (`workshop-sales-routes.ts`).
  */
 import {
 	MAX_ABOUT,
@@ -60,11 +61,13 @@ import {
 } from '../src/lib/core/workshop/workshop-share.ts';
 import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';
+import { Sales, type SalesRoutesEnv } from './workshop-sales-routes.ts';
 import { fileProblem } from './workshop-check.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
 	PaymentEnv &
+	SalesRoutesEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
 		/** `off` in tests: a connector never asks its site. */
 		OTHER_SITES?: string;
@@ -73,6 +76,7 @@ export type WorkshopRoutesEnv = FriendsEnv &
 	};
 
 const TOO_MANY = 'Too many tries. Wait a minute and try again.';
+const BUY_FIRST = 'Buy this item first.';
 
 /** Handles `/api/workshop` and below; undefined for any other path. */
 export async function handleWorkshop(
@@ -83,17 +87,21 @@ export async function handleWorkshop(
 	const path = url.pathname;
 	if (!path.startsWith(`${WORKSHOP_API}/`)) return undefined;
 	const method = request.method;
+	const store = workshop(env);
+	if (!store) return fail(503, 'The Workshop is not available on this site.');
+	const sales = new Sales(env, url, store);
+	// The payment company's, signed by it, so before the check that the app is asking.
+	const noticed = await sales.notice(request, path);
+	if (noticed) return noticed;
 	// An API key comes from outside the app on purpose (a script or an agent); it carries no
 	// cookie, so it needs no Origin check, and it reaches only what its scopes allow.
 	if (method !== 'GET' && !isKeyRequest(request) && !sameOriginJson(request, url)) {
 		return fail(403, 'This request must come from the app.');
 	}
-	const store = workshop(env);
-	if (!store) return fail(503, 'The Workshop is not available on this site.');
 
 	if (path === WORKSHOP_LIST_API) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
-		return json({ items: await store.list() } satisfies WorkshopList);
+		return json({ items: await store.list(sales.here) } satisfies WorkshopList);
 	}
 
 	const target = parseItemPath(path);
@@ -103,23 +111,24 @@ export async function handleWorkshop(
 	// counts against the caller's tries, so nobody finds one by trying.
 	const code = readBetaCode(request.headers.get(BETA_CODE_HEADER));
 	if (code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
-	/** Reads as anyone with the code may, then again as the signed-in account if that found nothing. */
-	const asReader = async <T>(read: (reader: Reader) => Promise<T | undefined>) => {
+	/** Reads as anyone with the code may, then again as the signed-in account if that wasn't enough. */
+	const asReader = async <T>(read: (reader: Reader) => Promise<T | 'buy' | undefined>) => {
 		const found = await read({ code });
-		if (found !== undefined) return found;
+		if (found !== undefined && found !== 'buy') return found;
 		const account = (await getUser(request, env))?.userId;
-		return account && (await read({ account, code }));
+		return account ? await read({ account, code }) : found;
 	};
 
 	if (target && !target.action) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		const auth = await getUser(request, env);
 		const reader = { account: auth?.userId, code };
+		if (auth) await sales.settle(auth.userId, target.id);
 		// A hidden item's page is its author's and the admins'; admin is only asked when it matters.
 		const page =
-			(await store.page(target.id, reader)) ??
+			(await store.page(target.id, reader, sales.here)) ??
 			(auth && (await isAdmin(env, url, auth.user.email))
-				? await store.page(target.id, { ...reader, admin: true })
+				? await store.page(target.id, { ...reader, admin: true }, sales.here)
 				: undefined);
 		return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
 	}
@@ -127,7 +136,14 @@ export async function handleWorkshop(
 	if (target?.action === 'file') {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
-		const file = await asReader((reader) => store.file(target.id, target.version, reader));
+		let file = await asReader((reader) => store.file(target.id, target.version, reader));
+		if (file === 'buy') {
+			// An admin looks inside one without buying it, to answer a report.
+			const auth = await getUser(request, env);
+			const admin = auth !== undefined && (await isAdmin(env, url, auth.user.email));
+			if (!admin) return fail(402, BUY_FIRST);
+			file = await store.file(target.id, target.version, { account: auth.userId, admin });
+		}
 		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
 	}
 
@@ -145,6 +161,7 @@ export async function handleWorkshop(
 		// Rate limits key on the caller's address; it is not stored or logged by us.
 		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
 		const download = await asReader((reader) => store.download(target.id, target.version, reader));
+		if (download === 'buy') return fail(402, BUY_FIRST);
 		return download ? json(download) : fail(404, 'This is no longer in the Workshop.');
 	}
 
@@ -180,7 +197,8 @@ export async function handleWorkshop(
 	if (path === WORKSHOP_MINE_API && method === 'GET') {
 		const reader = await getRequester(request, env, 'workshop.items:read');
 		if (!reader) return noAccess();
-		const mine = await store.mine(reader.userId, reader.user.username);
+		const kept = await store.mine(reader.userId, reader.user.username, sales.here);
+		const mine = keyed ? kept : await sales.fresh(reader.userId, kept);
 		const readable = (items: WorkshopMine['published']) =>
 			items.filter((item) => requesterMayItem(reader, item.id));
 		return json({
@@ -195,7 +213,10 @@ export async function handleWorkshop(
 			betas: Object.fromEntries(
 				Object.entries(mine.betas).filter(([id]) => requesterMayItem(reader, id))
 			),
-			collaborators: keyed ? {} : mine.collaborators
+			collaborators: keyed ? {} : mine.collaborators,
+			// So does money.
+			...(keyed || !mine.selling ? {} : { selling: mine.selling }),
+			bought: keyed ? [] : mine.bought
 		} satisfies WorkshopMine);
 	}
 
@@ -215,8 +236,13 @@ export async function handleWorkshop(
 			await readBody(request, MAX_ART_FILE + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000)
 		);
 		if (!item) return fail(400, 'This cannot be published.');
-		// Publishing as a team is a person's choice on the Publish dialog, never a key's.
-		if (keyed && item.as !== undefined) return noAccess();
+		// Publishing as a team and setting a price are a person's choice on the Publish dialog, never
+		// a key's.
+		if (keyed && (item.as !== undefined || item.price !== undefined)) return noAccess();
+		if (typeof item.price === 'number') {
+			const refused = await sales.refusesPrice(accountId);
+			if (refused) return refused;
+		}
 		const mayPublish =
 			item.id === undefined
 				? requesterMay(auth, 'workshop.items:write') && auth.workshopItems === null
@@ -231,7 +257,8 @@ export async function handleWorkshop(
 		if (problem) return fail(400, `This cannot be published: ${problem}`);
 		const { id, as } = item;
 		const room = await roomForItems(env, url, { to: 'publish', account: accountId, id, as });
-		return json(await store.publish(accountId, auth.user.username, item, Date.now(), room));
+		const here = sales.here?.provider;
+		return json(await store.publish(accountId, auth.user.username, item, Date.now(), room, here));
 	}
 
 	// Favourites, reviews, people, taking down and hiding stay with a signed-in session, never a key.
@@ -239,6 +266,9 @@ export async function handleWorkshop(
 	const auth = await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
 	const accountId = auth.userId;
+
+	const sold = await sales.handle(request, url, target, accountId, code);
+	if (sold) return sold;
 
 	if (path === WORKSHOP_TEAM_API && method === 'GET') return json(await store.team(accountId));
 

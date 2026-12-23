@@ -6,8 +6,8 @@
  * object holds rows only and never nears its own size limit (security review W4). Authors are kept by account id, with the username they had when they
  * last published for Search to show.
  */
-import { DurableObject } from 'cloudflare:workers';
 import {
+	DELETED_AUTHOR,
 	allNeeds,
 	itemFacets,
 	KEPT_FILES,
@@ -17,8 +17,7 @@ import {
 	type WorkshopMine,
 	type WorkshopPage,
 	type WorkshopPublishRequest,
-	type WorkshopPublishResult,
-	type WorkshopVersion
+	type WorkshopPublishResult
 } from '../src/lib/core/workshop/workshop.ts';
 import type {
 	WorkshopReviewRequest,
@@ -35,8 +34,7 @@ import {
 	type PeopleRefusal,
 	type PeopleResult,
 	type WorkshopInvitation,
-	type WorkshopPerson,
-	type WorkshopRole
+	type WorkshopPerson
 } from '../src/lib/core/workshop/workshop-people.ts';
 import {
 	dropOldFiles,
@@ -71,7 +69,8 @@ import {
 	release,
 	setVersion,
 	share,
-	stateAi
+	stateAi,
+	versionsOf
 } from './workshop-share.ts';
 import { fileKey, openTables } from './workshop-tables.ts';
 import type { AiPart, AiStatement } from '../src/lib/core/workshop/workshop-ai.ts';
@@ -89,10 +88,10 @@ import {
 	removeNamed,
 	renamePerson,
 	teamPlace,
-	teamsOf,
-	worksAt
+	teamsOf
 } from './workshop-people.ts';
 import { bytesHeld, itemBytes, whoseRoom, type TakesRoom } from './workshop-room.ts';
+import { WorkshopSales, type SalesHere } from './workshop-sales.ts';
 import { count, withLately } from './workshop-lately.ts';
 import { deleteReview, reviewsBy, reviewsOf, writeReview } from './workshop-reviews.ts';
 
@@ -106,35 +105,25 @@ interface FilesEnv {
 /** The most items Search gets at once. */
 const LIST_LIMIT = 1000;
 
-export class Workshop extends DurableObject implements WorkshopApi {
-	private readonly sql: SqlStorage;
+export class Workshop extends WorkshopSales implements WorkshopApi {
 	private readonly files: R2Bucket;
 	private readonly copies: R2Bucket;
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env & FilesEnv) {
 		super(ctx, env);
-		this.sql = ctx.storage.sql;
 		this.files = env.WORKSHOP_FILES;
 		this.copies = env.COPIES;
 		const moving = openTables(this.sql, this.files);
 		if (moving) void ctx.blockConcurrencyWhile(moving);
 	}
 
-	private row(id: string): ItemRow | undefined {
-		return this.sql.exec<ItemRow>('SELECT * FROM item WHERE id = ?', id).toArray()[0];
-	}
-
-	/** What `account` is to an item; undefined for anyone who doesn't work on it. */
-	private role(row: ItemRow, account: string | undefined): WorkshopRole | undefined {
-		if (account === undefined) return undefined;
-		if (row.author === account) return 'owner';
-		if (worksAt(this.sql, teamPlace(row.author), account)) return 'member';
-		return worksAt(this.sql, itemPlace(row.id), account) ? 'collaborator' : undefined;
-	}
-
-	async list(): Promise<WorkshopItem[]> {
+	/** An item priced in pretend money shows only where that is what pays: previews share the list. */
+	async list(here?: SalesHere): Promise<WorkshopItem[]> {
 		const rows = this.sql.exec<ItemRow>(
-			'SELECT * FROM item WHERE listed = 1 AND hidden = 0 ORDER BY downloads DESC, updated DESC LIMIT ?',
+			`SELECT * FROM item WHERE listed = 1 AND hidden = 0 AND withdrawn = 0
+				AND (price IS NULL OR price_by NOT LIKE '%-test' OR price_by = ?)
+				ORDER BY downloads DESC, updated DESC LIMIT ?`,
+			here?.provider ?? null,
 			LIST_LIMIT
 		);
 		return withLately(this.sql, rows.toArray().map(toItem));
@@ -142,7 +131,13 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	/** What `reader` may do with an item; undefined when it is gone or not theirs to open. */
 	private open(row: ItemRow | undefined, reader: Reader): Opened | undefined {
-		return row && opened(this.sql, row, this.role(row, reader.account), reader);
+		if (!row) return undefined;
+		// One taken down after it was sold is there for its buyers alone, and for admins.
+		if (row.withdrawn === 1) {
+			const there = reader.admin || (row.hidden === 0 && this.keeps(row, reader.account));
+			return there ? { tester: false } : undefined;
+		}
+		return opened(this.sql, row, this.role(row, reader.account), reader);
 	}
 
 	/** Whether `reader` may open the item: asked before they favourite, review or write on it. */
@@ -151,35 +146,12 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	/** A hidden item's page is only for who works on it and admins. */
-	async page(id: string, reader: Reader = {}): Promise<WorkshopPage | undefined> {
+	async page(id: string, reader: Reader = {}, here?: SalesHere): Promise<WorkshopPage | undefined> {
 		const row = this.row(id);
 		const may = this.open(row, reader);
 		if (!row || !may) return undefined;
 		const { role, tester } = may;
 		const { account } = reader;
-		const versions = this.sql
-			.exec<{
-				version: number;
-				at: number;
-				notes: string;
-				kept: number;
-				checksum: string | null;
-				by_name: string | null;
-				beta: number;
-			}>(
-				`SELECT version, at, notes, kept, checksum, by_name, beta FROM version
-					WHERE item = ? AND beta <= ? ORDER BY version DESC`,
-				id,
-				tester ? 1 : 0
-			)
-			.toArray()
-			.map(({ checksum, by_name, beta, ...v }): WorkshopVersion => ({
-				...v,
-				kept: v.kept === 1,
-				...(beta === 1 ? { beta: true as const } : {}),
-				...(by_name === null ? {} : { by: by_name }),
-				...(checksum === null ? {} : { checksum })
-			}));
 		const rows = new Map<string, ItemRow | undefined>();
 		const needsOf = (need: string) => {
 			if (!rows.has(need)) rows.set(need, this.row(need));
@@ -189,16 +161,16 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		// One kept to added people since stays out of sight for anyone else.
 		const needs = allNeeds(id, needsOf)
 			.map((need) => rows.get(need) as ItemRow)
-			.filter((need) => this.open(need, { ...reader, code: undefined }))
-			.map(toItem);
+			.filter((need) => this.open(need, { ...reader, code: undefined }));
+		const sales = this.itemSales(row, needs, reader, here);
 		const favourite =
 			account !== undefined &&
 			this.sql.exec('SELECT 1 FROM favourite WHERE account = ? AND item = ?', account, id).toArray()
 				.length > 0;
 		return {
 			item: toItem(row),
-			versions,
-			needs,
+			versions: versionsOf(this.sql, id, tester),
+			needs: needs.map(toItem),
 			favourite,
 			...(role ? { role } : {}),
 			people: peopleAt(this.sql, itemPlace(id), managesItem(role)),
@@ -206,7 +178,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			...(managesItem(role) ? { betaCode: betaCodeOf(row) } : {}),
 			reviews: reviewsOf(this.sql, id, account),
 			issues: issuesOf(this.sql, id),
-			hidden: row.hidden === 1
+			hidden: row.hidden === 1,
+			...(sales ? { sales } : {})
 		};
 	}
 
@@ -215,24 +188,26 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		id: string,
 		version?: number,
 		reader: Reader = {}
-	): Promise<WorkshopDownload | undefined> {
+	): Promise<WorkshopDownload | 'buy' | undefined> {
 		const found = await this.file(id, version, reader);
-		if (found) count(this.sql, 'downloads', id);
+		if (found && found !== 'buy') count(this.sql, 'downloads', id);
 		return found;
 	}
 
 	/**
 	 * The newest version's file, or a kept older one's (version locking), not counted: a look
 	 * before downloading. None while it is hidden, for a version whose file is no longer kept, or
-	 * for a beta version unless `reader` tests it.
+	 * for a beta version unless `reader` tests it; `buy` when they have to buy it first.
 	 */
 	async file(
 		id: string,
 		version?: number,
 		reader: Reader = {}
-	): Promise<WorkshopDownload | undefined> {
-		const may = this.open(this.row(id), reader);
-		if (!may) return undefined;
+	): Promise<WorkshopDownload | 'buy' | undefined> {
+		const row = this.row(id);
+		const may = this.open(row, reader);
+		if (!row || !may) return undefined;
+		if (row.hidden === 0 && this.mustBuy(row, reader)) return 'buy';
 		const found = this.sql
 			.exec<{ version: number; checksum: string; limited: number }>(
 				`SELECT version.version, version.checksum, version.beta OR item.people_only AS limited FROM item JOIN version
@@ -252,7 +227,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			version: found.version,
 			file,
 			...(tests === undefined ? {} : { tests }),
-			...(found.limited ? { limited: true as const } : {}),
+			...(found.limited || row.price !== null ? { limited: true as const } : {}),
+			...(row.price === null ? {} : { paid: true as const }),
 			checksum: found.checksum
 		};
 	}
@@ -268,7 +244,10 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	private itemsOf(author: string): number {
 		return this.sql
-			.exec<{ n: number }>('SELECT COUNT(*) AS n FROM item WHERE author = ?', author)
+			.exec<{ n: number }>(
+				'SELECT COUNT(*) AS n FROM item WHERE author = ? AND withdrawn = 0',
+				author
+			)
 			.one().n;
 	}
 
@@ -281,14 +260,17 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		authorName: string,
 		item: WorkshopPublishRequest,
 		now: number,
-		room: number
+		room: number,
+		/** The provider a price it names sells through. */
+		provider = ''
 	): Promise<WorkshopPublishResult> {
 		const missing = item.needs.some((need) => !this.open(this.row(need), { account: author }));
 		if (missing) return { ok: false, reason: 'needs-missing' };
 		// Whose item it is: a new version's owner stays, whoever publishes it, and a new item is a
 		// team's when it goes up as one the account is on.
 		const row = item.id === undefined ? undefined : this.row(item.id);
-		if (item.id !== undefined && !row) return { ok: false, reason: 'not-found' };
+		if (item.id !== undefined && (!row || row.withdrawn === 1))
+			return { ok: false, reason: 'not-found' };
 		const role = row && this.role(row, author);
 		if (row && !role) return { ok: false, reason: 'not-yours' };
 		if (row && row.kind !== item.kind) return { ok: false, reason: 'kind-changed' };
@@ -301,6 +283,12 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const access = row && !managesItem(role) ? accessOf(row) : item.access;
 		if (access !== 'people' && needsPrivate(item.needs, (need) => this.row(need))) {
 			return { ok: false, reason: 'needs-private' };
+		}
+		// So is what it costs.
+		const price =
+			row && (item.price === undefined || !managesItem(role)) ? row.price : (item.price ?? null);
+		if (price !== null && this.notForSale(item.kind, item.game ?? null, item.needs)) {
+			return { ok: false, reason: 'not-for-sale' };
 		}
 		const owner = row?.author ?? team?.account ?? author;
 		const ownerName =
@@ -353,6 +341,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			// A beta changes nothing on the item until it is released.
 			if (!beta) setVersion(this.sql, id, version, details, now);
 		}
+		if (price !== (row?.price ?? null)) this.writePrice(id, price, provider);
 		await this.files.put(fileKey(id, version), body);
 		this.sql.exec(
 			`INSERT INTO version (item, version, at, notes, checksum, kept, bytes, by_name, beta, details)
@@ -534,7 +523,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	async remove(author: string, id: string, admin = false): Promise<boolean> {
 		const row = this.row(id);
 		if (!row || (!managesItem(this.role(row, author)) && !admin)) return false;
-		await this.drop(id);
+		await this.takeDown(row, admin && !managesItem(this.role(row, author)));
 		return true;
 	}
 
@@ -546,17 +535,20 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	/** `name` is the account's username now, which its places take on. */
-	async mine(account: string, name: string | null): Promise<WorkshopMine> {
+	async mine(account: string, name: string | null, here?: SalesHere): Promise<WorkshopMine> {
 		if (name !== null) renamePerson(this.sql, { account, name });
 		const published = this.sql
-			.exec<ItemRow>('SELECT * FROM item WHERE author = ? ORDER BY updated DESC', account)
+			.exec<ItemRow>(
+				'SELECT * FROM item WHERE author = ? AND withdrawn = 0 ORDER BY updated DESC',
+				account
+			)
 			.toArray()
 			.map(toItem);
 		return {
 			published,
 			shared: this.sql
 				.exec<ItemRow>(
-					`SELECT item.* FROM item WHERE author <> ?1 AND EXISTS (SELECT 1 FROM person
+					`SELECT item.* FROM item WHERE author <> ?1 AND withdrawn = 0 AND EXISTS (SELECT 1 FROM person
 						WHERE person.account = ?1 AND person.accepted = 1 AND person.role = 'collaborator'
 							AND person.place IN ('item:' || item.id, 'team:' || item.author))
 						ORDER BY updated DESC`,
@@ -568,6 +560,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				.exec<ItemRow>(
 					`SELECT item.* FROM item JOIN person ON person.place = 'item:' || item.id
 						WHERE person.account = ? AND person.role <> 'collaborator' AND item.hidden = 0
+							AND item.withdrawn = 0
 						ORDER BY item.updated DESC`,
 					account
 				)
@@ -585,7 +578,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 					const people = peopleAt(this.sql, itemPlace(id), false);
 					return people.length ? [[id, people.map((person) => person.name)]] : [];
 				})
-			)
+			),
+			bought: this.boughtBy(account, here),
+			...(here ? { selling: this.sellerInfo(account, here) } : {})
 		};
 	}
 
@@ -716,7 +711,16 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const own = this.sql
 			.exec<{ id: string }>('SELECT id FROM item WHERE author = ?', account)
 			.toArray();
-		for (const { id } of own) await this.drop(id);
+		for (const { id } of own) {
+			const row = this.row(id);
+			if (row) await this.takeDown(row, false);
+		}
+		this.sql.exec(
+			`UPDATE item SET author = '', author_name = ? WHERE author = ?`,
+			DELETED_AUTHOR,
+			account
+		);
+		this.forgetSales(account);
 		const favourited = this.sql
 			.exec<{ item: string }>('SELECT item FROM favourite WHERE account = ?', account)
 			.toArray();
@@ -763,6 +767,22 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return putBackItems(this.copies, path, this.sql, this.files, fileKey, ids, accounts);
 	}
 
+	/**
+	 * Takes an item out of the Workshop. One somebody bought only stops being sold, listed and
+	 * worked on, and stays its buyers' to download; when an admin takes it down, nobody downloads it
+	 * any more either, and its row stays for its refunds.
+	 */
+	private async takeDown(row: ItemRow, byAdmin: boolean): Promise<void> {
+		if (!this.sold(row.id, Date.now())) return this.drop(row.id);
+		this.sql.exec(
+			`UPDATE item SET withdrawn = 1, listed = 0, beta_code = NULL, hidden = MAX(hidden, ?)
+				WHERE id = ?`,
+			byAdmin ? 1 : 0,
+			row.id
+		);
+		clearPlace(this.sql, itemPlace(row.id));
+	}
+
 	private async drop(id: string): Promise<void> {
 		const { ctx, files } = this;
 		const author = this.row(id)?.author ?? '';
@@ -772,6 +792,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		this.sql.exec('DELETE FROM favourite WHERE item = ?', id);
 		this.sql.exec('DELETE FROM lately WHERE item = ?', id);
 		this.sql.exec('DELETE FROM review WHERE item = ?', id);
+		this.sql.exec('DELETE FROM sale WHERE item = ?', id);
 		dropIssues(this.sql, id);
 		clearPlace(this.sql, itemPlace(id));
 	}

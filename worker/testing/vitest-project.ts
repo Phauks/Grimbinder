@@ -62,7 +62,8 @@ export const workerTests: TestProjectConfiguration = {
 					ADMINS_TRUST_PREVIEW_SIGN_IN: 'on',
 					OTHER_SITES: 'off',
 					// The pretend one, which takes no money (payments/adapters/practice.ts).
-					PAYMENT_PROVIDER: 'practice-test'
+					PAYMENT_PROVIDER: 'practice-test',
+					WORKSHOP_SALES: 'practice-test'
 				}
 			}
 		})

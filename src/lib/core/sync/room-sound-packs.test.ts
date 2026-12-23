@@ -40,6 +40,7 @@ describe('the sound packs a Storyteller puts in the room', () => {
 			[{ ...harbour, own: { bytes: 0, sounds: 1 } }],
 			[{ ...harbour, own: { bytes: 9_000_000, sounds: 1 } }],
 			[{ ...harbour, own: { bytes: 10, sounds: 51 } }],
+			[{ ...harbour, own: { bytes: 10, sounds: 1, paid: 'yes' } }],
 			Array.from({ length: 5 }, (_, i) => ({ ...harbour, hash: `${i}`.repeat(64), id: `p${i}` }))
 		])
 			expect(setRoomSoundPacks(room, same)).toBe(room);

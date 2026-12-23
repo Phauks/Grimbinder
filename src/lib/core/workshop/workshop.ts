@@ -17,6 +17,12 @@ import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
+import {
+	readPrice,
+	type ItemSales,
+	type Purchase,
+	type SellerInfo
+} from '#lib/core/payments/sales.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
 import { isItemId } from './item-id.ts';
 import { plainText } from './plain-text.ts';
@@ -138,6 +144,8 @@ export interface WorkshopPublish {
 	notes: string;
 	/** Who it shows to; kept as it is when someone who doesn't manage the item publishes. */
 	access: WorkshopAccess;
+	/** What it costs, null when free; kept as it is when left out or not theirs to set. */
+	price?: number | null;
 	/** A new version for beta testers only, until it is released; never a new item. */
 	beta?: boolean;
 	/** Item ids it needs, which download with it. */
@@ -157,6 +165,9 @@ export interface WorkshopPublishRequest extends WorkshopPublish {
 	/** A new item goes up as this team, which the account is on; as the account when left out. */
 	as?: string;
 }
+
+/** The author shown for a bought item whose owner deleted their account; no username has a space. */
+export const DELETED_AUTHOR = 'Deleted account';
 
 /** One item, as Search lists it. */
 export interface WorkshopItem {
@@ -182,6 +193,8 @@ export interface WorkshopItem {
 	lately?: { downloads: number; favourites: number };
 	access: WorkshopAccess;
 	needs: string[];
+	/** What it costs once, in cents of `SALE_CURRENCY` (core/payments/sales.ts); left out when free. */
+	price?: number;
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
 	/**
@@ -230,6 +243,7 @@ export interface WorkshopPage {
 	issues: WorkshopIssues;
 	/** An admin hid it after a report: only who works on it and admins see its page, and nobody can download it. */
 	hidden: boolean;
+	sales?: ItemSales;
 }
 
 /** `GET /api/workshop/items`: every listed item, most downloaded first. */
@@ -249,6 +263,8 @@ export interface WorkshopDownload {
 	tests?: unknown;
 	/** Only some people may get it: a private item, or a beta version. */
 	limited?: true;
+	/** It has a price, so only who bought it keeps it: a room plays with it for that game. */
+	paid?: true;
 	/**
 	 * The checksum of `file` and `tests` (`workshopChecksum`), taken when the version was
 	 * published; the app checks it before anything reaches the Library.
@@ -271,6 +287,10 @@ export interface WorkshopMine {
 	betas: Record<string, number>;
 	/** Who accepted working on each published item, by item id: whom it can be handed over to. */
 	collaborators: Record<string, string[]>;
+	/** Whether the account can be paid for what it publishes; left out while sales are off. */
+	selling?: SellerInfo;
+	/** What it bought and still has, newest first. */
+	bought: { item: WorkshopItem; purchase: Purchase }[];
 }
 
 export type WorkshopPublishResult =
@@ -286,7 +306,9 @@ export type WorkshopPublishResult =
 				/** No space left for its file. */
 				| 'no-room'
 				| 'needs-missing'
-				| 'needs-private';
+				| 'needs-private'
+				/** It, or something it needs, may not have a price (`mustBeFree`). */
+				| 'not-for-sale';
 	  };
 
 /** The version of an item someone gets: its newest beta when they follow it and may, else Latest. */
@@ -313,6 +335,9 @@ export type WorkshopAction =
 	| 'release'
 	| 'code'
 	| 'ai'
+	| 'price'
+	| 'buy'
+	| 'return'
 	| 'remove'
 	| 'hide';
 
@@ -336,7 +361,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|ai|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|ai|price|buy|return|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -516,6 +541,9 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		return undefined;
 	}
 
+	const price = body.price === undefined ? undefined : readPrice(body.price);
+	if (body.price !== undefined && price === undefined) return undefined;
+
 	const needs = body.needs;
 	if (!Array.isArray(needs) || needs.length > maxNeeds(kind) || !needs.every(isItemId)) {
 		return undefined;
@@ -545,6 +573,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		ai,
 		notes,
 		access,
+		...(price === undefined ? {} : { price }),
 		...(body.beta === true ? { beta: true } : {}),
 		needs: needs as string[],
 		file: body.file,

@@ -42,6 +42,8 @@
 	let trust = $state(false);
 	let inspecting = $state<OwnFile>();
 	const blocked = $derived(busy || (own.length > 0 && !trust));
+	/** Nothing here may be kept: the Storyteller bought all of it. */
+	const allBought = $derived(own.length > 0 && !needs.length && own.every((f) => f.own.paid));
 
 	$effect(() => {
 		if (!open) trust = false;
@@ -87,7 +89,9 @@
 			<h3 class="head">{t('room.own.listed')}</h3>
 			<NeedsList {needs} />
 		{/if}
-		<h3 class="head">{t('room.own.unlisted')}</h3>
+		<h3 class="head">
+			{own.some((f) => f.own.paid) ? t('room.own.fromHostHead') : t('room.own.unlisted')}
+		</h3>
 		<OwnFileRows files={own} showState={false} inspect={(f) => (inspecting = f)} />
 		<div class="trust" data-testid="own-files-trust">
 			<Toggle label={t('room.own.trust')} checked={trust} onChange={(on) => (trust = on)} />
@@ -99,7 +103,7 @@
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={() => void library()}
-			disabled={blocked}
+			disabled={blocked || allBought}
 			confirmIcon="download"
 			confirmLabel={t('room.needs.addLibrary')}
 		>

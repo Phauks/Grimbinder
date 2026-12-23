@@ -6,6 +6,7 @@
 import { tick } from 'svelte';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { parsePackSoundId, soundPackText, type SoundPack } from '#lib/core/sound/sound-pack.ts';
+import type { FileSource } from '#lib/core/sync/room-art.ts';
 import type { SoundFor, TownSoundCommand } from '#lib/core/sync/room-sound.ts';
 import {
 	MAX_ROOM_SOUND_PACK_BYTES,
@@ -36,14 +37,14 @@ let offered: { code: string; packs: readonly RoomSoundPack[] } | undefined;
 let working: Promise<void> = Promise.resolve();
 
 /**
- * Brings the room `code` to `packs`, one change after another. A pack that isn't on the
- * Workshop (`listed` false) goes with the facts a player sees before trusting it. `send` passes
+ * Brings the room `code` to `packs`, one change after another. A pack not everyone
+ * can get on the Workshop goes with the facts a player sees before trusting it. `send` passes
  * the room message on; it is false while the room isn't connected.
  */
 export function offerSounds(
 	code: string,
 	key: string,
-	packs: readonly { pack: SoundPack; listed: boolean }[],
+	packs: readonly { pack: SoundPack; source: FileSource }[],
 	send: (packs: RoomSoundPack[]) => boolean
 ): Promise<void> {
 	working = working.then(() => bring(code, key, packs, send)).catch(() => undefined);
@@ -53,15 +54,18 @@ export function offerSounds(
 async function bring(
 	code: string,
 	key: string,
-	packs: readonly { pack: SoundPack; listed: boolean }[],
+	packs: readonly { pack: SoundPack; source: FileSource }[],
 	send: (packs: RoomSoundPack[]) => boolean
 ): Promise<void> {
 	const had = offered?.code === code ? offered.packs : [];
 	const files = await Promise.all(
-		packs.map(async ({ pack, listed }) => {
+		packs.map(async ({ pack, source }) => {
 			const bytes = new TextEncoder().encode(soundPackText(pack));
 			const named: RoomSoundPack = { hash: await sha256Hex(bytes), id: pack.id, name: pack.name };
-			if (!listed) named.own = ownSoundFacts(pack, bytes.length);
+			if (source !== 'workshop') {
+				named.own = ownSoundFacts(pack, bytes.length);
+				if (source === 'bought') named.own.paid = true;
+			}
 			return { named, bytes };
 		})
 	);

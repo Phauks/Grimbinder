@@ -268,6 +268,8 @@ export const workshop = {
 	'workshop.publish.refused.needs-missing': 'Something it needs is no longer in the Workshop.',
 	'workshop.publish.refused.needs-private':
 		'Something it needs is only for people its author added. Change who can see that first.',
+	'workshop.publish.refused.not-for-sale':
+		'This has to be free, or something it needs does. Set the price to Free.',
 	'workshop.categories.title': 'Categories',
 	'workshop.categories.anyGame': 'Any game',
 	'workshop.categories.updated': 'Updated {when}',

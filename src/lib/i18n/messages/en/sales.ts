@@ -1,0 +1,56 @@
+/** Workshop items people pay for (features/workshop/sales/), switched off until sales open. */
+export const sales = {
+	'sales.price': 'Price',
+	'sales.free': 'Free',
+	'sales.change': 'Change the price',
+	'sales.youGet': 'You get about {amount} each time',
+	'sales.mustBeFree.game':
+		'Made for {game}, so it has to be free: its owners let people share it, not sell it.',
+	'sales.mustBeFree.script':
+		'Scripts are always free: everyone in a room gets the whole script to read.',
+	'sales.mustBeFree.connector': "Connectors are always free: what they list is another site's.",
+	'sales.sum.price': 'They pay',
+	'sales.sum.fee': 'Payment company, about',
+	'sales.sum.ours': '{app}, {percent}',
+	'sales.sum.theirs': 'You get',
+	'sales.sum.note':
+		'Before your own taxes. A refund takes back all of it, and the payment company may keep its fee.',
+	'sales.keep': 'Anyone who has it already keeps the version they have.',
+	'sales.notOpen': 'Not on sale until you can be paid.',
+	'sales.saved': 'Price changed',
+	'sales.failed': "That didn't work",
+	'sales.buy': 'Buy {price}',
+	'sales.buy.title': 'Buy {name}',
+	'sales.buy.total': 'Once, before any tax',
+	'sales.buy.yours': 'Yours on every device, new versions too',
+	'sales.buy.room': 'Everyone in your room can play with it',
+	'sales.buy.refund': 'All your money back for 14 days',
+	'sales.buy.seller': 'Sold by {author}, who sees your name and email on the receipt.',
+	'sales.buy.pay': 'Continue to payment',
+	'sales.buy.failed': "The payment page didn't open",
+	'sales.buy.signIn': 'Sign in to buy it',
+	'sales.soon': 'Not on sale',
+	'sales.paid': '{name} is yours',
+	'sales.waiting': 'Not paid yet',
+	'sales.waiting.text': 'If you did pay, it opens here as soon as the payment company says so.',
+	'sales.bought': 'Bought',
+	'sales.bought.line': '{price} on {date}',
+	'sales.bought.until': '{price}, refund until {until}',
+	'sales.refund': 'Refund',
+	'sales.refund.label': 'Refund {name}',
+	'sales.refund.title': 'Refund {name}?',
+	'sales.refund.text':
+		'All {amount} goes back to your card. You can no longer download it or get new versions.',
+	'sales.refund.done': '{amount} is on its way back to your card',
+	'sales.needs.buy': '{price}, bought on its own',
+	'sales.selling': 'Selling',
+	'sales.seller': 'Getting paid',
+	'sales.seller.none':
+		"Set this up to sell what you make. You'll be asked who you are and where the money goes.",
+	'sales.seller.checking': 'The payment company needs more from you, or is still checking.',
+	'sales.seller.ready':
+		'You can be paid. Money from sales goes straight to your own account there.',
+	'sales.seller.start': 'Set up',
+	'sales.seller.continue': 'Continue',
+	'sales.seller.open': 'Open'
+} as const;

@@ -29,6 +29,11 @@ export interface ItemRow extends Record<string, SqlStorageValue> {
 	ai: string | null;
 	/** 1 when an admin hid it after a report. */
 	hidden: number;
+	/** What it costs in cents, null when free, and the provider it is or was last sold through. */
+	price: number | null;
+	price_by: string | null;
+	/** 1 once it was taken down after somebody bought it: it is there for its buyers alone. */
+	withdrawn: number;
 }
 
 /** Who an item shows to, as its row keeps it. */
@@ -60,6 +65,7 @@ export function toItem(row: ItemRow): WorkshopItem {
 		favourites: row.favourites,
 		access: accessOf(row),
 		needs: JSON.parse(row.needs),
+		...(row.price === null ? {} : { price: row.price }),
 		...JSON.parse(row.facets)
 	};
 }

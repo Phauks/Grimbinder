@@ -21,6 +21,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import { priceText } from './sales/sales-text.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { countText, gameName, kindIcon, playersText, sinceText } from './workshop-text.ts';
 
@@ -65,12 +66,13 @@
 
 	/**
 	 * "Game mode · Blood on the Clocktower · jonah"; a game leaves out its game, a collection
-	 * adds how many characters it holds.
+	 * adds how many characters it holds, and one that isn't free what it costs.
 	 */
 	function line(item: WorkshopItem): string {
 		const parts = [t(`workshop.kind.${item.kind}`)];
 		if (item.kind !== 'game') parts.push(name(itemGame(item)));
 		if (item.count !== undefined) parts.push(countText(item.kind, item.count));
+		if (item.price !== undefined) parts.push(priceText(item.price));
 		return [...parts, item.author].join(' · ');
 	}
 

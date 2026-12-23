@@ -28,6 +28,7 @@ import type { WrittenIssue } from './workshop-issues.ts';
 import type { Named } from './workshop-people.ts';
 import type { reviewsBy } from './workshop-reviews.ts';
 import type { Reader } from './workshop-share.ts';
+import type { SalesHere, WorkshopSales } from './workshop-sales.ts';
 import type { TakesRoom } from './workshop-room.ts';
 
 export interface WorkshopEnv {
@@ -39,26 +40,45 @@ export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
 	return env.DATA ? remote<WorkshopApi>(env.DATA, 'workshop', 'all') : undefined;
 }
 
+/** The part about paid items (workshop-sales.ts). */
+type SalesApi = Pick<
+	WorkshopSales,
+	| 'setPrice'
+	| 'startSale'
+	| 'addSale'
+	| 'sale'
+	| 'salesOf'
+	| 'keepSale'
+	| 'sellerAt'
+	| 'addSeller'
+	| 'keepSeller'
+>;
+
 /** What an account wrote on items, for its own copy of its data (account/export.ts). */
 export interface WorkshopWritten {
 	reviews: ReturnType<typeof reviewsBy>;
 	issues: WrittenIssue[];
 }
 
+type Got = WorkshopDownload | 'buy' | undefined;
+
 /** What the app Worker calls; each call goes over the service binding as plain data. */
-export interface WorkshopApi {
-	list(): Promise<WorkshopItem[]>;
+export interface WorkshopApi extends SalesApi {
+	list(here?: SalesHere): Promise<WorkshopItem[]>;
 	opens(id: string, reader: Reader): Promise<boolean>;
-	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
-	download(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
-	file(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
+	page(id: string, reader?: Reader, here?: SalesHere): Promise<WorkshopPage | undefined>;
+	/** `buy` when the reader has to buy it first. */
+	download(id: string, version?: number, reader?: Reader): Promise<Got>;
+	file(id: string, version?: number, reader?: Reader): Promise<Got>;
 	publish(
 		author: string,
 		authorName: string,
 		item: WorkshopPublishRequest,
 		now: number,
 		/** The most bytes its owner's items may hold (storage-room.ts). */
-		room: number
+		room: number,
+		/** The provider a price it names sells through. */
+		provider?: string
 	): Promise<WorkshopPublishResult>;
 	bytesOf(account: string): Promise<number>;
 	whoseRoom(change: TakesRoom): Promise<string | undefined>;
@@ -112,7 +132,7 @@ export interface WorkshopApi {
 	): Promise<boolean>;
 	remove(author: string, id: string, admin?: boolean): Promise<boolean>;
 	hide(id: string, hidden: boolean): Promise<boolean>;
-	mine(account: string, name: string | null): Promise<WorkshopMine>;
+	mine(account: string, name: string | null, here?: SalesHere): Promise<WorkshopMine>;
 	written(account: string): Promise<WorkshopWritten>;
 	/** `invitee` is who an invitation names, looked up; undefined when there is nobody to ask. */
 	changePeople(

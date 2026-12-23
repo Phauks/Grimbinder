@@ -224,6 +224,7 @@ import ph_share_network_bold from '~icons/ph/share-network-bold';
 import ph_shield_bold from '~icons/ph/shield-bold';
 import ph_shield_check_bold from '~icons/ph/shield-check-bold';
 import ph_shield_star_bold from '~icons/ph/shield-star-bold';
+import ph_shopping_cart_simple_bold from '~icons/ph/shopping-cart-simple-bold';
 import ph_shuffle_bold from '~icons/ph/shuffle-bold';
 import ph_sidebar_simple_bold from '~icons/ph/sidebar-simple-bold';
 import ph_sign_in_bold from '~icons/ph/sign-in-bold';
@@ -519,6 +520,7 @@ const icons: IconMap = {
 	'ph:shield-bold': ph_shield_bold,
 	'ph:shield-check-bold': ph_shield_check_bold,
 	'ph:shield-star-bold': ph_shield_star_bold,
+	'ph:shopping-cart-simple-bold': ph_shopping_cart_simple_bold,
 	'ph:shuffle-bold': ph_shuffle_bold,
 	'ph:sidebar-simple-bold': ph_sidebar_simple_bold,
 	'ph:sign-in-bold': ph_sign_in_bold,

@@ -9,11 +9,11 @@ import { addRows, rowsOf, type Row } from './rows.ts';
 import { readFile, writeFile } from './files.ts';
 
 /** What accounts did with an item, each row naming its `item` and `account`. */
-const DONE_TABLES = ['favourite', 'review', 'issue', 'reply'] as const;
+const DONE_TABLES = ['favourite', 'review', 'issue', 'reply', 'sale'] as const;
 
 /** A copy made before a table was added has no rows for it. */
 type WorkshopCopy = Record<'item' | 'version', Row[]> &
-	Partial<Record<(typeof DONE_TABLES)[number] | 'person', Row[]>>;
+	Partial<Record<(typeof DONE_TABLES)[number] | 'person' | 'seller', Row[]>>;
 
 export interface ItemSummary {
 	id: string;
@@ -109,7 +109,8 @@ export async function saveWorkshop(
 		item: rowsOf(sql, 'item'),
 		version: rowsOf(sql, 'version')
 	};
-	for (const table of [...DONE_TABLES, 'person'] as const) copy[table] = rowsOf(sql, table);
+	for (const table of [...DONE_TABLES, 'person', 'seller'] as const)
+		copy[table] = rowsOf(sql, table);
 	await writeFile(copies, path, copy);
 	return copy.item.map((row) => ({
 		id: String(row.id),
@@ -155,6 +156,15 @@ export async function putBackItems(
 		addRows(sql, 'favourite', done('favourite'));
 		addRows(sql, 'review', done('review'));
 		addRows(sql, 'issue', done('issue'));
+		// What was bought, and who is paid for it; the next look at the provider brings each up to date.
+		addRows(sql, 'sale', done('sale'));
+		addRows(
+			sql,
+			'seller',
+			(copy.seller ?? []).filter(
+				(row) => row.account === item.author && accounts.includes(String(row.account))
+			)
+		);
 		// A reply to an issue whose writer has no account any more goes with it.
 		addRows(
 			sql,

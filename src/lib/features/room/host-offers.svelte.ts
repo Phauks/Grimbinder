@@ -14,7 +14,7 @@ import { gameRules } from '#lib/features/modes/game-rules.svelte.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 import { uploadClock } from '#lib/features/nomination-clock/room-clock.svelte.ts';
 import { offerSounds, roomSoundPacks } from '#lib/features/sound/room-offer.svelte.ts';
-import { workshopItemOf } from '#lib/features/workshop/workshop-library.svelte.ts';
+import { sourceOf } from '#lib/features/workshop/workshop-library.svelte.ts';
 import { readStored } from '#lib/ui/stored.ts';
 import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { roomNeedsOf, usedItems } from './room-needs-host.ts';
@@ -42,13 +42,13 @@ export function followOffers(
 		const pack = characterArt.active;
 		const open = room();
 		if (!open) return;
-		const listed = pack !== undefined && workshopItemOf('art-pack', pack.id) !== undefined;
-		void offerArt(open.code, open.key, pack, listed, (art) => send({ type: 'art', art }));
+		const source = pack ? sourceOf('art-pack', pack.id) : 'own';
+		void offerArt(open.code, open.key, pack, source, (art) => send({ type: 'art', art }));
 	});
 	$effect(() => {
 		const packs = roomSoundPacks().map((pack) => ({
 			pack,
-			listed: workshopItemOf('sound-pack', pack.id) !== undefined
+			source: sourceOf('sound-pack', pack.id)
 		}));
 		const open = room();
 		if (!open) return;

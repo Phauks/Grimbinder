@@ -47,6 +47,7 @@ export const ICON_SLOTS = {
 	/** A special rule someone added, in the Library (a game mode uses buildMode, as a character does buildCharacter). */
 	specialRule: { label: 'Special rule', choices: ['ph:stamp', 'ph:seal-check'] },
 	installApp: { label: 'Install app', choices: ['ph:device-mobile', 'ph:download-simple'] },
+	buy: { label: 'Buy', choices: ['ph:shopping-cart-simple', 'ph:tag'] },
 	download: { label: 'Download', choices: ['ph:download-simple', 'ph:file-arrow-down'] },
 	open: { label: 'Open', choices: ['ph:folder-open', 'ph:folder'] },
 	notes: { label: 'Notes', choices: ['ph:note-pencil', 'ph:notepad', 'ph:feather'] },

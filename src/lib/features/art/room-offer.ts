@@ -4,6 +4,7 @@ import {
 	MAX_ROOM_ART_BYTES,
 	ownArtFacts,
 	roomArtPath,
+	type FileSource,
 	type RoomArt
 } from '#lib/core/sync/room-art.ts';
 import { uploadRoomFile } from '#lib/features/room/room-file.ts';
@@ -12,8 +13,8 @@ import { uploadRoomFile } from '#lib/features/room/room-file.ts';
  * Offers the character art this Storyteller's device shows to its open room (Trevor,
  * 2026-12-17: art packs "loaded from a storytellers device"): the pack's file goes up once per
  * room, then the room is told its name, and each phone may choose it. No art withdraws the
- * offer. A pack that isn't on the Workshop (`listed` false) goes with the facts a player sees
- * before trusting it (Trevor, 2026-12-18). `send` passes the room message on; it is false while
+ * offer. A pack not everyone can get on the Workshop goes with the facts a player sees before
+ * trusting it (Trevor, 2026-12-18). `send` passes the room message on; it is false while
  * the room isn't connected.
  */
 let offered: { code: string; art: RoomArt | null } | undefined;
@@ -23,7 +24,7 @@ export async function offerArt(
 	code: string,
 	key: string,
 	pack: ArtPack | undefined,
-	listed: boolean,
+	source: FileSource,
 	send: (art: RoomArt | null) => boolean
 ): Promise<void> {
 	await uploading;
@@ -35,7 +36,10 @@ export async function offerArt(
 	const bytes = new TextEncoder().encode(artPackText(pack));
 	if (bytes.length > MAX_ROOM_ART_BYTES) return;
 	const art: RoomArt = { hash: await sha256Hex(bytes), name: pack.name };
-	if (!listed) art.own = ownArtFacts(pack, bytes.length);
+	if (source !== 'workshop') {
+		art.own = ownArtFacts(pack, bytes.length);
+		if (source === 'bought') art.own.paid = true;
+	}
 	if (offered?.code === code && JSON.stringify(offered.art) === JSON.stringify(art)) return;
 	const upload = uploadRoomFile(roomArtPath(code, art.hash), key, bytes);
 	uploading = upload;

@@ -23,7 +23,15 @@ export interface OwnFileFacts {
 	sounds?: number;
 	/** The sites its linked pictures come from, loaded only once the player adds it. */
 	sites: string[];
+	/** The Storyteller bought it on the Workshop: it plays in this game, and nobody keeps it. */
+	paid?: true;
 }
+
+/**
+ * Where a file a Storyteller's device offers its room came from: `workshop` when anybody can
+ * download it there, `bought` when they paid for it, and `own` otherwise.
+ */
+export type FileSource = 'workshop' | 'bought' | 'own';
 
 /** What the room tells phones of its pack. */
 export interface RoomArt {
@@ -58,8 +66,9 @@ export function parseRoomArtPath(pathname: string): { code: string; hash: string
 
 export function isOwnFileFacts(value: unknown): value is OwnFileFacts {
 	if (typeof value !== 'object' || value === null) return false;
-	const { bytes, pictures, sites } = value as Record<string, unknown>;
+	const { bytes, pictures, sites, paid } = value as Record<string, unknown>;
 	return (
+		(paid === undefined || paid === true) &&
 		Number.isInteger(bytes) &&
 		(bytes as number) > 0 &&
 		(bytes as number) <= MAX_ROOM_ART_BYTES &&
@@ -93,8 +102,10 @@ export function setRoomArt(room: RoomState, art: unknown): RoomState {
 	}
 	if (!isRoomArt(art)) return room;
 	const next: RoomArt = { hash: art.hash, name: art.name };
-	if (art.own)
-		next.own = { bytes: art.own.bytes, pictures: art.own.pictures, sites: [...art.own.sites] };
+	if (art.own) {
+		const { bytes, pictures, sites, paid } = art.own;
+		next.own = { bytes, pictures, sites: [...sites], ...(paid ? { paid } : {}) };
+	}
 	if (JSON.stringify(room.art) === JSON.stringify(next)) return room;
 	return { ...room, art: next };
 }

@@ -1,7 +1,6 @@
 /**
  * Stripe behind the payment port (src/lib/core/payments/payment-provider.ts): its hosted
  * Checkout and customer portal, so no card number or Stripe script ever touches our pages.
- * Plain HTTP calls: the few we make don't need Stripe's library.
  *
  * With `managed`, Stripe is the seller of record and files the sales tax itself
  * (docs.stripe.com/payments/managed-payments/how-it-works). A subscription can't be moved to
@@ -9,6 +8,7 @@
  */
 import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
 import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
+import { StripeCalls, stripeId, type StripeCallSettings } from './stripe-calls.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
@@ -18,13 +18,6 @@ import type {
 	PlanOffer,
 	SubscriptionState
 } from '../../../src/lib/core/payments/payment-provider.ts';
-
-const API = 'https://api.stripe.com/v1';
-/** Pinned, so a new default version never changes the answers under us. */
-const API_VERSION = '2026-12-16.endive';
-/** Stripe's own libraries refuse a signature older than this (docs.stripe.com/webhooks). */
-const NOTICE_AGE_MS = 5 * 60 * 1000;
-const TIMEOUT_MS = 10_000;
 
 /** docs.stripe.com/api/subscriptions/object: `status`. */
 const STATES: Record<string, SubscriptionState> = {
@@ -46,19 +39,13 @@ export interface StripePrices {
 	covering?: string;
 }
 
-export interface StripeSettings {
-	/** The secret or restricted API key. */
-	key: string;
-	/** The webhook endpoint's signing secret (`whsec_...`). */
-	noticeSecret: string;
+export interface StripeSettings extends StripeCallSettings {
 	/** Each plan's prices, by our name for it. */
 	prices: ReadonlyMap<string, StripePrices>;
 	/** What Stripe takes, for the sum behind the covering prices; without it none are offered. */
 	fees?: PaymentFees;
 	/** Sell through Managed Payments. */
 	managed: boolean;
-	/** Stands in for the network in tests. */
-	send?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
 /** The parts of Stripe's answers read here. */
@@ -91,14 +78,14 @@ export class StripePayments implements PaymentProvider {
 	readonly id: string;
 	readonly plans: readonly string[];
 	readonly #settings: StripeSettings;
+	readonly #stripe: StripeCalls;
 	/** Kept once read: a price's amount never changes at Stripe, only which price is used. */
 	readonly #priceRead = new Map<string, StripePrice>();
 
 	constructor(settings: StripeSettings) {
 		this.#settings = settings;
-		// Accounts are shared with previews, so a sandbox's subscriptions carry another id and
-		// never count on the live site.
-		this.id = /^[a-z]+_live_/.test(settings.key) ? 'stripe' : 'stripe-test';
+		this.#stripe = new StripeCalls(settings);
+		this.id = stripeId(settings.key);
 		this.plans = [...settings.prices.keys()];
 	}
 
@@ -133,22 +120,24 @@ export class StripePayments implements PaymentProvider {
 	async checkout({ accountId, plan, coversFees, returnTo }: CheckoutOrder): Promise<string> {
 		const price = this.#settings.prices.get(plan)?.[coversFees ? 'covering' : 'plain'];
 		if (!price) throw new Error(`stripe: no price for ${plan}`);
-		const session = await this.#ask<{ url: string }>('POST', '/checkout/sessions', {
-			mode: 'subscription',
-			'line_items[0][price]': price,
-			'line_items[0][quantity]': '1',
-			// Comes back on the subscription itself, so any later answer says whose it is.
-			'subscription_data[metadata][account]': accountId,
-			'subscription_data[metadata][plan]': plan,
-			success_url: `${returnTo}${PAID_HASH}`,
-			cancel_url: returnTo,
-			...(this.#settings.managed && { 'managed_payments[enabled]': 'true' })
+		const session = await this.#stripe.ask<{ url: string }>('POST', '/checkout/sessions', {
+			fields: {
+				mode: 'subscription',
+				'line_items[0][price]': price,
+				'line_items[0][quantity]': '1',
+				// Comes back on the subscription itself, so any later answer says whose it is.
+				'subscription_data[metadata][account]': accountId,
+				'subscription_data[metadata][plan]': plan,
+				success_url: `${returnTo}${PAID_HASH}`,
+				cancel_url: returnTo,
+				...(this.#settings.managed && { 'managed_payments[enabled]': 'true' })
+			}
 		});
 		return session!.url;
 	}
 
 	async readNotice(headers: Headers, body: string, now: number): Promise<Notice> {
-		if (!(await this.#signed(headers.get('Stripe-Signature') ?? '', body, now))) {
+		if (!(await this.#stripe.signed(headers, body, now))) {
 			return { genuine: false };
 		}
 		const event = JSON.parse(body) as { type: string; data: { object: { id: string } } };
@@ -160,7 +149,10 @@ export class StripePayments implements PaymentProvider {
 	}
 
 	async find(subscriptionId: string): Promise<FoundSubscription | undefined> {
-		const found = await this.#ask<StripeSubscription>('GET', subscriptionPath(subscriptionId));
+		const found = await this.#stripe.ask<StripeSubscription>(
+			'GET',
+			subscriptionPath(subscriptionId)
+		);
 		if (!found) return undefined;
 		const item = found.items.data[0];
 		return {
@@ -178,25 +170,29 @@ export class StripePayments implements PaymentProvider {
 
 	async coverFees(subscriptionId: string, covers: boolean): Promise<void> {
 		const path = subscriptionPath(subscriptionId);
-		const found = await this.#ask<StripeSubscription>('GET', path);
+		const found = await this.#stripe.ask<StripeSubscription>('GET', path);
 		const item = found?.items.data[0];
 		const sold = this.#sold(item?.price.id);
 		if (!item || sold?.coversFees === covers) return;
 		const price = sold && this.#settings.prices.get(sold.plan)?.[covers ? 'covering' : 'plain'];
 		if (!price) throw new Error('stripe: no such price for this subscription');
-		await this.#ask('POST', path, {
-			'items[0][id]': item.id,
-			'items[0][price]': price,
-			// Same renewal date, and no part charge for the days left.
-			proration_behavior: 'none'
+		await this.#stripe.ask('POST', path, {
+			fields: {
+				'items[0][id]': item.id,
+				'items[0][price]': price,
+				// Same renewal date, and no part charge for the days left.
+				proration_behavior: 'none'
+			}
 		});
 	}
 
 	async cancel(subscriptionId: string, when: 'period-end' | 'now'): Promise<void> {
-		// Stripe answers 404 for one that has already ended, which `#ask` passes over.
-		if (when === 'now') await this.#ask('DELETE', subscriptionPath(subscriptionId));
+		// Stripe answers 404 for one that has already ended, which `ask` passes over.
+		if (when === 'now') await this.#stripe.ask('DELETE', subscriptionPath(subscriptionId));
 		else {
-			await this.#ask('POST', subscriptionPath(subscriptionId), { cancel_at_period_end: 'true' });
+			await this.#stripe.ask('POST', subscriptionPath(subscriptionId), {
+				fields: { cancel_at_period_end: 'true' }
+			});
 		}
 	}
 
@@ -207,12 +203,12 @@ export class StripePayments implements PaymentProvider {
 			'expand[]': 'data.payments'
 		});
 		// Newest first (docs.stripe.com/api/invoices/list).
-		const invoices = await this.#ask<{ data: StripeInvoice[] }>('GET', `/invoices?${query}`);
+		const invoices = await this.#stripe.ask<{ data: StripeInvoice[] }>('GET', `/invoices?${query}`);
 		const invoice = invoices?.data.find(({ amount_paid }) => amount_paid > 0);
 		const id = invoice?.payments?.data.find(({ status }) => status === 'paid')?.payment
 			.payment_intent;
 		if (!invoice || !id) return undefined;
-		const intent = await this.#ask<StripeIntent>(
+		const intent = await this.#stripe.ask<StripeIntent>(
 			'GET',
 			`/payment_intents/${encodeURIComponent(id)}?expand[]=latest_charge`
 		);
@@ -230,20 +226,16 @@ export class StripePayments implements PaymentProvider {
 	}
 
 	async refund({ id, refunded }: LastPayment, amount: number): Promise<void> {
-		await this.#ask(
-			'POST',
-			'/refunds',
-			{ payment_intent: id, amount: String(amount), reason: 'requested_by_customer' },
-			// Two taps at once carry the same key, and Stripe acts on it once
-			// (docs.stripe.com/api/idempotent_requests).
-			`refund-${id}-${refunded}`
-		);
+		await this.#stripe.ask('POST', '/refunds', {
+			fields: { payment_intent: id, amount: String(amount), reason: 'requested_by_customer' },
+			// Two taps at once carry the same key.
+			idempotencyKey: `refund-${id}-${refunded}`
+		});
 	}
 
 	async managePage(customerId: string, returnTo: string): Promise<string> {
-		const session = await this.#ask<{ url: string }>('POST', '/billing_portal/sessions', {
-			customer: customerId,
-			return_url: returnTo
+		const session = await this.#stripe.ask<{ url: string }>('POST', '/billing_portal/sessions', {
+			fields: { customer: customerId, return_url: returnTo }
 		});
 		if (!session) throw new Error('stripe: no portal for this customer');
 		return session.url;
@@ -261,64 +253,10 @@ export class StripePayments implements PaymentProvider {
 	async #price(id: string): Promise<StripePrice> {
 		const price =
 			this.#priceRead.get(id) ??
-			(await this.#ask<StripePrice>('GET', `/prices/${encodeURIComponent(id)}`));
+			(await this.#stripe.ask<StripePrice>('GET', `/prices/${encodeURIComponent(id)}`));
 		if (!price) throw new Error('stripe: a price in the settings does not exist');
 		this.#priceRead.set(id, price);
 		return price;
-	}
-
-	/** One call to Stripe; undefined when it has no such thing. */
-	async #ask<T>(
-		method: 'GET' | 'POST' | 'DELETE',
-		path: string,
-		fields?: Record<string, string>,
-		idempotencyKey?: string
-	): Promise<T | undefined> {
-		const send = this.#settings.send ?? ((url, init) => fetch(url, init));
-		const response = await send(`${API}${path}`, {
-			method,
-			headers: {
-				Authorization: `Bearer ${this.#settings.key}`,
-				'Stripe-Version': API_VERSION,
-				...(fields && { 'Content-Type': 'application/x-www-form-urlencoded' }),
-				...(idempotencyKey && { 'Idempotency-Key': idempotencyKey })
-			},
-			body: fields && new URLSearchParams(fields).toString(),
-			signal: AbortSignal.timeout(TIMEOUT_MS)
-		});
-		if (response.status === 404) return undefined;
-		if (!response.ok) {
-			// The code says what is wrong; the message can hold what the person typed.
-			const { error } = (await response.json().catch(() => ({}))) as {
-				error?: { type?: string; code?: string; param?: string };
-			};
-			const why = [error?.type, error?.code, error?.param].filter(Boolean).join(' ');
-			throw new Error(`stripe: ${method} ${path.split(/[/?]/)[1]} ${response.status} ${why}`);
-		}
-		return (await response.json()) as T;
-	}
-
-	/** The `Stripe-Signature` check (docs.stripe.com/webhooks, "Verify webhook signatures manually"). */
-	async #signed(header: string, body: string, now: number): Promise<boolean> {
-		const entries = header.split(',').map((entry) => entry.trim().split('='));
-		const at = entries.find(([name]) => name === 't')?.[1] ?? '';
-		if (!/^\d+$/.test(at) || Math.abs(now - Number(at) * 1000) > NOTICE_AGE_MS) return false;
-		const text = new TextEncoder();
-		const key = await crypto.subtle.importKey(
-			'raw',
-			text.encode(this.#settings.noticeSecret),
-			{ name: 'HMAC', hash: 'SHA-256' },
-			false,
-			['verify']
-		);
-		const signed = text.encode(`${at}.${body}`);
-		for (const [name, hex] of entries) {
-			// Several while a secret is being replaced. `verify` compares in constant time.
-			if (name !== 'v1' || !/^[0-9a-f]{64}$/.test(hex ?? '')) continue;
-			const bytes = Uint8Array.from(hex.match(/../g)!, (pair) => parseInt(pair, 16));
-			if (await crypto.subtle.verify('HMAC', key, bytes, signed)) return true;
-		}
-		return false;
 	}
 }
 

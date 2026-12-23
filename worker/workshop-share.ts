@@ -11,6 +11,7 @@ import {
 } from '../src/lib/core/workshop/workshop-share.ts';
 import type { AiPart, AiStatement } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { WorkshopRole } from '../src/lib/core/workshop/workshop-people.ts';
+import type { WorkshopVersion } from '../src/lib/core/workshop/workshop.ts';
 import { accessColumns, accessOf, type ItemRow } from './workshop-item.ts';
 import { addedAs, itemPlace } from './workshop-people.ts';
 
@@ -175,4 +176,31 @@ export function betasOf(sql: SqlStorage, account: string): Record<string, number
 			.toArray()
 			.map(({ id, version }) => [id, version])
 	);
+}
+
+/** An item's versions, newest first; betas only for who may test it. */
+export function versionsOf(sql: SqlStorage, id: string, tester: boolean): WorkshopVersion[] {
+	return sql
+		.exec<{
+			version: number;
+			at: number;
+			notes: string;
+			kept: number;
+			checksum: string | null;
+			by_name: string | null;
+			beta: number;
+		}>(
+			`SELECT version, at, notes, kept, checksum, by_name, beta FROM version
+				WHERE item = ? AND beta <= ? ORDER BY version DESC`,
+			id,
+			tester ? 1 : 0
+		)
+		.toArray()
+		.map(({ checksum, by_name, beta, ...v }) => ({
+			...v,
+			kept: v.kept === 1,
+			...(beta === 1 ? { beta: true as const } : {}),
+			...(by_name === null ? {} : { by: by_name }),
+			...(checksum === null ? {} : { checksum })
+		}));
 }

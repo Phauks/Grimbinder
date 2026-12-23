@@ -17,7 +17,7 @@ export function bytesHeld(sql: SqlStorage, author: string): number {
 		.exec<{ n: number }>(
 			`SELECT COALESCE(SUM(version.bytes), 0) AS n FROM version
 				JOIN item ON item.id = version.item
-				WHERE item.author = ? AND version.kept = 1`,
+				WHERE item.author = ? AND item.withdrawn = 0 AND version.kept = 1`,
 			author
 		)
 		.one().n;

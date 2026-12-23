@@ -224,6 +224,7 @@ import ph_share_network_duotone from '~icons/ph/share-network-duotone';
 import ph_shield_duotone from '~icons/ph/shield-duotone';
 import ph_shield_check_duotone from '~icons/ph/shield-check-duotone';
 import ph_shield_star_duotone from '~icons/ph/shield-star-duotone';
+import ph_shopping_cart_simple_duotone from '~icons/ph/shopping-cart-simple-duotone';
 import ph_shuffle_duotone from '~icons/ph/shuffle-duotone';
 import ph_sidebar_simple_duotone from '~icons/ph/sidebar-simple-duotone';
 import ph_sign_in_duotone from '~icons/ph/sign-in-duotone';
@@ -519,6 +520,7 @@ const icons: IconMap = {
 	'ph:shield-duotone': ph_shield_duotone,
 	'ph:shield-check-duotone': ph_shield_check_duotone,
 	'ph:shield-star-duotone': ph_shield_star_duotone,
+	'ph:shopping-cart-simple-duotone': ph_shopping_cart_simple_duotone,
 	'ph:shuffle-duotone': ph_shuffle_duotone,
 	'ph:sidebar-simple-duotone': ph_sidebar_simple_duotone,
 	'ph:sign-in-duotone': ph_sign_in_duotone,

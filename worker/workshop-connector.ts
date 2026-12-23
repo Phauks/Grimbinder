@@ -29,6 +29,7 @@ export async function connectorScripts(
 	if (!page || page.item.kind !== 'connector')
 		return fail(404, 'This is no longer in the Workshop.');
 	const found = await store.file(target.id, target.version, reader);
+	if (found === 'buy') return fail(402, 'Buy this item first.');
 	const read = found && readConnectorFile(found.file);
 	if (!found || !read?.ok) return fail(404, 'This is no longer in the Workshop.');
 

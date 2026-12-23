@@ -32,7 +32,8 @@
 				: file.own?.pictures
 					? t('room.own.pictures', { count: file.own.pictures })
 					: '',
-			file.own?.sites.length ? t('room.own.links', { sites: file.own.sites.join(', ') }) : ''
+			file.own?.sites.length ? t('room.own.links', { sites: file.own.sites.join(', ') }) : '',
+			file.own?.paid ? t('room.own.bought') : ''
 		]
 			.filter(Boolean)
 			.join(' · ');
@@ -48,7 +49,7 @@
 			dashed
 		>
 			{#snippet state()}
-				{#if showState}<Icon name="warning" />{t('room.own.unlisted')}{/if}
+				{#if showState && !file.own?.paid}<Icon name="warning" />{t('room.own.unlisted')}{/if}
 			{/snippet}
 			{#snippet end()}
 				<IconButton

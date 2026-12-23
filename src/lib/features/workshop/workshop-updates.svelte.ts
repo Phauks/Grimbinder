@@ -48,7 +48,8 @@ class Updates {
 				.filter((d) => followsBeta(d.id) || (listed.get(d.id)?.version ?? Infinity) > d.version)
 				.map(async (d): Promise<UpdateRow | undefined> => {
 					const page = await fetchItemPage(d.id);
-					if (!page) return undefined;
+					// One that has a price now stays at the version they have until they buy it.
+					if (!page || page.sales?.toBuy.includes(d.id)) return undefined;
 					const newest = newestFor(page, followsBeta(d.id));
 					if (newest <= d.version) return undefined;
 					return {
@@ -79,7 +80,7 @@ class Updates {
 		try {
 			const page = await fetchItemPage(id);
 			for (const need of page?.needs ?? []) {
-				if (libraryVersion(need.id) === undefined) {
+				if (libraryVersion(need.id) === undefined && !page?.sales?.toBuy.includes(need.id)) {
 					await addDownload(need.kind, await downloadItem(need.id));
 				}
 			}

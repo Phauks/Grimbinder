@@ -63,6 +63,10 @@
 		setFollowsBeta,
 		unsubscribe
 	} from './workshop-library.svelte.ts';
+	import { BOUGHT_HASH } from '#lib/core/payments/sales.ts';
+	import BuySheet from './sales/BuySheet.svelte';
+	import PriceFact from './sales/PriceFact.svelte';
+	import { priceText } from './sales/sales-text.ts';
 	import { countLabel, gameName, kindIcon, playersText, typeName } from './workshop-text.ts';
 
 	/**
@@ -103,6 +107,8 @@
 	let newIssue = $state(false);
 	/** Adding it to one of the user's collections. */
 	let collecting = $state(false);
+	/** Buying it, before the payment page. */
+	let buying = $state(false);
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
@@ -116,7 +122,7 @@
 			problem = found ? '' : t('workshop.notHere');
 			if (found && !view) {
 				view = KIND_PAGES[found.item.kind].view?.();
-				await view?.load(id, found.hidden);
+				await view?.load(id, found.hidden || mustBuy);
 			}
 		} catch (e) {
 			problem = errorMessage(e);
@@ -134,11 +140,21 @@
 		}
 	}
 
+	/** Loads the page, which looks at a payment again, and says once how one just made went. */
+	async function loadPaid() {
+		await load();
+		if (!location.hash.startsWith(BOUGHT_HASH)) return;
+		history.replaceState(history.state, '', location.pathname);
+		buying = false;
+		if (page?.sales?.bought) toast(t('sales.paid', { name: page.item.name }));
+		else toast(t('sales.waiting'), t('sales.waiting.text'));
+	}
+
 	onMount(() => {
 		void (async () => {
 			const code = codeInHash(location.hash);
 			if (code) await enterFromLink(code);
-			await load();
+			await loadPaid();
 		})();
 	});
 
@@ -181,6 +197,12 @@
 	);
 	const manages = $derived(managesItem(page?.role));
 
+	/** What the reader has to buy before downloading: it, or something it needs. */
+	const toBuy = $derived(page?.sales?.toBuy ?? []);
+	const mustBuy = $derived(toBuy.includes(id));
+	/** Its file can't be had by this reader, so nothing on the page asks for it. */
+	const closed = $derived(page !== undefined && (page.hidden || mustBuy));
+
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const beta = $derived(channel === undefined ? followsBeta(id) : channel === 'beta');
 	/** The version Download and Play get: the newest, or for a tester on it the newest beta. */
@@ -194,7 +216,9 @@
 		{ value: 'versions', label: t('workshop.versions'), count: page?.versions.length }
 	]);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
-	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
+	const missing = $derived(
+		(page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined && !toBuy.includes(n.id))
+	);
 	/** The versions after the Library's, newest first, for Update's What's new. */
 	const newer = $derived(
 		have === undefined
@@ -306,6 +330,13 @@
 	const shareUrl = $derived(typeof location === 'undefined' ? undefined : itemLink(id));
 </script>
 
+<!-- Back from paying without leaving the page, as the practice company's is this one. -->
+<svelte:window
+	onhashchange={() => {
+		if (location.hash.startsWith(BOUGHT_HASH)) void loadPaid();
+	}}
+/>
+
 {#snippet facts(i: WorkshopItem)}
 	<dl class="facts">
 		<dt>{t('workshop.fact.author')}</dt>
@@ -343,6 +374,10 @@
 			<dt>{t('workshop.access')}</dt>
 			<dd data-testid="workshop-access">{t(`workshop.access.${i.access}`)}</dd>
 		{/if}
+		{#if i.price !== undefined || page?.sales?.manage}
+			<dt>{t('sales.price')}</dt>
+			<dd><PriceFact item={i} manage={page?.sales?.manage} onChanged={load} /></dd>
+		{/if}
 		<dt>{t('workshop.fact.version')}</dt>
 		<dd class="num" data-testid="workshop-version">{intl.number(wanted)}</dd>
 		<dt>{t('workshop.fact.updated')}</dt>
@@ -376,7 +411,7 @@
 	{#if page}
 		{@const shown = page}
 		{#if which === 'files'}
-			<ItemFiles item={shown.item} versions={shown.versions} hidden={shown.hidden} />
+			<ItemFiles item={shown.item} versions={shown.versions} hidden={closed} />
 		{:else if which === 'reviews'}
 			<ItemReviews
 				item={shown.item}
@@ -409,7 +444,7 @@
 			{@const section = {
 				id,
 				item: shown.item,
-				hidden: shown.hidden,
+				hidden: closed,
 				view,
 				needs: shown.needs
 			}}
@@ -428,8 +463,8 @@
 				<kindPage.below {...section} />
 			{/if}
 
-			<ItemNeeds needs={shown.needs.filter((n) => !holds(n))} bind:withNeeds />
-			<PictureHosts {id} kind={shown.item.kind} hidden={shown.hidden} />
+			<ItemNeeds needs={shown.needs.filter((n) => !holds(n))} bind:withNeeds {toBuy} />
+			<PictureHosts {id} kind={shown.item.kind} hidden={closed} />
 			{#if kindPage?.end}
 				<kindPage.end {...section} />
 			{/if}
@@ -481,6 +516,16 @@
 					>
 				{:else if current}
 					<Button icon="check" disabled>{t('workshop.inLibrary')}</Button>
+				{:else if mustBuy && item}
+					<Button
+						variant="accent"
+						icon="buy"
+						disabled={busy || page?.hidden || !page?.sales?.open}
+						onclick={() => (buying = true)}
+						>{page?.sales?.open
+							? t('sales.buy', { price: priceText(item.price) })
+							: t('sales.soon')}</Button
+					>
 				{:else}
 					<Button
 						icon="download"
@@ -499,7 +544,7 @@
 					<Button
 						variant="accent"
 						icon={own.icon}
-						disabled={busy || !own.ready()}
+						disabled={busy || !own.ready() || (closed && !current)}
 						onclick={() => void own.act(async () => current || (await download()))}
 						>{own.label()}</Button
 					>
@@ -507,7 +552,7 @@
 					<Button
 						variant="accent"
 						icon="quickPlay"
-						disabled={!item || busy || !playable || page?.hidden}
+						disabled={!item || busy || !playable || (closed && !current)}
 						onclick={() => void play()}>{t('workshop.play')}</Button
 					>
 				{/if}
@@ -641,6 +686,10 @@
 	disabled={busy}
 	onConfirm={() => void release()}
 />
+
+{#if item && mustBuy}
+	<BuySheet bind:open={buying} {item} />
+{/if}
 
 {#if item && collecting}
 	<CollectDialog bind:open={collecting} {item} />

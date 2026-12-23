@@ -109,6 +109,26 @@ A sandbox's subscriptions are kept under another provider id, so they never coun
 
 A new provider is one adapter, one entry in `worker/payments/providers.ts` and one in the list in `adapters.test.ts`, which runs the interface's promises against every adapter. Subscriptions remember their provider, so after a switch the earlier one's go on renewing and cancelling there as long as its keys stay set.
 
+### Workshop items people pay for
+
+A creator can put a price on a Workshop item, and anyone else then buys it once before downloading it. The creator is the seller: the sale is made in their own Stripe account ([Stripe Connect, direct charges](https://docs.stripe.com/connect/direct-charges)), so its fees, refunds and disputes are theirs, and Stripe passes our share on (`OUR_SHARE` in `src/lib/core/payments/sales.ts`). It has an interface of its own, `SalesProvider` (`src/lib/core/payments/sales-provider.ts`), and settings apart from the plans'. It is off until `WORKSHOP_SALES` is set: nothing about prices shows, and nothing can be priced or bought.
+
+To turn it on, with a sandbox's keys first:
+
+1. In Stripe, turn on [Connect](https://docs.stripe.com/connect), and make an event destination for **connected accounts** at `https://<the app's address>/api/workshop/sales/notices/stripe-test` (`/stripe` with live keys) for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` and `account.updated`.
+2. Set the secret `STRIPE_SALES_NOTICE_SECRET` (that destination's signing secret). `STRIPE_KEY` is the plans' own; a restricted one also needs Connect's accounts and account links: write.
+3. Set `WORKSHOP_SALES` in `wrangler.jsonc` (`stripe-test`, or `stripe` with live keys). Removing it stops new sales; what was bought stays its buyers', and can still be refunded.
+
+What the server keeps to, in `worker/workshop-sales.ts` and `worker/workshop-sales-routes.ts`:
+
+- What is made for Clocktower, or needs it, has to be free, as its [community content policy](https://bloodontheclocktower.com/pages/community-created-content-policy) says; so do scripts and connectors.
+- A buyer gets new versions too, and all their money back for 14 days, which ends the download. A refund the creator makes, or a dispute at the buyer's bank, ends it the same way.
+- A room gets what its host bought from the host's device, for that game; only the buyer keeps it.
+- An item somebody bought isn't deleted when its owner takes it down or deletes their account: it stops being sold, and its buyers keep it. One an admin takes down downloads for nobody, and its buyers can still have their refund.
+- An API key never sets a price or buys anything, and a sandbox's sales and prices never count where the live keys run.
+
+Locally, `--var WORKSHOP_SALES:practice-test` sells for pretend money.
+
 ## Build info and issue reports
 
 Every page footer shows the version, commit, branch, channel (`production`, `preview` or `local`) and build time, read at build time by `build-info.ts` from Workers Builds' `WORKERS_CI_*` variables (or git locally). **Submit feedback** opens the GitHub bug-report form with the build, page and device prefilled. Issue forms live in `.github/ISSUE_TEMPLATE/`.

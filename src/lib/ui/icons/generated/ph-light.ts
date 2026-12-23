@@ -224,6 +224,7 @@ import ph_share_network_light from '~icons/ph/share-network-light';
 import ph_shield_light from '~icons/ph/shield-light';
 import ph_shield_check_light from '~icons/ph/shield-check-light';
 import ph_shield_star_light from '~icons/ph/shield-star-light';
+import ph_shopping_cart_simple_light from '~icons/ph/shopping-cart-simple-light';
 import ph_shuffle_light from '~icons/ph/shuffle-light';
 import ph_sidebar_simple_light from '~icons/ph/sidebar-simple-light';
 import ph_sign_in_light from '~icons/ph/sign-in-light';
@@ -519,6 +520,7 @@ const icons: IconMap = {
 	'ph:shield-light': ph_shield_light,
 	'ph:shield-check-light': ph_shield_check_light,
 	'ph:shield-star-light': ph_shield_star_light,
+	'ph:shopping-cart-simple-light': ph_shopping_cart_simple_light,
 	'ph:shuffle-light': ph_shuffle_light,
 	'ph:sidebar-simple-light': ph_sidebar_simple_light,
 	'ph:sign-in-light': ph_sign_in_light,

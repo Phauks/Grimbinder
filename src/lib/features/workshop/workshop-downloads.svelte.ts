@@ -30,6 +30,8 @@ export interface Downloaded {
 	beta?: boolean;
 	/** Not everyone may get it, so a room sends its file instead of naming it for a download. */
 	limited?: boolean;
+	/** It was bought: a room plays with it, and nobody there keeps it. */
+	paid?: boolean;
 }
 
 function readRecord<T>(key: string): Record<string, T> {

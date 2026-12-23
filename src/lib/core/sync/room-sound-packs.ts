@@ -23,6 +23,8 @@ export interface OwnSoundFacts {
 	bytes: number;
 	/** How many recordings the file holds. */
 	sounds: number;
+	/** The Storyteller bought it on the Workshop: it plays in this game, and nobody keeps it. */
+	paid?: true;
 }
 
 /** What the room tells its devices of one pack. */
@@ -66,10 +68,11 @@ function readPack(value: unknown): RoomSoundPack | undefined {
 		return undefined;
 	if (own === undefined) return { hash, id, name };
 	if (typeof own !== 'object' || own === null) return undefined;
-	const { bytes, sounds } = own as Record<string, unknown>;
+	const { bytes, sounds, paid } = own as Record<string, unknown>;
+	if (paid !== undefined && paid !== true) return undefined;
 	if (!wholeUpTo(bytes, MAX_ROOM_SOUND_PACK_BYTES) || !wholeUpTo(sounds, MAX_PACK_SOUNDS))
 		return undefined;
-	return { hash, id, name, own: { bytes, sounds } };
+	return { hash, id, name, own: { bytes, sounds, ...(paid ? { paid } : {}) } };
 }
 
 /** The room with these packs (none when empty). Anything malformed changes nothing. */

@@ -12,7 +12,7 @@
  * Every night it copies its data to R2, for the admins to put back what goes missing
  * (worker/copies/).
  */
-import { WorkerEntrypoint } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import {
 	AccountDirectory,
 	AccountEmail,
@@ -91,14 +91,23 @@ const kinds: Record<DataKind, [{ prototype: object }, (env: DataEnv, key: string
 	]
 };
 
+/** The names a class of ours defines, its own and those of a class of ours it extends. */
+function* methodsOf(type: { prototype: object }): Generator<string> {
+	for (
+		let own = type.prototype;
+		own !== DurableObject.prototype && own !== Object.prototype;
+		own = Object.getPrototypeOf(own) as object
+	) {
+		yield* Object.getOwnPropertyNames(own);
+	}
+}
+
 /** The methods the app may call on each kind of object: its own, not the runtime's. */
 const callable = Object.fromEntries(
 	Object.entries(kinds).map(([kind, [type]]) => [
 		kind,
 		new Set(
-			Object.getOwnPropertyNames(type.prototype).filter(
-				(name) => !['constructor', 'fetch', 'alarm'].includes(name)
-			)
+			[...methodsOf(type)].filter((name) => !['constructor', 'fetch', 'alarm'].includes(name))
 		)
 	])
 ) as Record<DataKind, Set<string>>;

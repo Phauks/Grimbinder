@@ -224,6 +224,7 @@ import ph_share_network_thin from '~icons/ph/share-network-thin';
 import ph_shield_thin from '~icons/ph/shield-thin';
 import ph_shield_check_thin from '~icons/ph/shield-check-thin';
 import ph_shield_star_thin from '~icons/ph/shield-star-thin';
+import ph_shopping_cart_simple_thin from '~icons/ph/shopping-cart-simple-thin';
 import ph_shuffle_thin from '~icons/ph/shuffle-thin';
 import ph_sidebar_simple_thin from '~icons/ph/sidebar-simple-thin';
 import ph_sign_in_thin from '~icons/ph/sign-in-thin';
@@ -519,6 +520,7 @@ const icons: IconMap = {
 	'ph:shield-thin': ph_shield_thin,
 	'ph:shield-check-thin': ph_shield_check_thin,
 	'ph:shield-star-thin': ph_shield_star_thin,
+	'ph:shopping-cart-simple-thin': ph_shopping_cart_simple_thin,
 	'ph:shuffle-thin': ph_shuffle_thin,
 	'ph:sidebar-simple-thin': ph_sidebar_simple_thin,
 	'ph:sign-in-thin': ph_sign_in_thin,

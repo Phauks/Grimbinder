@@ -37,6 +37,7 @@ import {
 	type ShareResult,
 	type WorkshopAccess
 } from '#lib/core/workshop/workshop-share.ts';
+import { SELLER_API, type SalesPage } from '#lib/core/payments/sales.ts';
 import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { betaCodes } from './workshop-downloads.svelte.ts';
@@ -154,6 +155,23 @@ export async function shareItem(
 export async function stateAi(id: string, parts: readonly AiPart[]): Promise<void> {
 	await callItem(id, itemPath(id, 'ai'), 'POST', { parts });
 }
+
+/** Sets what an item costs from now on, in cents; null for free. */
+export async function setPrice(id: string, price: number | null): Promise<void> {
+	await callItem(id, itemPath(id, 'price'), 'POST', { price });
+}
+
+/** Starts buying an item; the page to pay on. */
+export const buyItem = (id: string): Promise<SalesPage> =>
+	callItem(id, itemPath(id, 'buy'), 'POST', {});
+
+/** Gives a bought item back for all the money paid for it. */
+export async function returnItem(id: string): Promise<void> {
+	await callItem(id, itemPath(id, 'return'), 'POST', {});
+}
+
+/** The payment company's page where this account sets up being paid. */
+export const sellerPage = (): Promise<SalesPage> => call(SELLER_API, 'POST', {});
 
 /** Releases a beta version to everyone who can see the item. */
 export async function releaseVersion(id: string, version: number): Promise<void> {

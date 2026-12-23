@@ -22,6 +22,7 @@ import {
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
 import type { WorkshopInvitation } from '#lib/core/workshop/workshop-people.ts';
+import type { SellerInfo } from '#lib/core/payments/sales.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { published } from './workshop-downloads.svelte.ts';
 
@@ -46,6 +47,14 @@ class MineLoad {
 	/** Other accounts' items it was added to, to download or test. */
 	get given(): readonly WorkshopItem[] {
 		return mine?.given ?? [];
+	}
+	/** Whether it can be paid for what it sells; undefined while sales are off. */
+	get selling(): SellerInfo | undefined {
+		return mine?.selling;
+	}
+	/** What it bought. */
+	get bought(): WorkshopMine['bought'] {
+		return mine?.bought ?? [];
 	}
 	/** Its item's newest version, a beta that waits for its release or not. */
 	newest(item: WorkshopItem): number {

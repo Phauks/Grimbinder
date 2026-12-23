@@ -102,7 +102,8 @@ export async function addToLibrary(
 	own: readonly OwnFile[] = []
 ): Promise<void> {
 	try {
-		for (const file of own) await keepOwn(code, file);
+		// What the Storyteller bought plays in this game, and only they keep it.
+		for (const file of own) if (!file.own.paid) await keepOwn(code, file);
 		for (const need of needs) {
 			const download = await downloadItem(need.id, need.version).catch(() => {
 				throw new AddError(t('room.needs.versionGone', { name: need.name, version: need.version }));

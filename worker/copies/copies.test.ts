@@ -11,7 +11,12 @@ import {
 	type ServerCopy
 } from '../../src/lib/features/account/admin-copies-protocol.ts';
 import type { ProfileDoc, SyncResponse } from '../../src/lib/features/account/account-protocol.ts';
-import { itemPath, type WorkshopPage } from '../../src/lib/core/workshop/workshop.ts';
+import { SELLER_API } from '../../src/lib/core/payments/sales.ts';
+import {
+	itemPath,
+	WORKSHOP_MINE_API,
+	type WorkshopPage
+} from '../../src/lib/core/workshop/workshop.ts';
 import {
 	issuePath,
 	type WorkshopIssueThread
@@ -224,6 +229,34 @@ describe('the Workshop, reports and history', () => {
 		for (const version of [1, 2]) {
 			expect((await fan.post(itemPath(id, 'download', version))).status).toBe(200);
 		}
+	});
+
+	it('an item with a price comes back to who bought it, and on sale', async () => {
+		const maker = await signedIn('sells@example.com', 'Sells');
+		const buyer = await signedIn('buys@example.com', 'Buys');
+		for (const each of [maker, buyer]) await each.put('/api/account/adult', { adult: true });
+		await maker.post(SELLER_API);
+		await maker.get(WORKSHOP_MINE_API);
+		const file = {
+			id: 'wolves',
+			name: 'Wolves',
+			game: { day: { kind: 'majority', votes: 'together' } }
+		};
+		const { id } = await published(maker, { kind: 'game', game: undefined, file, price: 500 });
+		await buyer.post(itemPath(id, 'buy'));
+		await buyer.get(itemPath(id));
+		const copy = await take();
+		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
+		await runInDurableObject(store, (_, { storage }) => {
+			for (const table of ['item', 'version', 'sale', 'seller']) {
+				storage.sql.exec(`DELETE FROM ${table}`);
+			}
+		});
+
+		expect((await restore(copy, { items: [id] })).items).toEqual([id]);
+		expect((await buyer.post(itemPath(id, 'download'))).status).toBe(200);
+		const page = await (await new Device().get(itemPath(id))).json();
+		expect((page as WorkshopPage).sales).toEqual({ toBuy: [id], open: true });
 	});
 
 	it("an item comes back only with its author's account", async () => {

@@ -13,6 +13,7 @@
 	} from '#lib/core/workshop/workshop.ts';
 	import { aiUse, answeredParts, type AiPart, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -27,6 +28,8 @@
 	import type { WorkshopAccess } from '#lib/core/workshop/workshop-share.ts';
 	import { accessOptions } from './access-text.ts';
 	import AiUseField from './AiUseField.svelte';
+	import PriceSelect from './sales/PriceSelect.svelte';
+	import { whyFree, youGet } from './sales/sales-text.ts';
 	import NeedsUsername from './NeedsUsername.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
@@ -79,6 +82,8 @@
 	let notes = $state('');
 	let tags = $state<WorkshopTag[]>([]);
 	let access = $state<WorkshopAccess>('everyone');
+	/** What it costs, in cents; shown only while sales are on. */
+	let price = $state<number | null>(null);
 	/** Whether AI was used, which every publish says (Trevor, 2026-12-22, mockups-14 A). */
 	let use = $state<AiUse>();
 	let made = $state<AiPart[]>([]);
@@ -118,6 +123,7 @@
 				description = last.about;
 				tags = last.tags.filter((tag) => tagsOf(kind).includes(tag));
 				access = last.access;
+				price = last.price ?? null;
 				if (last.ai) {
 					use = aiUse(last.ai);
 					made = last.ai.parts;
@@ -131,6 +137,8 @@
 	const setsAccess = $derived(
 		!earlier || earlier.author === username || myItems.teams.includes(earlier.author)
 	);
+	const selling = $derived(myItems.selling);
+	const free = $derived(whyFree(kind, game));
 	const was = $derived(earlier ? myItems.newest(earlier) : 0);
 
 	const signedIn = $derived(account.status === 'signed-in');
@@ -165,6 +173,7 @@
 
 	async function publish() {
 		if (!ok || !ai) return;
+		if (selling && setsAccess && price !== null && !(await ensureAdult('workshop-sales'))) return;
 		busy = true;
 		try {
 			const { id, version } = await publishItem(
@@ -179,6 +188,7 @@
 					ai,
 					notes: notes.trim(),
 					access,
+					...(selling && setsAccess ? { price } : {}),
 					...(earlier && beta ? { beta } : {}),
 					needs,
 					file: signedFile(file),
@@ -299,6 +309,14 @@
 				onChange={(value) => (beta = value === 'beta')}
 			/>
 		</div>
+		{#if selling}
+			<div class="two">
+				<PriceSelect bind:price disabled={!setsAccess || free !== undefined} />
+				<p class="you-get">
+					{free ?? (price === null ? t('sales.free') : youGet(price, selling))}
+				</p>
+			</div>
+		{/if}
 		<p class="version">
 			{earlier
 				? t('workshop.publish.versionNext', {
@@ -357,6 +375,12 @@
 		margin: 0;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	.you-get {
+		align-self: end;
+		margin: 0;
+		padding-block: var(--space-2);
+		color: var(--on-surface-muted);
 	}
 	.version {
 		margin: 0;

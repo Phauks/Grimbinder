@@ -52,7 +52,7 @@
 			<dt>{t('room.own.kind')}</dt>
 			<dd>{t(`workshop.kind.${file.kind}`)}</dd>
 			<dt>{t('room.own.from')}</dt>
-			<dd>{t('room.own.fromHost')}</dd>
+			<dd>{file.own?.paid ? t('room.own.fromBought') : t('room.own.fromHost')}</dd>
 			{#if file.own}
 				<dt>{t('room.own.size')}</dt>
 				<dd>{formatBytes(file.own.bytes)}</dd>
@@ -83,7 +83,8 @@
 				</dd>
 			{/if}
 		</dl>
-		{#if text}
+		<!-- One the Storyteller bought is theirs alone to copy. -->
+		{#if text && !file.own?.paid}
 			<FileView
 				title={fileName}
 				text={preview}

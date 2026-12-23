@@ -224,6 +224,7 @@ import ph_share_network_fill from '~icons/ph/share-network-fill';
 import ph_shield_fill from '~icons/ph/shield-fill';
 import ph_shield_check_fill from '~icons/ph/shield-check-fill';
 import ph_shield_star_fill from '~icons/ph/shield-star-fill';
+import ph_shopping_cart_simple_fill from '~icons/ph/shopping-cart-simple-fill';
 import ph_shuffle_fill from '~icons/ph/shuffle-fill';
 import ph_sidebar_simple_fill from '~icons/ph/sidebar-simple-fill';
 import ph_sign_in_fill from '~icons/ph/sign-in-fill';
@@ -519,6 +520,7 @@ const icons: IconMap = {
 	'ph:shield-fill': ph_shield_fill,
 	'ph:shield-check-fill': ph_shield_check_fill,
 	'ph:shield-star-fill': ph_shield_star_fill,
+	'ph:shopping-cart-simple-fill': ph_shopping_cart_simple_fill,
 	'ph:shuffle-fill': ph_shuffle_fill,
 	'ph:sidebar-simple-fill': ph_sidebar_simple_fill,
 	'ph:sign-in-fill': ph_sign_in_fill,
