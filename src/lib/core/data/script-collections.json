@@ -1541,7 +1541,12 @@
 									"note": "On the Priest once they have blessed a player."
 								}
 							},
-							"marksChoice": ["Blessed"]
+							"marksChoice": ["Blessed"],
+							"asksPlayers": {
+								"first": ["Blessed"],
+								"other": ["Blessed"],
+								"orNoOne": true
+							}
 						},
 						"firstNightReminder": "If the Priest has not blessed anyone, they may point to another player: place the Blessed token beside them, and No Ability beside the Priest.",
 						"otherNightReminder": "If the Priest has not blessed anyone, they may point to another player: place the Blessed token beside them, and No Ability beside the Priest.",
@@ -1579,6 +1584,10 @@
 							"marksChoice": ["Protected"],
 							"reminderEnds": {
 								"Protected": "dawn"
+							},
+							"asksPlayers": {
+								"first": ["Protected"],
+								"other": ["Protected"]
 							}
 						},
 						"firstNightReminder": "The Bodyguard points to a player other than themselves. Place the Protected token beside them: the Werewolves cannot eliminate them tonight.",
@@ -1848,6 +1857,11 @@
 										}
 									}
 								]
+							},
+							"asksPlayers": {
+								"first": ["Silenced"],
+								"other": ["Silenced"],
+								"orNoOne": true
 							}
 						},
 						"firstNightReminder": "The Enchantress may point to a player they have not silenced before. Place the Silenced token beside them: they cannot speak tomorrow, but may vote and gesture.",
@@ -1905,6 +1919,10 @@
 										}
 									}
 								]
+							},
+							"asksPlayers": {
+								"first": ["Banished"],
+								"other": ["Banished"]
 							}
 						},
 						"firstNightReminder": "The Old Hag points to a player other than themselves. Place the Banished token beside them: they leave the village tomorrow.",
@@ -2065,6 +2083,9 @@
 							"marksChoice": ["Lover"],
 							"deathCause": {
 								"kind": "kills"
+							},
+							"asksPlayers": {
+								"first": ["Lover", "Lover"]
 							}
 						},
 						"firstNightReminder": "Cupid points to two players. Place a Lover token beside each. Wake the two Lovers so they see each other.",
@@ -2092,7 +2113,10 @@
 									"note": "The player whose role the Doppelganger takes over when they are eliminated."
 								}
 							},
-							"marksChoice": ["Double"]
+							"marksChoice": ["Double"],
+							"asksPlayers": {
+								"first": ["Double"]
+							}
 						},
 						"firstNightReminder": "The Doppelganger points to a player. Place the Double token beside them.",
 						"reminders": ["Double"]
@@ -2209,7 +2233,11 @@
 									"note": "The neighbor the Thing taps tonight."
 								}
 							},
-							"marksChoice": ["Tapped"]
+							"marksChoice": ["Tapped"],
+							"asksPlayers": {
+								"first": ["Tapped"],
+								"other": ["Tapped"]
+							}
 						},
 						"firstNightReminder": "The Thing taps a player sitting right beside them. Place the Tapped token beside that player.",
 						"otherNightReminder": "The Thing taps a player sitting right beside them. Place the Tapped token beside that player.",
@@ -2369,7 +2397,10 @@
 									"note": "On the Wild Child once their role model has died."
 								}
 							},
-							"marksChoice": ["Role Model"]
+							"marksChoice": ["Role Model"],
+							"asksPlayers": {
+								"first": ["Role Model"]
+							}
 						},
 						"firstNightReminder": "The Wild Child points to a player. Place the Role Model token beside them.",
 						"otherNightReminder": "If the player marked Role Model is dead, place Werewolf beside the Wild Child: they become a Werewolf and wake with them from tonight.",
@@ -2801,6 +2832,11 @@
 										}
 									}
 								]
+							},
+							"asksPlayers": {
+								"first": ["Silenced"],
+								"other": ["Silenced"],
+								"orNoOne": true
 							}
 						},
 						"firstNightReminder": "The Black Wolf may point to a player they have not silenced before. Place the Silenced token beside them: they cannot speak tomorrow, but may vote and gesture.",
@@ -2835,7 +2871,10 @@
 									"note": "The player the Dire Wolf chose on the first night."
 								}
 							},
-							"marksChoice": ["Companion"]
+							"marksChoice": ["Companion"],
+							"asksPlayers": {
+								"first": ["Companion"]
+							}
 						},
 						"firstNightReminder": "The Dire Wolf points to a player. Place the Companion token beside them.",
 						"reminders": ["Companion"]
@@ -3168,7 +3207,10 @@
 									"note": "One of the two players the Bandit chose."
 								}
 							},
-							"marksChoice": ["Target"]
+							"marksChoice": ["Target"],
+							"asksPlayers": {
+								"first": ["Target", "Target"]
+							}
 						},
 						"firstNightReminder": "The Bandit points to two players. Place a Target token beside each.",
 						"reminders": ["Target", "Target"]
@@ -3217,7 +3259,11 @@
 									"note": "A player in the cult."
 								}
 							},
-							"marksChoice": ["Cultist"]
+							"marksChoice": ["Cultist"],
+							"asksPlayers": {
+								"first": ["Cultist"],
+								"other": ["Cultist"]
+							}
 						},
 						"firstNightReminder": "The Cult Leader points to a player. Place a Cultist token beside them. They do not learn that they joined the cult.",
 						"otherNightReminder": "The Cult Leader points to a player. Place a Cultist token beside them. They do not learn that they joined the cult.",
@@ -3390,6 +3436,10 @@
 								"other": {
 									"stage": "impairs"
 								}
+							},
+							"asksPlayers": {
+								"first": ["Safe"],
+								"other": ["Safe"]
 							}
 						},
 						"reminders": ["Safe"],

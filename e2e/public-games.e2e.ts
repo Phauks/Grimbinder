@@ -5,6 +5,7 @@ import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 import { openPane } from './players.ts';
 import { openMenu } from './shell.ts';
+import { openConduct } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
@@ -90,16 +91,12 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expectInRoom(coder.page);
 	await openTab(coder.page, 'Chat');
 	const chats = coder.page.getByTestId('chat-panel');
-	const conduct = chats.getByTestId('chat-conduct-open');
+	const conduct = await openConduct(coder.page, chats);
 	await expect(conduct).toContainText('Accepted');
-	await conduct.tap();
-	await expect(chats.getByTestId('chat-conduct').getByTestId('join-rules')).toContainText(
-		'No phones at the table'
-	);
+	await expect(conduct.getByTestId('join-rules')).toContainText('No phones at the table');
 	// The Storyteller has them in the same place, as they set them.
 	const hostChats = (await openPane(host.page, 'Chat')).getByTestId('chat-panel');
-	await hostChats.getByTestId('chat-conduct-open').tap();
-	await expect(hostChats.getByTestId('chat-conduct')).toContainText('Be kind.');
+	await expect(await openConduct(host.page, hostChats)).toContainText('Be kind.');
 	// Opening the listing used to run its own effect for ever (2026-12-22).
 	expect(errors).toEqual([]);
 

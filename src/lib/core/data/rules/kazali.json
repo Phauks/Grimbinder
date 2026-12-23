@@ -78,5 +78,8 @@
 			"stage": "demon-kills",
 			"after": "yaggababble"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }

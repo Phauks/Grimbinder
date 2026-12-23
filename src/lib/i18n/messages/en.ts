@@ -42,6 +42,7 @@ import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
 import { nominationVote } from '#lib/i18n/messages/en/nomination-vote.ts';
 import { none } from '#lib/i18n/messages/en/none.ts';
 import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
+import { gameFlow } from '#lib/i18n/messages/en/game-flow.ts';
 import { nightDesigner } from '#lib/i18n/messages/en/night-designer.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
@@ -112,6 +113,7 @@ export const en = {
 	...wordGames,
 	...oneNight,
 	...electionDesigner,
+	...gameFlow,
 	...nightDesigner,
 	...tableDesigner,
 	...elections,
