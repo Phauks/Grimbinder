@@ -7,6 +7,7 @@
 		withoutAskRole
 	} from '#lib/core/word-games/ask-edit.ts';
 	import { bluffDraft } from '#lib/core/word-games/bluff-edit.ts';
+	import { roomsDraft, roomsTeamUsed } from '#lib/core/two-rooms/edit.ts';
 	import { placeDraft, placeTeamUsed } from '#lib/core/word-games/place-edit.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BuilderTable from '../BuilderTable.svelte';
@@ -19,13 +20,16 @@
 	import PlaceRound from './PlaceRound.svelte';
 	import PlacesPiece from './PlacesPiece.svelte';
 	import QuickRound from './QuickRound.svelte';
-	import { changeAsk, changePlace } from './round-games.ts';
+	import RoomsCards from './RoomsCards.svelte';
+	import RoomsRound from './RoomsRound.svelte';
+	import { changeAsk, changePlace, changeRooms } from './round-games.ts';
 
 	/** One section of a game played a round at a time (`round-sections.ts`), as a card. */
 	let { designer, section }: PieceProps = $props();
 
 	const kind = $derived(designer.tableKind?.id);
 	const ask = $derived(askDraft(designer.gameParts));
+	const rooms = $derived(roomsDraft(designer.gameParts));
 	const place = $derived(placeDraft(designer.gameParts));
 	/** The two roles of a game that has one odd player out: neither can go, nor a third join. */
 	const pair = $derived(kind === 'place' ? place.types : bluffDraft(designer.gameParts).types);
@@ -45,6 +49,15 @@
 					// A new team's line is written with it (`changeAsk`).
 					alignments: change(g.alignments).map((team) => ({ winLine: '', ...team }))
 				}))}
+		/>
+	{:else if section.id === 'game.alignments' && kind === 'rooms'}
+		<TeamsPiece
+			{designer}
+			teams={rooms.alignments}
+			fields={['name', 'colour', 'winLine']}
+			used={(id) => roomsTeamUsed(rooms, id)}
+			onChange={(change) =>
+				changeRooms(designer, (g) => ({ ...g, alignments: change(g.alignments) }))}
 		/>
 	{:else if section.id === 'game.alignments'}
 		<TeamsPiece
@@ -71,6 +84,8 @@
 				run: (name) => changeAsk(designer, (g) => withNewAskRole(g, name))
 			}}
 		/>
+	{:else if section.id === 'game.types' && kind === 'rooms'}
+		<RoomsCards {designer} />
 	{:else if section.id === 'game.types'}
 		<EntryList
 			{designer}
@@ -87,6 +102,8 @@
 		<PlaceRound {designer} />
 	{:else if kind === 'quick'}
 		<QuickRound {designer} />
+	{:else if kind === 'rooms'}
+		<RoomsRound {designer} />
 	{:else}
 		<BluffRound {designer} />
 	{/if}

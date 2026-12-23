@@ -574,7 +574,7 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-mode' }
 			},
 			{
-				// Games of questions, places, quick guesses and made-up answers, changed on the
+				// Games of questions, places, quick guesses, made-up answers and two rooms, changed on the
 				// screens of a round in the Game designer.
 				id: 'round-designer',
 				icon: 'timer',

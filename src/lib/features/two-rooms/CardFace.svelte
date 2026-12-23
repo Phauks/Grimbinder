@@ -1,27 +1,30 @@
 <script lang="ts">
 	import { teamTone } from '#lib/core/data/character-type.ts';
-	import { cardOf, type RoomsRules } from '#lib/core/two-rooms/rules.ts';
+	import { cardOf, type RoomsParts } from '#lib/core/two-rooms/rules.ts';
 	import { cardName, sideName } from './rooms-text.ts';
 
 	/**
 	 * A card of a game of two rooms as a round face in its team's colour: the card, or only its
-	 * colour when a player shares just that. `big` fills the phone held up to someone.
+	 * colour when a player shares just that. `big` fills the phone held up to someone,
+	 * and `small` is one of many on the Game designer.
 	 */
 	interface Props {
-		rules: RoomsRules;
+		rules: RoomsParts;
 		card: string;
 		/** Its side, by its id. */
 		team: string;
 		colourOnly?: boolean;
 		big?: boolean;
+		small?: boolean;
 	}
 
-	let { rules, card, team, colourOnly = false, big = false }: Props = $props();
+	let { rules, card, team, colourOnly = false, big = false, small = false }: Props = $props();
 </script>
 
 <span
 	class="face"
 	class:big
+	class:small
 	data-team={teamTone(team, rules) ?? 'neutral'}
 	data-testid="two-rooms-card"
 	data-card={colourOnly ? team : card}
@@ -72,6 +75,12 @@
 		background: var(--ring);
 		color: var(--on-ring);
 	}
+	.small {
+		width: min(8.6rem, 100%);
+		height: auto;
+		aspect-ratio: 1;
+		padding: 0.6rem;
+	}
 	strong {
 		font-size: 1.5rem;
 		line-height: 1.1;
@@ -81,5 +90,11 @@
 	}
 	.goal {
 		font-size: 0.85rem;
+	}
+	.small strong {
+		font-size: 1.05rem;
+	}
+	.small .goal {
+		font-size: 0.72rem;
 	}
 </style>

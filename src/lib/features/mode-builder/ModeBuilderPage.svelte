@@ -22,7 +22,6 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { builtInRules, customRules } from '#lib/features/modes/custom-rules.svelte.ts';
-	import { inDesigner } from '#lib/features/modes/designed-games.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { provideBuilderGame } from './builder-game.ts';
@@ -46,7 +45,7 @@
 	import DesignerNav from './DesignerNav.svelte';
 	import GameFlow from './GameFlow.svelte';
 	import { roundOf } from './rounds/round-screens.ts';
-	import { ROUND, sectionOf as roundSectionOf } from './rounds/round-sections.ts';
+	import { ROUND, showScreen } from './rounds/round-sections.ts';
 	import TableFlow from './table/TableFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
@@ -320,9 +319,7 @@
 			path = within[2];
 		}
 		// A setting of a round is on the screen it belongs to, picked first.
-		const screen = screens?.find((s) => roundSectionOf(path) === ROUND && s.holds.test(path));
-		if (screen) {
-			designer.screen = screen.id;
+		if (showScreen(designer, path)) {
 			path = ROUND;
 			await tick();
 		}
@@ -404,7 +401,7 @@
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
 	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all.filter(inDesigner),
+		...customGames.all,
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,

@@ -5,6 +5,7 @@ import { ASK_FORMS } from '#lib/core/item-tests/ask-forms.ts';
 import { BLUFF_FORMS } from '#lib/core/item-tests/bluff-forms.ts';
 import { PLACE_FORMS } from '#lib/core/item-tests/place-forms.ts';
 import { QUICK_FORMS } from '#lib/core/item-tests/quick-forms.ts';
+import { ROOMS_FORMS } from '#lib/core/item-tests/rooms-forms.ts';
 import { ELECTION_FORMS } from '#lib/core/item-tests/election-forms.ts';
 import { CARD_FORMS, DICE_FORMS } from '#lib/core/item-tests/night-forms.ts';
 import { WORD_FORMS } from '#lib/core/item-tests/word-forms.ts';
@@ -61,7 +62,8 @@ describe("a test's forms", () => {
 		['questions', 'ask-tests', ASK_FORMS],
 		['places', 'place-tests', PLACE_FORMS],
 		['quick guesses', 'quick-tests', QUICK_FORMS],
-		['made-up answers', 'bluff-tests', BLUFF_FORMS]
+		['made-up answers', 'bluff-tests', BLUFF_FORMS],
+		['two rooms', 'rooms-tests', ROOMS_FORMS]
 	])("names every one of a game of %s's too", (_, area, { steps, checks }) => {
 		const missing: string[] = [];
 		for (const [id, form] of Object.entries({ ...steps, ...checks })) {

@@ -1,7 +1,7 @@
 /**
  * The steps and checks of the tests of a game played a round at a time, in words
- * (`test-lines.ts` has a board game's): games of questions, places, quick guesses and made-up
- * answers.
+ * (`test-lines.ts` has a board game's): games of questions, places, quick guesses, made-up
+ * answers and two rooms.
  */
 import type { AskFormId } from '#lib/core/item-tests/ask-forms.ts';
 import type { BluffFormId } from '#lib/core/item-tests/bluff-forms.ts';
@@ -9,11 +9,13 @@ import type { EntryValues } from '#lib/core/item-tests/entry-forms.ts';
 import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 import type { PlaceFormId } from '#lib/core/item-tests/place-forms.ts';
 import type { QuickFormId } from '#lib/core/item-tests/quick-forms.ts';
+import type { RoomsFormId } from '#lib/core/item-tests/rooms-forms.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { english } from '#lib/i18n/english.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { TestTable } from '../test-table.ts';
 import { countOf, probeLine, seatName, teamName } from '../test-words.ts';
+import { roomsLine } from './rooms-lines.ts';
 import type { RoundKind } from './round-games.ts';
 
 /** Each kind's own names, their start written out so the build finds them (`labels.ts`). */
@@ -37,6 +39,11 @@ const NAMES = {
 		form: (id: string) => `bluff-tests.form.${id}`,
 		field: (id: string) => `bluff-tests.field.${id}`,
 		option: (id: string) => `bluff-tests.option.${id}`
+	},
+	rooms: {
+		form: (id: string) => `rooms-tests.form.${id}`,
+		field: (id: string) => `rooms-tests.field.${id}`,
+		option: (id: string) => `rooms-tests.option.${id}`
 	}
 } as const satisfies Record<RoundKind, unknown>;
 
@@ -75,6 +82,8 @@ export function roundLine(
 			return quickLine(id as QuickFormId, v, test);
 		case 'bluff':
 			return bluffLine(id as BluffFormId, v, test);
+		case 'rooms':
+			return roomsLine(id as RoomsFormId, v, test, table, (of) => roundName(kind, 'option', of));
 	}
 }
 
@@ -274,6 +283,7 @@ export function roundGot(
 		case 'isNow':
 			return typeof got === 'string' ? roundName(kind, 'option', got) : undefined;
 		case 'sideWins':
+		case 'isOnSide':
 			return typeof got === 'string' ? teamName(got, table) : undefined;
 		case 'seesRole':
 			return table.ruleset.types.find((role) => role.id === got)?.one;
@@ -281,6 +291,8 @@ export function roundGot(
 		case 'answersNow':
 		case 'asksNow':
 		case 'guessesNow':
+		case 'leadsRoom1':
+		case 'leadsRoom2':
 			return typeof got === 'number' ? seatName(got, test) : undefined;
 		case 'seatWins':
 		case 'mayName':

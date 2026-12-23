@@ -1,11 +1,13 @@
 /**
- * The four kinds of game played a round at a time with cards and a clock, on the Game designer:
+ * The kinds of game played a round at a time with cards and a clock, on the Game designer:
  * their parts as far as they are written, and what changes them (`core/word-games/*-edit.ts`).
  */
 import type { AskParts } from '#lib/core/data/ruleset/read-ask.ts';
 import type { BluffParts } from '#lib/core/data/ruleset/read-bluff.ts';
 import type { PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
 import type { QuickParts } from '#lib/core/data/ruleset/read-quick.ts';
+import type { RoomsParts } from '#lib/core/data/ruleset/read-rooms.ts';
+import { roomsDraft } from '#lib/core/two-rooms/edit.ts';
 import { askDraft, withAskLines } from '#lib/core/word-games/ask-edit.ts';
 import { bluffDraft } from '#lib/core/word-games/bluff-edit.ts';
 import { placeDraft } from '#lib/core/word-games/place-edit.ts';
@@ -13,11 +15,12 @@ import { quickDraft } from '#lib/core/word-games/quick-edit.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { Designer } from '../designer.svelte.ts';
 import type { TableKind } from '../table/table-kinds.ts';
+import type { RoomsShown } from './rooms-screens.ts';
 
-const ROUND_KINDS = ['ask', 'place', 'quick', 'bluff'] as const;
+const ROUND_KINDS = ['ask', 'place', 'quick', 'bluff', 'rooms'] as const;
 export type RoundKind = (typeof ROUND_KINDS)[number];
 
-/** As many players as any of them may take (`read-ask.ts` and the others). */
+/** As many players as any played at one table may take (`read-ask.ts` and the others). */
 export const MOST_PLAYERS = 20;
 
 export const isRoundKind = (id: TableKind['id'] | undefined): id is RoundKind =>
@@ -28,9 +31,14 @@ export type RoundGame =
 	| { kind: 'ask'; game: AskParts }
 	| { kind: 'place'; game: PlaceParts }
 	| { kind: 'quick'; game: QuickParts }
-	| { kind: 'bluff'; game: BluffParts };
+	| { kind: 'bluff'; game: BluffParts }
+	| ({ kind: 'rooms' } & RoomsShown);
 
-export function roundGame(kind: RoundKind, parts: unknown): RoundGame {
+export function roundGame(
+	kind: RoundKind,
+	parts: unknown,
+	{ plan = 0, chosen }: { plan?: number; chosen?: number } = {}
+): RoundGame {
 	switch (kind) {
 		case 'ask':
 			return { kind, game: askDraft(parts) };
@@ -40,6 +48,8 @@ export function roundGame(kind: RoundKind, parts: unknown): RoundGame {
 			return { kind, game: quickDraft(parts) };
 		case 'bluff':
 			return { kind, game: bluffDraft(parts) };
+		case 'rooms':
+			return { kind, game: roomsDraft(parts), plan, chosen };
 	}
 }
 
@@ -56,4 +66,7 @@ export function changeQuick(designer: Designer, change: (game: QuickParts) => Qu
 }
 export function changeBluff(designer: Designer, change: (game: BluffParts) => BluffParts): void {
 	designer.set(['game'], change(bluffDraft(designer.gameParts)));
+}
+export function changeRooms(designer: Designer, change: (game: RoomsParts) => RoomsParts): void {
+	designer.set(['game'], change(roomsDraft(designer.gameParts)));
 }

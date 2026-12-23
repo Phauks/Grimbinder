@@ -133,7 +133,8 @@ const SECTION_OF: Record<TableKind['id'], (path: string) => string | undefined> 
 	ask: roundSectionOf,
 	place: roundSectionOf,
 	quick: roundSectionOf,
-	bluff: roundSectionOf
+	bluff: roundSectionOf,
+	rooms: (path) => roundSectionOf(path, 'rooms')
 };
 
 /** The problems with a game the app runs that none of its own sections shows. */
@@ -241,7 +242,8 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		component: WordPiece
 	},
 	{
-		// The games played a round at a time: of questions, places, quick guesses or made-up answers.
+		// The games played a round at a time: of questions, places, quick guesses, made-up answers or two
+		// rooms.
 		id: 'round',
 		heading: (d) => (isRoundKind(d.tableKind?.id) ? t('modes.builder.parts.game') : undefined),
 		sections: (d) => (isRoundKind(d.tableKind?.id) ? roundSections(d, d.tableKind.id) : []),

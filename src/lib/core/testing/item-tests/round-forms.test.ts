@@ -218,7 +218,7 @@ describe('where a step or check is', () => {
 			new Set(['answers', 'guess', 'points', undefined])
 		);
 		expect(parts(ROOMS_TESTS, ROOMS_KIT, roomsPartOf)).toEqual(
-			new Set(['cards', 'rounds', 'end', undefined])
+			new Set(['types', 'round', 'end', undefined])
 		);
 	});
 });

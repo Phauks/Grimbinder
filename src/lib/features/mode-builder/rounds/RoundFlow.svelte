@@ -7,7 +7,9 @@
 	import FlowChart, { type FlowLine, type FlowStep } from '../FlowChart.svelte';
 	import { ruleWords } from '../dealing/rule-words.ts';
 	import type { FlowTeam } from '../dealing/TeamCounts.svelte';
+	import { deck } from '#lib/core/two-rooms/two-rooms.ts';
 	import type { RoundGame } from './round-games.ts';
+	import { playersShown } from './rooms-screens.ts';
 	import { roundOf, type RoundScreen } from './round-screens.ts';
 
 	/**
@@ -31,8 +33,8 @@
 		$props();
 
 	const { game } = $derived(round);
-	const { screens, winPart, wins } = $derived(roundOf(round));
-	const players = $derived(tableShown(game, chosen));
+	const { deal, screens, winPart, wins } = $derived(roundOf(round));
+	const players = $derived(round.kind === 'rooms' ? playersShown(round) : tableShown(game, chosen));
 
 	type Role = { id: string; one: string; many: string; rest?: true };
 	/** The rule each role is dealt by: the setup's own, or one of each beside everyone else. */
@@ -47,7 +49,25 @@
 	});
 	const single = (id: string, name: string) => counted({ id, one: name, many: name }, 1);
 
+	/** The cards a game of two rooms deals with none added, by side. */
+	function roomsTeams({ game }: Extract<RoundGame, { kind: 'rooms' }>): FlowTeam[] {
+		const cards = deck(game, players, []);
+		return game.alignments.map(({ id, name }) => ({
+			id,
+			name,
+			tone: teamTone(id, game),
+			informed: false,
+			roles: game.types.flatMap((card) => {
+				const count = cards.filter((dealt) => dealt === card.id).length;
+				if (card.alignment !== id || !count) return [];
+				const named = count === 1 ? card.one : card.many;
+				return [{ id: card.id, name: named, count: { least: count, most: count } }];
+			})
+		}));
+	}
+
 	const teams = $derived.by((): FlowTeam[] => {
+		if (round.kind === 'rooms') return roomsTeams(round);
 		if (round.kind === 'quick' || round.kind === 'bluff') {
 			const roles =
 				round.kind === 'quick'
@@ -88,14 +108,15 @@
 		});
 	});
 
-	const step = ({ id, icon, title, line }: RoundScreen): FlowStep => ({
+	const step = ({ id, icon, title, line, also }: RoundScreen): FlowStep => ({
 		part: id,
+		also,
 		id,
 		icon,
 		title,
 		line
 	});
-	const [first, ...rest] = $derived(screens.map(step));
+	const [first, ...rest] = $derived([...(deal ? [deal] : []), ...screens].map(step));
 </script>
 
 {#if first}
@@ -112,7 +133,7 @@
 		round={rest}
 		{winPart}
 		{wins}
-		current={current === 'round' ? (screen ?? first.id) : current}
+		current={current === 'round' ? (screen ?? screens[0]?.id) : current}
 		{onPick}
 		{tested}
 		{failed}

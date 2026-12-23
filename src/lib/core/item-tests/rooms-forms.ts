@@ -91,24 +91,24 @@ export type RoomsFormId = RoomsStepId | keyof typeof CHECKS;
 export const ROOMS_FORMS: FormKit = { kit: ROOMS_KIT, steps: STEPS, checks: CHECKS };
 
 /** Where the game's flowchart draws it: the deal, the rounds, or the end. */
-type RoomsPart = 'cards' | 'rounds' | 'end';
+type RoomsPart = 'types' | 'round' | 'end';
 const STEP_PARTS: Record<RoomsStepId, RoomsPart> = {
-	inRoom1: 'cards',
-	begins: 'rounds',
-	leads: 'rounds',
-	points: 'rounds',
-	timeUp: 'rounds',
-	hostages: 'rounds',
-	swaps: 'rounds',
+	inRoom1: 'types',
+	begins: 'round',
+	leads: 'round',
+	points: 'round',
+	timeUp: 'round',
+	hostages: 'round',
+	swaps: 'round',
 	ends: 'end',
 	predicts: 'end'
 };
 const PROBE_PARTS: Readonly<Record<string, RoomsPart>> = {
-	'rooms.starts': 'cards',
-	'rooms.deck': 'cards',
-	[CARD]: 'cards',
-	'rooms.rounds': 'rounds',
-	'rooms.hostages': 'rounds',
+	'rooms.starts': 'types',
+	'rooms.deck': 'types',
+	[CARD]: 'types',
+	'rooms.rounds': 'round',
+	'rooms.hostages': 'round',
 	'rooms.winners': 'end'
 };
 
@@ -116,5 +116,5 @@ export function roomsPartOf(entry: Step<string> | Check<string>): string | undef
 	if (!isCheck(entry)) return STEP_PARTS[entry.step as RoomsStepId];
 	if (entry.probe !== TABLE) return PROBE_PARTS[entry.probe];
 	// Whoever won, the cards everyone shows, and who says which side did.
-	return /^(winner|won|cards|predict)/.test(entry.at ?? '') ? 'end' : 'rounds';
+	return /^(winner|won|cards|predict)/.test(entry.at ?? '') ? 'end' : 'round';
 }
