@@ -1,14 +1,15 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import BuilderField from '../BuilderField.svelte';
 	import type { Designer } from '../designer.svelte.ts';
 	import EntryHead from '../EntryHead.svelte';
-	import { fieldAt } from './election-sections.ts';
+	import { fieldAt } from './table-fields.ts';
 
 	/**
-	 * A list in a game of elections' file (its teams, roles or cards): each entry under a band
+	 * A list in the file of a game the app runs (its teams, roles or cards): each entry under a band
 	 * with its name, then its settings from the format guide, and a new one added by name, which
 	 * its id comes from. Sits on a `BuilderTable`.
 	 */
@@ -30,9 +31,12 @@
 		onRemove: (id: string) => void;
 		/** "New role", and what adds one of that name; left out where the list can't grow. */
 		add?: { label: string; run: (name: string) => void };
+		/** Settings with controls of their own, after an entry's others. */
+		more?: Snippet<[id: string, at: number]>;
 	}
-	let { designer, path, entries, fields, choices = {}, onRemove, add }: Props = $props();
+	let { designer, path, entries, fields, choices = {}, onRemove, add, more }: Props = $props();
 
+	const guide = $derived(designer.tableKind?.guide ?? []);
 	const keys = $derived(path.split('.'));
 	const parent = $derived(keys.at(-1) ?? '');
 	const values = $derived(
@@ -54,21 +58,22 @@
 	<EntryHead
 		path={at}
 		name={entry.label}
-		removeLabel={t('election-designer.remove', { name: entry.label })}
+		removeLabel={t('table-designer.remove', { name: entry.label })}
 		locked={entry.locked}
 		onRemove={() => onRemove(entry.id)}
 	/>
 	{#each fields as field (field)}
 		<BuilderField
-			field={fieldAt(path, field)}
+			field={fieldAt(guide, path, field)}
 			{parent}
 			path="{at}.{field}"
 			value={valueAt(i, field)}
 			choices={choices[field]}
 			onChange={(v) => designer.set([...keys, i, field], v)}
-			onGuide={() => designer.guide({ section: 'election', field: `${path}.${field}` })}
+			onGuide={() => designer.guideTo(`${path}.${field}`)}
 		/>
 	{/each}
+	{@render more?.(entry.id, i)}
 {/each}
 {#if add}
 	<div class="add">
@@ -76,10 +81,10 @@
 		<Button
 			icon="add"
 			disabled={!name.trim()}
-			aria-label={t('election-designer.addTo', { list: add.label })}
+			aria-label={t('table-designer.addTo', { list: add.label })}
 			onclick={addNamed}
 		>
-			{t('election-designer.add')}
+			{t('table-designer.add')}
 		</Button>
 	</div>
 {/if}

@@ -7,6 +7,7 @@ import type { Conversation } from './conversations.ts';
 
 const call = {
 	you: 'ann',
+	pinLine: () => {},
 	names: { ann: 'Ann', ben: 'Ben' },
 	pictures: {},
 	markRead: () => {}
@@ -31,6 +32,31 @@ describe('one chat', () => {
 		await screen.rerender({ call, chat: chatWith('room', [said('1', 'Hi all')]) });
 		await expect.element(screen.getByText('Hi all')).toBeVisible();
 		await expect.element(field).toHaveValue('Hello Ben, what');
+	});
+
+	it('goes to a pinned line, fetching the earlier ones when it is an old one', async () => {
+		const old = { ...said('1', 'House rules'), pinned: true as const };
+		const chat = { ...chatWith('room', [said('3', 'Hi')]), pins: [old] };
+		const pages = [[said('2', 'Before')], [old]];
+		const kept = {
+			profileOf: () => null,
+			mayDelete: () => false,
+			onDelete: () => {},
+			onBlock: () => {},
+			attach: [],
+			onCard: () => {},
+			cardOver: () => false,
+			refOf: () => ({ chat: 'room', line: '1' }),
+			earlier: async () => {
+				chat.lines = [...(pages.shift() ?? []), ...chat.lines];
+				await screen.rerender({ call, chat: { ...chat }, kept });
+			}
+		};
+		const screen = await render(ChatThreadTest, { call, chat, kept });
+		await screen.getByRole('button', { name: 'Pinned messages' }).click();
+		await screen.getByTestId('pinned-lines').getByText('House rules').click();
+		await expect.element(screen.getByTestId('chat-line').first()).toHaveClass(/marked/);
+		await expect.element(screen.getByTestId('pinned-lines')).not.toBeInTheDocument();
 	});
 
 	it('starts another chat with an empty field', async () => {

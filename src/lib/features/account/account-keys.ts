@@ -17,7 +17,7 @@ import type { DocKind } from './account-protocol.ts';
 /** Every category and its parts, in the order the New API key dialog lists them. */
 export const KEY_AREAS = {
 	workshop: ['items', 'versions', 'pages', 'favourites'],
-	library: ['scripts', 'games', 'collections', 'labels'],
+	library: ['scripts', 'games', 'collections', 'labels', 'items', 'pictures'],
 	profile: ['icon', 'laurel', 'achievements'],
 	settings: ['display', 'sounds', 'game'],
 	scheduled: ['posted', 'going'],
@@ -31,9 +31,11 @@ export type KeyAccess = 'read' | 'write';
 /**
  * `<category>:<access>` for the whole category, or `<category>.<part>:<access>` for one part:
  * - workshop.items: list your items, hidden ones too (read); publish a new one (write);
- * - workshop.versions: an item's versions (read); publish a new version (write);
- * - workshop.pages: an item's page (read); change its About, tags and pictures (write);
- * - workshop.favourites: your favourites (read); add and remove them (write);
+ * - workshop.versions: an item's versions (read); publish a new version, release a beta (write);
+ * - workshop.pages: an item's page (read); change who it is shared with and its AI statement
+ *   (write);
+ * - workshop.favourites: your favourites (read); adding and removing them stays with a session
+ *   (`UNSERVED_SCOPES`);
  * - library.*: the Library documents kept with the account (`LIBRARY_PARTS`).
  */
 export type KeyScope = {
@@ -50,7 +52,10 @@ export const LIBRARY_PARTS: Partial<Record<DocKind, KeyPart<'library'>>> = {
 	script: 'scripts',
 	'game-file': 'games',
 	collection: 'collections',
-	'library-labels': 'labels'
+	'library-labels': 'labels',
+	// Game modes, special rules, packs, laurels, themes and every other kind kept as one item.
+	'library-item': 'items',
+	media: 'pictures'
 };
 
 /** Days a new key works unless its end is changed; a key may also never end. */
@@ -152,12 +157,17 @@ export function partScope<A extends KeyArea>(
 	return `${area}.${part}:${access}` as KeyScope;
 }
 
+/** Parts of a served category the server doesn't serve to a key yet; shown switched off. */
+export const UNSERVED_SCOPES: readonly KeyScope[] = ['workshop.favourites:write'];
+
 /** Every scope a key may be given today, in dialog order. */
 export const GRANTABLE_SCOPES: readonly KeyScope[] = SERVED_AREAS.flatMap((area) => {
 	const accesses: KeyAccess[] = READ_ONLY_AREAS.includes(area) ? ['read'] : ['read', 'write'];
 	return accesses.flatMap((access) => [
 		areaScope(area, access),
-		...KEY_AREAS[area].map((part) => partScope(area, part as KeyPart, access))
+		...KEY_AREAS[area]
+			.map((part) => partScope(area, part as KeyPart, access))
+			.filter((scope) => !UNSERVED_SCOPES.includes(scope))
 	]);
 });
 

@@ -7,6 +7,7 @@
 import {
 	addLine,
 	editLine,
+	pinLine,
 	privatePartner,
 	reactLine,
 	type ChatLine
@@ -74,7 +75,7 @@ export abstract class CallChat {
 	}
 	/** The last private message didn't go. */
 	privateRefused = $state(false);
-	/** The last edit or reaction didn't go (too fast, or a line the room no longer knows). */
+	/** The last edit, reaction or pin didn't go (too fast, or a line the room no longer knows). */
 	changeRefused = $state(false);
 	/**
 	 * When this device last read each chat (chat/conversations.ts), by chat id, in ms since the
@@ -145,6 +146,13 @@ export abstract class CallChat {
 		else this.sendChat({ type: 'voice-chat-react', id, emoji, on });
 	}
 
+	/** Pins (`on`) or unpins line `id`, for everyone in its chat. */
+	pinLine(id: string, on: boolean): void {
+		this.changeRefused = false;
+		if (this.#deskLine(id)) this.changeRefused = !this.desk!.pin(id, on);
+		else this.sendChat({ type: 'voice-chat-pin', id, on });
+	}
+
 	/** This device has read chat `id` up to `at`, its last line's time. */
 	markRead(id: string, at: number): void {
 		if ((this.#read[id] ?? 0) < at) this.#read = { ...this.#read, [id]: at };
@@ -193,6 +201,9 @@ export abstract class CallChat {
 				return true;
 			case 'voice-chat-react':
 				this.#change((lines) => reactLine(lines, chat.id, chat.from, chat.emoji, chat.on));
+				return true;
+			case 'voice-chat-pin':
+				this.#change((lines) => pinLine(lines, chat.id, chat.on));
 				return true;
 		}
 		return false;
