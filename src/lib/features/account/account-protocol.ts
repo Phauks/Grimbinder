@@ -15,8 +15,20 @@ export const CODE_TTL_MS = 10 * 60 * 1000;
 export const MAX_CODE_ATTEMPTS = 5;
 /** Codes one email address can be sent per hour. */
 export const MAX_CODES_PER_HOUR = 5;
+/**
+ * Wrong codes one email address can be given in a day; after that no typed code works for it
+ * until a day has passed. The link in the email and the password still do, so its owner gets in.
+ */
+export const MAX_WRONG_CODES_PER_DAY = 10;
+/**
+ * How long signing in, or confirming it's you, lets a device change what the account rests on:
+ * its email, password and API keys, or deleting it (Trevor, 2026-12-22).
+ */
+export const CONFIRMED_MS = 10 * 60 * 1000;
 /** A session ends after this long unused. */
 export const SESSION_IDLE_MS = 180 * 24 * 60 * 60 * 1000;
+/** However much it is used, a session ends this long after signing in (Trevor, 2026-12-23: "A year"). */
+export const MAX_SESSION_MS = 365 * 24 * 60 * 60 * 1000;
 /** Without "Keep me signed in", a session ends when the browser closes, or after this long unused. */
 export const SHORT_SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
 /** Passwords are at least this long; no other rules (NIST SP 800-63B §3.1.1.2). */
@@ -29,9 +41,12 @@ export const MAX_PASSWORD_FAILURES = 10;
  * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
  * every account to accept again at its next sign-in.
  */
-export const PRIVACY_VERSION = '2027-01-04';
-/** Name of the HttpOnly session cookie. */
-export const SESSION_COOKIE = 'gg_session';
+export const PRIVACY_VERSION = '2027-01-05';
+/**
+ * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
+ * with `Secure` set, so nothing on a plain connection can plant one.
+ */
+export const SESSION_COOKIE = '__Secure-session';
 
 /**
  * Kinds of documents kept in a profile; every kind of data people make gets one (Trevor,
@@ -142,6 +157,35 @@ export interface SessionInfo {
 	delivery: EmailDelivery;
 	/** The account's type: an admin can open the reports inbox (Trevor, 2026-10-18). */
 	admin?: boolean;
+	/** On an admin's account only. */
+	secondStep?: SecondStep;
+}
+
+/** What an admin still has to do on this device for its rights: `done` is nothing. */
+export type SecondStep = 'set-up' | 'enter' | 'done';
+
+/** `POST /api/account/second-step/start` answer: the key, and the link its QR code holds. */
+export interface SecondStepKey {
+	key: string;
+	link: string;
+}
+/**
+ * `POST /api/account/second-step/finish` and `/enter` body. A backup code works for `enter` too.
+ */
+export interface SecondStepRequest {
+	code: string;
+}
+/** `finish` answers with the backup codes, shown once. */
+export interface SecondStepSetUp {
+	codes: string[];
+}
+/** A 403 that wants the second step entered first. */
+export interface SecondStepRequired {
+	error: string;
+	secondStep: true;
+}
+export function isSecondStepRequired(body: unknown): body is SecondStepRequired {
+	return (body as Partial<SecondStepRequired> | undefined)?.secondStep === true;
 }
 
 /** `POST /api/auth/start` body. */
@@ -201,6 +245,10 @@ export interface PasswordSignInRequest {
 export interface PrivacyRequired {
 	error: string;
 	privacy: { version: string; creating: boolean };
+}
+
+export function isConfirmRequired(body: unknown): body is ConfirmRequired {
+	return typeof body === 'object' && body !== null && 'confirm' in body && body.confirm === true;
 }
 
 export function isPrivacyRequired(body: unknown): body is PrivacyRequired {
@@ -333,6 +381,13 @@ export function parseSyncRequest(input: unknown): SyncRequest | undefined {
 	}
 	return { since, changes: parsed, kinds: [...new Set(kinds as DocKind[])] };
 }
+
+/** 403: the device must confirm it's them (`ConfirmRequest`), then may ask again. */
+export interface ConfirmRequired extends ApiError {
+	confirm: true;
+}
+/** `POST /api/account/confirm`: the password, or a code from `/api/account/confirm/start`. */
+export type ConfirmRequest = { password: string } | { code: string };
 
 export interface ApiError {
 	error: string;
