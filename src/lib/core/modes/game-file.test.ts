@@ -48,7 +48,7 @@ describe('a game of one’s own', () => {
 		const noSetup = { terms: parts.terms, types: parts.types, alignments: parts.alignments };
 		const read = parseGame({ ...header, version: 1, game: noSetup });
 		if (!read.ok) throw new Error(read.issues.join('\n'));
-		expect(read.game.game.setup).toEqual({ kind: 'free', min: 1, max: 20 });
+		expect(read.game.game.setup).toEqual({ min: 1, max: 20 });
 		expect(read.game.game.day).toEqual({ kind: 'none' });
 		expect(read.game.game.death.vote).toBe('none');
 	});

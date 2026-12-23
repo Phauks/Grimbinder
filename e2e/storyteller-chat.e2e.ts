@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { takeFirstSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 import { openChat, phoneChat, words } from './storyteller-chat.ts';
-import { openTab } from './tabs.ts';
 
 // The Storyteller chat (Trevor, 2026-12-17: chat takes over players' messages to the
 // Storyteller, "Yes, as a two-way chat"; "Chat directionality is a game rule, that may depend if
@@ -28,15 +27,7 @@ test('players message the Storyteller one-way at a table, and both write once th
 	const context = await browser.newContext({ ...testInfo.project.use });
 	const phone = await context.newPage();
 	await phone.goto(`/join/${code}`);
-	await openProfile(phone);
-	await setPlayerName(phone, 'Ann');
-	await phone.keyboard.press('Escape');
-	await openTab(phone, 'Grim');
-	await phone.getByTestId('grim-seat').first().tap();
-	await phone
-		.getByRole('alertdialog', { name: 'Sit in Seat 1?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	await takeFirstSeat(phone, 'Ann');
 
 	// At a table: the player writes and asks for a word, and sees nothing of it again.
 	let mine = await phoneChat(phone);

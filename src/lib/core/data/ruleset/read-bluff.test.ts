@@ -33,9 +33,13 @@ describe('the file of a game of made-up answers', () => {
 		[
 			'a setup sheet',
 			{
-				setup: { kind: 'table', min: 4, max: 4, counts: { 4: { 'real-gold': 1, 'fools-gold': 3 } } }
+				setup: {
+					min: 4,
+					max: 4,
+					counts: { 'real-gold': { kind: 'same', count: 1 }, 'fools-gold': { kind: 'rest' } }
+				}
 			},
-			'setup.kind: must be free: one player has the true answer at every table'
+			'setup.counts: must be left out: one player has the true answer at every table'
 		],
 		['far too many turns', { 'turns.most': 50 }, 'turns.most: no more than 10'],
 		['more turns than the most', { 'turns.first': 4 }, 'turns.first: no more than turns.most'],

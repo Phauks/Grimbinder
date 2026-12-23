@@ -386,7 +386,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: var(--space-2);
+		gap: var(--space-3);
+		--logo-height: calc(3 * var(--u));
 		font-size: 1.25rem;
 	}
 	.brand img {

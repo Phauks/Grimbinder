@@ -2,6 +2,7 @@
  * What the rules read from a ruleset's ports (types.ts). Each function answers for whichever
  * module the ruleset names, so the rules never ask which game is being played.
  */
+import { rowAt } from './deal-counts.ts';
 import type { AlignmentId, Ruleset, Word } from './types.ts';
 import type { TypeRole } from './parts/types.ts';
 import { CHARACTER_TYPES, type CharacterType } from '#lib/core/data/types.ts';
@@ -61,19 +62,23 @@ export function playerRange(ruleset: Ruleset, beyond: number): { min: number; ma
 }
 
 /**
- * Counts by tag (a character type) for `players` dealt, or undefined outside the table and in a
- * game with no setup sheet (`free`), where the host picks them.
+ * How many of each dealt type `players` are dealt, or undefined past the game's fewest and most
+ * players and in a game with no rules for it, where the host picks them. Where the host picks
+ * within a range, the fewest (`spansAt` has both).
  */
 export function setupCounts(
 	ruleset: Ruleset,
 	players: number
 ): Readonly<Record<string, number>> | undefined {
-	return ruleset.setup.kind === 'table' ? ruleset.setup.counts[players] : undefined;
+	const row = rowAt(ruleset.setup, players);
+	if (!row) return undefined;
+	const dealt = ruleset.types.filter((t) => (t.role ?? 'dealt') === 'dealt');
+	return Object.fromEntries(dealt.map(({ id }) => [id, row[id] ?? 0]));
 }
 
-/** Whether the host picks how many of each character type, with no setup sheet. */
+/** Whether the host picks how many of each character type, with no rules for it. */
 export function freeSetup(ruleset: Ruleset): boolean {
-	return ruleset.setup.kind === 'free';
+	return ruleset.setup.counts === undefined;
 }
 
 /**
@@ -151,13 +156,19 @@ export function teamInfoFrom(ruleset: Ruleset): number {
 }
 
 /** A character type's name in the ruleset's words; an unknown type reads as its id. */
-export function typeWord(ruleset: Ruleset, type: string): Word {
+export function typeWord(
+	ruleset: { types: readonly ({ id: string } & Word)[] },
+	type: string
+): Word {
 	const rule = ruleset.types.find((t) => t.id === type);
 	return rule ? { one: rule.one, many: rule.many } : { one: type, many: type };
 }
 
 /** The alignment a type's characters start with, if the ruleset gives it one. */
-export function startingAlignment(ruleset: Ruleset, type: string): AlignmentId | undefined {
+export function startingAlignment(
+	ruleset: { types: readonly { id: string; alignment?: AlignmentId }[] },
+	type: string
+): AlignmentId | undefined {
 	return ruleset.types.find((t) => t.id === type)?.alignment;
 }
 

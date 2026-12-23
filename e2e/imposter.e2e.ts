@@ -204,10 +204,7 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	// Only the device that opened the room can mute or block someone.
 	await expect(page.getByRole('button', { name: 'More for Bea' })).toBeVisible();
 	await expect(phones[1].getByRole('button', { name: /^More for/ })).toHaveCount(0);
-	for (const phone of phones.slice(0, 2)) {
-		await pane(phone, 'Chat');
-		await phone.locator('[data-testid="chat-list-item"][data-chat="room"]').tap();
-	}
+	for (const phone of phones.slice(0, 2)) await pane(phone, 'Chat');
 	// A word game has no Town: the chat is the room's.
 	await expect(phones[1].getByTestId('chat-panel')).not.toContainText('Town');
 	await phones[1].getByTestId('chat-thread').getByRole('textbox').fill('Who starts?');

@@ -38,14 +38,16 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		10: 'b2e7cb8e1dc30277',
 		11: '6e4ccbdbbdced836',
 		12: '604ed07182100c06',
-		13: '1c36746d1f0f458e'
+		13: '1c36746d1f0f458e',
+		14: '119fa793ca16298a'
 	},
 	mafia: {
 		1: 'c8b8eeca4d667638',
 		2: '90d035ad43668a64',
 		3: 'fb38667267e3a5c9',
 		4: '0d41bf4fd2d4b7c9',
-		5: '98b023387de16696'
+		5: '98b023387de16696',
+		6: 'b42aff8bf0d3e769'
 	},
 	werewolf: {
 		1: '0321d63db9492992',
@@ -54,7 +56,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		4: '407ac9f02b57a1e6',
 		5: 'fbc5e8a58886ee2b',
 		6: '25ead868ffce345d',
-		7: 'a18006402adeea0d'
+		7: 'a18006402adeea0d',
+		8: '217a1d977d3c66c4'
 	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',
@@ -67,20 +70,21 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		8: '0e07372225c01a68',
 		9: 'd062977b492abd3e',
 		10: '8a04334ac91944e3',
-		11: 'cba4ddaeddb4d5b2'
+		11: 'cba4ddaeddb4d5b2',
+		12: '296d07d9bd30ed08'
 	},
-	'crooked-council': { 1: '344e12ee6000253c' },
-	'dry-county': { 1: 'ac14badefbddff63' },
-	'one-night': { 1: '6c3760f7b6c73e91' },
-	'cheese-thief': { 1: '2ed343b8998e51b0' },
-	imposter: { 1: 'e26971ba4da4d165' },
-	'crossed-wires': { 1: '30c060c2a6923c32' },
-	'fake-artist': { 1: '440985708ce4e92a' },
-	insider: { 1: 'a1ba95b943902fa3' },
-	werewords: { 1: 'e0d150440d8f9ea1' },
-	spyfall: { 1: 'a33071b1f3272a19' },
-	'fools-gold': { 1: 'ca82b91e94cb4cef' },
-	'heads-up': { 1: '2ad3c27bbb3fe931' }
+	'crooked-council': { 1: '344e12ee6000253c', 2: 'a548c2468e41caf4' },
+	'dry-county': { 1: 'ac14badefbddff63', 2: 'ee2feb3c2481dcbb' },
+	'one-night': { 1: '6c3760f7b6c73e91', 2: '0c5c703a2c6ab0d3' },
+	'cheese-thief': { 1: '2ed343b8998e51b0', 2: '8e0e9694827571e3' },
+	imposter: { 1: 'e26971ba4da4d165', 2: '89147254fae2c455' },
+	'crossed-wires': { 1: '8f5e9b49679751f9' },
+	'fake-artist': { 1: '440985708ce4e92a', 2: 'f7a9aba81afc049c' },
+	insider: { 1: '5843b8c2c61fe50f' },
+	werewords: { 1: '2c90b6497384886e' },
+	spyfall: { 1: 'd399b23fc72f6c9d' },
+	'fools-gold': { 1: 'e8ac2990b0a5e804' },
+	'heads-up': { 1: 'd205e24dd6717038' }
 };
 
 function fileHash(id: string): string {

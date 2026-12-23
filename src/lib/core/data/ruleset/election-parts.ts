@@ -21,7 +21,7 @@ import {
 } from '#lib/core/data/field-spec.ts';
 import { TEAM_FIELDS } from './parts/alignments.ts';
 import { gamePart } from './parts/part.ts';
-import { SETUP_TABLE } from './parts/setup.ts';
+import { SETUP_RULES } from './parts/setup.ts';
 import { TYPE_FIELDS } from './parts/types.ts';
 
 /** What a full track space may hand the leader; `none` for a space that gives nothing. */
@@ -203,6 +203,6 @@ export const ELECTION_PARTS = {
 			)
 		)
 	),
-	setup: gamePart(SETUP_TABLE),
+	setup: gamePart(SETUP_RULES),
 	election: gamePart(ELECTION)
 } as const;

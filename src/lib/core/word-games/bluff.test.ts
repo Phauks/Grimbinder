@@ -22,7 +22,7 @@ const GOLD = bluffRules('fools-gold');
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dev', 'Eve'];
 const setup = { players: PLAYERS, turns: 1, kind: 'all' };
 
-/** Every player's answer in, Bea (seat 1) the Kipper: Alex is guessing. */
+/** Every player's answer in, Bea (seat 1) the Real Gold: Alex is guessing. */
 function guessing(): BluffGame {
 	const start = startBluff(GOLD, setup, () => 0);
 	const game = { ...start, turn: { ...start.turn, honest: 1 } };
@@ -53,7 +53,7 @@ describe('a game of made-up answers, by the Fool’s Gold file', () => {
 		expect(turn.order.toSorted()).toEqual([1, 2, 3, 4]);
 	});
 
-	it('has the Kipper give the real answer, whatever they send', () => {
+	it('has the Real Gold give the real answer, whatever they send', () => {
 		const { turn } = guessing();
 		expect(turn.answers[1]).toBe(tidyAnswer(turn.question.answer));
 	});
@@ -82,8 +82,8 @@ describe('a game of made-up answers, by the Fool’s Gold file', () => {
 	it('gives the Prospector nothing once the Real Gold is caught too early', () => {
 		const done = [2, 1].reduce(called, guessing());
 		expect(done.turn.outcome).toBe('lost');
-		// The Kipper: one for each of the two not caught. Uncaught Herrings: two caught, the
-		// Kipper among them.
+		// The Real Gold: one for each of the two not caught. Uncaught Fool's Gold: two caught, the
+		// Real Gold among them.
 		expect(done.points).toEqual([0, 2, 0, 2, 2]);
 	});
 

@@ -8,7 +8,7 @@
 import { TYPE_ID, type SpecValue } from '#lib/core/data/field-spec.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import { ELECTION_PARTS } from './election-parts.ts';
-import { checkDealing, readHeader, readParts, type GameHeader } from './read.ts';
+import { checkDealing, checkNoPicks, readHeader, readParts, type GameHeader } from './read.ts';
 
 export type ElectionParts = {
 	[K in keyof typeof ELECTION_PARTS]: SpecValue<(typeof ELECTION_PARTS)[K]['spec']>;
@@ -84,6 +84,7 @@ function checkSize({ setup, election }: ElectionParts, add: Add): void {
 
 /** What an election game's rounds must agree on, with its teams, roles and tables. */
 function checkElection(game: ElectionParts, add: Add): void {
+	checkNoPicks(game.setup, add);
 	const teams = new Set(game.alignments.map((a) => a.id));
 	const roles = new Set(game.types.map((t) => t.id));
 	const { election } = game;

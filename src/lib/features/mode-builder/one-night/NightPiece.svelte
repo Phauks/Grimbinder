@@ -15,7 +15,7 @@
 	import BuilderRow from '../BuilderRow.svelte';
 	import BuilderTable from '../BuilderTable.svelte';
 	import type { PieceProps } from '../designer-pieces.ts';
-	import DealingPiece from '../table/DealingPiece.svelte';
+	import DealingPiece from '../dealing/DealingPiece.svelte';
 	import EntryList from '../table/EntryList.svelte';
 	import { roleChoices, teamChoices } from '../table/table-fields.ts';
 	import TeamsPiece from '../table/TeamsPiece.svelte';
@@ -28,6 +28,8 @@
 
 	/** As many cards of one role as a room plays (`read-night.ts`). */
 	const COPIES_MOST = 20;
+	/** As many as a room plays, there too. */
+	const MOST_PLAYERS = 20;
 	const NONE = '';
 
 	const game = $derived(designer.nightParts);
@@ -151,14 +153,14 @@
 		<DealingPiece
 			{designer}
 			setup={game.setup}
-			roles={game.types}
+			{game}
 			least={3}
+			most={MOST_PLAYERS}
 			fixed={dice?.taker}
 			onPlayers={(min, max) => designer.changeNight((g) => withPlayers(g, min, max))}
-			onCounts={(counts) =>
-				designer.changeNight((g) =>
-					g.setup.kind === 'table' ? { ...g, setup: { ...g.setup, counts } } : g
-				)}
+			onCounts={cards
+				? undefined
+				: (counts) => designer.changeNight((g) => ({ ...g, setup: { ...g.setup, counts } }))}
 		/>
 		{#if cards}
 			<BuilderRow

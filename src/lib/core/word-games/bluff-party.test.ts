@@ -19,7 +19,7 @@ const GOLD = bluffRules('fools-gold');
 const PARTY = bluffParty(GOLD);
 
 const none = () => 0;
-/** Alex (seat 0) guesses, Bea (seat 1) is the Kipper. */
+/** Alex (seat 0) guesses, Bea (seat 1) is the Real Gold. */
 const table = () => {
 	const names = ['Alex', 'Bea', 'Cal', 'Dee'];
 	const game = PARTY.start({ turns: 1, kind: 'pets' }, names, none, 0);
@@ -103,7 +103,7 @@ describe('a game of made-up answers on each player’s own device', () => {
 		expect(act(table(), 2, { type: 'skip' })).toBe('host');
 		expect(act(play(table(), [says(1, '')]), 'host', { type: 'skip' })).toBe('answers');
 		const game = play(table(), [says(2, 'Biscuit'), ['host', { type: 'skip' }]]);
-		// Dee never answered, and scores nothing from it; the Kipper's answer was known anyway.
+		// Dee never answered, and scores nothing from it; the Real Gold's answer was known anyway.
 		expect(
 			bluffTableView(game)
 				.answers.map((a) => a.seat)

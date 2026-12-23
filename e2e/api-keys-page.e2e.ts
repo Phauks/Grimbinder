@@ -47,20 +47,17 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 
 	// Listed by the start of its id, never its secret.
 	const id = key.split('.')[2];
-	await expect(page.getByText(`key…${id}`).filter({ visible: true }).first()).toBeVisible();
+	await expect(page.getByText(`key…${id}`)).toBeVisible();
 	await expect(page.getByText(key.split('.')[3])).toHaveCount(0);
-	await expect(
-		page.getByText('Library: read all', { exact: false }).filter({ visible: true }).first()
-	).toBeVisible();
-	await expect(
-		page
-			.getByText(/Now to /)
-			.filter({ visible: true })
-			.first()
-	).toBeVisible();
+	// Each key is a card: Read and Write for each category it reaches, then its other settings,
+	// under a heading that names the account.
+	await expect(page.getByRole('heading', { name: /^Keys on @/ })).toBeVisible();
+	const card = page.getByTestId('key-card');
+	await expect(card.getByRole('row', { name: 'Library All None' })).toBeVisible();
+	await expect(card.getByText(/^Now to /)).toBeVisible();
 
 	// Edited after it is made: one Workshop part added.
-	await page.getByRole('button', { name: 'Edit Agent' }).filter({ visible: true }).tap();
+	await page.getByRole('button', { name: 'Edit Agent' }).tap();
 	const edit = page.getByRole('dialog', { name: 'Edit Agent' });
 	await expect(edit.getByRole('checkbox', { name: 'All of Library, read' })).toBeChecked();
 	await edit.getByRole('button', { name: /^Workshop/ }).tap();
@@ -79,18 +76,12 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await expect(edit.getByTestId('key-end')).toBeDisabled();
 	await edit.getByRole('button', { name: 'Save' }).tap();
 	await expect(edit).toBeHidden();
-	await expect(
-		page.getByText('Workshop: write items', { exact: false }).filter({ visible: true }).first()
-	).toBeVisible();
-	await expect(
-		page.getByText('Only from 10.0.0.0/8', { exact: false }).filter({ visible: true }).first()
-	).toBeVisible();
-	await expect(
-		page.getByText('Now, never ends', { exact: false }).filter({ visible: true }).first()
-	).toBeVisible();
+	await expect(card.getByRole('row', { name: 'Workshop Items Items' })).toBeVisible();
+	await expect(card.getByText('10.0.0.0/8', { exact: true })).toBeVisible();
+	await expect(card.getByText('Now, never ends', { exact: true })).toBeVisible();
 
 	// Revoked: gone from the list.
-	await page.getByRole('button', { name: 'Revoke Agent' }).filter({ visible: true }).tap();
+	await page.getByRole('button', { name: 'Revoke Agent' }).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Revoke Agent?' })
 		.getByRole('button', { name: 'Confirm' })

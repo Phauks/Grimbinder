@@ -19,7 +19,6 @@
 		}
 	],
 	"setup": {
-		"kind": "free",
 		"min": 4,
 		"max": 10
 	},

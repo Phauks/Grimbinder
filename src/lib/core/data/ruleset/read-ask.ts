@@ -7,7 +7,8 @@
 import type { SpecValue } from '#lib/core/data/field-spec.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import { ASK_PARTS } from './ask-parts.ts';
-import { checkDealing, readHeader, readParts, type GameHeader } from './read.ts';
+import { playerCounts, rowAt } from './deal-counts.ts';
+import { checkDealing, checkNoPicks, readHeader, readParts, type GameHeader } from './read.ts';
 
 export type AskParts = {
 	[K in keyof typeof ASK_PARTS]: SpecValue<(typeof ASK_PARTS)[K]['spec']>;
@@ -61,16 +62,16 @@ export function bundledAsk(raw: unknown): AskRules {
 }
 
 /**
- * How many of each role a table of this size is dealt, the rest left out: as the setup sheet
- * says, or one of each where there is none.
+ * How many of each role a table of this size is dealt, the rest left out: as the setup's
+ * rules say, or one of each where there are none.
  */
 export function dealtOf(
 	{ types, setup }: Pick<AskParts, 'types' | 'setup'>,
 	players: number
 ): [id: string, count: number][] {
-	const row = setup.kind === 'table' ? setup.counts[players] : undefined;
+	const row = rowAt(setup, players);
 	return types.flatMap(({ id, rest }): [string, number][] =>
-		rest ? [] : [[id, setup.kind === 'table' ? (row?.[id] ?? 0) : 1]]
+		rest ? [] : [[id, setup.counts ? (row?.[id] ?? 0) : 1]]
 	);
 }
 
@@ -108,12 +109,13 @@ function checkRoles({ alignments, types }: AskParts, add: Add): void {
 /** Every table it seats has someone left for the rest, with the one who answers. */
 function checkSeats({ types, setup, questions }: AskParts, add: Add): void {
 	if (setup.min < 3) add('setup.min', 'must be at least 3');
+	checkNoPicks(setup, add);
 	const roleless = questions.answerer.hasRole ? 0 : 1;
-	for (let players = setup.min; players <= setup.max; players++) {
+	for (const players of playerCounts(setup)) {
 		const dealt = dealtOf({ types, setup }, players).reduce((sum, [, count]) => sum + count, 0);
 		if (dealt + roleless >= players) {
-			const key = setup.kind === 'table' ? `setup.counts.${players}` : 'setup.min';
-			return add(key, 'leaves no one for the rest');
+			const key = setup.counts ? 'setup.counts' : 'setup.min';
+			return add(key, `leaves no one for the rest at ${players} players`);
 		}
 	}
 }
@@ -124,10 +126,9 @@ function checkEnding(game: AskParts, add: Add): void {
 	const { found, missed } = ending;
 	const rest = types.find((type) => type.rest)!;
 	const counts = (id: string): number[] =>
-		Array.from({ length: setup.max - setup.min + 1 }, (_, i) => {
-			const row = dealtOf(game, setup.min + i);
-			return row.find(([role]) => role === id)?.[1] ?? 0;
-		});
+		playerCounts(setup).map(
+			(players) => dealtOf(game, players).find(([role]) => role === id)?.[1] ?? 0
+		);
 	const check = (at: string, { seek, by, seconds }: AskSearch) => {
 		for (const [key, id] of Object.entries({ seek, by })) {
 			if (id === undefined) continue;
