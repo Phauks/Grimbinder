@@ -2,17 +2,6 @@ import type { CombinedSetup } from '#lib/core/modes/index.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { STANDARD, standardAbout } from '#lib/core/modes/index.ts';
 import { customGames } from './custom-games.svelte.ts';
-import {
-	DJINN_THREE_ALIVE,
-	DUPLICATE_DEMONS,
-	INFINITE_NAMED,
-	PLUS_ONE_MAY_BE,
-	PLUS_ONE_NAMED,
-	SEAT_7_AT_HOME,
-	SEAT_7_PROTECTOR,
-	SEAT_7_RISE_UP,
-	SEAT_7_WHISPER
-} from './rule-switches.ts';
 
 /**
  * Built-in mode and special rule descriptions Trevor has approved (2026-10-18: "You write game mode
@@ -91,6 +80,10 @@ export function aboutApproved(modeId: string, about: string | undefined): boolea
  * project files) and sent them back the same day, rewording some. The two lines he took out
  * (Whale Buffet's information, Infinite Possibilities' rule change) stay hidden.
  */
+const SEAT_7_AT_HOME =
+	'If a new player sits in the seat during the game, you may let them stay and speak for it. Don’t tell them its character or anything it learned.';
+const SEAT_7_PROTECTOR =
+	'Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too.';
 const DJINN_BARGAIN =
 	'A player may say, as they nominate, that they choose to die. Don’t ask them; once the nomination is made, the chance has passed. If they do, they die at once, and you announce it. Until dusk the next day, the nominee’s ability works twice: each time it takes effect, resolve it twice, one choice at a time. A once per game ability that was already used stays used.';
 
@@ -127,11 +120,15 @@ export const APPROVED_INSTRUCTIONS: Readonly<Record<string, string | readonly st
 	// The second text is with A Terrifying Whisper on (approved 2026-11-13).
 	'seat-7:setup.seats': [
 		'One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. Once per game you may speak for it.',
-		SEAT_7_WHISPER
+		'One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. You may speak for it twice: once privately and once publicly.'
 	],
 	// Seat 7's optional rules add their rule changes in this order, after those of the ones
 	// before that are on (approved 2026-11-13, "yes", after reading the four drafts).
-	'seat-7:setup.ruleChanges[0]': [SEAT_7_RISE_UP, SEAT_7_AT_HOME, SEAT_7_PROTECTOR],
+	'seat-7:setup.ruleChanges[0]': [
+		'Once per day, while the seat still has a vote, you may add its vote to one nomination, before the next nomination is made. Announce it before the players vote.',
+		SEAT_7_AT_HOME,
+		SEAT_7_PROTECTOR
+	],
 	'seat-7:setup.ruleChanges[1]': [SEAT_7_AT_HOME, SEAT_7_PROTECTOR],
 	'seat-7:setup.ruleChanges[2]': SEAT_7_PROTECTOR,
 	// Approved 2026-10-22 ("other special rules are approved"), after he read the rule files.
@@ -145,24 +142,28 @@ export const APPROVED_INSTRUCTIONS: Readonly<Record<string, string | readonly st
 		'Living Townsfolk don’t wake and have no ability; setup effects still happen. A Townsfolk who dies gains its ability and wakes at its usual place. Other dead players keep waking, except a dead Demon.',
 	'council-of-the-dead:setup.ruleChanges[0]':
 		'At the start of night 4, wake the dead together for 2 minutes. Then each secretly votes for a living player. If no player has a majority, you choose. Give the chosen player a helpful effect of your choice.',
-	// Trevor's own two wordings (2026-10-22), one per setting of +1's switch (rule-switches.ts),
+	// Trevor's own two wordings (2026-10-22), one per setting of +1's switch (its file's `switches`),
 	// and the line with May be none on, approved 2026-11-13 (decision card).
 	'plus-one:setup.information[0]': [
 		'Tell the table that one character from off the script is in play.',
-		PLUS_ONE_NAMED,
-		PLUS_ONE_MAY_BE
+		'Tell the table which character from off the script is in play.',
+		'Tell the table that one character from off the script may be in play.'
 	],
 	// Approved 2026-10-23 (decision card): the same switch's text for Infinite Possibilities.
-	'infinite-possibilities:setup.information[0]': INFINITE_NAMED,
+	'infinite-possibilities:setup.information[0]':
+		'Tell the table which characters from off the script are in play.',
 	// Approved 2026-10-23 ("instructions and about are fine"); the Djinn's Bargain's second text
-	// is with its 3-player switch on (rule-switches.ts).
+	// is with its 3-player switch on (its file's `switches`).
 	'warrens:setup.ruleChanges[0]':
 		'While 5 or more players are alive, when an evil player nominates another living evil player, and neither is a Traveller, swap their character tokens straight away. Each learns their new character when they next wake at night.',
-	'djinns-bargain:setup.ruleChanges[0]': [DJINN_BARGAIN, `${DJINN_BARGAIN} ${DJINN_THREE_ALIVE}`],
+	'djinns-bargain:setup.ruleChanges[0]': [
+		DJINN_BARGAIN,
+		`${DJINN_BARGAIN} While only 3 players are alive, no one may choose to die this way.`
+	],
 	// Approved 2026-10-26 (decision card); the second is with the Duplicate Demons switch on.
 	'duplicate-characters:setup.duplicates': [
 		'You may put more than one copy of any character but a Demon in the bag.',
-		DUPLICATE_DEMONS
+		'You may put more than one copy of a character in the bag.'
 	]
 };
 

@@ -2,6 +2,9 @@
  * Special rules people add themselves, as custom game modes are (custom-modes.svelte.ts): a
  * rule file pasted or uploaded in Import, checked with parseSpecialRule and kept on this
  * device. The key carries a version; a stored rule that no longer reads is dropped.
+ *
+ * The app's own rules are moving to the Workshop (Trevor, 2026-12-23), so a rule added here may
+ * have a built-in one's id: it takes that rule's place until it is deleted.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -17,7 +20,7 @@ function read(): SpecialRule[] {
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((r) => {
 		const parsed = readSpecialRuleFile(r);
-		return parsed.ok && !specialRuleById(parsed.rule.id) ? [parsed.rule] : [];
+		return parsed.ok ? [parsed.rule] : [];
 	});
 }
 
@@ -43,8 +46,6 @@ export const customRules = {
 	add(value: unknown, known?: ReadonlySet<CharacterId>) {
 		const parsed = readSpecialRuleFile(value, known);
 		if (!parsed.ok) return parsed;
-		if (specialRuleById(parsed.rule.id))
-			return { ok: false as const, issues: ['id: is a built-in rule; give your rule its own id'] };
 		write([...list.filter((r) => r.id !== parsed.rule.id), parsed.rule]);
 		return parsed;
 	},
@@ -62,13 +63,18 @@ export const customRules = {
 	}
 };
 
-/** A built-in rule, one added on this device, or one a game of one's own comes with. */
+/** The app's own rules, less those a rule added on this device takes the place of. */
+export function builtInRules(): readonly SpecialRule[] {
+	return SPECIAL_RULES.filter((rule) => !list.some((own) => own.id === rule.id));
+}
+
+/** One added on this device, a built-in rule, or one a game of one's own comes with. */
 export function findRule(id: string): SpecialRule | undefined {
-	const own = specialRuleById(id) ?? list.find((r) => r.id === id);
+	const own = list.find((r) => r.id === id) ?? specialRuleById(id);
 	return own ?? heldRules().find((r) => r.id === id);
 }
 
 /** Built-in rules then this device's own, for New game's Special rules. */
 export function allRules(): readonly SpecialRule[] {
-	return [...SPECIAL_RULES, ...list];
+	return [...builtInRules(), ...list];
 }

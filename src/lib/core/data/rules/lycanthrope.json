@@ -87,5 +87,8 @@
 			"stage": "stops-kills",
 			"after": "exorcist"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }

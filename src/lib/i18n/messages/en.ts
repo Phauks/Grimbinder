@@ -41,6 +41,7 @@ import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
 import { nominationVote } from '#lib/i18n/messages/en/nomination-vote.ts';
 import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
+import { gameFlow } from '#lib/i18n/messages/en/game-flow.ts';
 import { nightDesigner } from '#lib/i18n/messages/en/night-designer.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
@@ -56,6 +57,7 @@ import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
 import { admin } from '#lib/i18n/messages/en/admin.ts';
+import { table } from '#lib/i18n/messages/en/table.ts';
 
 /**
  * The English catalog: the source of truth for message keys and their placeholders.
@@ -110,6 +112,7 @@ export const en = {
 	...wordGames,
 	...oneNight,
 	...electionDesigner,
+	...gameFlow,
 	...nightDesigner,
 	...tableDesigner,
 	...elections,
@@ -123,5 +126,6 @@ export const en = {
 	...themes,
 	...nominationClock,
 	...apiKeys,
-	...twoRooms
+	...twoRooms,
+	...table
 } as const satisfies Catalog;

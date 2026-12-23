@@ -211,7 +211,7 @@ export function ruleNightSteps(sources: readonly RuleSource[], number: number): 
  * TPI's few "after Dawn" steps (the Leviathan's and Vizier's announcements to everyone) come
  * just before Dawn, still marked to be said once the night is over and never numbered.
  */
-function duskToDawn<T extends NightStep>(steps: readonly T[]): T[] {
+export function duskToDawn<T extends NightStep>(steps: readonly T[]): T[] {
 	const dusk = steps.filter((s) => s.id === 'dusk');
 	const dawn = steps.filter((s) => s.id === 'dawn');
 	const rest = steps.filter((s) => s.id !== 'dusk' && s.id !== 'dawn');

@@ -43,5 +43,8 @@
 			"stage": "impairs",
 			"after": "snakecharmer"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Safe"]
 	}
 }
