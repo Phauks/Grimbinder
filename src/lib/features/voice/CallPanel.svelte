@@ -34,12 +34,12 @@
 	function watched(speaker: string) {
 		return (node: HTMLElement) => {
 			const observer = new IntersectionObserver(([entry]) =>
-				call.seen(speaker, entry.isIntersecting)
+				call.unseen.seen(speaker, entry.isIntersecting)
 			);
 			observer.observe(node);
 			return () => {
 				observer.disconnect();
-				call.seen(speaker, true);
+				call.unseen.seen(speaker, true);
 			};
 		};
 	}

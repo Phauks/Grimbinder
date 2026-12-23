@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { playerInk, sizeWidth, type ScratchStroke } from '#lib/core/scratch/scratch.ts';
-	import type { Stroke } from '#lib/core/word-games/fake-artist.ts';
+	import type { Stroke } from '#lib/core/word-games/strokes.ts';
 	import ScratchCanvas from '#lib/ui/scratch/ScratchCanvas.svelte';
 	import type { ScratchSurface } from '#lib/ui/scratch/scratch-store.svelte.ts';
 

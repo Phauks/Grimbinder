@@ -1,17 +1,12 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
-import {
-	CHECKOUT_API,
-	NOTICES_API,
-	REFUND_API,
-	type PaymentsPage
-} from '../../src/lib/core/payments/payments-api.ts';
+import { REFUND_API } from '../../src/lib/core/payments/payments-api.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
 import { FILES_PATH } from '../../src/lib/features/account/account-files.ts';
 import { itemPath } from '../../src/lib/core/workshop/workshop.ts';
 import { WORKSHOP_ANSWER_API } from '../../src/lib/core/workshop/workshop-people.ts';
-import { Device, signedIn, testEnv } from '../testing/client.ts';
+import { Device, goPro, signedIn, testEnv } from '../testing/client.ts';
 import { publish, published } from '../testing/publish.ts';
 import type { AccountEnv } from './objects.ts';
 
@@ -36,20 +31,6 @@ async function fill(id: string, bytes: number): Promise<void> {
 			Date.now()
 		);
 	});
-}
-
-/** Buys a plan from the pretend provider. Returns the subscription's id. */
-async function goPro(device: Device): Promise<string> {
-	const bought = await device.post(CHECKOUT_API, { plan: 'monthly' });
-	const id = ((await bought.json()) as PaymentsPage).url.split('#paid/')[1];
-	await device.post(
-		`${NOTICES_API}practice-test`,
-		{ id },
-		{
-			'Practice-Signature': 'practice'
-		}
-	);
-	return id;
 }
 
 describe("an account's pictures and sounds", () => {

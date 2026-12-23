@@ -176,7 +176,7 @@
 		</div>
 	{/snippet}
 	<!-- Share links only: adding scripts is the Library's (Trevor, 2026-10-17). -->
-	<ImportBox bind:this={adder} button={false} onsaved={() => picker?.showSaved()} />
+	<ImportBox bind:this={adder} button={false} fileGuide onsaved={() => picker?.showSaved()} />
 	<ErrorBoundary area="scripts">
 		{#if scripts}
 			<ScriptPicker bind:this={picker} bind:term bind:sources />

@@ -2,7 +2,7 @@
  * The objects of a whole game's file, for the format guide: drawn from the specs its reader
  * checks, so a field added there appears in the guide with no further work.
  */
-import type { FieldSpec } from '#lib/core/data/field-spec.ts';
+import type { FieldSpec, Variant } from '#lib/core/data/field-spec.ts';
 import type { GuideField, GuideKind } from './guide-fields.ts';
 import { specFields } from './setup-guide.ts';
 
@@ -24,8 +24,14 @@ function heldIn(spec: FieldSpec): [GuideObject['holds'], FieldSpec] {
 	return spec.of.kind === 'list' ? ['lists', spec.of.of] : ['list', spec.of];
 }
 
+/** Every object inside one shape of a value, under a path that names the shape. */
+const inShape = (path: string, { tag, label, spec }: Variant): GuideObject[] =>
+	spec.kind === 'object'
+		? spec.fields.flatMap((f) => specObjects(`${path} (${tag ?? label}).${f.key}`, f.spec))
+		: [];
+
 /** The object `spec` holds, itself or as each entry of a list, and every one inside it. */
-function objects(path: string, spec: FieldSpec): GuideObject[] {
+export function specObjects(path: string, spec: FieldSpec): GuideObject[] {
 	const [holds, item] = heldIn(spec);
 	const about = spec.about ?? item.about ?? '';
 	if (item.kind === 'variants') {
@@ -39,15 +45,18 @@ function objects(path: string, spec: FieldSpec): GuideObject[] {
 		const fields = shapes.flatMap((shape) =>
 			shape.tag ? [] : shape.fields.map((f) => ({ ...f, required: false }))
 		);
-		return [{ path, holds, about, fields, kinds }];
+		return [
+			{ path, holds, about, fields, kinds },
+			...item.variants.flatMap((v) => inShape(path, v))
+		];
 	}
 	if (item.kind !== 'object') return [];
 	return [
 		{ path, holds, about, fields: specFields(item), kinds: [] },
-		...item.fields.flatMap((f) => objects(`${path}.${f.key}`, f.spec))
+		...item.fields.flatMap((f) => specObjects(`${path}.${f.key}`, f.spec))
 	];
 }
 
 /** Every object of a game's parts, outermost first, in the order a file is written. */
 export const partObjects = (parts: Readonly<Record<string, { spec: FieldSpec }>>): GuideObject[] =>
-	Object.entries(parts).flatMap(([part, { spec }]) => objects(`game.${part}`, spec));
+	Object.entries(parts).flatMap(([part, { spec }]) => specObjects(`game.${part}`, spec));

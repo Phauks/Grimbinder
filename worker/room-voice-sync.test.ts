@@ -8,7 +8,7 @@ import {
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { SfuError, type CloseResult, type Sfu } from './realtime-sfu.ts';
-import { nextRetry, syncOne, type SfuState } from './room-voice-sync.ts';
+import { nextRetry, syncHd, syncOne, type SfuState } from './room-voice-sync.ts';
 
 const roster: VoiceMember[] = ['ann', 'bob', 'cat'].map((memberId) => ({ memberId, seated: true }));
 const publication = (speaker: string): Publication => ({
@@ -142,5 +142,38 @@ describe('a face going big', () => {
 		await sync('ok');
 		expect(told).toEqual([]);
 		expect(state.pulls.ann.map((pull) => pull.track)).toEqual(['mic', 'cam']);
+	});
+});
+
+describe('HD in a game with Pro', () => {
+	const state = (track: string): SfuState => ({
+		pubs: { ann: publication('ann'), bob: publication('bob') },
+		pulls: { ann: [{ speaker: 'bob', track, mid: '3' }] },
+		pending: {},
+		dirty: {}
+	});
+	const asked = (call: SfuState, pro: boolean) => {
+		const told: [string, VoiceServerMessage][] = [];
+		syncHd(call, pro, (speaker, message) => told.push([speaker, message]));
+		return told;
+	};
+
+	it('is asked once of someone whose face is shown big, and taken back after', () => {
+		const call = state('cam-large');
+		expect(asked(call, true)).toEqual([['bob', { type: 'voice-hd', on: true }]]);
+		expect(asked(call, true)).toEqual([]);
+		call.pulls.ann[0].track = 'cam';
+		expect(asked(call, true)).toEqual([['bob', { type: 'voice-hd', on: false }]]);
+	});
+
+	it('is asked of nobody without Pro, and stops when Pro ends', () => {
+		const call = state('cam-large');
+		expect(asked(call, false)).toEqual([]);
+		asked(call, true);
+		expect(asked(call, false)).toEqual([['bob', { type: 'voice-hd', on: false }]]);
+	});
+
+	it('is asked of nobody whose face is only shown small', () => {
+		expect(asked(state('cam'), true)).toEqual([]);
 	});
 });

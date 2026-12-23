@@ -2,6 +2,11 @@
  * What the server tests use to talk to the Worker as a browser does: a device with its own
  * cookies and address, and a room's socket.
  */
+import {
+	CHECKOUT_API,
+	NOTICES_API,
+	type PaymentsPage
+} from '../../src/lib/core/payments/payments-api.ts';
 import { env, exports } from 'cloudflare:workers';
 import { expect } from 'vitest';
 import {
@@ -118,6 +123,20 @@ export async function signedIn(email: string, username?: string): Promise<Device
 		expect((await device.put('/api/account/username', { username })).status).toBe(200);
 	}
 	return Object.assign(device, { id });
+}
+
+/** Buys a plan from the pretend provider. Returns the subscription's id. */
+export async function goPro(device: Device): Promise<string> {
+	const bought = await device.post(CHECKOUT_API, { plan: 'monthly' });
+	const id = ((await bought.json()) as PaymentsPage).url.split('#paid/')[1];
+	await device.post(
+		`${NOTICES_API}practice-test`,
+		{ id },
+		{
+			'Practice-Signature': 'practice'
+		}
+	);
+	return id;
 }
 
 /** A message from the room, as sent. */
