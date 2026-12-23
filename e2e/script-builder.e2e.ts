@@ -327,9 +327,7 @@ test('editing a script made elsewhere saves a variation of it', async ({ page })
 	const variation = page.getByTestId('variation-of');
 	await expect(variation).toContainText('None');
 	await (await pageAction(page, 'Open a saved script')).tap();
-	const saved = page.getByRole('dialog', { name: 'Open a saved script' }).getByText('Storm Front');
-	await saved.tap();
-	await saved.tap();
+	await page.getByRole('dialog', { name: 'Open a saved script' }).getByText('Storm Front').tap();
 	await expect(variation).toContainText('Storm Front');
 	await character(page, 'Saint').tap();
 	await page.getByRole('textbox', { name: 'Name' }).fill('Storm Front, calmer');

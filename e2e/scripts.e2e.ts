@@ -586,7 +586,7 @@ test('dropping a script file anywhere on the Library saves it; Search takes no d
 	await expect(photo).toHaveCount(0);
 
 	await drop('storm-front.json', 'application/json', JSON.stringify(homebrew));
-	await expect(detailsName(page)).toHaveText('Storm Front');
+	await expect(page.getByRole('dialog', { name: 'Storm Front' })).toBeVisible();
 	await expect(page.getByTestId('drop-overlay')).not.toHaveClass(/active/);
 });
 

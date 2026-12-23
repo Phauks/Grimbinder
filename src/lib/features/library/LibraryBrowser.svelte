@@ -693,7 +693,7 @@
 	/* The sidebar's dividing line runs the window's full height on the list's side. */
 	.sided .toolbar {
 		grid-column: 2 / -1;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+		grid-template-columns: minmax(0, 1fr) minmax(0, min(20rem, 60%));
 		align-items: center;
 		padding: var(--space-2) var(--space-3);
 		border-bottom: var(--card-border);

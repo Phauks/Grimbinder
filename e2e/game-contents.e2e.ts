@@ -168,8 +168,7 @@ test('a Library script brings its characters into the game', async ({ page }) =>
 	await openDesigner(page);
 	await page.getByTestId('scripts-library').tap();
 	const library = page.getByRole('dialog', { name: 'Library' });
-	// One tap selects, a double tap takes it (Trevor, 2026-10-18).
-	await library.getByText('Two of them').tap();
+	// One tap takes it (Trevor, 2026-12-23).
 	await library.getByText('Two of them').tap();
 	await expect(library).toBeHidden();
 	await expect(page.getByTestId('game-script')).toContainText('2 characters');
