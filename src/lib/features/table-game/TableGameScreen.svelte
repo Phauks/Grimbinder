@@ -219,6 +219,7 @@
 			{#snippet panel(view)}
 				<div
 					class="view"
+					class:fills={view === 'chat'}
 					class:words={!['theme', 'people', 'chat', 'call'].includes(view)}
 					data-testid="{testid}-view-{view}"
 				>
@@ -419,5 +420,11 @@
 		padding: var(--space-2) var(--pane-gutter) var(--space-3);
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
+	}
+	/* The chat scrolls its own lines, from edge to edge (PlayerPane). */
+	.view.fills {
+		padding: 0;
+		overflow: hidden;
+		scrollbar-gutter: auto;
 	}
 </style>
