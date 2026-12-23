@@ -9,6 +9,7 @@
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { clock } from '#lib/features/room/time-left.svelte.ts';
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import type { SeatId } from '#lib/core/model/types.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -50,9 +51,11 @@
 	const night = $derived(tonight(game));
 	/** Tonight's number (`gameNightNumber`): the next night, or today's where rounds open with a day. */
 	const nightNumber = $derived(gameNightNumber(game));
+	/** How long the game pauses between phrases, and lets players act. */
+	const cadence = $derived(rulesetOf(game.script).narrator);
 	const stepsOf = (which: Night) => {
 		const data = officialData.current;
-		return data ? narrateNight(boardNightSteps(game, open.characters, which, data)) : [];
+		return data ? narrateNight(boardNightSteps(game, open.characters, which, data), cadence) : [];
 	};
 	const steps = $derived(stepsOf(night));
 
@@ -76,7 +79,7 @@
 		narrator?.stop();
 		// From the tap, so the device lets the page make a sound.
 		unlockSound();
-		narrator = new Narrator(steps, nightReady(steps) ? recordedVoice : phoneVoice);
+		narrator = new Narrator(steps, nightReady(steps) ? recordedVoice(cadence) : phoneVoice);
 		void narrator.start();
 	}
 
@@ -158,7 +161,7 @@
 			aria-label={t('narrator.left', { seconds: narrator?.left ?? 0 })}
 			data-testid="narrator-timer"
 		>
-			0:{String(narrator?.left ?? 0).padStart(2, '0')}
+			{clock((narrator?.left ?? 0) * 1000)}
 		</p>
 	{/snippet}
 

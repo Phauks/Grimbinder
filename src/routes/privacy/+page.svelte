@@ -376,15 +376,25 @@
 			<li>
 				A scheduled game keeps what the person who posted it wrote (its name, description, place,
 				date and time, their time zone, seats and games), who posted it, who hosts it, who is going,
-				and when each of them last had its page open. Anyone with its link can see the game and the
-				usernames and profile icons of the people going, so don't write a home address in one you
-				share widely. An app you paste the link into can show its name, games, seats and start. It
-				also shows in the groups the poster picks, and to anyone if they make it public.
+				who is waiting for a seat, and when each of them last had its page open. Anyone with its
+				link can see the game and the usernames and profile icons of the people going and waiting,
+				so don't write a home address in one you share widely. An app you paste the link into can
+				show its name, games, seats and start. It also shows in the groups the poster picks, and to
+				anyone if they make it public.
+			</li>
+			<li>
+				If you pick a time under "Remind me", the game keeps it until the start, and your account
+				keeps that device's push address (up to 5 devices) to send you reminders and tell you of a
+				cancelled game or a free seat. The same goes for a device that already gets game invites
+				when you say you are going. It stops once that device gets no game invites and no game has a
+				reminder of yours. "Add to calendar" gives your own calendar the game's name, description,
+				place, start and link: with Google Calendar, Google gets them.
 			</li>
 			<li>
 				The room's code goes only to the people going. A scheduled game is deleted six hours after
-				it starts, or when its poster cancels it. One that repeats moves to its next date and
-				forgets everyone going but its host.
+				it starts. One its poster cancels says so to the people who were going or waiting for up to
+				seven days, then is deleted. One that repeats moves to its next date and forgets everyone
+				going or waiting but its host.
 			</li>
 		</ul>
 	</PageSection>

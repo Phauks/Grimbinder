@@ -186,7 +186,7 @@ export const showcase = {
 		'Players join on their own devices with the room code, or find a public game to join.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
-		'Set a game for a day and time, see who is going, and let someone else host it.',
+		'Set a game for a day and time and see who is going. A full one has a waiting list, and it can remind you before it starts.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.import': 'Import',
@@ -240,6 +240,9 @@ export const showcase = {
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make a game of your own, or change one with a mode or rule, and open each step to see how it plays.',
+	'showcase.narratorPauses': "The narrator's pauses",
+	'showcase.narratorPausesLine':
+		'Set how long the app pauses as it reads your game’s night, line by line, and hear it.',
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',

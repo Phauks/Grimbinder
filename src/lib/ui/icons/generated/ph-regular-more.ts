@@ -19,6 +19,7 @@ import ph_book_bookmark from '~icons/ph/book-bookmark';
 import ph_book_open from '~icons/ph/book-open';
 import ph_butterfly from '~icons/ph/butterfly';
 import ph_calculator from '~icons/ph/calculator';
+import ph_calendar_plus from '~icons/ph/calendar-plus';
 import ph_campfire from '~icons/ph/campfire';
 import ph_cards from '~icons/ph/cards';
 import ph_caret_circle_down from '~icons/ph/caret-circle-down';
@@ -152,6 +153,7 @@ const icons: IconMap = {
 	'ph:book-open': ph_book_open,
 	'ph:butterfly': ph_butterfly,
 	'ph:calculator': ph_calculator,
+	'ph:calendar-plus': ph_calendar_plus,
 	'ph:campfire': ph_campfire,
 	'ph:cards': ph_cards,
 	'ph:caret-circle-down': ph_caret_circle_down,

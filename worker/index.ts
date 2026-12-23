@@ -57,6 +57,7 @@ export {
 	SharedScript
 };
 export { AccountLine } from './messages/line.ts';
+export { ScheduleRinger } from './schedule-ringer.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
 export { FriendGroup } from './friends/group.ts';

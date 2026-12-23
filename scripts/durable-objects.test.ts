@@ -25,9 +25,25 @@ const KEPT = {
 		FRIEND_BOOKS: 'FriendBook',
 		FRIEND_GROUPS: 'FriendGroup',
 		ROOM_TRANSCRIBERS: 'RoomTranscriber',
-		ACCOUNT_LINES: 'AccountLine'
+		ACCOUNT_LINES: 'AccountLine',
+		SCHEDULE_RINGERS: 'ScheduleRinger'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v13']
+	migrationTags: [
+		'v1',
+		'v2',
+		'v3',
+		'v4',
+		'v5',
+		'v6',
+		'v7',
+		'v8',
+		'v9',
+		'v10',
+		'v11',
+		'v12',
+		'v13',
+		'v14'
+	]
 };
 
 type Binding = { name: string; class_name: string };
