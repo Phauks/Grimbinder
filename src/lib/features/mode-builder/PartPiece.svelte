@@ -2,6 +2,7 @@
 	import BuilderPart from './BuilderPart.svelte';
 	import NarratorPart from './NarratorPart.svelte';
 	import type { PieceProps } from './designer-pieces.ts';
+	import BoardDealing from './dealing/BoardDealing.svelte';
 
 	/**
 	 * One part of the file, drawn from the format guide: a game part (`game.<part>`, shown as the
@@ -11,7 +12,12 @@
 
 	const root = $derived(section.id.startsWith('game.') ? 'game' : 'setup');
 	const base = $derived(designer.baseGame);
+	const setGamePart = (part: string) => (v: unknown) => designer.setGamePart(part, v);
 </script>
+
+{#snippet dealing(value: unknown)}
+	<BoardDealing {designer} {value} onChange={setGamePart('setup')} />
+{/snippet}
 
 {#if section.id === 'game.narrator'}
 	<NarratorPart {designer} {section} />
@@ -24,8 +30,9 @@
 			value={designer.gameParts[part.part]}
 			base={base ? { value: base.parts[part.part], game: base.name } : undefined}
 			problems={section.problems}
-			onChange={(v) => designer.setGamePart(part.part, v)}
+			onChange={setGamePart(part.part)}
 			onGuide={designer.guide}
+			settings={part.part === 'setup' ? dealing : undefined}
 		/>
 	{:else}
 		<BuilderPart

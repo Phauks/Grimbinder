@@ -79,7 +79,7 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 
 	// A Fabled stays where the board puts it (Trevor, 2026-10-27: "Admin view allows moving
 	// fable and lorics"): only the Storyteller removes it.
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	await page
 		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Spirit of Ivory', exact: true })

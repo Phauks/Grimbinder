@@ -64,7 +64,7 @@ describe('reading a game file', () => {
 	it('plays an optional part the file leaves out as the engine default, which does nothing', () => {
 		const read = readGame(without(werewolf, 'setup', 'day', 'death', 'night'));
 		if (!read.ok) throw new Error(read.issues.join('\n'));
-		expect(read.ruleset.setup).toEqual({ kind: 'free', min: 1, max: 20 });
+		expect(read.ruleset.setup).toEqual({ min: 1, max: 20 });
 		expect(read.ruleset.day).toEqual(GAME_PARTS.day.fallback);
 		expect(read.ruleset.day).toEqual({ kind: 'none' });
 		expect(read.ruleset.death).toEqual({ reveal: 'none', speak: true, vote: 'none' });
@@ -142,11 +142,11 @@ describe('reading a game file', () => {
 		];
 		const setup = {
 			...werewolf.setup,
-			counts: { ...werewolf.setup.counts, '6': { villager: 4, werewolf: 1 } }
+			counts: { villager: { kind: 'same', count: 4 }, werewolf: { kind: 'same', count: 1 } }
 		};
 		expect(problems({ ...werewolf, types, setup })).toEqual([
 			'types[2].alignment: no alignment “pack”',
-			'setup.counts.6: deals 5 characters to 6 players'
+			'setup.counts: deals 5 characters to 6 players'
 		]);
 	});
 

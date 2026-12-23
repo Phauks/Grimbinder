@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import {
 		isLinesPart,
 		newPartValue,
@@ -8,7 +9,6 @@
 		setAt,
 		setPartAt
 	} from '#lib/core/modes/builder.ts';
-	import type { Snippet } from 'svelte';
 	import { type GuideField, type GuideSection } from '#lib/core/modes/format-guide.ts';
 	import { fieldLabel, modeLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -56,6 +56,8 @@
 		tight?: boolean;
 		/** More of the part, under its settings. */
 		children?: Snippet;
+		/** The part's settings drawn by hand, in place of its fields, from the value they show. */
+		settings?: Snippet<[unknown]>;
 	}
 
 	let {
@@ -69,7 +71,8 @@
 		start,
 		without,
 		tight,
-		children
+		children,
+		settings
 	}: Props = $props();
 	/** What the settings show: the file's own value, else the game's. */
 	const value = $derived(own ?? base?.value ?? start);
@@ -213,10 +216,14 @@
 	{/snippet}
 
 	{#if !part.list}
-		{@render kindRow(value, path, (next) => onChange(next))}
-		{@render fieldRows(value, path, (field, next) =>
-			onChange(setPartAt(part, value, [field], next))
-		)}
+		{#if settings}
+			{@render settings(value)}
+		{:else}
+			{@render kindRow(value, path, (next) => onChange(next))}
+			{@render fieldRows(value, path, (field, next) =>
+				onChange(setPartAt(part, value, [field], next))
+			)}
+		{/if}
 		{@render children?.()}
 	{:else if isLinesPart(part)}
 		<div class="span">

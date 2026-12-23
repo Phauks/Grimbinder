@@ -1,7 +1,9 @@
 import type { CharacterType } from '#lib/core/data/types.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
-import { gameDealtTypes, splitPlayers } from '#lib/core/rules/setup/distribution.ts';
+import type { Span } from '#lib/core/data/ruleset/deal-counts.ts';
+import { spanText } from '#lib/features/setup/span-text.ts';
+import { gameDealtTypes, splitPlayers, usualSpan } from '#lib/core/rules/setup/distribution.ts';
 import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
@@ -42,17 +44,19 @@ export function standardPlayersLine(
 ): string {
 	const joins = joinsTypes(ruleset);
 	const split = splitPlayers(players, joins.length > 0 ? travellers : 0, ruleset);
-	const counts = new Map<CharacterType, number>(Object.entries(split.counts));
+	const counts = new Map<CharacterType, number | Span>(
+		gameDealtTypes(ruleset).map((type) => [type, usualSpan(split.dealt, type, ruleset)])
+	);
 	if (joins[0] !== undefined) counts.set(joins[0], split.travellers);
 	return `${players} (${splitLine(ruleset, counts)})`;
 }
 
 /** The game's dealt types, each with its count, then any type joining beyond the table that has some. */
-function splitLine(ruleset: Ruleset, counts: ReadonlyMap<CharacterType, number>): string {
+function splitLine(ruleset: Ruleset, counts: ReadonlyMap<CharacterType, number | Span>): string {
 	return [
 		...gameDealtTypes(ruleset).map((type) => count(type, counts.get(type) ?? 0)),
 		...joinsTypes(ruleset)
-			.filter((type) => (counts.get(type) ?? 0) > 0)
+			.filter((type) => counts.get(type))
 			.map((type) => count(type, counts.get(type) ?? 0))
 	].join(', ');
 }
@@ -88,6 +92,7 @@ export function ruleCharactersLine(game: Game, characters: CharacterLookup | und
 		.join(', ');
 }
 
-function count(type: CharacterType, n: number): string {
-	return `${n} ${n === 1 ? typeLabel(type) : typePlural(type)}`;
+function count(type: CharacterType, n: number | Span): string {
+	const text = typeof n === 'number' ? String(n) : spanText(n);
+	return `${text} ${text === '1' ? typeLabel(type) : typePlural(type)}`;
 }

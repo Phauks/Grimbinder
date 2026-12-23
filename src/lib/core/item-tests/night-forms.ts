@@ -16,6 +16,7 @@ import {
 	type FormKit
 } from './entry-forms.ts';
 import { isCheck, type Check, type Step } from './format.ts';
+import { dealsRole, listsSeat, seatRef, seatText } from './table-check-forms.ts';
 import { NIGHT_KIT, type NightStepId } from './one-night.ts';
 
 const seat = field('seat', 'seat');
@@ -51,20 +52,6 @@ const VOTE_STEPS = {
 };
 
 const TABLE = 'night.table';
-/** A seat as a free-form value names it, and read back from one. */
-const seatText = (ref: unknown) => `@${String(ref)}`;
-function seatRef(text: unknown): number | string | undefined {
-	const ref = typeof text === 'string' && text.startsWith('@') ? text.slice(1) : undefined;
-	return ref !== undefined && /^\d+$/.test(ref) ? Number(ref) : ref;
-}
-/** A check that a list of seats the table sees has one in it. */
-const listsSeat = (at: string): EntryForm => ({
-	fields: [seat],
-	cast: true,
-	write: (v) => ({ probe: TABLE, at, includes: seatText(v.seat) }),
-	read: ({ includes }) => ({ seat: seatRef(includes) })
-});
-
 const WIN_CHECKS = {
 	wins: {
 		fields: [field('team', 'team')],
@@ -72,7 +59,7 @@ const WIN_CHECKS = {
 		write: (v) => ({ probe: TABLE, at: 'end.result.sides', includes: v.team }),
 		read: ({ includes }) => ({ team: includes })
 	},
-	seatWins: listsSeat('end.result.winners'),
+	seatWins: listsSeat(TABLE, 'end.result.winners'),
 	noWinner: {
 		fields: [],
 		cast: true,
@@ -81,7 +68,7 @@ const WIN_CHECKS = {
 	}
 } satisfies Record<string, EntryForm>;
 const CARD_CHECKS = {
-	dies: listsSeat('end.dead'),
+	dies: listsSeat(TABLE, 'end.dead'),
 	holds: {
 		fields: [seat, field('type', 'type')],
 		cast: true,
@@ -96,20 +83,8 @@ const CARD_CHECKS = {
 	}
 } satisfies Record<string, EntryForm>;
 const DICE_CHECKS = {
-	mostVotes: listsSeat('end.most'),
-	deals: {
-		fields: [field('players', 'players'), field('count', 'number'), field('type', 'type')],
-		cast: false,
-		write: (v) => ({
-			probe: 'night.deal',
-			players: v.players,
-			matches: { [String(v.type)]: v.count }
-		}),
-		read: ({ players, matches }) => {
-			const [type, count] = Object.entries(isObject(matches) ? matches : {})[0] ?? [];
-			return { players, type, count };
-		}
-	}
+	mostVotes: listsSeat(TABLE, 'end.most'),
+	deals: dealsRole('night.deal')
 } satisfies Record<string, EntryForm>;
 
 export type NightFormId =

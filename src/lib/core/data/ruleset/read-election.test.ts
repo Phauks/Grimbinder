@@ -6,22 +6,8 @@ import { describe, expect, it } from 'vitest';
 import dryCounty from './dry-county.json' with { type: 'json' };
 import crookedCouncil from './crooked-council.json' with { type: 'json' };
 import { readElection } from './read-election.ts';
+import { changed } from './read.test-support.ts';
 import { readGame } from './read.ts';
-
-type Json = Record<string, unknown>;
-
-/** `file` with the value at each dotted path replaced, or taken out when undefined. */
-function changed(file: unknown, changes: Record<string, unknown>): Json {
-	const copy = structuredClone(file) as Json;
-	for (const [path, value] of Object.entries(changes)) {
-		const keys = path.split('.');
-		const last = keys.pop()!;
-		const at = keys.reduce((node, key) => node[key] as Json, copy);
-		if (value === undefined) delete at[last];
-		else at[last] = value;
-	}
-	return copy;
-}
 
 function issues(file: unknown): readonly string[] {
 	const read = readElection(file);
@@ -56,8 +42,8 @@ describe('an election game file', () => {
 		[
 			'a sheet that deals too few',
 			dryCounty,
-			{ 'setup.counts.5.lookout': 0 },
-			'setup.counts.5: deals 4 characters to 5 players'
+			{ 'setup.counts.bootlegger': { kind: 'same', count: 1 } },
+			'setup.counts: deals 4 characters to 5 players'
 		],
 		[
 			'a role with no side',

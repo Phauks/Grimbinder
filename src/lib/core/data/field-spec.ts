@@ -27,10 +27,9 @@ export interface Variant {
 }
 
 export type FieldSpec = Shape & {
-	/**
-	 * What the value means: for a written guide (the game mode format guide), and the help line
-	 * under a setting in the Character builder (M81).
-	 */
+	/** What the value means, for a written guide: set with `about`, read with `aboutOf`. */
+	readonly guide?: string;
+	/** What the value means: the help line under a setting in the Character builder (M81). */
 	readonly about?: string;
 	/** The setting's name in plain words, in place of one made from its key (M81). */
 	readonly label?: string;
@@ -185,8 +184,11 @@ export const variants = <const V extends readonly Variant[]>(
 	...options: V
 ): Spec<SpecValue<V[number]['spec']>> => ({ kind: 'variants', variants: options });
 
-/** `spec`, with what its value means for a written guide. */
-export const about = <S extends FieldSpec>(text: string, spec: S): S => ({ ...spec, about: text });
+/**
+ * `spec`, with what its value means for a written guide. Write the text out: the built app then
+ * downloads it only with the guide (`guide-texts.ts`), read with `aboutOf`.
+ */
+export const about = <S extends FieldSpec>(text: string, spec: S): S => ({ ...spec, guide: text });
 
 /**
  * `spec`, with its name, help line and choices in plain words for the Character builder (M81,
