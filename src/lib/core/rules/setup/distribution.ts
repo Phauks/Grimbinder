@@ -72,6 +72,19 @@ export function dealtTypes(ruleset: Ruleset): SeatedType[] {
 	return types.filter((type) => rows.some((row) => (row[type] ?? 0) > 0));
 }
 
+/**
+ * The fewest and most of a type the game deals over its player counts, or undefined for a type
+ * the bag never deals and in a game with no setup sheet, where the host picks them.
+ */
+export function typeCountRange(
+	ruleset: Ruleset,
+	type: string
+): { least: number; most: number } | undefined {
+	if (freeSetup(ruleset) || !gameDealtTypes(ruleset).includes(type)) return undefined;
+	const counts = Object.values(distribution(ruleset)).map((row) => row[type] ?? 0);
+	return { least: Math.min(...counts), most: Math.max(...counts) };
+}
+
 export interface PlayerSplit {
 	/** Players who take a character from the bag. */
 	dealt: number;
