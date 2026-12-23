@@ -12,21 +12,30 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
-	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'> {
+	interface Base extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'> {
 		/** The element: `li` inside a list, `td` inside a table row, `span` inline. */
 		as?: 'p' | 'li' | 'div' | 'span' | 'td';
-		/** The word alone, no row height or inset: inside a value, a cell or a line of text. */
-		inline?: boolean;
 		/** What there is none of, as its screen or section shows it. */
 		icon?: IconSlot;
-		/** What there is none of, in words ("No votes"); "None" when left out. */
-		text?: string;
 		/** A whole screen's, or its main list's: takes the room there is, the icon in the middle. */
 		fill?: boolean;
 		testid?: string;
 		/** As `as="td"`: the columns it spans. */
 		colspan?: number;
 	}
+	type Props = Base &
+		(
+			| {
+					/** The word alone, no row height or inset: inside a value, a cell or a line of text. */
+					inline: true;
+					text?: string;
+			  }
+			| {
+					inline?: false;
+					/** What there is none of, in words ("No votes"), from `i18n/messages/en/none.ts`. */
+					text: string;
+			  }
+		);
 
 	let { as, inline = false, icon, text, fill = false, testid, ...rest }: Props = $props();
 	const tag = $derived(as ?? (inline ? 'span' : 'p'));
@@ -86,6 +95,9 @@
 	}
 	td.none-state {
 		display: table-cell;
+		/* A row tall and centred, also where a table lays its cells out as a grid. */
+		height: var(--tap-target);
+		align-content: center;
 		vertical-align: middle;
 	}
 	td .icon {
