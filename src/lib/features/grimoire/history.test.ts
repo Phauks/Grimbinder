@@ -11,7 +11,7 @@ import {
 import { characterLookup } from '#lib/core/model/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { swapDealt } from '#lib/core/rules/setup/bag-plan.ts';
-import { historyItems, historyStage, itemSeats, seatChanges } from './history.ts';
+import { historyItems, historyStage, itemSeats, seatChanges, type HistoryPart } from './history.ts';
 
 const data = committedGameData();
 const script = toScript(editionScript('tb', data)!);
@@ -74,7 +74,7 @@ describe('historyItems', () => {
 		);
 		const items = historyItems(session.log.entries, session.log.cursor, characters);
 		const ana = named(session, 'Ana');
-		expect(items.map((i) => i.cursor)).toEqual([4, 3, 2, 1]);
+		expect(items.map((i) => i.cursor)).toEqual([4, 3, 1]);
 		expect(items[0].parts).toEqual([
 			{ kind: 'text', text: 'Swapped ' },
 			{ kind: 'seat', seatId: ana, name: 'Ana', characterId: 'imp', alignment: 'evil' },
@@ -82,11 +82,10 @@ describe('historyItems', () => {
 			{ kind: 'seat', seatId: first(session), name: 'Seat 2' }
 		]);
 		expect(items[1].parts).toEqual([
-			{ kind: 'seat', seatId: ana, name: 'Ana' },
-			{ kind: 'text', text: ' is ' },
-			{ kind: 'character', characterId: 'imp' }
+			{ kind: 'text', text: 'Seat 1: ' },
+			{ kind: 'seat', seatId: ana, name: 'Ana', characterId: 'imp', alignment: 'evil' }
 		]);
-		expect(items[3].parts).toEqual([{ kind: 'text', text: 'New game: Trouble Brewing, 5 seats' }]);
+		expect(items[2].parts).toEqual([{ kind: 'text', text: 'New game: Trouble Brewing, 5 seats' }]);
 	});
 
 	it('words a note given to a player, or back to the game, as one line', () => {
@@ -156,7 +155,7 @@ describe('historyItems', () => {
 			})
 		);
 		const [voted] = historyItems(session.log.entries, session.log.cursor, characters);
-		expect(voted.parts.at(-1)).toEqual({ kind: 'text', text: ', 2 voted' });
+		expect(voted.parts.at(-1)).toEqual({ kind: 'text', text: ': 2 votes, 2 needed, on the block' });
 	});
 
 	// Who a day ability was used on (Trevor, 2026-10-30): whom the Slayer chose
@@ -176,6 +175,119 @@ describe('historyItems', () => {
 			parts.map((p) => (p.kind === 'text' ? p.text : `[${p.kind}]`)).join('');
 		expect(text(slayer.parts)).toBe('[character] ([seat]) used their ability on [seat]');
 		expect(text(virgin.parts)).toBe('[character] ([seat]) used their ability, nominated by [seat]');
+	});
+});
+
+// Trevor, 2026-12-23: one thing that happened is one line.
+describe('historyItems: steps that are one thing that happened', () => {
+	const words = (item: { parts: readonly HistoryPart[] }) =>
+		item.parts
+			.map((p) => (p.kind === 'text' ? p.text : p.kind === 'seat' ? p.name : `[${p.kind}]`))
+			.join('');
+	const lines = (s: GameSession, cursor = s.log.cursor) =>
+		historyItems(s.log.entries, cursor, characters);
+	const third = (s: GameSession) => s.game.seating[2];
+	const nominate = (s: GameSession): Command => ({
+		type: 'Nominate',
+		nominator: first(s),
+		nominee: second(s)
+	});
+	const votes =
+		(...count: number[]) =>
+		(s: GameSession): Command => ({
+			type: 'RecordVotes',
+			entryId: s.game.today.entries.findLast((e) => e.kind === 'nomination')!.entryId,
+			voters: count.map((i) => s.game.seating[i])
+		});
+	const poisoned = { characterId: 'poisoner', label: 'Poisoned' };
+	const dead = { characterId: 'imp', label: 'Dead' };
+
+	it('tells a nomination with its votes, what they needed and what came of them', () => {
+		const session = play(nominate, votes(0, 1));
+		const [line, ...rest] = lines(session);
+		expect(words(line)).toBe('Seat 1 nominated Seat 2: 2 votes, 3 needed, not enough');
+		expect(line).toMatchObject({ from: 1, cursor: 3, number: 2 });
+		expect(rest).toHaveLength(1);
+		// Corrected straight after, it is still that nomination's line.
+		const corrected = lines(play(nominate, votes(0, 1), votes(0, 1, 2)));
+		expect(corrected.map(words)[0]).toBe(
+			'Seat 1 nominated Seat 2: 3 votes, 3 needed, on the block'
+		);
+		expect(corrected).toHaveLength(2);
+	});
+
+	it('keeps them apart where only one of them is undone, or came after the end', () => {
+		const session = play(nominate, votes(0, 1));
+		expect(lines(session, 2).map((l) => [words(l), l.undone])).toEqual([
+			['Seat 1 nominated Seat 2: 2 votes, 3 needed, not enough', true],
+			['Seat 1 nominated Seat 2', false],
+			['New game: Trouble Brewing, 5 seats', false]
+		]);
+		expect(historyItems(session.log.entries, 1, characters, 2)).toHaveLength(3);
+		expect(historyItems(session.log.entries, 1, characters, 3)).toHaveLength(2);
+	});
+
+	it('tells votes counted after something else in a line of their own', () => {
+		const session = play(
+			nominate,
+			(s) => ({ type: 'AddReminder', seatId: third(s), reminder: poisoned }),
+			votes(0, 1)
+		);
+		expect(lines(session)).toHaveLength(4);
+	});
+
+	it('tells a death and the reminder that marks it, whichever came first', () => {
+		const die = (s: GameSession): Command => ({
+			type: 'SetDead',
+			seatId: first(s),
+			dead: true,
+			cause: 'demon'
+		});
+		const mark = (s: GameSession): Command => ({
+			type: 'AddReminder',
+			seatId: first(s),
+			reminder: dead
+		});
+		for (const session of [play(die, mark), play(mark, die)]) {
+			expect(lines(session)).toHaveLength(2);
+			expect(words(lines(session)[0])).toMatch(/^Seat 1 died \(/);
+		}
+		// Another player's reminder is another thing.
+		const other = play(die, (s) => ({ type: 'AddReminder', seatId: second(s), reminder: dead }));
+		expect(lines(other)).toHaveLength(3);
+	});
+
+	it('tells a reminder taken off one player and put on another as a move', () => {
+		const poison = (s: GameSession): Command => ({
+			type: 'AddReminder',
+			seatId: first(s),
+			reminder: poisoned
+		});
+		const lift = (s: GameSession): Command => ({
+			type: 'RemoveReminder',
+			reminderId: s.game.seats[first(s)].reminders[0].reminderId
+		});
+		const moved = play(poison, lift, (s) => ({
+			type: 'AddReminder',
+			seatId: second(s),
+			reminder: poisoned
+		}));
+		expect(words(lines(moved)[0])).toBe('[reminder] moved from Seat 1 to Seat 2');
+		const another = play(poison, lift, (s) => ({
+			type: 'AddReminder',
+			seatId: second(s),
+			reminder: dead
+		}));
+		expect(lines(another)).toHaveLength(4);
+	});
+
+	it('keeps a later character change apart from a new name', () => {
+		const session = play(
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'chef' }),
+			(s) => ({ type: 'RenameSeat', seatId: first(s), playerName: 'Ana' }),
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'imp' })
+		);
+		expect(lines(session)).toHaveLength(4);
 	});
 });
 
