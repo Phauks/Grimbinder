@@ -419,7 +419,9 @@ test('Join game folds As player and As Storyteller, and boxes the room code', as
 	await player.tap();
 	await expect(player).toHaveAttribute('aria-expanded', 'false');
 	// Only Coming up's None (plan M117) and Players only's (plan M55) are left showing.
-	await expect(page.getByText('None', { exact: true }).filter({ visible: true })).toHaveCount(2);
+	await expect(page.getByText('No games', { exact: true }).filter({ visible: true })).toHaveCount(
+		2
+	);
 
 	const form = page.locator('form.code-form');
 	await expect(form).toHaveCSS('border-top-style', 'solid');
@@ -472,7 +474,7 @@ test(
 		await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
 		await expect(games).toHaveCount(0);
 		await expect(
-			page.getByRole('region', { name: 'Saved games' }).getByText('None', { exact: true })
+			page.getByRole('region', { name: 'Saved games' }).getByText('No games', { exact: true })
 		).toBeVisible();
 		await expect(clear).toBeDisabled();
 		await page.reload();

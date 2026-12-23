@@ -122,12 +122,13 @@
 			items={games}
 			key={(game) => game.id}
 			testid="coming-up"
+			none={{ icon: 'timer', text: t('none.games') }}
 			person={(game) => game.host}
 			{label}
 			{actions}
 		/>
 	{:else}
-		<NoneState />
+		<NoneState icon="timer" text={t('none.games')} />
 	{/if}
 </PageSection>
 

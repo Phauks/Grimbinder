@@ -92,7 +92,7 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 	await expect(ability).toHaveValue('Each night* choose a player: they learn something.');
 
 	const parts = page.getByTestId('setup-parts');
-	await expect(parts).toContainText('None');
+	await expect(parts).toContainText('No setup changes');
 	const add = page.getByRole('button', { name: 'Add a setup change' });
 	await add.tap();
 	let dialog = page.getByRole('dialog', { name: 'Add a setup change' });
@@ -412,7 +412,7 @@ test('rules are added, changed and removed one at a time', async ({ page }) => {
 	await expect(rulesTab).toHaveText('Rules · 0');
 	await rulesTab.tap();
 	const rules = page.getByTestId('rules');
-	await expect(rules).toHaveText('None');
+	await expect(rules).toHaveText('No rules');
 
 	// A rule with one reminder: its value is picked from the character's own reminders.
 	await page.getByTestId('add-rule').tap();
@@ -434,7 +434,7 @@ test('rules are added, changed and removed one at a time', async ({ page }) => {
 	// the character has already is not offered again.
 	const search = dialog.getByRole('searchbox', { name: 'Find a rule' });
 	await search.fill('curse');
-	await expect(dialog.getByTestId('rule-list')).toHaveText('None');
+	await expect(dialog.getByTestId('rule-list')).toHaveText('No matches');
 	await search.fill('kill');
 	await dialog.getByRole('button', { name: /^Kills/ }).tap();
 	// The picked rule's row goes back to finding another.

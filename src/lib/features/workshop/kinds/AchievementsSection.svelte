@@ -33,6 +33,6 @@
 	{#if set}
 		<AchievementList {set} />
 	{:else}
-		<NoneState />
+		<NoneState icon="achievement" text={t('none.achievements')} />
 	{/if}
 </PageSection>

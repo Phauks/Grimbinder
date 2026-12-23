@@ -277,7 +277,7 @@
 				{#each bench.log as line, i (i)}<li>{line}</li>{/each}
 			</ol>
 		{:else}
-			<NoneState />
+			<NoneState icon="history" text={t('none.entries')} />
 		{/if}
 	</BottomSheet>
 </Page>

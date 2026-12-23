@@ -64,7 +64,7 @@ test('an added card set is kept in the Library and its cards join the game’s o
 	await page.getByRole('option', { name: /^Table cards/ }).tap();
 	await page.keyboard.press('Escape');
 	await expect(sets).toHaveText('No card sets');
-	await expect(questions.getByText('None', { exact: true })).toBeVisible();
+	await expect(questions.getByText('No info tokens', { exact: true })).toBeVisible();
 	await expect(
 		section(page, 'Info').getByRole('button', { name: 'This is the Demon', exact: true })
 	).toBeVisible();
@@ -73,7 +73,7 @@ test('an added card set is kept in the Library and its cards join the game’s o
 	await page.getByTestId('info-tokens-game').tap();
 	await page.getByRole('option', { name: 'Mafia', exact: true }).tap();
 	await expect(sets).toHaveText('No card sets');
-	await expect(section(page, 'Info').getByText('None', { exact: true })).toBeVisible();
+	await expect(section(page, 'Info').getByText('No info tokens', { exact: true })).toBeVisible();
 });
 
 test('a file that is not a usable card set says why', async ({ page }) => {
