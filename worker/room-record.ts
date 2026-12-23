@@ -350,7 +350,7 @@ async function keysFor(
 		names: known
 	};
 	await ctx.storage.put(KEYS_KEY, next);
-	await writePeople(env, recording, next);
+	await writePeople(ctx, env, recording, next);
 	return { keys, accounts };
 }
 
@@ -384,7 +384,7 @@ async function retireKey(
 		]
 	};
 	await ctx.storage.put(KEYS_KEY, next);
-	await writePeople(env, recording, next);
+	await writePeople(ctx, env, recording, next);
 }
 
 /**
@@ -447,6 +447,27 @@ export async function recordAccountGone(
 	});
 }
 
+/** What a room stops recording: an account deleted, or a recording an admin took down. */
+export type TakenDown = { account: string } | { recording: string };
+
+/**
+ * An account deleted (`recordAccountGone`), or a reported recording an admin took down while
+ * its game may still write to it: the room drops it as it does an owner's. `true` when the
+ * call's streams may change.
+ */
+export async function recordTakenDown(
+	ctx: DurableObjectState,
+	env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown },
+	what: TakenDown
+): Promise<boolean> {
+	if ('account' in what) return recordAccountGone(ctx, env, what.account);
+	if (!recordAvailable(env)) return false;
+	return oneAtATime(ctx, async () => {
+		const state = await loadRecord(ctx);
+		return state.recording?.id === what.recording && dropRecording(ctx, env, state);
+	});
+}
+
 /**
  * Forgets the game's recording with every key and yes for it; the room's game and Storyteller
  * stay. Ending it instead would let taking Game over back carry it on (forGame).
@@ -459,11 +480,17 @@ async function dropRecording(ctx: DurableObjectState, env: RecordEnv, state: Rec
 }
 
 /** The bucket's people file: only each key's hash, never the key, and the owner's account. */
-async function writePeople(env: RecordEnv, recording: Recording, stored: StoredKeys) {
+async function writePeople(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	recording: Recording,
+	stored: StoredKeys
+) {
 	const people: RecordingPeople = {
 		keys: {},
 		names: stored.names,
 		startedAt: recording.startedAt,
+		room: ctx.id.toString(),
 		...(recording.owner && { ownerAccount: recording.owner })
 	};
 	const spans: Record<string, KeySpan> = {};

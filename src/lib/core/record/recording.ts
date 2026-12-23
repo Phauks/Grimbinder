@@ -73,6 +73,11 @@ export interface RecordingPeople {
 	 */
 	ownerAccount?: string;
 	/**
+	 * The room recording it (its Durable Object id), so an admin taking a reported recording down
+	 * stops a game still writing to it. Kept on the server; no listing names it.
+	 */
+	room?: string;
+	/**
 	 * When a key holds only part of the game, by its hash: a Storyteller who handed the game over
 	 * keeps what they heard until then, and the next one has only what came after (4.12).
 	 */

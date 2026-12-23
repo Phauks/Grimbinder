@@ -35,8 +35,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await forum(env)?.forget(userId);
 	// A game still recording it stops: its yes goes, and a recording it owns ends.
 	for (const room of await recordingRooms(env.RECORDINGS, userId))
-		await env.ROOMS?.get(env.ROOMS.idFromString(room))
-			.recordAccountGone(userId)
+		await env.ROOMS.get(env.ROOMS.idFromString(room))
+			.recordTakenDown({ account: userId })
 			.catch((error: unknown) => console.error('recording room', String(error)));
 	// The call recordings it owned as a Pro member, everyone's part of them too.
 	await forgetOwned(env.RECORDINGS, userId);

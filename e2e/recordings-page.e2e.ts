@@ -84,6 +84,15 @@ test('a recording is listed, plays what you heard, and you can delete yourself f
 	await expect(moments.last()).toContainText('Playing');
 	await expect(moments.first()).not.toContainText('Playing');
 
+	// Something in it shouldn't be kept: the Report form names this recording for an admin.
+	await page.getByRole('button', { name: 'Report this recording' }).tap();
+	const form = page.getByTestId('report-form');
+	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Call recording');
+	await page.keyboard.press('Escape');
+	await expect(form).toBeHidden();
+	// Reporting stopped it playing.
+	await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+
 	await page.goto('/recordings');
 	await row.getByRole('button', { name: 'Delete what was recorded of me' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();

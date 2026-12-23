@@ -63,6 +63,7 @@ export const voice = {
 	'voice.recordings.deleteFailed': 'Couldn’t delete. Try again when you are online.',
 	'voice.recordings.play': 'Play',
 	'voice.recordings.pause': 'Pause',
+	'voice.recordings.report': 'Report this recording',
 	'voice.recordings.playing': 'Playing',
 	'voice.recordings.at': '{at} of {length}',
 	'voice.recordings.noCamera': 'No camera',

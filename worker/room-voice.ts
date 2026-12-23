@@ -76,7 +76,7 @@ import {
 	type TranscribeRoomEnv
 } from './room-transcribe.ts';
 import { checkedChoice, followRecordGame, recordReaders } from './room-record.ts';
-import { recordAccountGone as recordStopped } from './room-record.ts';
+import { recordTakenDown as recordStopped, type TakenDown } from './room-record.ts';
 /** A recording still going ends with its room (room.ts forget), opening its owner's download. */
 export { recordGone } from './room-record.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
@@ -509,9 +509,9 @@ export function voiceMessage(
 	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
 }
 
-/** A deleted account is no longer recorded here (room-record.ts), and the call follows. */
-export async function recordAccountGone(host: VoiceHost, room: RoomState, account: string) {
-	if (await recordStopped(host.ctx, host.env, account)) await transcribeStep(host, room);
+/** A deleted account or a recording taken down is no longer recorded here (room-record.ts). */
+export async function recordTakenDown(host: VoiceHost, room: RoomState, what: TakenDown) {
+	if (await recordStopped(host.ctx, host.env, what)) await transcribeStep(host, room);
 }
 
 /** Transcription's switches: saved at once, streams changed on their own queue. */

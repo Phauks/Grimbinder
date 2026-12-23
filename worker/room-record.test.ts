@@ -16,6 +16,7 @@ const {
 	recordAccountGone,
 	recordGone,
 	recordMessage,
+	recordTakenDown,
 	tellRecording
 } = await import('./room-record.ts');
 
@@ -374,5 +375,26 @@ describe('an account deleted during a recorded game', () => {
 		expect(again.on).toBe(true);
 		expect(again.recording?.id).not.toBe(first);
 		expect(again.optedIn).toEqual([]);
+	});
+});
+
+describe('a recording an admin took down', () => {
+	it('is dropped by its game, and nothing else is', async () => {
+		const { ctx, env } = roomWithBucket();
+		await followRecordGame(ctx, env, { gameId: 'g' });
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		const { recording } = await loadRecord(ctx);
+		expect(await recordTakenDown(ctx, env, { recording: 'f'.repeat(64) })).toBe(false);
+		expect((await loadRecord(ctx)).on).toBe(true);
+		expect(await recordTakenDown(ctx, env, { recording: recording?.id ?? '' })).toBe(true);
+		expect((await loadRecord(ctx)).recording).toBeUndefined();
+	});
+
+	it('can be found from its people file, which names the room on the server', async () => {
+		const { ctx, env, files } = roomWithBucket();
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await tellRecording(ctx, env, [callSocket('ann')], [], undefined);
+		const people = [...files].find(([key]) => key.endsWith('/people.json'))?.[1];
+		expect(JSON.parse(people ?? '{}').room).toBe('room-1');
 	});
 });
