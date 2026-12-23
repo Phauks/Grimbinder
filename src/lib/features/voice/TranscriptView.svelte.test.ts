@@ -1,0 +1,187 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page } from 'vitest/browser';
+import { account } from '#lib/features/account/account.svelte.ts';
+import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
+import { callSettings } from './call-settings.svelte.ts';
+import type { TableNow } from './game-call.svelte.ts';
+import { heardLines } from './heard-lines.svelte.ts';
+import TranscriptViewTest from './TranscriptView.test-support.svelte';
+import type { VoiceSocket } from './voice-call.svelte.ts';
+
+type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
+
+/** A room with a call that can make captions; what this device sends is kept. */
+function room() {
+	const sent: { type: string; on?: boolean }[] = [];
+	let listener: Listener | undefined;
+	const socket = {
+		listenForVoice(given: Listener) {
+			listener = given;
+			return () => {};
+		},
+		send(message: { type: string }) {
+			sent.push(message);
+			// Nobody to send sound to: joining is the room's word alone.
+			if (message.type === 'voice-join') receive({ type: 'voice-joined' });
+		}
+	} as unknown as VoiceSocket;
+	const receive = (message: object) => listener?.receive(message as never);
+	const view = (more: object = {}) =>
+		receive({
+			type: 'voice-view',
+			on: true,
+			you: 'me',
+			view: { here: 'town', rooms: [], communication: {}, ...more },
+			names: { me: 'Dana', ann: 'Ann', bob: 'Bob' }
+		});
+	let id = 0;
+	return {
+		sent,
+		socket,
+		view,
+		start() {
+			receive({ type: 'voice-ice', iceServers: [] });
+			view();
+			receive({
+				type: 'voice-transcribing',
+				available: true,
+				kept: false,
+				reading: false,
+				me: false,
+				speakers: ['ann', 'bob']
+			});
+		},
+		say(speaker: string, text: string) {
+			const line = {
+				id: `${++id}`,
+				speaker,
+				text,
+				model: 'm',
+				startedAt: 0,
+				endedAt: 0,
+				heardAt: 0
+			};
+			receive({ type: 'voice-transcript', line });
+		}
+	};
+}
+const reads = (sent: { type: string; on?: boolean }[]) =>
+	sent.filter((m) => m.type === 'voice-captions').map((m) => m.on);
+const day = (number: number): TableNow => ({ game: 'g1', phase: { kind: 'day', number } });
+const list = () => page.getByRole('log', { name: 'Transcript' });
+
+/** The view, in a room whose first line has come. */
+async function opened(now = day(1)) {
+	const at = room();
+	const table = $state({ now });
+	const screen = await render(TranscriptViewTest, { socket: at.socket, table });
+	at.start();
+	at.say('ann', 'I am the Chef.');
+	return { ...at, screen, table };
+}
+
+describe('the Transcript', () => {
+	beforeEach(() => {
+		vi.restoreAllMocks();
+		vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockRejectedValue(
+			new DOMException('Permission denied', 'NotAllowedError')
+		);
+		// Never said for real: the browser keeps it for every test file (CaptionsStrip's test).
+		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
+		callSettings.update({ ready: true, captions: false, transcript: true, captionMe: false });
+		heardLines.leave('ABCDEFGHI');
+	});
+
+	it('is off until its own switch is on, which asks for lines but shows no captions', async () => {
+		callSettings.update({ transcript: false });
+		const { sent, say } = await opened();
+		await expect.element(list()).toHaveTextContent('No captions');
+		expect(reads(sent)).toEqual([]);
+		await page.getByText('Writes down what you hear').click();
+		expect(callSettings.current).toMatchObject({ transcript: true, captions: false });
+		await expect.poll(() => reads(sent)).toEqual([true]);
+		say('ann', 'I am the Chef, still.');
+		await expect.element(list()).toHaveTextContent('I am the Chef, still.');
+		await expect.element(page.getByTestId('call-captions')).not.toBeInTheDocument();
+	});
+
+	it('lists lines by night and day, under who said them, and marks a private talk', async () => {
+		const { say, view, table } = await opened({ game: 'g1', phase: { kind: 'night', number: 1 } });
+		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		table.now = day(1);
+		view({ called: true });
+		await expect.element(page.getByTestId('transcript')).toBeVisible();
+		await new Promise((done) => setTimeout(done, 5));
+		say('bob', 'Only you should know this.');
+		await expect.element(page.getByRole('heading', { name: /^Night 1/ })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible();
+		const items = list().getByRole('listitem');
+		await expect.element(items.nth(0)).not.toHaveTextContent('Private talk');
+		await expect
+			.element(items.nth(1))
+			.toHaveTextContent(/Bob\s*Private talk.*Only you should know/s);
+		await expect
+			.element(page.getByTestId('transcript'))
+			.toHaveTextContent('2 of 3 people are captioned. Captions can be wrong.');
+	});
+
+	it('finds lines by a name or a word', async () => {
+		const { say } = await opened();
+		say('bob', 'I nominate Ann.');
+		const search = page.getByRole('searchbox', { name: 'Search names and words' });
+		await search.fill('chef');
+		await expect.element(list()).not.toHaveTextContent('I nominate');
+		await search.fill('ann');
+		await expect.element(list().getByRole('listitem').nth(1)).toBeVisible();
+	});
+
+	it('goes when a new game starts, as the captions do, but not with a new day', async () => {
+		callSettings.update({ captions: true });
+		const { table } = await opened();
+		const strip = page.getByTestId('call-captions');
+		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(strip).toHaveTextContent('I am the Chef.');
+		table.now = day(2);
+		await expect.element(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible();
+		await expect.element(strip).toHaveTextContent('I am the Chef.');
+		table.now = { game: 'g2' };
+		await expect.element(list()).toHaveTextContent('No captions');
+		await expect.element(strip).not.toHaveTextContent('I am the Chef.');
+	});
+
+	it('stays from one game screen to the next, and goes on leaving the room', async () => {
+		const { screen } = await opened();
+		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await screen.unmount();
+		const next = room();
+		await render(TranscriptViewTest, { socket: next.socket, table: { now: day(1) } });
+		next.start();
+		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		heardLines.leave('ANOTHERONE');
+		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		heardLines.leave('ABCDEFGHI');
+		await expect.element(list()).toHaveTextContent('No captions');
+		// A line on its way as they left is not kept either.
+		next.say('ann', 'Too late.');
+		expect(heardLines.lines).toEqual([]);
+	});
+
+	it('goes in another room', async () => {
+		const { screen } = await opened();
+		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await screen.rerender({ code: 'ANOTHERONE' });
+		await expect.poll(() => heardLines.lines.length).toBe(0);
+	});
+
+	it('goes when someone signs in or out', async () => {
+		await opened();
+		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		const user = { id: 'u1', email: 'a@example.com', username: 'a' };
+		account.signedIn({ user, delivery: 'email' } as unknown as Parameters<
+			typeof account.signedIn
+		>[0]);
+		await expect.element(list()).toHaveTextContent('No captions');
+		account.changed({ user: null, delivery: 'unavailable' });
+	});
+});

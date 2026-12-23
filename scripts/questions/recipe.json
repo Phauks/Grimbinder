@@ -1,5 +1,5 @@
 {
-	"note": "The questions Sounds Fishy asks (Trevor, 2026-12-22), from Wikidata (CC0). Each part finds facts with one answer about well-known things: ?item is what is asked about, ?a the answer. A fact is kept when its item's English Wikipedia article had at least minViews views in the month, the question doesn't give the answer away, and the English Wikipedia article the game links to says it. `about: answer` links the answer's own article (a pet's) in place of the item's. `named` wants the article to say so where it speaks of the name.",
+	"note": "The questions Fool's Gold asks (Trevor, 2026-12-22), from Wikidata (CC0). Each part finds facts with one answer about well-known things: ?item is what is asked about, ?a the answer. A fact is kept when its item's English Wikipedia article had at least minViews views in the month, the question doesn't give the answer away, and the English Wikipedia article the game links to says it. `about: answer` links the answer's own article (a pet's) in place of the item's. `named` wants the article to say so where it speaks of the name.",
 	"kinds": [
 		{
 			"id": "names",
