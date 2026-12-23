@@ -284,6 +284,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'navigation.e2e.ts',
 			'no-sideways-scroll.e2e.ts',
 			'none-state.e2e.ts',
+			'keyboard.e2e.ts',
 			'nothing-covered.e2e.ts',
 			'page-layout.e2e.ts',
 			'pull-to-refresh.e2e.ts',
