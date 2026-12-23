@@ -18,11 +18,14 @@ import {
 	lineKey,
 	LISTEN_KEY_HEADER,
 	endedKey,
+	inSpan,
+	isOwner,
 	mayPlay,
 	opensAll,
 	peopleKey,
 	playableBy,
 	timelineKey,
+	type KeySpan,
 	type RecordedClip,
 	type RecordedLine,
 	type RecordingListing,
@@ -43,6 +46,8 @@ import {
 	deletedKey
 } from '../../src/lib/core/record/camera-clips.ts';
 import { readCappedBytes } from '../../src/lib/core/sync/request-body.ts';
+import type { AccountEnv } from '../account/objects.ts';
+import { getUser } from '../account/routes.ts';
 import { noStore, text } from '../http.ts';
 import type { RecordEnv } from '../room-record.ts';
 
@@ -56,7 +61,7 @@ const MAX_LINES = 10_000;
 
 export async function handleRecordings(
 	request: Request,
-	env: RecordEnv,
+	env: RecordEnv & AccountEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	const match = PATH.exec(url.pathname);
@@ -64,40 +69,71 @@ export async function handleRecordings(
 	const bucket = env.ENVIRONMENT === 'preview' ? env.RECORDINGS : undefined;
 	const [, id, part, lineId, clipStart, clipOf, clipAt] = match;
 	if (!bucket || !isRandomId(id)) return text('Not found', 404);
-	const who = await listener(bucket, id, request.headers.get(LISTEN_KEY_HEADER));
+	const who = await listener(bucket, env, id, request);
 	if (!who) return text('Not found', 404);
-	const { people, speaker } = who;
-	const all = opensAll(people, speaker, await endedAt(bucket, id, people, speaker));
 	const reading = request.method === 'GET';
-	if (!part && reading) return listing(bucket, id, people, speaker);
-	if (lineId && reading) return playLine(bucket, id, lineId, speaker, all);
+	if (!part && reading) return listing(bucket, id, who);
+	if (lineId && reading) return playLine(bucket, id, lineId, who);
 	if (clipOf && reading) return showClip(bucket, id, clipOf, Number(clipAt));
-	if (part === 'timeline') return timeline(request, bucket, id, speaker, all);
-	if (part === 'voice' && request.method === 'DELETE') return deleteVoice(bucket, id, speaker);
+	if (part === 'timeline') return timeline(request, bucket, id, who);
+	// What follows needs a key of one's own: the owner's account alone isn't anyone in the call.
+	const { people, speaker, span } = who;
+	if (!speaker) return text('Not found', 404);
+	if (part === 'voice' && request.method === 'DELETE')
+		return deleteVoice(bucket, id, speaker, span);
 	if (clipStart && request.method === 'PUT')
-		return takeClip(request, bucket, id, people, speaker, Number(clipStart));
+		return takeClip(request, bucket, id, people, speaker, span, Number(clipStart));
 	return text('Method not allowed', 405);
 }
 
-/** Whose key this is, from the recording's people file; none when unknown or expired. */
-async function listener(bucket: R2Bucket, id: string, key: string | null) {
-	if (!isRandomId(key)) return undefined;
+/**
+ * Who is asking: the person a listen key was given to, with their key's part of the game, and
+ * whether they are signed in as the recording's owner, whose download opens at Game over. A
+ * request with neither gets nothing; nor does one past the keeping time.
+ */
+interface Who {
+	people: RecordingPeople;
+	speaker?: string;
+	span?: KeySpan;
+	owner: boolean;
+	/** The owner after Game over: every line and the timeline (opensAll). */
+	all: boolean;
+	endedAt?: number;
+}
+
+async function listener(
+	bucket: R2Bucket,
+	env: AccountEnv,
+	id: string,
+	request: Request
+): Promise<Who | undefined> {
+	const key = request.headers.get(LISTEN_KEY_HEADER);
 	const file = await bucket.get(peopleKey(id));
 	if (!file) return undefined;
 	const people = (await file.json()) as RecordingPeople;
 	if (expired(people.startedAt, Date.now())) return undefined;
-	const speaker = people.keys[await keyHash(key)];
-	return speaker ? { people, speaker } : undefined;
+	const hash = isRandomId(key) ? await keyHash(key) : undefined;
+	const speaker = hash ? people.keys[hash] : undefined;
+	// Only a signed-in request is asked about, and only when the recording has an owner.
+	const account =
+		people.ownerAccount && request.headers.has('Cookie')
+			? (await getUser(request, env))?.userId
+			: undefined;
+	const owner = isOwner(people, account);
+	if (!speaker && !owner) return undefined;
+	const ended = owner ? await endedAt(bucket, id) : undefined;
+	return {
+		people,
+		...(speaker && { speaker }),
+		...(hash && people.spans?.[hash] && { span: people.spans[hash] }),
+		owner,
+		all: opensAll(people, account, ended),
+		...(ended !== undefined && { endedAt: ended })
+	};
 }
 
-/** When the game ended, read only for the owner: nobody else's listing changes with it. */
-async function endedAt(
-	bucket: R2Bucket,
-	id: string,
-	people: RecordingPeople,
-	speaker: string
-): Promise<number | undefined> {
-	if (people.owner !== speaker) return undefined;
+/** When the game ended, as the room wrote it at Game over; none while it goes on. */
+async function endedAt(bucket: R2Bucket, id: string): Promise<number | undefined> {
 	const file = await bucket.get(endedKey(id));
 	const ended = file ? Number(((await file.json()) as { endedAt?: unknown }).endedAt) : NaN;
 	return Number.isFinite(ended) ? ended : undefined;
@@ -131,38 +167,28 @@ async function readRecording(bucket: R2Bucket, id: string) {
 	return { lines, clips, bytes };
 }
 
-async function listing(
-	bucket: R2Bucket,
-	id: string,
-	people: RecordingPeople,
-	speaker: string
-): Promise<Response> {
-	const ended = await endedAt(bucket, id, people, speaker);
-	const all = opensAll(people, speaker, ended);
+async function listing(bucket: R2Bucket, id: string, who: Who): Promise<Response> {
+	const { people, speaker, span, all, owner } = who;
 	const { lines, clips, bytes } = await readRecording(bucket, id);
 	const body: RecordingListing = {
 		id,
 		startedAt: people.startedAt,
 		names: people.names,
-		lines: playableBy(lines, speaker, all),
+		lines: playableBy(lines, speaker, all, span),
 		clips
 	};
 	if (speaker === STORYTELLER || all) body.timeline = Boolean(await bucket.head(timelineKey(id)));
-	if (people.owner === speaker) Object.assign(body, { owner: true, bytes, all, endedAt: ended });
+	if (owner) Object.assign(body, { owner: true, bytes, all, endedAt: who.endedAt });
 	return Response.json(body, { headers: noStore });
 }
 
-async function playLine(
-	bucket: R2Bucket,
-	id: string,
-	lineId: string,
-	speaker: string,
-	all: boolean
-): Promise<Response> {
+async function playLine(bucket: R2Bucket, id: string, lineId: string, who: Who): Promise<Response> {
 	if (!isLineId(lineId)) return text('Not found', 404);
 	const object = await bucket.get(lineKey(id, lineId));
 	const line = object && lineFromMetadata(object.key, object.customMetadata);
-	if (!object || !line || !(all || mayPlay(line, speaker))) return text('Not found', 404);
+	const mine =
+		!!line && !!who.speaker && mayPlay(line, who.speaker) && inSpan(who.span, line.startedAt);
+	if (!object || !line || !(who.all || mine)) return text('Not found', 404);
 	return new Response(object.body, {
 		headers: { ...noStore, 'Content-Type': WEBM_TYPE }
 	});
@@ -173,8 +199,7 @@ async function timeline(
 	request: Request,
 	bucket: R2Bucket,
 	id: string,
-	speaker: string,
-	all: boolean
+	{ speaker, span, all }: Who
 ): Promise<Response> {
 	if (request.method === 'GET' && (speaker === STORYTELLER || all)) {
 		const object = await bucket.get(timelineKey(id));
@@ -183,7 +208,8 @@ async function timeline(
 			headers: { ...noStore, 'Content-Type': 'application/json' }
 		});
 	}
-	if (speaker !== STORYTELLER) return text('Not found', 404);
+	// Only the Storyteller now adds it: one who handed the game over no longer does.
+	if (speaker !== STORYTELLER || span?.until !== undefined) return text('Not found', 404);
 	if (request.method !== 'PUT') return text('Method not allowed', 405);
 	const body = await readCappedText(request, MAX_TIMELINE);
 	if (body === undefined) return text('Too large', 413);
@@ -196,14 +222,24 @@ async function timeline(
 	return text('Saved', 200);
 }
 
-/** Takes every line this person said, and every clip of their camera, out of the recording. */
-async function deleteVoice(bucket: R2Bucket, id: string, speaker: string): Promise<Response> {
+/**
+ * Takes every line this person said, and every clip of their camera, out of the recording: in
+ * their key's part of the game, so a Storyteller deletes only what was theirs.
+ */
+async function deleteVoice(
+	bucket: R2Bucket,
+	id: string,
+	speaker: string,
+	span: KeySpan | undefined
+): Promise<Response> {
 	// A clip begun before now that arrives after it is refused (takeClip).
-	await bucket.put(deletedKey(id, speaker), String(Date.now()));
-	const mine = (await readRecording(bucket, id)).lines.filter((line) => line.speaker === speaker);
+	if (span?.until === undefined) await bucket.put(deletedKey(id, speaker), String(Date.now()));
+	const { lines, clips } = await readRecording(bucket, id);
+	const mine = (item: { speaker: string; startedAt: number }) =>
+		item.speaker === speaker && inSpan(span, item.startedAt);
 	const keys = [
-		...mine.map((line) => lineKey(id, line.id)),
-		...(await clipsOf(bucket, id, speaker))
+		...lines.filter(mine).map((line) => lineKey(id, line.id)),
+		...clips.filter(mine).map((clip) => clipKey(id, speaker, clip.startedAt))
 	];
 	for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
 	return Response.json({ deleted: keys.length }, { headers: noStore });
@@ -230,21 +266,6 @@ async function showClip(
 	return new Response(object.body, { headers: { ...noStore, 'Content-Type': type } });
 }
 
-/** The names of every clip of `speaker`'s camera in the recording. */
-async function clipsOf(bucket: R2Bucket, id: string, speaker: string): Promise<string[]> {
-	const keys: string[] = [];
-	let cursor: string | undefined;
-	do {
-		const page = await bucket.list({
-			prefix: clipsPrefix(id, speaker),
-			...(cursor && { cursor })
-		});
-		keys.push(...page.objects.map((object) => object.key));
-		cursor = page.truncated ? page.cursor : undefined;
-	} while (cursor);
-	return keys;
-}
-
 /**
  * A clip of someone's own camera (camera-clips.ts), from their own device: taken only while the
  * room films them (`cameras.json`), and only as a clip of the right kind, length and size.
@@ -255,8 +276,10 @@ async function takeClip(
 	id: string,
 	people: RecordingPeople,
 	speaker: string,
+	span: KeySpan | undefined,
 	startedAt: number
 ): Promise<Response> {
+	if (span?.until !== undefined) return text('Not recorded', 403);
 	const filmed = await bucket.get(camerasKey(id));
 	const cameras = filmed ? ((await filmed.json()) as unknown) : [];
 	if (!Array.isArray(cameras) || !cameras.includes(speaker)) return text('Not recorded', 403);
@@ -265,7 +288,11 @@ async function takeClip(
 	const endedAt = Number(request.headers.get(CLIP_ENDED_HEADER));
 	// Nothing from before the recording began, or begun before its owner last deleted theirs.
 	const deleted = await bucket.get(deletedKey(id, speaker));
-	const from = Math.max(people.startedAt, Number(deleted ? await deleted.text() : 0) || 0);
+	const from = Math.max(
+		people.startedAt,
+		span?.from ?? 0,
+		Number(deleted ? await deleted.text() : 0) || 0
+	);
 	if (!clipTimesFit(startedAt, endedAt, Date.now(), from)) return text('Bad times', 400);
 	const kept = await bucket.list({ prefix: clipsPrefix(id, speaker), limit: CLIPS_PER_PERSON });
 	if (kept.objects.length >= CLIPS_PER_PERSON) return text('Too many clips', 429);

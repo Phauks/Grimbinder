@@ -65,19 +65,42 @@ export interface RecordingPeople {
 	names: Record<string, string>;
 	startedAt: number;
 	/**
-	 * The person in the call signed in as the Pro member whose plan records the game: their key
-	 * opens everything once the game ends (Trevor, 2026-12-22: "access to all").
+	 * The account of the Pro member whose plan records the game: signed in as it, they get
+	 * everything once the game ends (Trevor, 2026-12-22: "access to all"), whether or not they
+	 * were in the call. Kept on the server; no listing names it.
 	 */
-	owner?: string;
+	ownerAccount?: string;
+	/**
+	 * When a key holds only part of the game, by its hash: a Storyteller who handed the game over
+	 * keeps what they heard until then, and the next one has only what came after (4.12).
+	 */
+	spans?: Record<string, KeySpan>;
 }
+
+/** The part of the game a key holds: from `from`, until `until`. */
+export interface KeySpan {
+	from?: number;
+	until?: number;
+}
+
+/** Whether a moment of the game falls in a key's part of it. */
+export const inSpan = (span: KeySpan | undefined, at: number) =>
+	(span?.from === undefined || at >= span.from) && (span?.until === undefined || at < span.until);
 
 /** When the game ended (`{ endedAt }`), written by the room at Game over. */
 export const endedKey = (id: string) => `rec/${id}/ended.json`;
 
-/** Whether `who` may have everything: they are the owner and the game has ended. */
-export function opensAll(people: RecordingPeople, who: string, endedAt: number | undefined) {
-	return !!people.owner && people.owner === who && endedAt !== undefined;
+/** Whether `account` may have everything: it is the owner's and the game has ended. */
+export function opensAll(
+	people: RecordingPeople,
+	account: string | undefined,
+	endedAt: number | undefined
+) {
+	return isOwner(people, account) && endedAt !== undefined;
 }
+
+export const isOwner = (people: RecordingPeople, account: string | undefined) =>
+	!!people.ownerAccount && people.ownerAccount === account;
 
 export const lineKey = (id: string, lineId: string) => `rec/${id}/lines/${lineId}.webm`;
 export const peopleKey = (id: string) => `rec/${id}/people.json`;
@@ -124,12 +147,17 @@ export function mayPlay(line: RecordedLine, who: string): boolean {
 }
 
 /**
- * The lines `who` may play, oldest first, without who else heard them; every line when `all`
- * (the owner after Game over, opensAll).
+ * The lines `who` may play, oldest first, without who else heard them: those in their key's part
+ * of the game (`span`), or every line when `all` (the owner after Game over, opensAll).
  */
-export function playableBy(lines: readonly RecordedLine[], who: string, all = false) {
+export function playableBy(
+	lines: readonly RecordedLine[],
+	who: string | undefined,
+	all = false,
+	span?: KeySpan
+) {
 	return lines
-		.filter((line) => all || mayPlay(line, who))
+		.filter((line) => all || (!!who && mayPlay(line, who) && inSpan(span, line.startedAt)))
 		.sort((a, b) => a.startedAt - b.startedAt)
 		.map(({ id, speaker, startedAt, endedAt }) => ({ id, speaker, startedAt, endedAt }));
 }

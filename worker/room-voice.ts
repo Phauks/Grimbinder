@@ -76,6 +76,8 @@ import {
 	type TranscribeRoomEnv
 } from './room-transcribe.ts';
 import { checkedChoice, followRecordGame, recordReaders } from './room-record.ts';
+/** A recording still going ends with its room (room.ts forget), opening its owner's download. */
+export { recordGone } from './room-record.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
 
 const VOICE_KEY = 'voice';
