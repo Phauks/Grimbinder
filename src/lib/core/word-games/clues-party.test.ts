@@ -3,11 +3,11 @@
  * move checked, and each device sent only its own card. The rules are each game's own
  * (`source` in its file), tested in clues.test.ts.
  */
+import { wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import { clueParty, type ClueAction, type ClueTable } from './clues-party.ts';
 import { MASTER } from './clues.ts';
-import { wordRules } from './rules.ts';
 import { tidyLine } from './strokes.ts';
 import { OWN_WORDS } from './table.ts';
 

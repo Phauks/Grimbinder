@@ -1,3 +1,4 @@
+import { wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { readWordParts, type WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import { Issues } from '#lib/core/data/validate.ts';
@@ -24,7 +25,7 @@ import {
 	withWinLines,
 	withWord
 } from './edit.ts';
-import { WORD_GAMES, wordRules } from './rules.ts';
+import { WORD_GAMES } from './rules.ts';
 
 const partsOf = (id: string) => draftParts(wordRules(id));
 

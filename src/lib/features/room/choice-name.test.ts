@@ -15,7 +15,7 @@ const parts = {
 describe('a room vote choice’s name', () => {
 	it('is the game alone when the choice is only the game', () => {
 		expect(choiceName({ game: 'werewolf', rules: [] }, parts, true)).toBe('Werewolf');
-		expect(choiceName({ game: 'imposter', rules: [] }, parts, true)).toBe('Imposter');
+		expect(choiceName({ game: 'undercover', rules: [] }, parts, true)).toBe('Undercover');
 	});
 
 	it('reads as before on a ballot of one game', () => {

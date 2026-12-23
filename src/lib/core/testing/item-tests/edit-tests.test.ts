@@ -34,16 +34,21 @@ import { runTestsFile } from '#lib/core/item-tests/run.ts';
 import {
 	BOARD_TESTS,
 	bundledContext,
-	ELECTION_TESTS,
-	electionOf,
 	NIGHT_TESTS,
 	nightOf,
 	WORD_TESTS,
 	wordOf
 } from './bundled.ts';
+import councilTests from '../games/crooked-council.tests.json' with { type: 'json' };
+import countyTests from '../games/dry-county.tests.json' with { type: 'json' };
+import { electionRules } from '../games/game-files.test-support.ts';
 
 const FILES = Object.entries(BOARD_TESTS);
-const ELECTION_FILES = Object.entries(ELECTION_TESTS);
+/** The election games' own tests, by their game. */
+const ELECTION_FILES = [
+	['crooked-council', councilTests],
+	['dry-county', countyTests]
+] as const;
 const NIGHT_FILES = Object.entries(NIGHT_TESTS);
 const WORD_FILES = Object.entries(WORD_TESTS);
 
@@ -141,7 +146,7 @@ describe("an election game's entries as forms", () => {
 			const outcomes = (tests: unknown[]) => {
 				const read = parseItemTests({ ...file, tests }, ELECTION_KIT);
 				expect(read.problems).toEqual([]);
-				return runElectionTests(electionOf(path)!, read.file!).map((r) => [r.name, r.outcome]);
+				return runElectionTests(electionRules(path), read.file!).map((r) => [r.name, r.outcome]);
 			};
 			const tests = rawTests(file);
 			expect(outcomes(tests.map((t) => byPlace(t, ELECTION_FORMS)))).toEqual(outcomes(tests));

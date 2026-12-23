@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startGame } from '#lib/core/elections/game.ts';
-import { electionRules } from '#lib/core/elections/rules.ts';
+import { electionRules, wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { startClues, voted } from '#lib/core/word-games/clues.ts';
-import { wordRules } from '#lib/core/word-games/rules.ts';
 import { electionResult, clueResult } from './table-games.ts';
 import { stampTablePlay, tablePlays } from './table-plays.ts';
 
@@ -29,7 +28,6 @@ describe('games played without a board, still going on this device', () => {
 		);
 		stampTablePlay('imposter', game, clueResult, 100);
 		const rules = electionRules('dry-county');
-		if (!rules) throw new Error('no Dry County');
 		const dryCounty = startGame(rules, players, first);
 		stampTablePlay('dry-county', dryCounty, electionResult, 200);
 		expect(tablePlays()).toEqual([

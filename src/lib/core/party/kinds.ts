@@ -5,13 +5,10 @@
  */
 export const PARTY_KINDS: readonly string[] = [
 	'two-rooms',
-	'crooked-council',
-	'dry-county',
 	'one-night',
 	'cheese-thief',
 	'fake-artist',
 	'heads-up',
-	'imposter',
 	'insider',
 	'sounds-fishy',
 	'spyfall',

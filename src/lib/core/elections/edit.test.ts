@@ -4,7 +4,7 @@ import { readElectionParts, type ElectionParts } from '#lib/core/data/ruleset/re
 import { rowAt } from '#lib/core/data/ruleset/deal-counts.ts';
 import { newId, withCountRule } from '#lib/core/modes/table-edit.ts';
 import { questsAt, trackPowers } from './rules.ts';
-import { electionRules } from './rules.ts';
+import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import {
 	draftParts,
 	tableSizes,
@@ -23,7 +23,7 @@ import {
 	withVeto
 } from './edit.ts';
 
-const partsOf = (id: string): ElectionParts => {
+const partsOf = (id: 'crooked-council' | 'dry-county'): ElectionParts => {
 	const { alignments, types, setup, election } = electionRules(id)!;
 	return { alignments, types, setup, election };
 };
@@ -37,7 +37,7 @@ function problems(game: ElectionParts): readonly string[] {
 	return issues.list;
 }
 const powers = (game: ElectionParts, players: number) =>
-	trackPowers({ ...electionRules('crooked-council')!, ...game }, 'crooked', players);
+	trackPowers({ ...electionRules('crooked-council'), ...game }, 'crooked', players);
 
 describe('a game of elections as far as it is written', () => {
 	it('is a whole game unchanged', () => {
@@ -181,7 +181,7 @@ describe('tracks', () => {
 
 describe('quests', () => {
 	const quests = (game: ElectionParts, players: number) =>
-		questsAt({ ...electionRules('dry-county')!, ...game }, players);
+		questsAt({ ...electionRules('dry-county'), ...game }, players);
 
 	it('has twice the wins less one at every table', () => {
 		const game = withQuestWins(dryCounty, 4);

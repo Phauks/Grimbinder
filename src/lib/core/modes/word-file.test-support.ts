@@ -3,11 +3,11 @@
  * the tests of the readers, the Library and New game add them.
  */
 import fakeArtist from '#lib/core/data/ruleset/fake-artist.json' with { type: 'json' };
-import imposter from '#lib/core/data/ruleset/imposter.json' with { type: 'json' };
+import { IMPOSTER } from '#lib/core/testing/games/game-files.test-support.ts';
 import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
 import { GAME_MODE_FORMAT } from './types.ts';
 
-const GAMES = { imposter, undercover, 'fake-artist': fakeArtist };
+const GAMES = { imposter: IMPOSTER, undercover, 'fake-artist': fakeArtist };
 
 export function wordFileValue(like: keyof typeof GAMES = 'imposter', id = 'odd-one') {
 	const { alignments, types, setup, word, clues, vote } = GAMES[like];

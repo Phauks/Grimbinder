@@ -55,7 +55,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/one-night/[game]':
 		'a one night game from the Workshop; One Night, Cheese Thief and the Workshop are shown',
 	'/word-games/[game]':
-		'a secret word game from the Workshop; Imposter, Undercover and the Workshop are shown',
+		'a secret word game from the Workshop; Undercover and the Workshop are shown',
 	'/question-games/[game]':
 		'a secret word game of questions from the Workshop; Insider, Werewords and the Workshop are shown',
 	'/place-games/[game]':
@@ -66,8 +66,7 @@ const NOT_FEATURES: Record<string, string> = {
 		'a quick guessing game from the Workshop; Heads Up! and the Workshop are shown',
 	'/two-rooms/[game]':
 		'a game of two rooms from the Workshop; Two Rooms and a Boom and the Workshop are shown',
-	'/elections/[game]':
-		'an election game from the Workshop; Crooked Council, Dry County and the Workshop are shown',
+	'/elections/[game]': 'an election game from the Workshop, which is shown',
 	'/scheduled/[id]': "a scheduled game's page; Join game's Coming up is shown",
 	'/groups/[code]': "one group's page, opened from Groups; Groups is shown",
 	'/u/[username]': "someone's profile; Account is shown",

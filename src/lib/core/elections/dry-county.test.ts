@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import { act, startGame, tableView, waitingOn, type Action, type ElectionGame } from './game.ts';
-import { electionRules } from './rules.ts';
+import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 
 // What the rules decide is tested beside the game's file (dry-county.tests.json); here is what the
 // table may never see.
-const rules = electionRules('dry-county')!;
+const rules = electionRules('dry-county');
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
 const ROLES = ['lookout', 'bootlegger', 'bootlegger', 'marshal', 'informant'];
 

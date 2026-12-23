@@ -10,7 +10,6 @@ import { PLACE_GAMES, type PlaceRules } from '#lib/core/word-games/place-rules.t
 import { QUICK_GAMES, type QuickRules } from '#lib/core/word-games/quick-rules.ts';
 import { WORD_GAMES, type WordRules } from '#lib/core/word-games/rules.ts';
 import { ROOMS_GAMES, type RoomsRules } from '#lib/core/two-rooms/rules.ts';
-import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
 import { testScript } from '#lib/core/model/fixtures.test-support.ts';
 import { committedGameData } from '../committed-data.ts';
@@ -24,9 +23,6 @@ export const BUNDLED_TESTS: Record<string, unknown> = import.meta.glob(
 );
 
 const gameId = (path: string) => /\/ruleset\/(.+)\.tests\.json$/.exec(path)?.[1] ?? '';
-
-/** The rules of the game of elections a tests file is beside; nothing for any other file. */
-export const electionOf = (path: string): ElectionRules | undefined => electionRules(gameId(path));
 
 /** The rules of the one night game a tests file is beside; nothing for any other file. */
 export const nightOf = (path: string): NightRules | undefined =>
@@ -56,7 +52,7 @@ export const quickOf = (path: string): QuickRules | undefined =>
 export const roomsOf = (path: string): RoomsRules | undefined =>
 	ROOMS_GAMES.find((game) => game.id === gameId(path));
 
-const TABLE_RULES = [electionOf, nightOf, wordOf, askOf, placeOf, bluffOf, quickOf, roomsOf];
+const TABLE_RULES = [nightOf, wordOf, askOf, placeOf, bluffOf, quickOf, roomsOf];
 
 /**
  * The tests files of characters and of games played on the board. The games the
@@ -71,7 +67,6 @@ const testsOf = (rulesOf: (path: string) => unknown): Record<string, unknown> =>
 	Object.fromEntries(Object.entries(BUNDLED_TESTS).filter(([path]) => rulesOf(path)));
 
 /** The tests files of each kind of game the app runs itself. */
-export const ELECTION_TESTS = testsOf(electionOf);
 export const NIGHT_TESTS = testsOf(nightOf);
 export const WORD_TESTS = testsOf(wordOf);
 export const ASK_TESTS = testsOf(askOf);

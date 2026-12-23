@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, createGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
 import { openChat } from './storyteller-chat.ts';
@@ -15,7 +16,7 @@ const PLAYERS = ['Alex', 'Bea', 'Cal'];
 
 async function startImposter(page: Page, grid = false): Promise<void> {
 	// Imposter has no script or game mode: its own screen sets up the players, words and rounds.
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	const start = page.getByRole('button', { name: 'Start', exact: true });
 	await expect(start).toBeDisabled();
@@ -43,7 +44,7 @@ async function saved(
 	page: Page
 ): Promise<{ round: { imposter: number; word: string; first: number } }> {
 	const { round } = await page.evaluate(() =>
-		JSON.parse(localStorage.getItem('grim-games:imposter-game:v1')!)
+		JSON.parse(localStorage.getItem('grim-games:wildheart-imposter-game:v1')!)
 	);
 	return { round: { ...round, imposter: round.roles.indexOf('imposter') } };
 }
@@ -51,7 +52,7 @@ async function saved(
 /** Each player sees their card in turn, then every clue round goes by. */
 async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Promise<void> {
 	const { round } = await saved(page);
-	const game = page.getByTestId('imposter');
+	const game = page.getByTestId('wildheart-imposter');
 	for (const [seat, name] of PLAYERS.entries()) {
 		await expect(game).toContainText(new RegExp(`Pass the device to\\s*${name}`));
 		const hold = page.getByTestId('word-game-card');
@@ -66,7 +67,7 @@ async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Prom
 	}
 	await expect(game).toHaveAttribute('data-phase', 'clues');
 	await expect(page.locator('[data-testid^="table-seat-"]')).toHaveCount(3);
-	await expect(page.getByTestId('imposter-now')).toHaveText(PLAYERS[round.first]);
+	await expect(page.getByTestId('wildheart-imposter-now')).toHaveText(PLAYERS[round.first]);
 	await duringClues?.();
 	for (let clue = 0; clue < 5; clue++)
 		await page.getByRole('button', { name: 'Next player' }).tap();
@@ -80,6 +81,8 @@ async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Prom
 	await expect(game).toHaveAttribute('data-phase', 'vote');
 }
 
+test.beforeEach(({ page }) => addGameFiles(page, 'imposter'));
+
 test('a tied vote lets the Imposter get away with 2 points, and the next round starts', async ({
 	page
 }) => {
@@ -88,16 +91,16 @@ test('a tied vote lets the Imposter get away with 2 points, and the next round s
 	const { round } = await saved(page);
 	await page.getByText('No one, the vote tied', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
-	await expect(page.getByTestId('imposter-outcome')).toHaveText(
+	await expect(page.getByTestId('wildheart-imposter-outcome')).toHaveText(
 		`${PLAYERS[round.imposter]} was the Imposter and got away.`
 	);
 	await expect(seat(page, round.imposter)).toContainText('+2');
 	await openPoints(page);
-	const rows = page.getByTestId('imposter-points').locator('tr');
+	const rows = page.getByTestId('wildheart-imposter-points').locator('tr');
 	await expect(rows.nth(round.imposter).locator('.total')).toHaveText('2');
 	await openTurn(page);
 	await page.getByRole('button', { name: 'Next round' }).tap();
-	await expect(page.getByTestId('imposter')).toHaveAttribute('data-phase', 'deal');
+	await expect(page.getByTestId('wildheart-imposter')).toHaveAttribute('data-phase', 'deal');
 });
 
 test('a word grid shows the table 16 words while the clues go round and at the last guess', async ({
@@ -105,16 +108,16 @@ test('a word grid shows the table 16 words while the clues go round and at the l
 }) => {
 	await startImposter(page, true);
 	const { round } = await saved(page);
-	await expect(page.getByTestId('imposter-grid')).toHaveCount(0);
+	await expect(page.getByTestId('wildheart-imposter-grid')).toHaveCount(0);
 	await dealAndClues(page, async () => {
-		const cells = page.getByTestId('imposter-grid').locator('li');
+		const cells = page.getByTestId('wildheart-imposter-grid').locator('li');
 		await expect(cells).toHaveCount(16);
-		await expect(page.getByTestId('imposter-grid')).toContainText(round.word);
+		await expect(page.getByTestId('wildheart-imposter-grid')).toContainText(round.word);
 	});
 	await seat(page, round.imposter).tap();
 	await expect(seat(page, round.imposter)).toHaveAttribute('aria-pressed', 'true');
 	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
-	await expect(page.getByTestId('imposter-grid').locator('li')).toHaveCount(16);
+	await expect(page.getByTestId('wildheart-imposter-grid').locator('li')).toHaveCount(16);
 });
 
 test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores the rest', async ({
@@ -128,21 +131,27 @@ test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores
 	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
 	await expect(page.getByText(`${imposter} was the Imposter.`)).toBeVisible();
 	// The word stays hidden until the guess is said; its line is kept, so nothing moves.
-	await expect(page.getByTestId('imposter-word-shown')).toHaveText('');
+	await expect(page.getByTestId('wildheart-imposter-word-shown')).toHaveText('');
 	await page.getByRole('button', { name: 'Show the word' }).tap();
-	await expect(page.getByTestId('imposter-word-shown')).toHaveText(`The word was ${round.word}.`);
+	await expect(page.getByTestId('wildheart-imposter-word-shown')).toHaveText(
+		`The word was ${round.word}.`
+	);
 	await page.getByRole('button', { name: 'Wrong guess' }).tap();
-	await expect(page.getByTestId('imposter-outcome')).toHaveText(`${imposter} was caught.`);
+	await expect(page.getByTestId('wildheart-imposter-outcome')).toHaveText(
+		`${imposter} was caught.`
+	);
 	await openPoints(page);
-	const totals = page.getByTestId('imposter-points').locator('.total');
+	const totals = page.getByTestId('wildheart-imposter-points').locator('.total');
 	await expect(totals).toHaveText(PLAYERS.map((_, seat) => (seat === round.imposter ? '0' : '1')));
 	// A reload carries on where the game was.
 	await page.reload();
-	await expect(page.getByTestId('imposter-outcome')).toHaveText(`${imposter} was caught.`);
+	await expect(page.getByTestId('wildheart-imposter-outcome')).toHaveText(
+		`${imposter} was caught.`
+	);
 });
 
 test('the setup seats each player as a disc, tapped to rename or remove them', async ({ page }) => {
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await expect(page.getByTestId('word-game-players')).toContainText('No players');
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee']);
 	const discs = page.getByTestId('word-game-player');
@@ -161,7 +170,7 @@ test('the setup seats each player as a disc, tapped to rename or remove them', a
 
 	// The names stay for the next game of Imposter.
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	await expect(page.getByTestId('imposter')).toBeVisible();
+	await expect(page.getByTestId('wildheart-imposter')).toBeVisible();
 });
 
 test('each player plays on their own device: cards, clues, votes, and the caught Imposter taps the grid', async ({
@@ -169,10 +178,10 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	browser
 }, testInfo) => {
 	test.setTimeout(120_000);
-	const code = await hostRoom(page, 'Imposter (Beta)', 'imposter');
+	const code = await hostRoom(page, 'Imposter', 'word-games/wildheart-imposter');
 	const phones = [page];
 	for (const name of PLAYERS.slice(1))
-		phones.push(await phoneJoins(browser, testInfo, 'imposter', code, name));
+		phones.push(await phoneJoins(browser, testInfo, 'word-games/wildheart-imposter', code, name));
 	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"). CI has no
 	// call service, so the microphone and camera stay off.
 	const calls = page.getByTestId('call-switch');
@@ -184,7 +193,7 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	// Everyone has their microphone and camera in reach while the game is played.
 	for (const phone of phones) {
-		await expect(phone.getByTestId('imposter').getByTestId('call-mic')).toBeVisible();
+		await expect(phone.getByTestId('wildheart-imposter').getByTestId('call-mic')).toBeVisible();
 	}
 	// The people and the room's chat are beside the game, as on every game screen (Trevor,
 	// 2026-12-22: "make all game screens children like storyteller").
@@ -236,14 +245,14 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 		await expect.poll(turn).toBeGreaterThanOrEqual(0);
 		last = await turn();
 		const watcher = phones[(last + 1) % 3];
-		await expect(watcher.getByTestId('imposter-now')).toHaveText(PLAYERS[last]);
-		await expect(watcher.getByTestId('imposter-grid').locator('li')).toHaveCount(16);
-		await expect(watcher.getByTestId('imposter-grid').getByRole('button')).toHaveCount(0);
+		await expect(watcher.getByTestId('wildheart-imposter-now')).toHaveText(PLAYERS[last]);
+		await expect(watcher.getByTestId('wildheart-imposter-grid').locator('li')).toHaveCount(16);
+		await expect(watcher.getByTestId('wildheart-imposter-grid').getByRole('button')).toHaveCount(0);
 		await said[last].tap();
 	}
 
 	for (const [i, phone] of phones.entries()) {
-		await expect(phone.getByTestId('imposter')).toHaveAttribute('data-phase', 'vote');
+		await expect(phone.getByTestId('wildheart-imposter')).toHaveAttribute('data-phase', 'vote');
 		// No one can vote for themselves.
 		await expect(seat(phone, i)).toBeDisabled();
 		await seat(phone, i === imposter ? (imposter + 1) % 3 : imposter).tap();
@@ -254,17 +263,17 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	await expect(other.getByText('is guessing the word')).toBeVisible();
 	// Its category is on the card too, under the word.
 	const [word] = cards[(imposter + 1) % 3].replace('Your secret word', '').trim().split('\n');
-	const cells = phones[imposter].getByTestId('imposter-grid').getByRole('button');
+	const cells = phones[imposter].getByTestId('wildheart-imposter-grid').getByRole('button');
 	await expect(cells).toHaveCount(16);
 	await cells.filter({ hasText: new RegExp(`\\d${word}$`) }).tap();
 	await phones[imposter].getByRole('button', { name: 'Guess', exact: true }).tap();
 	for (const phone of phones)
-		await expect(phone.getByTestId('imposter-outcome')).toHaveText(
+		await expect(phone.getByTestId('wildheart-imposter-outcome')).toHaveText(
 			`${PLAYERS[imposter]} was caught, but guessed the word.`
 		);
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	for (const phone of phones)
-		await expect(phone.getByTestId('imposter')).toHaveAttribute('data-phase', 'deal');
+		await expect(phone.getByTestId('wildheart-imposter')).toHaveAttribute('data-phase', 'deal');
 });
 
 test("History counts an ended round in Imposter's own teams and roles", async ({ page }) => {
@@ -273,7 +282,7 @@ test("History counts an ended round in Imposter's own teams and roles", async ({
 	const { round } = await saved(page);
 	await page.getByText('No one, the vote tied', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
-	await expect(page.getByTestId('imposter-outcome')).toBeVisible();
+	await expect(page.getByTestId('wildheart-imposter-outcome')).toBeVisible();
 
 	await page.goto('/history');
 	const rows = page.getByTestId('table-game');
@@ -296,10 +305,10 @@ test("History counts an ended round in Imposter's own teams and roles", async ({
 test('20 players fit round the table, no seat over another', async ({ page }) => {
 	const players = Array.from({ length: 20 }, (_, i) => `Player ${i + 1}`);
 	await page.addInitScript(
-		(game) => localStorage.setItem('grim-games:imposter-game:v1', game),
+		(game) => localStorage.setItem('grim-games:wildheart-imposter-game:v1', game),
 		JSON.stringify({
 			format: 2,
-			game: 'imposter',
+			game: 'wildheart-imposter',
 			players,
 			rounds: 1,
 			counts: {},
@@ -322,7 +331,7 @@ test('20 players fit round the table, no seat over another', async ({ page }) =>
 			}
 		})
 	);
-	await page.goto('/imposter');
+	await page.goto('/word-games/wildheart-imposter');
 	await expectSeatsApart(page, 'table-seat', 20);
 	// The next step stays in reach without scrolling.
 	await expect(page.getByRole('button', { name: 'Next player' })).toBeInViewport({ ratio: 1 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import imposter from '../src/lib/core/data/ruleset/imposter.json' with { type: 'json' };
+import imposterFile from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
 import undercover from '../src/lib/core/data/ruleset/undercover.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
@@ -10,6 +10,8 @@ import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
  * phone or on phones that have no copy of the file.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal'];
+
+const imposter = imposterFile.game;
 
 /** `game` as a file of someone's own, its roles under names of their own. */
 function fileOf(game: typeof imposter | typeof undercover, id: string, name: string) {

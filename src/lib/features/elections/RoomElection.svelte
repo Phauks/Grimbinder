@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { Action, SeatView, TableView } from '#lib/core/elections/game.ts';
-	import { electionRules } from '#lib/core/elections/rules.ts';
 	import { electionGame } from '#lib/features/modes/table-games.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
@@ -37,8 +36,8 @@
 	const room = partyRoom<TableView, SeatView>(
 		untrack(() => game),
 		() => joined,
-		// A game the app doesn't bring goes to the room as its file, for every phone to play from.
-		() => (electionRules(game) ? undefined : electionGame(game))
+		// The game goes to the room as its file, for every phone to play from.
+		() => electionGame(game)
 	);
 	const rules = $derived(room.file && 'election' in room.file ? room.file : electionGame(game));
 

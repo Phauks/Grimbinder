@@ -14,8 +14,8 @@
 	import WordGamePage from './WordGamePage.svelte';
 
 	/**
-	 * The own screen of a secret word game played by its file (Imposter, Undercover, A Fake
-	 * Artist Goes to New York, or one someone made), however it is played. A page is for one
+	 * The own screen of a secret word game played by its file (Undercover, A Fake Artist
+	 * Goes to New York, or one from the Library), however it is played. A page is for one
 	 * game. A game in play keeps the file it started with, so it carries on once its file is gone
 	 * from the Library, and a phone in a room plays by the file the room sent.
 	 */

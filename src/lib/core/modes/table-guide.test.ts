@@ -1,13 +1,15 @@
 /** The guides to writing a game the app runs itself say everything a file of one may hold. */
+import {
+	CROOKED_COUNCIL,
+	DRY_COUNTY,
+	IMPOSTER
+} from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import dryCounty from '#lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
-import crookedCouncil from '#lib/core/data/ruleset/crooked-council.json' with { type: 'json' };
 import { ELECTION_EXAMPLE, ELECTION_GUIDE } from './election-guide.ts';
 import type { GuideObject } from './guide-objects.ts';
 import fakeArtist from '#lib/core/data/ruleset/fake-artist.json' with { type: 'json' };
-import imposter from '#lib/core/data/ruleset/imposter.json' with { type: 'json' };
 import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
 import { WORD_EXAMPLE, WORD_GUIDE } from './word-guide.ts';
 import { ASK_EXAMPLE, ASK_GUIDE } from './ask-guide.ts';
@@ -53,14 +55,14 @@ const GUIDES: Written[] = [
 		of: 'elections',
 		guide: ELECTION_GUIDE,
 		example: ELECTION_EXAMPLE,
-		games: [crookedCouncil, dryCounty]
+		games: [CROOKED_COUNCIL, DRY_COUNTY]
 	},
 	{ of: 'one night', guide: NIGHT_GUIDE, example: NIGHT_EXAMPLE, games: [oneNight, cheeseThief] },
 	{
 		of: 'secret words',
 		guide: WORD_GUIDE,
 		example: WORD_EXAMPLE,
-		games: [imposter, undercover, fakeArtist]
+		games: [IMPOSTER, undercover, fakeArtist]
 	},
 	{ of: 'questions', guide: ASK_GUIDE, example: ASK_EXAMPLE, games: [insider, werewords] },
 	{ of: 'places', guide: PLACE_GUIDE, example: PLACE_EXAMPLE, games: [spyfall] },

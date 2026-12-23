@@ -7,11 +7,10 @@
  *
  * Mechanics only come from each game's published rules (`source`); its text and art are not
  * copied. Names are the game's own (Trevor, 2026-12-17: "there is no need to rename or make
- * fake names"). Imposter's points are the app's own. Its word grid is The Chameleon's way to
+ * fake names"). A word grid is The Chameleon's way to
  * play (https://bigpotato.com/blog/how-to-play-the-chameleon-instructions), as an option.
  */
 import fakeArtist from '#lib/core/data/ruleset/fake-artist.json' with { type: 'json' };
-import imposter from '#lib/core/data/ruleset/imposter.json' with { type: 'json' };
 import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
 import { bundledWord, type WordParts, type WordRules } from '#lib/core/data/ruleset/read-word.ts';
 
@@ -19,7 +18,7 @@ export type { WordRules };
 
 export type WordRole = WordParts['types'][number];
 
-export const WORD_GAMES: readonly WordRules[] = [imposter, undercover, fakeArtist].map(bundledWord);
+export const WORD_GAMES: readonly WordRules[] = [undercover, fakeArtist].map(bundledWord);
 
 /** A bundled game's rules; an id the app doesn't bring is a bug in the caller. */
 export function wordRules(id: string): WordRules {

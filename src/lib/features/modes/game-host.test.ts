@@ -8,9 +8,8 @@ describe('who can run a game', () => {
 		['mafia', 'person'],
 		['werewolf', 'either'],
 		['ultimate-werewolf', 'either'],
-		['crooked-council', 'app'],
-		['dry-county', 'app'],
-		['imposter', 'app']
+		['undercover', 'app'],
+		['one-night', 'app']
 	])('%s: %s', (id, by) => expect(gameHostBy(id)).toBe(by));
 
 	it('asks a game file itself, and takes a game it does not know to need a person', () => {

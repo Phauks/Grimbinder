@@ -1,8 +1,17 @@
 import type { Page } from '@playwright/test';
+import crookedCouncil from '../src/lib/core/testing/games/crooked-council.game.json' with { type: 'json' };
+import dryCounty from '../src/lib/core/testing/games/dry-county.game.json' with { type: 'json' };
+import imposter from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
 import mafia from '../src/lib/core/testing/games/mafia.game.json' with { type: 'json' };
 import werewolf from '../src/lib/core/testing/games/werewolf.game.json' with { type: 'json' };
 
-const FILES = { werewolf, mafia };
+const FILES = {
+	werewolf,
+	mafia,
+	imposter,
+	'crooked-council': crookedCouncil,
+	'dry-county': dryCounty
+};
 
 /**
  * Puts a game that comes from the Workshop (Trevor, 2026-12-23: "Werewolf and Mafia should not

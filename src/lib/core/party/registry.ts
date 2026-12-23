@@ -3,7 +3,6 @@
  * for each message, so a game is added by adding its rules to this list.
  */
 import { electionParty } from '#lib/core/elections/party.ts';
-import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { nightParty } from '#lib/core/one-night/party.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
 import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
@@ -22,7 +21,6 @@ import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
 import type { AnyPartyRules } from './types.ts';
 
 export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
-	...Object.fromEntries(ELECTION_GAMES.map((rules) => [rules.id, electionParty(rules)])),
 	...Object.fromEntries(NIGHT_GAMES.map((rules) => [rules.id, nightParty(rules)])),
 	...Object.fromEntries(WORD_GAMES.map((rules) => [rules.id, clueParty(rules)])),
 	...Object.fromEntries(ASK_GAMES.map((rules) => [rules.id, askParty(rules)])),

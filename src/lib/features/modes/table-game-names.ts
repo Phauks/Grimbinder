@@ -1,10 +1,8 @@
 /**
- * The name of each game played on its own screen (`table-games.ts`), apart from the election
- * games, whose files name them. Kept with nothing else, so the Worker can name a game in a
+ * The name of each game played on its own screen (`table-games.ts`). Kept with nothing else, so the Worker can name a game in a
  * link's preview (worker/link-preview.ts) without the screens.
  */
 export const TABLE_GAME_NAMES = {
-	imposter: 'word-games.imposter',
 	undercover: 'word-games.undercover',
 	spyfall: 'word-games.spyfall',
 	insider: 'word-games.insider',

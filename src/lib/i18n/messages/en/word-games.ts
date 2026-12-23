@@ -3,7 +3,6 @@
  * own screen (Trevor, 2026-12-17: "Let's start with easy games like the secret word games").
  */
 export const wordGames = {
-	'word-games.imposter': 'Imposter',
 	'word-games.players': 'Players',
 	'word-games.player': 'Player {number}',
 	'word-games.removePlayer': 'Remove player {number}',

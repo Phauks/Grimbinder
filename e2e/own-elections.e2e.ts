@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
-import dryCounty from '../src/lib/core/data/ruleset/dry-county.json' with { type: 'json' };
+import dryCountyFile from '../src/lib/core/testing/games/dry-county.game.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
@@ -9,6 +9,7 @@ import { addPlayers, chooseGame } from './new-game.ts';
  */
 const PLAYERS = ['Ana', 'Ben', 'Cara', 'Dev', 'Eli'];
 
+const dryCounty = dryCountyFile.game;
 const { setup, election } = dryCounty;
 const types = dryCounty.types.map((type) => ({ ...type, one: `Court ${type.one}` }));
 const FILE = {

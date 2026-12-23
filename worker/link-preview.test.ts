@@ -68,9 +68,9 @@ describe("a scheduled game's preview", () => {
 });
 
 it('names the games the app brings, of every kind', () => {
-	expect(['mafia', 'dry-county', 'two-rooms', 'one-night', 'nothing'].map(gameName)).toEqual([
+	expect(['mafia', 'cheese-thief', 'two-rooms', 'one-night', 'nothing'].map(gameName)).toEqual([
 		'Mafia',
-		'Dry County',
+		'Cheese Thief',
 		'Two Rooms and a Boom',
 		'One Night',
 		undefined

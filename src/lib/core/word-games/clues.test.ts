@@ -4,6 +4,7 @@
  * Undercover (https://yanstarstudio.com/undercover-how-to-play) and A Fake Artist Goes to New
  * York (https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook).
  */
+import { wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	cardOf,
@@ -29,7 +30,6 @@ import {
 	type ClueGame,
 	type ClueSetup
 } from './clues.ts';
-import { wordRules } from './rules.ts';
 import { OWN_WORDS } from './table.ts';
 import { WORD_LISTS } from './word-lists.ts';
 

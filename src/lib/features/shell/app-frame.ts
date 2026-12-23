@@ -41,7 +41,6 @@ export type FramePage = NavItem['path'] | GamePage | SubPage;
 
 /** A game's own screen that is not in the menu: a word, election or party game's, which New game opens. */
 export type GamePage =
-	| '/imposter'
 	| '/undercover'
 	| '/spyfall'
 	| '/insider'
@@ -49,13 +48,10 @@ export type GamePage =
 	| '/fake-artist'
 	| '/heads-up'
 	| '/sounds-fishy'
-	| '/crooked-council'
-	| '/dry-county'
 	| '/two-rooms'
 	| '/one-night'
 	| '/cheese-thief';
 const GAME_PAGES: readonly GamePage[] = [
-	'/imposter',
 	'/undercover',
 	'/spyfall',
 	'/insider',
@@ -63,8 +59,6 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/fake-artist',
 	'/heads-up',
 	'/sounds-fishy',
-	'/crooked-council',
-	'/dry-county',
 	'/two-rooms',
 	'/one-night',
 	'/cheese-thief'
@@ -81,8 +75,6 @@ export function pagePath(to: FramePage): string {
 			return resolve('/account/api-keys');
 		case '/new':
 			return resolve('/new');
-		case '/imposter':
-			return resolve('/imposter');
 		case '/undercover':
 			return resolve('/undercover');
 		case '/spyfall':
@@ -97,10 +89,6 @@ export function pagePath(to: FramePage): string {
 			return resolve('/heads-up');
 		case '/sounds-fishy':
 			return resolve('/sounds-fishy');
-		case '/crooked-council':
-			return resolve('/crooked-council');
-		case '/dry-county':
-			return resolve('/dry-county');
 		case '/two-rooms':
 			return resolve('/two-rooms');
 		case '/one-night':

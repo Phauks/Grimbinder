@@ -1,7 +1,7 @@
+import { DRY_COUNTY } from '#lib/core/testing/games/game-files.test-support.ts';
 import { rosterOf, seatsOf } from '../../../../worker/room-voice-roster.ts';
 import { newVoiceState, receives } from './room-voice.ts';
 import { describe, expect, it } from 'vitest';
-import dryCounty from '#lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
 import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
@@ -116,7 +116,7 @@ describe('party games in the room', () => {
 
 describe('a game played from its own file', () => {
 	// Another game of Dry County's shape: the app brings no game with this id.
-	const file = { ...structuredClone(dryCounty), id: 'my-quests', name: 'My quests' };
+	const file = { ...structuredClone(DRY_COUNTY), id: 'my-quests', name: 'My quests' };
 	const open = (sent: unknown) => {
 		let r = openParty(newRoom('hash'), undefined, sent);
 		IDS.forEach((id, i) => (r = setName(join(r, id)!, id, { name: `P${i}` })));
@@ -243,15 +243,14 @@ describe('a game played from its own file', () => {
 			{ ...file, election: undefined },
 			{ ...file, setup: { ...file.setup, max: 1e9 } },
 			{ ...file, about: 'x'.repeat(40_000) },
-			dryCounty,
 			oneNight,
 			{ ...oneNight, id: 'long-night', night: {} },
 			undercover,
 			{ ...undercover, id: 'odd-one', clues: undefined },
-			'dry-county',
+			'one-night',
 			null
 		];
-		for (const sent of refused) expect(openParty(empty, 'dry-county', sent)).toBe(empty);
+		for (const sent of refused) expect(openParty(empty, 'one-night', sent)).toBe(empty);
 	});
 
 	it('keeps its game when the same file is opened again, and ends it for a changed one', () => {

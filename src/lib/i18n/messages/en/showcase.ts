@@ -132,9 +132,6 @@ export const showcase = {
 	'showcase.howToWin': 'How to win',
 	'showcase.howToWinLine':
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
-	'showcase.imposter': 'Imposter',
-	'showcase.imposterLine':
-		'Everyone but the Imposter sees the secret word, on one device passed round or each player’s own.',
 	'showcase.undercover': 'Undercover',
 	'showcase.undercoverLine':
 		'One player holds a slightly different word and nobody knows who, on one device or each player’s own.',
@@ -147,12 +144,6 @@ export const showcase = {
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
-	'showcase.crookedCouncil': 'Crooked Council',
-	'showcase.crookedCouncilLine':
-		'Elect a Mayor and a Sheriff, pass their laws in secret and find the Kingpin, on everyone’s own device or one passed round.',
-	'showcase.dryCounty': 'Dry County',
-	'showcase.dryCountyLine':
-		'Pick who rides on the truck, play Delivered or Busted face down, and give the Marshal one chance to name the Lookout.',
 	'showcase.werewords': 'Werewords',
 	'showcase.werewordsLine':
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
@@ -245,16 +236,16 @@ export const showcase = {
 		'Give each character type a rule, such as everyone else, always 1 or 1 for every 4 players, and see every table it deals.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
-		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
+		'Start from a plain game of laws or of quests, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.nightDesigner': 'Make a one night game',
 	'showcase.nightDesignerLine':
-		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
+		'Start from a plain one night game, then change what each role does, the order they wake in and how each side wins.',
 	'showcase.roundDesigner': 'Make a game of questions',
 	'showcase.roundDesignerLine':
 		'In the Game designer, choose a screen of the round to change it, for games like Werewords, Spyfall and Two Rooms and a Boom.',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
-		'Start from Imposter, Undercover or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
+		'Start from a plain word game, then change what each player’s card says, the clues, the vote and the points.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

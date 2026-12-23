@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
+import { electionRules, wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { askFileValue } from '#lib/core/modes/ask-file.test-support.ts';
 import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
 import { nightFileValue } from '#lib/core/modes/night-file.test-support.ts';
@@ -36,9 +36,8 @@ describe('the games played on their own screen', () => {
 		}
 	});
 
-	it('lists every election, one night and party game the room server plays', () => {
+	it('lists every one night and party game the room server plays', () => {
 		for (const { id } of NIGHT_GAMES) expect(tableGame(id)?.family).toBe('one-night');
-		for (const { id } of ELECTION_GAMES) expect(tableGame(id)?.family).toBe('election');
 		for (const kind of Object.keys(PARTY_RULES)) expect(tableGame(kind)).toBeDefined();
 	});
 
@@ -53,7 +52,7 @@ describe('the games played on their own screen', () => {
 			expect(offered).toContain(game.id);
 			expect(isScriptless(game.id)).toBe(true);
 		}
-		expect(categoryOfGame('imposter')).toBe('word games');
+		expect(categoryOfGame('undercover')).toBe('word games');
 		expect(categoryOfGame('cheese-thief')).toBe('one-night games');
 		expect(isScriptless('botc')).toBe(false);
 		expect(tableGame('botc')).toBeUndefined();
@@ -94,14 +93,14 @@ describe('a game of elections someone made', () => {
 	});
 
 	it('can’t take the id of a game the app brings', () => {
-		for (const id of ['dry-county', 'werewolf', 'two-rooms'])
+		for (const id of ['one-night', 'werewolf', 'two-rooms'])
 			expect(customGames.add(electionFileValue(id)).ok).toBe(false);
 		expect(customGames.all).toEqual([]);
 	});
 
 	it('takes a phone to its screen by the file the room sent, with no copy in its Library', async () => {
 		expect(await partyHref({ kind: 'round-table' }, '123456')).toBeUndefined();
-		const file = electionGame('dry-county');
+		const file = electionRules('dry-county');
 		expect(await partyHref({ kind: 'round-table', file }, '123456')).toMatch(
 			/\/elections\/round-table#\d{6}$/
 		);
@@ -148,7 +147,7 @@ describe('a secret word game someone made', () => {
 	});
 
 	it('takes a phone to its screen by the file the room sent', async () => {
-		const file = { ...wordGame('imposter')!, id: 'odd-one' };
+		const file = { ...wordRules('imposter'), id: 'odd-one' };
 		expect(await partyHref({ kind: 'odd-one', file }, '123456')).toMatch(
 			/\/word-games\/odd-one#\d{6}$/
 		);

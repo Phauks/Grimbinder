@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseScript, createGame } from './new-game.ts';
 import { openMenu } from './shell.ts';
 
@@ -83,18 +84,19 @@ test('Home leads with the last game, one tap back into it', async ({ page }) => 
 // A game played without a board comes back the same way (Trevor, 2026-12-18, from the
 // Clocktower-only audit): the word games, One Night and the election games were missing.
 test('a word game still going is the last game, and in Join game', async ({ page }) => {
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addGameFiles(page, 'imposter');
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await addPlayers(page, ['Alex', 'Bea', 'Cal']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	await expect(page.getByTestId('imposter')).toBeVisible();
+	await expect(page.getByTestId('wildheart-imposter')).toBeVisible();
 
 	await page.goto('/');
 	const last = page.getByRole('main').getByTestId('last-game');
 	await expect(last).toHaveAccessibleName('Last game: Imposter');
 	await expect(last).toContainText('3 players');
 	await last.tap();
-	await expect(page).toHaveURL(/\/imposter$/);
-	await expect(page.getByTestId('imposter')).toBeVisible();
+	await expect(page).toHaveURL(/\/word-games\/wildheart-imposter$/);
+	await expect(page.getByTestId('wildheart-imposter')).toBeVisible();
 
 	// Join game lists it with the towns kept with no Storyteller.
 	await page.goto('/join');
@@ -111,7 +113,7 @@ test('a word game still going is the last game, and in Join game', async ({ page
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(page.getByRole('main').getByTestId('last-game')).toHaveCount(0);
-	await page.goto('/imposter');
+	await page.goto('/word-games/wildheart-imposter');
 	await expect(page.getByTestId('word-game-add-player')).toBeVisible();
 });
 

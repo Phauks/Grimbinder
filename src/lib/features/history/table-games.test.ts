@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startGame } from '#lib/core/elections/game.ts';
-import { electionRules } from '#lib/core/elections/rules.ts';
+import { electionRules, wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { startCards, type CardGame } from '#lib/core/one-night/cards.ts';
 import { startDice, type DiceGame } from '#lib/core/one-night/dice.ts';
 import { nightRules } from '#lib/core/one-night/rules.ts';
@@ -14,7 +14,6 @@ import {
 	startAsk
 } from '#lib/core/word-games/ask.ts';
 import { guessed, startClues, voted } from '#lib/core/word-games/clues.ts';
-import { wordRules } from '#lib/core/word-games/rules.ts';
 import { bluffRules } from '#lib/core/word-games/bluff-rules.ts';
 import { startBluff } from '#lib/core/word-games/bluff.ts';
 import { quickRules } from '#lib/core/word-games/quick-rules.ts';
@@ -42,14 +41,13 @@ const wonBy = (seats: { won: boolean }[]) => seats.flatMap((s, i) => (s.won ? [i
 
 describe('the games played without a board, as History counts them', () => {
 	it('names every game and its teams in its own words', () => {
-		const ids = ['imposter', 'undercover', 'spyfall', 'insider', 'werewords', 'fake-artist'];
-		for (const id of [...ids, 'one-night', 'cheese-thief', 'crooked-council']) {
+		const ids = ['undercover', 'spyfall', 'insider', 'werewords', 'fake-artist'];
+		for (const id of [...ids, 'one-night', 'cheese-thief']) {
 			expect(gameName(id)).not.toBe(id);
 			expect(tableGame(id)?.teams.length).toBeGreaterThan(1);
 		}
 		expect(teamName('spyfall', 'spy')).toBe('Spy');
-		expect(teamName('crooked-council', 'outlaw')).toBe('Outlaws');
-		expect(teamSide('imposter', 'imposter')).toBe('evil');
+		expect(teamSide('fake-artist', 'fake')).toBe('evil');
 		expect(teamSide('undercover', 'mr-white')).toBeUndefined();
 	});
 

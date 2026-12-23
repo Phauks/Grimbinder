@@ -3,9 +3,9 @@
  * by those of its own word, clues and vote: each problem that would leave a table stuck is named
  * by its path.
  */
+import { IMPOSTER } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import fakeArtist from './fake-artist.json' with { type: 'json' };
-import imposter from './imposter.json' with { type: 'json' };
 import { readWord } from './read-word.ts';
 import { changed } from './read.test-support.ts';
 import { readGame } from './read.ts';
@@ -18,23 +18,23 @@ function issues(file: unknown): readonly string[] {
 
 describe('a secret word game file', () => {
 	it('reads the bundled games', () => {
-		for (const game of [imposter, undercover, fakeArtist]) expect(issues(game)).toEqual([]);
+		for (const game of [IMPOSTER, undercover, fakeArtist]) expect(issues(game)).toEqual([]);
 	});
 
 	it('is not a game for the board', () => {
-		expect(readGame(imposter).ok).toBe(false);
+		expect(readGame(IMPOSTER).ok).toBe(false);
 	});
 
 	it.each<[string, unknown, Record<string, unknown>, string]>([
-		['its header', imposter, { version: 0 }, 'version: expected a whole number from 1'],
-		['a part left out', imposter, { vote: undefined }, 'vote: missing'],
-		['an unknown part', imposter, { night: {} }, 'night: unknown part'],
-		['a table far too large', imposter, { 'setup.max': 1000 }, 'setup.max: no more than 20'],
-		['a grid far too large', imposter, { 'word.grid': 100 }, 'word.grid: no more than 25'],
-		['a table with no vote', imposter, { 'setup.min': 2 }, 'setup.min: must be at least 3'],
+		['its header', IMPOSTER, { version: 0 }, 'version: expected a whole number from 1'],
+		['a part left out', IMPOSTER, { vote: undefined }, 'vote: missing'],
+		['an unknown part', IMPOSTER, { night: {} }, 'night: unknown part'],
+		['a table far too large', IMPOSTER, { 'setup.max': 1000 }, 'setup.max: no more than 20'],
+		['a grid far too large', IMPOSTER, { 'word.grid': 100 }, 'word.grid: no more than 25'],
+		['a table with no vote', IMPOSTER, { 'setup.min': 2 }, 'setup.min: must be at least 3'],
 		[
 			'no one who knows the word',
-			imposter,
+			IMPOSTER,
 			{ 'types.0.rest': undefined },
 			'types: exactly one must be the rest'
 		],
@@ -48,13 +48,13 @@ describe('a secret word game file', () => {
 		],
 		[
 			'more than one player for one vote to find',
-			imposter,
+			IMPOSTER,
 			{ 'types.1.count': { least: 1, most: 3, first: 1 } },
 			'types[1].count: one vote finds one player'
 		],
 		[
 			'a second role with the word',
-			imposter,
+			IMPOSTER,
 			{ 'types.1.card': 'word' },
 			'types[1].card: only the rest hold the word'
 		],
@@ -78,7 +78,7 @@ describe('a secret word game file', () => {
 		],
 		[
 			'more clues to start with than the most',
-			imposter,
+			IMPOSTER,
 			{ 'clues.rounds.first': 4 },
 			'clues.rounds.first: more than the most'
 		],

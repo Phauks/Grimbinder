@@ -24,20 +24,6 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="how-to-win"]'
 			},
 			{
-				id: 'crooked-council',
-				icon: 'players',
-				title: 'showcase.crookedCouncil',
-				line: 'showcase.crookedCouncilLine',
-				target: { page: '/crooked-council' }
-			},
-			{
-				id: 'dry-county',
-				icon: 'players',
-				title: 'showcase.dryCounty',
-				line: 'showcase.dryCountyLine',
-				target: { page: '/dry-county' }
-			},
-			{
 				id: 'one-night',
 				icon: 'players',
 				title: 'showcase.oneNight',
@@ -50,13 +36,6 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.cheeseThief',
 				line: 'showcase.cheeseThiefLine',
 				target: { page: '/cheese-thief' }
-			},
-			{
-				id: 'imposter',
-				icon: 'players',
-				title: 'showcase.imposter',
-				line: 'showcase.imposterLine',
-				target: { page: '/imposter' }
 			},
 			{
 				id: 'undercover',

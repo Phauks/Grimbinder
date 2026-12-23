@@ -9,12 +9,12 @@ import {
 	type Action,
 	type ElectionGame
 } from './game.ts';
-import { electionRules } from './rules.ts';
+import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 
 // What the rules decide is tested beside the game's file (crooked-council.tests.json); here is what
 // each seat and the table may see, the deck, and saved games. Rules from
 // Crooked Council.
-const rules = electionRules('crooked-council')!;
+const rules = electionRules('crooked-council');
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo'];
 
 /** A fixed random so a test reads the same every run. */

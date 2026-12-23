@@ -11,7 +11,7 @@
  */
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
-import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
+import type { ElectionRules } from '#lib/core/elections/rules.ts';
 import { NIGHT_GAMES, nightRules, type NightRules } from '#lib/core/one-night/rules.ts';
 import { ASK_GAMES, askRules, type AskRules } from '#lib/core/word-games/ask-rules.ts';
 import { BLUFF_GAMES, bluffRules, type BluffRules } from '#lib/core/word-games/bluff-rules.ts';
@@ -90,9 +90,8 @@ export interface KeptSeats {
 	forgetPlayers(): void;
 }
 
-/** The rules of an election game this device can start: a bundled one, or one in its Library. */
-export const electionGame = (id: string): ElectionRules | undefined =>
-	electionRules(id) ?? ownRules(id, isElectionFile);
+/** The rules of an election game this device can start: one in its Library. */
+export const electionGame = (id: string): ElectionRules | undefined => ownRules(id, isElectionFile);
 
 /** The rules of a one night game this device can start: a bundled one, or one in its Library. */
 export const nightGame = (id: string): NightRules | undefined =>
@@ -135,20 +134,15 @@ const teamsOf = (rules: Pick<ElectionRules, 'alignments'>): TableTeam[] =>
 	rules.alignments.map(({ id, name }) => ({ id, name, side: teamTone(id, rules) }));
 
 /** An election game's entry, its name and teams read from its file. */
-function election(id: string, screen: () => string): TableGame {
-	const rules = () => electionGame(id);
+function election(rules: ElectionRules, screen: () => string): TableGame {
+	const { id, name } = rules;
 	const store = async () =>
 		(await import('#lib/features/elections/shared-election.svelte.ts')).sharedElection(id);
 	return {
 		id,
 		family: 'election',
-		get name() {
-			return rules()?.name ?? id;
-		},
-		get teams() {
-			const game = rules();
-			return game ? teamsOf(game) : [];
-		},
+		name,
+		teams: teamsOf(rules),
 		rounds: true,
 		deaths: true,
 		screen,
@@ -296,7 +290,6 @@ const twoRooms = ({ id, name }: RoomsRules, screen: () => string): TableGame => 
 
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
-	secretWord(wordRules('imposter'), () => resolve('/imposter')),
 	secretWord(wordRules('undercover'), () => resolve('/undercover')),
 	places(placeRules('spyfall'), () => resolve('/spyfall')),
 	questions(askRules('insider'), () => resolve('/insider')),
@@ -304,8 +297,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	secretWord(wordRules('fake-artist'), () => resolve('/fake-artist')),
 	quick(quickRules('heads-up'), () => resolve('/heads-up')),
 	madeUp(bluffRules('sounds-fishy'), () => resolve('/sounds-fishy')),
-	election('crooked-council', () => resolve('/crooked-council')),
-	election('dry-county', () => resolve('/dry-county')),
 	oneNight(nightRules('one-night'), () => resolve('/one-night')),
 	oneNight(nightRules('cheese-thief'), () => resolve('/cheese-thief')),
 	twoRooms(roomsRules('two-rooms'), () => resolve('/two-rooms'))
@@ -334,7 +325,7 @@ export function ownGamePage(id: string, parts: object): string | undefined {
 /** The entry of a game in this device's Library that the app runs itself. */
 function ownEntry(own: TableFile): TableGame {
 	const { id } = own;
-	if (isElectionFile(own)) return election(id, () => OWN_PAGES.election(id));
+	if (isElectionFile(own)) return election(tableFileRules(own), () => OWN_PAGES.election(id));
 	if (isWordFile(own)) return secretWord(tableFileRules(own), () => OWN_PAGES.word(id));
 	if (isAskFile(own)) return questions(tableFileRules(own), () => OWN_PAGES.ask(id));
 	if (isPlaceFile(own)) return places(tableFileRules(own), () => OWN_PAGES.place(id));

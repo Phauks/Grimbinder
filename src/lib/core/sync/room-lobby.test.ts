@@ -1,5 +1,5 @@
+import { DRY_COUNTY } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import dryCounty from '#lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import type { SeatId } from '#lib/core/model/index.ts';
 import {
 	becomeStoryteller,
@@ -77,7 +77,7 @@ describe('the room before a game', () => {
 	});
 
 	it('closes when a game played from its own file opens', () => {
-		const file = { ...structuredClone(dryCounty), id: 'my-quests', name: 'My quests' };
+		const file = { ...structuredClone(DRY_COUNTY), id: 'my-quests', name: 'My quests' };
 		const state = openParty(lobby(), undefined, file);
 		expect(state.party?.kind).toBe('my-quests');
 		expect(state.lobby?.open).toBeUndefined();
