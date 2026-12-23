@@ -109,7 +109,7 @@
 
 <style>
 	.beside {
-		--room: var(--beside-room, 100dvh);
+		--room: var(--beside-room, var(--screen-height));
 	}
 	/* The content's own width, for what sizes to it rather than the screen (the board's bar). */
 	.beside > .main {

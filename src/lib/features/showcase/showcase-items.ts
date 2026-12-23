@@ -59,17 +59,17 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'board' }
 			},
 			{
-				id: 'go-to-phase',
-				icon: 'timer',
-				title: 'showcase.goToPhase',
-				line: 'showcase.goToPhaseLine',
-				target: { demo: 'day', view: 'day' }
-			},
-			{
 				id: 'step-talk',
 				icon: 'mic',
 				title: 'showcase.stepTalk',
 				line: 'showcase.stepTalkLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
+				id: 'night-info',
+				icon: 'showToPlayer',
+				title: 'showcase.nightInfo',
+				line: 'showcase.nightInfoLine',
 				target: { demo: 'day', view: 'night' }
 			},
 			{
@@ -203,6 +203,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'room',
 				title: 'showcase.room',
 				line: 'showcase.roomLine',
+				target: { page: '/room' }
+			},
+			{
+				id: 'noise-removal',
+				icon: 'mic',
+				title: 'showcase.noise',
+				line: 'showcase.noiseLine',
 				target: { page: '/room' }
 			},
 			{
@@ -521,6 +528,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-mode' }
 			},
 			{
+				// A one night game, its night a row of role cards in the Game designer.
+				id: 'night-designer',
+				icon: 'night',
+				title: 'showcase.nightDesigner',
+				line: 'showcase.nightDesignerLine',
+				target: { page: '/build-mode' }
+			},
+			{
 				// A game's own tests, run in the Game designer (M100).
 				id: 'game-tests',
 				icon: 'check',
@@ -601,6 +616,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'messages',
 				title: 'showcase.messages',
 				line: 'showcase.messagesLine',
+				target: { page: '/messages' }
+			},
+			{
+				// Kept at hand in any chat, a room's too (Trevor, 2026-12-22).
+				id: 'pinned-messages',
+				icon: 'pinFace',
+				title: 'showcase.pins',
+				line: 'showcase.pinsLine',
 				target: { page: '/messages' }
 			},
 			{

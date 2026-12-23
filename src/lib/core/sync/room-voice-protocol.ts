@@ -72,12 +72,17 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string }
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
+	/** Pins (`on`) or unpins line `id`, for everyone who got it. */
+	| { type: 'voice-chat-pin'; id: string; on: boolean }
 	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
 	| { type: 'voice-captions'; on: boolean }
 	/** Caption this device's own voice for the people who hear it and read captions. */
 	| { type: 'voice-transcribe-me'; on: boolean }
-	/** Record this device's own voice, while the Storyteller has recording on (test builds). */
-	| { type: 'voice-record-me'; on: boolean }
+	/**
+	 * This person's own recording choices for this game (record-rules.ts chooseOwn): their voice,
+	 * their camera, and that they said they are 18 or over (Trevor, 2026-12-22).
+	 */
+	| { type: 'voice-record-me'; voice: boolean; camera: boolean; adult: boolean }
 	// The Storyteller's only:
 	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
@@ -134,8 +139,14 @@ export interface IncomingTrack {
 export interface VoiceRecording {
 	available: boolean;
 	on: boolean;
+	/** This person's own voice is recorded (they said yes this game). */
 	me: boolean;
+	/** This person's own camera is recorded, by their own device, while recording is on. */
+	camera: boolean;
+	/** Whose voices are recorded now. */
 	speakers: string[];
+	/** Whose cameras are recorded now. */
+	cameras: string[];
 	recording?: { id: string; key: string };
 }
 
@@ -202,6 +213,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string; at: number }
 	/** `from` added (`on`) or took back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; from: string; emoji: Reaction; on: boolean }
+	/** Someone who got line `id` pinned (`on`) or unpinned it. */
+	| { type: 'voice-chat-pin'; id: string; on: boolean }
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
@@ -234,6 +247,7 @@ const CLIENT_TYPES = new Set([
 	'voice-chat',
 	'voice-chat-edit',
 	'voice-chat-react',
+	'voice-chat-pin',
 	'voice-spotlight',
 	'voice-unseen',
 	'voice-camera',
@@ -398,6 +412,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				? { type: 'voice-chat-react', id: m.id, emoji, on: m.on }
 				: null;
 		}
+		case 'voice-chat-pin':
+			return isId(m.id) && typeof m.on === 'boolean'
+				? { type: 'voice-chat-pin', id: m.id, on: m.on }
+				: null;
 		case 'voice-communication': {
 			const rules = cleanCommunication(m.rules);
 			if (!rules) return null;
@@ -472,6 +490,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		}
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
+		case 'voice-record-me':
+			return typeof m.voice === 'boolean' &&
+				typeof m.camera === 'boolean' &&
+				typeof m.adult === 'boolean'
+				? { type: 'voice-record-me', voice: m.voice, camera: m.camera, adult: m.adult }
+				: null;
 		case 'voice-caption-words':
 			return Array.isArray(m.words)
 				? { type: 'voice-caption-words', words: cleanVocabulary(m.words) }
@@ -497,6 +521,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-chat',
 		'voice-chat-edit',
 		'voice-chat-react',
+		'voice-chat-pin',
 		'voice-spotlight',
 		'voice-unseen',
 		'voice-camera',

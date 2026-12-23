@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import type { Character, CharacterName } from '#lib/core/data/types.ts';
 import { gameData } from '#lib/core/model/fixtures.test-support.ts';
 import {
+	CHOICE_PHRASES,
+	offeredChoice,
 	readAction,
 	withChoice,
 	withResult,
@@ -183,6 +185,23 @@ describe('the action after the opening', () => {
 		expect(withResult('Each night*, choose a player.', 'they are poisoned', 'S')).toBe(
 			'Each night*, choose a player: they are poisoned.'
 		);
+	});
+
+	// Trevor, 2026-12-23: "An alive and living are the same".
+	it('reads a living player as an alive one, offers it once, and keeps the words', () => {
+		const action = abilityAction('Each night, choose a living player: they are drunk.', 'S');
+		expect(action.choice).toBe('choose a living player');
+		expect(action.result).toBe('they are drunk');
+		expect(offeredChoice(action.choice)).toBe('choose an alive player');
+		expect(offeredChoice('')).toBe('');
+		expect(CHOICE_PHRASES).toContain('choose an alive player');
+		expect(CHOICE_PHRASES).not.toContain('choose a living player');
+		expect(
+			withResult('Each night, choose a living player: they are drunk.', 'they are poisoned', 'S')
+		).toBe('Each night, choose a living player: they are poisoned.');
+		expect(
+			withChoice('Each night, choose a living player: they are drunk.', 'choose a player', 'S')
+		).toBe('Each night, choose a player: they are drunk.');
 	});
 
 	it('leaves an ability with none of the parts as it is', () => {

@@ -6,6 +6,7 @@ import {
 	clockText,
 	isClockFile,
 	MAX_CLOCK_CHARS,
+	MAX_CLOCK_SOUND_CHARS,
 	readClockFile,
 	type ClockFile
 } from './clock-file.ts';
@@ -13,6 +14,8 @@ import moon from './full-moon.fixture.json' with { type: 'json' };
 
 // Trevor (2026-12-22): "Allow workshop item to replace the clock for nominations", then "A to
 // start": a creator's own face and hand. A clock is pictures, colours and numbers, never code.
+
+const SOUND = 'data:audio/mpeg;base64,SUQz';
 
 const problemOf = (file: unknown) => {
 	const read = readClockFile(file);
@@ -37,6 +40,67 @@ describe('nomination clock files', () => {
 		expect(
 			readClockFile({ ...moon, script: 'alert(1)', hand: { ...moon.hand, sound: 1 } })
 		).toEqual({ ok: true, clock: moon });
+	});
+
+	it('may hold every other part of the clock, each on its own', () => {
+		const extras = {
+			behind: moon.face,
+			enough: { face: moon.face, numbers: '#fff4e8' },
+			plate: { ...moon.hand, width: undefined, text: '#eef2ff' },
+			marks: { raised: moon.face, counted: moon.face, nominator: moon.face, nominated: moon.face },
+			sounds: { vote: SOUND, enough: SOUND }
+		};
+		const whole = JSON.parse(JSON.stringify({ ...moon, ...extras }));
+		expect(readClockFile(whole)).toEqual({ ok: true, clock: whole });
+		for (const part of Object.keys(extras) as (keyof typeof extras)[])
+			expect(problemOf({ ...moon, [part]: extras[part] }), part).toBe('fine');
+		// An empty set of marks or sounds is none.
+		expect(readClockFile({ ...moon, marks: {}, sounds: { boo: 1 } })).toEqual({
+			ok: true,
+			clock: moon
+		});
+	});
+
+	it('says which other part is wrong', () => {
+		const where = (extra: object) => {
+			const read = readClockFile({ ...moon, ...extra });
+			return read.ok ? 'fine' : `${read.problem} ${read.where}`;
+		};
+		const link = 'https://example.com/x.png';
+		expect(where({ behind: link })).toBe('bad-picture behind');
+		expect(where({ enough: { face: link, numbers: '#ffffff' } })).toBe('bad-picture enough.face');
+		expect(where({ enough: { face: moon.face } })).toBe('bad-color enough.numbers');
+		expect(where({ plate: { picture: moon.face, base: 9999, tip: 0, text: '#ffffff' } })).toBe(
+			'bad-plate plate'
+		);
+		expect(where({ plate: { ...moon.hand, text: 'red' } })).toBe('bad-color plate.text');
+		expect(where({ marks: { counted: link } })).toBe('bad-picture marks.counted');
+		expect(where({ sounds: { vote: 'https://example.com/x.mp3' } })).toBe('bad-sound sounds.vote');
+		expect(where({ sounds: { enough: SOUND + 'A'.repeat(MAX_CLOCK_SOUND_CHARS) } })).toBe(
+			'bad-sound sounds.enough'
+		);
+	});
+
+	it('may be a scene, a picture for each stage of the vote, in place of a clock', () => {
+		const { face, hand, colors, ticks, ...named } = moon;
+		const scene = { none: face, enough: hand.picture };
+		expect(readClockFile({ ...named, scene })).toEqual({ ok: true, clock: { ...named, scene } });
+		const whole = { ...named, scene: { ...scene, third: face, twoThirds: face } };
+		expect(readClockFile(whole)).toEqual({ ok: true, clock: whole });
+		// It has none of a clock's own parts, but may have marks and sounds.
+		const marks = { counted: face };
+		const both = { ...named, face, hand, colors, ticks, behind: face, scene, marks };
+		expect(readClockFile(both)).toEqual({ ok: true, clock: { ...named, scene, marks } });
+		for (const [part, wrong] of [
+			['none', { enough: face }],
+			['enough', { none: face }],
+			['third', { ...scene, third: 'https://example.com/x.png' }]
+		] as const)
+			expect(readClockFile({ ...named, scene: wrong })).toEqual({
+				ok: false,
+				problem: 'bad-picture',
+				where: `scene.${part}`
+			});
 	});
 
 	it('says what is wrong with a file', () => {

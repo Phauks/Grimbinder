@@ -41,13 +41,7 @@ import {
 	type Warn
 } from './decide/shared.ts';
 
-export {
-	BLUFFS_PER_SET,
-	MAX_BLUFF_SET_NAME,
-	MIN_PLAYERS,
-	MAX_PLAYERS,
-	MAX_SEATS
-} from './decide/shared.ts';
+export { MAX_BLUFF_SET_NAME, MIN_PLAYERS, MAX_PLAYERS, MAX_SEATS } from './decide/shared.ts';
 
 export type ErrorCode =
 	| 'no-game'
@@ -86,7 +80,6 @@ export type ErrorCode =
 	| 'invalid-look'
 	| 'invalid-counts-up'
 	| 'invalid-day-tally'
-	| 'invalid-day'
 	| 'invalid-effect'
 	| 'invalid-wish'
 	| 'invalid-spoke'

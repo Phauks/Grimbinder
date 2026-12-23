@@ -6,6 +6,7 @@ import {
 	MESSAGES_API,
 	MESSAGES_LIVE_API,
 	messageActionApi,
+	MAX_PINS,
 	type LiveEvent,
 	type MessageAction,
 	type MessagesResponse,
@@ -15,7 +16,8 @@ import {
 } from '../../src/lib/features/messages/messages-protocol.ts';
 import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
-import { Device, SITE, signedIn, testEnv } from '../testing/client.ts';
+import { pushDevices, type MessagesEnv, type NewLine } from './messages.ts';
+import { Device, openRoom, SITE, signedIn, testEnv } from '../testing/client.ts';
 
 /** Messages between accounts (Trevor, 2026-12-22), through the real routes and objects. */
 type Person = Device & { id: string; name: string };
@@ -101,6 +103,7 @@ describe('a chat with one friend', () => {
 			['edit', { line: '1', text: 'Hi' }],
 			['delete', { line: '1' }],
 			['react', { line: '1', emoji: '👍', on: true }],
+			['pin', { line: '1', on: true }],
 			['read', { at: 1 }],
 			['add', { ids: [ann.id] }],
 			['leave', {}],
@@ -161,6 +164,44 @@ describe('a line', () => {
 		expect((await act(ben, 'delete', { chat, line })).status).toBe(404);
 		await done(ann, 'delete', { chat, line });
 		expect(await texts(ben, chat)).toEqual([]);
+	});
+
+	it('pins lines for both, until one is unpinned, deleted or a year old', async () => {
+		const [ann, ben] = await friends(2);
+		const chat = await startChat(ann, [ben]);
+		const pins = async (who: Device) => (await open(who, chat)).pins.map((line) => line.text);
+		const first = await say(ann, chat, 'House rules');
+		const second = await say(ben, chat, 'Friday at 7');
+		const pin = (who: Device, line: string, on: boolean) => act(who, 'pin', { chat, line, on });
+		for (const { id } of [second, first]) expect((await pin(ben, id, true)).status).toBe(200);
+		expect(await pins(ann)).toEqual(['House rules', 'Friday at 7']);
+		expect((await open(ann, chat)).lines.map((line) => line.pinned)).toEqual([true, true]);
+		// Either may unpin what the other pinned, and pinning twice is pinning once.
+		await pin(ben, first.id, true);
+		await pin(ann, first.id, false);
+		expect(await pins(ben)).toEqual(['Friday at 7']);
+		await done(ben, 'delete', { chat, line: second.id });
+		expect(await pins(ann)).toEqual([]);
+		expect((await pin(ann, second.id, true)).status).toBe(404);
+	});
+
+	it('takes only so many pins at once', async () => {
+		const [ann, ben] = await friends(2);
+		const chat = await startChat(ann, [ben]);
+		const { id } = await say(ann, chat, 'One more');
+		const room = testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
+		await runInDurableObject(room, (_, { storage }) => {
+			for (let i = 0; i < MAX_PINS; i++) {
+				const { id } = storage.sql
+					.exec<{ id: number }>(
+						"INSERT INTO line (sender, text, at) VALUES ('x', 'Pinned', ?) RETURNING id",
+						Date.now()
+					)
+					.one();
+				storage.sql.exec('INSERT INTO pin (line) VALUES (?)', id);
+			}
+		});
+		expect((await act(ann, 'pin', { chat, line: id, on: true })).status).toBe(409);
 	});
 
 	it('is refused when empty or when too many come at once', async () => {
@@ -265,8 +306,10 @@ describe("a group's chat", () => {
 		const chat = await groupChat(ann, [ben]);
 		const { id: line } = await say(ann, chat, 'Hello');
 		expect((await act(ann, 'block', { chat, line })).status).toBe(404);
+		await done(ann, 'pin', { chat, line, on: true });
 		await done(ben, 'block', { chat, line });
 		expect(await texts(ben, chat)).toEqual([]);
+		expect((await open(ben, chat)).pins).toEqual([]);
 		expect((await list(ben))[0].last).toBeUndefined();
 	});
 
@@ -384,6 +427,10 @@ describe("a group's channels", () => {
 		// A line is changed only in the channel it is in.
 		expect((await act(ann, 'edit', { chat, line, text: 'Hi' })).status).toBe(404);
 		expect((await act(ann, 'delete', { chat, line })).status).toBe(404);
+		expect((await act(ann, 'pin', { chat, line, on: true })).status).toBe(404);
+		await done(ann, 'pin', { chat: games, line, on: true });
+		expect((await open(ben, games)).pins.map((pin) => pin.id)).toEqual([line]);
+		expect((await open(ben, chat)).pins).toEqual([]);
 	});
 
 	it('are for those in the chat, also one added later, and leaving leaves them all', async () => {
@@ -512,5 +559,130 @@ describe('an open app', () => {
 		expect((await new Device().get(MESSAGES_LIVE_API, { ...upgrade, Origin: SITE })).status).toBe(
 			401
 		);
+	});
+});
+
+describe('new messages with the app closed', () => {
+	const address = (n: number) => ({
+		endpoint: `https://fcm.googleapis.com/fcm/send/${n}`,
+		keys: { p256dh: `B${'A'.repeat(86)}`, auth: 'A'.repeat(22) }
+	});
+	const line = (from: Person, chat: string): NewLine => ({
+		from: from.id,
+		message: { type: 'account-message', from: from.name, name: '', chat }
+	});
+	const told = async (from: Person, chat: string, open: Person[] = []) =>
+		(
+			await pushDevices(
+				testEnv as unknown as MessagesEnv,
+				line(from, chat),
+				open.map((person) => person.id)
+			)
+		).map(([account]) => account);
+	const wants = async (who: Person, chat: string, n: number) => {
+		const on = { on: true, address: address(n), kind: 'messages' };
+		expect((await who.put('/api/friends/push', on)).status).toBe(200);
+		await done(who, 'notify', { chat, on: true });
+	};
+
+	it('go to those who asked, once until they read the chat, and to nobody with the app open', async () => {
+		const [ann, bob, cat] = await friends(3);
+		const chat = await startChat(ann, [bob, cat]);
+		// Asked in, but not in it yet: nothing to turn on.
+		expect((await act(bob, 'notify', { chat, on: true })).status).toBe(404);
+		for (const who of [bob, cat]) await done(who, 'answer', { chat, join: true });
+		await say(ann, chat, 'Friday?');
+		expect(await told(ann, chat)).toEqual([]);
+
+		await wants(bob, chat, 1);
+		expect((await list(bob))[0].notify).toBe(true);
+		expect((await list(cat))[0].notify).toBeUndefined();
+		expect(await told(ann, chat, [bob])).toEqual([]);
+		expect(await told(bob, chat)).toEqual([]);
+		expect(await told(ann, chat)).toEqual([bob.id]);
+		expect(await told(ann, chat)).toEqual([]);
+		await open(bob, chat);
+		expect(await told(ann, chat)).toEqual([bob.id]);
+
+		await done(bob, 'notify', { chat, on: false });
+		await open(bob, chat);
+		expect(await told(ann, chat)).toEqual([]);
+	});
+
+	it('leave out a muted channel, whoever blocks the writer, and whoever left', async () => {
+		const [ann, bob] = await friends(2);
+		const chat = groupChatId(await newGroup(ann, [bob]));
+		for (const who of [ann, bob]) await done(who, 'answer', { chat, join: true });
+		await done(ann, 'add-channel', { chat, name: 'rules' });
+		await wants(bob, chat, 2);
+		await done(bob, 'mute', { chat: `${chat}.1`, on: true });
+		expect(await told(ann, `${chat}.1`)).toEqual([]);
+		expect(await told(ann, chat)).toEqual([bob.id]);
+
+		await open(bob, chat);
+		const { id } = await say(ann, chat, 'Hello');
+		await done(bob, 'block', { chat, line: id });
+		expect(await told(ann, chat)).toEqual([]);
+
+		await done(bob, 'leave', { chat });
+		await done(bob, 'answer', { chat, join: true });
+		expect((await list(bob)).find((each) => each.id === chat)?.notify).toBeUndefined();
+	});
+});
+
+describe('cards', () => {
+	const sendCard = (who: Device, chat: string, card: object) => act(who, 'send', { chat, card });
+	const openCard = async (who: Device, chat: string, line: string) =>
+		(await done<object>(who, 'open-card', { chat, line })) as object;
+
+	it('send a script or a Workshop item, and say where they lead only when opened', async () => {
+		const [ann, bob, cat] = await friends(3);
+		const chat = await startChat(ann, [bob]);
+		const hash = `#s=${'a'.repeat(20_000)}`;
+		const sent = await sendCard(ann, chat, {
+			kind: 'script',
+			title: ' Lanterns  Out ',
+			target: hash
+		});
+		const { line } = (await sent.json()) as SentLine;
+		expect(line).toMatchObject({ text: 'Lanterns Out', card: 'script' });
+		expect(JSON.stringify((await open(bob, chat)).lines)).not.toContain('aaaa');
+		expect(await openCard(bob, chat, line.id)).toEqual({ kind: 'script', target: hash });
+		expect((await act(cat, 'open-card', { chat, line: line.id })).status).toBe(404);
+		await act(bob, 'pin', { chat, line: line.id, on: true });
+		expect((await open(ann, chat)).pins).toMatchObject([{ text: 'Lanterns Out', card: 'script' }]);
+		// A card stays as it was sent, and a line of words leads nowhere.
+		expect((await act(ann, 'edit', { chat, line: line.id, text: 'Other' })).status).toBe(404);
+		const words = await say(ann, chat, 'Hello');
+		expect((await act(bob, 'open-card', { chat, line: words.id })).status).toBe(404);
+
+		const item = { kind: 'workshop', title: 'Fishbowl', target: 'abcdefghi1' };
+		expect((await sendCard(bob, chat, item)).status).toBe(200);
+		for (const bad of [
+			{ ...item, target: 'https://example.com' },
+			{ ...item, kind: 'link' },
+			{ ...item, title: ' ' },
+			{ kind: 'script', title: 'A', target: '#c=123456' }
+		]) {
+			expect((await sendCard(bob, chat, bad)).status).toBe(404);
+		}
+
+		await done(ann, 'delete', { chat, line: line.id });
+		expect((await act(bob, 'open-card', { chat, line: line.id })).status).toBe(404);
+	});
+
+	it('invite to a live room, only from its Storyteller, until it closes', async () => {
+		const [ann, bob] = await friends(2);
+		const chat = await startChat(ann, [bob]);
+		const { code } = await openRoom(ann);
+		const card = { kind: 'invite', title: 'Trouble Brewing', target: code };
+		expect((await sendCard(bob, chat, card)).status).toBe(409);
+		const { line } = (await (await sendCard(ann, chat, card)).json()) as SentLine;
+		expect(JSON.stringify((await open(bob, chat)).lines)).not.toContain(code);
+		expect(await openCard(bob, chat, line.id)).toEqual({ kind: 'invite', target: code });
+		await runInDurableObject(testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code)), (_, state) =>
+			state.storage.deleteAll()
+		);
+		expect(await openCard(bob, chat, line.id)).toEqual({ closed: true });
 	});
 });

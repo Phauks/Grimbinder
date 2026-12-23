@@ -2,6 +2,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import SheetHandle from '#lib/ui/primitives/SheetHandle.svelte';
+	import SideScrollbar from '#lib/ui/primitives/SideScrollbar.svelte';
 	import ReminderGroups from './ReminderGroups.svelte';
 	import { fadeMore } from '#lib/ui/fade-more.ts';
 	import { escapeCloses, pressedOutside } from './bin-dismiss.ts';
@@ -346,6 +347,7 @@
 				<NoneState as="li" />
 			{/each}
 		</ul>
+		<SideScrollbar {row} {label} />
 	{/if}
 	<!-- The handle bar in the middle of its top edge: pulls it up over the board, or back down
 	     (Trevor, 2026-10-30). Clear of the run button (Trevor, 2026-10-29: "a drag above the
@@ -407,8 +409,8 @@
 		max-height: min(
 			calc(var(--tray-h) + var(--reach)),
 			calc(
-				100dvh - max(var(--below, 0rem), var(--keyboard-inset, 0rem)) - var(--keyboard-top, 0rem) -
-					var(--space-2)
+				var(--screen-height) - max(var(--below, 0rem), var(--keyboard-inset, 0rem)) -
+					var(--keyboard-top, 0rem) - var(--space-2)
 			)
 		);
 	}
@@ -532,7 +534,8 @@
 		overflow-x: auto;
 		overflow-y: hidden;
 		overscroll-behavior: contain;
-		/* Scrolls by swipe or wheel; no bar drawn over the tokens (Trevor, 2026-10-16). */
+		/* No browser bar over the tokens (Trevor, 2026-10-16): a finger swipes it, and a mouse has
+		   SideScrollbar along the tray's foot (Trevor, 2026-12-23). */
 		scrollbar-width: none;
 		list-style: none;
 	}

@@ -86,6 +86,7 @@ export function boardNightSteps(
 	rules: readonly RuleFile[] = []
 ): NightStep[] {
 	const ruleset = rulesetOf(game.script);
+	const bluffs = rules.find((r) => r.setup.bluffs)?.setup.bluffs?.count;
 	// Players wake by the token they hold (a Drunk wakes as their Townsfolk).
 	const inPlay: Character[] = [];
 	for (const id of [
@@ -116,7 +117,7 @@ export function boardNightSteps(
 			customOrder: night === 'first' ? game.script.meta?.firstNight : game.script.meta?.otherNight,
 			overrides: game.nightOrderOverrides,
 			noAbility: evilInfoNotesLeftOut(game, characters),
-			...noTeamInfo(game.script)
+			...noTeamInfo(game.script, bluffs)
 		}).steps;
 	// The Storyteller's pretend evil team (M26) wakes too, so the table hears it: a step for each
 	// pretend character no one really is. Only its own steps: the night's markers (Minion info,

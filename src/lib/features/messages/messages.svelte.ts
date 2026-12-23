@@ -9,7 +9,8 @@ import { account } from '#lib/features/account/account.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
 import { withoutBlocked } from './blocked.ts';
-import { chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
+import type { NewCard, OpenedCard } from './cards-protocol.ts';
+import { dropLine, chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
 import { LiveMessages } from './live.ts';
 import {
 	chatAndChannel,
@@ -72,8 +73,7 @@ function onEvent(event: LiveEvent): void {
 	const open = opened[event.chat];
 	if (event.type === 'deleted') {
 		if (open) {
-			const lines = open.lines.filter((line) => line.id !== event.line);
-			opened = { ...opened, [event.chat]: { ...open, lines } };
+			opened = { ...opened, [event.chat]: dropLine(open, event.line) };
 		}
 		if (chatOf(chats ?? [], event.chat)?.last?.id === event.line) {
 			void messages.load();
@@ -149,11 +149,21 @@ export const messages = {
 	async send(chat: string, text: string, replyTo?: string): Promise<void> {
 		await change('send', { chat, text, ...(replyTo ? { replyTo } : {}) });
 	},
+	async sendCard(chat: string, card: NewCard): Promise<void> {
+		await change('send', { chat, card });
+	},
+	/** Where a card leads. */
+	openCard(chat: string, line: string): Promise<OpenedCard> {
+		return act<OpenedCard>('open-card', { chat, line });
+	},
 	async edit(chat: string, line: string, text: string): Promise<void> {
 		await change('edit', { chat, line, text });
 	},
 	async react(chat: string, line: string, emoji: Reaction, on: boolean): Promise<void> {
 		await change('react', { chat, line, emoji, on });
+	},
+	async pin(chat: string, line: string, on: boolean): Promise<void> {
+		await change('pin', { chat, line, on });
 	},
 	async delete(chat: string, line: string): Promise<void> {
 		await forNow(act('delete', { chat, line }), () => onEvent({ type: 'deleted', chat, line }));
@@ -204,6 +214,9 @@ export const messages = {
 	async mute(channel: string, on: boolean): Promise<void> {
 		await forNow(act<MessagesResponse>('mute', { chat: channel, on }), keep);
 	},
+	async notify(chat: string, on: boolean): Promise<void> {
+		await forNow(act<MessagesResponse>('notify', { chat, on }), keep);
+	},
 	async knowChannels(chat: string): Promise<void> {
 		await forNow(act<MessagesResponse>('know-channels', { chat }), keep);
 	}
@@ -211,7 +224,7 @@ export const messages = {
 
 /** A line written or changed here: shown from the answer, not only once the live line says so. */
 async function change(
-	action: 'send' | 'edit' | 'react',
+	action: 'send' | 'edit' | 'react' | 'pin',
 	body: { chat: string } & Record<string, unknown>
 ): Promise<void> {
 	try {

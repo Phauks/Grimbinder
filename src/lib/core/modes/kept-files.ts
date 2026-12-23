@@ -141,8 +141,37 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 47 let a night step belong to every player of a type (`typeNightStep`), and gave
 	// `wakesWhen`, `linkedDeath` and `winsAlone` more choices. Fields the format doesn't have
 	// were ignored before it and are refused since, so they are dropped.
-	46: (file) => withoutUnknownFields(file)
+	46: (file) => withoutUnknownFields(file),
+	// 48 took "standard" out of the setup sections and gave bluffs a number, 0 to 3 (Trevor,
+	// 2026-12-23), in a mode or rule and in a game's night.
+	47: (file) => ({
+		...file,
+		...(isObject(file.setup) ? { setup: setupBefore48(file.setup) } : {}),
+		...(isObject(file.game) && isObject(file.game.night)
+			? { game: { ...file.game, night: nightBefore48(file.game.night) } }
+			: {})
+	})
 };
+
+/**
+ * Revision 47's setup sections as revision 48 has them. A section of kind "standard" changed
+ * nothing, so it is left out; but a file with `counts` is a game mode, so that one keeps the
+ * setup table by its own name.
+ */
+function setupBefore48(setup: Record<string, unknown>): Record<string, unknown> {
+	const kept = Object.entries(setup).flatMap(([section, value]): [string, unknown][] => {
+		if (!isObject(value)) return [[section, value]];
+		const { kind, ...rest } = value;
+		if (kind === 'standard')
+			return section === 'counts' ? [[section, { ...value, kind: 'table' }]] : [];
+		return [[section, section === 'bluffs' && kind === 'none' ? { count: 0, ...rest } : value]];
+	});
+	return Object.fromEntries(kept);
+}
+
+/** Revision 47's night, whose Demon learned three bluffs or none, with how many. */
+const nightBefore48 = (night: Record<string, unknown>): Record<string, unknown> =>
+	typeof night.bluffs === 'boolean' ? { ...night, bluffs: night.bluffs ? 3 : 0 } : night;
 
 /** The file with only the top fields the format has. */
 const withoutUnknownFields = (file: Record<string, unknown>): Record<string, unknown> =>

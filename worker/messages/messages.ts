@@ -16,7 +16,14 @@
  */
 import { cleanChatText, cleanReaction } from '../../src/lib/core/sync/room-chat.ts';
 import type { ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
+import type { MessagePushMessage } from '../../src/lib/core/sync/message-push.ts';
+import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
+import {
+	inviteOver,
+	readCard,
+	type OpenedCard
+} from '../../src/lib/features/messages/cards-protocol.ts';
 import {
 	channelId,
 	chatAndChannel,
@@ -26,6 +33,7 @@ import {
 	MAX_CHANNELS,
 	MAX_CHAT_PEOPLE,
 	MAX_CHATS,
+	MAX_PINS,
 	normaliseChatName,
 	type AccountChat,
 	type ChatClosed,
@@ -59,8 +67,18 @@ export interface Tell {
 	event: LiveEvent;
 }
 
+/** A new line to push to those whose app is closed (pushDevices). */
+export interface NewLine {
+	from: string;
+	message: MessagePushMessage;
+}
+
+/** An account and the devices it gets new messages on. */
+export type AccountDevices = [account: string, devices: PushAddress[]];
+
 export type MessagesAnswer =
-	{ ok: true; body: unknown; tell?: Tell } | { ok: false; status: number; error: string };
+	| { ok: true; body: unknown; tell?: Tell; push?: NewLine }
+	| { ok: false; status: number; error: string };
 
 const NOT_FOUND: MessagesAnswer = { ok: false, status: 404, error: 'Not found' };
 const CLOSED: MessagesAnswer = { ok: false, status: 409, error: 'This chat is closed.' };
@@ -267,6 +285,7 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 				...(summary && channels.length > 1 && !summary.knowsChannels
 					? { tellOfChannels: true as const }
 					: {}),
+				...(summary?.notify ? { notify: true as const } : {}),
 				...(closed ? { closed } : {}),
 				...(place.owner ? { owner: true as const } : {})
 			}
@@ -391,17 +410,31 @@ export async function runMessages(
 	switch (action) {
 		case 'open': {
 			const before = lineIn(body.before);
-			const [hidden, page] = await Promise.all([
+			const [hidden, page, pinned] = await Promise.all([
 				blockedBy(env, me),
-				chat.lines(place.channel, place.since, before)
+				chat.lines(place.channel, place.since, before),
+				before === undefined ? chat.pins(place.channel, place.since) : []
 			]);
 			if (before === undefined) await chat.read(me, place.channel, now);
 			const lines = withoutBlocked(page.lines, hidden);
+			const pins = withoutBlocked(pinned, hidden);
 			const people = await peopleOf(
 				env,
-				lines.flatMap((line) => [line.from, ...Object.values(line.reactions ?? {}).flat()])
+				[...lines, ...pins].flatMap((line) => [
+					line.from,
+					...Object.values(line.reactions ?? {}).flat()
+				])
 			);
-			return { ok: true, body: { lines, people, more: page.more } satisfies OpenedChat };
+			return { ok: true, body: { lines, people, more: page.more, pins } satisfies OpenedChat };
+		}
+		case 'open-card': {
+			const line = lineIn(body.line);
+			const card =
+				line === undefined ? undefined : await chat.card(place.channel, line, place.since);
+			if (!card) return NOT_FOUND;
+			const { kind, target, at } = card;
+			const over = kind === 'invite' && inviteOver(at, now);
+			return { ok: true, body: (over ? { closed: true } : { kind, target }) satisfies OpenedCard };
 		}
 		case 'read': {
 			if (typeof body.at !== 'number' || !Number.isFinite(body.at)) return NOT_FOUND;
@@ -411,6 +444,11 @@ export async function runMessages(
 		case 'mute': {
 			if (place.kind !== 'group' || typeof body.on !== 'boolean') return NOT_FOUND;
 			await chat.mute(me, place.channel, body.on);
+			return { ok: true, body: await listChats(env, me) };
+		}
+		case 'notify': {
+			if (typeof body.on !== 'boolean') return NOT_FOUND;
+			await chat.notify(me, body.on);
 			return { ok: true, body: await listChats(env, me) };
 		}
 		case 'know-channels':
@@ -446,26 +484,88 @@ export async function runMessages(
 	if (line === 'slow') {
 		return { ok: false, status: 429, error: 'Too many messages. Wait a moment.' };
 	}
+	if (line === 'full') {
+		return { ok: false, status: 409, error: 'Too many pinned messages. Unpin one first.' };
+	}
 	if (!line) return NOT_FOUND;
+	// A pin says who wrote the line, for an app that hasn't loaded it; not who pinned it.
+	const by = await person(env, action === 'pin' ? line.from : me);
+	const named = place.channels.length > 1 && place.channels.find((c) => c.id === place.channel);
 	return {
 		ok: true,
 		body: { line } satisfies SentLine,
 		tell: {
 			to: await readersOf(place, line.at),
-			event: { type: 'line', chat: place.thread, line, by: await person(env, me) }
-		}
+			event: { type: 'line', chat: place.thread, line, by }
+		},
+		...(action === 'send' && {
+			push: {
+				from: me,
+				message: {
+					type: 'account-message',
+					from: by.username,
+					name: place.name,
+					...(named && named.name && { channel: named.name }),
+					chat: place.thread
+				}
+			}
+		})
 	};
 }
 
-/** A new line, an edit or a reaction, in a chat `me` may write in. */
+/**
+ * The devices a new line is pushed to: of those who turned that on for the chat, the ones with
+ * no app open (`open` were told there) who don't block who wrote it. They count as told.
+ */
+export async function pushDevices(
+	env: MessagesEnv,
+	{ from, message }: NewLine,
+	open: string[]
+): Promise<AccountDevices[]> {
+	const { chat: id, channel } = chatAndChannel(message.chat);
+	const chat = chatRoom(env, id);
+	const now = Date.now();
+	const skip = new Set([from, ...open]);
+	const asked = (await chat.toNotify(channel, now)).filter((other) => !skip.has(other));
+	const found = await Promise.all(
+		asked.map(async (other): Promise<AccountDevices> => {
+			const book = friendBook(env, other);
+			const blocks = (await book.relationTo(from)).blocked;
+			return [other, blocks ? [] : await book.invitePushTargets(now, 'messages')];
+		})
+	);
+	const told = found.filter(([, devices]) => devices.length);
+	if (told.length) {
+		await chat.notified(
+			channel,
+			told.map(([other]) => other),
+			now
+		);
+	}
+	return told;
+}
+
+/** Devices the push service says are gone are forgotten. */
+export async function dropPushDevices(
+	env: MessagesEnv,
+	gone: [account: string, endpoints: string[]][]
+): Promise<void> {
+	await Promise.all(
+		gone.map(([account, endpoints]) =>
+			friendBook(env, account).dropPushDevices(endpoints, 'messages')
+		)
+	);
+}
+
+/** A new line, an edit, a reaction or a pin, in a chat `me` may write in. */
 async function changeLine(
 	env: MessagesEnv,
 	me: string,
 	place: Place,
-	action: 'send' | 'edit' | 'react',
+	action: 'send' | 'edit' | 'react' | 'pin',
 	body: Record<string, unknown>,
 	now: number
-): Promise<ChatLine | 'slow' | undefined> {
+): Promise<ChatLine | 'slow' | 'full' | undefined> {
 	const { chat, channel } = place;
 	const line = lineIn(body.line);
 	if (action === 'react') {
@@ -473,12 +573,18 @@ async function changeLine(
 		if (!emoji || line === undefined || typeof body.on !== 'boolean') return undefined;
 		return chat.react(me, channel, line, emoji, body.on, place.since);
 	}
-	const text = cleanChatText(body.text);
+	if (action === 'pin') {
+		if (line === undefined || typeof body.on !== 'boolean') return undefined;
+		return chat.pin(channel, line, body.on, place.since, MAX_PINS);
+	}
+	const card = action === 'send' && body.card !== undefined ? readCard(body.card) : undefined;
+	if (action === 'send' && body.card !== undefined && !card) return undefined;
+	const text = card?.title ?? cleanChatText(body.text);
 	if (!text) return undefined;
 	if (action === 'edit')
 		return line === undefined ? undefined : chat.edit(me, channel, line, text, now);
 	if (place.kind === 'pair') await noteFor(env, othersIn(place, me), place.id, now);
-	return (await chat.send(me, channel, text, lineIn(body.replyTo), now)) ?? 'slow';
+	return (await chat.send(me, channel, text, lineIn(body.replyTo), now, card)) ?? 'slow';
 }
 
 /** A group's owner adds, renames or deletes a channel, in its chat or before joining it. */
@@ -677,10 +783,12 @@ export async function exportMessages(env: MessagesEnv, me: string): Promise<obje
 								.map(({ name }) => name || 'general')
 						}
 					: {}),
-				messages: sent.lines.map(({ text, at, channel, history }) => ({
+				...(chat?.notify ? { notifies: true } : {}),
+				messages: sent.lines.map(({ text, at, channel, history, card, target }) => ({
 					text,
 					at,
 					...(channel && { channel }),
+					...(card && { card, target }),
 					...(history && { history })
 				})),
 				reactions: sent.reactions

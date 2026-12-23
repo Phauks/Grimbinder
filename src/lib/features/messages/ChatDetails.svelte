@@ -2,6 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { messagePush } from '#lib/features/friends/invite-push.svelte.ts';
+	import PushToggle from '#lib/features/friends/PushToggle.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -15,11 +17,12 @@
 		type ChatChannel,
 		type ChatPerson
 	} from './messages-protocol.ts';
+	import { messages } from './messages.svelte.ts';
 	import MessagesPanel from './MessagesPanel.svelte';
 
 	/**
 	 * Chat details: who is in it, how long its messages stay, and what this account may change:
-	 * add friends, leave, mute a group's channels, or as its owner manage them and turn its chat off.
+	 * be notified of new messages, add friends, leave, mute a group's channels, or as its owner manage them and turn its chat off.
 	 */
 	interface Props {
 		open: boolean;
@@ -57,6 +60,15 @@
 
 <MessagesPanel bind:open {wide} title={chatTitle(chat)}>
 	<div class="details" data-testid="chat-details">
+		{#if !chat.notJoined}
+			<PushToggle
+				label={t('messages.notify')}
+				push={messagePush}
+				chosen={!!chat.notify}
+				save={(on) => messages.notify(chat.id, on)}
+				wanted={() => !!messages.chats?.some((other) => other.notify)}
+			/>
+		{/if}
 		{#if group}
 			{#if chat.owner}
 				<Toggle

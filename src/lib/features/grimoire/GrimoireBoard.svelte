@@ -39,7 +39,8 @@
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
 	import { playedRules } from '#lib/features/modes/game-mode.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
-	import { gameHasDemonBluffs } from '#lib/features/modes/bluffs.ts';
+	import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
+	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
 	import { deadKeepRule, ruleSources } from '#lib/core/rules/rule-sources.ts';
 	import DayTimer from '#lib/features/day/DayTimer.svelte';
 	import BoardActionSounds from '#lib/features/sound/BoardActionSounds.svelte';
@@ -139,7 +140,6 @@
 	import GrimCoverActions from './GrimCoverActions.svelte';
 	import type { BoardPlayerSource } from './board-player-source.ts';
 	import { BoardStatus } from './board-status.svelte.ts';
-	import PhaseSelect from './PhaseSelect.svelte';
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
 	import DealCheckBar from './DealCheckBar.svelte';
@@ -155,6 +155,8 @@
 		 * nothing to share or change, and leaving needs no asking.
 		 */
 		watching?: boolean;
+		/** Drawn as Show the Grimoire shows it to a player: clean, with the bluffs (NightGrimoire). */
+		showing?: boolean;
 		toolbar?: boolean; // False: none, filling its box (the final grimoire's dialog, 2026-11-15).
 		/** The Storyteller's day timer, on a spectator's board. */
 		watchedTimer?: WatchedTimer;
@@ -176,6 +178,7 @@
 	let {
 		grimoire,
 		watching = false,
+		showing = false,
 		toolbar = true,
 		watchedTimer,
 		over,
@@ -215,6 +218,7 @@
 		walking: stripShown,
 		shown: () => shown,
 		drag: seatArr.drag,
+		nominations: nominations.tracked,
 		rootFont
 	}));
 	const width = $derived(sizing.width);
@@ -272,6 +276,8 @@
 		revived: revivedToday(grimoire.open.session.log)
 	});
 
+	/** How many bluffs the game's Demon learns, 0 for none. */
+	const bluffs = $derived(gameBluffs(game, characters));
 	/** The game's special rules, with its mode's own rule parts first (playedRules). */
 	const gameRules = $derived(playedRules(game));
 	/** The game's rule sources: its Fabled and Loric in play, then its mode and rules (M61e). */
@@ -608,6 +614,7 @@
 	const showTimer = $derived(!ended);
 	// A new day resets the day timer to the time per living player (Trevor, 2026-10-19).
 	$effect(() => {
+		if (watching) return;
 		const day = `${game.gameId}:${dayNumber(game)}`;
 		untrack(() => liveDayTimer.newDay(day, livingByTeam(game).alive));
 	});
@@ -643,7 +650,8 @@
 	const lookNow = new ShownLook(() => ({ grimoire, watching }));
 	const watched = $derived(watching ? { look: grimoire.look, room: grimoire.room } : undefined);
 	/** The board shown to a player who looks at the Grimoire, from their night step. */
-	let showingGrim = $state(false);
+	// svelte-ignore state_referenced_locally
+	let showingGrim = $state(showing);
 	/** ⋯'s New game, which asks to end this game first (Trevor, 2026-10-26). */
 	let newGameSheet = $state<NewGameSheet>();
 	// ── Info tokens: the cards shown to players, one tap from the toolbar ──
@@ -653,7 +661,7 @@
 	let infoReturn: (() => void) | undefined;
 	const infoCharacters = $derived(infoSheetCharacters(game, characters));
 	// "These characters are not in play" shows a bluff set (Trevor, 2026-10-16).
-	const infoBluffSets = $derived(showableBluffSets(game, characters));
+	const infoBluffSets = $derived(bluffs ? showableBluffSets(game, characters) : undefined);
 	// ── The corner and the phones: where the game is up to (board-status.svelte.ts) ──
 	const status = new BoardStatus(() => ({
 		grimoire,
@@ -665,8 +673,6 @@
 	}));
 	const startedAt = $derived(status.startedAt);
 	const phaseNow = $derived(status.now);
-	/** The pane's drop-down to another day or night: from Start game until the game is over. */
-	const phasePicks = $derived(phaseNow.kind !== 'setup' && !ended && !grimoire.open.viewOnly);
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
 	followGame(nw, () => phaseNow.kind === 'night');
@@ -755,7 +761,7 @@
 		bind:beside={paneAt}
 		day={dayPane}
 		night={watching || !gameHasNights() ? undefined : nightPane}
-		bluffs={gameHasDemonBluffs(game, characters)}
+		{bluffs}
 		{playerView}
 		seats={watching ? undefined : seatsView}
 		session={sessionView}>{@render boardBody()}</BoardPane
@@ -900,7 +906,7 @@
 			<BoardCorner
 				{game}
 				{watching}
-				corner={cornerInfo}
+				corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
 				gamePhase={phase}
 				fitRoom={sizing.fitCorner}
 				{width}
@@ -1022,7 +1028,7 @@
 />
 
 <ReminderAsk {grimoire} />
-<PhaseDialogs {flow} {game} {characters} now={phaseNow} />
+<PhaseDialogs {flow} {game} {characters} notStarted={phaseNow.kind === 'setup'} />
 
 <LeaveGuard {game} {watching} />
 
@@ -1081,21 +1087,16 @@
 	bind:open={bluffsOpen}
 	{game}
 	{characters}
+	max={bluffs || MAX_BLUFFS}
 	readOnly={watching}
 	dispatch={(command) => grimoire.open.run(command)}
 />
 
 <RuleCharacters bind:this={rules} {grimoire} {watching} onReminder={showReminder} />
 
-{#snippet phaseSelect()}{#if phaseNow.kind !== 'setup'}<PhaseSelect
-			{game}
-			{flow}
-			now={phaseNow}
-		/>{/if}{/snippet}
 {#snippet dayPane()}
 	<DayPane
 		{grimoire}
-		phase={phasePicks ? phaseSelect : undefined}
 		{tokens}
 		{town}
 		onExecute={(seatId, cause) => flow.executeForMadness(seatId, cause)}
@@ -1110,11 +1111,10 @@
 		{flow}
 		ended={!!ended}
 		setup={phaseNow.kind === 'setup'}
-		phase={phasePicks ? phaseSelect : undefined}
 		onDrag={tokens.drag}
-		onInfoTokens={(token, filled) => {
+		onInfoTokens={(token, filled, send) => {
 			// A card the step's text names opens over the step, which stays as it is.
-			if (token && infoSheet) return infoSheet.openWith(token, filled);
+			if (token && infoSheet) return infoSheet.openWith(token, filled, send);
 			infoReturn = undefined;
 			infoOpen = true;
 		}}

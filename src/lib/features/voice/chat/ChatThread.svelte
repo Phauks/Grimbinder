@@ -8,6 +8,12 @@
 		onDelete: (line: ChatLine) => void;
 		/** Blocks who wrote it; asks first. */
 		onBlock: (line: ChatLine) => void;
+		/** What the + beside the field sends: a script, a game invite or a Workshop item. */
+		attach: MenuEntry[];
+		/** Goes where a card leads. */
+		onCard: (line: ChatLine) => void;
+		/** A card that leads nowhere now, or for this device: an old invite, or its own. */
+		cardOver: (line: ChatLine) => boolean;
 		/** The line, for the admins to delete, in a report of it. */
 		refOf: (line: ChatLine) => MessageRef;
 	}
@@ -24,9 +30,11 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import ChatBubble from './ChatBubble.svelte';
@@ -34,7 +42,14 @@
 	import ChatReport from './ChatReport.svelte';
 	import ChatHead, { type ChatSwitcher } from './ChatHead.svelte';
 	import ChatHistory from './ChatHistory.svelte';
-	import { chatTime, speakerName, type ChatHost, type Conversation } from './conversations.ts';
+	import {
+		chatTime,
+		lineWords,
+		speakerName,
+		type ChatHost,
+		type Conversation
+	} from './conversations.ts';
+	import PinnedLines from './PinnedLines.svelte';
 	import ReactionRow from './ReactionRow.svelte';
 
 	/**
@@ -77,6 +92,9 @@
 	let reactOpen = $state(false);
 	let historyFor = $state<ChatLine>();
 	let historyOpen = $state(false);
+	let pinsOpen = $state(false);
+	/** The newest first: most likely the one looked for. */
+	const pins = $derived([...(chat.pins ?? chat.lines.filter((line) => line.pinned))].reverse());
 	/** The line a reply's quote just went to, marked for a moment. */
 	let found = $state<string>();
 	let list = $state<HTMLOListElement>();
@@ -110,7 +128,7 @@
 				? {
 						icon: 'reply' as const,
 						title: t('voice.chat.replyingTo', { name: nameOf(replyTo.from) }),
-						text: replyTo.text,
+						text: lineWords(replyTo),
 						cancel: t('voice.chat.stopReplying')
 					}
 				: undefined
@@ -126,6 +144,7 @@
 			replyTo = undefined;
 			editing = undefined;
 			selected = undefined;
+			pinsOpen = false;
 		});
 	});
 	// The newest line in view as lines come in, and the chat read up to it. Only a new line moves
@@ -216,7 +235,7 @@
 		reportDialog.show({
 			kind: 'removal',
 			title: t('reports.about.message', { name: nameOf(line.from) }),
-			body: t('reports.about.messageText', { text: line.text }),
+			body: t('reports.about.messageText', { text: lineWords(line) }),
 			...(kept
 				? { message: kept.refOf(line) }
 				: call.code
@@ -228,6 +247,22 @@
 		call.react(line.id, emoji, on);
 		actionsOpen = false;
 		reactOpen = false;
+	}
+	function pin(line: ChatLine): void {
+		actionsOpen = false;
+		call.pinLine(line.id, !line.pinned);
+	}
+	/** Goes to a pinned line, fetching the lines between when it is an old one. */
+	async function toPinned(line: ChatLine): Promise<void> {
+		pinsOpen = false;
+		const from = chat.id;
+		while (!byId.has(line.id) && kept?.earlier) {
+			const first = chat.lines[0]?.id;
+			await earlier();
+			if (chat.id !== from || chat.lines[0]?.id === first) return;
+		}
+		await tick();
+		toOriginal(line.id);
 	}
 	/** Goes to the line a reply answers ("clicking a replied to message to go to the original"). */
 	function toOriginal(id: string): void {
@@ -249,7 +284,7 @@
 		group={chat.kind !== 'private'}
 		{switcher}
 		profiles={chat.profiles}
-		{end}
+		end={tools}
 	/>
 	<ol class="lines" bind:this={list} data-testid="chat-lines">
 		{#if kept?.earlier}
@@ -290,12 +325,15 @@
 					}}
 					onToggle={(l, emoji, on) => call.react(l.id, emoji, on)}
 					onReply={reply}
+					onPin={pin}
 					onEdit={edit}
 					onHistory={history}
 					onReport={report}
 					onBlock={kept ? block : undefined}
 					onDelete={kept?.mayDelete(line) ? remove : undefined}
 					onQuote={toOriginal}
+					onCard={kept?.onCard}
+					cardOver={kept?.cardOver(line)}
 				/>{/if}
 		{:else}
 			<NoneState as="li" />
@@ -310,6 +348,7 @@
 		{about}
 		{problem}
 		editing={!!editing}
+		attach={kept?.attach}
 		bind:consult
 		{consultable}
 		onSend={send}
@@ -324,7 +363,7 @@
 		title={line.from === call.you
 			? t('voice.chat.ownLine', { time: chatTime(line.at) })
 			: t('voice.chat.line', { name: nameOf(line.from), time: chatTime(line.at) })}
-		description={line.text}
+		description={lineWords(line)}
 	>
 		<div class="actions" data-testid="chat-line-actions">
 			<ReactionRow mine={mine(line)} onPick={(emoji, on) => react(line, emoji, on)} />
@@ -333,7 +372,13 @@
 					>{t('voice.chat.reply')}</Button
 				>
 			{/if}
-			{#if line.from === call.you}
+			<Button
+				icon={line.pinned ? 'unpinFace' : 'pinFace'}
+				align="start"
+				disabled={!chat.canSend}
+				onclick={() => pin(line)}>{t(line.pinned ? 'voice.chat.unpin' : 'voice.chat.pin')}</Button
+			>
+			{#if line.from === call.you && !line.card}
 				<Button icon="edit" align="start" onclick={() => edit(line)}>{t('voice.chat.edit')}</Button>
 			{/if}
 			<Button
@@ -357,6 +402,35 @@
 			{/if}
 		</div>
 	</BottomSheet>
+{/if}
+
+{#snippet tools()}
+	<Button
+		variant="quiet"
+		icon="pinFace"
+		aria-label={t('voice.chat.pins')}
+		disabled={!pins.length}
+		data-testid="chat-pins"
+		onclick={() => (pinsOpen = true)}><CountBadge count={pins.length} /></Button
+	>
+	{@render end?.()}
+{/snippet}
+
+{#snippet pinned()}
+	<PinnedLines
+		lines={pins}
+		{nameOf}
+		pictures={call.pictures}
+		profileOf={kept?.profileOf}
+		canUnpin={chat.canSend}
+		onGo={(line) => void toPinned(line)}
+		onUnpin={(line) => call.pinLine(line.id, false)}
+	/>
+{/snippet}
+{#if wide}
+	<Dialog bind:open={pinsOpen} title={t('voice.chat.pins')}>{@render pinned()}</Dialog>
+{:else}
+	<BottomSheet bind:open={pinsOpen} title={t('voice.chat.pins')}>{@render pinned()}</BottomSheet>
 {/if}
 
 {#if wide && reactFor}

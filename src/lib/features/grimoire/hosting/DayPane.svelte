@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import DayPanel from '#lib/features/day/DayPanel.svelte';
@@ -19,14 +18,12 @@
 		grimoire: Grimoire;
 		/** What a day row's reminder tokens do on the board. */
 		tokens: PaneTokens;
-		/** The day, a drop-down to any other day or night (PhaseSelect); none before Start game. */
-		phase?: Snippet;
 		town: { can: boolean; called: boolean };
 		onExecute?: (seatId: SeatId, cause: CharacterId) => void;
 		onSavant?: (seatId: SeatId) => void;
 	}
 
-	let { grimoire, tokens, phase, town, onExecute, onSavant }: Props = $props();
+	let { grimoire, tokens, town, onExecute, onSavant }: Props = $props();
 	const day = $derived(new LiveDay(grimoire.open));
 	provideDayTokens(rows);
 	const total = $derived(
@@ -42,7 +39,6 @@
 		onDrag={tokens.drag}
 	/>{/snippet}
 
-{#if phase}<header>{@render phase()}</header>{/if}
 <div class="day-pane">
 	<DayPanel
 		game={day}
@@ -55,12 +51,6 @@
 </div>
 
 <style>
-	/* The pane's side inset, as the Night tab's head (NightPane). */
-	header {
-		display: flex;
-		margin-inline: var(--pane-gutter, 0rem);
-		padding-block-end: var(--space-2);
-	}
 	.day-pane {
 		/* The day's two columns (L45) follow the pane's width, not the window's. */
 		container: day / inline-size;
@@ -68,6 +58,7 @@
 		min-height: 0;
 		/* The pane's inset inside the scroll box (StorytellerPane). */
 		padding-inline: var(--pane-gutter, 0rem);
+		padding-block-end: var(--space-3);
 		overflow-y: auto;
 		/* Room kept for the scrollbar, so nothing moves as it comes and goes (Trevor, 2026-11-17). */
 		scrollbar-gutter: stable;
