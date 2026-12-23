@@ -1,5 +1,5 @@
 /**
- * What the board's lower left corner shows under the script's name (BoardCorner), worked out
+ * What the board shows with the script's name (BoardInfoLine, BoardCorner), worked out
  * once so the Storyteller's board and every phone's grim show the same lines (Trevor,
  * 2026-10-24: the player grim must show "the same information in the bottom left"). The
  * board sends it to phones in the room's public state (public-projection.ts).

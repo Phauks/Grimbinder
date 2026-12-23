@@ -50,7 +50,7 @@
 			{@render children()}
 			{#if !column}<SpotlightFace {call} />{/if}
 		</div>
-		<aside class="faces" class:roomy={wide.current} class:column>
+		<aside class="faces" data-screenshot="skip" class:roomy={wide.current} class:column>
 			<CallPanel {call} layout={column ? 'column' : 'narrow'} />
 		</aside>
 	</div>

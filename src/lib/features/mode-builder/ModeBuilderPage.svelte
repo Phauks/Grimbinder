@@ -7,7 +7,10 @@
 		clashes,
 		STANDARD,
 		wholeGamePartsOf,
-		type ModeSetup
+		type AnyGameFile,
+		type GameMode,
+		type ModeSetup,
+		type SpecialRule
 	} from '#lib/core/modes/index.ts';
 	import { gameSource } from '#lib/core/modes/game-copy.ts';
 	import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
@@ -24,7 +27,6 @@
 	import { provideBuilderGame } from './builder-game.ts';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
-	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -46,10 +48,9 @@
 	import DesignerNav from './DesignerNav.svelte';
 	import GameFlow from './GameFlow.svelte';
 	import GameHelper from './GameHelper.svelte';
-	import OpenFileDialog from './OpenFileDialog.svelte';
+	import OpenGameFile from './OpenGameFile.svelte';
 	import { roundOf } from './rounds/round-screens.ts';
 	import { ROUND, showScreen } from './rounds/round-sections.ts';
-	import { isOwn, ownFiles, removeSaved, type DesignerFile } from './saved-files.ts';
 	import TableFlow from './table/TableFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
@@ -88,7 +89,6 @@
 				designer.data = data;
 			})
 			.catch((e) => reportError(e, { area: 'modes' }));
-		openFromHash();
 	});
 
 	const draft = $derived(designer.draft);
@@ -224,11 +224,15 @@
 	});
 
 	/** What it was opened from, if it is one of this device's own. */
-	const savedOne = $derived<DesignerFile | undefined>(
-		draft.editing ? ownFiles().find((m) => m.id === draft.editing) : undefined
+	const savedOne = $derived<GameMode | SpecialRule | AnyGameFile | undefined>(
+		draft.editing
+			? (customModes.list.find((m) => m.id === draft.editing) ??
+					customRules.list.find((r) => r.id === draft.editing) ??
+					customGames.all.find((g) => g.id === draft.editing))
+			: undefined
 	);
 	/** A file's text without its revision stamp, which this device's saved copies leave off. */
-	const unstampedText = (m: DesignerFile) =>
+	const unstampedText = (m: GameMode | SpecialRule | AnyGameFile) =>
 		JSON.stringify(m, (key, value: unknown) => (key === 'revision' ? undefined : value));
 	const isSaved = $derived(
 		!!savedOne &&
@@ -242,8 +246,6 @@
 	let deleteOpen = $state(false);
 	let inspectOpen = $state(false);
 	let shareOpen = $state(false);
-	let replacing = $state.raw<DesignerFile>();
-	let replaceOpen = $state(false);
 	/**
 	 * Narrow windows show one of these at a time; wide ones show the editor always, with How it
 	 * plays or the output beside it.
@@ -366,9 +368,11 @@
 
 	function save(asNew = false) {
 		if (!wholeBuilt) return;
-		let value: DesignerFile = wholeBuilt;
+		let value: GameMode | SpecialRule | AnyGameFile = wholeBuilt;
 		if (asNew) {
-			const ids = new Set(ownFiles().map((m) => m.id));
+			const ids = new Set(
+				[...customModes.list, ...customRules.list, ...customGames.all].map((m) => m.id)
+			);
 			let n = 2;
 			while (ids.has(`${wholeBuilt.id}-${n}`)) n++;
 			value = { ...wholeBuilt, id: `${wholeBuilt.id}-${n}` };
@@ -405,21 +409,10 @@
 		});
 	}
 
-	function choose(m: DesignerFile) {
-		openOpen = false;
-		if (isEmptyDraft(draft)) openOne(m);
-		else {
-			replacing = m;
-			replaceOpen = true;
-		}
-	}
-	function openOne(m: DesignerFile) {
-		gameTalk.clear();
-		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
-		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
-		if (isOwn(m))
-			modeDraft.replace({ file: copy, editing: m.id, ...(tests === undefined ? {} : { tests }) });
-		else modeDraft.replace({ file: { ...copy, id: `${m.id}-copy` } });
+	function removeSaved(id: string) {
+		customModes.remove(id);
+		customRules.remove(id);
+		customGames.remove(id);
 	}
 
 	/**
@@ -436,20 +429,9 @@
 			details: text && text.length <= REPORT_LIMITS.details ? text : undefined
 		});
 	}
-
-	/** `/build-mode#edit=<id>` opens one of this device's own (Special rules' and New game's Edit). */
-	function openFromHash() {
-		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
-		if (!id) return;
-		history.replaceState(history.state, '', location.pathname);
-		const own = ownFiles().find((m) => m.id === id);
-		if (own && own.id !== draft.editing) choose(own);
-	}
 </script>
 
-<svelte:window onhashchange={openFromHash} />
-
-<Page title={t('modes.builder.heading')} wide>
+<Page title={t('modes.builder.heading')} full>
 	{#snippet actions()}
 		<BuilderTools
 			save={{
@@ -514,7 +496,8 @@
 						? '12rem minmax(0, 1fr)'
 						: 'minmax(0, 1fr)'}
 				on={two}
-				start={nav}
+				joined
+				start={three || tab === 'settings' ? nav : undefined}
 				startCard
 				end={plays}
 				endLabel={t('modes.designer.plays')}
@@ -664,16 +647,7 @@
 	mode={isSaved && savedOne?.kind !== 'game' ? savedOne : undefined}
 />
 
-<OpenFileDialog bind:open={openOpen} onChoose={choose} />
-
-<ConfirmDialog
-	bind:open={replaceOpen}
-	title={t('modes.builder.openReplace', { name: replacing?.name ?? '' })}
-	danger
-	onConfirm={() => replacing && openOne(replacing)}
->
-	<p>{t('modes.builder.openReplaceBody')}</p>
-</ConfirmDialog>
+<OpenGameFile bind:open={openOpen} />
 
 <ConfirmDialog
 	bind:open={clearOpen}
@@ -714,7 +688,7 @@
 	}
 	.back {
 		display: grid;
-		margin-bottom: var(--space-2);
+		padding: var(--space-2) var(--space-2) 0;
 	}
 	.side {
 		display: flex;
@@ -722,17 +696,20 @@
 		gap: var(--space-2);
 		min-width: 0;
 		padding: var(--space-3);
-		border: 1px solid var(--border); /* px-ok: hairline */
-		border-radius: var(--radius-sm);
-		background: var(--surface);
-		/* Behind the Helper's field, pinned to its foot. */
-		--helper-backdrop: var(--surface);
+		/* Room under the Helper's field, which is pinned to its foot. */
 		--pin-below: var(--space-3);
 	}
 	.settings {
 		display: grid;
-		gap: var(--space-3);
+		align-content: start;
 		min-width: 0;
+	}
+	/* The sections follow each other down the column, each under its own header band. */
+	.section > :global(.builder-card) {
+		border: 0;
+		border-bottom: var(--card-border);
+		border-radius: 0;
+		background: none;
 	}
 	.section {
 		scroll-margin-top: var(--space-3);
@@ -745,20 +722,28 @@
 	@container designer (max-width: 64rem) {
 		.tabs {
 			display: block;
-			margin-bottom: var(--space-2);
+			padding-inline: var(--space-3);
 		}
 		.side-tabs {
 			display: none;
 		}
-		.side {
-			padding: 0;
-			border: 0;
-			background: none;
+		/* How it plays or the output has the width to itself: no line at its edge. */
+		:is([data-tab='plays'], [data-tab='output']) :global(.column) {
+			--column-line: 0 none;
 		}
 		[data-tab='settings'] :global(.column:has(> .side)),
-		[data-tab='plays'] :global(.column:has(> :is(.nav-col, .settings))),
-		[data-tab='output'] :global(.column:has(> :is(.nav-col, .settings))) {
+		[data-tab='plays'] :global(.column:has(> .settings)),
+		[data-tab='output'] :global(.column:has(> .settings)) {
 			display: none;
+		}
+	}
+	/* A phone: the nav is a Go to drop-down over the editor. */
+	@container designer (max-width: 40rem) {
+		.nav-col {
+			padding: var(--space-3);
+		}
+		.back {
+			padding: 0 0 var(--space-2);
 		}
 	}
 	/* Outlined for a moment where the output jumped to. */
@@ -767,7 +752,8 @@
 		outline-offset: 2px; /* px-ok: focus ring */
 	}
 	.group {
-		margin: var(--space-2) 0 0;
+		margin: 0;
+		padding: var(--space-4) var(--space-3) var(--space-2);
 		font-size: 1rem;
 	}
 </style>

@@ -271,9 +271,12 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 		await route.fulfill({ json: { chats: chats.map((c) => ({ ...c, tellOfChannels: true })) } });
 	});
 	await bob.page.goto('/messages');
-	await toList(bob.page);
-	await channelRow(bob.page, 'general').tap();
 	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe has channels now' });
+	// Beside the list the first chat is open already, so the notice is up; a phone opens the chat.
+	await expect(async () => {
+		if (!(await notice.isVisible())) await channelRow(bob.page, 'general').tap({ timeout: 1000 });
+		await expect(notice).toBeVisible({ timeout: 2000 });
+	}).toPass();
 	const known = bob.page.waitForResponse('**/api/messages/know-channels');
 	await bob.page.unroute('**/api/messages');
 	await notice.getByRole('button', { name: 'Got it' }).tap();

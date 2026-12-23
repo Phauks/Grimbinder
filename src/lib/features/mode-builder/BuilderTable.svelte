@@ -48,7 +48,7 @@
 		min-width: 0;
 	}
 	.head {
-		padding: var(--space-1) var(--space-2);
+		padding: var(--space-1) var(--space-3);
 		background: var(--surface-raised);
 		border-bottom: 1px solid var(--border); /* px-ok: hairline */
 		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
