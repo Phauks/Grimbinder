@@ -53,7 +53,7 @@ test('one phone passed round: a fake from each but one, then the Prospector pick
 	const names = ['Bea', 'Cal', 'Dee'];
 	let realGold = '';
 	for (const [at, name] of names.entries()) {
-		await expect(page.getByTestId('fools-gold-pass')).toHaveText(`Pass the phone to ${name}`);
+		await expect(page.getByTestId('fools-gold-pass')).toHaveText(`Pass the device to ${name}`);
 		await expect(page.getByTestId('fools-gold-progress')).toHaveText(`${at} of 3 have answered.`);
 		if (await answer(page, `Fake from ${name}`, 'Done, pass it on')) realGold = name;
 	}
@@ -84,7 +84,7 @@ test('one phone passed round: a fake from each but one, then the Prospector pick
 	);
 
 	await page.getByRole('button', { name: 'Next, Bea' }).tap();
-	await expect(page.getByTestId('fools-gold-pass')).toHaveText('Pass the phone to Alex');
+	await expect(page.getByTestId('fools-gold-pass')).toHaveText('Pass the device to Alex');
 	await page.reload();
 	await expect(page.getByTestId('fools-gold-status')).toHaveText(
 		'Bea is the Prospector · Turn 2 of 8'

@@ -96,7 +96,7 @@ export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 					type: 'object of sounds',
 					optional: true,
 					about:
-						'What the Town Square and players’ phones play, each as data:audio/…;base64,… It never sounds on the Storyteller’s device.'
+						'What the Town Square and players’ devices play, each as data:audio/…;base64,… It never sounds on the Storyteller’s device.'
 				}
 			})
 		),

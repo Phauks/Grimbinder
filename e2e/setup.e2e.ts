@@ -786,16 +786,16 @@ test('the draw starts with no name and offers the open seats and phones', async 
 	const reveal = page.getByTestId('reveal');
 	await expect(reveal.getByTestId('reveal-player')).toHaveText('Pick your name');
 	// Bea and Cal's seats have no phone here.
-	await expect.poll(() => names(reveal)).toEqual(['Bea, No phone', 'Cal, No phone', 'Alex']);
+	await expect.poll(() => names(reveal)).toEqual(['Bea, No device', 'Cal, No device', 'Alex']);
 	// Cal drew it, so the tile goes to Cal's seat.
-	await reveal.getByRole('button', { name: 'Cal, No phone' }).tap();
+	await reveal.getByRole('button', { name: 'Cal, No device' }).tap();
 	await expect(reveal.getByTestId('reveal-player').getByTestId('player-badge')).toHaveText('Cal');
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 
 	await page.getByRole('button', { name: 'Tile 2', exact: true }).tap();
 	await expect(reveal.getByTestId('reveal-player')).toHaveText('Pick your name');
-	await expect.poll(() => names(reveal)).toEqual(['Bea, No phone', 'Alex']);
+	await expect.poll(() => names(reveal)).toEqual(['Bea, No device', 'Alex']);
 	await phoneContext.close();
 });
 
@@ -856,12 +856,12 @@ test('the names come before the token, marking shared names and phones with no n
 			'Maria',
 			'John, Another player has this name',
 			'John 2, Another player has this name',
-			'No name set on this phone'
+			'No name set on this device'
 		]);
-	await expect(reveal.getByRole('button', { name: 'No name set on this phone' })).toBeDisabled();
+	await expect(reveal.getByRole('button', { name: 'No name set on this device' })).toBeDisabled();
 	const warnings = reveal.getByTestId('reveal-name-warnings');
 	await expect(warnings).toContainText('2 players are called John');
-	await expect(warnings).toContainText('1 phone has no name yet');
+	await expect(warnings).toContainText('1 device has no name yet');
 	await expect(page.getByRole('button', { name: 'Reveal' })).toBeEnabled();
 
 	// Picked, the name and the phone's picture go in the top row; Reveal shows the token.

@@ -24,7 +24,8 @@ describe('settings for one game', () => {
 			setupForPlayers: 'town' as const,
 			timerPerPlayer: 45,
 			timerMinutes: 5,
-			timerShowTime: true
+			timerShowTime: true,
+			atNight: { chat: true, voice: false }
 		};
 		expect(parseGameSettings(stored, defaults)).toEqual(stored);
 	});
