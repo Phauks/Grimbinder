@@ -24,6 +24,8 @@ describe('the limits on rooms per address', () => {
 		expect(await ask('/api/room/123456', {}, env)).toBe(429);
 		const image = `/api/room/123456/image/${'a'.repeat(64)}`;
 		expect(await ask(image, { method: 'PUT', body: 'x' }, env)).toBe(429);
+		const clock = image.replace('/image/', '/clock/');
+		expect(await ask(clock, { method: 'PUT', body: 'x' }, env)).toBe(429);
 	});
 
 	it('are off for the e2e server, whose tests share one address', async () => {

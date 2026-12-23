@@ -62,6 +62,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:laurels:v1': { home: 'synced', why: 'laurels added (kind library-item)' },
 	'grim-games:backgrounds:library:v1': { home: 'synced', why: 'backgrounds added (library-item)' },
 	'grim-games-art': { home: 'synced', why: 'art packs (kind media)' },
+	'grim-games-clocks': { home: 'synced', why: 'nomination clocks (kind media)' },
 	'grim-games-sounds': { home: 'synced', why: 'sound packs (kind media)' },
 	'grim-games-backgrounds': {
 		home: 'synced',
@@ -163,6 +164,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
+	'grim-games:age-said:v1': {
+		home: 'device',
+		why: 'the age someone without an account said they are at least'
+	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },

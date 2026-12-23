@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { AGES } from '#lib/core/ages.ts';
 	import { APP_NAME } from '#lib/core/brand.ts';
 	// Describes only what the app does today: update it in the same PR as any feature that sends
 	// or stores something new. The sections on reasons, rights and where data goes are what GDPR
@@ -61,6 +62,10 @@
 			<li>
 				Sound packs you add or make, with their recordings (IndexedDB). They also go to your account
 				if you sign in, and the ones your game uses go to a live room you share, below.
+			</li>
+			<li>
+				Nomination clocks you add or make, with their pictures (IndexedDB). They also go to your
+				account if you sign in, and the one your board shows goes to a live room you share, below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
@@ -193,6 +198,12 @@
 			When the Storyteller's game uses sound packs, their device uploads a copy of each to the room,
 			so phones and table displays there can play them. The room keeps at most four, which anyone
 			with the room code and a pack's long name can load, and deletes them with the room.
+		</p>
+		<p>
+			When the Storyteller's board shows a nomination clock of theirs, their device uploads a copy
+			of it to the room, so every phone and table display shows the same one. The room keeps one,
+			which anyone with the room code and the clock's long name can load, and deletes it with the
+			room.
 		</p>
 		<p>
 			A player's phone, and the Storyteller's, also sends the room what they wrote about themselves
@@ -333,10 +344,12 @@
 	<AccountsSection />
 	<PageSection title="Age">
 		<p>
-			Accounts are for people 13 or over. Public games, live or scheduled, are played with people
-			you may not know, so listing or joining one is for people 18 or over. We take your word for
-			both and ask for no proof. If we learn that a child under 13 made an account, we delete it; if
-			you know of one, tell us through Submit feedback.
+			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
+			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
+			over. We take your word for it and ask for no proof. Without an account, what you say before a call
+			stays on your device. If we learn that a child under {AGES.account} made an account, we delete it;
+			if you know of one, tell us through Submit feedback.
+			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>
 	</PageSection>
 	<PageSection title="Public and scheduled games">

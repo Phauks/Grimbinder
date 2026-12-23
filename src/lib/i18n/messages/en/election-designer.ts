@@ -9,7 +9,7 @@ export const electionDesigner = {
 	'election-designer.played.boardAbout': 'A host runs it on the board, as Werewolf plays',
 	'election-designer.played.election': 'Elections',
 	'election-designer.played.electionAbout':
-		'The app runs it: nominate, vote, play cards, as Secret Hitler and Avalon play',
+		'The app runs it: nominate, vote, play cards, as Crooked Council and Avalon play',
 	'election-designer.startFrom': 'Start from',
 
 	'election-designer.teams': 'Teams',

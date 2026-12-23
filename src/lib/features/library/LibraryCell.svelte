@@ -54,7 +54,8 @@
 		achievements: 'achievement',
 		laurel: 'laurel',
 		'info-tokens': 'info',
-		theme: 'appearance'
+		theme: 'appearance',
+		clock: 'timer'
 	};
 </script>
 

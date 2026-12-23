@@ -26,6 +26,7 @@ import { localShare, SharedScript, type ShareEnv } from './share.ts';
 import type { DataAnswer, DataCall, DataKind } from './shared-data.ts';
 import * as copies from './copies/copies.ts';
 import type { RestoreRequest } from '../src/lib/features/account/admin-copies-protocol.ts';
+import { copyStatus, type CopyStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import { FriendBook } from './friends/book.ts';
 import { FriendGroup } from './friends/group.ts';
 import { GameLedger } from './game-ledger.ts';
@@ -136,6 +137,11 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	listCopies() {
 		return copies.listCopies(this.env);
+	}
+
+	async copyStatus(): Promise<CopyStatus> {
+		const { newest, full } = await copies.newestCopies(this.env);
+		return copyStatus(newest, full, Date.now());
 	}
 
 	takeCopy() {

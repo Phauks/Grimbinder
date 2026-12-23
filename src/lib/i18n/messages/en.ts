@@ -49,6 +49,7 @@ import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
+import { nominationClock } from '#lib/i18n/messages/en/nomination-clock.ts';
 import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
@@ -118,6 +119,7 @@ export const en = {
 	...achievements,
 	...laurels,
 	...themes,
+	...nominationClock,
 	...apiKeys,
 	...twoRooms
 } as const satisfies Catalog;

@@ -7,7 +7,7 @@
  * A round (from each game's `source`, paraphrased): the leader nominates, everyone living votes
  * at once, and more than half yes elects the nominees (a tie fails). A failed vote moves the
  * fail track on; at its limit the top card is enacted with no power, or a team wins. Then:
- * - Policies (https://secrethitler.io/rules): the leader draws cards, discards one and passes
+ * - Policies (Crooked Council): the leader draws cards, discards one and passes
  *   the rest; the partner enacts one (or, once unlocked, asks to veto). A filled track space
  *   may give the leader a power.
  * - Quests (https://rulespal.com/resistance-avalon/rulebook): each seat on the team plays one

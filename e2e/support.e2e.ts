@@ -17,6 +17,7 @@ test('Support sits beneath About and holds the Ko-fi button', async ({ page }) =
 		'Roadmap',
 		'Privacy',
 		'Terms',
+		'Age requirements',
 		'Security and rules'
 	]);
 	await app.filter({ hasText: 'Support' }).click();

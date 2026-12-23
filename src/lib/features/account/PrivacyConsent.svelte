@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { AGES } from '#lib/core/ages.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -43,8 +44,11 @@
 	<p>
 		<a href={resolve('/privacy')} target="_blank" rel="noopener">{t('account.privacy.read')}</a>
 	</p>
+	<p>
+		<a href={resolve('/ages')} target="_blank" rel="noopener">{t('shell.ages')}</a>
+	</p>
 	<Toggle
-		label={t('account.privacy.accept')}
+		label={t('account.privacy.accept', { age: AGES.account })}
 		checked={accepted}
 		onChange={(on) => (accepted = on)}
 	/>

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import avalon from './avalon.json' with { type: 'json' };
-import secretHitler from './secret-hitler.json' with { type: 'json' };
+import crookedCouncil from './crooked-council.json' with { type: 'json' };
 import { readElection } from './read-election.ts';
 import { readGame } from './read.ts';
 
@@ -30,7 +30,7 @@ function issues(file: unknown): readonly string[] {
 
 describe('an election game file', () => {
 	it('reads the bundled games', () => {
-		expect(issues(secretHitler)).toEqual([]);
+		expect(issues(crookedCouncil)).toEqual([]);
 		expect(issues(avalon)).toEqual([]);
 	});
 
@@ -122,37 +122,37 @@ describe('an election game file', () => {
 		['a table too big for a room', avalon, { 'setup.max': 1e9 }, 'setup.max: no more than 20'],
 		[
 			'a deck too big to build',
-			secretHitler,
-			{ 'election.policies.deck.fascist': 1e9 },
+			crookedCouncil,
+			{ 'election.policies.deck.crooked': 1e9 },
 			'election.policies.deck: no more than 200'
 		],
 		[
 			'a deck that runs out',
-			secretHitler,
-			{ 'election.policies.deck.fascist': 5 },
+			crookedCouncil,
+			{ 'election.policies.deck.crooked': 5 },
 			'election.policies.deck: must hold at least 12 cards, or it runs out'
 		],
 		[
 			'a leader with nothing to pass on',
-			secretHitler,
+			crookedCouncil,
 			{ 'election.policies.draw': 1 },
 			'election.policies.draw: must be at least 2'
 		],
 		[
 			'a card with no track',
-			secretHitler,
-			{ 'election.policies.tracks.0.card': 'fascist' },
-			'election.policies.tracks: one for “liberal”'
+			crookedCouncil,
+			{ 'election.policies.tracks.0.card': 'crooked' },
+			'election.policies.tracks: one for “fair”'
 		],
 		[
 			'more powers than the track has spaces',
-			secretHitler,
+			crookedCouncil,
 			{ 'election.policies.tracks.1.length': 4 },
 			'election.policies.tracks[1].powers[0].spaces: more than the track’s 4'
 		],
 		[
 			'deaths that leave nobody to nominate',
-			secretHitler,
+			crookedCouncil,
 			{
 				'election.policies.tracks.1.powers.0.spaces': ['none', 'execute', 'execute', 'execute']
 			},
@@ -160,9 +160,9 @@ describe('an election game file', () => {
 		],
 		[
 			'a role killed that it lacks',
-			secretHitler,
-			{ 'election.policies.killedWin.role': 'stalin' },
-			'election.policies.killedWin.role: no type “stalin”'
+			crookedCouncil,
+			{ 'election.policies.killedWin.role': 'marshal' },
+			'election.policies.killedWin.role: no type “marshal”'
 		]
 	])('names %s', (_what, file, changes, issue) => {
 		expect(issues(changed(file, changes))).toContain(issue);

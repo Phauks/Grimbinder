@@ -1,13 +1,13 @@
 /**
  * The Workshop's charts (Trevor, 2026-12-18, menu option A): the listed items ranked one way.
- * Trending ranks what was first published in the last week or month by favourites, so a new
- * item can lead it; the other charts rank everything.
+ * Trending ranks by what each gained in the last week, however long it has been in the Workshop;
+ * how long that is narrows any chart, on its own (Trevor, 2026-12-23: "Separate trending from
+ * duration of time in workshop").
  */
 import type { WorkshopItem } from './workshop.ts';
 
 export const WORKSHOP_CHARTS = [
-	'trending-week',
-	'trending-month',
+	'trending',
 	'downloads',
 	'favourites',
 	'newest',
@@ -15,18 +15,30 @@ export const WORKSHOP_CHARTS = [
 ] as const;
 export type WorkshopChart = (typeof WORKSHOP_CHARTS)[number];
 
-const DAY = 24 * 60 * 60 * 1000;
+/** How long an item has been in the Workshop, since it was first published. */
+export const WORKSHOP_AGES = ['any', 'week', 'month', 'year'] as const;
+export type WorkshopAge = (typeof WORKSHOP_AGES)[number];
 
-/** How far back a chart looks for first publishing; the others take every item. */
-const WINDOW: Partial<Record<WorkshopChart, number>> = {
-	'trending-week': 7 * DAY,
-	'trending-month': 28 * DAY
+export const DAY = 24 * 60 * 60 * 1000;
+
+/** How many days back Trending counts, today included. */
+export const TRENDING_DAYS = 7;
+
+const DAYS: Record<WorkshopAge, number> = {
+	any: Number.POSITIVE_INFINITY,
+	week: 7,
+	month: 28,
+	year: 365
 };
 
 /** What a chart ranks by, most first; the next number settles a tie. */
 const RANK: Record<WorkshopChart, (item: WorkshopItem) => readonly number[]> = {
-	'trending-week': (item) => [item.favourites, item.downloads, item.published],
-	'trending-month': (item) => [item.favourites, item.downloads, item.published],
+	trending: (item) => [
+		item.lately?.favourites ?? 0,
+		item.lately?.downloads ?? 0,
+		item.favourites,
+		item.downloads
+	],
 	downloads: (item) => [item.downloads, item.favourites],
 	favourites: (item) => [item.favourites, item.downloads],
 	newest: (item) => [item.published],
@@ -34,18 +46,21 @@ const RANK: Record<WorkshopChart, (item: WorkshopItem) => readonly number[]> = {
 };
 
 /** A chart's items, best first; full ties keep the order they came in. */
-export function chartItems(
+export function chartItems(items: readonly WorkshopItem[], chart: WorkshopChart): WorkshopItem[] {
+	const rank = RANK[chart];
+	return [...items].sort((a, b) => {
+		const [left, right] = [rank(a), rank(b)];
+		const at = left.findIndex((value, i) => value !== right[i]);
+		return at === -1 ? 0 : right[at] - left[at];
+	});
+}
+
+/** The items first published within `age` of `now`. */
+export function itemsOfAge(
 	items: readonly WorkshopItem[],
-	chart: WorkshopChart,
+	age: WorkshopAge,
 	now: number
 ): WorkshopItem[] {
-	const since = now - (WINDOW[chart] ?? Number.POSITIVE_INFINITY);
-	const rank = RANK[chart];
-	return items
-		.filter((item) => item.published >= since)
-		.sort((a, b) => {
-			const [left, right] = [rank(a), rank(b)];
-			const at = left.findIndex((value, i) => value !== right[i]);
-			return at === -1 ? 0 : right[at] - left[at];
-		});
+	const since = now - DAYS[age] * DAY;
+	return items.filter((item) => item.published >= since);
 }

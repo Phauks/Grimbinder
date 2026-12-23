@@ -6,6 +6,7 @@ import { makeRoomCode, normaliseRoomCode } from '../src/lib/core/sync/room-code.
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
 import { parseRoomScriptPath } from '../src/lib/core/sync/own-files.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
+import { parseRoomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { clientAddress } from './http.ts';
@@ -17,8 +18,9 @@ import { allowed, type LimitsEnv } from './rate-limits.ts';
  * `POST /api/rooms` opens a room (body: the host key's hash) and returns its code;
  * `GET /api/room/<code>` says whether it is open and what game it holds (`RoomPreview`), or
  * upgrades to the room's WebSocket; `/api/room/<code>/image/<hash>` uploads (PUT) or loads
- * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack
- * and `/api/room/<code>/sounds/<hash>` a sound pack.
+ * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack,
+ * `/api/room/<code>/sounds/<hash>` a sound pack and `/api/room/<code>/clock/<hash>` its
+ * nomination clock.
  * Returns undefined for other paths.
  */
 export async function handleRoom(
@@ -50,6 +52,7 @@ export async function handleRoom(
 		parseRoomImagePath(url.pathname) ??
 		parseRoomArtPath(url.pathname) ??
 		parseRoomSoundPackPath(url.pathname) ??
+		parseRoomClockPath(url.pathname) ??
 		parseRoomScriptPath(url.pathname);
 	if (image) {
 		const code = normaliseRoomCode(image.code);

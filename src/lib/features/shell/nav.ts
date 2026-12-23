@@ -47,6 +47,7 @@ export interface NavItem {
 		| '/roadmap'
 		| '/privacy'
 		| '/terms'
+		| '/ages'
 		| '/security';
 	label: MessageKey;
 	icon: IconSlot;
@@ -306,6 +307,8 @@ export const APP_ITEMS: readonly NavItem[] = [
 	{ id: 'roadmap', path: '/roadmap', label: 'shell.roadmap', icon: 'forward' },
 	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' },
 	{ id: 'terms', path: '/terms', label: 'shell.terms', icon: 'glossary' },
+	// Every age rule in one place (Trevor, 2026-12-22: its own page, option A).
+	{ id: 'ages', path: '/ages', label: 'shell.ages', icon: 'players' },
 	// How the app is kept secure and the rules it works to (Trevor, 2026-12-22).
 	{ id: 'security', path: '/security', label: 'shell.security', icon: 'protected' }
 ];
