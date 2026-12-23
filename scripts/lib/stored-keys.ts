@@ -185,6 +185,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:character-lab:v1': { home: 'device', why: "an admin's Character Lab bench" },
 	'grim-games:checked-characters:v1': { home: 'device', why: 'a setup in progress' },
+	'grim-games:kept-choices:v1': { home: 'device', why: 'a setup in progress' },
 	'grim-games:setup-selection': { home: 'device', why: 'a setup in progress' },
 	'grim-games:election-play-on:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:room-needs:answered': {
