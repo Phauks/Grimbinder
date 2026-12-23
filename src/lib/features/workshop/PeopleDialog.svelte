@@ -60,7 +60,12 @@
 
 <Dialog bind:open {title}>
 	<div class="people">
-		<FriendRows items={rows} key={(row) => row.name} testid="workshop-people">
+		<FriendRows
+			items={rows}
+			key={(row) => row.name}
+			testid="workshop-people"
+			none={{ icon: 'friends', text: t('none.people') }}
+		>
 			{#snippet label(row)}
 				<AuthorLink name={row.name} />
 				<span class="role"
