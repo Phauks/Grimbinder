@@ -44,7 +44,7 @@
 					{@render who(n.nominee)}
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="vote" text={t('none.nominations')} />
 			{/each}
 		</ol>
 	</Collapsible>
@@ -57,7 +57,7 @@
 			{#each today.executions as seatId, i (i)}
 				<li>{@render who(seatId)}</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="dead" text={t('none.executions')} />
 			{/each}
 		</ul>
 	</Collapsible>

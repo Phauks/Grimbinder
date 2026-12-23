@@ -31,7 +31,11 @@
 >
 <Popover bind:open title={t('voice.talk.watchers')} anchor={button}>
 	<ul data-testid="talk-watcher-names">
-		{#each watchers as id (id)}<li>{talkName(call, id)}</li>{:else}<NoneState as="li" />{/each}
+		{#each watchers as id (id)}<li>{talkName(call, id)}</li>{:else}<NoneState
+				as="li"
+				icon="watchers"
+				text={t('none.spectators')}
+			/>{/each}
 	</ul>
 </Popover>
 

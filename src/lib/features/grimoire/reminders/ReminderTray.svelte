@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import SheetHandle from '#lib/ui/primitives/SheetHandle.svelte';
@@ -344,7 +345,7 @@
 					{@render item(entry.item, true)}
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="reminder" text={t('none.reminders')} />
 			{/each}
 		</ul>
 		<SideScrollbar {row} {label} />
