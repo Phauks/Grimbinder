@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick, untrack, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -12,7 +12,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
+	import type { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
 	import { offlineHash, offlineRoomFrom, scannedScriptHash } from '#lib/features/scripts/share.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
@@ -362,17 +362,26 @@
 	let scanPieces = $state.raw<boolean[]>([]);
 	/** The live room an animated code's frames name, carried on to /play (2026-10-27). */
 	let scanRoom: string | undefined;
-	let frames = new QrFrameCollector();
+	let frames: QrFrameCollector | undefined;
+	/** The camera and what reads an animated code, downloaded the first time someone scans. */
+	async function loadScanner() {
+		const [scanner, { QrFrameCollector }] = await Promise.all([
+			import('#lib/ui/share/QrScanner.svelte'),
+			import('#lib/core/codes/qr-frames.ts')
+		]);
+		frames ??= new QrFrameCollector();
+		return scanner;
+	}
 	$effect(() => {
 		if (scanning) return;
 		scanProblem = '';
 		scanProgress = '';
 		scanPieces = [];
 		scanRoom = undefined;
-		frames = new QrFrameCollector();
+		frames = undefined;
 	});
 	function scanned(text: string): boolean {
-		const frame = frames.add(text);
+		const frame = frames?.add(text);
 		if (frame) scanRoom = offlineRoomFrom(text) ?? scanRoom;
 		if (frame?.kind === 'frame') {
 			scanProblem = '';
@@ -411,7 +420,7 @@
 		const first = location.hash;
 		history.replaceState(history.state, '', location.pathname + location.search);
 		scanning = true;
-		void tick().then(() => scanned(first));
+		void loadScanner().then(() => scanned(first));
 	});
 
 	/**
@@ -547,7 +556,7 @@
 		</div>
 	</div>
 	<Dialog bind:open={scanning} title={t('share.scan')}>
-		{#if scanning}{#await import('#lib/ui/share/QrScanner.svelte') then { default: QrScanner }}<QrScanner
+		{#if scanning}{#await loadScanner() then { default: QrScanner }}<QrScanner
 					onRead={scanned}
 					problem={scanProblem}
 					progress={scanProgress}

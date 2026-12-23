@@ -9,7 +9,6 @@
 	 * picture keeps its size and a laurel stays outside it. Fills its parent, the picture's box.
 	 */
 	let { id }: { id: FlagId } = $props();
-	const art = $derived(FLAG_ART[id]);
 	const clip = $props.id();
 	/** The ring's inner edge; the picture's own edge is 50. */
 	const INNER = 41;
@@ -35,8 +34,8 @@
 			viewBox="0 0 30 20"
 			width="100"
 			height="100"
-			preserveAspectRatio={art.side === 'left' ? 'xMinYMid slice' : 'xMidYMid slice'}
-			><FlagShapes shapes={art.ring ?? art.shapes} /></svg
+			preserveAspectRatio={FLAG_ART[id].side === 'left' ? 'xMinYMid slice' : 'xMidYMid slice'}
+			><FlagShapes {id} ring /></svg
 		></g
 	>
 	<circle cx="50" cy="50" r={INNER} />

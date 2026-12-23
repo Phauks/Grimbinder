@@ -1,17 +1,19 @@
 <script lang="ts">
 	import { nameFlags, type ShownFlags } from '#lib/core/profile/flags.ts';
-	import Flag from './Flag.svelte';
 
 	/**
 	 * The flags someone shows beside their name (Trevor, 2026-12-23), after it, in the same line;
 	 * nothing for someone with none, or whose flag is a ring round their picture (`FlagRing`).
+	 * The drawings download the first time a flag shows, into room kept for them.
 	 */
 	let { flags }: { flags?: ShownFlags } = $props();
 	const shown = $derived(nameFlags(flags));
 </script>
 
 {#if shown.length}<span class="flags" data-testid="name-flags"
-		>{#each shown as id (id)}<Flag {id} />{/each}</span
+		>{#each shown as id (id)}<span class="room"
+				>{#await import('./Flag.svelte') then { default: Flag }}<Flag {id} />{/await}</span
+			>{/each}</span
 	>{/if}
 
 <style>
@@ -20,5 +22,12 @@
 		flex: none;
 		align-items: center;
 		gap: 0.3em;
+	}
+	/* One flag's box, as `Flag.svelte` sizes it, so the name never moves when it arrives. */
+	.room {
+		display: inline-flex;
+		flex: none;
+		height: var(--flag-size, 0.8em);
+		aspect-ratio: 3 / 2;
 	}
 </style>

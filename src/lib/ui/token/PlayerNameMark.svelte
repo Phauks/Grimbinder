@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { FLAG_ART } from '#lib/core/profile/flag-art.ts';
 	import { nameFlags, type ShownFlags } from '#lib/core/profile/flags.ts';
-	import FlagShapes from '#lib/ui/flags/FlagShapes.svelte';
 
 	/**
 	 * A seat's player name in a pill straddling the bottom of its token's rim (Trevor,
@@ -46,7 +44,10 @@
 			width={FLAG}
 			height={(FLAG * 2) / 3}
 			viewBox="0 0 30 20"
-			data-flag={id}><FlagShapes shapes={FLAG_ART[id].shapes} /></svg
+			data-flag={id}
+			>{#await import('#lib/ui/flags/FlagShapes.svelte') then { default: FlagShapes }}<FlagShapes
+					{id}
+				/>{/await}</svg
 		>{/each}
 </svg>
 

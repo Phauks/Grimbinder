@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { FLAG_ART } from '#lib/core/profile/flag-art.ts';
 	import type { FlagId } from '#lib/core/profile/flags.ts';
 	import FlagShapes from './FlagShapes.svelte';
 	import { flagLabel } from './flag-label.ts';
@@ -19,7 +18,7 @@
 	aria-label={named ? undefined : label}
 	aria-hidden={named || undefined}
 	data-flag={id}
-	>{#if !named}<title>{label}</title>{/if}<FlagShapes shapes={FLAG_ART[id].shapes} /></svg
+	>{#if !named}<title>{label}</title>{/if}<FlagShapes {id} /></svg
 >
 
 <style>

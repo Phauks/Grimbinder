@@ -6,7 +6,7 @@
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
-	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 
 	/**
 	 * A seat's avatar in its sheet's header (2026-10-27); a tap opens that player's profile
@@ -36,7 +36,17 @@
 	onclick={() => (open = true)}
 	><span class="face"><AvatarFace {avatar} {name} {picture} {flags} /></span></button
 >
-<PlayerProfileDialog bind:open {name} {avatar} {picture} {frame} {flags} {words} {friend} />
+<LazyDialog
+	load={() => import('./PlayerProfileDialog.svelte')}
+	bind:open
+	{name}
+	{avatar}
+	{picture}
+	{frame}
+	{flags}
+	{words}
+	{friend}
+/>
 
 <style>
 	.seat-avatar {

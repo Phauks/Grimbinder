@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Game, SeatId } from '#lib/core/model/index.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
-	import PlayerProfileDialog from '#lib/features/player/PlayerProfileDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { wordsOf } from '#lib/core/sync/room-look.ts';
 	import { seatFlagsOf } from './seat-flags.svelte.ts';
@@ -23,7 +23,8 @@
 	const flagsOf = seatFlagsOf();
 </script>
 
-{#if seat?.avatar && seatId}<PlayerProfileDialog
+{#if seat?.avatar && seatId}<LazyDialog
+		load={() => import('#lib/features/player/PlayerProfileDialog.svelte')}
 		bind:open
 		name={seatName(game, seatId)}
 		avatar={seat.avatar}

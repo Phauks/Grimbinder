@@ -2,7 +2,6 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { initialsOf, type AvatarId } from '#lib/core/avatars/index.ts';
 	import { ringFlag, type ShownFlags } from '#lib/core/profile/flags.ts';
-	import FlagRing from '#lib/ui/flags/FlagRing.svelte';
 
 	/**
 	 * A player's avatar (plan R6) as a token face: their initials on the token's own colours
@@ -42,7 +41,9 @@
 			><text x="50" y="50" font-size="42" text-anchor="middle" dominant-baseline="central"
 				>{initials}</text
 			></svg
-		>{/if}{#if ring}<FlagRing id={ring} />{/if}</span
+		>{/if}{#if ring}{#await import('#lib/ui/flags/FlagRing.svelte') then { default: FlagRing }}<FlagRing
+				id={ring}
+			/>{/await}{/if}</span
 >
 
 <style>
