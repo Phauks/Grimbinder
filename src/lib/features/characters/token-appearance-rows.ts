@@ -22,7 +22,6 @@ export const TOKEN_APPEARANCE_ROWS = {
 		range: ICON_SCALE
 	},
 	nightBadges: { label: 'characters.nightBadges', help: 'characters.nightBadgesHelp' },
-	reminderCount: { label: 'characters.reminderCount', help: 'characters.reminderCountHelp' },
 	badgeScale: {
 		label: 'characters.badgeSize',
 		help: 'characters.badgeSizeHelp',

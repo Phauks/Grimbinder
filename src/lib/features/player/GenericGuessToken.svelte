@@ -29,11 +29,7 @@
 	role={face ? undefined : 'img'}
 	aria-label={face ? undefined : label}
 >
-	{#if face}<TokenFace
-			{label}
-			marks={{ firstNight: false, otherNight: false, reminders: 0 }}
-			{size}
-		/>{/if}
+	{#if face}<TokenFace {label} marks={{ firstNight: false, otherNight: false }} {size} />{/if}
 	<span class="room"
 		><span class="word" aria-hidden="true" {@attach fitWords(label)}>{label}</span></span
 	>
