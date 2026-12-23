@@ -9,7 +9,7 @@ import { searchShowcase, SHOWCASE_GROUPS, spotOf } from './showcase-items.ts';
 /**
  * The Features page keeps up with the app (Trevor, 2026-12-16: "when a feature is added, we
  * remember and will add functionality here"). Every page of the app and every view of the
- * game's pane is either a row on the Features page (showcase-items.ts) or listed below with
+ * game's pane is either a row on the Features page (game-features.ts, other-features.ts) or listed below with
  * why not, so a new page or view fails here until someone decides.
  */
 
@@ -102,12 +102,17 @@ describe('the Features page keeps up with the app', () => {
 
 	it('shows every page, or says why not', () => {
 		const missing = all.filter((r) => !shownRoutes.has(r) && !listed(r));
-		expect(missing, 'add a row to showcase-items.ts for each new page').toEqual([]);
+		expect(missing, 'add a row to game-features.ts or other-features.ts for each new page').toEqual(
+			[]
+		);
 	});
 
 	it("shows every view of the game's pane, or says why not", () => {
 		const missing = views.filter((v) => !shownViews.has(v) && !listed(`pane:${v}`));
-		expect(missing, 'add a row to showcase-items.ts for each new pane view').toEqual([]);
+		expect(
+			missing,
+			'add a row to game-features.ts or other-features.ts for each new pane view'
+		).toEqual([]);
 	});
 
 	it('lists nothing that is gone or already shown', () => {
