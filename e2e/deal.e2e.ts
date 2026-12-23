@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
 import { pickScript, toBoard } from './new-game.ts';
-import { dealToEveryone } from './deal.ts';
+import { dealToEveryone, notEveryone } from './deal.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Deal (Trevor, 2026-10-26: "auto select characters and send to players"): the bag goes to the
@@ -102,12 +102,29 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await check.getByRole('button', { name: 'Deal again' }).tap();
 	await expect(phone.getByTestId('your-character')).toHaveCount(0);
 	const dealt = await has(2);
-	await page.getByRole('button', { name: 'Show characters', exact: true }).tap();
+	// It says who has no phone before it leaves the board for the draw (Trevor, 2026-12-23: "it
+	// goes back to the draw screen. Not sure why"). Cancel or Escape goes on checking the deal.
+	const showAll = page.getByRole('button', { name: 'Show characters', exact: true });
+	const ask = notEveryone(page);
+	await showAll.tap();
+	await expect(ask.getByTestId('roles-gap')).toHaveCount(4);
+	await ask.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(ask).toBeHidden();
+	await expect(check).toBeVisible();
+	await showAll.tap();
+	await expect(ask).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(ask).toBeHidden();
+	await expect(check).toBeVisible();
+	await expect(phone.getByTestId('your-character')).toHaveCount(0);
+	await showAll.tap();
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(check).toBeHidden();
 	// Deal shows them as Show characters does (Trevor, 2026-11-06: "it does not open the board
 	// to showcase the tokens to non-phone players"): the draw holds a tile with each name of a
 	// player with no phone, by name, and Alex's phone sees theirs on the phone.
 	await expect(page).toHaveURL(`${board}/draw`);
+	await expect(page.getByRole('heading', { name: 'No phone', exact: true })).toBeVisible();
 	const named = namedTiles(page);
 	await expect(named).toHaveCount(4);
 	const dealtNames = await named.evaluateAll((tiles) => tiles.map((t) => t.ariaLabel));
@@ -191,7 +208,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	// Shown again, and hidden by hand. Every seat has a character but only seat 2 has a phone,
 	// so it first says who won't see theirs (Trevor, 2026-10-31); Cancel shows nothing.
 	await toggle.tap();
-	const warning = page.getByRole('alertdialog', { name: 'Not every player will see a character' });
+	const warning = notEveryone(page);
 	const gaps = warning.getByTestId('roles-gap');
 	await expect(gaps).toHaveCount(4);
 	await expect(gaps.first()).toContainText('Seat 1');
@@ -280,10 +297,7 @@ test('characters set on the board give players with no phone a name tile to see 
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	await page.goto(`${board}/players`);
 	await page.getByTestId('roles-show').tap();
-	await page
-		.getByRole('alertdialog', { name: 'Not every player will see a character' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	await notEveryone(page).getByRole('button', { name: 'Confirm' }).tap();
 
 	// No bag, yet the draw has a tile for each, held, with the player's name on it.
 	await expect(page).toHaveURL(`${board}/draw`);
@@ -336,10 +350,12 @@ test('a phone that joins is named on a seat and gets its character from Deal', a
 	await expectSettingsNamed(phone, 'Phone');
 
 	// No seat named by hand: Deal puts the phone's name on seat 1, and the phone sits there.
-	await dealToEveryone(page, { show: true });
+	// Shown on the phones alone, the Storyteller stays on the board (Trevor, 2026-12-23).
+	await dealToEveryone(page, { show: 'phones' });
+	await expect(page).toHaveURL(new RegExp(`${board}(#.*)?$`));
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '1');
 	await expect(phone.getByTestId('your-character')).toBeVisible();
-	await page.goto(board);
+	await expect(page).toHaveURL(new RegExp(`${board}(#.*)?$`));
 	await expect(page.getByRole('button', { name: /^Seat 1: Phone/ })).toBeVisible();
 	await phoneContext.close();
 });
@@ -378,7 +394,7 @@ test('a Traveller’s phone holds to see only "You are Evil"', async ({
 	).toHaveAttribute('data-phone', 'here');
 	await page.getByTestId('roles-show').tap();
 	// No seat has a character yet, and only Sam's has a phone (Trevor, 2026-10-31).
-	const warning = page.getByRole('alertdialog', { name: 'Not every player will see a character' });
+	const warning = notEveryone(page);
 	await expect(warning.getByTestId('roles-gap').first()).toContainText('Sam');
 	await expect(warning.getByTestId('roles-gap').first()).toHaveText(/Sam\s*No character$/);
 	await warning.getByRole('button', { name: 'Confirm' }).tap();

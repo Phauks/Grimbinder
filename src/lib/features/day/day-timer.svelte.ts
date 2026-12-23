@@ -5,6 +5,7 @@ import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { unlockSound, vibrate } from '#lib/features/sound/sound.ts';
+import { keepTimer, keptTimer } from './timer-store.ts';
 import { keepScreenAwake } from './timer-wake-lock.ts';
 
 const { adjust, dayTimer, elapsed, isFresh, isOver, isRunning, pause, remaining, shown, start } =
@@ -26,7 +27,8 @@ function newTimer(alive: number): DayTimer {
  * vibrates where it can, the room plays the chosen sound (`timerSound`, unless `timerSoundOn` is
  * off), and `done` turns on. Counting down to 0:00, by running out or by taking time off, also
  * calls Back to town (`onTimeUp`). While it runs the screen stays on (`timerKeepAwake`), so the
- * phone doesn't lock mid-day.
+ * phone doesn't lock mid-day. The day being played is kept on the device (timer-store.ts), so a
+ * reload or an app update opens it as it was, still running.
  */
 class LiveDayTimer {
 	#timer = $state<DayTimer>(dayTimer(0));
@@ -35,7 +37,12 @@ class LiveDayTimer {
 	/** The target was signalled; set again only once it is moved past the time used. */
 	#signalled = false;
 	/** The length was changed by hand, so it no longer follows the living players. */
-	#adjusted = false;
+	#adjusted = $state(false);
+	/**
+	 * Started, changed or reset since Back to town (`call-town.ts` turns it off), so the clock
+	 * shows its time again and not Town.
+	 */
+	usedSinceTown = $state(false);
 	/** Which game and day the timer is for (`newDay`). */
 	#day: string | undefined;
 	/** What reaching 0:00 counting down does (`onTimeUp`). */
@@ -64,6 +71,10 @@ class LiveDayTimer {
 	get fresh(): boolean {
 		return isFresh(this.#timer);
 	}
+	/** Never started, and its length is still the game's own: Reset has nothing to do. */
+	get untouched(): boolean {
+		return this.fresh && !this.#adjusted;
+	}
 	/**
 	 * What spectators get (`WatchedTimer`). Reads only the timer and its mode, not the ticking
 	 * clock, so the room hears of a start, pause or change, not every second.
@@ -86,7 +97,7 @@ class LiveDayTimer {
 	/** Matches the length to the living players, and the time each, while untouched. */
 	follow(alive: number): void {
 		const next = newTimer(alive);
-		if (this.fresh && !this.#adjusted && next.durationMs !== this.#timer.durationMs) {
+		if (this.untouched && next.durationMs !== this.#timer.durationMs) {
 			this.#timer = next;
 		}
 	}
@@ -95,12 +106,49 @@ class LiveDayTimer {
 	 * Each new day starts the timer again, stopped, at the time per living player (Trevor,
 	 * 2026-10-19: "on new day, reset timer to new calculated amount"); a change by hand lasts
 	 * only for its day. `day` names the game and day; another game counts as a new day too.
+	 * The first day after the app opens takes up its timer where it was, if it had been used.
 	 */
 	newDay(day: string, alive: number): void {
 		if (day === this.#day) return;
 		const first = this.#day === undefined;
 		this.#day = day;
-		if (!first) this.reset(alive);
+		if (first) this.#takeUp(day);
+		else this.reset(alive);
+	}
+
+	/**
+	 * The timer kept for `day`. One that was running goes on; time that ran out while the app was
+	 * closed shows as up and calls nobody, however late the app is opened again.
+	 */
+	#takeUp(day: string): void {
+		this.now = Date.now();
+		const kept = keptTimer(day, this.now);
+		if (!kept) return;
+		const { durationMs, elapsedMs, startedAt } = kept.timer;
+		this.#timer = { durationMs, elapsedMs, ...(startedAt === undefined ? {} : { startedAt }) };
+		this.#adjusted = kept.adjusted;
+		this.#signalled = this.done;
+		if (!this.running) return;
+		if (this.mode === 'down' && this.done) this.#timer = pause(this.#timer, this.now);
+		else {
+			this.usedSinceTown = true;
+			this.#run();
+		}
+	}
+
+	/** Keeps the timer as it stands; a day it was never used on needs nothing kept. */
+	#keep(): void {
+		if (this.#day === undefined) return;
+		keepTimer(
+			this.untouched
+				? undefined
+				: { day: this.#day, timer: this.shared, adjusted: this.#adjusted, at: Date.now() }
+		);
+	}
+
+	#run(): void {
+		this.#ticker = setInterval(() => this.#tick(), 250);
+		keepScreenAwake(preferences.current.timerKeepAwake);
 	}
 
 	toggle(): void {
@@ -108,31 +156,37 @@ class LiveDayTimer {
 		if (this.running) {
 			this.#timer = pause(this.#timer, this.now);
 			this.#stop();
+			this.#keep();
 			return;
 		}
 		this.#timer = start(this.#timer, this.now, this.mode);
 		if (!this.running) return;
+		this.usedSinceTown = true;
 		unlockSound();
 		this.#signalled = this.done;
-		this.#ticker = setInterval(() => this.#tick(), 250);
-		keepScreenAwake(preferences.current.timerKeepAwake);
+		this.#run();
+		this.#keep();
 	}
 
 	/** Stopped, at the time per living player again. */
 	reset(alive: number): void {
 		this.#stop();
 		this.#adjusted = false;
+		this.usedSinceTown = true;
 		this.#signalled = false;
 		this.#timer = newTimer(alive);
 		this.now = Date.now();
+		this.#keep();
 	}
 
 	adjust(steps: number): void {
 		this.now = Date.now();
 		this.#adjusted = true;
+		this.usedSinceTown = true;
 		const wasDone = this.done;
 		this.#timer = adjust(this.#timer, steps, this.now, this.mode);
 		this.#signalled = this.done;
+		this.#keep();
 		if (this.mode === 'down' && this.done && !wasDone) this.#timeUp?.();
 	}
 
@@ -158,6 +212,7 @@ class LiveDayTimer {
 		if (this.mode === 'down') {
 			this.#timer = pause(this.#timer, this.now);
 			this.#stop();
+			this.#keep();
 		}
 		if (!this.#signalled) {
 			this.#signalled = true;
