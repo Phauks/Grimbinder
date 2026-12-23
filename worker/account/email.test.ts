@@ -30,7 +30,7 @@ describe('the emails the app sends', () => {
 		expect(text).toContain('482913');
 		expect(text).toContain(LINK);
 		expect(html).toContain('>482913<');
-		expect(html).toContain(`href="${LINK.replace('&', '&amp;')}"`);
+		expect(html).toContain(`href="${LINK.replaceAll('&', '&amp;')}"`);
 	});
 
 	it('shows what a person typed as text, never as HTML', () => {
