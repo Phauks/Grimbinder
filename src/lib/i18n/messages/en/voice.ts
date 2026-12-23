@@ -28,8 +28,9 @@ export const voice = {
 		'{name} can download everything recorded after the game, private and night talks too, and may share it. We delete our copy after 30 days.',
 	'voice.record.voice': 'Record my voice',
 	'voice.record.camera': 'Record my camera',
-	'voice.record.cameraWhen': 'Only while you talk',
-	'voice.record.cameraLater': 'Not recorded yet in this version',
+	'voice.record.cameraWhen':
+		'Only while you talk in Town by day, and up to 2 seconds after. Make sure nobody else is in view.',
+	'voice.record.cameraCant': 'This browser can’t record a camera',
 	'voice.record.small':
 		'For people 18 or over. Say no and you can still play. Turn these off in Call at any time, and delete what was recorded of you until the 30 days end. We can’t delete a copy {name} already downloaded.',
 	'voice.record.open': 'Recording of you',

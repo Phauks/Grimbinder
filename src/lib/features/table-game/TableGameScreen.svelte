@@ -225,8 +225,8 @@
 			{#snippet panel(view)}
 				<div
 					class="view"
+					class:fills={view === 'chat' || view === 'transcript'}
 					class:words={!['theme', 'people', 'chat', 'transcript', 'call'].includes(view)}
-					class:fills={view === 'transcript'}
 					data-testid="{testid}-view-{view}"
 				>
 					{#if view === 'turn'}
@@ -435,12 +435,10 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 	}
-	/* The Transcript scrolls its own lines, with its switch and search above them. */
+	/* The chat and the Transcript scroll their own lines, from edge to edge (PlayerPane). */
 	.view.fills {
-		display: flex;
-		flex-direction: column;
+		padding: 0;
 		overflow: hidden;
-		padding-inline: 0;
-		padding-bottom: 0;
+		scrollbar-gutter: auto;
 	}
 </style>

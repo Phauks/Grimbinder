@@ -429,11 +429,13 @@
 		overscroll-behavior: contain;
 		--sheet-bleed: var(--space-3);
 	}
-	/* The chat and the Transcript scroll their own lines, as the Storyteller's do. */
+	/* The chat and the Transcript scroll their own lines, with their own parts above and below
+	   them, from edge to edge, as the Storyteller's do. */
 	.view.fills {
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		padding-bottom: 0;
+		padding: 0;
+		scrollbar-gutter: auto;
 	}
 </style>

@@ -213,6 +213,9 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.appUpdates': 'App updates',
+	'showcase.appUpdatesLine':
+		'The app opens on its newest version, waiting 5 seconds at most. Update from the menu any time.',
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',

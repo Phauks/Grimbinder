@@ -3641,6 +3641,8 @@ test('End game keeps the Storyteller on the board, says it is over, and can be r
 	// History only shows the board at an earlier point; the saved game stays as it ended.
 	await menu(page, 'History');
 	const history = page.getByTestId('history');
+	// Who won, and how, is its newest line (Trevor, 2026-12-23).
+	await expect(history.getByTestId('history-ended')).toContainText('Evil won');
 	await history.getByRole('button', { name: 'Show' }).last().tap();
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Evil won');
 	await expect(seatLabelled(page, 'Seat 1: Ana')).toHaveCount(0);
@@ -7742,7 +7744,7 @@ test('the walk-through shows the character as its row, its player on the band, w
 	await expect(row.locator('.band .count')).toHaveCount(0);
 	// The count is the token's leaf number, among the characters that wake (Trevor,
 	// 2026-11-04): Dusk, Minion info, Demon info and Dawn are tonight's steps too, but uncounted.
-	await expect(strip.locator('.count')).toHaveText('1 of 1');
+	await expect(strip.locator('.count')).toHaveText('1/1');
 	expect(Number(await strip.getAttribute('data-steps'))).toBeGreaterThan(1);
 	// What to do comes before any information, such as suggestions (Trevor, 2026-10-20).
 	const order = await strip.locator('.body').evaluate((body) => {
