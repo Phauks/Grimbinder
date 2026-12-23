@@ -68,6 +68,8 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	await expect(
 		question.getByTestId('ruling-board').getByText('Seat 1', { exact: true })
 	).toBeVisible();
+	// The table alone: the game's info names its Storyteller.
+	await expect(question.getByTestId('script-title')).toHaveCount(0);
 	const send = question.getByRole('button', { name: 'Send answer' });
 	await expect(send).toBeDisabled();
 	await question.getByText('No', { exact: true }).tap();

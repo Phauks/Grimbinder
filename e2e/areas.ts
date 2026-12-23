@@ -40,6 +40,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Grimoire board',
 		jobs: 2,
 		files: [
+			'board-info-line.e2e.ts',
 			'board-pane.e2e.ts',
 			'board-pick.e2e.ts',
 			'board-stacks.e2e.ts',

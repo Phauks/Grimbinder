@@ -34,5 +34,5 @@
 </SettingRow>
 
 <!-- The corner's lines, the same choices as the eyes in Game info (Trevor, 2026-10-24). -->
-<SettingHeading title={t('settings.groupCorner')} />
+<SettingHeading title={t('settings.groupBoardInfo')} />
 {#each CORNER_LINES as line (line)}<CornerLineToggle {line} />{/each}

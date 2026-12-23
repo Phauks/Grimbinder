@@ -98,7 +98,8 @@
 	import BankReminderDialog from '#lib/features/grimoire/reminders/BankReminderDialog.svelte';
 	import { TrayGestures } from '#lib/features/board/tray-gestures.svelte.ts';
 	import { boardTrayPlaces } from './board-tray-places.ts';
-	import BoardCorner from './BoardCorner.svelte';
+	import AdminWatching from './AdminWatching.svelte';
+	import BoardInfoLine from './BoardInfoLine.svelte';
 	import BoardPane from './hosting/BoardPane.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import type { BesidePlacement } from '#lib/ui/layout/beside.ts';
@@ -115,7 +116,7 @@
 	import NewGameSheet from '#lib/features/modes/NewGameSheet.svelte';
 	import type { WatchedTimer } from '#lib/features/day/watched-timer.svelte.ts';
 	import { gameResult } from '#lib/features/room/game-result.ts';
-	import { screenshotPart } from '#lib/ui/screenshot.ts';
+	import { screenshotParts } from '#lib/ui/screenshot.ts';
 	import { EXPORT_HASH } from '#lib/features/history/export-hash.ts';
 	import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
 	import { gameAt } from '#lib/features/history/recap.ts';
@@ -150,7 +151,7 @@
 		/** Drawn as Show the Grimoire shows it to a player: clean, with the bluffs (NightGrimoire). */
 		showing?: boolean;
 		toolbar?: boolean; // False: none, filling its box (the final grimoire's dialog, 2026-11-15).
-		plain?: boolean; // The table alone: no bank, corner or notice (a ruling's question, M159).
+		plain?: boolean; // The table alone: no bank, info or notice (a ruling's question, M159).
 		/** The Storyteller's day timer, on a spectator's board. */
 		watchedTimer?: WatchedTimer;
 		/**
@@ -241,8 +242,8 @@
 		if (!watching) roomHost().showAspect(game.gameId, aspect);
 	});
 
-	/** How wide the corner may be now (BoardCorner). */
-	let corner = $state(0);
+	/** The game's info under the bank, for Export's picture. */
+	let infoLine = $state<HTMLElement>();
 	/**
 	 * Night order numbers for the tokens' leaf badges (Theme > Board and Character tokens, Trevor
 	 * 2026-10-17): this game's nights, counting characters only, so they match the night list.
@@ -560,7 +561,8 @@
 	let grimoireEl = $state<HTMLElement>();
 	const capture = (type?: 'image/png' | 'image/jpeg') => {
 		if (!grimoireEl || !board) throw new Error('the board is not shown');
-		return seatFlags.without(() => screenshotPart(grimoireEl!, board!, type));
+		const parts = infoLine ? [board, infoLine] : [board];
+		return seatFlags.without(() => screenshotParts(grimoireEl!, parts, type));
 	};
 	const exportGame = async () => {
 		const session = grimoire.open.session;
@@ -697,12 +699,10 @@
 		storyteller: game.storytellerName?.trim() || undefined,
 		phase
 	});
-	// The corner name hidden (switched off, or no room beside the seats) puts Game info on the
-	// ⋯ menu, so a mode's actions stay in reach; otherwise only the corner has it (Trevor,
+	// A script that hides its name has no line under the bank (BoardInfoLine): Game info is then
+	// in Session, so a mode's actions stay in reach; otherwise only the line has it (Trevor,
 	// 2026-10-19: "remove game info and storyteller" from the menu).
-	const cornerHidden = $derived(
-		!(showTitle && game.script.meta?.name) || (width > 0 && corner < 2 * rootFont)
-	);
+	const infoHidden = $derived(!(showTitle && game.script.meta?.name));
 	let modeMenuOpen = $state(false);
 	// The game's Storyteller is the Profile's name (Trevor, 2026-10-30: "All connected to
 	// profile name"), kept in step while the game is in play, so a rename in the Profile reaches
@@ -791,6 +791,17 @@
 			</BoardToolbar>{/if}
 		<div class="under-bar">
 			{#if toolbar}<CallBeside>{@render table()}</CallBeside>{:else}{@render table()}{/if}
+			{#if !plain}<BoardInfoLine
+					{game}
+					{watching}
+					corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
+					gamePhase={phase}
+					{startedAt}
+					endedAt={ended?.endedAt}
+					inert={showingGrim}
+					onShare={() => (phonesOpen = true)}
+					bind:element={infoLine}
+				/>{/if}
 		</div>
 	</div>
 {/snippet}
@@ -892,22 +903,7 @@
 				{@render ruleTokens(tokenSize)}
 			</div>
 		{/if}
-		{#if !plain}<BoardCorner
-				{game}
-				{watching}
-				corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
-				gamePhase={phase}
-				fitRoom={sizing.fitCorner}
-				{width}
-				{rootFont}
-				{startedAt}
-				endedAt={ended?.endedAt}
-				editable
-				onShare={() => (phonesOpen = true)}
-				bind:titleW={sizing.titleW}
-				bind:titleH={sizing.titleH}
-				bind:room={corner}
-			></BoardCorner>{/if}
+		{#if !plain}<AdminWatching roomCode={roomHost().code} raised={watching} />{/if}
 		<!-- A spectator is reminded the whole time they watch (Trevor, 2026-10-28). -->
 		{#if secret && !plain}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
 		<!-- A phone's timer in the board's corner (Trevor, 2026-11-19: "closest to A"). -->{#if toolbar && !paneAt}<div
@@ -940,7 +936,7 @@
 {#snippet sessionView()}
 	<PaneSession
 		{watching}
-		gameInfo={cornerHidden}
+		gameInfo={infoHidden}
 		ended={!!ended}
 		onGameInfo={() => (modeMenuOpen = true)}
 		{grimoire}
@@ -1176,8 +1172,7 @@
 	}
 	/* The board page's scroll lock is in GrimoirePage: a board inside a scrolling page (the
 	   final grimoire on a phone, Public Town) leaves that page free to scroll. */
-	/* Mirrors the corner's script name, bottom right above the reminder bank (Trevor,
-	   2026-10-28). */
+	/* Bottom right, above the reminder bank (Trevor, 2026-10-28). */
 	.fair-play {
 		position: absolute;
 		right: var(--edge-right, var(--space-1));

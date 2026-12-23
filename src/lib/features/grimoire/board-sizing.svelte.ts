@@ -22,8 +22,6 @@ import {
 } from '#lib/ui/seating/seat-layout.ts';
 import {
 	avoidBoxes,
-	cornerFit,
-	cornerObstacles,
 	keepClear,
 	nameBoxes,
 	nominationPill,
@@ -50,8 +48,8 @@ export interface BoardSizingContext {
 	/** A watched board spaces its seats for the Storyteller's board shape. */
 	spacedFor: number | undefined;
 	/**
-	 * Nominations are tracked: the seats' marks stay on the board and the corner's name clear of
-	 * them, day or night, so neither moves as the day starts.
+	 * Nominations are tracked: the seats' marks stay on the board, day or night, so no
+	 * seat moves as the day starts.
 	 */
 	nominations: boolean;
 	/** The night's walk-through is open, so its strip takes part of the board's height. */
@@ -80,9 +78,6 @@ export class BoardSizing {
 	/** The Fabled and Loric in the top left corner. */
 	edgeW = $state(0);
 	edgeH = $state(0);
-	/** The script's name. */
-	titleW = $state(0);
-	titleH = $state(0);
 	/** The tap target, the height every reminder takes on the board. */
 	tapPx = $state(0);
 
@@ -182,21 +177,6 @@ export class BoardSizing {
 		});
 	});
 
-	/** How wide the corner may be for a given height (corner-room.ts); the name sits 4px in. */
-	readonly fitCorner = $derived.by(() =>
-		cornerFit(
-			cornerObstacles(
-				this.#context().shown(),
-				this.nameBoxes,
-				this.size,
-				boardLooks.current.nameOffset,
-				this.board,
-				this.#context().nominations ? UNIT : undefined
-			),
-			this.board
-		)
-	);
-
 	/** What a seat's reminders keep off: its name and the space kept for its marks. */
 	#avoidFor(i: number): Box[] {
 		const { game } = this.#context();
@@ -246,12 +226,10 @@ export class BoardSizing {
 				chip: Math.max(this.chip, this.tapPx),
 				avoid: this.#avoidFor(i)
 			})),
-			// The Fabled and Loric in the corner, the day timer and the script's name stay clear
-			// and tappable.
+			// The Fabled and Loric in the corner and the day timer stay clear and tappable.
 			keepClear({
 				edge: { w: this.edgeW, h: this.edgeH },
 				timer: { w: this.timerW, h: this.timerH },
-				title: { w: this.titleW, h: this.titleH },
 				board
 			}),
 			board
