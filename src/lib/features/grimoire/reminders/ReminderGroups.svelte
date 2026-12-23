@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 
@@ -53,7 +54,7 @@
 			</div>
 		{/if}
 	{/each}
-	{#if empty}<NoneState />{/if}
+	{#if empty}<NoneState icon="reminder" text={t('none.reminders')} />{/if}
 </div>
 
 <style>
