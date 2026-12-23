@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import type { RingSeat } from '#lib/ui/seating/SeatRing.svelte';
 
@@ -235,6 +236,7 @@
 			{#snippet panel(view)}
 				<div
 					class="view"
+					{@attach moreGlow}
 					class:fills={view === 'chat'}
 					class:words={!['theme', 'people', 'chat', 'call'].includes(view)}
 					data-testid="{testid}-view-{view}"
