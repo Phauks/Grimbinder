@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { AGES } from '#lib/core/ages.ts';
 	import { APP_NAME } from '#lib/core/brand.ts';
 	// Describes only what the app does today: update it in the same PR as any feature that sends
 	// or stores something new. The sections on reasons, rights and where data goes are what GDPR
@@ -343,10 +344,12 @@
 	<AccountsSection />
 	<PageSection title="Age">
 		<p>
-			Accounts are for people 13 or over. Public games, live or scheduled, are played with people
-			you may not know, so listing or joining one is for people 18 or over. We take your word for
-			both and ask for no proof. If we learn that a child under 13 made an account, we delete it; if
-			you know of one, tell us through Submit feedback.
+			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
+			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
+			over. We take your word for it and ask for no proof. Without an account, what you say before a call
+			stays on your device. If we learn that a child under {AGES.account} made an account, we delete it;
+			if you know of one, tell us through Submit feedback.
+			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>
 	</PageSection>
 	<PageSection title="Public and scheduled games">

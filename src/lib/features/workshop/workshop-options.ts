@@ -1,7 +1,12 @@
 /** The drop-downs above the Workshop's lists (Search, Charts, Categories). */
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { AI_USES, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
-import { WORKSHOP_CHARTS, type WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
+import {
+	WORKSHOP_AGES,
+	WORKSHOP_CHARTS,
+	type WorkshopAge,
+	type WorkshopChart
+} from '#lib/core/workshop/workshop-charts.ts';
 import { WORKSHOP_KINDS } from '#lib/core/workshop/workshop.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { SearchKind } from './search-kind.ts';
@@ -32,4 +37,8 @@ export function aiOptions(): { value: AiUse | 'any'; label: string }[] {
 
 export function chartOptions(): { value: WorkshopChart; label: string }[] {
 	return WORKSHOP_CHARTS.map((c) => ({ value: c, label: t(`workshop.chart.${c}`) }));
+}
+
+export function ageOptions(): { value: WorkshopAge; label: string }[] {
+	return WORKSHOP_AGES.map((age) => ({ value: age, label: t(`workshop.age.${age}`) }));
 }

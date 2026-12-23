@@ -86,7 +86,7 @@
 
 	async function join() {
 		if (account.status !== 'signed-in') signIn = true;
-		else if (!(await ensureAdult())) return;
+		else if (!(await ensureAdult('public-games'))) return;
 		else if (rules && acceptedRoomRules(code)?.rules.at !== rules.at) accepting = true;
 		else accepted();
 	}

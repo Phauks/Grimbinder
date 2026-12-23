@@ -9,6 +9,7 @@
 		type PublicTag
 	} from '#lib/core/sync/public-games.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { AGES } from '#lib/core/ages.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -79,7 +80,8 @@
 	$effect(() => {
 		const refused = host.listing.refused;
 		if (refused === 'sign-in') toast(t('public-games.listRefusedSignIn'));
-		else if (refused === 'age') toast(t('public-games.listRefusedAge'));
+		else if (refused === 'age')
+			toast(t('public-games.listRefusedAge', { age: AGES['public-games'] }));
 		else if (refused === 'invalid') toast(t('public-games.listRefusedInvalid'));
 	});
 
@@ -106,7 +108,7 @@
 			signIn = true;
 			return;
 		}
-		if (inGame && listed && !(await ensureAdult())) return;
+		if (inGame && listed && !(await ensureAdult('public-games'))) return;
 		const kept: ListingDraft = $state.snapshot(draft);
 		kept.listing.name = kept.listing.name.trim();
 		kept.listing.description = kept.listing.description.trim();

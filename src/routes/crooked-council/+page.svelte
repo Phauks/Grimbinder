@@ -6,9 +6,9 @@
 </script>
 
 <svelte:head>
-	<title>{electionRules('secret-hitler')?.name} · {APP_NAME}</title>
+	<title>{electionRules('crooked-council')?.name} · {APP_NAME}</title>
 </svelte:head>
 
 <ErrorBoundary area="grimoire">
-	<ElectionPage game="secret-hitler" />
+	<ElectionPage game="crooked-council" />
 </ErrorBoundary>

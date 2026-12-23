@@ -1,0 +1,152 @@
+{
+	"id": "crooked-council",
+	"name": "Crooked Council",
+	"version": 1,
+	"source": "",
+	"alignments": [
+		{
+			"id": "settler",
+			"name": "Settlers",
+			"colour": "blue"
+		},
+		{
+			"id": "outlaw",
+			"name": "Outlaws",
+			"colour": "red"
+		}
+	],
+	"types": [
+		{
+			"id": "settler",
+			"one": "Settler",
+			"many": "Settlers",
+			"alignment": "settler"
+		},
+		{
+			"id": "outlaw",
+			"one": "Outlaw",
+			"many": "Outlaws",
+			"alignment": "outlaw",
+			"sees": ["outlaw", "kingpin"]
+		},
+		{
+			"id": "kingpin",
+			"one": "The Kingpin",
+			"many": "Kingpins",
+			"alignment": "outlaw",
+			"sees": ["outlaw"],
+			"seesUpTo": 6
+		}
+	],
+	"setup": {
+		"kind": "table",
+		"min": 5,
+		"max": 10,
+		"counts": {
+			"5": {
+				"settler": 3,
+				"outlaw": 1,
+				"kingpin": 1
+			},
+			"6": {
+				"settler": 4,
+				"outlaw": 1,
+				"kingpin": 1
+			},
+			"7": {
+				"settler": 4,
+				"outlaw": 2,
+				"kingpin": 1
+			},
+			"8": {
+				"settler": 5,
+				"outlaw": 2,
+				"kingpin": 1
+			},
+			"9": {
+				"settler": 5,
+				"outlaw": 3,
+				"kingpin": 1
+			},
+			"10": {
+				"settler": 6,
+				"outlaw": 3,
+				"kingpin": 1
+			}
+		}
+	},
+	"election": {
+		"words": {
+			"leader": "Mayor",
+			"partner": "Sheriff",
+			"yes": "Aye",
+			"no": "Nay",
+			"round": "Council {number}",
+			"failTrack": "Unrest",
+			"failShort": "Unrest",
+			"investigate": "Question",
+			"specialElection": "Appoint a mayor",
+			"peek": "Read the drafts",
+			"execute": "Run out of town",
+			"executed": "run out of town"
+		},
+		"leaderLimitAbove": 5,
+		"failLimit": 3,
+		"policies": {
+			"cards": [
+				{
+					"id": "fair",
+					"name": "Fair law",
+					"alignment": "settler"
+				},
+				{
+					"id": "crooked",
+					"name": "Crooked law",
+					"alignment": "outlaw"
+				}
+			],
+			"deck": {
+				"fair": 6,
+				"crooked": 11
+			},
+			"draw": 3,
+			"tracks": [
+				{
+					"card": "fair",
+					"length": 5
+				},
+				{
+					"card": "crooked",
+					"length": 6,
+					"powers": [
+						{
+							"upTo": 6,
+							"spaces": ["none", "none", "peek", "execute", "execute"]
+						},
+						{
+							"upTo": 8,
+							"spaces": ["none", "investigate", "special-election", "execute", "execute"]
+						},
+						{
+							"upTo": 10,
+							"spaces": ["investigate", "investigate", "special-election", "execute", "execute"]
+						}
+					]
+				}
+			],
+			"veto": {
+				"card": "crooked",
+				"from": 5
+			},
+			"electedWin": {
+				"role": "kingpin",
+				"card": "crooked",
+				"from": 3
+			},
+			"killedWin": {
+				"role": "kingpin",
+				"alignment": "settler"
+			}
+		}
+	}
+}
