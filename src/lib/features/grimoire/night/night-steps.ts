@@ -18,6 +18,7 @@ import { type AnswerValue, type Reliability } from '#lib/core/rules/night/info/r
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
 import { boardNightSteps, tonight } from '#lib/core/rules/night/board-steps.ts';
+import type { ScriptNightState } from '#lib/core/rules/night/script-night.ts';
 import { sheetStepId } from '#lib/core/rules/night/copy-steps.ts';
 import type { GameLog } from '#lib/core/engine/index.ts';
 import type { SpecialRule } from '#lib/core/modes/index.ts';
@@ -131,6 +132,10 @@ export function alignmentText(value: Alignment | 'neither'): string {
 				? 'Neither'
 				: alignmentLabel(value);
 }
+
+/** Why a character of the script has no part in the night; undefined for one that wakes. */
+export const outOfNight = (state: ScriptNightState): string | undefined =>
+	state === 'wakes' ? undefined : t(`day.nightOut.${state}`);
 
 /** Dusk and Dawn, which bookend the night: neither counted nor on its checklist. */
 export const isBookend = (s: Pick<NightStep, 'kind' | 'id'>): boolean =>

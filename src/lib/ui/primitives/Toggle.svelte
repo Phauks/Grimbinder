@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { Switch } from '@ark-ui/svelte/switch';
 
 	interface Props {
@@ -15,9 +16,10 @@
 		description?: string;
 		/**
 		 * Why a switch that can't be used is off, on its own line beside the switch (Trevor,
-		 * 2026-12-22, option B). It takes no height, so nothing moves as it comes and goes.
+		 * 2026-12-22, option B), or what one in use covers. It takes no height, so nothing moves
+		 * as it comes and goes.
 		 */
-		note?: string;
+		note?: string | Snippet;
 	}
 
 	let {
@@ -42,7 +44,9 @@
 	{:else}
 		<Switch.Label class={hideLabel ? 'visually-hidden' : undefined}>{label}</Switch.Label>
 	{/if}
-	{#if note}<span class="toggle-note" id={noteId}>{note}</span>{/if}
+	{#if note}<span class="toggle-note" id={noteId}
+			>{#if typeof note === 'string'}{note}{:else}{@render note()}{/if}</span
+		>{/if}
 	<Switch.Control><Switch.Thumb /></Switch.Control>
 	<Switch.HiddenInput aria-describedby={note ? noteId : undefined} />
 </Switch.Root>
@@ -73,6 +77,7 @@
 		color: var(--on-surface-muted);
 	}
 	.toggle-note {
+		min-width: 0;
 		margin-inline-start: auto;
 		text-align: end;
 		font-size: 0.9rem;
