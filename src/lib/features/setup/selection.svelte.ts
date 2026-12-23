@@ -2,7 +2,8 @@
  * The character selection being prepared for the bag: player count, copies of each
  * character and the Storyteller's stand-in choices. Kept on this
  * device (localStorage) so leaving the page or reloading never loses it; another game
- * starts a fresh selection.
+ * starts a fresh selection, and the last few games' are kept, so going back to one (a town's
+ * setup from the next town's) finds it as it was left.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { MAX_SEATS } from '#lib/core/engine/index.ts';
@@ -42,33 +43,47 @@ function fresh(gameId: string, players = DEFAULT_PLAYERS): SelectionState {
 	};
 }
 
-function read(): SelectionState | undefined {
+/** One game's selection as stored; none when it can't be read. */
+function parse(value: unknown): SelectionState | undefined {
+	if (!value || typeof value !== 'object') return undefined;
+	const v = value as Partial<SelectionState>;
+	if (typeof v.gameId !== 'string' || typeof v.players !== 'number') return undefined;
+	return {
+		...fresh(v.gameId, v.players),
+		selection: { ...v.selection },
+		standIns: { ...v.standIns },
+		// Saved before locks existed: none locked.
+		locked: Array.isArray(v.locked)
+			? v.locked.filter((id): id is CharacterId => typeof id === 'string' && !!v.selection?.[id])
+			: []
+	};
+}
+
+/** How many other games' selections are kept: enough for every town of a game of several. */
+const EARLIER_KEPT = 4;
+
+let state = $state<SelectionState>(fresh(''));
+/** The games left most recently, newest first. */
+let earlier: SelectionState[] = [];
+let loaded = false;
+
+function load() {
+	if (loaded) return;
+	loaded = true;
 	try {
 		const raw = localStorage.getItem(KEY);
-		const value: unknown = raw ? JSON.parse(raw) : undefined;
-		if (!value || typeof value !== 'object') return undefined;
-		const v = value as Partial<SelectionState>;
-		if (typeof v.gameId !== 'string' || typeof v.players !== 'number') return undefined;
-		return {
-			...fresh(v.gameId, v.players),
-			selection: { ...v.selection },
-			standIns: { ...v.standIns },
-			// Saved before locks existed: none locked.
-			locked: Array.isArray(v.locked)
-				? v.locked.filter((id): id is CharacterId => typeof id === 'string' && !!v.selection?.[id])
-				: []
-		};
+		const value = (raw ? JSON.parse(raw) : undefined) as { earlier?: unknown } | undefined;
+		const saved = parse(value);
+		if (saved) state = saved;
+		if (Array.isArray(value?.earlier)) earlier = value.earlier.flatMap((v) => parse(v) ?? []);
 	} catch {
-		return undefined;
+		// Storage blocked or unreadable: nothing kept.
 	}
 }
 
-let state = $state<SelectionState>(fresh(''));
-let loaded = false;
-
 function save() {
 	try {
-		localStorage.setItem(KEY, JSON.stringify(state));
+		localStorage.setItem(KEY, JSON.stringify({ ...state, earlier }));
 	} catch {
 		// Storage blocked or full: the selection still works for this visit.
 	}
@@ -84,15 +99,20 @@ export const setupSelection = {
 	},
 	/** Loads the saved selection for the game, or starts a fresh one for `players`. */
 	open(gameId: string, players: number) {
-		if (!loaded) {
-			loaded = true;
-			const saved = typeof localStorage === 'undefined' ? undefined : read();
-			if (saved) state = saved;
-		}
-		if (state.gameId !== gameId) {
-			state = fresh(gameId, clampPlayers(players));
-			save();
-		}
+		load();
+		if (state.gameId === gameId) return;
+		const kept = earlier.find((s) => s.gameId === gameId);
+		earlier = [...(state.gameId ? [$state.snapshot(state)] : []), ...earlier]
+			.filter((s) => s.gameId !== gameId)
+			.slice(0, EARLIER_KEPT);
+		state = kept ?? fresh(gameId, clampPlayers(players));
+		save();
+	},
+	/** A game's selection as it was left, without opening it; none when it is no longer kept. */
+	of(gameId: string): SelectionState | undefined {
+		load();
+		const found = state.gameId === gameId ? state : earlier.find((s) => s.gameId === gameId);
+		return found && $state.snapshot(found);
 	},
 	setPlayers(n: number) {
 		state.players = clampPlayers(n);

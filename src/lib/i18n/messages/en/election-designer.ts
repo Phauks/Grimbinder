@@ -1,37 +1,18 @@
 /**
  * The Game designer's pieces for a game of elections (src/lib/features/mode-builder/elections):
- * its teams, roles, dealing, rounds, cards and tracks or quests, and ways to win. Names of the
- * format's own fields are in `modes.ts` with every other part's.
+ * its rounds, cards and tracks or quests, and ways to win. What every game the app runs has is in
+ * `table-designer.ts`, and names of the format's own fields in `modes.ts` with every other part's.
  */
 export const electionDesigner = {
-	'election-designer.played': 'How it’s played',
-	'election-designer.played.board': 'Days and nights',
-	'election-designer.played.boardAbout': 'A host runs it on the board, as Werewolf plays',
-	'election-designer.played.election': 'Elections',
-	'election-designer.played.electionAbout':
-		'The app runs it: nominate, vote, play cards, as Crooked Council and Avalon play',
-	'election-designer.startFrom': 'Start from',
-
-	'election-designer.teams': 'Teams',
-	'election-designer.roles': 'Roles',
-	'election-designer.dealing': 'Dealing',
 	'election-designer.rounds': 'Elections',
 	'election-designer.tracks': 'Cards and tracks',
 	'election-designer.quests': 'Quests',
-	'election-designer.wins': 'Ways to win',
 
-	'election-designer.newTeam': 'New team',
-	'election-designer.newRole': 'New role',
 	'election-designer.newCard': 'New card',
-	'election-designer.add': 'Add',
-	'election-designer.addTo': 'Add: {list}',
-	'election-designer.remove': 'Remove {name}',
 
-	'election-designer.players': '{count} players',
 	'election-designer.sizeOne': '{from} players',
 	'election-designer.size': '{from} to {to} players',
 	'election-designer.tableSize': 'Table size',
-	'election-designer.dealt': 'Dealt',
 	'election-designer.cardsOf': '{card} cards',
 
 	'election-designer.spaces': { one: '{count} space', other: '{count} spaces' },
@@ -145,10 +126,6 @@ export const electionDesigner = {
 	'election-designer.check.onTrack': '{card} cards on the track: {count}',
 	'election-designer.check.failed': 'Failed votes in a row: {count}',
 	'election-designer.check.leads': '{seat} leads',
-
-	'election-designer.cardAt': 'Card {number}',
-	'election-designer.removeCardAt': 'Remove card {number}',
-	'election-designer.addCard': 'Add a card',
 
 	'election-designer.win': 'win {ways}',
 	'election-designer.win.track': 'on {count} {card} cards',

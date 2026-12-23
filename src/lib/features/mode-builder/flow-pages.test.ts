@@ -73,7 +73,11 @@ describe('the pages of How it plays', () => {
 		expect(werewolf.step('setup', 'script').line).toBe('Any script for Werewolf');
 		expect(werewolf.step('setup', 'characters').title).toBe('Choose a card for each player');
 
-		expect(pagesOf(partsOf('botc'), { noBluffs: true }).ids('setup')).not.toContain('bluffs');
+		// A mode's own number of bluffs, or none.
+		const two = pagesOf(partsOf('botc'), { cast: CAST, bluffs: 2 });
+		expect(two.step('setup', 'bluffs').line).toBe('2 not in play, shown to the Demon');
+		expect(two.night('first').find((s) => s.id === 'demoninfo')?.night?.text).toContain('2 good');
+		expect(pagesOf(partsOf('botc'), { bluffs: 0 }).ids('setup')).not.toContain('bluffs');
 	});
 
 	it('deal says how a mode hands characters out in place of the bag', () => {

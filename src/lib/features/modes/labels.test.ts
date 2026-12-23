@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ELECTION_GUIDE } from '#lib/core/modes/format-guide.ts';
+import { ELECTION_GUIDE, NIGHT_GUIDE } from '#lib/core/modes/format-guide.ts';
 import { en } from '#lib/i18n/messages/en.ts';
 import { fieldLabel } from './labels.ts';
 
@@ -11,15 +11,25 @@ describe('fieldLabel', () => {
 		expect(fieldLabel('towns', 'count')).toBe('Towns');
 	});
 
-	it('has a label for every setting of a game of elections the designer lists', () => {
-		const listed = [
-			'game.alignments',
-			'game.types',
-			'game.election.words',
-			'game.election.policies.cards',
-			'game.election.quests.cards'
-		];
-		const objects = ELECTION_GUIDE.filter((o) => listed.includes(o.path));
+	it.each([
+		[
+			'elections',
+			ELECTION_GUIDE,
+			[
+				'game.alignments',
+				'game.types',
+				'game.election.words',
+				'game.election.policies.cards',
+				'game.election.quests.cards'
+			]
+		],
+		[
+			'one night',
+			NIGHT_GUIDE,
+			['game.alignments', 'game.types', 'game.vote', 'game.night.cards', 'game.night.dice']
+		]
+	])('has a label for every setting of a game of %s the designer lists', (_, guide, listed) => {
+		const objects = guide.filter((o) => listed.includes(o.path));
 		expect(objects.map((o) => o.path).sort()).toEqual(listed.sort());
 		const bare = objects.flatMap(({ path, fields }) => {
 			const parent = path.split('.').at(-1)!;

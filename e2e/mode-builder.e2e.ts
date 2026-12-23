@@ -68,6 +68,24 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	).toHaveValue(/\/new#m=1\./);
 });
 
+// Trevor, 2026-12-23: "allow 0/1/2/3" for the Demon's bluffs, in place of "standard" or none.
+test('a rule gives the Demon 0 to 3 bluffs, chosen from a list', async ({ page }) => {
+	await page.goto('/build-mode');
+	const builder = page.getByTestId('mode-builder');
+	await builder.getByRole('textbox', { name: /^Id/ }).fill('one-bluff');
+	await builder.getByRole('textbox', { name: /^Name/ }).fill('One Bluff');
+	const bluffs = builder.locator('[data-part="bluffs"]');
+	await bluffs.getByRole('checkbox', { includeHidden: true }).check({ force: true });
+	await bluffs.getByRole('combobox', { name: /^How many/ }).tap();
+	await expect(page.getByRole('option')).toHaveText(['0', '1', '2', '3']);
+	await page.getByRole('option', { name: '1', exact: true }).tap();
+	const output = page.getByRole('tab', { name: /^Output/ });
+	if (await output.isVisible()) await output.tap();
+	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
+	await expect(page.getByTestId('mode-builder-json')).toContainText('"count": 1');
+	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Special rule');
+});
+
 // One format, auto-labelled (Trevor, 2026-11-01): a part that sets up the whole game makes the
 // file a game mode, and Save files it with the game modes, which New game lists.
 test('a file that deals the game is labelled a game mode and saved as one', async ({ page }) => {

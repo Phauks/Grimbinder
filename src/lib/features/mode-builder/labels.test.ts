@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildParts, partFields, topFields } from '#lib/core/modes/builder.ts';
 import { GAME_GUIDE_SECTIONS } from '#lib/core/modes/format-guide.ts';
 import { ELECTION_FORMS } from '#lib/core/item-tests/election-forms.ts';
+import { CARD_FORMS, DICE_FORMS } from '#lib/core/item-tests/night-forms.ts';
 import {
 	CHECK_FORMS,
 	entryForm,
@@ -47,13 +48,17 @@ describe("a test's forms", () => {
 		expect([...missing]).toEqual([]);
 	});
 
-	it("names every one of a game of elections' too", () => {
-		const { steps, checks } = ELECTION_FORMS;
+	it.each([
+		['election', 'election-designer', ELECTION_FORMS],
+		['night of cards', 'night-designer', CARD_FORMS],
+		['night of dice', 'night-designer', DICE_FORMS]
+	])("names every one of a game of %s's too", (_, area, { steps, checks }) => {
 		const missing: string[] = [];
 		for (const [id, form] of Object.entries({ ...steps, ...checks })) {
-			if (!(`election-designer.form.${id}` in en)) missing.push(`form ${id}`);
+			if (!(`${area}.form.${id}` in en)) missing.push(`form ${id}`);
 			for (const f of form!.fields)
-				if (!(`modes.tests.field.${f.key}` in en)) missing.push(`field ${f.key}`);
+				if (!(`${area}.field.${f.key}` in en) && !(`modes.tests.field.${f.key}` in en))
+					missing.push(`field ${f.key}`);
 		}
 		expect(missing).toEqual([]);
 	});

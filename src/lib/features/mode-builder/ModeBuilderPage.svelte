@@ -5,7 +5,6 @@
 		gamePartsOf,
 		GAME_MODES,
 		clashes,
-		isNightFile,
 		SPECIAL_RULES,
 		STANDARD,
 		wholeGamePartsOf,
@@ -45,6 +44,7 @@
 	import DesignerNav from './DesignerNav.svelte';
 	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
+	import NightFlow from './one-night/NightFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
 	import type { PlayedWith } from './flow-pages.ts';
@@ -113,11 +113,11 @@
 	);
 	/** Where the file's tests fail, outlined on How it plays (M100). */
 	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
-	/** How the tests went, in one line over How it plays, while the file has tests. */
-	/** A part by its section's name, for a game of elections, whose parts have no other. */
+	/** A part by its section's name, for a game the app runs, whose parts have no other. */
 	const partName = (part: string) =>
-		groups.flatMap((g) => g.sections).find((s) => designer.election && s.id === `game.${part}`)
+		groups.flatMap((g) => g.sections).find((s) => designer.tableKind && s.id === `game.${part}`)
 			?.label ?? modeLabel('part', part);
+	/** How the tests went, in one line over How it plays, while the file has tests. */
 	const testsLine = $derived.by(() => {
 		const count = designer.tests?.tests.length ?? 0;
 		if (!count) return undefined;
@@ -173,7 +173,7 @@
 			rules: kind === 'game' ? designer.held.map((h) => h.name).filter(Boolean) : [own || name],
 			...(kind === 'game' ? {} : { game: designer.holder ? designer.wholeName : baseGame?.name }),
 			assignment: setup.assignment?.kind,
-			noBluffs: setup.bluffs?.kind === 'none'
+			bluffs: setup.bluffs?.count
 		};
 	});
 	/** The step of How it plays whose page is open, kept while the output is shown. */
@@ -241,6 +241,20 @@
 	/** The parts the test in view plays through, marked while the Tests piece is in view. */
 	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
 	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
+	/** What the flowchart of a game the app runs needs besides the game. */
+	const tableFlow = $derived({
+		current: currentPart,
+		onPick: (part: string) => void go(`game.${part}`),
+		tested: testedParts,
+		failed: failedParts,
+		lines: testsLine && [
+			{
+				id: 'tests',
+				icon: testsLine.failing ? ('warning' as const) : ('check' as const),
+				...testsLine
+			}
+		]
+	});
 	$effect(() => {
 		const root = settingsEl;
 		if (!root || typeof IntersectionObserver === 'undefined') return;
@@ -377,8 +391,7 @@
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
 	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		// The designer has no parts for a one night game yet.
-		...customGames.all.filter((game) => !isNightFile(game)),
+		...customGames.all,
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,
@@ -540,19 +553,16 @@
 							{#snippet panel()}{/snippet}
 						</Tabs>
 					</div>
-					{#if sideTab === 'plays' && designer.election}
+					{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
 						<ElectionFlow
 							game={designer.electionParts}
-							current={currentPart}
+							{...tableFlow}
 							bind:open={openStep}
 							onPick={go}
 							{places}
-							tested={testedParts}
-							failed={failedParts}
-							lines={testsLine && [
-								{ id: 'tests', icon: testsLine.failing ? 'warning' : 'check', ...testsLine }
-							]}
 						/>
+					{:else if sideTab === 'plays' && designer.tableKind}
+						<NightFlow game={designer.nightParts} {...tableFlow} />
 					{:else if sideTab === 'plays'}
 						<GameFlow
 							parts={flowParts}

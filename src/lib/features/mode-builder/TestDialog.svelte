@@ -78,7 +78,7 @@
 <Dialog bind:open title={t('modes.tests.editTest')}>
 	<div class="form" data-testid="test-details">
 		<TextField label={t('modes.tests.name')} bind:value={name} />
-		{#if !designer.election}
+		{#if !designer.tableKind}
 			<Select
 				label={t('modes.tests.script')}
 				value={script}

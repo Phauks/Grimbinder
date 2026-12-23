@@ -15,6 +15,12 @@ export const showcase = {
 	'showcase.stepTalk': 'Talk with who wakes',
 	'showcase.stepTalkLine':
 		'Each night step can message its player, or start a private talk in an online game.',
+	'showcase.nightInfo': "Night info on a player's own screen",
+	'showcase.nightInfoLine':
+		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
+	'showcase.goToPhase': 'Any day or night',
+	'showcase.goToPhaseLine':
+		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',
@@ -185,6 +191,9 @@ export const showcase = {
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from Crooked Council or Avalon, then change the roles, cards, tracks and quests on the board itself.',
+	'showcase.nightDesigner': 'Make a one night game',
+	'showcase.nightDesignerLine':
+		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
@@ -198,6 +207,8 @@ export const showcase = {
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',
+	'showcase.pins': 'Pinned messages',
+	'showcase.pinsLine': 'Pin a message in any chat, and everyone in it finds it at the top.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',

@@ -81,7 +81,7 @@ describe('the Mode builder form, drawn from the format guide', () => {
 		}
 		// The empty file is a special rule; a whole-game part makes it a game mode.
 		expect(fileKind(file)).toBe('special-rule');
-		expect(fileKind(setAt(file, ['setup', 'counts'], { kind: 'standard' }))).toBe('game-mode');
+		expect(fileKind(setAt(file, ['setup', 'counts'], { kind: 'table' }))).toBe('game-mode');
 	});
 });
 
@@ -114,7 +114,7 @@ describe('editing the file', () => {
 describe('telling a mode file from a script', () => {
 	it('reads a mode file, labelled by its parts, and not a script or a character', () => {
 		// Labelled by its setup: one that sets the whole game is a game mode.
-		const counts = { kind: 'standard' };
+		const counts = { kind: 'table' };
 		expect(modeFileKind({ ...emptyFile(), setup: { counts } })).toBe('game-mode');
 		expect(modeFileKind(emptyFile())).toBe('special-rule');
 		expect(modeFileKind(electionFileValue())).toBe('game');

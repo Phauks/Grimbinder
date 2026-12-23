@@ -1,21 +1,23 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
-	import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
-	import { roleName, sideOfRole } from '#lib/features/elections/election-words.ts';
+	import { teamTone } from '#lib/core/data/character-type.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import type { TeamsAndRoles } from './table-fields.ts';
 
-	/** A player of a game of elections' test, with their role in its team's colour. */
+	/** A player in the test of a game the app runs, with their role in its team's colour. */
 	interface Props {
-		game: ElectionParts;
+		game: TeamsAndRoles;
 		role: string;
 		player: PlayerName;
 	}
 	let { game, role, player }: Props = $props();
+
+	const type = $derived(game.types.find(({ id }) => id === role));
 </script>
 
-<span class="badge" data-team={sideOfRole(game, role)}>
+<span class="badge" data-team={teamTone(type?.alignment, game)}>
 	<PlayerBadge name={player} />
-	<span class="role">{roleName(game, role)}</span>
+	<span class="role">{type?.one ?? role}</span>
 </span>
 
 <style>

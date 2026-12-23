@@ -70,8 +70,8 @@
 		round: readonly FlowStep[];
 		/** The part that says how a team wins: the question's and the end's. */
 		winPart: string;
-		/** The question that ends each round. */
-		won: string;
+		/** The question that ends each round; none for a game of one round. */
+		won?: string;
 		/** What comes next while no team has won; the round's first step when left out. */
 		next?: string;
 		/** Each team's way to win. */
@@ -233,20 +233,22 @@
 				{@render node(step)}
 				<span class="down" aria-hidden="true"></span>
 			{/each}
-			<button
-				type="button"
-				class="decision"
-				data-testid="flow-won"
-				aria-current={current === winPart || undefined}
-				onclick={() => open('over', winPart)}
-			>
-				{won}
-			</button>
-			<span class="loop" aria-hidden="true">
-				<span>{t('modes.designer.again', { phase: next ?? round[0]?.title ?? '' })}</span>
-			</span>
+			{#if won}
+				<button
+					type="button"
+					class="decision"
+					data-testid="flow-won"
+					aria-current={current === winPart || undefined}
+					onclick={() => open('over', winPart)}
+				>
+					{won}
+				</button>
+				<span class="loop" aria-hidden="true">
+					<span>{t('modes.designer.again', { phase: next ?? round[0]?.title ?? '' })}</span>
+				</span>
+			{/if}
 		</div>
-		<span class="down yes" aria-hidden="true"><span>{t('modes.yes')}</span></span>
+		{#if won}<span class="down yes" aria-hidden="true"><span>{t('modes.yes')}</span></span>{/if}
 		<button
 			type="button"
 			class="node end"

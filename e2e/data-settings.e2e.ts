@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { notAutomated } from './not-automated.ts';
 import { openSettingsDialog } from './shell.ts';
 
 // Trevor (2026-10-16): the Data section is a table of what is stored, by size; chosen rows clear.
@@ -261,6 +262,7 @@ test('the table scrolls under the sticky Data heading, never over it', async ({ 
 
 test('counting games and errors can be turned off, and stays off @data-check', async ({ page }) => {
 	// Trevor (2026-12-22): the anonymous counts "plus an off switch".
+	await notAutomated(page);
 	const counts: string[] = [];
 	page.on('request', (request) => {
 		if (request.url().endsWith('/api/counts')) counts.push(request.postDataJSON().kind);

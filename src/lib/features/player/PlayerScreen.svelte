@@ -6,6 +6,7 @@
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import type { PublicDay, PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
+	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
@@ -76,6 +77,8 @@
 	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
 		town && { seats: town.seats, guessKey: town.guessKey }
 	);
+	/** The Grimoire this player looks at for their night step, in place of their town (plan M161). */
+	const looking = $derived(game && !town ? joinedRoom.player : undefined);
 	const townDay = $derived(town?.today ? { seats: town.seats, today: town.today } : day);
 	// Players' phones say the game's own words too.
 	useGameWords(() => rulesetOf(script));
@@ -116,7 +119,18 @@
 
 {#snippet grim()}
 	<!-- The call's faces (online play) are on the seats, or in a column beside the board. -->
-	<CallBeside><PlayerGrim {script} {town} localKey={notesKey} eye={!game} fullScreen /></CallBeside>
+	<CallBeside
+		>{#if looking?.nightGrimoire}{#await import('./NightGrimoire.svelte') then { default: NightGrimoire }}<NightGrimoire
+					player={looking}
+					given={looking.nightGrimoire}
+				/>{/await}{:else}<PlayerGrim
+				{script}
+				{town}
+				localKey={notesKey}
+				eye={!game}
+				fullScreen
+			/>{/if}</CallBeside
+	>
 {/snippet}
 {#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
 {#snippet chatView()}<ChatHere />{/snippet}

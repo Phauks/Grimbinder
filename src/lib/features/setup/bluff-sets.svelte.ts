@@ -1,5 +1,5 @@
 import type { Character, CharacterId } from '#lib/core/data/index.ts';
-import { BLUFFS_PER_SET, type Command } from '#lib/core/engine/index.ts';
+import type { Command } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import type { BluffsFor } from '#lib/core/rules/setup/bluffs-for.ts';
 import {
@@ -21,6 +21,8 @@ export interface BluffSetsContext {
 	chosen: readonly CharacterId[];
 	/** Those and the rule characters. */
 	inPlay: readonly Character[];
+	/** How many bluffs a set holds in this game (`gameBluffs`). */
+	perSet: number;
 	/** Players, Travellers left out. */
 	players: number;
 	/** The script's characters, in its order. */
@@ -89,6 +91,11 @@ export class BluffSets {
 		});
 	});
 
+	/** How many bluffs one set holds. */
+	get perSet(): number {
+		return this.#context().perSet;
+	}
+
 	/** The set being filled. */
 	get at(): number {
 		return Math.min(this.#at, Math.max(0, this.sets.length - 1));
@@ -100,7 +107,7 @@ export class BluffSets {
 	readonly #shown: BluffSet[] = $derived(this.sets.filter((s) => !s.off));
 	/** Bluffs chosen, and places for them, over every set somebody is shown. */
 	readonly chosen: number = $derived(this.#shown.reduce((n, s) => n + s.bluffs.length, 0));
-	readonly places: number = $derived(this.#shown.length * BLUFFS_PER_SET);
+	readonly places: number = $derived(this.#shown.length * this.perSet);
 
 	/**
 	 * What the open set may hold: never a character in play for the Demon's (one already chosen
@@ -124,12 +131,12 @@ export class BluffSets {
 
 	/** A character tapped, in the list or the set: added, or taken out. */
 	toggle(id: CharacterId): void {
-		const next = toggleBluff(this.sets[this.at]?.bluffs.map((c) => c.id) ?? [], id);
+		const next = toggleBluff(this.sets[this.at]?.bluffs.map((c) => c.id) ?? [], id, this.perSet);
 		if (next) this.#set(this.at, next);
 		else this.#context().onFull();
 	}
 
-	/** Three at random for one set: the open one, or `index`. */
+	/** Every place at random for one set: the open one, or `index`. */
 	random(index = this.at): void {
 		const { script, characters, chosen } = this.#context();
 		const set = this.sets[index];
@@ -142,8 +149,8 @@ export class BluffSets {
 				index,
 				index === DEMON_SET
 					? // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once
-						randomBluffs(good, new Set(chosen), BLUFFS_PER_SET, Math.random)
-					: randomBelieverBluffs(good, characters, BLUFFS_PER_SET, Math.random)
+						randomBluffs(good, new Set(chosen), this.perSet, Math.random)
+					: randomBelieverBluffs(good, characters, this.perSet, Math.random)
 			);
 	}
 

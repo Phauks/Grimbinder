@@ -76,8 +76,6 @@ export type Decider<T extends CommandType> = (
 /** The deciders for some kinds of command, one each. */
 export type Deciders<K extends CommandType> = { [T in K]: Decider<T> };
 
-/** Bluffs are 3 good characters (https://wiki.bloodontheclocktower.com/Glossary). */
-export const BLUFFS_PER_SET = 3;
 /** Longest name a bluff set can have. */
 export const MAX_BLUFF_SET_NAME = 40;
 /** Longest generic reminder symbol, in UTF-16 units: one emoji, flags and joined ones too. */

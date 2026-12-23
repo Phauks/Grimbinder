@@ -15,6 +15,7 @@
 	import { characterCardsFor } from './character-cards.ts';
 	import InfoTokenList, { QUICK_CARD_ID } from './InfoTokenList.svelte';
 	import ChainBar from './ChainBar.svelte';
+	import type { SendCards } from '#lib/features/show/night-send.svelte.ts';
 	import { lookOf, type CardLook, type ChainCard } from './chain.ts';
 
 	interface Props {
@@ -95,8 +96,8 @@
 			return character ? [{ card, character }] : [];
 		})
 	);
-	const shownCards = $derived(
-		shown.map((card) => ({
+	const asShown = (cards: readonly Card[]) =>
+		cards.map((card) => ({
 			title: card.text,
 			detail: card.detail,
 			...lookOf(card),
@@ -104,8 +105,10 @@
 				const character = byId.get(id);
 				return character ? [{ character }] : [];
 			})
-		}))
-	);
+		}));
+	const shownCards = $derived(asShown(shown));
+	/** Opened to send its card to a player's device (`openWith`): it is not shown here. */
+	let sendTo: SendCards | undefined;
 	// A card with no words of its own (a step's blank card of characters) keeps the sheet's.
 	const title = $derived(
 		(view.kind !== 'list' && tokenTitle(view.token)) || t('info-tokens.title')
@@ -116,6 +119,7 @@
 		if (!open && !showOpen) {
 			view = { kind: 'list' };
 			direct = false;
+			sendTo = undefined;
 		}
 	});
 
@@ -193,11 +197,13 @@
 	/**
 	 * Opens the sheet straight at one card, as tapped in the list: a night step's own cards
 	 * (Trevor, 2026-10-19), with the characters the step fills in (Trevor, 2026-10-24).
-	 * Closing goes back to the list.
+	 * Closing goes back to the list. With `send`, the card goes there once it is filled in, and
+	 * the sheet, opened only to fill it in, closes.
 	 */
-	export function openWith(token: InfoToken, filled?: FilledInfoToken) {
+	export function openWith(token: InfoToken, filled?: FilledInfoToken, send?: SendCards) {
 		open = true;
 		direct = true;
+		sendTo = send;
 		choose(token, false, undefined, filled);
 	}
 
@@ -220,6 +226,7 @@
 
 	function toList() {
 		direct = false;
+		sendTo = undefined;
 		lead = [];
 		view = { kind: 'list' };
 	}
@@ -227,6 +234,12 @@
 	/** The player view opens over the sheet, which stays open under it (Trevor, 2026-10-17). */
 	function show(cards: Card[]) {
 		if (cards.length === 0) return;
+		if (sendTo) {
+			sendTo(asShown(cards));
+			sendTo = undefined;
+			open = false;
+			return;
+		}
 		shown = cards;
 		view = { kind: 'list' };
 		showOpen = true;

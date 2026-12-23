@@ -17,7 +17,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import type { Designer } from './designer.svelte.ts';
 	import { modeDraft } from './draft.svelte.ts';
-	import RolePicker from './elections/RolePicker.svelte';
+	import RolePicker from './table/RolePicker.svelte';
 	import type { TestTable } from './test-table.ts';
 
 	/**
@@ -65,12 +65,12 @@
 <Dialog
 	bind:open
 	title={at === undefined ? t('modes.tests.addPlayer') : player}
-	size={table.election ? undefined : 'full'}
+	size={table.roles ? undefined : 'full'}
 	headActions={at === undefined ? undefined : remove}
 >
-	{#if table.election}
+	{#if table.roles}
 		<RolePicker
-			game={table.election}
+			game={table.roles}
 			selected={at === undefined ? undefined : cast[at]}
 			countOf={inTest}
 			disabled={full}

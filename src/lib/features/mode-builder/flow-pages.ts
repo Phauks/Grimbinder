@@ -1,4 +1,3 @@
-import { BLUFFS_PER_SET } from '#lib/core/engine/index.ts';
 import type { Character, GameData } from '#lib/core/data/index.ts';
 import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
@@ -61,8 +60,8 @@ export interface PlayedWith {
 	game?: string;
 	/** How characters reach players (`setup.assignment`), when a mode changes it. */
 	assignment?: string;
-	/** Whether a mode takes the bluffs away. */
-	noBluffs?: boolean;
+	/** How many bluffs are picked, when a mode sets its own number. */
+	bluffs?: number;
 }
 
 const lower = (word: string) => word.toLocaleLowerCase();
@@ -89,6 +88,7 @@ function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith
 	const leader = alignments
 		.flatMap((team) => team.win)
 		.flatMap((win) => ('eliminatedTag' in win ? [win.eliminatedTag] : []))[0];
+	const bluffs = held.bluffs ?? parts.night?.bluffs ?? 0;
 	const leaderName = types.find((type) => type.id === leader)?.one;
 	return [
 		{
@@ -139,14 +139,14 @@ function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith
 			],
 			...(changers.length ? { faces: { label: t('game-flow.changesSetup'), cast: changers } } : {})
 		},
-		...(parts.night?.bluffs && !held.noBluffs && leaderName
+		...(bluffs && leaderName
 			? [
 					{
 						id: 'bluffs',
 						path: 'game.night',
 						icon: 'demon' as const,
 						title: t('game-flow.bluffs'),
-						line: t('game-flow.bluffsLine', { count: BLUFFS_PER_SET, type: leaderName })
+						line: t('game-flow.bluffsLine', { count: bluffs, type: leaderName })
 					}
 				]
 			: [])
@@ -211,7 +211,7 @@ function nightSteps(
 	parts: Partial<GameParts>,
 	which: 'first' | 'other',
 	players: number,
-	cast: readonly Character[],
+	{ cast, bluffs }: PlayedWith,
 	data: GameData | undefined
 ): SubStep[] {
 	if (!data || !parts.types || !parts.alignments) return [];
@@ -223,7 +223,7 @@ function nightSteps(
 		inPlay: cast,
 		gameCharacters: cast,
 		players,
-		...teamInfoOf({ name: '', ...parts } as Ruleset)
+		...teamInfoOf({ name: '', ...parts } as Ruleset, bluffs)
 	});
 	const order = steps.map((step): SubStep => ({
 		id: step.id,
@@ -482,7 +482,7 @@ export function flowPages(
 				nights: (['first', 'other'] as const).map((which) => ({
 					id: which,
 					label: headings?.[which] ?? '',
-					steps: nightSteps(parts, which, players, held.cast, data)
+					steps: nightSteps(parts, which, players, held, data)
 				}))
 			};
 		}),

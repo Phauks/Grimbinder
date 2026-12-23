@@ -477,18 +477,20 @@ export type TeamInfoInput = Pick<NightOrderInput, 'noTeamInfo' | 'teamInfoFrom' 
 /**
  * `noTeamInfo` for a game: set when none of its alignments learns its own players at the start
  * (`informed`), so the first night has no Minion or Demon info. Otherwise the fewest players at
- * which they do (`teamInfoFrom`).
+ * which they do (`teamInfoFrom`). `bluffs`: the Demon's, when a mode or rule sets its own number.
  */
-export function teamInfoOf(ruleset: Ruleset): TeamInfoInput {
-	const teamInfo = teamInfoSteps(ruleset);
+export function teamInfoOf(ruleset: Ruleset, bluffs?: number): TeamInfoInput {
+	const teamInfo = teamInfoSteps(ruleset, bluffs);
 	return teamLearnsItself(ruleset) && teamInfo.length > 0
 		? { teamInfoFrom: teamInfoFrom(ruleset), teamInfo }
 		: { noTeamInfo: { game: ruleset.name }, teamInfo };
 }
 
 /** `teamInfoOf` for a script's game. */
-export const noTeamInfo = (script: { meta?: { ruleset?: string } } | undefined): TeamInfoInput =>
-	teamInfoOf(rulesetOf(script));
+export const noTeamInfo = (
+	script: { meta?: { ruleset?: string } } | undefined,
+	bluffs?: number
+): TeamInfoInput => teamInfoOf(rulesetOf(script), bluffs);
 
 export function nightOrder(input: NightOrderInput): NightOrder {
 	const { night } = input;
