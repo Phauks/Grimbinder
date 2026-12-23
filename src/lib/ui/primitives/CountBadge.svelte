@@ -21,12 +21,31 @@
 		 * 2026-11-18, "A Line, plain text": "i don't think it should still be a pill").
 		 */
 		plain?: boolean;
+		/**
+		 * "3/7" for "3 of 7", where the longer form would cut the names beside it short: the phone's
+		 * night strip (Trevor, 2026-12-23, "Short, beside the names").
+		 */
+		short?: boolean;
 		testid?: string;
 	}
 
-	let { count, total, warn = false, times = false, plain = false, testid }: Props = $props();
+	let {
+		count,
+		total,
+		warn = false,
+		times = false,
+		plain = false,
+		short = false,
+		testid
+	}: Props = $props();
 	const text = $derived(
-		total !== undefined ? `${count} of ${total}` : times ? `×${count}` : String(count)
+		total !== undefined
+			? short
+				? `${count}/${total}`
+				: `${count} of ${total}`
+			: times
+				? `×${count}`
+				: String(count)
 	);
 </script>
 
