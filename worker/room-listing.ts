@@ -69,27 +69,33 @@ export async function listingJoinRules(
 	return listing?.rules ? { name: listing.name, rules: listing.rules } : undefined;
 }
 
-/** The Storyteller's `listing` message: lists the game, changes its listing, or takes it off. */
+/**
+ * The Storyteller's `listing` message: lists the game, changes its listing, or takes it off.
+ * Whether the game is listed now; undefined when nothing changed.
+ */
 export async function listingMessage(
 	{ ctx, env }: ListingRoom,
 	ws: WebSocket,
 	listing: unknown
-): Promise<void> {
+): Promise<boolean | undefined> {
 	const code = await ctx.storage.get<string>('code');
-	if (!code) return;
+	const refuse = (listing: PublicListing | null, refused: 'sign-in' | 'age' | 'invalid') => {
+		send(ws, { type: 'listing', listing, refused });
+		return undefined;
+	};
+	if (!code) return undefined;
 	if (listing === null) {
 		await unlist(ctx.storage, env, code);
-		return send(ws, { type: 'listing', listing: null });
+		send(ws, { type: 'listing', listing: null });
+		return false;
 	}
 	const account = socketAccount(ctx, ws);
 	const current = (await ctx.storage.get<PublicListing>(LISTING_KEY)) ?? null;
-	if (!account) return send(ws, { type: 'listing', listing: current, refused: 'sign-in' });
+	if (!account) return refuse(current, 'sign-in');
 	const now = Date.now();
-	if (!(await isAdult(env, account))) {
-		return send(ws, { type: 'listing', listing: current, refused: 'age' });
-	}
+	if (!(await isAdult(env, account))) return refuse(current, 'age');
 	const checked = parseListing(listing, now);
-	if (!checked) return send(ws, { type: 'listing', listing: current, refused: 'invalid' });
+	if (!checked) return refuse(current, 'invalid');
 	// The same rules keep their time, so nobody accepts them again; changed ones are stamped now.
 	const rules = stampJoinRules(current?.rules, checked.rules, now);
 	if (rules) checked.rules = rules;
@@ -99,6 +105,7 @@ export async function listingMessage(
 	await ctx.storage.put({ [LISTING_KEY]: checked, [HOST_KEY]: profile?.username ?? '' });
 	await liveGameIndex(env).list(code);
 	send(ws, { type: 'listing', listing: checked });
+	return true;
 }
 
 /** Tells the Storyteller's device the listing as it is, when it connects. */

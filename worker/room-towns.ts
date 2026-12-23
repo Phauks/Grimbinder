@@ -13,12 +13,14 @@ import {
 	townId,
 	townsView,
 	townView,
+	waitingOn,
 	type ClientMessage,
 	type RevealView,
 	type RoomState,
 	type ScriptView,
 	type TownBook
 } from '../src/lib/core/sync/room.ts';
+import { holdsHostKey } from './room-waiting.ts';
 import { closeSocket, send, sendText, type Attachment, tellAdminWatching } from './room-sockets.ts';
 
 const KEY = 'towns';
@@ -62,8 +64,15 @@ export async function welcomeTown(
 	ws: WebSocket,
 	room: RoomState,
 	keyHash: string,
-	shape: unknown
+	hello: Extract<ClientMessage, { type: 'hello' }>
 ): Promise<void> {
+	// The waiting room keeps the board from anyone new, so a new display waits for it to be off
+	// (room-waiting.ts), unless the Storyteller opens it on their own device.
+	const known = (await book(ctx))[townId(keyHash)];
+	if (waitingOn(room) && !known && !(await holdsHostKey(room, hello.host))) {
+		send(ws, { type: 'refused', reason: 'waiting-room' });
+		return closeSocket(ws, 4403, 'Waiting room on');
+	}
 	const script = await ctx.storage.get<ScriptView>('script');
 	if (script) send(ws, script);
 	send(ws, townView(room));
@@ -71,7 +80,7 @@ export async function welcomeTown(
 	// The finished grimoire, as phones get it: the town is the players' grim.
 	const reveal = await ctx.storage.get<RevealView>('reveal');
 	if (reveal && canReveal(room, reveal.gameId)) send(ws, reveal);
-	await townJoined(ctx, ws, townId(keyHash), shape);
+	await townJoined(ctx, ws, townId(keyHash), hello.shape);
 }
 
 /** A message from a Public Town display: only its board shape; anything else is ignored. */
