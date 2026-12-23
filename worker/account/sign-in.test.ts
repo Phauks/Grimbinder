@@ -13,6 +13,7 @@ import {
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS
 } from '../../src/lib/features/account/account-protocol.ts';
+import { CANCEL_API, MANAGE_API } from '../../src/lib/core/payments/payments-api.ts';
 import { Device, signedIn, testEnv } from '../testing/client.ts';
 import { localAccounts } from './objects.ts';
 
@@ -356,13 +357,15 @@ describe('confirming it is you', () => {
 			}),
 			await device.post('/api/account/keys', key),
 			await device.put('/api/account/keys/abc', key),
+			await device.post(MANAGE_API),
 			await device.delete('/api/account')
 		];
 		for (const answer of asked) {
 			expect(answer.status).toBe(403);
 			expect(await answer.json()).toMatchObject({ confirm: true });
 		}
-		// Anything else goes on as before.
+		// Anything else goes on as before, ending a plan included.
+		expect((await device.post(CANCEL_API)).status).toBe(200);
 		expect((await device.put('/api/account/username', { username: 'Holder' })).status).toBe(200);
 		expect((await device.session()).user?.hasPassword).toBe(false);
 	});

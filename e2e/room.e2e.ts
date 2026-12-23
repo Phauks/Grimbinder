@@ -31,6 +31,7 @@ import {
 	closeTimerSheet,
 	openPlayerSheet,
 	paneButton,
+	sessionSection,
 	paneIsSheet,
 	openPane,
 	timerControls,
@@ -367,7 +368,7 @@ test('once the game has ended the Storyteller can close the room, which sends ev
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
 
-	menu = await openPane(page, 'Session');
+	menu = await sessionSection(page, 'Online room');
 	await expect(menu.getByRole('button', { name: 'New game' })).toBeVisible();
 	await menu.getByRole('button', { name: 'Close room' }).tap();
 	await page
@@ -379,7 +380,8 @@ test('once the game has ended the Storyteller can close the room, which sends ev
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByRole('alert')).toHaveText('This room is closed, or the code is wrong.');
 	menu = await openPane(page, 'Session');
-	await expect(menu.getByRole('button', { name: 'Close room' })).toHaveCount(0);
+	await expect(menu.getByRole('button', { name: 'Add rule' })).toBeVisible();
+	await expect(menu.getByRole('button', { name: 'Online room' })).toHaveCount(0);
 	await phoneContext.close();
 });
 
@@ -1920,7 +1922,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 		await expect(counts.getByTestId(`count-${type}`)).toHaveText(n);
 	// A Fabled the Storyteller adds reaches the phones with its setup change (Trevor,
 	// 2026-10-27; https://wiki.bloodontheclocktower.com/Sentinel).
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	await page
 		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Sentinel', exact: true })

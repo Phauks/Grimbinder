@@ -4,7 +4,8 @@
 	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import type { Room } from '#lib/ui/seating/rooms.ts';
+	import { roomSeating, type Room } from '#lib/ui/seating/rooms.ts';
+	import { inRoom } from '#lib/ui/seating/seat-layout.ts';
 	import { rooms } from '#lib/features/board/device-notes.ts';
 	import { blockersText, newRoomName, roomName, spotsText } from './room-labels.ts';
 	import RoomPreview from './RoomPreview.svelte';
@@ -28,7 +29,7 @@
 <div class="rooms" data-testid="rooms">
 	{#each list as room (room.id)}
 		<a class="room" href={resolve('/room-map/[id]', { id: room.id })} data-testid="room-card">
-			<RoomPreview map={room.map} />
+			<RoomPreview layout={inRoom(room.map)} seating={roomSeating(room.seats)} />
 			<span class="name">{roomName(room)}</span>
 			<span class="counts">{spotsText(room)} · {blockersText(room)}</span>
 		</a>

@@ -1,5 +1,4 @@
 <script module lang="ts">
-	import type { Character } from '#lib/core/data/index.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import type { FlowNote } from './flow-notes.ts';
 
@@ -18,19 +17,6 @@
 		note?: FlowNote;
 	}
 
-	/** One team's card. */
-	export interface FlowTeam {
-		id: string;
-		name: string;
-		/** Its colour (`teamTone`). */
-		tone: string | undefined;
-		informed: boolean;
-		/** Its roles, with how many are dealt when the game says. */
-		roles: { id: string; name: string; count: number | undefined }[];
-		/** The characters shown on its card; left out when the game holds none. */
-		cast?: readonly Character[];
-	}
-
 	/** One line on the whole game, above its teams, such as how its tests went. */
 	export interface FlowLine {
 		id: string;
@@ -45,12 +31,11 @@
 </script>
 
 <script lang="ts">
-	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
+	import TeamCounts, { type CountChange, type FlowTeam } from './dealing/TeamCounts.svelte';
 
 	/**
 	 * How a game plays, drawn as a flowchart (Trevor, 2026-12-18): its teams at a number of
@@ -64,6 +49,10 @@
 		players?: { min: number; max: number; shown: number; onchange: (players: number) => void };
 		lines?: readonly FlowLine[];
 		teams: readonly FlowTeam[];
+		/** How many players the teams' counts add up to; none when they count something else. */
+		dealt?: number;
+		/** The characters that change those counts; left out for a game that has no characters. */
+		changes?: readonly CountChange[];
 		/** What comes before the deal. */
 		before?: FlowStep;
 		deal: FlowStep;
@@ -95,6 +84,8 @@
 		players,
 		lines = [],
 		teams,
+		dealt,
+		changes,
 		before,
 		deal,
 		round,
@@ -178,45 +169,13 @@
 		</p>
 	{/each}
 	{#if teams.length}
-		<ul class="teams" aria-label={t('modes.part.alignments')}>
-			{#each teams as team (team.id)}
-				<li>
-					<button
-						type="button"
-						class="team"
-						data-team={team.tone}
-						data-testid="flow-team"
-						aria-current={current === 'alignments' || undefined}
-						onclick={() => onPick('alignments')}
-					>
-						<span class="team-top">
-							<span class="team-name">{team.name}</span>
-							<Icon
-								name={team.informed ? 'show' : 'hide'}
-								label={team.informed
-									? t('modes.designer.informed')
-									: t('modes.designer.uninformed')}
-							/>
-						</span>
-						<span class="tokens">
-							{#each team.roles as role (role.id)}
-								<span class="token">
-									{#if role.count !== undefined}<CountBadge count={role.count} />{/if}
-									<span class="token-name">{role.name}</span>
-								</span>
-							{/each}
-						</span>
-						{#if team.cast}
-							<span class="cast" data-testid="flow-cast">
-								{#each team.cast as character (character.id)}
-									<span class="face"><CharacterPiece template="icon" {character} /></span>
-								{/each}
-							</span>
-						{/if}
-					</button>
-				</li>
-			{/each}
-		</ul>
+		<TeamCounts
+			{teams}
+			players={dealt}
+			{changes}
+			current={current === 'setup'}
+			onPick={() => onPick('setup')}
+		/>
 	{:else}
 		<NoneState icon="players" text={t('none.players')} />
 	{/if}
@@ -290,76 +249,6 @@
 	}
 	.players {
 		min-width: 9rem;
-	}
-	.teams {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-		gap: var(--space-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	/* A team whose file gives it no colour. */
-	.team:not([data-team]) {
-		--team: var(--accent);
-	}
-	.team {
-		display: grid;
-		gap: var(--space-2);
-		width: 100%;
-		height: 100%;
-		padding: var(--space-2);
-		border: 1px solid var(--border); /* px-ok: hairline */
-		border-top: 0.25rem solid var(--team);
-		border-radius: var(--radius-sm);
-		background: var(--surface-raised);
-		color: inherit;
-		font: inherit;
-		text-align: start;
-		cursor: pointer;
-	}
-	.team[data-team='good'] {
-		--team: var(--good);
-	}
-	.team[data-team='evil'] {
-		--team: var(--evil);
-	}
-	.team-top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-1);
-		color: var(--on-surface-muted);
-	}
-	.team-name {
-		font-family: var(--font-heading);
-		font-size: 1.1rem;
-		color: var(--heading);
-	}
-	.tokens {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-	.token {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-	}
-	.cast {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.15rem;
-	}
-	.face {
-		display: inline-grid;
-		place-items: center;
-		width: 1.7rem;
-		height: 1.7rem;
-		font-size: 1.5rem;
-	}
-	.token-name {
-		font-size: 0.85rem;
 	}
 	.flow {
 		display: grid;
@@ -437,7 +326,6 @@
 		color: var(--danger-edge);
 	}
 	.node[aria-current],
-	.team[aria-current],
 	.decision[aria-current] {
 		outline: 0.15rem solid var(--accent);
 		outline-offset: 0.15rem;

@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { closePane, openPlayers, openPlayerSheet, paneButton, storytellerPane } from './players.ts';
+import {
+	closePane,
+	openPlayers,
+	openPlayerSheet,
+	sessionSection,
+	storytellerPane
+} from './players.ts';
 import { messageStoryteller, words } from './storyteller-chat.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
@@ -55,9 +61,7 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 
 	// The Storyteller turns them off in Game settings (Trevor, 2026-11-16): the spectator may not send now.
 	await closePane(page);
-	await paneButton(page, 'Session', 'Game settings');
-	const settings = page.getByRole('dialog', { name: 'Game settings' });
-	await settings.getByRole('tab', { name: 'Players’ devices' }).tap();
+	const settings = await sessionSection(page, 'Players’ devices');
 	const allow = settings.getByRole('checkbox', {
 		name: 'Spectators can message',
 		includeHidden: true
@@ -71,7 +75,6 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 	await settings.getByText('Spectators can message', { exact: true }).tap();
 	await expect(allow).toBeChecked();
 	await expect(chat.getByRole('textbox')).toBeEnabled();
-	await settings.getByRole('button', { name: 'Close' }).tap();
 	// What they sent stays.
 	await (await openPlayerSheet(page, 'Alex')).getByTestId('player-chat').tap();
 	await expect(words(thread, 'Can I watch from here?')).toHaveCount(1);

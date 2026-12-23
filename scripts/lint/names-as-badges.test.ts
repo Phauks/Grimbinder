@@ -16,6 +16,7 @@ const head = `<script lang="ts">
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import CharacterBadge from '#lib/features/characters/CharacterBadge.svelte';
 	import ReminderToken from '#lib/features/characters/ReminderToken.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -54,6 +55,13 @@ describe('grim/names-as-badges', () => {
 <IconButton icon="close" label={\`Remove \${reminder.label}\`} />
 <input value={character.name} />`)
 		).toEqual([]);
+	}, 60_000);
+
+	it('reads the props of the dialog a LazyDialog loads', async () => {
+		expect(
+			await problems(`<LazyDialog load={() => import('#lib/features/player/PlayerProfileDialog.svelte')} bind:open name={seat.playerName} />
+<LazyDialog load={() => import('#lib/ui/primitives/Dialog.svelte')} bind:open title={seat.playerName} />`)
+		).toEqual(['2:plain']);
 	}, 60_000);
 
 	// Trevor, 2026-10-24: "wherever we invoke a player name, we should use the player name

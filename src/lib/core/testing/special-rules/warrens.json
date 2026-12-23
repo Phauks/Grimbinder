@@ -6,7 +6,7 @@
 	"games": [
 		{
 			"id": "botc",
-			"version": 13
+			"version": 14
 		}
 	],
 	"about": "While 5 or more players are alive, an evil player who nominates another living evil player swaps characters with them at once. Travellers are left out.",

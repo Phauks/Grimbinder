@@ -33,8 +33,11 @@ import { toast } from '#lib/ui/primitives/toaster.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { reminderFitWarning, warningText } from './board.ts';
 import { reminderKey } from '#lib/features/board/reminders.ts';
+import { EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
+import type { Room } from '#lib/ui/seating/rooms.ts';
 import {
 	DEFAULT_SEAT_LAYOUT,
+	movedInto,
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
@@ -370,6 +373,18 @@ export class Grimoire {
 		}
 		this.layout = layout;
 		seatLayouts.write(this.game.gameId, layout);
+	}
+
+	/**
+	 * Plays on in `room`, or in none: the board takes its map, and seats with a spot there go to
+	 * it. The room itself is not changed.
+	 */
+	useRoom(room: Room | undefined): void {
+		const { gameId, seating } = this.game;
+		if (room) rooms.setGame(gameId, room.id);
+		else rooms.forgetGame(gameId);
+		this.layout = movedInto(this.layout, room?.map ?? EMPTY_ROOM_MAP, seating);
+		seatLayouts.write(gameId, this.layout);
 	}
 
 	/** Two players swap places (SeatArranging's `SeatTable`), one History entry. */

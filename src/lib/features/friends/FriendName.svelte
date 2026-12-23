@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { profileHref } from './friend-links.ts';
 	import type { FriendAccount } from './friends-protocol.ts';
@@ -7,10 +8,11 @@
 
 	/**
 	 * Who a row is about, as FriendRows' label: their username, which opens their profile (the
-	 * whole label is the tap target), a friend's pronouns beside it, over one muted line, such as "Wants to be friends".
+	 * whole label is the tap target), a friend's flags and pronouns beside it, over one muted line, such as "Wants to be friends".
 	 */
 	let { other, line }: { other: FriendAccount; line?: Snippet } = $props();
-	const pronouns = $derived(friends.look(other.id)?.pronouns);
+	const look = $derived(friends.look(other.id));
+	const pronouns = $derived(look?.pronouns);
 </script>
 
 <span class="who">
@@ -20,6 +22,7 @@
 		{:else}
 			<span>{t('friends.noUsername')}</span>
 		{/if}
+		<NameFlags flags={look?.flags} />
 		{#if pronouns}<span class="muted" data-testid="friend-pronouns">{pronouns}</span>{/if}
 	</span>
 	{#if line}<span class="line">{@render line()}</span>{/if}

@@ -1,0 +1,46 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { toast } from '#lib/ui/primitives/toaster.ts';
+import CallSwitch from './CallSwitch.svelte';
+import type { VoiceCall } from './voice-call.svelte.ts';
+
+vi.mock('#lib/ui/primitives/toaster.ts', () => ({ toast: vi.fn() }));
+
+/** The parts of a call the switches read, as the room last said them. */
+function callWith(full?: number) {
+	const call = $state({
+		room: { voice: true, video: false },
+		chatOn: false,
+		recording: { available: true, on: false, full },
+		control: vi.fn()
+	});
+	return call;
+}
+
+describe("Record, when the Pro member's recordings are full", () => {
+	beforeEach(() => vi.mocked(toast).mockClear());
+
+	it('says why it stays off when the room refuses it', async () => {
+		const call = callWith();
+		const screen = render(CallSwitch, { call: call as unknown as VoiceCall });
+		await screen.getByText('Record').click();
+		expect(call.control).toHaveBeenCalledWith({ type: 'voice-record', on: true });
+		call.recording.full = Date.now();
+		await expect
+			.poll(() => vi.mocked(toast).mock.calls)
+			.toEqual([
+				[
+					'The Pro member’s recordings fill their 15 GB. A new recording can start once they delete one in Your recordings.'
+				]
+			]);
+	});
+
+	it('says nothing of a refusal from before this screen opened, or on a device that only sees', async () => {
+		render(CallSwitch, { call: callWith(Date.now() - 120_000) as unknown as VoiceCall });
+		const seen = callWith();
+		render(CallSwitch, { call: seen as unknown as VoiceCall, readOnly: true });
+		seen.recording.full = Date.now();
+		await new Promise((r) => setTimeout(r, 100));
+		expect(toast).not.toHaveBeenCalled();
+	});
+});

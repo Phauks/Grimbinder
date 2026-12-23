@@ -3,7 +3,7 @@ import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
-import { openPane } from './players.ts';
+import { openPane, sessionSection } from './players.ts';
 import { goTo } from './shell.ts';
 import { openConduct } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
@@ -19,7 +19,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const host = await signedIn(browser, 'lister');
 	const { board, code } = await liveRoom(host.page);
 	await host.page.goto(board);
-	const session = (await openPane(host.page, 'Session')).getByTestId('pane-session');
+	const session = await sessionSection(host.page, 'Online room');
 	const errors: string[] = [];
 	host.page.on('pageerror', (error) => errors.push(error.message));
 	await session.getByRole('button', { name: 'Public listing' }).tap();
@@ -99,21 +99,20 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expectInRoom(coder.page);
 	await openTab(coder.page, 'Chat');
 	const chats = coder.page.getByTestId('chat-panel');
-	const conduct = await openConduct(coder.page, chats);
+	const conduct = await openConduct(chats);
 	await expect(conduct).toContainText('Accepted');
 	await expect(conduct.getByTestId('join-rules')).toContainText('No phones at the table');
 	// The Storyteller has them in the same place, as they set them.
 	const hostChats = (await openPane(host.page, 'Chat')).getByTestId('chat-panel');
-	await expect(await openConduct(host.page, hostChats)).toContainText('Be kind.');
+	await expect(await openConduct(hostChats)).toContainText('Be kind.');
 	// Opening the listing (2026-12-22) and being asked their age by the room (2026-12-23) used to
 	// run their own effect for ever.
 	expect(errors).toEqual([]);
 
 	// Taken off the list, its page says so.
 	await (
-		await openPane(host.page, 'Session')
+		await sessionSection(host.page, 'Online room')
 	)
-		.getByTestId('pane-session')
 		.getByRole('button', { name: 'Public listing' })
 		.tap();
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
@@ -170,7 +169,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await expect(host.page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await host.page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await host.page.goto(board);
-	const session = (await openPane(host.page, 'Session')).getByTestId('pane-session');
+	const session = await sessionSection(host.page, 'Online room');
 	await session.getByRole('button', { name: 'Public listing' }).tap();
 	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
@@ -225,6 +224,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Join a call' })).toContainText('13');
 	await expect(rules.filter({ hasText: 'Public games' })).toContainText('18');
 	await expect(rules.filter({ hasText: 'Show your links to everyone' })).toContainText('18');
+	await expect(rules.filter({ hasText: 'Show your flags to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not said yet');
 	await page.getByRole('button', { name: 'I am 18 or over' }).tap();

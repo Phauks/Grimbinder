@@ -1,0 +1,16 @@
+{
+	"id": "heads-up",
+	"name": "Heads Up!",
+	"version": 1,
+	"source": "https://apps.apple.com/us/app/id623592465",
+	"setup": {
+		"min": 2,
+		"max": 20
+	},
+	"words": {
+		"list": "movies"
+	},
+	"turns": {
+		"seconds": 60
+	}
+}

@@ -21,7 +21,7 @@ import { menuAt, goTo } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { FRIEND_SCRIPTS_API } from '../src/lib/features/friends/friend-scripts-protocol.ts';
-import { paneButton } from './players.ts';
+import { paneButton, sessionSection } from './players.ts';
 
 // Friends (plan F1): two accounts, each in its own browser, find each other by username.
 // Local runs use the preview email sender, so each sign-in code is shown on screen.
@@ -866,7 +866,11 @@ test('the Storyteller hands the room to a friend in it, who takes over with no c
 
 	// Room transfer, before Bob is in the room: no friends listed, in their place.
 	await ann.page.goto(board);
-	await paneButton(ann.page, 'Session', 'Room transfer');
+	await (
+		await sessionSection(ann.page, 'Online room')
+	)
+		.getByRole('button', { name: 'Room transfer' })
+		.tap();
 	const dialog = ann.page.getByRole('dialog', { name: 'Room transfer' });
 	const friendsHere = dialog.getByRole('region', { name: 'Friends in the room' });
 	await expect(friendsHere.getByTestId('transfer-friends-none')).toHaveText('No friends');

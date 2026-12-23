@@ -5,6 +5,7 @@
 	import { parseProfileWords } from '#lib/core/profile/index.ts';
 	import type { PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 	import { isImageHash, roomImagePath } from '#lib/core/sync/room-images.ts';
+	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 
@@ -21,13 +22,15 @@
 	}
 
 	let { open = $bindable(false), name, look, roomCode }: Props = $props();
+	// Sent to seated players alone, so apart from the look every screen has (room-flags.ts).
+	const flags = $derived(
+		joinedRoom.player?.code === roomCode ? joinedRoom.player.view?.flags?.storyteller : undefined
+	);
 	const picture = $derived(
 		isImageHash(look?.picture) ? roomImagePath(roomCode, look.picture) : undefined
 	);
 </script>
 
-<!-- Downloads when first opened: every screen with a script's byline can open it. -->
-<!-- eslint-disable grim/names-as-badges -- handed to PlayerProfileDialog, which draws the badge -->
 <LazyDialog
 	load={() => import('./PlayerProfileDialog.svelte')}
 	bind:open
@@ -36,5 +39,6 @@
 	frame={parseFrameId(look?.frame)}
 	words={parseProfileWords(look ?? {})}
 	{picture}
+	{flags}
 	friend={{ code: roomCode, storyteller: true }}
 />
