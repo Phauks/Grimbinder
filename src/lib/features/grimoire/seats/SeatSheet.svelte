@@ -67,6 +67,8 @@
 		open: boolean;
 		grimoire: Grimoire;
 		seatId: SeatId | undefined;
+		/** It is the day, so players may be nominated (Trevor, 2026-12-23). */
+		byDay: boolean;
 		/** Opens the alignment draw for a seat, kept by the board (Trevor, 2026-10-19). */
 		onDraw?: (seatId: SeatId) => void;
 		/** Edits this player's notes, which live in the board's Notes sheet. */
@@ -87,6 +89,7 @@
 		open = $bindable(),
 		grimoire,
 		seatId,
+		byDay,
 		onDraw,
 		onNotes,
 		onReminder,
@@ -244,9 +247,12 @@
 	const tokenFreeVotes = $derived(
 		seatId === undefined ? undefined : votesWithoutToken(game, seatId, characters)
 	);
-	/** The dead may not nominate, unless their character says so; a row already set stays editable. */
+	/**
+	 * Nobody nominates out of the day, nor the dead unless their character says so; a row already
+	 * set stays editable, to put the day's record right.
+	 */
 	const canNominate = $derived(
-		seatId !== undefined && (!!nominations.made || mayNominate(game, seatId, characters))
+		seatId !== undefined && (!!nominations.made || (byDay && mayNominate(game, seatId, characters)))
 	);
 	let menuOpen = $state(false);
 	let removeOpen = $state(false);
@@ -508,6 +514,7 @@
 						class="value nomination"
 						aria-labelledby={`nominated-by-${seat.seatId}`}
 						data-testid="sheet-nominated-by"
+						disabled={!byDay && !nominations.received}
 						onclick={() => seatId !== undefined && (nominating = { seatId, side: 'received' })}
 					>
 						<Icon name="nominated" />

@@ -25,6 +25,8 @@ interface Context {
 	grimoire: Grimoire;
 	characters: CharacterLookup;
 	gameRules: readonly RuleFile[];
+	/** It is the day: nobody nominates in Setup or at night (Trevor, 2026-12-23). */
+	day: boolean;
 }
 
 export class BoardNominations {
@@ -52,17 +54,19 @@ export class BoardNominations {
 		});
 	}
 
-	/** Today's nomination marks on the seats, while nominations are tracked. */
+	/** Today's nomination marks on the seats, by day, while nominations are tracked. */
 	readonly marks = $derived.by(() => {
-		const { grimoire, characters } = this.#context();
-		return nominationsTracked(grimoire.game.gameId, this.#call)
+		const { grimoire, characters, day } = this.#context();
+		return day && nominationsTracked(grimoire.game.gameId, this.#call)
 			? nominationMarks(grimoire.game, characters)
 			: () => undefined;
 	});
 
 	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
 	nominated = (pair: { nominator: SeatId; nominee: SeatId }): void => {
-		if (phoneVotesOn(this.#context().grimoire.game.gameId, this.#call)) this.votes.open(pair);
+		const { grimoire, day } = this.#context();
+		// A nomination put right at night opens no vote.
+		if (day && phoneVotesOn(grimoire.game.gameId, this.#call)) this.votes.open(pair);
 		this.#setOff(pair);
 	};
 
