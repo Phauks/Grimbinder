@@ -5,7 +5,7 @@ export const forum = {
 	'forum.notOpen': 'The forum isn’t open yet.',
 	'forum.adults':
 		'The forum is for people {age} or over, because you read and write with people you don’t know.',
-	'forum.sayAdult': 'I am {age} or over',
+	'forum.sayAdult': 'Say you are {age} or over',
 	'forum.loading': 'Loading…',
 	'forum.loadFailed': 'Couldn’t load the forum. Check the connection and try again.',
 	'forum.tryAgain': 'Try again',
