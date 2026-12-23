@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { callFaces } from './call-faces.ts';
@@ -50,7 +51,13 @@
 			{@render children()}
 			{#if !column}<SpotlightFace {call} />{/if}
 		</div>
-		<aside class="faces" data-screenshot="skip" class:roomy={wide.current} class:column>
+		<aside
+			class="faces"
+			{@attach moreGlow}
+			data-screenshot="skip"
+			class:roomy={wide.current}
+			class:column
+		>
 			<CallPanel {call} layout={column ? 'column' : 'narrow'} />
 		</aside>
 	</div>

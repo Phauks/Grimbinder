@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import { untrack } from 'svelte';
@@ -560,7 +561,7 @@
 			</dl>
 			{#if current.details}
 				<h3>{t('reports.details')}</h3>
-				<pre>{current.details}</pre>
+				<pre {@attach moreGlow}>{current.details}</pre>
 			{/if}
 		</div>
 	{/if}

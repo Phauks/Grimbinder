@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
@@ -119,7 +120,7 @@
 				disabled={!changes}
 				count={changes?.complete ? changes.commits.length : undefined}
 			>
-				<div class="changes">
+				<div class="changes" {@attach moreGlow}>
 					{#if changes}<UpdateChanges {changes} />{/if}
 				</div>
 			</Collapsible>
