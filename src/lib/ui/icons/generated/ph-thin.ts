@@ -106,6 +106,7 @@ import ph_file_arrow_down_thin from '~icons/ph/file-arrow-down-thin';
 import ph_file_arrow_up_thin from '~icons/ph/file-arrow-up-thin';
 import ph_file_code_thin from '~icons/ph/file-code-thin';
 import ph_file_text_thin from '~icons/ph/file-text-thin';
+import ph_film_reel_thin from '~icons/ph/film-reel-thin';
 import ph_fire_thin from '~icons/ph/fire-thin';
 import ph_fish_thin from '~icons/ph/fish-thin';
 import ph_flag_thin from '~icons/ph/flag-thin';
@@ -221,6 +222,7 @@ import ph_push_pin_slash_thin from '~icons/ph/push-pin-slash-thin';
 import ph_puzzle_piece_thin from '~icons/ph/puzzle-piece-thin';
 import ph_qr_code_thin from '~icons/ph/qr-code-thin';
 import ph_question_thin from '~icons/ph/question-thin';
+import ph_record_thin from '~icons/ph/record-thin';
 import ph_rectangle_thin from '~icons/ph/rectangle-thin';
 import ph_reddit_logo_thin from '~icons/ph/reddit-logo-thin';
 import ph_scales_thin from '~icons/ph/scales-thin';
@@ -414,6 +416,7 @@ const icons: IconMap = {
 	'ph:file-arrow-up-thin': ph_file_arrow_up_thin,
 	'ph:file-code-thin': ph_file_code_thin,
 	'ph:file-text-thin': ph_file_text_thin,
+	'ph:film-reel-thin': ph_film_reel_thin,
 	'ph:fire-thin': ph_fire_thin,
 	'ph:fish-thin': ph_fish_thin,
 	'ph:flag-thin': ph_flag_thin,
@@ -529,6 +532,7 @@ const icons: IconMap = {
 	'ph:puzzle-piece-thin': ph_puzzle_piece_thin,
 	'ph:qr-code-thin': ph_qr_code_thin,
 	'ph:question-thin': ph_question_thin,
+	'ph:record-thin': ph_record_thin,
 	'ph:rectangle-thin': ph_rectangle_thin,
 	'ph:reddit-logo-thin': ph_reddit_logo_thin,
 	'ph:scales-thin': ph_scales_thin,

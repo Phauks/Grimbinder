@@ -13,6 +13,7 @@ import { proPayer } from './room-pro.ts';
 import {
 	chooseOwn,
 	forGame,
+	handOver,
 	newRecordState,
 	recordedCameras,
 	switchRecording,
@@ -21,12 +22,14 @@ import {
 import {
 	keyHash,
 	consentsKey,
+	endedKey,
 	peopleKey,
 	randomHex,
+	type KeySpan,
 	type RecordingPeople
 } from '../src/lib/core/record/recording.ts';
 import { camerasKey } from '../src/lib/core/record/camera-clips.ts';
-import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
+import { STORYTELLER, type VoiceMember, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
 
@@ -138,6 +141,28 @@ async function saveRecord(
 	if (state.recording && !same) await bucket.put(camerasKey(state.recording.id), '[]', JSON_FILE);
 	if (next.recording && (!same || filmed(next) !== filmed(state)))
 		await bucket.put(camerasKey(next.recording.id), filmed(next), JSON_FILE);
+	// The owner's whole download opens when the game ends (routes.ts opensAll): at Game over,
+	// when another game takes its place, or when the room closes (recordGone).
+	const end = (id: string, at: number) =>
+		bucket.put(endedKey(id), JSON.stringify({ endedAt: at }), JSON_FILE);
+	if (state.recording && !same && state.endedAt === undefined)
+		await end(state.recording.id, Date.now());
+	if (next.recording && next.endedAt !== undefined && (!same || state.endedAt === undefined))
+		await end(next.recording.id, next.endedAt);
+	// Game over taken back: the game goes on, so the download closes again.
+	if (next.recording && same && next.endedAt === undefined && state.endedAt !== undefined)
+		await bucket.delete(endedKey(next.recording.id));
+}
+
+/** The room is closing or expired: a recording still going ends with it. */
+export async function recordGone(ctx: DurableObjectState, env: RecordEnv): Promise<void> {
+	const state = await ctx.storage.get<RecordState>(STATE_KEY);
+	if (!env.RECORDINGS || !state?.recording || state.endedAt !== undefined) return;
+	await env.RECORDINGS.put(
+		endedKey(state.recording.id),
+		JSON.stringify({ endedAt: Date.now() }),
+		JSON_FILE
+	);
 }
 
 /**
@@ -149,25 +174,34 @@ async function saveRecord(
 export async function followRecordGame(
 	ctx: DurableObjectState,
 	env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown },
-	room: { gameId?: string; ended?: { gameId: string } }
+	room: RoomGame
 ): Promise<boolean> {
 	if (!recordAvailable(env)) return false;
 	return oneAtATime(ctx, () => applyGame(ctx, env, room));
 }
 
-async function applyGame(
-	ctx: DurableObjectState,
-	env: RecordEnv,
-	room: { gameId?: string; ended?: { gameId: string } }
-): Promise<boolean> {
+/** What of the room the recording follows (room.ts RoomState). */
+type RoomGame = { gameId?: string; ended?: { gameId: string }; hostKeyHash?: string };
+
+async function applyGame(ctx: DurableObjectState, env: RecordEnv, room: RoomGame) {
 	const state = await loadRecord(ctx);
+	const now = Date.now();
 	const over = !!room.gameId && room.ended?.gameId === room.gameId;
-	const game = forGame(state, room.gameId, over, Date.now());
+	const game = forGame(state, room.gameId, over, now);
 	const proGone = game.on && !!game.recording?.owner && !(await proPayer(ctx));
-	const next = proGone ? switchRecording(game, false, '', Date.now()) : game;
+	const stopped = proGone ? switchRecording(game, false, '', now) : game;
+	const next = room.hostKeyHash ? handOver(stopped, room.hostKeyHash) : stopped;
 	if (next === state) return false;
 	await saveRecord(ctx, env, state, next);
-	return next.optedIn !== state.optedIn || next.cameras !== state.cameras || next.on !== state.on;
+	// Another device took the Storyteller's place: the old Storyteller key keeps what it heard.
+	const handed = state.host !== undefined && next.host !== state.host;
+	if (handed && next.recording) await retireKey(ctx, env, next.recording, STORYTELLER, now);
+	return (
+		handed ||
+		next.optedIn !== state.optedIn ||
+		next.cameras !== state.cameras ||
+		next.on !== state.on
+	);
 }
 
 /**
@@ -203,29 +237,92 @@ export async function tellRecording(
 	}
 }
 
+/**
+ * The room's listen keys for one recording: each person's key now, since when (a Storyteller's
+ * replacement starts at the handover), and the keys put aside, each with the part of the game it
+ * holds (recording.ts KeySpan).
+ */
+interface StoredKeys {
+	id: string;
+	keys: Record<string, string>;
+	names: Record<string, string>;
+	since?: Record<string, number>;
+	retired?: { hash: string; speaker: string; from?: number; until: number }[];
+}
+
+type Recording = { id: string; startedAt: number; owner?: string };
+
 async function keysFor(
 	ctx: DurableObjectState,
 	env: RecordEnv,
-	recording: { id: string; startedAt: number },
+	recording: Recording,
 	sockets: Sockets,
 	names: Record<string, string> | undefined
 ): Promise<Record<string, string>> {
-	type Stored = { id: string; keys: Record<string, string>; names: Record<string, string> };
-	const stored = await ctx.storage.get<Stored>(KEYS_KEY);
+	const stored = await ctx.storage.get<StoredKeys>(KEYS_KEY);
 	const same = stored?.id === recording.id;
 	const keys = same ? { ...stored.keys } : {};
 	const known = { ...(same ? stored.names : {}), ...names };
 	const fresh = sockets.filter(({ speaker }) => !keys[speaker]);
 	for (const { speaker } of fresh) keys[speaker] = randomHex();
 	if (same && !fresh.length && JSON.stringify(known) === JSON.stringify(stored.names)) return keys;
-	await ctx.storage.put(KEYS_KEY, { id: recording.id, keys, names: known } satisfies Stored);
-	// The bucket holds only each key's hash, never the key.
-	const people: RecordingPeople = { keys: {}, names: known, startedAt: recording.startedAt };
-	for (const [speaker, key] of Object.entries(keys)) people.keys[await keyHash(key)] = speaker;
-	await env.RECORDINGS?.put(peopleKey(recording.id), JSON.stringify(people), {
-		httpMetadata: { contentType: 'application/json' }
-	});
+	const next: StoredKeys = { ...(same ? stored : {}), id: recording.id, keys, names: known };
+	await ctx.storage.put(KEYS_KEY, next);
+	await writePeople(env, recording, next);
 	return keys;
+}
+
+/**
+ * Puts `speaker`'s key aside at `now`: it keeps the part of the game up to now, and the next key
+ * made for them (keysFor) holds only what comes after.
+ */
+async function retireKey(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	recording: Recording,
+	speaker: string,
+	now: number
+): Promise<void> {
+	const stored = await ctx.storage.get<StoredKeys>(KEYS_KEY);
+	const key = stored?.id === recording.id ? stored.keys[speaker] : undefined;
+	if (!stored || !key) return;
+	const keys = { ...stored.keys };
+	delete keys[speaker];
+	const from = stored.since?.[speaker];
+	const next: StoredKeys = {
+		...stored,
+		keys,
+		since: { ...stored.since, [speaker]: now },
+		retired: [
+			...(stored.retired ?? []),
+			{ hash: await keyHash(key), speaker, ...(from !== undefined && { from }), until: now }
+		]
+	};
+	await ctx.storage.put(KEYS_KEY, next);
+	await writePeople(env, recording, next);
+}
+
+/** The bucket's people file: only each key's hash, never the key, and the owner's account. */
+async function writePeople(env: RecordEnv, recording: Recording, stored: StoredKeys) {
+	const people: RecordingPeople = {
+		keys: {},
+		names: stored.names,
+		startedAt: recording.startedAt,
+		...(recording.owner && { ownerAccount: recording.owner })
+	};
+	const spans: Record<string, KeySpan> = {};
+	for (const [speaker, key] of Object.entries(stored.keys)) {
+		const hash = await keyHash(key);
+		people.keys[hash] = speaker;
+		const from = stored.since?.[speaker];
+		if (from !== undefined) spans[hash] = { from };
+	}
+	for (const { hash, speaker, from, until } of stored.retired ?? []) {
+		people.keys[hash] = speaker;
+		spans[hash] = { ...(from !== undefined && { from }), until };
+	}
+	if (Object.keys(spans).length) people.spans = spans;
+	await env.RECORDINGS?.put(peopleKey(recording.id), JSON.stringify(people), JSON_FILE);
 }
 
 /**

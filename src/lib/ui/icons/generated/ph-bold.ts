@@ -106,6 +106,7 @@ import ph_file_arrow_down_bold from '~icons/ph/file-arrow-down-bold';
 import ph_file_arrow_up_bold from '~icons/ph/file-arrow-up-bold';
 import ph_file_code_bold from '~icons/ph/file-code-bold';
 import ph_file_text_bold from '~icons/ph/file-text-bold';
+import ph_film_reel_bold from '~icons/ph/film-reel-bold';
 import ph_fire_bold from '~icons/ph/fire-bold';
 import ph_fish_bold from '~icons/ph/fish-bold';
 import ph_flag_bold from '~icons/ph/flag-bold';
@@ -221,6 +222,7 @@ import ph_push_pin_slash_bold from '~icons/ph/push-pin-slash-bold';
 import ph_puzzle_piece_bold from '~icons/ph/puzzle-piece-bold';
 import ph_qr_code_bold from '~icons/ph/qr-code-bold';
 import ph_question_bold from '~icons/ph/question-bold';
+import ph_record_bold from '~icons/ph/record-bold';
 import ph_rectangle_bold from '~icons/ph/rectangle-bold';
 import ph_reddit_logo_bold from '~icons/ph/reddit-logo-bold';
 import ph_scales_bold from '~icons/ph/scales-bold';
@@ -414,6 +416,7 @@ const icons: IconMap = {
 	'ph:file-arrow-up-bold': ph_file_arrow_up_bold,
 	'ph:file-code-bold': ph_file_code_bold,
 	'ph:file-text-bold': ph_file_text_bold,
+	'ph:film-reel-bold': ph_film_reel_bold,
 	'ph:fire-bold': ph_fire_bold,
 	'ph:fish-bold': ph_fish_bold,
 	'ph:flag-bold': ph_flag_bold,
@@ -529,6 +532,7 @@ const icons: IconMap = {
 	'ph:puzzle-piece-bold': ph_puzzle_piece_bold,
 	'ph:qr-code-bold': ph_qr_code_bold,
 	'ph:question-bold': ph_question_bold,
+	'ph:record-bold': ph_record_bold,
 	'ph:rectangle-bold': ph_rectangle_bold,
 	'ph:reddit-logo-bold': ph_reddit_logo_bold,
 	'ph:scales-bold': ph_scales_bold,
