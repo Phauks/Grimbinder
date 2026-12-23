@@ -5,6 +5,7 @@
  * ends it, and leaving the step ends it too.
  */
 import type { SeatId } from '#lib/core/model/index.ts';
+import { callFollowsPhase } from '#lib/features/voice/call-phase.svelte.ts';
 import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 import type { NightWalk } from './night-walk.svelte.ts';
 
@@ -35,11 +36,7 @@ export function talkSeats(holders: readonly SeatId[], together: boolean): readon
 export function callFollowsNight(walk: NightWalk, isNight: () => boolean): void {
 	const gameCall = gameCallOf();
 	if (!gameCall) return;
-	$effect(() => {
-		const call = gameCall.call;
-		const phase = isNight() ? 'night' : 'day';
-		if (call?.view && call.view.phase !== phase) call.setPhase(phase);
-	});
+	callFollowsPhase(isNight);
 	/** The step the talk is on, from when the room says it is on. */
 	let on: string | undefined;
 	$effect(() => {
