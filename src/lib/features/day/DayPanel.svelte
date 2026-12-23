@@ -3,7 +3,6 @@
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import type { CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
 	import { alignmentOf, ruleCharacterIds, type SeatId } from '#lib/core/model/index.ts';
-	import { blockThreshold } from '#lib/core/rules/day/voting.ts';
 	import {
 		dayMarkOf,
 		dayMarkSeats,
@@ -17,7 +16,6 @@
 		daySentence,
 		type DayReminder
 	} from '#lib/core/rules/day/day-reminders.ts';
-	import { quietStartRule } from '#lib/core/rules/day/quiet-start.ts';
 	import { type DayMark } from '#lib/core/data/parts/day-mark.ts';
 	import { dayClaim, dayUseOf } from '#lib/core/rules/day/day-claims.ts';
 	import { ruleCharacterUse } from '#lib/core/rules/game-end/contest.ts';
@@ -39,11 +37,9 @@
 	import type { Assistance } from '#lib/ui/assistance.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import DayTimer from './DayTimer.svelte';
 	import DayAnnouncements from './DayAnnouncements.svelte';
 	import { CLAIM_KEYS, type DayPort, type NoteClaim } from './day-port.ts';
 	import NoteSheet, { type NoteTarget } from './NoteSheet.svelte';
@@ -55,26 +51,19 @@
 	import RuleCharacterUse from './RuleCharacterUse.svelte';
 	import JinxStopChips, { jinxStopRows } from './JinxStopChips.svelte';
 	import BorrowedAbilityRows from './BorrowedAbilityRows.svelte';
-	import { pinnedRow } from '#lib/ui/layout/pinned.ts';
 
 	interface Props {
 		game: DayPort;
 		assistance: Assistance;
-		/** Shows a Night order button (the day spike); the grimoire has its own. */
-		onOpenNight?: () => void;
 		/** Opens the Savant information sheet for a seat (the grimoire's); none in the spike. */
 		onSavant?: (seatId: SeatId) => void;
 		/** A mad player broke madness that executes (L84): the grimoire's Execution asks, with them
 		 * chosen and executed by `cause`. Without it, they are executed here. */
 		onExecute?: (seatId: SeatId, cause: CharacterId) => void;
-		/** Back to town on the timer (the grimoire's, Trevor 2026-11-01); none in the spike. */
-		town?: { can: boolean; called: boolean };
-		/** Shows the day timer; the board beside the Storyteller's pane has its own. */
-		timer?: boolean;
 	}
 
 	// No Undo or History here (Trevor, 2026-10-16): each day action is one History entry.
-	let { game, assistance, onOpenNight, onSavant, onExecute, town, timer = true }: Props = $props();
+	let { game, assistance, onSavant, onExecute }: Props = $props();
 	// Every badge on the day screen names the script's own characters, homebrew included.
 	provideCharacters(() => game.characters);
 	const tokens = dayTokens();
@@ -89,8 +78,6 @@
 	 * is the day log's, so it starts unset each new day and History can undo it.
 	 */
 	const marks = $derived(marksInPlay(g, game.characters));
-	/** A quiet start to each day in play (M15b: the Buddhist), counted down on the timer. */
-	const quiet = $derived(quietStartRule(g, game.characters));
 	/**
 	 * Jinxes between characters in play, as a mark on each one's band that opens their text
 	 * (L107; https://wiki.bloodontheclocktower.com/Djinn): on the band, so no row moves.
@@ -268,8 +255,7 @@
 		noteTarget = target;
 		noteOpen = true;
 	}
-	/** Votes for the first nominee, from who is alive now (core `blockThreshold`). */
-	const block = $derived(blockThreshold(g, game.characters));
+
 	// ── A player's day button, on their ability row ──
 	/** The claim a character's player makes in town, from its rules block (L56). */
 	const claimOf = (characterId: CharacterId | undefined) =>
@@ -433,15 +419,6 @@
 {/snippet}
 
 <div class="panel">
-	<!-- Pinned as the day scrolls (Trevor, 2026-10-17), headers under it; a wide day's left column.
-	     The counts sit above the Game pane's tabs (DayCounts, Trevor 2026-11-17). -->
-	{#if timer || onOpenNight}<div class="toolbar" data-testid="day-toolbar" {@attach pinnedRow}>
-			{#if timer}<DayTimer alive={block.alive} {quiet} {town} />{/if}
-			{#if onOpenNight}
-				<Button icon="night" onclick={onOpenNight}>{t('day.nightOrder')}</Button>
-			{/if}
-		</div>{/if}
-	<!-- Beside the toolbar on a wide screen (Trevor, 2026-10-23: L45), under it on a phone. -->
 	<div class="sections">
 		<DayAnnouncements {game} />
 		<!-- Each day mark's switch, when its button isn't on the character's row. -->
@@ -656,17 +633,6 @@
 		gap: var(--space-5);
 		align-items: start;
 	}
-	.toolbar {
-		position: sticky;
-		top: 0;
-		z-index: var(--z-pinned-bar);
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		padding-block: var(--space-1);
-		background: var(--dialog-background, var(--surface));
-	}
 	.demon-voted {
 		min-width: calc(12 * var(--u));
 	}
@@ -684,10 +650,10 @@
 		justify-content: space-between;
 		gap: var(--space-2);
 	}
-	/* While a section scrolls, its header stays just under the toolbar (Trevor, 2026-10-17). */
+	/* While a section scrolls, its header stays at the top (Trevor, 2026-10-17). */
 	.sections > :global(.collapsible > .head) {
 		position: sticky;
-		/* Tucked 1px under the toolbar, so no scrolled content shows between them (Trevor). */
+		/* Tucked 1px past the edge, so no scrolled content shows over it (Trevor). */
 		top: calc(var(--pin-top, 0rem) - 1px); /* px-ok: hairline overlap */
 		z-index: var(--z-pinned);
 		background: var(--dialog-background, var(--surface));
@@ -773,15 +739,6 @@
 		min-width: calc(4 * var(--u));
 		margin-right: var(--space-2);
 		font-weight: 700;
-	}
-	/*
-	 * A wide day in two columns (Trevor, 2026-10-23: L45): the timer, counts and Night order
-	 * stay put on the left while the day's sections scroll on the right.
-	 */
-	@container day (min-width: 60rem) {
-		.panel {
-			grid-template-columns: minmax(22rem, 1fr) minmax(0, 2fr);
-		}
 	}
 	/* Reads as the sentence's own words, underlined as something to tap. */
 	.prep-value {
