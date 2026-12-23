@@ -42,6 +42,12 @@ export const showcase = {
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		"Players talk apart in an online game's call: tap a seat, then Private talk.",
+	'showcase.captions': 'Captions in calls',
+	'showcase.captionsLine':
+		'Read what people say in the call as text, in Voice and video. Each person chooses to read captions, and whether their own voice is captioned.',
+	'showcase.signing': 'Signing in calls',
+	'showcase.signingLine':
+		'Turn on I sign in Voice and video, and your camera stays smooth while your microphone is quiet.',
 	'showcase.raiseHand': 'Raise hand',
 	'showcase.raiseHandLine':
 		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
@@ -201,6 +207,9 @@ export const showcase = {
 	'showcase.sharedThemes': 'Themes to share',
 	'showcase.sharedThemesLine':
 		'Save your colors and styles as a theme, or use one from the Workshop.',
+	'showcase.nominationClocks': 'Nomination clocks',
+	'showcase.nominationClocksLine':
+		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',

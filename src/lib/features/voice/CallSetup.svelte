@@ -72,7 +72,9 @@
 					/>
 					<Toggle
 						label={t('voice.setup.captionMe')}
-						description={t('voice.setup.captionMeHint')}
+						description={t(
+							call.captions.state.kept ? 'voice.setup.captionMeKept' : 'voice.setup.captionMeHint'
+						)}
 						checked={callSettings.current.captionMe}
 						onChange={(captionMe) => callSettings.update({ captionMe })}
 					/>
