@@ -313,7 +313,7 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	// Game settings, beside "Spectators can message".
 	await paneButton(host.page, 'Session', 'Game settings');
 	const settings = host.page.getByRole('dialog', { name: 'Game settings' });
-	await settings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await settings.getByRole('tab', { name: 'Players’ devices' }).tap();
 	const join = settings.getByRole('checkbox', { name: 'Spectators can join', includeHidden: true });
 	await expect(join).toBeChecked();
 	await settings.getByText('Spectators can join', { exact: true }).tap();
