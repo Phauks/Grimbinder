@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { glowOf } from './glow.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openPane } from './players.ts';
-import { openSettingsDialog } from './shell.ts';
+import { menuAt, openSettingsDialog } from './shell.ts';
 
 // Trevor (2026-12-23): "We should add visual cues when something is above or below and you can't
 // see it", "just do like a glowing line" (ui/more-glow.ts). A line glows along the edge of a box
@@ -47,4 +47,18 @@ test("the game pane's Script glows where there is more above or below", async ({
 	await toBoard(page);
 	await openPane(page, 'Script');
 	await followsScrolling(page.getByTestId('pane-script'));
+});
+
+test("the sidebar's places glow, and a bar pinned to the foot hides none of them", async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1024, height: 500 });
+	await page.goto('/character-analyzer');
+	// The one section with more places than a short window has room for.
+	const menu = await menuAt(page, 'App');
+	const places = menu.getByRole('tabpanel', { name: 'App' }).locator('.places');
+	await followsScrolling(places);
+	const dock = (await page.locator('.pinned-bottom').boundingBox())!;
+	const box = (await places.boundingBox())!;
+	expect(box.y + box.height).toBeLessThanOrEqual(dock.y + 1);
 });

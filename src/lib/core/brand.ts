@@ -21,8 +21,8 @@ export const BRAND = {
 	logoSays: 'The Midnight Saloon',
 	/** The installed app's name under its Home Screen icon, where space is short. */
 	shortName: 'Midnight Saloon',
-	/** The line under the name on About. */
-	tagline: 'A digital toolkit for players of social deduction games.',
+	/** What the app is, beside the logo on About and on a shared link's card (Trevor, 2026-12-23). */
+	tagline: 'Run and play social deduction games, together in one room or far apart.',
 	/** What an install prompt or app store listing says the app is (the web app manifest). */
 	description: 'A touch-first toolkit for running and playing social deduction games.',
 	/** Production's host. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
@@ -45,7 +46,7 @@
 	placeholder={t('messages.new.find')}
 	bind:value={query}
 />
-<div class="friends">
+<div class="friends" {@attach moreGlow}>
 	<FriendRows
 		items={offered}
 		problem={friends.error}
