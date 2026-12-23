@@ -25,6 +25,8 @@ const STATIC_ROUTES = [
 	'/credits',
 	'/character-analyzer',
 	'/scripts',
+	'/workshop/guide',
+	'/workshop/guide/game',
 	'/settings',
 	'/play',
 	'/info-tokens',

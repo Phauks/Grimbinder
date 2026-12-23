@@ -13,7 +13,7 @@ const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
 const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
 interface Saved {
-	round: { roles: string[]; civilianWord: string; undercoverWord: string; first: number };
+	round: { roles: string[]; word: string; near: string; first: number };
 }
 
 async function startUndercover(page: Page, mrWhite: boolean): Promise<void> {
@@ -41,9 +41,7 @@ async function deal(page: Page): Promise<void> {
 		await expect(page.getByTestId('word-game-secret')).toHaveText(
 			role === 'mr-white'
 				? /You are the\s*Mr\. White/
-				: new RegExp(
-						`Your secret word\\s*${role === 'undercover' ? round.undercoverWord : round.civilianWord}`
-					)
+				: new RegExp(`Your secret word\\s*${role === 'undercover' ? round.near : round.word}`)
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page
@@ -91,10 +89,10 @@ test('a tied vote puts no one out; voting out a Civilian, then the Undercover, w
 	await clues(page, 4);
 	await expect(out).toBeDisabled();
 	await voteOut(page, undercover);
-	await expect(page.getByTestId('undercover-winner')).toHaveText('The Civilians win.');
+	await expect(page.getByTestId('undercover-outcome')).toHaveText('The Civilians win.');
 	await expect(seat(page, PLAYERS.indexOf(undercover))).toContainText('Undercover');
 	await page.reload();
-	await expect(page.getByTestId('undercover-winner')).toHaveText('The Civilians win.');
+	await expect(page.getByTestId('undercover-outcome')).toHaveText('The Civilians win.');
 });
 
 test('Mr. White, voted out, types a guess and wins with it', async ({ page }) => {
@@ -105,9 +103,9 @@ test('Mr. White, voted out, types a guess and wins with it', async ({ page }) =>
 	await clues(page, 5);
 	await voteOut(page, mrWhite);
 	await expect(page.getByTestId('undercover-out')).toHaveText(`${mrWhite} was Mr. White.`);
-	await page.getByTestId('undercover-my-guess').fill(round.civilianWord.toUpperCase());
+	await page.getByTestId('undercover-my-guess').fill(round.word.toUpperCase());
 	await page.getByRole('button', { name: 'Guess', exact: true }).tap();
-	await expect(page.getByTestId('undercover-winner')).toHaveText(
+	await expect(page.getByTestId('undercover-outcome')).toHaveText(
 		'Mr. White guessed the word and wins.'
 	);
 	await page.getByRole('button', { name: 'Next round' }).tap();
@@ -126,7 +124,7 @@ test("Mr. White's wrong guess never shows the word to a table still playing", as
 	await expect(page.getByTestId('undercover-guessed')).toHaveText(
 		`${mrWhite} said Nonsense. That isn’t the word.`
 	);
-	await expect(page.getByTestId('undercover')).not.toContainText(round.civilianWord);
+	await expect(page.getByTestId('undercover')).not.toContainText(round.word);
 	await page.getByRole('button', { name: 'Next clue round' }).tap();
 	await clues(page, 4);
 });
@@ -167,7 +165,7 @@ test('each player plays on their own device: a word each, clues in turn, votes a
 	// The seat each has tapped stays picked while the others' votes come in.
 	for (const phone of phones) await phone.getByTestId('vote').tap();
 	for (const phone of phones)
-		await expect(phone.getByTestId('undercover-winner')).toHaveText('The Civilians win.');
+		await expect(phone.getByTestId('undercover-outcome')).toHaveText('The Civilians win.');
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	for (const phone of phones)
 		await expect(phone.getByTestId('undercover')).toHaveAttribute('data-phase', 'deal');

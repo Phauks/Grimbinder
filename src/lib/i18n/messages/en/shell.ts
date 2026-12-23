@@ -43,6 +43,7 @@ export const shell = {
 	'shell.navCategories': 'Categories',
 	'shell.navCharts': 'Charts',
 	'shell.navMyItems': 'My items',
+	'shell.navFileGuide': 'File guide',
 	'shell.navBuildScript': 'Script builder',
 	'shell.navBuildCharacter': 'Character builder',
 	'shell.navBuildMode': 'Game designer',
