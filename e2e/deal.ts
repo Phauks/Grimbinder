@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** What Show characters says first, when some players won't see theirs on a phone. */
 export const notEveryone = (page: Page) =>
 	page.getByRole('alertdialog', {
-		name: /^(Players with no phone|Not every player will see a character)$/
+		name: /^(Players with no device|Not every player will see a character)$/
 	});
 
 /** Its switch: whether players with no phone see theirs on this device, on the draw. */

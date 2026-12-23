@@ -82,8 +82,10 @@ export function voiceRosterKey(room: RoomState): string {
 		picturesOf(room),
 		seatsOf(room),
 		vote && [vote.nominator, vote.nominee, talkPart(vote)],
-		// A new game or Game over changes what is recorded (room-record.ts followRecordGame).
+		// A new game, Game over or a new Storyteller device changes what is recorded
+		// (room-record.ts followRecordGame).
 		room.gameId,
-		room.ended?.gameId
+		room.ended?.gameId,
+		room.hostKeyHash
 	]);
 }

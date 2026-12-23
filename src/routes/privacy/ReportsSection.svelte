@@ -6,7 +6,7 @@
 <PageSection title="Reports">
 	<p>
 		"Submit feedback", "Report a problem" and the problem log open a report form in the app. Nothing
-		is sent until you tap Send. A report holds:
+		is sent until you press Send. A report holds:
 	</p>
 	<ul>
 		<li>
