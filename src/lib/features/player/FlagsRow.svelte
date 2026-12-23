@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { COUNTRY_FLAG_IDS, isCountryFlag } from '#lib/core/profile/country-flags.ts';
 	import {
-		FLAG_IDS,
+		DRAWN_FLAG_IDS,
 		FLAG_PLACES,
 		MAX_FLAGS,
 		parseFlagChoice,
@@ -8,6 +9,7 @@
 		type FlagId,
 		type FlagPlace
 	} from '#lib/core/profile/flags.ts';
+	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
@@ -17,10 +19,13 @@
 	import Flag from '#lib/ui/flags/Flag.svelte';
 	import { flagName } from '#lib/ui/flags/flag-label.ts';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
@@ -39,6 +44,7 @@
 	let place = $state<FlagPlace>('name');
 	let friends = $state(false);
 	let everyone = $state(false);
+	let search = $state('');
 
 	const saved = $derived(playerSettings.current.flags);
 	const name = $derived(joinedRoom.player?.view?.me.name ?? savedPlayerName());
@@ -48,7 +54,18 @@
 			(ids.length > 0 && (friends !== saved?.friends || everyone !== saved.everyone))
 	);
 
+	/** A country already chosen leads the list, or nobody would find it to take it off. */
+	const chosen = $derived(saved?.ids.filter(isCountryFlag) ?? []);
+	const found = $derived.by(() => {
+		const plain = (text: string) => foldForSearch(text).replaceAll('’', "'");
+		const wanted = plain(search.trim());
+		return [...chosen, ...COUNTRY_FLAG_IDS.filter((id) => !chosen.includes(id))].filter((id) =>
+			plain(flagName(id)).includes(wanted)
+		);
+	});
+
 	function begin() {
+		search = '';
 		ids = saved?.ids ?? [];
 		place = saved?.place ?? 'name';
 		friends = saved?.friends ?? false;
@@ -129,13 +146,23 @@
 				<p>{t(`player.flags.most.${place}`)}</p>
 			</div>
 		</div>
-		<div class="tiles">
-			{#each FLAG_IDS as id (id)}
-				<button type="button" aria-pressed={ids.includes(id)} onclick={() => pick(id)}
-					><Flag {id} named /><span>{flagName(id)}</span></button
-				>
-			{/each}
-		</div>
+		{@render tiles(DRAWN_FLAG_IDS)}
+		<Collapsible
+			title={t('player.flags.countries')}
+			level={3}
+			count={COUNTRY_FLAG_IDS.length}
+			startClosed={!chosen.length}
+			lazy
+		>
+			<div class="countries">
+				<SearchField label={t('player.flags.search')} bind:value={search} />
+				<!-- Scrolls by itself, so who sees the flags stays in reach under it. -->
+				<div class="list" {@attach moreGlow}>
+					{@render tiles(found)}
+					{#if !found.length}<NoneState icon="search" text={t('none.matches')} />{/if}
+				</div>
+			</div>
+		</Collapsible>
 		<div>
 			<SettingToggle
 				label={t('player.flags.friends')}
@@ -163,6 +190,16 @@
 		/>
 	{/snippet}
 </Dialog>
+
+{#snippet tiles(flags: readonly FlagId[])}
+	{#if flags.length}<div class="tiles">
+			{#each flags as id (id)}
+				<button type="button" aria-pressed={ids.includes(id)} onclick={() => pick(id)}
+					><Flag {id} named /><span>{flagName(id)}</span></button
+				>
+			{/each}
+		</div>{/if}
+{/snippet}
 
 <style>
 	.value {
@@ -202,6 +239,17 @@
 		gap: var(--space-2);
 		width: 100%;
 		min-width: 0;
+	}
+	.countries {
+		display: grid;
+		gap: var(--space-3);
+		min-width: 0;
+	}
+	/* One height, however few a search finds. */
+	.list {
+		height: 40dvh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 	.tiles {
 		display: grid;
