@@ -320,23 +320,21 @@
 		</ul>
 		<p>
 			Captions turn what people say in a call into text. Your voice is captioned only if you turn on
-			Caption my voice yourself, and only while someone who hears you has Show captions on. You can
-			turn it off at any time. While that is so, Cloudflare's Realtime service also sends your
-			microphone to our server, which leaves out the silence and sends each thing you say to
-			Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by Cloudflare). To help it
-			spell, it also gets the names of everyone in the room, whether or not they use captions, and
-			words from the script. Workers AI keeps neither the audio nor the text once it answers, and
-			does not train on them (<a
+			Caption my voice yourself, and only while someone who hears you has Show captions or
+			Transcript on. You can turn it off at any time. While that is so, Cloudflare's Realtime
+			service also sends your microphone to our server, which leaves out the silence and sends each
+			thing you say to Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by
+			Cloudflare). To help it spell, it also gets the names of everyone in the room, whether or not
+			they use captions, and words from the script. Workers AI keeps neither the audio nor the text
+			once it answers, and does not train on them (<a
 				href="https://developers.cloudflare.com/workers-ai/platform/data-usage/"
 				target="_blank"
 				rel="noreferrer">Workers AI data usage</a
-			>). Each line of text goes only to the people who heard you say it and have Show captions on,
-			you too if you have, and only if they heard all of it. Our server keeps no audio and no text.
-			Your device keeps the lines until you close the app. On test copies of the app, the
-			Storyteller can turn on Keep transcripts after the game on the voice test page: then each
-			device keeps the lines it heard, in that browser only, for its 20 most recent games, until the
-			Storyteller turns it off again or you clear the site's data. The voice test page says which it
-			is.
+			>). Each line of text goes only to the people who heard you say it and have Show captions or
+			Transcript on, you too if you have, and only if they heard all of it. Our server keeps no
+			audio and no text. Your device keeps the lines, in the captions or the Transcript tab, until
+			you leave the game, a new game starts or you close the app. Anyone using your device can read
+			them there.
 		</p>
 		<p>
 			Recording is a test, offered only on test copies of the app and not on this site. It is off
@@ -365,9 +363,9 @@
 		<p>
 			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
 			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
-			over. We take your word for it and ask for no proof. Without an account, what you say before a call
-			stays on your device. If we learn that a child under {AGES.account} made an account, we delete it;
-			if you know of one, tell us through Submit feedback.
+			over. So is showing your Storyteller rating. We take your word for it and ask for no proof. Without
+			an account, what you say before a call stays on your device. If we learn that a child under {AGES.account}
+			made an account, we delete it; if you know of one, tell us through Submit feedback.
 			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>
 	</PageSection>
@@ -376,10 +374,10 @@
 			<li>
 				A Storyteller can list their live room in Public games. Anyone can then see, without an
 				account, what the Storyteller wrote (its name, description, tags, language and rules), their
-				username, the script's name, how far the game is, each seat's player name, and the country
-				the room was opened from, which Cloudflare estimates from the Storyteller's IP address. Only
-				signed-in people who said they are 18 or over can join. Taking the game off the list, or
-				closing the room, removes all of it.
+				username, their Storyteller rating if they show one, the script's name, how far the game is,
+				each seat's player name, and the country the room was opened from, which Cloudflare
+				estimates from the Storyteller's IP address. Only signed-in people who said they are 18 or
+				over can join. Taking the game off the list, or closing the room, removes all of it.
 			</li>
 			<li>
 				A scheduled game keeps what the person who posted it wrote (its name, description, place,

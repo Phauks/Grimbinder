@@ -44,7 +44,6 @@ export const MORE_GLOW_TODO: readonly string[] = [
 	'src/lib/features/scripts/ImportBox.svelte',
 	'src/lib/features/scripts/ScriptPicker.svelte',
 	'src/lib/features/setup/RevealDialog.svelte',
-	'src/lib/features/shell/AppNav.svelte',
 	'src/lib/features/show/ShownCard.svelte',
 	'src/lib/features/showcase/ShowcasePage.svelte',
 	'src/lib/features/voice/CallBeside.svelte',

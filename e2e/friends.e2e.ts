@@ -17,7 +17,7 @@ import {
 	unique,
 	waiting
 } from './friends.ts';
-import { theMenu } from './shell.ts';
+import { menuAt, goTo } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { FRIEND_SCRIPTS_API } from '../src/lib/features/friends/friend-scripts-protocol.ts';
@@ -28,8 +28,7 @@ import { paneButton, sessionSection } from './players.ts';
 
 /** Opens Friends from the menu's "You" group. */
 async function openFriends(page: Page) {
-	const nav = await theMenu(page);
-	await nav.getByRole('link', { name: 'Friends' }).tap();
+	await goTo(page, 'You', 'Friends');
 	await expect(page).toHaveURL(/\/friends$/);
 	await expect(page.getByRole('heading', { name: 'Friends', level: 1 })).toBeVisible();
 }
@@ -67,7 +66,9 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 
 	// Bob sees the request, counted beside Friends in the menu, and accepts it.
 	await bob.page.goto('/');
-	await expect((await theMenu(bob.page)).getByTestId('friend-requests-count')).toHaveText('1');
+	await expect((await menuAt(bob.page, 'You')).getByTestId('friend-requests-count')).toHaveText(
+		'1'
+	);
 	await bob.page.goto('/friends');
 	const incoming = waiting(bob.page);
 	await expect(incoming).toContainText(ann.username);
@@ -563,7 +564,9 @@ test('the Storyteller invites a friend, who joins from Friends', async ({ browse
 
 	// Counted beside Friends in Bob's menu, as a request is.
 	await bob.page.goto('/');
-	await expect((await theMenu(bob.page)).getByTestId('friend-requests-count')).toHaveText('1');
+	await expect((await menuAt(bob.page, 'You')).getByTestId('friend-requests-count')).toHaveText(
+		'1'
+	);
 	await bob.page.goto('/friends');
 	const invite = waiting(bob.page);
 	await expect(invite).toContainText(ann.username);
@@ -798,7 +801,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await expect(inbox).toContainText(ann.username);
 	await expect(inbox).toContainText('Sent you Friend Night');
 	// The menu counts it too.
-	const count = (await theMenu(bob.page)).getByTestId('friend-requests-count');
+	const count = (await menuAt(bob.page, 'You')).getByTestId('friend-requests-count');
 	await expect(count).toHaveText('1');
 	await bob.page.keyboard.press('Escape');
 	await inbox.getByRole('link', { name: 'Open' }).tap();

@@ -1,5 +1,5 @@
 /**
- * Room for the script's name in the board's lower left corner (Trevor, 2026-10-18: it ran
+ * Room for the script's name in the lower left corner of a player's grim (Trevor, 2026-10-18: it ran
  * into Seat 4's name on a phone; and it stays in that corner whatever the token size). The
  * name keeps its height; this finds how wide it may be before it reaches a seat or a name.
  */
