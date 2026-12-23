@@ -134,6 +134,7 @@ import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
+import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
 export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
@@ -166,6 +167,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private lastCallTown: number | undefined;
 	/** What this file's split-off modules act on. */
 	private readonly parts = { ctx: this.ctx, env: this.env };
+	private readonly messageLimit = new MessageLimit();
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -294,6 +296,8 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+		if (!this.messageLimit.allows(ws, Date.now()))
+			return closeSocket(ws, 4429, 'Too many messages');
 		const who = ws.deserializeAttachment() as Attachment | null;
 		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_SCRIPT_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;

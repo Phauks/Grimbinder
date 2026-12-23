@@ -9,6 +9,7 @@
 	import type { TitledNote } from '#lib/ui/notes/note.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { playersDialog } from './players-dialog.svelte.ts';
+	import { sidePane } from './side-pane.svelte.ts';
 
 	/**
 	 * The Storyteller's notes in one list (Trevor, 2026-11-19: "instead of sections for players,
@@ -41,9 +42,13 @@
 	]);
 	/**
 	 * Whose a new note will be: the game's, or the player's whose note mark or seat opened
-	 * Notes, until it is kept.
+	 * Notes, until it is kept or Notes is left. Beside the board Notes stays mounted under the
+	 * other views, so it would go on being that player's.
 	 */
 	let newOwner = $state<NoteOwner>('game');
+	$effect(() => {
+		if (sidePane.view !== 'notes') newOwner = 'game';
+	});
 	function split(key: string): { owner: NoteOwner; noteId: string } {
 		const at = key.lastIndexOf(KEY);
 		if (at < 0) return { owner: newOwner, noteId: '' };

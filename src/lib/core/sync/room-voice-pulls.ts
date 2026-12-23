@@ -14,6 +14,12 @@ import { heardBy, type MediaKind, type VoiceMember, type VoiceState } from './ro
  */
 export const CAMERA = { small: 'cam', large: 'cam-large' } as const;
 
+/**
+ * A place in every device's offer that never sends. The SFU takes no offer without a track, so
+ * this is the one it is told of on joining, and the others as they start (`startedTracks`).
+ */
+export const SPARE = 'spare';
+
 const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
 
 /** The one picture of a camera to send: the large one when `big`, or whichever there is. */
@@ -39,6 +45,15 @@ function hidden(unseen: Unseen | undefined, speaker: string, spotlight?: string)
 export interface PublishedTrack {
 	name: string;
 	kind: MediaKind;
+	/** Where it is on its device's connection. */
+	mid?: string;
+	/**
+	 * It sends nothing yet, or hasn't been told to the SFU yet. That waits until it sends: the SFU forgets a track that has sent
+	 * nothing for 30 s (developers.cloudflare.com/realtime/sfu/platform/limits/) and then drops
+	 * what it sends later. One told of once it sends reaches everyone, however late that is, and one
+	 * that has sent once is kept while it is off (both measured on Cloudflare, 2026-12-23).
+	 */
+	idle?: true;
 }
 
 /** A speaker's SFU session and what it publishes. */
@@ -65,6 +80,8 @@ export interface Publication {
 	 * again until `until`, or until the device turns that track back on.
 	 */
 	empty?: Record<string, Retry>;
+	/** Its large picture was asked for (`voice-large`), and it is `sending` it: only then is it sent on. */
+	large?: { hd: boolean; sending?: true };
 }
 
 /** Something to ask the SFU again: when, and how often it was refused. */
@@ -85,10 +102,20 @@ export function sendsNothing(
 	now: number
 ): boolean {
 	if (!publication) return false;
-	const kind = publication.tracks.find((t) => t.name === track)?.kind;
-	if (kind === 'audio' && publication.micOff) return true;
+	const published = publication.tracks.find((t) => t.name === track);
+	if (published?.idle || (published?.kind === 'audio' && publication.micOff)) return true;
+	if (track === CAMERA.large && !publication.large?.sending) return true;
 	const empty = publication.empty?.[track];
 	return empty !== undefined && now < empty.until;
+}
+
+/** The idle tracks of `publication` that send now, so the SFU can be told of them. */
+export function startedTracks(publication: Publication): PublishedTrack[] {
+	return publication.tracks.filter(({ name, kind, idle }) => {
+		if (!idle) return false;
+		if (name === CAMERA.large) return publication.large?.sending === true;
+		return !(kind === 'audio' ? publication.micOff : publication.cameraOff);
+	});
 }
 
 /** Notes that the SFU refused `track` as empty at `now`, leaving it alone twice as long as before. */
@@ -225,10 +252,10 @@ export interface PullChanges {
 
 const keyOf = (pull: { speaker: string; track: string }) => `${pull.speaker}\u0000${pull.track}`;
 
-/** Whose large picture is being sent to someone, of every device's `pulls`. */
-export function shownBig(pulls: readonly (readonly Pull[])[]): Set<string> {
-	const big = pulls.flat().filter((pull) => pull.track === CAMERA.large);
-	return new Set(big.map((pull) => pull.speaker));
+/** Whose large picture `tracks` have: everything devices receive, or should. */
+export function shownBig(tracks: readonly { speaker: string; track: string }[]): Set<string> {
+	const big = tracks.filter((track) => track.track === CAMERA.large);
+	return new Set(big.map((track) => track.speaker));
 }
 
 /** The changes that take `have` to `want`. */
