@@ -226,12 +226,26 @@ test('Ultimate Werewolf shows its Vampires in their own colour, everywhere a tea
 	await toBoard(page);
 	await choose(page, 1, 'Seer');
 	await choose(page, 2, 'Werewolf');
-	await choose(page, 3, 'Vampire');
-	const purple = 'rgb(125, 63, 152)';
-
-	// The alive counts: everyone, then each team, and a tap says who is behind one.
+	// Two teams in play fold into one pill, with no count for teams nobody is on.
 	const pane = await openPane(page, 'Day');
 	const counts = pane.getByTestId('day-counts');
+	await expect(counts.locator('.teams').getByRole('button')).toHaveText(['1', '8/8', '1']);
+	await closePane(page);
+	await choose(page, 3, 'Vampire');
+	await choose(page, 4, 'Tanner');
+	const purple = 'rgb(125, 63, 152)';
+
+	// The alive counts: the living first, then every team in play, the Tanner's own too (Trevor,
+	// 2026-12-23, "A. Living first, then every team"), and a tap says who is behind one.
+	await openPane(page, 'Day');
+	await expect(counts.locator('.segments').getByRole('button')).toHaveText([
+		'8/8',
+		'1',
+		'1',
+		'1',
+		'1'
+	]);
+	await expect(counts.getByTestId('alive-other')).toHaveAccessibleName('1 other teams alive');
 	await expect(counts.getByTestId('alive-good')).toHaveAccessibleName('1 villagers alive');
 	await expect(counts.getByTestId('alive-evil')).toHaveAccessibleName('1 werewolves alive');
 	const vampires = counts.getByTestId('alive-vampires');

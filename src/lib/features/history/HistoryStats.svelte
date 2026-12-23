@@ -29,9 +29,8 @@
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import FilterOptions from '#lib/ui/table/FilterOptions.svelte';
 	import { summarizeFeedback } from '#lib/core/feedback/index.ts';
-	import FeedbackSummary from '#lib/features/room/FeedbackSummary.svelte';
+	import FeedbackDialog from '#lib/features/room/FeedbackDialog.svelte';
 	import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
-	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import {
 		ALL_GAMES,
 		gameName,
@@ -594,12 +593,11 @@
 			</DataTable>
 		</PageSection>
 
-		<BottomSheet
+		<FeedbackDialog
 			bind:open={() => !!feedbackOf, (on) => !on && (feedbackOf = undefined)}
 			title={t('history.scriptFeedback', { script: feedbackOf?.name || t('common.none') })}
-		>
-			<FeedbackSummary entries={feedbackOf ? (scriptFeedback.get(feedbackOf.key) ?? []) : []} />
-		</BottomSheet>
+			entries={feedbackOf ? (scriptFeedback.get(feedbackOf.key) ?? []) : []}
+		/>
 
 		<PageSection title={t('history.storytellers')} collapsible storageKey="history.storytellers">
 			<DataTable

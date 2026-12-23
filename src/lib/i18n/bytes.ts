@@ -1,5 +1,11 @@
 import { intl } from './locale.svelte.ts';
 
+/** The most a file may be: exact, so in kilobytes until it is a whole megabyte or more. */
+export const formatMaxBytes = (bytes: number): string =>
+	bytes >= 1_000_000
+		? formatBytes(bytes)
+		: intl.number(bytes / 1000, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 });
+
 /**
  * A size in the reader's locale: gigabytes to one decimal from 1 GB, megabytes from 0.1 MB,
  * kilobytes below (Settings > Data, the update download in About).

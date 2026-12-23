@@ -71,6 +71,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'seat-token-size.e2e.ts',
 			'stacked-blocks.e2e.ts',
 			'night-checklist.e2e.ts',
+			'night-info.e2e.ts',
 			'night-talk.e2e.ts',
 			'step-seat-badge.e2e.ts',
 			'table-columns.e2e.ts',
@@ -245,6 +246,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'nominations.e2e.ts',
 			'players-only.e2e.ts',
 			'players-status.e2e.ts',
+			'setup-back.e2e.ts',
 			'start-flow.e2e.ts',
 			'timer-wake-lock.e2e.ts',
 			'traveller-pick.e2e.ts',
@@ -266,6 +268,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'desktop.e2e.ts',
 			'dialog-scroll.e2e.ts',
 			'focus-ring.e2e.ts',
+			'bottom-bar-room.e2e.ts',
 			'frames.e2e.ts',
 			'language-setting.e2e.ts',
 			'moving-backgrounds.e2e.ts',
@@ -287,7 +290,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],
-		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports', 'spikes']
+		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports']
 	},
 	// The app as deployed: every route opens, offline, updates, errors, installing.
 	{
@@ -328,6 +331,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'glossary.e2e.ts',
 			'import.e2e.ts',
 			'library.e2e.ts',
+			'library-kinds.e2e.ts',
 			'library-sync.e2e.ts',
 			'live-scan.e2e.ts',
 			'item-tests.e2e.ts',

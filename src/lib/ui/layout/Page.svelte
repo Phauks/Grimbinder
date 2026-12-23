@@ -211,7 +211,7 @@
 	.page.fill {
 		display: flex;
 		flex-direction: column;
-		height: calc(100dvh - var(--app-top) - env(safe-area-inset-bottom));
+		height: calc(var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom));
 		padding-bottom: var(--space-4);
 	}
 	.page.fill > .content {
@@ -425,7 +425,7 @@
 			position: sticky;
 			/* Just under the phone's status bar. */
 			top: calc(var(--app-top) + var(--space-2));
-			max-height: calc(100dvh - var(--app-top) - var(--space-4));
+			max-height: calc(var(--screen-height) - var(--app-top) - var(--space-4));
 			overflow-y: auto;
 			padding-bottom: var(--space-4);
 		}

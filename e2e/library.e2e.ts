@@ -527,6 +527,9 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Info token sets',
 		'Themes',
 		'Nomination clocks',
+		'Sound packs',
+		'Backgrounds',
+		'Connectors',
 		'Campaigns'
 	]);
 	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
@@ -1033,7 +1036,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		games: [{ id: 'botc', version: BOTC_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		// Setting the counts makes it a game mode (one format, labelled by its parts).
-		setup: { counts: { kind: 'standard' }, restricted: { banned: ['pithag'] } }
+		setup: { counts: { kind: 'table' }, restricted: { banned: ['pithag'] } }
 	});
 	const mode = pane(page, 'Tiny Mode');
 	await expect(mode.getByTestId('library-mode')).toBeVisible();

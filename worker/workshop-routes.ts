@@ -6,10 +6,7 @@
  * is read from its site here (`workshop-connector.ts`).
  */
 import {
-	MAX_ABOUT,
-	MAX_ART_FILE,
-	MAX_NOTES,
-	MAX_TESTS,
+	maxPublish,
 	parseItemPath,
 	readPublish,
 	workshopChecksum,
@@ -44,6 +41,7 @@ import {
 	requesterMayItem,
 	sameOriginJson
 } from './account/routes.ts';
+import type { KeyScope } from '../src/lib/features/account/account-keys.ts';
 import { nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
@@ -209,11 +207,7 @@ export async function handleWorkshop(
 		const accountId = auth.userId;
 		if (!auth.user.username) return fail(409, 'Choose a username first.');
 		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
-		// An art pack's file may be the largest an item may hold; with a tests file beside it, the
-		// rest of the request is short.
-		const item = readPublish(
-			await readBody(request, MAX_ART_FILE + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000)
-		);
+		const item = readPublish(await readBody(request, maxPublish()));
 		if (!item) return fail(400, 'This cannot be published.');
 		// Publishing as a team is a person's choice on the Publish dialog, never a key's.
 		if (keyed && item.as !== undefined) return noAccess();
@@ -232,6 +226,22 @@ export async function handleWorkshop(
 		const { id, as } = item;
 		const room = await roomForItems(env, url, { to: 'publish', account: accountId, id, as });
 		return json(await store.publish(accountId, auth.user.username, item, Date.now(), room));
+	}
+
+	// A key releases a beta with Versions write, and changes an item's sharing and AI statement
+	// with Item pages write (Trevor, 2026-12-23), on the items it reaches.
+	if (keyed && target && isItemChange(target.action) && method === 'POST') {
+		const editor = await getRequester(request, env, ITEM_CHANGE_SCOPES[target.action]);
+		if (!editor || !requesterMayItem(editor, target.id)) return noAccess();
+		return changeItem(request, store, target.id, target.action, editor.userId, async () => false);
+	}
+
+	// A key releases a beta with Versions write, and changes an item's sharing and AI statement
+	// with Item pages write (Trevor, 2026-12-23), on the items it reaches.
+	if (keyed && target && isItemChange(target.action) && method === 'POST') {
+		const editor = await getRequester(request, env, ITEM_CHANGE_SCOPES[target.action]);
+		if (!editor || !requesterMayItem(editor, target.id)) return noAccess();
+		return changeItem(request, store, target.id, target.action, editor.userId, async () => false);
 	}
 
 	// Favourites, reviews, people, taking down and hiding stay with a signed-in session, never a key.
@@ -279,30 +289,10 @@ export async function handleWorkshop(
 			: fail(404, 'This invitation is gone.');
 	}
 
-	if (target?.action === 'share' && method === 'POST') {
-		const change = readShareChange(await readBody(request));
-		if (!change) return fail(400, 'Bad request.');
-		const shared = await store.share(accountId, target.id, change);
-		return shared ? json(shared) : fail(404, 'This is no longer in the Workshop.');
-	}
-
-	if (target?.action === 'release' && method === 'POST') {
-		const version = (await readBody(request))?.version;
-		if (!Number.isInteger(version)) return fail(400, 'Bad request.');
-		return (await store.release(accountId, target.id, version as number, Date.now()))
-			? json({ ok: true })
-			: fail(404, 'This version cannot be released.');
-	}
-
-	if (target?.action === 'ai' && method === 'POST') {
-		// Whoever works on it says so, and an admin corrects a false statement after a report.
-		const parts = readAiChange(await readBody(request));
-		if (!parts) return fail(400, 'Bad request.');
-		const stated =
-			(await store.stateAi(accountId, target.id, parts)) ||
-			((await isAdmin(env, url, auth.user.email)) &&
-				(await store.stateAi(accountId, target.id, parts, true)));
-		return stated ? json({ ok: true }) : fail(404, 'This cannot be changed.');
+	if (target && isItemChange(target.action) && method === 'POST') {
+		return changeItem(request, store, target.id, target.action, accountId, () =>
+			isAdmin(env, url, auth.user.email)
+		);
 	}
 
 	if (target?.action === 'favourite' && method === 'POST') {
@@ -361,6 +351,47 @@ export async function handleWorkshop(
  * The account an invitation names. Nobody, and an account that can't be asked by this one
  * (it blocked them, or isn't found by username), read the same, as friend requests do.
  */
+/** What each change to a published item needs of a key. */
+const ITEM_CHANGE_SCOPES = {
+	release: 'workshop.versions:write',
+	share: 'workshop.pages:write',
+	ai: 'workshop.pages:write'
+} as const satisfies Record<string, KeyScope>;
+type ItemChange = keyof typeof ITEM_CHANGE_SCOPES;
+const isItemChange = (action: string | undefined): action is ItemChange =>
+	action !== undefined && Object.hasOwn(ITEM_CHANGE_SCOPES, action);
+
+/** Releases a beta, or changes an item's sharing or AI statement, as `accountId`. */
+async function changeItem(
+	request: Request,
+	store: WorkshopApi,
+	id: string,
+	action: ItemChange,
+	accountId: string,
+	admin: () => Promise<boolean>
+): Promise<Response> {
+	if (action === 'share') {
+		const change = readShareChange(await readBody(request));
+		if (!change) return fail(400, 'Bad request.');
+		const shared = await store.share(accountId, id, change);
+		return shared ? json(shared) : fail(404, 'This is no longer in the Workshop.');
+	}
+	if (action === 'release') {
+		const version = (await readBody(request))?.version;
+		if (!Number.isInteger(version)) return fail(400, 'Bad request.');
+		return (await store.release(accountId, id, version as number, Date.now()))
+			? json({ ok: true })
+			: fail(404, 'This version cannot be released.');
+	}
+	// Whoever works on it says so, and an admin corrects a false statement after a report.
+	const parts = readAiChange(await readBody(request));
+	if (!parts) return fail(400, 'Bad request.');
+	const stated =
+		(await store.stateAi(accountId, id, parts)) ||
+		((await admin()) && (await store.stateAi(accountId, id, parts, true)));
+	return stated ? json({ ok: true }) : fail(404, 'This cannot be changed.');
+}
+
 async function findInvitee(
 	env: WorkshopRoutesEnv,
 	by: string,

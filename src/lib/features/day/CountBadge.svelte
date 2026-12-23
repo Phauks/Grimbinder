@@ -8,8 +8,8 @@
 	 * `onclick` it opens how the count was worked out; without, it only shows.
 	 */
 	interface Props {
-		kind: 'alive' | 'good' | 'evil' | 'team' | 'ghost' | 'votes';
-		/** For `team`, a team in a game of more than two: the colour its file gives it. */
+		kind: 'alive' | 'team' | 'ghost' | 'votes';
+		/** For `team`: the colour the team wears; none for one its game's file gives no colour. */
 		tone?: TeamTone;
 		/** The count in words: its accessible name and tooltip. */
 		label: string;
@@ -73,28 +73,28 @@
 	button.badge[aria-pressed='true'] {
 		border-color: var(--on-surface);
 	}
-	/* The team counts in their team's colour. --on-good reads on both teams (badge-colours.test.ts). */
+	/* The team counts in their team's colour; a team with none in the muted text's, which shows on
+	   any surface, as a night step for no team has. --on-good reads on both teams
+	   (badge-colours.test.ts). */
 	/* Each team's edge in a lighter tint of its own colour, so it reads on a dark surface with
 	   no gold ring (Trevor, 2026-11-17, "Thin same-colour edge"; e2e/button-edges.e2e.ts). */
-	.badge.good {
+	.badge.team {
+		border-color: var(--on-surface-muted);
+		background: var(--on-surface-muted);
+		color: var(--surface);
+	}
+	.badge.team[data-team='good'] {
 		border-color: var(--good-text);
 		background: var(--good);
 		color: var(--on-good);
 	}
-	.badge.evil {
+	.badge.team[data-team='evil'] {
 		border-color: var(--evil-text);
 		background: var(--evil);
 		color: var(--on-good);
 	}
-	.badge.team[data-team='good'] {
-		background: var(--good);
-		color: var(--on-good);
-	}
-	.badge.team[data-team='evil'] {
-		background: var(--evil);
-		color: var(--on-evil);
-	}
 	.badge.team[data-team^='team-'] {
+		border-color: var(--team-text);
 		background: var(--team);
 		color: var(--on-team);
 	}

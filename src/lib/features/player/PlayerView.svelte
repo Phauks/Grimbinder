@@ -69,6 +69,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { finalGrimoire } from '#lib/features/room/final-grimoire.svelte.ts';
 	import PlayerRoom from './PlayerRoom.svelte';
+	import RateCard from '#lib/features/room/RateCard.svelte';
 	import { gameKey, lastRoom, leaveLastRoom, roomTable } from '#lib/features/room/player.svelte.ts';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -425,6 +426,11 @@
 	$effect(() => {
 		if (voteId) tab = 'grim';
 	});
+	// So does what the Storyteller gives this player for their night step (plan M161), once.
+	const nightInfoId = $derived(held.player?.view?.nightInfo?.id);
+	$effect(() => {
+		if (nightInfoId) tab = 'grim';
+	});
 	/**
 	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
 	 * Storyteller shows it (Game settings).
@@ -601,6 +607,7 @@
 					status={game ? room : undefined}
 					actions={game ? gameActions : undefined}
 					session={game ? gameSession : undefined}
+					notice={game && held.player ? rateCard : undefined}
 					day={game ? townDay : undefined}
 					bind:tab
 				/>{/await}{/key}
@@ -619,6 +626,9 @@
 		game
 	/>
 {/snippet}
+
+<!-- How was the game, once it ends (Trevor, 2026-12-23). -->
+{#snippet rateCard()}{#if held.player}<RateCard player={held.player} />{/if}{/snippet}
 
 <!-- More's Session: a Local game's New game, and leaving the game, which asks first
      (LeaveGuard), as leaving from the drawer does. -->
@@ -722,7 +732,7 @@
 	.game-screen {
 		display: flex;
 		flex-direction: column;
-		min-height: 100dvh;
+		min-height: var(--screen-height);
 	}
 	.session {
 		display: grid;

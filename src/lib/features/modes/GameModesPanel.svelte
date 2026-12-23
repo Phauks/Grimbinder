@@ -69,6 +69,7 @@
 	import { townGroup } from './town-groups.ts';
 	import { townSetupHref } from './town-setup.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
+	import { restoreChoices } from './kept-choices.ts';
 	import { openedByBack, readDraft, saveDraft } from './new-game-draft.ts';
 	import { sheetRules } from './sheet-rules.ts';
 	import HowToWin from './HowToWin.svelte';
@@ -123,6 +124,8 @@
 		beforeStart?: (players: number, go: () => void) => boolean;
 		/** The room the game starts in: a room's id, or false for None (New game's Room). */
 		room?: string | false;
+		/** New game is open over the Room, where Back from the game's setup returns. */
+		inRoom?: boolean;
 	}
 
 	let {
@@ -138,7 +141,8 @@
 		local,
 		ownGame,
 		beforeStart,
-		room
+		room,
+		inRoom = false
 	}: Props = $props();
 	/**
 	 * Starts the game. Modes and special rules are picked here in one dialog (Trevor, 2026-12-17:
@@ -159,6 +163,10 @@
 				banned: restrictions.banned,
 				allowed: restrictions.allowed,
 				modePlayers: players,
+				townScripts,
+				townPlayers,
+				draftChoices,
+				fromRoom: inRoom,
 				edition: script
 			},
 			true
@@ -195,6 +203,9 @@
 		if (draft.banned || draft.allowed)
 			restrictions = { banned: draft.banned ?? [], allowed: draft.allowed ?? [] };
 		if (draft.modePlayers) players = draft.modePlayers;
+		if (draft.townScripts) townScripts = draft.townScripts;
+		if (draft.townPlayers) townPlayers = draft.townPlayers;
+		if (draft.draftChoices) draftChoices = draft.draftChoices;
 	});
 
 	const storyteller = $derived(storytellerName.current);
@@ -454,6 +465,7 @@
 			}
 			const loaded = await loadScripts(data);
 			if (towns && towns.count > 1) {
+				const made: OpenGame[] = [];
 				const groupId = await startTowns({
 					modeId,
 					rules,
@@ -461,8 +473,14 @@
 					data,
 					scripts: loaded.map(picks.played),
 					sizes: sizes ?? Array.from({ length: towns.count }, () => total),
-					create
+					create: async (s, n) => {
+						const open = await create(s, n);
+						made.push(open);
+						return open;
+					}
 				});
+				saveDraft({ gameIds: made.map((open) => open.game.gameId) });
+				await restoreChoices(made);
 				// Straight into town 1's setup; each bag built opens the next (Trevor, 2026-10-18).
 				const group = townGroup(groupId);
 				if (group) await goto(townSetupHref(group, 0, sizes?.[0] ?? total));
@@ -484,7 +502,8 @@
 					: {}),
 				create: (s) => create(s, total)
 			});
-			saveDraft({ gameId: open.game.gameId });
+			saveDraft({ gameIds: [open.game.gameId] });
+			await restoreChoices([open]);
 			await goto(setupHref(open.game.gameId));
 		} catch (e) {
 			reportError(e, { area: 'grimoire' });

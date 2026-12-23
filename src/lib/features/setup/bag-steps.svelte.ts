@@ -125,4 +125,12 @@ export class BagSteps {
 			return { label: t('setup.step.bluffs'), open: () => this.open('bluffs') };
 		return undefined;
 	});
+
+	/** The step Back opens (Trevor, 2026-12-23: "One step back, everywhere"); none on the first. */
+	readonly previous: { label: string; open: () => void } | undefined = $derived.by(() => {
+		const before = this.all[this.all.findIndex((s) => s.value === this.current) - 1]?.value;
+		if (!before) return undefined;
+		const label = before === 'players' ? t('setup.step.players') : t('setup.characters');
+		return { label, open: () => this.open(before) };
+	});
 }

@@ -4,11 +4,8 @@
  * changed here, which Download and Use on the board keep.
  */
 import { readBackgroundFile, type BackgroundScene } from '#lib/core/backgrounds/background-file.ts';
-import { saveBackground } from '#lib/features/board/backgrounds.ts';
-import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
-import { errorMessage } from '#lib/features/errors/app-error.ts';
+import { useBackground } from '#lib/features/board/use-background.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { toast } from '#lib/ui/primitives/toaster.ts';
 import { fetchItemFile } from '../workshop-api.ts';
 import type { KindView } from './kind-view.ts';
 
@@ -33,13 +30,6 @@ export class BackgroundView implements KindView {
 	async act(ensureAdded: () => Promise<boolean>): Promise<void> {
 		const scene = this.scene;
 		if (!scene || !(await ensureAdded())) return;
-		try {
-			await saveBackground('default', scene);
-			// Read by synced settings, so the account keeps it too.
-			defaultBackground.set(scene);
-			toast(t('workshop.usedOnBoard'));
-		} catch (e) {
-			toast(t('workshop.downloadFailed'), errorMessage(e));
-		}
+		await useBackground(scene);
 	}
 }

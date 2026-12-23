@@ -4,7 +4,11 @@
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import { plateStyle, type ClockLook } from '#lib/features/nomination-clock/clock-look.ts';
+	import {
+		plateStyle,
+		scenePicture,
+		type ClockLook
+	} from '#lib/features/nomination-clock/clock-look.ts';
 	import TalkLeave from '#lib/features/voice/talks/TalkLeave.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -15,7 +19,8 @@
 	 * under them, and round its edge a mark for every player where they sit, which fills as the
 	 * count passes them. It turns gold once there are enough votes. A clock from the Workshop puts
 	 * its own face and colours under the same count and marks, with a gold glow for enough, or a
-	 * second face of its own; its name plate goes behind the name.
+	 * second face of its own; its name plate goes behind the name. A scene is a picture for each
+	 * stage of the vote in the clock's place, with the count on a pill at its foot.
 	 */
 	interface Props {
 		vote: ShownVote;
@@ -51,8 +56,12 @@
 	const nominee = $derived(seats.find((s) => s.seatId === vote.nominee)?.name as PlayerName);
 	const passed = $derived(new Set(vote.order.slice(0, vote.counted)));
 	const enough = $derived(!vote.hidden && vote.needed !== undefined && votes >= vote.needed);
+	const scene = $derived(
+		clock?.scene &&
+			(scenePicture(clock.scene, { votes: vote.hidden ? 0 : votes, needed: vote.needed }) ?? '')
+	);
 	const face = $derived((enough && clock?.enough?.face) || clock?.face);
-	const numbers = $derived((enough && clock?.enough?.numbers) || clock?.colors.numbers);
+	const numbers = $derived((enough && clock?.enough?.numbers) || clock?.colors?.numbers);
 	const label = $derived(
 		vote.hidden
 			? t('nomination-vote.hidden')
@@ -62,29 +71,36 @@
 	);
 </script>
 
+<!-- What a tap does next: at the clock's foot, or on a scene's pill beside the count. -->
+{#snippet next({ icon }: DialPress)}
+	<span class="glyph"><Icon name={icon} weight={icon === 'check' ? 'bold' : 'fill'} /></span>
+{/snippet}
+
 <div
 	class="dial"
 	class:pictured={!!clock?.face}
+	class:scene={!!clock?.scene}
 	class:own-enough={!!clock?.enough}
 	data-enough={enough || undefined}
 	style:--face={face && `url(${face})`}
 	style:--numbers={numbers}
-	style:--marks={clock?.colors.marks}
-	style:--counted={clock?.colors.counted}
+	style:--marks={clock?.colors?.marks}
+	style:--counted={clock?.colors?.counted}
+	style:background-image={scene ? `url(${scene})` : undefined}
 	bind:clientWidth={width}
 >
-	<svg viewBox="-50 -50 100 100" aria-hidden="true">
-		{#each vote.order as seatId (seatId)}
-			{@const angle = angles.get(seatId)}
-			{#if angle !== undefined}<line
-					x1="39"
-					x2="45"
-					transform="rotate({angle})"
-					data-passed={passed.has(seatId) || undefined}
-					data-hand={vote.hands.includes(seatId) || undefined}
-				/>{/if}
-		{/each}
-	</svg>
+	{#if !clock?.scene}<svg viewBox="-50 -50 100 100" aria-hidden="true">
+			{#each vote.order as seatId (seatId)}
+				{@const angle = angles.get(seatId)}
+				{#if angle !== undefined}<line
+						x1="39"
+						x2="45"
+						transform="rotate({angle})"
+						data-passed={passed.has(seatId) || undefined}
+						data-hand={vote.hands.includes(seatId) || undefined}
+					/>{/if}
+			{/each}
+		</svg>{/if}
 	<div class="talk"><TalkLeave /></div>
 	{#if nominee}<span
 			class="nominee"
@@ -104,6 +120,7 @@
 					>{t('nomination-vote.needed', { needed: vote.needed })}</span
 				>{/if}
 		{/if}
+		{#if press && clock?.scene}{@render next(press)}{/if}
 	</span>
 	{#if press}<button
 			type="button"
@@ -112,9 +129,7 @@
 			title={press.label}
 			data-testid="vote-press"
 			onclick={press.act}
-			><span class="glyph"
-				><Icon name={press.icon} weight={press.icon === 'check' ? 'bold' : 'fill'} /></span
-			></button
+			>{#if !clock?.scene}{@render next(press)}{/if}</button
 		>{/if}
 	{#if onCancel}<span class="cancel"
 			><IconButton icon="close" label={t('common.cancel')} onclick={onCancel} /></span
@@ -188,6 +203,43 @@
 	}
 	.dial.pictured line[data-passed][data-hand] {
 		stroke: var(--counted);
+	}
+	/* A scene in the clock's place, larger than one, with the count on a pill at its foot. */
+	.dial.scene {
+		inline-size: calc(1.5 * var(--dial));
+		block-size: calc(1.5 * var(--dial));
+		place-items: end center;
+		border-radius: 0;
+		background: center / contain no-repeat;
+		box-shadow: none;
+		color: var(--on-surface);
+	}
+	.dial.scene .count {
+		display: flex;
+		align-items: baseline;
+		gap: 0.3em;
+		padding: 0.2em 0.7em;
+		border-radius: var(--radius-full);
+		background: var(--surface);
+		box-shadow:
+			inset 0 0 0 calc(0.125 * var(--u)) var(--heading),
+			var(--shadow);
+		translate: 0 25%;
+	}
+	.dial.scene .glyph {
+		align-self: center;
+		--icon-size: calc(0.2 * var(--dial));
+	}
+	.dial.scene[data-enough] .count {
+		background: var(--heading);
+		color: var(--surface);
+	}
+	.dial.scene .votes {
+		font-size: calc(0.24 * var(--dial));
+		--icon-size: calc(0.24 * var(--dial));
+	}
+	.dial.scene .needed {
+		font-size: max(0.95rem, calc(0.15 * var(--dial)));
 	}
 	/* The whole face is the button; its next step sits under the count, clear of the name. */
 	.press {

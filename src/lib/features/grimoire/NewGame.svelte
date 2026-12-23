@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { gameHostBy } from '#lib/features/modes/game-host.ts';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { toScript, type LoadedScript } from '#lib/core/data/index.ts';
@@ -40,7 +40,13 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { holdChoosing } from '#lib/features/room/choosing.ts';
 	import { takeVotePick, type VotePick } from '#lib/features/room/vote-pick.ts';
-	import { openedByBack, readDraft, saveDraft } from '#lib/features/modes/new-game-draft.ts';
+	import { forgetChoices, restoreChoices } from '#lib/features/modes/kept-choices.ts';
+	import {
+		openedByBack,
+		readDraft,
+		saveDraft,
+		skipDropped
+	} from '#lib/features/modes/new-game-draft.ts';
 	import {
 		clearNextGame,
 		lastGameSeats,
@@ -114,6 +120,8 @@
 		};
 	}
 	let { compact = false, onRoomVote, gathered }: Props = $props();
+	// The Room does so itself, whether or not New game is open over it.
+	if (untrack(() => !gathered)) skipDropped();
 
 	/** Whether the vote played a script, which New game keeps over its draft. */
 	function votedScript(voted: VotePick | undefined): boolean {
@@ -162,21 +170,29 @@
 		if (scheduled) openScheduled(scheduled);
 		// Played from the room vote's screen (Trevor, 2026-10-26), over what Back put back.
 		const voted = takeVotePick();
+		// What was chosen for a game Back dropped waits only for New game opened by it.
+		const back = openedByBack();
+		if (!back) forgetChoices();
+		let ownScreen: string | undefined;
 		applyVote(voted);
 		if (carried) players = carried;
 		// A script or game the vote played, even over a carried game (seat count only), is kept.
 		else if (!votedScript(voted) && !votedGame(voted)) {
 			if (quickPlayScript.takeRequest()) edition = `recent:${QUICK_PLAY_ID}`;
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
-			else if (openedByBack()) {
+			else if (back) {
 				const draft = readDraft();
 				// A game of one's own can be gone since, and its scripts with it.
 				if (draft.edition && (!draft.edition.startsWith(OWN_GAME) || ownGameFile(draft.edition)))
 					edition = draft.edition as ScriptChoice;
 				if (draft.players) players = draft.players;
+				if (draft.table && tableGame(draft.table)) ownScreen = draft.table;
+				// The players seated in the game Back dropped, offered by Keep seats as its last.
+				if (draft.names?.some(Boolean))
+					droppedSeats = { drop: false, names: draft.names.map((n) => n ?? undefined), at: 0 };
 			}
 		}
-		game = votedGame(voted) ?? gameOfChoice(edition);
+		game = votedGame(voted) ?? ownScreen ?? gameOfChoice(edition);
 		// The room's phones see the Storyteller choosing the next script (plan R1).
 		return holdChoosing();
 	});
@@ -314,7 +330,10 @@
 	 */
 	let keepSeats = $state(true);
 	/** The Storyteller's last game's seats, on this screen. */
-	let lastSeats = $state.raw<NextGame>();
+	let foundSeats = $state.raw<NextGame>();
+	/** Those of the game Back dropped before it began, which come first. */
+	let droppedSeats = $state.raw<NextGame>();
+	const lastSeats = $derived(droppedSeats ?? foundSeats);
 	/** The last Local town, on this screen. */
 	let lastTown = $state.raw<LocalTown>();
 	/** Over a game's board, the names of the game it replaces. */
@@ -380,7 +399,7 @@
 	async function findLastSeats() {
 		lastTown = lastLocalTown();
 		try {
-			lastSeats = await lastGameSeats(gameStore(), isSideGame);
+			foundSeats = await lastGameSeats(gameStore(), isSideGame);
 		} catch (e) {
 			reportError(e, { area: 'grimoire', notify: false });
 		}
@@ -448,7 +467,7 @@
 		if (gathered && host !== 'local' && !gathered.ready(host, go)) return false;
 		if (publicSection && !publicSection.start(count)) return false;
 		// A mode's game takes the people in the Room too; a standard one does as it starts.
-		if (gathered && modeId !== STANDARD.id) carrySeats();
+		if ((gathered || droppedSeats) && host !== 'local' && modeId !== STANDARD.id) carrySeats();
 		return true;
 	}
 
@@ -477,7 +496,8 @@
 					create: (s) =>
 						OpenGame.create(data, s, count, undefined, undefined, storyteller, { room })
 				});
-				saveDraft({ gameId: open.game.gameId });
+				saveDraft({ gameIds: [open.game.gameId] });
+				await restoreChoices([open]);
 				await goto(setupHref(open.game.gameId));
 				return;
 			}
@@ -490,7 +510,8 @@
 				storyteller,
 				{ room }
 			);
-			saveDraft({ gameId: open.game.gameId });
+			saveDraft({ gameIds: [open.game.gameId] });
+			await restoreChoices([open]);
 			// The app runs it: its board is the narrator, never the grimoire.
 			if (host === 'app') gameSettings.set(open.game.gameId, { narrated: true });
 			// On to Character selection, where Game settings opens (Trevor, 2026-10-29).
@@ -645,7 +666,12 @@
 		<!-- The game's own details come on its own screen (Trevor, 2026-12-18: "select what game
 		     to [play], not the details yet"). -->
 		<Panel first>{@render cards()}</Panel>
-		<TableGameCreate game={table} keepSeats={seatsKept} ownDevices={gathered?.devices} />
+		<TableGameCreate
+			game={table}
+			keepSeats={seatsKept}
+			ownDevices={gathered?.devices}
+			onstart={() => saveDraft({ table: game, edition, fromRoom: !!gathered }, true)}
+		/>
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
@@ -660,6 +686,7 @@
 			{ownGame}
 			beforeStart={mayStart}
 			{room}
+			inRoom={!!gathered}
 			onimported={imported}
 		>
 			{#snippet top()}

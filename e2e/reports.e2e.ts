@@ -112,12 +112,6 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 	await expect(page.getByText('Only mine', { exact: true })).toHaveCount(0);
 	// The old admin list API is gone.
 	expect((await page.request.get('/api/reports/admins')).status()).toBe(404);
-	// The spike pages have their own Spikes section after Admin (Trevor, 2026-12-17).
-	await menuButton(page).tap();
-	const spikes = page.getByRole('dialog', { name: APP_NAME }).getByRole('list', { name: 'Spikes' });
-	await expect(spikes.getByRole('link')).toHaveCount(1);
-	await spikes.getByRole('link', { name: 'Voice' }).tap();
-	await expect(page).toHaveURL(/\/spikes\/voice$/);
 });
 
 test('a signed-in account that is not an admin reads reports but cannot triage them', async ({
@@ -148,7 +142,7 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 	const menu = reader.getByRole('dialog', { name: APP_NAME });
 	await expect(menu.getByRole('link', { name: 'Library' })).toBeVisible();
 	await expect(menu.getByRole('link', { name: 'Reports' })).toHaveCount(0);
-	await expect(menu.getByRole('list', { name: 'Spikes' })).toHaveCount(0);
+	await expect(menu.getByRole('list', { name: 'Admin' })).toHaveCount(0);
 	await reader.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 	await reader.getByRole('button', { name: 'Reports', exact: true }).tap();
