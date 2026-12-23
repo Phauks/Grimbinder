@@ -127,7 +127,7 @@
 		{/each}
 	</ul>
 {:else}
-	<NoneState />
+	<NoneState icon="players" text={t('none.players')} />
 {/if}
 {#if hosting}<RemovedPlayers />{/if}
 

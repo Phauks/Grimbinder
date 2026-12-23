@@ -168,7 +168,7 @@
 					onChange={(on) => setRule(rule.value, on)}
 				/>
 			{:else}
-				<NoneState />
+				<NoneState icon="specialRule" text={t('none.specialRules')} />
 			{/each}
 		</fieldset>
 		<ModalActions submit disabled={!savable} onCancel={() => (open = false)} />

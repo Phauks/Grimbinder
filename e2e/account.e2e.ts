@@ -1,3 +1,4 @@
+import { SESSION_COOKIE } from '../src/lib/features/account/account-protocol.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openMenu, openSettingsDialog } from './shell.ts';
 import { listedAdmin, signIn } from './admin.ts';
@@ -107,7 +108,7 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	// The session survives a reload: it's a cookie the page can't read.
 	await page.reload();
 	await expect(page.getByTestId('account-email')).toHaveText(email);
-	expect(await page.evaluate(() => document.cookie)).not.toContain('gg_session');
+	expect(await page.evaluate(() => document.cookie)).not.toContain(SESSION_COOKIE);
 	// Devices are rows; this device signs out from its own row or the card at the top.
 	const devices = page.getByTestId('devices-table');
 	await expect(devices.getByText('(this device)')).toBeVisible();
@@ -626,7 +627,7 @@ test('my data downloads whole when it is more than is read at once', async ({ pa
 
 /** The session cookie the browser holds, if any. */
 async function sessionCookie(page: Page) {
-	return (await page.context().cookies()).find((cookie) => cookie.name === 'gg_session');
+	return (await page.context().cookies()).find((cookie) => cookie.name === SESSION_COOKIE);
 }
 
 test('a password set in Account settings signs in from Welcome back', async ({ page }) => {
@@ -773,3 +774,58 @@ test(
 		await other.close();
 	}
 );
+
+// Trevor, 2026-12-22: a big change to the account asks for a fresh code or the password first. The
+// server asks 10 minutes after signing in (worker/account/sign-in.test.ts moves its clock on for
+// that); here it is made to, once for each change.
+test('a big change asks to confirm it is you, by code and by password', async ({ page }) => {
+	await signInWithCode(page, uniqueEmail('confirms'));
+	const askFirst = (path: string) =>
+		page.route(
+			path,
+			(route) =>
+				route.fulfill({ status: 403, json: { error: 'Confirm it is you.', confirm: true } }),
+			{ times: 1 }
+		);
+	const asks = page.getByRole('dialog', { name: 'Confirm it’s you' });
+	const setPassword = page.getByRole('dialog', { name: 'Set password' });
+	const password = 'correct horse battery';
+
+	// No password yet: the code goes out at once, and its last digit confirms.
+	await askFirst('**/api/account/password');
+	await page.getByRole('button', { name: 'Set password' }).tap();
+	await setPassword.getByLabel('New password').fill(password);
+	await setPassword.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(asks).toBeVisible();
+	const note = asks.getByTestId('identity-note');
+	await expect(note).toContainText(/\d{6}/);
+	const code = /\d{6}/.exec((await note.textContent())!)![0];
+	await asks.getByLabel(/^Code sent to/).fill(code);
+	await expect(asks).toBeHidden();
+	await expect(setPassword).toBeHidden();
+	await expect(page.getByTestId('account-password')).toHaveText('Set');
+
+	// Cancelled, nothing changes.
+	await askFirst('**/api/account/password');
+	await page.getByRole('button', { name: 'Set password' }).tap();
+	await setPassword.getByLabel('New password').fill('another good password');
+	await setPassword.getByRole('button', { name: 'Confirm' }).tap();
+	await asks.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(setPassword.getByText('Nothing was changed.')).toBeVisible();
+	await setPassword.getByRole('button', { name: 'Cancel' }).tap();
+
+	// With a password, that is asked for, and deleting waits for it.
+	await askFirst('**/api/account/confirm');
+	await page.getByRole('button', { name: 'Delete account' }).tap();
+	const deleting = page.getByRole('alertdialog', { name: 'Delete your account?' });
+	const id = (await page.getByTestId('account-id').textContent()) ?? '';
+	await deleting.getByLabel(`Type ${id} to confirm`).fill(id);
+	await deleting.getByRole('button', { name: 'Confirm' }).tap();
+	const typed = asks.getByLabel('Password', { exact: true });
+	await typed.fill('not the password');
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(note).toHaveText('That is not your password.');
+	await typed.fill(password);
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByTestId('sign-in')).toBeVisible();
+});

@@ -193,7 +193,7 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	const towns = pane.getByTestId('room-towns');
 	await towns.scrollIntoViewIfNeeded();
 	await expect(towns.getByTestId('room-town')).toHaveCount(0);
-	await expect(towns).toContainText('None');
+	await expect(towns).toContainText('No towns');
 	// Add Public Town: the room's code and its /town link, on the one share screen.
 	await towns.getByTestId('add-town').tap();
 	const add = page.getByRole('dialog', { name: 'Add Public Town' });

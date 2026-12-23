@@ -465,6 +465,7 @@ export class Designer {
 			const game = BASE_GAMES.find((g) => g.id === id);
 			if (!game) return;
 			delete next.version;
+			delete next.fitsFrom;
 			if (Object.keys(objectOf(next.game)).length === 0) delete next.game;
 			// Only a game of its own holds characters, scripts and cards.
 			for (const field of CONTENT_FIELDS) delete next[field];

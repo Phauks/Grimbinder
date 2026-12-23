@@ -2,6 +2,7 @@
 	"id": "botc",
 	"name": "Blood on the Clocktower",
 	"version": 14,
+	"fitsFrom": 9,
 	"source": "",
 	"about": "A social deduction game run by a Storyteller. Each player has a character with its own ability: the good team hunts the Demon, while the evil team hides it and lies.",
 	"categories": ["Execution games"],
