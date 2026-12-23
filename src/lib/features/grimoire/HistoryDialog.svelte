@@ -12,7 +12,12 @@
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import { historyItems, historyStage, itemSeats, type HistoryItem } from './history.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
-	import { gameStarts, nightStarts } from '#lib/features/board/device-notes.ts';
+	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
+	import type { EndedGame } from '#lib/features/board/device-notes.ts';
+	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
+	import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
+	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';
+	import { endReasonCharacter } from '#lib/core/rules/game-end/end-reason.ts';
 	import { phaseText } from '#lib/features/game/phase-text.ts';
 	import HistoryLine from './HistoryLine.svelte';
 	import type { SeatId } from '#lib/core/model/index.ts';
@@ -25,9 +30,11 @@
 		 * "make it populate in the right sidebar, so that you can see both at the same time").
 		 */
 		inline?: boolean;
+		/** How the game ended, once it is over: History's newest line (Trevor, 2026-12-23). */
+		ended?: EndedGame;
 	}
 
-	let { open = $bindable(false), grimoire, inline = false }: Props = $props();
+	let { open = $bindable(false), grimoire, inline = false, ended }: Props = $props();
 	/** Shown: in the pane, whenever the view is; otherwise while the dialog is open. */
 	const visible = $derived(inline || open);
 
@@ -37,7 +44,7 @@
 	const savedCursor = $derived(grimoire.open.savedCursor);
 	// Only built while open: it replays the whole log.
 	const items = $derived(
-		visible ? historyItems(grimoire.open.session.log.entries, cursor, characters) : []
+		visible ? historyItems(grimoire.open.session.log.entries, cursor, characters, savedCursor) : []
 	);
 	// ── Filter by player (Trevor, 2026-10-19; by character before, 2026-10-16): any of those
 	// chosen, from one drop-down. A seat stays one player when its character changes, and two
@@ -69,14 +76,20 @@
 	);
 	/** The shown lines by the stage they were made in, newest stage first (historyStage). */
 	const stages = $derived.by(() => {
-		const gameId = grimoire.game.gameId;
-		const starts = { game: gameStarts.read(gameId), nights: nightStarts.read(gameId) };
-		const out: { key: string; title: string; items: HistoryItem[] }[] = [];
+		const { starts } = grimoire;
+		const out: { key: string; title: string; setup: boolean; items: HistoryItem[] }[] = [];
 		for (const item of shown) {
-			const title = phaseText(historyStage(item, starts));
+			const stage = historyStage(item, starts);
+			const title = phaseText(stage);
 			const last = out.at(-1);
 			if (last?.title === title) last.items.push(item);
-			else out.push({ key: `${out.length}:${title}`, title, items: [item] });
+			else
+				out.push({
+					key: `${out.length}:${title}`,
+					title,
+					setup: stage.kind === 'setup',
+					items: [item]
+				});
 		}
 		return out;
 	});
@@ -85,13 +98,18 @@
 	/** The entry the Storyteller tapped, and where the game would go. */
 	let chosen = $state<{ item: HistoryItem; to: number } | undefined>();
 	let confirmOpen = $state(false);
-	const changes = $derived(chosen ? Math.abs(cursor - chosen.to) : 0);
+	/** History's lines between here and there: a line can hold two changes the log kept apart. */
+	const changes = $derived.by(() => {
+		if (!chosen) return 0;
+		const [low, high] = [Math.min(cursor, chosen.to), Math.max(cursor, chosen.to)];
+		return items.filter((item) => item.from >= low && item.cursor <= high).length;
+	});
 
 	function choose(item: HistoryItem) {
 		// An applied entry rolls back to just before it; an undone one restores up to it.
 		// An ended game only shows the board just after that entry: nothing to confirm.
 		if (viewOnly) return grimoire.open.goTo(item.cursor);
-		chosen = { item, to: item.undone ? item.cursor : item.cursor - 1 };
+		chosen = { item, to: item.undone ? item.cursor : item.from };
 		confirmOpen = true;
 	}
 
@@ -123,8 +141,24 @@
 	</div>
 	<!-- By stage, newest first, each a gold band as the Day's sections (Trevor, 2026-11-19). -->
 	<div class="history">
+		{#if ended}
+			{@const by = ended.reason && endReasonCharacter(ended.reason)}
+			<p class="ended" data-testid="history-ended">
+				<AlignmentPill alignment={ended.winner} text={winnerText(ended.winner)} />
+				{#if by}<CharacterPiece
+						template="badge"
+						characterId={by}
+						character={characters.get(by)}
+					/>{:else if ended.reason}{endReasonLabel(ended.reason, characters)}{/if}
+			</p>
+		{/if}
 		{#each stages as stage (stage.key)}
-			<Collapsible title={stage.title} count={stage.items.length}>
+			<!-- Setup starts closed once the game is on: it is long and already done (2026-12-23). -->
+			<Collapsible
+				title={stage.title}
+				count={stage.items.length}
+				defaultOpen={!stage.setup || stages.length === 1}
+			>
 				<ol class="lines">
 					{#each stage.items as item (item.cursor)}{@render line(item)}{/each}
 				</ol>
@@ -264,6 +298,14 @@
 	li.undone .text {
 		opacity: 0.5;
 		text-decoration: line-through;
+	}
+	.ended {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: var(--tap-target);
+		margin: 0;
+		color: var(--on-surface-muted);
 	}
 	p {
 		margin: 0 0 var(--space-2);
