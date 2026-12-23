@@ -50,6 +50,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'custom-info-tokens.e2e.ts',
 			'dead-reminder-ask.e2e.ts',
 			'fixed-reminders.e2e.ts',
+			'game-logo.e2e.ts',
 			'give-seat.e2e.ts',
 			'grim-cover.e2e.ts',
 			'grim-home.e2e.ts',
