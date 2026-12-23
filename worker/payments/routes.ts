@@ -17,6 +17,7 @@ import type {
 	PaymentsRefund,
 	PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
+import { AGES } from '../../src/lib/core/ages.ts';
 import { mayAskToCover } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
 import { quoteFor, refundAndEnd } from '../../src/lib/core/payments/refunds.ts';
@@ -28,7 +29,8 @@ import {
 	type KeptSubscription
 } from '../../src/lib/core/payments/subscriptions.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
-import { userStub, type AccountEnv } from '../account/objects.ts';
+import { proveFirst } from '../account/confirm-routes.ts';
+import { isAdult, userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { noStore, text } from '../http.ts';
 import { onSale, paymentProviders, type PaymentEnv } from './providers.ts';
@@ -141,6 +143,10 @@ async function handleAccountPayments(
 		if (typeof plan !== 'string' || !selling?.plans.includes(plan)) {
 			return text('This plan is not on sale.', 400);
 		}
+		// Trevor's pick (2026-12-22), and the app asks before it gets here (core/ages.ts).
+		if (!(await isAdult(env, auth.userId))) {
+			return text(`Pro is for people ${AGES.pro} or over.`, 403);
+		}
 		// Only ever from a clear yes: anything else buys the plain price.
 		const coversFees = order?.coversFees === true;
 		if (coversFees && !(await covering(selling, plan))) return text(NO_COVERING, 400);
@@ -182,6 +188,9 @@ async function handleAccountPayments(
 		return done ? status() : text('The amount has changed. Look at it again.', 409);
 	}
 	if (path === MANAGE_API) {
+		// Cards, receipts and the billing address are for the account's owner alone.
+		const first = proveFirst(auth);
+		if (first) return first;
 		const newest = newestOf(await currentSubscriptions(providers, user, now), now);
 		const provider = providers.find(({ id }) => id === newest?.provider);
 		if (!newest?.customerId || !provider?.managePage) return text('Nothing to manage.', 404);

@@ -9,6 +9,7 @@ import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
+import { sameFlags, shownFlags } from '#lib/core/profile/flags.ts';
 import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
@@ -390,6 +391,7 @@ export class RoomPlayer {
 	 */
 	async sendLook(): Promise<void> {
 		const { avatar, frame, pronouns, flavour: tagline, details } = playerSettings.current;
+		const flags = shownFlags(playerSettings.current.flags);
 		const achievements = achievementSets.profile;
 		const picture = await this.#picture();
 		const { me } = this.view ?? this.waiting ?? {};
@@ -398,6 +400,7 @@ export class RoomPlayer {
 			me.avatar === avatar &&
 			me.frame === frame &&
 			me.picture === picture &&
+			sameFlags(me.flags, flags) &&
 			me.pronouns === pronouns &&
 			me.tagline === tagline &&
 			sameDetails(me.details, details) &&
@@ -409,6 +412,7 @@ export class RoomPlayer {
 			avatar,
 			frame,
 			picture,
+			flags,
 			pronouns,
 			tagline,
 			details,
@@ -420,6 +424,7 @@ export class RoomPlayer {
 			...(avatar ? { avatar } : {}),
 			...(frame ? { frame } : {}),
 			...(picture ? { picture } : {}),
+			...(flags ? { flags } : {}),
 			...(pronouns ? { pronouns } : {}),
 			...(tagline ? { tagline } : {}),
 			...(details?.length ? { details } : {}),

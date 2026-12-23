@@ -52,8 +52,7 @@ export const account = {
 	'account.you.signingIn': 'Signing in',
 	'account.you.password': 'Password',
 	'account.you.type': 'Account type',
-	'account.you.typeUser': 'User',
-	'account.you.typeAdmin': 'Admin',
+	'account.you.typeAdmin': 'Admin, {plan}',
 	'account.you.passwordSet': 'Set',
 	'account.password.title': 'Set password',
 	'account.password.label': 'New password',
@@ -120,6 +119,8 @@ export const account = {
 		'Public games are played with people you don’t know, so they are for adults.',
 	'account.adult.profileLinks':
 		'Showing your links to everyone is for adults, because they lead people you don’t know to your other accounts. Your friends see them either way.',
+	'account.adult.profileFlags':
+		'Showing your flags to everyone is for adults, because a flag can tell people you don’t know something personal about you. Friends can see them at any age, if you turn that on.',
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
 	'account.adult.forum':
@@ -266,7 +267,7 @@ export const account = {
 	'account.admin.clearProfile': 'Clear profile',
 	'account.admin.clearProfileTitle': 'Clear this profile?',
 	'account.admin.clearProfileText':
-		"This removes the picture, pronouns, tag-line, details and links of {email} from their profile and their devices. The account keeps everything else. This can't be undone.",
+		"This removes the picture, pronouns, tag-line, details, links and flags of {email} from their profile and their devices. The account keeps everything else. This can't be undone.",
 	'account.admin.delete': 'Delete account',
 	'account.admin.deleteTitle': 'Delete this account?',
 	'account.admin.deleteText':

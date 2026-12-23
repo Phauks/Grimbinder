@@ -27,6 +27,8 @@ import {
 	type NightFormId
 } from '#lib/core/item-tests/night-forms.ts';
 import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
+import { WORD_FORMS, type WordFormId } from '#lib/core/item-tests/word-forms.ts';
+import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
 import {
@@ -35,12 +37,15 @@ import {
 	ELECTION_TESTS,
 	electionOf,
 	NIGHT_TESTS,
-	nightOf
+	nightOf,
+	WORD_TESTS,
+	wordOf
 } from './bundled.ts';
 
 const FILES = Object.entries(BOARD_TESTS);
 const ELECTION_FILES = Object.entries(ELECTION_TESTS);
 const NIGHT_FILES = Object.entries(NIGHT_TESTS);
+const WORD_FILES = Object.entries(WORD_TESTS);
 
 describe("a test's entries as forms", () => {
 	it('reads every bundled step and check into a form that writes it back the same', () => {
@@ -218,6 +223,78 @@ describe("a one night game's entries as forms", () => {
 		]);
 		expect(withoutPlayer(three, 2, DICE_FORMS)).toEqual(test);
 		expect(withoutPlayer(three, 1, DICE_FORMS)).toBeUndefined();
+	});
+});
+
+describe("a secret word game's entries as forms", () => {
+	it('reads every bundled step and check into a form that writes it back the same', () => {
+		expect(WORD_FILES.length).toBeGreaterThan(2);
+		for (const [path, file] of WORD_FILES) {
+			for (const test of rawTests(file)) {
+				for (const entry of test.steps as RawEntry[]) {
+					const form = formOf(entry, WORD_FORMS);
+					expect(form, `${path}: ${JSON.stringify(entry)}`).toBeDefined();
+					expect(entryForm(form!.id, WORD_FORMS).write(form!.values)).toEqual(entry);
+				}
+			}
+		}
+	});
+
+	it.each<[WordFormId, EntryValues, RawEntry]>([
+		['clues', {}, { clues: 'all' }],
+		['clues', { clues: 2 }, { clues: 2 }],
+		['votedFor', {}, { votedFor: null }],
+		['votedFor', { votedFor: 1 }, { votedFor: 1 }],
+		['votes', { votes: [1, null, 0] }, { votes: [1, null, 0] }],
+		['grid', { grid: ['apple', 'pear'] }, { grid: ['apple', 'pear'] }],
+		['ends', { outcome: 'caught' }, { probe: 'word.table', at: 'end.outcome', is: 'caught' }],
+		['isNow', { phase: 'guess' }, { probe: 'word.table', at: 'phase', is: 'guess' }],
+		['seatWins', { seat: 1 }, { probe: 'word.winners', includes: '@1' }],
+		['clueFrom', { seat: 2 }, { probe: 'word.table', at: 'now.seat', is: '@2' }],
+		[
+			'seesWord',
+			{ seat: 0, word: 'pear' },
+			{ probe: 'word.seat', seat: 0, at: 'card.word', is: 'pear' }
+		],
+		[
+			'seesRole',
+			{ seat: 2, type: 'imposter' },
+			{ probe: 'word.seat', seat: 2, at: 'card.role', is: 'imposter' }
+		],
+		['hasPoints', { seat: 1, count: 2 }, { probe: 'word.table', at: 'points.@1', is: 2 }],
+		[
+			'deals',
+			{ players: 7, type: 'civilian', count: 5 },
+			{ probe: 'word.deal', players: 7, matches: { civilian: 5 } }
+		]
+	])('%s %o', (id, values, raw) => {
+		expect(entryForm(id, WORD_FORMS).write(values)).toEqual(raw);
+		expect(formOf(raw, WORD_FORMS)).toEqual({ id, values });
+	});
+
+	it.each(WORD_FILES)(
+		'names seats by place without changing what a test comes to: %s',
+		(path, raw) => {
+			const file = raw as Record<string, unknown>;
+			const outcomes = (tests: unknown[]) => {
+				const read = parseItemTests({ ...file, tests }, WORD_KIT);
+				expect(read.problems).toEqual([]);
+				return runWordTests(wordOf(path)!, read.file!).map((r) => [r.name, r.outcome]);
+			};
+			const tests = rawTests(file);
+			expect(outcomes(tests.map((t) => byPlace(t, WORD_FORMS)))).toEqual(outcomes(tests));
+		}
+	);
+
+	it('gives a new player a vote and points, and the one who writes the word no vote', () => {
+		const test = { cast: ['artist', 'fake'], steps: [{ votes: [1, 0] }, { points: [2, 1] }] };
+		const three = withPlayer(test, 'artist', WORD_FORMS);
+		expect(three.steps).toEqual([{ votes: [1, 0, 0] }, { points: [2, 1, 0] }]);
+		expect(withPlayer(test, 'master', WORD_FORMS).steps).toEqual([
+			{ votes: [1, 0, null] },
+			{ points: [2, 1, 0] }
+		]);
+		expect(withoutPlayer(three, 2, WORD_FORMS)).toEqual(test);
 	});
 });
 

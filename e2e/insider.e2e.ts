@@ -13,18 +13,20 @@ const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
 const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
 interface Saved {
-	round: { master: number; insider: number; word: string };
+	round: { answerer: number; roles: (string | null)[]; word: string };
 }
 
 async function saved(page: Page): Promise<Saved> {
 	return page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:insider-game:v1')!));
 }
 
-async function startAndDeal(page: Page): Promise<Saved['round']> {
+/** Where the Master and the Insider sit, and the word. */
+async function startAndDeal(page: Page) {
 	await createGame(page, 'Insider (Beta)', /\/insider$/);
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	const { round } = await saved(page);
+	const { answerer, roles, word } = (await saved(page)).round;
+	const round = { master: answerer, insider: roles.indexOf('insider'), word };
 	for (const [seat, name] of PLAYERS.entries()) {
 		await expect(page.getByTestId('insider')).toContainText(
 			new RegExp(`Pass the device to\\s*${name}`)
@@ -65,10 +67,10 @@ test('a Common finds the word, is cleared, and the table points at the Insider',
 	await seat(page, round.insider).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('insider-outcome')).toHaveText(
-		`${insider} was the Insider, and was caught.`
+		`${insider} was the Insider, and was caught. The Master and the Commons win.`
 	);
 	await page.getByRole('button', { name: 'Next round' }).tap();
-	expect((await saved(page)).round.master).toBe((round.master + 1) % PLAYERS.length);
+	expect((await saved(page)).round.answerer).toBe((round.master + 1) % PLAYERS.length);
 });
 
 test('when time runs out before anyone finds the word, everyone loses', async ({ page }) => {
@@ -117,13 +119,13 @@ test('on their own devices the Master says who found the word, and both votes co
 		await phones[seat].getByRole('button', { name: 'No', exact: true }).tap();
 
 	for (const [seat, phone] of phones.entries()) {
-		await expect(phone.getByTestId('insider')).toHaveAttribute('data-phase', 'point');
+		await expect(phone.getByTestId('insider')).toHaveAttribute('data-phase', 'name');
 		await phone.getByTestId(`table-seat-${seat === insider ? other : insider}`).tap();
 	}
 	// The seat each has tapped stays picked while the others' votes come in.
 	for (const phone of phones) await phone.getByTestId('vote').tap();
 	for (const phone of phones)
 		await expect(phone.getByTestId('insider-outcome')).toHaveText(
-			`${names[insider]} was the Insider, and was caught.`
+			`${names[insider]} was the Insider, and was caught. The Master and the Commons win.`
 		);
 });

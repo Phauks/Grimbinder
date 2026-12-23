@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lobbyHostMessage } from './room-lobby.ts';
-import { join, newRoom, setName, type RoomState } from './room.ts';
+import { hostView, join, newRoom, setLook, setName, type RoomState } from './room.ts';
 import {
 	blockWaiting,
 	changeWaiting,
@@ -116,6 +116,19 @@ describe('what someone waiting sees', () => {
 			storyteller: { name: 'Ann' },
 			game: { name: 'Trouble Brewing' }
 		});
+	});
+
+	it('is never anyone’s flags, which they keep for the people they play with', () => {
+		const flags = { ids: ['pride'], place: 'name' } as const;
+		const state = changeWaiting(room('Bob', 'Cat'), (as) => setLook(as, 'bob', { flags }));
+		const here = all('bob', 'cat');
+		const seen = [
+			waitingView(state, 'cat', here, all('ann'), false),
+			waitingHostView(state, here, false)
+		];
+		expect(JSON.stringify(seen)).not.toContain('pride');
+		const { room: after } = letIn(state, ['bob'], here);
+		expect(hostView(after).members.find((m) => m.memberId === 'bob')?.flags).toEqual(flags);
 	});
 });
 

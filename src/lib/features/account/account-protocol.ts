@@ -41,7 +41,7 @@ export const MAX_PASSWORD_FAILURES = 10;
  * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
  * every account to accept again at its next sign-in.
  */
-export const PRIVACY_VERSION = '2027-01-06';
+export const PRIVACY_VERSION = '2027-01-07';
 /**
  * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
  * with `Secure` set, so nothing on a plain connection can plant one.
@@ -157,6 +157,8 @@ export interface SessionInfo {
 	delivery: EmailDelivery;
 	/** The account's type: an admin can open the reports inbox (Trevor, 2026-10-18). */
 	admin?: boolean;
+	/** Whether the account has Pro now. */
+	pro?: boolean;
 	/** On an admin's account only. */
 	secondStep?: SecondStep;
 }

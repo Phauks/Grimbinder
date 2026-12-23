@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AdminAccountList } from '../src/lib/features/account/admin-accounts-protocol.ts';
 import type { AdminStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import type { CreatedReport, ReportList } from '../src/lib/features/reports/reports-protocol.ts';
-import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from './testing/client.ts';
+import { ADMIN_EMAIL, Device, openRoom, goPro, signedIn, testEnv } from './testing/client.ts';
 import { isAdminAccount } from './admins.ts';
 
 const ACCOUNTS = '/api/admin/accounts/list';
@@ -43,9 +43,13 @@ describe('admin routes', () => {
 			username: 'Target',
 			devices: 1,
 			hasProfile: false,
-			admin: false
+			admin: false,
+			pro: false
 		});
 		expect((await list()).find((a) => a.id === admin.id)?.admin).toBe(true);
+		await goPro(target);
+		expect((await list()).find((a) => a.id === target.id)?.pro).toBe(true);
+		expect(await target.session()).toMatchObject({ admin: false, pro: true });
 
 		await admin.post(`/api/admin/accounts/${target.id}/sign-out`);
 		expect((await target.session()).user).toBeNull();
@@ -64,7 +68,8 @@ describe('admin routes', () => {
 			pronouns: 'they/them',
 			flavour: 'Something cruel',
 			details: [{ label: 'Playing since', text: '2023' }],
-			links: ['https://cruel.example/']
+			links: ['https://cruel.example/'],
+			flags: { ids: ['pirate'], place: 'name', agreed: '2023-01-01T00:00:00.000Z' }
 		};
 		await profile({ ...words, avatar: 'initials', publicProfile: true }, 0);
 		const picture = { ref: 'picture:player', type: 'application/json', text: '{"picture":""}' };
@@ -87,7 +92,7 @@ describe('admin routes', () => {
 			{ kind: 'media', rev: 2, deleted: true }
 		]);
 		// The bodies alone: the time a change was made can have 2023 among its digits.
-		expect(JSON.stringify(changes.map(({ body }) => body))).not.toMatch(/they|cruel|2023/);
+		expect(JSON.stringify(changes.map(({ body }) => body))).not.toMatch(/they|cruel|2023|pirate/);
 	});
 
 	it('tell an admin the limits on call data, and nothing it could not read', async () => {

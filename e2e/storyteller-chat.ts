@@ -4,22 +4,24 @@ import { openTab } from './tabs.ts';
 // The Storyteller chat in the chat screen (Trevor, 2026-12-17: chat takes over players'
 // messages to the Storyteller, "Yes, as a two-way chat").
 
-/** One chat in a chat screen, from its list, or from the faces along a phone's or a pane's top. */
+/** Goes to the list of chats, which a phone or a pane shows in place of an open one. */
+export async function toChatList(place: Locator): Promise<void> {
+	const back = place.getByTestId('chat-back');
+	await expect(back.or(place.getByTestId('chat-list-item')).first()).toBeVisible();
+	if (await back.isVisible()) await back.tap();
+}
+
+/** One chat in a chat screen, from its list. */
 export async function openChat(place: Locator, name: string | RegExp): Promise<Locator> {
-	await place
-		.locator('[data-testid="chat-list-item"], [data-testid="chat-strip-item"]')
-		.filter({ hasText: name })
-		.tap();
+	await toChatList(place);
+	await place.getByTestId('chat-list-item').filter({ hasText: name }).tap();
 	return place.getByTestId('chat-thread');
 }
 
-/** The room's rules of conduct, under every chat in the list: behind the arrow where faces are. */
-export async function openConduct(page: Page, chats: Locator): Promise<Locator> {
-	const all = chats.getByTestId('chat-strip-list');
-	const row = page.getByTestId('chat-conduct-open');
-	await expect(all.or(row)).toBeVisible();
-	if (await all.isVisible()) await all.tap();
-	await row.tap();
+/** The room's rules of conduct, under every chat in the list. */
+export async function openConduct(chats: Locator): Promise<Locator> {
+	await toChatList(chats);
+	await chats.getByTestId('chat-conduct-open').tap();
 	return chats.getByTestId('chat-conduct');
 }
 

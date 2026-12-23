@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import { joinCall, withCallService } from './call-service.ts';
 import { demoRoom } from './demo-room.ts';
-import { openPane } from './players.ts';
+import { openPane, sessionSection } from './players.ts';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
 
 /**
@@ -81,6 +81,9 @@ async function openView(
 	await tab(name).tap();
 }
 
+/** The waiting room's chat, one of the list of chats. */
+const waitingChat = (on: Page | Locator) => on.locator('nav [data-chat="waiting"]');
+
 async function say(page: Page, screen: string, words: string): Promise<void> {
 	const chat = page.getByTestId(screen).getByTestId('chat-panel');
 	const field = chat.getByRole('textbox');
@@ -105,15 +108,16 @@ test('people wait until the Storyteller, who can go in and chat with them, lets 
 
 	// They write to each other and to the Storyteller, who reads it from the Room.
 	await openView(bob, 'waiting', 'Chat');
+	await waitingChat(bob).tap();
 	await say(bob, 'waiting', 'Is this the beginners game?');
 	await openView(page, 'room', 'Chat');
-	// The waiting room's chat is one of the Room's: a face along the top, a row where there is room.
-	const waitingChat = (on: Page | Locator) => on.locator('nav [data-chat="waiting"]');
+	// The waiting room's chat is one of the Room's.
 	await expect(waitingChat(page).getByTestId('chat-unread')).toHaveText('1');
 	await waitingChat(page).tap();
 	await expect(page.getByTestId('chat-panel')).toContainText('Is this the beginners game?');
 	// Who types there shows to the others in it.
 	await openView(cat, 'waiting', 'Chat');
+	await waitingChat(cat).tap();
 	const field = bob.getByTestId('chat-panel').getByRole('textbox');
 	// Told at most once a second, and Bob typed only just now.
 	await expect(async () => {
@@ -209,12 +213,7 @@ test('during a game people wait too, and the Storyteller sees to them from its P
 }, testInfo) => {
 	test.setTimeout(120_000);
 	const code = await demoRoom(page);
-	const pane = await openPane(page, 'Session');
-	await pane.getByRole('button', { name: 'Game settings' }).tap();
-	const settings = page.getByRole('dialog', { name: 'Game settings' });
-	await settings.getByRole('tab', { name: 'Players’ devices' }).tap();
-	await flip(settings);
-	await settings.getByRole('button', { name: 'Close' }).tap();
+	await flip(await sessionSection(page, 'Players’ devices'));
 
 	const bob = await arrives(browser, testInfo, code, 'Bob');
 	await expect(bob.getByTestId('waiting-game')).toHaveText('Trouble Brewing');

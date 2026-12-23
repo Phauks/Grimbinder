@@ -258,6 +258,16 @@ function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
 	return list;
 }
 
+/**
+ * The chats as the list shows them: the ones many people read, then whoever wrote or was written
+ * to last (Trevor's pick of the Back arrow, 2026-12-23), then the rest as they were.
+ */
+export function latestFirst(chats: readonly Conversation[]): Conversation[] {
+	const last = (chat: Conversation) =>
+		chat.kind === 'private' ? (chat.lines.at(-1)?.at ?? 0) : Number.MAX_VALUE;
+	return [...chats].sort((a, b) => last(b) - last(a));
+}
+
 /** The face of a chat that is neither one person's nor a place's (ChatFace). */
 export function chatIcon(chat: Pick<Conversation, 'kind'>): IconSlot | undefined {
 	return chat.kind === 'spectators' ? 'watchers' : undefined;

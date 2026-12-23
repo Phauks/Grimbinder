@@ -12,6 +12,7 @@ let status = $state<AccountStatus>('checking');
 let user = $state.raw<AccountUser | undefined>(undefined);
 let delivery = $state<EmailDelivery | undefined>(undefined);
 let admin = $state(false);
+let pro = $state(false);
 let secondStep = $state<SecondStep | undefined>(undefined);
 let checking: Promise<void> | undefined;
 /** Bumped by every sign-in or sign-out, so an older session check can't undo it. */
@@ -25,6 +26,7 @@ function apply(info: SessionInfo): void {
 	user = info.user ?? undefined;
 	delivery = info.delivery;
 	admin = user !== undefined && info.admin === true;
+	pro = user !== undefined && info.pro === true;
 	secondStep = user && info.secondStep;
 	status = user ? 'signed-in' : 'signed-out';
 	if (before !== user?.id) for (const listener of listeners) listener(user);
@@ -40,6 +42,10 @@ export const account = {
 	/** Whether the signed-in account is an admin (it can open the reports inbox). */
 	get admin(): boolean {
 		return admin;
+	},
+	/** Whether the signed-in account has Pro. */
+	get pro(): boolean {
+		return pro;
 	},
 	/** What an admin's account has left to do on this device; undefined for other accounts. */
 	get secondStep(): SecondStep | undefined {
@@ -86,6 +92,10 @@ export const account = {
 	/** After the user's email or username changed: the same account, new details. */
 	updated(next: AccountUser): void {
 		if (user?.id === next.id) user = next;
+	},
+	/** After its plan changed, or was asked for again. */
+	planIs(paid: boolean): void {
+		pro = user !== undefined && paid;
 	},
 	/** After the account was deleted. */
 	forget(): void {
