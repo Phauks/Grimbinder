@@ -30,7 +30,8 @@
 	import ScheduleDialog from './ScheduleDialog.svelte';
 	import { loadScheduled, scheduleApi } from './schedule-api.ts';
 	import { scheduledNewGameHref } from './scheduled-open.ts';
-	import { gameNames, nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
+	import { gameNames } from './game-names.ts';
+	import { nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
 
 	/**
 	 * A scheduled game's own page (plan M117), shaped like a public game's: I'm going, the facts

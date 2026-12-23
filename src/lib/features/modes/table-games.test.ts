@@ -99,10 +99,10 @@ describe('a game of elections someone made', () => {
 		expect(customGames.all).toEqual([]);
 	});
 
-	it('takes a phone to its screen by the file the room sent, with no copy in its Library', () => {
-		expect(partyHref({ kind: 'round-table' }, '123456')).toBeUndefined();
+	it('takes a phone to its screen by the file the room sent, with no copy in its Library', async () => {
+		expect(await partyHref({ kind: 'round-table' }, '123456')).toBeUndefined();
 		const file = electionGame('dry-county');
-		expect(partyHref({ kind: 'round-table', file }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'round-table', file }, '123456')).toMatch(
 			/\/elections\/round-table#\d{6}$/
 		);
 	});
@@ -124,9 +124,9 @@ describe('a one night game someone made', () => {
 		expect(customGames.list.map((g) => g.id)).not.toContain('long-night');
 	});
 
-	it('takes a phone to its screen by the file the room sent', () => {
+	it('takes a phone to its screen by the file the room sent', async () => {
 		const file = { ...nightGame('one-night')!, id: 'long-night' };
-		expect(partyHref({ kind: 'long-night', file }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'long-night', file }, '123456')).toMatch(
 			/\/one-night\/long-night#\d{6}$/
 		);
 	});
@@ -147,9 +147,11 @@ describe('a secret word game someone made', () => {
 		expect(nightGame('odd-one')).toBeUndefined();
 	});
 
-	it('takes a phone to its screen by the file the room sent', () => {
+	it('takes a phone to its screen by the file the room sent', async () => {
 		const file = { ...wordGame('imposter')!, id: 'odd-one' };
-		expect(partyHref({ kind: 'odd-one', file }, '123456')).toMatch(/\/word-games\/odd-one#\d{6}$/);
+		expect(await partyHref({ kind: 'odd-one', file }, '123456')).toMatch(
+			/\/word-games\/odd-one#\d{6}$/
+		);
 	});
 });
 
@@ -169,9 +171,9 @@ describe('a secret word game of questions someone made', () => {
 		expect(wordGame('who-knew')).toBeUndefined();
 	});
 
-	it('takes a phone to its screen by the file the room sent', () => {
+	it('takes a phone to its screen by the file the room sent', async () => {
 		const file = { ...askGame('insider')!, id: 'who-knew' };
-		expect(partyHref({ kind: 'who-knew', file }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'who-knew', file }, '123456')).toMatch(
 			/\/question-games\/who-knew#\d{6}$/
 		);
 	});
@@ -191,9 +193,9 @@ describe('a secret word game of places someone made', () => {
 		expect(askGame('where-are-we')).toBeUndefined();
 	});
 
-	it('takes a phone to its screen by the file the room sent', () => {
+	it('takes a phone to its screen by the file the room sent', async () => {
 		const file = { ...placeGame('spyfall')!, id: 'where-are-we' };
-		expect(partyHref({ kind: 'where-are-we', file }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'where-are-we', file }, '123456')).toMatch(
 			/\/place-games\/where-are-we#\d{6}$/
 		);
 	});
@@ -220,13 +222,13 @@ describe('a game someone made that everyone plays for themselves', () => {
 		expect(quickGame('tall-tales')).toBeUndefined();
 	});
 
-	it('takes a phone to its screen by the file the room sent', () => {
+	it('takes a phone to its screen by the file the room sent', async () => {
 		const answers = { ...bluffGame('sounds-fishy')!, id: 'tall-tales' };
-		expect(partyHref({ kind: 'tall-tales', file: answers }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'tall-tales', file: answers }, '123456')).toMatch(
 			/\/bluff-games\/tall-tales#\d{6}$/
 		);
 		const words = { ...quickGame('heads-up')!, id: 'quick-quick' };
-		expect(partyHref({ kind: 'quick-quick', file: words }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'quick-quick', file: words }, '123456')).toMatch(
 			/\/quick-games\/quick-quick#\d{6}$/
 		);
 	});

@@ -54,9 +54,11 @@ test('a player sets up and marks their own town with no room', async ({ page }) 
 
 	// Notes lists the town's seats for notes on players, as in a room (Trevor, 2026-11-06).
 	await openNotes(page);
-	const rows = page.locator('[data-seat-note]');
-	await expect(rows).toHaveCount(7);
-	await expect(rows.nth(2)).toContainText('Jo Ann');
+	await page.getByRole('combobox', { name: 'Show notes on' }).tap();
+	const owners = page.getByRole('option');
+	await expect(owners).toHaveCount(8);
+	await expect(owners.nth(3)).toHaveText('Jo Ann');
+	await page.keyboard.press('Escape');
 	await openTab(page, 'Grim');
 
 	// Kept on the phone: a reload brings the same town back.
@@ -84,6 +86,12 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// tapping it would scroll the page and move Modes and rules on its own.
 	await host.scrollIntoViewIfNeeded();
 	const picks = page.getByTestId('modes-and-rules');
+	// The app's own font, once in, wraps the game's description differently.
+	await page.waitForFunction(
+		() =>
+			document.fonts.status === 'loaded' &&
+			[...document.fonts].some((face) => face.status === 'loaded')
+	);
 	const modeTop = (await picks.boundingBox())!.y;
 	await host.tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
