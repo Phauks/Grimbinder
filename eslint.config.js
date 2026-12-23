@@ -74,12 +74,7 @@ const FETCH_OWN = [
 	'src/service-worker.ts',
 	'src/lib/features/about/update-check.svelte.ts'
 ];
-const FETCH_IGNORES = [
-	...FETCH_OWN,
-	'src/**/*.test.ts',
-	'src/lib/features/spikes/**',
-	'src/routes/spikes/**'
-];
+const FETCH_IGNORES = [...FETCH_OWN, 'src/**/*.test.ts'];
 const NO_RAW_FETCH = {
 	selector: "CallExpression[callee.name='fetch']",
 	message: 'Use fetchJson or fetchWithTimeout from #lib/ui/fetch.ts.'
@@ -87,12 +82,7 @@ const NO_RAW_FETCH = {
 // A seat is named by seatName (features/game/seat-label.ts) or t('common.seat'), never a
 // hand-built "Seat ${n}" (Trevor, 2026-10-19: one name for every seat). Core writes the
 // default player names itself, in English. SEAT_NAME_TODO only shrinks.
-const SEAT_NAME_IGNORES = [
-	'src/lib/core/**',
-	'src/**/*.test.ts',
-	'src/lib/features/spikes/**',
-	...SEAT_NAME_TODO
-];
+const SEAT_NAME_IGNORES = ['src/lib/core/**', 'src/**/*.test.ts', ...SEAT_NAME_TODO];
 const NO_HAND_BUILT_SEAT_NAME = {
 	selector: 'TemplateLiteral[quasis.0.value.raw=/^Seat $/]',
 	message: "Name a seat with seatName (features/game/seat-label.ts) or t('common.seat')."
@@ -337,14 +327,7 @@ export default defineConfig(
 		// Character and reminder names show as badges, never plain text (Trevor, 2026-10-16).
 		// Type-aware: see scripts/lint/names-as-badges.js for what it catches and allows.
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
-		// Spikes are prototypes kept as test fixtures.
-		ignores: [
-			'src/**/*.test.ts',
-			'src/lib/core/**',
-			'src/service-worker.ts',
-			'src/lib/features/spikes/**',
-			'src/routes/spikes/**'
-		],
+		ignores: ['src/**/*.test.ts', 'src/lib/core/**', 'src/service-worker.ts'],
 		languageOptions: { parserOptions: { projectService: true, extraFileExtensions: ['.svelte'] } },
 		plugins: { grim },
 		rules: { 'grim/names-as-badges': 'error' }
@@ -390,7 +373,6 @@ export default defineConfig(
 	{
 		// Every single-line text field has an X that clears it (Trevor, 2026-10-16).
 		files: ['src/**/*.svelte'],
-		ignores: ['src/lib/features/spikes/**', 'src/routes/spikes/**'],
 		plugins: { grim },
 		rules: { 'grim/clearable-field': 'error' }
 	},
@@ -403,8 +385,6 @@ export default defineConfig(
 			// The Data section lists and clears every key, so it reads storage itself.
 			'src/lib/features/settings/data/**',
 			'src/**/*.test.ts',
-			'src/lib/features/spikes/**',
-			'src/routes/spikes/**',
 			...LOCAL_STORAGE_TODO
 		],
 		rules: {
@@ -448,13 +428,7 @@ export default defineConfig(
 		// Every Share opens the one share screen (Trevor, 2026-10-23); only it calls
 		// navigator.share. SHARE_TODO only shrinks.
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
-		ignores: [
-			'src/lib/ui/share/SharePanel.svelte',
-			'src/**/*.test.ts',
-			'src/lib/features/spikes/**',
-			'src/routes/spikes/**',
-			...SHARE_TODO
-		],
+		ignores: ['src/lib/ui/share/SharePanel.svelte', 'src/**/*.test.ts', ...SHARE_TODO],
 		plugins: { grim },
 		rules: { 'grim/share-panel': 'error' }
 	},
@@ -462,7 +436,7 @@ export default defineConfig(
 		// Labelled text fields are the shared TextField, search boxes SearchField
 		// (component review, 2026-10-17; every older file moved 2026-10-18).
 		files: ['src/**/*.svelte'],
-		ignores: ['src/lib/ui/primitives/**', 'src/lib/features/spikes/**', 'src/routes/spikes/**'],
+		ignores: ['src/lib/ui/primitives/**'],
 		plugins: { grim },
 		rules: { 'grim/text-field': 'error' }
 	},
@@ -484,18 +458,14 @@ export default defineConfig(
 		// settings is exempt (Trevor, 2026-10-18): signing out is a text button, and Delete account
 		// a labelled red button.
 		files: ['src/**/*.svelte'],
-		ignores: [
-			'src/lib/features/spikes/**',
-			'src/routes/spikes/**',
-			'src/lib/features/account/AccountSettings.svelte'
-		],
+		ignores: ['src/lib/features/account/AccountSettings.svelte'],
 		plugins: { grim },
 		rules: { 'grim/delete-button': 'error' }
 	},
 	{
 		// Every close or clear X is the round IconButton (Trevor, 2026-10-18).
 		files: ['src/**/*.svelte'],
-		ignores: ['src/lib/ui/primitives/**', 'src/lib/features/spikes/**', 'src/routes/spikes/**'],
+		ignores: ['src/lib/ui/primitives/**'],
 		plugins: { grim },
 		rules: { 'grim/close-button': 'error' }
 	},
@@ -503,7 +473,6 @@ export default defineConfig(
 		// One icon per meaning, from the catalogue: an edit is always the pencil (Trevor,
 		// 2026-10-23). `owners` keeps a tool's icon on its own screen.
 		files: ['src/**/*.svelte', 'src/**/*.ts'],
-		ignores: ['src/lib/features/spikes/**', 'src/routes/spikes/**'],
 		plugins: { grim },
 		rules: {
 			'grim/icon-meaning': [
@@ -515,14 +484,12 @@ export default defineConfig(
 	{
 		// Decision modals end in Cancel and Confirm, bottom right (Trevor, 2026-10-17).
 		files: ['src/**/*.svelte'],
-		ignores: ['src/lib/features/spikes/**', 'src/routes/spikes/**'],
 		plugins: { grim },
 		rules: { 'grim/modal-actions': 'error' }
 	},
 	{
 		// One choice among a few options is a dropdown, not toggle buttons (Trevor, 2026-10-17).
 		files: ['src/**/*.svelte', 'src/**/*.ts'],
-		ignores: ['src/lib/features/spikes/**', 'src/routes/spikes/**'],
 		plugins: { grim },
 		rules: { 'grim/dropdown-choice': 'error' }
 	},
@@ -530,21 +497,18 @@ export default defineConfig(
 		// Anything with a caret is the shared Collapsible, with a line between it and its
 		// neighbours and one indent everywhere (Trevor, 2026-10-27).
 		files: ['src/**/*.svelte'],
-		ignores: ['src/lib/features/spikes/**', 'src/routes/spikes/**'],
 		plugins: { grim },
 		rules: { 'grim/caret-section': 'error' }
 	},
 	{
 		// A worked-out number sits in a filled CountBadge, not loose (Trevor, 2026-10-27).
 		files: ['src/**/*.svelte'],
-		ignores: ['src/lib/features/spikes/**', 'src/routes/spikes/**'],
 		plugins: { grim },
 		rules: { 'grim/count-badge': 'error' }
 	},
 	{
 		// Every empty state is one look, the shared NoneState (Trevor, 2026-11-19).
 		files: ['src/**/*.svelte'],
-		ignores: ['src/lib/features/spikes/**', 'src/routes/spikes/**'],
 		plugins: { grim },
 		rules: { 'grim/none-state': 'error' }
 	},
@@ -557,8 +521,6 @@ export default defineConfig(
 			'src/**/*.test.ts',
 			'src/lib/core/**',
 			'src/service-worker.ts',
-			'src/lib/features/spikes/**',
-			'src/routes/spikes/**',
 			// The components that draw a character, and where its icon is worked out.
 			'src/lib/features/characters/icon-url.ts',
 			'src/lib/features/characters/CharacterPiece.svelte',
@@ -595,8 +557,6 @@ export default defineConfig(
 		files: ['src/**/*.svelte', 'src/**/*.ts'],
 		ignores: [
 			'src/**/*.test.ts',
-			'src/lib/features/spikes/**',
-			'src/routes/spikes/**',
 			'src/lib/features/scripts/ScriptName.svelte',
 			'src/lib/features/scripts/BoardLogo.svelte',
 			'src/lib/features/scripts/ScriptQrCenter.svelte',

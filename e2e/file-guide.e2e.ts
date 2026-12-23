@@ -15,7 +15,9 @@ test('the File guide opens a page for each kind, with its fields and an example'
 
 	await expect(page).toHaveURL(/\/workshop\/guide\/sound-pack$/);
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText('Sound packs');
-	await expect(main).toContainText('8,000,000 characters');
+	await expect(main).toContainText('JSON (.json)');
+	await expect(main).toContainText('8 MB');
+	await expect(main).toContainText('MP3, Ogg');
 	await expect(main.locator('[data-guide-field="audio"]')).toContainText('Required');
 	await expect(main.locator('[data-guide-field="moment"]')).not.toContainText('Required');
 	await expect(main.getByText('"harbour"')).toBeVisible();

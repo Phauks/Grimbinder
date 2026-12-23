@@ -76,8 +76,6 @@ for (const path of plainRoutes()) {
 	test(`${path} has a way back`, async ({ page }) => {
 		await page.goto(path);
 		await expectWayBack(page);
-		// Spikes are throwaway experiments, not screens anyone uses.
-		if (path.startsWith('/spikes/')) return;
 		await expectNothingCovered(page, undefined, known(path));
 		await expectAccessible(page);
 	});

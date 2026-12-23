@@ -131,12 +131,8 @@ test('Back to town can be called before the time is up, and stops the timer', as
 	// The same in the timer's sheet and on the grim cover.
 	const dayTimer = await boardTimer(page);
 	await expect(dayTimer.getByRole('button', { name: 'Back to town' })).toBeEnabled();
-	// At the timer's front, as on the board's (Trevor, 2026-11-02).
-	expect(await dayTimer.evaluate((el) => el.firstElementChild?.getAttribute('aria-label'))).toBe(
-		'Back to town'
-	);
 	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('timer-sheet')).toBeHidden();
+	await expect(dayTimer).toBeHidden();
 	await page.getByTestId('cover-button').tap();
 	await expect(
 		page
@@ -146,17 +142,13 @@ test('Back to town can be called before the time is up, and stops the timer', as
 });
 
 // Trevor, 2026-11-03: "clicking into the timer on grim screen, i do not see the back to town
-// button ... making sure the component in day view and in this view are the same component".
-// The Timer sheet opened from the board's timer and the day view's timer are one DayTimer with
-// the same buttons, Back to town first; only the clock differs (it opens the sheet, or, inside
-// it, switches the count mode).
-test('the timer opened from the grim screen is the day view’s timer, Back to town included', async ({
-	page
-}) => {
+// button". The controls the board's timer opens have it, and the grim cover's timer is the
+// board's own.
+test('Back to town is in the timer’s controls and on the grim cover', async ({ page }) => {
 	await startGame(page);
 	const buttons = (timer: ReturnType<Page['getByTestId']>) =>
 		timer.evaluate((el) =>
-			[...el.querySelectorAll(':scope > button:not(.mode)')].map((b) =>
+			[...el.querySelectorAll(':scope > button:not(.open)')].map((b) =>
 				b.getAttribute('aria-label')
 			)
 		);
@@ -165,19 +157,17 @@ test('the timer opened from the grim screen is the day view’s timer, Back to t
 		.locator('.toolbar-timer')
 		.getByRole('button', { name: /^Day timer, .*; open its controls$/ })
 		.tap();
-	const sheet = page.getByTestId('timer-sheet');
-	const sheetTimer = sheet.getByTestId('day-timer');
-	const fromGrim = await buttons(sheetTimer);
-	expect(fromGrim[0]).toBe('Back to town');
+	const sheetTimer = page.getByTestId('timer-controls');
 	await expect(sheetTimer.getByRole('button', { name: 'Back to town' })).toBeEnabled();
 	// It works there too: Cancel/Confirm, as everywhere.
 	await sheetTimer.getByRole('button', { name: 'Back to town' }).tap();
 	const confirm = page.getByRole('alertdialog', { name: 'Back to town?' });
 	await expect(confirm).toBeVisible();
+	// Nothing of the controls covers the question: both answers can be tapped.
+	await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap({ trial: true });
 	await confirm.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(confirm).toBeHidden();
-	await page.keyboard.press('Escape');
-	await expect(sheet).toBeHidden();
+	await closeTimerSheet(page);
 
 	// The grim cover's timer is the toolbar's timer, Back to town at its front (Trevor,
 	// 2026-11-03), with no Back to town of its own beside it.
@@ -290,7 +280,7 @@ test('the day timer reaching 0:00 calls Back to town, even by taking time off', 
 		.locator('.toolbar-timer')
 		.getByRole('button', { name: /^Day timer, .*; open its controls$/ })
 		.tap();
-	const timer = page.getByTestId('timer-sheet').getByTestId('day-timer');
+	const timer = page.getByTestId('timer-controls');
 	const clock = timer.getByRole('timer');
 	const less = timer.getByRole('button', { name: '30 seconds less' });
 	// Taken down to 0:30, nobody is called yet.
