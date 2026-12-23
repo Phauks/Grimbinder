@@ -2781,6 +2781,38 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 	);
 });
 
+test('an added rule with a built-in rule’s id takes its place until it is deleted @data-check', async ({
+	page
+}) => {
+	// Trevor, 2026-12-23: the app's own rules move to the Workshop, so its copies must load
+	// while the app still has them.
+	const dialog = await openRulesOnSetup(page);
+	const builtIn = dialog.getByTestId('special-rules');
+	const custom = dialog.getByTestId('custom-rules');
+	await expect(builtIn.getByText('The Warrens', { exact: true })).toBeVisible();
+	const rule = {
+		kind: 'special-rule',
+		format: 2,
+		id: 'warrens',
+		name: 'The Warrens',
+		games: [{ id: 'botc', version: BOTC_VERSION }],
+		sources: [{ title: 'The Warrens', url: 'https://example.com/warrens' }],
+		setup: { text: ['The Workshop’s copy.'] }
+	};
+	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
+	const add = page.getByRole('dialog', { name: 'Import', exact: true });
+	await add.getByTestId('import-text').fill(JSON.stringify(rule));
+	await add.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(add).toHaveCount(0);
+	await expect(custom).toContainText('The Workshop’s copy.');
+	await expect(builtIn.getByText('The Warrens', { exact: true })).toHaveCount(0);
+
+	await custom.getByRole('button', { name: 'Delete The Warrens' }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(custom).toHaveText('None');
+	await expect(builtIn.getByText('The Warrens', { exact: true })).toBeVisible();
+});
+
 test('a custom game mode can be shared; a built-in one cannot', async ({ page }) => {
 	await page.goto('/new');
 	const picks = await openModesAndRules(page);
