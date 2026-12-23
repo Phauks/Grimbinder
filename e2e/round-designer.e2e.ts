@@ -91,7 +91,10 @@ test('How it plays opens the screen a step is about', async ({ page }) => {
 	await openDesigner(page, 'Questions', 'Insider');
 	const plays = page.getByRole('tab', { name: 'How it plays' });
 	if (await plays.isVisible()) await plays.tap();
-	await page.getByTestId('game-flow').getByRole('button', { name: /^Not found/ }).tap();
+	await page
+		.getByTestId('game-flow')
+		.getByRole('button', { name: /^Not found/ })
+		.tap();
 	await expect(screens(page).nth(3)).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByTestId('round-missed')).toBeVisible();
 });
