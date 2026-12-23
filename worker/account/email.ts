@@ -79,6 +79,20 @@ export function changeEmailCode(to: string, code: string): Email {
 	};
 }
 
+/** The code that confirms the person signed in is the account's owner, before a big change. */
+export function confirmCode(to: string, code: string): Email {
+	return {
+		to,
+		subject: `${APP_NAME} code to confirm it is you: ${code}`,
+		text: [
+			`Someone signed in to your ${APP_NAME} account wants to change its email address, password or API keys, or delete it.`,
+			`If that is you, your code is ${code}. It works for 10 minutes.`,
+			'',
+			'If it is not you, do not share this code. Sign in and use "Sign out other devices" on your Account page.'
+		].join('\n')
+	};
+}
+
 /** Sent to the old address once an account's email has changed, so a takeover is noticed. */
 export function emailChangedNotice(to: string, newEmail: string): Email {
 	return {

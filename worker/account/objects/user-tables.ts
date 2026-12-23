@@ -19,6 +19,9 @@ export const USER_TABLES = `
 	);
 	-- Sessions made without "Remember me": they end after a shorter time unused.
 	CREATE TABLE IF NOT EXISTS short_session (id TEXT PRIMARY KEY);
+	-- When someone last proved on this session that the account is theirs: by signing in, or by a
+	-- code or the password asked for again (CONFIRMED_MS).
+	CREATE TABLE IF NOT EXISTS session_confirmed (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 	-- Where each session was last used, roughly (Cloudflare's city and country; no IP).
 	CREATE TABLE IF NOT EXISTS session_place (
 		id TEXT PRIMARY KEY,

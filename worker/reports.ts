@@ -115,7 +115,7 @@ export async function handleReports(
 	// account only. Answers 404 otherwise, so the routes don't advertise themselves.
 	const auth = await getUser(request, env);
 	if (!auth) return text('Not found', 404);
-	const admin = await isAdmin(env, url, auth.user.email);
+	const admin = await isAdmin(env, url, auth);
 	const scriptId = parseReportScriptPath(url.pathname);
 	if (scriptId !== undefined && request.method === 'GET') {
 		// Like the rest of what it was sent with: for the admins and its sender. A data Worker

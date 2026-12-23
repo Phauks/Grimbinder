@@ -56,7 +56,8 @@ describe('voice and video set-up', () => {
 		const screen = render(CallSetupTest, { socket });
 		start();
 		const setup = screen.getByTestId('call-setup');
-		await expect.element(setup).toBeVisible();
+		// The first test also waits for the dialog's code, which on a busy machine takes a while.
+		await expect.element(setup, { timeout: 10_000 }).toBeVisible();
 		const join = screen.getByRole('button', { name: 'Join the call' });
 		await expect.element(join).toBeDisabled();
 		await screen.getByText('I am 13 or over').click();
