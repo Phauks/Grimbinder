@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { rootFontPx } from '#lib/ui/root-font.svelte.ts';
 	import type { FilterKind, FilterValue } from '#lib/ui/table/column-filter.ts';
 
@@ -387,6 +388,7 @@
 >
 	<div
 		class="scroll"
+		{@attach moreGlow}
 		role={fit === 'content' ? 'region' : undefined}
 		aria-label={fit === 'content' ? `${label} table` : undefined}
 		bind:this={scroller}

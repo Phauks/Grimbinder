@@ -50,6 +50,10 @@
 			top: var(--app-top);
 			height: calc(100dvh - var(--app-top));
 		}
+		/* Ends above a bar pinned to the screen's foot (base.css), which would hide its last links. */
+		:global(body:has(.pinned-bottom)) .nav-pin {
+			height: calc(100dvh - var(--app-top) - var(--pinned-room) - env(safe-area-inset-bottom));
+		}
 		/* Inside the column that stays in view, so its glowing lines stay with it. */
 		.nav-scroll {
 			display: flex;

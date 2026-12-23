@@ -720,6 +720,8 @@
 	/* A computer window: the side column is beside it, so the band stays within its column. */
 	@media (min-width: 75rem) {
 		.counts {
+			/* Under the column's glowing line (ui/more-glow.ts). */
+			z-index: var(--z-pinned-top);
 			margin-inline: 0;
 			padding-inline: 0;
 		}

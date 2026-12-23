@@ -48,3 +48,13 @@ test("the game pane's Script glows where there is more above or below", async ({
 	await openPane(page, 'Script');
 	await followsScrolling(page.getByTestId('pane-script'));
 });
+
+test('the sidebar glows, and a bar pinned to the foot hides none of it', async ({ page }) => {
+	await page.setViewportSize({ width: 1024, height: 500 });
+	await page.goto('/character-analyzer');
+	const links = page.locator('.nav-scroll');
+	await followsScrolling(links);
+	const dock = (await page.locator('.pinned-bottom').boundingBox())!;
+	const box = (await links.boundingBox())!;
+	expect(box.y + box.height).toBeLessThanOrEqual(dock.y + 1);
+});

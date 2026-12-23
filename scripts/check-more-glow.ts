@@ -23,10 +23,7 @@ export const NO_GLOW: Readonly<Record<string, string>> = {
 };
 
 /** Still to get it; only shrinks. */
-export const MORE_GLOW_TODO: readonly string[] = [
-	// Being rebuilt with every other table.
-	'src/lib/ui/table/DataTable.svelte'
-];
+export const MORE_GLOW_TODO: readonly string[] = [];
 
 const SCROLLS = /overflow(?:-y)?:\s*(?:[a-z]+\s+)?(?:auto|scroll)\s*[;}]/;
 
