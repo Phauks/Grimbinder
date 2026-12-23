@@ -63,7 +63,7 @@
 					onChange={(to) => volumes.set(id, to)}
 				/>
 			</li>
-		{:else}<li class="none"><NoneState /></li>
+		{:else}<li class="none"><NoneState icon="players" text={t('none.players')} /></li>
 		{/each}
 	</ul>
 </Collapsible>
