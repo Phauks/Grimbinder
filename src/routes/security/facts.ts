@@ -9,7 +9,7 @@ import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
  * every line again, and a change that makes a line untrue changes the line with it. The page
  * never says "compliant" or "certified", and known open problems are never described here.
  */
-export const CHECKED = '2026-12-22';
+export const CHECKED = '2026-12-23';
 
 export interface Fact {
 	icon: IconSlot;
@@ -28,7 +28,7 @@ export const PROTECTS: readonly Fact[] = [
 	{
 		icon: 'lock',
 		name: 'Signing in',
-		text: 'An emailed code works once, for 10 minutes. A password is optional, and we never keep the password itself, only a scrambled form for checking it. Account can sign out your other devices.'
+		text: 'An emailed code works once, for 10 minutes. A password is optional, and we never keep the password itself, only a scrambled form for checking it. One that leaked from another site is refused. Changing your email or password, or deleting your account, asks you to confirm it is you. Everyone signs in again after a year, and Account can sign out your other devices.'
 	},
 	{
 		icon: 'protected',
@@ -81,5 +81,10 @@ export const RULES: readonly Fact[] = [
 		icon: 'notes',
 		name: 'OWASP ASVS, Level 2',
 		text: 'A public checklist for the security of apps, from the nonprofit OWASP. It says most apps should aim for Level 2, and so do we. We checked ourselves against it in December 2026, and are working through what we found.'
+	},
+	{
+		icon: 'show',
+		name: 'WCAG 2.2, Level AA',
+		text: 'The guidelines for making websites usable by everyone, including with a keyboard or a screen reader. An automated check of every page runs before a change goes live. It can only find part of what could be wrong, so tell us with Submit feedback in the menu if something is hard to use.'
 	}
 ];
