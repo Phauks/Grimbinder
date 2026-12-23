@@ -7,6 +7,8 @@
  * bucket keeps only a hash of it (people.json).
  */
 import { lineReaders } from '../src/lib/core/transcribe/transcribe-rules.ts';
+import { isAdult, type AccountEnv } from './account/objects.ts';
+import { socketAccount } from './room-accounts.ts';
 import { proPayer } from './room-pro.ts';
 import {
 	chooseOwn,
@@ -23,6 +25,7 @@ import {
 	randomHex,
 	type RecordingPeople
 } from '../src/lib/core/record/recording.ts';
+import { camerasKey } from '../src/lib/core/record/camera-clips.ts';
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
@@ -51,6 +54,23 @@ export async function loadRecord(ctx: DurableObjectState): Promise<RecordState> 
 	return { ...newRecordState(), ...(await ctx.storage.get<RecordState>(STATE_KEY)) };
 }
 
+/**
+ * Someone's own choice as the room takes it: a signed-in person's yes to 18 or over must be the
+ * account's own answer too (consent wording; the device keeps it for someone with no account).
+ * When the account can't be asked, the yes doesn't count, so nothing of them is recorded.
+ */
+export async function checkedChoice<M extends { adult: boolean }>(
+	ctx: DurableObjectState,
+	env: AccountEnv,
+	ws: WebSocket,
+	message: M
+): Promise<M> {
+	const account = socketAccount(ctx, ws);
+	if (!message.adult || !account) return message;
+	const adult = await isAdult(env, account).catch(() => false);
+	return adult ? message : { ...message, adult: false };
+}
+
 /** The Storyteller's switch, or someone agreeing or taking it back; `true` when it changed. */
 export async function recordMessage(
 	ctx: DurableObjectState,
@@ -59,19 +79,65 @@ export async function recordMessage(
 	message: RecordMessage
 ): Promise<boolean> {
 	if (!recordAvailable(env)) return false;
+	return oneAtATime(ctx, () => applyMessage(ctx, env, speaker, message));
+}
+
+async function applyMessage(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	speaker: string,
+	message: RecordMessage
+): Promise<boolean> {
 	const state = await loadRecord(ctx);
 	const next =
 		message.type === 'voice-record-me'
 			? chooseOwn(state, speaker, message, Date.now())
 			: switchRecording(state, message.on, randomHex(), Date.now(), await proPayer(ctx));
 	if (next === state) return false;
-	await ctx.storage.put(STATE_KEY, next);
-	// Kept beside the recording for its 30 days, as the room forgets them at the next game.
-	if (next.recording && (next.consents !== state.consents || next.recording !== state.recording))
-		await env.RECORDINGS?.put(consentsKey(next.recording.id), JSON.stringify(next.consents), {
-			httpMetadata: { contentType: 'application/json' }
-		});
+	await saveRecord(ctx, env, state, next);
 	return true;
+}
+
+const JSON_FILE = { httpMetadata: { contentType: 'application/json' } };
+
+const queues = new WeakMap<DurableObjectState, Promise<unknown>>();
+
+/**
+ * Runs each change to the recording state after the last has finished. A change waits on the
+ * bucket, which lets the room take other messages meanwhile; without this, two changes could
+ * both read the same state and the bucket's files end up written in the wrong order.
+ */
+function oneAtATime<T>(ctx: DurableObjectState, change: () => Promise<T>): Promise<T> {
+	const run = (queues.get(ctx) ?? Promise.resolve()).then(change, change);
+	queues.set(
+		ctx,
+		run.catch(() => undefined)
+	);
+	return run;
+}
+
+/**
+ * Stores the room's recording state, and what the bucket keeps beside the recording: each yes
+ * for its 30 days, as the room forgets them at the next game, and whose camera is filmed now,
+ * which the clip upload route checks (camera-clips.ts).
+ */
+async function saveRecord(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	state: RecordState,
+	next: RecordState
+): Promise<void> {
+	await ctx.storage.put(STATE_KEY, next);
+	const bucket = env.RECORDINGS;
+	if (!bucket) return;
+	const same = next.recording?.id === state.recording?.id;
+	if (next.recording && (!same || next.consents !== state.consents))
+		await bucket.put(consentsKey(next.recording.id), JSON.stringify(next.consents), JSON_FILE);
+	const filmed = (s: RecordState) => JSON.stringify(recordedCameras(s));
+	// The last game's recording films nobody once the room has moved on.
+	if (state.recording && !same) await bucket.put(camerasKey(state.recording.id), '[]', JSON_FILE);
+	if (next.recording && (!same || filmed(next) !== filmed(state)))
+		await bucket.put(camerasKey(next.recording.id), filmed(next), JSON_FILE);
 }
 
 /**
@@ -86,14 +152,22 @@ export async function followRecordGame(
 	room: { gameId?: string; ended?: { gameId: string } }
 ): Promise<boolean> {
 	if (!recordAvailable(env)) return false;
+	return oneAtATime(ctx, () => applyGame(ctx, env, room));
+}
+
+async function applyGame(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	room: { gameId?: string; ended?: { gameId: string } }
+): Promise<boolean> {
 	const state = await loadRecord(ctx);
 	const over = !!room.gameId && room.ended?.gameId === room.gameId;
 	const game = forGame(state, room.gameId, over, Date.now());
 	const proGone = game.on && !!game.recording?.owner && !(await proPayer(ctx));
 	const next = proGone ? switchRecording(game, false, '', Date.now()) : game;
 	if (next === state) return false;
-	await ctx.storage.put(STATE_KEY, next);
-	return next.optedIn !== state.optedIn || next.on !== state.on;
+	await saveRecord(ctx, env, state, next);
+	return next.optedIn !== state.optedIn || next.cameras !== state.cameras || next.on !== state.on;
 }
 
 /**

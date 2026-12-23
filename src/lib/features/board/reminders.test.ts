@@ -20,6 +20,7 @@ import {
 	reminderCopiesLeft,
 	reminderGroups,
 	reminderKey,
+	tokenRows,
 	isGeneric,
 	looksLike,
 	tokenLabel
@@ -489,5 +490,83 @@ describe('a player who acts twice has a second set of tokens', () => {
 			.poisoned('barista');
 		const key = reminderKey({ characterId: 'cerenovus', label: 'Mad' });
 		expect(reminderCopies(s.game, s.characters).get(key)).toBe(1);
+	});
+});
+
+// Trevor, 2026-12-23: a character may choose "any number, or fractional (half rounded up)", and
+// its night step has that many reminders to place.
+describe('a character that chooses several players', () => {
+	function willow(chooses: object, reminders = ['Drunk']) {
+		const entry = {
+			id: 'willow',
+			name: 'Willow',
+			team: 'townsfolk',
+			ability: 'Each night, choose players.',
+			reminders,
+			rules: { chooses }
+		};
+		const loaded = loadScript([{ id: '_meta', name: 'Lane' }, entry, 'chef', 'imp'], data);
+		if (!loaded.script) throw new Error();
+		const custom = toScript(loaded.script);
+		const lookup = characterLookup(data, custom);
+		const context = { ...ctx, characters: lookup };
+		let made = createGame({ type: 'CreateGame', script: custom, playerCount: 7 }, context);
+		if (!made.ok) throw new Error();
+		const seating = made.session.game.seating;
+		const run = (command: Parameters<typeof dispatch>[1]) => {
+			if (!made.ok) throw new Error();
+			made = dispatch(made.session, command, context);
+			if (!made.ok) throw new Error();
+			return made.session.game;
+		};
+		run({ type: 'AssignCharacter', seatId: seating[0], characterId: 'willow' });
+		const character = lookup.get('willow')!;
+		const place = (seat: number) =>
+			run({
+				type: 'AddReminder',
+				seatId: seating[seat],
+				reminder: { characterId: 'willow', label: 'Drunk' }
+			});
+		const kill = (seat: number) => run({ type: 'SetDead', seatId: seating[seat], dead: true });
+		const rows = () => {
+			if (!made.ok) throw new Error();
+			const { game: g } = made.session;
+			return tokenRows(g, character, reminderCopies(g, lookup));
+		};
+		const now = () => {
+			if (!made.ok) throw new Error();
+			return made.session.game;
+		};
+		return { lookup, place, kill, rows, now };
+	}
+
+	it('has a row for each of a number', () => {
+		expect(willow({ who: 'players', count: 3 }).rows()).toHaveLength(3);
+	});
+
+	it('has half the alive players, rounded up, and follows a death', () => {
+		const w = willow({ who: 'alive', count: 'half' });
+		expect(w.rows()).toHaveLength(4);
+		for (const seat of [1, 2, 3, 4]) w.place(seat);
+		expect(w.rows().every((r) => r.at)).toBe(true);
+		w.kill(6);
+		// Half of 6 is 3: the 4 placed stay, none marked as an extra copy.
+		expect(w.rows()).toHaveLength(4);
+		expect(extraReminders(w.now(), w.lookup).size).toBe(0);
+	});
+
+	it('always has one more to place for any number', () => {
+		const w = willow({ who: 'players', count: 'any' });
+		expect(w.rows()).toHaveLength(1);
+		w.place(1);
+		w.place(2);
+		expect(w.rows()).toHaveLength(3);
+		const [left] = bankReminders(w.now(), w.lookup).filter((r) => r.characterId === 'willow');
+		expect(left).toMatchObject({ left: 1, extra: 0 });
+	});
+
+	it('counts only the reminder that marks the choice', () => {
+		const two = willow({ who: 'players', count: 2, token: 'Drunk' }, ['Lit', 'Drunk']);
+		expect(two.rows().map((r) => r.label)).toEqual(['Lit', 'Drunk', 'Drunk']);
 	});
 });

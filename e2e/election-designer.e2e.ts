@@ -45,7 +45,7 @@ test('a track is changed on the board players see, and the game is saved and pic
 test('a quest is changed on the board, and days and nights come back as they were', async ({
 	page
 }) => {
-	await openDesigner(page, 'Elections', 'Avalon');
+	await openDesigner(page, 'Elections', 'Dry County');
 	const board = page.getByTestId('election-quest-board');
 	const quests = board.getByRole('button');
 	await expect(quests).toHaveCount(5);
@@ -55,7 +55,7 @@ test('a quest is changed on the board, and days and nights come back as they wer
 	await pickOption(page, size, String(before + 1));
 	await expect(quests.nth(1)).toContainText(String(before + 1));
 	await pickOption(page, page.getByTestId('election-fails-needed'), '2');
-	await expect(quests.nth(1)).toContainText('2 fails');
+	await expect(quests.nth(1)).toContainText('2 to fail');
 
 	const way = page.getByTestId('designer-played');
 	await way.getByText('Days and nights', { exact: true }).tap();
@@ -116,4 +116,27 @@ test('writes a test of the game from its own roles, elections and cards', async 
 	await tests.getByTestId('tests-run').tap();
 	await expect(status).toHaveText('1 of 1 pass on this version');
 	expect(await readJson(page)).toContain('"id": "my-game"');
+});
+
+// Trevor picked "each step opens its own page" for How it plays, 2026-12-23.
+test('a step of How it plays opens its own page, whose details go to their settings', async ({
+	page
+}) => {
+	await openDesigner(page, 'Elections', 'Avalon');
+	await page.getByRole('tab', { name: 'How it plays' }).tap();
+	await page.getByTestId('flow-quest').tap();
+	const opened = page.getByTestId('flow-page');
+	await expect(opened.getByRole('heading', { name: 'Quest' })).toBeVisible();
+	await expect(opened.getByTestId('flow-step-play')).toContainText('Success');
+	// What to play on is chosen when the game starts, so it has no setting here.
+	await opened.getByRole('tab', { name: 'Set up' }).tap();
+	await expect(opened.getByTestId('flow-step-device').getByRole('button')).toHaveCount(0);
+
+	await opened.getByRole('tab', { name: 'Nominate' }).tap();
+	await opened.getByRole('button', { name: 'Pick a team' }).tap();
+	await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(page.getByTestId('election-quest-board')).toBeInViewport();
 });

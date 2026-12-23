@@ -15,6 +15,7 @@
 	import {
 		parseReminderCopyIds,
 		parseReminderSpots,
+		parseStageStarts,
 		type EndedGame
 	} from '#lib/features/board/device-notes.ts';
 	import { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
@@ -88,6 +89,7 @@
 			drawn.layout = parseSeatLayout(next.layout);
 			drawn.reminderSpots = parseReminderSpots(next.reminderSpots);
 			drawn.copies = parseReminderCopyIds(next.copies);
+			drawn.sentStarts = parseStageStarts(next.starts);
 			drawn.look = parsePublicLook(next.look);
 			drawn.room = room;
 			drawn.aspect = parseAspect(next.aspect);

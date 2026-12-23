@@ -1,7 +1,16 @@
 import { expect, type Page } from '@playwright/test';
 
+/** What a phone sends to join a call: its offer, and what each track in it is. */
+export interface CallJoin {
+	sdp: string;
+	tracks: { mid: string; name: string; kind: string; idle?: true }[];
+}
+
 /** The room as a server with a call service: `page` can join, and is told it has. */
-export async function withCallService(page: Page): Promise<void> {
+export async function withCallService(
+	page: Page,
+	onJoin?: (join: CallJoin) => void
+): Promise<void> {
 	await page.routeWebSocket(/\/api\/room/, (phone) => {
 		const room = phone.connectToServer();
 		room.onMessage((data) => {
@@ -11,9 +20,11 @@ export async function withCallService(page: Page): Promise<void> {
 			else if (type !== 'voice-error') phone.send(data);
 		});
 		phone.onMessage((data) => {
-			const { type } = JSON.parse(String(data)) as { type: string };
-			if (type === 'voice-join') phone.send(JSON.stringify({ type: 'voice-joined' }));
-			else room.send(data);
+			const message = JSON.parse(String(data)) as { type: string } & CallJoin;
+			if (message.type === 'voice-join') {
+				onJoin?.(message);
+				phone.send(JSON.stringify({ type: 'voice-joined' }));
+			} else room.send(data);
 		});
 	});
 	// The microphone the app opened, to see when it lets sound through.

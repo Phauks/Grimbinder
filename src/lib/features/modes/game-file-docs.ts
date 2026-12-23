@@ -5,7 +5,7 @@
  * version keeps them.
  */
 import type { AnyGameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
-import { gameModeById, specialRuleById } from '#lib/core/modes/index.ts';
+import { gameModeById } from '#lib/core/modes/index.ts';
 import {
 	readAnyGameFile,
 	readGameModeFile,
@@ -69,7 +69,7 @@ function fileIn(body: unknown): Item | undefined {
 		}
 		case 'rule': {
 			const read = readSpecialRuleFile(file);
-			return read.ok && !specialRuleById(read.rule.id) ? { type, file: read.rule } : undefined;
+			return read.ok ? { type, file: read.rule } : undefined;
 		}
 		default:
 			return undefined;

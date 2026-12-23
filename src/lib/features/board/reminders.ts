@@ -15,6 +15,7 @@ import {
 } from '#lib/core/rules/abilities/borrowed-abilities.ts';
 import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { actsTwice } from '#lib/core/rules/abilities/acts-twice.ts';
+import { chosenCount, chosenToken } from '#lib/core/rules/abilities/chosen-count.ts';
 import { gainedAbilities } from '#lib/core/rules/abilities/gained-abilities.ts';
 import { reminderOffered } from '#lib/core/rules/reminders/reminder-targets.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
@@ -152,17 +153,42 @@ function listedCopies(game: Game, characters: CharacterLookup): Map<string, numb
 	const total = new Map<string, number>();
 	for (const group of reminderGroups(game, characters)) {
 		const { character } = group;
-		const listed = [...character.reminders, ...character.remindersGlobal];
 		for (const label of group.labels) {
-			const perCharacter = listed.filter((l) => l === label).length;
-			total.set(
-				reminderKey({ characterId: character.id, label }),
-				perCharacter * Math.max(1, inPlay.get(character.id) ?? 0)
-			);
+			const reminder = { characterId: character.id, label };
+			const holders = Math.max(1, inPlay.get(character.id) ?? 0);
+			const listed = copiesEach(game, character, label) * holders;
+			// Any number: those placed, and one more each to place, up to every player.
+			const any = chosenOf(game, character, label) === 'any';
+			const more = any
+				? Math.min(placedCount(game, reminder) + holders, game.seating.length * holders)
+				: 0;
+			total.set(reminderKey(reminder), Math.max(listed, more));
 		}
 	}
 	return total;
 }
+
+/** How many players this reminder's character chooses with it (`chooses`), if it marks them. */
+function chosenOf(game: Game, character: Character, label: string): number | 'any' | undefined {
+	const rules = character.rules;
+	if (!rules?.chooses || chosenToken(character, rules) !== label) return undefined;
+	return chosenCount(game, rules.chooses);
+}
+
+/**
+ * The copies of a reminder each player with the character has: those its data lists, or as many
+ * as the players it chooses tonight (Trevor, 2026-12-23), if that is more.
+ */
+function copiesEach(game: Game, character: Character, label: string): number {
+	const listed = [...character.reminders, ...character.remindersGlobal].filter(
+		(l) => l === label
+	).length;
+	const chosen = chosenOf(game, character, label);
+	return typeof chosen === 'number' ? Math.max(listed, chosen) : listed;
+}
+
+const placedCount = (game: Game, { characterId, label }: Reminder): number =>
+	onBoard(game).filter((r) => r.characterId === characterId && r.label === label).length;
 
 /**
  * The reminders on the board beyond the copies the game gives (a Duplicate, or Add another
@@ -181,6 +207,8 @@ export function extraReminders(
 		// The generic reminder has no limit, so no copy of it is ever unusual; nor has a
 		// character whose tokens never run out (the Bootlegger's).
 		if (isGeneric(r) || hasUnlimitedReminders(r.characterId, characters)) continue;
+		// Nor is one marking a share of the players, whose number falls as they die.
+		if (hasChangingCopies(r, characters)) continue;
 		if (copies.has(r.reminderId)) {
 			out.add(r.reminderId);
 			continue;
@@ -200,6 +228,14 @@ export function extraReminders(
  */
 export function canAddCopy(character: Character | undefined): boolean {
 	return character !== undefined && isCustomCharacter(character);
+}
+
+/** Whether the copies of a reminder follow the players alive or dead (`chooses` a share). */
+function hasChangingCopies(reminder: Reminder, characters: CharacterLookup): boolean {
+	const character = characters.get(reminder.characterId);
+	const chooses = character?.rules?.chooses;
+	if (!character || typeof chooses?.count !== 'string') return false;
+	return chosenToken(character, character.rules) === reminder.label;
 }
 
 /** How many of each reminder token are left to place (`reminderCopies` less those placed). */
@@ -441,9 +477,13 @@ export function bankOwners(
 			characters
 		) !== undefined;
 	if ((holders.length < 2 && !borrows) || !character) return [{ count: left }];
-	const listed = [...character.reminders, ...character.remindersGlobal].filter(
-		(l) => l === reminder.label
-	).length;
+	// Any number: each has one more to place, whatever they have placed.
+	if (chosenOf(game, character, reminder.label) === 'any' && left >= holders.length)
+		return holders.map((ownerSeatId, i) => ({
+			ownerSeatId,
+			count: i ? 1 : left - holders.length + 1
+		}));
+	const listed = copiesEach(game, character, reminder.label);
 	const quota = new Map(holders.map((s) => [s, Math.max(1, listed)]));
 	const key = reminderKey(reminder);
 	let unowned = 0;

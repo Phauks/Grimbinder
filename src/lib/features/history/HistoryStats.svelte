@@ -147,7 +147,11 @@
 			averagePlayers
 		];
 	});
-	const width = (u: number) => `calc(${u} * var(--u))`;
+	/** At least so wide, then a share of the room, so a wide table's figures aren't bunched up. */
+	const width = (u: number, share = 1) => `minmax(calc(${u} * var(--u)), ${share}fr)`;
+	/** The order a list starts in. */
+	const MOST_PLAYED = { column: 'games', direction: 'descending' } as const;
+	const NAME_WIDTH = 'minmax(4rem, 2.4fr)';
 	/** A win rate as a whole percentage, for the column's filter. */
 	const percentOf = (wins: number, decided: number) => {
 		const rate = winRate(wins, decided);
@@ -194,30 +198,30 @@
 	const gameColumns = $derived<DataColumn<GameColumn, GameStats>[]>([
 		{
 			id: 'game',
+			flush: true,
 			label: t('history.game'),
 			rowHeader: true,
+			width: NAME_WIDTH,
 			sortable: true,
 			value: (g) => gameName(g.game)
+		},
+		{
+			id: 'most',
+			label: t('history.mostWins'),
+			sortable: true,
+			width: width(10, 1.5),
+			value: (g) => {
+				const most = mostWins(g);
+				return most && teamName(g.game, most.team);
+			}
 		},
 		{
 			id: 'games',
 			label: t('history.games'),
 			sortable: true,
 			align: 'end',
-			width: width(5),
-			value: (g) => g.games,
-			secondLine: true
-		},
-		{
-			id: 'most',
-			label: t('history.mostWins'),
-			sortable: true,
-			width: width(10),
-			value: (g) => {
-				const most = mostWins(g);
-				return most && teamName(g.game, most.team);
-			},
-			secondLine: true
+			width: width(4),
+			value: (g) => g.games
 		},
 		{
 			id: 'last',
@@ -228,7 +232,7 @@
 			value: (g) => g.lastPlayed
 		}
 	]);
-	const gameRows = $derived(sortRows(stats.games, gameSort, gameValue));
+	const gameRows = $derived(sortRows(stats.games, gameSort ?? MOST_PLAYED, gameValue));
 
 	// ── Scripts ──
 	type ScriptColumn = 'script' | 'games' | `team:${string}` | 'rating';
@@ -239,6 +243,7 @@
 			id: 'script',
 			label: t('history.script'),
 			rowHeader: true,
+			width: NAME_WIDTH,
 			sortable: true,
 			filterable: true,
 			filtered: scriptFilter.trim() !== ''
@@ -297,6 +302,7 @@
 			id: 'storyteller',
 			label: t('history.storyteller'),
 			rowHeader: true,
+			width: NAME_WIDTH,
 			sortable: true,
 			filterable: true,
 			filtered: storytellerFilter.trim() !== ''
@@ -316,7 +322,7 @@
 	const storytellerRows = $derived(
 		sortRows(
 			stats.storytellers.filter((s) => matchesText(s.name ?? t('common.none'), storytellerFilter)),
-			storytellerSort ?? { column: 'games', direction: 'descending' },
+			storytellerSort ?? MOST_PLAYED,
 			storytellerValue
 		)
 	);
@@ -336,6 +342,7 @@
 			id: 'character',
 			label: roleWords.one,
 			rowHeader: true,
+			width: NAME_WIDTH,
 			sortable: true,
 			filterable: true,
 			filtered: characterFilter.trim() !== ''
@@ -392,7 +399,7 @@
 					matchesText(c.name, characterFilter) &&
 					(typeFilter.length === 0 || typeFilter.includes(c.type))
 			),
-			characterSort ?? { column: 'games', direction: 'descending' },
+			characterSort ?? MOST_PLAYED,
 			characterValue
 		)
 	);
@@ -409,6 +416,7 @@
 			id: 'player',
 			label: t('history.player'),
 			rowHeader: true,
+			width: NAME_WIDTH,
 			sortable: true,
 			filterable: true,
 			filtered: playerFilter.trim() !== ''
@@ -430,6 +438,8 @@
 			label: t('history.wins'),
 			sortable: true,
 			align: 'end',
+			// Off on phones, so names have room; Win rate stays, as for characters.
+			wide: true,
 			width: width(5),
 			value: (p) => playerValue(p, 'wins')
 		},
@@ -448,6 +458,7 @@
 						label: t('history.mostPlayed'),
 						sortable: true,
 						wide: true,
+						wider: true,
 						width: width(12),
 						value: (p: PlayerStats) => gameName(p.mostPlayed)
 					}
@@ -460,6 +471,7 @@
 							sortable: true,
 							align: 'end' as const,
 							wide: true,
+							wider: true,
 							width: width(5),
 							value: (p: PlayerStats) => playerValue(p, 'deaths')
 						}
@@ -479,7 +491,7 @@
 	const playerRows = $derived(
 		sortRows(
 			stats.players.filter((p) => matchesText(p.name, playerFilter)),
-			playerSort ?? { column: 'games', direction: 'descending' },
+			playerSort ?? MOST_PLAYED,
 			playerValue
 		)
 	);
@@ -509,15 +521,18 @@
 			columns={gameColumns}
 			rows={gameRows}
 			key={(g) => g.game}
-			sort={gameSort}
-			onSort={(c) => (gameSort = nextSort(gameSort, c, ['game']))}
+			sort={gameSort ?? MOST_PLAYED}
+			onSort={(c) => (gameSort = nextSort(gameSort ?? MOST_PLAYED, c, ['game']))}
 			narrow="hide"
+			narrowHeader="sort"
 			empty={t('common.none')}
 		>
 			{#snippet cell(g, column)}
 				{#if column.id === 'game'}
 					<!-- Picks the game in the Game drop-down above, for its own stats. -->
-					<Button variant="quiet" onclick={() => onPick(g.game)}>{gameName(g.game)}</Button>
+					<button type="button" class="game" onclick={() => onPick(g.game)}
+						>{gameName(g.game)}</button
+					>
 				{:else if column.id === 'most'}
 					{@const most = mostWins(g)}
 					{#if most}<AlignmentPill
@@ -591,8 +606,9 @@
 				columns={storytellerColumns}
 				rows={storytellerRows}
 				key={(s) => s.key}
-				sort={storytellerSort}
-				onSort={(c) => (storytellerSort = nextSort(storytellerSort, c, ['storyteller']))}
+				sort={storytellerSort ?? MOST_PLAYED}
+				onSort={(c) =>
+					(storytellerSort = nextSort(storytellerSort ?? MOST_PLAYED, c, ['storyteller']))}
 				narrow="stack"
 				empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
 			>
@@ -623,8 +639,9 @@
 			columns={characterColumns}
 			rows={characterRows}
 			key={(c) => c.characterId}
-			sort={characterSort}
-			onSort={(c) => (characterSort = nextSort(characterSort, c, ['character', 'type']))}
+			sort={characterSort ?? MOST_PLAYED}
+			onSort={(c) =>
+				(characterSort = nextSort(characterSort ?? MOST_PLAYED, c, ['character', 'type']))}
 			narrow="hide"
 			empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
 		>
@@ -669,14 +686,14 @@
 		columns={playerColumns}
 		rows={playerRows}
 		key={(p) => p.name.toLocaleLowerCase()}
-		sort={playerSort}
-		onSort={(c) => (playerSort = nextSort(playerSort, c, ['player']))}
+		sort={playerSort ?? MOST_PLAYED}
+		onSort={(c) => (playerSort = nextSort(playerSort ?? MOST_PLAYED, c, ['player']))}
 		narrow="hide"
 		empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
 	>
 		{#snippet cell(p, column)}
 			{#if column.id === 'player'}
-				<span class="pill">{p.name}</span>
+				{p.name}
 			{:else if column.id === 'rate'}
 				{percent(p.wins, p.decided)}
 			{:else if column.id === 'most'}
@@ -699,11 +716,17 @@
 		font-size: 0.85rem;
 		color: var(--on-surface-muted);
 	}
-	.pill {
-		display: inline-block;
-		padding: 0 var(--space-2);
-		border-radius: 999em;
-		background: var(--surface-selected);
+	/* A name like any other row's; the whole cell is its tap target. */
+	.game {
+		width: 100%;
+		min-height: var(--tap-target);
+		padding: 0;
+		border: 0;
+		background-color: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
 	}
 	.text {
 		margin-top: var(--space-2);

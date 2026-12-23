@@ -7,8 +7,10 @@ import { describe, expect, it } from 'vitest';
 import type { Character, CharacterName } from '#lib/core/data/types.ts';
 import { gameData } from '#lib/core/model/fixtures.test-support.ts';
 import {
-	CHOICE_PHRASES,
-	offeredChoice,
+	abilityChoice,
+	choiceRule,
+	choiceText,
+	readChoice,
 	readAction,
 	withChoice,
 	withResult,
@@ -188,20 +190,15 @@ describe('the action after the opening', () => {
 	});
 
 	// Trevor, 2026-12-23: "An alive and living are the same".
-	it('reads a living player as an alive one, offers it once, and keeps the words', () => {
-		const action = abilityAction('Each night, choose a living player: they are drunk.', 'S');
-		expect(action.choice).toBe('choose a living player');
-		expect(action.result).toBe('they are drunk');
-		expect(offeredChoice(action.choice)).toBe('choose an alive player');
-		expect(offeredChoice('')).toBe('');
-		expect(CHOICE_PHRASES).toContain('choose an alive player');
-		expect(CHOICE_PHRASES).not.toContain('choose a living player');
-		expect(
-			withResult('Each night, choose a living player: they are drunk.', 'they are poisoned', 'S')
-		).toBe('Each night, choose a living player: they are poisoned.');
-		expect(
-			withChoice('Each night, choose a living player: they are drunk.', 'choose a player', 'S')
-		).toBe('Each night, choose a player: they are drunk.');
+	it('reads a living player as an alive one, and keeps the words', () => {
+		const ability = 'Each night, choose a living player: they are drunk.';
+		expect(abilityChoice(ability, 'S')).toMatchObject({ who: 'alive', count: 1 });
+		expect(withResult(ability, 'they are poisoned', 'S')).toBe(
+			'Each night, choose a living player: they are poisoned.'
+		);
+		expect(withChoice(ability, 'choose a player', 'S')).toBe(
+			'Each night, choose a player: they are drunk.'
+		);
 	});
 
 	it('leaves an ability with none of the parts as it is', () => {
@@ -218,5 +215,50 @@ describe('the action after the opening', () => {
 		const hasOpening = !!parts.opening;
 		const rest = writeAction(readAction(parts.rest, hasOpening), hasOpening);
 		expect(writeAbility({ ...parts, rest }, role.name)).toBe(writeAbility(parts, role.name));
+	});
+});
+
+// Trevor, 2026-12-23: "should allow for more than pick one or two, could be any number, or
+// fractional (half rounded up)".
+describe('who an ability chooses and how many', () => {
+	const plain = { rounded: 'up', notSelf: false } as const;
+	it.each([
+		['choose a player', { ...plain, who: 'players', count: 1 }],
+		['choose a player (not yourself)', { ...plain, who: 'players', count: 1, notSelf: true }],
+		['choose an alive player', { ...plain, who: 'alive', count: 1 }],
+		['choose 7 dead players', { ...plain, who: 'dead', count: 7 }],
+		['choose 3 characters', { ...plain, who: 'characters', count: 3 }],
+		['choose any number of players', { ...plain, who: 'players', count: 'any' }],
+		['choose half the alive players (rounded up)', { ...plain, who: 'alive', count: 'half' }],
+		[
+			'choose a third of the players (rounded down, not yourself)',
+			{ who: 'players', count: 'third', rounded: 'down', notSelf: true }
+		]
+	] as const)('%s reads and writes back the same', (text, choice) => {
+		expect(readChoice(text)).toEqual({ ...choice, text });
+		expect(choiceText(choice)).toBe(text);
+	});
+
+	it('reads only the choice, and nothing it can not write', () => {
+		expect(readChoice('choose 2 players (different to last night)')?.text).toBe('choose 2 players');
+		expect(readChoice('choose half the players')).toMatchObject({ count: 'half', rounded: 'up' });
+		expect(readChoice('choose half the characters')).toBeUndefined();
+		expect(readChoice('choose 0 players')).toBeUndefined();
+		expect(readChoice('choose a playerless seat')).toBeUndefined();
+	});
+
+	it('gives the rule for the night step, and none for one player or characters', () => {
+		expect(choiceRule({ ...plain, who: 'players', count: 1 })).toBeUndefined();
+		expect(choiceRule({ ...plain, who: 'characters', count: 3 })).toBeUndefined();
+		expect(choiceRule({ ...plain, who: 'alive', count: 'half' })).toEqual({
+			who: 'alive',
+			count: 'half'
+		});
+		expect(choiceRule({ who: 'players', count: 'half', rounded: 'down', notSelf: true })).toEqual({
+			who: 'players',
+			count: 'half',
+			rounded: 'down',
+			notSelf: true
+		});
 	});
 });

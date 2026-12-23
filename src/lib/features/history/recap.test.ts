@@ -83,6 +83,30 @@ describe('buildRecap', () => {
 		expect(recap.howEnded).toBeUndefined();
 	});
 
+	it('keeps a note written in its title alone, the game’s and a player’s', () => {
+		const { session } = castGame(
+			TB,
+			{ type: 'SetGameNote', title: 'Ben is the red herring', text: '', hidden: false },
+			(s): Command => ({
+				type: 'SetSeatNote',
+				seatId: s[1],
+				title: 'Claimed Chef',
+				text: '',
+				hidden: false
+			})
+		);
+		const recap = buildRecap({
+			game: session.game,
+			entries: session.log.entries,
+			cursor: session.log.cursor,
+			characters
+		});
+		expect(recap.notes).toEqual([
+			{ about: 'Game', text: 'Ben is the red herring' },
+			{ about: 'Ben', text: 'Claimed Chef' }
+		]);
+	});
+
 	it('words the history oldest first, leaving out undone changes', () => {
 		const { session } = finished();
 		const all = buildRecap({

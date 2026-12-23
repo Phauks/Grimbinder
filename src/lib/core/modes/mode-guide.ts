@@ -3,6 +3,7 @@
  * mode dialog and the Mode builder (format-guide.ts). One format for both since 2026-11-01
  * (Trevor: "One format, auto-labelled").
  */
+import { MAX_SWITCHES } from './switches.ts';
 import { FONT_IDS } from '#lib/core/data/fonts.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
@@ -174,11 +175,48 @@ export const GUIDE_TOP: GuideField[] = [
 			'A special rule with a group only: how it shows as a token on the board, in the fields of a script’s own character (ability, flavor, setup, reminders, remindersGlobal, image, firstNight, firstNightReminder, otherNight, otherNightReminder, special). Its id, name and type are the file’s.'
 	},
 	{
+		name: 'switches',
+		type: 'list of switches',
+		required: false,
+		about: `A special rule only: choices the Storyteller makes about it, up to ${MAX_SWITCHES}, each a switch under the rule: { "id": …, "name": what the switch says, "default": true to start on, "set": …, "add": … }. set replaces fields and add puts entries at the end of lists, both laid out as the file has them: { "setup": …, "rules": … }. They apply in the order listed, so a later one has the last word, and the rule must still read with any mix of them on.`
+	},
+	{
 		name: 'rules',
 		type: 'rules block',
 		required: false,
 		about:
 			'What the file does in play, written as a character’s rules block: the same parts, read the same way, so a mode or rule works like a Fabled or Loric. Count changes are setupModifier, whom the Demon attacks is demonAttack with a target, who keeps an ability when dead is deadKeepAbilities, extra night wakes are nightWakes, and what a nomination sets off is onNominated.'
+	}
+];
+
+/** The fields of one of a special rule's `switches` (`switches.ts`). */
+export const SWITCH_FIELDS: GuideField[] = [
+	{
+		name: 'id',
+		type: 'text',
+		required: true,
+		about: 'Lower-case letters, digits and dashes, different from the rule’s other switches.'
+	},
+	{ name: 'name', type: 'text', required: true, about: 'What the switch says beside it.' },
+	{
+		name: 'default',
+		type: 'true or false',
+		required: false,
+		about: 'Whether it starts on. Left out, it starts off.'
+	},
+	{
+		name: 'set',
+		type: 'object',
+		required: false,
+		about:
+			'What it replaces, laid out as the file has it: { "setup": …, "rules": … }. Only the fields named change, and a list is replaced whole.'
+	},
+	{
+		name: 'add',
+		type: 'object',
+		required: false,
+		about:
+			'What it puts at the end of the file’s lists, laid out the same way. A switch sets something, adds something, or both.'
 	}
 ];
 

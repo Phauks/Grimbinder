@@ -22,7 +22,7 @@ export class CallCaptions {
 	});
 	/**
 	 * The lines this device heard live, oldest first; on this device only, while it's open, and
-	 * after the game when the test page keeps them (kept-transcripts.ts).
+	 * after the game when the Storyteller keeps them (kept-transcripts.ts).
 	 */
 	lines = $state.raw<TranscriptLine[]>([]);
 
@@ -62,7 +62,7 @@ export class CallCaptions {
 		this.#send({ type: 'voice-caption-words', words });
 	}
 
-	/** The Storyteller's choice on the test page: devices keep their lines after the game. */
+	/** The Storyteller's choice, on no screen yet: devices keep their lines after the game. */
 	keep(on: boolean): void {
 		this.#send({ type: 'voice-transcribe-keep', on });
 	}

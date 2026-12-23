@@ -1,0 +1,237 @@
+import { expect, test, type Page } from '@playwright/test';
+import { SAVED_GAME_VERSION } from '../src/lib/core/engine/saved-game-version.ts';
+import { expectWayBack, menuButton, theMenu } from './shell.ts';
+
+// These tests need a service worker to fake, which the config blocks for every other test.
+test.use({ serviceWorkers: 'allow' });
+
+// Trevor (2026-12-23): "Should we not allow launch until app update is loaded like discord?" He
+// picked an update screen at launch for 5 seconds at most, and an Update button in the menu.
+
+interface FakeWindow {
+	swFound: () => void;
+	swProgress: (bytes: number, totalBytes: number, from?: 'running') => void;
+	swInstalled: () => void;
+	swFailed: () => void;
+}
+
+/**
+ * A service worker the test drives: `swFound` starts a new build's download, as the browser's
+ * check on opening does (`found` starts it before the app is up), `swProgress` moves it on, and
+ * `swInstalled` or `swFailed` ends it. `swProgress` from 'running' is a report of the build in charge
+ * of the page, which a first install's last ones are. SKIP_WAITING makes the build take over, after which
+ * nothing waits. `savedGame` is the saved-game format the new build says it reads.
+ */
+async function fakeUpdates(page: Page, { found = false, savedGame = SAVED_GAME_VERSION } = {}) {
+	await page.addInitScript(
+		({ found, savedGame }) => {
+			const on: Record<string, ((event: unknown) => void)[]> = {};
+			const stateListeners: (() => void)[] = [];
+			const foundListeners: (() => void)[] = [];
+			const active = { state: 'activated', postMessage() {}, addEventListener() {} };
+			const next = {
+				state: 'installing',
+				postMessage(message: { type?: string }, ports?: MessagePort[]) {
+					if (message.type === 'BUILD_INFO') {
+						ports?.[0]?.postMessage({ savedGame, notes: null });
+						return;
+					}
+					sessionStorage.setItem('taken-over', '1');
+					registration.waiting = null;
+					(on.controllerchange ?? []).splice(0).forEach((listener) => listener({}));
+				},
+				addEventListener: (_: string, listener: () => void) => stateListeners.push(listener),
+				removeEventListener() {}
+			};
+			const done = !!sessionStorage.getItem('taken-over');
+			const registration = {
+				waiting: null as unknown,
+				installing: (found && !done ? next : null) as unknown,
+				active,
+				addEventListener: (_: string, listener: () => void) => foundListeners.push(listener),
+				update: () => Promise.resolve()
+			};
+			Object.defineProperty(navigator, 'serviceWorker', {
+				value: {
+					controller: active,
+					ready: Promise.resolve(registration),
+					register: () => Promise.resolve(registration),
+					getRegistration: () => Promise.resolve(registration),
+					startMessages() {},
+					addEventListener: (type: string, listener: (event: unknown) => void) =>
+						(on[type] ??= []).push(listener),
+					removeEventListener() {}
+				}
+			});
+			const end = (state: string) => {
+				next.state = state;
+				registration.installing = null;
+				if (state === 'installed') registration.waiting = next;
+				stateListeners.forEach((listener) => listener());
+			};
+			Object.assign(window, {
+				swFound: () => {
+					registration.installing = next;
+					foundListeners.forEach((listener) => listener());
+				},
+				swProgress: (bytes: number, totalBytes: number, from?: 'running') =>
+					(on.message ?? []).forEach((listener) =>
+						listener({
+							data: { type: 'PRECACHE_PROGRESS', done: 1, total: 2, bytes, totalBytes },
+							source: from === 'running' ? active : next
+						})
+					),
+				swInstalled: () => end('installed'),
+				swFailed: () => end('redundant')
+			});
+		},
+		{ found, savedGame }
+	);
+	const running = await (await page.request.get('/build-notes.json')).json();
+	await page.route('**/build-notes.json', (route) =>
+		route.fulfill({
+			json: {
+				commit: 'd'.repeat(40),
+				commits: [{ sha: 'd'.repeat(40), subject: 'A newer change' }, ...running.commits]
+			}
+		})
+	);
+}
+
+const sw = (page: Page, call: 'swFound' | 'swInstalled' | 'swFailed') =>
+	page.evaluate((call) => (window as unknown as FakeWindow)[call](), call);
+const progress = (page: Page, bytes: number, total: number, from?: 'running') =>
+	page.evaluate(
+		([bytes, total, from]) => (window as unknown as FakeWindow).swProgress(bytes, total, from),
+		[bytes, total, from] as const
+	);
+const screenOf = (page: Page) => page.getByTestId('launch-update');
+const takenOver = (page: Page) => page.evaluate(() => sessionStorage.getItem('taken-over'));
+
+test('an update found as the app opens shows its download, and the app starts on it', async ({
+	page
+}) => {
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	const screen = screenOf(page);
+	await expect(screen).toBeVisible();
+	await progress(page, 1_100_000, 1_800_000);
+	await expect(screen.getByText('1.1 MB of 1.8 MB')).toBeVisible();
+	await expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '61');
+	await expectWayBack(page);
+	const button = (await screen.getByRole('button').boundingBox())!;
+	expect(button.height).toBeGreaterThanOrEqual(44);
+	expect(button.y + button.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+
+	const loaded = page.waitForEvent('load');
+	await sw(page, 'swInstalled');
+	await loaded;
+	expect(await takenOver(page)).toBe('1');
+	await expect(menuButton(page)).toBeVisible();
+	await expect(screen).toHaveCount(0);
+});
+
+test('Open now opens the app, and the update waits behind the usual card', async ({ page }) => {
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	await screenOf(page).getByRole('button', { name: 'Open now, update later' }).tap();
+	await expect(screenOf(page)).toHaveCount(0);
+	await sw(page, 'swInstalled');
+	await expect(page.getByTestId('update-banner')).toBeVisible();
+	expect(await takenOver(page)).toBeNull();
+});
+
+test('a slow update holds the app back for 5 seconds at most @data-check', async ({ page }) => {
+	await page.clock.install();
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	await expect(screenOf(page)).toBeVisible();
+	await page.clock.runFor(4_000);
+	await expect(screenOf(page)).toBeVisible();
+	await page.clock.runFor(1_100);
+	await expect(screenOf(page)).toHaveCount(0);
+	await sw(page, 'swInstalled');
+	await expect(page.getByTestId('update-banner')).toBeVisible();
+	expect(await takenOver(page)).toBeNull();
+});
+
+test('an update that fails to download opens the app @data-check', async ({ page }) => {
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	await expect(screenOf(page)).toBeVisible();
+	await sw(page, 'swFailed');
+	await expect(screenOf(page)).toHaveCount(0);
+	await expect(menuButton(page)).toBeVisible();
+});
+
+// A first visit stores the app too, and on a slow start its last progress reports arrive once
+// that build already runs the page. The screen covered the sign-in form for 5 seconds then.
+test('storing the app on a first visit is not an update @data-check', async ({ page }) => {
+	await fakeUpdates(page);
+	await page.goto('/');
+	await expect(menuButton(page)).toBeVisible();
+	await progress(page, 1_100_000, 1_800_000, 'running');
+	await expect((await theMenu(page)).getByTestId('nav-action-update')).toHaveText(
+		'Check for updates'
+	);
+	await expect(screenOf(page)).toHaveCount(0);
+});
+
+test('nothing covers a page someone already touched, or a reload @data-check', async ({ page }) => {
+	await fakeUpdates(page);
+	await page.goto('/about');
+	await page.getByRole('heading', { name: 'About', level: 1 }).tap();
+	await sw(page, 'swFound');
+	await (await theMenu(page)).getByRole('button', { name: 'Updating' }).waitFor();
+	await expect(screenOf(page)).toHaveCount(0);
+
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
+	await sw(page, 'swFound');
+	await (await theMenu(page)).getByRole('button', { name: 'Updating' }).waitFor();
+	await expect(screenOf(page)).toHaveCount(0);
+});
+
+test('a game or a room is never held back @data-check', async ({ page }) => {
+	await fakeUpdates(page, { found: true });
+	await page.goto('/play');
+	await expectWayBack(page);
+	await progress(page, 1_100_000, 1_800_000);
+	await expect(screenOf(page)).toHaveCount(0);
+});
+
+test('an update that reads another saved-game format waits for a tap @data-check', async ({
+	page
+}) => {
+	await fakeUpdates(page, { found: true, savedGame: SAVED_GAME_VERSION + 1 });
+	await page.goto('/');
+	await expect(screenOf(page)).toBeVisible();
+	await sw(page, 'swInstalled');
+	await expect(screenOf(page)).toHaveCount(0);
+	await expect(page.getByTestId('update-banner')).toBeVisible();
+	expect(await takenOver(page)).toBeNull();
+});
+
+test("the menu's Check for updates becomes Update now, in the same place", async ({ page }) => {
+	await fakeUpdates(page);
+	await page.goto('/about');
+	await page.getByRole('heading', { name: 'About', level: 1 }).tap();
+	const button = (await theMenu(page)).getByTestId('nav-action-update');
+	await expect(button).toHaveText('Check for updates');
+	await button.tap();
+	await expect(page.getByText('Up to date', { exact: true })).toBeVisible();
+	await expect(button).not.toHaveCSS('transform', /matrix/);
+	const before = await button.boundingBox();
+
+	await sw(page, 'swFound');
+	await expect(button).toHaveText('Updating');
+	await expect(button).toBeDisabled();
+	await sw(page, 'swInstalled');
+	await expect(button).toHaveText('Update now');
+	await expect.poll(() => button.boundingBox()).toEqual(before);
+
+	const loaded = page.waitForEvent('load');
+	await button.tap();
+	await loaded;
+	expect(await takenOver(page)).toBe('1');
+});

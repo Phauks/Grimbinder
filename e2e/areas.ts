@@ -71,6 +71,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'seat-token-size.e2e.ts',
 			'stacked-blocks.e2e.ts',
 			'night-checklist.e2e.ts',
+			'night-list.e2e.ts',
 			'night-info.e2e.ts',
 			'night-talk.e2e.ts',
 			'step-seat-badge.e2e.ts',
@@ -108,7 +109,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'one-night.e2e.ts',
 			'cheese-thief.e2e.ts',
 			'crooked-council.e2e.ts',
-			'avalon.e2e.ts',
+			'dry-county.e2e.ts',
 			'own-elections.e2e.ts',
 			'own-one-night.e2e.ts',
 			'fake-artist.e2e.ts',
@@ -155,6 +156,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'call-captions.e2e.ts',
 			'call-health.e2e.ts',
 			'call-moderation.e2e.ts',
+			'chat-keyboard.e2e.ts',
 			'chat-screen.e2e.ts',
 			'feedback-account.e2e.ts',
 			'games-sync.e2e.ts',
@@ -286,11 +288,10 @@ export const E2E_AREAS: E2eArea[] = [
 			'settings-framework.e2e.ts',
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
-			'support.e2e.ts',
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],
-		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports', 'spikes']
+		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports']
 	},
 	// The app as deployed: every route opens, offline, updates, errors, installing.
 	{
@@ -306,6 +307,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'features-page.e2e.ts',
 			'home.e2e.ts',
 			'install-app.e2e.ts',
+			'launch-update.e2e.ts',
 			'offline.e2e.ts',
 			'report-offline.e2e.ts',
 			'stale-build.e2e.ts',

@@ -1,7 +1,7 @@
 {
 	"id": "mafia",
 	"name": "Mafia",
-	"version": 4,
+	"version": 5,
 	"source": "https://en.wikipedia.org/wiki/Mafia_(party_game)",
 	"about": "A hidden Mafia kills each night, and by day the town argues and votes to find them. The town wins when the Mafia is gone, and the Mafia wins once it matches the town.",
 	"categories": ["Execution games"],
@@ -16,12 +16,14 @@
 			"id": "villager",
 			"one": "Villager",
 			"many": "Villagers",
+			"about": "Players of the town. Most have no power, and a few learn or protect.",
 			"alignment": "good"
 		},
 		{
 			"id": "mafioso",
 			"one": "Mafioso",
 			"many": "Mafiosi",
+			"about": "Know each other, and kill a player together each night.",
 			"alignment": "evil",
 			"nightKill": true
 		}

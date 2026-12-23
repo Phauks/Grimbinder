@@ -41,7 +41,6 @@ export interface NavItem {
 		| '/faq'
 		| '/about'
 		| '/credits'
-		| '/support'
 		| '/changelog'
 		| '/roadmap'
 		| '/privacy'
@@ -246,18 +245,18 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * A spike page's or the Server page's place in the menu. Their own path type, since `resolve` checks a path against at
+ * The Server or Plans page's place in the menu. Their own path type, since `resolve` checks a path against at
  * most 25 routes and NavItem's paths are at that limit.
  */
-export interface SpikeItem extends Omit<NavItem, 'path'> {
-	path: '/spikes/voice' | '/server' | '/plans';
+export interface MoreNavItem extends Omit<NavItem, 'path'> {
+	path: '/server' | '/plans';
 }
 
 /**
  * Free Forever beside Pro (Trevor, 2026-12-22): in the Admin group until everyone may see it
  * (core/payments/plans.ts `PLANS_OPEN`), then in the App group.
  */
-export const PLANS_ITEM: SpikeItem = {
+export const PLANS_ITEM: MoreNavItem = {
 	id: 'plans',
 	path: '/plans',
 	label: 'plans.title',
@@ -265,20 +264,12 @@ export const PLANS_ITEM: SpikeItem = {
 };
 
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */
-export const SERVER_ITEM: SpikeItem = {
+export const SERVER_ITEM: MoreNavItem = {
 	id: 'server',
 	path: '/server',
 	label: 'shell.navServer',
 	icon: 'data'
 };
-
-/**
- * The spike pages, tried before a feature is built, in their own "Spikes" group after Admin
- * (Trevor, 2026-12-17: "add a spikes section to the admin sidebar"); admins only, like Admin.
- */
-export const SPIKE_ITEMS: readonly SpikeItem[] = [
-	{ id: 'spike-voice', path: '/spikes/voice', label: 'shell.navSpikeVoice', icon: 'sound' }
-];
 
 /**
  * The app's own pages, under "App" after You: what the footer held before it went (2026-10-23).
@@ -292,8 +283,6 @@ export const APP_ITEMS: readonly NavItem[] = [
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
 	// Its own page, out of About (Trevor, 2026-10-28).
 	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' },
-	// Beneath About (Trevor, 2026-10-26).
-	{ id: 'support', path: '/support', label: 'shell.support', icon: 'support' },
 	{ id: 'changelog', path: '/changelog', label: 'shell.changelog', icon: 'notes' },
 	{ id: 'roadmap', path: '/roadmap', label: 'shell.roadmap', icon: 'forward' },
 	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' },
@@ -305,7 +294,7 @@ export const APP_ITEMS: readonly NavItem[] = [
 ];
 
 /** The item a page belongs to: its own path or anything under it. */
-export function isCurrent(item: Pick<NavItem | SpikeItem, 'path'>, pathname: string): boolean {
+export function isCurrent(item: Pick<NavItem | MoreNavItem, 'path'>, pathname: string): boolean {
 	if (item.path === '/') return pathname === '/';
 	return pathname === item.path || pathname.startsWith(`${item.path}/`);
 }
