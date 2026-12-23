@@ -25,6 +25,7 @@ import {
 	randomHex,
 	type RecordingPeople
 } from '../src/lib/core/record/recording.ts';
+import { camerasKey } from '../src/lib/core/record/camera-clips.ts';
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
@@ -84,13 +85,34 @@ export async function recordMessage(
 			? chooseOwn(state, speaker, message, Date.now())
 			: switchRecording(state, message.on, randomHex(), Date.now(), await proPayer(ctx));
 	if (next === state) return false;
-	await ctx.storage.put(STATE_KEY, next);
-	// Kept beside the recording for its 30 days, as the room forgets them at the next game.
-	if (next.recording && (next.consents !== state.consents || next.recording !== state.recording))
-		await env.RECORDINGS?.put(consentsKey(next.recording.id), JSON.stringify(next.consents), {
-			httpMetadata: { contentType: 'application/json' }
-		});
+	await saveRecord(ctx, env, state, next);
 	return true;
+}
+
+const JSON_FILE = { httpMetadata: { contentType: 'application/json' } };
+
+/**
+ * Stores the room's recording state, and what the bucket keeps beside the recording: each yes
+ * for its 30 days, as the room forgets them at the next game, and whose camera is filmed now,
+ * which the clip upload route checks (camera-clips.ts).
+ */
+async function saveRecord(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	state: RecordState,
+	next: RecordState
+): Promise<void> {
+	await ctx.storage.put(STATE_KEY, next);
+	const bucket = env.RECORDINGS;
+	if (!bucket) return;
+	const same = next.recording?.id === state.recording?.id;
+	if (next.recording && (!same || next.consents !== state.consents))
+		await bucket.put(consentsKey(next.recording.id), JSON.stringify(next.consents), JSON_FILE);
+	const filmed = (s: RecordState) => JSON.stringify(recordedCameras(s));
+	// The last game's recording films nobody once the room has moved on.
+	if (state.recording && !same) await bucket.put(camerasKey(state.recording.id), '[]', JSON_FILE);
+	if (next.recording && (!same || filmed(next) !== filmed(state)))
+		await bucket.put(camerasKey(next.recording.id), filmed(next), JSON_FILE);
 }
 
 /**
@@ -111,8 +133,8 @@ export async function followRecordGame(
 	const proGone = game.on && !!game.recording?.owner && !(await proPayer(ctx));
 	const next = proGone ? switchRecording(game, false, '', Date.now()) : game;
 	if (next === state) return false;
-	await ctx.storage.put(STATE_KEY, next);
-	return next.optedIn !== state.optedIn || next.on !== state.on;
+	await saveRecord(ctx, env, state, next);
+	return next.optedIn !== state.optedIn || next.cameras !== state.cameras || next.on !== state.on;
 }
 
 /**
