@@ -124,8 +124,12 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await ben.getByRole('button', { name: 'Reply', exact: true }).tap();
 	await expect(ben.getByTestId('chat-composer-about')).toContainText('Replying to Ann');
 	await ben.getByTestId('chat-thread').getByRole('textbox').fill('A 1');
+	// Ann sees that he types, where his line then comes.
+	await expect(ann.getByTestId('chat-typing')).toContainText('Ben is typing');
 	await ben.getByTestId('chat-thread').getByRole('button', { name: 'Send', exact: true }).tap();
 	const answer = lineOf(ann, 'A 1');
+	await expect(answer).toBeVisible();
+	await expect(ann.getByTestId('chat-typing')).toHaveCount(0);
 	await expect(answer.getByTestId('chat-quote')).toContainText('what did you get?');
 	// Tapping the quote goes to the line it answers.
 	await answer.getByTestId('chat-quote').tap();
