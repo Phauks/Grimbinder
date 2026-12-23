@@ -10,7 +10,7 @@ import {
 	type Page,
 	type TestInfo
 } from '@playwright/test';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { askForSeat, openProfile, setPlayerName } from './player-name.ts';
 import { pickScript, toBoard, chooseScript } from './new-game.ts';
 import { paneButton } from './players.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
@@ -208,8 +208,7 @@ test('phones drag their own seat while seating is open, then claim an open seat 
 	await expect(line).toHaveCount(0);
 	// Locked, a phone with no seat taps an open one to sit there.
 	const bo = await joinAs(browser, testInfo, code, 'Bo');
-	await bo.getByTestId('grim-seat').nth(1).tap();
-	const ask = bo.getByRole('alertdialog', { name: 'Sit in Seat 2?' });
+	const ask = await askForSeat(bo, 2);
 	await expect(ask.getByTestId('seating-claim')).toHaveText(/^Between\s*Cy\s*and\s*Eve$/);
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bo.getByTestId('grim-seat').nth(1)).toHaveAttribute('aria-label', /^Seat 2: Bo/);

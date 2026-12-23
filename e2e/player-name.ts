@@ -96,9 +96,24 @@ export async function takeFirstSeat(phone: Page, name: string): Promise<void> {
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');
 	await openTab(phone, 'Grim');
-	await phone.getByTestId('grim-seat').first().tap();
+	await sitInSeat(phone, 1);
+}
+
+/**
+ * Taps an open seat (from 1) on this phone's Grim, for its question to sit there. The seat is
+ * ringed first: until the room has the phone's name, a tap only opens the seat.
+ */
+export async function askForSeat(phone: Page, seat: number): Promise<Locator> {
+	await expect(phone.locator(`[data-testid="seating-offered"][data-seat="${seat}"]`)).toBeVisible();
 	await phone
-		.getByRole('alertdialog', { name: 'Sit in Seat 1?' })
-		.getByRole('button', { name: 'Confirm' })
+		.getByTestId('grim-seat')
+		.nth(seat - 1)
 		.tap();
+	return phone.getByRole('alertdialog', { name: `Sit in Seat ${seat}?` });
+}
+
+/** Sits this phone, named and with no seat, in an open seat (from 1) of its Grim. */
+export async function sitInSeat(phone: Page, seat: number): Promise<void> {
+	const ask = await askForSeat(phone, seat);
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
 }

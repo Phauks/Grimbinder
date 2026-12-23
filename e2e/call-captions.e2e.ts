@@ -78,7 +78,12 @@ test('each person turns captions on for themselves, and reads them under every t
 
 	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
-	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
+	// Hidden once the Storyteller's own set-up opens over the pane, which the first call does.
+	await expect(
+		page
+			.getByTestId('call-switch')
+			.getByRole('checkbox', { name: 'Voice', exact: true, includeHidden: true })
+	).toBeChecked();
 
 	// The player's set-up opens before their first call, with each choice off.
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
