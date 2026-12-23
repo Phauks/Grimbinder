@@ -33,6 +33,7 @@ import ph_caret_right from '~icons/ph/caret-right';
 import ph_caret_up from '~icons/ph/caret-up';
 import ph_chart_bar from '~icons/ph/chart-bar';
 import ph_chat_text from '~icons/ph/chat-text';
+import ph_chats from '~icons/ph/chats';
 import ph_check from '~icons/ph/check';
 import ph_check_circle from '~icons/ph/check-circle';
 import ph_circle_dashed from '~icons/ph/circle-dashed';
@@ -212,6 +213,7 @@ const icons: IconMap = {
 	'ph:caret-up': ph_caret_up,
 	'ph:chart-bar': ph_chart_bar,
 	'ph:chat-text': ph_chat_text,
+	'ph:chats': ph_chats,
 	'ph:check': ph_check,
 	'ph:check-circle': ph_check_circle,
 	'ph:circle-dashed': ph_circle_dashed,

@@ -341,6 +341,17 @@
 			Storyteller can add the game's timeline to their recording, which only they can read.
 		</p>
 	</PageSection>
+	<PageSection title="The app reads the night">
+		<p>
+			When the app is the Host, it reads the night in a voice our own server makes. Your device
+			sends the server the words it will read (the characters' names and abilities, which someone
+			may have written themselves), without any player's name. The voice is made by software we run
+			on Cloudflare, and no other company gets the words. We keep each recording for 90 days, under
+			a code made from its words, so the next game that needs it gets the same one. We don't keep
+			the words, or who asked. Your device keeps the recordings it plays, so the night works
+			offline.
+		</p>
+	</PageSection>
 	<AccountsSection />
 	<PageSection title="Age">
 		<p>

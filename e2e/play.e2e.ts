@@ -10,7 +10,8 @@ import {
 	noteRows,
 	noteText,
 	noteTitle,
-	rewriteNote
+	rewriteNote,
+	storedNotes
 } from './notes.ts';
 import {
 	openCogSettings,
@@ -29,37 +30,6 @@ import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 const lines = (box: Locator) => () => box.evaluate((el) => (el as HTMLElement).innerText.trimEnd());
 
 // Player view (09-player-script-view.md): a reading page with the script, night order and notes.
-
-/**
- * Notes save a moment after typing (a debounce, then IndexedDB). A test waits for what is
- * actually stored before it reloads, never a fixed time, which a busy machine can outrun.
- */
-async function storedNotes(page: Page): Promise<{ title: string; hidden: boolean }[]> {
-	return page.evaluate(
-		() =>
-			new Promise((resolve, reject) => {
-				const req = indexedDB.open('grim-games-player');
-				req.onerror = () => reject(req.error);
-				req.onsuccess = () => {
-					const db = req.result;
-					if (!db.objectStoreNames.contains('notebooks')) {
-						db.close();
-						resolve([]);
-						return;
-					}
-					const all = db.transaction('notebooks').objectStore('notebooks').getAll();
-					all.onsuccess = () => {
-						db.close();
-						resolve(
-							(all.result as { notes: { title: string; hidden: boolean }[] }[]).flatMap((b) =>
-								b.notes.map(({ title, hidden }) => ({ title, hidden }))
-							)
-						);
-					};
-				};
-			})
-	);
-}
 
 /** Opens Settings from the menu: Player view has no app header, as the board has none. */
 async function openSettings(page: Page) {
@@ -615,9 +585,10 @@ test('titled notes are kept after a reload, and deleting asks first', async ({ p
 	// Written where it sits (Trevor, 2026-11-02), and kept as it is left.
 	await addNote(page, page, { title: 'What I really know', text: 'Sam is the Imp' });
 
-	// New ones start from a dashed "+ New note" at the end of each list, not a header button
-	// (Trevor, 2026-10-24).
-	await expect(noteRows(page).last().locator('xpath=following-sibling::li')).toHaveCount(1);
+	// New ones start from a dashed "+ New note" above the list, the newest first (Trevor,
+	// 2026-12-23), not a header button (Trevor, 2026-10-24).
+	const add = (await page.getByTestId('new-note').boundingBox())!;
+	expect(add.y + add.height).toBeLessThanOrEqual((await noteRows(page).boundingBox())!.y);
 	await expect(page.getByTestId('new-note')).toHaveCSS('border-style', 'dashed');
 	await expect(page.getByTestId('new-pad')).toHaveCSS('border-style', 'dashed');
 	await expect(page.getByRole('button', { name: 'New note' })).toHaveCount(1);
@@ -630,15 +601,15 @@ test('titled notes are kept after a reload, and deleting asks first', async ({ p
 		.toEqual(['What I really know', 'My bluff']);
 	await page.reload();
 	await openNotes(page);
-	await expectNotes(page, ['What I really know: Sam is the Imp', 'My bluff: Chef: 0']);
+	await expectNotes(page, ['My bluff: Chef: 0', 'What I really know: Sam is the Imp']);
 
 	// An edit in place is kept too.
-	await rewriteNote(page, noteRows(page).last(), 'Chef: 1');
-	await expectNotes(page, ['What I really know: Sam is the Imp', 'My bluff: Chef: 1']);
+	await rewriteNote(page, noteRows(page).first(), 'Chef: 1');
+	await expectNotes(page, ['My bluff: Chef: 1', 'What I really know: Sam is the Imp']);
 
 	// Every delete is the red trash can alone, no text (Trevor, 2026-10-17), at the end of the
 	// note's title line.
-	const del = noteRows(page).last().getByRole('button', { name: 'Delete note' });
+	const del = noteRows(page).first().getByRole('button', { name: 'Delete note' });
 	await expect(del).toHaveText('');
 	await expect(del.locator('[data-icon]')).toBeVisible();
 	const box = (await del.boundingBox())!;
@@ -675,7 +646,8 @@ test('a note is written in its row, its formatting tools over its buttons', asyn
 	await expect(hide).toBeHidden();
 	const tools = (await row.getByRole('toolbar').boundingBox())!;
 	const title = (await noteTitle(row).boundingBox())!;
-	// On the title's line, and the row no taller.
+	// Beside the title on its line, never over it, and the row no taller.
+	expect(title.x + title.width).toBeLessThanOrEqual(tools.x + 1);
 	expect(Math.abs(tools.y + tools.height / 2 - (title.y + title.height / 2))).toBeLessThan(4);
 	expect((await row.boundingBox())!.height).toBeCloseTo(before.height, 0);
 	await page.screenshot({ path: `test-results/note-inline-${test.info().project.name}.png` });
