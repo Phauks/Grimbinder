@@ -76,6 +76,7 @@ import {
 	type TranscribeRoomEnv
 } from './room-transcribe.ts';
 import { checkedChoice, followRecordGame, recordReaders } from './room-record.ts';
+import { recordAccountGone as recordStopped } from './room-record.ts';
 /** A recording still going ends with its room (room.ts forget), opening its owner's download. */
 export { recordGone } from './room-record.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
@@ -500,24 +501,28 @@ export function voiceMessage(
 		);
 	}
 	if (isListenSwitch(message)) {
-		if (message.type !== 'voice-record-me') return transcribeStep(host, speaker, message, room);
-		return checkedChoice(host.ctx, host.env, ws, message).then((checked) =>
-			transcribeStep(host, speaker, checked, room)
-		);
+		const step = (m: ListenSwitch) =>
+			transcribeStep(host, room, () => transcribeMessage(host.ctx, host.env, speaker, m));
+		if (message.type !== 'voice-record-me') return step(message);
+		return checkedChoice(host.ctx, host.env, ws, message).then(step);
 	}
 	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
+}
+
+/** A deleted account is no longer recorded here (room-record.ts), and the call follows. */
+export async function recordAccountGone(host: VoiceHost, room: RoomState, account: string) {
+	if (await recordStopped(host.ctx, host.env, account)) await transcribeStep(host, room);
 }
 
 /** Transcription's switches: saved at once, streams changed on their own queue. */
 async function transcribeStep(
 	host: VoiceHost,
-	speaker: string,
-	message: ListenSwitch,
-	room: RoomState
+	room: RoomState,
+	change = () => Promise.resolve(true)
 ): Promise<void> {
 	const sfu = sfuOf(host.env);
 	if (!sfu || !(await host.ctx.storage.get<VoiceState>(VOICE_KEY))) return;
-	if (!(await transcribeMessage(host.ctx, host.env, speaker, message))) return;
+	if (!(await change())) return;
 	await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
 	await streamsFor(host, sfu, room);
 }

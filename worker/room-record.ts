@@ -12,6 +12,7 @@ import { socketAccount } from './room-accounts.ts';
 import { proPayer } from './room-pro.ts';
 import {
 	chooseOwn,
+	endGame,
 	forGame,
 	handOver,
 	newRecordState,
@@ -32,6 +33,7 @@ import {
 import { camerasKey } from '../src/lib/core/record/camera-clips.ts';
 import { ownerUsed } from './record/space.ts';
 import { indexRecorded } from './record/recorded.ts';
+import { accountOn, changedSeats, NO_ACCOUNT } from './record/seat-accounts.ts';
 import { STORYTELLER, type VoiceMember, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
@@ -124,6 +126,9 @@ async function switched(
 
 const JSON_FILE = { httpMetadata: { contentType: 'application/json' } };
 
+/** The room, as an index file in the bucket names it (recorded.ts recordingRooms). */
+const roomOf = (ctx: DurableObjectState) => ({ customMetadata: { room: ctx.id.toString() } });
+
 const queues = new WeakMap<DurableObjectState, Promise<unknown>>();
 
 /**
@@ -155,8 +160,9 @@ async function saveRecord(
 	const bucket = env.RECORDINGS;
 	if (!bucket) return;
 	const same = next.recording?.id === state.recording?.id;
+	// The index names this room, so deleting the owner's account reaches a game still going.
 	if (next.recording?.owner && !same)
-		await bucket.put(ownedKey(next.recording.owner, next.recording.id), '');
+		await bucket.put(ownedKey(next.recording.owner, next.recording.id), '', roomOf(ctx));
 	if (next.recording && (!same || next.consents !== state.consents))
 		await bucket.put(consentsKey(next.recording.id), JSON.stringify(next.consents), JSON_FILE);
 	const filmed = (s: RecordState) => JSON.stringify(recordedCameras(s));
@@ -240,11 +246,17 @@ export async function tellRecording(
 	names: Record<string, string> | undefined
 ): Promise<void> {
 	const available = recordAvailable(env);
+	if (available) await followSeats(ctx, env, sockets);
 	const state = await loadRecord(ctx);
 	const recording = available ? state.recording : undefined;
-	const keys = recording ? await keysFor(ctx, env, recording, sockets, names) : {};
-	if (recording) await indexSignedIn(ctx, env, recording.id, state, sockets, keys);
+	const { keys, accounts } = recording
+		? await keysFor(ctx, env, recording, sockets, names)
+		: { keys: {}, accounts: {} };
+	if (recording) await indexSignedIn(ctx, env, recording.id, state, keys, accounts);
 	for (const { ws, speaker } of sockets) {
+		// A key goes only to a socket signed in to the account it was made for.
+		const key =
+			keys[speaker] && accounts[speaker] === accountOn(ctx, ws) ? keys[speaker] : undefined;
 		sendText(
 			ws,
 			JSON.stringify({
@@ -256,14 +268,14 @@ export async function tellRecording(
 				speakers: recorded,
 				cameras: available ? recordedCameras(state) : [],
 				...(available && state.full && { full: state.full }),
-				...(recording && keys[speaker] && { recording: { id: recording.id, key: keys[speaker] } })
+				...(recording && key && { recording: { id: recording.id, key } })
 			})
 		);
 	}
 }
 
 /**
- * Notes, by account, each key a signed-in person holds in a recording they said yes in
+ * Notes, by account, each key made for a signed-in person in a recording they said yes in
  * (recorded.ts), once: so they can delete what was recorded of them on any device, and it goes
  * with their account. Kept in the bucket, never in what anyone is sent.
  */
@@ -272,20 +284,20 @@ async function indexSignedIn(
 	env: RecordEnv,
 	id: string,
 	state: RecordState,
-	sockets: Sockets,
-	keys: Record<string, string>
+	keys: Record<string, string>,
+	accounts: Record<string, string>
 ): Promise<void> {
 	if (!env.RECORDINGS) return;
 	const said = await ctx.storage.get<{ id: string; done: string[] }>(INDEXED_KEY);
 	const done = new Set(said?.id === id ? said.done : []);
 	const before = done.size;
-	for (const { ws, speaker } of sockets) {
+	for (const [speaker, key] of Object.entries(keys)) {
 		const yes = state.optedIn.includes(speaker) || state.cameras.includes(speaker);
-		const account = yes && keys[speaker] ? socketAccount(ctx, ws) : undefined;
-		if (!account) continue;
-		const hash = await keyHash(keys[speaker]);
+		const account = accounts[speaker];
+		if (!yes || !account) continue;
+		const hash = await keyHash(key);
 		if (done.has(`${account} ${hash}`)) continue;
-		await indexRecorded(env.RECORDINGS, account, id, hash);
+		await indexRecorded(env.RECORDINGS, account, id, hash, ctx.id.toString());
 		done.add(`${account} ${hash}`);
 	}
 	if (done.size !== before) await ctx.storage.put(INDEXED_KEY, { id, done: [...done] });
@@ -301,6 +313,8 @@ interface StoredKeys {
 	keys: Record<string, string>;
 	names: Record<string, string>;
 	since?: Record<string, number>;
+	/** The account each key now was made for (NO_ACCOUNT for someone not signed in). */
+	accounts?: Record<string, string>;
 	retired?: { hash: string; speaker: string; from?: number; until: number }[];
 }
 
@@ -312,18 +326,33 @@ async function keysFor(
 	recording: Recording,
 	sockets: Sockets,
 	names: Record<string, string> | undefined
-): Promise<Record<string, string>> {
+): Promise<{ keys: Record<string, string>; accounts: Record<string, string> }> {
 	const stored = await ctx.storage.get<StoredKeys>(KEYS_KEY);
 	const same = stored?.id === recording.id;
 	const keys = same ? { ...stored.keys } : {};
+	const accounts = same ? { ...stored.accounts } : {};
 	const known = { ...(same ? stored.names : {}), ...names };
-	const fresh = sockets.filter(({ speaker }) => !keys[speaker]);
-	for (const { speaker } of fresh) keys[speaker] = randomHex();
-	if (same && !fresh.length && JSON.stringify(known) === JSON.stringify(stored.names)) return keys;
-	const next: StoredKeys = { ...(same ? stored : {}), id: recording.id, keys, names: known };
+	// Made for a socket still open: one closing may be the last person on that place.
+	const fresh = sockets.filter(
+		({ ws, speaker }) => !keys[speaker] && ws.readyState === WebSocket.OPEN
+	);
+	for (const { ws, speaker } of fresh) {
+		if (keys[speaker]) continue;
+		keys[speaker] = randomHex();
+		accounts[speaker] = accountOn(ctx, ws);
+	}
+	if (same && !fresh.length && JSON.stringify(known) === JSON.stringify(stored.names))
+		return { keys, accounts };
+	const next: StoredKeys = {
+		...(same ? stored : {}),
+		id: recording.id,
+		keys,
+		accounts,
+		names: known
+	};
 	await ctx.storage.put(KEYS_KEY, next);
 	await writePeople(env, recording, next);
-	return keys;
+	return { keys, accounts };
 }
 
 /**
@@ -342,10 +371,13 @@ async function retireKey(
 	if (!stored || !key) return;
 	const keys = { ...stored.keys };
 	delete keys[speaker];
+	const accounts = { ...stored.accounts };
+	delete accounts[speaker];
 	const from = stored.since?.[speaker];
 	const next: StoredKeys = {
 		...stored,
 		keys,
+		accounts,
 		since: { ...stored.since, [speaker]: now },
 		retired: [
 			...(stored.retired ?? []),
@@ -354,6 +386,66 @@ async function retireKey(
 	};
 	await ctx.storage.put(KEYS_KEY, next);
 	await writePeople(env, recording, next);
+}
+
+/**
+ * Someone else is signed in on a person's place now, or they signed out (seat-accounts.ts): the
+ * yes they gave was theirs, so it goes, and their key is put aside with what it heard. The next
+ * key is made for whoever is there now.
+ */
+async function followSeats(ctx: DurableObjectState, env: RecordEnv, sockets: Sockets) {
+	const stored = await ctx.storage.get<StoredKeys>(KEYS_KEY);
+	if (!stored?.accounts) return;
+	const speakers = sockets.map(({ speaker }) => speaker).filter((speaker) => stored.keys[speaker]);
+	const changed = changedSeats(ctx, speakers, stored.accounts);
+	if (changed.length) await oneAtATime(ctx, () => leaveSeats(ctx, env, changed, false));
+}
+
+/** Each of `speakers` says no and their key is put aside; `ended` ends the recording too. */
+async function leaveSeats(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	speakers: readonly string[],
+	ended: boolean
+): Promise<boolean> {
+	const state = await loadRecord(ctx);
+	const now = Date.now();
+	const no = { voice: false, camera: false, adult: false };
+	let next = ended ? endGame(state, now) : state;
+	for (const speaker of speakers)
+		if (next.optedIn.includes(speaker) || next.cameras.includes(speaker))
+			next = chooseOwn(next, speaker, no, now);
+	if (next !== state) await saveRecord(ctx, env, state, next);
+	if (next.recording)
+		for (const speaker of speakers) await retireKey(ctx, env, next.recording, speaker, now);
+	return next !== state || speakers.length > 0;
+}
+
+/**
+ * An account was deleted (account/delete.ts) while this room may still record it: whoever was
+ * recorded under it is no longer, and their key goes aside, so nothing more of them is noted
+ * under an account nobody can delete with. A recording it owned ends, as it is about to be
+ * deleted. A new yes on its sockets can't count (checkedChoice: the account is no longer 18 or
+ * over). `true` when the call's streams may change.
+ */
+export async function recordAccountGone(
+	ctx: DurableObjectState,
+	env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown },
+	account: string
+): Promise<boolean> {
+	if (!recordAvailable(env) || account === NO_ACCOUNT) return false;
+	return oneAtATime(ctx, async () => {
+		const state = await loadRecord(ctx);
+		const stored = await ctx.storage.get<StoredKeys>(KEYS_KEY);
+		const theirs = Object.entries(
+			stored?.id === state.recording?.id ? (stored?.accounts ?? {}) : {}
+		)
+			.filter(([, made]) => made === account)
+			.map(([speaker]) => speaker);
+		const owned = state.recording?.owner === account;
+		if (!theirs.length && !owned) return false;
+		return leaveSeats(ctx, env, theirs, owned);
+	});
 }
 
 /** The bucket's people file: only each key's hash, never the key, and the owner's account. */

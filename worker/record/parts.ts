@@ -2,11 +2,14 @@
  * A recording's files and one person's part of them (routes.ts, recorded.ts): their lines and
  * camera clips within their key's part of the game (recording.ts KeySpan).
  */
-import { clipFromMetadata, clipKey, deletedKey } from '../../src/lib/core/record/camera-clips.ts';
+import {
+	clipFromMetadata,
+	clipsPrefix,
+	deletedKey
+} from '../../src/lib/core/record/camera-clips.ts';
 import {
 	inSpan,
 	lineFromMetadata,
-	lineKey,
 	type KeySpan,
 	type RecordedClip,
 	type RecordedLine
@@ -52,6 +55,8 @@ export async function readRecording(bucket: R2Bucket, id: string) {
 /**
  * Takes every line this person said, and every clip of their camera, out of the recording, in
  * their key's part of the game, so a Storyteller deletes only what was theirs; how many files.
+ * It reads the whole folder, however long the recording: a listing stops at MAX_LINES, a deletion
+ * never does.
  */
 export async function deletePart(
 	bucket: R2Bucket,
@@ -61,13 +66,30 @@ export async function deletePart(
 ): Promise<number> {
 	// A clip begun before now that arrives after it is refused (routes.ts takeClip).
 	if (span?.until === undefined) await bucket.put(deletedKey(id, speaker), String(Date.now()));
-	const { lines, clips } = await readRecording(bucket, id);
 	const mine = (item: { speaker: string; startedAt: number }) =>
 		item.speaker === speaker && inSpan(span, item.startedAt);
-	const keys = [
-		...lines.filter(mine).map((line) => lineKey(id, line.id)),
-		...clips.filter(mine).map((clip) => clipKey(id, speaker, clip.startedAt))
-	];
+	const keys: string[] = [];
+	const find = async (prefix: string, take: (object: R2Object) => boolean) => {
+		let cursor: string | undefined;
+		do {
+			const page = await bucket.list({
+				prefix,
+				include: ['customMetadata'],
+				...(cursor && { cursor })
+			});
+			for (const object of page.objects) if (take(object)) keys.push(object.key);
+			cursor = page.truncated ? page.cursor : undefined;
+		} while (cursor);
+	};
+	await find(`rec/${id}/lines/`, (object) => {
+		const line = lineFromMetadata(object.key, object.customMetadata);
+		return !!line && mine(line);
+	});
+	await find(clipsPrefix(id, speaker), (object) => {
+		const clip = clipFromMetadata(object.customMetadata);
+		return !!clip && mine(clip);
+	});
+	// Deleted once all are found, so the listing isn't changed under its own cursor.
 	for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
 	return keys.length;
 }

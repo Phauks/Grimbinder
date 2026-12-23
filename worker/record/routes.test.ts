@@ -31,7 +31,7 @@ vi.mock('../account/routes.ts', () => ({
 }));
 const { handleRecordings } = await import('./routes.ts');
 const { forgetOwned } = await import('./space.ts');
-const { forgetRecorded } = await import('./recorded.ts');
+const { forgetRecorded, recordingRooms } = await import('./recorded.ts');
 
 /** A bucket in memory, enough of R2 for the routes. */
 function bucket() {
@@ -68,10 +68,18 @@ function bucket() {
 				type: options?.httpMetadata?.contentType
 			}),
 		delete: async (keys: string[]) => keys.forEach((key) => files.delete(key)),
-		list: async ({ prefix }: { prefix: string }) => ({
-			objects: [...files.keys()].filter((k) => k.startsWith(prefix)).map((key) => object(key)),
-			truncated: false
-		})
+		// A page at a time, as R2 lists: up to 1,000 keys, then a cursor for the next.
+		list: async ({ prefix, cursor }: { prefix: string; cursor?: string }) => {
+			const keys = [...files.keys()].filter((k) => k.startsWith(prefix)).sort();
+			const start = Number(cursor ?? 0);
+			const page = keys.slice(start, start + 1000);
+			const truncated = start + 1000 < keys.length;
+			return {
+				objects: page.map((key) => object(key)),
+				truncated,
+				...(truncated && { cursor: String(start + 1000) })
+			};
+		}
 	} as unknown as R2Bucket;
 	return { files, r2 };
 }
@@ -417,5 +425,89 @@ describe('what was recorded of someone signed in, on any device', () => {
 		expect([...files.keys()].filter((key) => key.startsWith('recorded/'))).toEqual([
 			recordedKey('old-st', ID, await keyHash(OLD_KEY))
 		]);
+	});
+});
+
+describe('someone on a device with a key who is signed in too', () => {
+	const OLD_KEY = 'd'.repeat(64);
+	const handedAt = Date.now() - 20_000;
+	const BEFORE = '33333333-3333-3333-3333-333333333333';
+
+	/**
+	 * They were the Storyteller, signed in as old-st, handed over and played on as Ann from this
+	 * device, which holds Ann's key.
+	 */
+	async function playedOn() {
+		const made = await recordingWith([]);
+		addLines(made.files);
+		const people = JSON.parse(made.files.get(peopleKey(ID))?.body as string) as RecordingPeople;
+		const oldHash = await keyHash(OLD_KEY);
+		people.keys[oldHash] = STORYTELLER;
+		people.spans = { [oldHash]: { until: handedAt } };
+		made.files.set(peopleKey(ID), { body: JSON.stringify(people) });
+		made.files.set(lineKey(ID, BEFORE), {
+			body: 'opus',
+			meta: lineMetadata({
+				id: BEFORE,
+				speaker: STORYTELLER,
+				startedAt: handedAt - 5_000,
+				endedAt: handedAt - 4_000,
+				readers: [STORYTELLER]
+			})
+		});
+		made.files.set(recordedKey('old-st', ID, oldHash), { body: '' });
+		return made;
+	}
+	const both = (env: RecordEnv & AccountEnv, method = 'GET') => {
+		const url = new URL(`https://x/api/recordings/${ID}${method === 'DELETE' ? '/voice' : ''}`);
+		const headers = { [LISTEN_KEY_HEADER]: ANN_KEY, Cookie: 'account=old-st' };
+		return handleRecordings(new Request(url, { method, headers }), env, url);
+	};
+
+	it('lists what the key heard and what the account heard together', async () => {
+		const { env } = await playedOn();
+		const listing = (await (await both(env))?.json()) as RecordingListing;
+		expect(listing.lines.map((line) => line.id).sort()).toEqual(
+			[BEFORE, PRIVATE_LINE, TOWN_LINE].sort()
+		);
+	});
+
+	it('deletes both parts, not only the key’s', async () => {
+		const { env, files } = await playedOn();
+		expect(await (await both(env, 'DELETE'))?.json()).toEqual({ deleted: 3 });
+		expect([...files.keys()].filter((key) => key.includes('/lines/'))).toEqual([]);
+	});
+});
+
+describe('deleting from a long recording', () => {
+	it('reads to the end, past what one listing shows', async () => {
+		const { files, get, env } = await recordingWith([]);
+		const at = Date.now() - 30_000;
+		for (let i = 0; i < 12_000; i++) {
+			const id = `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`;
+			files.set(lineKey(ID, id), {
+				body: 'o',
+				meta: lineMetadata({ id, speaker: 'ann', startedAt: at, endedAt: at + 1, readers: ['ann'] })
+			});
+		}
+		const listing = (await (await get(ANN_KEY))?.json()) as RecordingListing;
+		expect(listing.lines.length).toBeLessThan(12_000);
+		const url = new URL(`https://x/api/recordings/${ID}/voice`);
+		const request = new Request(url, {
+			method: 'DELETE',
+			headers: { [LISTEN_KEY_HEADER]: ANN_KEY }
+		});
+		expect(await (await handleRecordings(request, env, url))?.json()).toEqual({ deleted: 12_000 });
+		expect([...files.keys()].filter((key) => key.includes('/lines/'))).toEqual([]);
+	});
+});
+
+describe('the rooms that recorded an account', () => {
+	it('are found from its index, owned and recorded in, for deleting it mid-game', async () => {
+		const { r2, files } = bucket();
+		files.set(recordedKey('ann-account', ID, 'x'.repeat(64)), { body: '', meta: { room: 'r1' } });
+		files.set(ownedKey('ann-account', 'f'.repeat(64)), { body: '', meta: { room: 'r2' } });
+		files.set(ownedKey('bob-account', ID), { body: '', meta: { room: 'r3' } });
+		expect((await recordingRooms(r2, 'ann-account')).sort()).toEqual(['r1', 'r2']);
 	});
 });

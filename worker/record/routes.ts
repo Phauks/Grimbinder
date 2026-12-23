@@ -141,8 +141,8 @@ interface Who {
 	speaker?: string;
 	span?: KeySpan;
 	/**
-	 * Everyone the asker is in this recording: their key's person, or with no key, each key their
-	 * account held (recorded.ts), such as a Storyteller who handed over and played on.
+	 * Everyone the asker is in this recording: their key's person, and each key their account
+	 * held (recorded.ts), such as a Storyteller who handed over and played on.
 	 */
 	parts: Part[];
 	owner: boolean;
@@ -168,11 +168,12 @@ async function listener(
 	// Only a signed-in request is asked about.
 	const account = request.headers.has('Cookie') ? (await getUser(request, env))?.userId : undefined;
 	const owner = isOwner(people, account);
-	const parts: Part[] = speaker
-		? [{ speaker, ...(span && { span }) }]
-		: account
-			? partsOf(people, (await recordedIn(bucket, account, id)).get(id) ?? [])
-			: [];
+	// The device's key and the account's keys together: a Storyteller who handed over and played
+	// on from another device is everyone they were here.
+	const parts = joinParts(
+		speaker ? [{ speaker, ...(span && { span }) }] : [],
+		account ? partsOf(people, (await recordedIn(bucket, account, id)).get(id) ?? []) : []
+	);
 	if (!parts.length && !owner) return undefined;
 	const ended = owner ? await endedAt(bucket, id) : undefined;
 	return {
@@ -184,6 +185,15 @@ async function listener(
 		all: opensAll(people, account, ended),
 		...(ended !== undefined && { endedAt: ended })
 	};
+}
+
+/** Each part once, the key's first. */
+function joinParts(...lists: Part[][]): Part[] {
+	const seen = new Set<string>();
+	return lists.flat().filter((part) => {
+		const id = JSON.stringify([part.speaker, part.span?.from, part.span?.until]);
+		return !seen.has(id) && !!seen.add(id);
+	});
 }
 
 /** When the game ended, as the room wrote it at Game over; none while it goes on. */

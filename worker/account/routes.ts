@@ -85,6 +85,7 @@ import {
 	type PutResult
 } from './objects.ts';
 import { claimUsername } from './usernames.ts';
+import type { Room } from '../room.ts';
 
 export type Env = AccountEnv &
 	EmailEnv &
@@ -98,6 +99,8 @@ export type Env = AccountEnv &
 		OTHER_SITES?: string;
 		/** Call recordings (room-record.ts): an account's own go when it is deleted. */
 		RECORDINGS?: R2Bucket;
+		/** The rooms, which stop recording an account when it is deleted (delete.ts). */
+		ROOMS?: DurableObjectNamespace<Room>;
 	};
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */

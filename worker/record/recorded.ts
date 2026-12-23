@@ -5,6 +5,7 @@
  */
 import {
 	isRandomId,
+	ownedPrefix,
 	peopleKey,
 	recordedKey,
 	recordedPrefix,
@@ -15,14 +16,39 @@ import { deletePart, type Part } from './parts.ts';
 /** The most index files read for one account: 30 days of games hold far fewer. */
 const MAX_INDEXED = 5000;
 
-/** Notes that this account held the key with `hash` in recording `id`. */
+/**
+ * Notes that this account held the key with `hash` in recording `id`, made in `room` (the room's
+ * Durable Object id), so deleting the account reaches a game still going (`recordingRooms`).
+ */
 export async function indexRecorded(
 	bucket: R2Bucket,
 	account: string,
 	id: string,
-	hash: string
+	hash: string,
+	room: string
 ): Promise<void> {
-	await bucket.put(recordedKey(account, id, hash), '');
+	await bucket.put(recordedKey(account, id, hash), '', { customMetadata: { room } });
+}
+
+/** The rooms that recorded this account or made a recording it owns (their index's `room`). */
+export async function recordingRooms(bucket: R2Bucket | undefined, account: string) {
+	const rooms = new Set<string>();
+	for (const prefix of [recordedPrefix(account), ownedPrefix(account)]) {
+		let cursor: string | undefined;
+		let seen = 0;
+		do {
+			const page = await bucket?.list({
+				prefix,
+				include: ['customMetadata'],
+				...(cursor && { cursor })
+			});
+			for (const { customMetadata } of page?.objects ?? [])
+				if (customMetadata?.room) rooms.add(customMetadata.room);
+			seen += page?.objects.length ?? 0;
+			cursor = page?.truncated ? page.cursor : undefined;
+		} while (cursor && seen < MAX_INDEXED);
+	}
+	return [...rooms];
 }
 
 /** Each recording this account was recorded in, with the hashes of the keys it held there. */

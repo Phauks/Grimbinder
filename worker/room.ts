@@ -224,6 +224,12 @@ export class Room extends DurableObject<RoomEnv> {
 		return linkGame(this.ctx.storage, await this.load());
 	}
 
+	/** An account was deleted (account/delete.ts): this room records nothing more of it. */
+	async recordAccountGone(account: string): Promise<void> {
+		const room = await this.load();
+		if (room) await voice.recordAccountGone(this.parts, room, account);
+	}
+
 	/** What Public games shows of this room (also its ping); undefined unless listed. */
 	async publicGame(code: string) {
 		const room = await this.load();
