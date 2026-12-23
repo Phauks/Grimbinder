@@ -22,25 +22,43 @@
 	 * reaches everyone in it while one Pro member plays (Trevor, 2026-12-22); what it adds to an
 	 * account, its files and its mark, stays with whoever pays.
 	 */
-	const rows = $derived<[label: string, free: string | true, pro: string | true][]>([
-		[t('plans.games'), true, true],
-		[t('plans.run'), true, true],
-		[t('plans.rooms'), true, true],
-		[t('plans.make'), true, true],
-		[t('plans.workshop'), true, true],
-		[t('plans.groups'), true, true],
-		[t('plans.devices'), true, true],
+	type Row = readonly [label: string, free: string | true, pro: string | true];
+	const adds = $derived<Row[]>([
 		[t('plans.video'), t('plans.video.free'), t('plans.video.pro')],
 		[t('plans.record'), t('plans.no'), t('plans.record.pro')],
 		[t('plans.files'), formatBytes(FILE_ROOM.free), formatBytes(FILE_ROOM.pro)],
 		[t('plans.mark'), t('plans.no'), t('plans.mark.pro')]
 	]);
+	const both = $derived(
+		[
+			t('plans.games'),
+			t('plans.run'),
+			t('plans.rooms'),
+			t('plans.make'),
+			t('plans.workshop'),
+			t('plans.groups'),
+			t('plans.devices')
+		].map((label): Row => [label, true, true])
+	);
 </script>
 
 {#snippet has(what: string | true)}
 	{#if what === true}
 		<Icon name="check" /><span class="visually-hidden">{t('plans.included')}</span>
 	{:else}{what}{/if}
+{/snippet}
+
+{#snippet group(title: string, rows: readonly Row[])}
+	<tbody>
+		<tr class="group"><th scope="rowgroup" colspan="3">{title}</th></tr>
+		{#each rows as [label, free, pro] (label)}
+			<tr>
+				<th scope="row">{label}</th>
+				<td>{@render has(free)}</td>
+				<td class="pro">{@render has(pro)}</td>
+			</tr>
+		{/each}
+	</tbody>
 {/snippet}
 
 <Page title={t('plans.title')}>
@@ -64,15 +82,9 @@
 						</th>
 					</tr>
 				</thead>
-				<tbody>
-					{#each rows as [label, free, pro] (label)}
-						<tr>
-							<th scope="row">{label}</th>
-							<td>{@render has(free)}</td>
-							<td class="pro">{@render has(pro)}</td>
-						</tr>
-					{/each}
-				</tbody>
+				<!-- What differs first; the rest is the same in both. -->
+				{@render group(t('plans.adds'), adds)}
+				{@render group(t('plans.both'), both)}
 			</table>
 			<!-- In place until buying has its own screen, so nothing moves when it arrives. -->
 			<div class="get"><Button variant="accent" disabled>{t('plans.get')}</Button></div>
@@ -87,7 +99,7 @@
 	.plans {
 		display: grid;
 		gap: var(--space-4);
-		max-width: 60rem;
+		max-width: 52rem;
 		padding-block: var(--space-3);
 	}
 	p {
@@ -95,18 +107,13 @@
 	}
 	table {
 		width: 100%;
-		overflow: hidden;
 		table-layout: fixed;
 		border-collapse: separate;
 		border-spacing: 0;
-		border: var(--card-border);
-		border-radius: var(--card-radius);
-		background: var(--card-background);
-		box-shadow: var(--shadow);
 	}
 	th,
 	td {
-		padding: var(--space-3) var(--space-2);
+		padding: calc(0.7 * var(--u)) var(--space-2);
 		line-height: calc(1.3 * var(--line-spacing));
 		text-align: center;
 		overflow-wrap: break-word;
@@ -114,36 +121,43 @@
 	thead th:first-child {
 		width: 38%;
 	}
-	tbody th,
-	tbody td {
-		border-top: var(--card-border);
+	/* The shared table's thin lines (DataTable), none under a group's name. */
+	thead th {
+		border-bottom: 1px solid var(--head-line);
+	}
+	tbody tr:not(.group, .group + tr) > * {
+		border-top: 1px solid var(--row-line);
 	}
 	tbody th {
-		padding-inline-start: var(--space-3);
+		padding-inline-start: 0;
 		font-weight: var(--text-weight);
 		text-align: start;
+	}
+	.group th {
+		padding-block: var(--space-4) var(--space-1);
+		font-weight: 700;
+		color: var(--heading);
 	}
 	.name,
 	.price,
 	.per {
 		display: block;
 	}
-	.name,
 	.price {
+		font-size: 2.1rem;
+		line-height: 1.15;
 		color: var(--heading);
-	}
-	.price {
-		font-size: 1.6rem;
 	}
 	.per {
 		font-size: 0.85rem;
 		font-weight: var(--text-weight);
 		color: var(--on-surface-muted);
 	}
-	.pro {
-		background: var(--surface-selected);
+	td {
+		color: var(--on-surface-muted);
 	}
 	td.pro {
+		color: var(--on-surface);
 		font-weight: 700;
 	}
 	.get {

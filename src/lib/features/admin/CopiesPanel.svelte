@@ -97,17 +97,18 @@
 			id: 'what',
 			label: t('server.copies.what'),
 			rowHeader: true,
+			width: 'minmax(0, 64fr)',
 			filterKind: 'text',
 			value: nameOf
 		},
 		{
 			id: 'kind',
 			label: t('server.copies.kind'),
-			width: 'max(20%, 6.5rem)',
+			width: 'minmax(6.5rem, 20fr)',
 			wide: true,
 			value: (row) => t(KINDS[row.kind])
 		},
-		{ id: 'now', label: t('server.copies.now'), width: 'max(16%, 5.5rem)', value: stateOf }
+		{ id: 'now', label: t('server.copies.now'), width: 'minmax(5.5rem, 16fr)', value: stateOf }
 	];
 
 	async function open(id: string | undefined) {

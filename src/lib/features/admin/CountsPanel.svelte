@@ -47,39 +47,44 @@
 			id: 'version',
 			label: t('server.counts.version'),
 			rowHeader: true,
+			width: 'minmax(0, 26fr)',
 			value: (v) => v.build.slice(0, 7)
 		},
 		{
 			id: 'since',
 			label: t('server.counts.since'),
-			width: '16%',
+			width: 'minmax(0, 16fr)',
 			wide: true,
 			value: (v) => v.since
 		},
 		{
 			id: 'started',
+			align: 'end',
 			label: t('server.counts.started'),
-			width: '16%',
+			width: 'minmax(0, 16fr)',
 			wide: true,
 			value: (v) => v.started
 		},
 		{
 			id: 'joined',
+			align: 'end',
 			label: t('server.counts.joined'),
-			width: '16%',
+			width: 'minmax(0, 16fr)',
 			wide: true,
 			value: (v) => v.joined
 		},
 		{
 			id: 'errors',
+			align: 'end',
 			label: t('server.counts.errors'),
-			width: 'max(12%, 5rem)',
+			width: 'minmax(5rem, 12fr)',
 			value: (v) => v.errors
 		},
 		{
 			id: 'perGame',
+			align: 'end',
 			label: t('server.counts.perGame'),
-			width: 'max(20%, 9rem)',
+			width: 'minmax(9rem, 20fr)',
 			value: (v) => v.errors / Math.max(1, v.started + v.joined)
 		}
 	];
@@ -90,33 +95,35 @@
 			id: 'error',
 			label: t('server.counts.error'),
 			rowHeader: true,
+			width: 'minmax(0, 27fr)',
 			value: (e) => `${e.name} ${e.area}`
 		},
 		{
 			id: 'place',
 			label: t('server.counts.place'),
-			width: '42%',
+			width: 'minmax(0, 42fr)',
 			secondLine: true,
 			value: (e) => e.place || t('common.none')
 		},
 		{
 			id: 'count',
+			align: 'end',
 			label: t('server.counts.count'),
-			width: 'max(9%, 5rem)',
+			width: 'minmax(5rem, 9fr)',
 			secondLine: true,
 			value: (e) => e.count
 		},
 		{
 			id: 'version',
 			label: t('server.counts.version'),
-			width: '11%',
+			width: 'minmax(0, 11fr)',
 			wide: true,
 			value: (e) => e.build.slice(0, 7)
 		},
 		{
 			id: 'last',
 			label: t('server.counts.last'),
-			width: '11%',
+			width: 'minmax(0, 11fr)',
 			wide: true,
 			value: (e) => e.last
 		}

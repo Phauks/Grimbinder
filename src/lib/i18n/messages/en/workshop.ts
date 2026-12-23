@@ -77,6 +77,8 @@ export const workshop = {
 	'workshop.table': 'Workshop',
 	'workshop.column.name': 'Name',
 	'workshop.column.nameFilter': 'The search box above the table searches names.',
+	'workshop.column.line': '{kind} by {author}',
+	'workshop.column.lineCount': '{kind} with {count} by {author}',
 	'workshop.column.updated': 'Updated',
 	'workshop.loading': 'Loading',
 	'workshop.gone': 'Not available',
