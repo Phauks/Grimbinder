@@ -26,6 +26,7 @@
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import NavMenuButton from '#lib/features/shell/NavMenuButton.svelte';
 	import { Grimoire } from './grimoire.svelte.ts';
+	import HostWaitingRoom from '#lib/features/waiting-room/HostWaitingRoom.svelte';
 	import GrimoireBoard from './GrimoireBoard.svelte';
 	import PlayersDialog from '#lib/features/grimoire/hosting/PlayersDialog.svelte';
 
@@ -54,20 +55,21 @@
 			return socket && host.code ? { socket, code: host.code, desk } : undefined;
 		},
 		'host',
-		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+		() => host.listing.current?.rules && { rules: host.listing.current.rules },
+		() => host.waiting
 	);
 	// The Storyteller chat goes one way or both as the game says, at a table or online (with
 	// voice, video or chat on); the room is told whenever that changes or it reconnects.
 	$effect(() => {
 		const rules = rulesetOf(grimoire?.open.game.script).communication;
-		desk.twoWay = twoWay(rules, !!gameCall.call?.view);
+		desk.twoWay = twoWay(rules, !!gameCall.main?.view);
 		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
 	});
 	// The room's call talks as the game says (its communication part), and keeps a game's dead
 	// silent when its death part says they may not speak (Werewolf), and a player a reminder keeps
 	// from speaking today; sent again on reconnect.
 	const callRules = $derived.by(() => {
-		const call = gameCall.call;
+		const call = gameCall.main;
 		if (!call?.on || call.status !== 'ready') return '';
 		const ruleset = rulesetOf(grimoire?.open.game.script);
 		const silentSeats = grimoire
@@ -87,7 +89,7 @@
 			silentSeats: string[];
 		};
 		untrack(() =>
-			gameCall.call?.control({
+			gameCall.main?.control({
 				type: 'voice-communication',
 				rules,
 				...(deadSpeak ? {} : { deadSpeak: false }),
@@ -97,18 +99,18 @@
 	});
 	// The captions' models spell the script's characters right (call-captions.svelte.ts).
 	const captionWords = $derived.by(() => {
-		const call = gameCall.call;
+		const call = gameCall.main;
 		if (!call?.on || call.status !== 'in' || !call.captions.state.available) return '';
 		return JSON.stringify([...(grimoire?.open.characters.values() ?? [])].map((c) => c.name));
 	});
 	$effect(() => {
 		if (!captionWords) return;
-		untrack(() => gameCall.call?.captions.spell(JSON.parse(captionWords) as string[]));
+		untrack(() => gameCall.main?.captions.spell(JSON.parse(captionWords) as string[]));
 	});
 	watchModeration(() => gameCall.call);
 	// A recording of the call (test builds) gets the game's timeline beside its voices.
 	keepRecordingTimeline(
-		() => gameCall.call,
+		() => gameCall.main,
 		() => grimoire?.open.session.log.entries
 	);
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
@@ -157,6 +159,7 @@
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
 				{#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
 				<CallSetup {gameCall} />
+				{#if host.waiting.inside}<HostWaitingRoom />{/if}
 			</ErrorBoundary>
 		{/if}
 	{/snippet}

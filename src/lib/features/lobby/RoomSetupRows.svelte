@@ -95,6 +95,13 @@
 			disabled={!online}
 			onChange={(random) => roomSetup.update({ random })}
 		/>
+		<!-- New people wait until they are let in (Trevor, 2026-12-23). -->
+		<Toggle
+			label={t('room.waiting.setting')}
+			checked={room.host.waiting.on}
+			disabled={!room.hosting || room.host.status !== 'open'}
+			onChange={(on) => room.host.waiting.set(on)}
+		/>
 	{/if}
 </div>
 

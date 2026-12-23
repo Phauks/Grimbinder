@@ -11,6 +11,7 @@ import { callSettings } from './call-settings.svelte.ts';
 import { CallVolumes } from './call-volumes.svelte.ts';
 import { facesOf } from './faces-of.ts';
 import { PushToTalk } from './push-to-talk.svelte.ts';
+import type { HostWaiting } from '#lib/features/room/host-waiting.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { RoomConduct } from './chat/conversations.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
@@ -20,7 +21,14 @@ import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 const NONE: ReadonlyMap<string, CallFace> = new Map();
 
 export class GameCall {
-	call = $state.raw<VoiceCall>();
+	/** The room's own call; a waiting phone's is the waiting room's. */
+	main = $state.raw<VoiceCall>();
+	/** On the Storyteller's device, the waiting room's call beside it, while it is on. */
+	waiting = $state.raw<VoiceCall>();
+	/** The Storyteller is in the waiting room, so their voice and camera are there. */
+	inside = $state(false);
+	/** The call this device talks in now. */
+	readonly call = $derived(this.inside && this.waiting ? this.waiting : this.main);
 	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
 	player = $state.raw<RoomPlayer>();
 	/**
@@ -77,10 +85,14 @@ export function followGameCall(
 				switches?: VoiceSocket;
 				/** Nobody in the room is its Storyteller in the call: a party game, or the Room. */
 				noStoryteller?: boolean;
+				/** This phone waits to be let in: the call is the waiting room's. */
+				waitingRoom?: boolean;
 		  }
 		| undefined,
 	role: 'host' | 'player',
-	conduct: () => RoomConduct | undefined
+	conduct: () => RoomConduct | undefined,
+	/** The waiting room of the room this device runs. */
+	waiting: () => HostWaiting | undefined = () => undefined
 ): GameCall {
 	const held = new GameCall(conduct);
 	setContext(KEY, held);
@@ -91,14 +103,43 @@ export function followGameCall(
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
 		call.noStoryteller = !!current.noStoryteller;
-		held.call = call;
+		call.waitingRoom = !!current.waitingRoom;
+		held.main = call;
 		held.player = current.player;
 		held.holdsSwitches = !!current.switches;
 		held.volumes = new CallVolumes(current.code);
 		return () => {
 			call.stop();
-			if (held.call === call) held.call = undefined;
+			if (held.main === call) held.main = undefined;
 		};
+	});
+	// The Storyteller's device has the waiting room's call beside the room's, each with its own
+	// chats, and talks in one of them at a time.
+	$effect(() => {
+		const main = held.main;
+		const room = waiting();
+		if (!main || !room?.on) return;
+		const call = new VoiceCall(room.voiceSocket, 'host', main.code);
+		call.waitingRoom = true;
+		call.beside = main;
+		main.beside = call;
+		held.waiting = call;
+		return () => {
+			call.stop();
+			main.beside = undefined;
+			held.waiting = undefined;
+		};
+	});
+	$effect(() => {
+		held.inside = !!waiting()?.inside;
+	});
+	let talkedIn: VoiceCall | undefined;
+	$effect(() => {
+		const call = held.call;
+		untrack(() => {
+			if (talkedIn && talkedIn !== call && talkedIn.wanted) talkedIn.leave();
+		});
+		talkedIn = call;
 	});
 	// Push to talk: silent from before it joins, and each time it comes on, until held.
 	$effect(() => held.talk.follow());

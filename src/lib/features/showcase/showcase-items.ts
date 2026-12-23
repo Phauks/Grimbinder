@@ -206,6 +206,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/room' }
 			},
 			{
+				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
+				id: 'waiting-room',
+				icon: 'join',
+				title: 'showcase.waitingRoom',
+				line: 'showcase.waitingRoomLine',
+				target: { page: '/room' }
+			},
+			{
 				id: 'noise-removal',
 				icon: 'mic',
 				title: 'showcase.noise',

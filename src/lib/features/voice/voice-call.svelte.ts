@@ -31,7 +31,12 @@ import {
 	type RemoteTracks
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
-import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
+import {
+	STORYTELLER,
+	type MediaKind,
+	type VoicePhase,
+	type VoiceView
+} from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
@@ -132,7 +137,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** This device can ask to speak: whoever runs the call has the floor already. */
 	get raisesHand(): boolean {
-		return this.#role === 'player';
+		return this.#role === 'player' && !this.waitingRoom;
 	}
 
 	/** This device's own hand is up. */
@@ -150,9 +155,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.control({ type: 'voice-lower-hand', member });
 	}
 
-	/** There is something to press for the call: this device's microphone and camera, or Discord. */
+	/** There is something to press for the call: a microphone and camera (off until it is on in the
+	 * waiting room), or Discord. */
 	get reachable(): boolean {
-		return this.on || !!this.discord;
+		return this.on || !!this.discord || this.waitingRoom;
 	}
 
 	/** The others' voices and cameras this device has now. */
@@ -256,8 +262,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		return call;
 	}
 
-	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
-	/** CallChat: a chat message goes to the room on the call's socket. */
+	/** CallChat: on the room's socket, whose own protocol doesn't list the call's messages. */
 	protected sendChat(message: VoiceClientMessage): void {
 		this.#send(message);
 	}
@@ -726,7 +731,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
-				this.seats = message.seats ?? {};
+				// In the waiting room the Storyteller has a place in the ring too.
+				this.seats = { ...message.seats, ...(this.waitingRoom && { [STORYTELLER]: STORYTELLER }) };
 				this.hands = message.hands ?? [];
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;

@@ -36,14 +36,14 @@ export function callFollowsNight(walk: NightWalk, isNight: () => boolean): void 
 	const gameCall = gameCallOf();
 	if (!gameCall) return;
 	$effect(() => {
-		const call = gameCall.call;
+		const call = gameCall.main;
 		const phase = isNight() ? 'night' : 'day';
 		if (call?.view && call.view.phase !== phase) call.setPhase(phase);
 	});
 	/** The step the talk is on, from when the room says it is on. */
 	let on: string | undefined;
 	$effect(() => {
-		const call = gameCall.call;
+		const call = gameCall.main;
 		const step = walk.walk && !walk.listed ? walk.guidedStep?.id : undefined;
 		if (!call?.view?.call?.length) {
 			on = undefined;

@@ -25,11 +25,11 @@ export type PaneView = (typeof PANE_VIEWS)[PaneSubject][number];
 
 /**
  * The pane's subjects, as a phone's bar (PaneScreen) names them and the rail groups its views.
- * A spectator has no Players. Players counts what waits from them, and a call that needs a look.
+ * A spectator has no Players. Players counts what waits from them, who waits to come in, and a call that needs a look.
  */
 export function paneSubjects(
 	watching: boolean,
-	waiting: { unread: number; urgent: boolean; call: number }
+	waiting: { unread: number; urgent: boolean; outside: number; call: number }
 ): { value: PaneSubject; label: string; icon: IconSlot; count?: number; warn?: boolean }[] {
 	return [
 		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
@@ -40,7 +40,7 @@ export function paneSubjects(
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: waiting.unread + waiting.call,
+						count: waiting.unread + waiting.outside + waiting.call,
 						warn: waiting.urgent || waiting.call > 0
 					}
 				]),

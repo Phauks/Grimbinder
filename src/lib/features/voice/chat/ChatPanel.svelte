@@ -72,7 +72,7 @@
 	{#if reading}
 		<ChatConduct rules={reading.rules} subtitle={conductAbout ?? ''} {switcher} />
 	{:else if shown}
-		<ChatThread {call} chat={shown} {wide} {switcher} />
+		<ChatThread call={shown.call ?? call} chat={shown} {wide} {switcher} />
 	{/if}
 </section>
 

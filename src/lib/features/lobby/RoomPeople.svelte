@@ -2,6 +2,8 @@
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import WaitingSection from '#lib/features/waiting-room/WaitingSection.svelte';
 	import PeopleList, { type Person } from '#lib/features/room/PeopleList.svelte';
 	import type { RoomBefore } from './room-before.svelte.ts';
 
@@ -36,25 +38,35 @@
 	);
 </script>
 
-<PeopleList
-	{people}
-	me={room.me}
-	hosting={room.hosting}
-	{onRename}
-	more={(person) => [
-		{
-			value: 'storyteller',
-			icon: 'transfer',
-			label: t('room.lobby.make'),
-			disabled: room.playing || person.id === room.storyteller,
-			onSelect: () => {
-				chosen = person;
-				making = true;
+{#snippet list()}<PeopleList
+		{people}
+		me={room.me}
+		hosting={room.hosting}
+		{onRename}
+		more={(person) => [
+			{
+				value: 'storyteller',
+				icon: 'transfer',
+				label: t('room.lobby.make'),
+				disabled: room.playing || person.id === room.storyteller,
+				onSelect: () => {
+					chosen = person;
+					making = true;
+				}
 			}
-		}
-	]}
-	testid="room"
-/>
+		]}
+		testid="room"
+	/>{/snippet}
+
+{#if room.hosting && room.host.waiting.on}
+	<WaitingSection />
+	<Collapsible
+		title={t('room.waiting.inRoom')}
+		storageKey="players-in-room"
+		pinned={false}
+		count={people.length}>{@render list()}</Collapsible
+	>
+{:else}{@render list()}{/if}
 
 <ConfirmDialog
 	bind:open={making}

@@ -15,6 +15,7 @@ import {
 import { SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import type { VoiceCall } from '../voice-call.svelte.ts';
 import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
 
 /** Each chat keeps at most this many messages on the device. */
@@ -64,6 +65,13 @@ export abstract class CallChat {
 	 * by the screen that has the room.
 	 */
 	desk = $state.raw<StorytellerDesk>();
+	/** It is the waiting room's call (core/sync/room-waiting.ts), not the room's own. */
+	waitingRoom = $state.raw(false);
+	/**
+	 * On the Storyteller's device while the waiting room is on: the other of the two calls, whose
+	 * chats show beside this one's.
+	 */
+	beside = $state.raw<VoiceCall>();
 	/** Private chats, the Storyteller chat among them, by the other person's speaker id. */
 	get privateChats(): Record<string, readonly ChatLine[]> {
 		return { ...this.relayedChats, ...this.desk?.chats };

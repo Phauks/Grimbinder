@@ -2,6 +2,7 @@
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { roomHost } from './host.svelte.ts';
+	import WaitingSection from '#lib/features/waiting-room/WaitingSection.svelte';
 	import PeopleList, { type Person } from './PeopleList.svelte';
 
 	/**
@@ -35,6 +36,7 @@
 	});
 </script>
 
+{#if hosting}<WaitingSection />{/if}
 <PeopleList
 	{people}
 	me={call?.you}

@@ -2,7 +2,6 @@ import { DurableObject } from 'cloudflare:workers';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import {
 	canCallTown,
-	canReveal,
 	castScriptBallot,
 	castVote,
 	closeScriptVote,

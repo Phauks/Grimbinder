@@ -39,7 +39,11 @@
 		nominations?: boolean;
 	}
 	const gameCall = gameCallOf();
-	let { everyone = !!gameCall?.holdsSwitches, offline = false, nominations }: Props = $props();
+	let {
+		everyone = !!gameCall?.holdsSwitches && !gameCall.inside,
+		offline = false,
+		nominations
+	}: Props = $props();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(callTrouble(call));
 	const seats = $derived(callSettings.current.view === 'seats');

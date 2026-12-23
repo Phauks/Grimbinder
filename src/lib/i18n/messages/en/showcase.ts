@@ -75,6 +75,9 @@ export const showcase = {
 	'showcase.room': 'Room',
 	'showcase.roomLine':
 		'Gather with voice and video, or a link to your Discord call, before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
+	'showcase.waitingRoom': 'Waiting room',
+	'showcase.waitingRoomLine':
+		'New people wait until the {Host} lets them in. They have a chat of their own, and the {Host} can go in to talk with them first.',
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'In a call, Strong keeps typing, fans and eating out of your voice. It runs on your device, under Voice and video.',

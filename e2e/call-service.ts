@@ -1,18 +1,31 @@
 import { expect, type Page } from '@playwright/test';
 
-/** The room as a server with a call service: `page` can join, and is told it has. */
-export async function withCallService(page: Page): Promise<void> {
+/**
+ * The room as a server with a call service: `page` can join, and is told it has. The waiting
+ * room's call (worker/room-waiting.ts) reaches the Storyteller's device wrapped, and is answered
+ * the same way. Returns the call messages `page` sends as it sends them, each after which call it
+ * was for: `room voice-join`.
+ */
+export async function withCallService(page: Page): Promise<string[]> {
+	const sent: string[] = [];
 	await page.routeWebSocket(/\/api\/room/, (phone) => {
 		const room = phone.connectToServer();
+		const say = (message: object, waiting: boolean) =>
+			phone.send(JSON.stringify(waiting ? { type: 'waiting-voice', message } : message));
+		const read = (data: string | Buffer) => {
+			const whole = JSON.parse(String(data)) as { type: string; message?: { type: string } };
+			const waiting = whole.type === 'waiting-voice';
+			return { type: waiting ? whole.message!.type : whole.type, waiting };
+		};
 		room.onMessage((data) => {
-			const { type } = JSON.parse(String(data)) as { type: string };
-			if (type === 'voice-unavailable')
-				phone.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
+			const { type, waiting } = read(data);
+			if (type === 'voice-unavailable') say({ type: 'voice-ice', iceServers: [] }, waiting);
 			else if (type !== 'voice-error') phone.send(data);
 		});
 		phone.onMessage((data) => {
-			const { type } = JSON.parse(String(data)) as { type: string };
-			if (type === 'voice-join') phone.send(JSON.stringify({ type: 'voice-joined' }));
+			const { type, waiting } = read(data);
+			if (type.startsWith('voice-')) sent.push(`${waiting ? 'waiting' : 'room'} ${type}`);
+			if (type === 'voice-join') say({ type: 'voice-joined' }, waiting);
 			else room.send(data);
 		});
 	});
@@ -26,6 +39,7 @@ export async function withCallService(page: Page): Promise<void> {
 			return stream;
 		};
 	});
+	return sent;
 }
 
 /**
