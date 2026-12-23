@@ -6,6 +6,14 @@
  */
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import { ELECTION_PARTS, type POWERS } from '#lib/core/data/ruleset/election-parts.ts';
+import {
+	countsBetween,
+	nearestCount,
+	newId,
+	without,
+	withoutDealt,
+	withSetting
+} from '#lib/core/modes/table-edit.ts';
 import { ELECTION_GAMES, electionRules } from './rules.ts';
 import { filled } from '#lib/core/data/fill-spec.ts';
 import { isObject } from '#lib/core/data/validate.ts';
@@ -33,20 +41,6 @@ export function startingParts(id: string): ElectionParts {
 	return structuredClone({ alignments, types, setup, election });
 }
 
-/** The object without one of its settings. */
-function without<T extends object, K extends keyof T>(object: T, key: K): Omit<T, K> {
-	const next = { ...object };
-	delete next[key];
-	return next;
-}
-
-/** The object with a setting changed, or left out when undefined. */
-const withSetting = <T extends object, K extends keyof T>(
-	object: T,
-	key: K,
-	value: T[K] | undefined
-): T => (value === undefined ? (without(object, key) as T) : { ...object, [key]: value });
-
 const withElection = (game: ElectionParts, election: Election): ElectionParts => ({
 	...game,
 	election
@@ -55,21 +49,6 @@ const withPolicies = (game: ElectionParts, policies: Policies): ElectionParts =>
 	withElection(game, { ...game.election, policies });
 const withQuests = (game: ElectionParts, quests: Quests): ElectionParts =>
 	withElection(game, { ...game.election, quests });
-
-/** An id for a new team, role or card, from its name, that none of `taken` has. */
-export function newId(name: string, taken: readonly { readonly id: string }[]): string {
-	const plain = name
-		.normalize('NFKD')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^[^a-z]+|-+$/g, '')
-		.slice(0, 30);
-	const base = plain || 'new';
-	const used = new Set(taken.map((t) => t.id));
-	let id = base;
-	for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
-	return id;
-}
 
 // Teams and roles.
 
@@ -95,13 +74,7 @@ export function withoutRole(game: ElectionParts, id: string): ElectionParts {
 			return withSetting(role, 'sees', sees.length ? sees : undefined);
 		});
 	const heir = (types.find((role) => role.alignment === gone?.alignment) ?? types[0])?.id;
-	const counts = Object.fromEntries(
-		Object.entries(game.setup.counts).map(([players, row]) => {
-			const left: Record<string, number> = without(row, id);
-			if (heir && row[id]) left[heir] = (left[heir] ?? 0) + row[id];
-			return [players, left];
-		})
-	);
+	const counts = withoutDealt(game.setup.counts, id, heir);
 	const { policies, quests } = game.election;
 	let election = game.election;
 	if (policies) {
@@ -124,19 +97,14 @@ export function withoutRole(game: ElectionParts, id: string): ElectionParts {
  */
 export function withPlayers(game: ElectionParts, min: number, max: number): ElectionParts {
 	const { setup } = game;
-	const known = Object.keys(setup.counts).map(Number);
-	const nearest = (players: number) =>
-		known.reduce((a, b) => (Math.abs(b - players) < Math.abs(a - players) ? b : a), known[0] ?? 0);
 	const quests = game.election.quests;
-	const counts: Record<string, Readonly<Record<string, number>>> = {};
+	const counts = countsBetween(setup.counts, min, max);
 	const sizes: Record<string, readonly number[]> = {};
-	for (let players = min; players <= max; players++) {
-		const from = nearest(players);
-		counts[players] = setup.counts[players] ?? dealtFor(setup.counts[from] ?? {}, players - from);
-		if (quests)
-			sizes[players] =
-				quests.sizes[players] ??
-				(quests.sizes[from] ?? []).map((size) => Math.min(Math.max(size, 1), players));
+	for (let players = min; quests && players <= max; players++) {
+		const from = nearestCount(setup.counts, players);
+		sizes[players] =
+			quests.sizes[players] ??
+			(quests.sizes[from] ?? []).map((size) => Math.min(Math.max(size, 1), players));
 	}
 	const next: ElectionParts = { ...game, setup: { ...setup, min, max, counts } };
 	if (quests) return withQuests(next, { ...quests, sizes });
@@ -156,32 +124,6 @@ export function withPlayers(game: ElectionParts, min: number, max: number): Elec
 			);
 		})
 	});
-}
-
-/** A row for `more` players more, or fewer when below 0, of its commonest role. */
-function dealtFor(row: Readonly<Record<string, number>>, more: number) {
-	const next = { ...row };
-	const step = Math.sign(more);
-	for (let n = 0; n < Math.abs(more); n++) {
-		const [role] = Object.entries(next).sort((a, b) => b[1] - a[1])[0] ?? [];
-		if (role) next[role] = Math.max(0, next[role]! + step);
-	}
-	return next;
-}
-
-/** How many of a role a table of this many players is dealt; none leaves it off the row. */
-export function withDealt(
-	game: ElectionParts,
-	players: number,
-	role: string,
-	count: number
-): ElectionParts {
-	const row: Record<string, number> = { ...game.setup.counts[players], [role]: count };
-	if (!count) delete row[role];
-	return {
-		...game,
-		setup: { ...game.setup, counts: { ...game.setup.counts, [players]: row } }
-	};
 }
 
 // Cards, and the tracks they fill.
@@ -375,7 +317,3 @@ export function withMoreFails(
 	const { quests } = game.election;
 	return quests ? withQuests(game, withSetting(quests, 'moreFails', more)) : game;
 }
-
-/** The number of players a view of the game opens on, a usual table's, or the one `chosen`. */
-export const tableShown = ({ setup: { min, max } }: ElectionParts, chosen?: number): number =>
-	Math.min(max, Math.max(min, chosen ?? min + 3));
