@@ -21,6 +21,7 @@ import {
 import {
 	keyHash,
 	consentsKey,
+	endedKey,
 	peopleKey,
 	randomHex,
 	type RecordingPeople
@@ -138,6 +139,13 @@ async function saveRecord(
 	if (state.recording && !same) await bucket.put(camerasKey(state.recording.id), '[]', JSON_FILE);
 	if (next.recording && (!same || filmed(next) !== filmed(state)))
 		await bucket.put(camerasKey(next.recording.id), filmed(next), JSON_FILE);
+	// The owner's whole download opens at Game over (routes.ts opensAll).
+	if (next.recording && next.endedAt !== undefined && (!same || state.endedAt === undefined))
+		await bucket.put(
+			endedKey(next.recording.id),
+			JSON.stringify({ endedAt: next.endedAt }),
+			JSON_FILE
+		);
 }
 
 /**
@@ -185,7 +193,11 @@ export async function tellRecording(
 	const available = recordAvailable(env);
 	const state = await loadRecord(ctx);
 	const recording = available ? state.recording : undefined;
-	const keys = recording ? await keysFor(ctx, env, recording, sockets, names) : {};
+	const owner = recording?.owner;
+	const ownerSpeaker = owner
+		? sockets.find(({ ws }) => socketAccount(ctx, ws) === owner)?.speaker
+		: undefined;
+	const keys = recording ? await keysFor(ctx, env, recording, sockets, names, ownerSpeaker) : {};
 	for (const { ws, speaker } of sockets) {
 		sendText(
 			ws,
@@ -208,19 +220,42 @@ async function keysFor(
 	env: RecordEnv,
 	recording: { id: string; startedAt: number },
 	sockets: Sockets,
-	names: Record<string, string> | undefined
+	names: Record<string, string> | undefined,
+	ownerNow: string | undefined
 ): Promise<Record<string, string>> {
-	type Stored = { id: string; keys: Record<string, string>; names: Record<string, string> };
+	type Stored = {
+		id: string;
+		keys: Record<string, string>;
+		names: Record<string, string>;
+		owner?: string;
+	};
 	const stored = await ctx.storage.get<Stored>(KEYS_KEY);
 	const same = stored?.id === recording.id;
 	const keys = same ? { ...stored.keys } : {};
 	const known = { ...(same ? stored.names : {}), ...names };
+	// The owner's seat, found once they are in the call, stays theirs if they leave it.
+	const owner = (same ? stored.owner : undefined) ?? ownerNow;
 	const fresh = sockets.filter(({ speaker }) => !keys[speaker]);
 	for (const { speaker } of fresh) keys[speaker] = randomHex();
-	if (same && !fresh.length && JSON.stringify(known) === JSON.stringify(stored.names)) return keys;
-	await ctx.storage.put(KEYS_KEY, { id: recording.id, keys, names: known } satisfies Stored);
+	const unchanged =
+		same &&
+		!fresh.length &&
+		owner === stored.owner &&
+		JSON.stringify(known) === JSON.stringify(stored.names);
+	if (unchanged) return keys;
+	await ctx.storage.put(KEYS_KEY, {
+		id: recording.id,
+		keys,
+		names: known,
+		...(owner && { owner })
+	} satisfies Stored);
 	// The bucket holds only each key's hash, never the key.
-	const people: RecordingPeople = { keys: {}, names: known, startedAt: recording.startedAt };
+	const people: RecordingPeople = {
+		keys: {},
+		names: known,
+		startedAt: recording.startedAt,
+		...(owner && { owner })
+	};
 	for (const [speaker, key] of Object.entries(keys)) people.keys[await keyHash(key)] = speaker;
 	await env.RECORDINGS?.put(peopleKey(recording.id), JSON.stringify(people), {
 		httpMetadata: { contentType: 'application/json' }

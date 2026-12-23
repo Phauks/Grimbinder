@@ -31,15 +31,31 @@ export interface RecordedLine {
 	readers: string[];
 }
 
-/** One person's view of a recording: the lines they may play, oldest first. */
+/** A clip of someone's own camera (camera-clips.ts): filmed only in Town by day, so anyone may see it. */
+export interface RecordedClip {
+	speaker: string;
+	startedAt: number;
+	endedAt: number;
+}
+
+/** One person's view of a recording: the lines they may play and the clips, oldest first. */
 export interface RecordingListing {
 	id: string;
 	startedAt: number;
 	/** Display names by speaker, as the room knew them. */
 	names: Record<string, string>;
 	lines: Omit<RecordedLine, 'readers'>[];
-	/** The Storyteller's own listing says whether the game's timeline was added. */
+	clips: RecordedClip[];
+	/** The Storyteller's listing, and the owner's once it opens, say whether a timeline was added. */
 	timeline?: boolean;
+	/** The listing is the owner's (the Pro member whose plan recorded the game). */
+	owner?: boolean;
+	/** When the game ended; from then on the owner's listing holds everything (`all`). */
+	endedAt?: number;
+	/** Everything recorded, every room and night talk too: the owner's after Game over. */
+	all?: boolean;
+	/** The recording's size in bytes, for the owner's 15 GB (record-rules.ts). */
+	bytes?: number;
 }
 
 /** Who a listen key belongs to, and the names the room knew (`people.json`). */
@@ -48,6 +64,19 @@ export interface RecordingPeople {
 	keys: Record<string, string>;
 	names: Record<string, string>;
 	startedAt: number;
+	/**
+	 * The person in the call signed in as the Pro member whose plan records the game: their key
+	 * opens everything once the game ends (Trevor, 2026-12-22: "access to all").
+	 */
+	owner?: string;
+}
+
+/** When the game ended (`{ endedAt }`), written by the room at Game over. */
+export const endedKey = (id: string) => `rec/${id}/ended.json`;
+
+/** Whether `who` may have everything: they are the owner and the game has ended. */
+export function opensAll(people: RecordingPeople, who: string, endedAt: number | undefined) {
+	return !!people.owner && people.owner === who && endedAt !== undefined;
 }
 
 export const lineKey = (id: string, lineId: string) => `rec/${id}/lines/${lineId}.webm`;
@@ -94,10 +123,13 @@ export function mayPlay(line: RecordedLine, who: string): boolean {
 	return line.speaker === who || line.readers.includes(who);
 }
 
-/** The lines `who` may play, oldest first, without who else heard them. */
-export function playableBy(lines: readonly RecordedLine[], who: string) {
+/**
+ * The lines `who` may play, oldest first, without who else heard them; every line when `all`
+ * (the owner after Game over, opensAll).
+ */
+export function playableBy(lines: readonly RecordedLine[], who: string, all = false) {
 	return lines
-		.filter((line) => mayPlay(line, who))
+		.filter((line) => all || mayPlay(line, who))
 		.sort((a, b) => a.startedAt - b.startedAt)
 		.map(({ id, speaker, startedAt, endedAt }) => ({ id, speaker, startedAt, endedAt }));
 }

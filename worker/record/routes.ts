@@ -1,8 +1,10 @@
 /**
  * Playing back a recording (hidden: test builds only, room-record.ts). Every call carries the
  * person's listen key in a header, never the address; the key opens only the lines that person
- * heard live. The Storyteller's key also adds the game's timeline. Anyone can delete their own
- * voice from a recording. A recording past its keeping time answers as gone (the bucket's own
+ * heard live, and the camera clips, filmed only in Town by day. The Storyteller's key also adds
+ * the game's timeline. Once the game ends, the owner's key (the Pro member's) opens everything,
+ * every room and night talk too (Trevor, 2026-12-22: "access to all"; consent wording 4.3).
+ * Anyone can delete their own voice and camera from a recording. A recording past its keeping time answers as gone (the bucket's own
  * lifecycle rule deletes it).
  */
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
@@ -15,10 +17,13 @@ import {
 	lineFromMetadata,
 	lineKey,
 	LISTEN_KEY_HEADER,
+	endedKey,
 	mayPlay,
+	opensAll,
 	peopleKey,
 	playableBy,
 	timelineKey,
+	type RecordedClip,
 	type RecordedLine,
 	type RecordingListing,
 	type RecordingPeople
@@ -33,6 +38,7 @@ import {
 	clipMetadata,
 	clipsPrefix,
 	clipTimesFit,
+	clipFromMetadata,
 	clipType,
 	deletedKey
 } from '../../src/lib/core/record/camera-clips.ts';
@@ -41,7 +47,7 @@ import { noStore, text } from '../http.ts';
 import type { RecordEnv } from '../room-record.ts';
 
 const PATH =
-	/^\/api\/recordings\/([0-9a-f]{64})(?:\/(timeline|voice|lines\/([0-9a-f-]{36})|cameras\/(\d{1,16})))?$/;
+	/^\/api\/recordings\/([0-9a-f]{64})(?:\/(timeline|voice|lines\/([0-9a-f-]{36})|cameras\/(\d{1,16})|clips\/([^/]{1,200})\/(\d{1,16})))?$/;
 
 /** The largest game timeline taken: a whole game's log is far smaller. */
 const MAX_TIMELINE = 1024 * 1024;
@@ -56,14 +62,17 @@ export async function handleRecordings(
 	const match = PATH.exec(url.pathname);
 	if (!match) return undefined;
 	const bucket = env.ENVIRONMENT === 'preview' ? env.RECORDINGS : undefined;
-	const [, id, part, lineId, clipStart] = match;
+	const [, id, part, lineId, clipStart, clipOf, clipAt] = match;
 	if (!bucket || !isRandomId(id)) return text('Not found', 404);
 	const who = await listener(bucket, id, request.headers.get(LISTEN_KEY_HEADER));
 	if (!who) return text('Not found', 404);
 	const { people, speaker } = who;
-	if (!part && request.method === 'GET') return listing(bucket, id, people, speaker);
-	if (lineId && request.method === 'GET') return playLine(bucket, id, lineId, speaker);
-	if (part === 'timeline') return timeline(request, bucket, id, speaker);
+	const all = opensAll(people, speaker, await endedAt(bucket, id, people, speaker));
+	const reading = request.method === 'GET';
+	if (!part && reading) return listing(bucket, id, people, speaker);
+	if (lineId && reading) return playLine(bucket, id, lineId, speaker, all);
+	if (clipOf && reading) return showClip(bucket, id, clipOf, Number(clipAt));
+	if (part === 'timeline') return timeline(request, bucket, id, speaker, all);
 	if (part === 'voice' && request.method === 'DELETE') return deleteVoice(bucket, id, speaker);
 	if (clipStart && request.method === 'PUT')
 		return takeClip(request, bucket, id, people, speaker, Number(clipStart));
@@ -81,22 +90,45 @@ async function listener(bucket: R2Bucket, id: string, key: string | null) {
 	return speaker ? { people, speaker } : undefined;
 }
 
-async function allLines(bucket: R2Bucket, id: string): Promise<RecordedLine[]> {
+/** When the game ended, read only for the owner: nobody else's listing changes with it. */
+async function endedAt(
+	bucket: R2Bucket,
+	id: string,
+	people: RecordingPeople,
+	speaker: string
+): Promise<number | undefined> {
+	if (people.owner !== speaker) return undefined;
+	const file = await bucket.get(endedKey(id));
+	const ended = file ? Number(((await file.json()) as { endedAt?: unknown }).endedAt) : NaN;
+	return Number.isFinite(ended) ? ended : undefined;
+}
+
+/** Everything in the recording's folder, in one pass: its lines, its clips and its size. */
+async function readRecording(bucket: R2Bucket, id: string) {
 	const lines: RecordedLine[] = [];
+	const clips: RecordedClip[] = [];
+	let bytes = 0;
 	let cursor: string | undefined;
 	do {
 		const page = await bucket.list({
-			prefix: `rec/${id}/lines/`,
+			prefix: `rec/${id}/`,
 			include: ['customMetadata'],
 			...(cursor && { cursor })
 		});
 		for (const object of page.objects) {
-			const line = lineFromMetadata(object.key, object.customMetadata);
-			if (line) lines.push(line);
+			bytes += object.size ?? 0;
+			if (object.key.includes('/lines/')) {
+				const line = lineFromMetadata(object.key, object.customMetadata);
+				if (line) lines.push(line);
+			} else if (object.key.includes('/cameras/')) {
+				const clip = clipFromMetadata(object.customMetadata);
+				if (clip) clips.push(clip);
+			}
 		}
 		cursor = page.truncated ? page.cursor : undefined;
-	} while (cursor && lines.length < MAX_LINES);
-	return lines;
+	} while (cursor && lines.length + clips.length < MAX_LINES);
+	clips.sort((a, b) => a.startedAt - b.startedAt);
+	return { lines, clips, bytes };
 }
 
 async function listing(
@@ -105,9 +137,18 @@ async function listing(
 	people: RecordingPeople,
 	speaker: string
 ): Promise<Response> {
-	const lines = playableBy(await allLines(bucket, id), speaker);
-	const body: RecordingListing = { id, startedAt: people.startedAt, names: people.names, lines };
-	if (speaker === STORYTELLER) body.timeline = Boolean(await bucket.head(timelineKey(id)));
+	const ended = await endedAt(bucket, id, people, speaker);
+	const all = opensAll(people, speaker, ended);
+	const { lines, clips, bytes } = await readRecording(bucket, id);
+	const body: RecordingListing = {
+		id,
+		startedAt: people.startedAt,
+		names: people.names,
+		lines: playableBy(lines, speaker, all),
+		clips
+	};
+	if (speaker === STORYTELLER || all) body.timeline = Boolean(await bucket.head(timelineKey(id)));
+	if (people.owner === speaker) Object.assign(body, { owner: true, bytes, all, endedAt: ended });
 	return Response.json(body, { headers: noStore });
 }
 
@@ -115,32 +156,34 @@ async function playLine(
 	bucket: R2Bucket,
 	id: string,
 	lineId: string,
-	speaker: string
+	speaker: string,
+	all: boolean
 ): Promise<Response> {
 	if (!isLineId(lineId)) return text('Not found', 404);
 	const object = await bucket.get(lineKey(id, lineId));
 	const line = object && lineFromMetadata(object.key, object.customMetadata);
-	if (!object || !line || !mayPlay(line, speaker)) return text('Not found', 404);
+	if (!object || !line || !(all || mayPlay(line, speaker))) return text('Not found', 404);
 	return new Response(object.body, {
 		headers: { ...noStore, 'Content-Type': WEBM_TYPE }
 	});
 }
 
-/** The game's timeline: the Storyteller's to add, and so far theirs alone to read. */
+/** The game's timeline: the Storyteller's to add, and theirs and the owner's (after Game over) to read. */
 async function timeline(
 	request: Request,
 	bucket: R2Bucket,
 	id: string,
-	speaker: string
+	speaker: string,
+	all: boolean
 ): Promise<Response> {
-	if (speaker !== STORYTELLER) return text('Not found', 404);
-	if (request.method === 'GET') {
+	if (request.method === 'GET' && (speaker === STORYTELLER || all)) {
 		const object = await bucket.get(timelineKey(id));
 		if (!object) return text('Not found', 404);
 		return new Response(object.body, {
 			headers: { ...noStore, 'Content-Type': 'application/json' }
 		});
 	}
+	if (speaker !== STORYTELLER) return text('Not found', 404);
 	if (request.method !== 'PUT') return text('Method not allowed', 405);
 	const body = await readCappedText(request, MAX_TIMELINE);
 	if (body === undefined) return text('Too large', 413);
@@ -157,13 +200,34 @@ async function timeline(
 async function deleteVoice(bucket: R2Bucket, id: string, speaker: string): Promise<Response> {
 	// A clip begun before now that arrives after it is refused (takeClip).
 	await bucket.put(deletedKey(id, speaker), String(Date.now()));
-	const mine = (await allLines(bucket, id)).filter((line) => line.speaker === speaker);
+	const mine = (await readRecording(bucket, id)).lines.filter((line) => line.speaker === speaker);
 	const keys = [
 		...mine.map((line) => lineKey(id, line.id)),
 		...(await clipsOf(bucket, id, speaker))
 	];
 	for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
 	return Response.json({ deleted: keys.length }, { headers: noStore });
+}
+
+/** One clip of someone's camera: anyone with a key may see it, as it was filmed in the open. */
+async function showClip(
+	bucket: R2Bucket,
+	id: string,
+	of: string,
+	startedAt: number
+): Promise<Response> {
+	let speaker: string;
+	try {
+		speaker = decodeURIComponent(of);
+	} catch {
+		return text('Not found', 404);
+	}
+	const object = Number.isSafeInteger(startedAt)
+		? await bucket.get(clipKey(id, speaker, startedAt))
+		: null;
+	const type = clipType(object?.httpMetadata?.contentType ?? null);
+	if (!object || !type) return text('Not found', 404);
+	return new Response(object.body, { headers: { ...noStore, 'Content-Type': type } });
 }
 
 /** The names of every clip of `speaker`'s camera in the recording. */
