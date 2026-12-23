@@ -111,6 +111,13 @@ export const GUIDE_TOP: GuideField[] = [
 			'A game of your own only: its version, 1 or more. Raise it with every change, so a mode written for an older version can say so.'
 	},
 	{
+		name: 'fitsFrom',
+		type: 'whole number',
+		required: false,
+		about:
+			'A game of your own only: the oldest version whose modes and special rules still play right, up to its own version. New game marks the ones written before it as for older rules. Raise it to the new version when a change could break them. Left out, only those written for this version fit.'
+	},
+	{
 		name: 'categories',
 		type: 'list of text',
 		required: false,

@@ -14,7 +14,7 @@ import { appGames, checkGames, type GameNames } from './games.ts';
 import { heldGameNames, readHeldFiles } from './held-files.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
-import { readCategories, readGameParts } from '#lib/core/data/ruleset/read.ts';
+import { checkFitsFrom, readCategories, readGameParts } from '#lib/core/data/ruleset/read.ts';
 import {
 	TABLE_READERS,
 	tableKindOf,
@@ -154,6 +154,7 @@ function checkGameHeader(
 	rulesOnly(value, 'a game', add);
 	const read = new Issues();
 	const categories = readCategories(value.categories, 'categories', read);
+	checkFitsFrom(value, read);
 	addAll(read, add);
 	return categories;
 }
@@ -455,6 +456,7 @@ const FILE_FIELDS: readonly string[] = [
 	'conflictsWith',
 	'setup',
 	'version',
+	'fitsFrom',
 	'categories',
 	'fonts',
 	...CONTENT_FIELDS,
@@ -490,6 +492,8 @@ function checkHeader(
 	// categories.
 	if (fileKind(value) !== 'game') {
 		checkGames(value.games, add, named);
+		if (value.fitsFrom !== undefined)
+			add('fitsFrom', 'only a game of its own has versions that fit');
 		if (value.categories !== undefined) add('categories', 'only a game of its own has categories');
 		if (value.fonts !== undefined) add('fonts', 'only a game of its own has fonts');
 		for (const field of CONTENT_FIELDS)

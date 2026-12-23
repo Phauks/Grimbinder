@@ -67,7 +67,7 @@
 				>
 			{:else}<div class="nomination">{@render lines(nomination, false)}</div>{/if}
 		</li>
-	{:else}<NoneState as="li" />{/each}
+	{:else}<NoneState as="li" icon="vote" text={t('none.nominations')} />{/each}
 </ol>
 
 <style>
