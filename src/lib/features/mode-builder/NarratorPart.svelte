@@ -292,7 +292,7 @@
 		border: 1px solid var(--border); /* px-ok: hairline */
 		border-radius: 99rem;
 		background: var(--surface-raised);
-		line-height: 1.5;
+		line-height: calc(1.5 * var(--line-spacing));
 	}
 	/* A pause of its own stands out from the usual ones. */
 	.pause[data-own] span {
