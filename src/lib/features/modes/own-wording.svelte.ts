@@ -6,6 +6,7 @@ import {
 } from '#lib/core/modes/index.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { aboutApproved } from './approved-about.ts';
+import { customRules } from './custom-rules.svelte.ts';
 
 /**
  * Whether a mode's own wording (its description, its Storyteller instructions) shows as it
@@ -16,7 +17,7 @@ export function showsOwnWording(mode: GameMode | SpecialRule): boolean {
 	return (
 		(mode.kind === 'special-rule'
 			? // Added here, or brought by a script or a game.
-				!specialRuleById(mode.id)
+				!specialRuleById(mode.id) || customRules.list.some((r) => r.id === mode.id)
 			: !gameModeById(mode.id)) || preferences.current.ownWording
 	);
 }

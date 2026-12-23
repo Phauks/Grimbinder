@@ -72,8 +72,9 @@
 <!-- The one About in the app: its own page in the menu's App group, since it holds no settings
      (2026-10-23; it was a Settings section before). -->
 <Page title={t('shell.about')}>
-	<!-- The app's name as its wordmark, then what it is on the next line (Trevor, 2026-11-16). -->
-	<p><AppName /><br />{t('shell.aboutIntro')}</p>
+	<!-- The app's logo, then what the app is under it (Trevor, 2026-11-16). -->
+	<div class="logo"><AppName /></div>
+	<p>{t('shell.aboutIntro')}</p>
 	<dl>
 		<dt>{t('shell.aboutVersion')}</dt>
 		<!-- Check for updates sits small beside the version, with when it last checked and the
@@ -130,8 +131,12 @@
 </Page>
 
 <style>
+	.logo {
+		--logo-height: calc(5 * var(--u));
+		margin-top: var(--space-3);
+	}
 	p {
-		margin: var(--space-3) 0;
+		margin: 0 0 var(--space-3);
 	}
 	dl {
 		margin: 0;

@@ -84,5 +84,9 @@
 			"stage": "minions",
 			"after": "pithag"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Fear"],
+		"other": ["Fear"]
 	}
 }

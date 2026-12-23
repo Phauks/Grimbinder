@@ -257,7 +257,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		onOwnDevices: ownDevices('sounds-fishy')
 	}),
 	election('crooked-council', () => resolve('/crooked-council')),
-	election('avalon', () => resolve('/avalon')),
+	election('dry-county', () => resolve('/dry-county')),
 	oneNight(nightRules('one-night'), () => resolve('/one-night')),
 	oneNight(nightRules('cheese-thief'), () => resolve('/cheese-thief')),
 	// Two Rooms keeps no game on this device (the room server holds it), so there is none to clear.

@@ -58,5 +58,8 @@
 			"stage": "stops-kills",
 			"after": "lunatic"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Chosen"]
 	}
 }

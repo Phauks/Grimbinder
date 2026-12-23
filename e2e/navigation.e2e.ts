@@ -147,7 +147,8 @@ test.describe('on a computer', () => {
 	// Trevor (2026-10-29): "modals get buttons, locations get the current". Every menu row goes
 	// to a place; Profile, Settings, Full screen (where the browser can, since the board's menu went into its
 	// pane, 2026-11-18), Install app (where the browser can install, as this Android
-	// one can, 2026-11-16), Submit feedback and the build switch are buttons under the sections.
+	// one can, 2026-11-16), Submit feedback and Check for updates (2026-12-23) are buttons under the
+	// sections.
 	test('menu rows only go to places; actions are buttons under them', async ({ page }) => {
 		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
 		await page.goto('/');
@@ -163,7 +164,8 @@ test.describe('on a computer', () => {
 			'Settings',
 			'Full screen',
 			'Install app',
-			'Submit feedback'
+			'Submit feedback',
+			'Check for updates'
 		]);
 		// A label that wraps (a larger text size) stays at the start, beside its icon (2026-11-06).
 		for (const action of await nav.getByTestId(/^nav-action-/).all()) {
