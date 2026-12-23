@@ -1,5 +1,5 @@
 /**
- * The phone's tilt sensor, for a game held on the forehead (Heads Up!). iPhone and iPad ask the
+ * The phone's tilt sensor, for a game held on the forehead (Under Your Hat). iPhone and iPad ask the
  * player first, and only from a tap (DeviceOrientationEvent.requestPermission,
  * https://www.w3.org/TR/orientation-event/), so `allowTilt` runs in Start's tap; other browsers
  * have nothing to ask. A device without the sensor, or a no, sends nothing: the game's buttons

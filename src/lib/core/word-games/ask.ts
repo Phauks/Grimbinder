@@ -2,7 +2,7 @@
  * The rounds of a secret word game of questions, played by its file (`ask-rules.ts`): cards are
  * dealt, then the table asks the one player known to have the word until someone says it, or time
  * or the answers run out. Then someone is looked for among those who knew it in secret: whoever
- * found the word may be voted on first (Insider), and a role that shows itself (Werewords' hunt
+ * found the word may be voted on first (Leading Question), and a role that shows itself (Moonword's hunt
  * for the Seer) or the whole table names them. Everyone tied for the most votes is named, and
  * naming the one looked for wins it.
  *

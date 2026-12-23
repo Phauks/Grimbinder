@@ -272,7 +272,7 @@ describe('Sketchy Character', () => {
 
 	/** Animals: Phony Cal (seat 2), Bea (seat 1) draws first. */
 	const game = () => startClues(RULES, SETUP, sequence(0, 0.5, 0.25));
-	/** Question Master Alex (seat 0), Phony Dee (seat 3). */
+	/** Patron Alex (seat 0), Phony Dee (seat 3). */
 	const masterGame = () => startClues(RULES, { ...SETUP, list: MASTER }, sequence(0, 0.5));
 	const written = () => wordWritten(masterGame(), ' Food ', ' Pizza ');
 
@@ -282,7 +282,7 @@ describe('Sketchy Character', () => {
 		expect(cardOf(g, 0)).toEqual({ category: 'Animals', word: g.round.word });
 	});
 
-	it('the Question Master writes the word, and neither draws nor holds a card', () => {
+	it('the Patron writes the word, and neither draws nor holds a card', () => {
 		// Rulebook: "Cannot participate in drawing."
 		expect(masterGame().round).toMatchObject({ master: 0, phase: 'word' });
 		const g = written();
@@ -312,7 +312,7 @@ describe('Sketchy Character', () => {
 		expect(draw(after).round.strokes).toEqual([{ seat: 1, points: [0.25, 0.5, 0.5, 8, 0, 1] }]);
 	});
 
-	it('a tie for the most pointing lets the Phony go, and they score with the Question Master', () => {
+	it('a tie for the most pointing lets the Phony go, and they score with the Patron', () => {
 		// Rulebook: "(Not pointed to the most or has received the same number of votes as other artists.)"
 		// Rulebook: "Fake artist and QM win. The phony artist and QM earn 2 points each."
 		const g = voted(toVote(written()), null);
@@ -334,7 +334,7 @@ describe('Sketchy Character', () => {
 		expect(g.points).toEqual([0, 1, 1, 0, 1]);
 	});
 
-	it('the first to 5 points wins, and the Question Master passes to the left', () => {
+	it('the first to 5 points wins, and the Patron passes to the left', () => {
 		// Rulebook: "The first player to earn 5 points is the winner."
 		// Rulebook: "the person to the left of the QM becomes the next QM."
 		const g = masterGame();
@@ -343,7 +343,7 @@ describe('Sketchy Character', () => {
 		expect(gameWinners({ ...g, points: [5, 3, 5, 0, 0] })).toEqual([0, 2]);
 	});
 
-	it('needs three artists besides a Question Master', () => {
+	it('needs three artists besides a Patron', () => {
 		expect(setupProblem(RULES, { ...SETUP, players: ['A', 'B', 'C'], list: MASTER })).toBe(
 			'players'
 		);

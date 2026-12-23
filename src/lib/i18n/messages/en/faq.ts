@@ -10,7 +10,7 @@ export const faq = {
 		'No. You can run a game, or join one with its code, without signing in. An account is for public games, friends, groups and publishing. It also keeps your games and scripts the same on all your devices.',
 	'faq.phones': 'Does every player need a device?',
 	'faq.phones.answer':
-		'Usually not. Most games can be played in person from one device. Players who want to join on their own device open this site and type the room code, with nothing to install. {game} does need a device each.',
+		'Usually not. Most games can be played in person from one device. Players who want to join on their own device open this site and type the room code, with nothing to install. A game that keeps its players in two rooms does need a device each.',
 	'faq.host': 'Does someone have to run the game?',
 	'faq.host.answer':
 		'It depends on the game. In {newGame}, the app can run the ones marked "{mark}".',

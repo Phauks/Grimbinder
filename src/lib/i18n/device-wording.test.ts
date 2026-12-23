@@ -11,7 +11,7 @@ const ABOUT_A_PHONE = [
 	/^settings\.install\./,
 	/** Any device's screen, touched or clicked. */
 	/^settings\.soundOutputTownHeard$/,
-	/** Heads Up! is played with a phone held to the forehead. */
+	/** Under Your Hat is played with a phone held to the forehead. */
 	/^word-games\.onForehead$/,
 	/^showcase\.headsUpLine$/,
 	/** A phone number. */

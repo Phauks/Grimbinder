@@ -64,7 +64,7 @@ export interface TableGame {
 	rounds?: boolean;
 	/** Players can be out by its end (voted out, killed), so History counts deaths. */
 	deaths?: boolean;
-	/** A round can end with no one winning (Insider's word not found). */
+	/** A round can end with no one winning (Leading Question's word not found). */
 	nobody?: boolean;
 	/** Its own screen. */
 	screen(): string;

@@ -163,7 +163,7 @@ describe("a one night game's entries as forms", () => {
 	it.each(NIGHT_FILES)(
 		'reads every bundled entry and writes it back the same: %s',
 		(path, file) => {
-			const forms = nightForms(nightOf(path)!);
+			const forms = nightForms(nightRules(path));
 			for (const test of rawTests(file)) {
 				for (const entry of test.steps as RawEntry[]) {
 					const form = formOf(entry, forms);
@@ -195,7 +195,7 @@ describe("a one night game's entries as forms", () => {
 	it.each(NIGHT_FILES)(
 		'names seats by place without changing what a test comes to: %s',
 		(path, raw) => {
-			const rules = nightOf(path)!;
+			const rules = nightRules(path);
 			const file = raw as Record<string, unknown>;
 			const outcomes = (tests: unknown[]) => {
 				const read = parseItemTests({ ...file, tests }, NIGHT_KIT);

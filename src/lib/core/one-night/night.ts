@@ -11,7 +11,7 @@ import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { RoundClock } from '../word-games/table.ts';
 import { roleOf, teamOf, type NightRules } from './rules.ts';
 
-/** `takes`: someone voted out says whom they take with them (One Night's Hunter). */
+/** `takes`: someone voted out says whom they take with them (Before Sunup's Quick Draw). */
 export type NightPhase = 'night' | 'learn' | 'day' | 'takes' | 'done';
 
 export interface NightGame {
@@ -102,7 +102,7 @@ export function takeTargets(game: NightGame): number[] {
 /** A seat as the vote finds it. */
 export interface EndSeat {
 	role: string;
-	/** Its side: its role's, unless the night moved it (Cheese Thief's Followers). */
+	/** Its side: its role's, unless the night moved it (The Pie Thief's Followers). */
 	team: string;
 	out: boolean;
 }

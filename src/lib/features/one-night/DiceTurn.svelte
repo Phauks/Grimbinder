@@ -10,7 +10,7 @@
 	import RoleCard from './RoleCard.svelte';
 
 	/**
-	 * One player's turn in the night of a game of dice (Cheese Thief): the same on one
+	 * One player's turn in the night of a game of dice (The Pie Thief): the same on one
 	 * phone passed round and on each player's own device (Trevor, 2026-12-18: "Design for multiple options"). The first round
 	 * shows their role and dice and takes their choice (the hour to wake with two dice, the
 	 * taker's followers, a peek by one awake alone, both tapped round the table with `picks`); the

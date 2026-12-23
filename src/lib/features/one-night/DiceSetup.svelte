@@ -18,7 +18,7 @@
 	import PlayedOn from './PlayedOn.svelte';
 
 	/**
-	 * The first screen of a one night game of dice, as Cheese Thief is, after New game picked the game (Trevor, 2026-12-18): how
+	 * The first screen of a one night game of dice, as The Pie Thief is, after New game picked the game (Trevor, 2026-12-18): how
 	 * the table plays, the players (`seats`: names typed on one phone, or who joined the room),
 	 * the roles (what the sheet deals, and any the host may switch on) and the day clock,
 	 * then the deal.
@@ -92,7 +92,7 @@
 <PageSection title={t('one-night.roles')}>
 	<p class="line">{t('one-night.deals', { count: size, roles: deals })}</p>
 	{#if twoDice(rules, size)}<p class="line">{t('one-night.twoDice', { count: size })}</p>{/if}
-	{#if gains}<p class="line" data-testid="cheese-followers">{gains}</p>{/if}
+	{#if gains}<p class="line" data-testid="followers">{gains}</p>{/if}
 	{#each rules.types as { id, one, ability, optional: rule } (id)}
 		{#if rule}
 			{@const on = optional.includes(id)}

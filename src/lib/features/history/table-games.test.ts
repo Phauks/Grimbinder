@@ -142,7 +142,7 @@ describe('the games played without a board, as History counts them', () => {
 		expect(end('caught')?.seats[0].dead).toBe(true);
 	});
 
-	it('A Phony: the Question Master wins with the Phony', () => {
+	it('Sketchy Character: the Patron wins with the Phony', () => {
 		const game = startClues(wordRules('sketchy-character'), { ...places, list: 'master' }, first);
 		const { roles, master = -1 } = game.round;
 		const phony = roles.indexOf('phony');
@@ -152,7 +152,7 @@ describe('the games played without a board, as History counts them', () => {
 		});
 		expect(ended?.winner).toBe('phony');
 		expect(wonBy(ended?.seats ?? []).sort()).toEqual([phony, master].sort());
-		expect(ended?.seats[master]).toMatchObject({ role: 'master', roleName: 'Question Master' });
+		expect(ended?.seats[master]).toMatchObject({ role: 'master', roleName: 'Patron' });
 	});
 
 	it('Under Your Hat: whoever has the most points wins, on no side', () => {

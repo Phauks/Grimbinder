@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
-import twoRooms from '../src/lib/core/data/ruleset/two-rooms.json' with { type: 'json' };
+import twoCabins from '../src/lib/core/testing/games/two-cabins.game.json' with { type: 'json' };
 import { chooseGame } from './new-game.ts';
 
 /**
@@ -7,7 +7,7 @@ import { chooseGame } from './new-game.ts';
  * its file goes in the Library, New game lists it, and phones that have no copy of the file play
  * it in a room, with its own cards, sides and rounds.
  */
-const { alignments, types, setup, rooms } = twoRooms;
+const { alignments, types, setup, rooms } = twoCabins.game;
 const FILE = {
 	kind: 'game',
 	format: 2,
@@ -67,7 +67,7 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 	const phones = [page];
 	for (const name of names.slice(1)) phones.push(await phoneJoins(browser, testInfo, code, name));
 	await expect(page.getByTestId('two-rooms-lobby')).toContainText('Dee');
-	await expect(page.getByText('Harbour Survivor')).toBeVisible();
+	await expect(page.getByText('Harbour Daredevil')).toBeVisible();
 	await expect(page.getByTestId('two-rooms-rounds')).toContainText('1 round');
 	await expect(page.getByRole('textbox', { name: 'Round 1' })).toHaveValue('0:10');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -105,7 +105,7 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 		await expect(phone.getByTestId('two-rooms-winner')).toHaveText(
 			/^(Blue team wins|Cellar crew win)$/
 		);
-		await expect(phone.getByTestId('two-rooms-results')).toContainText('Harbour President');
+		await expect(phone.getByTestId('two-rooms-results')).toContainText('Harbour Mayor');
 	}
 });
 

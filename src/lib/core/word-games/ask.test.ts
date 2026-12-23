@@ -1,6 +1,6 @@
 /**
  * What the secret word games of questions keep beside their rules, which their own tests files
- * (`data/ruleset/insider.tests.json`, `werewords.tests.json`) encode: the clocks, the deal, the
+ * (`testing/games/leading-question.tests.json`, `moonword.tests.json`) encode: the clocks, the deal, the
  * setup and the saved game.
  */
 import { askRules } from '#lib/core/testing/games/game-files.test-support.ts';

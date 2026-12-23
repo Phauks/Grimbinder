@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { seatList, winLines } from './learned-lines.ts';
 
-	/** Who got the most votes and who wins Cheese Thief, in the middle of the table at the end. */
+	/** Who got the most votes and who wins The Pie Thief, in the middle of the table at the end. */
 	interface Props {
 		rules: NightRules;
 		end: NonNullable<DiceTableView['end']>;

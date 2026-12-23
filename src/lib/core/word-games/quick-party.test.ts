@@ -15,8 +15,8 @@ import {
 } from './quick-party.ts';
 import type { QuickGame } from './quick.ts';
 
-const HEADS_UP = quickRules();
-const PARTY = quickParty(HEADS_UP);
+const QUICK = quickRules();
+const PARTY = quickParty(QUICK);
 
 const none = () => 0;
 const table = () => PARTY.start({ seconds: 60, list: 'movies' }, ['Alex', 'Bea', 'Cal'], none, 0);
@@ -126,12 +126,12 @@ describe('a quick guessing game on each player’s own device', () => {
 		expect(parseQuickAction({ type: 'remark', at: 1 })).toEqual({ type: 'remark', at: 1 });
 		expect(parseQuickAction({ type: 'next', turn: 1 })).toEqual({ type: 'next', turn: 1 });
 
-		expect(parseQuickSetup(HEADS_UP, { seconds: 60, list: 'movies' }, 2)).toEqual({
+		expect(parseQuickSetup(QUICK, { seconds: 60, list: 'movies' }, 2)).toEqual({
 			seconds: 60,
 			list: 'movies'
 		});
 		expect(
-			parseQuickSetup(HEADS_UP, { seconds: 60, list: 'own', ownWords: ['Moon'] }, 2)
+			parseQuickSetup(QUICK, { seconds: 60, list: 'own', ownWords: ['Moon'] }, 2)
 		).toBeTruthy();
 		for (const [bad, seats] of [
 			[null, 2],
@@ -141,6 +141,6 @@ describe('a quick guessing game on each player’s own device', () => {
 			[{ seconds: 60 }, 2],
 			[{ seconds: 60, list: 'own', ownWords: [1] }, 2]
 		] as const)
-			expect(parseQuickSetup(HEADS_UP, bad, seats)).toBeNull();
+			expect(parseQuickSetup(QUICK, bad, seats)).toBeNull();
 	});
 });

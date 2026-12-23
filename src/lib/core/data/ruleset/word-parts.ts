@@ -70,7 +70,7 @@ export const WORD_PARTS = {
 				master: opt(
 					about(
 						'The host may have a player write each round’s word, in turn, instead of a list. They take no other part, and score with those who hold no word.',
-						obj({ one: about('Their name (“Question Master”).', STR) })
+						obj({ one: about('Their name (“Patron”).', STR) })
 					)
 				)
 			})

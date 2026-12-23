@@ -7,7 +7,7 @@
 	import type { SeatMark } from '#lib/ui/seating/SeatRing.svelte';
 
 	/**
-	 * One Night's and Cheese Thief's table, on one phone passed round and on each player's own
+	 * Before Sunup's and The Pie Thief's table, on one phone passed round and on each player's own
 	 * device alike, on the one game screen (TableGameScreen): the players in a ring, the day clock
 	 * or the game's own middle, and the turn. Whatever the turn asks for is a tap on a seat
 	 * (`picks`).

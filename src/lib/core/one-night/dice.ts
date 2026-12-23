@@ -1,5 +1,5 @@
 /**
- * A one night game of dice (Trevor, 2026-12-18, Cheese Thief beside One Night): one taker and the
+ * A one night game of dice (Trevor, 2026-12-18, The Pie Thief beside Before Sunup): one taker and the
  * rest asleep. Each player's die is the hour they wake; the taker acts at theirs, whoever else is
  * awake. Anyone else awake alone may peek at another player's die; awake with others, they see
  * who is up, the taker too. At most tables the taker gains followers. Then everyone points at
@@ -257,7 +257,7 @@ export const took = (game: DiceGame, target: number): DiceGame =>
 
 /**
  * Each seat as the vote finds it. A follower is on the taker's side, unless their own side wins
- * only by its roles' ways (the Fall Mouse plays alone whoever they follow).
+ * only by its roles' ways (the Patsy plays alone whoever they follow).
  */
 export function endSeats(game: DiceGame): EndSeat[] {
 	const rules = game.rules;

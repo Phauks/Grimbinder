@@ -1,7 +1,7 @@
 /**
  * The secret word games of questions on each player's own device: the clock kept by the room, the
  * word sent only to those who know it, and what the host may do. The rules themselves are in each
- * game's own tests file (`data/ruleset/insider.tests.json`, `werewords.tests.json`).
+ * game's own tests file (`testing/games/leading-question.tests.json`, `moonword.tests.json`).
  */
 import { askRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';

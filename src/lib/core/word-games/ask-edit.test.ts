@@ -189,7 +189,7 @@ describe('what follows them', () => {
 	});
 
 	it('has something to read for every side', () => {
-		const game = { ...tipster, alignments: [...tipster.alignments, { id: 'x', name: 'X' }] };
+		const game = { ...leading, alignments: [...leading.alignments, { id: 'x', name: 'X' }] };
 		const read = withAskLines(askDraft(game), (team) => `${team} win.`);
 		expect(read.alignments[2]!.winLine).toBe('X win.');
 		expect(read.alignments[0]).toEqual(leading.alignments[0]);

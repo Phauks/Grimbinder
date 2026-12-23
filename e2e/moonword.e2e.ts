@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame } from './new-game.ts';
+import { addGameFiles } from './game-files.ts';
 import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
 /**
- * Werewords (Trevor, 2026-12-17, the fifth of the secret word family), on one phone passed round
+ * Moonword (Trevor, 2026-12-17, the fifth of the secret word family), on one phone passed round
  * the table and then kept by the Mayor as the answer board: each player sees their secret role,
  * the Mayor, the Seer and the werewolf the word too; the Mayor answers from a limited stock on
  * the day clock; then the werewolves hunt the Seer, or the table hunts a werewolf.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
-const KEY = 'grim-games:werewords-game:v1';
+const KEY = 'grim-games:wildheart-moonword-game:v1';
 
 const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
@@ -23,14 +24,14 @@ async function saved(page: Page): Promise<Saved> {
 
 /** Where the Mayor, the Seer and the Werewolf sit, and the word. */
 async function startAndDeal(page: Page) {
-	await createGame(page, 'Werewords (Beta)', /\/werewords$/);
+	await createGame(page, 'Moonword', /\/question-games\/wildheart-moonword$/);
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const { answerer, roles, word } = (await saved(page)).round;
 	const [seer, werewolf] = [roles.indexOf('seer'), roles.indexOf('werewolf')];
 	const round = { mayor: answerer, seer, werewolf, word };
 	for (const [seat, name] of PLAYERS.entries()) {
-		await expect(page.getByTestId('werewords')).toContainText(
+		await expect(page.getByTestId('wildheart-moonword')).toContainText(
 			new RegExp(`Pass the device to\\s*${name}`)
 		);
 		const hold = page.getByTestId('word-game-card');
@@ -47,20 +48,22 @@ async function startAndDeal(page: Page) {
 			.getByRole('button', { name: seat === 4 ? 'Seen, on to the questions' : 'Seen, pass it on' })
 			.tap();
 	}
-	await expect(page.getByTestId('werewords')).toHaveAttribute('data-phase', 'ask');
+	await expect(page.getByTestId('wildheart-moonword')).toHaveAttribute('data-phase', 'ask');
 	return round;
 }
+
+test.beforeEach(({ page }) => addGameFiles(page, 'moonword'));
 
 test('the Mayor answers from the board, the word is found and the werewolves miss the Seer', async ({
 	page
 }) => {
 	const round = await startAndDeal(page);
-	await expect(page.getByTestId('werewords-clock')).toHaveText('4:00');
+	await expect(page.getByTestId('wildheart-moonword-clock')).toHaveText('4:00');
 	await page.getByRole('button', { name: 'Start the clock' }).tap();
-	const board = page.getByTestId('werewords-board');
+	const board = page.getByTestId('wildheart-moonword-board');
 	await board.getByRole('button', { name: 'Yes', exact: true }).tap();
 	await board.getByRole('button', { name: 'No', exact: true }).tap();
-	await expect(page.getByTestId('werewords-yes-no')).toHaveText('34');
+	await expect(page.getByTestId('wildheart-moonword-yes-no')).toHaveText('34');
 	await board.getByRole('button', { name: /^So close/ }).tap();
 	await expect(board.getByRole('button', { name: /^So close/ })).toBeDisabled();
 	await page.getByRole('button', { name: 'Correct' }).tap();
@@ -71,7 +74,7 @@ test('the Mayor answers from the board, the word is found and the werewolves mis
 	for (const index of known) await expect(seat(page, index)).toBeDisabled();
 	await seat(page, PLAYERS.indexOf(wrong)).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
-	await expect(page.getByTestId('werewords-outcome')).toHaveText(
+	await expect(page.getByTestId('wildheart-moonword-outcome')).toHaveText(
 		`The Werewolves named ${wrong}, not the Seer. The Village wins.`
 	);
 	await page.getByRole('button', { name: 'Next round' }).tap();
@@ -91,7 +94,7 @@ test('when time runs out, the table points at the werewolf and catches them', as
 	const werewolf = PLAYERS[round.werewolf];
 	await seat(page, round.werewolf).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
-	await expect(page.getByTestId('werewords-outcome')).toHaveText(
+	await expect(page.getByTestId('wildheart-moonword-outcome')).toHaveText(
 		`${werewolf} was a Werewolf, and was caught. The Village wins.`
 	);
 });
@@ -102,10 +105,12 @@ test('on their own devices the Mayor answers for all to see, and the werewolf na
 }, testInfo) => {
 	test.setTimeout(150_000);
 	const names = ['Alex', 'Bea', 'Cal', 'Dee'];
-	const code = await hostRoom(page, 'Werewords (Beta)', 'werewords');
+	const code = await hostRoom(page, 'Moonword', 'question-games/wildheart-moonword');
 	const phones = [page];
 	for (const name of names.slice(1))
-		phones.push(await phoneJoins(browser, testInfo, 'werewords', code, name));
+		phones.push(
+			await phoneJoins(browser, testInfo, 'question-games/wildheart-moonword', code, name)
+		);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const cards = await lookAtCards(phones);
 	const mayor = cards.findIndex((card) => card.includes('Mayor'));
@@ -113,28 +118,28 @@ test('on their own devices the Mayor answers for all to see, and the werewolf na
 	const werewolf = cards.findIndex((card) => card.includes('Werewolf'));
 
 	// The clock runs by itself once everyone has looked; the board is on the Mayor's device.
-	await expect(phones[seer].getByTestId('werewords-clock')).toHaveText(/^3:\d\d$/);
-	await expect(phones[seer].getByTestId('werewords-board')).toHaveCount(0);
-	const board = phones[mayor].getByTestId('werewords-board');
+	await expect(phones[seer].getByTestId('wildheart-moonword-clock')).toHaveText(/^3:\d\d$/);
+	await expect(phones[seer].getByTestId('wildheart-moonword-board')).toHaveCount(0);
+	const board = phones[mayor].getByTestId('wildheart-moonword-board');
 	await board.getByRole('button', { name: 'No', exact: true }).tap();
 	for (const phone of phones) {
-		await expect(phone.getByTestId('werewords-last')).toHaveText('No');
-		await expect(phone.getByTestId('werewords-yes-no')).toHaveText('35');
+		await expect(phone.getByTestId('wildheart-moonword-last')).toHaveText('No');
+		await expect(phone.getByTestId('wildheart-moonword-yes-no')).toHaveText('35');
 	}
 	await board.getByRole('button', { name: 'Correct' }).tap();
 
 	for (const phone of phones) {
-		await expect(phone.getByTestId('werewords')).toHaveAttribute('data-phase', 'name');
+		await expect(phone.getByTestId('wildheart-moonword')).toHaveAttribute('data-phase', 'name');
 		await expect(phone.getByTestId(`table-seat-${werewolf}`)).toContainText('Werewolf');
 	}
 	await expect(phones[seer].getByTestId('vote')).toHaveCount(0);
 	await phones[werewolf].getByTestId(`table-seat-${seer}`).tap();
 	await phones[werewolf].getByTestId('vote').tap();
 	for (const phone of phones)
-		await expect(phone.getByTestId('werewords-outcome')).toHaveText(
+		await expect(phone.getByTestId('wildheart-moonword-outcome')).toHaveText(
 			`The Werewolves named ${names[seer]}, the Seer. The Werewolves win.`
 		);
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	for (const phone of phones)
-		await expect(phone.getByTestId('werewords')).toHaveAttribute('data-phase', 'deal');
+		await expect(phone.getByTestId('wildheart-moonword')).toHaveAttribute('data-phase', 'deal');
 });

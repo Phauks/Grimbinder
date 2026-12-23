@@ -1,48 +1,47 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
+import { addGameFiles } from './game-files.ts';
 import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
 
 /**
- * Cheese Thief on one phone passed round (Trevor, 2026-12-18): New game only picks the game,
+ * The Pie Thief on one phone passed round (Trevor, 2026-12-18): New game only picks the game,
  * its own screen sets it up; each player sees their role and die, makes their choice, then
  * learns who was awake with them; the table votes and the phone says who won.
  */
-const GAME_KEY = 'grim-games:cheese-thief-game:v1';
+const GAME_KEY = 'grim-games:wildheart-pie-thief-game:v1';
 
 async function turn(page: Page, name: string) {
-	await expect(page.getByTestId('cheese-thief')).toContainText(
+	await expect(page.getByTestId('wildheart-pie-thief')).toContainText(
 		new RegExp(`Pass the device to\\s*${name}`)
 	);
 	await page.getByTestId('show-turn').tap();
 }
 
-test('New game picks Cheese Thief, and its own screen sets it up and deals', async ({ page }) => {
+test.beforeEach(({ page }) => addGameFiles(page, 'pie-thief'));
+
+test('New game picks The Pie Thief, and its own screen sets it up and deals', async ({ page }) => {
 	await page.goto('/new');
-	await chooseGame(page, 'Cheese Thief (Beta)');
+	await chooseGame(page, 'The Pie Thief');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/cheese-thief$/);
+	await expect(page).toHaveURL(/\/one-night\/wildheart-pie-thief$/);
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee', 'Eli']);
-	await expect(page.getByTestId('cheese-followers')).toHaveText(
-		'The Cheese Thief gains 1 Follower.'
-	);
-	// The Fall Mouse needs six players.
-	await expect(
-		page.getByRole('checkbox', { name: /Fall Mouse/, includeHidden: true })
-	).toBeDisabled();
+	await expect(page.getByTestId('followers')).toHaveText('The The Pie Thief gains 1 Follower.');
+	// The Patsy needs six players.
+	await expect(page.getByRole('checkbox', { name: /Patsy/, includeHidden: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
-	await expect(page.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'night');
+	await expect(page.getByTestId('wildheart-pie-thief')).toHaveAttribute('data-phase', 'night');
 });
 
-test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page }) => {
+test('a lone Farmhand peeks at the Pie Thief, who the table finds', async ({ page }) => {
 	await page.goto('/');
 	await page.evaluate((key) => {
 		localStorage.setItem(
 			key,
 			JSON.stringify({
 				format: 2,
-				game: 'cheese-thief',
+				game: 'pie-thief',
 				players: ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'],
-				roles: ['thief', 'sleepyhead', 'sleepyhead', 'sleepyhead', 'sleepyhead'],
+				roles: ['thief', 'farmhand', 'farmhand', 'farmhand', 'farmhand'],
 				dice: [[3], [3], [5], [2], [4]],
 				choices: [{}, {}, {}, {}, {}],
 				phase: 'night',
@@ -50,7 +49,7 @@ test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page 
 			})
 		);
 	}, GAME_KEY);
-	await page.goto('/cheese-thief');
+	await page.goto('/one-night/wildheart-pie-thief');
 
 	await turn(page, 'Alex');
 	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'thief');
@@ -69,7 +68,7 @@ test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page 
 	await expect(page.getByTestId('learned')).toContainText('Your Follower: Bea.');
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Bea');
-	await expect(page.getByTestId('learned')).toContainText('Alex took the cheese.');
+	await expect(page.getByTestId('learned')).toContainText('Alex took the pie.');
 	await expect(page.getByTestId('learned')).toContainText('You are now a Follower.');
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Cal');
@@ -82,7 +81,7 @@ test('a lone Sleepyhead peeks at the Thief, who the table finds', async ({ page 
 
 	await page.getByTestId('table-seat-0').tap();
 	await page.getByTestId('vote-done').tap();
-	await expect(page.getByTestId('sides')).toHaveText('The Sleepyheads win.');
+	await expect(page.getByTestId('sides')).toHaveText('The Farmhands win.');
 	const rows = page.getByTestId('every-card').locator('tbody tr');
 	await expect(rows.nth(1)).toContainText('Follower');
 	await expect(rows.nth(3).getByTestId('winner')).toBeVisible();
@@ -94,36 +93,34 @@ test('each player plays on their own device: the hours chosen at once, then ever
 	browser
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const code = await hostRoom(page, 'Cheese Thief (Beta)', 'cheese-thief');
+	const code = await hostRoom(page, 'The Pie Thief', 'one-night/wildheart-pie-thief');
 	const phones = [page];
 	for (const name of ['Bea', 'Cal', 'Dee'])
-		phones.push(await phoneJoins(browser, testInfo, 'cheese-thief', code, name));
-	await expect(page.getByTestId('cheese-followers')).toHaveText(
-		'The Cheese Thief gains no Followers.'
-	);
+		phones.push(await phoneJoins(browser, testInfo, 'one-night/wildheart-pie-thief', code, name));
+	await expect(page.getByTestId('followers')).toHaveText('The The Pie Thief gains no Followers.');
 	await expect(page.getByText('At 4 players everyone rolls two dice.')).toBeVisible();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
 
-	// Each sees their own role and two dice; a Sleepyhead picks the hour they wake at.
+	// Each sees their own role and two dice; a Farmhand picks the hour they wake at.
 	for (const phone of phones) {
-		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'night');
+		await expect(phone.getByTestId('wildheart-pie-thief')).toHaveAttribute('data-phase', 'night');
 		await expect(phone.getByTestId('dice').locator('strong')).toHaveCount(2);
 		const hours = phone.getByRole('radiogroup');
 		if (await hours.isVisible()) await hours.getByText('o’clock').first().tap();
 		await phone.getByTestId('turn-done').tap();
 	}
 	for (const phone of phones) {
-		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'learn');
+		await expect(phone.getByTestId('wildheart-pie-thief')).toHaveAttribute('data-phase', 'learn');
 		await expect(phone.getByTestId('learned')).toContainText('o’clock');
 		await phone.getByTestId('turn-done').tap();
 	}
 
-	await vote(phones[0], 'cheese-thief', 'Bea');
-	await vote(phones[1], 'cheese-thief', 'Alex');
-	await vote(phones[2], 'cheese-thief', 'Bea');
-	await vote(phones[3], 'cheese-thief', 'Bea');
+	await vote(phones[0], 'one-night/wildheart-pie-thief', 'Bea');
+	await vote(phones[1], 'one-night/wildheart-pie-thief', 'Alex');
+	await vote(phones[2], 'one-night/wildheart-pie-thief', 'Bea');
+	await vote(phones[3], 'one-night/wildheart-pie-thief', 'Bea');
 	for (const phone of phones) {
-		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'done');
+		await expect(phone.getByTestId('wildheart-pie-thief')).toHaveAttribute('data-phase', 'done');
 		await expect(phone.getByTestId('most-voted')).toHaveText('Most votes: Bea.');
 		await expect(phone.getByTestId('every-card').locator('tbody tr')).toHaveCount(4);
 	}

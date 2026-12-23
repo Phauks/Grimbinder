@@ -13,9 +13,9 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { diceNight } from './night-games.svelte.ts';
-	import CheeseEnd from './CheeseEnd.svelte';
-	import CheeseTurn from './CheeseTurn.svelte';
-	import CheeseResult from './CheeseResult.svelte';
+	import DiceEnd from './DiceEnd.svelte';
+	import DiceTurn from './DiceTurn.svelte';
+	import DiceResult from './DiceResult.svelte';
 	import MostVotesTurn from './MostVotesTurn.svelte';
 	import NightTable from './NightTable.svelte';
 	import TakeTurn from './TakeTurn.svelte';
@@ -23,11 +23,11 @@
 	import TurnGate from './TurnGate.svelte';
 
 	/**
-	 * Cheese Thief on one phone passed round (Trevor, 2026-12-18). In the first round each player
+	 * The Pie Thief on one phone passed round (Trevor, 2026-12-18). In the first round each player
 	 * sees their role and die and makes their choice; in the second each sees who was awake with
 	 * them and what they learned. Then the day: talk, everyone points at once, and the phone
 	 * records who got the most votes. Each turn is the same screen a player's own device shows
-	 * (CheeseTurn), and the same moves.
+	 * (DiceTurn), and the same moves.
 	 */
 	interface Props {
 		game: DiceGame;
@@ -52,7 +52,7 @@
 </script>
 
 <NightTable
-	testid="cheese-thief"
+	testid={rules.id}
 	name={rules.name}
 	status={phaseLine(game.phase, { seat, count: game.players.length })}
 	phase={game.phase}
@@ -63,7 +63,7 @@
 	onrun={(run) => act('host', { type: 'clock', run })}
 >
 	{#snippet middle()}
-		{#if table.end}<CheeseResult {rules} end={table.end} players={game.players} />{/if}
+		{#if table.end}<DiceResult {rules} end={table.end} players={game.players} />{/if}
 	{/snippet}
 	{#snippet turn()}
 		{#if seat !== undefined}
@@ -72,7 +72,7 @@
 				turn="{game.phase}:{seat}"
 				showLabel={game.phase === 'night' ? t('one-night.showMine') : t('one-night.showSeen')}
 			>
-				<CheeseTurn
+				<DiceTurn
 					{rules}
 					view={diceSeatView(game, seat)}
 					players={game.players}
@@ -102,7 +102,7 @@
 				ontake={(target) => act(table.taker!.seat, { type: 'take', seat: target })}
 			/>
 		{:else if table.end}
-			<CheeseEnd {rules} end={table.end} players={game.players} />
+			<DiceEnd {rules} end={table.end} players={game.players} />
 			<div class="actions two">
 				<Button icon="add" href={resolve('/new')}>{t('one-night.newGame')}</Button>
 				<Button variant="accent" onclick={() => store.again()} data-testid="play-again"

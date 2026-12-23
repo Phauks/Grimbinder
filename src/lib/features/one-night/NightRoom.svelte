@@ -9,7 +9,7 @@
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import CheeseRoomPlay from './CheeseRoomPlay.svelte';
+	import DiceRoomPlay from './DiceRoomPlay.svelte';
 	import NightSetup from './NightSetup.svelte';
 	import OneNightRoomPlay from './OneNightRoomPlay.svelte';
 
@@ -34,7 +34,6 @@
 	);
 	const rules = $derived(room.file && 'night' in room.file ? room.file : nightGame(game));
 	const table = $derived(room.table);
-	const testid = $derived(rules?.night.dice ? 'cheese-thief' : 'one-night');
 </script>
 
 <GameCallSound />
@@ -53,7 +52,7 @@
 			table={table as CardTableView}
 		/>
 	{:else}
-		<CheeseRoomPlay
+		<DiceRoomPlay
 			{rules}
 			room={room as PartyRoom<DiceTableView, DiceSeatView>}
 			table={table as DiceTableView}
@@ -68,10 +67,10 @@
 				problem={room.offline ? t('room.party.offline') : undefined}
 				deal={(setup) => room.start(setup)}
 			>
-				{#snippet seats()}<PartyLobby {room} {testid} />{/snippet}
+				{#snippet seats()}<PartyLobby {room} testid={rules.id} />{/snippet}
 			</NightSetup>
 		{:else}
-			<PartyLobby {room} {testid} />
+			<PartyLobby {room} testid={rules.id} />
 			<p class="waiting">{t('one-night.waitingDeal')}</p>
 		{/if}
 	</Page>

@@ -4,14 +4,14 @@
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import CheeseEnd from './CheeseEnd.svelte';
-	import CheeseResult from './CheeseResult.svelte';
-	import CheeseTurn from './CheeseTurn.svelte';
+	import DiceEnd from './DiceEnd.svelte';
+	import DiceResult from './DiceResult.svelte';
+	import DiceTurn from './DiceTurn.svelte';
 	import RoomTable from './RoomTable.svelte';
 
 	/**
-	 * Cheese Thief on each player's own device (Trevor, 2026-12-18: "Design for multiple
-	 * options"), as One Night's (OneNightRoomPlay): everyone takes their night turn at once, the
+	 * The Pie Thief on each player's own device (Trevor, 2026-12-18: "Design for multiple
+	 * options"), as Before Sunup's (OneNightRoomPlay): everyone takes their night turn at once, the
 	 * day clock runs, each votes on their own phone, and every role and die is shown. The room
 	 * sends this phone its own seat only (core/party).
 	 */
@@ -26,12 +26,12 @@
 	const picks = new SeatPicks();
 </script>
 
-<RoomTable {rules} {room} {table} testid="cheese-thief" {picks}>
+<RoomTable {rules} {room} {table} testid={rules.id} {picks}>
 	{#snippet middle()}
-		{#if table.end}<CheeseResult {rules} end={table.end} players={table.players} />{/if}
+		{#if table.end}<DiceResult {rules} end={table.end} players={table.players} />{/if}
 	{/snippet}
 	{#snippet turn(mine)}
-		<CheeseTurn
+		<DiceTurn
 			{rules}
 			view={mine}
 			players={table.players}
@@ -41,6 +41,6 @@
 		/>
 	{/snippet}
 	{#snippet end(end)}
-		<CheeseEnd {rules} {end} players={table.players} />
+		<DiceEnd {rules} {end} players={table.players} />
 	{/snippet}
 </RoomTable>

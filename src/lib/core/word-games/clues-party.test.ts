@@ -62,7 +62,7 @@ const artistTable = () =>
 		sequence(0, 0.5, 0.25),
 		0
 	);
-/** Question Master Alex (seat 0), Phony Dee (seat 3), Bea (seat 1) draws first. */
+/** Patron Alex (seat 0), Phony Dee (seat 3), Bea (seat 1) draws first. */
 const masterTable = () =>
 	fakeArtist.start(
 		{ ...plain, rounds: 1, list: MASTER },
@@ -423,7 +423,7 @@ describe('what a device sends', () => {
 		expect(crossed.parseSetup({ ...setup, list: 4 }, 4)).toBeNull();
 	});
 
-	it('A Phony needs a list, and one player more for a Question Master', () => {
+	it('Sketchy Character needs a list, and one player more for a Patron', () => {
 		const setup = { rounds: 2, list: 'animals' };
 		expect(fakeArtist.parseSetup(setup, 3)).toEqual({ ...setup, counts: {}, grid: false });
 		expect(fakeArtist.parseSetup({ ...setup, rounds: 9 }, 3)).toBeNull();

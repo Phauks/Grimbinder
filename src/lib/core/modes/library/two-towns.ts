@@ -3,7 +3,7 @@ import { currentGame } from '../games.ts';
 import { GAME_MODE_FORMAT, type GameMode } from '../types.ts';
 
 /**
- * Two Towns and a Boomdandy (Ekin, after Two Rooms and a Boom): two towns with their own
+ * Two Towns and a Boomdandy (Ekin, after Two Cabins): two towns with their own
  * Storytellers and scripts (Zombuul and Leviathan), Boomdandy and Mayor always in play.
  * Each day a nominated representative moves players to the other town: 3 after day 1, 2
  * after days 2 and 3, 1 after days 4 and 5. A team wins by winning both towns; if they

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import insider from '../src/lib/core/data/ruleset/insider.json' with { type: 'json' };
-import werewords from '../src/lib/core/data/ruleset/werewords.json' with { type: 'json' };
+import leadingQuestion from '../src/lib/core/testing/games/leading-question.game.json' with { type: 'json' };
+import moonword from '../src/lib/core/testing/games/moonword.game.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
@@ -12,7 +12,7 @@ import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
 
 /** `game` as a file of someone's own, its roles under names of their own. */
-function fileOf(game: typeof insider | typeof werewords, id: string, name: string) {
+function fileOf({ game }: typeof leadingQuestion | typeof moonword, id: string, name: string) {
 	const { alignments, types, setup, word, questions, ending } = game;
 	return {
 		kind: 'game',
@@ -49,7 +49,7 @@ interface Saved {
 }
 
 test('a game added to the Library is played on one phone', async ({ page }) => {
-	await addToLibrary(page, fileOf(insider, 'who-knew', 'Who Knew'));
+	await addToLibrary(page, fileOf(leadingQuestion, 'who-knew', 'Who Knew'));
 	await page.goto('/new');
 	await chooseGame(page, 'Who Knew (Custom)');
 	await page.getByTestId('table-game-create').tap();
@@ -69,7 +69,7 @@ test('a game added to the Library is played on one phone', async ({ page }) => {
 	for (const [seat, role] of round.roles.entries()) {
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 		await expect(page.getByTestId('word-game-secret')).toContainText(
-			role === null ? 'Master' : `Harbour ${role === 'insider' ? 'Insider' : 'Common'}`
+			role === null ? 'Host' : `Harbour ${role === 'tipster' ? 'Tipster' : 'Regular'}`
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		const last = seat === PLAYERS.length - 1;
@@ -82,7 +82,7 @@ test('a game added to the Library is played on one phone', async ({ page }) => {
 
 test('phones with no copy of a game play it in a room', async ({ page, browser }, testInfo) => {
 	test.slow();
-	await addToLibrary(page, fileOf(werewords, 'night-word', 'Night Word'));
+	await addToLibrary(page, fileOf(moonword, 'night-word', 'Night Word'));
 	const code = await hostRoom(page, 'Night Word (Custom)', 'night-word');
 	const phones = [page];
 	for (const name of PLAYERS.slice(1))

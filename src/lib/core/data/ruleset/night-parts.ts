@@ -1,8 +1,8 @@
 /**
  * The parts of a one night game: roles are dealt, one night passes with everyone's eyes closed,
  * the table talks, and one vote ends it (`core/one-night/`). In the night the roles look at and
- * swap cards in a fixed order (`cards`, as One Night does), or each player wakes at the hour
- * their die shows (`dice`, as Cheese Thief does); a game sets one of them. The rest of the file
+ * swap cards in a fixed order (`cards`, as Before Sunup does), or each player wakes at the hour
+ * their die shows (`dice`, as The Pie Thief does); a game sets one of them. The rest of the file
  * is what every game has: its teams (`alignments`), roles (`types`) and setup sheet (`setup`).
  */
 import {

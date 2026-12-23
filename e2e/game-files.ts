@@ -1,10 +1,18 @@
 import type { Page } from '@playwright/test';
+import beforeSunup from '../src/lib/core/testing/games/before-sunup.game.json' with { type: 'json' };
 import crookedCouncil from '../src/lib/core/testing/games/crooked-council.game.json' with { type: 'json' };
 import crossedWires from '../src/lib/core/testing/games/crossed-wires.game.json' with { type: 'json' };
 import dryCounty from '../src/lib/core/testing/games/dry-county.game.json' with { type: 'json' };
 import foolsGold from '../src/lib/core/testing/games/fools-gold.game.json' with { type: 'json' };
 import imposter from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
+import leadingQuestion from '../src/lib/core/testing/games/leading-question.game.json' with { type: 'json' };
 import mafia from '../src/lib/core/testing/games/mafia.game.json' with { type: 'json' };
+import moonword from '../src/lib/core/testing/games/moonword.game.json' with { type: 'json' };
+import outOfPlace from '../src/lib/core/testing/games/out-of-place.game.json' with { type: 'json' };
+import pieThief from '../src/lib/core/testing/games/pie-thief.game.json' with { type: 'json' };
+import sketchyCharacter from '../src/lib/core/testing/games/sketchy-character.game.json' with { type: 'json' };
+import twoCabins from '../src/lib/core/testing/games/two-cabins.game.json' with { type: 'json' };
+import underYourHat from '../src/lib/core/testing/games/under-your-hat.game.json' with { type: 'json' };
 import werewolf from '../src/lib/core/testing/games/werewolf.game.json' with { type: 'json' };
 
 const FILES = {
@@ -14,7 +22,15 @@ const FILES = {
 	'crooked-council': crookedCouncil,
 	'crossed-wires': crossedWires,
 	'dry-county': dryCounty,
-	'fools-gold': foolsGold
+	'fools-gold': foolsGold,
+	'before-sunup': beforeSunup,
+	'pie-thief': pieThief,
+	'sketchy-character': sketchyCharacter,
+	'leading-question': leadingQuestion,
+	moonword,
+	'out-of-place': outOfPlace,
+	'under-your-hat': underYourHat,
+	'two-cabins': twoCabins
 };
 
 /**

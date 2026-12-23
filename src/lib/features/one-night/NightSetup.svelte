@@ -3,7 +3,7 @@
 	import type { CardTableSetup } from '#lib/core/one-night/cards-party.ts';
 	import type { DiceTableSetup } from '#lib/core/one-night/dice-party.ts';
 	import type { NightRules } from '#lib/core/one-night/rules.ts';
-	import CheeseSetup from './CheeseSetup.svelte';
+	import DiceSetup from './DiceSetup.svelte';
 	import { cardNight, diceNight } from './night-games.svelte.ts';
 	import OneNightSetup from './OneNightSetup.svelte';
 
@@ -38,7 +38,7 @@
 	/>
 {:else}
 	{@const store = diceNight(rules.id)}
-	<CheeseSetup
+	<DiceSetup
 		{rules}
 		{players}
 		{seats}

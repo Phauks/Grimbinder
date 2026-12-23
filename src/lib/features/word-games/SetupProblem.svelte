@@ -13,7 +13,7 @@
 		/** The reason, in words, or none. */
 		problem: string | undefined;
 		onstart: () => void;
-		/** The button's words, when it does more than create the game (One Night deals the cards). */
+		/** The button's words, when it does more than create the game (Before Sunup deals the cards). */
 		label?: string;
 	}
 

@@ -1,7 +1,7 @@
 /**
  * The rounds of a secret word game, played by its file (`rules.ts`): cards are dealt, everyone
  * gives clues in turn (a word aloud, or a line on a shared drawing), then the table votes. One
- * vote ends the round (Imposter, A Fake Artist Goes to New York), or each puts a player out and
+ * vote ends the round (Imposter, Sketchy Character), or each puts a player out and
  * play goes on until a side has won (Crossed Wires). Whoever is voted for may have one guess at the
  * word, if their role has it.
  *

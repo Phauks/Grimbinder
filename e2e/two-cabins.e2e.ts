@@ -1,8 +1,9 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { chooseGame } from './new-game.ts';
+import { addGameFiles } from './game-files.ts';
 
 /**
- * Two Rooms and a Boom on each player's own phone (Trevor, 2026-12-18: picked "Each player's
+ * Two Cabins on each player's own phone (Trevor, 2026-12-18: picked "Each player's
  * phone"). New game only picks the game; its own screen opens the room, takes the rounds and
  * their lengths, gathers the players who join, and plays three rounds: leaders chosen, the
  * clock run out, hostages picked and swapped, and every card shown at the end. What the rules
@@ -12,12 +13,12 @@ const PHONES = ['Bea', 'Cal', 'Dee', 'Eli', 'Fay'];
 
 async function hostGame(page: Page): Promise<string> {
 	await page.goto('/new');
-	await chooseGame(page, 'Two Rooms and a Boom (Beta)');
+	await chooseGame(page, 'Two Cabins');
 	// Nothing to set up on New game: the game's own screen does that.
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	await expect(page.getByTestId('two-rooms-rounds')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/two-rooms$/);
+	await expect(page).toHaveURL(/\/two-rooms\/wildheart-two-cabins$/);
 	await expect(page.getByTestId('two-rooms-code')).toHaveText(/^\d{3} \d{3}$/);
 	await join(page, 'Alex');
 	return (await page.getByTestId('two-rooms-code').textContent())!.replace(/\s/g, '');
@@ -33,7 +34,7 @@ async function phoneJoins(browser: Browser, testInfo: TestInfo, code: string, na
 	const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	// Join game's code takes the phone to the game's own screen.
 	await phone.goto(`/join/${code}`);
-	await expect(phone).toHaveURL(new RegExp(`/two-rooms#${code}$`));
+	await expect(phone).toHaveURL(new RegExp(`/two-rooms/wildheart-two-cabins#${code}$`));
 	await join(phone, name);
 	return phone;
 }
@@ -47,6 +48,8 @@ async function roomOf(phone: Page): Promise<number> {
 	const status = await phone.getByTestId('two-rooms-status').textContent();
 	return Number(/Room (\d)/.exec(status!)![1]);
 }
+
+test.beforeEach(({ page }) => addGameFiles(page, 'two-cabins'));
 
 test('the host sets up on the game’s own screen and the phones play three rounds', async ({
 	page,
@@ -138,8 +141,8 @@ test('the host sets up on the game’s own screen and the phones play three roun
 		await expect(phone.getByTestId('two-rooms-winner')).toHaveText(/^(Blue|Red) team wins$/);
 		await expect(phone.getByTestId('two-rooms-results').getByRole('row')).toHaveCount(6);
 	}
-	await expect(page.getByTestId('two-rooms-results')).toContainText('President');
-	await expect(page.getByTestId('two-rooms-results')).toContainText('Bomber');
+	await expect(page.getByTestId('two-rooms-results')).toContainText('Mayor');
+	await expect(page.getByTestId('two-rooms-results')).toContainText('Dynamiter');
 	// The host starts again from the lobby.
 	await page.getByRole('button', { name: 'New game' }).tap();
 	await expect(page.getByTestId('two-rooms-lobby')).toContainText('Bea');

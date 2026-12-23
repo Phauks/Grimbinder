@@ -1,28 +1,31 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
+import { addGameFiles } from './game-files.ts';
 import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
 
 /**
- * One Night on one phone passed round (Trevor, 2026-12-18): New game only picks the game, its
+ * Before Sunup on one phone passed round (Trevor, 2026-12-18): New game only picks the game, its
  * own screen sets it up, then every player takes a turn in each of the night's two rounds, the
  * table votes and the phone shows every card.
  */
-const GAME_KEY = 'grim-games:one-night-game:v1';
+const GAME_KEY = 'grim-games:wildheart-before-sunup-game:v1';
 
 async function turn(page: Page, name: string) {
-	await expect(page.getByTestId('one-night')).toContainText(
+	await expect(page.getByTestId('wildheart-before-sunup')).toContainText(
 		new RegExp(`Pass the device to\\s*${name}`)
 	);
 	await page.getByTestId('show-turn').tap();
 }
 
-test('New game picks One Night, and its own screen sets it up and deals', async ({ page }) => {
+test.beforeEach(({ page }) => addGameFiles(page, 'before-sunup'));
+
+test('New game picks Before Sunup, and its own screen sets it up and deals', async ({ page }) => {
 	await page.goto('/new');
-	await chooseGame(page, 'One Night (Beta)');
+	await chooseGame(page, 'Before Sunup');
 	// Nothing else to decide on New game.
 	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await expect(page).toHaveURL(/\/one-night$/);
+	await expect(page).toHaveURL(/\/one-night\/wildheart-before-sunup$/);
 
 	await addPlayers(page, ['Alex', 'Bea', 'Cal']);
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
@@ -35,35 +38,35 @@ test('New game picks One Night, and its own screen sets it up and deals', async 
 	await page.keyboard.press('Escape');
 
 	// One card too many: the deal waits.
-	await page.getByRole('button', { name: 'Add another Villager' }).tap();
+	await page.getByRole('button', { name: 'Add another Settler' }).tap();
 	await expect(page.getByTestId('card-count')).toHaveText('7 of 6');
 	await expect(page.getByRole('button', { name: 'Deal the cards' })).toBeDisabled();
-	await page.getByRole('button', { name: 'Remove one Villager' }).tap();
+	await page.getByRole('button', { name: 'Remove one Settler' }).tap();
 
 	await page.getByTestId('clock-minutes').fill('2');
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
-	await expect(page.getByTestId('one-night')).toHaveAttribute('data-phase', 'night');
+	await expect(page.getByTestId('wildheart-before-sunup')).toHaveAttribute('data-phase', 'night');
 	const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), GAME_KEY);
 	expect(saved.dealt).toHaveLength(6);
 	expect(saved.clock).toEqual({ left: 2 * 60_000 });
 });
 
-test('the Robber takes the Werewolf, and the village kills them', async ({ page }) => {
+test('the Pickpocket takes the Outlaw, and the town votes out them', async ({ page }) => {
 	await page.goto('/');
 	await page.evaluate((key) => {
 		localStorage.setItem(
 			key,
 			JSON.stringify({
 				format: 2,
-				game: 'one-night',
+				game: 'before-sunup',
 				players: ['Alex', 'Bea', 'Cal'],
 				dealt: [
-					{ role: 'robber' },
-					{ role: 'seer' },
-					{ role: 'werewolf' },
-					{ role: 'troublemaker' },
-					{ role: 'villager' },
-					{ role: 'villager' }
+					{ role: 'pickpocket' },
+					{ role: 'tracker' },
+					{ role: 'outlaw' },
+					{ role: 'card-sharp' },
+					{ role: 'settler' },
+					{ role: 'settler' }
 				],
 				choices: [{}, {}, {}],
 				phase: 'night',
@@ -72,24 +75,24 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 			})
 		);
 	}, GAME_KEY);
-	await page.goto('/one-night');
+	await page.goto('/one-night/wildheart-before-sunup');
 
-	// First round: Alex robs Cal; Bea and Cal have nothing to do yet.
+	// First round: Alex picks from Cal; Bea and Cal have nothing to do yet.
 	await turn(page, 'Alex');
-	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'robber');
+	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'pickpocket');
 	await expect(page.getByTestId('table-seat-0')).toBeDisabled();
 	await page.getByTestId('table-seat-2').tap();
 	await page.getByTestId('swap').tap();
 	await turn(page, 'Bea');
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Cal');
-	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'werewolf');
+	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'outlaw');
 	await page.getByRole('button', { name: 'Done, start the second round' }).tap();
 
 	// Second round: what each learned.
 	await turn(page, 'Alex');
 	await expect(page.getByTestId('learned')).toHaveText(
-		/You took Cal’s card\. You are now the Werewolf\./
+		/You took Cal’s card\. You are now the Outlaw\./
 	);
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Bea');
@@ -101,14 +104,14 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 		'false'
 	);
 	await page.getByTestId('look').tap();
-	// The Seer looks before the Robber moves cards.
-	await expect(page.getByTestId('learned')).toHaveText(/Alex is the Robber\./);
+	// The Tracker looks before the Pickpocket moves cards.
+	await expect(page.getByTestId('learned')).toHaveText(/Alex is the Pickpocket\./);
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Cal');
-	await expect(page.getByTestId('learned')).toHaveText(/You are the only Werewolf\./);
+	await expect(page.getByTestId('learned')).toHaveText(/You are the only Outlaw\./);
 	await page.getByRole('button', { name: 'Centre 1' }).tap();
 	await page.getByTestId('look').tap();
-	await expect(page.getByTestId('learned')).toContainText('Centre 1 is the Troublemaker.');
+	await expect(page.getByTestId('learned')).toContainText('Centre 1 is the Card Sharp.');
 	await page.getByRole('button', { name: 'Done, start the day' }).tap();
 
 	// The day: the clock the host set, then the vote.
@@ -120,24 +123,24 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 	await expect(page.getByTestId('table-seat-0')).toHaveAttribute('aria-pressed', 'true');
 	await page.getByTestId('vote-done').tap();
 	await expect(page.getByTestId('died')).toHaveText('Died: Alex.');
-	await expect(page.getByTestId('sides')).toHaveText('The village wins.');
+	await expect(page.getByTestId('sides')).toHaveText('The town wins.');
 	const rows = page.getByTestId('every-card').locator('tbody tr');
 	await expect(rows).toHaveCount(6);
-	await expect(rows.nth(0)).toContainText('Werewolf');
+	await expect(rows.nth(0)).toContainText('Outlaw');
 	await expect(rows.nth(1).getByTestId('winner')).toBeVisible();
 	await expect(rows.nth(2).getByTestId('winner')).toBeVisible();
 	await expect(rows.nth(0).getByTestId('winner')).toHaveCount(0);
 });
 
-test('a dead Hunter takes who they were pointing at', async ({ page }) => {
+test('a dead Quick Draw takes who they were pointing at', async ({ page }) => {
 	await page.goto('/');
 	await page.evaluate((key) => {
-		const roles = ['hunter', 'werewolf', 'villager', 'seer', 'robber', 'drunk'];
+		const roles = ['quick-draw', 'outlaw', 'settler', 'tracker', 'pickpocket', 'barfly'];
 		localStorage.setItem(
 			key,
 			JSON.stringify({
 				format: 2,
-				game: 'one-night',
+				game: 'before-sunup',
 				players: ['Alex', 'Bea', 'Cal'],
 				dealt: roles.map((role) => ({ role })),
 				choices: [{}, {}, {}],
@@ -146,16 +149,18 @@ test('a dead Hunter takes who they were pointing at', async ({ page }) => {
 			})
 		);
 	}, GAME_KEY);
-	await page.goto('/one-night');
+	await page.goto('/one-night/wildheart-before-sunup');
 	await page.getByTestId('table-seat-0').tap();
 	await page.getByTestId('vote-done').tap();
-	await expect(page.getByTestId('one-night')).toHaveAttribute('data-phase', 'takes');
-	await expect(page.getByTestId('one-night')).toContainText('Alex was the Hunter.');
+	await expect(page.getByTestId('wildheart-before-sunup')).toHaveAttribute('data-phase', 'takes');
+	await expect(page.getByTestId('wildheart-before-sunup')).toContainText(
+		'Alex was the Quick Draw.'
+	);
 	await expect(page.getByTestId('table-seat-0')).toBeDisabled();
 	await page.getByTestId('table-seat-1').tap();
 	await page.getByTestId('take-them').tap();
 	await expect(page.getByTestId('died')).toHaveText('Died: Alex, Bea.');
-	await expect(page.getByTestId('sides')).toHaveText('The village wins.');
+	await expect(page.getByTestId('sides')).toHaveText('The town wins.');
 });
 
 test('each player plays on their own device: the night at once, then everyone votes', async ({
@@ -163,18 +168,18 @@ test('each player plays on their own device: the night at once, then everyone vo
 	browser
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const code = await hostRoom(page, 'One Night (Beta)', 'one-night');
+	const code = await hostRoom(page, 'Before Sunup', 'one-night/wildheart-before-sunup');
 	const phones = [
 		page,
-		await phoneJoins(browser, testInfo, 'one-night', code, 'Bea'),
-		await phoneJoins(browser, testInfo, 'one-night', code, 'Cal')
+		await phoneJoins(browser, testInfo, 'one-night/wildheart-before-sunup', code, 'Bea'),
+		await phoneJoins(browser, testInfo, 'one-night/wildheart-before-sunup', code, 'Cal')
 	];
-	// Cards with no swap or look but a lone Werewolf's, so any deal plays the same way.
+	// Cards with no swap or look but a lone Outlaw's, so any deal plays the same way.
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
-	for (const role of ['Seer', 'Robber', 'Troublemaker', 'Minion'])
+	for (const role of ['Tracker', 'Pickpocket', 'Card Sharp', 'Accomplice'])
 		await page.getByRole('button', { name: new RegExp(`^${role}\\b`) }).tap();
-	await page.getByRole('button', { name: 'Add another Villager' }).tap();
-	await page.getByRole('button', { name: 'Add another Villager' }).tap();
+	await page.getByRole('button', { name: 'Add another Settler' }).tap();
+	await page.getByRole('button', { name: 'Add another Settler' }).tap();
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
 	// The room's call goes on in the game (Trevor, 2026-12-22: "We want video and Audio for all
 	// games"). CI has no call service, so nobody's camera shows.
@@ -184,23 +189,29 @@ test('each player plays on their own device: the night at once, then everyone vo
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
 	for (const phone of phones) {
 		// In the bottom bar on a phone, and in the top bar where the pane is beside the table.
-		const table = phone.getByTestId('one-night');
+		const table = phone.getByTestId('wildheart-before-sunup');
 		for (const button of ['call-mic', 'call-camera'])
 			await expect(table.getByTestId(button)).toBeInViewport({ ratio: 1 });
 	}
 
 	// Everyone sees their own card at once, and finishes the first round on their own phone.
 	for (const phone of phones) {
-		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', 'night');
+		await expect(phone.getByTestId('wildheart-before-sunup')).toHaveAttribute(
+			'data-phase',
+			'night'
+		);
 		await expect(phone.getByTestId('role-card')).toHaveCount(1);
 	}
 	await phones[0].getByTestId('turn-done').tap();
 	await expect(phones[0].getByTestId('waiting')).toHaveText('Waiting for everyone: 1 of 3 ready.');
 	for (const phone of phones.slice(1)) await phone.getByTestId('turn-done').tap();
 
-	// The second round: what each learned, a lone Werewolf's look skipped.
+	// The second round: what each learned, a lone Outlaw's look skipped.
 	for (const phone of phones) {
-		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', 'learn');
+		await expect(phone.getByTestId('wildheart-before-sunup')).toHaveAttribute(
+			'data-phase',
+			'learn'
+		);
 		const skip = phone.getByRole('button', { name: 'Don’t look' });
 		if (await skip.isVisible()) await skip.tap();
 		await expect(phone.getByTestId('learned')).not.toHaveText('');
@@ -210,18 +221,21 @@ test('each player plays on their own device: the night at once, then everyone vo
 	// The day: the clock runs, and each votes for another player on their own phone.
 	await expect(page.getByTestId('day-clock')).toBeVisible();
 	await expect(phones[1].getByRole('button', { name: 'Pause' })).toHaveCount(0);
-	await vote(phones[0], 'one-night', 'Bea');
+	await vote(phones[0], 'one-night/wildheart-before-sunup', 'Bea');
 	await expect(phones[2].getByTestId('votes-in')).toHaveText('1 of 3 have voted.');
 	// A seat tapped on one phone stays tapped while another player votes.
 	const cals = phones[2].getByTestId('table-seat-0');
 	await cals.tap();
-	await vote(phones[1], 'one-night', 'Alex');
+	await vote(phones[1], 'one-night/wildheart-before-sunup', 'Alex');
 	await expect(phones[2].getByTestId('votes-in')).toHaveText('2 of 3 have voted.');
 	await expect(cals).toHaveAttribute('aria-pressed', 'true');
 	await phones[2].getByTestId('vote').tap();
 
 	for (const phone of phones) {
-		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', /done|takes/);
+		await expect(phone.getByTestId('wildheart-before-sunup')).toHaveAttribute(
+			'data-phase',
+			/done|takes/
+		);
 		await expect(phone.getByTestId('died')).toHaveText('Died: Alex.');
 		await expect(phone.getByTestId('every-card').locator('tbody tr')).toHaveCount(6);
 	}

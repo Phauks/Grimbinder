@@ -1,6 +1,6 @@
 /**
  * A night of dice: the setup, the two rounds and saved games. What each player sees, and who
- * wins, is checked by the game's own tests (data/ruleset/cheese-thief.tests.json).
+ * wins, is checked by the game's own tests (testing/games/pie-thief.tests.json).
  */
 import { nightRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';

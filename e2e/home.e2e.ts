@@ -82,7 +82,7 @@ test('Home leads with the last game, one tap back into it', async ({ page }) => 
 });
 
 // A game played without a board comes back the same way (Trevor, 2026-12-18, from the
-// Clocktower-only audit): the word games, One Night and the election games were missing.
+// Clocktower-only audit): the word games, one night games and the election games were missing.
 test('a word game still going is the last game, and in Join game', async ({ page }) => {
 	await addGameFiles(page, 'imposter');
 	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
