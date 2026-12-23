@@ -98,7 +98,7 @@
 	{:else if reading}
 		<ChatConduct rules={reading.rules} subtitle={conductAbout ?? ''} {back} />
 	{:else if wide}
-		<NoneState as="div" />
+		<NoneState as="div" icon="messages" text={t('none.chats')} fill />
 	{/if}
 </section>
 

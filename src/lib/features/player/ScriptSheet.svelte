@@ -175,7 +175,7 @@
 					{#each group.characters as c (c.id)}{@render ringRow(c)}{/each}
 				</ul>
 			{:else}
-				<NoneState testid="no-travellers" />
+				<NoneState testid="no-travellers" icon="traveller" text={t('none.travellers')} />
 			{/if}
 		{/snippet}
 		{@render section(

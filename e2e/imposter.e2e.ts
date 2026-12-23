@@ -143,7 +143,7 @@ test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores
 
 test('the setup seats each player as a disc, tapped to rename or remove them', async ({ page }) => {
 	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
-	await expect(page.getByTestId('word-game-players')).toContainText('None');
+	await expect(page.getByTestId('word-game-players')).toContainText('No players');
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee']);
 	const discs = page.getByTestId('word-game-player');
 
