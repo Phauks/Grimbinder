@@ -82,7 +82,6 @@ export const player = {
 	'player.grim.markDead': 'Dead',
 	'player.grim.ghostVoteUsed': 'Ghost vote used',
 	'player.grim.hasReminders': 'your reminders: {labels}',
-	'player.seatNotes': 'Players',
 	'player.sharedLinkFailed': 'Could not open the shared script',
 	'player.cannotSave': 'This browser cannot save',
 	'player.cannotSaveDetail': 'Notes are lost when the page closes.',
@@ -98,8 +97,9 @@ export const player = {
 	'player.playerCount': '{n} players',
 	'player.characterType': 'Character type',
 
-	'player.myNotes': 'My notes',
 	'player.newNote': 'New note',
+	'player.allNotes': 'All notes',
+	'player.notesOn': 'Show notes on',
 	'player.untitled': 'Untitled',
 	'player.empty': 'Empty',
 	'player.hidden': 'Hidden',

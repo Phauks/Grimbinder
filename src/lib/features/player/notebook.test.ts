@@ -71,6 +71,14 @@ describe('player notebook', () => {
 		expect(readNotebook({ schemaVersion: 5, scriptKey: 'edition:tb', notes: [] })).toBeUndefined();
 	});
 
+	it('keeps when a note was written', () => {
+		const time = { at: 7, stage: { kind: 'day', number: 1 } as const };
+		const { book, noteId } = addNote(emptyNotebook('edition:tb', 0), time);
+		const edited = updateNote(book, noteId, { text: 'Chef: 0' });
+		expect(edited.notes[0]).toMatchObject(time);
+		expect(readNotebook(JSON.parse(JSON.stringify(edited)))).toEqual(edited);
+	});
+
 	it('keeps each note hidden or shown on its own', () => {
 		const book = updateNote(oneNote(5), 'n1', { title: 'Evil team', hidden: true });
 		expect(book.notes[0].hidden).toBe(true);

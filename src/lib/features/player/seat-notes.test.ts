@@ -30,6 +30,16 @@ describe("a player's notes on the seats of their grim", () => {
 		expect(withSeatNote(notes, 's2', { noteId: 'n1', ...note('  ') })).not.toHaveProperty('s2');
 	});
 
+	it('keeps when a note was written, through an edit and a reload', () => {
+		const time = { at: 5, stage: { kind: 'night', number: 2 } as const };
+		let notes = withSeatNote({}, 's1', { ...note('Chef'), ...time });
+		notes = withSeatNote(notes, 's1', { noteId: 'n1', ...note('Monk') });
+		expect(notes.s1).toEqual([{ noteId: 'n1', ...note('Monk'), ...time }]);
+		expect(
+			parseSeatNotes(JSON.parse(JSON.stringify({ schemaVersion: SEAT_NOTES_VERSION, notes })))
+		).toEqual(notes);
+	});
+
 	it('keeps only the newest seats a room could hold', () => {
 		let notes: SeatNotes = {};
 		for (let i = 0; i < 45; i++) notes = withSeatNote(notes, `s${i}`, note('x'));

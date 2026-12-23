@@ -54,13 +54,10 @@ async function expectBarAtBottom(bar: Locator, bottom: number) {
 	}).toPass({ timeout: 5_000 });
 }
 
-/** Folds each of the Notes tab's sections, the way a short Notes tab looks. */
+/** Folds the Notes tab's section, the way a short Notes tab looks. */
 async function foldNotes(scope: Locator) {
-	for (const name of ['My notes', 'Scratch pads', 'Players']) {
-		const header = scope.getByRole('button', { name: new RegExp(`^${name}`) });
-		if ((await header.count()) === 0) continue;
-		if ((await header.first().getAttribute('aria-expanded')) === 'true') await header.first().tap();
-	}
+	const header = scope.getByRole('button', { name: /^Scratch pads/ }).first();
+	if ((await header.getAttribute('aria-expanded')) === 'true') await header.tap();
 }
 
 test("the Storyteller's player view after Game over covers nothing", async ({ page }) => {

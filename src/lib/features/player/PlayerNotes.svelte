@@ -5,13 +5,18 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import ScratchPadDialog from '#lib/ui/scratch/ScratchPadDialog.svelte';
 	import { ScratchPads, type ScratchPadState } from '#lib/ui/scratch/scratch-store.svelte.ts';
+	import { characterGuesses } from './grim-guesses.ts';
+	import { gameGuesses } from './guesses.svelte.ts';
 	import { NotebookState } from './notebook-store.svelte.ts';
 	import NotesPanel from './NotesPanel.svelte';
+	import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
+	import type { TitledNote } from '#lib/ui/notes/note.ts';
+	import { readNoteTime, stageOf, timeNow } from './note-time.ts';
 	import { gameKey, lastRoom } from '#lib/features/room/player.svelte.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import { deleteSeatNote, saveSeatNote, seatNotes } from './seat-notes.svelte.ts';
-	import { characterGuesses, readGuesses } from './grim-guesses.ts';
 
 	/**
 	 * The Notes tab of the players' script: notes and scratch pads, one notebook per script, kept
@@ -25,10 +30,13 @@
 		 * The town as the table knows it, given by the Storyteller's board, with the key its
 		 * Grim tab keeps notes under; a phone reads its room instead (as PlayerGrim does).
 		 */
-		town?: { seats: readonly PublicSeat[]; guessKey: string };
+		town?: { seats: readonly PublicSeat[]; guessKey: string; now?: PlayersPhase };
 	}
 
 	let { notesKey, town }: Props = $props();
+
+	/** Whose the player's own notes are among those on players: the game's. */
+	const OWN = 'game';
 
 	// The player's notes on each seat, written from the Grim tab or here (Trevor, 2026-10-24).
 	// svelte-ignore state_referenced_locally
@@ -47,18 +55,36 @@
 	const kept = $derived(
 		town ? town.guessKey : room ? gameKey(room) : local ? localGuessKey(local) : undefined
 	);
-	// Set in an effect, not a derived, so the derived below follows the notes it reads.
-	// eslint-disable-next-line svelte/prefer-writable-derived -- a store made inside a derived is not followed
+	// Set in an effect, not a derived, so the deriveds below follow what they read.
 	let book = $state<ReturnType<typeof seatNotes>>();
+	let guessBook = $state<ReturnType<typeof gameGuesses>>();
 	$effect.pre(() => {
 		book = kept ? seatNotes(kept) : undefined;
+		guessBook = kept ? gameGuesses(kept) : undefined;
 	});
 	const notesOnSeats = $derived(book?.notes ?? {});
+	const guesses = $derived(guessBook?.guesses ?? {});
 	const nameOf = (seat: PublicSeat) =>
 		seat.playerName ?? t('common.seat', { number: seat.seatNumber });
-	const guesses = $derived(kept ? readGuesses(kept) : {});
-
 	let notebook = $state<NotebookState>();
+	/** Where the game is up to, which a new note is kept with; nothing outside a room's game. */
+	const now = $derived(town ? town.now : player?.view?.public?.now);
+	const headingNow = () => {
+		const stage = stageOf(now);
+		return stage && phaseText(stage);
+	};
+	/** The player's own notes and those on each seat together, oldest first. */
+	const notes = $derived(
+		[
+			...(notebook?.book.notes ?? []).map((n) => ({ ...n, owner: OWN })),
+			...seats.flatMap((s) =>
+				(notesOnSeats[s.seatId] ?? []).map((n) => ({ ...n, owner: s.seatId }))
+			)
+		]
+			.sort((a, b) => (a.at ?? 0) - (b.at ?? 0))
+			.map((n) => ({ ...n, ...(n.stage ? { under: phaseText(n.stage) } : {}) }))
+	);
+
 	$effect(() => {
 		const key = notesKey;
 		if (!key || notebook?.key === key) return;
@@ -96,10 +122,30 @@
 	});
 
 	/** A note written in its row (NoteList); a new one is kept only once it has words in it. */
-	function saveNote(note: { noteId?: string; title: string; text: string; hidden: boolean }) {
+	function saveNote(owner: string, note: Omit<TitledNote, 'noteId'> & { noteId?: string }) {
+		if (owner !== OWN) return void (kept && saveSeatNote(kept, owner, note, now));
 		if (!notebook) return;
 		const { title, text, hidden } = note;
-		notebook.updateNote(note.noteId || notebook.addNote(), { title, text, hidden });
+		notebook.updateNote(note.noteId || notebook.addNote(timeNow(now)), { title, text, hidden });
+	}
+	function removeNote(owner: string, noteId: string) {
+		if (owner === OWN) notebook?.deleteNote(noteId);
+		else if (kept) deleteSeatNote(kept, owner, noteId);
+	}
+	/**
+	 * Gives a note to a player, or takes it back; it stays under the day it was written in. It
+	 * goes from where it was only once it is saved where it is going, as the two are kept apart.
+	 */
+	async function moveNote(from: string, noteId: string, to: string) {
+		const note = notes.find((n) => n.owner === from && n.noteId === noteId);
+		if (!note || !notebook) return;
+		const { title, text, hidden } = note;
+		const time = readNoteTime(note);
+		if (to === OWN) {
+			notebook.updateNote(notebook.addNote(time), { title, text, hidden });
+			if (!(await notebook.save())) return;
+		} else if (kept) saveSeatNote(kept, to, { title, text, hidden, ...time }, now);
+		removeNote(from, noteId);
 	}
 </script>
 
@@ -107,24 +153,26 @@
 	<p class="muted">{t('player.loading')}</p>
 {:else}
 	<NotesPanel
-		notes={notebook.book.notes}
+		{notes}
 		pads={scratch?.pads}
+		owners={[
+			{ value: OWN, label: t('room.notes.game') },
+			...(kept
+				? seats.map((s) => ({
+						value: s.seatId,
+						label: nameOf(s),
+						// The Traveller the town knows, or every character this player guesses, all
+						// alike after the player's name (Trevor, 2026-10-27).
+						characterIds: s.traveller ? [s.traveller] : characterGuesses(guesses, s.seatId)
+					}))
+				: [])
+		]}
+		underNow={headingNow}
 		onSaveNote={saveNote}
-		onDeleteNote={(noteId) => notebook!.deleteNote(noteId)}
+		onDeleteNote={removeNote}
+		onMoveNote={moveNote}
 		onAddScratch={() => scratch && openScratch(scratch.add())}
 		onOpenScratch={openScratch}
-		seats={kept && seats.length
-			? seats.map((s) => ({
-					seatId: s.seatId,
-					name: nameOf(s),
-					notes: notesOnSeats[s.seatId] ?? [],
-					// The Traveller the town knows, or every character this player guesses, all
-					// alike after the player's name (Trevor, 2026-10-27).
-					characterIds: s.traveller ? [s.traveller] : characterGuesses(guesses, s.seatId)
-				}))
-			: undefined}
-		onSaveSeatNote={(seatId, note) => kept && saveSeatNote(kept, seatId, note)}
-		onDeleteSeatNote={(seatId, noteId) => kept && deleteSeatNote(kept, seatId, noteId)}
 	/>
 {/if}
 

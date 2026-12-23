@@ -3,7 +3,7 @@
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { TokenPlacement } from '#lib/core/engine/last-placed.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
-	import { phaseText } from '#lib/features/game/phase-text.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 
 	/**

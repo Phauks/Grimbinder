@@ -12,7 +12,7 @@ import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { cornerLines } from './corner-lines.ts';
 import { gameStarts, nightUnderway, type EndedGame } from '#lib/features/board/device-notes.ts';
 import type { Grimoire } from './grimoire.svelte.ts';
-import { phaseText } from '#lib/features/game/phase-text.ts';
+import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { specialRulesOf } from '#lib/features/modes/game-mode.ts';
 
 /** What the status reads from the board, fresh on each call. */

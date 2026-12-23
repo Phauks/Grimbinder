@@ -9,9 +9,11 @@
  * migrations, Trevor 2026-11-10): a notebook in any other format starts fresh.
  */
 
+import { readNoteTime, type NoteTime } from './note-time.ts';
+
 export const NOTEBOOK_VERSION = 6;
 
-export interface PlayerNote {
+export interface PlayerNote extends NoteTime {
 	noteId: string;
 	/** Empty until the player names it. */
 	title: string;
@@ -45,12 +47,18 @@ export function isBlankNote(note: { title: string; text: string }): boolean {
 	return !note.title.trim() && !note.text.trim();
 }
 
-/** Adds an empty note at the end and returns the notebook and the new note's id. */
-export function addNote(book: PlayerNotebook): { book: PlayerNotebook; noteId: string } {
+/** Adds an empty note, written at `time`, at the end; returns the notebook and the note's id. */
+export function addNote(
+	book: PlayerNotebook,
+	time: NoteTime = {}
+): { book: PlayerNotebook; noteId: string } {
 	const n = book.notes.reduce((max, x) => Math.max(max, Number(x.noteId.slice(1)) || 0), 0) + 1;
 	const noteId = `n${n}`;
 	return {
-		book: { ...book, notes: [...book.notes, { noteId, title: '', text: '', hidden: false }] },
+		book: {
+			...book,
+			notes: [...book.notes, { noteId, title: '', text: '', hidden: false, ...time }]
+		},
 		noteId
 	};
 }
@@ -109,8 +117,8 @@ export function mergeNotebooks(
 		notes,
 		updatedAt: Math.max(mine.updatedAt, theirs.updatedAt)
 	};
-	for (const { title, text, hidden } of twice) {
-		const added = addNote(merged);
+	for (const { title, text, hidden, at, stage } of twice) {
+		const added = addNote(merged, readNoteTime({ at, stage }));
 		merged = updateNote(added.book, added.noteId, { title, text, hidden });
 	}
 	return merged;
@@ -131,7 +139,8 @@ function readNotes(raw: unknown): PlayerNote[] {
 			noteId,
 			title: isString(o.title) ? o.title : '',
 			text: isString(o.text) ? o.text : '',
-			hidden: o.hidden === true
+			hidden: o.hidden === true,
+			...readNoteTime(o)
 		});
 	}
 	return notes;

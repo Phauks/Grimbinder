@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { CharacterId } from '#lib/core/data/index.ts';
+	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
@@ -6,61 +8,82 @@
 	import ScratchThumb from '#lib/ui/scratch/ScratchThumb.svelte';
 	import { padShape } from '#lib/ui/scratch/pad-shape.svelte.ts';
 	import type { ScratchPadState } from '#lib/ui/scratch/scratch-store.svelte.ts';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import NoteList from '#lib/ui/notes/NoteList.svelte';
-	import type { TitledNote } from '#lib/ui/notes/note.ts';
-	import type { CharacterId } from '#lib/core/data/index.ts';
-	import SeatNoteEntry from '#lib/features/grimoire/seats/SeatNoteEntry.svelte';
-	import type { PlayerNote } from './notebook.ts';
+	import OwnedNotes from '#lib/ui/notes/OwnedNotes.svelte';
+	import type { OwnedNote, TitledNote } from '#lib/ui/notes/note.ts';
 
+	type Written = Omit<TitledNote, 'noteId'> & { noteId?: string };
 	interface Props {
-		notes: readonly PlayerNote[];
+		/** The player's own notes and those on players, oldest first. */
+		notes: readonly OwnedNote[];
+		/** Whose a note can be: the game first (the player's own), then each player in it. */
+		owners: readonly {
+			value: string;
+			label: string;
+			/** The seat's characters as this player sees them, shown after its name. */
+			characterIds?: readonly CharacterId[];
+		}[];
+		/** The heading a note written now goes under. */
+		underNow: () => string | undefined;
 		/** Handwriting scratch pads, oldest first; undefined while they load. */
 		pads: readonly ScratchPadState[] | undefined;
-		onSaveNote: (note: Omit<TitledNote, 'noteId'> & { noteId?: string }) => void;
-		onDeleteNote: (noteId: string) => void;
+		onSaveNote: (owner: string, note: Written) => void;
+		onDeleteNote: (owner: string, noteId: string) => void;
+		onMoveNote: (from: string, noteId: string, to: string) => void;
 		onAddScratch: () => void;
 		onOpenScratch: (pad: ScratchPadState) => void;
-		/** The seats of the game this phone is in, with the player's notes on each. */
-		seats?: readonly {
-			seatId: string;
-			name: string;
-			notes: readonly TitledNote[];
-			/** The seat's characters as this player sees them, shown after its name. */
-			characterIds: readonly CharacterId[];
-		}[];
-		onSaveSeatNote?: (
-			seatId: string,
-			note: Omit<TitledNote, 'noteId'> & { noteId?: string }
-		) => void;
-		onDeleteSeatNote?: (seatId: string, noteId: string) => void;
 	}
 
 	let {
 		notes,
+		owners,
+		underNow,
 		pads,
 		onSaveNote,
 		onDeleteNote,
+		onMoveNote,
 		onAddScratch,
-		onOpenScratch,
-		seats,
-		onSaveSeatNote,
-		onDeleteSeatNote
+		onOpenScratch
 	}: Props = $props();
-
-	/** The notes written on players, not the number of seats (Trevor, 2026-10-27). */
-	const seatNoteCount = $derived(seats?.reduce((sum, seat) => sum + seat.notes.length, 0));
+	const own = $derived(owners[0].value);
 </script>
 
-<!-- Each section closes from its header and stays as left on this device, as the Script tab's
-     do (Trevor, 2026-10-26), on the same filled band as the Night tab's and the Storyteller
-     pane's, so every pane's sections look and space alike (Trevor, 2026-11-18). -->
-<SectionStack>
-	<!-- New ones start from a dashed "+ New note" in the list itself, not a button in the
-	     header (Trevor, 2026-10-24); each note is written where it sits (Trevor, 2026-11-02). -->
-	<Collapsible title={t('player.myNotes')} storageKey="play:notes:mine" count={notes.length}>
-		<NoteList {notes} onSave={onSaveNote} onDelete={onDeleteNote} />
-	</Collapsible>
+<!-- The Storyteller's own list (Trevor, 2026-12-23, "A: By day and night"): one "+ New note",
+     not one for each player. A script read with no game has no players to write on. -->
+<div class="written">
+	{#if owners.length > 1}
+		<OwnedNotes
+			{notes}
+			{owners}
+			{underNow}
+			onSave={onSaveNote}
+			onDelete={onDeleteNote}
+			onMove={onMoveNote}
+		>
+			<!-- Their pictures alone, so a title still fits beside three of them. -->
+			{#snippet whose(seatId)}{@const seat = owners.find((o) => o.value === seatId)}<PlayerBadge
+					name={seat?.label ?? ''}
+				/>{#if seat?.characterIds?.length}<span class="guesses" data-testid="note-guesses"
+						>{#each seat.characterIds as id (id)}<CharacterPiece
+								template="icon"
+								characterId={id}
+							/>{/each}</span
+					>{/if}{/snippet}
+		</OwnedNotes>
+	{:else}
+		<NoteList
+			{notes}
+			{underNow}
+			onSave={(note) => onSaveNote(own, note)}
+			onDelete={(noteId) => onDeleteNote(own, noteId)}
+		/>
+	{/if}
+</div>
 
+<!-- Closes from its header and stays as left on this device, as the Script tab's sections do
+     (Trevor, 2026-10-26). -->
+<SectionStack edge>
 	<!-- For writing by hand with a finger or pen (Trevor, 2026-10-16). Several pads, kept like
 	     notes; one opens full screen only when tapped, never by itself (Trevor, 2026-10-17). -->
 	<Collapsible title={t('scratch.pads')} storageKey="play:notes:pads" count={pads?.length}>
@@ -93,33 +116,20 @@
 			</li>
 		</ul>
 	</Collapsible>
-
-	<!-- Notes on each player, written here or from the Grim tab, as the Storyteller's Notes
-	     list them per player (Trevor, 2026-10-24). Only while this phone is in a game. -->
-	{#if seats}
-		<Collapsible
-			title={t('player.seatNotes')}
-			storageKey="play:notes:players"
-			count={seatNoteCount}
-		>
-			<ul class="seat-notes">
-				{#each seats as seat (seat.seatId)}
-					<li data-seat-note={seat.seatId}>
-						<SeatNoteEntry
-							guesses={seat.characterIds}
-							label={seat.name}
-							notes={seat.notes}
-							onSave={(note) => onSaveSeatNote?.(seat.seatId, note)}
-							onDelete={(noteId) => onDeleteSeatNote?.(seat.seatId, noteId)}
-						/>
-					</li>
-				{/each}
-			</ul>
-		</Collapsible>
-	{/if}
 </SectionStack>
 
 <style>
+	.written {
+		padding-block: var(--space-2);
+	}
+	.guesses {
+		--character-icon-size: calc(1.5 * var(--u));
+		display: inline-flex;
+		flex: none;
+		gap: calc(0.125 * var(--u));
+		margin-inline-start: var(--space-1);
+		vertical-align: middle;
+	}
 	ul {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(18 * var(--u))), 1fr));
@@ -180,11 +190,6 @@
 	/* Pads two to a row on a phone, each preview the shape of this screen's pad: tall on a
 	   phone (Trevor, 2026-10-19: "2x2 on mobile"), wide on a desktop (Trevor, 2026-10-23), so
 	   no paper shows that could never be written on. */
-	.seat-notes {
-		display: grid;
-		grid-template-columns: none;
-		gap: 0;
-	}
 	/* Never so narrow that "+ New pad" is cut off: in a narrow column (Notes beside the
 	   Script or Grim tab) they go one to a row. */
 	.pads {

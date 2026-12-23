@@ -1,4 +1,4 @@
-import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
+import { dayLabel, nightLabel } from './game-words.svelte.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 

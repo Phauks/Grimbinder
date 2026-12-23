@@ -63,6 +63,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'neighbour-reminders.e2e.ts',
 			'new-token-drop.e2e.ts',
 			'note-lists.e2e.ts',
+			'notes-by-day.e2e.ts',
 			'number-token.e2e.ts',
 			'reminder-tray-parity.e2e.ts',
 			'side-scrollbar.e2e.ts',

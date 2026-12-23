@@ -54,9 +54,11 @@ test('a player sets up and marks their own town with no room', async ({ page }) 
 
 	// Notes lists the town's seats for notes on players, as in a room (Trevor, 2026-11-06).
 	await openNotes(page);
-	const rows = page.locator('[data-seat-note]');
-	await expect(rows).toHaveCount(7);
-	await expect(rows.nth(2)).toContainText('Jo Ann');
+	await page.getByRole('combobox', { name: 'Show notes on' }).tap();
+	const owners = page.getByRole('option');
+	await expect(owners).toHaveCount(8);
+	await expect(owners.nth(3)).toHaveText('Jo Ann');
+	await page.keyboard.press('Escape');
 	await openTab(page, 'Grim');
 
 	// Kept on the phone: a reload brings the same town back.

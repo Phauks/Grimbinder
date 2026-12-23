@@ -9,8 +9,8 @@
 
 	/**
 	 * One titled note, written where it sits in its list (Trevor, 2026-11-02: "edit them
-	 * in-line"): the title on the first line with Hide contents and the trash at its end, the
-	 * whole text under it. While the text is written, the formatting tools take the place of the
+	 * in-line"), in one box (Trevor, 2026-12-23): whose it is and the title on the first line
+	 * with Hide contents and the trash at its end, the whole text under it. While the text is written, the formatting tools take the place of the
 	 * eye and trash, so the row keeps its height. The note is told to `onSave` as focus leaves
 	 * the row, or the app is put away, and only when it changed.
 	 */
@@ -28,7 +28,7 @@
 		 * 2026-11-17: no world where a Storyteller hides notes), which then always show it.
 		 */
 		hideable?: boolean;
-		/** Whose the note is, on the title's line (the Storyteller's notes: the game or a player). */
+		/** Whose the note is, before its title: the game or a player. */
 		owner?: Snippet;
 		/** A ⋯ menu in place of the trash, which holds Delete with the note's other choices. */
 		menu?: Snippet;
@@ -101,13 +101,14 @@
 	}}
 >
 	<div class="line">
+		{#if owner}<span class="owner">{@render owner()}</span>{/if}
 		<!-- Every one-line field has its X (Trevor, 2026-10-16), here only while it is written in. -->
 		<ClearableField class="title-field" bind:value={draft.title} disabled={readonly}>
 			<input
 				bind:this={titleInput}
 				class="title"
 				bind:value={draft.title}
-				placeholder={t('player.untitled')}
+				placeholder={t('player.noteTitle')}
 				aria-label={t('player.noteTitle')}
 				disabled={readonly}
 				enterkeyhint="done"
@@ -136,7 +137,6 @@
 					}}
 					testid="note-hide"
 				/>{/if}
-			{#if owner}<span class="owner">{@render owner()}</span>{/if}
 			{#if menu}{#if !readonly}{@render menu()}{/if}{:else if !readonly}
 				<DeleteButton label={t('player.deleteNote')} onclick={() => onDelete(note)} />
 			{/if}
@@ -160,42 +160,57 @@
 </li>
 
 <style>
-	/* A row with a line under it, not a card; the tools of the text sit over its first line. */
+	/* One lighter box holds the whole note, so its title and text read as one place to write
+	   (Trevor, 2026-11-19); the tools of the text sit over its first line. */
 	.note {
 		position: relative;
 		display: grid;
-		gap: var(--space-1);
-		padding-block-end: var(--space-2);
-		border-bottom: 1px solid var(--border);
+		grid-template-columns: minmax(0, 1fr);
+		border-radius: var(--radius-md);
+		background: var(--surface-selected);
+	}
+	.note:has(.title:focus, :global(.field:focus)) {
+		box-shadow: inset 0 0 0 2px var(--focus); /* px-ok: the focus ring's width, as a field's outline */
+	}
+	/* The box is the text's own well and ring. */
+	.note :global(.field) {
+		min-height: var(--tap-target);
+		padding-block: 0 var(--space-2);
+		background: none;
+	}
+	.note :global(.field:focus) {
+		box-shadow: none;
 	}
 	.line {
 		display: flex;
 		align-items: center;
-		gap: var(--space-1);
+		gap: var(--space-2);
 		min-height: var(--tap-target);
+		padding-inline-start: var(--space-3);
 	}
-	/* The title is written in the same well as the text under it, so the two read as one note
-	   (Trevor, 2026-11-19: they "look and feel different"); a view-only note has neither. */
+	/* As wide as whose note it is needs, down to what the title leaves; only then is it cut. */
+	.owner {
+		display: flex;
+		flex: 0 1 auto;
+		align-items: center;
+		min-width: 0;
+	}
 	.line :global(.title-field) {
-		flex: 1 1 35%;
-		min-width: 35%;
-		border-radius: var(--radius-md);
-		background: var(--surface-selected);
+		flex: 1 1 0;
+		min-width: 20%;
 	}
-	.line :global(.title-field:focus-within) {
-		box-shadow: inset 0 0 0 2px var(--focus); /* px-ok: the focus ring's width, as the text's */
-	}
-	.note:has(.title:disabled) :global(.title-field) {
-		background: none;
-	}
+	/* The X shows, and takes room, only while the title is written. */
 	.line :global(.title-field:not(:focus-within) .clear) {
 		visibility: hidden;
+	}
+	.line :global(.title-field:not(:focus-within) .title) {
+		padding-inline-end: 0 !important;
 	}
 	.title {
 		flex: 1;
 		min-width: 0;
 		min-height: var(--tap-target);
-		padding: 0 var(--space-3);
+		padding: 0;
 		border: 0;
 		background: none;
 		color: var(--on-surface);
@@ -205,30 +220,38 @@
 		font-size: max(1rem, 16px); /* px-ok: iOS zooms into fields under 16px */
 		text-overflow: ellipsis;
 	}
+	.title::placeholder {
+		font-weight: var(--text-weight);
+		opacity: 0.7;
+	}
 	.title:focus {
 		outline: none;
 	}
 	.title:disabled {
 		opacity: 1;
 	}
-	/* As wide as whose note it is needs, down to what the title leaves; only then is it cut. */
 	.actions {
 		display: flex;
-		flex: 0 1 auto;
+		flex: none;
 		align-items: center;
-		gap: var(--space-1);
-		min-width: 0;
 	}
-	.owner {
-		display: flex;
-		align-items: center;
+	/* The text's four tools take the line's end: whose it is and the title keep their places and
+	   are cut short before the tools, never under them. */
+	[data-typing] .line {
+		padding-inline-end: calc(4 * var(--tap-target));
+	}
+	[data-typing] .line :global(.title-field) {
+		grid-template-columns: minmax(0, 1fr);
 		min-width: 0;
+		overflow: hidden;
 	}
 	[data-typing] .actions {
-		visibility: hidden;
+		display: none;
 	}
 	.hidden {
+		min-height: var(--tap-target);
 		margin: 0;
+		padding-inline: var(--space-3);
 		color: var(--on-surface-muted);
 		font-style: italic;
 	}

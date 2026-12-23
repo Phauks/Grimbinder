@@ -1,6 +1,6 @@
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { removePads } from '#lib/ui/scratch/scratch-store.svelte.ts';
-import { forgetGuesses } from './grim-guesses.ts';
+import { forgetGuesses } from './guesses.svelte.ts';
 import { deleteNotebook } from './notebook-store.svelte.ts';
 import { forgetSeatNotes } from './seat-notes.svelte.ts';
 

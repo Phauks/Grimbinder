@@ -115,6 +115,7 @@
 	town={{
 		seats: town.seats,
 		today: town.today,
+		now: town.now,
 		layout: town.layout,
 		storytellerName: town.storytellerName,
 		storyteller: town.storyteller,
