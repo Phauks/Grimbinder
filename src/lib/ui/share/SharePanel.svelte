@@ -7,6 +7,7 @@
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
+	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import { qrPicture } from './qr-picture.svelte.ts';
 	import QrCentreSetting from './QrCentreSetting.svelte';
 	import QrPicture from './QrPicture.svelte';
@@ -48,11 +49,6 @@
 		/** A short warning on the QR's bottom edge (`QrCode`'s `caption`). */
 		qrCaption?: string;
 		/**
-		 * Covers the QR and the link in place, e.g. while streaming (Trevor, 2026-10-21);
-		 * Copy and Share still work.
-		 */
-		hidden?: boolean;
-		/**
 		 * A file to send as well as the link, e.g. a game recap's page, offered where the phone
 		 * can share files; sending it can fail over to `onFileFailed` (e.g. a download).
 		 */
@@ -84,7 +80,6 @@
 		qrCenter,
 		qrCenterShape,
 		qrCaption,
-		hidden = false,
 		file,
 		onFileFailed,
 		frames,
@@ -113,6 +108,8 @@
 	);
 	const middleShape = $derived(usePicture ? 'square' : qrCenterShape);
 	let centreOpen = $state(false);
+	/** Streamer mode covers the QR and the link in place; Copy and Share still work. */
+	const hidden = $derived(streamerMode());
 	const id = $props.id();
 	const urlId = `${id}-url`;
 
@@ -234,7 +231,9 @@
 <Dialog bind:open={centreOpen} title={t('share.qrSettings')}>
 	{#snippet aside()}
 		<div class="preview" data-testid="qr-preview">
-			{#if url && fitsQrCode(url)}
+			{#if hidden}
+				<p class="placeholder">{t('share.hidden')}</p>
+			{:else if url && fitsQrCode(url)}
 				<QrCode
 					value={url}
 					label={qrLabel}

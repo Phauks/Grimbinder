@@ -306,6 +306,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'settings-framework.e2e.ts',
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
+			'streamer-mode.e2e.ts',
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],

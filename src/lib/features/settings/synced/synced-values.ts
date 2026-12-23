@@ -24,7 +24,8 @@ export const DEVICE_PREFERENCES = [
 	'soundVolume',
 	'speaker',
 	'soundOutput',
-	'timerKeepAwake'
+	'timerKeepAwake',
+	'streamerMode'
 ] as const satisfies readonly (keyof Preferences)[];
 
 /** Token sizes, kept per device like the other sizes. */

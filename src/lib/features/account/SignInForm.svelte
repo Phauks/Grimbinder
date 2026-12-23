@@ -11,6 +11,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
@@ -291,7 +292,7 @@
 	{:else if step === 'code'}
 		<form onsubmit={verify}>
 			<label class="lead" for="{id}-code">
-				{t('account.signIn.codeSentTo', { email: address })}
+				{t('account.signIn.codeSentTo', { email: shownEmail(address) })}
 			</label>
 			<div class="code">
 				<CodeField

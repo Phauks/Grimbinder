@@ -14,7 +14,7 @@
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import * as gameClock from '#lib/core/rules/game-clock.ts';
 	import { optionalRuleChoices } from '#lib/core/rules/optional-rules.ts';
-	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { fromScript, scriptToJson } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -187,7 +187,7 @@
 					{
 						key: 'join-code',
 						label: t('room.joinCode'),
-						value: roomCode ? formatRoomCode(roomCode) : undefined,
+						value: roomCode ? shownRoomCode(roomCode) : undefined,
 						// Opens Share, as the corner's does; before a room opens it is None and
 						// opens Share to start one.
 						action: onShare,
