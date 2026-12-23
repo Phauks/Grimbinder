@@ -3,6 +3,7 @@ import {
 	boardTimer as openBoardTimer,
 	paneIsSheet,
 	paneButton,
+	sessionSection,
 	timerControls,
 	timerSettings
 } from './players.ts';
@@ -63,17 +64,14 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(timerSheet).toBeHidden();
-	await paneButton(page, 'Session', 'Game settings');
-	const gameSettings = page.getByRole('dialog', { name: 'Game settings' });
-	await gameSettings.getByRole('tab', { name: 'Players’ devices' }).tap();
+	const gameSettings = await sessionSection(page, 'Players’ devices');
 	await gameSettings.getByRole('combobox', { name: 'Picture before the game starts' }).tap();
 	await page.getByRole('option', { name: 'Town', exact: true }).tap();
 	await expect(setupSky).toHaveAttribute('data-look', 'town');
 	await gameSettings.getByRole('combobox', { name: 'Picture before the game starts' }).tap();
 	await page.getByRole('option', { name: 'Candles', exact: true }).tap();
 	await expect(setupSky).toHaveAttribute('data-look', 'candles');
-	await gameSettings.getByRole('button', { name: 'Close' }).tap();
-	await expect(gameSettings).toBeHidden();
+	await closePane(page);
 	// Alone on its row, across the whole of it (Trevor, 2026-10-27: "the game status bar should
 	// then take up the entire horizontal of that line area").
 	const across = (await status.locator('xpath=..').boundingBox())!.width;

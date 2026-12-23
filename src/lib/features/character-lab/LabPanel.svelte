@@ -37,9 +37,9 @@
 	let { session, frame = false, onloaded }: Props = $props();
 
 	const setup = $derived(session.setup);
-	/** A game dealt from a table plays only the counts it lists (Werewolf: 6 to 15). */
+	/** A game that says what it deals plays only the player counts it takes (Werewolf: 6 to 15). */
 	const tableRange = $derived(
-		session.ruleset.setup.kind === 'table'
+		session.ruleset.setup.counts
 			? { min: session.ruleset.setup.min, max: session.ruleset.setup.max }
 			: {}
 	);

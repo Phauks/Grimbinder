@@ -13,6 +13,7 @@
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import TextListField from '#lib/ui/primitives/TextListField.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import CharactersField from './CharactersField.svelte';
 	import CardCountsField from './table/CardCountsField.svelte';
@@ -20,6 +21,7 @@
 	import RoleBadge from './table/RoleBadge.svelte';
 	import JsonField from './JsonField.svelte';
 	import { causeName, isClocktower, playersOf } from './test-lines.ts';
+	import { roundKey } from './rounds/round-lines.ts';
 	import type { TestTable } from './test-table.ts';
 
 	/**
@@ -36,19 +38,31 @@
 
 	let { field, values, test, table, onChange }: Props = $props();
 
-	const wording = (group: 'field' | 'option', name: string) => {
-		const key = `modes.tests.${group}.${name}`;
-		return key in english ? t(key as PlainMessageKey) : name;
-	};
-	/** A one night game's question of the same key as a board game's may ask another thing. */
-	const nightWording = (key: string) => {
-		const own = `night-designer.field.${key}`;
-		return table.night && own in english ? t(own as PlainMessageKey) : undefined;
+	/**
+	 * A question of a game the app runs or answer of the same key as a board game's may
+	 * be another thing.
+	 */
+	const wording = (name: string, own: string | undefined, key: string) => {
+		const found = own && own in english ? own : key;
+		return found in english ? t(found as PlainMessageKey) : name;
 	};
 	const label = $derived.by(() => {
-		const key = argName(field.key) ?? field.key;
-		return nightWording(key) ?? wording('field', key);
+		const name = argName(field.key) ?? field.key;
+		const own = table.night
+			? `night-designer.field.${name}`
+			: table.word
+				? `word-designer.field.${name}`
+				: table.round && roundKey(table.round, 'field', name);
+		return wording(name, own, `modes.tests.field.${name}`);
 	});
+	const optionLabel = (name: string) =>
+		wording(
+			name,
+			table.word
+				? `word-designer.option.${name}`
+				: table.round && roundKey(table.round, 'option', name),
+			`modes.tests.option.${name}`
+		);
 	const value = $derived(values[field.key]);
 	const text = $derived(value === undefined ? undefined : String(value));
 	const clear = $derived(field.optional ? () => onChange(undefined) : undefined);
@@ -80,16 +94,17 @@
 	const hours = $derived(table.night?.night.dice?.sides ?? 1);
 	const listed = $derived(Array.isArray(value) ? (value as unknown[]) : []);
 
+	const yesNo = $derived([
+		{ value: 'true', label: optionLabel('yes') },
+		{ value: 'false', label: optionLabel('no') }
+	]);
 	/** The options of the kinds that are one of a few. */
 	const options = $derived.by(() => {
 		switch (field.kind) {
 			case 'choice':
-				return (field.of ?? []).map((o) => ({ value: o, label: wording('option', o) }));
+				return (field.of ?? []).map((o) => ({ value: o, label: optionLabel(o) }));
 			case 'boolean':
-				return [
-					{ value: 'true', label: wording('option', 'yes') },
-					{ value: 'false', label: wording('option', 'no') }
-				];
+				return yesNo;
 			case 'team':
 				return table.ruleset.alignments
 					.filter((a) => !field.of || field.of.includes(a.id))
@@ -214,6 +229,13 @@
 	/>
 {:else if field.kind === 'cards'}
 	<CardsField {label} {cards} value={(value as string[] | undefined) ?? []} {onChange} />
+{:else if field.kind === 'choices'}
+	<CardsField
+		{label}
+		cards={(field.of ?? []).map((o) => ({ value: o, label: optionLabel(o) }))}
+		value={listed.map(String)}
+		{onChange}
+	/>
 {:else if field.kind === 'cardCounts'}
 	<CardCountsField
 		{label}
@@ -252,14 +274,57 @@
 				<Select
 					label={who}
 					hideLabel
-					value={place(listed[i])}
+					value={listed[i] === null ? undefined : place(listed[i])}
 					options={[...playerOptions]}
+					placeholder={t('common.none')}
 					onChange={(v) => onChange(listed.with(i, Number(v)))}
+					onClear={field.blank ? () => onChange(listed.with(i, null)) : undefined}
+				/>
+			</div>
+		{/each}
+	</div>
+{:else if field.kind === 'yesNoAt'}
+	<div class="each" role="group" aria-label={label}>
+		{#each playerOptions as { label: who }, i (i)}
+			<div class="seat">
+				<PlayerBadge name={who} />
+				<Select
+					label={who}
+					hideLabel
+					value={typeof listed[i] === 'boolean' ? String(listed[i]) : undefined}
+					options={yesNo}
+					placeholder={t('common.none')}
+					onChange={(v) => onChange(listed.with(i, v === 'true'))}
+					onClear={field.blank ? () => onChange(listed.with(i, null)) : undefined}
+				/>
+			</div>
+		{/each}
+	</div>
+{:else if field.kind === 'points'}
+	<div class="each" role="group" aria-label={label}>
+		{#each playerOptions as { label: who }, i (i)}
+			<div class="seat">
+				<PlayerBadge name={who} />
+				<NumberSelect
+					label={who}
+					hideLabel
+					max={SEAT_NAMES.length}
+					value={Number(listed[i] ?? 0)}
+					onchange={(n) => onChange(listed.with(i, n))}
 				/>
 			</div>
 		{/each}
 	</div>
 	<!-- eslint-enable grim/names-as-badges -->
+{:else if field.kind === 'texts'}
+	<TextListField
+		{label}
+		values={listed.map(String)}
+		{onChange}
+		rowLabel={(number) => t('word-designer.wordAt', { number })}
+		removeLabel={(number) => t('word-designer.removeWordAt', { number })}
+		addLabel={t('word-designer.addWord')}
+	/>
 {:else if field.kind === 'json'}
 	<div class="json">
 		<span>{label}</span>

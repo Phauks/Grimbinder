@@ -197,14 +197,13 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'this tab has opened the app, so a reload is not a launch'
 	},
 	'grim-games:room-setup:v1': { home: 'device', why: 'where the Room was last, on this device' },
-	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:*-game:v1': {
 		home: 'device',
 		why: 'a game played on its own screen being played (TableStore, by game id)'
 	},
 	'grim-games:*-setup:v1': {
 		home: 'device',
-		why: 'last options on this device for a game played on its own screen (TableStore)'
+		why: 'last options on this device for a game played on its own screen'
 	},
 	'grim-games:*-played-on:v1': {
 		home: 'device',

@@ -14,7 +14,7 @@ const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
 const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
 interface Saved {
-	round: { spy: number; place: string; roles: (string | null)[]; asking: number };
+	round: { odd: number; place: string; roles: (string | null)[]; asking: number };
 }
 
 async function saved(page: Page): Promise<Saved> {
@@ -34,7 +34,7 @@ async function startAndDeal(page: Page): Promise<Saved['round']> {
 		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 		await expect(page.getByTestId('word-game-secret')).toHaveText(
-			seat === round.spy
+			seat === round.odd
 				? /You are the\s*Spy\s*Find out the place/
 				: new RegExp(`The place\\s*${round.place}\\s*You are the ${round.roles[seat]}`)
 		);
@@ -65,12 +65,12 @@ test('the clock runs, whoever answered asks next, and a carried accusation catch
 	await expect(seat(page, PLAYERS.indexOf(answerer))).toContainText('Asking');
 
 	await page.getByRole('button', { name: 'Accuse' }).tap();
-	const spy = PLAYERS[round.spy];
+	const spy = PLAYERS[round.odd];
 	const accuser = PLAYERS.find((p) => p !== spy)!;
 	await seat(page, PLAYERS.indexOf(accuser)).tap();
 	await expect(page.getByText(`Choose who ${accuser} accuses.`)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Yes', exact: true })).toBeDisabled();
-	await seat(page, round.spy).tap();
+	await seat(page, round.odd).tap();
 	await page.getByRole('button', { name: 'Yes', exact: true }).tap();
 	await expect(page.getByTestId('spyfall-outcome')).toHaveText(
 		`${spy} was the Spy, and was caught.`
@@ -105,7 +105,7 @@ test('when time runs out each player may accuse in turn; with none carried the S
 		await page.getByRole('button', { name: 'No one, pass it on' }).tap();
 	}
 	await expect(page.getByTestId('spyfall-outcome')).toHaveText(
-		`Time ran out. ${PLAYERS[round.spy]} was the Spy and got away.`
+		`Time ran out. ${PLAYERS[round.odd]} was the Spy and got away.`
 	);
 });
 
@@ -115,7 +115,7 @@ test('the Spy names the place and scores 4', async ({ page }) => {
 	await pickOption(page, page.getByTestId('spyfall-guess'), round.place);
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('spyfall-outcome')).toHaveText(
-		`${PLAYERS[round.spy]} was the Spy and named the place.`
+		`${PLAYERS[round.odd]} was the Spy and named the place.`
 	);
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	await expect(page.getByTestId('spyfall')).toHaveAttribute('data-phase', 'deal');

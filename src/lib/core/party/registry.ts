@@ -6,41 +6,49 @@ import { DRY_COUNTY, electionParty, CROOKED_COUNCIL } from '#lib/core/elections/
 import { CHEESE_PARTY } from '#lib/core/one-night/dice-party.ts';
 import { ONE_NIGHT_PARTY } from '#lib/core/one-night/cards-party.ts';
 import { nightParty } from '#lib/core/one-night/party.ts';
-import { TWO_ROOMS } from '#lib/core/two-rooms/two-rooms.ts';
-import { readElection, type ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
-import { readNight, type NightRules } from '#lib/core/data/ruleset/read-night.ts';
-import { isObject } from '#lib/core/data/validate.ts';
+import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
+import { roomsParty } from '#lib/core/two-rooms/two-rooms.ts';
+import { TABLE_READERS, tableKindOf, type TableRules } from '#lib/core/data/ruleset/table-kinds.ts';
+import { askParty } from '#lib/core/word-games/ask-party.ts';
+import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
+import { bluffParty } from '#lib/core/word-games/bluff-party.ts';
+import { BLUFF_GAMES } from '#lib/core/word-games/bluff-rules.ts';
 import { clueParty } from '#lib/core/word-games/clues-party.ts';
-import { HEADS_UP_PARTY } from '#lib/core/word-games/heads-up-party.ts';
-import { INSIDER_PARTY } from '#lib/core/word-games/insider-party.ts';
-import { SOUNDS_FISHY_PARTY } from '#lib/core/word-games/sounds-fishy-party.ts';
-import { SPYFALL_PARTY } from '#lib/core/word-games/spyfall-party.ts';
+import { placeParty } from '#lib/core/word-games/place-party.ts';
+import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
+import { quickParty } from '#lib/core/word-games/quick-party.ts';
+import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
 import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
-import { WEREWORDS_PARTY } from '#lib/core/word-games/werewords-party.ts';
 import type { AnyPartyRules } from './types.ts';
 
 export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
-	[TWO_ROOMS.kind]: TWO_ROOMS,
 	[CROOKED_COUNCIL.kind]: CROOKED_COUNCIL,
 	[DRY_COUNTY.kind]: DRY_COUNTY,
 	[ONE_NIGHT_PARTY.kind]: ONE_NIGHT_PARTY,
 	[CHEESE_PARTY.kind]: CHEESE_PARTY,
 	...Object.fromEntries(WORD_GAMES.map((rules) => [rules.id, clueParty(rules)])),
-	[HEADS_UP_PARTY.kind]: HEADS_UP_PARTY,
-	[INSIDER_PARTY.kind]: INSIDER_PARTY,
-	[SOUNDS_FISHY_PARTY.kind]: SOUNDS_FISHY_PARTY,
-	[SPYFALL_PARTY.kind]: SPYFALL_PARTY,
-	[WEREWORDS_PARTY.kind]: WEREWORDS_PARTY
+	...Object.fromEntries(ASK_GAMES.map((rules) => [rules.id, askParty(rules)])),
+	...Object.fromEntries(PLACE_GAMES.map((rules) => [rules.id, placeParty(rules)])),
+	...Object.fromEntries(BLUFF_GAMES.map((rules) => [rules.id, bluffParty(rules)])),
+	...Object.fromEntries(QUICK_GAMES.map((rules) => [rules.id, quickParty(rules)])),
+	...Object.fromEntries(ROOMS_GAMES.map((rules) => [rules.id, roomsParty(rules)]))
 };
 
 export const partyRules = (kind: unknown): AnyPartyRules | undefined =>
 	typeof kind === 'string' && Object.hasOwn(PARTY_RULES, kind) ? PARTY_RULES[kind] : undefined;
 
-/** A game a room plays from its own file: one the app runs, of elections or one night. */
-export type PartyFile = ElectionRules | NightRules;
+/** A game a room plays from its own file: one the app runs, of any kind. */
+export type PartyFile = TableRules;
 
-const partyOf = (file: PartyFile): AnyPartyRules =>
-	'election' in file ? electionParty(file) : nightParty(file);
+function partyOf(file: PartyFile): AnyPartyRules {
+	if ('election' in file) return electionParty(file);
+	if ('places' in file) return placeParty(file);
+	if ('questions' in file) return askParty(file);
+	if ('rooms' in file) return roomsParty(file);
+	if ('answers' in file) return bluffParty(file);
+	if ('words' in file) return quickParty(file);
+	return 'word' in file ? clueParty(file) : nightParty(file);
+}
 
 /** The longest a game's file may be, written as JSON: the bundled ones are under 6 KB. */
 const MAX_FILE_LENGTH = 32 * 1024;
@@ -52,8 +60,9 @@ const MAX_FILE_LENGTH = 32 * 1024;
  */
 export function readPartyFile(raw: unknown): PartyFile | undefined {
 	if (JSON.stringify(raw).length > MAX_FILE_LENGTH) return undefined;
-	const read = isObject(raw) && 'election' in raw ? readElection(raw) : readNight(raw);
-	return read.ok && !partyRules(read.rules.id) ? read.rules : undefined;
+	const kind = tableKindOf(raw);
+	const read = kind && TABLE_READERS[kind].rules(raw);
+	return read?.ok && !partyRules(read.rules.id) ? read.rules : undefined;
 }
 
 /** The rules a room's game plays by: its own file's, or those of a game the app brings. */

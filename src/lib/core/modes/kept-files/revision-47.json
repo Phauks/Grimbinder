@@ -169,6 +169,33 @@
 				"scripts": { "counts": { "townsfolk": 6, "outsider": 2, "minion": 2, "demon": 2 } }
 			},
 			"revision": 47
+		},
+		"reads": {
+			"format": 2,
+			"id": "teensyville",
+			"name": "Teensyville",
+			"games": [{ "id": "botc", "version": 11 }],
+			"about": "Smaller scripts for 5 or 6 players: six Townsfolk, two Outsiders, two Minions and two Demons.",
+			"sources": [
+				{ "title": "Blood on the Clocktower", "url": "https://bloodontheclocktower.com/" }
+			],
+			"authors": [
+				{ "title": "The Pandemonium Institute", "url": "https://bloodontheclocktower.com/" }
+			],
+			"setup": {},
+			"game": {
+				"setup": {
+					"min": 5,
+					"max": 6,
+					"counts": {
+						"townsfolk": { "kind": "rest" },
+						"outsider": { "kind": "steps", "start": 0, "from": 6 },
+						"minion": { "kind": "same", "count": 1 },
+						"demon": { "kind": "same", "count": 1 }
+					}
+				},
+				"scripts": { "counts": { "townsfolk": 6, "outsider": 2, "minion": 2, "demon": 2 } }
+			}
 		}
 	},
 	{
@@ -899,6 +926,100 @@
 				}
 			},
 			"revision": 47
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-avalon",
+			"name": "My Avalon",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "good", "name": "Good", "colour": "blue" },
+					{ "id": "evil", "name": "Evil", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "merlin",
+						"one": "Merlin",
+						"many": "Merlins",
+						"alignment": "good",
+						"sees": ["assassin", "minion"],
+						"seesAs": "team"
+					},
+					{
+						"id": "servant",
+						"one": "Loyal Servant of Arthur",
+						"many": "Loyal Servants of Arthur",
+						"alignment": "good"
+					},
+					{
+						"id": "assassin",
+						"one": "Assassin",
+						"many": "Assassins",
+						"alignment": "evil",
+						"sees": ["assassin", "minion"],
+						"seesAs": "team"
+					},
+					{
+						"id": "minion",
+						"one": "Minion of Mordred",
+						"many": "Minions of Mordred",
+						"alignment": "evil",
+						"sees": ["assassin", "minion"],
+						"seesAs": "team"
+					}
+				],
+				"setup": {
+					"min": 5,
+					"max": 10,
+					"counts": {
+						"merlin": { "kind": "same", "count": 1 },
+						"servant": { "kind": "rest" },
+						"assassin": { "kind": "same", "count": 1 },
+						"minion": { "kind": "steps", "start": 1, "from": 7, "every": 3 }
+					}
+				},
+				"election": {
+					"words": {
+						"leader": "Leader",
+						"partner": "On the team",
+						"partnerShort": "Team",
+						"yes": "Approve",
+						"no": "Reject",
+						"round": "Quest {number}",
+						"failTrack": "Rejected teams",
+						"failShort": "Rejected"
+					},
+					"failLimit": 5,
+					"failLimitWins": "evil",
+					"quests": {
+						"cards": [
+							{ "id": "success", "name": "Success", "alignment": "good" },
+							{
+								"id": "fail",
+								"name": "Fail",
+								"alignment": "evil",
+								"playedBy": ["evil"],
+								"fails": true
+							}
+						],
+						"sizes": {
+							"5": [2, 3, 2, 3, 3],
+							"6": [2, 3, 4, 3, 4],
+							"7": [2, 3, 3, 4, 4],
+							"8": [3, 4, 4, 5, 5],
+							"9": [3, 4, 4, 5, 5],
+							"10": [3, 4, 4, 5, 5]
+						},
+						"moreFails": { "quest": 4, "from": 7, "fails": 2 },
+						"wins": 3,
+						"lastChance": { "role": "assassin", "target": "merlin" }
+					}
+				}
+			}
 		}
 	},
 	{
@@ -1050,21 +1171,28 @@
 					}
 				],
 				"setup": {
-					"kind": "table",
 					"min": 5,
 					"max": 15,
 					"counts": {
-						"5": { "townsfolk": 3, "outsider": 0, "minion": 1, "demon": 1 },
-						"6": { "townsfolk": 3, "outsider": 1, "minion": 1, "demon": 1 },
-						"7": { "townsfolk": 5, "outsider": 0, "minion": 1, "demon": 1 },
-						"8": { "townsfolk": 5, "outsider": 1, "minion": 1, "demon": 1 },
-						"9": { "townsfolk": 5, "outsider": 2, "minion": 1, "demon": 1 },
-						"10": { "townsfolk": 7, "outsider": 0, "minion": 2, "demon": 1 },
-						"11": { "townsfolk": 7, "outsider": 1, "minion": 2, "demon": 1 },
-						"12": { "townsfolk": 7, "outsider": 2, "minion": 2, "demon": 1 },
-						"13": { "townsfolk": 9, "outsider": 0, "minion": 3, "demon": 1 },
-						"14": { "townsfolk": 9, "outsider": 1, "minion": 3, "demon": 1 },
-						"15": { "townsfolk": 9, "outsider": 2, "minion": 3, "demon": 1 }
+						"townsfolk": { "kind": "rest" },
+						"outsider": {
+							"kind": "each",
+							"counts": {
+								"5": 0,
+								"6": 1,
+								"7": 0,
+								"8": 1,
+								"9": 2,
+								"10": 0,
+								"11": 1,
+								"12": 2,
+								"13": 0,
+								"14": 1,
+								"15": 2
+							}
+						},
+						"minion": { "kind": "steps", "start": 1, "from": 10, "every": 3 },
+						"demon": { "kind": "same", "count": 1 }
 					}
 				},
 				"scripts": { "counts": { "townsfolk": 13, "outsider": 4, "minion": 4, "demon": 4 } },
@@ -1215,20 +1343,11 @@
 					{ "id": "evil", "name": "Mafia", "informed": true, "win": [{ "matchesOthers": true }] }
 				],
 				"setup": {
-					"kind": "table",
 					"min": 6,
 					"max": 15,
 					"counts": {
-						"6": { "villager": 4, "mafioso": 2 },
-						"7": { "villager": 5, "mafioso": 2 },
-						"8": { "villager": 5, "mafioso": 3 },
-						"9": { "villager": 6, "mafioso": 3 },
-						"10": { "villager": 7, "mafioso": 3 },
-						"11": { "villager": 7, "mafioso": 4 },
-						"12": { "villager": 8, "mafioso": 4 },
-						"13": { "villager": 9, "mafioso": 4 },
-						"14": { "villager": 9, "mafioso": 5 },
-						"15": { "villager": 10, "mafioso": 5 }
+						"villager": { "kind": "rest" },
+						"mafioso": { "kind": "steps", "start": 2, "from": 8, "every": 3 }
 					}
 				},
 				"scripts": { "counts": {} },
@@ -1358,6 +1477,96 @@
 				}
 			},
 			"revision": 47
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-secret-hitler",
+			"name": "My Secret Hitler",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "liberal", "name": "Liberals", "colour": "blue" },
+					{ "id": "fascist", "name": "Fascists", "colour": "red" }
+				],
+				"types": [
+					{ "id": "liberal", "one": "Liberal", "many": "Liberals", "alignment": "liberal" },
+					{
+						"id": "fascist",
+						"one": "Fascist",
+						"many": "Fascists",
+						"alignment": "fascist",
+						"sees": ["fascist", "hitler"]
+					},
+					{
+						"id": "hitler",
+						"one": "Hitler",
+						"many": "Hitlers",
+						"alignment": "fascist",
+						"sees": ["fascist"],
+						"seesUpTo": 6
+					}
+				],
+				"setup": {
+					"min": 5,
+					"max": 10,
+					"counts": {
+						"liberal": { "kind": "rest" },
+						"fascist": { "kind": "steps", "start": 1, "from": 7, "every": 2 },
+						"hitler": { "kind": "same", "count": 1 }
+					}
+				},
+				"election": {
+					"words": {
+						"leader": "President",
+						"partner": "Chancellor",
+						"yes": "Ja!",
+						"no": "Nein!",
+						"round": "Government {number}",
+						"failTrack": "Election tracker",
+						"failShort": "Tracker"
+					},
+					"leaderLimitAbove": 5,
+					"failLimit": 3,
+					"policies": {
+						"cards": [
+							{ "id": "liberal", "name": "Liberal", "alignment": "liberal" },
+							{ "id": "fascist", "name": "Fascist", "alignment": "fascist" }
+						],
+						"deck": { "liberal": 6, "fascist": 11 },
+						"draw": 3,
+						"tracks": [
+							{ "card": "liberal", "length": 5 },
+							{
+								"card": "fascist",
+								"length": 6,
+								"powers": [
+									{ "upTo": 6, "spaces": ["none", "none", "peek", "execute", "execute"] },
+									{
+										"upTo": 8,
+										"spaces": ["none", "investigate", "special-election", "execute", "execute"]
+									},
+									{
+										"upTo": 10,
+										"spaces": [
+											"investigate",
+											"investigate",
+											"special-election",
+											"execute",
+											"execute"
+										]
+									}
+								]
+							}
+						],
+						"veto": { "card": "fascist", "from": 5 },
+						"electedWin": { "role": "hitler", "card": "fascist", "from": 3 },
+						"killedWin": { "role": "hitler", "alignment": "liberal" }
+					}
+				}
+			}
 		}
 	},
 	{
@@ -1581,80 +1790,11 @@
 					{ "id": "lovers", "name": "Lovers", "informed": true, "winsAlone": true, "win": [] }
 				],
 				"setup": {
-					"kind": "table",
 					"min": 6,
 					"max": 15,
 					"counts": {
-						"6": {
-							"villager": 5,
-							"werewolf-team": 0,
-							"werewolf": 1,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"7": {
-							"villager": 6,
-							"werewolf-team": 0,
-							"werewolf": 1,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"8": {
-							"villager": 7,
-							"werewolf-team": 0,
-							"werewolf": 1,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"9": {
-							"villager": 7,
-							"werewolf-team": 0,
-							"werewolf": 2,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"10": {
-							"villager": 8,
-							"werewolf-team": 0,
-							"werewolf": 2,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"11": {
-							"villager": 9,
-							"werewolf-team": 0,
-							"werewolf": 2,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"12": {
-							"villager": 9,
-							"werewolf-team": 0,
-							"werewolf": 3,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"13": {
-							"villager": 10,
-							"werewolf-team": 0,
-							"werewolf": 3,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"14": {
-							"villager": 11,
-							"werewolf-team": 0,
-							"werewolf": 3,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"15": {
-							"villager": 12,
-							"werewolf-team": 0,
-							"werewolf": 3,
-							"vampire": 0,
-							"other-team": 0
-						}
+						"villager": { "kind": "rest" },
+						"werewolf": { "kind": "steps", "start": 1, "from": 9, "every": 3, "most": 3 }
 					}
 				},
 				"scripts": { "counts": {} },
@@ -1806,21 +1946,9 @@
 					}
 				],
 				"setup": {
-					"kind": "table",
 					"min": 6,
 					"max": 15,
-					"counts": {
-						"6": { "villager": 4, "werewolf": 2 },
-						"7": { "villager": 5, "werewolf": 2 },
-						"8": { "villager": 6, "werewolf": 2 },
-						"9": { "villager": 7, "werewolf": 2 },
-						"10": { "villager": 8, "werewolf": 2 },
-						"11": { "villager": 9, "werewolf": 2 },
-						"12": { "villager": 10, "werewolf": 2 },
-						"13": { "villager": 11, "werewolf": 2 },
-						"14": { "villager": 12, "werewolf": 2 },
-						"15": { "villager": 13, "werewolf": 2 }
-					}
+					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
@@ -1943,7 +2071,7 @@
 						"win": [{ "matchesOthers": true }]
 					}
 				],
-				"setup": { "kind": "free", "min": 1, "max": 20 },
+				"setup": { "min": 1, "max": 20 },
 				"scripts": { "counts": {} },
 				"day": { "kind": "none" },
 				"nominations": {},
@@ -2098,21 +2226,9 @@
 					}
 				],
 				"setup": {
-					"kind": "table",
 					"min": 6,
 					"max": 15,
-					"counts": {
-						"6": { "villager": 4, "werewolf": 2 },
-						"7": { "villager": 5, "werewolf": 2 },
-						"8": { "villager": 6, "werewolf": 2 },
-						"9": { "villager": 7, "werewolf": 2 },
-						"10": { "villager": 8, "werewolf": 2 },
-						"11": { "villager": 9, "werewolf": 2 },
-						"12": { "villager": 10, "werewolf": 2 },
-						"13": { "villager": 11, "werewolf": 2 },
-						"14": { "villager": 12, "werewolf": 2 },
-						"15": { "villager": 13, "werewolf": 2 }
-					}
+					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
@@ -2242,6 +2358,84 @@
 				"vote": { "least": 1 }
 			},
 			"revision": 47
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-cheese-thief",
+			"name": "My Cheese Thief",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{
+						"id": "sleepyheads",
+						"name": "Sleepyheads",
+						"colour": "blue",
+						"winLine": "The Sleepyheads win.",
+						"wins": [[{ "dies": "thief" }, { "noneDie": "fallmouse" }]]
+					},
+					{
+						"id": "thief",
+						"name": "Cheese Thief",
+						"colour": "red",
+						"winLine": "The Cheese Thief wins.",
+						"wins": [[{ "noneDie": "thief" }, { "noneDie": "fallmouse" }]]
+					},
+					{ "id": "fallmouse", "name": "Fall Mouse" }
+				],
+				"types": [
+					{
+						"id": "thief",
+						"one": "Cheese Thief",
+						"many": "Cheese Thieves",
+						"alignment": "thief",
+						"ability": "Take the cheese when you wake. Win if you don’t get the most votes."
+					},
+					{
+						"id": "sleepyhead",
+						"one": "Sleepyhead",
+						"many": "Sleepyheads",
+						"alignment": "sleepyheads",
+						"ability": "Awake alone, you may peek at one die. Find the Cheese Thief."
+					},
+					{
+						"id": "fallmouse",
+						"one": "Fall Mouse",
+						"many": "Fall Mice",
+						"alignment": "fallmouse",
+						"ability": "A Sleepyhead who wins alone by getting the most votes.",
+						"optional": { "instead": "sleepyhead", "from": 6 },
+						"alsoWins": [[{ "own": "dies" }]]
+					}
+				],
+				"setup": {
+					"min": 4,
+					"max": 8,
+					"counts": { "thief": { "kind": "same", "count": 1 }, "sleepyhead": { "kind": "rest" } }
+				},
+				"night": {
+					"dice": {
+						"sides": 6,
+						"two": [4],
+						"taker": "thief",
+						"takes": "the cheese",
+						"peek": true,
+						"followers": {
+							"one": "Follower",
+							"many": "Followers",
+							"at": {
+								"5": { "count": 1, "watchers": true },
+								"6": { "count": 1 },
+								"7": { "count": 2, "takerHidden": true },
+								"8": { "count": 2 }
+							}
+						}
+					}
+				},
+				"vote": { "least": 1 }
+			}
 		}
 	},
 	{
@@ -2384,6 +2578,145 @@
 				"vote": { "least": 2 }
 			},
 			"revision": 47
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-one-night",
+			"name": "My One Night",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{
+						"id": "village",
+						"name": "Village",
+						"colour": "blue",
+						"winLine": "The village wins.",
+						"wins": [[{ "dies": "werewolf" }], [{ "notInPlay": "werewolf" }, { "deaths": "none" }]]
+					},
+					{
+						"id": "werewolf",
+						"name": "Werewolves",
+						"colour": "red",
+						"winLine": "The Werewolves win.",
+						"wins": [[{ "inPlay": "werewolf" }, { "noneDie": "werewolf" }, { "noneDie": "tanner" }]]
+					},
+					{ "id": "tanner", "name": "Tanner" }
+				],
+				"types": [
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"alignment": "werewolf",
+						"ability": "Wake with the other Werewolves. If you are the only one, look at a centre card.",
+						"most": 2
+					},
+					{
+						"id": "minion",
+						"one": "Minion",
+						"many": "Minions",
+						"alignment": "werewolf",
+						"ability": "Learn who the Werewolves are. You win with them.",
+						"alsoWins": [[{ "notInPlay": "werewolf" }, { "own": "lives" }, { "deaths": "some" }]]
+					},
+					{
+						"id": "seer",
+						"one": "Seer",
+						"many": "Seers",
+						"alignment": "village",
+						"ability": "Look at another player’s card, or at two centre cards."
+					},
+					{
+						"id": "robber",
+						"one": "Robber",
+						"many": "Robbers",
+						"alignment": "village",
+						"ability": "You may swap your card with another player’s, then see your new card."
+					},
+					{
+						"id": "troublemaker",
+						"one": "Troublemaker",
+						"many": "Troublemakers",
+						"alignment": "village",
+						"ability": "You may swap two other players’ cards without looking."
+					},
+					{
+						"id": "drunk",
+						"one": "Drunk",
+						"many": "Drunks",
+						"alignment": "village",
+						"ability": "Swap your card with a centre card without looking."
+					},
+					{
+						"id": "insomniac",
+						"one": "Insomniac",
+						"many": "Insomniacs",
+						"alignment": "village",
+						"ability": "At the end of the night, see your own card."
+					},
+					{
+						"id": "doppelganger",
+						"one": "Doppelgänger",
+						"many": "Doppelgängers",
+						"alignment": "village",
+						"ability": "Look at another player’s card and become a copy of it, first of anyone."
+					},
+					{
+						"id": "mason",
+						"one": "Mason",
+						"many": "Masons",
+						"alignment": "village",
+						"ability": "Wake with the other Mason.",
+						"most": 2
+					},
+					{
+						"id": "hunter",
+						"one": "Hunter",
+						"many": "Hunters",
+						"alignment": "village",
+						"ability": "If you die, the player you voted for dies too.",
+						"takesOne": true
+					},
+					{
+						"id": "tanner",
+						"one": "Tanner",
+						"many": "Tanners",
+						"alignment": "tanner",
+						"ability": "You win only if you die.",
+						"alsoWins": [[{ "own": "dies" }]]
+					},
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "village",
+						"ability": "No night action. Find a Werewolf.",
+						"most": 3
+					}
+				],
+				"setup": { "min": 3, "max": 10 },
+				"night": {
+					"cards": {
+						"centre": 3,
+						"first": { "werewolf": 2, "seer": 1, "robber": 1, "troublemaker": 1, "villager": 1 },
+						"wakes": [
+							{ "role": "doppelganger", "copies": true },
+							{ "role": "werewolf", "sees": ["werewolf"], "alone": 1 },
+							{ "role": "minion", "sees": ["werewolf"] },
+							{ "role": "mason", "sees": ["mason"] },
+							{ "role": "seer", "look": { "player": true, "centre": 2 } },
+							{ "role": "robber", "swap": { "with": "player", "optional": true, "sees": true } },
+							{ "role": "troublemaker", "swap": { "with": "two-others", "optional": true } },
+							{ "role": "drunk", "swap": { "with": "centre" } },
+							{ "role": "insomniac", "ownCard": true }
+						]
+					}
+				},
+				"vote": { "least": 2 }
+			}
 		}
 	}
 ]

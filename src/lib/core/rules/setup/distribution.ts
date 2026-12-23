@@ -14,7 +14,16 @@ import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
-import { dealtRange, freeSetup, setupCounts } from '#lib/core/data/ruleset/ports.ts';
+import {
+	restType,
+	rowAt,
+	spansAt,
+	typeSpan,
+	type DealSetup,
+	type Span
+} from '#lib/core/data/ruleset/deal-counts.ts';
+import { dealtRange } from '#lib/core/data/ruleset/ports.ts';
+import type { TypeRole } from '#lib/core/data/ruleset/parts/types.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 /**
@@ -27,27 +36,43 @@ export const { min: MIN_PLAYERS, max: MAX_DEALT_PLAYERS } = dealtRange(MAIN_GAME
 
 type Distribution = Readonly<Record<number, Readonly<TypeCounts>>>;
 
+/** The parts of a game that say what it deals, whichever way it is played. */
+export interface DealtGame {
+	readonly types: readonly { readonly id: string; readonly role?: TypeRole }[];
+	readonly setup: DealSetup;
+}
+
 /**
  * Every character type a game deals from the bag, in its file's order (`role` dealt):
  * Clocktower's Townsfolk, Outsiders, Minions and Demons, or a game's own.
  */
-export function gameDealtTypes(ruleset: Ruleset): SeatedType[] {
+export function gameDealtTypes(ruleset: Pick<DealtGame, 'types'>): SeatedType[] {
 	return ruleset.types.filter((t) => (t.role ?? 'dealt') === 'dealt').map((t) => t.id);
 }
 
 /** Every one of the game's dealt types at 0. */
-export function noCounts(ruleset: Ruleset): TypeCounts {
+export function noCounts(ruleset: Pick<DealtGame, 'types'>): TypeCounts {
 	return Object.fromEntries(gameDealtTypes(ruleset).map((t) => [t, 0]));
 }
 
+/**
+ * The type that fills the seats the others leave: the one the game says is everyone else, or its
+ * first dealt type (Townsfolk).
+ */
+export function fillType(ruleset: DealtGame): SeatedType {
+	const types = gameDealtTypes(ruleset);
+	const rest = restType(ruleset.setup.counts);
+	return types.find((type) => type === rest) ?? types[0] ?? 'townsfolk';
+}
+
 /** A ruleset's setup table, indexed by player count, every dealt type counted. */
-function table(ruleset: Ruleset): Distribution {
-	const { min, max } = dealtRange(ruleset);
+function table(ruleset: DealtGame): Distribution {
+	const { min, max } = ruleset.setup;
 	const types = gameDealtTypes(ruleset);
 	return Object.fromEntries(
 		Array.from({ length: max - min + 1 }, (_, i) => {
 			const players = min + i;
-			const counts = setupCounts(ruleset, players) ?? {};
+			const counts = rowAt(ruleset.setup, players) ?? {};
 			return [players, Object.fromEntries(types.map((t) => [t, counts[t] ?? 0]))];
 		})
 	);
@@ -57,32 +82,35 @@ function table(ruleset: Ruleset): Distribution {
 export const BASE_DISTRIBUTION = table(MAIN_GAME);
 
 /** A game's setup table, indexed by player count (BotC's is `BASE_DISTRIBUTION`). */
-export function distribution(ruleset: Ruleset): Distribution {
+export function distribution(ruleset: DealtGame): Distribution {
 	return ruleset === MAIN_GAME ? BASE_DISTRIBUTION : table(ruleset);
 }
 
 /**
- * The character types a game deals at some player count: Werewolf has no Outsiders or Minions.
- * With no setup sheet (`free`), every type the game deals.
+ * The fewest and most of a type `dealt` players are usually dealt: two numbers where the host
+ * picks within a range, else `baseCounts` twice.
  */
-export function dealtTypes(ruleset: Ruleset): SeatedType[] {
-	const types = gameDealtTypes(ruleset);
-	if (freeSetup(ruleset)) return types;
-	const rows = Object.values(distribution(ruleset));
-	return types.filter((type) => rows.some((row) => (row[type] ?? 0) > 0));
+export function usualSpan(dealt: number, type: SeatedType, ruleset: Ruleset): Span {
+	const count = baseCounts(dealt, ruleset)[type] ?? 0;
+	return spansAt(ruleset.setup, dealt)?.[type] ?? { least: count, most: count };
+}
+
+/**
+ * The character types a game deals at some player count: Werewolf has no Outsiders or Minions.
+ * With no rules for its counts, every type the game deals.
+ */
+export function dealtTypes({ types, setup }: DealtGame): SeatedType[] {
+	const dealt = gameDealtTypes({ types });
+	return setup.counts ? dealt.filter((type) => (typeSpan(setup, type)?.most ?? 0) > 0) : dealt;
 }
 
 /**
  * The fewest and most of a type the game deals over its player counts, or undefined for a type
  * the bag never deals and in a game with no setup sheet, where the host picks them.
  */
-export function typeCountRange(
-	ruleset: Ruleset,
-	type: string
-): { least: number; most: number } | undefined {
-	if (freeSetup(ruleset) || !gameDealtTypes(ruleset).includes(type)) return undefined;
-	const counts = Object.values(distribution(ruleset)).map((row) => row[type] ?? 0);
-	return { least: Math.min(...counts), most: Math.max(...counts) };
+export function typeCountRange(ruleset: DealtGame, type: string): Span | undefined {
+	if (!ruleset.setup.counts || !gameDealtTypes(ruleset).includes(type)) return undefined;
+	return typeSpan(ruleset.setup, type);
 }
 
 export interface PlayerSplit {
@@ -131,19 +159,19 @@ export function splitPlayers(
 
 /**
  * Standard counts for `dealt` players; outside the ruleset's table, the nearest sensible counts:
- * past it, the extra players take the game's first dealt type (Townsfolk).
+ * past it, the extra players take the type everyone else is (`fillType`, Townsfolk).
  */
 export function baseCounts(dealt: number, ruleset: Ruleset = MAIN_GAME): TypeCounts {
 	const { min, max } = dealtRange(ruleset);
 	const rows = distribution(ruleset);
-	const [first = 'townsfolk'] = gameDealtTypes(ruleset);
+	const first = fillType(ruleset);
 	if (dealt >= min && dealt <= max) return { ...noCounts(ruleset), ...rows[dealt] };
 	if (dealt > max) {
 		const top = { ...noCounts(ruleset), ...rows[max] };
 		return { ...top, [first]: (top[first] ?? 0) + dealt - max };
 	}
 	if (ruleset !== BOTC) {
-		// Below another game's table: its smallest table, with fewer of its first type.
+		// Below another game's table: its smallest table, with fewer of the type everyone else is.
 		const low = { ...noCounts(ruleset), ...rows[min] };
 		return { ...low, [first]: Math.max(0, (low[first] ?? 0) - (min - dealt)) };
 	}

@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import ChatHead, { type ChatSwitcher } from '#lib/features/voice/chat/ChatHead.svelte';
+	import ChatHead, { type ChatBack } from '#lib/features/voice/chat/ChatHead.svelte';
 	import type { Conversation } from '#lib/features/voice/chat/conversations.ts';
 	import { nameOf } from './chat-view.ts';
 	import type { ChatPerson } from './messages-protocol.ts';
@@ -18,11 +18,11 @@
 		/** A group's chat waits in the list until joined: there is nobody to say no to. */
 		group: boolean;
 		busy: boolean;
-		switcher?: ChatSwitcher;
+		back?: ChatBack;
 		end?: Snippet;
 		onAnswer: (join: boolean) => void;
 	}
-	let { chat, by, group, busy, switcher, end, onAnswer }: Props = $props();
+	let { chat, by, group, busy, back, end, onAnswer }: Props = $props();
 </script>
 
 <section class="asked" aria-label={chat.title} data-testid="chat-asked">
@@ -31,7 +31,7 @@
 		subtitle={chat.subtitle}
 		profiles={chat.profiles}
 		{group}
-		{switcher}
+		{back}
 		{end}
 	/>
 	<div class="question">
