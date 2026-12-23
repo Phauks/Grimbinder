@@ -372,6 +372,15 @@ export const gameStarts = {
 
 const NIGHT_STARTS_KEY = (gameId: GameId) => `grim-games:night-starts:v1:${gameId}`;
 
+const isTime = (at: unknown): at is number =>
+	typeof at === 'number' && Number.isFinite(at) && at > 0;
+
+function parseNightStarts(raw: object): Record<number, number> {
+	return Object.fromEntries(
+		Object.entries(raw).filter(([night, at]) => Number(night) > 1 && isTime(at))
+	);
+}
+
 /**
  * When each night after the first began on this device, by its number (Night 2 on), for
  * History's stages (Trevor, 2026-11-19); Night 1 begins at `gameStarts`. Set once per night.
@@ -382,12 +391,7 @@ export const nightStarts = {
 			const raw: unknown = JSON.parse(
 				globalThis.localStorage?.getItem(NIGHT_STARTS_KEY(gameId)) ?? '{}'
 			);
-			if (!raw || typeof raw !== 'object') return {};
-			return Object.fromEntries(
-				Object.entries(raw).filter(
-					([night, at]) => Number(night) > 1 && typeof at === 'number' && at > 0
-				)
-			);
+			return raw && typeof raw === 'object' ? parseNightStarts(raw) : {};
 		} catch {
 			return {};
 		}
@@ -406,6 +410,35 @@ export const nightStarts = {
 		}
 	}
 };
+
+/** When this device saw the game start (Night 1) and each later night begin, by number. */
+export interface StageStarts {
+	game?: number;
+	nights: Record<number, number>;
+}
+
+/** Both of a game's stage times, as they go with its grimoire to another device. */
+export const stageStarts = {
+	read(gameId: GameId): StageStarts {
+		const game = gameStarts.read(gameId);
+		return { ...(game === undefined ? {} : { game }), nights: nightStarts.read(gameId) };
+	},
+	/** Keeps the times a grimoire brought; one this device already has stays. */
+	keep(gameId: GameId, starts: StageStarts): void {
+		if (starts.game !== undefined) gameStarts.start(gameId, starts.game);
+		for (const [night, at] of Object.entries(starts.nights))
+			nightStarts.start(gameId, Number(night), at);
+	}
+};
+
+/** Stage times as sent with a grimoire; anything that isn't one is left out. */
+export function parseStageStarts(raw: unknown): StageStarts {
+	const { game, nights } = (raw ?? {}) as { game?: unknown; nights?: unknown };
+	return {
+		...(isTime(game) ? { game } : {}),
+		nights: nights && typeof nights === 'object' ? parseNightStarts(nights) : {}
+	};
+}
 
 const NIGHT_KEY = (gameId: GameId) => `grim-games:night:v1:${gameId}`;
 

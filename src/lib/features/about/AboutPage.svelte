@@ -84,6 +84,7 @@
 			<IconButton
 				icon="refresh"
 				label={t('shell.checkUpdates')}
+				data-testid="check-updates"
 				disabled={updateCheck.result === 'checking' || updateCheck.result === 'downloading'}
 				onclick={() => void updateCheck.check()}
 			/>

@@ -17,6 +17,7 @@
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import SoundboardPanel from '#lib/features/sound/SoundboardPanel.svelte';
+	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import HistoryDialog from '#lib/features/grimoire/HistoryDialog.svelte';
 
 	/**
@@ -50,6 +51,8 @@
 		/** More's Seats and Session, from the board; a spectator has no Seats. */
 		seats?: Snippet;
 		session: Snippet;
+		/** How the game ended, once it is over, for History. */
+		ended?: EndedGame;
 		children: Snippet;
 	}
 
@@ -65,6 +68,7 @@
 		playerView,
 		seats,
 		session,
+		ended,
 		children
 	}: Props = $props();
 
@@ -137,7 +141,7 @@
 	/>
 {/snippet}
 {#snippet scriptView()}<ScriptPane source={playerView} />{/snippet}
-{#snippet historyView()}<HistoryDialog inline {grimoire} />{/snippet}
+{#snippet historyView()}<HistoryDialog inline {grimoire} {ended} />{/snippet}
 
 {#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 

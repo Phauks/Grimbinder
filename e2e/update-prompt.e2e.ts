@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SAVED_GAME_VERSION } from '../src/lib/core/engine/saved-game-version.ts';
+import { LAUNCHED_KEY } from '../src/lib/features/about/launched.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openSettingsDialog, theMenu } from './shell.ts';
 
@@ -18,6 +19,8 @@ test.beforeEach(async ({ page, request }) => {
 	await page.route('**/build-notes.json', (route) =>
 		route.fulfill({ json: { commit: NEWER.sha, commits: [NEWER, ...running.commits] } })
 	);
+	// The app is already open here: updates as it opens are launch-update.e2e.ts.
+	await page.addInitScript((key) => sessionStorage.setItem(key, '1'), LAUNCHED_KEY);
 });
 
 /** Pretends a newer build is installed and waiting, as the service worker would report it. */

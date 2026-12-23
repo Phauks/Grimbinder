@@ -209,6 +209,16 @@
 		height: calc(var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom));
 		padding-bottom: var(--space-4);
 	}
+	/* Typing in it, only what is shown above the on-screen keyboard (keyboard-inset.ts), so a
+	   chat's name and last lines stay on the screen, as in a game's pane (PaneScreen). */
+	:global(html[data-keyboard]) .page.fill {
+		position: relative;
+		top: var(--keyboard-top, 0rem);
+		height: calc(
+			var(--screen-height) - var(--app-top) - var(--keyboard-top, 0rem) -
+				max(var(--keyboard-inset, 0rem), env(safe-area-inset-bottom))
+		);
+	}
 	.page.fill > .content {
 		flex: 1;
 		min-height: 0;
