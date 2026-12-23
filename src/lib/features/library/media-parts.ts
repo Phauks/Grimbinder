@@ -3,6 +3,7 @@
  * can follow the account for all of them (`media-sync.svelte.ts`).
  */
 import { readArtPack } from '#lib/core/art/art-pack.ts';
+import { readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { artPackFiles } from '#lib/features/art/art-store.ts';
@@ -19,6 +20,8 @@ import {
 } from '#lib/features/board/backgrounds.ts';
 import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
+import { clockFiles } from '#lib/features/nomination-clock/clock-store.ts';
+import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 import { soundPackFiles } from '#lib/features/sound/sound-pack-store.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
@@ -45,7 +48,7 @@ function parsed(text: string): unknown {
 	}
 }
 
-/** Art packs or sound packs: their stored text is the file. */
+/** Art packs, sound packs or nomination clocks: their stored text is the file. */
 function packs<P extends { id: string }>(
 	files: { ids(): Promise<string[]>; text(id: string): Promise<string | undefined> },
 	shown: { add(pack: P): Promise<void>; remove(id: string): Promise<void> },
@@ -136,6 +139,10 @@ export const MEDIA_PARTS: Readonly<Record<string, MediaPart>> = {
 	sound: packs(soundPackFiles, soundPacks, (text) => {
 		const read = readSoundPack(parsed(text), text.length);
 		return read.ok ? read.pack : undefined;
+	}),
+	clock: packs(clockFiles, nominationClocks, (text) => {
+		const read = readClockFile(parsed(text), text.length);
+		return read.ok ? read.clock : undefined;
 	}),
 	background: backgrounds,
 	picture: single(

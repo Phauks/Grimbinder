@@ -26,6 +26,8 @@ import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts'
 import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
 import type { ThemeFile } from '#lib/core/themes/theme-file.ts';
 import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
+import type { ClockFile } from '#lib/core/nomination-clock/clock-file.ts';
+import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 import type { ConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
@@ -254,6 +256,16 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 			return theme.id;
 		},
 		keptBy: () => libraryThemes.list
+	},
+	'nomination-clock': {
+		has: (ref) => nominationClocks.get(ref) !== undefined,
+		// Kept, not chosen: Theme > Board picks the board's clock.
+		async save(file) {
+			const clock = file as ClockFile;
+			await nominationClocks.add(clock);
+			return clock.id;
+		},
+		keptBy: () => nominationClocks.list
 	},
 	connector: {
 		has: (ref) => libraryConnectors.get(ref) !== undefined,

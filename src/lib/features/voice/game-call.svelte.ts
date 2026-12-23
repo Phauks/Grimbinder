@@ -45,12 +45,8 @@ export class GameCall {
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
 	);
-	/** This game's screens have the captions strip; a game with no Storyteller doesn't yet. */
-	hasStrip = true;
-	/** This game can caption its call: the server can, and there is a strip to read them in. */
-	readonly captionable = $derived(
-		!!this.call?.on && this.call.captions.state.available && this.hasStrip
-	);
+	/** This call can be captioned: it is on, and the server can. */
+	readonly captionable = $derived(!!this.call?.on && this.call.captions.state.available);
 	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
 	readonly captioned = $derived(this.captionable && callSettings.current.captions);
 	/** The seats the Storyteller talks with privately, as this device was told (`voice-call`). */
@@ -83,11 +79,9 @@ export function followGameCall(
 		  }
 		| undefined,
 	role: 'host' | 'player',
-	conduct: () => RoomConduct | undefined,
-	hasStrip = true
+	conduct: () => RoomConduct | undefined
 ): GameCall {
 	const held = new GameCall(conduct);
-	held.hasStrip = hasStrip;
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();

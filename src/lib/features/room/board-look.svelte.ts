@@ -6,13 +6,15 @@ import { uploadRoomImage } from './room-images.ts';
 /**
  * The open board's look and shape, as every grim drawn from it shares them (the players'
  * grim, Public Town, Grim view): its background, vignette and logo, its own picture once
- * uploaded to the room, and its width ÷ height.
+ * uploaded to the room, its nomination clock, and its width ÷ height.
  */
 export class BoardLook {
 	#look = $state<{ gameId: string; look: PublicLook }>();
 	/** The board's own picture while its look has one, and its name in the room once uploaded. */
 	#picture = $state.raw<Blob>();
 	#uploaded = $state.raw<{ picture: Blob; code: string; hash: string }>();
+	/** The board's nomination clock, once the room `code` has it (host-offers.svelte.ts). */
+	clock = $state.raw<{ code: string; hash: string }>();
 	#aspect = $state.raw<{ gameId: string; aspect: number }>();
 
 	show(gameId: string, look: PublicLook, picture: Blob | undefined, code: string | undefined) {
@@ -36,14 +38,21 @@ export class BoardLook {
 			.catch(() => undefined);
 	}
 
-	/** The board's look, while it is this game's, with its picture's name in room `code`. */
+	/** The board's look, while it is this game's, with the names of its picture and clock in room `code`. */
 	lookOf(gameId: string, code: string | undefined): { look?: PublicLook } {
 		if (this.#look?.gameId !== gameId) return {};
 		const { look } = this.#look;
 		const uploaded = this.#uploaded;
 		const named =
 			look.background === 'image' && uploaded?.picture === this.#picture && uploaded?.code === code;
-		return { look: named ? { ...look, image: uploaded!.hash } : look };
+		const clock = this.clock?.code === code ? this.clock?.hash : undefined;
+		return {
+			look: {
+				...look,
+				...(named ? { image: uploaded!.hash } : {}),
+				...(clock ? { clock } : {})
+			}
+		};
 	}
 
 	showAspect(gameId: string, aspect: number | undefined): void {
