@@ -1,6 +1,7 @@
 /** How to write a file of every kind the Workshop takes, one guide per kind (`guide.ts`). */
 import type { SharedKind } from '#lib/core/modes/shared-kinds.ts';
 import { CHARACTER_GUIDE, COLLECTION_GUIDE, SCRIPT_GUIDE } from './characters.ts';
+import { NOMINATION_CLOCK_GUIDE } from './clocks.ts';
 import { GAME_GUIDE, GAME_MODE_GUIDE, SPECIAL_RULE_GUIDE } from './games.ts';
 import type { FileGuide } from './guide.ts';
 import { ART_PACK_GUIDE, BACKGROUND_GUIDE, LAUREL_GUIDE, THEME_GUIDE } from './looks.ts';
@@ -25,5 +26,6 @@ export const FILE_GUIDES: Readonly<Record<SharedKind, FileGuide>> = {
 	laurel: LAUREL_GUIDE,
 	'info-tokens': INFO_TOKENS_GUIDE,
 	theme: THEME_GUIDE,
+	'nomination-clock': NOMINATION_CLOCK_GUIDE,
 	connector: CONNECTOR_GUIDE
 };
