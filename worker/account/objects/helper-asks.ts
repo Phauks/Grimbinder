@@ -1,11 +1,4 @@
-/** How many times the account asked the Helper this month: a number and the month, never words. */
-export const HELPER_ASKS_TABLE = `
-	CREATE TABLE IF NOT EXISTS helper_asks (
-		id INTEGER PRIMARY KEY CHECK (id = 1),
-		month TEXT NOT NULL,
-		asked INTEGER NOT NULL
-	);
-`;
+/** How many times an account asked the Helper this month (`helper_asks`, user-tables.ts). */
 
 /** The last month it was asked in, for "Download my data". */
 export function readHelperAsks(sql: SqlStorage): { month: string; asked: number } | undefined {
@@ -21,8 +14,20 @@ export function helperAsked(sql: SqlStorage, month: string): number {
 	);
 }
 
-/** Adds `by` to this month's count; a new month starts from none. */
-export function countHelperAsk(sql: SqlStorage, month: string, by: 1 | -1): void {
-	const asked = Math.max(0, helperAsked(sql, month) + by);
+/** A new month starts from none. */
+function keep(sql: SqlStorage, month: string, asked: number): void {
 	sql.exec('INSERT OR REPLACE INTO helper_asks (id, month, asked) VALUES (1, ?, ?)', month, asked);
+}
+
+/** Counts one ask before it is made; false once `most` are used up. */
+export function takeHelperAsk(sql: SqlStorage, month: string, most: number): boolean {
+	const asked = helperAsked(sql, month);
+	if (asked >= most) return false;
+	keep(sql, month, asked + 1);
+	return true;
+}
+
+/** Gives back an ask that got no answer. */
+export function returnHelperAsk(sql: SqlStorage, month: string): void {
+	keep(sql, month, Math.max(0, helperAsked(sql, month) - 1));
 }
