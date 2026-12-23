@@ -15,8 +15,6 @@
      its preview line. Character names and Reminder tokens fonts are in
      Tokens, beside their previews (Trevor, 2026-10-18). -->
 <ReadingRows />
-<!-- It zooms every screen, so it stays here as the board's settings move into the game pane
-     (Trevor, 2026-11-18). -->
 <PinchZoomRow />
 <!-- Two states, so a switch (Trevor, 2026-11-06): on spreads paragraphs to both edges. -->
 <SettingToggle

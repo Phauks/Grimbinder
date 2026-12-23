@@ -634,15 +634,16 @@ test('buttons, tabs and headings each take a style of their own, kept when saved
 	expect(await styles()).toEqual([false, false]);
 });
 
-// Trevor (2026-10-19): two thumbs on the screen zoomed the whole app by accident. Pinch to zoom
-// is off by default and a switch in Settings > Text turns it back on (back from Board, 2026-11-18).
-test('a pinch never zooms the app unless Pinch to zoom is on', async ({ page }) => {
-	await page.goto('/');
-	await expect(menuButton(page)).toBeVisible();
+// Trevor (2026-10-19): two thumbs on the board zoomed the whole app by accident, so a game's
+// screens never zoom unless Pinch to zoom in games is on. Every other page does (2026-12-23).
+test('two fingers zoom a page, and a game only with Pinch to zoom in games on', async ({
+	page
+}) => {
 	// Chromium's emulated touch pinch never zooms, even when allowed, so this pinches the way a
 	// trackpad does, which obeys the same viewport limits as Android. iOS ignores those limits;
 	// there base.css's touch-action and the cancelled gesture events stop it (not testable here).
 	const cdp = await page.context().newCDPSession(page);
+	const scale = () => page.evaluate(() => window.visualViewport?.scale ?? 1);
 	const pinch = async () => {
 		await cdp.send('Input.synthesizePinchGesture', {
 			x: 150,
@@ -650,20 +651,44 @@ test('a pinch never zooms the app unless Pinch to zoom is on', async ({ page }) 
 			scaleFactor: 2,
 			gestureSourceType: 'mouse'
 		});
-		return page.evaluate(() => window.visualViewport?.scale ?? 1);
+		return scale();
 	};
+	await page.goto('/faq');
+	await expect(page.locator('html')).toHaveAttribute('data-zoom', 'on');
+	expect(await pinch()).toBeGreaterThan(1.5);
+	// Zoomed in is no on-screen keyboard: nothing lifts away from the foot of the screen.
+	expect(
+		await page.evaluate(() =>
+			parseFloat(document.documentElement.style.getPropertyValue('--keyboard-inset'))
+		)
+	).toBe(0);
+
+	// A game opened from a zoomed page is back at its own size, and stays there.
+	await page.evaluate(() => {
+		const link = Object.assign(document.createElement('a'), { href: '/imposter' });
+		document.body.append(link);
+		link.click();
+	});
+	await expect(page).toHaveURL(/\/imposter$/);
+	await expect(page.locator('html')).toHaveAttribute('data-zoom', 'off');
+	await expect.poll(scale).toBe(1);
 	expect(await pinch()).toBe(1);
 	expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe(
 		'pan-x pan-y'
 	);
 
+	await page.goto('/');
+	await expect(menuButton(page)).toBeVisible();
 	const dialog = await openSettings(page, 'Text');
-	const zoom = dialog.getByRole('checkbox', { name: 'Pinch to zoom', includeHidden: true });
+	const zoom = dialog.getByRole('checkbox', {
+		name: 'Pinch to zoom in games',
+		includeHidden: true
+	});
 	await expect(zoom).not.toBeChecked();
-	await dialog.getByText('Pinch to zoom', { exact: true }).tap();
+	await dialog.getByText('Pinch to zoom in games', { exact: true }).tap();
 	await expect(zoom).toBeChecked();
-	await dialog.getByRole('button', { name: 'Close' }).first().tap();
-	await expect(dialog).toBeHidden();
+	await page.goto('/imposter');
+	await expect(page.locator('html')).toHaveAttribute('data-zoom', 'on');
 	expect(await pinch()).toBeGreaterThan(1.5);
 });
 
