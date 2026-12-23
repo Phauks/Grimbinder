@@ -1,5 +1,3 @@
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
 import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
 
 /**
@@ -142,9 +140,4 @@ export function mustAskBeforeLeaving(to: URL | null, type: string, from: URL): b
 /** Opens the Settings modal over the current page, optionally at one section (e.g. `appearance`). */
 export function openSettings(section: string | null = null): void {
 	settingsDialog.show(section);
-}
-
-/** Goes to the Account page: sign in, or the signed-in account. */
-export function openAccount(): Promise<void> {
-	return goto(resolve('/account'));
 }
