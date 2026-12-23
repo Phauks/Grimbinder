@@ -25,6 +25,11 @@
 			age: AGES['public-games'],
 			name: 'Public games',
 			text: 'Listing or joining one, because you may not know the others.'
+		},
+		{
+			age: AGES['storyteller-rating'],
+			name: 'Show your Storyteller rating',
+			text: 'On your profile and beside your name, where anyone can see it.'
 		}
 	];
 </script>

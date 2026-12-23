@@ -86,6 +86,8 @@ export const account = {
 	'account.adult.title': 'Are you {age} or over?',
 	'account.adult.publicGames':
 		'Public games are played with people you don’t know, so they are for adults.',
+	'account.adult.storytellerRating':
+		'Anyone can see what players think of you, so it is for adults.',
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
 	'account.adult.pro': 'Paying is a contract, so it is for adults.',

@@ -5,6 +5,7 @@
  * of date (Trevor, 2026-12-17: "seats should be able to change whenever from within the app").
  */
 import type { Script } from '#lib/core/data/index.ts';
+import type { StorytellerRating } from '#lib/core/feedback/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 import { parseJoinRulesText, type JoinRules } from '#lib/core/join-rules/join-rules.ts';
@@ -114,6 +115,8 @@ export function parseListing(value: unknown, now: number): PublicListing | undef
 	return listing;
 }
 
+export type HostRating = Pick<StorytellerRating, 'rating' | 'players'>;
+
 /** One listed game, as the list and its own page show it. */
 export interface PublicGame {
 	code: string;
@@ -124,6 +127,8 @@ export interface PublicGame {
 	script?: string;
 	/** The host's username, for their profile page; left out when their account has none. */
 	host?: string;
+	/** The host's Storyteller rating, while they share one and enough players gave it. */
+	hostRating?: HostRating;
 	/** Each seat in order, by its player's name; null (it goes as JSON) for an open seat. */
 	seats: (string | null)[];
 	/** The game's phase once it has begun; left out before the first night. */
@@ -142,6 +147,7 @@ export interface PublicGame {
 /** What a listed room says of itself besides its state. */
 export interface PublicGameFacts {
 	host?: string;
+	hostRating?: HostRating;
 	country?: string;
 	/** The script's file as the room keeps it (own-files.ts). */
 	scriptFile?: RoomScriptFile;
@@ -163,6 +169,7 @@ export function publicGame(
 	};
 	if (script?.meta?.name) game.script = script.meta.name;
 	if (facts.host) game.host = facts.host;
+	if (facts.hostRating) game.hostRating = facts.hostRating;
 	if (facts.country) game.country = facts.country;
 	if (room.needs?.length) game.needs = room.needs;
 	const own = ownFilesOf(

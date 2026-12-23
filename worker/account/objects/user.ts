@@ -41,7 +41,7 @@ import {
 	saveAccount,
 	type AccountSummary
 } from '../../copies/account.ts';
-import { toDoc, type DocRow } from './docs.ts';
+import { exportedDocs, toDoc, type DocKey, type DocRow } from './docs.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames, type OldName } from './old-names.ts';
 import { readKeys, type KeyRow } from './keys.ts';
@@ -54,12 +54,10 @@ import {
 } from './look.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
-import { USER_TABLES } from './user-tables.ts';
+import { adultSince, USER_TABLES } from './user-tables.ts';
+import * as votes from './votes.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
 import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
-
-/** Names one document. */
-type DocKey = { kind: string; id: string };
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;
@@ -84,11 +82,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	private createTables(): void {
-		this.sql.exec(USER_TABLES);
+		this.sql.exec([USER_TABLES, USE_TABLE, OLD_NAMES_TABLE, votes.VOTES_TABLE].join(';'));
 		createSubscriptions(this.sql);
 		this.files.createTable();
-		this.sql.exec(USE_TABLE);
-		this.sql.exec(OLD_NAMES_TABLE);
 	}
 
 	private user(): User | undefined {
@@ -313,8 +309,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return row.at ?? undefined;
 	}
 
-	/** When the account was last used, for the nightly job (worker/time-limits.ts). */
+	/** The nightly job (worker/time-limits.ts): old ratings go, and it hears of the last use. */
 	async use(now: number): Promise<AccountUse> {
+		votes.dropOldVotes(this.sql, now);
 		return readUse(this.sql, now);
 	}
 
@@ -687,6 +684,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		adultConfirmedAt: number | undefined;
 		apiKeys: AccountKey[];
 		oldUsernames: OldName[];
+		storytellerRatings: ReturnType<typeof votes.exportedVotes>;
 	}> {
 		return {
 			user: this.user(),
@@ -697,11 +695,10 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				return stored;
 			}),
 			subscriptions: await this.subscriptions(),
-			adultConfirmedAt: this.sql
-				.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult')
-				.toArray()[0]?.at,
+			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
-			oldUsernames: oldNames(this.sql, Date.now())
+			oldUsernames: oldNames(this.sql, Date.now()),
+			storytellerRatings: votes.exportedVotes(this.sql, Date.now())
 		};
 	}
 
@@ -716,26 +713,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return true;
 	}
 
-	/**
-	 * The documents after `after`, up to about MAX_SYNC_BYTES of them, for "Download my data":
-	 * their JSON, and the last one's key to go on from. Undefined once all have been read.
-	 */
+	/** The documents after `after`, for "Download my data" (`exportedDocs`). */
 	async exportDocs(after?: DocKey): Promise<{ json: string; last: DocKey } | undefined> {
-		const rows = this.sql.exec<DocRow>(
-			`SELECT kind, id, rev, updated_at, deleted, body FROM doc
-			 WHERE deleted = 0 AND (kind, id) > (?, ?) ORDER BY kind, id`,
-			after?.kind ?? '',
-			after?.id ?? ''
-		);
-		const docs: ProfileDoc[] = [];
-		let bytes = 0;
-		for (const row of rows) {
-			docs.push(toDoc(row));
-			bytes += row.body?.length ?? 0;
-			if (bytes > MAX_SYNC_BYTES) break;
-		}
-		const last = docs.at(-1);
-		return last && { json: JSON.stringify(docs), last: { kind: last.kind, id: last.id } };
+		return exportedDocs(this.sql, after);
 	}
 
 	/**
@@ -758,6 +738,19 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		const after = mergeFeedback(before, incoming);
 		if (JSON.stringify(after) === JSON.stringify(before)) return;
 		await this.putDoc('feedback', gameId, existing?.rev ?? 0, savedFeedback(after), false, now);
+	}
+
+	/** What a game's players gave this account as its Storyteller (worker/storyteller-ratings.ts). */
+	async addVotes(gameId: string, given: unknown[], now: number): Promise<void> {
+		if (isDocId(gameId) && this.user()) votes.keepVotes(this.sql, gameId, given, now);
+	}
+
+	async storytellerRating(now: number) {
+		return votes.publicRating(this.sql, this.user()?.adult === true, now);
+	}
+
+	async ratingProgress(now: number) {
+		return votes.ratingSoFar(this.sql, now);
 	}
 
 	/** Writes this account's part of a nightly copy (worker/copies/); undefined once deleted. */

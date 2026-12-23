@@ -10,6 +10,8 @@ export const AGES = {
 	call: 13,
 	/** Listing or joining one: the others may be strangers. */
 	'public-games': 18,
+	/** Showing players' ratings of you to anyone. */
+	'storyteller-rating': 18,
 	/** A recording can be downloaded and shared. */
 	recording: 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
@@ -17,7 +19,7 @@ export const AGES = {
 } as const;
 
 /** What an account's one yes to "Are you 18 or over?" covers. */
-export type AdultFeature = 'public-games' | 'recording' | 'pro';
+export type AdultFeature = 'public-games' | 'storyteller-rating' | 'recording' | 'pro';
 
 /** The age that yes is about. */
 export const ADULT_AGE = 18;

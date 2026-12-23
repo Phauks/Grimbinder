@@ -348,9 +348,9 @@
 		<p>
 			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
 			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
-			over. We take your word for it and ask for no proof. Without an account, what you say before a call
-			stays on your device. If we learn that a child under {AGES.account} made an account, we delete it;
-			if you know of one, tell us through Submit feedback.
+			over. So is showing your Storyteller rating. We take your word for it and ask for no proof. Without
+			an account, what you say before a call stays on your device. If we learn that a child under {AGES.account}
+			made an account, we delete it; if you know of one, tell us through Submit feedback.
 			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>
 	</PageSection>
@@ -359,10 +359,10 @@
 			<li>
 				A Storyteller can list their live room in Public games. Anyone can then see, without an
 				account, what the Storyteller wrote (its name, description, tags, language and rules), their
-				username, the script's name, how far the game is, each seat's player name, and the country
-				the room was opened from, which Cloudflare estimates from the Storyteller's IP address. Only
-				signed-in people who said they are 18 or over can join. Taking the game off the list, or
-				closing the room, removes all of it.
+				username, their Storyteller rating if they show one, the script's name, how far the game is,
+				each seat's player name, and the country the room was opened from, which Cloudflare
+				estimates from the Storyteller's IP address. Only signed-in people who said they are 18 or
+				over can join. Taking the game off the list, or closing the room, removes all of it.
 			</li>
 			<li>
 				A scheduled game keeps what the person who posted it wrote (its name, description, place,
@@ -692,14 +692,14 @@
 			</li>
 			<li>
 				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
-				of your voice, being recorded, your pronouns, and showing your profile to everyone. You can turn
-				each off at any time, which doesn't change what was done before.
+				of your voice, being recorded, your pronouns, and showing your profile or your Storyteller rating
+				to everyone. You can turn each off at any time, which doesn't change what was done before.
 			</li>
 			<li>
 				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
-				on how often something can be done, the list of accounts, the game history, reports, the counts
-				of games and errors, the copies of our server's data, and admins watching a room to look after
-				the service.
+				on how often something can be done, the list of accounts, the game history, reports, the ratings
+				players give Storytellers, the counts of games and errors, the copies of our server's data, and
+				admins watching a room to look after the service.
 			</li>
 		</ul>
 		<p>

@@ -214,6 +214,9 @@ export const showcase = {
 	'showcase.pinsLine': 'Pin a message in any chat, and everyone in it finds it at the top.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
+	'showcase.storytellerRating': 'Storyteller rating',
+	'showcase.storytellerRatingLine':
+		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':

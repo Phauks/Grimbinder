@@ -28,6 +28,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
 	import ListingTags from './ListingTags.svelte';
+	import HostRating from '#lib/features/room/HostRating.svelte';
 	import PingBars from './PingBars.svelte';
 	import { listPublicGames, pingPublicGame } from './public-games-api.ts';
 	import { languageName, regionName, seatsText, startText, tagText } from './public-game-text.ts';
@@ -226,7 +227,8 @@
 				{#snippet cell(g, column)}
 					{#if column.id === 'host'}
 						<span class="cell">
-							{#if g.host}<a class="host" href={profileHref(g.host)}>{g.host}</a>{:else}<NoneState
+							{#if g.host}<a class="host" href={profileHref(g.host)}>{g.host}</a
+								>{#if g.hostRating}<HostRating rating={g.hostRating} />{/if}{:else}<NoneState
 									inline
 								/>{/if}
 						</span>
@@ -240,6 +242,13 @@
 											/>{/if}</span
 									>
 									<span class="sub">{subline(g)}</span>
+									<!-- On a phone, where the host has no column. -->
+									{#if g.host}
+										<span class="sub by">
+											{g.host}
+											{#if g.hostRating}<HostRating rating={g.hostRating} bare />{/if}
+										</span>
+									{/if}
 								</span>
 								<span class="figs">
 									<span class="fig"><PingBars ms={pings.get(g.code)} bare /> {seatsText(g)}</span>
@@ -358,6 +367,12 @@
 			display: none;
 		}
 	}
+	/* The host has a column of its own sooner. */
+	@container data-table (min-width: 40rem) {
+		.sub.by {
+			display: none;
+		}
+	}
 	/* A phone's rows are one lead cell each, so the header row would say nothing. */
 	@container data-table (max-width: 48rem) {
 		.list :global(thead) {
@@ -373,6 +388,8 @@
 	}
 	.host {
 		display: block;
+		/* A tall tap target; its words sit in the middle, or right over a rating. */
+		align-content: center;
 		max-inline-size: 100%;
 		overflow: hidden;
 		white-space: nowrap;
@@ -380,6 +397,9 @@
 		color: var(--on-surface);
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
+	}
+	.host:not(:only-child) {
+		align-content: end;
 	}
 	.num {
 		font-variant-numeric: tabular-nums;

@@ -17,6 +17,7 @@
 	import FlavourTextRow from './FlavourTextRow.svelte';
 	import PronounsRow from './PronounsRow.svelte';
 	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
+	import StorytellerRatingRow from './StorytellerRatingRow.svelte';
 	import ProfileDetailsRows from './ProfileDetailsRows.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -177,6 +178,7 @@
 			disabled={account.status !== 'signed-in'}
 			onChange={(publicProfile) => playerSettings.update({ publicProfile })}
 		/>
+		<StorytellerRatingRow />
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />
