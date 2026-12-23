@@ -33,11 +33,12 @@
 	let listings = $state<Record<string, RecordingListing | 'gone' | null>>({});
 	const read = async (recording: KeptKeys) =>
 		(listings[recording.id] = (await listRecording(recording)) ?? null);
-	const asked = new Set<string>();
+	/** Asked about already (not reactive: a listing coming back must not ask again). */
+	const asked: Record<string, true> = {};
 	$effect(() => {
 		for (const recording of kept) {
-			if (asked.has(recording.id)) continue;
-			asked.add(recording.id);
+			if (asked[recording.id]) continue;
+			asked[recording.id] = true;
 			void read(recording);
 		}
 	});

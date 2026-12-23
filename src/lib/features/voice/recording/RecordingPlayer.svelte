@@ -26,11 +26,9 @@
 	let { id }: { id: string } = $props();
 
 	/** This device's keys, or with none, the sign-in of the Pro member who owns it. */
-	const kept: KeptKeys = keptKeys().find((r) => r.id === id) ?? {
-		id,
-		keys: [SIGNED_IN],
-		at: Date.now()
-	};
+	const kept: KeptKeys = $derived(
+		keptKeys().find((r) => r.id === id) ?? { id, keys: [SIGNED_IN], at: Date.now() }
+	);
 	/** Undefined while loading; 'gone' when the server says so (no key, and not the owner). */
 	let answer = $state<RecordingListing | 'gone' | null | undefined>();
 	$effect(() => {
