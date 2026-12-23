@@ -11,8 +11,7 @@
 	const gameCall = followGameCall(
 		() => ({ socket, code: 'ABCDEFGHI' }),
 		'player',
-		() => undefined,
-		true
+		() => undefined
 	);
 </script>
 
