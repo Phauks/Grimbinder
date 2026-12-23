@@ -286,7 +286,7 @@
 		testid="{testid}-screen"
 	>
 		<div class="table">
-			<GameToolbar label={t('room.pane.game')}>
+			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
 				<div class="title">
 					<h1>{name}</h1>
@@ -321,12 +321,6 @@
 		display: flex;
 		flex-direction: column;
 		min-height: var(--panel-room, var(--screen-height));
-	}
-	/* Held at the top while a short phone's table scrolls under it. */
-	.table > :global(.game-toolbar) {
-		position: sticky;
-		top: 0;
-		z-index: var(--z-raised);
 	}
 	.title {
 		flex: 1;

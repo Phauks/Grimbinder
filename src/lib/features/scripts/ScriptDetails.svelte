@@ -57,6 +57,8 @@
 		 * the controls sit in the header of whatever is selected, in Search and the Library).
 		 */
 		lead?: Snippet;
+		/** The heading, name and actions are drawn by what holds these details (the Library's pane). */
+		bare?: boolean;
 	}
 
 	let {
@@ -71,7 +73,8 @@
 		version,
 		extra,
 		rated,
-		lead
+		lead,
+		bare = false
 	}: Props = $props();
 
 	const card = $derived(data ? botcCard(entries, data) : undefined);
@@ -81,16 +84,18 @@
      (pinnedRow), and are filled with the card's colour (Trevor, 2026-11-05: Townsfolk covered
      the name). -->
 <div class="details" data-testid="script-details">
-	<div class="top pinned" data-testid="script-details-top" {@attach pinnedRow}>
-		{@render lead?.()}
-		<div class="titles">
-			<h2>{heading}</h2>
-			<ScriptName {name} {logo} size="title" as="p" testid="script-details-name" />
+	{#if !bare}
+		<div class="top pinned" data-testid="script-details-top" {@attach pinnedRow}>
+			{@render lead?.()}
+			<div class="titles">
+				<h2>{heading}</h2>
+				<ScriptName {name} {logo} size="title" as="p" testid="script-details-name" />
+			</div>
+			{#if actions}
+				<div class="actions">{@render actions()}</div>
+			{/if}
 		</div>
-		{#if actions}
-			<div class="actions">{@render actions()}</div>
-		{/if}
-	</div>
+	{/if}
 	<dl>
 		{#each facts as fact (fact.label)}
 			<dt>{fact.label}</dt>

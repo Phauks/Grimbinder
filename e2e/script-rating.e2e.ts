@@ -1,3 +1,4 @@
+import { libraryItem } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
 import { signIn } from './admin.ts';
 import { nameStoryteller, toBoard } from './new-game.ts';
@@ -38,9 +39,9 @@ test("a seated player's rating shows in the script's details for anyone", async 
 		)
 	});
 	const details = page.getByTestId('script-details');
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
+	await expect(libraryItem(page, name)).toBeVisible();
 	await expect(details.getByTestId('script-rating')).toHaveText('None');
-	await details.getByRole('button', { name: 'Play', exact: true }).tap();
+	await libraryItem(page, name).getByRole('button', { name: 'Play', exact: true }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await nameStoryteller(page, 'Trevor');

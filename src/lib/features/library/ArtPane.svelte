@@ -3,6 +3,7 @@
 	import type { CharacterName, GameData } from '#lib/core/data/index.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import TokenFace from '#lib/ui/token/TokenFace.svelte';
 	import FilePane from './FilePane.svelte';
 	import { artKey } from './library-items.ts';
@@ -10,7 +11,7 @@
 	/**
 	 * A character art pack in the Library's pane (Trevor, 2026-12-17): its author and about, each
 	 * character's picture as a token, and Download, Publish to the Workshop (2026-12-18) and
-	 * Delete. Settings' Character art chooses it.
+	 * Delete. Use puts it on this device's characters, as Settings' Character art does.
 	 */
 	interface Props {
 		open?: boolean;
@@ -46,9 +47,17 @@
 	testid="library-art"
 	authorLabel={t('art.author')}
 	text={() => artPackText(pack)}
+	main={{
+		value: 'use',
+		label: t('library.useArt'),
+		icon: 'appearance',
+		onSelect: () => {
+			characterArt.choose(`pack:${pack.id}`);
+			toast(t('library.usedArt'));
+		}
+	}}
 	publish={{ kind: 'art-pack', file: pack, game: 'botc' }}
 	remove={{
-		label: t('art.delete', { name: pack.name }),
 		confirm: t('art.deleteConfirm', { name: pack.name }),
 		onConfirm: () => void characterArt.remove(pack.id)
 	}}
