@@ -41,9 +41,7 @@ async function addToLibrary(page: Page, file: ReturnType<typeof fileOf>): Promis
 	});
 	const pane = page.getByRole('dialog', { name: file.name });
 	await expect(pane.getByTestId('library-mode')).toBeVisible();
-	await expect(
-		pane.getByRole('button', { name: `Edit ${file.name} in the Game designer` })
-	).toBeEnabled();
+	await expect(pane.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
 }
 
 test('a game added to the Library is played on one phone', async ({ page }) => {
