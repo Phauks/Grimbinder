@@ -7,7 +7,12 @@
 import { account } from '#lib/features/account/account.svelte.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { devicePush, type PushBlocked } from '#lib/features/push/device-push.svelte.ts';
-import { FRIEND_PUSH_API, type InvitePushState, type PushKind } from './friends-protocol.ts';
+import {
+	FRIEND_PUSH_API,
+	PUSH_KINDS,
+	type InvitePushState,
+	type PushKind
+} from './friends-protocol.ts';
 
 export class AccountPush {
 	/** Whether the signed-in account notifies this device of this kind. */
@@ -115,6 +120,8 @@ export const invitePush = new AccountPush('invites');
 export const groupPush = new AccountPush('groups');
 /** This device for new messages in the chats the account turned that on for. */
 export const messagePush = new AccountPush('messages');
+/** This device for the scheduled games the account goes to (plan M171). */
+export const schedulePush = new AccountPush('scheduled');
 
 /**
  * Signed out, or another account: the device's address stops working, so the account that
@@ -122,5 +129,5 @@ export const messagePush = new AccountPush('messages');
  * friends.svelte.ts, which every screen has, as this file may not be loaded yet.
  */
 export function releaseAccountPush(): Promise<void> {
-	return devicePush.release(['invites', 'groups', 'messages']);
+	return devicePush.release([...PUSH_KINDS]);
 }

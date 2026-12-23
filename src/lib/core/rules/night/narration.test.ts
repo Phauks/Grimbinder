@@ -8,8 +8,9 @@ import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { boardNightSteps } from '#lib/core/rules/night/board-steps.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
-import { ACT_SECONDS, narrateNight } from './narration.ts';
 import { classicScript, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
+import { CADENCE } from '#lib/core/voice/narrator-voice.ts';
+import { everyNight, narrateNight, type NarratedStep } from './narration.ts';
 
 function werewolfGame() {
 	const loaded = loadScript(classicScript(WEREWOLF_FILE), committedGameData());
@@ -41,7 +42,7 @@ describe('the night read aloud', () => {
 		expect(wolves.wake[0]).toBe('Werewolf, open your eyes.');
 		// Then what they do, as the character's ability says it.
 		expect(wolves.wake[1]).toBe(s.characters.get('werewolf')!.ability);
-		expect(wolves.seconds).toBe(ACT_SECONDS);
+		expect(wolves.seconds).toBe(CADENCE.act);
 		expect(wolves.sleep).toEqual(['Werewolf, close your eyes.']);
 		expect(steps[3].wake).toEqual(['Morning comes. Everyone, open your eyes.']);
 	});
@@ -53,5 +54,30 @@ describe('the night read aloud', () => {
 		const before = read(s);
 		expect(read(s.dies('seer'))).toEqual(before);
 		expect(before.map((step) => step.name)).toContain('Seer');
+	});
+
+	it('gives players as long to act as the game says', () => {
+		const s = werewolfGame();
+		const steps = boardNightSteps(s.game, s.characters, 'first', committedGameData());
+		const read = narrateNight(steps, { ...CADENCE, act: 45 });
+		expect(read.map((step) => step.seconds)).toEqual([0, 45, 45, 0]);
+	});
+
+	it('lists every step of its nights once, a later night’s after the one it follows', () => {
+		const night = (...ids: string[]): NarratedStep[] =>
+			ids.map((id) => ({ id, wake: [], seconds: 0, sleep: [] }));
+		const all = everyNight(
+			night('dusk', 'cupid', 'seer', 'dawn'),
+			night('dusk', 'witch', 'bodyguard', 'seer', 'hunter', 'dawn')
+		);
+		expect(all.map((step) => step.id)).toEqual([
+			'dusk',
+			'witch',
+			'bodyguard',
+			'cupid',
+			'seer',
+			'hunter',
+			'dawn'
+		]);
 	});
 });

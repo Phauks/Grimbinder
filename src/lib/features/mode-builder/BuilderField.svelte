@@ -16,6 +16,7 @@
 	import CharactersField from './CharactersField.svelte';
 	import JsonField from './JsonField.svelte';
 	import LinksField from './LinksField.svelte';
+	import { secondsText } from './seconds-text.ts';
 
 	/**
 	 * One field of a mode file as a setting on its card: its name and the file's key for it, its control
@@ -132,6 +133,17 @@
 			value={typeof value === 'number' ? String(value) : NONE}
 			options={wholeOptions}
 			onChange={(v) => onChange(v === NONE ? undefined : Number(v))}
+		/>
+	{:else if ctl.kind === 'seconds'}
+		{@const offers = ctl.values.map(Number)}
+		<NumberSelect
+			labelledBy={labelId}
+			{label}
+			max={Math.max(...offers)}
+			values={offers}
+			value={typeof value === 'number' ? value : 0}
+			format={secondsText}
+			onchange={onChange}
 		/>
 	{:else if ctl.kind === 'choices'}
 		<Select

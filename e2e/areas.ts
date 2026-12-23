@@ -348,6 +348,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'deal-designer.e2e.ts',
 			'election-designer.e2e.ts',
 			'night-designer.e2e.ts',
+			'narrator-pauses.e2e.ts',
 			'word-designer.e2e.ts',
 			'round-designer.e2e.ts',
 			'rooms-designer.e2e.ts',

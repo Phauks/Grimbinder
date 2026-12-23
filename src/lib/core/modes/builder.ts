@@ -25,6 +25,7 @@ export type FieldControl =
 	| { kind: 'text' }
 	| { kind: 'choice'; values: readonly string[] }
 	| { kind: 'whole'; values?: readonly string[] }
+	| { kind: 'seconds'; values: readonly string[] }
 	| { kind: 'boolean' }
 	| { kind: 'texts' }
 	| { kind: 'numbers' }
@@ -41,6 +42,7 @@ const CONTROLS: Record<string, (field: GuideField) => FieldControl> = {
 	text: (f) => (f.values?.length ? { kind: 'choice', values: f.values } : { kind: 'text' }),
 	number: () => ({ kind: 'whole' }),
 	'whole number': (f) => ({ kind: 'whole', ...(f.values ? { values: f.values } : {}) }),
+	seconds: (f) => ({ kind: 'seconds', values: f.values ?? [] }),
 	'true or false': () => ({ kind: 'boolean' }),
 	'list of text': () => ({ kind: 'texts' }),
 	'list of whole numbers': () => ({ kind: 'numbers' }),
@@ -73,7 +75,9 @@ export const JSON_TYPES: ReadonlySet<string> = new Set([
 	'list of { characterId, type }',
 	'list of lists of character ids',
 	// An alignment's win conditions, each one of a few shapes (`data/ruleset/parts/`).
-	'list of objects'
+	'list of objects',
+	// The narrator's own pauses, set on the night's lines (`NarratorPart.svelte`).
+	'list of { line, phrase, seconds }'
 ]);
 
 export function fieldControl(field: GuideField): FieldControl {

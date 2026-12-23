@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 import { addGameFiles } from './game-files.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
+import { silence } from './silence.ts';
 
 /**
  * The app runs the game (Trevor, 2026-12-17: "Having it run the game could be interesting as
@@ -136,26 +137,6 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await expect(status).toContainText('Night 2');
 	await expect(alex.locator('button')).toHaveCount(0);
 });
-
-/** `seconds` of silence as a WAV file, for a recording. */
-function silence(seconds: number): Buffer {
-	const rate = 8000;
-	const data = Buffer.alloc(Math.round(seconds * rate) * 2);
-	const head = Buffer.alloc(44);
-	head.write('RIFF', 0);
-	head.writeUInt32LE(36 + data.length, 4);
-	head.write('WAVEfmt ', 8);
-	head.writeUInt32LE(16, 16);
-	head.writeUInt16LE(1, 20);
-	head.writeUInt16LE(1, 22);
-	head.writeUInt32LE(rate, 24);
-	head.writeUInt32LE(rate * 2, 28);
-	head.writeUInt16LE(2, 32);
-	head.writeUInt16LE(16, 34);
-	head.write('data', 36);
-	head.writeUInt32LE(data.length, 40);
-	return Buffer.concat([head, data]);
-}
 
 // Bella reads it when her recordings are here (Trevor, 2026-12-23: made when needed, on our own
 // Cloudflare); the test above has no voice server, so there the device's own voice read it.

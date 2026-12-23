@@ -41,12 +41,10 @@ async function roomPreview(
 
 async function schedulePreview(env: PreviewEnv, id: string): Promise<LinkPreview | undefined> {
 	const record = await scheduledGame(env, id)?.get(Date.now());
-	return (
-		record &&
-		scheduledLinkPreview(
-			record.draft,
-			record.draft.games.flatMap((game) => gameName(game) ?? [])
-		)
+	if (!record || record.cancelled !== undefined) return undefined;
+	return scheduledLinkPreview(
+		record.draft,
+		record.draft.games.flatMap((game) => gameName(game) ?? [])
 	);
 }
 
