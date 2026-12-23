@@ -66,7 +66,8 @@
 										part: partName(area, part)
 									})}
 									checked={switchOn(grants, area, part, access)}
-									disabled={!grantable(area, access) || switchHeld(grants, area, part, access)}
+									disabled={!grantable(area, access, part) ||
+										switchHeld(grants, area, part, access)}
 									onChange={(on) => (grants[area].parts[part][access] = on)}
 								/>
 							</span>
