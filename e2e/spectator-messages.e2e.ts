@@ -57,7 +57,7 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 	await closePane(page);
 	await paneButton(page, 'Session', 'Game settings');
 	const settings = page.getByRole('dialog', { name: 'Game settings' });
-	await settings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await settings.getByRole('tab', { name: 'Players’ devices' }).tap();
 	const allow = settings.getByRole('checkbox', {
 		name: 'Spectators can message',
 		includeHidden: true

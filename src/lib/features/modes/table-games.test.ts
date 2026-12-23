@@ -248,9 +248,9 @@ describe('a game of two rooms someone made', () => {
 		expect(nightGame('upstairs-downstairs')).toBeUndefined();
 	});
 
-	it('takes a phone to its screen by the file the room sent', () => {
+	it('takes a phone to its screen by the file the room sent', async () => {
 		const file = { ...roomsGame('two-rooms')!, id: 'upstairs-downstairs' };
-		expect(partyHref({ kind: 'upstairs-downstairs', file }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'upstairs-downstairs', file }, '123456')).toMatch(
 			/\/two-rooms\/upstairs-downstairs#\d{6}$/
 		);
 	});

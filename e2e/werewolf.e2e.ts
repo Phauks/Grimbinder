@@ -327,7 +327,9 @@ test('the Trouble Maker’s day goes on to a second execution, where the Martyr 
 
 	// Still the same day, and the second execution doesn't start on the first player.
 	await startExecution(page);
-	await expect(page.getByTestId('execution-pick-question')).toHaveText('Tap the executed player');
+	await expect(page.getByTestId('execution-pick-question')).toHaveText(
+		'Choose the executed player'
+	);
 	await pickExecuted(page, 'Seat 4');
 	await expect(ask.getByRole('combobox', { name: 'Execution' })).toContainText('Seat 4');
 	await expect(keep).not.toBeChecked();
