@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CallView from '#lib/features/voice/CallView.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
@@ -87,6 +88,7 @@
 		script: { label: t('player.tab.script'), icon: 'script' },
 		players: { label: t('room.players.title'), icon: 'players' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
 		notes: { label: t('room.pane.notes'), icon: 'notes' },
 		seats: { label: t('room.pane.seats'), icon: 'arrange' },
@@ -150,6 +152,8 @@
 			<div class="players"><PlayersPanel {game} {run} /></div>
 		{:else if view === 'chat'}
 			<div class="players"><ChatHere /></div>
+		{:else if view === 'transcript'}
+			<div class="players"><TranscriptView /></div>
 		{:else if view === 'call'}
 			<div class="notes">
 				<CallView

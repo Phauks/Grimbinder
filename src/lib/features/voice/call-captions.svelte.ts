@@ -26,6 +26,9 @@ export class CallCaptions {
 	 */
 	lines = $state.raw<TranscriptLine[]>([]);
 
+	/** Hears each line as it comes, for the Transcript (game-call.svelte.ts). */
+	onLine: ((line: TranscriptLine) => void) | undefined;
+
 	readonly #send: (message: VoiceClientMessage) => void;
 	/** The room's code, which stands for the game in kept lines; none outside a room. */
 	readonly #code: string | undefined;
@@ -72,6 +75,7 @@ export class CallCaptions {
 	): void {
 		if (message.type === 'voice-transcript') {
 			this.lines = [...this.lines, message.line].slice(-LINES_KEPT);
+			this.onLine?.(message.line);
 			if (this.state.kept && this.#code) keepTranscript(this.#code, [message.line], this.#names());
 			return;
 		}

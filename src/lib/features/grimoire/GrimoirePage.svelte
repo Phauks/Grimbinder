@@ -54,7 +54,8 @@
 			return socket && host.code ? { socket, code: host.code, desk } : undefined;
 		},
 		'host',
-		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+		() => host.listing.current?.rules && { rules: host.listing.current.rules },
+		() => ({ game: gameId, phase: host.playersPhase(gameId) })
 	);
 	// The Storyteller chat goes one way or both as the game says, at a table or online (with
 	// voice, video or chat on); the room is told whenever that changes or it reconnects.
