@@ -119,6 +119,7 @@
 	import { screenshotPart } from '#lib/ui/screenshot.ts';
 	import { EXPORT_HASH } from '#lib/features/history/export-hash.ts';
 	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
+	import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
 	import { gameAt } from '#lib/features/history/recap.ts';
 	import EndGameDialogs from './EndGameDialogs.svelte';
 	import GameOverMenu from './GameOverMenu.svelte';
@@ -1143,6 +1144,7 @@
 					{watching}
 					onExport={() => (exportOpen = true)}
 					onFeedback={watching ? undefined : () => (feedbackOpen = true)}
+					answers={watching ? 0 : gameFeedback.read(game.gameId).length}
 					{shareGrim}
 				/>
 			</span>
