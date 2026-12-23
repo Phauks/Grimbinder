@@ -2,7 +2,7 @@
  * What the Library holds, like files in a file manager (Trevor, 2026-10-18: "designate files
  * as scripts, characters, or character collections"), game modes and special rules
  * (Trevor, 2026-11-01), games made in the Game designer (2026-12-22), character art packs (Trevor, 2026-12-17), achievements sets, laurels,
- * info token sets (2026-12-18) and themes (2026-12-22). Every item has a kind and a key; its
+ * info token sets, sound packs, backgrounds, connectors (2026-12-18) and themes (2026-12-22). Every item has a kind and a key; its
  * folder and tags live in the labels (library-labels.ts) under that key, whatever its kind.
  */
 import { foldForSearch } from '#lib/core/text/fold.ts';
@@ -21,7 +21,10 @@ export const ITEM_KINDS = [
 	'laurel',
 	'info-tokens',
 	'theme',
-	'clock'
+	'clock',
+	'sound',
+	'background',
+	'connector'
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 /** The sidebar's kind choice: every kind, or one. */
@@ -51,6 +54,12 @@ export const cardSetKey = (id: string) => `cards:${id}`;
 export const themeKey = (id: string) => `theme:${id}`;
 /** A nomination clock made or added on this device (Trevor, 2026-12-22), by its id. */
 export const clockKey = (id: string) => `clock:${id}`;
+/** A sound pack made or added on this device (Trevor, 2026-12-18), by its id. */
+export const soundKey = (id: string) => `sound:${id}`;
+/** A board background added on this device (Trevor, 2026-12-18), by its id. */
+export const backgroundKey = (id: string) => `background:${id}`;
+/** A connector added from the Workshop (Trevor, 2026-12-18), by the item it came from. */
+export const connectorKey = (item: string) => `connector:${item}`;
 /** The Storyteller's own info tokens for one game, as a set they can share, by the game's id. */
 export const ownCardsKey = (game: string) => `own-cards:${game}`;
 

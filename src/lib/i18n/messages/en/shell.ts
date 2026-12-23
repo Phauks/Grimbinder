@@ -61,8 +61,6 @@ export const shell = {
 	'shell.navTestRoom': 'Test room',
 	'shell.navAccounts': 'Accounts',
 	'shell.navServer': 'Server',
-	'shell.navSectionSpikes': 'Spikes',
-	'shell.navSpikeVoice': 'Voice',
 	'shell.changelog': 'Changelog',
 	'shell.privacy': 'Privacy',
 	'shell.terms': 'Terms',

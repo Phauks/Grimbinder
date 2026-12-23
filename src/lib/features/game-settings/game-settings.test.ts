@@ -23,7 +23,8 @@ describe('settings for one game', () => {
 			trackNominations: true,
 			setupForPlayers: 'town' as const,
 			timerPerPlayer: 45,
-			timerMinutes: 5
+			timerMinutes: 5,
+			timerShowTime: true
 		};
 		expect(parseGameSettings(stored, defaults)).toEqual(stored);
 	});
