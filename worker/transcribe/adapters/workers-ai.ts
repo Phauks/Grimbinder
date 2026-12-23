@@ -25,7 +25,7 @@ export class WhisperTurbo implements LineTranscriber {
 	async transcribe(clip: Clip, hints: Hints): Promise<Heard> {
 		const prompt = vocabularyPrompt(hints);
 		const out = await this.#ai.run('@cf/openai/whisper-large-v3-turbo', {
-			audio: base64(wavFile(clip.pcm, MODEL_RATE)),
+			audio: base64(clip.file ?? wavFile(clip.pcm, MODEL_RATE)),
 			task: 'transcribe',
 			language: hints.language ?? 'en',
 			// The gate already cut out the silence; these keep Whisper from inventing words in a pause.

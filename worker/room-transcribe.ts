@@ -68,6 +68,8 @@ interface Stream {
 	sessionId: string;
 	transcribe?: boolean;
 	record?: string;
+	/** Trial: the speaker's own device sends the lines; no adapter. */
+	own?: boolean;
 }
 
 type Sockets = { ws: WebSocket; speaker: string }[];
@@ -81,7 +83,8 @@ export type ListenSwitch =
 					| 'voice-captions'
 					| 'voice-caption-words'
 					| 'voice-transcribe-keep'
-					| 'voice-transcribe-me';
+					| 'voice-transcribe-me'
+					| 'voice-caption-own';
 			}
 	  >
 	| RecordMessage;
@@ -91,6 +94,7 @@ const LISTEN_SWITCHES: readonly string[] = [
 	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
+	'voice-caption-own',
 	'voice-record',
 	'voice-record-me'
 ];
@@ -138,6 +142,11 @@ export async function tellTranscribing(
 			// Not whose streams run: at night that would tell everyone who the Storyteller talks to.
 			speakers: state.optedIn
 		});
+		const mine = streams[speaker];
+		send(ws, {
+			type: 'voice-caption-send',
+			...(mine?.own && { path: `/api/transcribe/${ctx.id.toString()}/${mine.key}` })
+		});
 	}
 	await tellRecording(
 		ctx,
@@ -170,6 +179,12 @@ export async function transcribeMessage(
 		// For the lines from the next stream on; nobody is told, as nothing else changes.
 		await ctx.storage.put(STATE_KEY, { ...state, vocabulary: message.words });
 		return false;
+	}
+	if (message.type === 'voice-caption-own') {
+		if (env.ENVIRONMENT !== 'preview') return false;
+		const own = (state.own ?? []).filter((id) => id !== speaker);
+		await ctx.storage.put(STATE_KEY, { ...state, own: message.on ? [...own, speaker] : own });
+		return true;
 	}
 	const choose = message.type === 'voice-captions' ? readCaptions : optIn<TranscribeState>;
 	const next = choose(state, speaker, message.on);
@@ -238,12 +253,14 @@ export async function reconcileStreams(
 	// Stop streams nobody should be transcribed or recorded on, and those from a session that's gone.
 	const stop = Object.entries(streams).filter(
 		([speaker, stream]) =>
-			!wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
+			!wanted.includes(speaker) ||
+			pubs[speaker]?.sessionId !== stream.sessionId ||
+			!!stream.own !== !!state.own?.includes(speaker)
 	);
 	await closeStreams(
 		ctx,
 		sfu,
-		stop.map(([, stream]) => stream.adapterId)
+		stop.filter(([, stream]) => !stream.own).map(([, stream]) => stream.adapterId)
 	);
 	if (stop.length) {
 		for (const [speaker, stream] of stop) {
@@ -271,6 +288,11 @@ export async function reconcileStreams(
 			if (running || !pub || !track) continue;
 			const key = randomKey();
 			await transcriber.expect(key, speaker, ctx.id.toString(), hints, now);
+			if (state.own?.includes(speaker)) {
+				streams[speaker] = { adapterId: '', key, sessionId: pub.sessionId, own: true, ...now };
+				changed = true;
+				continue;
+			}
 			const endpoint = `${origin.replace(/^http/, 'ws')}/api/transcribe/${ctx.id.toString()}/${key}`;
 			try {
 				const adapterId = await sfu.openAudioAdapter(pub.sessionId, track, endpoint);
