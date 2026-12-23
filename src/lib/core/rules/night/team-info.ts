@@ -46,14 +46,27 @@ const OWN_TEXT: Readonly<Record<string, Pick<TeamInfoStep, 'name' | 'first' | 'o
 	},
 	demoninfo: {
 		name: '{demon_one} info',
-		first:
-			'Wake the {demon_one}. Show them their {minion_many}. Show them 3 good characters not in play as bluffs.',
+		first: 'Wake the {demon_one}. Show them their {minion_many}.',
 		other: 'Wake the {demon_one}. Show them their {minion_many}.'
 	}
 };
 
-/** The game's team info steps, in its type order; none in a game where no team learns itself. */
-export function teamInfoSteps(ruleset: Ruleset = MAIN_GAME): TeamInfoStep[] {
+/** What Demon info says of the Demon's bluffs, on the first night. */
+const bluffLine = (count: number): string =>
+	count === 0
+		? ''
+		: count === 1
+			? ' Show them 1 good character not in play as a bluff.'
+			: ` Show them ${count} good characters not in play as bluffs.`;
+
+/**
+ * The game's team info steps, in its type order; none in a game where no team learns itself.
+ * `bluffs` is how many the Demon learns, when a mode or rule sets its own number.
+ */
+export function teamInfoSteps(
+	ruleset: Ruleset = MAIN_GAME,
+	bluffs: number = ruleset.night.bluffs ?? 0
+): TeamInfoStep[] {
 	const informed = new Set(ruleset.alignments.filter((a) => a.informed).map((a) => a.id));
 	return shownGroups(ruleset).flatMap(({ type, members }) => {
 		const alignment = startingAlignment(ruleset, type);
@@ -69,7 +82,7 @@ export function teamInfoSteps(ruleset: Ruleset = MAIN_GAME): TeamInfoStep[] {
 				types: members,
 				alignment,
 				name: inTypeWords(own.name, ruleset),
-				first: inTypeWords(own.first, ruleset),
+				first: inTypeWords(own.first, ruleset) + (id === 'demoninfo' ? bluffLine(bluffs) : ''),
 				other: inTypeWords(own.other, ruleset)
 			}
 		];

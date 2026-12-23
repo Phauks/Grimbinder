@@ -260,7 +260,7 @@ export function parseSpecialRule(
 		add(
 			'setup.pool.kind',
 			parts.pool.kind === 'script'
-				? 'script is the standard pool; leave pool out'
+				? 'script is what a game without a pool plays; leave pool out'
 				: 'replaces the script, so the file is a game mode'
 		);
 	checkConflicts(value, add);

@@ -9,6 +9,7 @@
 	import {
 		isNumberSymbol,
 		numberSymbol,
+		scriptCharacterIds,
 		symbolNumber,
 		type Reminder,
 		type SeatId
@@ -19,10 +20,12 @@
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import type { TrayGestures } from '#lib/features/board/tray-gestures.svelte.ts';
 	import ReminderInHand from '#lib/features/board/ReminderInHand.svelte';
+	import GenericLookDialog from './GenericLookDialog.svelte';
 	import HeldTokenPick from './HeldTokenPick.svelte';
 	import { dropOnTap, heldTokenActions, placedTokenActions } from './reminder-in-hand.ts';
-	import { onBoard, placedLook } from '#lib/features/board/reminders.ts';
+	import { isGeneric, onBoard, placedLook } from '#lib/features/board/reminders.ts';
 
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { ReminderLabel } from '#lib/core/data/index.ts';
 
 	interface Props {
@@ -64,7 +67,7 @@
 		placed && isNumberSymbol(placed.symbol) ? symbolNumber(placed.symbol) : undefined
 	);
 	function pickNumber(n: number) {
-		if (bankNumber) hand.number = n;
+		if (bankNumber) hand.setNumber(n);
 		else if (placed)
 			grimoire.run({
 				type: 'SetReminderSymbol',
@@ -84,12 +87,29 @@
 		if (heldRun) hand.held = { kind: 'bank', item: { ...heldRun, label: label as ReminderLabel } };
 	}
 
+	/**
+	 * The bank's plain ∞ or # in hand, given its words and look before it goes on a seat, as on
+	 * a player's tray (PlayerReminderBin): only the copy placed next has them.
+	 */
+	const plain = $derived.by(() => {
+		const item = hand.held?.kind === 'bank' ? hand.held.item : undefined;
+		return item && isGeneric(item) && !item.token ? item : undefined;
+	});
+	const plainFace = $derived(
+		plain && gestures.face(plain, plain.number ? hand.number : undefined, hand.look)
+	);
+	let editOpen = $state(false);
+	const scriptCharacters = $derived(
+		scriptCharacterIds(game.script).flatMap((id) => characters.get(id) ?? [])
+	);
+
 	const actions = $derived.by(() => {
 		const held = hand.held;
 		const putDown = () => hand.putDown();
 		if (held?.kind === 'bank')
 			return heldTokenActions(grimoire, held.item, {
 				edit: (tokenId) => gestures.editToken(tokenId),
+				editHeld: () => (editOpen = true),
 				duplicate: (tokenId) => gestures.duplicateToken(tokenId),
 				remove: (tokenId) => gestures.askDelete(tokenId),
 				putDown
@@ -120,13 +140,14 @@
 	<ReminderInHand
 		{actions}
 		bind:menuOpen={hand.menuOpen}
-		onAbout={() => hand.showAbout(held)}
+		onAbout={() => (plain ? (editOpen = true) : hand.showAbout(held))}
 		onPutDown={() => hand.putDown()}
 	>
 		{#snippet token()}
-			{#if held.kind === 'bank'}<BoardReminder
+			{#if plainFace}<BoardReminder
+					{...placedLook(plainFace, characters)}
+				/>{:else if held.kind === 'bank'}<BoardReminder
 					{...bankView(held.item, characters)}
-					{...bankNumber && { symbol: numberSymbol(hand.number) }}
 					{...reminderPlacing(game, held.item, characters)}
 				/>{:else if placed}<BoardReminder
 					{...placedLook(placed, characters)}
@@ -143,3 +164,14 @@
 		{/snippet}
 	</ReminderInHand>
 {/if}
+
+<GenericLookDialog
+	bind:open={editOpen}
+	look={plainFace}
+	onChange={(change) => hand.setLook(change)}
+	onDelete={() => hand.putDown()}
+	deleteLabel={t('common.putDown')}
+	tokenKey={plain?.key}
+	onCountsUp={(countsUp) => hand.setLook({ countsUp })}
+	{scriptCharacters}
+/>

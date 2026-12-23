@@ -20,12 +20,27 @@ import {
 	type EntryValues,
 	type RawEntry
 } from '#lib/core/item-tests/entry-forms.ts';
+import {
+	CARD_FORMS,
+	DICE_FORMS,
+	nightForms,
+	type NightFormId
+} from '#lib/core/item-tests/night-forms.ts';
+import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import { BOARD_TESTS, bundledContext, ELECTION_TESTS, electionOf } from './bundled.ts';
+import {
+	BOARD_TESTS,
+	bundledContext,
+	ELECTION_TESTS,
+	electionOf,
+	NIGHT_TESTS,
+	nightOf
+} from './bundled.ts';
 
 const FILES = Object.entries(BOARD_TESTS);
 const ELECTION_FILES = Object.entries(ELECTION_TESTS);
+const NIGHT_FILES = Object.entries(NIGHT_TESTS);
 
 describe("a test's entries as forms", () => {
 	it('reads every bundled step and check into a form that writes it back the same', () => {
@@ -127,6 +142,83 @@ describe("an election game's entries as forms", () => {
 			expect(outcomes(tests.map((t) => byPlace(t, ELECTION_FORMS)))).toEqual(outcomes(tests));
 		}
 	);
+});
+
+describe("a one night game's entries as forms", () => {
+	it.each(NIGHT_FILES)(
+		'reads every bundled entry and writes it back the same: %s',
+		(path, file) => {
+			const forms = nightForms(nightOf(path)!);
+			for (const test of rawTests(file)) {
+				for (const entry of test.steps as RawEntry[]) {
+					const form = formOf(entry, forms);
+					expect(form, JSON.stringify(entry)).toBeDefined();
+					expect(entryForm(form!.id, forms).write(form!.values)).toEqual(entry);
+				}
+			}
+		}
+	);
+
+	it.each<[NightFormId, EntryValues, RawEntry]>([
+		['centre', { centre: ['seer'] }, { centre: ['seer'] }],
+		['swaps', { by: 0, cards: [1, 'centre-0'] }, { swaps: { by: 0, cards: [1, 'centre-0'] } }],
+		['votes', { votes: [1, 2, 0] }, { votes: [1, 2, 0] }],
+		['dies', { seat: 1 }, { probe: 'night.table', at: 'end.dead', includes: '@1' }],
+		['holds', { seat: 1, type: 'seer' }, { probe: 'night.dawn', at: '@1', is: 'seer' }],
+		['wins', { team: 'a' }, { probe: 'night.table', at: 'end.result.sides', includes: 'a' }],
+		['noWinner', {}, { probe: 'night.table', at: 'end.result.winners', is: [] }],
+		[
+			'canDeal',
+			{ players: 3, counts: { seer: 1 } },
+			{ probe: 'night.cards', players: 3, cards: { seer: 1 }, is: null }
+		]
+	])('%s %o', (id, values, raw) => {
+		expect(entryForm(id, CARD_FORMS).write(values)).toEqual(raw);
+		expect(formOf(raw, CARD_FORMS)).toEqual({ id, values });
+	});
+
+	it.each(NIGHT_FILES)(
+		'names seats by place without changing what a test comes to: %s',
+		(path, raw) => {
+			const rules = nightOf(path)!;
+			const file = raw as Record<string, unknown>;
+			const outcomes = (tests: unknown[]) => {
+				const read = parseItemTests({ ...file, tests }, NIGHT_KIT);
+				expect(read.problems).toEqual([]);
+				return runNightTests(rules, read.file!).map((r) => [r.name, r.outcome]);
+			};
+			const tests = rawTests(file);
+			expect(outcomes(tests.map((t) => byPlace(t, nightForms(rules))))).toEqual(outcomes(tests));
+		}
+	);
+
+	it('gives a new player a roll and a vote, and takes both away with them', () => {
+		const test = {
+			cast: ['thief', 'mouse'],
+			steps: [
+				{
+					dice: [
+						[2, 5],
+						[1, 1]
+					]
+				},
+				{ votes: [1, 0] }
+			]
+		};
+		const three = withPlayer(test, 'mouse', DICE_FORMS);
+		expect(three.steps).toEqual([
+			{
+				dice: [
+					[2, 5],
+					[1, 1],
+					[1, 1]
+				]
+			},
+			{ votes: [1, 0, 0] }
+		]);
+		expect(withoutPlayer(three, 2, DICE_FORMS)).toEqual(test);
+		expect(withoutPlayer(three, 1, DICE_FORMS)).toBeUndefined();
+	});
 });
 
 describe('editing a tests file', () => {

@@ -9,6 +9,9 @@
  * (/mnt/project-files/game-modes/what-modes-change.md). Each is data (characters, numbers) or
  * a choice from a fixed set of behaviours, never rules prose: the mode's own rules are linked,
  * not retold (no authored content, Trevor 2026-10-15).
+ *
+ * No kind is "standard" (Trevor, 2026-12-23: "let's move away, since that was Botc standard"): a
+ * section left out leaves the game's own rule, and every value says what it does.
  */
 import {
 	about,
@@ -24,10 +27,12 @@ import {
 	optObj,
 	STR,
 	STRS,
+	upTo,
 	variants,
 	type FieldSpec,
 	type SpecValue
 } from '#lib/core/data/field-spec.ts';
+import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
 import { SEATED, TYPES } from './guide-fields.ts';
 
 const IDS = list(CHARACTER);
@@ -81,7 +86,7 @@ export const CAMPAIGN_ENDS = [
 const POOL = about(
 	'Which characters the game is played with.',
 	variants(
-		kind('script', 'The script chosen on New game (standard).', {}),
+		kind('script', 'The script chosen on New game.', {}),
 		kind('all-characters', 'Every official character; no script is chosen.', {
 			types: opt(about('Only these types. Every seated type when left out.', anyOf(TYPES)))
 		}),
@@ -137,17 +142,16 @@ const RESTRICTED = section(
 const COUNTS = about(
 	'How many of each character type.',
 	variants(
-		kind('standard', 'The setup table’s counts.', {}),
-		kind('per-town', 'Standard counts for each town’s players, towns as even as possible.', {
+		kind('table', 'The game’s own setup table.', {}),
+		kind('per-town', 'The setup table for each town’s players, towns as even as possible.', {
 			maxDifference: about('The most players one town may have over another.', NUM)
 		})
 	)
 );
 
 const SETUP_MODIFIERS = about(
-	'Which [bracketed] setup abilities change the counts.',
+	'Which [bracketed] setup abilities change the counts. All of them when left out.',
 	variants(
-		kind('standard', 'All of them.', {}),
 		kind('only', 'Only these characters’ setup changes apply.', {
 			characters: about('The characters.', IDS)
 		}),
@@ -162,7 +166,7 @@ const SETUP_MODIFIERS = about(
 const ASSIGNMENT = about(
 	'How characters reach players.',
 	variants(
-		kind('bag', 'Drawn from the bag (standard).', {}),
+		kind('bag', 'Drawn from the bag.', {}),
 		kind('draft', 'Each player in turn is offered characters from the tile bag and keeps one.', {
 			offers: about(
 				'The size of each offer in turn; refusing moves to the next (3, 2, 1).',
@@ -182,9 +186,8 @@ const ASSIGNMENT = about(
 );
 
 const DUPLICATES = about(
-	'Several players with the same character.',
+	'Several players with the same character. Left out, only where a character’s rules allow it.',
 	variants(
-		kind('standard', 'Only where a character’s rules allow it.', {}),
 		kind('allowed', 'Any character may be dealt more than once.', {
 			extrasMayBeDrunk: about('Extra copies may be drunk.', B),
 			notTypes: opt(
@@ -226,15 +229,12 @@ const INFORMATION = linked(
 );
 
 /**
- * `none` when the Demon learns no not-in-play characters (Trevor, 2026-10-18: Sushi Buffet
- * and Whale Buffet have no Demon bluffs).
+ * How many not-in-play characters the Demon learns (Trevor, 2026-12-23: "allow 0/1/2/3"), such as
+ * 0 in Sushi Buffet and Whale Buffet.
  */
-const BLUFFS = about(
-	'Whether the Demon learns bluffs.',
-	variants(
-		kind('standard', 'Three not-in-play characters, as usual.', {}),
-		kind('none', 'The Demon learns no bluffs.', {})
-	)
+const BLUFFS = section(
+	'How many bluffs the Demon learns: characters not in play, to pretend to be. The game’s own number when left out.',
+	{ count: about('How many: 0 for none.', upTo(MAX_BLUFFS)) }
 );
 
 const DAY_STEPS = about(
@@ -264,12 +264,11 @@ const DAY_STEPS = about(
 );
 
 const WIN_CONDITIONS = about(
-	'How the game is won.',
+	'What changes in how the game is won. Each team’s own ways to win when left out.',
 	variants(
-		kind('standard', 'As usual.', {}),
 		kind(
 			'demon-executed',
-			'As usual, and good also wins as soon as any Demon dies by execution.',
+			'Good also wins as soon as any Demon dies by execution, on top of each team’s own ways to win.',
 			{}
 		),
 		kind('all-towns', 'A team wins by winning every town.', {

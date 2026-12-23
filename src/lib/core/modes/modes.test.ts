@@ -3,6 +3,8 @@
  * follows each mode's rules. Sources per mode are in library/*.ts.
  */
 import { describe, expect, it } from 'vitest';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { withRules } from './combine.ts';
 import { GAME_MODES, STANDARD, gameModeById } from './registry.ts';
@@ -100,14 +102,14 @@ describe('Storyteller instructions (Trevor, 2026-10-19: mode files "self-suffici
 			sources: [{ title: 'x', url: 'https://x.example' }],
 			setup: {
 				restricted: { banned: [] },
-				bluffs: { kind: 'none' },
+				duplicates: { kind: 'allowed', extrasMayBeDrunk: true },
 				ruleChanges: [{ characters: [], instructions: 'Ours.' }, { characters: [] }]
 			}
 		};
 		expect(read(file)).toEqual({
 			ok: false,
 			issues: [
-				'setup.bluffs.instructions: the Storyteller runs this section, so say what they do',
+				'setup.duplicates.instructions: the Storyteller runs this section, so say what they do',
 				'setup.ruleChanges[1].instructions: the Storyteller runs this section, so say what they do'
 			]
 		});
@@ -120,7 +122,7 @@ describe('Storyteller instructions (Trevor, 2026-10-19: mode files "self-suffici
 			name: 'House',
 			games: [{ id: 'botc', version: 1 }],
 			sources: [{ title: 'x', url: 'https://x.example' }],
-			setup: { bluffs: { kind: 'none', instructions: ' ' } }
+			setup: { bluffs: { count: 0, instructions: ' ' } }
 		};
 		expect(parseGameMode(file)).toEqual({
 			ok: false,
@@ -240,8 +242,19 @@ describe('about', () => {
 
 describe('Demon bluffs (Trevor, 2026-10-18)', () => {
 	it('are off in Sushi Buffet and Whale Buffet only', () => {
-		const off = GAME_MODES.filter((m) => !demonBluffs(m)).map((m) => m.id);
+		const off = GAME_MODES.filter((m) => !demonBluffs(m, BOTC)).map((m) => m.id);
 		expect(off.sort()).toEqual(['sushi-buffet', 'whale-buffet']);
+	});
+
+	it('are the mode’s own number, else the game’s (Trevor, 2026-12-23: "allow 0/1/2/3")', () => {
+		expect(demonBluffs(undefined, BOTC)).toBe(3);
+		expect(demonBluffs(undefined, WEREWOLF)).toBe(0);
+		const two = parseGameMode({ ...mode('standard'), setup: { bluffs: { count: 2 } } }, known);
+		if (!two.ok) throw new Error(two.issues.join('\n'));
+		expect(demonBluffs(two.mode, BOTC)).toBe(2);
+		expect(demonBluffs(two.mode, WEREWOLF)).toBe(2);
+		const four = parseGameMode({ ...mode('standard'), setup: { bluffs: { count: 4 } } }, known);
+		expect(four.ok ? [] : four.issues).toEqual([expect.stringMatching(/^setup\.bluffs\.count: /)]);
 	});
 });
 

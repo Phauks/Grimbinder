@@ -39,12 +39,45 @@ describe('seating phones by name', () => {
 			{ memberId: 'new', seatId: 's1' }
 		]);
 		const seated = [{ ...members[0], seatId: s('s1') }, members[1]];
-		expect(seatChanges(seated, seats('Alex'), (id) => id === 'new')).toEqual([]);
+		// One locked during this game keeps the seat it has.
+		expect(
+			seatChanges(
+				seated,
+				seats('Alex'),
+				(id) => id === 'new',
+				() => true
+			)
+		).toEqual([]);
 		// Two seats with the name seat both phones.
 		expect(seatChanges(members, seats('Alex', 'Alex'))).toEqual([
 			{ memberId: 'old', seatId: 's1' },
 			{ memberId: 'new', seatId: 's2' }
 		]);
+	});
+});
+
+describe('a phone from an earlier game with the same name (Trevor, 2026-12-23)', () => {
+	const old = { memberId: 'old', name: 'Jordan', seatId: s('s1') };
+	const now = { memberId: 'new', name: 'Jordan' };
+	const only =
+		(...ids: string[]) =>
+		(id: string) =>
+			ids.includes(id);
+
+	it('gives its seat to the phone that is here', () => {
+		expect(seatChanges([old, now], seats('Jordan'), only('new'), only('new'))).toEqual([
+			{ memberId: 'old' },
+			{ memberId: 'new', seatId: 's1' }
+		]);
+	});
+
+	it('keeps the seat of a phone locked during this game', () => {
+		const atGame = only('old', 'new');
+		expect(seatChanges([old, now], seats('Jordan'), only('new'), atGame)).toEqual([]);
+	});
+
+	it('still keeps a seat for a locked phone nobody here shares a name with', () => {
+		expect(seatChanges([old], seats('Jordan'), only(), only())).toEqual([]);
 	});
 });
 

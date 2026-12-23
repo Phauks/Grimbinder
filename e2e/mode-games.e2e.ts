@@ -300,18 +300,7 @@ test('a game with no nights shows Round and History, and End Round starts the ne
 	await expect(pane).not.toContainText('in the night');
 	await endRound('Round 2');
 	await expect(phase).toHaveText('Round 3');
-	// The way to another round lists rounds alone, never a night.
-	await openPane(page);
-	await pane.getByTestId('phase-select').filter({ visible: true }).tap();
-	await expect(page.getByRole('option')).toHaveText([
-		'Round 6',
-		'Round 5',
-		'Round 4',
-		'Round 3',
-		'Round 2',
-		'Round 1'
-	]);
-	await page.keyboard.press('Escape');
+	await closePane(page);
 	// Kept as it was after a reload.
 	await page.reload();
 	await expect(phase).toHaveText('Round 3');

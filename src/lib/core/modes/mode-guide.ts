@@ -23,7 +23,7 @@ export const GUIDE_INTRO = [
 	'When the mode and its rules, or two rules, set the same one-answer section differently, New game warns and the Storyteller decides. Lists are joined and count changes add up.',
 	'Start from a built-in mode or rule: Inspect shows its whole file.',
 	'Character ids are the official ones, lower case with no spaces or dashes (pithag, bountyhunter). Unknown ids are refused.',
-	'Every setup section is optional. A section left out is played as standard, and the app runs it. A section the app can’t run yet is shown in Inspect as run by the Storyteller.',
+	'Every setup section is optional. A section left out leaves the game’s own rule. A section the app can’t run yet is shown in Inspect as run by the Storyteller.',
 	'Links must start with https://. A mode names its sources, if a page describes it, and an author only with a link to a page that names them.'
 ];
 

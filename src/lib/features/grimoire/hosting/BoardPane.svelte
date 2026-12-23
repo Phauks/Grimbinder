@@ -43,8 +43,8 @@
 		day: Snippet;
 		/** The Night tab's contents; none for a spectator. */
 		night?: Snippet;
-		/** The game's mode gives the Demon bluffs, so the pane has a Bluffs view. */
-		bluffs?: boolean;
+		/** How many bluffs the game's Demon learns: with any, the pane has a Bluffs view. */
+		bluffs?: number;
 		/** What the players' screen is drawn from, for the Script view. */
 		playerView: BoardPlayerSource;
 		/** More's Seats and Session, from the board; a spectator has no Seats. */
@@ -61,7 +61,7 @@
 		beside = $bindable(),
 		day,
 		night,
-		bluffs = false,
+		bluffs = 0,
 		playerView,
 		seats,
 		session,
@@ -116,6 +116,7 @@
 		readOnly={watching}
 		game={grimoire.game}
 		characters={grimoire.open.characters}
+		max={bluffs}
 		dispatch={(command) => grimoire.open.run(command)}
 	/>
 {/snippet}

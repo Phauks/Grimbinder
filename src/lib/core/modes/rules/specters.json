@@ -6,7 +6,7 @@
 	"games": [
 		{
 			"id": "botc",
-			"version": 11
+			"version": 12
 		}
 	],
 	"about": "Spectators share one ability and vote during the game on how it is used.",

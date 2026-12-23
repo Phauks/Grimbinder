@@ -94,7 +94,7 @@ describe('reading a special rule file', () => {
 			setup: {
 				assignment: { kind: 'bag' },
 				towns: { count: 2, storytellers: 2 },
-				counts: { kind: 'standard' },
+				counts: { kind: 'table' },
 				betweenGames: { kind: 'campaign' },
 				pool: { kind: 'all-characters' }
 			}
@@ -259,7 +259,7 @@ describe('combining a mode with special rules', () => {
 	it('warns when two set a single-answer part differently, and keeps the first', () => {
 		const whale = gameModeById('whale-buffet')!;
 		const { setup, conflicts } = combineRules(whale, [
-			rule('a', { bluffs: { kind: 'standard' } }),
+			rule('a', { bluffs: { count: 3 } }),
 			rule('b', { deaths: { kind: 'private' } }),
 			rule('c', { deaths: { kind: 'private' } })
 		]);
