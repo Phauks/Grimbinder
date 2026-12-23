@@ -562,7 +562,13 @@
 							{places}
 						/>
 					{:else if sideTab === 'plays' && designer.tableKind}
-						<NightFlow game={designer.nightParts} {...tableFlow} />
+						<NightFlow
+							game={designer.nightParts}
+							{...tableFlow}
+							bind:open={openStep}
+							onPick={go}
+							{places}
+						/>
 					{:else if sideTab === 'plays'}
 						<GameFlow
 							parts={flowParts}
