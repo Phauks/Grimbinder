@@ -53,8 +53,8 @@ describe('API key grants', () => {
 
 	it('summarises a key by category', () => {
 		expect(summarise(['workshop:write', 'library.scripts:read', 'library.games:write'])).toEqual([
-			{ area: 'workshop', read: [], write: 'all' },
-			{ area: 'library', read: ['scripts'], write: ['games'] }
+			{ area: 'workshop', read: 'all', write: 'all' },
+			{ area: 'library', read: ['scripts', 'games'], write: ['games'] }
 		]);
 	});
 });
