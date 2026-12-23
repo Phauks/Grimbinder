@@ -86,6 +86,12 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// tapping it would scroll the page and move Modes and rules on its own.
 	await host.scrollIntoViewIfNeeded();
 	const picks = page.getByTestId('modes-and-rules');
+	// The app's own font, once in, wraps the game's description differently.
+	await page.waitForFunction(
+		() =>
+			document.fonts.status === 'loaded' &&
+			[...document.fonts].some((face) => face.status === 'loaded')
+	);
 	const modeTop = (await picks.boundingBox())!.y;
 	await host.tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();

@@ -2,14 +2,15 @@
 	import { AGES } from '#lib/core/ages.ts';
 	import { APP_NAME } from '#lib/core/brand.ts';
 	// Describes only what the app does today: update it in the same PR as any feature that sends
-	// or stores something new. The sections on reasons, rights and where data goes are what GDPR
-	// Article 13 asks a privacy notice to say (Trevor, 2026-12-22).
+	// or stores something new. What GDPR Article 13 asks a privacy
+	// notice to say is in RightsSection (Trevor, 2026-12-22).
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
+	import RightsSection from './RightsSection.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
 		day: 'numeric',
@@ -112,10 +113,10 @@
 	</PageSection>
 	<PageSection title="Shared scripts">
 		<p>
-			When you tap Share or QR code for a custom script, the app uploads that script to our server
-			and stores it under a random six-digit code, such as 482 913. Nothing is uploaded just by
-			opening a page. Official editions and BotC Scripts scripts are never uploaded: their link only
-			names the edition or the script's public number.
+			When you choose Share or QR code for a custom script, the app uploads that script to our
+			server and stores it under a random six-digit code, such as 482 913. Nothing is uploaded just
+			by opening a page. Official editions and BotC Scripts scripts are never uploaded: their link
+			only names the edition or the script's public number.
 		</p>
 		<ul>
 			<li>No name, account or IP address is stored with the script.</li>
@@ -140,9 +141,10 @@
 	</PageSection>
 	<PageSection title="Shared game recaps">
 		<p>
-			When a game has ended and the Storyteller taps Share in Export game, the app uploads a recap
-			of that game to our server and stores it under a long random code in its link. Nothing else
-			about the game is uploaded unless the Storyteller shares it, apart from the game result below.
+			When a game has ended and the Storyteller chooses Share in Export game, the app uploads a
+			recap of that game to our server and stores it under a long random code in its link. Nothing
+			else about the game is uploaded unless the Storyteller shares it, apart from the game result
+			below.
 		</p>
 		<p>
 			When a game played in a live room ends, the Storyteller's app also uploads its game result the
@@ -164,7 +166,7 @@
 			</li>
 			<li>
 				It is deleted automatically 30 days after it was last opened, or straight away when the
-				Storyteller taps Stop sharing.
+				Storyteller chooses Stop sharing.
 			</li>
 			<li>
 				Our server limits how many recaps one IP address can open or share each minute, using
@@ -185,35 +187,35 @@
 			view-only grimoire link or one of the site's admins watches (below).
 		</p>
 		<p>
-			The room also holds the board's background, so every phone and table display shows the same
+			The room also holds the board's background, so every device and table display shows the same
 			one. When that background is a picture the Storyteller added, their device uploads a copy of
 			it to the room. The room keeps at most eight pictures, which anyone with the room code and the
 			picture's long name can load, and deletes them with the room.
 		</p>
 		<p>
 			When the Storyteller shows a character art pack, their device uploads a copy of it to the
-			room, so each phone there can choose to show it. The room keeps one pack, which anyone with
+			room, so each device there can choose to show it. The room keeps one pack, which anyone with
 			the room code and the pack's long name can load, and deletes it with the room.
 		</p>
 		<p>
 			When the Storyteller's game uses sound packs, their device uploads a copy of each to the room,
-			so phones and table displays there can play them. The room keeps at most four, which anyone
+			so devices and table displays there can play them. The room keeps at most four, which anyone
 			with the room code and a pack's long name can load, and deletes them with the room.
 		</p>
 		<p>
 			When the Storyteller's board shows a nomination clock of theirs, their device uploads a copy
-			of it to the room, so every phone and table display shows the same one. The room keeps one,
+			of it to the room, so every device and table display shows the same one. The room keeps one,
 			which anyone with the room code and the clock's long name can load, and deletes it with the
 			room.
 		</p>
 		<p>
-			A player's phone, and the Storyteller's, also sends the room what they wrote about themselves
+			A player's device, and the Storyteller's, also sends the room what they wrote about themselves
 			in their Profile, if anything: their pronouns, tag-line, details and the achievements they
 			show. Everyone in the room can open it from their seat, and it is deleted with the room.
 		</p>
 		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to
-			each room they join, one per phone; choosing another replaces it. Anyone with the room code
+			each room they join, one per device; choosing another replaces it. Anyone with the room code
 			and its long name can load it, and the room deletes it with the room. Other players can report
 			it to the Storyteller: the room keeps who reported which picture until the next game, and
 			never tells the Storyteller or anyone else who it was. If the Storyteller removes it, the room
@@ -235,21 +237,23 @@
 		<p>
 			So the site's admins can see how the app is used, each live room adds a short record to a game
 			history when it opens and when each of its games finishes: the room's code, when the game
-			started and finished, the script's name, how many seats the table had, the most phones in the
+			started and finished, the script's name, how many seats the table had, the most devices in the
 			room at once, and, if the Storyteller ended the game, which team won and how. It holds no
 			names, characters, notes, accounts or anything else from the grimoire, and stays for two
 			years, after the room itself is deleted. Only the site's admins can read it.
 		</p>
 		<p>
 			A player who turns on Alert while locked or closed (Settings, Sound) gives each room they are
-			in their phone's push address, which their browser makes: an address at Google, Apple, Mozilla
-			or Microsoft, depending on the browser. When the Storyteller calls Back to town, the room
-			sends that address a message, encrypted so only the phone can read it, and the phone shows it.
-			The push service sees only that a message was sent. Turning the alert off stops the address
-			working, and the room deletes it with the room.
+			in their device's push address, which their browser makes: an address at Google, Apple,
+			Mozilla or Microsoft, depending on the browser. When the Storyteller calls Back to town, the
+			room sends that address a message, encrypted so only the device can read it, and the device
+			shows it. The push service sees only that a message was sent. Turning the alert off stops the
+			address working, and the room deletes it with the room.
 		</p>
 		<ul>
-			<li>Phones join with a name, and only the Storyteller sees it until they seat that phone.</li>
+			<li>
+				Devices join with a name, and only the Storyteller sees it until they seat that device.
+			</li>
 			<li>
 				The room keeps the country it was opened from, which Cloudflare estimates from the
 				Storyteller's IP address. Nobody sees it unless the game is listed in Public games (below).
@@ -273,7 +277,7 @@
 		<p>
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
 			them on, encrypted on the way, to the devices the room allows: the people in the same room as
-			you, or in the Storyteller's call. The room decides this, not the other phones. We do not
+			you, or in the Storyteller's call. The room decides this, not the other devices. We do not
 			record voice or video, store it, or ask Cloudflare to. Cloudflare sees each device's IP
 			address to connect the call (<a
 				href="https://www.cloudflare.com/privacypolicy/"
@@ -406,7 +410,7 @@
 				Your pronouns, if you add them, show to the people in your games. Your friends and your
 				profile page show them only if you turn on "Also show to friends and on my profile page".
 				Clearing them takes them away from your profile and your friends at once, and from a game
-				you are in as soon as your phone is connected to it. We never use them for anything else.
+				you are in as soon as your device is connected to it. We never use them for anything else.
 			</li>
 			<li>
 				If someone reports a profile, an admin can clear its picture, pronouns, tag-line and
@@ -427,8 +431,8 @@
 			<li>
 				While you are signed in, a live room you open or join remembers which account is on your
 				device, so others in that room can ask you as a friend from your profile. Only the room
-				keeps it, and it is deleted with the room; other phones never see your account, only whether
-				they can ask. Turning off finding you by username turns this off too.
+				keeps it, and it is deleted with the room; other devices never see your account, only
+				whether they can ask. Turning off finding you by username turns this off too.
 			</li>
 			<li>
 				When a game in that room ends, your account remembers the other signed-in people who played
@@ -552,7 +556,7 @@
 	<PageSection title="Reports">
 		<p>
 			"Submit feedback", "Report a problem" and the problem log open a report form in the app.
-			Nothing is sent until you tap Send. A report holds:
+			Nothing is sent until you press Send. A report holds:
 		</p>
 		<ul>
 			<li>
@@ -713,75 +717,7 @@
 			</li>
 		</ul>
 	</PageSection>
-	<PageSection title="Why we may use your data">
-		<p>UK and EU law asks us to name a lawful reason for each use of personal data. Ours are:</p>
-		<ul>
-			<li>
-				<strong>To give you what you asked for</strong> (a contract with you): your account and what it
-				syncs, live rooms, calls and chat, friends, messages, groups, scheduled and public games, and
-				what you publish or share.
-			</li>
-			<li>
-				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
-				of your voice, being recorded, your pronouns, and showing your profile to everyone. You can turn
-				each off at any time, which doesn't change what was done before.
-			</li>
-			<li>
-				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
-				on how often something can be done, the list of accounts, the game history, reports, the counts
-				of games and errors, the copies of our server's data, and admins watching a room to look after
-				the service.
-			</li>
-		</ul>
-		<p>
-			You don't have to give us any of it. Without an email address we can't make you an account,
-			and without a microphone or camera you can still listen and chat. We never sell your data, use
-			it for advertising, or let a computer alone make decisions about you that matter.
-		</p>
-	</PageSection>
-	<PageSection title="Who else handles it, and where">
-		<p>
-			Cloudflare, a company in the United States, runs our servers, storage, email and calls, and
-			handles the data for us under its
-			<a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noopener"
-				>data processing agreement</a
-			>. It has data centres around the world, so your data may be kept or handled outside your
-			country, including in the United States. For people in the EU and the UK, that agreement
-			covers those moves with the EU-US Data Privacy Framework, its UK extension and the EU's
-			standard contract terms. An email you send to <SupportEmail /> goes through Cloudflare to our mailbox
-			at Google, where we keep it for as long as we need it to deal with what you wrote. Apart from what
-			you share or publish yourself, and the other services named on this page, we give your data to nobody
-			else unless the law makes us.
-		</p>
-	</PageSection>
-	<PageSection title="Your rights">
-		<p>Wherever you live, you can ask us to:</p>
-		<ul>
-			<li>tell you what we hold about you and give you a copy;</li>
-			<li>correct it, delete it, or stop using it for a while;</li>
-			<li>stop a use we make for our own legitimate interests;</li>
-			<li>give you what you gave us as a file you can take to another service.</li>
-		</ul>
-		<p>
-			These rights are yours even if you never used the app, for example when a Storyteller typed
-			your name for a seat. We can't search games people keep on their devices or accounts, so ask
-			the Storyteller first; if that doesn't settle it, ask us.
-		</p>
-		<p>
-			The Account page does much of this straight away. For the rest, or to complain about how we
-			handled your data, write to <SupportEmail />, or use Submit feedback and leave a way to reach
-			you. We answer within one month. If you aren't happy with the answer, you can complain to your
-			country's data protection authority: in the UK, the
-			<a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener"
-				>Information Commissioner's Office</a
-			>; in the EU,
-			<a
-				href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
-				target="_blank"
-				rel="noopener">the authority where you live</a
-			>.
-		</p>
-	</PageSection>
+	<RightsSection />
 	<PageSection title="Changes">
 		<p>
 			We will update this page before the app starts sending or storing anything new. Send questions

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { GameData } from '#lib/core/data/index.ts';
-	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CharacterPane from './CharacterPane.svelte';
 	import CollectionPane from './CollectionPane.svelte';
@@ -36,5 +35,5 @@
 {:else if itemKey && storeItemAt(itemKey)}
 	<StorePane bind:open {itemKey} {data} {inline} />
 {:else if inline}
-	<ItemPane title={t('library.pane')} inline><NoneState /></ItemPane>
+	<ItemPane title={t('library.pane')} inline />
 {/if}

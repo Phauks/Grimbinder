@@ -150,7 +150,7 @@
 				</ul>
 			</PageSection>
 		{:else}
-			<NoneState testid="profile-items-none" />
+			<NoneState testid="profile-items-none" icon="library" text={t('none.items')} />
 		{/each}
 	</div>
 {/if}

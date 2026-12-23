@@ -32,10 +32,11 @@ const TRANSFER_GAME = 'transfer-grimoire';
 
 const CODE = new RegExp(`^[0-9]{${TRANSFER_CODE_LENGTH}}$`);
 
-/** What the room lends a transfer: its state (storage, sockets), friend books and how it saves. */
+/** What the room lends a transfer: its sockets and storage, friend books, how it loads and saves. */
 export interface TransferRoom {
 	ctx: DurableObjectState;
 	env: Pick<FriendsEnv, 'FRIEND_BOOKS' | 'DATA'>;
+	load(): Promise<RoomState | undefined>;
 	save(room: RoomState): Promise<void>;
 }
 
@@ -120,7 +121,10 @@ async function offerToFriend(
 		send(ws, { type: 'transfer-offer-refused' });
 		return;
 	}
-	await host.save(offerTransfer(room, to, now));
+	// The room may have changed while that asked the friend books: read again, so nothing is lost.
+	const latest = await host.load();
+	if (!latest || !liveTransfer(latest, now)) return send(ws, { type: 'transfer-offer-refused' });
+	await host.save(offerTransfer(latest, to, now));
 	for (const phone of phones) send(phone, { type: 'transfer-offer' });
 }
 
