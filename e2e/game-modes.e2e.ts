@@ -5,7 +5,6 @@ import { paneDay } from './players.ts';
 import { expectInRoom } from './player-status.ts';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addGameFiles } from './game-files.ts';
 import {
 	addPlayers,
 	chooseCollection,

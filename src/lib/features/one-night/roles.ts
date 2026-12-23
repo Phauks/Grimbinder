@@ -1,7 +1,6 @@
 /**
  * A one night game's role drawn as a character, so it shows on the app's own token with its emoji
- * (the picture its file gives), its name and its ability line, all from
- * the game's file.
+ * (the picture its file gives), its name and its ability line, all from the game's file.
  */
 import { teamTone } from '#lib/core/data/character-type.ts';
 import type { Character } from '#lib/core/data/types.ts';
@@ -21,7 +20,7 @@ export function roleCharacter(
 		// The app's token takes its colour from the type: red for the evil side, blue for the rest.
 		type: teamTone(alignment, rules) === 'evil' ? 'demon' : 'townsfolk',
 		// It is its game's own, never a custom character.
-		game: 'one-night',
+		game: 'table-game',
 		// Its file's picture first; a role of someone's own with none shows the generic icon.
 		...(image && { image }),
 		ability,
