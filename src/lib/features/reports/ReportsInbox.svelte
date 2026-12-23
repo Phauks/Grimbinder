@@ -1,9 +1,11 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import LoadFailed from '#lib/features/account/LoadFailed.svelte';
 	import { openAccount } from '#lib/features/shell/shell.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -63,6 +65,12 @@
 	let access = $state<'checking' | 'none' | 'reader' | 'account'>('checking');
 	const allowed = $derived(access === 'account');
 	const reading = $derived(allowed || access === 'reader');
+	/** Any account may read the list, so whoever is signed in gets the page while it loads. */
+	const signedIn = $derived(
+		account.status === 'signed-in' || (account.status === 'checking' && account.adminHere)
+	);
+	/** The list didn't come, and there is none to show. */
+	let failed = $state(false);
 	let reports = $state<Report[]>();
 	let openId = $state<number>();
 	let dialogOpen = $state(false);
@@ -259,7 +267,9 @@
 		downloadFile(reportsFileName(Date.now()), await exportShown(), 'text/markdown');
 	}
 
-	onMount(() => void load().then(start));
+	$effect(() => {
+		if (signedIn) untrack(() => void load().then(start));
+	});
 
 	/** An admin starts on Safety while any are open; the link in an email opens its report. */
 	function start() {
@@ -282,11 +292,12 @@
 		try {
 			const list = await listReports();
 			reports = list?.reports;
+			failed = false;
 			access = list === undefined ? 'none' : list.admin ? 'account' : 'reader';
 			// Everyone starts on every report, with no filter on (Trevor, 2026-10-27).
 		} catch {
-			if (access === 'checking') access = 'none';
-			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
+			if (reports) toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
+			else failed = true;
 		}
 	}
 
@@ -399,9 +410,11 @@
 			onclick={load}
 		/>
 	{/snippet}
-	{#if access === 'checking'}
+	{#if failed || account.status === 'offline'}
+		<LoadFailed onRetry={() => void (signedIn ? load() : account.refresh())} />
+	{:else if !signedIn && account.status === 'checking'}
 		<p class="none" aria-busy="true">{t('reports.checking')}</p>
-	{:else if access === 'none'}
+	{:else if access === 'none' || !signedIn}
 		<!-- Signed out: reports are read with an account. -->
 		<div class="sign-in">
 			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
@@ -422,7 +435,7 @@
 						fit="container"
 						hideKey={shownTab === 'safety' ? 'reports-safety' : 'reports'}
 						pageSize={50}
-						empty={t('common.none')}
+						empty={t(reports ? 'common.none' : 'account.loading')}
 						testid="reports"
 					>
 						{#snippet cell(report, column)}

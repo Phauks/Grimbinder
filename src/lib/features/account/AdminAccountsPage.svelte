@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
-	import AdminsOnly from './AdminsOnly.svelte';
+	import { adminAccess } from './admin-access.svelte.ts';
+	import AdminGate from './AdminGate.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -10,7 +12,6 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import type { ColumnFilter } from '#lib/ui/table/column-filter.ts';
-	import { account as me } from './account.svelte.ts';
 	import { changeAccount, deleteAccount, listAccounts } from './admin-accounts-api.ts';
 	import {
 		firstAdminAccountDirection,
@@ -24,6 +25,9 @@
 	// details, where an admin acts on it. The Worker decides who may. A table like Live games
 	// (Trevor, 2026-11-12), the most recently used first.
 
+	const access = $derived(adminAccess.current);
+	/** The list didn't come, and there is none to show. */
+	let failed = $state(false);
 	/** Undefined until the list arrives, so "None" never shows while it loads. */
 	let accounts = $state<AdminAccount[]>();
 	let columnFilters = $state<Partial<Record<Column, ColumnFilter>>>({});
@@ -113,13 +117,16 @@
 	async function load() {
 		try {
 			accounts = await listAccounts();
+			failed = false;
 		} catch {
-			toast(t('account.admin.listFailed'), t('reports.sendFailedDetail'));
+			if (!(await adminAccess.stillAdmin())) return;
+			if (!accounts) failed = true;
+			else toast(t('account.admin.listFailed'), t('reports.sendFailedDetail'));
 		}
 	}
 
 	$effect(() => {
-		if (me.admin) void load().then(openLinked);
+		if (access === 'open') untrack(() => void load().then(openLinked));
 	});
 
 	/** `/accounts#<id>`, from a report about the account, opens it. */
@@ -201,15 +208,11 @@
 		<IconButton
 			icon="refresh"
 			label={t('errors.diag.refresh')}
-			disabled={!me.admin || !accounts}
+			disabled={access !== 'open' || !accounts}
 			onclick={refresh}
 		/>
 	{/snippet}
-	{#if me.status === 'checking' || (me.admin && !accounts)}
-		<p class="none" aria-busy="true">{t('reports.checking')}</p>
-	{:else if !me.admin}
-		<AdminsOnly text={t('account.admin.adminsOnly')} />
-	{:else}
+	<AdminGate text={t('account.admin.adminsOnly')} {failed} onRetry={() => void load()}>
 		<DataTable
 			label={t('account.admin.title')}
 			{columns}
@@ -222,7 +225,7 @@
 			fit="container"
 			hideKey="admin-accounts"
 			pageSize={50}
-			empty={none}
+			empty={accounts ? none : t('account.loading')}
 			testid="admin-accounts"
 		>
 			{#snippet cell(account, column)}
@@ -251,7 +254,7 @@
 				</button>
 			{/snippet}
 		</DataTable>
-	{/if}
+	</AdminGate>
 </Page>
 
 <Dialog bind:open={detailsOpen} title={shown?.email ?? t('account.admin.title')}>
@@ -358,12 +361,5 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-	.none {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-2);
-		padding: var(--space-2);
-		color: var(--on-surface-muted);
 	}
 </style>

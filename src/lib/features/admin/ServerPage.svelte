@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import AdminsOnly from '#lib/features/account/AdminsOnly.svelte';
+	import AdminGate from '#lib/features/account/AdminGate.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -40,11 +40,7 @@
 			onclick={() => void refresh()}
 		/>
 	{/snippet}
-	{#if account.status === 'checking'}
-		<p aria-busy="true">{t('reports.checking')}</p>
-	{:else if !account.admin}
-		<AdminsOnly text={t('server.adminsOnly')} />
-	{:else}
+	<AdminGate text={t('server.adminsOnly')}>
 		<Tabs
 			bind:value={tab}
 			label={t('server.title')}
@@ -62,14 +58,15 @@
 			{#snippet panel(shown: Tab)}
 				<div class="panel">
 					{#key round}
-						{#if shown === 'usage'}<UsagePanel />
+						{#if !account.admin}<p aria-busy="true">{t('account.loading')}</p>
+						{:else if shown === 'usage'}<UsagePanel />
 						{:else if shown === 'copies'}<CopiesPanel />
 						{:else}<CountsPanel />{/if}
 					{/key}
 				</div>
 			{/snippet}
 		</Tabs>
-	{/if}
+	</AdminGate>
 </Page>
 
 <style>
