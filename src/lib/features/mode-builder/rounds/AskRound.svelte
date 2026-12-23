@@ -11,7 +11,6 @@
 		withAnswerer,
 		withAnswers,
 		withAskCard,
-		withAskCounts,
 		withAskPlayers,
 		withAskSeconds,
 		withFinder,
@@ -32,9 +31,9 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { Designer } from '../designer.svelte.ts';
 	import { roleChoices } from '../table/table-fields.ts';
-	import DealingPiece from '../table/DealingPiece.svelte';
+	import DealingPiece from '../dealing/DealingPiece.svelte';
 	import ListChoice from './ListChoice.svelte';
-	import { changeAsk } from './round-games.ts';
+	import { MOST_PLAYERS, changeAsk } from './round-games.ts';
 	import { listOf, roundOf } from './round-screens.ts';
 	import RoundScreens from './RoundScreens.svelte';
 
@@ -116,10 +115,13 @@
 <DealingPiece
 	{designer}
 	setup={game.setup}
-	roles={game.types}
+	{game}
 	least={askLeast(game)}
+	most={MOST_PLAYERS}
 	onPlayers={(min, max) => change((g) => withAskPlayers(g, min, max))}
-	onCounts={(counts) => change((g) => withAskCounts(g, counts))}
+	fixed={game.types.find((r) => r.rest)?.id}
+	onCounts={game.setup.counts &&
+		((counts) => change((g) => ({ ...g, setup: { ...g.setup, counts } })))}
 />
 <RoundScreens {designer} screens={roundOf({ kind: 'ask', game }).screens}>
 	{#snippet card()}

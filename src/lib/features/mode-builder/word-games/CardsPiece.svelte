@@ -8,7 +8,6 @@
 		withRest,
 		type Holds
 	} from '#lib/core/word-games/edit.ts';
-	import type { WordRole } from '#lib/core/word-games/rules.ts';
 	import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
 	import { fieldLabel } from '#lib/features/modes/labels.ts';
 	import CardFace from '#lib/features/word-games/CardFace.svelte';
@@ -19,9 +18,10 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import BuilderRow from '../BuilderRow.svelte';
 	import type { Designer } from '../designer.svelte.ts';
-	import DealingPiece from '../table/DealingPiece.svelte';
+	import DealingPiece from '../dealing/DealingPiece.svelte';
 	import SlotTrack from '../table/SlotTrack.svelte';
 	import SpacePanel from '../table/SpacePanel.svelte';
+	import { holders } from './word-lines.ts';
 
 	/**
 	 * The cards players are dealt (Trevor picked them, 2026-12-23): what each role's card says, as
@@ -31,8 +31,9 @@
 	let { designer }: { designer: Designer } = $props();
 
 	const PATH = 'game.types';
-	/** The fewest who can play, and as many of one role as a room plays (`read-word.ts`). */
+	/** The fewest and most who can play, and as many of one role as a room plays (`read-word.ts`). */
 	const LEAST = 3;
+	const MOST = 20;
 	const ROLES_MOST = 10;
 	const HOLDS: readonly Holds[] = ['word', 'near', 'none'];
 
@@ -53,24 +54,15 @@
 				);
 	});
 	const role = $derived(game.types[at]);
-
-	/** How many players hold the card. */
-	function holders({ rest, count }: WordRole): string {
-		if (rest) return t('word-designer.everyoneElse');
-		if (!count) return t('word-designer.holders', { count: 1 });
-		if (count.least === 0) return t('word-designer.upTo', { count: count.most });
-		if (count.least === count.most) return t('word-designer.holders', { count: count.most });
-		return t('word-designer.fromTo', { least: count.least, most: count.most });
-	}
 </script>
 
 <DealingPiece
 	{designer}
 	setup={game.setup}
-	roles={game.types}
+	{game}
 	least={LEAST}
+	most={MOST}
 	onPlayers={(min, max) => designer.changeWord((g) => ({ ...g, setup: { ...g.setup, min, max } }))}
-	onCounts={() => {}}
 />
 <BuilderRow
 	label={t('word-designer.cards')}

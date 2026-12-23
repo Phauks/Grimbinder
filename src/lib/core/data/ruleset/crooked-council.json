@@ -1,7 +1,7 @@
 {
 	"id": "crooked-council",
 	"name": "Crooked Council",
-	"version": 1,
+	"version": 2,
 	"source": "",
 	"alignments": [
 		{
@@ -39,40 +39,12 @@
 		}
 	],
 	"setup": {
-		"kind": "table",
 		"min": 5,
 		"max": 10,
 		"counts": {
-			"5": {
-				"settler": 3,
-				"outlaw": 1,
-				"kingpin": 1
-			},
-			"6": {
-				"settler": 4,
-				"outlaw": 1,
-				"kingpin": 1
-			},
-			"7": {
-				"settler": 4,
-				"outlaw": 2,
-				"kingpin": 1
-			},
-			"8": {
-				"settler": 5,
-				"outlaw": 2,
-				"kingpin": 1
-			},
-			"9": {
-				"settler": 5,
-				"outlaw": 3,
-				"kingpin": 1
-			},
-			"10": {
-				"settler": 6,
-				"outlaw": 3,
-				"kingpin": 1
-			}
+			"settler": { "kind": "rest" },
+			"outlaw": { "kind": "steps", "start": 1, "from": 7, "every": 2 },
+			"kingpin": { "kind": "same", "count": 1 }
 		}
 	},
 	"election": {

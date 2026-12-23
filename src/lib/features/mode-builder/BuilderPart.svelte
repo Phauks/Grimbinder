@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import {
 		isLinesPart,
 		newPartValue,
@@ -47,9 +48,20 @@
 		base?: { value: unknown; game: string };
 		/** Where the file keeps its parts: `setup`, or `game` for a game's parts. */
 		root?: 'setup' | 'game';
+		/** The part's settings drawn by hand, in place of its fields, from the value they show. */
+		settings?: Snippet<[unknown]>;
 	}
 
-	let { part, value: own, onChange, problems, onGuide, base, root = 'setup' }: Props = $props();
+	let {
+		part,
+		value: own,
+		onChange,
+		problems,
+		onGuide,
+		base,
+		root = 'setup',
+		settings
+	}: Props = $props();
 	/** What the settings show: the file's own value, else the game's. */
 	const value = $derived(own ?? base?.value);
 	/** A game's parts carry no Source or Storyteller instructions of their own. */
@@ -192,10 +204,14 @@
 	{/snippet}
 
 	{#if !part.list}
-		{@render kindRow(value, path, (next) => onChange(next))}
-		{@render fieldRows(value, path, (field, next) =>
-			onChange(setPartAt(part, value, [field], next))
-		)}
+		{#if settings}
+			{@render settings(value)}
+		{:else}
+			{@render kindRow(value, path, (next) => onChange(next))}
+			{@render fieldRows(value, path, (field, next) =>
+				onChange(setPartAt(part, value, [field], next))
+			)}
+		{/if}
 	{:else if isLinesPart(part)}
 		<div class="span">
 			<TextListField

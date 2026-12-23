@@ -4,9 +4,9 @@
 	import ClockInputs from '#lib/features/one-night/ClockInputs.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Designer } from '../designer.svelte.ts';
-	import DealingPiece from '../table/DealingPiece.svelte';
+	import DealingPiece from '../dealing/DealingPiece.svelte';
 	import ListChoice from './ListChoice.svelte';
-	import { changeQuick } from './round-games.ts';
+	import { MOST_PLAYERS, changeQuick } from './round-games.ts';
 	import { roundOf } from './round-screens.ts';
 	import RoundScreens from './RoundScreens.svelte';
 
@@ -23,10 +23,10 @@
 <DealingPiece
 	{designer}
 	setup={game.setup}
-	roles={[]}
+	game={{ alignments: [], types: [] }}
 	least={LEAST}
+	most={MOST_PLAYERS}
 	onPlayers={(min, max) => change((g) => ({ ...g, setup: { ...g.setup, min, max } }))}
-	onCounts={() => {}}
 />
 <RoundScreens {designer} screens={roundOf({ kind: 'quick', game }).screens}>
 	{#snippet settings(screen)}

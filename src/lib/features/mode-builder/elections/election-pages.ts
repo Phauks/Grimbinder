@@ -1,3 +1,4 @@
+import { spansAt } from '#lib/core/data/ruleset/deal-counts.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import { cardsOf, questsAt, roleOf, tracksOf, trackPowers } from '#lib/core/elections/rules.ts';
 import { cardName, powerName, roleName, teamName } from '#lib/features/elections/election-words.ts';
@@ -14,8 +15,8 @@ import type { FlowPage, SubStep } from '../flow-pages.ts';
 const NOWHERE = '';
 
 function dealSteps(game: ElectionParts, players: number): SubStep[] {
-	const counts = game.setup.counts[players] ?? {};
-	const learners = game.types.filter((role) => role.sees?.length && counts[role.id]);
+	const spans = spansAt(game.setup, players) ?? {};
+	const learners = game.types.filter((role) => role.sees?.length && spans[role.id]?.most);
 	/** The roles it learns by name, or only their teams. */
 	const learns = (role: ElectionParts['types'][number]) => {
 		if (role.seesUpTo !== undefined && players > role.seesUpTo)

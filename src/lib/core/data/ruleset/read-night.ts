@@ -8,7 +8,8 @@
 import type { SpecValue } from '#lib/core/data/field-spec.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import { NIGHT_PARTS } from './night-parts.ts';
-import { checkDealing, readHeader, readParts, type GameHeader } from './read.ts';
+import { playerCounts, rowAt, typeSpan } from './deal-counts.ts';
+import { checkDealing, checkNoPicks, readHeader, readParts, type GameHeader } from './read.ts';
 
 export type NightParts = {
 	[K in keyof typeof NIGHT_PARTS]: SpecValue<(typeof NIGHT_PARTS)[K]['spec']>;
@@ -117,8 +118,8 @@ interface Checks {
 /** Enough cards for the largest table, and every role's turn is one the game can play. */
 function checkCards(game: NightParts, cards: CardNight, { add, role }: Checks): void {
 	const at = 'night.cards';
-	if (game.setup.kind !== 'free') {
-		add('setup.kind', 'must be free: the host picks the cards');
+	if (game.setup.counts) {
+		add('setup.counts', 'must be left out: the host picks the cards');
 		return;
 	}
 	const mostOf = new Map(game.types.map((t) => [t.id, t.most ?? 1]));
@@ -163,15 +164,19 @@ function checkCards(game: NightParts, cards: CardNight, { add, role }: Checks): 
 function checkDice(game: NightParts, dice: DiceNight, { add, role }: Checks): void {
 	const at = 'night.dice';
 	const { setup } = game;
-	if (setup.kind !== 'table') {
-		add('setup.kind', 'must be table: a sheet of the roles dealt');
+	if (!setup.counts) {
+		add('setup.counts', 'missing');
 		return;
 	}
+	checkNoPicks(setup, add);
 	role(`${at}.taker`, dice.taker);
 	if (dice.sides < 2) add(`${at}.sides`, 'must be at least 2');
-	for (let players = setup.min; players <= setup.max; players++) {
-		const row = setup.counts[players]!;
-		if (row[dice.taker] !== 1) add(`setup.counts.${players}.${dice.taker}`, 'must be 1');
+	const taken = typeSpan(setup, dice.taker);
+	if (taken?.least !== 1 || taken.most !== 1) {
+		add(`setup.counts.${dice.taker}`, 'must be 1 at every table');
+	}
+	for (const players of playerCounts(setup)) {
+		const row = rowAt(setup, players) ?? {};
 		game.types.forEach((type, i) => {
 			const { optional } = type;
 			if (optional && players >= optional.from && !row[optional.instead]) {

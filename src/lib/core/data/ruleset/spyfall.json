@@ -33,7 +33,6 @@
 		}
 	],
 	"setup": {
-		"kind": "free",
 		"min": 3,
 		"max": 12
 	},

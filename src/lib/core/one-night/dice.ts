@@ -9,6 +9,7 @@
  * (the hour to wake at with two dice, a peek, the taker's followers); in the second each sees
  * what they saw.
  */
+import { rowAt } from '#lib/core/data/ruleset/deal-counts.ts';
 import { pick, playersProblem, type Random } from '../word-games/table.ts';
 import { dayClock } from './day-clock.ts';
 import {
@@ -62,8 +63,8 @@ export function deckFor(
 	players: number,
 	optional: readonly string[]
 ): Readonly<Record<string, number>> | undefined {
-	if (rules.setup.kind !== 'table') return undefined;
-	const counts: Record<string, number> = { ...rules.setup.counts[players] };
+	if (!rules.setup.counts) return undefined;
+	const counts: Record<string, number> = { ...rowAt(rules.setup, players) };
 	for (const { id, optional: rule } of rules.types) {
 		if (!optional.includes(id)) continue;
 		if (!rule || players < rule.from || !counts[rule.instead]) return undefined;

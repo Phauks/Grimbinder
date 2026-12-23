@@ -1,6 +1,8 @@
+import { spansAt } from '#lib/core/data/ruleset/deal-counts.ts';
 import type { DiceNight, NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { Wake } from '#lib/core/one-night/edit.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
+import { spanText } from '#lib/features/setup/span-text.ts';
 import type { FlowPage, SubStep } from '../flow-pages.ts';
 import { roleName, wakeLine } from './night-lines.ts';
 
@@ -77,8 +79,11 @@ function setUpSteps(game: NightParts, players: number): SubStep[] {
 function dealSteps(game: NightParts, players: number): SubStep[] {
 	const { setup, types } = game;
 	const { cards, dice } = game.night;
-	const row = setup.kind === 'table' ? (setup.counts[players] ?? {}) : {};
-	const dealt = types.filter((role) => row[role.id]);
+	const spans = spansAt(setup, players) ?? {};
+	const dealt = types.flatMap((role) => {
+		const span = spans[role.id];
+		return span?.most ? [{ role, span }] : [];
+	});
 	return [
 		{
 			id: 'roles',
@@ -88,9 +93,9 @@ function dealSteps(game: NightParts, players: number): SubStep[] {
 			line: t('election-designer.page.dealLine'),
 			...(dealt.length
 				? {
-						rows: dealt.map((role) => ({
-							label: row[role.id] === 1 ? role.one : role.many,
-							value: String(row[role.id])
+						rows: dealt.map(({ role, span }) => ({
+							label: span.least === 1 && span.most === 1 ? role.one : role.many,
+							value: spanText(span)
 						}))
 					}
 				: {})

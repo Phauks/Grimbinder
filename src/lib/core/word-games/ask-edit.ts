@@ -6,15 +6,15 @@
  */
 import { filled } from '#lib/core/data/fill-spec.ts';
 import { ASK_PARTS } from '#lib/core/data/ruleset/ask-parts.ts';
+import { playerCounts } from '#lib/core/data/ruleset/deal-counts.ts';
 import type { AskParts, AskSearch } from '#lib/core/data/ruleset/read-ask.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import {
-	countsBetween,
 	newId,
 	without,
-	withoutDealt,
-	withSetting,
-	type Counts
+	withoutType,
+	withPlayerRange,
+	withSetting
 } from '#lib/core/modes/table-edit.ts';
 import { ASK_GAMES, askRules, dealtOf, isAskGame, type AskRole } from './ask-rules.ts';
 
@@ -60,25 +60,15 @@ const restSide = (game: AskParts) => game.types.find((r) => r.rest)?.alignment;
 export function askLeast(game: AskParts): number {
 	const { setup, questions, ending, types } = game;
 	const floor = ending.found.finder ? 4 : 3;
-	if (setup.kind === 'table') return floor;
+	if (setup.counts) return floor;
 	const others = types.filter((r) => !r.rest).length;
 	return Math.max(floor, others + (questions.answerer.hasRole ? 1 : 2));
 }
 
-/** A setup sheet gets a row for every size of table. */
-export function withAskPlayers(game: AskParts, min: number, max: number): AskParts {
-	const { setup } = game;
-	return {
-		...game,
-		setup:
-			setup.kind === 'table'
-				? { ...setup, min, max, counts: countsBetween(setup.counts, min, max) }
-				: { ...setup, min, max }
-	};
-}
-
-export const withAskCounts = (game: AskParts, counts: Counts): AskParts =>
-	game.setup.kind === 'table' ? { ...game, setup: { ...game.setup, counts } } : game;
+export const withAskPlayers = (game: AskParts, min: number, max: number): AskParts => ({
+	...game,
+	setup: withPlayerRange(game.setup, min, max)
+});
 
 /** Never fewer players than the game's roles need. */
 function seated(game: AskParts): AskParts {
@@ -104,7 +94,7 @@ export const isAskNeeded = (game: AskParts, { id, rest, card }: AskRole): boolea
 const isLastToKnow = ({ types }: AskParts, id: string): boolean =>
 	!types.some((role) => role.card === 'word' && role.id !== id);
 
-/** A role more, that doesn't know the word; a setup sheet deals none of it yet. */
+/** A role more, that doesn't know the word; a setup with counts deals none of it yet. */
 export function withNewAskRole(game: AskParts, name: string): AskParts {
 	const alignment = restSide(game) ?? game.alignments[0]?.id ?? '';
 	const id = newId(name, game.types);
@@ -120,8 +110,7 @@ export function withoutAskRole(game: AskParts, id: string): AskParts {
 	return {
 		...game,
 		types: types.filter((role) => role.id !== id),
-		setup:
-			setup.kind === 'table' ? { ...setup, counts: withoutDealt(setup.counts, id, rest) } : setup
+		setup: setup.counts ? { ...setup, counts: withoutType(setup.counts, id, rest) } : setup
 	};
 }
 
@@ -193,10 +182,9 @@ export const withAnswerCount = (
 
 /** The roles every table is dealt, the rest left out: those that may be looked for. */
 export function alwaysDealt(game: AskParts): AskRole[] {
-	const { min, max } = game.setup;
 	const others = game.types.filter((role) => !role.rest);
-	if (game.setup.kind === 'free') return others;
-	const tables = Array.from({ length: max - min + 1 }, (_, i) => new Map(dealtOf(game, min + i)));
+	if (!game.setup.counts) return others;
+	const tables = playerCounts(game.setup).map((players) => new Map(dealtOf(game, players)));
 	return others.filter((role) => tables.every((row) => row.get(role.id)));
 }
 
@@ -220,9 +208,8 @@ export const soughtFor = (game: AskParts): AskRole[] =>
 export const canVoteFinder = (game: AskParts): boolean => {
 	const { seek, by } = game.ending.found;
 	if (by !== undefined) return false;
-	const { min, max } = game.setup;
-	return Array.from({ length: max - min + 1 }, (_, i) => dealtOf(game, min + i)).every((row) =>
-		row.every(([id, count]) => id !== seek || count === 1)
+	return playerCounts(game.setup).every((players) =>
+		dealtOf(game, players).every(([id, count]) => id !== seek || count === 1)
 	);
 };
 

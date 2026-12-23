@@ -7,9 +7,9 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import type { Designer } from '../designer.svelte.ts';
-	import DealingPiece from '../table/DealingPiece.svelte';
+	import DealingPiece from '../dealing/DealingPiece.svelte';
 	import { roleChoices } from '../table/table-fields.ts';
-	import { changeBluff } from './round-games.ts';
+	import { MOST_PLAYERS, changeBluff } from './round-games.ts';
 	import { roundOf } from './round-screens.ts';
 	import RoundScreens from './RoundScreens.svelte';
 
@@ -33,10 +33,10 @@
 <DealingPiece
 	{designer}
 	setup={game.setup}
-	roles={game.types}
+	game={{ alignments: [], types: [] }}
 	least={LEAST}
+	most={MOST_PLAYERS}
 	onPlayers={(min, max) => change((g) => ({ ...g, setup: { ...g.setup, min, max } }))}
-	onCounts={() => {}}
 />
 <RoundScreens {designer} screens={roundOf({ kind: 'bluff', game }).screens}>
 	{#snippet card()}

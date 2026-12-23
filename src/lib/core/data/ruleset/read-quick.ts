@@ -44,7 +44,7 @@ export function readQuickParts(raw: unknown, path: string, issues: Issues): Quic
 	const { setup, turns } = parts;
 	if (setup.max > MOST.players) add('setup.max', `no more than ${MOST.players}`);
 	else checkDealing({ alignments: [], types: [], setup }, add);
-	if (setup.kind !== 'free') add('setup.kind', 'must be free: no one is dealt a role');
+	if (setup.counts) add('setup.counts', 'must be left out: no one is dealt a role');
 	if (setup.min < 2) add('setup.min', 'must be at least 2');
 	if (turns.seconds > MOST.seconds) add('turns.seconds', `no more than ${MOST.seconds}`);
 	return issues.list.length > before ? undefined : parts;

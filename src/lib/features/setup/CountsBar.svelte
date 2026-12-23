@@ -194,7 +194,7 @@
 		<div class="why" data-testid="count-info">
 			<p class="row">
 				<span>{t('setup.countInfo.sheet', { players: analysis.dealt })}</span><span class="n"
-					>{members.reduce((sum, m) => sum + analysis.base[m], 0)}</span
+					>{range(sums(members.map((m) => analysis.usual[m])))}</span
 				>
 			</p>
 			{#if reasons.length}

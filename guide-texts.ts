@@ -15,6 +15,8 @@ import type { Plugin } from 'vite';
  */
 
 const TEXTS = '/src/lib/core/data/guide-texts.ts';
+/** Where the texts go in it. */
+const EMPTY = '= {};';
 const CORE = 'src/lib/core';
 /** `about(` and the text written out after it. */
 const ABOUT = /(\babout\(\s*)('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\]|\\.)*`)(?=\s*,)/g;
@@ -61,13 +63,13 @@ export function guideTexts(): Plugin {
 			root = config.root;
 			client = !config.build.ssr;
 		},
-		load(id) {
-			if (!client || !id.endsWith(TEXTS)) return null;
-			const entries = [...readGuideTexts(root)].map(([key, text]) => `'${key}': ${text}`);
-			return `export const GUIDE_TEXTS = {${entries.join(',\n')}};`;
-		},
 		transform(code, id) {
 			if (!client || !path.relative(root, id).startsWith(CORE)) return null;
+			if (id.endsWith(TEXTS)) {
+				if (!code.includes(EMPTY)) throw new Error(`${TEXTS} has no ${EMPTY} to fill`);
+				const entries = [...readGuideTexts(root)].map(([key, text]) => `'${key}': ${text}`);
+				return { code: code.replace(EMPTY, () => `= {${entries.join(',')}};`), map: null };
+			}
 			const { code: short, texts } = guideTextsIn(code);
 			// Each text is on the lines it was, which moves no line of the source map.
 			return texts.size ? { code: short, map: null } : null;

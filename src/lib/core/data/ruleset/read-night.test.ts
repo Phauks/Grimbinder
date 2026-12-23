@@ -77,8 +77,8 @@ describe('a one night game file', () => {
 		[
 			'a taker dealt twice',
 			cheeseThief,
-			{ 'setup.counts.5': { thief: 2, sleepyhead: 3 } },
-			'setup.counts.5.thief: must be 1'
+			{ 'setup.counts.thief.count': 2 },
+			'setup.counts.thief: must be 1 at every table'
 		],
 		[
 			'an optional role with no one to replace',
