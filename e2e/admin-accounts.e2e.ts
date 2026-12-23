@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { theMenu } from './shell.ts';
+import { menuAt, goTo } from './shell.ts';
 import { totpCode, totpStep } from '../worker/account/totp.ts';
 import { crampedTables, openFilter } from './tables.ts';
 
@@ -43,7 +43,7 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 
 	const adminEmail = listedAdmin(testInfo, 4);
 	await signIn(admin, adminEmail);
-	await (await theMenu(admin)).getByRole('link', { name: 'Accounts' }).tap();
+	await goTo(admin, 'Admin', 'Accounts');
 	await expect(admin).toHaveURL(/\/accounts$/);
 	// Every account is listed with no filter on, the most recently used first: the admin's own,
 	// just signed in, is on the first page whatever else the server holds.
@@ -123,7 +123,7 @@ test('an account that is not an admin gets no Accounts', async ({ page }, testIn
 			})
 		).status()
 	).toBe(404);
-	await expect((await theMenu(page)).getByRole('link', { name: 'Accounts' })).toHaveCount(0);
+	await expect((await menuAt(page, 'You')).getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	await page.goto('/accounts');
 	await expect(page.getByText('Only admin accounts see accounts.')).toBeVisible();
 });
@@ -156,7 +156,7 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	await page.getByRole('button', { name: 'Sign out', exact: true }).first().tap();
 	await signIn(page, email);
 	await expect(status).toHaveText('Not entered on this device yet');
-	await (await theMenu(page)).getByRole('link', { name: 'Accounts' }).tap();
+	await goTo(page, 'Admin', 'Accounts');
 	await page.getByRole('button', { name: 'Enter code' }).tap();
 	await dialog.getByLabel('Code from the app').fill('000000');
 	await expect(dialog.getByTestId('second-step-error')).toContainText('That code is not right');

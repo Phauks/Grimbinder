@@ -8,6 +8,7 @@
  * BotC Scripts script, `#k=` for one the app has, or `#s=` with the whole script in it. Never `#c=`, whose stored copy
  * is deleted once nobody opens it for 30 days. Opening one is opening that share link.
  */
+import type { StorytellerRating } from '#lib/core/feedback/index.ts';
 import type { ProfileLook } from '#lib/core/profile/look.ts';
 import type { FriendAccount } from './friends-protocol.ts';
 
@@ -64,6 +65,8 @@ export interface ProfileResponse {
 	games?: number;
 	/** Their picture, laurel and words, once they open their profile page to everyone. */
 	look?: ProfileLook;
+	/** How players rate them as a Storyteller, while they show it (Trevor, 2026-12-23). */
+	rating?: StorytellerRating;
 }
 
 export const FRIEND_SCRIPTS_API = '/api/friends/scripts';

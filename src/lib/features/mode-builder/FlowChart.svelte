@@ -383,7 +383,7 @@
 		inset-inline-start: 0;
 		transform: translate(-50%, -50%) rotate(-90deg);
 		padding: 0 var(--space-1);
-		background: var(--surface);
+		background: var(--pin-background, var(--surface));
 		color: var(--on-surface-muted);
 		font-size: 0.8rem;
 		white-space: nowrap;
