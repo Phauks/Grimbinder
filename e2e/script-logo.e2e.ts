@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard, chooseScript } from './new-game.ts';
@@ -124,13 +125,13 @@ test("without a logo, the board shows the script's name in its place", async ({ 
 	// the script in the background with appropriate font".
 	const name = 'The Exceptionally Long Night Of The Whispering Lanterns';
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
 		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name }, 'chef', 'saint', 'imp']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
+	await expect(libraryItem(page, name)).toBeVisible();
 	await page.goto('/new');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -188,7 +189,7 @@ test('a script that hides its title still shows its name on the grim cover when 
 	const name = 'Lanterns Unlit';
 	await page.route(LOGO, (route) => route.abort());
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
 		.getByLabel('Link or JSON')
@@ -196,7 +197,7 @@ test('a script that hides its title still shows its name on the grim cover when 
 			JSON.stringify([{ id: '_meta', name, hideTitle: true, logo: LOGO }, 'chef', 'saint', 'imp'])
 		);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
+	await expect(libraryItem(page, name)).toBeVisible();
 	await page.goto('/new');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -216,7 +217,7 @@ test('a script that hides its title shows only its logo on the grim cover', asyn
 		route.fulfill({ status: 200, contentType: 'image/png', body: PNG })
 	);
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
 		.getByLabel('Link or JSON')
@@ -224,7 +225,7 @@ test('a script that hides its title shows only its logo on the grim cover', asyn
 			JSON.stringify([{ id: '_meta', name, hideTitle: true, logo: LOGO }, 'chef', 'saint', 'imp'])
 		);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
+	await expect(libraryItem(page, name)).toBeVisible();
 	await page.goto('/new');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
