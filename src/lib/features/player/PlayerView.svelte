@@ -727,7 +727,7 @@
 	.game-screen {
 		display: flex;
 		flex-direction: column;
-		min-height: 100dvh;
+		min-height: var(--screen-height);
 	}
 	.session {
 		display: grid;

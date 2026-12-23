@@ -268,6 +268,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'desktop.e2e.ts',
 			'dialog-scroll.e2e.ts',
 			'focus-ring.e2e.ts',
+			'bottom-bar-room.e2e.ts',
 			'frames.e2e.ts',
 			'language-setting.e2e.ts',
 			'moving-backgrounds.e2e.ts',
