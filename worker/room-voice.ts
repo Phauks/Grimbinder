@@ -29,7 +29,7 @@ import {
 } from '../src/lib/core/sync/room-voice.ts';
 import { handsSeenBy, setHand } from '../src/lib/core/sync/room-voice-hands.ts';
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
-import type { Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
+import { CAMERA, SPARE, type Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
 	parseVoiceMessage,
 	storytellerOnly,
@@ -52,7 +52,15 @@ import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { relayChat } from './room-chat.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
-import { nextRetry, syncHd, syncOne, type SfuState } from './room-voice-sync.ts';
+import {
+	facesShownBig,
+	largeStarted,
+	nextRetry,
+	syncLarge,
+	syncOne,
+	syncStarted,
+	type SfuState
+} from './room-voice-sync.ts';
 import { voiceBudget } from './voice-budget.ts';
 import { proPayer } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
@@ -220,6 +228,13 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 			for (const speaker of Object.keys(state.pubs))
 				toSpeaker(host.ctx, speaker, LEVEL_MESSAGE[level]);
 		}
+		await Promise.all(
+			Object.entries(state.pubs).map(([speaker, pub]) =>
+				syncStarted(sfu, pub).catch((error: unknown) =>
+					console.error('voice start', speaker, String(error))
+				)
+			)
+		);
 		// Every phone's session at once: the SFU lets different sessions change side by side, and
 		// adding tracks to one can take seconds (measured Dec 17: 8 s each), so one after another
 		// held up every phone, and every message the room had queued, for the sum of them.
@@ -236,9 +251,9 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 				}
 			})
 		);
-		syncHd(state, (await proPayer(host.ctx)) !== undefined, (speaker, message) =>
-			toSpeaker(host.ctx, speaker, message)
-		);
+		const big = facesShownBig(state, { voice, roster, mod, level });
+		const pro = (await proPayer(host.ctx)) !== undefined;
+		syncLarge(state, big, pro, (speaker, message) => toSpeaker(host.ctx, speaker, message));
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
@@ -333,7 +348,6 @@ async function drop(
 	delete state.unclosed?.[speaker];
 	delete state.spotlight?.[speaker];
 	delete state.unseen?.[speaker];
-	delete state.hd?.[speaker];
 	const wasMirrored = state.mirrored?.[speaker];
 	delete state.mirrored?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
@@ -604,17 +618,26 @@ async function voiceStep(
 				await drop(host, sfu, room, speaker);
 				const sessionId = await sfu.newSession();
 				const tracks = message.tracks ?? [];
+				// Only the spare one is named now: the others as they start (syncStarted), so none is
+				// forgotten for being turned off before the connection was up.
+				const spare = tracks.filter((t) => t.name === SPARE);
+				const named = spare.length ? spare : tracks;
 				const answer = message.sdp
 					? await sfu.publish(
 							sessionId,
 							message.sdp,
-							tracks.map((t) => ({ mid: t.mid, trackName: t.name }))
+							named.map((t) => ({ mid: t.mid, trackName: t.name }))
 						)
 					: undefined;
 				const state = await loadSfu(ctx);
+				const off = (name: string) => !tracks.some((t) => t.name === name && !t.idle);
 				state.pubs[speaker] = {
 					sessionId,
-					tracks: tracks.map(({ name, kind }) => ({ name, kind }))
+					tracks: tracks
+						.filter((t) => !spare.includes(t))
+						.map((t) => (named.includes(t) ? t : { ...t, idle: true as const })),
+					...(off('mic') && { micOff: true as const }),
+					...(off(CAMERA.small) && { cameraOff: true as const })
 				};
 				state.pulls[speaker] = [];
 				if (message.mirrored) state.mirrored = { ...state.mirrored, [speaker]: true };
@@ -639,6 +662,14 @@ async function voiceStep(
 				const state = await loadSfu(ctx);
 				const pub = state.pubs[speaker];
 				if (!pub || !switchTrack(pub, message.type, message.on)) return;
+				await ctx.storage.put(SFU_KEY, state);
+				await syncAll(host, sfu, room);
+				return;
+			}
+			if (message.type === 'voice-large') {
+				const state = await loadSfu(ctx);
+				const pub = state.pubs[speaker];
+				if (!pub || !largeStarted(pub)) return;
 				await ctx.storage.put(SFU_KEY, state);
 				await syncAll(host, sfu, room);
 				return;

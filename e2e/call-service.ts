@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 /** What a phone sends to join a call: its offer, and what each track in it is. */
 export interface CallJoin {
 	sdp: string;
-	tracks: { mid: string; name: string; kind: string }[];
+	tracks: { mid: string; name: string; kind: string; idle?: true }[];
 }
 
 /**
