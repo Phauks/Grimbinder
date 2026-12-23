@@ -2,7 +2,7 @@
  * The tests of a secret word game (`format.ts`), kept beside its file as a board game's are
  * (M100): what can happen in one, what a check may ask, and how a test plays it. The cast is the
  * roles the seats are dealt, in order, with "master" for the player who writes the word. A seat
- * is its place or a role ("undercover", or "@undercover" in a free-form value), the first one
+ * is its place or a role ("crossed-wire", or "@crossed-wire" in a free-form value), the first one
  * dealt it; answers name seats by place, as the game itself does.
  *
  * The first seat that may gives the first clue, and the word is "apple" and the near word "pear",
