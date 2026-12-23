@@ -21,6 +21,7 @@
 	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { characterTalk, helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -178,7 +179,7 @@
 				/>
 			{/if}
 			{#if helperOn() && sided.current && sideTab === 'helper'}
-				<div class="helper"><CharacterHelper {draft} /></div>
+				<div class="helper" {@attach moreGlow}><CharacterHelper {draft} /></div>
 			{:else}
 				<CharacterPreview fields={f} {problems}>
 					<Button disabled={!canSave || onScriptBuilder || !sameGame} onclick={addToScript}
