@@ -115,7 +115,7 @@ export interface TokenAppearance {
 	 * (Trevor, 2026-12-17: "remove leaves, just turn to numbers").
 	 */
 	nightBadges: boolean;
-	/** Size of the number badges on tokens (night order, reminder count), on the same 50% to 200% range. */
+	/** Size of the number badges on tokens (night order), on the same 50% to 200% range. */
 	badgeScale: number;
 	/** The widest a reminder's words run, on REMINDER_LABEL_WIDTH. */
 	reminderLabelWidth: number;
@@ -137,11 +137,6 @@ export interface TokenAppearance {
 	inlineNameTextScale: number;
 	inlineNameIconScale: number;
 	inlineNameBadgeScale: number;
-	/**
-	 * A number at the top that counts a character's reminder tokens (Trevor, 2026-10-18; a
-	 * number in place of the leaves, 2026-12-17).
-	 */
-	reminderCount: boolean;
 	/**
 	 * The highlight on reminders that belong to a held seat or the night's step (Trevor,
 	 * 2026-10-20: "reminder glow effects, on/off and how they look").
@@ -177,7 +172,6 @@ export const DEFAULT_TOKEN_APPEARANCE: TokenAppearance = {
 	inlineNameTextScale: 1,
 	inlineNameIconScale: 1,
 	inlineNameBadgeScale: 1,
-	reminderCount: true,
 	reminderHighlight: true,
 	reminderHighlightLook: 'ring'
 };
@@ -214,7 +208,6 @@ export function parseTokenAppearance(raw: unknown): TokenAppearance {
 		inlineNameBadgeScale: parseScale(input.inlineNameBadgeScale),
 		// Earlier builds' `inlineReminderIcons` is dropped: chips in text always show the
 		// owner's icon (Trevor, 2026-10-18).
-		reminderCount: input.reminderCount !== false,
 		reminderHighlight: input.reminderHighlight !== false,
 		reminderHighlightLook: oneOf(REMINDER_HIGHLIGHT_LOOKS, input.reminderHighlightLook, 'ring')
 		// Earlier builds' `reminderIcon` switch is dropped: the owner's icon always shows, and
