@@ -95,9 +95,7 @@ export function cornerObstacles(
 	names: ({ box: Box } | undefined)[],
 	size: number,
 	nameOffset: number,
-	board: BoardSize,
-	/** The unit (--u) in px while the nomination marks can show on the seats. */
-	marksUnit?: number
+	board: BoardSize
 ): Box[] {
 	return seats.flatMap((p, i) => {
 		const c = toPx(p, board);
@@ -108,17 +106,13 @@ export function cornerObstacles(
 			w: size,
 			h: (1.1 + nameOffset) * size
 		};
-		return [
-			token,
-			...(name ? [name] : []),
-			...(marksUnit ? [nominationPill(c, size, marksUnit)] : [])
-		];
+		return [token, ...(name ? [name] : [])];
 	});
 }
 
 /**
  * How wide the corner's script name may be for a given height (corner-room.ts), clear of
- * `obstacles` (cornerObstacles); the name sits 4px in. The board and a player's grim share it.
+ * `obstacles` (cornerObstacles); the name sits 4px in.
  */
 export function cornerFit(obstacles: Box[], board: BoardSize): (height: number) => number {
 	return (height) => cornerRoom(obstacles, board, height + 4, 4 + 8);
@@ -175,8 +169,8 @@ export interface KeepClearInput {
 	edge: Measured;
 	/** The day timer, top right; undefined when it isn't shown. */
 	timer: Measured | undefined;
-	/** The script's name, lower left. */
-	title: Measured;
+	/** The script's name, lower left on a player's grim; undefined on the Storyteller's board. */
+	title?: Measured;
 	board: BoardSize;
 }
 
@@ -187,7 +181,7 @@ export function keepClear(input: KeepClearInput): Box[] {
 	if (edge.w > 0) out.push({ x: edge.w / 2, y: edge.h / 2, w: edge.w + 12, h: edge.h + 12 });
 	if (timer && timer.w > 0)
 		out.push({ x: board.width - timer.w / 2, y: timer.h / 2, w: timer.w + 12, h: timer.h + 12 });
-	if (title.w > 0)
+	if (title && title.w > 0)
 		out.push({ x: title.w / 2, y: board.height - title.h / 2, w: title.w + 12, h: title.h + 12 });
 	return out;
 }

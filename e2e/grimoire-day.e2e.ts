@@ -1126,7 +1126,7 @@ test('ending the game at an Execution closes the walk-through and moves nothing'
 	await page.keyboard.press('Escape');
 
 	// One strip at the bottom (Trevor, 2026-10-24): History's; the night's walk-through closes
-	// once the game is over. Game over is a status above Game info (the corner), out of the
+	// once the game is over. Game over is a status above Game info, out of the
 	// strip (Trevor, 2026-10-25).
 	const over = page.getByTestId('game-over');
 	await expect(over).toHaveText('Game over: Good won');
