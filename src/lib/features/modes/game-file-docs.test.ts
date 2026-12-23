@@ -14,7 +14,7 @@ import {
 	readSpecialRuleFile
 } from '#lib/core/modes/kept-files.ts';
 import { STANDARD } from '#lib/core/modes/registry.ts';
-import { SPECIAL_RULES } from '#lib/core/modes/rules/index.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { GAME_MODE_FORMAT } from '#lib/core/modes/types.ts';
 import { docIdFor } from '#lib/features/account/sync/doc-id.ts';
 import { docId, fromBody, items as listed, toBody, type Item } from './game-file-docs.ts';
