@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { chooseScript, toBoard } from './new-game.ts';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { chooseScript, createGame, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 import { openTab } from './tabs.ts';
@@ -129,4 +129,57 @@ test('each person turns captions on for themselves, and reads them under every t
 	host.say('Storyteller', 'Is this thing on?');
 	await expect(page.getByTestId('call-captions')).toContainText('Is this thing on?');
 	await context.close();
+});
+
+// Trevor, 2026-12-22, captions on the live site: every place with the call has them, not only
+// the grim: the Room, the set-up steps, and the lobby of a game with no Storyteller.
+test('captions follow the call from the Room into the set-up, and into a lobby', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
+	const room = await withCaptions(page);
+	await page.goto('/room');
+	const setup = page.getByRole('dialog', { name: 'Voice and video' });
+	await setup.getByText('Show captions', { exact: true }).tap();
+	await setup.getByRole('button', { name: 'Join the call' }).tap();
+	const strip = page.getByTestId('call-captions');
+	await expect(strip).toBeInViewport({ ratio: 0.99 });
+	await expect(strip).toHaveText('Nobody else captions their voice yet');
+	const box = async (of: Locator) => (await of.boundingBox())!;
+	// The table gives up the strip's height, so nobody's seat is under it.
+	const seat = await box(page.getByTestId('table-seat-0'));
+	expect(seat.y + seat.height).toBeLessThanOrEqual((await box(strip)).y + 1);
+	const before = await box(strip);
+	for (let i = 1; i < 6; i++) room.say('Ann', `Line ${i}`);
+	await expect(strip.getByText('Line 5')).toBeInViewport();
+	expect(await box(strip)).toEqual(before);
+
+	// The Storyteller's set-up steps: over the buttons, with room kept for it below the page.
+	await page.getByTestId('room-become').tap();
+	await page
+		.getByRole('alertdialog', { name: 'Become the Storyteller?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await page.getByTestId('room-choose-game').tap();
+	const choose = page.getByRole('dialog', { name: 'Choose game' });
+	await choose.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/setup$/);
+	await expect(strip).toBeInViewport({ ratio: 0.99 });
+	const kept = await page.evaluate(() => {
+		const bar = document.querySelector('.pinned-bottom')!.getBoundingClientRect().height;
+		return parseFloat(getComputedStyle(document.body).paddingBottom) - bar;
+	});
+	expect(kept).toBeGreaterThanOrEqual(0);
+
+	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await page.getByTestId('played-on').tap();
+	await page.getByRole('option', { name: /Each player’s own device/ }).tap();
+	// The same room, so its call goes on.
+	await expect(
+		page.getByTestId('call-switch').getByRole('checkbox', { name: 'Voice', exact: true })
+	).toBeChecked();
+	const call = page.getByTestId('table-call');
+	await expect(call.getByTestId('call-captions')).toBeVisible();
+	await expect(call.getByTestId('call-mic')).toBeVisible();
 });

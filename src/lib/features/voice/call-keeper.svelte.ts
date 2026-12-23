@@ -37,6 +37,8 @@ export interface KeptCall {
 	readonly wanted: boolean;
 	readonly connectionState: RTCPeerConnectionStateName | undefined;
 	readonly local: MediaStream | undefined;
+	/** The game has Pro, so cameras open large enough for HD. */
+	readonly pro: boolean;
 	/** Joins again with a new session, keeping the microphone and camera. */
 	rejoin(): void;
 	/** Puts `track` in place of the one of its kind being sent, keeping it muted if that was. */
@@ -150,7 +152,7 @@ export class CallKeeper {
 	async pick(kind: MediaKind, deviceId: string | undefined): Promise<void> {
 		this.picked = { ...this.picked, [kind]: deviceId };
 		writeStored(PICKED_KEY, this.picked);
-		if (this.#call.local?.getTracks().some((t) => t.kind === kind)) await this.#reopen(kind);
+		if (this.#call.local?.getTracks().some((t) => t.kind === kind)) await this.reopen(kind);
 	}
 
 	/**
@@ -267,7 +269,7 @@ export class CallKeeper {
 			// A Bluetooth headset switched off or a phone call ends the track (Chrome); iOS mutes it.
 			track.addEventListener('ended', () => {
 				if (this.#call.wanted && document.visibilityState === 'visible')
-					void this.#reopen(track.kind as MediaKind);
+					void this.reopen(track.kind as MediaKind);
 			});
 		}
 	}
@@ -277,17 +279,17 @@ export class CallKeeper {
 		if (document.visibilityState !== 'visible') return;
 		const tracks = this.#call.local?.getTracks() ?? [];
 		for (const track of tracks.filter((t) => t.readyState === 'ended'))
-			await this.#reopen(track.kind as MediaKind);
+			await this.reopen(track.kind as MediaKind);
 		if (!tracks.some((t) => t.readyState === 'live' && t.muted)) return;
 		await new Promise((resolve) => setTimeout(resolve, MUTED_GRACE_MS));
 		for (const track of this.#call.local?.getTracks() ?? [])
-			if (track.readyState === 'live' && track.muted) await this.#reopen(track.kind as MediaKind);
+			if (track.readyState === 'live' && track.muted) await this.reopen(track.kind as MediaKind);
 	}
 
 	/** Opens the microphone or camera again and sends it in place of the old one. */
-	async #reopen(kind: MediaKind): Promise<void> {
+	async reopen(kind: MediaKind): Promise<void> {
 		try {
-			const track = await openTrack(kind, this.deviceFor(kind));
+			const track = await openTrack(kind, this.deviceFor(kind), this.#call.pro);
 			await this.#call.replaceTrack(track);
 			this.problem = undefined;
 			this.#watchTracks();
@@ -323,7 +325,7 @@ export class CallKeeper {
 			if (!track) continue;
 			const using = track.getSettings().deviceId;
 			if (inputMoved(of(before, device), of(after, device), using, this.picked[kind]))
-				await this.#reopen(kind);
+				await this.reopen(kind);
 		}
 	}
 
