@@ -3870,7 +3870,7 @@ test('a finished game exports as a recap file and a grimoire image', async ({ pa
 	expect(box).not.toBeNull();
 	// Only the board and its game info (Trevor, 2026-11-01): the board with its margin all round,
 	// without the toolbar's row above or History's strip below.
-	const shown = await page.locator('.grimoire > .board').evaluate((el) => ({
+	const shown = await page.locator('.grimoire .board').evaluate((el) => ({
 		height: el.getBoundingClientRect().height,
 		margin: parseFloat(getComputedStyle(el).marginTop)
 	}));

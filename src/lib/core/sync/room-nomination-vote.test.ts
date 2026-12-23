@@ -105,6 +105,17 @@ describe('a vote on a nomination', () => {
 		expect(send(r, 'ana', { type: 'close-nomination-vote' })).toBe(r);
 	});
 
+	it('goes on to the defence on the Storyteller’s word alone', () => {
+		const on = { type: 'nomination-defence', voteId: 'v1' } as const;
+		const r = open();
+		expect(playerView(r, 'ana').nominationVote?.defending).toBeUndefined();
+		expect(send(r, 'ana', on)).toBe(r);
+		expect(send(r, STORYTELLER, { ...on, voteId: 'old' })).toBe(r);
+		const next = send(r, STORYTELLER, on);
+		expect(playerView(next, 'ana').nominationVote?.defending).toBe(true);
+		expect(send(next, STORYTELLER, on)).toBe(next);
+	});
+
 	it('lets the Storyteller raise any hand, at any time', () => {
 		const r = send(count(open({ barred: [SEATS[3]] }), 4), STORYTELLER, {
 			type: 'nomination-hand',

@@ -1,5 +1,6 @@
 /** Who is in a room's call, read from the room: order, names, seats and pictures. */
 import { STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
+import { talkPart } from '../src/lib/core/sync/nomination-talk.ts';
 import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { partySeats } from '../src/lib/core/sync/room-party.ts';
@@ -69,7 +70,7 @@ export function picturesOf(room: RoomState): Record<string, string> {
 
 /**
  * What of the room decides who hears whom: its members, their seats and names, and whose
- * nomination is open (the Storyteller may mute the rest for it, room-voice-moderation.ts). A seat
+ * nomination is open and its part (the Storyteller may mute the rest for it, room-voice-moderation.ts). A seat
  * taken after joining the call must reach the call too (Trevor, 2026-12-17: the Storyteller saw
  * only their own camera, a player saw both). So does a new game, or its end.
  */
@@ -80,7 +81,7 @@ export function voiceRosterKey(room: RoomState): string {
 		namesOf(room),
 		picturesOf(room),
 		seatsOf(room),
-		vote && [vote.nominator, vote.nominee],
+		vote && [vote.nominator, vote.nominee, talkPart(vote)],
 		// A new game, Game over or a new Storyteller device changes what is recorded
 		// (room-record.ts followRecordGame).
 		room.gameId,
