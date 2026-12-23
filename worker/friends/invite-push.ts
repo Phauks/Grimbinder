@@ -7,6 +7,7 @@
  */
 import {
 	FRIEND_PUSH_API,
+	PUSH_KINDS,
 	type InvitePushState,
 	type PushKind
 } from '../../src/lib/features/friends/friends-protocol.ts';
@@ -115,9 +116,8 @@ export async function handleInvitePush(
 	if (request.method !== 'PUT' && request.method !== 'POST') return fail(404, 'Not found');
 	const body = await readBody(request, 4096);
 	const book = friendBook(env, accountId);
-	// Game invites unless it says groups (plan M119) or messages: each keeps its own devices.
-	const kind: PushKind =
-		body?.kind === 'groups' || body?.kind === 'messages' ? body.kind : 'invites';
+	// Game invites unless it says another kind: each keeps its own devices.
+	const kind: PushKind = PUSH_KINDS.find((k) => k === body?.kind) ?? 'invites';
 	try {
 		if (request.method === 'POST') {
 			const endpoint = endpointOf(body?.endpoint);

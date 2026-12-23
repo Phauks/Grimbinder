@@ -48,6 +48,19 @@ describe('reading a game file', () => {
 		]);
 	});
 
+	it('reads how the app paces the night, parts of a second too, or its usual pauses', () => {
+		const narrator = { comma: 0.8, colon: 0.5, sentence: 1.25, line: 2, act: 30 };
+		const pauses = [{ line: 'Night falls. Everyone, close your eyes.', phrase: 1, seconds: 2 }];
+		const read = readGame({ ...werewolf, narrator: { ...narrator, pauses } });
+		expect(read.ok && read.ruleset.narrator).toEqual({ ...narrator, pauses });
+		const usual = readGame(werewolf);
+		expect(usual.ok && usual.ruleset.narrator).toEqual(GAME_PARTS.narrator.fallback);
+		expect(problems({ ...werewolf, narrator: { ...narrator, comma: 9, act: 'long' } })).toEqual([
+			'narrator.comma: expected 0 to 5 seconds, got 9',
+			'narrator.act: expected number, got string'
+		]);
+	});
+
 	it('plays an optional part the file leaves out as the engine default, which does nothing', () => {
 		const read = readGame(without(werewolf, 'setup', 'day', 'death', 'night'));
 		if (!read.ok) throw new Error(read.issues.join('\n'));

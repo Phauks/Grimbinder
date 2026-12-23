@@ -488,7 +488,8 @@ async function switchTo(id: string | undefined): Promise<void> {
  * U12): the room pushes it only to phones not showing the app. A friend's game invite (plan F8):
  * pushed to the devices its account turned "Notify me of game invites" on for. A new game in a
  * group (plan M119): pushed to the members who turned on its "Notify me of new games". A
- * scheduled game its host opened (plan M117): to everyone going, on their invite devices. A new
+ * scheduled game its host opened (plan M117): to everyone going, on their invite devices; its
+ * reminder, cancelling or free seat (plan M171), on their devices for scheduled games. A new
  * message in a chat: to those in it who turned that on and have no app open. The service worker
  * can't read the app's language, so the words are the English messages' own.
  */
@@ -545,6 +546,34 @@ sw.addEventListener('push', (event) => {
 			showFor(message.to, title, {
 				body,
 				tag: `scheduled-open:${message.id}`,
+				icon: BRAND.icons.small,
+				data: { open: schedulePagePath(message.id), to: message.to }
+			})
+		);
+		event.waitUntil(tellNotified());
+		return;
+	}
+	if (message?.type === 'scheduled-notice') {
+		// The start in this device's own time zone, which the server doesn't know.
+		const when = new Intl.DateTimeFormat(undefined, {
+			weekday: 'short',
+			day: 'numeric',
+			month: 'short',
+			hour: 'numeric',
+			minute: '2-digit'
+		}).format(message.at);
+		const { title, body } = scheduleOpenNotification(
+			message,
+			{
+				title: schedule[`schedule.push.${message.notice}.title`],
+				body: schedule[`schedule.push.${message.notice}.body`]
+			},
+			when
+		);
+		event.waitUntil(
+			showFor(message.to, title, {
+				body,
+				tag: `scheduled-${message.notice}:${message.id}`,
 				icon: BRAND.icons.small,
 				data: { open: schedulePagePath(message.id), to: message.to }
 			})

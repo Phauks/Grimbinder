@@ -116,6 +116,8 @@ export const invitePush = new AccountPush('invites');
 export const groupPush = new AccountPush('groups');
 /** This device for new messages in the chats the account turned that on for. */
 export const messagePush = new AccountPush('messages');
+/** This device for the scheduled games the account goes to (plan M171). */
+export const schedulePush = new AccountPush('scheduled');
 
 /**
  * Signed out, with no other account in use after it: the device's address stops working unless

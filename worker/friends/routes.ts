@@ -30,6 +30,7 @@ import {
 } from '../../src/lib/features/account/account-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { nameStub, userStub, type AccountEnv } from '../account/objects.ts';
+import type { ScheduleRinger } from '../schedule-ringer.ts';
 import { remote, type DataBinding } from '../shared-data.ts';
 import type { PushEnv } from '../push.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
@@ -51,6 +52,8 @@ export interface FriendsEnv extends AccountEnv, PushEnv {
 	/** Requests by username per account, so usernames can't be tried one after another. */
 	FRIEND_LOOKUPS?: RateLimit;
 	DATA?: DataBinding;
+	/** Scheduled games' reminders (plan M171), which groups and deleted accounts change too. */
+	SCHEDULE_RINGERS: DurableObjectNamespace<ScheduleRinger>;
 	/** Live rooms, for adding a player from a game (plan F2). */
 	ROOMS: DurableObjectNamespace<Room>;
 }

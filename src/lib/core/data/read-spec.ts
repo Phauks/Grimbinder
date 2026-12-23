@@ -67,6 +67,10 @@ function read(
 			return typeof raw === 'number'
 				? issues.add(path, `expected a whole number, got ${raw}`)
 				: expected('number');
+		case 'seconds':
+			if (typeof raw !== 'number') return expected('number');
+			if (inRange(spec, raw)) return raw;
+			return issues.add(path, `expected 0 to ${spec.most} seconds, got ${raw}`);
 		case 'string':
 		case 'character':
 			return typeof raw === 'string' ? raw : expected('string');

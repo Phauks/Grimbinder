@@ -4,38 +4,46 @@
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
 	import {
+		reminderAhead,
 		SCHEDULE_HERE_FROM_MS,
+		SCHEDULE_REMINDERS,
 		type ScheduleAccount,
 		type ScheduleChange,
 		type SchedulePerson,
 		type ScheduleView
 	} from '#lib/core/schedule/schedule.ts';
+	import { calendarFile, googleCalendarUrl } from '#lib/core/schedule/calendar.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
+	import { schedulePush } from '#lib/features/friends/invite-push.svelte.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
 	import ListingTags from '#lib/features/public-games/ListingTags.svelte';
 	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import ScheduleDialog from './ScheduleDialog.svelte';
-	import { loadScheduled, scheduleApi } from './schedule-api.ts';
+	import { hearOfGames, loadScheduled, scheduleApi, setReminder } from './schedule-api.ts';
 	import { scheduledNewGameHref } from './scheduled-open.ts';
 	import { gameNames } from './game-names.ts';
 	import { nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
 
 	/**
 	 * A scheduled game's own page (plan M117), shaped like a public game's: I'm going, the facts
-	 * and who is going. Near the time it says who has the page open (Here now); its host opens
+	 * and who is going. Full, it has a waiting list, and anyone going or waiting may be reminded
+	 * before it starts (plan M171). Near the time it says who has the page open (Here now); its host opens
 	 * the game from New game, and everyone going can then join. With its host still needed,
 	 * anyone signed in can take it.
 	 */
@@ -111,10 +119,51 @@
 	/** From a little before the start, Join is in place, ready for the host to open it. */
 	const nearly = $derived(!!game && now >= game.at - SCHEDULE_HERE_FROM_MS);
 	const here = $derived(game?.people.filter((p) => p.here).length ?? 0);
-	const full = $derived(!!game && game.going >= game.seats);
+	const cancelled = $derived(!!game?.cancelled);
+	/** No seat for someone new: every one is taken, or others wait for the next. */
+	const full = $derived(!!game && (game.going >= game.seats || game.waiting.length > 0));
+
+	function setGoing(on: boolean, wait = false) {
+		void change(
+			() => scheduleApi.going(id, on, wait),
+			() => on && void hearOfGames().catch(() => {})
+		);
+	}
+
+	function remind(value: string) {
+		const minutes = SCHEDULE_REMINDERS.find((m) => String(m) === value) ?? 0;
+		void change(async () => {
+			const answer = await setReminder(id, minutes);
+			if (answer) return answer;
+			if (!schedulePush.blocked) toast(t('friends.pushFailed'));
+			return { ok: true, id };
+		});
+	}
+
+	const calendarGame = () => ({ ...game!, url });
+	const calendars = $derived([
+		{
+			value: 'google',
+			label: t('schedule.calendarGoogle'),
+			disabled: !game || cancelled,
+			onSelect: () => window.open(googleCalendarUrl(calendarGame()), '_blank', 'noopener')
+		},
+		{
+			value: 'file',
+			label: t('schedule.calendarFile'),
+			disabled: !game || cancelled,
+			onSelect: () =>
+				downloadFile(
+					fileNameFor(game!.name, 'game', 'ics'),
+					calendarFile(calendarGame(), Date.now()),
+					'text/calendar'
+				)
+		}
+	]);
 
 	const startsText = $derived.by(() => {
 		if (!game) return '';
+		if (cancelled) return t('schedule.cancelled');
 		if (!started) return whenText(game.at);
 		return t(game.open ? 'schedule.startedOpen' : 'schedule.waitingForHost');
 	});
@@ -136,7 +185,7 @@
 					}
 				]
 			: []),
-		...(role === 'host'
+		...(role === 'host' && !cancelled
 			? [
 					{
 						value: 'stop',
@@ -161,6 +210,10 @@
 	{:else if nearly && p.here}<span class="muted">{t('schedule.hereNow')}</span>{/if}
 {/snippet}
 
+{#snippet waiter(p: ScheduleAccount)}
+	<span class="name">{nameOf(p)}</span>
+{/snippet}
+
 {#snippet account_(person: ScheduleAccount | null)}
 	{#if person?.username}<a class="link" href={profileHref(person.username)}>{person.username}</a
 		>{:else}{nameOf(person)}{/if}
@@ -171,6 +224,12 @@
 		{#if game}<span class="muted">{gameNames(game.games)}</span>{/if}
 	{/snippet}
 	{#snippet actions()}
+		<Menu
+			icon="calendarAdd"
+			label={t('schedule.calendar')}
+			items={calendars}
+			triggerAttrs={{ 'data-testid': 'scheduled-calendar' }}
+		/>
 		<IconButton
 			icon="share"
 			label={t('schedule.share')}
@@ -185,7 +244,8 @@
 					<Button
 						variant="accent"
 						icon="grimoire"
-						href={scheduledNewGameHref(id)}
+						href={cancelled ? undefined : scheduledNewGameHref(id)}
+						disabled={cancelled}
 						data-testid="scheduled-open">{t('schedule.openGame')}</Button
 					>
 				{:else}
@@ -200,14 +260,26 @@
 						>
 					{/if}
 					<div class="going" data-testid="scheduled-going">
-						<Toggle
-							label={t('schedule.imGoing')}
-							checked={role === 'going'}
-							disabled={checking || busy || (role !== 'going' && full)}
-							onChange={(on) => void change(() => scheduleApi.going(id, on))}
-						/>
+						{#if role === 'waiting' || (full && role !== 'going')}
+							<Toggle
+								label={t('schedule.waitingList')}
+								note={game.waitingPlace
+									? t('schedule.yourPlace', { place: game.waitingPlace })
+									: undefined}
+								checked={role === 'waiting'}
+								disabled={checking || busy}
+								onChange={(on) => setGoing(on, true)}
+							/>
+						{:else}
+							<Toggle
+								label={t('schedule.imGoing')}
+								checked={role === 'going'}
+								disabled={checking || busy || (cancelled && role !== 'going')}
+								onChange={(on) => setGoing(on)}
+							/>
+						{/if}
 					</div>
-					{#if !game.host}
+					{#if !game.host && !cancelled}
 						<Button
 							icon="grimoire"
 							disabled={checking || busy}
@@ -217,6 +289,23 @@
 						>
 					{/if}
 				{/if}
+				<Select
+					label={t('schedule.remind')}
+					testid="scheduled-remind"
+					value={String(game.remind)}
+					options={SCHEDULE_REMINDERS.map((minutes) => ({
+						value: String(minutes),
+						label: t(`schedule.remind.min${minutes}`),
+						disabled: minutes > 0 && !reminderAhead(minutes, game!.at, now)
+					}))}
+					disabled={checking ||
+						busy ||
+						cancelled ||
+						role === 'not' ||
+						role === 'signed-out' ||
+						(!!schedulePush.blocked && !game.remind)}
+					onChange={remind}
+				/>
 				<dl class="facts">
 					<dt>{t('schedule.starts')}</dt>
 					<dd>{startsText}</dd>
@@ -262,6 +351,18 @@
 				/>
 			{:else}<NoneState icon="players" text={t('none.players')} />{/if}
 		</PageSection>
+		{#if game.waiting.length}
+			<PageSection title={t('schedule.waiting')} level={3} count={game.waiting.length}>
+				<FriendRows
+					items={game.waiting}
+					key={(p) => p.id}
+					testid="scheduled-waiting"
+					none={{ icon: 'players', text: t('none.players') }}
+					person={(p) => p}
+					label={waiter}
+				/>
+			</PageSection>
+		{/if}
 		<PageSection title={t('schedule.about')} level={3}>
 			{#if game.about}<p class="about">{game.about}</p>{/if}
 			{#if game.tags.length}<ListingTags tags={game.tags} />{/if}
