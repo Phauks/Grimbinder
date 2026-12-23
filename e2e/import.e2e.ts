@@ -2,6 +2,7 @@ import { openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseCustom, chooseScript, openModesAndRules } from './new-game.ts';
+import { partsOf } from './shell.ts';
 
 /**
  * Importing on New game (Trevor, 2026-12-22, picked "Collections or Custom"): the Script card's
@@ -30,7 +31,6 @@ const rule = {
 
 /** A game of one's own, made from Blood on the Clocktower's parts. */
 function tumbleweed() {
-	const header = ['id', 'name', 'version', 'source', 'about', 'categories'];
 	return {
 		kind: 'game',
 		format: 2,
@@ -39,9 +39,7 @@ function tumbleweed() {
 		version: 1,
 		sources: [],
 		setup: {},
-		game: Object.fromEntries(
-			Object.entries(ruleset('botc')).filter(([key]) => !header.includes(key))
-		)
+		game: partsOf(ruleset('botc'))
 	};
 }
 

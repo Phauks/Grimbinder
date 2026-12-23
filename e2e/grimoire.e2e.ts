@@ -7745,7 +7745,7 @@ test('the walk-through shows the character as its row, its player on the band, w
 	await expect(row.locator('.band .count')).toHaveCount(0);
 	// The count is the token's leaf number, among the characters that wake (Trevor,
 	// 2026-11-04): Dusk, Minion info, Demon info and Dawn are tonight's steps too, but uncounted.
-	await expect(strip.locator('.count')).toHaveText('1 of 1');
+	await expect(strip.locator('.count')).toHaveText('1/1');
 	expect(Number(await strip.getAttribute('data-steps'))).toBeGreaterThan(1);
 	// What to do comes before any information, such as suggestions (Trevor, 2026-10-20).
 	const order = await strip.locator('.body').evaluate((body) => {
