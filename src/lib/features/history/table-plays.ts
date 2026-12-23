@@ -6,6 +6,7 @@
  * resume). Each game's store stamps it beside `keepOnEnd` as its game moves on; a game that ends
  * or is cleared leaves the list. Kept as it is written: another format reads as none.
  */
+import { movedGame } from '#lib/core/data/ruleset/moved-games.ts';
 import type { TableResult } from '#lib/core/stats/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -31,9 +32,13 @@ function read(): Record<string, Omit<TablePlay, 'game'>> {
 	return Object.fromEntries(Object.entries(raw).filter(([, play]) => isPlay(play)));
 }
 
-/** Every game still going on this device, newest first. */
+/**
+ * Every game still going on this device, newest first. One begun while the app still brought its
+ * game isn't there: the Workshop's keeps its own.
+ */
 export function tablePlays(): TablePlay[] {
 	return Object.entries(read())
+		.filter(([game]) => !movedGame(game))
 		.map(([game, play]) => ({ game, ...play }))
 		.sort((a, b) => b.at - a.at);
 }

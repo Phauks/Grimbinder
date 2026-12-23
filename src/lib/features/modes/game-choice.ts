@@ -16,6 +16,7 @@ import {
 	type LoadedScript
 } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
+import { itemOfGame } from '#lib/features/workshop/game-item.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
@@ -38,13 +39,17 @@ interface ListedGame {
 	categories: readonly string[];
 }
 
+/** Whether the game is on the Workshop, as far as this device knows. */
+const fromWorkshop = (id: string): boolean => itemOfGame(id) !== undefined;
+
 /** Every game New game can start, each with its categories. */
 function listedGames(): ListedGame[] {
 	return [
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name, categories: r.categories })),
 		...customGames.all.map((g) => ({
 			value: ownGameValue(g.id),
-			label: t('modes.game.own', { name: g.name }),
+			// One from the Workshop is a game like the app's own; one made here says so.
+			label: fromWorkshop(g.id) ? g.name : t('modes.game.own', { name: g.name }),
 			categories: g.categories ?? []
 		}))
 	];

@@ -16,6 +16,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	page,
 	browser
 }, testInfo) => {
+	await addGameFiles(page, 'werewolf', 'mafia');
 	// One vote, ended with its 15-second final call (Trevor, 2026-10-26).
 	test.setTimeout(90_000);
 	await addGameFiles(page, 'imposter');

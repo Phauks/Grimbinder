@@ -1,4 +1,5 @@
-import { rulesetById } from './ruleset/index.ts';
+import { isBundledGame } from './ruleset/index.ts';
+import { movedGame } from './ruleset/moved-games.ts';
 import type { Alignment, Character } from './types.ts';
 
 /**
@@ -19,7 +20,8 @@ export function characterIcon(character: Character): string | undefined {
 	if (character.edition) return `${character.edition}/${character.id}.svg`;
 	// A game's own character (Classic Werewolf's Seer) has an emoji too (Trevor, 2026-12-17).
 	// One of a game from a file brings its own `image`, as a homebrew character does.
-	return character.game && rulesetById(character.game)
+	const { game } = character;
+	return game && (isBundledGame(game) || movedGame(game))
 		? `${character.game}/${character.id}.svg`
 		: undefined;
 }

@@ -5,6 +5,7 @@ import { paneDay } from './players.ts';
 import { expectInRoom } from './player-status.ts';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import {
 	addPlayers,
 	chooseCollection,
@@ -1955,7 +1956,7 @@ test('every game gets the same New game cards, off where the game cannot use the
 }) => {
 	// Trevor, 2026-12-19: "these items on the new game screen should not disappear for each game.
 	// they should appear for all games".
-	await addGameFiles(page, 'imposter', 'dry-county');
+	await addGameFiles(page, 'werewolf', 'imposter', 'dry-county');
 	await page.goto('/new');
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	const hostChoice = page.getByRole('combobox', { name: 'Host' });
@@ -2029,6 +2030,7 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 }) => {
 	// Trevor, 2026-12-18, option A: Description, Authors and Additional resources under the Game
 	// drop-down.
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	const about = page.getByTestId('game-about');
 	// Trevor approved each game's summary word for word ("Those are fine for now").

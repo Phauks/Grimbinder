@@ -174,7 +174,9 @@
 						<ScriptName name="Unreadable game"
 							>{#snippet sub()}{game.problem === 'too-new'
 									? 'Saved by a newer version: refresh to update'
-									: "This game can't be opened"}{/snippet}</ScriptName
+									: game.game
+										? t('common.gameMissingGameShort', { game: game.game })
+										: "This game can't be opened"}{/snippet}</ScriptName
 						>
 					</span>
 					<DeleteButton

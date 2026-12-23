@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 import { expectNothingCovered } from './occlusion.ts';
-import { theMenu } from './shell.ts';
+import { goTo, menuAt } from './shell.ts';
 
 // The forum (Trevor, 2026-12-23: "A: In the app, one list"). Admins only until it opens
 // (core/forum/forum.ts `FORUM_OPEN`). Who may do what is in worker/forum/forum.test.ts; these
@@ -13,7 +13,9 @@ const replies = (page: Page) => page.getByTestId('forum-replies').getByRole('lis
 test('nobody but an admin sees the forum before it opens', async ({ page }) => {
 	await page.goto('/forum');
 	await expect(page.getByText('The forum isn’t open yet.')).toBeVisible();
-	await expect((await theMenu(page)).getByRole('link', { name: 'Forum' })).toHaveCount(0);
+	const menu = await menuAt(page, 'Play');
+	await expect(menu.getByRole('link', { name: 'Forum' })).toHaveCount(0);
+	await expect(menu.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 });
 
 test('someone starts a post, answers in it and marks what settled it', async ({
@@ -21,7 +23,7 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 }, testInfo) => {
 	test.slow();
 	await signIn(page, listedAdmin(testInfo, 12));
-	await (await theMenu(page)).getByRole('link', { name: 'Forum' }).tap();
+	await goTo(page, 'Admin', 'Forum');
 	await expect(page).toHaveURL(/\/forum$/);
 
 	// The first time, it asks for 18 or over and then the rules, before anything is typed. A local

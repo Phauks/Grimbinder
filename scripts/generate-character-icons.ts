@@ -92,6 +92,9 @@ export function generatedIcons(): Map<string, string> {
 		const name = emoji[role];
 		files.set(`${role}.svg`, emojiSvg(set, name));
 	}
+	// Those of the games on the Workshop, whose files name the app's own pictures.
+	for (const [role, name] of Object.entries(emoji))
+		if (role.includes('/')) files.set(`${role}.svg`, emojiSvg(set, name));
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));
 	const hash = createHash('sha256');
 	for (const [file, content] of [...files].sort(([a], [b]) => a.localeCompare(b))) {

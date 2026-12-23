@@ -4,7 +4,6 @@
  * this build can't read, or one that would replace a built-in, is never shown.
  */
 import { describe, expect, it } from 'vitest';
-import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import { GAME_MODE_REVISION } from '#lib/core/modes/guide-fields.ts';
 import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
 import {
@@ -18,6 +17,7 @@ import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { GAME_MODE_FORMAT } from '#lib/core/modes/types.ts';
 import { docIdFor } from '#lib/features/account/sync/doc-id.ts';
 import { docId, fromBody, items as listed, toBody, type Item } from './game-file-docs.ts';
+import { werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
 
 function ok<T>(read: ({ ok: true } & T) | { ok: false; issues: string[] }): T {
 	if (!read.ok) throw new Error(read.issues.join('\n'));

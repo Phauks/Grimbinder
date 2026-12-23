@@ -4,7 +4,7 @@
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
 	import {
 		PUBLIC_TAGS,
 		filterPublicGames,
@@ -98,7 +98,7 @@
 
 	const gameOptions = $derived([
 		{ value: '', label: t('public-games.allGames') },
-		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }))
+		...boardGameOptions()
 	]);
 	const languageChoices = $derived([
 		{ value: '', label: t('public-games.anyLanguage') },

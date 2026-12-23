@@ -14,7 +14,7 @@
 	} from '#lib/core/rules/character-builder.ts';
 	import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 	import { builderRuleset, DEFAULT_GAME, gameCharacters } from '#lib/core/data/game-characters.ts';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { boardGames } from '#lib/features/modes/game-names.ts';
 	import { typeWord } from '#lib/core/data/ruleset/ports.ts';
 	import { ruleRows } from '#lib/core/rules/character-builder-rules.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -61,7 +61,7 @@
 	const game = $derived(own?.ruleset.id ?? draft.current.game ?? DEFAULT_GAME);
 	const ruleset = $derived(own?.ruleset ?? builderRuleset(game));
 	const gameOptions = $derived(
-		(own ? [own.ruleset] : ALL_RULESETS).map((r) => ({
+		(own ? [own.ruleset] : boardGames()).map((r) => ({
 			value: r.id,
 			label: r.name || t('common.none')
 		}))

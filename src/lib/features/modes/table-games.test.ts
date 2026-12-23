@@ -19,6 +19,7 @@ import { roomsFileValue } from '#lib/core/modes/rooms-file.test-support.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { partyHref } from '#lib/features/room/party-route.ts';
 import { customGames } from './custom-games.svelte.ts';
+import { knownGameName } from './game-names.ts';
 import { categoryOfGame, gameOptions, gameVersions, isScriptless } from './game-choice.ts';
 import {
 	askGame,
@@ -31,6 +32,39 @@ import {
 	tableGame,
 	wordGame
 } from './table-games.ts';
+
+describe('a game the app once brought', () => {
+	const FILES = import.meta.glob<{ id: string; name: string }>(
+		'/src/lib/core/testing/games/*.game.json',
+		{ eager: true, import: 'default' }
+	);
+	/** Each table game's old id, by its file's name. */
+	const MOVED = {
+		'crooked-council': 'crooked-council',
+		'dry-county': 'dry-county',
+		imposter: 'imposter',
+		'crossed-wires': 'crossed-wires',
+		'fools-gold': 'fools-gold',
+		'one-night': 'before-sunup',
+		'cheese-thief': 'pie-thief',
+		insider: 'leading-question',
+		werewords: 'moonword',
+		spyfall: 'out-of-place',
+		'heads-up': 'under-your-hat',
+		'fake-artist': 'sketchy-character',
+		'two-rooms': 'two-cabins'
+	};
+
+	it.each(Object.entries(MOVED))('%s is the Library’s copy once it has it', (old, file) => {
+		const game = FILES[`/src/lib/core/testing/games/${file}.game.json`];
+		expect(tableGame(old)).toBeUndefined();
+		// Its name is known all the same, for History and a room's vote.
+		expect(knownGameName(old)).toBe(game.name);
+		expect(customGames.add(game).ok).toBe(true);
+		expect(tableGame(old)).toMatchObject({ id: game.id, name: game.name });
+		customGames.remove(game.id);
+	});
+});
 
 describe('a game of elections someone made', () => {
 	afterEach(() => customGames.remove('round-table'));

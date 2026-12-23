@@ -11,6 +11,7 @@ import {
 	type LinkPreview
 } from '../src/lib/core/share/link-preview.ts';
 import { rulesetById } from '../src/lib/core/data/ruleset/index.ts';
+import { movedGame, movedTo } from '../src/lib/core/data/ruleset/moved-games.ts';
 import { parseSchedulePath, SCHEDULE_API } from '../src/lib/core/schedule/schedule.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { clientAddress } from './http.ts';
@@ -23,8 +24,9 @@ export type PreviewEnv = RoomEnv & ScheduleEnv & LimitsEnv;
 /** A page is never held up longer than this for its preview. */
 const WAIT_MS = 1000;
 
-/** The name of a game the app brings, by its id. */
-export const gameName = (id: string): string | undefined => rulesetById(id)?.name;
+/** A game's name by its id: one the app brings, or one it once brought, from the Workshop. */
+export const gameName = (id: string): string | undefined =>
+	rulesetById(id)?.name ?? (movedGame(id) ?? movedTo(id))?.name;
 
 async function roomPreview(
 	request: Request,

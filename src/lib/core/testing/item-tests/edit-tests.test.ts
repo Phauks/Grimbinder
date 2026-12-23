@@ -71,7 +71,7 @@ describe("a test's entries as forms", () => {
 	});
 
 	it('writes the entry a parsed file holds as the file had it', () => {
-		const file = BUNDLED_TESTS['/src/lib/core/data/ruleset/werewolf.tests.json'];
+		const file = BUNDLED_TESTS['/src/lib/core/data/ruleset/ultimate-werewolf.tests.json'];
 		const parsed = parseItemTests(file).file!;
 		expect(parsed.tests.map((test) => test.steps.map(rawEntry))).toEqual(
 			rawTests(file).map((test) => test.steps)

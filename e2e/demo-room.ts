@@ -31,7 +31,8 @@ export async function join(
 	await phone.goto(`/join/${code}`);
 	if (trust) {
 		const ask = phone.getByRole('dialog', { name: 'This game uses' });
-		await ask.getByText('I trust these files from the Storyteller').tap();
+		// The host goes by the game's own word, such as Moderator.
+		await ask.getByText(/^I trust these files from the/).tap();
 		await ask.getByRole('button', { name: 'Add for this Session' }).tap();
 		await expect(ask).toBeHidden();
 	}

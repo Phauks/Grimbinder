@@ -20,6 +20,7 @@ import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 import type { PlaceRules } from '#lib/core/word-games/place-rules.ts';
 import type { RoomsRules } from '#lib/core/two-rooms/rules.ts';
 import type { WordRules } from '#lib/core/word-games/rules.ts';
+import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import {
 	isAskFile,
@@ -101,7 +102,8 @@ export const bluffGame = (id: string): BluffRules | undefined => ownRules(id, is
 export const quickGame = (id: string): QuickRules | undefined => ownRules(id, isQuickFile);
 export const roomsGame = (id: string): RoomsRules | undefined => ownRules(id, isRoomsFile);
 
-const ownTable = (id: string) => customGames.tables.find((game) => game.id === id);
+/** By its file's id, or the one it had while the app still brought it. */
+const ownTable = (id: string) => customGames.tables.find((game) => game.id === currentGameId(id));
 
 /** The rules of a game in the Library, when it is of this kind. */
 function ownRules<F extends TableFile>(id: string, is: (file: TableFile) => file is F) {

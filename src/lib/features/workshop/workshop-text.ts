@@ -3,7 +3,9 @@
  */
 import { aiUse, type AiStatement } from '#lib/core/workshop/workshop-ai.ts';
 import { recommendedShare, type WorkshopReviews } from '#lib/core/workshop/workshop-reviews.ts';
+import { gameOfItem } from './game-item.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { knownGameName } from '#lib/features/modes/game-names.ts';
 import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
 import type { WorkshopItem, WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { sinceUnit } from '#lib/features/friends/friend-rules.ts';
@@ -99,7 +101,7 @@ export function playersText(item: WorkshopItem): string {
  */
 export function gameName(game: string | undefined, games: readonly WorkshopItem[]): string {
 	if (!game) return '';
-	return rulesetById(game)?.name ?? games.find((g) => g.id === game)?.name ?? game;
+	return knownGameName(gameOfItem(game)) ?? games.find((g) => g.id === game)?.name ?? game;
 }
 
 /** A game category's name: its game's, or "Any game" for `ANY_GAME`. */
@@ -109,7 +111,7 @@ export function categoryName(game: string, games: readonly WorkshopItem[]): stri
 
 /** A character type in its game's own words ("Villager"); the engine's id when unknown. */
 export function typeName(game: string | undefined, type: string): string {
-	const rule = game ? rulesetById(game)?.types.find((t) => t.id === type) : undefined;
+	const rule = game ? rulesetById(gameOfItem(game))?.types.find((t) => t.id === type) : undefined;
 	return rule?.one ?? type;
 }
 
