@@ -235,6 +235,7 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 // Trevor, 2026-12-18: the builders choose the game they are built for, so a mode for Werewolf
 // names Werewolf's characters.
 test("a mode for another game chooses from that game's characters", async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();

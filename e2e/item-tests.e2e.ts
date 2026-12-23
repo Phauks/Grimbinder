@@ -9,11 +9,8 @@ import { signInWithCode } from './sign-in.ts';
 // the workshop item"): to its author's other devices with the account, and to whoever downloads
 // it from the Workshop, who runs them in the Game designer.
 
-const { characters: CAST } = WEREWOLF_FILE;
-
 const TOWN = ['werewolf', 'werewolf', 'seer', 'villager', 'villager', 'villager', 'villager'];
 const TESTS = {
-	script: CAST,
 	tests: [
 		{ name: 'Four votes', cast: TOWN, steps: [{ probe: 'day.votesNeeded', is: 4 }] },
 		{ name: 'Nine votes', cast: TOWN, steps: [{ probe: 'day.votesNeeded', is: 9 }] }
@@ -74,6 +71,7 @@ test('a game made here publishes with its tests, which follow the account and th
 				version: 1,
 				sources: [],
 				setup: {},
+				characters: WEREWOLF_FILE.characters,
 				game: { terms, types, alignments, setup, day }
 			})
 		)
