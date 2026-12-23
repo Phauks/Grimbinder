@@ -103,6 +103,7 @@ import ph_file_arrow_down_light from '~icons/ph/file-arrow-down-light';
 import ph_file_arrow_up_light from '~icons/ph/file-arrow-up-light';
 import ph_file_code_light from '~icons/ph/file-code-light';
 import ph_file_text_light from '~icons/ph/file-text-light';
+import ph_film_reel_light from '~icons/ph/film-reel-light';
 import ph_fire_light from '~icons/ph/fire-light';
 import ph_fish_light from '~icons/ph/fish-light';
 import ph_flag_light from '~icons/ph/flag-light';
@@ -214,6 +215,7 @@ import ph_push_pin_slash_light from '~icons/ph/push-pin-slash-light';
 import ph_puzzle_piece_light from '~icons/ph/puzzle-piece-light';
 import ph_qr_code_light from '~icons/ph/qr-code-light';
 import ph_question_light from '~icons/ph/question-light';
+import ph_record_light from '~icons/ph/record-light';
 import ph_rectangle_light from '~icons/ph/rectangle-light';
 import ph_scales_light from '~icons/ph/scales-light';
 import ph_scan_light from '~icons/ph/scan-light';
@@ -399,6 +401,7 @@ const icons: IconMap = {
 	'ph:file-arrow-up-light': ph_file_arrow_up_light,
 	'ph:file-code-light': ph_file_code_light,
 	'ph:file-text-light': ph_file_text_light,
+	'ph:film-reel-light': ph_film_reel_light,
 	'ph:fire-light': ph_fire_light,
 	'ph:fish-light': ph_fish_light,
 	'ph:flag-light': ph_flag_light,
@@ -510,6 +513,7 @@ const icons: IconMap = {
 	'ph:puzzle-piece-light': ph_puzzle_piece_light,
 	'ph:qr-code-light': ph_qr_code_light,
 	'ph:question-light': ph_question_light,
+	'ph:record-light': ph_record_light,
 	'ph:rectangle-light': ph_rectangle_light,
 	'ph:scales-light': ph_scales_light,
 	'ph:scan-light': ph_scan_light,

@@ -128,7 +128,7 @@ describe('the pages of How it plays', () => {
 			'Who nominates': 'The living',
 			'Each player': '1 a day',
 			Nominated: 'Once a day',
-			'On phones': 'Players nominate'
+			'On their devices': 'Players nominate'
 		});
 		expect(clocktower.rows('day', 'vote')).toEqual({
 			How: 'One by one',
