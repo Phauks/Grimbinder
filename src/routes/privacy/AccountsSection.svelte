@@ -1,5 +1,6 @@
 <!-- The Privacy policy's part on accounts: what one holds, where it is kept and how it goes. -->
 <script lang="ts">
+	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
 	import { BRAND } from '#lib/core/brand.ts';
 	import { resolve } from '$app/paths';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -14,12 +15,12 @@
 	<ul>
 		<li>Your email address.</li>
 		<li>
-			Which version of this policy you accepted, and when. Accepting it also says you are 13 or
-			over.
+			Which version of this policy you accepted, and when. Accepting it also says you are
+			{AGES.account} or over.
 		</li>
 		<li>
-			When you said you are 18 or over, if you did. The app asks once, before your first public
-			game.
+			When you said you are {ADULT_AGE} or over, if you did. The app asks once, before the first thing
+			that needs it, such as a public game. You can take it back in Account.
 		</li>
 		<li>
 			Your sign-in sessions: a random token, stored only as a hash, with a short device description
@@ -74,10 +75,10 @@
 			from the Workshop.
 		</li>
 		<li>
-			Your pictures and sounds, up to 100 MB: the art packs and sound packs you add, the backgrounds
-			you choose for a game or every game, your own picture for your seat with the whole picture it
-			was cut from, and your QR code picture. Only you can open them, but for the copies a live room
-			gets, as above.
+			Your pictures and sounds, up to 100 MB: the art packs, sound packs and nomination clocks you
+			add, the backgrounds you choose for a game or every game, your own picture for your seat with
+			the whole picture it was cut from, and your QR code picture. Only you can open them, but for
+			the copies a live room gets, as above.
 		</li>
 		<li>
 			The notes you write as a player, one set for each script, with whatever you write in them,

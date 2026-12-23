@@ -21,6 +21,7 @@
 		myPublished
 	} from '#lib/features/workshop/workshop-publish.svelte.ts';
 	import { accountApi } from './account-api.ts';
+	import AdultRow from './AdultRow.svelte';
 	import { account } from './account.svelte.ts';
 	import { readSignInHash, type DeviceSession } from './account-protocol.ts';
 	import ChangeEmailDialog from './ChangeEmailDialog.svelte';
@@ -302,6 +303,7 @@
 											copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
 									/>{/snippet}
 							</SettingRow>
+							<AdultRow user={account.user} />
 							<!-- Set by admins in the reports inbox, not here. Every account reads reports from
 							     here (Trevor, 2026-10-19); admins also have them in the menu. -->
 							<SettingRow

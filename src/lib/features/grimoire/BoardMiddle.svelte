@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Game } from '#lib/core/model/index.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
+	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import type { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
@@ -9,7 +10,7 @@
 	/**
 	 * What the middle of the Storyteller's board holds, as the players' grim does
 	 * (PlayerGrimMiddle): the open vote on a nomination, whose clock runs the count when it is
-	 * tapped (Trevor's pick, 2026-12-22: F), or else the call's faces.
+	 * tapped (Trevor's pick, 2026-12-22: F), on the clock picked in Theme > Board, or else the call's faces.
 	 */
 	interface Props {
 		game: Game;
@@ -20,6 +21,8 @@
 	}
 
 	let { game, votes, points, size, board }: Props = $props();
+	/** Read before a vote opens, so its clock is there at once. */
+	const clock = $derived(nominationClocks.active);
 	const seats = $derived(
 		votes.seats.map((s) => ({
 			seatId: s.seatId,
@@ -37,4 +40,5 @@
 		{board}
 		press={votes.step}
 		onCancel={() => votes.close()}
+		{clock}
 	/>{:else}<BoardCentreCall />{/if}

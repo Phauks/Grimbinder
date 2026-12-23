@@ -4,6 +4,7 @@
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { ClockLook } from '#lib/features/nomination-clock/clock-look.ts';
 	import TalkLeave from '#lib/features/voice/talks/TalkLeave.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -12,7 +13,8 @@
 	/**
 	 * The clock face in the middle of a vote: the votes so far in large figures, those needed
 	 * under them, and round its edge a mark for every player where they sit, which fills as the
-	 * count passes them. It turns gold once there are enough votes.
+	 * count passes them. It turns gold once there are enough votes. A clock from the Workshop puts
+	 * its own face and colours under the same count and marks, with a gold glow for enough.
 	 */
 	interface Props {
 		vote: ShownVote;
@@ -25,6 +27,8 @@
 		press?: DialPress;
 		/** A small X on the clock's edge. */
 		onCancel?: () => void;
+		/** Its look, when it isn't the app's own. */
+		clock?: ClockLook;
 		/** The clock's width and its foot's size, in px, for what keeps clear of them. */
 		width?: number;
 		foot?: { w: number; h: number };
@@ -37,6 +41,7 @@
 		controls,
 		press,
 		onCancel,
+		clock,
 		width = $bindable(0),
 		foot = $bindable({ w: 0, h: 0 })
 	}: Props = $props();
@@ -54,7 +59,16 @@
 	);
 </script>
 
-<div class="dial" data-enough={enough || undefined} bind:clientWidth={width}>
+<div
+	class="dial"
+	class:pictured={!!clock?.face}
+	data-enough={enough || undefined}
+	style:--face={clock?.face && `url(${clock.face})`}
+	style:--numbers={clock?.colors.numbers}
+	style:--marks={clock?.colors.marks}
+	style:--counted={clock?.colors.counted}
+	bind:clientWidth={width}
+>
 	<svg viewBox="-50 -50 100 100" aria-hidden="true">
 		{#each vote.order as seatId (seatId)}
 			{@const angle = angles.get(seatId)}
@@ -146,6 +160,23 @@
 	.dial[data-enough] line[data-passed][data-hand] {
 		stroke: var(--surface);
 	}
+	/* A clock of someone's own: the app only writes on it, inside its rim. */
+	.dial.pictured {
+		background: var(--face) center / cover no-repeat;
+		box-shadow: var(--shadow);
+		color: var(--numbers);
+	}
+	.dial.pictured[data-enough] {
+		box-shadow:
+			0 0 0 calc(0.16 * var(--u)) var(--heading),
+			0 0 calc(1.2 * var(--u)) calc(0.3 * var(--u)) var(--heading);
+	}
+	.dial.pictured svg {
+		color: var(--marks);
+	}
+	.dial.pictured line[data-passed][data-hand] {
+		stroke: var(--counted);
+	}
 	/* The whole face is the button; its next step sits under the count, clear of the name. */
 	.press {
 		position: absolute;
@@ -165,6 +196,13 @@
 	.glyph {
 		display: grid;
 		--icon-size: calc(0.2 * var(--dial));
+	}
+	.dial.pictured .press {
+		padding-block-end: calc(0.17 * var(--dial));
+		color: inherit;
+	}
+	.dial.pictured .glyph {
+		--icon-size: calc(0.15 * var(--dial));
 	}
 	.count[data-press] {
 		translate: 0 calc(-0.06 * var(--dial));
@@ -211,6 +249,13 @@
 		font-size: max(0.95rem, calc(0.15 * var(--dial)));
 		font-weight: 600;
 		opacity: 0.8;
+	}
+	.dial.pictured .votes {
+		font-size: calc(0.33 * var(--dial));
+	}
+	.dial.pictured .needed {
+		font-size: max(0.8rem, calc(0.115 * var(--dial)));
+		opacity: 1;
 	}
 	/* Above the name on the clock's top: a vote takes the middle from a private talk. */
 	.talk {

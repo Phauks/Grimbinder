@@ -1,5 +1,8 @@
 import { evictDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
+import { sha256Hex } from '../src/lib/core/codes/hash.ts';
+import moon from '../src/lib/core/nomination-clock/full-moon.fixture.json' with { type: 'json' };
+import { roomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts';
 import type { SeatId } from '../src/lib/core/model/index.ts';
 import type { HostView, PlayerView } from '../src/lib/core/sync/room-protocol.ts';
@@ -191,6 +194,37 @@ describe('what a phone may change', () => {
 		await host.until(() => !hostView(host).removed?.length, 'being let back in');
 		const back = await RoomPhone.connect(code, 'player', phone.key);
 		await back.until(() => view(back), 'joining again');
+	});
+});
+
+// Every device in a room shows the Storyteller's nomination clock (Trevor, 2026-12-22).
+describe("the board's nomination clock", () => {
+	const path = async (code: string, text: string) =>
+		`http://localhost${roomClockPath(code, await sha256Hex(new TextEncoder().encode(text)))}`;
+
+	it('goes up with the Storyteller key alone, and only when it reads as a clock', async () => {
+		const { code, host } = await openRoom();
+		const text = JSON.stringify(moon);
+		const put = async (key: string, file: string) =>
+			(
+				await roomObject(code).fetch(await path(code, file), {
+					method: 'PUT',
+					body: `${key}\n${file}`
+				})
+			).status;
+		expect(await put(newKey(), text)).toBe(403);
+		expect(await put(host.key, JSON.stringify({ ...moon, face: 'https://x.test/a.png' }))).toBe(
+			422
+		);
+		expect((await roomObject(code).fetch(await path(code, text))).status).toBe(404);
+		expect(await put(host.key, text)).toBe(204);
+		const loaded = await roomObject(code).fetch(await path(code, text));
+		expect(await loaded.json()).toEqual(moon);
+
+		// The room keeps one: the next takes its place.
+		const other = JSON.stringify({ ...moon, id: 'other' });
+		expect(await put(host.key, other)).toBe(204);
+		expect((await roomObject(code).fetch(await path(code, text))).status).toBe(404);
 	});
 });
 

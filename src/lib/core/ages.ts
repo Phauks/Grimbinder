@@ -1,0 +1,23 @@
+/**
+ * How old someone must be for each part of the app, the one place that says so (Trevor,
+ * 2026-12-22: "a consolidated space to identify age requirements"). Every screen and message
+ * that names an age reads it here, and the Age requirements page (/ages) lists them. His picks,
+ * the same day: 13 for an account and for calls, 18 for public games, being recorded and paying.
+ */
+export const AGES = {
+	account: 13,
+	/** Voice and video in a room, with or without an account. */
+	call: 13,
+	/** Listing or joining one: the others may be strangers. */
+	'public-games': 18,
+	/** A recording can be downloaded and shared. */
+	recording: 18,
+	/** Paying for a plan; anyone at the table may use what it brings. */
+	pro: 18
+} as const;
+
+/** What an account's one yes to "Are you 18 or over?" covers. */
+export type AdultFeature = 'public-games' | 'recording' | 'pro';
+
+/** The age that yes is about. */
+export const ADULT_AGE = 18;

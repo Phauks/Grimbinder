@@ -82,10 +82,12 @@
 	const electedRole = $derived(
 		policies.electedWin?.role ?? policies.killedWin?.role ?? game.types.at(-1)?.id ?? ''
 	);
-	const powers: { value: SpacePower; label: string }[] = POWERS.map((power) => ({
-		value: power,
-		label: power === 'none' ? t('common.none') : powerName(power)
-	}));
+	const powers = $derived(
+		POWERS.map((power): { value: SpacePower; label: string } => ({
+			value: power,
+			label: power === 'none' ? t('common.none') : powerName(game, power)
+		}))
+	);
 </script>
 
 <BuilderRow
@@ -186,7 +188,7 @@
 						<b class="tone">{t('elections.wins', { team: teamName(game, team) })}</b>
 					{:else}
 						<span class="number">{i + 1}</span>
-						{#if power}<span>{powerName(power)}</span>{/if}
+						{#if power}<span>{powerName(game, power)}</span>{/if}
 						{#if veto?.card === track.card && veto.from === i + 1}
 							<small>{t('elections.vetoOpens')}</small>
 						{/if}

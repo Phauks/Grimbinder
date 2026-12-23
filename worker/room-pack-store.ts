@@ -1,11 +1,14 @@
 /**
  * The packs a Storyteller's device puts in its room: the character art it offers
- * (core/sync/room-art.ts) and the sound packs its moments play (core/sync/room-sound-packs.ts).
+ * (core/sync/room-art.ts), the sound packs its moments play (core/sync/room-sound-packs.ts) and
+ * the nomination clock its board shows (core/sync/room-clock.ts).
  */
 import { readArtPack } from '../src/lib/core/art/art-pack.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
+import { readClockFile } from '../src/lib/core/nomination-clock/clock-file.ts';
 import { readSoundPack } from '../src/lib/core/sound/sound-pack.ts';
 import { MAX_ROOM_ART_BYTES, setRoomArt } from '../src/lib/core/sync/room-art.ts';
+import { MAX_ROOM_CLOCK_BYTES } from '../src/lib/core/sync/room-clock.ts';
 import { splitUpload } from '../src/lib/core/sync/room-images.ts';
 import { setRoomNeeds } from '../src/lib/core/sync/room-needs.ts';
 import type { ClientMessage } from '../src/lib/core/sync/room-protocol.ts';
@@ -132,6 +135,21 @@ export function roomArt(
 		key: 'art',
 		max: MAX_ROOM_ART_BYTES,
 		reads: (json, size) => readArtPack(json, size).ok
+	});
+}
+
+/** The nomination clock on the board. The room keeps one; uploading another replaces it. */
+export function roomClock(
+	storage: DurableObjectStorage,
+	request: Request,
+	room: RoomState | undefined,
+	hash: string,
+	touch: () => Promise<void>
+): Promise<Response> {
+	return roomPack(storage, request, room, hash, touch, {
+		key: 'clock',
+		max: MAX_ROOM_CLOCK_BYTES,
+		reads: (json, size) => readClockFile(json, size).ok
 	});
 }
 

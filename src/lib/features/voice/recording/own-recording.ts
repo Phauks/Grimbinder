@@ -1,4 +1,4 @@
-import { sayAdult } from '#lib/features/account/adult-check.svelte.ts';
+import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 
 /** What one of this person's two Record switches changes. */
@@ -20,7 +20,7 @@ export async function chooseOwnRecording(
 	const voice = change.voice ?? me;
 	const cam = change.camera ?? camera;
 	const turningOn = (voice && !me) || (cam && !camera);
-	const adult = turningOn ? await sayAdult('record') : me || camera;
+	const adult = turningOn ? await ensureAdult('recording') : me || camera;
 	if (turningOn && !adult) return false;
 	call.control({ type: 'voice-record-me', voice, camera: cam, adult });
 	return true;
