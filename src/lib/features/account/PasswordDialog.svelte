@@ -6,11 +6,12 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
+	import { withIdentity } from './identity.svelte.ts';
 	import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from './account-protocol.ts';
 
 	/**
-	 * Sets or replaces the password; Enter saves. Being signed in is enough (an emailed code
-	 * signs in too), and every other device is signed out.
+	 * Sets or replaces the password; Enter saves. The server asks this person to confirm it's
+	 * them first (identity.svelte.ts), and every other device is signed out.
 	 */
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -31,7 +32,7 @@
 		busy = true;
 		error = '';
 		try {
-			account.updated(await accountApi.setPassword(valid));
+			account.updated(await withIdentity(() => accountApi.setPassword(valid)));
 			open = false;
 			toast(t('account.password.saved'));
 		} catch (e) {
