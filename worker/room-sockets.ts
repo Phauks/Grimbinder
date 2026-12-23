@@ -1,4 +1,5 @@
 /** Sending to and closing a room's WebSockets, shared by the room and its transfers. */
+import type { RefusedReason } from '../src/lib/core/sync/room-protocol.ts';
 import type { ServerMessage } from '../src/lib/core/sync/room.ts';
 
 /**
@@ -43,10 +44,18 @@ export function closeSocket(ws: WebSocket, code: number, reason: string): void {
 	}
 }
 
+/** Turns a device away: why, for its app to act on, then the socket closes. */
+export function refuse(ws: WebSocket, reason: RefusedReason, code: number, closing: string): void {
+	send(ws, { type: 'refused', reason });
+	closeSocket(ws, code, closing);
+}
+
+/** A socket whose room was closed or never opened. */
+export const refuseNoRoom = (ws: WebSocket) => refuse(ws, 'no-room', 4404, 'No such room');
+
 /** A phone the Storyteller removed from the room for this game (plan J37). */
 export function refuseRemoved(ws: WebSocket): void {
-	send(ws, { type: 'refused', reason: 'removed' });
-	closeSocket(ws, 4403, 'Removed from the room');
+	refuse(ws, 'removed', 4403, 'Removed from the room');
 }
 
 /** The sockets of one member's phone, which may have the room open more than once. */
