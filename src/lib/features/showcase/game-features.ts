@@ -254,6 +254,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'call' }
 			},
 			{
+				id: 'call-float',
+				icon: 'openInNewTab',
+				title: 'showcase.callFloat',
+				line: 'showcase.callFloatLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-float-open"]'
+			},
+			{
 				id: 'chat',
 				icon: 'messages',
 				title: 'showcase.chat',

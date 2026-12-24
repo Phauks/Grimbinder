@@ -44,8 +44,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-move'; room: string; member?: string }
 	/** Show `speaker`'s face big here: their camera's large picture; none goes back to small. */
 	| { type: 'voice-spotlight'; speaker?: string }
-	/** Faces this device can't see now (scrolled away, or the app in the background): no camera of theirs. */
-	| { type: 'voice-unseen'; all?: true; speakers?: string[] }
+	/**
+	 * Faces this device can't see now (scrolled away, or the app in the background): no camera of
+	 * theirs. With `all`, `but` is the one its small call window still shows (M186).
+	 */
+	| { type: 'voice-unseen'; all?: true; but?: string; speakers?: string[] }
 	/**
 	 * This device turned its camera off or back on: the room stops sending it to anyone while
 	 * off, so the others see their picture in its place (Trevor, 2026-12-17: "replace black
@@ -456,7 +459,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-hand':
 			return typeof m.on === 'boolean' ? { type: m.type, on: m.on } : null;
 		case 'voice-unseen': {
-			if (m.all === true) return { type: 'voice-unseen', all: true };
+			if (m.all === true) {
+				const but = typeof m.but === 'string' && m.but.length <= 64 ? m.but : undefined;
+				return { type: 'voice-unseen', all: true, ...(but && { but }) };
+			}
 			const speakers = m.speakers ?? [];
 			return Array.isArray(speakers) &&
 				speakers.every((s) => typeof s === 'string' && s.length <= 64)
