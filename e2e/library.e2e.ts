@@ -191,6 +191,7 @@ test('one tap opens a folder or an item, and the rest is under its ⋯', async (
 		'Share',
 		'Download',
 		'Publish to the Workshop',
+		'Languages',
 		'Change kind',
 		'Folder and tags',
 		'Delete'

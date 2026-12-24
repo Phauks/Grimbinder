@@ -87,8 +87,6 @@ export const ICON_SLOTS = {
 	/** The call bar in a game (online play, Trevor 2026-12-17: "i meant actual in-game"). */
 	mic: { label: 'Microphone on', choices: ['ph:microphone'] },
 	camera: { label: 'Camera', choices: ['ph:video-camera'] },
-	/** A hand up to speak in the call: not a vote's (`vote`). */
-	callHand: { label: 'Raise hand to speak', choices: ['ph:hand-waving'] },
 	/** Pins a face first among the call's faces, several at once (Trevor, 2026-12-17). */
 	pinFace: { label: 'Pin', choices: ['ph:push-pin'] },
 	unpinFace: { label: 'Unpin', choices: ['ph:push-pin-slash'] },

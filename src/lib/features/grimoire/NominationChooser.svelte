@@ -5,15 +5,17 @@
 		mayNominate,
 		nominationsPerDay,
 		seatNominations,
+		storytellerNominates,
 		storytellerNominators,
 		storytellerNominee,
-		todaysNominations
+		todaysNominations,
+		type NominationPair
 	} from '#lib/core/rules/day/nominations.ts';
 	import { seatLabel, seatName } from '#lib/features/game/seat-label.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
-	import { recordNomination } from './record-nomination.ts';
+	import { HOST, recordNomination } from './record-nomination.ts';
 	import SeatChooser from '#lib/features/grimoire/seats/SeatChooser.svelte';
 
 	/**
@@ -21,7 +23,8 @@
 	 * nomination marks and the seat sheet's rows (Track nominations). Each row shows whether
 	 * that player has nominated and been nominated today (Trevor, 2026-10-24), and only players
 	 * who may nominate are offered as the nominator: not the dead, unless their character says
-	 * so (`mayNominate`, https://wiki.bloodontheclocktower.com/Glossary, "Nomination").
+	 * so (`mayNominate`, https://wiki.bloodontheclocktower.com/Glossary, "Nomination"). While only
+	 * the Storyteller nominates (the Bishop), they are offered before any player.
 	 */
 	interface Props {
 		grimoire: Grimoire;
@@ -29,7 +32,7 @@
 		/** The seat and the side being chosen; undefined while closed. */
 		asking?: { seatId: SeatId; side: 'made' | 'received' };
 		/** A nomination was recorded or changed: what it sets off (NominationAsk). */
-		onNominated?: (nomination: { nominator: SeatId; nominee: SeatId }) => void;
+		onNominated?: (nomination: NominationPair) => void;
 	}
 
 	let { grimoire, characters, asking = $bindable(), onNominated }: Props = $props();
@@ -44,6 +47,10 @@
 	});
 	/** Who a seat nominated may be the Storyteller (the Atheist on the script). */
 	const storyteller = $derived(asking?.side === 'made' && storytellerNominee(game, characters));
+	/** Only the Storyteller nominates now (the Bishop), so they are the first answer. */
+	const byHost = $derived(
+		asking?.side === 'received' && storytellerNominates(game, characters).length > 0
+	);
 
 	/**
 	 * The seat nominated the Storyteller: a new nomination, or in place of its latest one when
@@ -70,7 +77,7 @@
 		);
 	}
 
-	function choose(other: SeatId | undefined) {
+	function choose(other: SeatId | typeof HOST | undefined) {
 		const ask = asking;
 		asking = undefined;
 		if (!ask) return;
@@ -101,6 +108,7 @@
 		? (seatId) => today.made.has(seatId) || mayNominate(game, seatId, characters)
 		: undefined}
 	onNone={() => choose(undefined)}
+	onHost={byHost ? () => choose(HOST) : undefined}
 	onStoryteller={storyteller ? chooseStoryteller : undefined}
 	onChoose={(other) => choose(other)}
 >

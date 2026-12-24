@@ -11,8 +11,9 @@
 	import { designerKey, modeJson, type DesignerFile } from './mode-items.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
-	import { entry, type ItemActions } from './item-actions.ts';
+	import { entry, languagesEntry, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import { playFile } from './play-file.ts';
@@ -61,6 +62,7 @@
 				: []),
 			entry('download', download),
 			entry('publish', () => (publishing = true)),
+			languagesEntry(itemKey),
 			entry('delete', () => (deleting = true))
 		]
 	});
@@ -96,6 +98,7 @@
 	title={t('modes.add.deleteConfirm', { name: mode.name })}
 	danger
 	onConfirm={() => {
+		forgetLanguages(itemKey);
 		removeMode(mode);
 		open = false;
 	}}
