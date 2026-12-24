@@ -345,7 +345,7 @@ describe('publicProjection', () => {
 	it("shows a Traveller's character only when the caller says the town knows it", () => {
 		const s = busyGame();
 		const travellers = new Set(['beggar']);
-		const shown = publicProjection(s.game, (id) => travellers.has(id));
+		const shown = publicProjection(s.game, (seat) => travellers.has(seat.characterId!));
 		expect(shown.seats.flatMap((seat) => (seat.traveller ? [seat.traveller] : []))).toEqual([
 			'beggar'
 		]);

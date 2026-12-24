@@ -25,6 +25,25 @@ export function roomJoinPath(code: string): ResolvedPathname {
 	return `${resolve('/join')}#${code}` as ResolvedPathname;
 }
 
+/** The room code in Join game's own address (`/join#<code>`), or null when its hash is anything else. */
+export function roomInJoinHash(hash: string): string | null {
+	return normaliseRoomCode(hash.slice(1));
+}
+
+/** Whether an address holds one frame of an animated code (core/codes/qr-frames.ts). */
+export function isCodeFrame(hash: string): boolean {
+	return /[#&]q=/.test(hash);
+}
+
+/**
+ * The tab an address asks Join game for: `#public` the listed games; a room's code, or one
+ * frame of an animated code, the code form. Undefined when it asks for neither.
+ */
+export function joinTabInHash(hash: string): 'private' | 'public' | undefined {
+	if (hash === '#public') return 'public';
+	return roomInJoinHash(hash) || isCodeFrame(hash) ? 'private' : undefined;
+}
+
 /** Join game's address for a shared room link; undefined for any other address. */
 export function sharedRoomPath(url: Pick<URL, 'pathname' | 'hash'>): ResolvedPathname | undefined {
 	if (url.hash !== PICK) return undefined;

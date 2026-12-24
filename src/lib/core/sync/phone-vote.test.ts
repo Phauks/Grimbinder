@@ -10,7 +10,8 @@ import { publicProjection } from './public-projection.ts';
 import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
-	const traveller = (id: string) => s.characters.get(id)?.type === 'traveller';
+	const traveller = (seat: { characterId?: string }) =>
+		s.characters.get(seat.characterId ?? '')?.type === 'traveller';
 	const { seats } = publicProjection(game, traveller, undefined, undefined, s.characters);
 	return phoneVote(game, seats, s.seat(nominee), s.characters)!;
 };
@@ -105,7 +106,8 @@ describe('opening a vote on players’ phones', () => {
 describe('whom players may nominate from their own devices', () => {
 	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
 	const offer = (s: Scenario, game = s.game, day = true) => {
-		const traveller = (id: string) => s.characters.get(id)?.type === 'traveller';
+		const traveller = (seat: { characterId?: string }) =>
+			s.characters.get(seat.characterId ?? '')?.type === 'traveller';
 		const { seats } = publicProjection(game, traveller, undefined, undefined, s.characters);
 		return nominationOffer(game, seats, day, s.characters);
 	};

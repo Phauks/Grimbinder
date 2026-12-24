@@ -157,6 +157,14 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	48: (file) =>
 		isObject(file.game) && isObject(file.game.setup)
 			? { ...file, game: { ...file.game, setup: rulesBefore49(file.game.setup) } }
+			: file,
+	// 50 let each game say how it treats late players (Trevor, 2026-12-24). A game with a type that
+	// joins treated them all as Blood on the Clocktower treats its Travellers, so it keeps that.
+	49: (file) =>
+		isObject(file.game) &&
+		Array.isArray(file.game.types) &&
+		file.game.types.some((type) => isObject(type) && type.role === 'joins')
+			? { ...file, game: { latePlayers: CLOCKTOWER_LATE_PLAYERS_BEFORE_50, ...file.game } }
 			: file
 };
 
@@ -249,6 +257,16 @@ const CLOCKTOWER_LIMITS_BEFORE_25 = {
 	livingOnly: true,
 	nominatedOnce: true,
 	executionsPerDay: 1
+};
+
+/** How every game with a type that joins treated late players until revision 50. */
+const CLOCKTOWER_LATE_PLAYERS_BEFORE_50 = {
+	join: 'any-time',
+	character: 'own-type',
+	team: 'host',
+	known: true,
+	removed: 'exile',
+	counted: false
 };
 
 export type Upgraded = { ok: true; file: unknown } | { ok: false; issues: string[] };

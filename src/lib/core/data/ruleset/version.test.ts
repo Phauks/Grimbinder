@@ -40,7 +40,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		11: '6e4ccbdbbdced836',
 		12: '604ed07182100c06',
 		13: '1c36746d1f0f458e',
-		14: '119fa793ca16298a'
+		14: '119fa793ca16298a',
+		15: '2e31b4fd26539b60'
 	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',

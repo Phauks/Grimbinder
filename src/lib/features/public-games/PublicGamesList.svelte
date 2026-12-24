@@ -6,12 +6,13 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
 	import {
-		PUBLIC_TAGS,
+		SHOWN_TAGS,
 		filterPublicGames,
 		seatedCount,
 		type PublicGame,
 		type PublicLanguage,
-		type PublicTag
+		shownTags,
+		type ShownTag
 	} from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
@@ -21,6 +22,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -35,6 +37,7 @@
 		languageOptions,
 		regionName,
 		seatsText,
+		spectatorsText,
 		startText,
 		tagText
 	} from './public-game-text.ts';
@@ -60,18 +63,22 @@
 	/** The phone's Filters sheet; "" for any. */
 	let language = $state<PublicLanguage | ''>('');
 	let freeSeat = $state(false);
-	let tags = $state<PublicTag[]>([]);
+	let tags = $state<ShownTag[]>([]);
 	let filters = $state(false);
 
 	const shown = $derived(
-		filterPublicGames(games ?? [], {
-			search,
-			// The header filters stand in for these on a laptop.
-			game: (!wide.current && game) || undefined,
-			language: (!wide.current && language) || undefined,
-			freeSeat,
-			tags
-		})
+		filterPublicGames(
+			games ?? [],
+			{
+				search,
+				// The header filters stand in for these on a laptop.
+				game: (!wide.current && game) || undefined,
+				language: (!wide.current && language) || undefined,
+				freeSeat,
+				tags: wide.current ? undefined : tags
+			},
+			tagText
+		)
 	);
 
 	async function load() {
@@ -112,7 +119,8 @@
 	const subline = (g: PublicGame) => [g.script, g.game.name].filter(Boolean).join(' · ');
 	const fill = (g: PublicGame) => (g.seats.length ? seatedCount(g) / g.seats.length : 0);
 
-	type Column = 'name' | 'language' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
+	type Column =
+		'name' | 'language' | 'spectators' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
 	const columns = $derived<DataColumn<Column, PublicGame>[]>([
 		{
 			id: 'name',
@@ -132,6 +140,17 @@
 			wider: true,
 			width: 'minmax(6.5rem, 1fr)',
 			value: (g) => languageName(g.listing.language)
+		},
+		{
+			// Whether people may watch without a seat (Trevor picked A, 2026-12-23).
+			id: 'spectators',
+			label: t('public-games.spectators'),
+			flush: true,
+			wide: true,
+			// Narrower, a crossed-out eye by the name marks a room that keeps them out.
+			wider: true,
+			width: 'minmax(5rem, 1fr)',
+			value: (g) => spectatorsText(g)
 		},
 		{
 			id: 'host',
@@ -172,7 +191,8 @@
 			wide: true,
 			wider: true,
 			width: 'minmax(4rem, 1.5fr)',
-			value: (g) => g.listing.tags.map(tagText).join(', ')
+			// Each tag once in the Filters popover, not each combination of them.
+			value: (g) => shownTags(g).map(tagText)
 		},
 		{
 			id: 'ping',
@@ -185,7 +205,7 @@
 		}
 	]);
 
-	function toggleTag(tag: PublicTag) {
+	function toggleTag(tag: ShownTag) {
 		tags = tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag];
 	}
 </script>
@@ -241,8 +261,10 @@
 							{#if column.id === 'name'}
 								<span class="two">
 									<span class="title-row"
-										><span class="title">{g.listing.name}</span>{#if g.own?.length}<OwnMark
-											/>{/if}</span
+										><span class="title">{g.listing.name}</span>{#if g.noSpectators}<span
+												class="no-watch lang-line"
+												><Icon name="hide" label={t('public-games.noSpectators')} /></span
+											>{/if}{#if g.own?.length}<OwnMark />{/if}</span
 									>
 									<span class="sub"
 										>{subline(g)}<span class="lang-line"
@@ -258,7 +280,10 @@
 									{/if}
 								</span>
 								<span class="figs">
-									<span class="fig"><PingBars ms={pings.get(g.code)} bare /> {seatsText(g)}</span>
+									<span class="fig"
+										><PingBars ms={pings.get(g.code)} bare />
+										{seatsText(g)}</span
+									>
 									<span class="sub"
 										>{g.playing
 											? t('public-games.playingPhase', { phase: phaseText(g.playing) })
@@ -268,6 +293,7 @@
 							{:else if column.id === 'language'}<span class="num"
 									>{languageName(g.listing.language)}</span
 								>
+							{:else if column.id === 'spectators'}<span class="num">{spectatorsText(g)}</span>
 							{:else if column.id === 'code'}<span class="num">{formatRoomCode(g.code)}</span>
 							{:else if column.id === 'seats'}<span class="stack"
 									><span class="num">{seatsText(g)}</span><span class="meter"
@@ -280,7 +306,7 @@
 											>{phaseText(g.playing)}</span
 										></span
 									>{:else}{startText(g.listing.startsAt, now)}{/if}
-							{:else if column.id === 'tags'}<ListingTags tags={g.listing.tags} one />
+							{:else if column.id === 'tags'}<ListingTags tags={shownTags(g)} one />
 							{:else}<span class="stack"
 									><PingBars ms={pings.get(g.code)} />{#if g.country}<span class="sub"
 											>{regionName(g.country)}</span
@@ -310,7 +336,7 @@
 		/>
 		<fieldset class="tag-pick">
 			<legend>{t('public-games.tags')}</legend>
-			{#each PUBLIC_TAGS as tag (tag)}<Chip
+			{#each SHOWN_TAGS as tag (tag)}<Chip
 					pressed={tags.includes(tag)}
 					onclick={() => toggleTag(tag)}>{tagText(tag)}</Chip
 				>{/each}
@@ -366,6 +392,19 @@
 		display: grid;
 		min-inline-size: 0;
 	}
+	/* Without a Spectators column, only a room that keeps them out is marked. */
+	.no-watch {
+		display: inline-flex;
+		align-self: center;
+		margin-inline-start: 0.35em;
+		flex: none;
+		color: var(--on-surface-muted);
+		vertical-align: middle;
+	}
+	.no-watch :global(svg) {
+		inline-size: 1.1em;
+		block-size: 1.1em;
+	}
 	.figs {
 		display: grid;
 		justify-items: end;
@@ -383,7 +422,7 @@
 			display: none;
 		}
 	}
-	/* So is the language, once the widest tables show its column. */
+	/* So are the language and the spectators mark, once the widest tables show their columns. */
 	@container data-table (min-width: 57rem) {
 		.lang-line {
 			display: none;
