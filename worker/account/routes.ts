@@ -56,6 +56,7 @@ import { accountType } from './account-type.ts';
 import type { AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
 import { isLeaked, isPersonal } from './password-check.ts';
+import type { LiveGameIndex } from '../live-games.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
 import { logSecurity } from '../security-log.ts';
 import type { FriendsEnv } from '../friends/routes.ts';
@@ -102,6 +103,8 @@ export type Env = AccountEnv &
 		OTHER_SITES?: string;
 		/** Call recordings (room-record.ts): an account's own go when it is deleted. */
 		RECORDINGS?: R2Bucket;
+		/** Where each account's game alert is (game-alerts.ts), for its export and deletion. */
+		LIVE_GAMES: DurableObjectNamespace<LiveGameIndex>;
 	};
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */

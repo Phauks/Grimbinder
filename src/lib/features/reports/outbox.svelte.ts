@@ -1,3 +1,4 @@
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { markSent, parseOutbox, sendLater, type StoredOutbox } from './outbox.ts';
 import { sendReport } from './reports-api.ts';
@@ -49,6 +50,8 @@ export class ReportOutbox {
 
 	/** Saves the report on this device, then tries to send it now. */
 	async send(draft: ReportDraft): Promise<SendResult> {
+		// The Features page's people are made up: there is nobody to look into.
+		if (inSampleFrame() && draft.kind === 'removal') return { status: 'refused' };
 		const sendId = crypto.randomUUID();
 		this.#reload();
 		const saved = this.#write({
