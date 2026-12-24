@@ -20,7 +20,7 @@ nat/net.sh up && nat/run.sh && nat/upload.sh 12 -people 13 -hd && nat/net.sh dow
 
 ## Not built
 
-- Captions and recording on our servers read the call through Cloudflare's WebSocket adapters, which the program doesn't have.
+- Recording a game and its transcript read the call through Cloudflare's WebSocket adapters, which the program doesn't have. Live captions are written on each reader's own device and work (`captions.spike.ts`).
 - The program gives voices no priority over pictures when the host's upload is full.
 - Voices and pictures are readable inside the program: nothing encrypts them from the host.
 - There is no button in the app: the test asks the room for the key itself.

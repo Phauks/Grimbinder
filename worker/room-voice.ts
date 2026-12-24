@@ -256,7 +256,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
-	retryLater(host, sfu, room, nextRetry(state, Date.now()));
+	retryLater(host, room, nextRetry(state, Date.now()));
 }
 
 /** The room each call's last sync saw, so a timed retry follows later joins and moves. */
@@ -265,7 +265,7 @@ const lastRoom = new WeakMap<DurableObjectState, RoomState>();
 const retries = new WeakMap<DurableObjectState, { at: number; timer: number }>();
 
 /** Syncs again at `at`, for what the SFU refused or didn't stop (`nextRetry`), or sooner if one will. */
-function retryLater(host: VoiceHost, sfu: Sfu, room: RoomState, at: number | undefined): void {
+function retryLater(host: VoiceHost, room: RoomState, at: number | undefined): void {
 	lastRoom.set(host.ctx, room);
 	const planned = retries.get(host.ctx);
 	if (at === undefined || (planned && planned.at <= at)) return;
@@ -276,7 +276,9 @@ function retryLater(host: VoiceHost, sfu: Sfu, room: RoomState, at: number | und
 			void serial(host.ctx, async () => {
 				const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 				const latest = lastRoom.get(host.ctx);
-				if (voice && hasMedia(voice) && latest) await syncAll(host, sfu, latest);
+				// Asked again now: the call may have moved to another call service since this was planned.
+				const now = callSfu(host);
+				if (now && voice && hasMedia(voice) && latest) await syncAll(host, now, latest);
 			}).catch((error: unknown) => console.error('voice retry', String(error)));
 		},
 		Math.max(0, at - Date.now()) + 100
