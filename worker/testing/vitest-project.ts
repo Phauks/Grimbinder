@@ -70,7 +70,11 @@ export const workerTests: TestProjectConfiguration = {
 					ADMINS_TRUST_PREVIEW_SIGN_IN: 'on',
 					OTHER_SITES: 'off',
 					// The pretend one, which takes no money (payments/adapters/practice.ts).
-					PAYMENT_PROVIDER: 'practice-test'
+					PAYMENT_PROVIDER: 'practice-test',
+					// The Discord bot; the tests that use it answer for Discord (discord/discord.test.ts).
+					DISCORD_APP_ID: '1000',
+					DISCORD_CLIENT_SECRET: 'test-only',
+					DISCORD_BOT_TOKEN: 'test-only'
 				}
 			}
 		})

@@ -114,6 +114,7 @@ import {
 } from './room-accounts.ts';
 import type { FriendBook } from './friends/book.ts';
 import type { AccountEnv } from './account/objects.ts';
+import { tellDiscord, type DiscordEnv } from './discord/group-posts.ts';
 import { recordGame } from './friends/routes.ts';
 import type { DataBinding } from './shared-data.ts';
 import {
@@ -150,7 +151,7 @@ import { DeviceSockets } from './device-sockets.ts';
 import { cryptoRandom } from './random.ts';
 
 export interface RoomEnv
-	extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv, MaintenanceEnv {
+	extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv, DiscordEnv, MaintenanceEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
@@ -210,9 +211,11 @@ export class Room extends DurableObject<RoomEnv> {
 			finish,
 			ended
 		);
+		const { groups } = await roomFriendsView(this.ctx);
 		await this.ctx.storage.deleteAll();
 		if (code) await liveGameIndex(this.env).remove(code);
 		if (last) await sendFinished(this.env, last);
+		await tellDiscord(this.env, groups);
 	}
 
 	/**

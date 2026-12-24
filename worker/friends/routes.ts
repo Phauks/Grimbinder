@@ -30,6 +30,7 @@ import {
 } from '../../src/lib/features/account/account-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { nameStub, userStub, type AccountEnv } from '../account/objects.ts';
+import type { DiscordEnv } from '../discord/group-posts.ts';
 import type { ScheduleRinger } from '../schedule-ringer.ts';
 import { remote, type DataBinding } from '../shared-data.ts';
 import type { PushEnv } from '../push.ts';
@@ -45,7 +46,7 @@ import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
 import { handleFriendScripts } from './scripts.ts';
 
-export interface FriendsEnv extends AccountEnv, PushEnv {
+export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 	/** Groups by join code (plan F6). */
 	FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
