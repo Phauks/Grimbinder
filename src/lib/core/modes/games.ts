@@ -11,6 +11,8 @@ import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { GameHeader } from '#lib/core/data/ruleset/read.ts';
 import { readCards } from '#lib/core/data/info-token-cards.ts';
+import type { PlacedCharacter } from '#lib/core/rules/night/night-order.ts';
+import { gameNightSheet } from '#lib/core/rules/night/game-sheet.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import type { AnyGameFile, GameFile, TableFile } from './types.ts';
 
@@ -88,15 +90,17 @@ export function checkGames(
 
 /**
  * A game of one's own (`GameFile`, made in the Mode builder) as the ruleset a script carries
- * (`_meta.game`) and play reads: its header, every part, its info token cards and its fonts. Where its rules come from is its
+ * (`_meta.game`) and play reads: its header, every part, its info token cards, its fonts and its characters' night order. Where its rules come from is its
  * first source, or nothing when no page describes it.
  */
 export function gameFileRuleset(file: GameFile): Ruleset {
 	const cards = readCards(file.infoTokens, 'infoTokens', new Issues());
+	const nightSheet = gameNightSheet((file.characters ?? []) as unknown as PlacedCharacter[]);
 	return {
 		...headerOf(file),
 		...(cards.length ? { infoTokens: cards } : {}),
 		...(file.fonts ? { fonts: file.fonts } : {}),
+		...(nightSheet ? { nightSheet } : {}),
 		...file.game
 	};
 }

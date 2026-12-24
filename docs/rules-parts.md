@@ -333,7 +333,7 @@ Every key a character's rules block may have. Each is one file in
 **Info token characters.** The characters its night step’s info tokens show, filled in.
 
 - Part: `src/lib/core/data/parts/info-token-characters.ts`
-- Read by: `core/rules/night/info-token-characters.ts`
+- Read by: `core/modes/game-contents.ts`, `core/rules/night/info-token-characters.ts`
 
 ### jinxes
 

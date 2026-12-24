@@ -3,6 +3,8 @@
  * the night order with TPI's night text (Trevor, 2026-10-15). Built from core's script, jinx and
  * night-order rules; nothing here is authored rules text.
  */
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
 import {
 	type Character,
 	type CharacterId,
@@ -155,7 +157,7 @@ export function playerNight(
 ): PlayerNight {
 	const order = nightOrder({
 		night,
-		sheet: data.nightSheet,
+		sheet: nightSheetOf(rulesetOf(script), data),
 		official: data.byId,
 		inPlay: characters,
 		// Always lay out Minion and Demon info: the player view doesn't know the player count.

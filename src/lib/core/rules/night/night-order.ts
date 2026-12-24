@@ -241,6 +241,9 @@ function numberFor(character: Character, night: Night): number | undefined {
 	return night === 'first' ? character.firstNight : character.otherNight;
 }
 
+/** What a character's place in the night is read from. */
+export type PlacedCharacter = Pick<Character, 'id' | 'rules'>;
+
 /**
  * TPI's sheet for one night with each character it doesn't list placed by its own `nightOrder`
  * (M59): right after the step it names, following chains through characters that aren't in
@@ -251,7 +254,7 @@ function numberFor(character: Character, night: Night): number | undefined {
 export function sheetWithOwnPlaces(
 	list: readonly string[],
 	night: Night,
-	known: Iterable<Character>
+	known: Iterable<PlacedCharacter>
 ): string[] {
 	const out = [...list];
 	const listed = new Set(list);
