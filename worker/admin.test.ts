@@ -567,13 +567,22 @@ describe('what an admin does about someone', () => {
 		await RECORDINGS.put(peopleKey(id), JSON.stringify(people));
 		await RECORDINGS.put(ownedKey(owner.id, id), '');
 		const url = new URL(ADMIN_ACT_API, SITE);
-		const request = new Request(url, {
-			method: 'POST',
-			headers: { Origin: SITE, 'Content-Type': 'application/json', Cookie: admin.cookie! },
-			body: JSON.stringify(acting)
-		});
-		const done = await handleAdminAct(request, { ...testEnv, RECORDINGS }, url);
-		expect(done?.status).toBe(200);
+		const remove = () =>
+			handleAdminAct(
+				new Request(url, {
+					method: 'POST',
+					headers: { Origin: SITE, 'Content-Type': 'application/json', Cookie: admin.cookie! },
+					body: JSON.stringify(acting)
+				}),
+				{ ...testEnv, RECORDINGS },
+				url
+			);
+		// Its game can't be told to stop, so nothing is deleted and the admin can try again.
+		await RECORDINGS.put(peopleKey(id), JSON.stringify({ ...people, room: 'nowhere' }));
+		expect((await remove())?.status).toBe(503);
+		expect((await RECORDINGS.list({ prefix: 'rec/' })).objects).toHaveLength(1);
+		await RECORDINGS.put(peopleKey(id), JSON.stringify(people));
+		expect((await remove())?.status).toBe(200);
 		expect((await RECORDINGS.list({ prefix: 'rec/' })).objects).toEqual([]);
 		expect((await RECORDINGS.list({ prefix: 'owned/' })).objects).toEqual([]);
 		expect((await owner.session()).user?.notices).toMatchObject([

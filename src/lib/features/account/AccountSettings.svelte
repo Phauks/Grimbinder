@@ -32,6 +32,7 @@
 	import SecondStepRow from './SecondStepRow.svelte';
 	import { withIdentity } from './identity.svelte.ts';
 	import { account } from './account.svelte.ts';
+	import { deviceAccounts } from './device-accounts.ts';
 	import { readSignInHash, type DeviceSession } from './account-protocol.ts';
 	import ChangeEmailDialog from './ChangeEmailDialog.svelte';
 	import { exportFileName } from './export-file.ts';
@@ -134,9 +135,18 @@
 
 	// This device's own row signs out here: there is no app header with an account card any more
 	// (2026-10-22).
+	let nextAccount = $state('');
+	let confirmSignOut = $state(false);
 	const signOutHere = () =>
 		act(async () => {
-			await account.signOut();
+			// Another account comes into use then, which is said first (Trevor, 2026-12-23).
+			const next = account.others > 0 && (await deviceAccounts.list()).find((one) => !one.inUse);
+			if (next) {
+				nextAccount = next.username ?? shownEmail(next.email);
+				confirmSignOut = true;
+				return;
+			}
+			await deviceAccounts.signOut();
 			toast(t('account.signedOut'));
 		});
 
@@ -235,7 +245,9 @@
 			}
 			await withIdentity(accountApi.deleteAccount);
 			confirmDelete = false;
-			account.forget();
+			await deviceAccounts.forget();
+			const next = account.others > 0 ? (await deviceAccounts.list())[0] : undefined;
+			if (next) await deviceAccounts.switchTo(next.id);
 			toast(t('account.data.deleted'));
 		});
 
@@ -248,6 +260,26 @@
 		return given ? t('plans.given.type', { type, howLong: givenWords(given) }) : type;
 	}
 </script>
+
+<ConfirmDialog
+	bind:open={confirmSignOut}
+	title={t('account.switch.signOutTitle', {
+		name: account.user ? (account.user.username ?? shownEmail(account.user.email)) : ''
+	})}
+	description={t('account.switch.next', { name: nextAccount })}
+	onConfirm={() => act(() => deviceAccounts.signOut())}
+>
+	<Button
+		variant="quiet"
+		icon="signOut"
+		onclick={() =>
+			act(async () => {
+				await deviceAccounts.signOutOfAll();
+				confirmSignOut = false;
+			})}
+		disabled={busy}>{t('account.switch.signOutOfAll')}</Button
+	>
+</ConfirmDialog>
 
 <!-- In the Profile's Account sheet (Trevor, 2026-12-18: Profile and Account on one page, A). -->
 <div class="account-settings" data-testid="account-settings">

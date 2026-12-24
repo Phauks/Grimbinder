@@ -1,3 +1,4 @@
+import { inPlace } from '#lib/ui/storage-slot.ts';
 import { isClockId } from '#lib/core/nomination-clock/clock-file.ts';
 import {
 	DEFAULT_REMINDER_LINES,
@@ -141,7 +142,7 @@ export function parseBoardLooks(raw: unknown): BoardLooks {
 
 function read(): BoardLooks {
 	try {
-		return parseBoardLooks(JSON.parse(globalThis.localStorage?.getItem(KEY) ?? 'null'));
+		return parseBoardLooks(JSON.parse(globalThis.localStorage?.getItem(inPlace(KEY)) ?? 'null'));
 	} catch {
 		return { ...DEFAULT_BOARD_LOOKS };
 	}
@@ -153,7 +154,7 @@ class BoardLooksStore {
 	update(change: Partial<BoardLooks>): void {
 		this.current = parseBoardLooks({ ...this.current, ...change });
 		try {
-			globalThis.localStorage?.setItem(KEY, JSON.stringify(this.current));
+			globalThis.localStorage?.setItem(inPlace(KEY), JSON.stringify(this.current));
 		} catch {
 			// Storage blocked: the choice still applies for this visit.
 		}

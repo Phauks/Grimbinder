@@ -9,9 +9,11 @@
 	import { jinxesFor } from '#lib/core/data/jinxes.ts';
 	import CharacterPiece from './CharacterPiece.svelte';
 	import { officialData } from './game-data.svelte.ts';
+	import ReadAloudButton from '#lib/ui/primitives/ReadAloudButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
 	import CharacterSummary from './CharacterSummary.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { provideShownCharacter } from './character-context.ts';
 
 	interface Props {
@@ -33,6 +35,7 @@
 	clearTermHandler();
 	// Its own badge in the text draws the eye back to the summary at the top (Trevor, 2026-10-20).
 	let summaryEl = $state<HTMLElement>();
+	let jinxesEl = $state<HTMLElement>();
 	let pulse = $state(false);
 	provideShownCharacter({
 		id: () => character.id,
@@ -49,6 +52,8 @@
 	const jinxes = $derived(
 		officialData.current ? jinxesFor(officialData.current.jinxes, character.id) : []
 	);
+	/** Full screen, to read from across the table (Trevor, 2026-12-24: "to make big"). */
+	let fullScreen = $state(false);
 	/** Jinxes shown instead of the summary. */
 	let selected = $state<'jinxes'>();
 	// Back to the Summary whenever the dialog opens again or shows another character.
@@ -91,7 +96,12 @@
 		hideNav={!officialData.current}
 	>
 		{#if selected === 'jinxes'}
-			<section class="jinx-page" data-testid="jinx-section" aria-label={t('characters.jinxes')}>
+			<section
+				class="jinx-page"
+				bind:this={jinxesEl}
+				data-testid="jinx-section"
+				aria-label={t('characters.jinxes')}
+			>
 				<h3>{t('characters.jinxes')}</h3>
 				{#each jinxes as jinx (jinx.characters.join())}
 					<!-- The other character as a text-size badge across the section, the jinx indented
@@ -108,7 +118,22 @@
 			</section>
 		{/if}
 	</ContentsLayout>
+	<!-- Inside the dialog, so it stays open underneath, as a seat's sheet does. -->
+	<LazyDialog
+		load={() => import('#lib/features/show/ShowToPlayer.svelte')}
+		bind:open={fullScreen}
+		characters={[{ character, alignment: seat?.alignment ?? alignment }]}
+	/>
 	{#snippet headActions()}
+		<ReadAloudButton
+			target={selected === 'jinxes' ? jinxesEl : summaryEl}
+			subject="{character.id} {current}"
+		/>
+		<IconButton
+			icon="showToPlayer"
+			label={t('characters.fullScreen')}
+			onclick={() => (fullScreen = true)}
+		/>
 		{#if sourcePage}
 			<IconButton
 				icon="wiki"

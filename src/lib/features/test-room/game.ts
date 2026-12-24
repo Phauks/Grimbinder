@@ -179,7 +179,10 @@ export async function playGame(
 				else if (alive.length - 1 <= 2) winner = 'evil';
 			},
 			() =>
-				bots.every((b) => at(`day ${n}`)(b) && (b.view?.public?.today?.executions.length ?? 0) > 0),
+				bots.every((b) => {
+					const today = b.view?.public?.history?.stages.at(-1);
+					return at(`day ${n}`)(b) && today?.kind === 'day' && today.executed.length > 0;
+				}),
 			missing(at(`day ${n}`))
 		);
 	}

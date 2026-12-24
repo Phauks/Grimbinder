@@ -4,8 +4,10 @@
  */
 import { givenNow } from '#lib/core/payments/given-plan.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
+import { isPlaceOf } from '#lib/ui/storage-slot.ts';
 import { readStored, writeStoredText } from '#lib/ui/stored.ts';
-import { AccountApiError, accountApi } from './account-api.ts';
+import { AccountApiError, accountApi, callAs } from './account-api.ts';
+import { ACCOUNT_CHANNEL } from './account-protocol.ts';
 import type { AccountUser, EmailDelivery, SecondStep, SessionInfo } from './account-protocol.ts';
 
 export type AccountStatus = 'checking' | 'signed-out' | 'signed-in' | 'offline';
@@ -16,6 +18,10 @@ let delivery = $state<EmailDelivery | undefined>(undefined);
 let admin = $state(false);
 let pro = $state(false);
 let secondStep = $state<SecondStep | undefined>(undefined);
+/** Other accounts signed in on this device. */
+let others = $state(0);
+/** What this page has stored is this account's (storage-slot.ts). */
+let placed = $state(true);
 let checking: Promise<void> | undefined;
 /** Set while the last answer here was an admin's. It only decides what shows while asking again. */
 const ADMIN_HERE = 'grim-games:admin-here';
@@ -39,9 +45,25 @@ function apply(info: SessionInfo): void {
 	admin = user !== undefined && info.admin === true;
 	pro = user !== undefined && info.pro === true;
 	secondStep = user && info.secondStep;
-	rememberAdmin();
+	if (info.others !== undefined) others = info.others;
+	placed = isPlaceOf(user?.id);
+	// Switching: what is stored on this page is still the last account's.
+	if (placed) rememberAdmin();
+	callAs(user?.id, () => void account.refresh());
 	status = user ? 'signed-in' : 'signed-out';
 	if (before !== user?.id) for (const listener of listeners) listener(user);
+}
+
+/** The app's other tabs, told when the account in use changes here. */
+const tabs =
+	typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel(ACCOUNT_CHANNEL);
+tabs?.addEventListener('message', () => void account.refresh());
+
+/** After this tab changed who is in use. */
+function changed(info: SessionInfo): void {
+	generation++;
+	apply(info);
+	tabs?.postMessage('changed');
 }
 
 export const account = {
@@ -66,6 +88,20 @@ export const account = {
 	/** What an admin's account has left to do on this device; undefined for other accounts. */
 	get secondStep(): SecondStep | undefined {
 		return secondStep;
+	},
+	/** How many other accounts are signed in on this device. */
+	get others(): number {
+		return others;
+	},
+	set others(count: number) {
+		others = count;
+	},
+	/**
+	 * Whether what this page has stored is the account's own. False from switching until the page
+	 * reloads, which waits for a game on it to be left; until then nothing is synced.
+	 */
+	get placed(): boolean {
+		return placed;
 	},
 	/** How sign-in codes are delivered here; undefined until the first check. */
 	get delivery(): EmailDelivery | undefined {
@@ -97,14 +133,11 @@ export const account = {
 	},
 	/** After a successful code or link. */
 	signedIn(info: SessionInfo): void {
-		generation++;
-		apply(info);
+		// The one in use until now waits beside it.
+		changed({ ...info, others: others + (user && user.id !== info.user?.id ? 1 : 0) });
 	},
-	async signOut(): Promise<void> {
-		await accountApi.signOut();
-		generation++;
-		apply({ user: null, delivery: delivery ?? 'unavailable' });
-	},
+	/** Who is in use after this device's accounts changed here (device-accounts.ts). */
+	changed,
 	/** After the user's email or username changed: the same account, new details. */
 	updated(next: AccountUser): void {
 		if (user?.id === next.id) user = next;
@@ -112,11 +145,6 @@ export const account = {
 	/** After its plan changed, or was asked for again. */
 	planIs(paid: boolean): void {
 		pro = user !== undefined && (paid || givenNow(user.given, Date.now()));
-	},
-	/** After the account was deleted. */
-	forget(): void {
-		generation++;
-		apply({ user: null, delivery: delivery ?? 'unavailable' });
 	},
 	/** Runs `listener` whenever the signed-in user changes. Returns an unsubscribe function. */
 	onChange(listener: (user: AccountUser | undefined) => void): () => void {

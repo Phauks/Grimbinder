@@ -4,6 +4,7 @@
  * then the day log's notes). The words are History's own (`historyItems`).
  */
 /* eslint-disable grim/names-as-badges -- a saved text file, where names can only be words */
+import { isExiled } from '#lib/core/model/late-players.ts';
 import { loggedOn, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { plainText } from '#lib/core/text/rich.ts';
@@ -11,7 +12,6 @@ import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 import { applyEvent, type LogEntry } from '#lib/core/engine/index.ts';
 import {
 	alignmentOf,
-	isTraveller,
 	trueCharacter,
 	type CharacterLookup,
 	type Game,
@@ -155,7 +155,7 @@ export function buildRecap(source: RecapSource): GameRecap {
 					: {}),
 				...(seat.dead && seat.deathCause
 					? {
-							death: causeLabel(seat.deathCause, characters, isTraveller(game, seatId, characters))
+							death: causeLabel(seat.deathCause, characters, isExiled(game, seatId, characters))
 						}
 					: {})
 			};

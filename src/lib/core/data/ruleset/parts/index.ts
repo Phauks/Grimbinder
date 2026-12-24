@@ -8,6 +8,7 @@ import { COMMUNICATION } from './communication.ts';
 import { DAY } from './day.ts';
 import { DEATH } from './death.ts';
 import { HOST } from './host.ts';
+import { LATE_PLAYERS } from './latePlayers.ts';
 import { NARRATOR } from './narrator.ts';
 import { NIGHT } from './night.ts';
 import { NOMINATIONS } from './nominations.ts';
@@ -25,6 +26,7 @@ export const GAME_PARTS = {
 	types: TYPES,
 	alignments: ALIGNMENTS,
 	setup: SETUP,
+	latePlayers: LATE_PLAYERS,
 	scripts: SCRIPTS,
 	day: DAY,
 	nominations: NOMINATIONS,

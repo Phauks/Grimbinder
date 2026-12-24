@@ -88,8 +88,13 @@ export type ChatHost = Pick<
 	| 'sayToSpectators'
 	| 'typists'
 > & {
-	say(text: string, replyTo?: string): void | Promise<boolean>;
-	message(to: string, text: string, replyTo?: string, consult?: boolean): void | Promise<boolean>;
+	say(text: string, replyTo?: string): boolean | Promise<boolean>;
+	message(
+		to: string,
+		text: string,
+		replyTo?: string,
+		consult?: boolean
+	): boolean | Promise<boolean>;
 };
 
 /** When a line was sent: its time today, and the day too for one from before (account chats). */

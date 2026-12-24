@@ -100,7 +100,10 @@ async function deleteRecording({ env, act }: Acting): Done {
 	const message = await box.message(act.report!);
 	if (!message || message.deleted || reportedThing(message) !== 'recording')
 		throw new Refused(GONE, 404);
-	const taken = await takeDownRecording(env, message.line);
+	const taken = await takeDownRecording(env, message.line).catch((error: unknown) => {
+		console.error('recording not taken down', String(error));
+		throw new Refused('The recording could not be deleted. Try again.', 503);
+	});
 	if (!taken) throw new Refused('Recordings are kept only on test builds', 503);
 	await box.messageDeleted(act.report!);
 	return taken.owner;

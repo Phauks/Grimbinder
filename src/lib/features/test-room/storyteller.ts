@@ -6,7 +6,8 @@
  * engine and the night order are the real app's, so this tests the room, not the rules.
  */
 import { sha256Hex } from '#lib/core/codes/hash.ts';
-import type { PublicDay, PublicGameState, PublicSeat } from '#lib/core/sync/public-projection.ts';
+import type { PublicHistory, PublicStage } from '#lib/core/sync/public-history.ts';
+import type { PublicGameState, PublicSeat } from '#lib/core/sync/public-projection.ts';
 import type { ClientMessage, HostView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { SitWish } from '#lib/core/sync/room-seating-open.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
@@ -30,7 +31,7 @@ export class FakeStoryteller {
 	#seats: PublicSeat[] = [];
 	#gameId = `bots-${Date.now().toString(36)}`;
 	#now: PublicGameState['now'] = { kind: 'setup' };
-	#today: PublicDay = { nominations: [], executions: [] };
+	#stages: PublicStage[] = [];
 	#waiters = new Set<() => void>();
 
 	private readonly site: string;
@@ -141,6 +142,7 @@ export class FakeStoryteller {
 			dead: false
 		}));
 		this.#now = { kind: 'setup' };
+		this.#stages = [];
 		this.publish();
 	}
 
@@ -150,14 +152,23 @@ export class FakeStoryteller {
 
 	publish(): void {
 		this.#seats = this.#seats.map((s, i) => ({ ...s, seatNumber: i + 1 }));
-		const state: PublicGameState = { seats: this.#seats, today: this.#today, now: this.#now };
+		const history: PublicHistory = {
+			seats: this.#seats.map((s) => s.seatId),
+			stages: this.#stages
+		};
+		const state: PublicGameState = { seats: this.#seats, history, now: this.#now };
 		this.send({ type: 'publish', gameId: this.#gameId, state });
 	}
 
-	/** The town's phase, with a fresh day's nominations at each new day. */
+	/** The town's phase, with a fresh day in History at each new day. */
 	phase(kind: 'night' | 'day', number: number): void {
 		this.#now = { kind, number };
-		if (kind === 'day') this.#today = { nominations: [], executions: [] };
+		const none = { died: [], revived: [] };
+		if (kind === 'day')
+			this.#stages = [
+				...this.#stages,
+				{ kind, number, nominations: [], executed: [], exiled: [], ...none }
+			];
 		this.publish();
 	}
 
@@ -168,10 +179,17 @@ export class FakeStoryteller {
 	}
 
 	execute(nominator: string, nominee: string): void {
-		this.#today = {
-			nominations: [...this.#today.nominations, { nominator, nominee }],
-			executions: [...this.#today.executions, nominee]
-		};
+		const at = (id: string) => this.#seats.findIndex((s) => s.seatId === id);
+		const [by, of] = [at(nominator), at(nominee)];
+		this.#stages = this.#stages.map((stage, i) =>
+			i === this.#stages.length - 1 && stage.kind === 'day'
+				? {
+						...stage,
+						nominations: [...stage.nominations, { by, of, result: 'executed' as const }],
+						executed: [...stage.executed, of]
+					}
+				: stage
+		);
 		this.kill(nominee);
 		this.publish();
 	}

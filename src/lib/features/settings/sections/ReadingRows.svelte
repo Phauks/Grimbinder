@@ -9,6 +9,7 @@
 		DEFAULT_PREFERENCES,
 		LETTER_SPACING,
 		LINE_SPACING,
+		READING_SPEED,
 		resolveFonts
 	} from '#lib/ui/preferences.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
@@ -83,4 +84,32 @@
 	description={t('settings.creatorFontsHelp')}
 	checked={preferences.current.creatorFonts}
 	onChange={(creatorFonts) => preferences.update({ creatorFonts })}
+/>
+<!-- Trevor's pick, 2026-12-23: the button on cards shows only once this is on. -->
+<SettingToggle
+	label={t('settings.readAloud')}
+	description={t('settings.readAloudHelp')}
+	checked={preferences.current.readAloud}
+	onChange={(readAloud) => preferences.update({ readAloud })}
+/>
+<SettingSlider
+	label={t('settings.readingSpeed')}
+	value={preferences.current.readingSpeed}
+	defaultValue={DEFAULT_PREFERENCES.readingSpeed}
+	{...READING_SPEED}
+	format={percent}
+	disabled={!preferences.current.readAloud}
+	onChange={(readingSpeed) => preferences.update({ readingSpeed })}
+/>
+<SettingToggle
+	label={t('settings.keepMessages')}
+	description={t('settings.keepMessagesHelp')}
+	checked={preferences.current.keepMessages}
+	onChange={(keepMessages) => preferences.update({ keepMessages })}
+/>
+<SettingToggle
+	label={t('settings.tapToSee')}
+	description={t('settings.tapToSeeHelp')}
+	checked={preferences.current.tapToSee}
+	onChange={(tapToSee) => preferences.update({ tapToSee })}
 />

@@ -7,11 +7,13 @@ import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 let cameras: MediaStreamTrack[] = [];
 let call: VoiceCall;
 let sent: { type: string }[] = [];
+let connected = true;
 let say: (message: VoiceServerMessage | ModerationServerMessage) => void;
 
 beforeEach(() => {
 	cameras = [];
 	sent = [];
+	connected = true;
 	vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockImplementation(async (wanted) => {
 		const stream = new MediaStream();
 		if (wanted?.audio) {
@@ -30,7 +32,7 @@ beforeEach(() => {
 		return stream;
 	});
 	const socket = {
-		send: (message: { type: string }) => sent.push(message),
+		send: (message: { type: string }) => connected && !!sent.push(message),
 		listenForVoice: (listener: { receive: (message: never) => void }) => {
 			say = (message) => listener.receive(message as never);
 			return () => {};
@@ -250,5 +252,54 @@ describe('a camera the system stops', () => {
 		}
 		await expect.poll(() => call.keeper.problem).toContain('The camera keeps stopping');
 		expect(cameras).toHaveLength(4);
+	});
+});
+
+describe('chat on a connection that comes and goes', () => {
+	it('keeps a line that came just before the room said where this device is', () => {
+		const line = { id: '1', from: 'ben', text: 'Morning', at: 1, scope: 'town' };
+		say({ type: 'voice-chat', message: line } as VoiceServerMessage);
+		const place = (here: string) =>
+			say({
+				type: 'voice-view',
+				on: true,
+				names: {},
+				view: { here, rooms: [], communication: {} }
+			} as unknown as VoiceServerMessage);
+		place('town');
+		expect(call.chat.map((l) => l.text)).toEqual(['Morning']);
+		// What was said in one place doesn't follow you to the next.
+		place('library');
+		expect(call.chat).toEqual([]);
+	});
+
+	it('says that a message did not go', () => {
+		connected = false;
+		expect(call.say('Hello')).toBe(false);
+		expect(call.chatRefused).toBe(true);
+		connected = true;
+		expect(call.say('Hello')).toBe(true);
+		expect(call.chatRefused).toBe(false);
+	});
+});
+
+describe('a player who also hosts the room (a party game)', () => {
+	it('says their own Record yes as their seat, and turns the call on as the host', () => {
+		const hosted: { type: string }[] = [];
+		const switches = {
+			send: (message: { type: string }) => hosted.push(message),
+			listenForVoice: () => () => {}
+		} as unknown as VoiceSocket;
+		const seat = {
+			send: (message: { type: string }) => sent.push(message),
+			listenForVoice: () => () => {}
+		} as unknown as VoiceSocket;
+		const both = new VoiceCall(seat, 'player', undefined, switches);
+		sent = [];
+		both.chooseRecording(true, false, true);
+		both.control({ type: 'voice-record', on: true });
+		expect(sent.map((message) => message.type)).toEqual(['voice-record-me']);
+		expect(hosted.map((message) => message.type)).toEqual(['voice-record']);
+		both.stop();
 	});
 });

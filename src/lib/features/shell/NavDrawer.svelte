@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import NavAccount from '#lib/features/account/NavAccount.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import AppName from './AppName.svelte';
@@ -22,6 +23,7 @@
 	{/snippet}
 	<nav class="drawer-nav" aria-label={t('shell.navLabel')}>
 		<NavList onChoose={() => (navDrawer.open = false)} />
+		<NavAccount sheet onChoose={() => (navDrawer.open = false)} />
 	</nav>
 </Dialog>
 

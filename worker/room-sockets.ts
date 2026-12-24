@@ -1,4 +1,5 @@
 /** Sending to and closing a room's WebSockets, shared by the room and its transfers. */
+import { ROOM_PING, ROOM_PONG } from '../src/lib/core/sync/room-ping.ts';
 import type { RefusedReason } from '../src/lib/core/sync/room-protocol.ts';
 import type { ServerMessage } from '../src/lib/core/sync/room.ts';
 
@@ -32,6 +33,19 @@ export function sendText(ws: WebSocket, text: string): void {
 		ws.send(text);
 	} catch {
 		// It closed between the check and the send; its close handler tidies up.
+	}
+}
+
+/** The same message to every device here in one of these roles. */
+export function sendToRoles(
+	ctx: DurableObjectState,
+	roles: readonly Attachment['role'][],
+	message: ServerMessage
+): void {
+	const text = JSON.stringify(message);
+	for (const socket of ctx.getWebSockets()) {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		if (who && roles.includes(who.role)) sendText(socket, text);
 	}
 }
 
@@ -118,4 +132,9 @@ export function presentMembers(ctx: DurableObjectState, going?: WebSocket): Set<
 			ids.add(who.memberId);
 	}
 	return ids;
+}
+
+/** Answers devices asking whether they are still connected, without waking a sleeping room. */
+export function answerPings(ctx: DurableObjectState): void {
+	ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(ROOM_PING, ROOM_PONG));
 }

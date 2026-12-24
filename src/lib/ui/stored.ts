@@ -6,18 +6,15 @@
  * (Trevor, 2026-11-10).
  */
 
-/**
- * A phone frame on the Test room page (features/test-room) is its own device: the page names
- * each frame's window with this prefix, and everything stored through here is kept under that
- * name, so each frame joins a room as its own player. Anywhere else keys are as given.
- */
-export const PHONE_FRAME_PREFIX = 'grimbinder-phone-';
+import { PHONE_FRAME_PREFIX } from './phone-frame.ts';
+import { inPlace } from './storage-slot.ts';
 
+/** The key as stored: in the place of the account in use (storage-slot.ts), or a phone frame's. */
 function scoped(key: string): string {
 	// A window's name; nothing outside a browser.
 	const { name } = globalThis as { name?: unknown };
-	if (typeof name !== 'string') return key;
-	return name.startsWith(PHONE_FRAME_PREFIX) ? `${name}:${key}` : key;
+	const frame = typeof name === 'string' && name.startsWith(PHONE_FRAME_PREFIX);
+	return frame ? `${name}:${key}` : inPlace(key);
 }
 
 const listeners = new Map<string, () => void>();

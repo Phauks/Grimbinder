@@ -14,11 +14,9 @@
 		flat?: boolean;
 		/** Where each night's open or closed state is kept on the device. */
 		storageKey?: string;
-		/** The names alone, without their night text. */
-		names?: boolean;
 	}
 
-	let { nights, flat = false, storageKey = 'play:night', names = false }: Props = $props();
+	let { nights, flat = false, storageKey = 'play:night' }: Props = $props();
 </script>
 
 <!-- Who wakes, in order, with TPI's night text (Trevor, 2026-10-15). On screen the nights stack
@@ -44,7 +42,7 @@
 								(isNightMarker(entry.id) ? MARKER_TEXT[entry.id][n.night] : undefined)}
 							<StepPiece
 								step={{ id: entry.id, kind: 'marker', title: entry.title, team: entry.team }}
-								template={said && !names ? 'row' : 'name'}
+								template={said ? 'row' : 'name'}
 								tags={entry.out ? why : undefined}
 								info
 							>
@@ -54,7 +52,7 @@
 							{@const c = entry.character}
 							<StepPiece
 								step={{ id: c.id, kind: 'character', character: c }}
-								template={names ? 'name' : 'row'}
+								template="row"
 								info
 								tags={entry.out ? why : undefined}
 							>

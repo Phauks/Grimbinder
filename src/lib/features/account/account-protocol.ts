@@ -43,12 +43,22 @@ export const MAX_PASSWORD_FAILURES = 10;
  * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
  * every account to accept again at its next sign-in.
  */
-export const PRIVACY_VERSION = '2027-01-11';
+export const PRIVACY_VERSION = '2027-01-12';
 /**
  * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
  * with `Secure` set, so nothing on a plain connection can plant one.
  */
 export const SESSION_COOKIE = '__Secure-session';
+
+/** Accounts one device can hold at once (Trevor, 2026-12-23). */
+export const MAX_DEVICE_ACCOUNTS = 5;
+/**
+ * The account a page thinks it is in, sent with its requests: the browser may have switched to
+ * another in a different tab since, and the server then answers as if signed out.
+ */
+export const ACCOUNT_HEADER = 'X-Account';
+/** The BroadcastChannel that tells the app's tabs another account came into use here. */
+export const ACCOUNT_CHANNEL = 'account-in-use';
 
 /**
  * Kinds of documents kept in a profile; every kind of data people make gets one (Trevor,
@@ -171,6 +181,31 @@ export interface SessionInfo {
 	pro?: boolean;
 	/** On an admin's account only. */
 	secondStep?: SecondStep;
+	/** Other accounts signed in on this device; only when asked who is signed in. */
+	others?: number;
+}
+
+/** One account signed in on this device. */
+export interface DeviceAccount {
+	id: string;
+	email: string;
+	username: string | null;
+	icon: string | null;
+	/** The one in use; the others wait. */
+	inUse: boolean;
+	admin: boolean;
+	pro: boolean;
+}
+
+/** `GET /api/auth/accounts` answer, the one in use first. */
+export interface DeviceAccounts {
+	accounts: DeviceAccount[];
+}
+
+/** `POST /api/auth/sign-out` body: a waiting account, every one, or neither for the one in use. */
+export interface SignOutRequest {
+	id?: string;
+	all?: boolean;
 }
 
 /** What an admin still has to do on this device for its rights: `done` is nothing. */
@@ -224,14 +259,15 @@ export interface LookupResponse {
 
 export interface StartResponse {
 	delivery: EmailDelivery;
-	preview?: { code: string; link: string };
+	/** `link` only for an address with an account: a new one is made by its code alone. */
+	preview?: { code: string; link?: string };
 }
 
 /**
  * `POST /api/auth/verify` body: the typed code, or the token from a sign-in link. A
- * `password` sent with it becomes the account's (signing up, or replacing a forgotten one):
- * only whoever holds the code can set it. `remember` false makes a session that ends with
- * the browser.
+ * new account needs a `password` too (Trevor, 2026-12-23: "so password is always available
+ * for login"); an account already there keeps its own. `remember` false makes a session that
+ * ends with the browser.
  */
 export type VerifyRequest = ({ code: string } | { token: string }) & {
 	email: string;
