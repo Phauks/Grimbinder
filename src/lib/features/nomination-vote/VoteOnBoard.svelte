@@ -6,7 +6,7 @@
 		handStyle,
 		type ClockLook
 	} from '#lib/features/nomination-clock/clock-look.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import RimPill from '#lib/ui/seating/RimPill.svelte';
@@ -23,7 +23,7 @@
 	 */
 	interface Props {
 		vote: ShownVote;
-		seats: readonly { seatId: SeatId; name: string; votes?: number }[];
+		seats: readonly { seatId: SeatId; name: string }[];
 		/** Each seat's place, in the order of `seats`, in percent of the board. */
 		points: readonly (SeatPoint | undefined)[];
 		/** A token's width in px. */
@@ -86,6 +86,8 @@
 			: undefined
 	);
 	const counted = $derived(new Set(vote.order.slice(0, vote.counted)));
+	/** What a counted hand added when it wasn't one vote, in place of its icon: +3 (the Bureaucrat), -1 (the Thief). */
+	const signed = (votes: number) => intl.number(votes, { signDisplay: 'exceptZero' });
 
 	/** The clock face, and what sits on its foot, in px. */
 	let dial = $state(0);
@@ -167,7 +169,13 @@
 					>{@render mark(clock?.marks?.[role], role, true)}</RimPill
 				>{/if}
 			{#if up}<RimPill side="right" testid="vote-hand"
-					>{@render mark(clock?.marks?.[done ? 'counted' : 'raised'], 'vote', done)}</RimPill
+					>{#if done && vote.worth?.[seat.seatId] !== undefined}<b class="slot worth" data-on
+							>{signed(vote.worth[seat.seatId])}</b
+						>{:else}{@render mark(
+							clock?.marks?.[done ? 'counted' : 'raised'],
+							'vote',
+							done
+						)}{/if}</RimPill
 				>{/if}
 		</span>
 	{/if}
@@ -265,6 +273,11 @@
 	.slot[data-on] {
 		background: var(--on-surface);
 		color: var(--surface);
+	}
+	/* In the hand's own place, so the mark never grows past the board's edge. */
+	.worth {
+		font-size: calc(var(--slot) * 0.62);
+		line-height: 1;
 	}
 	.slot.own {
 		border-radius: 0;

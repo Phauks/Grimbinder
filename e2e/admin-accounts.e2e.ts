@@ -178,7 +178,7 @@ test('an admin gives two people Pro for the same thing, and takes it back from t
 	const { name } = await someone(page, testInfo);
 	const thanks = `Testing ${name}`;
 	const admin = await adminPage(browser, testInfo);
-	await signIn(admin, listedAdmin(testInfo, 14));
+	await signIn(admin, listedAdmin(testInfo, 18));
 	await admin.goto('/accounts');
 	await admin.getByRole('tab', { name: 'Given Pro' }).tap();
 	const given = admin.getByTestId('given-pro');

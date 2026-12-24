@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { BRAND } from '#lib/core/brand.ts';
+	import { REPORTS_TO_HIDE } from '#lib/core/forum/forum.ts';
 	import { FILE_ROOM } from '#lib/core/payments/plans.ts';
 	import { givenWords, reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
@@ -36,6 +37,7 @@
 		if ('report' in notice) {
 			return t(notice.acted ? 'account.notice.reportActed' : 'account.notice.reportNothing');
 		}
+		if ('hidden' in notice) return t('account.notice.hidden');
 		return t(`account.notice.${notice.action}`);
 	});
 
@@ -63,6 +65,8 @@
 						date: intl.date(notice.at)
 					})}
 				</p>
+			{:else if 'hidden' in notice}
+				<p>{t('account.notice.hiddenText', { count: REPORTS_TO_HIDE })}</p>
 			{:else}
 				<p>
 					{#if notice.action === 'suspend'}<strong>{untilWords(notice.until ?? null)}</strong>{/if}

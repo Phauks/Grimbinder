@@ -2,7 +2,7 @@
 	import type { ActRequest, AdminAction } from './act-protocol.ts';
 
 	/** What to ask about: the action on its target, and what to call who it is about. */
-	export interface Asked extends Pick<ActRequest, 'account' | 'room' | 'report'> {
+	export interface Asked extends Pick<ActRequest, 'account' | 'room' | 'post' | 'report'> {
 		/** Pro is given in a sheet of its own (features/account/GiveProSheet.svelte). */
 		action: Exclude<AdminAction, 'give-pro'>;
 		/** The account's or game's name; '' when there is none. */
@@ -76,12 +76,13 @@
 		const target = asked;
 		if (!target) return;
 		busy = true;
-		const { account, room, report } = target;
+		const { account, room, post, report } = target;
 		try {
 			const { emailed } = await act({
 				action,
 				account,
 				room,
+				post,
 				report,
 				...(needsNoReason(action) ? {} : { rule, reason }),
 				...(action === 'suspend' ? { days } : {}),

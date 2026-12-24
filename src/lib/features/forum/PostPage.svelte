@@ -2,8 +2,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
-		FORUM_OPEN,
+		FORUM_CHAT,
+		forumLine,
 		MAX_POST_TEXT,
+		REPORTS_TO_HIDE,
 		type ForumAction,
 		type ForumReply,
 		type ForumThread,
@@ -11,8 +13,11 @@
 	} from '#lib/core/forum/forum.ts';
 	import { webLinks } from '#lib/core/text/web-links.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import ActSheet from '#lib/features/admin/ActSheet.svelte';
+	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import AuthorLink from '#lib/features/workshop/AuthorLink.svelte';
 	import NeedsUsername from '#lib/features/workshop/NeedsUsername.svelte';
 	import PostHead from '#lib/features/workshop/PostHead.svelte';
@@ -33,18 +38,22 @@
 	import ForumRules from './ForumRules.svelte';
 	import PostForm from './PostForm.svelte';
 	import ReplyForm from './ReplyForm.svelte';
+	import { forumAccess } from './forum-access.svelte.ts';
 	import { changePost, fetchPost } from './forum-api.ts';
 	import { forumRules } from './forum-rules.svelte.ts';
 	import { agoText, boardName, gameOf, postTitle } from './forum-text.ts';
 
 	/**
 	 * One post with its replies, one level under each, and a reply of your own. Everyone's words
-	 * have a menu: your own to edit or delete, someone else's to block, whoever started the post
+	 * have a menu: your own to edit or delete, someone else's to report or block, whoever started the post
 	 * marks the reply that settled it, and admins delete, pin and close.
 	 */
 	let { n }: { n: number } = $props();
 
-	const mayRead = $derived(account.status === 'signed-in' && (FORUM_OPEN || account.admin));
+	/** How much of someone's words a report starts with; the admins get all of them. */
+	const QUOTED = 500;
+
+	const mayRead = $derived(forumAccess.mayRead);
 	/** `null` once the post is known to be gone. */
 	let thread = $state.raw<ForumThread | null>();
 	let failed = $state<string>();
@@ -57,6 +66,8 @@
 	/** What Delete or Block asks about, kept while its question closes. */
 	let choice = $state.raw<{ kind: 'remove' | 'block'; reply?: ForumReply }>({ kind: 'remove' });
 	let asking = $state(false);
+	/** An admin's say about someone else's words: with a reason, and the writer is told. */
+	let sheet = $state<ReturnType<typeof ActSheet>>();
 
 	function show(next: ForumThread | undefined) {
 		thread = next ?? null;
@@ -108,10 +119,29 @@
 		}
 	}
 
+	/** To the admins, who get the words as our server reads them; here is only their start. */
+	function report(name: string, words: ForumWords, about?: ForumReply) {
+		const text = words.text.length > QUOTED ? `${words.text.slice(0, QUOTED)}…` : words.text;
+		reportDialog.show({
+			kind: 'removal',
+			title: t(about ? 'reports.about.forumReply' : 'reports.about.post', { name }),
+			body: t('reports.about.postText', { text }),
+			message: { chat: FORUM_CHAT, line: forumLine({ n, reply: about?.id }) }
+		});
+	}
+
+	/** An admin did something to the post or a reply: the page as it is now, or the list. */
+	async function acted() {
+		void adminStatus.refresh().catch(() => undefined);
+		await load();
+		if (thread === null) await goto(resolve('/forum'));
+	}
+
 	/** What the menu beside someone's words offers; `about` is a reply, none for the post. */
 	function entries(words: ForumWords, about?: ForumReply): MenuEntry[] {
 		if (!thread || !words.writer) return [];
 		const { post } = thread;
+		const { username } = words.writer;
 		const list: MenuEntry[] = [];
 		if (about && thread.words.mine) {
 			list.push({
@@ -145,21 +175,39 @@
 				}
 			);
 		}
+		const act = (action: 'delete-post' | 'put-back') => () =>
+			sheet?.ask({ action, name: username, post: forumLine({ n, reply: about?.id }) });
+		if (account.admin && words.hidden) {
+			list.push({
+				value: 'put-back',
+				label: t('forum.putBack'),
+				icon: 'undo',
+				onSelect: act('put-back')
+			});
+		}
 		if (words.mine || account.admin) {
 			list.push({
 				value: 'delete',
 				label: t('forum.delete'),
 				icon: 'remove',
-				onSelect: () => ask('remove', about)
+				onSelect: words.mine ? () => ask('remove', about) : act('delete-post')
 			});
 		}
 		if (!words.mine) {
-			list.push({
-				value: 'block',
-				label: t('forum.block', { name: words.writer.username }),
-				icon: 'block',
-				onSelect: () => ask('block', about)
-			});
+			list.push(
+				{
+					value: 'report',
+					label: t('forum.report'),
+					icon: 'report',
+					onSelect: () => report(username, words, about)
+				},
+				{
+					value: 'block',
+					label: t('forum.block', { name: username }),
+					icon: 'block',
+					onSelect: () => ask('block', about)
+				}
+			);
 		}
 		return list;
 	}
@@ -173,7 +221,7 @@
 				: { title: t('forum.deletePostTitle'), text: t('forum.deletePostText') }
 	);
 	const canReply = $derived(
-		Boolean(thread && !thread.post.closed && account.user?.username) && !busy
+		Boolean(thread && !thread.post.closed && !thread.post.hidden && account.user?.username) && !busy
 	);
 </script>
 
@@ -201,6 +249,11 @@
 				<Menu label={t('forum.more', { name })} items={entries(words, about)} />
 			{/snippet}
 		</PostHead>
+		{#if words.hidden}
+			<p class="muted hidden">
+				<Icon name="hide" />{t('forum.hiddenNote', { count: REPORTS_TO_HIDE })}
+			</p>
+		{/if}
 		<p class="text">
 			{#if words.links}{#each webLinks(words.text) as part, i (i)}{#if part.href}<!-- eslint-disable svelte/no-navigation-without-resolve -- an outside page --><a
 							href={part.href}
@@ -209,7 +262,13 @@
 						><!-- eslint-enable svelte/no-navigation-without-resolve -->{:else}{part.text}{/if}{/each}{:else}{words.text}{/if}
 		</p>
 	{:else}
-		<p class="muted">{about ? t('forum.deletedReply') : t('forum.deletedPost')}</p>
+		<p class="muted">
+			{words.hidden
+				? t('forum.hiddenReply')
+				: about
+					? t('forum.deletedReply')
+					: t('forum.deletedPost')}
+		</p>
 	{/if}
 {/snippet}
 
@@ -269,6 +328,8 @@
 			<div class="write">
 				{#if thread.post.closed}
 					<p class="muted">{t('forum.closed')}</p>
+				{:else if thread.post.hidden}
+					<p class="muted">{t('forum.hiddenPost')}</p>
 				{:else}
 					<NeedsUsername signedOut={t('forum.signedOut')} unnamed={t('forum.needsUsername')} />
 					<TextField
@@ -330,6 +391,7 @@
 	danger
 	onConfirm={() => void confirmed()}
 />
+{#if account.admin}<ActSheet bind:this={sheet} onDone={() => void acted()} />{/if}
 <ForumRules />
 
 <style>
@@ -388,6 +450,12 @@
 		color: var(--on-surface-muted);
 		font-weight: var(--text-weight);
 		font-size: 0.85rem;
+	}
+	.hidden {
+		display: flex;
+		align-items: center;
+		gap: 0.4em;
+		margin-bottom: var(--space-2);
 	}
 	.tag {
 		padding: 0 0.6em;

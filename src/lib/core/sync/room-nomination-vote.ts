@@ -24,12 +24,16 @@ import { STORYTELLER } from './room-voice.ts';
 /** How the hands are counted: one at a time round the table, or all at once. */
 export type VoteCounting = 'sequence' | 'together';
 
+/** Votes by seat, for the seats whose hand isn't worth just one. */
+export type VoteWorths = Record<SeatId, number>;
+
 export interface NominationVote {
 	/** Changes with every vote, so a hand raised for the last one is ignored. */
 	voteId: string;
 	/** The game it belongs to; another game has no vote open. */
 	gameId: string;
-	nominator: SeatId;
+	/** Left out when the Storyteller nominated (the Bishop). */
+	nominator?: SeatId;
 	nominee: SeatId;
 	counting: VoteCounting;
 	/** Every seat the count reaches, in its order, the nominated player last. */
@@ -46,6 +50,12 @@ export interface NominationVote {
 	hands: SeatId[];
 	/** Everyone votes with eyes closed and no tally is told (the ruling of a `secret` rule). */
 	secret?: true;
+	/**
+	 * What a hand adds to the count where that isn't 1 (`voteWorth`: the Thief's -1, the
+	 * Bureaucrat's 3). The town hears it as the hand is counted and not before, so a view has only
+	 * the counted hands'.
+	 */
+	worth?: VoteWorths;
 	/** A player nominated from their own device; the Storyteller's records it when it hears. */
 	byPlayer?: true;
 }
@@ -65,6 +75,7 @@ export interface NominationOffer {
 	barred: SeatId[];
 	needed?: number;
 	secret: boolean;
+	worth?: VoteWorths;
 }
 
 /** The vote as a phone or Public Town may see it. */
@@ -75,6 +86,7 @@ export interface NominationVoteView extends Omit<NominationVote, 'gameId' | 'sec
 
 const MAX_SEATS = 40;
 const MAX_ID = 100;
+const MAX_WORTH = 99;
 
 /** The vote open in the game on the table. */
 function current(room: RoomState): NominationVote | undefined {
@@ -125,6 +137,26 @@ function seatIds(room: RoomState, raw: unknown): SeatId[] {
 	return [...new Set(raw.filter((s): s is SeatId => known.has(s)))].slice(0, MAX_SEATS);
 }
 
+function worthOf(raw: unknown, order: readonly SeatId[]): VoteWorths | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const given = raw as Record<string, unknown>;
+	const worth = order.flatMap((seatId): [SeatId, number][] => {
+		const votes = Object.hasOwn(given, seatId) ? given[seatId] : undefined;
+		return typeof votes === 'number' && Number.isInteger(votes) && Math.abs(votes) <= MAX_WORTH
+			? [[seatId, votes]]
+			: [];
+	});
+	return worth.length ? Object.fromEntries(worth) : undefined;
+}
+
+/** The votes these hands add up to. */
+export function votesOfHands(
+	{ worth }: Pick<NominationVote, 'worth'>,
+	hands: readonly SeatId[]
+): number {
+	return hands.reduce((sum, seatId) => sum + (worth?.[seatId] ?? 1), 0);
+}
+
 /** Opens a vote in place of any open one; one on seats that aren't at the table is ignored. */
 export function openNominationVote(
 	room: RoomState,
@@ -136,16 +168,18 @@ export function openNominationVote(
 	const order = seatIds(room, raw.order);
 	const [nominator] = seatIds(room, [raw.nominator]);
 	const [nominee] = seatIds(room, [raw.nominee]);
-	if (!order.length || !nominator || !nominee) return room;
+	// No nominator: the Storyteller nominated. One who isn't at the table is a mistake.
+	if (!order.length || !nominee || (raw.nominator !== undefined && !nominator)) return room;
 	const barred = seatIds(room, raw.barred);
 	const { needed } = raw;
+	const worth = worthOf(raw.worth, order);
 	const reach = typeof needed === 'number' && Number.isInteger(needed) && needed > 0;
 	return {
 		...room,
 		nominationVote: {
 			voteId,
 			gameId: room.gameId,
-			nominator,
+			...(nominator ? { nominator } : {}),
 			nominee,
 			counting: raw.counting === 'together' ? 'together' : 'sequence',
 			order,
@@ -153,7 +187,8 @@ export function openNominationVote(
 			...(reach ? { needed } : {}),
 			counted: 0,
 			hands: [],
-			...(raw.secret === true ? { secret: true as const } : {})
+			...(raw.secret === true ? { secret: true as const } : {}),
+			...(worth ? { worth } : {})
 		}
 	};
 }
@@ -174,7 +209,7 @@ function nominate(room: RoomState, memberId: string, voteId: string, nominee: Se
 	const nominator = room.members.find((m) => m.memberId === memberId)?.seatId;
 	const { nominating } = room;
 	if (!nominating || !nominator || !nominationsFor(room, nominator)?.includes(nominee)) return room;
-	const { counting, seats, barred, needed, secret } = nominating;
+	const { counting, seats, barred, needed, secret, worth } = nominating;
 	const next = openNominationVote(room, {
 		type: 'open-nomination-vote',
 		voteId,
@@ -184,7 +219,8 @@ function nominate(room: RoomState, memberId: string, voteId: string, nominee: Se
 		order: voteOrder(seats, nominee),
 		barred,
 		...(needed === undefined ? {} : { needed }),
-		secret
+		secret,
+		...(worth ? { worth } : {})
 	});
 	return next.nominationVote && next !== room
 		? { ...next, nominationVote: { ...next.nominationVote, byPlayer: true } }
@@ -269,7 +305,8 @@ export function nominationVoteHostView(room: RoomState): NominationVote | undefi
 /**
  * The vote as the phone in `seatId`, or a Public Town (no seat), sees it. Hands counted one at a
  * time are up in front of everyone. Hands counted together show once they are, and a secret
- * vote's never do: until then a phone is told its own alone.
+ * vote's never do: until then a phone is told its own alone. What a hand is worth is told once it
+ * is counted, as the Storyteller counts it out loud.
  */
 export function nominationVoteView(
 	room: RoomState,
@@ -277,12 +314,12 @@ export function nominationVoteView(
 ): NominationVoteView | undefined {
 	const vote = current(room);
 	if (!vote) return undefined;
-	const { gameId: _game, byPlayer: _by, secret, hands, ...shown } = vote;
+	const { gameId: _game, byPlayer: _by, secret, hands, worth, ...shown } = vote;
 	void [_game, _by];
 	const hidden = secret || (vote.counting === 'together' && !voteCounted(vote));
-	return hidden
-		? { ...shown, hands: hands.filter((s) => s === seatId), hidden: true }
-		: { ...shown, hands };
+	if (hidden) return { ...shown, hands: hands.filter((s) => s === seatId), hidden: true };
+	const told = worthOf(worth, countedHands(vote));
+	return { ...shown, hands, ...(told ? { worth: told } : {}) };
 }
 
 /** After the table changed: a vote is over with its day, or once a player it is on or by left. */
@@ -290,7 +327,8 @@ export function keepNominationVote(room: RoomState): RoomState {
 	const vote = room.nominationVote;
 	if (!vote) return room;
 	const seats = new Set(room.public?.seats.map((s) => s.seatId));
-	if (!current(room) || outOfDay(room) || !seats.has(vote.nominator) || !seats.has(vote.nominee))
+	const gone = (seatId?: SeatId) => seatId !== undefined && !seats.has(seatId);
+	if (!current(room) || outOfDay(room) || gone(vote.nominator) || gone(vote.nominee))
 		return closeNominationVote(room);
 	if (vote.order.every((s) => seats.has(s))) return room;
 	const order = vote.order.filter((s) => seats.has(s));

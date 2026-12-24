@@ -27,6 +27,8 @@
 		 * script, `storytellerNominee`).
 		 */
 		onStoryteller?: () => void;
+		/** A "Storyteller" row above the players, when they are the likely answer (the Bishop). */
+		onHost?: () => void;
 		/** Only these seats are offered (a nomination's nominator: not the dead). */
 		offer?: (seatId: SeatId) => boolean;
 		/** Marks at the end of each row, in a column of their own (today's nominations). */
@@ -49,6 +51,7 @@
 		onChoose,
 		onNone,
 		onStoryteller,
+		onHost,
 		offer,
 		rowMarks,
 		misfits
@@ -59,6 +62,14 @@
 	);
 </script>
 
+{#snippet host(choose: () => void)}
+	<li>
+		<button type="button" class="none" data-testid="choose-storyteller" onclick={choose}
+			>{t('day.storyteller')}</button
+		>
+	</li>
+{/snippet}
+
 <Dialog bind:open {title} {heading} {headActions}>
 	<ul data-marks={rowMarks ? '' : undefined}>
 		{#if onNone}
@@ -66,6 +77,7 @@
 				<button type="button" class="none" onclick={() => onNone?.()}>None</button>
 			</li>
 		{/if}
+		{#if onHost}{@render host(onHost)}{/if}
 		{#each seats as { seat, number } (seat.seatId)}
 			{#if seat.seatId !== exclude && (offer?.(seat.seatId) ?? true)}
 				{@const character = seat.characterId ? characters.get(seat.characterId) : undefined}
@@ -94,16 +106,7 @@
 				</li>
 			{/if}
 		{/each}
-		{#if onStoryteller}
-			<li>
-				<button
-					type="button"
-					class="none"
-					data-testid="choose-storyteller"
-					onclick={() => onStoryteller?.()}>{t('day.storyteller')}</button
-				>
-			</li>
-		{/if}
+		{#if onStoryteller}{@render host(onStoryteller)}{/if}
 	</ul>
 </Dialog>
 

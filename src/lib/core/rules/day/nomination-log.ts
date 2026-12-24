@@ -15,7 +15,8 @@ export type NominationResult = 'on-the-block' | 'tied' | 'short' | 'passed' | 'e
 
 export interface LoggedNomination {
 	entryId: DayEntryId;
-	nominator: SeatId;
+	/** Absent when the Storyteller nominated (the Bishop). */
+	nominator?: SeatId;
 	/** Absent when the Storyteller was nominated, whose votes the log doesn't keep. */
 	nominee?: SeatId;
 	/** Absent until its votes are recorded. */
@@ -27,6 +28,15 @@ export interface LoggedNomination {
 		needed?: number;
 	};
 	result?: NominationResult;
+}
+
+/** Whether one of `seats` made the nomination, was nominated or voted; with none named, always. */
+export function nominationBy(
+	{ nominator, nominee, votes }: LoggedNomination,
+	seats: readonly SeatId[]
+): boolean {
+	const names: (SeatId | undefined)[] = [nominator, nominee, ...(votes?.voters ?? [])];
+	return seats.length === 0 || seats.some((id) => names.includes(id));
 }
 
 export function nominationLog(day: DayLog): LoggedNomination[] {
@@ -47,7 +57,11 @@ export function nominationLog(day: DayLog): LoggedNomination[] {
 			log.push({ entryId: entry.entryId, nominator: entry.nominator });
 		if (entry.kind !== 'nomination') continue;
 		const { entryId, nominator, nominee, votes } = entry;
-		const logged: LoggedNomination = { entryId, nominator, nominee };
+		const logged: LoggedNomination = {
+			entryId,
+			...(nominator === undefined ? {} : { nominator }),
+			nominee
+		};
 		log.push(logged);
 		if (!votes) continue;
 		const { voters, ghostVotes = [], needed } = votes;

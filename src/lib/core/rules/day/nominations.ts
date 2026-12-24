@@ -224,7 +224,7 @@ export function mayNominate(game: Game, seatId: SeatId, characters: CharacterLoo
 
 /** A seat's nomination marks on the board: whether they nominated today, and were nominated. */
 export interface NominationMarks {
-	/** Undefined when they may not nominate (the dead), so only the gavel shows. */
+	/** Undefined when they may not nominate (the dead, or anyone under the Bishop), so only the gavel shows. */
 	made?: boolean;
 	received: boolean;
 }
@@ -233,7 +233,8 @@ export interface NominationMarks {
  * Each seat's nomination marks (Trevor, 2026-10-23): on every player, greyed until they happen,
  * as the ghost vote shows on the dead. The dead may still be nominated but not nominate (Trevor,
  * 2026-10-24), so they show only the gavel, unless their character may (`mayNominate`) or they
- * nominated before they died.
+ * nominated before they died. While only the Storyteller nominates (`storytellerNominates`, the
+ * Bishop), nobody else shows the hand.
  */
 export function nominationMarks(
 	game: Game,
@@ -242,9 +243,10 @@ export function nominationMarks(
 	const today = todaysNominations(game);
 	const made = new Set([...today.map((n) => n.nominator), ...storytellerNominators(game)]);
 	const received = new Set(today.map((n) => n.nominee));
+	const hostOnly = storytellerNominates(game, characters).length > 0;
 	return (seatId) => {
 		const did = made.has(seatId);
-		const nominates = did || mayNominate(game, seatId, characters);
+		const nominates = did || (!hostOnly && mayNominate(game, seatId, characters));
 		return { made: nominates ? did : undefined, received: received.has(seatId) };
 	};
 }
@@ -292,7 +294,8 @@ export function extraExecutionOpen(
 	if (at < 0 || nomination?.kind !== 'nomination') return false;
 	if (entries.slice(at + 1).some((e) => e.kind === 'execution')) return false;
 	const before: Game = { ...game, today: { ...game.today, entries: entries.slice(0, at) } };
-	return extraNominationOpen(before, nomination.nominator, characters);
+	const { nominator } = nomination;
+	return nominator !== undefined && extraNominationOpen(before, nominator, characters);
 }
 
 /**
@@ -352,11 +355,19 @@ export function nominatorsAfterExecution(
  * the nominee's own (`onNominated`), or `nominee-chooses`, a character in play that has the
  * nominee choose a player (`madness.chosenBy`, the Big Wig).
  */
-export interface CharacterNominationPrompt {
-	kind: NominatedEffect | NominatingEffect | 'nominee-chooses';
+export type CharacterNominationPrompt = {
 	/** The character whose ability it is. */
 	characterId: CharacterId;
-	nominator: SeatId;
+	nominee: SeatId;
+} & (
+	| { kind: NominatedEffect | NominatingEffect; nominator: SeatId }
+	/** Absent when the Storyteller nominated. */
+	| { kind: 'nominee-chooses'; nominator?: SeatId }
+);
+
+/** Who nominated whom; no nominator when it was the Storyteller (the Bishop). */
+export interface NominationPair {
+	nominator?: SeatId;
 	nominee: SeatId;
 }
 
@@ -366,15 +377,22 @@ export interface CharacterNominationPrompt {
  * of its own), and the nominator is, or might register as, the `by` type. For the Virgin
  * (https://wiki.bloodontheclocktower.com/Virgin) a Townsfolk nominator is executed
  * straight away. A Spy might register as a Townsfolk, so a Spy nominator is asked about too.
+ * The Storyteller's own nomination has no player for an ability to act on.
  */
 export function characterNominationPrompts(
 	game: Game,
-	nomination: { nominator: SeatId; nominee: SeatId },
+	nomination: NominationPair,
 	characters: CharacterLookup
 ): CharacterNominationPrompt[] {
+	const { nominator, nominee } = nomination;
+	const byPlayer = nominator === undefined ? undefined : { nominator, nominee };
 	return [
-		...nominatorAbilityPrompts(game, nomination, characters),
-		...nomineeAbilityPrompts(game, nomination, characters),
+		...(byPlayer
+			? [
+					...nominatorAbilityPrompts(game, byPlayer, characters),
+					...nomineeAbilityPrompts(game, byPlayer, characters)
+				]
+			: []),
 		...nomineeChooses(game, characters).map((characterId): CharacterNominationPrompt => ({
 			kind: 'nominee-chooses',
 			characterId,
@@ -523,8 +541,8 @@ function nominatorAbilityPrompts(
 /**
  * Characters whose ability works now and means only the Storyteller nominates
  * (`nominating.by`, the Bishop, https://wiki.bloodontheclocktower.com/Bishop): a player's
- * character, or a Fabled or Loric in play. A nomination recorded meanwhile is still logged,
- * with the nominator the Storyteller picks.
+ * character, or a Fabled or Loric in play. Theirs is logged with no nominator; one a player
+ * is recorded as making meanwhile still counts (warn, never lock).
  */
 export function storytellerNominates(game: Game, characters: CharacterLookup): CharacterId[] {
 	const only = (id: CharacterId) => {

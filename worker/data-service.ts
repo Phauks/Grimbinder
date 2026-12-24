@@ -30,6 +30,7 @@ import { copyStatus, type CopyStatus } from '../src/lib/features/admin/admin-sta
 import { FriendBook } from './friends/book.ts';
 import { FriendGroup } from './friends/group.ts';
 import { friendGroup } from './friends/groups.ts';
+import { reportedPost } from '../src/lib/core/forum/forum.ts';
 import { reportedPoll } from '../src/lib/features/groups/groups-protocol.ts';
 import { GameLedger } from './game-ledger.ts';
 import { Forum } from './forum/forum.ts';
@@ -176,8 +177,18 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.forgetMessages(this.env, account);
 	}
 
-	/** The words of a message, or of a group's poll, for a report of it. */
+	/** The words of a message, a group's poll or something in the forum, for a report of it. */
 	async messageSeenBy(account: string, chat: string, line: string) {
+		const post = reportedPost(chat, line);
+		if (post) {
+			const { FORUMS, FRIEND_BOOKS } = this.env;
+			const blocked = await FRIEND_BOOKS.get(FRIEND_BOOKS.idFromName(account)).apart();
+			return FORUMS.get(FORUMS.idFromName('all')).wordsSeenBy(post, {
+				account,
+				blocked,
+				admin: false
+			});
+		}
 		const poll = reportedPoll(chat, line);
 		return poll
 			? friendGroup(this.env, poll.code).pollWords(account, poll.poll)
@@ -192,11 +203,15 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 			: reported.messageAuthor(this.env, chat, line);
 	}
 
-	/** Nobody is told of a poll that goes: its group's page reads them when it opens. */
+	/** Nobody is told of a poll or a forum post that goes: its page reads them when it opens. */
 	async takeDownMessage(chat: string, line: string): Promise<messages.Tell> {
+		const post = reportedPost(chat, line);
 		const poll = reportedPoll(chat, line);
-		if (!poll) return reported.takeDownMessage(this.env, chat, line);
-		await friendGroup(this.env, poll.code).takeDownPoll(poll.poll);
+		if (post) {
+			const { FORUMS } = this.env;
+			await FORUMS.get(FORUMS.idFromName('all')).remove(post.n, post.reply);
+		} else if (poll) await friendGroup(this.env, poll.code).takeDownPoll(poll.poll);
+		else return reported.takeDownMessage(this.env, chat, line);
 		return { to: [], event: { type: 'list' } };
 	}
 
