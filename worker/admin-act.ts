@@ -8,6 +8,12 @@ import {
 	type AdminLog,
 	type LogLine
 } from '../src/lib/features/admin/act-protocol.ts';
+import {
+	FORUM_CHAT,
+	forumLine,
+	reportedPost,
+	type ForumPlace
+} from '../src/lib/core/forum/forum.ts';
 import { givenUntil, type GivenDays } from '../src/lib/core/payments/given-plan.ts';
 import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { type NewNotice, type ToldAction } from '../src/lib/features/account/notices.ts';
@@ -20,6 +26,7 @@ import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { friendGroup } from './friends/groups.ts';
 import { giveLicenses, takeLicenses } from './friends/licenses.ts';
+import { forum } from './forum/api.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
@@ -47,6 +54,10 @@ interface Acting {
 	url: URL;
 	now: number;
 	act: ActRequest;
+	/** The forum's post or reply it is about, named itself or by the report it answers. */
+	post?: ForumPlace;
+	/** The reports it answers: its own, and those about the same words in the forum. */
+	reports: number[];
 }
 /** The account that was acted on, when there is one. */
 type Done = Promise<string | undefined>;
@@ -135,6 +146,42 @@ async function giveGroup({ env, now, act }: Acting): Done {
 	return undefined;
 }
 
+async function deletePost({ env, post }: Acting): Done {
+	const account = post && (await forum(env)?.accountOf(post.n, post.reply));
+	if (!account || !(await forum(env)?.remove(post.n, post.reply))) throw new Refused(GONE, 404);
+	return account;
+}
+
+/** Shows what reports hid again. */
+async function putBack({ env, post }: Acting): Done {
+	const account = post && (await forum(env)?.keep(post, true));
+	if (!account) throw new Refused('It is not hidden any more.', 409);
+	return account;
+}
+
+/** Whether it takes away the words a report is about. */
+const deletes = ({ action, deleteMessage }: ActRequest) =>
+	action === 'delete-message' || action === 'delete-post' || deleteMessage === true;
+/** Whether it settles what to do about those words, so every report of them is answered. */
+const settles = (act: ActRequest) =>
+	deletes(act) || act.action === 'put-back' || act.action === 'nothing';
+
+/**
+ * What it is about in the forum, and the reports it answers: three people's reports hide a post,
+ * and one look at it answers all three.
+ */
+async function answers(env: ActEnv, act: ActRequest): Promise<Pick<Acting, 'post' | 'reports'>> {
+	const own = act.report === undefined ? [] : [act.report];
+	const box = reportBox(env);
+	const message = act.report === undefined ? undefined : await box.message(act.report);
+	const post = act.post
+		? reportedPost(FORUM_CHAT, act.post)
+		: message && reportedPost(message.chat, message.line);
+	if (!post || !settles(act)) return { post, reports: own };
+	const same = await box.openAbout({ chat: FORUM_CHAT, line: forumLine(post) });
+	return { post, reports: [...new Set([...own, ...same])] };
+}
+
 const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	suspend,
 	lift: async ({ env, act }) => {
@@ -170,6 +217,8 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	'close-room': onRoom,
 	'delete-message': deleteMessage,
 	'delete-recording': deleteRecording,
+	'delete-post': deletePost,
+	'put-back': putBack,
 	nothing: async ({ env, act }) => {
 		if (!(await reportBox(env).answering(act.report!))) throw new Refused(GONE, 404);
 		return undefined;
@@ -177,8 +226,8 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 };
 
 /** What the person whose account it is hears of it. */
-function noticeOf({ act, now }: Acting): NewNotice | undefined {
-	const { action, rule, reason, report } = act;
+function noticeOf({ act, now, reports }: Acting): NewNotice | undefined {
+	const { action, rule, reason } = act;
 	// They asked for it, so they know.
 	if (action === 'delete-account' || action === 'nothing' || rule === 'asked') return undefined;
 	// Whoever holds a license hears of it from the group (friends/licenses.ts).
@@ -188,7 +237,7 @@ function noticeOf({ act, now }: Acting): NewNotice | undefined {
 		action: action satisfies ToldAction,
 		...(rule && { rule }),
 		...(reason && { reason }),
-		...(report !== undefined && { reported: true }),
+		...(reports.length > 0 && { reported: true }),
 		...((action === 'suspend' || action === 'give-pro') && { until: endOf(act, now) })
 	};
 }
@@ -203,15 +252,21 @@ function emailOf({ act, now }: Acting, to: string): Email | undefined {
 	return action === 'delete-account' ? deletedEmail(to, rule, reason, reported) : undefined;
 }
 
-/** Closes the report this answers and tells its sender, the first time only. */
-async function answerReport({ env, act, now }: Acting, about: string | undefined): Promise<void> {
+/** Closes the reports this answers and tells each one's sender, the first time only. */
+async function answerReports(
+	{ env, act, now, post, reports }: Acting,
+	about: string | undefined
+): Promise<void> {
 	const box = reportBox(env);
-	const report = act.report === undefined ? undefined : await box.answering(act.report);
-	if (!report?.open) return;
-	const acted = act.action !== 'nothing';
-	await box.setStatus(act.report!, acted ? 'done' : 'declined');
-	if (report.sender && report.sender !== about) {
-		await userStub(env, report.sender).moderate({ tell: { at: now, report: act.report!, acted } });
+	const acted = act.action !== 'nothing' && act.action !== 'put-back';
+	for (const id of reports) {
+		if (post && deletes(act)) await box.messageDeleted(id);
+		const report = await box.answering(id);
+		if (!report?.open) continue;
+		await box.setStatus(id, acted ? 'done' : 'declined');
+		if (report.sender && report.sender !== about) {
+			await userStub(env, report.sender).moderate({ tell: { at: now, report: id, acted } });
+		}
 	}
 }
 
@@ -243,6 +298,15 @@ async function perform(acting: Acting, admin: string): Promise<ActDone> {
 		);
 	}
 
+	if (act.action === 'nothing' && acting.post) {
+		// No rule broken, so what reports hid shows again; not hidden is as good.
+		const writer = await forum(env)?.keep(acting.post);
+		if (writer) {
+			await box.addLog({ ...line, account: writer, action: 'put-back' });
+			await userStub(env, writer).moderate({ tell: { at: now, action: 'put-back' } });
+		}
+	}
+
 	const notice = noticeOf(acting);
 	if (account && notice) await userStub(env, account).moderate({ tell: notice });
 	const email = profile && emailOf(acting, profile.email);
@@ -257,7 +321,7 @@ async function perform(acting: Acting, admin: string): Promise<ActDone> {
 				console.error('Admin act: not emailed', String(error));
 			});
 	}
-	await answerReport(acting, account);
+	await answerReports(acting, account);
 	return { emailed };
 }
 
@@ -310,7 +374,8 @@ export async function handleAdminAct(
 	const act = parseAct(await request.json().catch(() => undefined));
 	if (!act) return text('Bad request', 400);
 	try {
-		const done = await perform({ env, url, now: Date.now(), act }, auth.userId);
+		const about = await answers(env, act);
+		const done = await perform({ env, url, now: Date.now(), act, ...about }, auth.userId);
 		return Response.json(done, { headers: noStore });
 	} catch (error) {
 		if (error instanceof Refused) return text(error.message, error.status);

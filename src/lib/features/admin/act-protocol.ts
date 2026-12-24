@@ -11,6 +11,7 @@ import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
 import { normaliseGroupCode } from '../groups/groups-protocol.ts';
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
+import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
 import { normaliseRoomCode } from '../../core/sync/room-code.ts';
 
 export const ADMIN_ACT_API = '/api/admin/act';
@@ -28,7 +29,7 @@ export const ADMIN_ACTIONS = [
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
 
 /** What each action is done to. */
-const TARGET: Record<AdminAction, 'account' | 'room' | 'report' | 'group'> = {
+const TARGET: Record<AdminAction, 'account' | 'room' | 'report' | 'group' | 'post'> = {
 	suspend: 'account',
 	lift: 'account',
 	'clear-profile': 'account',
@@ -42,11 +43,13 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'report' | 'group'> = {
 	'delete-recording': 'report',
 	'give-group': 'group',
 	'take-group': 'group',
+	'delete-post': 'post',
+	'put-back': 'post',
 	nothing: 'report'
 };
 /** Done with no rule broken. */
 export const needsNoReason = (action: AdminAction): boolean =>
-	['lift', 'take-pro', 'take-group', 'nothing'].includes(action);
+	['lift', 'take-pro', 'take-group', 'put-back', 'nothing'].includes(action);
 /** What a person may also ask an admin to do for them, with no rule broken. */
 export const maybeAsked = (action: AdminAction): boolean =>
 	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
@@ -68,6 +71,8 @@ export interface ActRequest {
 	group?: string;
 	/** With `give-group`: how many licenses it has from now on. */
 	count?: number;
+	/** What in the forum it is about, as a report names it (core/forum/forum.ts `forumLine`). */
+	post?: string;
 	/** The report it answers, which it closes. */
 	report?: number;
 	rule?: ActReason;
@@ -143,6 +148,10 @@ export function parseAct(raw: unknown): ActRequest | undefined {
 		const group = normaliseGroupCode(input.group);
 		if (!group) return undefined;
 		act.group = group;
+	}
+	if (target === 'post') {
+		if (typeof input.post !== 'string' || !reportedPost(FORUM_CHAT, input.post)) return undefined;
+		act.post = input.post;
 	}
 	if (needsNoReason(action)) return act;
 

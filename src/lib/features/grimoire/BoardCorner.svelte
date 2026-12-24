@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import {
 		cornerHeights,
 		fitCornerLines,
@@ -6,7 +7,7 @@
 		type OptionalLine
 	} from '#lib/features/board/corner-room.ts';
 	import type { ScriptMeta } from '#lib/core/data/index.ts';
-	import type { PublicCorner, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
+	import type { PublicCorner } from '#lib/core/sync/public-projection.ts';
 	import TownGameInfo from '#lib/features/modes/TownGameInfo.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ScriptLogo from '#lib/features/scripts/ScriptLogo.svelte';
@@ -26,7 +27,7 @@
 		meta?: ScriptMeta;
 		storytellerName?: string;
 		/** The name opens Game info, read only, for this room (TownGameInfo). */
-		townInfo?: { roomCode?: string; storyteller?: PublicStoryteller };
+		townInfo?: Pick<ComponentProps<typeof TownGameInfo>, 'roomCode' | 'storyteller' | 'seats'>;
 		/** The lines under the name, as the Storyteller's board shows them (corner-lines.ts). */
 		corner?: PublicCorner;
 		/** The join code to show. */
@@ -169,8 +170,7 @@
 				{meta}
 				storytellerName={storytellerName?.trim()}
 				{corner}
-				roomCode={townInfo.roomCode}
-				storyteller={townInfo.storyteller}>{@render nameLine()}</TownGameInfo
+				{...townInfo}>{@render nameLine()}</TownGameInfo
 			>{:else}{@render nameLine()}{/if}
 		<!-- The game being played, a line of its own where the corner has room for it. -->
 		{#if text.game && gameFits}<span class="author" data-line="game" data-testid="board-game"

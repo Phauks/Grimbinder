@@ -384,7 +384,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 		instances(f) {
 			const nominators = f.game.today.entries
 				.filter((e): e is Extract<DayEntry, { kind: 'nomination' }> => e.kind === 'nomination')
-				.map((e) => e.nominator);
+				.flatMap((e) => e.nominator ?? []);
 			if (nominators.length === 0) return [];
 			const any = (w: RegistrationWorld) => nominators.some((s) => isEvil(w, s));
 			return [
@@ -591,8 +591,8 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 		id: 'nominated-yesterday',
 		group: 'today',
 		instances(f) {
-			const nominators = nominations(f.yesterday).map((e) =>
-				trueCharacter(f.game, e.nominator, f.characters)
+			const nominators = nominations(f.yesterday).flatMap((e) =>
+				e.nominator === undefined ? [] : [trueCharacter(f.game, e.nominator, f.characters)]
 			);
 			if (nominators.length === 0) return [];
 			return [...f.inPlay]
