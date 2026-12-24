@@ -10,9 +10,23 @@ import { readStored } from '#lib/ui/stored.ts';
  */
 export const LAB_FRAME_NAME = 'grimbinder-lab';
 
+/**
+ * The same frame on the Features page, where the app also plays a made-up account with friends,
+ * messages and a call (features/showcase/samples): nothing in it reaches the server or the
+ * account signed in here.
+ */
+export const SAMPLE_FRAME_NAME = 'grimbinder-features';
+
+const frameName = (): unknown => (globalThis as { name?: unknown }).name;
+
+/** Whether this app is in the Features page's frame, with its made-up account. */
+export function inSampleFrame(): boolean {
+	return frameName() === SAMPLE_FRAME_NAME;
+}
+
 /** Whether this app is in such a frame, where no room is ever opened. */
 export function inAppFrame(): boolean {
-	return (globalThis as { name?: unknown }).name === LAB_FRAME_NAME;
+	return frameName() === LAB_FRAME_NAME || inSampleFrame();
 }
 
 /**

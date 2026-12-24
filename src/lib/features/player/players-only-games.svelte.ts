@@ -8,7 +8,8 @@ import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 import { recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
 import { reloadSavedScript, type ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { keptLocalTown, localTownVisits, type LocalTownVisit } from './local-town.svelte.ts';
+import { localTownVisits, type LocalTownVisit } from './local-town-visits.svelte.ts';
+import { keptLocalTown } from './local-town.svelte.ts';
 
 export interface PlayersOnlyGame {
 	visit: LocalTownVisit;

@@ -86,7 +86,7 @@
 			testid="last-game"
 			onclick={() => {
 				onChoose?.();
-				openLastGame(game);
+				void openLastGame(game);
 			}}
 		/>
 		<span class="more"
