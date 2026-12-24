@@ -54,8 +54,8 @@
 		</li>
 		<li>
 			Pro an admin gave you free, to thank you for helping the app: until when, what it thanks you
-			for and the date. It shows on your Account page, and goes when it ends or an admin takes it
-			back. The log of what admins did has it too, for a year.
+			for and the date. It shows on your Account page. We delete it when an admin takes it back, or
+			within {SWEEP_DAYS} days after it ends. The log of what admins did has it too, for a year.
 		</li>
 		<li>
 			Your scripts: every script you add while signed in, and, if you choose to when you first sign

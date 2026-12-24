@@ -133,7 +133,7 @@ export const admin = {
 	'act.what.nothing':
 		'It broke no rule. The person who sent it is told so, if they were signed in.',
 	'act.what.take-pro':
-		'Their files stay. A plan they pay for themselves goes on. They get a notice.',
+		"They keep their files, and any plan they pay for themselves. They'll get a notice.",
 
 	// The same under each row, short enough for a phone.
 	'act.line.suspend': 'No messages, calls, public games or posts',
@@ -143,8 +143,6 @@ export const admin = {
 	'act.line.delete-recording': 'All of it, for everyone in it',
 	'act.line.end-listing': 'The game goes on, off Public games',
 	'act.line.close-room': 'Ends the game for everyone',
-	'act.line.delete-account': 'With everything saved to it',
-	'act.line.nothing': 'Closes it, no rule broken',
 	'act.line.give-pro': 'Free, for a time or for good',
 	'act.line.delete-account': 'Along with everything saved to it',
 	'act.line.nothing': 'Close it, because no rule was broken',
