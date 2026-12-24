@@ -31,6 +31,7 @@
 	import { markStreamerMode } from '#lib/features/offline/streamer-mark.ts';
 	import { keepData } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
 	import { identity, secondStep } from '#lib/features/account/identity.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
@@ -57,6 +58,7 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
+	import { applyZoom } from '#lib/ui/page-zoom.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
 	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { whenIdle } from '#lib/ui/when-idle.ts';
@@ -75,6 +77,14 @@
 			madeFonts.current
 		);
 	});
+
+	// Two fingers zoom any page but a game's own screens (page-zoom.ts). Drawing up a room's map
+	// is all dragging, so it counts as one.
+	const zooms = $derived(
+		(showsAppShell(page.data) && !page.url.pathname.startsWith('/room-map/')) ||
+			preferences.current.allowZoom
+	);
+	$effect.pre(() => applyZoom(zooms));
 
 	// Animations off (the Animations setting, or the device's Reduce motion), before the first
 	// render so nothing starts moving first.
@@ -292,6 +302,10 @@
 	bind:open={installApp.dialog}
 />
 <AdultDialog />
+<LazyDialog
+	load={() => import('#lib/features/account/NoticeDialog.svelte')}
+	open={!!account.user?.notices?.length}
+/>
 <!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
 <LazyDialog
 	load={() => import('#lib/features/account/IdentityDialog.svelte')}
