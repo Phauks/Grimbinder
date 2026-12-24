@@ -36,6 +36,7 @@
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { causeLabel, isOrphan, reminderPlacing } from '#lib/features/grimoire/board.ts';
+	import StatRows from './StatRows.svelte';
 	import SeatStatus from './SeatStatus.svelte';
 	import SeatMenu from './SeatMenu.svelte';
 	import SeatCharacterFlow from './SeatCharacterFlow.svelte';
@@ -463,6 +464,8 @@
 					<VoteTokens {grimoire} seatId={seat.seatId} />
 				</div>
 			{/if}
+
+			<StatRows {grimoire} seatId={seat.seatId} />
 
 			<!-- Who the Storyteller fakes this player as, any time in the game (Trevor, 2026-11-02),
 			     on every seat while the game has the Atheist's fake evil team (M26). -->

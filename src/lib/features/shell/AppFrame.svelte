@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { LAB_FRAME_NAME } from '#lib/features/room/host-storage.ts';
+	import { LAB_FRAME_NAME, SAMPLE_FRAME_NAME } from '#lib/features/room/host-storage.ts';
 	import DeviceFrame from '#lib/features/test-room/DeviceFrame.svelte';
 	import type { Device } from '#lib/features/test-room/devices.ts';
 	import { onLabFrameReady, openInLabFrame, pagePath, type FrameTarget } from './app-frame.ts';
@@ -26,6 +26,8 @@
 		reveal?: boolean;
 		title: string;
 		testid: string;
+		/** With a made-up account, its friends and a call, in place of this device's own. */
+		samples?: boolean;
 		/** The frame itself, for what the page draws over it. */
 		frame?: HTMLIFrameElement;
 	}
@@ -38,6 +40,7 @@
 		reveal = false,
 		title,
 		testid,
+		samples = false,
 		frame = $bindable()
 	}: Props = $props();
 
@@ -86,7 +89,7 @@
 	bind:iframe={frame}
 	{device}
 	{title}
-	name={LAB_FRAME_NAME}
+	name={samples ? SAMPLE_FRAME_NAME : LAB_FRAME_NAME}
 	{src}
 	zoom={1}
 	{room}

@@ -9,6 +9,8 @@ import {
 	type ShareChange,
 	type ShareResult
 } from '../src/lib/core/workshop/workshop-share.ts';
+import { itemFacets, type WorkshopPublish } from '../src/lib/core/workshop/workshop.ts';
+import { listedLanguages } from '../src/lib/core/workshop/languages/item-languages.ts';
 import type { AiPart, AiStatement } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { WorkshopRole } from '../src/lib/core/workshop/workshop-people.ts';
 import { accessColumns, accessOf, type ItemRow } from './workshop-item.ts';
@@ -89,7 +91,30 @@ export const needsPrivate = (
 
 /** What publishing sets on an item, from its columns `DETAILS`; a beta keeps it until released. */
 export type Details = readonly (string | null)[];
-const DETAILS = ['name', 'about', 'game', 'players', 'tags', 'needs', 'facets', 'ai'] as const;
+const DETAILS = [
+	'name',
+	'about',
+	'game',
+	'players',
+	'tags',
+	'needs',
+	'facets',
+	'ai',
+	'languages'
+] as const;
+
+/** The details `item` is published with, in the order of `DETAILS`. */
+export const detailsOf = (item: WorkshopPublish): Details => [
+	item.name,
+	item.about,
+	item.game ?? null,
+	item.players ? JSON.stringify(item.players) : null,
+	JSON.stringify(item.tags),
+	JSON.stringify(item.needs),
+	JSON.stringify(itemFacets(item.kind, item.file)),
+	JSON.stringify({ parts: item.ai } satisfies AiStatement),
+	item.languages ? JSON.stringify(listedLanguages(item.languages, item)) : null
+];
 
 /** An admin's correction of what an item says about AI stays until an admin changes it. */
 const ADMINS_AI = `COALESCE(json_extract(ai, '$.admin'), 0)`;

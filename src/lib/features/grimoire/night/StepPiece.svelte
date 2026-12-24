@@ -23,9 +23,15 @@
 		step: NamedStep;
 		/** The seat's player, the second half of the step's band. */
 		playerName?: PlayerName;
+		/**
+		 * Dusk's and Dawn's picture holds still, for a step that stays on the screen: a picture this
+		 * small, moving, had a phone draw its screen 60 times a second (about 9% of a processor core,
+		 * and 2% held still; measured 2026-12-24).
+		 */
+		still?: boolean;
 	};
 
-	let { step, ...piece }: Props = $props();
+	let { step, still = false, ...piece }: Props = $props();
 
 	/** Drawn as a marker token: the sheet's markers, and a game's own team info steps. */
 	const isMarker = (s: NamedStep): boolean =>
@@ -55,9 +61,13 @@
 </script>
 
 {#snippet picture()}
-	{#if isMarker(step)}<MarkerToken marker={step.id} title={step.title} fill label="" />{:else}<span
-			class="marker-icon"><Icon name={MARKER_ICONS[step.id] ?? 'night'} /></span
-		>{/if}
+	{#if isMarker(step)}<MarkerToken
+			marker={step.id}
+			title={step.title}
+			{still}
+			fill
+			label=""
+		/>{:else}<span class="marker-icon"><Icon name={MARKER_ICONS[step.id] ?? 'night'} /></span>{/if}
 {/snippet}
 
 <CharacterPiece {...piece} character={step.character} {marker} />

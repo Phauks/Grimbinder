@@ -25,7 +25,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	await expect(drawer.getByRole('tab', { name: 'Play' })).toHaveAttribute('aria-selected', 'true');
 	const places = {
 		// Groups is under Play, apart from Friends (plan M119, 2026-12-18).
-		Play: ['Home', 'New game', 'Join game', 'Groups'],
+		Play: ['Home', 'New game', 'Join game', 'Groups', 'Forum'],
 		Workshop: ['Search', 'Categories', 'Charts', 'Updates', 'My items', 'File guide', 'Library'],
 		// The builders have their own section (Trevor, 2026-10-31), headed Create (2026-11-01).
 		Create: [

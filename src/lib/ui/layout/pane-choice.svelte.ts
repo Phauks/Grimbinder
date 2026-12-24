@@ -1,3 +1,6 @@
+import type { BesidePlacement } from './beside.ts';
+import { PaneWindow } from './pane-window.svelte.ts';
+
 /**
  * What a game screen's pane shows (PaneScreen, SubjectPane): a subject, and in each subject the
  * view last chosen there. Where the screen is wide the pane is beside the board, always shown;
@@ -16,7 +19,9 @@ export class PaneChoice<S extends string, V extends string> {
 	 * Where the pane is beside the board, so always shown: down its side, or under it on an
 	 * upright tablet; undefined on a phone (set by the screen that lays it out).
 	 */
-	beside = $state<'side' | 'under'>();
+	beside = $state<BesidePlacement>();
+	/** The pane's own window, on a computer. */
+	readonly own = new PaneWindow();
 
 	/** Every subject's views, the first of each chosen to start with; the first subject chosen. */
 	constructor(all: { readonly [K in S]: readonly V[] }) {
@@ -24,6 +29,14 @@ export class PaneChoice<S extends string, V extends string> {
 		const subjects = Object.keys(all) as S[];
 		this.subject = subjects[0];
 		this.views = Object.fromEntries(subjects.map((s) => [s, all[s][0]])) as { [K in S]: V };
+	}
+
+	/**
+	 * Where the pane counts as being, for a screen with room for it at `at`: while it is in its own
+	 * window it is always shown, down its side, however narrow the board's window is made.
+	 */
+	placed(at: BesidePlacement | undefined): BesidePlacement | undefined {
+		return this.own.out ? 'side' : at;
 	}
 
 	/** The subject a view belongs to; the first subject for a view none has. */
