@@ -243,11 +243,17 @@ describe('using a draft', () => {
 		const now = {
 			...fieldsFromEntry(LAMPLIGHTER),
 			image: 'data:image/png;base64,AA',
+			imageColour: { colour: 'team' },
 			firstNight: 3,
 			rules: { nightOrder: { other: { stage: 'protect' } }, actsWhenDead: true }
 		};
 		const used = characterWithDraft(now, { ...LAMPLIGHTER, ability: 'New.' }, game);
-		expect(used).toMatchObject({ ability: 'New.', image: now.image, firstNight: 3 });
+		expect(used).toMatchObject({
+			ability: 'New.',
+			image: now.image,
+			imageColour: { colour: 'team' },
+			firstNight: 3
+		});
 		expect(used.rules).toEqual({ nightOrder: now.rules.nightOrder, ...LAMPLIGHTER.rules });
 		expect(characterWithDraft(now, { ...LAMPLIGHTER, id: 'other' }, game).image).toBe('');
 	});

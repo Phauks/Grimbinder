@@ -110,4 +110,52 @@
 			display: none;
 		}
 	}
+	/* A computer's row has one more button at its end, the pane's own window (PaneWindowButton),
+	   and words on it while the pane is out, so the others' words wait for that much more room. */
+	@container beside (max-width: 779.98px) {
+		.toolbar:not(.seating):has(> :global([data-pane-window])) :global(.button:has(.tool-label)) {
+			min-width: var(--tap-target);
+			padding: 0;
+			gap: 0;
+		}
+		.toolbar:not(.seating):has(> :global([data-pane-window])) :global(.tool-label) {
+			display: none;
+		}
+	}
+	@container beside (max-width: 899.98px) {
+		.toolbar:not(.seating):is(
+				:has(> :global([data-pane-window='out'])),
+				:has(> :global([data-pane-window])):has(> :global([data-in-toolbar]))
+			)
+			:global(.button:has(.tool-label)) {
+			min-width: var(--tap-target);
+			padding: 0;
+			gap: 0;
+		}
+		.toolbar:not(.seating):is(
+				:has(> :global([data-pane-window='out'])),
+				:has(> :global([data-pane-window])):has(> :global([data-in-toolbar]))
+			)
+			:global(.tool-label) {
+			display: none;
+		}
+	}
+	@container beside (max-width: 1019.98px) {
+		.toolbar:has(> :global([data-pane-window='out'])):has(> :global([data-in-toolbar]))
+			:global(.button:has(.tool-label)) {
+			min-width: var(--tap-target);
+			padding: 0;
+			gap: 0;
+		}
+		.toolbar:has(> :global([data-pane-window='out'])):has(> :global([data-in-toolbar]))
+			:global(.tool-label) {
+			display: none;
+		}
+	}
+	/* No room for it at all beside the pane, in a browser window made very narrow. */
+	@container beside (max-width: 499.98px) {
+		.toolbar > :global([data-pane-window='beside']) {
+			display: none;
+		}
+	}
 </style>

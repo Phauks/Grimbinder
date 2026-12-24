@@ -14,6 +14,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+	import { statsBox, type StatsRoom } from '#lib/ui/seating/stats-room.ts';
 	import {
 		placedKey,
 		playerLook,
@@ -60,6 +61,8 @@
 		 * none sits under the tray (Trevor, 2026-12-03). The whole town when left out.
 		 */
 		area?: { width: number; height: number };
+		/** The players' stats this grim shows under the names, which reminders keep clear of. */
+		stats?: StatsRoom;
 	}
 
 	let {
@@ -73,7 +76,8 @@
 		gestures,
 		held = $bindable(),
 		clear = [],
-		area
+		area,
+		stats
 	}: Props = $props();
 
 	/** The token under a finger, as on the board (Trevor, 2026-11-01). */
@@ -125,7 +129,8 @@
 					// Every seat's name is a badge on its rim (SeatDisc).
 					hasFace: true,
 					name: names[i]?.box,
-					nameOffset: boardLooks.current.nameOffset
+					nameOffset: boardLooks.current.nameOffset,
+					stats: stats && statsBox(toPx(points[i], board), size, stats)
 				})
 			})),
 			clear,

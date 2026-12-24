@@ -55,7 +55,7 @@ export function categoryGame(item: WorkshopItem): string {
 }
 
 /**
- * The items that match. Words match the name, author, tags and the game's name (each word
+ * The items that match. Words match the name in every language it is in, author, tags and the game's name (each word
  * anywhere, in any order, ignoring case and accents).
  */
 export function filterItems(
@@ -74,7 +74,13 @@ export function filterItems(
 		if (filter.ai && aiUse(item.ai) !== filter.ai) return false;
 		if (words.length === 0) return true;
 		const haystack = foldForSearch(
-			[item.name, item.author, ...item.tags, gameName(itemGame(item))].join('\n')
+			[
+				item.name,
+				...Object.values(item.languages?.others ?? {}).map(({ name }) => name ?? ''),
+				item.author,
+				...item.tags,
+				gameName(itemGame(item))
+			].join('\n')
 		);
 		return words.every((word) => haystack.includes(word));
 	});

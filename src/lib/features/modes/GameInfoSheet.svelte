@@ -1,57 +1,123 @@
 <script lang="ts" module>
-	/** One row of Game info: a label and its value, which may open something. */
+	import type { PlayerCounts } from './players-line.ts';
+
+	/** One of the game's rules: a label and its value, whose names may open their details. */
 	export interface GameInfoRow {
 		key: string;
 		label: string;
 		value?: string;
-		/** Another site's page the value links to. */
-		href?: string;
 		/** A second line under the value. */
 		extra?: string;
-		/** Values tapped for their own details, comma separated (a mode, each special rule). */
+		/** Values pressed for their own details, comma separated (a mode, each special rule). */
 		links?: { id: string; name: string; label: string; onclick: () => void }[];
-		/** The value is tapped to open something; "None" when it has no value. */
-		action?: () => void;
-		actionTestId?: string;
+	}
+
+	/** What Game info says about a game; the Storyteller's board and a player's grim each fill it. */
+	export interface GameInfo {
+		/** The script's name, the sheet's title, and its page on another site. */
+		script?: string;
+		scriptPage?: string;
+		author?: string;
+		version?: string;
+		/** The game being played, by name (Trevor, 2026-12-17). */
+		game?: string;
+		storyteller?: string;
+		phase?: string;
+		gameTime?: string;
+		/** Spectators; left out where it isn't known (a player's grim). */
+		watching?: number;
+		/** The join code as shown; `null` before a room opens, left out where there is none. */
+		joinCode?: string | null;
+		players?: PlayerCounts;
+		/** The game's Fabled and Loric, who are not players (Trevor, 2026-10-20). */
+		ruleCharacters?: string;
+		rules: GameInfoRow[];
 	}
 </script>
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { onLayerOpen } from '#lib/ui/primitives/layers.ts';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 
 	/**
-	 * Game info (Trevor, 2026-10-19): the game's script, author, Storyteller and the rest, a row
-	 * each, on the board corner's script name. The Storyteller's board (ModeMenu) and a player's
-	 * grim (TownGameInfo) open the same sheet, each with its own rows.
+	 * Game info (Trevor, 2026-10-19; laid out in one column 2026-12-24, "A: One column beside the
+	 * board"): the script as its title, where the game is up to, the join code, the players by
+	 * type and the rules. It opens beside the script's name, so the board stays in view, and as
+	 * a sheet on a phone or from a button. The Storyteller's board (ModeMenu) and a player's
+	 * grim (TownGameInfo) open the same sheet.
 	 */
 	interface Props {
-		rows: GameInfoRow[];
-		/** The corner name, which opens it; without it, a dialog opened by `open` (the board's ⋯). */
+		info: GameInfo;
+		/** The script's name on the board, which opens it; without it, a sheet opened by `open`. */
 		children?: Snippet;
 		open?: boolean;
-		/** A cell before each row's label (the Storyteller's eyes). */
-		lead?: Snippet<[GameInfoRow]>;
-		/** After each row's value, in its line (the script's download, the Storyteller's pencil). */
-		after?: Snippet<[GameInfoRow]>;
-		/** Buttons under the rows. */
+		/** Saves the script as a file: a button beside Close. */
+		onDownload?: () => void;
+		/** Opens Share, beside the join code. */
+		onShare?: () => void;
+		/** Opens the Storyteller's profile, from their name. */
+		onStoryteller?: () => void;
+		/** Opens what the numbers on tokens mean, while tokens show any. */
+		onTokens?: () => void;
+		/** The connection's figures, a section with its own heading; nothing in its place without. */
+		connection?: Snippet;
+		/** The game mode's own buttons, at the foot. */
 		footer?: Snippet;
 	}
 
-	let { rows, children, open = $bindable(false), lead, after, footer }: Props = $props();
+	let {
+		info,
+		children,
+		open = $bindable(false),
+		onDownload,
+		onShare,
+		onStoryteller,
+		onTokens,
+		connection,
+		footer
+	}: Props = $props();
 	let anchor = $state<HTMLElement>();
 	const none = $derived(t('common.none'));
+	/** Room beside the script's name for the panel; a phone has a sheet instead. */
+	const roomy = new MediaQuery('min-width: 40rem', true);
+	const beside = $derived(!!children && roomy.current);
 
-	// The corner's popover closes when a seat's sheet or another overlay opens over the board
-	// (Trevor, 2026-10-19: "Game info popup should close if other item is opened like a
-	// character"). The ⋯ dialog is an overlay itself, so it isn't closed this way.
+	const byline = $derived(
+		info.author && info.version
+			? t('modes.info.byVersion', { author: info.author, version: info.version })
+			: info.author
+				? t('history.byAuthor', { author: info.author })
+				: info.version && t('modes.info.versionLine', { version: info.version })
+	);
+	/** Where the game is up to: figures side by side, each in place from the start. */
+	const now = $derived([
+		{ key: 'phase', label: t('modes.info.phase'), value: info.phase || none },
+		{ key: 'game-time', label: t('history.gameLength'), value: info.gameTime || none },
+		...(info.watching === undefined
+			? []
+			: [{ key: 'watchers', label: t('modes.info.watchers'), value: String(info.watching) }])
+	]);
+
+	// The panel beside the name closes when a seat's sheet or another overlay opens over the
+	// board (Trevor, 2026-10-19: "Game info popup should close if other item is opened like a
+	// character"). The sheet is an overlay itself, so it isn't closed this way.
 	$effect(() => {
-		if (open && children) return onLayerOpen(() => (open = false));
+		if (open && beside) return onLayerOpen(() => (open = false));
 	});
+
+	/** Closes Game info and opens what was pressed in its place. */
+	const leaveFor = (action: () => void) => () => {
+		open = false;
+		action();
+	};
 </script>
 
 {#if children}<button
@@ -63,53 +129,128 @@
 		data-testid="mode-menu"
 		onclick={() => (open = true)}>{@render children()}<Icon name="expand" /></button
 	>{/if}
+
+<!-- The script's name is the title; screen readers hear what the panel is first. -->
+{#snippet heading()}
+	{#if info.script}<span class="visually-hidden">{t('modes.info.titleBefore')}</span
+		>{#if info.scriptPage}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- another site's page --><a
+				href={info.scriptPage}
+				target="_blank"
+				rel="noopener noreferrer"
+				data-field="script">{info.script}</a
+			>{:else}<span data-field="script">{info.script}</span>{/if}{:else}{t('modes.info.title')}{/if}
+{/snippet}
+{#snippet download()}
+	{#if onDownload}<IconButton
+			icon="download"
+			label={t('modes.info.download')}
+			data-testid="game-info-download"
+			onclick={onDownload}
+		/>{/if}
+{/snippet}
+
 {#snippet sheet()}
-	<table class="info" data-testid="game-info">
-		<tbody>
-			{#each rows as row (row.key)}
-				<tr data-field={row.key}>
-					{#if lead}<td class="eye-cell">{@render lead(row)}</td>{/if}
-					<th scope="row">{row.label}</th>
-					<td>
-						{#if row.links?.length}<!-- Tapped for its full details (Trevor,
-							2026-10-22: "allow clicking game mode or special rules in game info to see
-							exact details"). -->{#each row.links as link, i (link.id)}{#if i > 0},
+	<div class="info" data-testid="game-info">
+		<div class="about">
+			{#if byline}<p data-field="byline">{byline}</p>{/if}
+			{#if info.game}<p data-field="game">{info.game}</p>{/if}
+			<p data-field="storyteller">
+				{#if onStoryteller && info.storyteller}<button
+						type="button"
+						class="link"
+						data-testid="info-storyteller"
+						onclick={leaveFor(onStoryteller)}
+						>{t('settings.storytellerLine', { name: info.storyteller })}</button
+					>{:else}{t('settings.storytellerLine', { name: info.storyteller || none })}{/if}
+			</p>
+		</div>
+		<dl class="now">
+			{#each now as figure (figure.key)}<div>
+					<dt>{figure.label}</dt>
+					<dd data-field={figure.key}>{figure.value}</dd>
+				</div>{/each}
+		</dl>
+		{#if info.joinCode !== undefined}<div class="join">
+				<span class="label">{t('room.joinCode')}</span>
+				<span class="code" data-field="join-code">{info.joinCode ?? none}</span>
+				{#if onShare}<Button
+						variant="quiet"
+						icon="share"
+						data-testid="info-join-code"
+						onclick={leaveFor(onShare)}>{t('modes.info.share')}</Button
+					>{/if}
+			</div>{/if}
+		<section data-field="players">
+			<h3>
+				{t('modes.info.players')}
+				<CountBadge count={info.players?.total ?? none} />
+			</h3>
+			{#if info.players?.types.length}<ul class="types">
+					{#each info.players.types as type (type.type)}<li
+							data-type={type.type}
+							data-type-band={type.tone}
+						>
+							<!-- eslint-disable-next-line grim/count-badge -- in its type's coloured box, as the setup's counts are --><b
+								>{type.count}</b
+							> <span>{type.name}</span>
+						</li>{/each}
+				</ul>{/if}
+			{#if info.ruleCharacters}<p class="extra" data-field="rule-characters">
+					{info.ruleCharacters}
+				</p>{/if}
+		</section>
+		<section>
+			<h3>{t('modes.info.rulesPart')}</h3>
+			<dl class="rows">
+				{#each info.rules as row (row.key)}
+					<dt>{row.label}</dt>
+					<dd data-field={row.key}>
+						{#if row.links?.length}<!-- Pressed for its full details (Trevor, 2026-10-22:
+							"allow clicking game mode or special rules in game info to see exact
+							details"). -->{#each row.links as link, i (link.id)}{#if i > 0},
 								{/if}<button
 									type="button"
-									class="inspect-link"
+									class="link"
 									aria-label={link.label}
 									onclick={link.onclick}>{link.name}</button
-								>{/each}{:else if row.action}<button
-								type="button"
-								class="inspect-link"
-								data-testid={row.actionTestId}
-								onclick={() => {
-									open = false;
-									row.action?.();
-								}}>{row.value?.trim() || none}</button
-							>{:else if row.href && row.value?.trim()}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- another site's page -->
-							<a href={row.href} target="_blank" rel="noopener noreferrer">{row.value}</a
-							>{:else}{row.value?.trim() || none}{/if}{@render after?.(row)}{#if row.extra}<span
-								class="extra"
-								data-testid="info-extra">{row.extra}</span
+								>{/each}{:else}{row.value?.trim() || none}{/if}{#if row.extra}<span class="extra"
+								>{row.extra}</span
 							>{/if}
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
-	<div class="actions">{@render footer?.()}</div>
+					</dd>
+				{/each}
+			</dl>
+		</section>
+		{@render connection?.()}
+		{#if onTokens || footer}<div class="foot">
+				{@render footer?.()}
+				{#if onTokens}<button
+						type="button"
+						class="link"
+						data-testid="info-tokens"
+						onclick={leaveFor(onTokens)}>{t('modes.info.tokensAction')}</button
+					>{/if}
+			</div>{/if}
+	</div>
 {/snippet}
-{#if children}
-	<Popover bind:open title={t('modes.info.title')} {anchor}>{@render sheet()}</Popover>
+{#if beside}
+	<Popover
+		bind:open
+		title={t('modes.info.title')}
+		{anchor}
+		wide
+		{heading}
+		headActions={onDownload ? download : undefined}>{@render sheet()}</Popover
+	>
 {:else}
-	<Dialog bind:open title={t('modes.info.title')}>{@render sheet()}</Dialog>
+	<BottomSheet
+		bind:open
+		title={t('modes.info.title')}
+		{heading}
+		actions={onDownload ? download : undefined}>{@render sheet()}</BottomSheet
+	>
 {/if}
 
 <style>
-	.extra {
-		display: block;
-	}
 	/* The name keeps its size and place; only the caret is added, inside the same line. */
 	.name {
 		position: relative;
@@ -142,8 +283,10 @@
 	.name > :global(:last-child) {
 		flex: none;
 	}
-	/* A tap target bigger than the small corner text, without moving anything. */
-	.name::before {
+	/* The name and the links read as text; each has a tap target bigger than its line, without
+	   moving anything. */
+	.name::before,
+	.link::before {
 		content: '';
 		position: absolute;
 		inset: 50% auto auto 50%;
@@ -152,29 +295,108 @@
 		transform: translate(-50%, -50%);
 	}
 	.info {
-		border-collapse: collapse;
-		margin-top: var(--space-2);
+		display: grid;
+		gap: var(--space-3);
 	}
-	.eye-cell {
-		padding-right: var(--space-2);
-	}
-	.info th {
-		padding-right: var(--space-3);
+	.about,
+	.extra,
+	.label,
+	dt {
 		color: var(--on-surface-muted);
-		font-weight: var(--text-weight);
-		text-align: left;
+	}
+	.info p,
+	.info dl,
+	.info dd,
+	.info h3 {
+		margin: 0;
+	}
+	.info h3 {
+		font-size: 1.05rem;
+	}
+	/* Three figures at most, between two lines, the words small under each. */
+	.now {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		padding-block: var(--space-2);
+		border-block: var(--card-border);
+	}
+	.now div {
+		display: flex;
+		flex-direction: column-reverse;
+	}
+	.now dt {
+		font-size: 0.8rem;
+	}
+	.now dd {
+		font-size: 1.25rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
-	.info th,
-	.info td {
-		padding-block: var(--space-1);
-		vertical-align: top;
+	.join {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: var(--tap-target);
 	}
-	/* The mode, each rule, the join code and the Storyteller read as text and open something;
-	   the tap target is widened without moving the row, as the corner name's is. */
-	.inspect-link {
+	.code {
+		flex: 1;
+		font-size: 1.35rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.06em;
+		white-space: nowrap;
+	}
+	section {
+		display: grid;
+		gap: var(--space-2);
+		padding-top: var(--space-2);
+		border-top: var(--card-border);
+	}
+	/* A box a type, in its tokens' colour as the setup's counts are; a game with many types
+	   takes another line. */
+	.types {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.types li {
+		display: grid;
+		justify-items: center;
+		padding: var(--space-1);
+		border-radius: var(--radius-sm);
+		background: var(--type-band, var(--surface-raised));
+		color: var(--on-type-band, inherit);
+		line-height: calc(1.25 * var(--line-spacing));
+		text-align: center;
+	}
+	.types b {
+		font-size: 1.1rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.types span {
+		max-width: 100%;
+		overflow: hidden;
+		font-size: 0.75rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.rows {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--space-2) var(--space-4);
+	}
+	.extra {
+		display: block;
+		font-size: 0.9em;
+	}
+	.link {
 		position: relative;
-		/* Inline in the row like the script's link; the ::before below is its tap target. */
+		/* Inline in its line like a link; the ::before above is its tap target. */
 		min-height: 0;
 		padding: 0;
 		border: 0;
@@ -185,24 +407,18 @@
 		text-decoration: underline;
 		cursor: pointer;
 	}
-	.inspect-link::before {
-		content: '';
-		position: absolute;
-		inset: 50% auto auto 50%;
-		min-width: max(100%, var(--tap-target));
-		min-height: max(100%, var(--tap-target));
-		transform: translate(-50%, -50%);
-	}
-	.actions:empty {
-		display: none;
-	}
-	.actions {
+	.foot {
 		display: grid;
 		gap: var(--space-1);
-		margin-top: var(--space-2);
+		padding-top: var(--space-2);
+		border-top: var(--card-border);
 	}
-	.actions :global(button),
-	.actions :global(a) {
+	.foot :global(button),
+	.foot :global(a) {
 		justify-content: flex-start;
+	}
+	.foot > .link {
+		justify-self: start;
+		margin-block: var(--space-2);
 	}
 </style>
