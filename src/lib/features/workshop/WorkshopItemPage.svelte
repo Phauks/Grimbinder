@@ -5,6 +5,7 @@
 	import { loadScript } from '#lib/core/data/script.ts';
 	import { newestFor, type WorkshopItem, type WorkshopPage } from '#lib/core/workshop/workshop.ts';
 	import { withIssue } from '#lib/core/workshop/workshop-issues.ts';
+	import { picturePath } from '#lib/core/workshop/workshop-pictures.ts';
 	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
@@ -33,6 +34,7 @@
 	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
+	import ItemPictures from './ItemPictures.svelte';
 	import ItemPeople from './ItemPeople.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import NewIssueDialog from './NewIssueDialog.svelte';
@@ -433,6 +435,7 @@
 				{:else}
 					<NoneState icon="info" text={t('none.about')} />
 				{/if}
+				<ItemPictures item={shown.item} />
 			</PageSection>
 
 			{#if kindPage?.below}
@@ -449,6 +452,14 @@
 {/snippet}
 
 <Page title={item?.name ?? (problem ? t('workshop.gone') : t('workshop.loading'))}>
+	{#snippet lead()}
+		{#if item?.logo}<img
+				class="logo"
+				src={picturePath(item.id, item.logo)}
+				alt=""
+				data-testid="workshop-logo"
+			/>{/if}
+	{/snippet}
 	{#snippet subtitle()}
 		<!-- Always there, so the title doesn't move when the item arrives. -->
 		<Crumbs crumbs={[{ label: t('scripts.heading'), href: resolve('/scripts') }]}>
@@ -688,6 +699,13 @@
 </Dialog>
 
 <style>
+	.logo {
+		flex: none;
+		height: 2.6rem;
+		max-width: 6rem;
+		margin-inline-end: var(--space-3);
+		object-fit: contain;
+	}
 	.manage {
 		display: flex;
 		align-items: center;

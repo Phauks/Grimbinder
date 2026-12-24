@@ -215,6 +215,9 @@ export const showcase = {
 	'showcase.chartsLine': 'What’s trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.itemPictures': 'Logos and pictures on items',
+	'showcase.itemPicturesLine':
+		'Publish a Workshop item with a logo beside its name and up to eight pictures on its page.',
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine':
 		'Each Workshop item says if AI helped create it or only added it to the app. You can filter by this in Search.',

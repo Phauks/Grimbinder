@@ -89,7 +89,21 @@ export const needsPrivate = (
 
 /** What publishing sets on an item, from its columns `DETAILS`; a beta keeps it until released. */
 export type Details = readonly (string | null)[];
-const DETAILS = ['name', 'about', 'game', 'players', 'tags', 'needs', 'facets', 'ai'] as const;
+const DETAILS = [
+	'name',
+	'about',
+	'game',
+	'players',
+	'tags',
+	'needs',
+	'facets',
+	'ai',
+	'pictures'
+] as const;
+
+/** One of a version's details; null when it has none. */
+export const detailOf = (details: Details, name: (typeof DETAILS)[number]): string | null =>
+	details[DETAILS.indexOf(name)] ?? null;
 
 /** An admin's correction of what an item says about AI stays until an admin changes it. */
 const ADMINS_AI = `COALESCE(json_extract(ai, '$.admin'), 0)`;
@@ -135,7 +149,7 @@ export function release(
 		.toArray()[0];
 	if (!beta) return false;
 	const details = JSON.parse(beta.details) as Details;
-	const needs = JSON.parse(details[DETAILS.indexOf('needs')] ?? '[]') as string[];
+	const needs = JSON.parse(detailOf(details, 'needs') ?? '[]') as string[];
 	if (row.people_only === 0 && needsPrivate(needs, rowOf)) return false;
 	setVersion(sql, row.id, version, details, now);
 	sql.exec(

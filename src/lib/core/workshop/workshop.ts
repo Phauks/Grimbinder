@@ -16,6 +16,7 @@ import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
+import { type ItemPictures, MAX_PICTURES_CHARS, readPictures } from './workshop-pictures.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
 import { isItemId } from './item-id.ts';
@@ -103,9 +104,14 @@ export const fileBytes = (file: unknown): number =>
 	new TextEncoder().encode(JSON.stringify(file)).length;
 /** The largest tests file one version may hold, in characters of JSON. */
 export const MAX_TESTS = 256_000;
-/** The longest request to publish: the largest file any kind may hold, its tests and its words. */
+/** The longest request to publish: the largest file any kind may hold, its tests, words and pictures. */
 export const maxPublish = (): number =>
-	Math.max(...WORKSHOP_KINDS.map(maxFile)) + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000;
+	Math.max(...WORKSHOP_KINDS.map(maxFile)) +
+	MAX_TESTS +
+	MAX_ABOUT +
+	MAX_NOTES +
+	MAX_PICTURES_CHARS +
+	10_000;
 /** The most items one account may have published. */
 export const MAX_ITEMS_PER_AUTHOR = 100;
 /** Versions whose files are kept; older ones keep their notes only. */
@@ -150,6 +156,8 @@ export interface WorkshopPublish {
 	 * the file and never part of it. Left out when the author has none.
 	 */
 	tests?: unknown;
+	/** Its logo and pictures; left out, a new version keeps the item's own. */
+	pictures?: ItemPictures;
 }
 
 /** What Publish sends: the item and the checksum of what it carries (`workshopChecksum`). */
@@ -183,6 +191,10 @@ export interface WorkshopItem {
 	lately?: { downloads: number; favourites: number };
 	access: WorkshopAccess;
 	needs: string[];
+	/** The hash of its logo, loaded at `picturePath`. */
+	logo?: string;
+	/** Its other pictures' hashes; not in Search's list, and left out when it never had any said. */
+	pictures?: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
 	/**
@@ -289,7 +301,9 @@ export type WorkshopPublishResult =
 				/** No space left for its file. */
 				| 'no-room'
 				| 'needs-missing'
-				| 'needs-private';
+				| 'needs-private'
+				/** A picture the Workshop couldn't read, or no longer has. */
+				| 'picture';
 	  };
 
 /** The version of an item someone gets: its newest beta when they follow it and may, else Latest. */
@@ -532,6 +546,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	}
 	if (KIND_RULES[kind].needsFit?.(needs, body.file) === false) return undefined;
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
+	const pictures = body.pictures === undefined ? undefined : readPictures(body.pictures);
+	if (body.pictures !== undefined && !pictures) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
 	const as = readName(body.as);
 	// Only a new item chooses whose it is; a new version stays its owner's.
@@ -552,6 +568,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		needs: needs as string[],
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),
+		...(pictures ? { pictures } : {}),
 		checksum: body.checksum,
 		...(as ? { as } : {})
 	};

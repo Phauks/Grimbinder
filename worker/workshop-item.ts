@@ -27,6 +27,8 @@ export interface ItemRow extends Record<string, SqlStorageValue> {
 	facets: string;
 	/** `AiStatement` as JSON; null when it was published before Publish asked. */
 	ai: string | null;
+	/** `ItemPictures` as JSON; null when no publish said anything of pictures. */
+	pictures: string | null;
 	/** 1 when an admin hid it after a report. */
 	hidden: number;
 }
@@ -60,8 +62,16 @@ export function toItem(row: ItemRow): WorkshopItem {
 		favourites: row.favourites,
 		access: accessOf(row),
 		needs: JSON.parse(row.needs),
+		...(row.pictures === null ? {} : JSON.parse(row.pictures)),
 		...JSON.parse(row.facets)
 	};
+}
+
+/** The item as Search's list has it: its logo, without the pictures only its page shows. */
+export function toListed(row: ItemRow): WorkshopItem {
+	const item = toItem(row);
+	delete item.pictures;
+	return item;
 }
 
 /**
