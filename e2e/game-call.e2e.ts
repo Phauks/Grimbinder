@@ -96,7 +96,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
 	await expect(setup.getByTestId('call-check')).toBeEnabled();
-	await expect(setup.getByTestId('call-problem')).toHaveText('Voice is not set up on this server.');
+	await expect(setup.getByTestId('call-problem')).toHaveText('Voice isn’t set up on this server.');
 	await setup.getByRole('button', { name: 'Close' }).tap();
 	await expect(setup).toHaveCount(0);
 
@@ -131,9 +131,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await openTab(phone, 'Grim');
 	const beside = phone.getByTestId('call-beside');
 	await expect(beside).toBeVisible();
-	await expect(beside.getByTestId('call-problem')).toHaveText(
-		'Voice is not set up on this server.'
-	);
+	await expect(beside.getByTestId('call-problem')).toHaveText('Voice isn’t set up on this server.');
 	await expect(centre).toHaveCount(0);
 	await expect(beside.getByTestId('grim-seat').first()).toBeVisible();
 

@@ -17,7 +17,7 @@ it('asks first, reports once, and the flag stays pressed', async () => {
 	await expect.element(flag).toHaveAccessibleName("Report Alex's camera");
 	await flag.click();
 	const ask = screen.getByRole('alertdialog', { name: 'Report this camera?' });
-	await expect.element(ask).toHaveTextContent('never told who reported it');
+	await expect.element(ask).toHaveTextContent('never tell them who reported it');
 	expect(send).not.toHaveBeenCalled();
 	await ask.getByRole('button', { name: 'Confirm' }).click();
 	expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'voice-camera-report', member: 'alex-id' });

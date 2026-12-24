@@ -117,7 +117,7 @@ describe('the Transcript', () => {
 			.toHaveTextContent(/Bob\s*Private talk.*Only you should know/s);
 		await expect
 			.element(page.getByTestId('transcript'))
-			.toHaveTextContent('2 of 3 people are captioned. Captions can be wrong.');
+			.toHaveTextContent('2 of 3 people have captions on for their voice. Captions can be wrong.');
 	});
 
 	it('says which speech model writes the lines, before the first one too', async () => {
