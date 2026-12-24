@@ -33,9 +33,16 @@
 			it, the session ends when the browser closes, or after 12 hours unused.
 		</li>
 		<li>
-			Your password, only if you choose to set one (passwords are optional; a sign-in code always
-			works). It is stored only as a salted PBKDF2-SHA256 hash, never as the password itself. After
-			10 wrong passwords for one address in an hour, that address has to wait or use a code.
+			Up to five accounts can stay signed in on a browser. Anyone who can use it can see their email
+			addresses and switch between them without signing in again. What each account keeps there
+			stays on the device, also after you sign out of it, and its notifications keep arriving until
+			you sign out of it.
+		</li>
+		<li>
+			Your password, which you choose when you make your account (older accounts may have none, and
+			a sign-in code always works). It is stored only as a salted PBKDF2-SHA256 hash, never as the
+			password itself. After 10 wrong passwords for one address in an hour, that address has to wait
+			or use a code.
 		</li>
 		<li>
 			Your username, and the ones you changed it from. An old username stays yours for 90 days, so
@@ -67,9 +74,10 @@
 			The games you save on a device you sign in on, being played or ended: the whole game and its
 			history, with the names you gave the players, your notes in it, how it ended, and the link and
 			delete key of a recap or result you shared. Also your campaigns, and the records of games
-			played without a board. Only you can open them. Every device you sign in on keeps them in
-			step; the first time, you choose whether the games already there are added. Deleting a game
-			removes it from your account; you can stop a device syncing them in Settings, Data.
+			played without a board and of games you joined as a player: the script, the Storyteller's
+			name, who won, and your character. Only you can open them. Every device you sign in on keeps
+			them in step; the first time, you choose whether the games already there are added. Deleting a
+			game removes it from your account; you can stop a device syncing them in Settings, Data.
 		</li>
 		<li>
 			The rest of your Library: the characters, info tokens and rooms you make, the info token sets,

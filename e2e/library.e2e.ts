@@ -157,7 +157,7 @@ test('scripts sit in folders like files, and folders open, nest, move and delete
 	// Deleting a folder asks, and what it held moves up a level.
 	await (await rowAction(page, 'Small games', 'Delete')).tap();
 	const confirm = page.getByRole('alertdialog', { name: 'Delete folder?' });
-	await expect(confirm).toContainText('What it holds moves to Home.');
+	await expect(confirm).toContainText('Everything in it moves to Home.');
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(row(page, 'Small games')).toHaveCount(0);
 	await expect(row(page)).toBeVisible();
@@ -191,6 +191,7 @@ test('one tap opens a folder or an item, and the rest is under its ⋯', async (
 		'Share',
 		'Download',
 		'Publish to the Workshop',
+		'Languages',
 		'Change kind',
 		'Folder and tags',
 		'Delete'
@@ -215,7 +216,7 @@ test('one tap opens a folder or an item, and the rest is under its ⋯', async (
 	await page.keyboard.press('F2');
 	const dialog = page.getByRole('dialog', { name: 'Rename' });
 	await dialog.getByRole('textbox', { name: 'Name' }).fill('Done');
-	await expect(dialog.getByText('That name is already used.')).toBeVisible();
+	await expect(dialog.getByText('That name is already taken.')).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	await dialog.getByRole('button', { name: 'Cancel' }).tap();
 });
@@ -337,7 +338,7 @@ test('tags live in the sidebar: add, filter by, delete; and a script can be remo
 	await expect(naming).toHaveCount(0);
 	await side.getByRole('button', { name: 'New tag' }).tap();
 	await naming.getByPlaceholder('New tag').fill('stupid FUN');
-	await expect(naming.getByText('That name is already used.')).toBeVisible();
+	await expect(naming.getByText('That name is already taken.')).toBeVisible();
 	// What is typed looks like the tag it makes (Trevor, 2026-10-18: the same font).
 	const fontOf = (el: Element) => getComputedStyle(el).fontFamily;
 	const typedFont = await naming.getByPlaceholder('New tag').evaluate(fontOf);
@@ -379,7 +380,7 @@ test('tags live in the sidebar: add, filter by, delete; and a script can be remo
 	const manage = page.getByRole('dialog', { name: 'Manage tags' });
 	await manage.getByRole('button', { name: 'Delete Stupid fun' }).tap();
 	const confirmTag = page.getByRole('alertdialog', { name: 'Delete tag?' });
-	await expect(confirmTag).toContainText('taken off 1 item');
+	await expect(confirmTag).toContainText('from 1 item');
 	await confirmTag.getByRole('button', { name: 'Confirm' }).tap();
 	await manage.getByRole('button', { name: 'Close' }).tap();
 	await expect(tags.getByRole('listitem')).toHaveText(['Wanna try']);
@@ -667,7 +668,7 @@ test('an item changes kind, told first what won’t carry over', async ({ page }
 	dialog = page.getByRole('dialog', { name: 'Change kind' });
 	await dialog.getByRole('combobox', { name: 'New kind' }).tap();
 	await page.getByRole('option', { name: 'Character', exact: true }).tap();
-	await expect(dialog).toContainText('It has no character of its own');
+	await expect(dialog).toContainText('It has no custom characters');
 	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 
 	// Back into a collection.

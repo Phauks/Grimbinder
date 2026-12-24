@@ -1,9 +1,12 @@
 <script lang="ts">
-	import type { PublicTag } from '#lib/core/sync/public-games.ts';
+	import type { ShownTag } from '#lib/core/sync/public-games.ts';
 	import { tagText } from './public-game-text.ts';
 
-	/** A listing's tags as quiet outlines; `one` shows the first and how many more, for a row. */
-	let { tags, one = false }: { tags: readonly PublicTag[]; one?: boolean } = $props();
+	/**
+	 * A game's tags as quiet outlines (`shownTags`: who it is for first); `one` shows the first and
+	 * how many more, for a row.
+	 */
+	let { tags, one = false }: { tags: readonly ShownTag[]; one?: boolean } = $props();
 	const shown = $derived(one ? tags.slice(0, 1) : tags);
 </script>
 
@@ -20,8 +23,19 @@
 		align-items: center;
 		gap: 0.3em;
 	}
+	/* In a row, the first tag ends in an ellipsis rather than run into the next column. */
 	.tags.one {
 		flex-wrap: nowrap;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+	.one .tag {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.one .more {
+		flex: none;
 	}
 	.tag {
 		padding: 0.1em 0.6em;

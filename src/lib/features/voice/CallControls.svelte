@@ -23,9 +23,6 @@
 	 * says Joining until this device is in. One that is off is filled, so a glance tells; the
 	 * microphone has a green ring while this device is heard, as a talking face.
 	 *
-	 * Beside them a player raises a hand to speak (Trevor, 2026-12-22), filled while it is up. It is
-	 * called Ask to speak, as Raise hand is what a vote's button says (nomination-vote/RaiseHand).
-	 *
 	 * With push to talk on, the microphone is held to talk instead.
 	 *
 	 * While the room talks on Discord (CallPlace), one button that opens it takes their place.
@@ -38,10 +35,13 @@
 		bar?: boolean;
 	}
 	let { call, only, bar = false }: Props = $props();
-	const talk = gameCallOf()?.talk;
+	const gameCall = gameCallOf();
+	const talk = gameCall?.talk;
+	/** Out of the call until its set-up is done, so both are off, and pressing either opens it. */
+	const toSetUp = $derived(!only && !!gameCall?.needsSetup);
+	/** The microphone is held to talk. */
+	const held = $derived(!!talk?.on && !toSetUp);
 
-	/** The third button raises your hand to speak; whoever runs the call has none. */
-	const hands = $derived(!only && call.raisesHand);
 	const inCall = $derived(call.status === 'in');
 	const usable = $derived(
 		call.on &&
@@ -50,10 +50,14 @@
 				// In the call with no microphone (refused, or none): listening only.
 				(inCall && call.camera))
 	);
-	const micOn = $derived(inCall ? !call.muted.audio : callSettings.current.mic);
-	const cameraOn = $derived(inCall ? !call.muted.video : callSettings.current.camera);
+	const micOn = $derived(!toSetUp && (inCall ? !call.muted.audio : callSettings.current.mic));
+	const cameraOn = $derived(!toSetUp && (inCall ? !call.muted.video : callSettings.current.camera));
 
 	function toggle(kind: MediaKind): void {
+		if (toSetUp && gameCall) {
+			gameCall.setupOpen = true;
+			return;
+		}
 		const on = kind === 'audio' ? !micOn : !cameraOn;
 		callSettings.update(kind === 'audio' ? { mic: on } : { camera: on });
 		if (inCall) call.mute(kind, !on);
@@ -72,7 +76,7 @@
 		disabled: boolean;
 	}
 	const mic = $derived<Control>(
-		talk?.on
+		talk && held
 			? {
 					off: false,
 					live: talk.talking,
@@ -106,8 +110,8 @@
 {#snippet control(kind: MediaKind, { off, live, icon, label, word, ...state }: Control)}
 	<!-- Joining again after a drop, they still work, so each is still called what it does. -->
 	{@const name = state.disabled ? (waiting ?? label) : label}
-	{@const press = kind === 'audio' && talk?.on ? undefined : () => toggle(kind)}
-	{@const hold = kind === 'audio' && talk?.on ? holding((on) => talk.hold(on)) : undefined}
+	{@const press = kind === 'audio' && held ? undefined : () => toggle(kind)}
+	{@const hold = talk && kind === 'audio' && held ? holding((on) => talk.hold(on)) : undefined}
 	{@const testid = kind === 'audio' ? 'call-mic' : 'call-camera'}
 	{#if bar}
 		<button
@@ -144,7 +148,6 @@
 <span
 	class="controls"
 	class:bar
-	class:hands
 	class:one-button={!!call.discord}
 	data-in-toolbar={!bar || undefined}
 	data-testid="call-controls"
@@ -165,34 +168,6 @@
 	{:else}
 		{#if only !== 'video'}{@render control('audio', mic)}{/if}
 		{#if only !== 'audio'}{@render control('video', camera)}{/if}
-		{#if hands}
-			{@const label = call.handUp ? t('voice.hand.lower') : t('voice.hand.raise')}
-			{@const press = () => call.raiseHand(!call.handUp)}
-			{@const disabled = !call.on || !!call.moderation.removed}
-			{#if bar}<button
-					type="button"
-					class="in-bar"
-					aria-label={label}
-					title={label}
-					aria-pressed={call.handUp}
-					data-off={call.handUp || undefined}
-					data-testid="call-hand"
-					{disabled}
-					onclick={press}
-					><span class="disc"><Icon name="callHand" /></span><span>{t('voice.bar.hand')}</span
-					></button
-				>{:else}<span class="one" data-off={call.handUp || undefined}
-					><IconButton
-						outlined
-						icon="callHand"
-						{label}
-						aria-pressed={call.handUp}
-						data-testid="call-hand"
-						{disabled}
-						onclick={press}
-					/></span
-				>{/if}
-		{/if}
 	{/if}
 </span>
 
@@ -208,9 +183,6 @@
 		gap: 0;
 		inline-size: 100%;
 		block-size: 100%;
-	}
-	.controls.bar.hands {
-		grid-template-columns: 1fr 1fr 1fr;
 	}
 	.controls.bar.one-button {
 		grid-template-columns: 1fr;

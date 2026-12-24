@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { joinCall } from './call-service.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, createGame, toBoard } from './new-game.ts';
@@ -6,52 +8,74 @@ import { closePane, openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 
 // Captions in a game's call, and I sign (Trevor, 2026-12-22: "enabled per user"): each person
-// turns them on for themselves, and reads them in a strip at the foot of the game screen. This
-// server has no Realtime SFU and no speech model, so the room's messages say it has both, and
-// the test says the lines; who may read a line is tested in core/transcribe and worker.
+// turns them on for themselves, and reads them in a strip at the foot of the game screen. The
+// reader's own device writes them (Trevor, 2026-12-23: "24 MB model, no server"), after a
+// download these tests really make. This server has no Realtime SFU, so its messages say it has
+// one. What the model writes is tested once, on a recorded voice; the other tests say the lines,
+// as what becomes of one is tested in core/transcribe and features/voice.
 
 type Message = Record<string, unknown> & { type?: string };
 
-/** Makes the room tell `page` that it has a call and captions; the answer says a line on it. */
+/** Stands in for the worker that runs the model: it writes the lines a test says. */
+const SAYS_LINES = `new BroadcastChannel('lines').onmessage = ({ data }) =>
+	postMessage({ type: 'text', ...data });`;
+
+/** Makes the room tell `page` that it has a call, which it can join; the answer says a line on it. */
 async function withCaptions(page: Page) {
 	let toPage: ((message: string) => void) | undefined;
 	let names: Record<string, string> = {};
 	const idOf = (name: string) => Object.keys(names).find((id) => names[id] === name)!;
 	await page.routeWebSocket(/\/api\/room\//, (ws) => {
 		const server = ws.connectToServer();
+		// Told once: told again, a device in the call joins it afresh.
+		let told = false;
 		toPage = (message) => ws.send(message);
+		ws.onMessage((raw) => {
+			const { type } = JSON.parse(String(raw)) as Message;
+			if (type === 'voice-join') ws.send(JSON.stringify({ type: 'voice-joined' }));
+			else server.send(raw);
+		});
 		server.onMessage((raw) => {
 			const message = JSON.parse(String(raw)) as Message;
 			if (message.type === 'voice-view' && message.names)
 				names = message.names as Record<string, string>;
-			if (message.type === 'voice-unavailable')
-				ws.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
-			else if (message.type === 'voice-transcribing')
-				ws.send(JSON.stringify({ ...message, available: true }));
-			else ws.send(raw);
+			if (message.type === 'voice-unavailable') {
+				if (!told) ws.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
+				told = true;
+			} else if (message.type !== 'voice-error') ws.send(raw);
 		});
 	});
-	let id = 0;
+	let worker = 0;
+	await page.route(/captions-model\.worker/, async (route) => {
+		await route.fulfill({ contentType: 'text/javascript', body: SAYS_LINES });
+		worker++;
+	});
 	return {
 		agreed: (...who: string[]) =>
 			toPage!(
 				JSON.stringify({
 					type: 'voice-transcribing',
-					available: true,
-					reading: true,
 					kept: false,
 					me: false,
 					speakers: who.map(idOf)
 				})
 			),
-		say: (who: string, text: string) =>
-			toPage!(
-				JSON.stringify({
-					type: 'voice-transcript',
-					line: { id: String(++id), speaker: idOf(who), text, startedAt: 0, endedAt: 0, heardAt: 0 }
-				})
-			)
+		/** This device writes down what `who` said, once it listens. */
+		say: async (who: string, text: string) => {
+			await expect.poll(() => worker).toBeGreaterThan(0);
+			await page.evaluate((line) => new BroadcastChannel('lines').postMessage(line), {
+				said: { id: randomUUID(), speaker: idOf(who), startedAt: 0, endedAt: 0 },
+				text
+			});
+		}
 	};
+}
+
+/** Gets what captions need, from the row in `where` that offers it. */
+async function download(where: Locator): Promise<void> {
+	const row = where.getByTestId('captions-download');
+	await expect(row).toContainText('24 MB, once');
+	await row.getByRole('button', { name: 'Download what captions need' }).tap();
 }
 
 test('each person turns captions on for themselves, and reads them under every tab', async ({
@@ -102,8 +126,17 @@ test('each person turns captions on for themselves, and reads them under every t
 			return label.contains(document.elementFromPoint(left + 2, bottom - 2));
 		})
 	).toBe(true);
-	await setup.getByText('Show captions', { exact: true }).tap();
+	// Downloading turns them on; the row keeps its place through it, then offers to delete it.
+	const row = setup.getByTestId('captions-download');
+	// Its place in the dialog, however far that is scrolled.
+	const inDialog = () =>
+		row.evaluate((of: HTMLElement) => [of.offsetTop, of.offsetWidth, of.offsetHeight]);
+	const place = await inDialog();
+	await download(setup);
 	await expect(setup.getByRole('checkbox', { name: 'Show captions' })).toBeChecked();
+	await expect(row).toContainText('On this device');
+	await expect(row.getByRole('button', { name: 'Delete captions download' })).toBeVisible();
+	expect(await inDialog()).toEqual(place);
 	await expect(setup.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
 	await joinCall(phone);
 
@@ -112,8 +145,9 @@ test('each person turns captions on for themselves, and reads them under every t
 	player.agreed('Storyteller');
 	await expect(strip).toHaveText('Captions on for Storyteller');
 	const before = { strip: await strip.boundingBox(), seat: await seat.boundingBox() };
-	player.say('Storyteller', 'Good morning, everyone. Nobody died last night.');
-	for (let i = 0; i < 6; i++) player.say('Storyteller', `The town may talk for ${6 - i} minutes.`);
+	await player.say('Storyteller', 'Good morning, everyone. Nobody died last night.');
+	for (let i = 0; i < 6; i++)
+		await player.say('Storyteller', `The town may talk for ${6 - i} minutes.`);
 	await expect(strip.getByText('The town may talk for 1 minutes.')).toBeInViewport();
 	// Lines never move the board, and the strip stays on the screen's other tabs.
 	expect({ strip: await strip.boundingBox(), seat: await seat.boundingBox() }).toEqual(before);
@@ -134,11 +168,17 @@ test('each person turns captions on for themselves, and reads them under every t
 	await joinCall(page);
 	await expect(page.getByTestId('call-captions')).toBeInViewport({ ratio: 0.99 });
 	await closePane(page);
+	// Turned on with nothing downloaded: the strip itself offers it.
+	await download(page.getByTestId('call-captions'));
+	await expect(page.getByTestId('call-captions')).toHaveText(
+		'Nobody else captions their voice yet'
+	);
 	// The board gives up the strip's height: nothing of it is under the strip.
 	const top = (await page.getByTestId('call-captions').boundingBox())!.y;
 	const bank = (await page.locator('[data-tray]').first().boundingBox())!;
 	expect(bank.y + bank.height).toBeLessThanOrEqual(top + 1);
-	host.say('Storyteller', 'Is this thing on?');
+	host.agreed('Storyteller');
+	await host.say('Storyteller', 'Is this thing on?');
 	await expect(page.getByTestId('call-captions')).toContainText('Is this thing on?');
 	await context.close();
 });
@@ -153,7 +193,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	const room = await withCaptions(page);
 	await page.goto('/room');
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
-	await setup.getByText('Show captions', { exact: true }).tap();
+	await download(setup);
 	await joinCall(page);
 	const strip = page.getByTestId('call-captions');
 	await expect(strip).toBeInViewport({ ratio: 0.99 });
@@ -163,7 +203,8 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	const seat = await box(page.getByTestId('table-seat-0'));
 	expect(seat.y + seat.height).toBeLessThanOrEqual((await box(strip)).y + 1);
 	const before = await box(strip);
-	for (let i = 1; i < 6; i++) room.say('Ann', `Line ${i}`);
+	room.agreed('Ann');
+	for (let i = 1; i < 6; i++) await room.say('Ann', `Line ${i}`);
 	await expect(strip.getByText('Line 5')).toBeInViewport();
 	expect(await box(strip)).toEqual(before);
 
@@ -172,7 +213,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	if (!(await transcript.count())) await page.getByRole('tab', { name: /^Players/ }).tap();
 	await transcript.tap();
 	await page.getByTestId('transcript').getByText('Writes down what you hear').tap();
-	room.say('Ann', 'Shall we start?');
+	await room.say('Ann', 'Shall we start?');
 	await expect(page.getByTestId('transcript').getByText('Shall we start?')).toBeInViewport();
 	// Back to the Room's own view: the table on a phone, the Room tab where the pane is beside it.
 	await page
@@ -238,6 +279,10 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	const mine = (await openPane(page, 'Transcript')).getByTestId('transcript');
 	await expect(mine.getByRole('checkbox', { name: 'Transcript' })).toBeDisabled();
 	await expect(mine).toContainText('Needs voice turned on');
+	// Which model writes it shows from the start, with nothing to scroll.
+	await expect(mine.getByText('Captions are written by Moonshine Tiny, version 1.')).toBeInViewport(
+		{ ratio: 1 }
+	);
 	await (await openPane(page, 'Call')).getByText('Voice', { exact: true }).tap();
 	await joinCall(page);
 	await joinCall(phone);
@@ -245,15 +290,22 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	await openTab(phone, 'Transcript');
 	const theirs = phone.getByTestId('transcript');
 	const list = theirs.getByRole('log', { name: 'Transcript' });
-	await expect(list).toHaveText('No captions');
+	await expect(list).toContainText('No captions');
 	player.agreed('Storyteller', 'Ann');
-	await expect(theirs).toContainText('2 of 2 people are captioned.');
-	const foot = theirs.getByText('They clear when you leave the game.');
+	await expect(theirs).toContainText('2 of 2 people have captions on for their voice.');
+	const foot = theirs.getByText('They’re deleted when you leave the game.');
 	const before = await foot.boundingBox();
-	await theirs.getByText('Writes down what you hear').tap();
+	await expect(
+		theirs.getByText('Captions are written by Moonshine Tiny, version 1.')
+	).toBeInViewport({
+		ratio: 1
+	});
+	await download(theirs);
+	await expect(theirs.getByTestId('captions-download')).toHaveCount(0);
 	await expect(theirs.getByRole('checkbox', { name: 'Transcript' })).toBeChecked();
 	await expect(phone.getByTestId('call-captions')).toHaveCount(0);
-	for (let i = 1; i <= 30; i++) player.say(i % 5 ? 'Storyteller' : 'Ann', `This is line ${i}.`);
+	for (let i = 1; i <= 30; i++)
+		await player.say(i % 5 ? 'Storyteller' : 'Ann', `This is line ${i}.`);
 	// The newest line shows, and the list alone scrolled: its foot never moved.
 	await expect(list.getByText('This is line 30.')).toBeInViewport({ ratio: 1 });
 	expect(await foot.boundingBox()).toEqual(before);
@@ -263,11 +315,105 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 
 	// The Storyteller's is their own: nothing in it until they turn it on.
 	await openPane(page, 'Transcript');
-	host.say('Ann', 'Before it was on.');
-	await expect(mine.getByRole('log')).toHaveText('No captions');
-	await mine.getByText('Writes down what you hear').tap();
-	host.say('Ann', 'I am the Chef.');
+	await expect(mine.getByRole('checkbox', { name: 'Transcript' })).not.toBeChecked();
+	await expect(mine.getByRole('log')).toContainText('No captions');
+	host.agreed('Storyteller', 'Ann');
+	await download(mine);
+	await host.say('Ann', 'I am the Chef.');
 	await expect(mine.getByRole('log')).toContainText('I am the Chef.');
-	await expect(mine.getByRole('log')).not.toContainText('Before it was on.');
 	await context.close();
 });
+
+// The whole of it, with nothing standing in for the model: a recorded voice comes over a real
+// call connection, from another page that plays the Storyteller, and is read as text. The voice
+// is from LibriSpeech (openslr.org/12, CC BY 4.0), reader 1272.
+test('a voice in the call is written down on the device that hears it @data-check', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(90_000);
+	await context.grantPermissions(['microphone']);
+	const other = await context.newPage();
+	await other.goto('/about');
+	const voice = readFileSync('e2e/sounds/librispeech-1272-128104-0000.ogg').toString('base64');
+
+	let toPage: ((message: object) => void) | undefined;
+	let names: Record<string, string> = {};
+	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
+	await page.routeWebSocket(/\/api\/room\//, (ws) => {
+		const server = ws.connectToServer();
+		// Told once: told again, a device in the call joins it afresh.
+		let told = false;
+		toPage = (message) => ws.send(JSON.stringify(message));
+		ws.onMessage(async (raw) => {
+			const message = JSON.parse(String(raw)) as Message;
+			if (message.type === 'voice-join') toPage!({ type: 'voice-joined' });
+			else if (message.type === 'voice-answer') await other.evaluate(hearsAnswer, message.sdp);
+			else server.send(raw);
+		});
+		server.onMessage((raw) => {
+			const message = JSON.parse(String(raw)) as Message;
+			if (message.type === 'voice-view') {
+				names = { ...(message.names as Record<string, string>), quilter: 'Quilter' };
+				toPage!({ ...message, names });
+			} else if (message.type === 'voice-unavailable') {
+				if (!told) toPage!({ type: 'voice-ice', iceServers: [] });
+				told = true;
+			} else if (message.type !== 'voice-error') ws.send(raw);
+		});
+	});
+	// What this device sends anywhere while it listens and writes.
+	const sent: string[] = [];
+	await page.goto('/room');
+	const setup = page.getByRole('dialog', { name: 'Voice and video' });
+	await download(setup);
+	await expect(setup.getByTestId('captions-download')).toContainText('On this device');
+	// Downloaded once: it is still here the next time the app opens.
+	await page.reload();
+	await expect(setup.getByTestId('captions-download')).toContainText('On this device');
+	await joinCall(page);
+	page.on('request', (request) => sent.push(request.url()));
+	const strip = page.getByTestId('call-captions');
+	await expect(strip).toHaveText('Nobody else captions their voice yet');
+
+	const sdp = await other.evaluate(talks, voice);
+	toPage!({
+		type: 'voice-transcribing',
+		kept: false,
+		me: false,
+		speakers: ['quilter']
+	});
+	toPage!({ type: 'voice-offer', sdp, tracks: [{ mid: '0', speaker: 'quilter', track: 'voice' }] });
+	// The recording: "Mister Quilter is the apostle of the middle classes and we are glad to
+	// welcome his gospel".
+	await expect(strip).toContainText(/Quilter .*apostle of the middle classes.*his gospel/i, {
+		timeout: 40_000
+	});
+	expect(sent.filter((url) => !/\/(captions-model\.worker|listen\.worklet)/.test(url))).toEqual([]);
+});
+
+/** In the page that talks: plays the recording into a call connection, and gives its offer. */
+async function talks(voice: string): Promise<string> {
+	const audio = new AudioContext();
+	const bytes = Uint8Array.from(atob(voice), (c) => c.charCodeAt(0));
+	const buffer = await audio.decodeAudioData(bytes.buffer);
+	const out = audio.createMediaStreamDestination();
+	const pc = new RTCPeerConnection();
+	pc.addTrack(out.stream.getAudioTracks()[0]!, out.stream);
+	pc.addEventListener('connectionstatechange', () => {
+		if (pc.connectionState !== 'connected') return;
+		const source = new AudioBufferSourceNode(audio, { buffer });
+		source.connect(out);
+		source.start(audio.currentTime + 1);
+	});
+	Object.assign(window, { pc });
+	await pc.setLocalDescription(await pc.createOffer());
+	while (pc.iceGatheringState !== 'complete') await new Promise((done) => setTimeout(done, 50));
+	return pc.localDescription!.sdp;
+}
+
+/** In the page that talks: the other end took its offer. */
+async function hearsAnswer(sdp: unknown): Promise<void> {
+	const { pc } = window as unknown as { pc: RTCPeerConnection };
+	await pc.setRemoteDescription({ type: 'answer', sdp: String(sdp) });
+}

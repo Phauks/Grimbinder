@@ -1,4 +1,5 @@
 import type { ShareChoices } from '#lib/core/engine/index.ts';
+import { readStored } from '#lib/ui/stored.ts';
 
 /**
  * The window name of the app inside a frame on another of its pages: the Character Analyzer's
@@ -9,9 +10,23 @@ import type { ShareChoices } from '#lib/core/engine/index.ts';
  */
 export const LAB_FRAME_NAME = 'grimbinder-lab';
 
+/**
+ * The same frame on the Features page, where the app also plays a made-up account with friends,
+ * messages and a call (features/showcase/samples): nothing in it reaches the server or the
+ * account signed in here.
+ */
+export const SAMPLE_FRAME_NAME = 'grimbinder-features';
+
+const frameName = (): unknown => (globalThis as { name?: unknown }).name;
+
+/** Whether this app is in the Features page's frame, with its made-up account. */
+export function inSampleFrame(): boolean {
+	return frameName() === SAMPLE_FRAME_NAME;
+}
+
 /** Whether this app is in such a frame, where no room is ever opened. */
 export function inAppFrame(): boolean {
-	return (globalThis as { name?: unknown }).name === LAB_FRAME_NAME;
+	return frameName() === LAB_FRAME_NAME || inSampleFrame();
 }
 
 /**
@@ -30,4 +45,13 @@ export interface StoredRoom {
 	rolesShown?: string;
 	/** When rolesShown turns itself off, in Date.now() ms (roles-shown.svelte.ts). */
 	rolesShownUntil?: number;
+}
+
+/**
+ * The room's host key as a hello carries it, on the device that runs room `code`: it plays or
+ * shows the game there too, and never waits to be let in (core/sync/room-waiting.ts).
+ */
+export function ownHostKey(code: string): { host?: string } {
+	const stored = readStored<StoredRoom>(STORAGE_KEY);
+	return stored?.code === code && stored.key ? { host: stored.key } : {};
 }

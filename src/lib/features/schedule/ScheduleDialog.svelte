@@ -24,14 +24,12 @@
 		type ScheduleDraft,
 		type ScheduleView
 	} from '#lib/core/schedule/schedule.ts';
-	import { PUBLIC_TAGS, type PublicTag } from '#lib/core/sync/public-games.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { groups } from '#lib/features/groups/groups.svelte.ts';
 	import { gameOptions } from '#lib/features/modes/game-choice.ts';
-	import { tagText } from '#lib/features/public-games/public-game-text.ts';
+	import TagPick from '#lib/features/public-games/TagPick.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
-	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
@@ -79,6 +77,7 @@
 			host: 'me',
 			about: '',
 			tags: [],
+			players: 'everyone',
 			at: start?.at ?? defaultStart(Date.now()),
 			repeats: 'never',
 			seats: 12,
@@ -140,19 +139,16 @@
 	const member = $derived((groups.data ?? []).filter((g) => !g.pending));
 	const visibilityOptions = $derived([
 		{ value: PUBLIC_VISIBILITY, label: t('schedule.public') },
-		...member.map((g) => ({ value: g.code, label: g.name })),
+		...member.map((g) => ({
+			value: g.code,
+			label: g.name,
+			...(g.discord?.channel && g.discord.scheduled ? { description: t('discord.alsoPosted') } : {})
+		})),
 		// A group the game shows in that this account isn't in now.
 		...draft.visibility
 			.filter((v) => v !== PUBLIC_VISIBILITY && !member.some((g) => g.code === v))
 			.map((v) => ({ value: v, label: v }))
 	]);
-
-	function toggleTag(tag: PublicTag) {
-		const tags = draft.tags.includes(tag)
-			? draft.tags.filter((x) => x !== tag)
-			: [...draft.tags, tag];
-		draft.tags = PUBLIC_TAGS.filter((x) => tags.includes(x));
-	}
 
 	const ready = $derived(draft.name.trim().length > 0 && draft.games.length > 0 && !!day);
 
@@ -226,13 +222,13 @@
 				bind:value={draft.about}
 				maxlength={MAX_SCHEDULE_ABOUT}
 			/>
-			<fieldset class="tag-pick">
-				<legend>{t('schedule.tags')}</legend>
-				{#each PUBLIC_TAGS as tag (tag)}<Chip
-						pressed={draft.tags.includes(tag)}
-						onclick={() => toggleTag(tag)}>{tagText(tag)}</Chip
-					>{/each}
-			</fieldset>
+			<TagPick
+				players={draft.players}
+				tags={draft.tags}
+				legend={t('schedule.tags')}
+				onPlayers={(p) => (draft.players = p)}
+				onTags={(tags) => (draft.tags = tags)}
+			/>
 		</section>
 		<div class="column">
 			<section>
@@ -339,19 +335,6 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: var(--space-3);
-	}
-	.tag-pick {
-		border: 0;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-	}
-	.tag-pick legend {
-		padding: 0 0 var(--space-1);
-		color: var(--on-surface-muted);
-		font-family: var(--font-heading);
 	}
 	.sheet-actions {
 		padding-block-start: var(--space-4);

@@ -1,7 +1,9 @@
+import type { CornerLine } from './corner-lines.ts';
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
 import { castGame, newGame, run } from '#lib/core/model/fixtures.test-support.ts';
 import { parsePublicLook, publicProjection } from './public-projection.ts';
+import { publicHistory } from './public-history.ts';
 
 const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
 
@@ -82,8 +84,7 @@ describe('publicProjection', () => {
 				{ seatId: seats[3], seatNumber: 4, playerName: 'Dev', dead: true, ghostVote: 'used' },
 				// A Storyteller override is private, so it does not show as a death.
 				{ seatId: seats[4], seatNumber: 5, playerName: 'Eve', dead: false }
-			].map((s) => (s.seatId === seats[1] ? { ...s, dead: true, ghostVote: 'unused' } : s)),
-			today: { nominations: [{ nominator: seats[0], nominee: seats[1] }], executions: [seats[1]] }
+			].map((s) => (s.seatId === seats[1] ? { ...s, dead: true, ghostVote: 'unused' } : s))
 		});
 	});
 
@@ -107,37 +108,35 @@ describe('publicProjection', () => {
 		expect(publicProjection(game, undefined, layout).layout).toEqual(layout);
 	});
 
-	it("carries the board corner's lines, and nothing else (Trevor, 2026-10-24)", () => {
+	it("carries the game's info and what the board hides of it, and nothing else (Trevor, 2026-10-24)", () => {
 		const { game } = busyGame();
 		expect(publicProjection(game)).not.toHaveProperty('corner');
 		const corner = {
 			game: 'Werewolf',
-			modes: ['World Cup', 'Djinn limit'],
-			joinCode: true,
+			mode: 'World Cup',
+			rules: ['Djinn limit'],
 			phase: { kind: 'night', number: 2, secret: 'x' } as { kind: 'night'; number: number },
 			gameTime: { begun: true, startedAt: 1000 },
 			watchers: 3,
-			author: false as const,
-			storyteller: false as const,
 			version: '2.0',
 			players: '8 (5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon)',
+			hidden: ['players', 'author', 'secret'] as CornerLine[],
 			grimoire: 'secret'
 		};
 		expect(publicProjection(game, undefined, undefined, corner).corner).toEqual({
 			game: 'Werewolf',
-			modes: ['World Cup', 'Djinn limit'],
-			joinCode: true,
+			mode: 'World Cup',
+			rules: ['Djinn limit'],
 			phase: { kind: 'night', number: 2 },
 			gameTime: { begun: true, startedAt: 1000 },
 			watchers: 3,
-			author: false,
-			storyteller: false,
 			version: '2.0',
-			players: '8 (5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon)'
+			players: '8 (5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon)',
+			hidden: ['author', 'players']
 		});
-		// Lines the board hides are left out.
-		expect(publicProjection(game, undefined, undefined, { modes: [] }).corner).toEqual({
-			modes: []
+		// A board that hides nothing says so by leaving `hidden` out.
+		expect(publicProjection(game, undefined, undefined, { rules: [] }).corner).toEqual({
+			rules: []
 		});
 	});
 
@@ -261,11 +260,6 @@ describe('publicProjection', () => {
 				'seatId',
 				'seatNumber',
 				'seats',
-				'today',
-				'nominations',
-				'nominator',
-				'nominee',
-				'executions',
 				// The Fabled and Loric are announced to the town (Trevor, 2026-10-27).
 				'ruleCharacters'
 			].sort()
@@ -306,10 +300,19 @@ describe('publicProjection', () => {
 		expect(publicProjection(game)).toEqual(publicProjection(bare));
 	});
 
-	it('shows only the current day log, so "New day" clears it for the town too', () => {
+	it("tells players' History only what happened in front of everyone", () => {
 		const { session, ctx } = busyGame();
-		const next = run(session, ctx, { type: 'NewDay' }).game;
-		expect(publicProjection(next).today).toEqual({ nominations: [], executions: [] });
+		const history = publicHistory({ log: session.log, characters: ctx.characters });
+		const keys = new Set<string>();
+		JSON.stringify(history, (key, value: unknown) => {
+			if (key && Number.isNaN(Number(key))) keys.add(key);
+			return value;
+		});
+		const allowed = ['seats', 'stages', 'kind', 'number', 'died', 'revived', 'nominations'];
+		allowed.push('by', 'of', 'votes', 'hands', 'count', 'needed', 'secret', 'result');
+		allowed.push('executed', 'exiled');
+		expect([...keys].filter((key) => !allowed.includes(key))).toEqual([]);
+		expect(JSON.stringify(history)).not.toMatch(/secret|washerwoman|zombuul|imp/i);
 	});
 
 	it('leaves out names that are not set', () => {
@@ -344,7 +347,7 @@ describe('publicProjection', () => {
 	it("shows a Traveller's character only when the caller says the town knows it", () => {
 		const s = busyGame();
 		const travellers = new Set(['beggar']);
-		const shown = publicProjection(s.game, (id) => travellers.has(id));
+		const shown = publicProjection(s.game, (seat) => travellers.has(seat.characterId!));
 		expect(shown.seats.flatMap((seat) => (seat.traveller ? [seat.traveller] : []))).toEqual([
 			'beggar'
 		]);

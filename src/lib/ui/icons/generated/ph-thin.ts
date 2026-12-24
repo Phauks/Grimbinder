@@ -65,7 +65,6 @@ import ph_check_thin from '~icons/ph/check-thin';
 import ph_check_circle_thin from '~icons/ph/check-circle-thin';
 import ph_check_square_thin from '~icons/ph/check-square-thin';
 import ph_circle_dashed_thin from '~icons/ph/circle-dashed-thin';
-import ph_circle_notch_thin from '~icons/ph/circle-notch-thin';
 import ph_circles_three_thin from '~icons/ph/circles-three-thin';
 import ph_clipboard_thin from '~icons/ph/clipboard-thin';
 import ph_clipboard_text_thin from '~icons/ph/clipboard-text-thin';
@@ -139,7 +138,6 @@ import ph_hand_grabbing_thin from '~icons/ph/hand-grabbing-thin';
 import ph_hand_heart_thin from '~icons/ph/hand-heart-thin';
 import ph_hand_palm_thin from '~icons/ph/hand-palm-thin';
 import ph_hand_pointing_thin from '~icons/ph/hand-pointing-thin';
-import ph_hand_waving_thin from '~icons/ph/hand-waving-thin';
 import ph_handbag_thin from '~icons/ph/handbag-thin';
 import ph_handshake_thin from '~icons/ph/handshake-thin';
 import ph_hard_drives_thin from '~icons/ph/hard-drives-thin';
@@ -254,7 +252,6 @@ import ph_spade_thin from '~icons/ph/spade-thin';
 import ph_sparkle_thin from '~icons/ph/sparkle-thin';
 import ph_speaker_high_thin from '~icons/ph/speaker-high-thin';
 import ph_speaker_slash_thin from '~icons/ph/speaker-slash-thin';
-import ph_spinner_thin from '~icons/ph/spinner-thin';
 import ph_square_thin from '~icons/ph/square-thin';
 import ph_square_split_horizontal_thin from '~icons/ph/square-split-horizontal-thin';
 import ph_squares_four_thin from '~icons/ph/squares-four-thin';
@@ -379,7 +376,6 @@ const icons: IconMap = {
 	'ph:check-circle-thin': ph_check_circle_thin,
 	'ph:check-square-thin': ph_check_square_thin,
 	'ph:circle-dashed-thin': ph_circle_dashed_thin,
-	'ph:circle-notch-thin': ph_circle_notch_thin,
 	'ph:circles-three-thin': ph_circles_three_thin,
 	'ph:clipboard-thin': ph_clipboard_thin,
 	'ph:clipboard-text-thin': ph_clipboard_text_thin,
@@ -453,7 +449,6 @@ const icons: IconMap = {
 	'ph:hand-heart-thin': ph_hand_heart_thin,
 	'ph:hand-palm-thin': ph_hand_palm_thin,
 	'ph:hand-pointing-thin': ph_hand_pointing_thin,
-	'ph:hand-waving-thin': ph_hand_waving_thin,
 	'ph:handbag-thin': ph_handbag_thin,
 	'ph:handshake-thin': ph_handshake_thin,
 	'ph:hard-drives-thin': ph_hard_drives_thin,
@@ -568,7 +563,6 @@ const icons: IconMap = {
 	'ph:sparkle-thin': ph_sparkle_thin,
 	'ph:speaker-high-thin': ph_speaker_high_thin,
 	'ph:speaker-slash-thin': ph_speaker_slash_thin,
-	'ph:spinner-thin': ph_spinner_thin,
 	'ph:square-thin': ph_square_thin,
 	'ph:square-split-horizontal-thin': ph_square_split_horizontal_thin,
 	'ph:squares-four-thin': ph_squares_four_thin,

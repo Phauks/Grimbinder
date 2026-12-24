@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
-	import { attachRoom } from '#lib/features/room/host.svelte.ts';
+	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
 	import { followHostCall } from '#lib/features/room/host-call.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 	import RecordYou from '#lib/features/voice/recording/RecordYou.svelte';
+	import { followSampleCall } from './hosting/sample-call.svelte.ts';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
 	import { resolve } from '$app/paths';
 	import type { GameId } from '#lib/core/model/index.ts';
@@ -19,6 +20,7 @@
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import NavMenuButton from '#lib/features/shell/NavMenuButton.svelte';
 	import { Grimoire } from './grimoire.svelte.ts';
+	import HostWaitingRoom from '#lib/features/waiting-room/HostWaitingRoom.svelte';
 	import GrimoireBoard from './GrimoireBoard.svelte';
 	import PlayersDialog from '#lib/features/grimoire/hosting/PlayersDialog.svelte';
 
@@ -34,7 +36,8 @@
 	const locked = $derived(drawLock.isLocked(gameId));
 	let pinOpen = $state(false);
 	// Online play's call (features/room/host-call.svelte.ts).
-	const gameCall = followHostCall(() => grimoire?.open);
+	const sampleCall = followSampleCall(() => grimoire?.open.game);
+	const gameCall = followHostCall(() => grimoire?.open, { sample: () => sampleCall.current });
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);
 
@@ -85,6 +88,7 @@
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
 				{#if gameCall.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} />{/if}
 				<CallSetup {gameCall} />
+				{#if roomHost().waiting.inside}<HostWaitingRoom />{/if}
 			</ErrorBoundary>
 		{/if}
 	{/snippet}

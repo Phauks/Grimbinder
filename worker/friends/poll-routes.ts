@@ -10,6 +10,7 @@ import {
 	type GroupPoll,
 	type GroupPollsResponse
 } from '../../src/lib/features/groups/groups-protocol.ts';
+import { isSuspended } from '../account/objects.ts';
 import { friendGroup } from './groups.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
 
@@ -63,9 +64,12 @@ export async function handlePolls(
 	if (path === GROUP_POLL_POST_API) {
 		const draft = parsePollDraft(body?.draft, Date.now());
 		if (!draft) return fail(400, 'Check the question and its answers.');
+		if (await isSuspended(env, me)) {
+			return fail(403, 'Your account is suspended, so you can’t post polls.');
+		}
 		const posted = await group.postPoll(me, draft);
 		if (posted === 'full') {
-			return fail(409, 'This group has as many open polls as it can. Close one first.');
+			return fail(409, 'This group can’t have any more open polls. Close one first.');
 		}
 		done = posted;
 	} else if (path === GROUP_POLL_PICK_API) {

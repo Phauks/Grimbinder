@@ -44,6 +44,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'records of games without a board, for History (kind record)'
 	},
+	'grim-games:played-games:v1': {
+		home: 'synced',
+		why: 'games someone joined as a player, for History (kind record)'
+	},
 	'grim-games:characters': { home: 'synced', why: 'characters made (kind library-item)' },
 	'grim-games:info-tokens': { home: 'synced', why: 'info tokens made (kind library-item)' },
 	'grim-games:info-token-sets:v1': { home: 'synced', why: 'card sets (kind library-item)' },
@@ -79,6 +83,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:connectors:library:v1': {
 		home: 'synced',
 		why: 'connectors added (kind library-item)'
+	},
+	'grim-games:workshop:languages:v1': {
+		home: 'synced',
+		why: 'Library items’ words in other languages (kind library-item)'
 	},
 	'grim-games:item-tests:v1': {
 		home: 'synced',
@@ -151,6 +159,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games-scratch': { home: 'device', why: 'the scratch pad, kept on the device' },
 	'grim-games-offline-room': { home: 'device', why: 'a room script cached for offline use' },
 	'grim-games-offline-script': { home: 'device', why: 'a script cached for offline use' },
+	'grim-games-played': {
+		home: 'device',
+		why: 'the story of each game joined here, too big to send'
+	},
 	'grim-games-room-host': { home: 'device', why: 'the room this device hosts' },
 	'grim-games-room-host:lab': { home: 'device', why: 'the Character Lab room this device hosts' },
 	'grim-games-room-last': { home: 'device', why: 'the room this device last joined' },
@@ -170,6 +182,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
+	'grim-games:call-setup-closed:v1': {
+		home: 'device',
+		why: 'the room whose call this device stays out of for now'
+	},
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:call-volumes:v1': {
 		home: 'device',
@@ -212,6 +228,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:workshop:contents:v1': {
 		home: 'device',
 		why: "how a collection's items show on this screen"
+	},
+	'grim-games:slots:v1': {
+		home: 'device',
+		why: 'which account is in use here, and whose things have the plain names (storage-slot)'
 	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },

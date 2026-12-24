@@ -11,7 +11,7 @@
 	import BoardLooksRows from './BoardLooksRows.svelte';
 	import { STORYTELLER_GROUPS } from './storyteller-groups.ts';
 	import CornerLineToggle from '#lib/features/modes/CornerLineToggle.svelte';
-	import { CORNER_LINES } from '#lib/ui/corner-lines.ts';
+	import { CORNER_LINES } from '#lib/core/sync/corner-lines.ts';
 
 	/**
 	 * How the grimoire board looks and behaves, its background apart: the game pane's
@@ -33,6 +33,6 @@
 	{#snippet control(labelId)}<StepFocusSetting labelledBy={labelId} />{/snippet}
 </SettingRow>
 
-<!-- The corner's lines, the same choices as the eyes in Game info (Trevor, 2026-10-24). -->
+<!-- The lines of the game's info on the board (Trevor, 2026-10-24), chosen only here. -->
 <SettingHeading title={t('settings.groupBoardInfo')} />
 {#each CORNER_LINES as line (line)}<CornerLineToggle {line} />{/each}

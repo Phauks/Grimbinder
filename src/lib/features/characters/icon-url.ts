@@ -7,6 +7,9 @@ import {
 	type Alignment,
 	type Character
 } from '#lib/core/data/index.ts';
+import { imageColourFor } from '#lib/core/data/image-colour.ts';
+import { gameRuleset, gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
+import { colouredIcon } from './coloured-icon.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 
 /**
@@ -14,7 +17,8 @@ import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
  * uses the script's own images, which may differ by alignment: pass the alignment of the
  * player whose character it is (Trevor, 2026-10-16: a reminder shows the alignment of the
  * player who put it down), else the type's usual one is used; the second image is its
- * flipped-alignment icon. A homebrew character with no image gets the generic icon.
+ * flipped-alignment icon. One with a colour of its own (`imageColour`) is shown in it. A
+ * homebrew character with no image gets the generic icon.
  */
 export function iconUrl(character: Character, alignment?: Alignment): string | undefined {
 	// The device's chosen art pack first, for the characters it has a picture of (2026-12-17).
@@ -28,6 +32,15 @@ export function iconUrl(character: Character, alignment?: Alignment): string | u
 			alignment ?? usual,
 			alignment !== undefined && usual !== undefined && alignment !== usual
 		);
+		if (own && character.imageColour) {
+			const { imageColour } = character;
+			const team = alignment ?? defaultAlignment(character.type, gameRuleset()) ?? usual;
+			return colouredIcon(
+				own,
+				imageColourFor(imageColour, gameTeamTone(team)),
+				imageColour.strength
+			);
+		}
 		if (own) return own;
 	}
 	return `${ICONS_PATH}/${characterIcon(character) ?? GENERIC_ICON}`;

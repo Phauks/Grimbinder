@@ -200,6 +200,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-ai"]'
 			},
 			{
+				id: 'languages',
+				icon: 'language',
+				title: 'showcase.languages',
+				line: 'showcase.languagesLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'file-guide',
 				icon: 'fileGuide',
 				title: 'showcase.fileGuide',
@@ -263,6 +270,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/build-character' }
 			},
 			{
+				id: 'character-icon',
+				icon: 'appearance',
+				title: 'showcase.characterIcon',
+				line: 'showcase.characterIconLine',
+				target: { page: '/build-character' },
+				spot: '[data-testid="character-icon"]'
+			},
+			{
 				id: 'build-mode',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
@@ -286,6 +301,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.dealDesignerLine',
 				target: { page: '/build-mode' },
 				spot: '[data-testid="designer-nav"] [data-section="game.setup"]'
+			},
+			{
+				// Lives, money and other numbers a game keeps for each player (M177).
+				id: 'player-stats',
+				icon: 'favourite',
+				title: 'showcase.playerStats',
+				line: 'showcase.playerStatsLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="game.playerStats"]'
 			},
 			{
 				// A game of elections, changed on its own board in the Game designer.
@@ -402,6 +426,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.readingLine',
 				target: { demo: 'day', view: 'theme' },
 				spot: '[data-testid="theme-panel"] .head'
+			},
+			{
+				// The device's voice reads a card, once switched on (Trevor, 2026-12-23).
+				id: 'read-aloud',
+				icon: 'sound',
+				title: 'showcase.readAloud',
+				line: 'showcase.readAloudLine',
+				target: { demo: 'day', view: 'theme' },
+				spot: '[data-testid="theme-panel"] [data-search-label="Read aloud"]'
 			},
 			{
 				// Added in Settings > Icons; kept and listed in the Library (2026-12-17).
@@ -538,6 +571,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="schedule-game"]'
 			},
 			{
+				// On Join game's Public tab (plan M173).
+				id: 'game-alerts',
+				icon: 'alerts',
+				title: 'showcase.gameAlerts',
+				line: 'showcase.gameAlertsLine',
+				target: { page: '/join' },
+				spot: '[role="tab"][data-value="public"]'
+			},
+			{
 				id: 'games-history',
 				icon: 'history',
 				title: 'showcase.gamesHistory',
@@ -549,6 +591,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'account',
 				title: 'showcase.account',
 				line: 'showcase.accountLine',
+				target: { page: '/account' }
+			},
+			{
+				// At the foot of the menu, on every page with one (Trevor, 2026-12-23).
+				id: 'switch-accounts',
+				icon: 'accounts',
+				title: 'showcase.switchAccounts',
+				line: 'showcase.switchAccountsLine',
 				target: { page: '/account' }
 			},
 			{

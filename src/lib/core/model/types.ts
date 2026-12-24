@@ -257,6 +257,8 @@ export interface Seat {
 	 * night starts. Absent once in play.
 	 */
 	notInPlay?: true;
+	/** Sat down once the game had started; how late players are treated is the game's (`latePlayers`). */
+	late?: true;
 	/**
 	 * Dealt a character that no one plays (a rule's `seats`: The Ballad of Seat 7,
 	 * https://beardytas.com/garden-of-djinn/the-ballad-of-seat-7/): the Storyteller makes its
@@ -278,6 +280,11 @@ export interface Seat {
 	 * that needs one to vote: the Beggar). Absent while none.
 	 */
 	voteTokens?: number;
+	/**
+	 * The game's own numbers for this player (its `playerStats` part: lives, money), by the stat's
+	 * id. Holds only those changed since the start; read them with `statOf` (player-stats.ts).
+	 */
+	stats?: Readonly<Record<string, number>>;
 	/** At most one override per field. */
 	overrides: SeatOverride[];
 	/**
@@ -415,7 +422,8 @@ export type DayEntry =
 	| {
 			kind: 'nomination';
 			entryId: DayEntryId;
-			nominator: SeatId;
+			/** Left out when the Storyteller nominated (`storytellerNominates`, the Bishop). */
+			nominator?: SeatId;
 			nominee: SeatId;
 			chosen?: SeatId;
 			/** Who voted, when the Storyteller recorded it (`RecordVotes`, M9a). */

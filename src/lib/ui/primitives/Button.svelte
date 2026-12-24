@@ -12,7 +12,7 @@
 		 * Renders a link styled as a button; pass a path from `resolve()` in `$app/paths`, or an
 		 * https address, which opens in a new tab.
 		 */
-		href?: ResolvedPathname | `https://${string}`;
+		href?: ResolvedPathname | `https://${string}` | `mailto:${string}`;
 		/**
 		 * `solid`, `accent` and `danger` are raised keys; `quiet` is an outline (Trevor, 2026-12-22).
 		 * `accent` is the one main action in a group (e.g. Refresh).
@@ -49,7 +49,7 @@
 </script>
 
 {#if href}
-	<!-- eslint-disable svelte/no-navigation-without-resolve -- href is already resolved, or https -->
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- href is already resolved, https or mailto -->
 	<a
 		class="button"
 		data-variant={variant}

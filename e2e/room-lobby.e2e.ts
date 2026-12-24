@@ -7,6 +7,7 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import jsQR from 'jsqr';
+import { expectAccessible } from './accessible.ts';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -61,6 +62,9 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	// Online to start with, so the call is on: this device's microphone and camera are here.
 	await expect(page.getByTestId('call-controls')).toBeVisible();
 	await expect(page.getByTestId('room-place')).toContainText('Online');
+	// Share works once the room has its code, and has a name where only its icon shows.
+	await expect(page.getByRole('button', { name: 'Share', exact: true }).first()).toBeEnabled();
+	await expectAccessible(page);
 
 	const bob = await joins(browser, testInfo, code, 'Bob');
 	const cat = await joins(browser, testInfo, code, 'Cat');
@@ -276,44 +280,6 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 		await expect(device.getByTestId('call-discord')).toHaveCount(0);
 		await expect(device.getByTestId('call-mic').first()).toBeVisible();
 	}
-});
-
-// Trevor, 2026-12-22, picked "Raise a hand": a third button beside the microphone and camera, a
-// place in line on the seat and in Players, and whoever runs the room lowers anyone's.
-test('people raise a hand to speak, in line, and whoever runs the room lowers one', async ({
-	page,
-	browser
-}, testInfo) => {
-	test.setTimeout(90_000);
-	const code = await openRoom(page, 'Ann');
-	const bob = await joins(browser, testInfo, code, 'Bob');
-	const seat = (device: Page, at: number) =>
-		device.getByTestId(`table-seat-${at}`).getByTestId('hand-mark');
-	const hand = (device: Page) => device.getByTestId('call-hand');
-	await expect(hand(page)).toHaveAccessibleName('Ask to speak');
-	const box = (await hand(bob).boundingBox())!;
-	expect(box.width).toBeGreaterThanOrEqual(44);
-	expect(box.height).toBeGreaterThanOrEqual(44);
-
-	await hand(bob).tap();
-	await expect(hand(bob)).toHaveAccessibleName('Stop asking to speak');
-	for (const device of [page, bob]) await expect(seat(device, 1)).toHaveText('1');
-	await hand(page).tap();
-	for (const device of [page, bob]) await expect(seat(device, 0)).toHaveText('2');
-
-	// Bob's goes down from Ann's Players, and Ann is next.
-	await page.getByRole('tab', { name: 'Players' }).first().tap();
-	const people = page.getByTestId('room-person');
-	await expect(people.filter({ hasText: 'Bob' }).getByTestId('hand-mark')).toHaveText('1');
-	await page.getByRole('button', { name: 'More for Bob' }).tap();
-	await page.getByRole('menuitem', { name: 'Lower hand' }).tap();
-	await expect(hand(bob)).toHaveAccessibleName('Ask to speak');
-	await expect(people.filter({ hasText: 'Ann' }).getByTestId('hand-mark')).toHaveText('1');
-	await expect(seat(bob, 1)).toHaveCount(0);
-	await expect(seat(bob, 0)).toHaveText('1');
-	// And your own, with the same button.
-	await hand(page).tap();
-	await expect(seat(bob, 0)).toHaveCount(0);
 });
 
 test('in person the Room has no call, and a party game starts from it', async ({

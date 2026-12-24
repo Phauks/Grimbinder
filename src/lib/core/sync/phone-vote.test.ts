@@ -9,7 +9,8 @@ import { nominationOffer, phoneVote } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
 
 const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
-	const traveller = (id: string) => s.characters.get(id)?.type === 'traveller';
+	const traveller = (seat: { characterId?: string }) =>
+		s.characters.get(seat.characterId ?? '')?.type === 'traveller';
 	const { seats } = publicProjection(game, traveller, undefined, undefined, s.characters);
 	return phoneVote(game, seats, s.seat(nominee), s.characters)!;
 };
@@ -73,6 +74,37 @@ describe('opening a vote on players’ phones', () => {
 		}
 	});
 
+	it('says what the Bureaucrat’s and the Thief’s marked votes are worth', () => {
+		// https://wiki.bloodontheclocktower.com/Bureaucrat and /Thief.
+		const s = scenario(['bureaucrat', 'thief', ...cast]);
+		expect(vote(s, 'imp').worth).toBeUndefined();
+		const marked = s
+			.reminder('chef', 'bureaucrat', '3 Votes')
+			.reminder('monk', 'thief', 'Negative Vote');
+		const worth = { [s.seat('chef')]: 3, [s.seat('monk')]: -1 };
+		expect(vote(marked, 'imp').worth).toEqual(worth);
+		const { seats: town } = publicProjection(
+			marked.game,
+			() => false,
+			undefined,
+			undefined,
+			s.characters
+		);
+		expect(nominationOffer(marked.game, town, true, s.characters)?.worth).toEqual(worth);
+	});
+
+	it('asks a later nominee for more than the votes counted, not the hands', () => {
+		const s = scenario(['bureaucrat', ...cast])
+			.reminder('chef', 'bureaucrat', '3 Votes')
+			.nominate('empath', 'monk')
+			.do((g) => ({
+				type: 'RecordVotes',
+				entryId: g.game.today.entries.at(-1)!.entryId,
+				voters: [g.seat('chef'), g.seat('empath')]
+			}));
+		expect(vote(s, 'imp').needed).toBe(5);
+	});
+
 	it('keeps an Organ Grinder’s votes secret', () => {
 		expect(vote(scenario(['organgrinder', ...cast]), 'imp').secret).toBe(true);
 	});
@@ -104,7 +136,8 @@ describe('opening a vote on players’ phones', () => {
 describe('whom players may nominate from their own devices', () => {
 	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
 	const offer = (s: Scenario, game = s.game, day = true) => {
-		const traveller = (id: string) => s.characters.get(id)?.type === 'traveller';
+		const traveller = (seat: { characterId?: string }) =>
+			s.characters.get(seat.characterId ?? '')?.type === 'traveller';
 		const { seats } = publicProjection(game, traveller, undefined, undefined, s.characters);
 		return nominationOffer(game, seats, day, s.characters);
 	};

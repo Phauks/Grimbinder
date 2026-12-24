@@ -52,13 +52,22 @@ describe('a reported call recording', () => {
 
 	it('is taken down whole, its game told first so it writes no more', async () => {
 		const { env, files, told } = recording();
-		expect(await takeDownRecording(env, ID)).toBe(true);
+		expect(await takeDownRecording(env, ID)).toEqual({ owner: 'pro' });
 		expect(told).toEqual([{ room: 'room-1', what: { recording: ID }, filesLeft: 4 }]);
 		expect([...files.keys()]).toEqual(['rec/other/people.json']);
 	});
 
+	it('keeps every file when its game does not answer, so nothing is stored after it', async () => {
+		const { env, files } = recording();
+		const recordTakenDown = () => Promise.reject(new Error('Network connection lost'));
+		const ROOMS = { ...env.ROOMS, get: () => ({ recordTakenDown }) };
+		const down = takeDownRecording({ ...env, ROOMS } as unknown as RecordingReportEnv, ID);
+		await expect(down).rejects.toThrow('Network connection lost');
+		expect(files.size).toBe(4);
+	});
+
 	it("can't be taken down where no recordings are kept", async () => {
 		const { env } = recording();
-		expect(await takeDownRecording({ ROOMS: env.ROOMS }, ID)).toBe(false);
+		expect(await takeDownRecording({ ROOMS: env.ROOMS }, ID)).toBeUndefined();
 	});
 });

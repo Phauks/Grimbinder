@@ -1,4 +1,5 @@
 /** Sending to and closing a room's WebSockets, shared by the room and its transfers. */
+import { ROOM_PING, ROOM_PONG } from '../src/lib/core/sync/room-ping.ts';
 import type { RefusedReason } from '../src/lib/core/sync/room-protocol.ts';
 import type { ServerMessage } from '../src/lib/core/sync/room.ts';
 
@@ -9,9 +10,15 @@ import type { ServerMessage } from '../src/lib/core/sync/room.ts';
  */
 export type Attachment =
 	/** `voice`: this socket is in the room's voice call (room-voice.ts), or about to join it. */
-	| { role: 'host'; voice?: true }
+	/** `waiting`: it is in the waiting room's call (room-waiting.ts), or the Storyteller is in it. */
+	| { role: 'host'; voice?: true; waiting?: { voice?: true; inside?: true } }
 	/** `showing`: the app is on the phone's screen, so Back to town isn't pushed to it too. */
 	| { role: 'player'; memberId: string; showing?: boolean; voice?: true }
+	/**
+	 * Someone waiting to be let in (room-waiting.ts): not a member, so sent nothing meant for the
+	 * room. `voice`: in the waiting room's own call.
+	 */
+	| { role: 'waiting'; memberId: string; voice?: true }
 	/** `townId`: its id in the room's list (room-towns.ts); `shape`: it draws the Storyteller's shape. */
 	| { role: 'town'; townId: string; shape?: boolean }
 	| { role: 'admin' }
@@ -32,6 +39,19 @@ export function sendText(ws: WebSocket, text: string): void {
 		ws.send(text);
 	} catch {
 		// It closed between the check and the send; its close handler tidies up.
+	}
+}
+
+/** The same message to every device here in one of these roles. */
+export function sendToRoles(
+	ctx: DurableObjectState,
+	roles: readonly Attachment['role'][],
+	message: ServerMessage
+): void {
+	const text = JSON.stringify(message);
+	for (const socket of ctx.getWebSockets()) {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		if (who && roles.includes(who.role)) sendText(socket, text);
 	}
 }
 
@@ -95,7 +115,7 @@ export function tellAdminWatching(
 	if (to && !on) return;
 	for (const socket of to ? [to] : ctx.getWebSockets()) {
 		const who = socket.deserializeAttachment() as Attachment | null;
-		if (!who || who.role === 'admin' || who.role === 'claim') continue;
+		if (!who || who.role === 'admin' || who.role === 'claim' || who.role === 'waiting') continue;
 		send(socket, { type: 'admin-watching', on });
 		if (who.role === 'host') send(socket, { type: 'grimoire-wanted', on });
 	}
@@ -118,4 +138,9 @@ export function presentMembers(ctx: DurableObjectState, going?: WebSocket): Set<
 			ids.add(who.memberId);
 	}
 	return ids;
+}
+
+/** Answers devices asking whether they are still connected, without waking a sleeping room. */
+export function answerPings(ctx: DurableObjectState): void {
+	ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(ROOM_PING, ROOM_PONG));
 }

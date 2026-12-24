@@ -77,6 +77,8 @@ const PART_ICONS: Record<string, IconSlot> = {
 	types: 'tag',
 	alignments: 'alignment',
 	setup: 'deal',
+	latePlayers: 'latePlayer',
+	playerStats: 'favourite',
 	scripts: 'deal',
 	day: 'day',
 	nominations: 'nominator',

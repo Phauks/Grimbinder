@@ -13,7 +13,8 @@ import { sameFlags, shownFlags } from '#lib/core/profile/flags.ts';
 import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
-import type { PlayerView, SharedGrimoire } from '#lib/core/sync/room.ts';
+import type { PlayerView, SharedGrimoire, WaitingView } from '#lib/core/sync/room.ts';
+import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { removedProbe } from '#lib/core/sync/room-removed.ts';
 import { parseTownSound } from '#lib/core/sync/room-sound.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
@@ -28,16 +29,17 @@ import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { travellersInPlay, type TravellerInPlay } from '#lib/features/player/travellers-in-play.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
+import { ownHostKey } from './host-storage.ts';
 import { putRoomImage } from './room-images.ts';
 import { callTownPush } from './call-town-push.svelte.ts';
-import { dealtSeats } from '#lib/features/modes/players-line.ts';
+import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { roomPacks } from '#lib/features/sound/room-packs.svelte.ts';
 import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte.ts';
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { mayLoad, trusted } from './room-needs.svelte.ts';
+import { mayLoad, trusted } from './room-answers.svelte.ts';
 import {
 	ownFilesOf,
 	scriptForPhone,
@@ -191,6 +193,8 @@ export function forgetRoom(code: string): void {
 
 export class RoomPlayer {
 	view = $state.raw<PlayerView>();
+	/** While this phone waits to be let in (room-waiting.ts): all it knows of the room. */
+	waiting = $state.raw<WaitingView>();
 	/** The game's script as the room sent it, with its file's checksum (own-files.ts). */
 	#script = $state.raw<ScriptView>();
 	/**
@@ -240,6 +244,10 @@ export class RoomPlayer {
 	onMessage: ((message: ServerMessage) => void) | undefined;
 	/** Pictures this phone reported, by hash, so its menu says so (no success popup). */
 	reported = $state.raw<readonly string[]>([]);
+	/** The game last checked against History, and whether it had ended, so each is told once. */
+	#kept: string | undefined;
+	/** What History keeps of the games played here goes one step after another. */
+	#keeping: Promise<unknown> = Promise.resolve();
 	readonly code: string;
 	readonly #socket: RoomSocket;
 	readonly #key = deviceKey();
@@ -256,6 +264,35 @@ export class RoomPlayer {
 		// One not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
 		(pack) => !pack.own || trusted(this.code, pack.hash)
 	);
+
+	/**
+	 * Keeps a game as it ends for this phone's own History (Trevor, 2026-12-23), and drops one
+	 * the Storyteller reopened.
+	 */
+	#keepPlayed(view: PlayerView): void {
+		const { gameId, ended, me } = view;
+		if (!gameId || !me?.seatId) return;
+		const now = JSON.stringify([
+			gameId,
+			me.seatId,
+			view.role,
+			!!this.#script,
+			ended && [ended, view.public?.history]
+		]);
+		if (now === this.#kept) return;
+		this.#kept = now;
+		const { script } = this;
+		this.#keep((history) => history.keepPlayed(view, script));
+	}
+	#keepShared(gameId: string, grimoire: SharedGrimoire | undefined): void {
+		this.#keep((history) => history.keepShared(gameId, grimoire));
+	}
+	#keep(act: (history: typeof import('#lib/features/history/played-games.ts')) => Promise<void>) {
+		this.#keeping = this.#keeping
+			.then(() => import('#lib/features/history/played-games.ts'))
+			.then(act)
+			.catch((e: unknown) => reportError(e, { area: 'history' }));
+	}
 
 	/** The room's socket, for online play's call to ride (features/voice). */
 	get voiceSocket(): Pick<RoomSocket, 'send' | 'listenForVoice'> {
@@ -277,12 +314,22 @@ export class RoomPlayer {
 				protocol: ROOM_PROTOCOL,
 				builtAt: buildInfo.builtAt,
 				// The listed room's rules this phone accepted, if it has any (core/join-rules).
-				...withAccepted(code)
+				...withAccepted(code),
+				...ownHostKey(code)
 			},
 			(m) => {
 				this.onMessage?.(m);
-				if (m.type === 'closed' || m.type === 'refused') heardLines.leave(code);
-				if (m.type === 'player-view') {
+				if (m.type === 'refused' || m.type === 'closed') {
+					this.waiting = undefined;
+					heardLines.leave(code);
+				}
+				if (m.type === 'waiting-view') {
+					const first = !this.waiting;
+					this.waiting = m;
+					this.#offerName(m.me.name);
+					if (first) void this.sendLook();
+				} else if (m.type === 'player-view') {
+					this.waiting = undefined;
 					// Another player has this name: say so once, so the player can change it.
 					if (m.shownAs && m.shownAs !== this.view?.shownAs && m.me.name) {
 						toast(
@@ -299,15 +346,12 @@ export class RoomPlayer {
 					characterArt.offer(this.code, mayLoad(this.code, m.art) ? m.art : undefined);
 					this.sounds.offer(this.code, m.soundPacks ?? []);
 					this.sounds.follow(m.public);
-					// No name in this room yet: the Profile's name goes, once.
-					if (!m.me?.name && playerName.current && !this.#offeredName) {
-						this.#offeredName = true;
-						this.setName(playerName.current);
-					}
+					this.#offerName(m.me?.name);
 					// The Storyteller's app is newer: offer its build (Trevor, 2026-10-26: nudge, never block).
 					if (isNewerBuild(m.storytellerBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
 					// The game runs again, or a new one began: the finished grimoire goes.
 					if (!m.ended) this.revealed = undefined;
+					this.#keepPlayed(m);
 					// Grim view taken away: the grimoire goes at once.
 					if (!m.grimView) this.grimView = undefined;
 					// Closed, taken back or dawn: the night step's Grimoire goes at once.
@@ -327,15 +371,19 @@ export class RoomPlayer {
 						...(players ? { players } : {}),
 						...(ruleCharacters?.length ? { ruleCharacters } : {})
 					});
-				} else if (m.type === 'script') this.#script = m;
-				else if (m.type === 'grimoire') {
+				} else if (m.type === 'script') {
+					this.#script = m;
+					if (this.view) this.#keepPlayed(this.view);
+				} else if (m.type === 'grimoire') {
 					if (this.view?.grimView) this.grimView = m.grimoire;
 				} else if (m.type === 'night-grimoire') {
 					this.nightGrimoire = { id: m.id, grimoire: m.grimoire };
 				} else if (m.type === 'reveal') {
 					this.revealed = { gameId: m.gameId, grimoire: m.grimoire };
+					this.#keepShared(m.gameId, m.grimoire);
 				} else if (m.type === 'unreveal') {
 					if (this.revealed?.gameId === m.gameId) this.revealed = undefined;
+					this.#keepShared(m.gameId, undefined);
 				} else if (m.type === 'call-town') {
 					hearGameSound(m.sound, 'townCall', { buzz: true });
 					toast(t('room.callTownHeard'));
@@ -372,6 +420,13 @@ export class RoomPlayer {
 		};
 	}
 
+	/** No name in this room yet: the Profile's name goes, once. */
+	#offerName(name: string | undefined): void {
+		if (name || !playerName.current || this.#offeredName) return;
+		this.#offeredName = true;
+		this.setName(playerName.current);
+	}
+
 	/** A phone showing the app hears Back to town on its socket, so it isn't pushed it too. */
 	#sendShowing(): void {
 		this.#socket.send({ type: 'showing', on: document.visibilityState === 'visible' });
@@ -389,7 +444,7 @@ export class RoomPlayer {
 		const flags = shownFlags(playerSettings.current.flags);
 		const achievements = achievementSets.profile;
 		const picture = await this.#picture();
-		const me = this.view?.me;
+		const { me } = this.view ?? this.waiting ?? {};
 		if (
 			me &&
 			me.avatar === avatar &&
@@ -431,8 +486,8 @@ export class RoomPlayer {
 	/** This phone's picture's name in the room, uploading it first; undefined without one. */
 	async #picture(): Promise<string | undefined> {
 		const blob = avatarPicture.blob();
-		if (!blob || !this.view) return undefined;
-		const game = this.view.gameId ?? '';
+		if (!blob || !(this.view ?? this.waiting)) return undefined;
+		const game = this.view?.gameId ?? '';
 		try {
 			const image = await blob;
 			const known = this.#uploaded;

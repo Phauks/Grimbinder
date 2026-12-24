@@ -6,35 +6,41 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 	import {
-		PUBLIC_TAGS,
+		SHOWN_TAGS,
 		filterPublicGames,
 		seatedCount,
 		type PublicGame,
 		type PublicLanguage,
-		type PublicTag
+		shownTags,
+		type ShownTag
 	} from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
+	import { languageName } from '#lib/i18n/language-name.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import GameAlertsDialog from './GameAlertsDialog.svelte';
 	import ListingTags from './ListingTags.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
 	import PingBars from './PingBars.svelte';
 	import { listPublicGames, pingPublicGame } from './public-games-api.ts';
 	import {
-		languageName,
 		languageOptions,
 		regionName,
 		seatsText,
+		spectatorsText,
 		startText,
 		tagText
 	} from './public-game-text.ts';
@@ -60,18 +66,30 @@
 	/** The phone's Filters sheet; "" for any. */
 	let language = $state<PublicLanguage | ''>('');
 	let freeSeat = $state(false);
-	let tags = $state<PublicTag[]>([]);
+	let tags = $state<ShownTag[]>([]);
 	let filters = $state(false);
+	let alerts = $state(false);
+	let signIn = $state(false);
+
+	/** Alerts are the account's, so they ask for one first. */
+	function openAlerts() {
+		if (account.status === 'signed-out') signIn = true;
+		else alerts = true;
+	}
 
 	const shown = $derived(
-		filterPublicGames(games ?? [], {
-			search,
-			// The header filters stand in for these on a laptop.
-			game: (!wide.current && game) || undefined,
-			language: (!wide.current && language) || undefined,
-			freeSeat,
-			tags
-		})
+		filterPublicGames(
+			games ?? [],
+			{
+				search,
+				// The header filters stand in for these on a laptop.
+				game: (!wide.current && game) || undefined,
+				language: (!wide.current && language) || undefined,
+				freeSeat,
+				tags: wide.current ? undefined : tags
+			},
+			tagText
+		)
 	);
 
 	async function load() {
@@ -112,7 +130,8 @@
 	const subline = (g: PublicGame) => [g.script, g.game.name].filter(Boolean).join(' · ');
 	const fill = (g: PublicGame) => (g.seats.length ? seatedCount(g) / g.seats.length : 0);
 
-	type Column = 'name' | 'language' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
+	type Column =
+		'name' | 'language' | 'spectators' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
 	const columns = $derived<DataColumn<Column, PublicGame>[]>([
 		{
 			id: 'name',
@@ -132,6 +151,17 @@
 			wider: true,
 			width: 'minmax(6.5rem, 1fr)',
 			value: (g) => languageName(g.listing.language)
+		},
+		{
+			// Whether people may watch without a seat (Trevor picked A, 2026-12-23).
+			id: 'spectators',
+			label: t('public-games.spectators'),
+			flush: true,
+			wide: true,
+			// Narrower, a crossed-out eye by the name marks a room that keeps them out.
+			wider: true,
+			width: 'minmax(5rem, 1fr)',
+			value: (g) => spectatorsText(g)
 		},
 		{
 			id: 'host',
@@ -172,7 +202,8 @@
 			wide: true,
 			wider: true,
 			width: 'minmax(4rem, 1.5fr)',
-			value: (g) => g.listing.tags.map(tagText).join(', ')
+			// Each tag once in the Filters popover, not each combination of them.
+			value: (g) => shownTags(g).map(tagText)
 		},
 		{
 			id: 'ping',
@@ -185,7 +216,7 @@
 		}
 	]);
 
-	function toggleTag(tag: PublicTag) {
+	function toggleTag(tag: ShownTag) {
 		tags = tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag];
 	}
 </script>
@@ -203,12 +234,21 @@
 				checked={freeSeat}
 				onChange={(v) => (freeSeat = v)}
 			/>
+			<Button icon="alerts" disabled={account.status === 'checking'} onclick={openAlerts}
+				>{t('public-games.alerts')}</Button
+			>
 			<Button icon="add" href={hostHref}>{t('public-games.host')}</Button>
 		{:else}
 			<IconButton
 				icon="filter"
 				label={t('public-games.filters')}
 				onclick={() => (filters = true)}
+			/>
+			<IconButton
+				icon="alerts"
+				label={t('public-games.alerts')}
+				disabled={account.status === 'checking'}
+				onclick={openAlerts}
 			/>
 			<IconButton icon="add" label={t('public-games.host')} href={hostHref} />
 		{/if}
@@ -241,8 +281,10 @@
 							{#if column.id === 'name'}
 								<span class="two">
 									<span class="title-row"
-										><span class="title">{g.listing.name}</span>{#if g.own?.length}<OwnMark
-											/>{/if}</span
+										><span class="title">{g.listing.name}</span>{#if g.noSpectators}<span
+												class="no-watch lang-line"
+												><Icon name="hide" label={t('public-games.noSpectators')} /></span
+											>{/if}{#if g.own?.length}<OwnMark />{/if}</span
 									>
 									<span class="sub"
 										>{subline(g)}<span class="lang-line"
@@ -258,7 +300,10 @@
 									{/if}
 								</span>
 								<span class="figs">
-									<span class="fig"><PingBars ms={pings.get(g.code)} bare /> {seatsText(g)}</span>
+									<span class="fig"
+										><PingBars ms={pings.get(g.code)} bare />
+										{seatsText(g)}</span
+									>
 									<span class="sub"
 										>{g.playing
 											? t('public-games.playingPhase', { phase: phaseText(g.playing) })
@@ -268,6 +313,7 @@
 							{:else if column.id === 'language'}<span class="num"
 									>{languageName(g.listing.language)}</span
 								>
+							{:else if column.id === 'spectators'}<span class="num">{spectatorsText(g)}</span>
 							{:else if column.id === 'code'}<span class="num">{formatRoomCode(g.code)}</span>
 							{:else if column.id === 'seats'}<span class="stack"
 									><span class="num">{seatsText(g)}</span><span class="meter"
@@ -280,7 +326,7 @@
 											>{phaseText(g.playing)}</span
 										></span
 									>{:else}{startText(g.listing.startsAt, now)}{/if}
-							{:else if column.id === 'tags'}<ListingTags tags={g.listing.tags} one />
+							{:else if column.id === 'tags'}<ListingTags tags={shownTags(g)} one />
 							{:else}<span class="stack"
 									><PingBars ms={pings.get(g.code)} />{#if g.country}<span class="sub"
 											>{regionName(g.country)}</span
@@ -294,6 +340,12 @@
 	{/if}
 </div>
 
+<GameAlertsDialog bind:open={alerts} />
+<SignInSheet
+	bind:open={signIn}
+	reason={t('public-games.alerts.signIn')}
+	onSignedIn={() => (alerts = true)}
+/>
 <BottomSheet bind:open={filters} title={t('public-games.filters')}>
 	<div class="sheet-filters">
 		<Select
@@ -310,7 +362,7 @@
 		/>
 		<fieldset class="tag-pick">
 			<legend>{t('public-games.tags')}</legend>
-			{#each PUBLIC_TAGS as tag (tag)}<Chip
+			{#each SHOWN_TAGS as tag (tag)}<Chip
 					pressed={tags.includes(tag)}
 					onclick={() => toggleTag(tag)}>{tagText(tag)}</Chip
 				>{/each}
@@ -335,13 +387,13 @@
 	}
 	.filters {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto auto auto;
 		align-items: center;
 		gap: var(--space-2);
 		inline-size: 100%;
 	}
 	.filters.wide {
-		grid-template-columns: minmax(14rem, 1fr) auto auto;
+		grid-template-columns: minmax(14rem, 1fr) auto auto auto;
 		gap: var(--space-3);
 	}
 	.cell {
@@ -366,6 +418,19 @@
 		display: grid;
 		min-inline-size: 0;
 	}
+	/* Without a Spectators column, only a room that keeps them out is marked. */
+	.no-watch {
+		display: inline-flex;
+		align-self: center;
+		margin-inline-start: 0.35em;
+		flex: none;
+		color: var(--on-surface-muted);
+		vertical-align: middle;
+	}
+	.no-watch :global(svg) {
+		inline-size: 1.1em;
+		block-size: 1.1em;
+	}
 	.figs {
 		display: grid;
 		justify-items: end;
@@ -383,7 +448,7 @@
 			display: none;
 		}
 	}
-	/* So is the language, once the widest tables show its column. */
+	/* So are the language and the spectators mark, once the widest tables show their columns. */
 	@container data-table (min-width: 57rem) {
 		.lang-line {
 			display: none;

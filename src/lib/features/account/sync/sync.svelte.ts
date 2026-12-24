@@ -27,6 +27,7 @@ import {
 	type OwnSaves
 } from './outbox.ts';
 import * as store from './sync-db.ts';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 /** Which kinds this device syncs (Settings > Data); a kind not listed is on. */
@@ -111,7 +112,8 @@ function withoutUser(doc: store.StoredDoc): ProfileDoc {
 }
 
 function load(userId: string): Promise<void> {
-	if (loadedFor === userId) return Promise.resolve();
+	// Another account's things are still on this page until it reloads.
+	if (loadedFor === userId || !account.placed) return Promise.resolve();
 	loading ??= (async () => {
 		const [docs, waiting, cursor] = await Promise.all([
 			store.readDocs(userId),
@@ -154,7 +156,7 @@ function schedulePush(): void {
  */
 async function queue(kind: DocKind, id: string, body: unknown, baseRev?: number): Promise<void> {
 	const user = account.user;
-	if (!user || !isOn(kind)) return;
+	if (!user || !isOn(kind) || !account.placed) return;
 	await load(user.id);
 	if (loadedFor !== user.id) return;
 	const k = key(kind, id);
@@ -306,7 +308,7 @@ function allKinds(): Promise<unknown> {
 
 async function run(): Promise<void> {
 	const user = account.user;
-	if (!user) return;
+	if (!user || !account.placed) return;
 	await load(user.id);
 	status = 'syncing';
 	lastError = undefined;
@@ -404,6 +406,8 @@ export const accountSync = {
 	},
 	/** Turning a kind back on fetches all of it again, since this device skipped its changes. */
 	async setEnabled(kind: DocKind, on: boolean): Promise<void> {
+		// The Features page's made-up account syncs nothing, and never changes what this device does.
+		if (inSampleFrame()) return;
 		switches = { ...switches, [kind]: on };
 		// No storage: the switch lasts until the page reloads.
 		writeStored(SWITCHES_KEY, switches);

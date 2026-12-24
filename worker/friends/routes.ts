@@ -30,6 +30,7 @@ import {
 } from '../../src/lib/features/account/account-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { nameStub, userStub, type AccountEnv } from '../account/objects.ts';
+import type { DiscordEnv } from '../discord/group-posts.ts';
 import type { ScheduleRinger } from '../schedule-ringer.ts';
 import { remote, type DataBinding } from '../shared-data.ts';
 import type { PushEnv } from '../push.ts';
@@ -45,7 +46,7 @@ import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
 import { handleFriendScripts } from './scripts.ts';
 
-export interface FriendsEnv extends AccountEnv, PushEnv {
+export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 	/** Groups by join code (plan F6). */
 	FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
@@ -378,7 +379,7 @@ export async function handleFriends(
 
 	if (path === FRIEND_REQUESTS_API && method === 'POST') {
 		if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
-			return fail(429, 'Too many tries. Wait a minute and try again.');
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
 		}
 		const username = normaliseUsername((await readBody(request))?.username);
 		if (!username) return json({ ok: false, reason: 'not-found' } satisfies RequestResponse);
@@ -392,7 +393,7 @@ export async function handleFriends(
 			env.FRIEND_LOOKUPS &&
 			!(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success
 		) {
-			return fail(429, 'Too many tries. Wait a minute and try again.');
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
 		}
 		const answer = path === FRIEND_SEAT_API ? seatFriend : recentFriend;
 		return json(await answer(env, accountId, auth.user.username !== null, body));
@@ -411,7 +412,7 @@ export async function handleFriends(
 	const invites = await handleInvites(request, env, path, accountId);
 	if (invites) return invites;
 
-	const push = await handleInvitePush(request, env, path, accountId);
+	const push = await handleInvitePush(request, env, path, accountId, auth.sessionId);
 	if (push) return push;
 
 	if (path === FRIEND_PRESENCE_API && method === 'PUT') {
@@ -435,7 +436,7 @@ export async function handleFriends(
 		const body = await readBody(request);
 		if (action === 'block' && body?.username !== undefined) {
 			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
-				return fail(429, 'Too many tries. Wait a minute and try again.');
+				return fail(429, 'Too many attempts. Wait a minute, then try again.');
 			}
 			const username = normaliseUsername(body.username);
 			const named = username && (await nameStub(env, usernameKey(username)).holder());

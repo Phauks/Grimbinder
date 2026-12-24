@@ -15,6 +15,7 @@ import {
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
+import { statValues, type StatValues } from '#lib/core/model/player-stats.ts';
 import { deadVote, publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
@@ -25,6 +26,8 @@ import {
 	type SetupLook
 } from '#lib/core/rules/game-phase.ts';
 import { parsePublicTimer, type PublicDayTimer } from '#lib/core/rules/day/day-timer.ts';
+import { CORNER_LINES, type CornerLine } from './corner-lines.ts';
+import type { PublicHistory } from './public-history.ts';
 import { parsePublicSound, type PublicSound } from './room-sound.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
@@ -66,24 +69,22 @@ export interface PublicSeat {
 	 * `death.reveal` is `character`, as in Werewolf and Mafia; Trevor, 2026-12-17).
 	 */
 	revealed?: CharacterId;
+	/**
+	 * Joined late in a game that exiles such players without showing their character: everyone
+	 * saw them sit down, and the exile count needs it. Never set beside `traveller`.
+	 */
+	late?: true;
 	/** At the table but not in play yet (`Seat.notInPlay`): everyone sees it. */
 	notInPlay?: true;
+	/**
+	 * The numbers the game keeps for this player that everyone may see, by the stat's id (the
+	 * ruleset's `playerStats` with `seen: 'everyone'`). One that only its player may see goes to
+	 * that player's device alone (room-stats.ts); one kept from players goes nowhere.
+	 */
+	stats?: StatValues;
 	/** The avatar and frame the seat's player picked on their phone (plan R6): theirs to show. */
 	avatar?: AvatarId;
 	frame?: FrameId;
-}
-
-/**
- * Today's public events. Nominations and executions happen in front of everyone, so the
- * town may see them; the day log's other entries stay private: ability uses (a "No
- * Ability" token, or a use logged for a player who is not really that character), notes,
- * night info and the Flowergirl's "Demon voted" mark all reveal characters. Whether an
- * execution killed the player is not repeated here: `dead` on the seat already shows it.
- */
-export interface PublicDay {
-	/** In the order they were made. */
-	nominations: { nominator: SeatId; nominee: SeatId }[];
-	executions: SeatId[];
 }
 
 /**
@@ -107,29 +108,30 @@ export interface PublicSeatLayout {
 export type PublicPhase = GamePhase;
 
 /**
- * The game's info on the board as the Storyteller shows it (Trevor, 2026-10-24: the player
- * grim shows "the same information in the bottom left"), so a phone's corner says what the
- * board's does. Each line is here only while the board shows it; the table can read all of
- * them off the Storyteller's board anyway.
+ * The game's info, for a phone's Game info and the corner of its grim (Trevor, 2026-10-24: the
+ * player grim shows "the same information in the bottom left"). Every line is here whether the
+ * board shows it or not, so Game info always has them all; `hidden` names the ones the
+ * Storyteller keeps off the board, and so off the corner. The table can read all of them off
+ * the Storyteller's board anyway.
  */
 export interface PublicCorner {
-	/** The game being played, by name (Werewolf, Mafia), when its line is shown. */
+	/** The game being played, by name (Werewolf, Mafia). */
 	game?: string;
-	/** The game's mode, if it isn't Standard, then each special rule, by name. */
-	modes: string[];
-	/** The join code's line: each phone shows the code it joined with. */
-	joinCode?: boolean;
+	/** The game's mode, if it isn't Standard, by name. */
+	mode?: string;
+	/** Each special rule, by name. */
+	rules: string[];
 	phase?: PublicPhase;
 	/** Game time: since the first night began, until End game; Setup until it has begun. */
 	gameTime?: { begun: boolean; startedAt?: number; endedAt?: number };
-	/** Phones with Grim view, connected now. */
+	/** Phones with Grim view, connected now; only while the board shows how many. */
 	watchers?: number;
-	/** False when the board hides the author's or Storyteller's line (a build before had both). */
-	author?: false;
-	storyteller?: false;
-	/** The script's version and the player count with its split by type, when shown. */
+	/** The script's version. */
 	version?: string;
+	/** The player count with its split by type. */
 	players?: string;
+	/** The lines the board doesn't show; left out when it shows them all. */
+	hidden?: CornerLine[];
 }
 
 /**
@@ -220,8 +222,11 @@ export interface PublicGameState {
 	storyteller?: PublicStoryteller;
 	/** In clockwise seating order. */
 	seats: PublicSeat[];
-	/** None while the Storyteller keeps the day off players' phones (Game settings). */
-	today?: PublicDay;
+	/**
+	 * The game so far as the town saw it (public-history.ts). None while the Storyteller keeps
+	 * it off players' phones (Game settings), nor in a projection made without the game's log.
+	 */
+	history?: PublicHistory;
 	/** Left out while the board draws its seats on the plain ring. */
 	layout?: PublicSeatLayout;
 	/** Left out until the Storyteller's board is open. */
@@ -254,21 +259,10 @@ export interface PublicGameState {
 
 /** The corner's lines only, field by field, like everything else here. */
 function boardCorner(corner: PublicCorner): PublicCorner {
-	const {
-		game,
-		modes,
-		joinCode,
-		phase,
-		gameTime,
-		watchers,
-		author,
-		storyteller,
-		version,
-		players
-	} = corner;
-	const view: PublicCorner = { modes: modes.map(String) };
+	const { game, mode, rules, phase, gameTime, watchers, version, players } = corner;
+	const view: PublicCorner = { rules: rules.map(String) };
 	if (game) view.game = String(game);
-	if (joinCode) view.joinCode = true;
+	if (mode) view.mode = String(mode);
 	if (phase)
 		view.phase =
 			phase.kind === 'setup' ? { kind: 'setup' } : { kind: phase.kind, number: phase.number };
@@ -279,10 +273,10 @@ function boardCorner(corner: PublicCorner): PublicCorner {
 			...(gameTime.endedAt !== undefined ? { endedAt: gameTime.endedAt } : {})
 		};
 	if (watchers) view.watchers = watchers;
-	if (author === false) view.author = false;
-	if (storyteller === false) view.storyteller = false;
 	if (version) view.version = String(version);
 	if (players) view.players = String(players);
+	const hidden = CORNER_LINES.filter((line) => corner.hidden?.includes(line));
+	if (hidden.length) view.hidden = hidden;
 	return view;
 }
 
@@ -313,10 +307,10 @@ export function appearsDead(seat: Seat, characters: CharacterLookup | undefined)
 }
 
 /**
- * @param publicTraveller Whether a character is a Traveller the town knows about: the
+ * @param publicTraveller Whether the seat holds a late player whose character the town knows: the
  *   caller knows the character types and the game's mode. Left out, no character is shown.
  * @param layout Where the board draws the seats, kept on the Storyteller's device.
- * @param corner What the board's corner shows now, from the Storyteller's board.
+ * @param corner The game's info and which of it the board shows now, from the Storyteller's board.
  * @param characters The game's characters, for what the town learns of a death (`votes`).
  * @param rules The game mode and special rules, kept by the game modes feature.
  * @param timer The day timer and how players see it, or nothing when they don't.
@@ -327,7 +321,7 @@ export function appearsDead(seat: Seat, characters: CharacterLookup | undefined)
  */
 export function publicProjection(
 	game: Game,
-	publicTraveller?: (characterId: CharacterId) => boolean,
+	publicTraveller?: (seat: Seat) => boolean,
 	layout?: PublicSeatLayout,
 	corner?: PublicCorner,
 	characters?: CharacterLookup,
@@ -339,7 +333,9 @@ export function publicProjection(
 	sound?: PublicSound
 ): PublicGameState {
 	const drawn = layout && boardLayout(layout);
-	const reveals = rulesetOf(game.script).death.reveal === 'character';
+	const { death, latePlayers } = rulesetOf(game.script);
+	const reveals = death.reveal === 'character';
+	const unseen = latePlayers.removed === 'exile' && !latePlayers.known;
 	// Field by field, so nothing else rides along with it.
 	const clock = parsePublicTimer(timer);
 	const phase = parsePlayersPhase(now);
@@ -364,6 +360,8 @@ export function publicProjection(
 			};
 			if (seat.playerName !== undefined) view.playerName = seat.playerName;
 			if (seat.notInPlay) view.notInPlay = true;
+			const stats = statValues(game, seat, 'everyone');
+			if (stats) view.stats = stats;
 			if (seat.avatar !== undefined) view.avatar = seat.avatar;
 			if (seat.frame !== undefined) view.frame = seat.frame;
 			// Every seat that looks dead shows a vote the same way, so a Zombuul looks no different.
@@ -376,17 +374,11 @@ export function publicProjection(
 				if (votes !== undefined) view.votes = votes;
 				else if (view.dead) view.ghostVote = seat.ghostVoteUsed ? 'used' : 'unused';
 			}
-			if (seat.characterId && publicTraveller?.(seat.characterId))
-				view.traveller = seat.characterId;
+			if (seat.late && unseen) view.late = true;
+			if (seat.characterId && publicTraveller?.(seat)) view.traveller = seat.characterId;
 			else if (view.dead && seat.characterId && reveals) view.revealed = seat.characterId;
 			return view;
-		}),
-		today: {
-			nominations: game.today.entries.flatMap((e) =>
-				e.kind === 'nomination' ? [{ nominator: e.nominator, nominee: e.nominee }] : []
-			),
-			executions: game.today.entries.flatMap((e) => (e.kind === 'execution' ? [e.seatId] : []))
-		}
+		})
 	};
 }
 

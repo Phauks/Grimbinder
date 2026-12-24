@@ -24,12 +24,12 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import WaitingSection from '#lib/features/waiting-room/WaitingSection.svelte';
 	import GiveSeatDialog from './GiveSeatDialog.svelte';
 	import GrimViewSwitch from './GrimViewSwitch.svelte';
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
 	import ShowRolesButton from './ShowRolesButton.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import HandMark from '#lib/features/voice/HandMark.svelte';
 	import TalksSection from '#lib/features/voice/talks/TalksSection.svelte';
 	import CallModerationMenu from '#lib/features/voice/moderation/CallModerationMenu.svelte';
 	import CallOutList from '#lib/features/voice/moderation/CallOutList.svelte';
@@ -184,7 +184,6 @@
 						{@render nameAndCharacter(entry)}
 						{#if !entry.seatId}<span class="muted">{t('room.noSeat')}</span>{/if}
 					</span>
-					{#if entry.member}<HandMark who={entry.member.memberId} />{/if}
 					<!-- A fixed slot, so rows line up and never shift as messages come and go. -->
 					<span class="slot waiting">
 						{#if wait.count}<CountBadge
@@ -202,6 +201,8 @@
 {#snippet show()}<ShowRolesButton {game} />{/snippet}
 
 <div class="players-room" {@attach moreGlow} data-testid="players-room">
+	<!-- Who waits to come in, above everyone who is (Trevor, 2026-12-23). -->
+	{#if host.code && !viewOnly}<WaitingSection />{/if}
 	<!-- Pill sections, as the rest of the pane (Trevor, 2026-11-17); a closed one counts what
 	     it holds (Trevor, 2026-11-01). -->
 	<Collapsible

@@ -1,8 +1,8 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
-import type { Game } from '#lib/core/model/index.ts';
+import type { Game, Seat } from '#lib/core/model/index.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 import { gameModeOf } from '#lib/features/modes/game-mode.ts';
-import { typeJoins } from '#lib/core/model/selectors.ts';
+import { townSeesLate } from '#lib/core/model/late-players.ts';
 
 /** A Traveller the town knows is in play, and who plays it. */
 export interface TravellerInPlay {
@@ -20,15 +20,16 @@ function travellersArePublic(game: Pick<Game, 'gameId' | 'rules'>): boolean {
 }
 
 /**
- * Which characters the town sees on the public table: Travellers, unless the mode hides them.
+ * Whose characters the town sees on the public table: late players', where the game shows them
+ * (Clocktower's Travellers), unless the mode hides them.
  * The same test for players' phones (the room) and the Storyteller's copy of their script.
  */
 export function publicTravellerTest(
 	game: Pick<Game, 'gameId' | 'rules' | 'script'>,
 	characters: ReadonlyMap<CharacterId, { type: string }>
-): (id: CharacterId) => boolean {
+): (seat: Pick<Seat, 'characterId' | 'late'>) => boolean {
 	const shown = travellersArePublic(game);
-	return (id) => shown && typeJoins(game, characters.get(id)?.type);
+	return (seat) => shown && townSeesLate(game, seat, characters.get(seat.characterId ?? '')?.type);
 }
 
 /** The Travellers on the public table, as the players' script shows them. */

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { typeJoins } from '#lib/core/model/selectors.ts';
+	import { isExiled } from '#lib/core/model/late-players.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -19,7 +19,11 @@
 	import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 	import { borrowedAbilitiesOf } from '#lib/core/rules/abilities/borrowed-abilities.ts';
 	import { madAsOf } from '#lib/core/rules/abilities/mad-as.ts';
-	import { mayNominate, seatNominations } from '#lib/core/rules/day/nominations.ts';
+	import {
+		mayNominate,
+		seatNominations,
+		type NominationPair
+	} from '#lib/core/rules/day/nominations.ts';
 	import { deadVote, votesWithoutToken } from '#lib/core/rules/day/voting.ts';
 	import { type ImpairmentReason } from '#lib/core/data/parts/impairs.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -32,6 +36,7 @@
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { causeLabel, isOrphan, reminderPlacing } from '#lib/features/grimoire/board.ts';
+	import StatRows from './StatRows.svelte';
 	import SeatStatus from './SeatStatus.svelte';
 	import SeatMenu from './SeatMenu.svelte';
 	import SeatCharacterFlow from './SeatCharacterFlow.svelte';
@@ -76,7 +81,7 @@
 		/** One of the seat's reminders tapped: its own dialog (ReminderDialog, the board's). */
 		onReminder?: (reminderId: ReminderId) => void;
 		/** A nomination was recorded or changed: special rules may act on it (NominationAsk). */
-		onNominated?: (nomination: { nominator: SeatId; nominee: SeatId }) => void;
+		onNominated?: (nomination: NominationPair) => void;
 		/**
 		 * Executed from a living seat's status during the day: the same as the day's Execution
 		 * (Trevor, 2026-10-23), so the board asks and ends the day. False when it isn't the day
@@ -139,7 +144,8 @@
 	const seat = $derived(seatId === undefined ? undefined : game.seats[seatId]);
 	const number = $derived(seatId === undefined ? 0 : game.seating.indexOf(seatId) + 1);
 	const character = $derived(seat?.characterId ? characters.get(seat.characterId) : undefined);
-	const traveller = $derived(typeJoins(game, character?.type));
+	/** Exiled rather than executed, as the game treats its late players. */
+	const exiled = $derived(seatId !== undefined && isExiled(game, seatId, characters));
 	const title = $derived(seat ? (seat.playerName ?? t('common.seat', { number })) : '');
 	/** Custom tokens can look alike, so the type shows too (Trevor, 2026-10-22, plan L26). */
 	const metaLine = $derived(seatCharacterLine(character?.type, seat?.alignment, number));
@@ -228,7 +234,7 @@
 	// ── Status: Alive, or dead with its cause, in one drop-down (Trevor, 2026-11-02) ──
 	const statusText = $derived(
 		seat?.dead
-			? `Dead: ${causeLabel(seat.deathCause, characters, traveller)}`
+			? `Dead: ${causeLabel(seat.deathCause, characters, exiled)}`
 			: seat?.notInPlay
 				? t('common.notInPlay')
 				: 'Alive'
@@ -459,6 +465,8 @@
 				</div>
 			{/if}
 
+			<StatRows {grimoire} seatId={seat.seatId} />
+
 			<!-- Who the Storyteller fakes this player as, any time in the game (Trevor, 2026-11-02),
 			     on every seat while the game has the Atheist's fake evil team (M26). -->
 			{#if fakes}
@@ -519,11 +527,13 @@
 					>
 						<Icon name="nominated" />
 						<span
-							>{#if nominations.received}<SeatBadge
+							>{#if nominations.received?.nominator}<SeatBadge
 									interactive={false}
 									{game}
 									seatId={nominations.received.nominator}
-								/>{:else}<NoneState inline />{/if}</span
+								/>{:else if nominations.received}{t('nomination-vote.log.host')}{:else}<NoneState
+									inline
+								/>{/if}</span
 						>
 					</button>
 				</div>

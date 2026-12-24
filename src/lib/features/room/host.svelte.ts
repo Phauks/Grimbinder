@@ -9,8 +9,7 @@
  * avatar and frame (plan R6) go on their seat as they change them, also as ordinary commands.
  */
 import { untrack } from 'svelte';
-import type { Alignment } from '#lib/core/data/types.ts';
-import type { Script } from '#lib/core/data/index.ts';
+import type { Alignment, Script } from '#lib/core/data/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import {
 	DEFAULT_SHARE_CHOICES as GRIM_CHOICES,
@@ -45,12 +44,8 @@ import {
 } from '#lib/core/sync/room.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { lookForNewerBuild } from './newer-build.ts';
-import type {
-	ScriptVoteKind,
-	ScriptVoteOption,
-	ScriptVoteTally,
-	VoteSubject
-} from '#lib/core/sync/script-vote.ts';
+import type { ScriptVoteTally } from '#lib/core/sync/script-vote.ts';
+import { HostScriptVote } from './host-script-vote.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
@@ -68,6 +63,7 @@ import { BoardLook } from './board-look.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { HostListing } from '#lib/features/public-games/host-listing.svelte.ts';
 import { RoomInbox } from './inbox.svelte.ts';
+import { HostSpectators } from './host-spectators.svelte.ts';
 import { tableState } from './table-state.svelte.ts';
 import { publishedTable, type Published } from './player-nominations.svelte.ts';
 import { seatRoles } from '#lib/core/sync/seat-roles.ts';
@@ -76,6 +72,7 @@ import { applyTravellerPicks } from './host-traveller-pick.ts';
 import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { HostLinked } from './host-linked.ts';
 import { HostNightInfo } from './host-night-info.svelte.ts';
+import { HostWaiting } from './host-waiting.svelte.ts';
 import { followOffers } from './host-offers.svelte.ts';
 import { RolesShown, rolesMessage, type SentRoles } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
@@ -125,8 +122,12 @@ export class RoomHost {
 	/** Players' messages and reported pictures, for the Storyteller's Messages. */
 	readonly inbox = new RoomInbox((m) => this.#socket?.send(m) ?? false);
 	readonly nightInfo = new HostNightInfo((m) => this.#socket?.send(m) ?? false);
+	readonly waiting = new HostWaiting((m) => this.#socket?.send(m) ?? false);
 	/** The room's place in Public games. */
 	readonly listing = new HostListing((m) => this.#socket?.send(m) ?? false);
+	readonly scriptVotes = new HostScriptVote((m) => this.#socket?.send(m) ?? false);
+	/** Whether spectators may join (room-spectators.ts). */
+	readonly spectators = new HostSpectators((m) => this.#socket?.send(m) ?? false);
 	#roles: SentRoles | undefined;
 	readonly seatLooks = new SeatLooks(); // A seat given to a spectator: its own character.
 	/**
@@ -277,7 +278,8 @@ export class RoomHost {
 						...spotsPlaced(layout, game.game.seating),
 						...(aspect !== undefined ? { aspect } : {})
 					},
-					corner
+					corner,
+					game.session.log
 				);
 				this.#publish(publishedTable(game, state));
 			});
@@ -326,10 +328,7 @@ export class RoomHost {
 		});
 	}
 
-	/**
-	 * The lines the board's corner shows now (corner-lines.ts), so each phone's grim shows the
-	 * same corner (Trevor, 2026-10-24). Sent with the game's public state.
-	 */
+	/** The board's corner now (corner-lines.ts), for each phone's grim too (Trevor, 2026-10-24). */
 	showCorner(gameId: string, corner: PublicCorner): void {
 		const shown = { gameId, corner: $state.snapshot(corner) as PublicCorner };
 		if (JSON.stringify(shown) !== JSON.stringify(this.#corner)) this.#corner = shown;
@@ -354,12 +353,6 @@ export class RoomHost {
 	 */
 	showAspect(gameId: string, aspect: number | undefined): void {
 		this.#board.showAspect(gameId, aspect);
-	}
-
-	/** How many votes the room was told a seat's hand is worth, as every phone counts it. */
-	votesOf(gameId: string, seatId: SeatId): number {
-		const state = this.#table?.gameId === gameId ? this.#table.state : undefined;
-		return state?.seats.find((seat) => seat.seatId === seatId)?.votes ?? 1;
 	}
 
 	/** A grimoire drawn on another device: the game, its notes, look and shape, and watchedParts. */
@@ -424,10 +417,7 @@ export class RoomHost {
 		this.#socket?.send({ type: 'close-vote' });
 	}
 
-	/**
-	 * Calls every player back to town (plan U2): each phone sounds `sound`, the Storyteller's
-	 * pick, and vibrates. False when the room can't be reached.
-	 */
+	/** Calls every player back to town (plan U2) with `sound`; false when the room can't be reached. */
 	callTown(sound?: string): boolean {
 		const sent = this.#socket?.send({ type: 'call-town', ...(sound ? { sound } : {}) }) ?? false;
 		// The rest of the day is Town on players' phones (Trevor, 2026-10-26).
@@ -504,44 +494,6 @@ export class RoomHost {
 	}
 
 	/**
-	 * Opens a vote on the next script, replacing any open one, with a time limit in minutes
-	 * if given, and the count shown to players when `showTally`. False when offline.
-	 */
-	openScriptVote(
-		kind: ScriptVoteKind,
-		options: ScriptVoteOption[],
-		minutes?: number,
-		subject: VoteSubject = 'script',
-		showTally = false
-	): boolean {
-		return (
-			this.#socket?.send({
-				type: 'open-script-vote',
-				voteId: crypto.randomUUID(),
-				kind,
-				options,
-				...(minutes !== undefined ? { minutes } : {}),
-				...(subject !== 'script' ? { subject } : {}),
-				...(showTally ? { showTally } : {})
-			}) ?? false
-		);
-	}
-
-	/** Shows players the open script vote's count, or hides it (Trevor, 2026-10-26). */
-	showScriptVoteTally(show: boolean): void {
-		this.#socket?.send({ type: 'script-vote-tally', show });
-	}
-
-	/** Ends the script vote at once (Trevor, 2026-10-30). */
-	endScriptVote(): void {
-		this.#socket?.send({ type: 'end-script-vote' });
-	}
-
-	closeScriptVote(): void {
-		this.#socket?.send({ type: 'close-script-vote' });
-	}
-
-	/**
 	 * Tells the room the game is over (End game), or running again (`undefined`, Reopen). The
 	 * room stays open, so its phones see the end; kept and sent again after a reconnect.
 	 */
@@ -589,7 +541,7 @@ export class RoomHost {
 				inbox: true
 			},
 			(m) => this.#receive(m),
-			() => this.#resend()
+			() => (this.#resend(), this.waiting.opened())
 		);
 	}
 
@@ -655,6 +607,7 @@ export class RoomHost {
 
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
+		if (this.waiting.receive(message)) return;
 		if (message.type === 'host-view') {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
@@ -678,6 +631,7 @@ export class RoomHost {
 			this.scriptVote = message.scriptVote;
 			this.rolesSeen = message.rolesSeen ?? [];
 			this.inbox.receive(message);
+			this.spectators.receive(message);
 			this.#linked.viewed = true;
 			this.#linked.run(this.code, this.#game);
 			// Saved with the ended game, as the room forgets it once a game runs again.
@@ -748,6 +702,7 @@ export class RoomHost {
 		if (this.#script) this.#socket?.send({ type: 'script', script: this.#script });
 		this.#resendNeeds();
 		this.listing.resend();
+		this.spectators.resend();
 		this.#sendGrimoire();
 	}
 
@@ -773,6 +728,8 @@ export class RoomHost {
 		this.inbox.clear();
 		this.nightInfo.clear();
 		this.listing.clear();
+		this.waiting.clear();
+		this.spectators.clear();
 		this.#roles = undefined;
 		this.seatLooks.clear();
 		this.#grimoire = undefined;

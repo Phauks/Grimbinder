@@ -3,6 +3,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import CallSwitch from './CallSwitch.svelte';
 	import type { NightTalk } from './night-talk.ts';
 	import OwnRecordSwitches from './recording/OwnRecordSwitches.svelte';
@@ -18,6 +19,7 @@
 		type TalkLook
 	} from './call-settings.svelte.ts';
 	import { callTrouble } from './call-state.ts';
+	import { callFloat } from './float/call-float.svelte.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 
 	/**
@@ -25,12 +27,16 @@
 	 * the right nav"), in two parts that each open and close (Trevor, 2026-12-23). Room Settings
 	 * is what is on for everyone: every device shows it, and the one that runs the room changes it
 	 * (the Storyteller's, or whoever opened the room of a game with none). Only for you is this
-	 * device's own: its voice and video set-up (CallSetup), and how it shows the faces.
+	 * device's own: its voice and video set-up (CallSetup), and how it shows the faces. The waiting
+	 * room has no Room Settings: its call is on while the Storyteller is there (room-waiting.ts).
 	 *
 	 * Those are where they show ("options, alternative views, so that it could be on the board,
 	 * or on the side", 2026-12-17), how big on a seat ("takes up the space of the token, and the
 	 * token they are is small") and their frame ("circles or squares/rectangles of the original
 	 * video"). Each is its own layout fed the same faces, so a new one is one more choice.
+	 *
+	 * The small window (call-float.svelte.ts) is here only in a browser that has one, and its
+	 * switch only in one that opens it by itself.
 	 */
 	interface Props {
 		/** This device changes Room Settings; any other only sees them. */
@@ -49,9 +55,11 @@
 </script>
 
 <div data-testid="call-view">
-	<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
-		<CallSwitch {call} {offline} readOnly={!runs} {nominations} {night} />
-	</Collapsible>
+	{#if !call?.waitingRoom}
+		<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
+			<CallSwitch {call} {offline} readOnly={!runs} {nominations} {night} />
+		</Collapsible>
+	{/if}
 	<Collapsible title={t('voice.call.yours')} storageKey="call.yours" level={3}>
 		<div class="yours">
 			<!-- In place, off, until the call is on. -->
@@ -64,6 +72,24 @@
 					if (gameCall) gameCall.setupOpen = true;
 				}}>{t(trouble ? 'voice.setup.openTrouble' : 'voice.setup.open')}</Button
 			>
+			{#if callFloat.possible}
+				<Button
+					variant="quiet"
+					icon={callFloat.open ? 'close' : 'openInNewTab'}
+					disabled={!call?.on || !callFloat.allowed}
+					data-testid="call-float-open"
+					onclick={() => (callFloat.open ? callFloat.close() : void callFloat.show())}
+					>{t(callFloat.open ? 'voice.float.close' : 'voice.float.open')}</Button
+				>
+			{/if}
+			{#if callFloat.opensItself}
+				<Toggle
+					label={t('voice.float.onLeave')}
+					description={t('voice.float.onLeaveHint')}
+					checked={callSettings.current.floatOnLeave}
+					onChange={(floatOnLeave) => callSettings.update({ floatOnLeave })}
+				/>
+			{/if}
 			<OwnRecordSwitches {call} withRecordings />
 			<ChoiceGroup
 				label={t('voice.call.where')}

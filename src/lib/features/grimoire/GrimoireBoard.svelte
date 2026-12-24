@@ -694,6 +694,7 @@
 	// One source for the players' screen, whichever way the Storyteller opens it.
 	const playerView: BoardPlayerSource = $derived({
 		game,
+		log: grimoire.open.session.log,
 		script: loadedScript,
 		logo: boardLogo,
 		room: watching ? undefined : roomHost().code,
@@ -982,7 +983,6 @@
 <ModeMenu
 	{game}
 	bind:open={modeMenuOpen}
-	editable={!watching}
 	{startedAt}
 	endedAt={ended?.endedAt}
 	{phase}

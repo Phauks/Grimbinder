@@ -19,12 +19,12 @@ export const PROTECTS: readonly Fact[] = [
 	{
 		icon: 'lock',
 		name: 'Signing in',
-		text: 'An emailed code works once, for 10 minutes. A password is optional, and we never keep the password itself, only a scrambled form for checking it. One that leaked from another site is refused. Changing your email or password, or deleting your account, asks you to confirm it is you. Everyone signs in again after a year, and Account can sign out your other devices.'
+		text: 'An emailed code works once, for 10 minutes. A password is optional, and we never keep the password itself, only a scrambled form for checking it. One that leaked from another site is refused. Changing your email or password, or deleting your account, asks you to confirm it’s you. Everyone signs in again after a year, and Account can sign out your other devices.'
 	},
 	{
 		icon: 'protected',
 		name: 'Encrypted connections',
-		text: 'Everything between your device and this site is encrypted. A page asked for without encryption is sent to the encrypted address instead.'
+		text: 'Everything between your device and this site is encrypted. If you open a page without encryption, we send you to the encrypted address instead.'
 	},
 	{
 		icon: 'script',
@@ -34,7 +34,7 @@ export const PROTECTS: readonly Fact[] = [
 	{
 		icon: 'mic',
 		name: 'Calls and chat',
-		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your room. That isn't end-to-end encryption. We don't record calls on this site or keep room chat. Captions are off until you choose them: what you say then becomes text for the people who hear you, and we keep neither the sound nor the text. Messages to friends and groups are kept for a year. They are encrypted on the way and in storage, but not end to end either. If your room holds its call on Discord instead, Discord's own terms and privacy policy apply there."
+		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your room. That isn't end-to-end encryption. We don't record calls on this site or keep room chat. Captions are off until you choose them: the devices of people who hear you then write what you say as text, which never reaches us. Messages to friends and groups are kept for a year. They are encrypted on the way and in storage, but not end to end either. If your room holds its call on Discord instead, Discord's own terms and privacy policy apply there."
 	},
 	{
 		icon: 'check',

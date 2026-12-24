@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listedAdmin, signIn } from './admin.ts';
+import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { befriend, liveRoom, signedIn } from './friends.ts';
 import { menuAt } from './shell.ts';
 
@@ -214,7 +214,9 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 			.first()
 			.tap();
 		// The one yes covers every channel, and the question says so.
-		await expect(page.getByTestId('chat-asked')).toContainText('This covers every channel in it');
+		await expect(page.getByTestId('chat-asked')).toContainText(
+			'This includes every channel in the chat'
+		);
 		await page.getByTestId('chat-asked').getByRole('button', { name: 'Join' }).tap();
 		await expect(page.getByTestId('chat-thread')).toBeVisible();
 	};
@@ -271,7 +273,7 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 		await route.fulfill({ json: { chats: chats.map((c) => ({ ...c, tellOfChannels: true })) } });
 	});
 	await bob.page.goto('/messages');
-	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe has channels now' });
+	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe now has channels' });
 	// Beside the list the first chat is open already, so the notice is up; a phone opens the chat.
 	await expect(async () => {
 		if (!(await notice.isVisible())) await channelRow(bob.page, 'general').tap({ timeout: 1000 });
@@ -379,9 +381,11 @@ test('an admin deletes a reported message without opening the chat', async ({ br
 	await expect(report.getByTestId('report-about').getByRole('link')).toHaveText('Account');
 	const about = report.getByTestId('report-message');
 	await expect(about).toContainText(vile);
-	await about.getByRole('button', { name: 'Delete message' }).tap();
-	const sure = page.getByRole('alertdialog', { name: 'Delete this message for everyone?' });
-	await sure.getByRole('button', { name: 'Confirm' }).tap();
+	await report
+		.getByTestId('report-actions')
+		.getByRole('button', { name: 'Delete what they wrote' })
+		.tap();
+	await sayWhy(page, 'Delete what they wrote?', 'Delete');
 	await expect(about).toContainText(`Deleted: ${vile}`);
 	await expect(bob.page.getByTestId('chat-lines')).not.toContainText(vile);
 	await context.close();

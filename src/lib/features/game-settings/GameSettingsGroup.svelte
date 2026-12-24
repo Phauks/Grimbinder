@@ -25,7 +25,7 @@
 	let { gameId, group }: Props = $props();
 
 	const values = $derived(gameSettings.of(gameId));
-	/** The open game's room: whether its spectators may message (Trevor, 2026-11-16). */
+	/** The open game's room: whether spectators may join (2026-12-23) and message (Trevor, 2026-11-16). */
 	const host = roomHost();
 	const call = gameCallOf();
 </script>
@@ -67,10 +67,23 @@
 		/>
 		<!-- Off until the game has a room, so the row never appears later and moves the others. -->
 		<SettingToggle
+			label={t('room.spectators.mayJoin')}
+			checked={host.spectators.allowed}
+			disabled={!host.code}
+			onChange={(on) => host.spectators.set(on)}
+		/>
+		<SettingToggle
 			label={t('room.spectators.mayMessage')}
 			checked={!host.inbox.spectatorsMuted}
 			disabled={!host.code}
 			onChange={(on) => host.inbox.allowSpectators(on)}
+		/>
+		<SettingToggle
+			label={t('room.waiting.setting')}
+			description={t('room.waiting.settingHelp')}
+			checked={host.waiting.on}
+			disabled={host.status !== 'open'}
+			onChange={(on) => host.waiting.set(on)}
 		/>
 	{:else}
 		<BagDrawRows {values} onChange={(change) => gameSettings.set(gameId, change)} />

@@ -7,7 +7,9 @@ import { openPane, sessionSection } from './players.ts';
 import { goTo } from './shell.ts';
 import { openConduct } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
+import { letIn } from './waiting.ts';
 import { crampedTables } from './tables.ts';
+import { tapStartGame } from './start-game.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
 // their game from the game's Session, and anyone finds it on Join game's Public tab (Trevor,
@@ -29,7 +31,10 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
 	const name = `Town ${code}`;
 	await dialog.getByLabel('Name').fill(name);
-	await dialog.getByRole('button', { name: 'Beginners welcome' }).tap();
+	// Who it is for is one choice, then the tags (Trevor, 2026-12-23: the tags review).
+	await dialog.getByRole('combobox', { name: 'Players' }).tap();
+	await host.page.getByRole('option', { name: 'New players welcome' }).tap();
+	await dialog.getByRole('button', { name: 'Recorded or streamed' }).tap();
 	// Rules players accept before joining (plan M128; Trevor, 2026-12-18: "Also allow rules to be
 	// set for lobbies and public rooms").
 	await dialog.getByLabel('Rules', { exact: true }).fill('Be kind.\n- No phones at the table');
@@ -52,6 +57,11 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	// Every language at first, each row saying which (a column, or a phone row's second line).
 	await expect(row).toContainText('Deutsch');
 	expect(await crampedTables(page)).toEqual([]);
+	// Search finds a game by its tags' words too.
+	const search = page.getByRole('searchbox', { name: 'Search games' });
+	await search.fill('streamed');
+	await expect(row).toBeVisible();
+	await search.fill('');
 	await row
 		.getByRole('link', { name: new RegExp(name) })
 		.first()
@@ -61,7 +71,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByTestId('public-game-code')).toHaveText(
 		`${code.slice(0, 3)} ${code.slice(3)}`
 	);
-	await expect(page.getByText('Beginners welcome')).toBeVisible();
+	await expect(page.getByText('New players welcome')).toBeVisible();
+	await expect(page.getByText('Recorded or streamed')).toBeVisible();
 	await expect(page.getByTestId('join-rules')).toContainText('No phones at the table');
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();
@@ -78,8 +89,19 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const rules = player.page.getByRole('dialog', { name: 'Rules' });
 	await expect(rules.getByTestId('join-rules')).toContainText('Be kind.');
 	await rules.getByRole('button', { name: 'Accept and join' }).tap();
-	await expect(player.page).toHaveURL(new RegExp(`/join/${code}`));
 	await expect(player.page.getByRole('dialog', { name: 'Rules' })).toBeHidden();
+	// A public game has its waiting room on (Trevor, 2026-12-23). Someone with no name can't be let
+	// in, so the screen goes on asking for one.
+	await player.page
+		.getByRole('dialog', { name: 'Your name' })
+		.getByRole('button', { name: 'Cancel' })
+		.tap();
+	await expect(
+		player.page.getByText('The Storyteller needs your name to let you in')
+	).toBeVisible();
+	await player.page.getByRole('button', { name: 'Add your name' }).tap();
+	await letIn(host.page, player.page, 'Reader');
+	await expect(player.page).toHaveURL(new RegExp(`/join/${code}`));
 	await expectInRoom(player.page);
 
 	// Joining by the code alone asks the same before the room lets them in.
@@ -91,6 +113,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(asked.getByTestId('join-rules')).toContainText('No phones at the table');
 	await asked.getByRole('button', { name: 'Accept and join' }).tap();
 	await expect(asked).toBeHidden();
+	await letIn(host.page, coder.page, 'Coder');
 	await expectInRoom(coder.page);
 
 	// What they accepted stays under the room's chats, after the app is opened again too
@@ -189,6 +212,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await visitor.page.getByTestId('public-game-join').tap();
 	const ask = visitor.page.getByRole('dialog', { name: 'This game uses' });
 	await ask.getByRole('button', { name: 'Add for this Session' }).tap();
+	await letIn(host.page, visitor.page, 'Visitor');
 	await expect(visitor.page).toHaveURL(new RegExp(`/join/${code}`));
 	await expect(visitor.page.getByText(scriptName).first()).toBeVisible();
 	// Answered already, so the game doesn't ask again.
@@ -200,6 +224,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	const keeper = await signedIn(browser, 'keeper');
 	await adult(keeper.page);
 	await keeper.page.goto(`/join/${code}`);
+	await letIn(host.page, keeper.page, 'Keeper');
 	const asked = keeper.page.getByRole('dialog', { name: 'This game uses' });
 	await expect(asked.getByTestId('room-needs')).toContainText(scriptName);
 	await asked.getByRole('button', { name: 'Add to Library' }).tap();
@@ -226,20 +251,20 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Show your links to everyone' })).toContainText('18');
 	await expect(rules.filter({ hasText: 'Show your flags to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
-	await expect(answer).toHaveText('Not said yet');
+	await expect(answer).toHaveText('Not confirmed yet');
 	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
-	await expect(answer).toContainText('You said so on');
+	await expect(answer).toContainText('Confirmed on');
 
 	await page.goto('/account');
-	await expect(answer).toContainText('You said so on');
-	await page.getByRole('button', { name: 'Take back your answer?' }).tap();
+	await expect(answer).toContainText('Confirmed on');
+	await page.getByRole('button', { name: 'Withdraw your answer?' }).tap();
 	await page
-		.getByRole('alertdialog', { name: 'Take back your answer?' })
+		.getByRole('alertdialog', { name: 'Withdraw your answer?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(answer).toHaveText('Not said yet');
+	await expect(answer).toHaveText('Not confirmed yet');
 	await page.reload();
-	await expect(answer).toHaveText('Not said yet');
+	await expect(answer).toHaveText('Not confirmed yet');
 	await page.context().close();
 });
 
@@ -275,4 +300,68 @@ test("New game's Visibility card sets the room's language once it is Public", as
 			name: 'Language'
 		})
 	).toHaveText(/Deutsch/);
+});
+
+// Trevor (2026-12-23): "Rooms should notify if they allow non-playing spectators or not"; he
+// picked A, a Spectators column. Off, the room turns away someone new who could only watch.
+test('a room that keeps out spectators says so, and turns away someone new once the game has begun', async ({
+	browser,
+	page
+}) => {
+	test.slow();
+	const host = await signedIn(browser, 'keeper');
+	await adult(host.page);
+	const { board, code } = await liveRoom(host.page);
+	await host.page.goto(board);
+	await (
+		await sessionSection(host.page, 'Online room')
+	)
+		.getByRole('button', { name: 'Public listing' })
+		.tap();
+	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
+	await dialog.getByText('Listed in Public games', { exact: true }).tap();
+	const name = `Closed ${code}`;
+	await dialog.getByLabel('Name').fill(name);
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expect(dialog).toBeHidden();
+
+	// Session's Players' devices, beside "Spectators can message".
+	const settings = await sessionSection(host.page, 'Players’ devices');
+	const join = settings.getByRole('checkbox', { name: 'Spectators can join', includeHidden: true });
+	await expect(join).toBeChecked();
+	await settings.getByText('Spectators can join', { exact: true }).tap();
+	await expect(join).not.toBeChecked();
+
+	// Public games says so: a crossed-out eye by the name, or a Spectators column on the widest
+	// tables (a laptop's).
+	await page.goto('/join#public');
+	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
+	await expect(row.getByRole('img', { name: 'No spectators' })).toBeVisible();
+	expect(await crampedTables(page)).toEqual([]);
+	await page.goto(`/public-games/${code}`);
+	await expect(page.getByRole('definition').filter({ hasText: 'Not allowed' })).toBeVisible();
+
+	// Once the game has begun, someone new could only watch, so the room turns them away.
+	// One character, so the bank offers Start game.
+	await host.page.goto(board);
+	await host.page.getByRole('button', { name: /^Seat 1:/ }).tap();
+	const sheet = host.page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+	await host.page
+		.getByRole('dialog', { name: 'Character for Seat 1' })
+		.getByRole('button', { name: 'Imp', exact: true })
+		.tap();
+	await host.page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await tapStartGame(
+		host.page,
+		host.page
+			.getByRole('list', { name: 'Reminder bank' })
+			.locator('..')
+			.getByRole('button', { name: 'Start game', exact: true })
+	);
+	const late = await signedIn(browser, 'latecomer');
+	await adult(late.page);
+	await late.page.goto(`/join/${code}`);
+	await expect(late.page.getByRole('alert')).toContainText('This game has no spectators');
 });

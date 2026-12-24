@@ -21,6 +21,7 @@ import { closeScriptVote, scriptVoteCount } from './room-script-vote.ts';
 import { memberRole, memberRoleUntil, seatsSeen, seatTaken, type RoomRoles } from './room-roles.ts';
 import { lookOf, seatWords } from './room-look.ts';
 import { tableFlags, withStorytellerFlags } from './room-flags.ts';
+import { statsOfMember, withSeatStats, type SeatStats } from './room-stats.ts';
 import {
 	pictureReports,
 	seatPictures,
@@ -50,6 +51,7 @@ import {
 	type NominationVote
 } from './room-nomination-vote.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
+import type { RoomWaiting } from './room-waiting.ts';
 import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
 	keepNightInfo,
@@ -126,6 +128,8 @@ export interface RoomState {
 	public?: PublicGameState;
 	/** The Storyteller's own flags, never part of `public`, which everyone is sent (room-flags.ts). */
 	storytellerFlags?: ShownFlags;
+	/** Each seat's stats that only its own player is told, never part of `public` (room-stats.ts). */
+	seatStats?: SeatStats;
 	members: RoomMember[];
 	/** A spectators' vote the Storyteller has open (Specters), if any. */
 	vote?: SpectatorVote;
@@ -161,6 +165,8 @@ export interface RoomState {
 	storytellerTwoWay?: true;
 	/** The Storyteller stopped spectators (members with no seat) messaging (room-messages.ts). */
 	spectatorsMuted?: true;
+	/** The Storyteller keeps out new spectators (room-spectators.ts). */
+	noSpectators?: true;
 	/** A room transfer the Storyteller has open (room-transfer.ts). */
 	transfer?: RoomTransfer;
 	/** Phones the Storyteller removed this game (room-removed.ts); a new game clears it. */
@@ -187,6 +193,8 @@ export interface RoomState {
 	party?: RoomParty;
 	/** The room before a game: where its people are and who its Storyteller is (room-lobby.ts). */
 	lobby?: RoomLobby;
+	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
+	waiting?: RoomWaiting;
 }
 
 /**
@@ -267,6 +275,7 @@ export {
 } from './room-party.ts';
 export * from './room-traveller-pick.ts';
 export * from './room-lobby.ts';
+export * from './room-waiting.ts';
 
 /**
  * A light shape check of a script from the Storyteller's device: the room only stores and
@@ -322,6 +331,7 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	if (reports.length) view.pictureReports = reports;
 	if (room.messages?.length) view.messages = room.messages;
 	if (room.spectatorsMuted) view.spectatorsMuted = true;
+	if (room.noSpectators) view.noSpectators = true;
 	if (room.removed?.length) view.removed = room.removed;
 	if (room.newestBuiltAt) view.newestBuiltAt = room.newestBuiltAt;
 	if (room.seatingOpen) view.seatingOpen = true;
@@ -465,6 +475,8 @@ export function playerView(
 	if (Object.keys(profiles).length) view.profiles = profiles;
 	const flags = tableFlags(room, me);
 	if (flags) view.flags = flags;
+	const stats = statsOfMember(room, me);
+	if (stats) view.stats = stats;
 	if (mayMessage(room, me)) view.inbox = true;
 	if (room.storytellerTwoWay) {
 		view.twoWay = true;
@@ -611,13 +623,11 @@ export function publish(
 /** The Storyteller's `publish`: the table, and whom players may nominate from their phones. */
 export function publishTable(
 	room: RoomState,
-	{ gameId, state, nominating, flags }: Extract<ClientMessage, { type: 'publish' }>,
+	{ gameId, state, nominating, flags, stats }: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
-	const { nominating: _was, ...next } = withStorytellerFlags(
-		keepNightInfo(publish(room, gameId, state, present)),
-		flags
-	);
+	const table = withSeatStats(keepNightInfo(publish(room, gameId, state, present)), stats);
+	const { nominating: _was, ...next } = withStorytellerFlags(table, flags);
 	void _was;
 	return nominating ? { ...next, nominating } : next;
 }

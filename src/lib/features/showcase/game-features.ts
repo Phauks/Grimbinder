@@ -24,7 +24,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 			},
 			{
 				id: 'script-night',
-				icon: 'asList',
+				icon: 'script',
 				title: 'showcase.scriptNight',
 				line: 'showcase.scriptNightLine',
 				target: { demo: 'day', view: 'night' },
@@ -67,6 +67,21 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'script' }
 			},
 			{
+				id: 'pane-window',
+				icon: 'openItem',
+				title: 'showcase.paneWindow',
+				line: 'showcase.paneWindowLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-pane-window]'
+			},
+			{
+				id: 'character-full-screen',
+				icon: 'showToPlayer',
+				title: 'showcase.characterFullScreen',
+				line: 'showcase.characterFullScreenLine',
+				target: { demo: 'day', view: 'script' }
+			},
+			{
 				id: 'players',
 				icon: 'players',
 				title: 'showcase.players',
@@ -86,6 +101,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.history',
 				line: 'showcase.historyLine',
 				target: { demo: 'day', view: 'history' }
+			},
+			{
+				id: 'player-history',
+				icon: 'history',
+				title: 'showcase.playerHistory',
+				line: 'showcase.playerHistoryLine',
+				target: { demo: 'day', view: 'board' }
 			},
 			{
 				id: 'seats',
@@ -184,13 +206,6 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
 			},
 			{
-				id: 'raise-hand',
-				icon: 'callHand',
-				title: 'showcase.raiseHand',
-				line: 'showcase.raiseHandLine',
-				target: { demo: 'day', view: 'players' }
-			},
-			{
 				// Public Town needs a room too.
 				id: 'town',
 				icon: 'publicTown',
@@ -233,11 +248,28 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="new-game-vote"]'
 			},
 			{
+				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
+				id: 'waiting-room',
+				icon: 'join',
+				title: 'showcase.waitingRoom',
+				line: 'showcase.waitingRoomLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-waiting-setting"]'
+			},
+			{
 				id: 'call',
 				icon: 'callOpen',
 				title: 'showcase.call',
 				line: 'showcase.callLine',
 				target: { demo: 'day', view: 'call' }
+			},
+			{
+				id: 'call-float',
+				icon: 'openInNewTab',
+				title: 'showcase.callFloat',
+				line: 'showcase.callFloatLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-float-open"]'
 			},
 			{
 				id: 'chat',

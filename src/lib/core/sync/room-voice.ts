@@ -76,8 +76,6 @@ export interface VoiceState {
 	discord?: string;
 	/** Private talks among players, by invitation (room-voice-talks.ts). */
 	talks?: VoiceTalk[];
-	/** Who has a hand up to speak, first in line first (room-voice-hands.ts). */
-	hands?: string[];
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
 	communication?: Communication;
 	/**
@@ -90,6 +88,11 @@ export interface VoiceState {
 	 * Enchantress silences one), kept silent as the dead are above. Never sent to phones.
 	 */
 	silentSeats?: string[];
+	/**
+	 * The Storyteller and each person may message privately through the call: the waiting room's
+	 * (room-waiting.ts), which has no Storyteller chat kept by the room.
+	 */
+	storytellerPrivate?: true;
 }
 
 /** Someone in the room as voice needs them: seated players and spectators. */
@@ -156,7 +159,6 @@ export function switchCall(
 		delete next[FLAGS[part]];
 		if (part !== 'chat') delete next.discord;
 	} else next[FLAGS[part]] = true;
-	if (next.noVoice && next.noVideo) delete next.hands;
 	return next.noVoice && next.noVideo && next.noChat && !next.discord ? undefined : next;
 }
 
@@ -167,7 +169,6 @@ export function callOnDiscord(voice: VoiceState | undefined, link?: string): Voi
 	delete next.noVideo;
 	delete next.discord;
 	if (!link) return next;
-	delete next.hands;
 	return { ...next, noVoice: true, noVideo: true, discord: link };
 }
 
@@ -448,12 +449,11 @@ export function lockRoom(voice: VoiceState, id: string, locked: boolean): VoiceS
 
 /**
  * Day or night. Nightfall sends everyone back to Town and ends the Storyteller's
- * call, as everyone closes their eyes at the table. Private talks end either way, and raised
- * hands go down.
+ * call, as everyone closes their eyes at the table. Private talks end either way.
  */
 export function setPhase(voice: VoiceState, phase: VoicePhase): VoiceState {
 	if (voice.phase === phase) return voice;
-	const next = { ...endTalks(voice), hands: undefined };
+	const next = endTalks(voice);
 	if (phase === 'night') return { ...next, phase, at: {}, call: undefined };
 	return { ...next, phase };
 }

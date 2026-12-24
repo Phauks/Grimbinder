@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-	PHONE_FRAME_PREFIX,
-	readParsed,
-	readStored,
-	readStoredText,
-	writeStored,
-	writeStoredText
-} from './stored.ts';
+import { PHONE_FRAME_PREFIX } from './phone-frame.ts';
+import { readParsed, readStored, readStoredText, writeStored, writeStoredText } from './stored.ts';
 
 const store = new Map<string, string>();
 beforeEach(() => {

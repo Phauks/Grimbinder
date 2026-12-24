@@ -50,7 +50,7 @@ async function tellAndPush(env: MessagesRoutesEnv, tell: Tell, line: NewLine): P
 	const all = to.flatMap(([account, devices]) => devices.map((device) => ({ account, device })));
 	const gone = await pushToPhones(
 		env,
-		all.map(({ device }, i) => [String(i), device]),
+		all.map(({ account, device }, i) => [String(i), device, account]),
 		line.message,
 		MESSAGE_PUSH_TTL_SECONDS
 	);
@@ -111,7 +111,7 @@ export async function handleMessages(
 		const sending = action === 'send';
 		const body = (await readBody(request, sending ? MAX_CARD_REQUEST : 8192)) ?? {};
 		if (sending && !(await mayInvite(env, auth.userId, body.card))) {
-			return fail(409, 'Your game has no open room.');
+			return fail(409, 'Your game doesn’t have an open room.');
 		}
 		const answer = await env.DATA.runMessages(auth.userId, action, body);
 		if (!answer.ok) return fail(answer.status, answer.error);

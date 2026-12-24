@@ -1,14 +1,14 @@
 <script lang="ts" module>
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	/**
-	 * The player's pane: Game holds the Script, the Night and the Day as the town saw it (in a
-	 * room), Players the player's own Notes
+	 * The player's pane: Game holds the Script, the Night and History, the game as the town saw
+	 * it (in a room; Trevor, 2026-12-23, picked "One History tab"), Players the player's own Notes
 	 * and, in online play, the game's Chat, Transcript and Call after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
-		game: ['script', 'night', 'day'],
+		game: ['script', 'night', 'history'],
 		players: ['notes', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	} as const;
@@ -25,6 +25,7 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
+	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
@@ -68,8 +69,8 @@
 		grim: Snippet;
 		/** The player's own notes. */
 		notes: Snippet;
-		/** The day as the town saw it (PlayerDay), in a room or the Storyteller's player view. */
-		day?: Snippet;
+		/** The game as the town saw it (PlayerHistory), in a room or the Storyteller's player view. */
+		history?: Snippet;
 		/** The game's chat, in a room with one; `chatUnread` lines not yet read. */
 		chat?: Snippet;
 		chatUnread?: number;
@@ -102,7 +103,7 @@
 		ruleCharacters,
 		grim,
 		notes,
-		day,
+		history,
 		chat,
 		chatUnread = 0,
 		status,
@@ -128,7 +129,7 @@
 	// A dialog's room under its header is too short to share between the grim and a pane under
 	// it, so there the grim keeps the whole room, with the bar along the bottom.
 	const placement = $derived.by(() => {
-		const at = besidePlacement(width, height, rootRem());
+		const at = choice.placed(besidePlacement(width, height, rootRem()));
 		return inDialog && at === 'under' ? undefined : at;
 	});
 	$effect(() => {
@@ -140,7 +141,7 @@
 	 * already fills the screen.
 	 */
 	let wide = $state(false);
-	const widened = $derived(wide && !!placement);
+	const widened = $derived(wide && !!placement && !choice.own.out);
 	$effect(() => {
 		if (screen) return fillToBottom(screen);
 	});
@@ -193,7 +194,7 @@
 	const faces = $derived<Record<View, { label: string; icon: IconSlot }>>({
 		script: { label: t('player.tab.script'), icon: 'script' },
 		night: { label: phaseTab('night'), icon: 'night' },
-		day: { label: phaseTab('day'), icon: 'day' },
+		history: { label: t('room.pane.history'), icon: 'history' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
 		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
@@ -202,7 +203,8 @@
 		session: { label: t('room.pane.session'), icon: 'settings' }
 	});
 	// Chat, Transcript and Call only in a room with one (the Storyteller's look at a player's screen
-	// has no Transcript: a player's own lines are only on their device), Day only where the room tells the day, Session only where
+	// has no Transcript: a player's own lines are only on their device), History only where the room
+	// tells it, Session only where
 	// there is a way out of the game, Night only in a game that has nights.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
@@ -212,7 +214,7 @@
 					(view !== 'transcript' || (gameCall?.call && !inDialog)) &&
 					(view !== 'call' || gameCall?.call) &&
 					(view !== 'session' || session) &&
-					(view !== 'day' || day) &&
+					(view !== 'history' || history) &&
 					(view !== 'night' || gameHasNights())
 			)
 			.map((view) => ({
@@ -233,6 +235,7 @@
 >
 	<PaneScreen
 		{placement}
+		own={choice.own}
 		label={t('room.players.pane')}
 		room={inDialog
 			? 'var(--fill-room, var(--screen-height))'
@@ -270,8 +273,9 @@
 							label={t('player.pane.fullWidth')}
 							aria-pressed={widened}
 							data-testid="pane-full-width"
+							disabled={choice.own.out}
 							onclick={widen}
-						/>{/if}
+						/>{#if !inDialog}<PaneWindowButton own={choice.own} />{/if}{/if}
 				</GameToolbar>
 			{/if}
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use (overTop). -->
@@ -286,7 +290,10 @@
 {#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
 {#snippet pane()}
-	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>
+	<div
+		class="side-pane"
+		data-at={choice.own.out ? 'window' : widened ? 'over' : (placement ?? 'over')}
+	>
 		<SubjectPane
 			{choice}
 			label={t('room.players.pane')}
@@ -326,8 +333,8 @@
 							<ThemePanel />
 						{:else if view === 'session'}
 							{@render session?.()}
-						{:else if view === 'day'}
-							{@render day?.()}
+						{:else if view === 'history'}
+							{@render history?.()}
 						{:else if view === 'chat'}
 							{@render chat?.()}
 						{:else if view === 'transcript'}

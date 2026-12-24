@@ -10,6 +10,7 @@
 	import { type Character } from '#lib/core/data/index.ts';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import type { ReminderId, Seat } from '#lib/core/model/index.ts';
+	import type { SeatStat } from '#lib/core/model/player-stats.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import HeldAbilityPill from '#lib/features/grimoire/HeldAbilityPill.svelte';
@@ -55,6 +56,10 @@
 		 * the top-middle warning (it says what is wrong, Trevor 2026-11-15).
 		 */
 		onTap: (part?: 'note' | 'nominate' | 'avatar' | 'marks' | 'issues') => void;
+		/** The numbers the game keeps for this player (its `playerStats`), under their name. */
+		stats?: readonly SeatStat[];
+		/** A press on those numbers, given the element they are in: it changes them. */
+		onStats?: (anchor: HTMLElement) => void;
 		/** A tap on a dead player's badge: marks their ghost vote used, or gives it back. */
 		onGhostVote?: () => void;
 		/**
@@ -110,6 +115,8 @@
 		misfit = false,
 		nightNumbers,
 		onTap,
+		stats = [],
+		onStats,
 		onGhostVote,
 		onHold,
 		nominations,
@@ -167,6 +174,7 @@
 					? `${seat.alignment}`
 					: '',
 			seat.notInPlay ? 'not in play' : '',
+			...stats.map((stat) => `${stat.name} ${stat.value}`),
 			issues.some((issue) => issue.kind === 'off-script') ? 'not on the script' : '',
 			// eslint-disable-next-line grim/names-as-badges -- an accessible name, see above
 			...trueCharacters.map(({ character: truly }) => `is really the ${truly.name}`),
@@ -234,6 +242,7 @@
 		if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) < TAP_SLOP) {
 			swallowNextClick(event.currentTarget);
 			const target = event.target instanceof Element ? event.target : null;
+			const numbers = target?.closest<HTMLElement>('[data-testid="seat-stats"]');
 			// The dead badge is the ghost vote's own switch (Trevor, 2026-10-19).
 			if (
 				target?.closest('[data-testid="dead-mark"]') &&
@@ -245,6 +254,7 @@
 			else if (target?.closest('[data-testid="held-pill"]') && !target.closest('.note-slot'))
 				onTap('marks');
 			else if (target?.closest('.mark.issues')) onTap('issues');
+			else if (onStats && numbers) onStats(numbers);
 			else
 				onTap(
 					target?.closest('.mark.note, .note-slot')
@@ -358,6 +368,8 @@
 		avatar={seat.avatar}
 		{picture}
 		{flags}
+		{stats}
+		pressStats={!!onStats}
 		{role}
 		{misfit}
 		drop={dropTarget}

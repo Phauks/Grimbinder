@@ -17,15 +17,20 @@ import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
 import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
 import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
+import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 import { roomHost } from './host.svelte.ts';
 
 /**
  * `open` is the game on this device's screen, once it has opened. `switches`: this screen has no
  * Storyteller's pane, so the shared one (TableGameScreen) is told this device runs the room.
+ * `sample`: the Features page's frame has a made-up call in its place.
  */
 export function followHostCall(
 	open: () => OpenGame | undefined,
-	{ switches = false }: { switches?: boolean } = {}
+	{
+		switches = false,
+		sample
+	}: { switches?: boolean; sample?: () => { sample: () => VoiceCall } | undefined } = {}
 ): GameCall {
 	const host = roomHost();
 	const desk = new HostDesk(
@@ -35,6 +40,8 @@ export function followHostCall(
 	);
 	const gameCall = followGameCall(
 		() => {
+			const made = sample?.();
+			if (made) return made;
 			const socket = host.framed ? undefined : host.voiceSocket;
 			return socket && host.code
 				? { socket, code: host.code, desk, ...(switches && { switches: socket }) }
@@ -45,14 +52,15 @@ export function followHostCall(
 		() => {
 			const game = open()?.game.gameId;
 			return { game, phase: game ? host.playersPhase(game) : undefined };
-		}
+		},
+		() => host.waiting
 	);
 	/** The game file's own parts, which say how the call and the chats go. */
 	const ruleset = $derived(rulesetOf(open()?.game.script));
 	// The Storyteller chat goes one way or both as the game says, at a table or online (with
 	// voice, video or chat on); the room is told whenever that changes or it reconnects.
 	$effect(() => {
-		desk.twoWay = twoWay(ruleset.communication, !!gameCall.call?.view);
+		desk.twoWay = twoWay(ruleset.communication, !!gameCall.main?.view);
 		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
 	});
 	// The room's call talks as the game says (its communication part), and keeps a game's dead
@@ -61,7 +69,7 @@ export function followHostCall(
 	// the game's (Room Settings, Trevor 2026-12-23). The room holds them with only chat on, and
 	// with no call service.
 	const callRules = $derived.by(() => {
-		const call = gameCall.call;
+		const call = gameCall.main;
 		if (!call || !(call.on || call.chatOn) || call.status === 'connecting') return '';
 		const game = open();
 		return JSON.stringify({
@@ -80,7 +88,7 @@ export function followHostCall(
 			silentSeats: string[];
 		};
 		untrack(() =>
-			gameCall.call?.control({
+			gameCall.main?.control({
 				type: 'voice-communication',
 				rules,
 				...(deadSpeak ? {} : { deadSpeak: false }),
@@ -88,20 +96,14 @@ export function followHostCall(
 			})
 		);
 	});
-	// The captions' models spell the script's characters right (call-captions.svelte.ts).
-	const captionWords = $derived.by(() => {
-		const call = gameCall.call;
-		if (!call?.on || call.status !== 'in' || !call.captions.state.available) return '';
-		return JSON.stringify([...(open()?.characters.values() ?? [])].map((c) => c.name));
-	});
+	// Captions here spell the script's characters right.
 	$effect(() => {
-		if (!captionWords) return;
-		untrack(() => gameCall.call?.captions.spell(JSON.parse(captionWords) as string[]));
+		gameCall.spelling = [...(open()?.characters.values() ?? [])].map((c) => c.name);
 	});
 	watchModeration(() => gameCall.call);
 	// A recording of the call (test builds) gets the game's timeline beside its voices.
 	keepRecordingTimeline(
-		() => gameCall.call,
+		() => gameCall.main,
 		() => open()?.session.log
 	);
 	return gameCall;

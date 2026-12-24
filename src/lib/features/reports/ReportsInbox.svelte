@@ -35,15 +35,15 @@
 	import { keepGrimoire } from '#lib/features/room/board-notes.ts';
 	import {
 		deleteReport,
-		deleteReportedMessage,
 		fetchReportGame,
 		fetchReportScript,
 		listReports,
 		setReportStatus
 	} from './reports-api.ts';
 	import { byDue, reportDue } from './report-rules.ts';
-	import { MESSAGE_WORDS } from './message-words.ts';
+	import ActSheet from '#lib/features/admin/ActSheet.svelte';
 	import ReportAbout from './ReportAbout.svelte';
+	import ReportActions from './ReportActions.svelte';
 	import ReportDue from './ReportDue.svelte';
 	import { reportSubject } from './report-subject.ts';
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
@@ -51,6 +51,7 @@
 		isClosedStatus,
 		PRIVATE_REPORT_KINDS,
 		REPORT_STATUSES,
+		RULE_REPORT_KINDS,
 		type Report,
 		type ReportStatus
 	} from './reports-protocol.ts';
@@ -76,7 +77,7 @@
 	let openId = $state<number>();
 	let dialogOpen = $state(false);
 	let confirmDelete = $state(false);
-	let confirmMessage = $state(false);
+	let sheet = $state<ReturnType<typeof ActSheet>>();
 	/** The open report's script, fetched when asked for: the list leaves scripts out. */
 	let scriptJson = $state.raw<unknown[]>();
 	let scriptOpen = $state(false);
@@ -296,6 +297,11 @@
 	/** The count on the menu's Reports row, after one is closed or deleted here. */
 	const recount = () => void adminStatus.refresh().catch(() => undefined);
 
+	function acted() {
+		recount();
+		void load();
+	}
+
 	async function load() {
 		try {
 			const list = await listReports();
@@ -372,16 +378,6 @@
 			reports = reports?.filter((r) => r.id !== report.id);
 			dialogOpen = false;
 			recount();
-		} catch {
-			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
-		}
-	}
-
-	/** Takes down the message it is about, for everyone; the report keeps its words. */
-	async function removeMessage(report: Report) {
-		try {
-			await deleteReportedMessage(report.id);
-			if (report.message) report.message = { ...report.message, deleted: true };
 		} catch {
 			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
 		}
@@ -491,7 +487,10 @@
 		<div class="report">
 			<p class="body">{current.body}</p>
 			{#if allowed && (current.about || current.message)}
-				<ReportAbout report={current} onDeleteMessage={() => (confirmMessage = true)} />
+				<ReportAbout report={current} />
+			{/if}
+			{#if allowed && RULE_REPORT_KINDS.includes(current.kind)}
+				<ReportActions report={current} onAsk={(asked) => sheet?.ask(asked, current.rule)} />
 			{/if}
 			<!-- Only admins change it; others see it in the same place, disabled. -->
 			<Select
@@ -596,12 +595,7 @@
 	/>
 {/if}
 
-<ConfirmDialog
-	bind:open={confirmMessage}
-	title={t(MESSAGE_WORDS[current?.message?.about ?? 'message'].ask)}
-	danger
-	onConfirm={() => current && removeMessage(current)}
-/>
+<ActSheet bind:this={sheet} onDone={acted} />
 <ConfirmDialog
 	bind:open={confirmDelete}
 	title={current ? t('reports.deleteTitle', { id: current.id }) : ''}

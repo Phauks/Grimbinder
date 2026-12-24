@@ -28,6 +28,7 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameLogo from '#lib/features/shell/GameLogo.svelte';
@@ -39,12 +40,14 @@
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { provideOpenChat } from '#lib/features/voice/chat/open-chat.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
+	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -92,6 +95,8 @@
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
+		/** Beside the table the pane starts on the chat, where this screen is mostly for talking. */
+		startOnChat?: boolean;
 		testid: string;
 	}
 
@@ -109,6 +114,7 @@
 		people,
 		session,
 		turnView = { label: t('room.pane.turn'), icon: 'vote' },
+		startOnChat = false,
 		testid
 	}: Props = $props();
 
@@ -119,10 +125,17 @@
 		players: ['people', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	});
+	if (untrack(() => startOnChat)) choice.turnTo('chat');
+	/** A chat to open in the pane, from someone's row. */
+	let chatWith = $state<string>();
+	provideOpenChat((id) => {
+		chatWith = id;
+		choice.show('chat');
+	});
 
 	let width = $state(0);
 	let height = $state(0);
-	const placement = $derived(besidePlacement(width, height, rootRem()));
+	const placement = $derived(choice.placed(besidePlacement(width, height, rootRem())));
 	const wide = $derived(!!placement);
 	$effect.pre(() => {
 		choice.beside = placement;
@@ -145,6 +158,8 @@
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+	/** Who waits to be let in, on the device that runs the room. */
+	const outside = $derived(gameCall?.holdsSwitches ? roomHost().waiting.people.length : 0);
 	/** One mark on the Call view while something stops this device from being heard or seen. */
 	const trouble = $derived(callTrouble(call) ? 1 : 0);
 	const viewsOf = (
@@ -157,15 +172,25 @@
 				]
 			: subject === 'players'
 				? [
-						{ value: 'people', label: t('room.players.title'), icon: 'players' },
+						{
+							value: 'people',
+							label: t('room.players.title'),
+							icon: 'players',
+							count: outside
+						},
 						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread },
-						...(gameCall
+						// Nothing said in a waiting room is written down, so it has no Transcript.
+						...(gameCall && !call?.waitingRoom
 							? [
 									{
 										value: 'transcript',
 										label: t('voice.transcript.title'),
 										icon: 'transcript' as const
-									},
+									}
+								]
+							: []),
+						...(gameCall
+							? [
 									{
 										value: 'call',
 										label: t('voice.call.title'),
@@ -197,7 +222,7 @@
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: unread + trouble,
+						count: unread + outside + trouble,
 						warn: trouble > 0
 					}
 				]
@@ -245,7 +270,7 @@
 					{:else if view === 'people'}
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
-						<ChatHere />
+						<ChatHere bind:open={chatWith} />
 					{:else if view === 'transcript'}
 						<TranscriptView />
 					{:else if view === 'call'}
@@ -265,6 +290,7 @@
 <main class="screen" data-testid={testid} data-phase={phase}>
 	<PaneScreen
 		{placement}
+		own={choice.own}
 		label={t('room.pane.game')}
 		room="calc(var(--screen-height) - env(safe-area-inset-bottom))"
 		tabs={[{ value: 'board', label: t('room.pane.table'), icon: 'grimoire' }, ...subjects]}
@@ -288,6 +314,7 @@
 				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
 				{#if !wide}<GameLogo end {night} />{/if}
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
+				{#if wide}<PaneWindowButton own={choice.own} />{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>

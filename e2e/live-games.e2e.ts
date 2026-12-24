@@ -36,7 +36,7 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 	// Signed out, the list and the room are not there at all.
 	expect((await admin.request.get('/api/admin/games')).status()).toBe(404);
 	await admin.goto('/live-games');
-	await expect(admin.getByText('Only admin accounts see live games.')).toBeVisible();
+	await expect(admin.getByText('Only admins can see live games.')).toBeVisible();
 
 	await signIn(admin, listedAdmin(testInfo, 3));
 	// Only admins have it, in the menu's Admin group.
@@ -250,8 +250,8 @@ test('an admin who comes back sees the page at once, and a failed load can be tr
 	// A list that doesn't come isn't a refusal.
 	list = 'fail';
 	await page.reload();
-	await expect(page.getByRole('alert').getByText('This page did not load.')).toBeVisible();
-	await expect(page.getByText('Only admin accounts see live games.')).toHaveCount(0);
+	await expect(page.getByRole('alert').getByText("This page didn't load.")).toBeVisible();
+	await expect(page.getByText('Only admins can see live games.')).toHaveCount(0);
 	list = 'answer';
 	await page.getByRole('button', { name: 'Try again' }).tap();
 	await expect(table).toContainText('No games');
@@ -260,6 +260,6 @@ test('an admin who comes back sees the page at once, and a failed load can be tr
 	admin = false;
 	list = 'refuse';
 	await page.reload();
-	await expect(page.getByText('Only admin accounts see live games.')).toBeVisible();
+	await expect(page.getByText('Only admins can see live games.')).toBeVisible();
 	await expect(table).toHaveCount(0);
 });

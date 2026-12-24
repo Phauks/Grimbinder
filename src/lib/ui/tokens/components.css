@@ -32,6 +32,9 @@
 	--glow-line: var(--heading);
 	--glow-light: color-mix(in srgb, var(--glow-line) 45%, transparent);
 
+	/* The dark side of a moon in the colour of the text round it (Spinner), solid. */
+	--moon-dark-side: color-mix(in srgb, currentColor 28%, var(--surface));
+
 	--button-background: var(--button);
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */
@@ -159,6 +162,10 @@
 	--choice-color: var(--on-surface);
 	--choice-selected-border: var(--accent);
 	--choice-selected-background: var(--surface-selected);
+	/* What Read aloud is saying: the sentence, and the word in it. */
+	--read-aloud-phrase: color-mix(in srgb, var(--heading) 25%, transparent);
+	--read-aloud-word: var(--heading);
+	--on-read-aloud-word: var(--surface);
 	/* A table's lines (Trevor, 2026-12-23, "Open lines"): between its rows, and under its header. */
 	--row-line: color-mix(in srgb, var(--on-surface) 11%, transparent);
 	--head-line: color-mix(in srgb, var(--heading) 55%, transparent);

@@ -62,7 +62,8 @@ body {
    background: an iPhone home-screen app paints a fixed body background only between the
    status bar and the home bar, leaving both bars the flat --surface (Trevor, 2026-10-19).
    It reaches past the safe areas too, in case the screen's viewport stops short of them. */
-body::before {
+body::before,
+.page-cover::before {
 	content: '';
 	position: fixed;
 	inset: calc(-1 * env(safe-area-inset-top)) calc(-1 * env(safe-area-inset-right))
@@ -71,11 +72,17 @@ body::before {
 	background: var(--page-background);
 	pointer-events: none;
 }
+/* A screen laid over the whole page (the waiting room over a game) has the same backdrop, with
+   the page's colour under it so nothing beneath shows through. */
+.page-cover {
+	background: var(--surface);
+}
 /* No header or footer on any screen (2026-10-22/23): the backdrop fades to the theme's --surface at
    the top and bottom edges. A phone's status and navigation bars take that flat colour (the
    theme-color meta, apply.ts) and can't show a gradient, so they now run into the screen
    instead of standing apart from it (Trevor, 2026-10-19, on a Pixel). */
-body::before {
+body::before,
+.page-cover::before {
 	/* Solid over the bars themselves (the layer starts one inset above the screen), then fading. */
 	--edge-top: calc(2 * env(safe-area-inset-top));
 	--edge-bottom: calc(2 * env(safe-area-inset-bottom));
@@ -135,6 +142,15 @@ h3 {
 	/* Worked out once at the root, so it is set again here with the coding font. */
 	--button-font: var(--font-control-weight) 0.95rem / 1.1 var(--font-code);
 	font-family: var(--font-code);
+}
+
+/* What Read aloud is reading (read-aloud.svelte.ts): the sentence, and the word in it. */
+::highlight(read-aloud) {
+	background-color: var(--read-aloud-phrase);
+}
+::highlight(read-aloud-word) {
+	background-color: var(--read-aloud-word);
+	color: var(--on-read-aloud-word);
 }
 
 /*
@@ -202,9 +218,9 @@ a {
 	touch-action: manipulation;
 }
 
-/* Pinch to zoom off (the default; Settings > Text): touches only pan, everywhere, since an
+/* Pinch to zoom off (a game's screens, unless Settings > Text): touches only pan, since an
    element's touch-action can't allow more than its ancestors'. It also ends double-tap zoom.
-   applyZoom (ui/themes/apply.ts) sets data-zoom and covers what iOS ignores here. */
+   applyZoom (ui/page-zoom.ts) sets data-zoom and covers what iOS ignores here. */
 html:not([data-zoom='on']) {
 	touch-action: pan-x pan-y;
 }

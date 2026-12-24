@@ -3,7 +3,6 @@ import {
 	GUESS_ANSWERS,
 	SPOKE_HOWS,
 	getSeat,
-	isTraveller,
 	trueCharacter,
 	typeOf,
 	type AbnormalCause,
@@ -26,6 +25,8 @@ import {
 	marksInPlay
 } from '#lib/core/rules/day/day-marks.ts';
 import { dayUseOpen, dayUseUsers, isDayUseAlly } from '#lib/core/rules/day/day-claims.ts';
+import { isExiled } from '#lib/core/model/late-players.ts';
+import { statsGained } from '#lib/core/model/player-stats.ts';
 import { executionSavers, exileSavers, protection } from '#lib/core/rules/abilities/protection.ts';
 import { executionsAllowed, executionsToday } from '#lib/core/rules/day/execution-limit.ts';
 import { extraExecutionOpen } from '#lib/core/rules/day/nominations.ts';
@@ -93,9 +94,14 @@ function executedToday(game: Game, characters: CharacterLookup): boolean {
  * A Minion's recorded nomination marks it for the Town Crier, tokens and all (Trevor,
  * 2026-10-24: use the nominations recorded; https://wiki.bloodontheclocktower.com/Town_Crier).
  */
-function minionNominated(game: Game, nominator: SeatId, ctx: EngineContext): GameEvent[] {
+function minionNominated(
+	game: Game,
+	nominator: SeatId | undefined,
+	ctx: EngineContext
+): GameEvent[] {
 	const mark = 'minion-nominated';
 	if (
+		nominator !== undefined &&
 		dayMarkValue(game, mark) !== true &&
 		dayMarkSeats(game, ctx.characters, mark).length > 0 &&
 		typeOf(game, nominator, ctx.characters) === 'minion'
@@ -103,6 +109,11 @@ function minionNominated(game: Game, nominator: SeatId, ctx: EngineContext): Gam
 		return markEvents(game, mark, true, ctx);
 	}
 	return [];
+}
+
+/** Who a nomination is logged as made by: nobody at the table when the Storyteller made it. */
+function nominatorOf(game: Game, nominator: SeatId | undefined): { nominator?: SeatId } {
+	return nominator === undefined ? {} : { nominator: seatOf(game, nominator).seatId };
 }
 
 /** The day log: nominations, executions, exiles, abilities, notes and night information. */
@@ -128,15 +139,15 @@ export const DAY_DECIDERS: Deciders<
 	| 'Dusk'
 > = {
 	Nominate(game, command, ctx, warn) {
-		const nominator = seatOf(game, command.nominator).seatId;
+		const nominator = nominatorOf(game, command.nominator);
 		const nominee = seatOf(game, command.nominee).seatId;
-		checkNomination(game, ctx.characters, nominator, nominee, warn);
+		checkNomination(game, ctx.characters, nominator.nominator, nominee, warn);
 		return [
 			{
 				type: 'DayEntryAdded',
-				entry: { kind: 'nomination', entryId: ctx.newId(), nominator, nominee }
+				entry: { kind: 'nomination', entryId: ctx.newId(), ...nominator, nominee }
 			},
-			...minionNominated(game, nominator, ctx),
+			...minionNominated(game, nominator.nominator, ctx),
 			...endingOnNomination(game, nominee, ctx)
 		];
 	},
@@ -155,15 +166,17 @@ export const DAY_DECIDERS: Deciders<
 
 	EditNomination(game, command, ctx, warn) {
 		const entry = entryOfKind(game, command.entryId, 'nomination');
-		const nominator = seatOf(game, command.nominator).seatId;
+		const nominator = nominatorOf(game, command.nominator);
 		const nominee = seatOf(game, command.nominee).seatId;
-		if (entry.nominator === nominator && entry.nominee === nominee) {
+		if (entry.nominator === nominator.nominator && entry.nominee === nominee) {
 			warn('no-change', 'the nomination is unchanged');
 			return [];
 		}
-		checkNomination(game, ctx.characters, nominator, nominee, warn, entry.entryId);
+		checkNomination(game, ctx.characters, nominator.nominator, nominee, warn, entry.entryId);
 		// Whom the nominee chose was the old nominee's choice: a new nominee chooses again.
-		const next: typeof entry = { ...entry, nominator, nominee };
+		const { nominator: _was, ...kept } = entry;
+		void _was;
+		const next: typeof entry = { ...kept, ...nominator, nominee };
 		if (nominee !== entry.nominee) delete next.chosen;
 		return [
 			{ type: 'DayEntryReplaced', entry: next },
@@ -250,7 +263,7 @@ export const DAY_DECIDERS: Deciders<
 		) {
 			warn('already-executed', 'there is usually one execution a day');
 		}
-		if (isTraveller(game, seat.seatId, ctx.characters)) {
+		if (isExiled(game, seat.seatId, ctx.characters)) {
 			warn('traveller-executed', '{traveller_many} are exiled, not executed');
 		}
 		const entry: DayEntry = {
@@ -309,7 +322,7 @@ export const DAY_DECIDERS: Deciders<
 
 	Exile(game, command, ctx, warn) {
 		const seat = seatOf(game, command.seatId);
-		if (!isTraveller(game, seat.seatId, ctx.characters)) {
+		if (!isExiled(game, seat.seatId, ctx.characters)) {
 			warn('not-traveller', 'only {traveller_many} are exiled');
 		}
 		const entry: DayEntry = {
@@ -580,13 +593,14 @@ export const DAY_DECIDERS: Deciders<
 		// unset until the Storyteller marks it (wiki How to Run:
 		// https://wiki.bloodontheclocktower.com/Flowergirl, /Town_Crier).
 		// All of a dawn's automatic token changes, which the Storyteller can turn off together.
-		if (command.keepReminders) return [{ type: 'DayStarted', at: ctx.now() }];
+		const gained = statsGained(game, 'eachDay').map((c): GameEvent => ({ type: 'StatSet', ...c }));
+		if (command.keepReminders) return [{ type: 'DayStarted', at: ctx.now() }, ...gained];
 		const tokens = marksInPlay(game, ctx.characters).flatMap((mark) =>
 			tokenEvents(game, mark, false, ctx)
 		);
 		// Asking: the Storyteller picks which run-out reminders come off (`remindersRunOutByDawn`).
 		const ended = command.askReminders ? [] : endingAt(game, 'dawn', ctx);
-		return [{ type: 'DayStarted', at: ctx.now() }, ...tokens, ...ended];
+		return [{ type: 'DayStarted', at: ctx.now() }, ...gained, ...tokens, ...ended];
 	},
 
 	Dusk(game, command, ctx, warn) {
@@ -598,7 +612,11 @@ export const DAY_DECIDERS: Deciders<
 				`the ${name}'s "${r.label}" is still on, so nominations may not end yet`
 			);
 		}
-		return command.keepReminders ? [] : endingAt(game, 'dusk', ctx);
+		const gained = statsGained(game, 'eachNight').map((c): GameEvent => ({
+			type: 'StatSet',
+			...c
+		}));
+		return [...gained, ...(command.keepReminders ? [] : endingAt(game, 'dusk', ctx))];
 	}
 };
 

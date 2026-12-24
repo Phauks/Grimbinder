@@ -1,0 +1,118 @@
+<script lang="ts">
+	import { BRAND } from '#lib/core/brand.ts';
+	import { REPORTS_TO_HIDE } from '#lib/core/forum/forum.ts';
+	import { reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { account } from './account.svelte.ts';
+	import { accountApi } from './account-api.ts';
+	import type { AccountNotice } from './notices.ts';
+
+	/**
+	 * What an admin decided about this account, or about a report it sent, until the person reads
+	 * it (notices.ts). One at a time, the oldest first. The root layout loads it once one waits, as
+	 * few people ever have one.
+	 */
+	interface Props {
+		/** Whether a notice waits. */
+		open?: boolean;
+	}
+	let { open = $bindable(false) }: Props = $props();
+
+	const next = $derived(account.user?.notices?.[0]);
+	/** The one closed here, so it doesn't come back while the server hears of it. */
+	let closed = $state<number>();
+	const showing = $derived(open && next !== undefined && next.id !== closed);
+	/** Kept while the dialog closes, so its words don't vanish first. */
+	let notice = $state.raw<AccountNotice>();
+	$effect(() => {
+		if (next) notice = next;
+	});
+
+	const title = $derived.by(() => {
+		if (!notice) return '';
+		if ('report' in notice) {
+			return t(notice.acted ? 'account.notice.reportActed' : 'account.notice.reportNothing');
+		}
+		if ('hidden' in notice) return t('account.notice.hidden');
+		return t(`account.notice.${notice.action}`);
+	});
+
+	function isOpen(): boolean {
+		return showing;
+	}
+	function setOpen(value: boolean): void {
+		if (value || !next) return;
+		closed = next.id;
+		// Not heard, it shows again when the app next opens, which is better than never read.
+		accountApi.noticeSeen(next.id).then(
+			(user) => account.updated(user),
+			() => undefined
+		);
+	}
+</script>
+
+<Dialog bind:open={isOpen, setOpen} {title}>
+	{#if notice}
+		<div class="notice" data-testid="account-notice">
+			{#if 'report' in notice}
+				<p>
+					{t(notice.acted ? 'account.notice.reportActedText' : 'account.notice.reportNothingText', {
+						id: notice.report,
+						date: intl.date(notice.at)
+					})}
+				</p>
+			{:else if 'hidden' in notice}
+				<p>{t('account.notice.hiddenText', { count: REPORTS_TO_HIDE })}</p>
+			{:else}
+				<p>
+					{#if notice.action === 'suspend'}<strong>{untilWords(notice.until ?? null)}</strong>{/if}
+					{t(`account.notice.${notice.action}Text`)}
+				</p>
+				{#if notice.rule}
+					<dl>
+						<dt>{t('act.rule')}</dt>
+						<dd>{reasonWords(notice.rule)}</dd>
+						<dt>{t('account.notice.what')}</dt>
+						<dd>{notice.reason}</dd>
+					</dl>
+					<p class="muted">
+						{t(notice.reported ? 'account.notice.reported' : 'account.notice.found')}
+						{t('account.notice.person')}
+					</p>
+				{/if}
+			{/if}
+		</div>
+	{/if}
+	{#snippet actions()}
+		<Button variant="quiet" icon="reply" href={`mailto:${BRAND.supportEmail}`}>
+			{t('account.notice.again')}
+		</Button>
+		<Button icon="check" onclick={() => setOpen(false)}>{t('account.notice.ok')}</Button>
+	{/snippet}
+</Dialog>
+
+<style>
+	.notice {
+		display: grid;
+		gap: var(--space-3);
+	}
+	p,
+	dl,
+	dd {
+		margin: 0;
+	}
+	dl {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--space-1) var(--space-3);
+	}
+	dt,
+	.muted {
+		color: var(--on-surface-muted);
+	}
+	dd {
+		overflow-wrap: anywhere;
+	}
+</style>

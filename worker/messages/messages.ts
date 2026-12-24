@@ -45,7 +45,7 @@ import {
 	type StartedChat
 } from '../../src/lib/features/messages/messages-protocol.ts';
 import { withoutBlocked } from '../../src/lib/features/messages/blocked.ts';
-import { userStub, type AccountEnv } from '../account/objects.ts';
+import { isSuspended, userStub, type AccountEnv } from '../account/objects.ts';
 import type { FriendBook } from '../friends/book.ts';
 import type { FriendGroup } from '../friends/group.ts';
 import { friendGroup } from '../friends/groups.ts';
@@ -70,6 +70,21 @@ export type MessagesAnswer =
 	| { ok: false; status: number; error: string };
 
 const NOT_FOUND: MessagesAnswer = { ok: false, status: 404, error: 'Not found' };
+/** What a suspended account can't do; it can still read, leave, block and delete. */
+const WRITES: readonly MessageAction[] = [
+	'start',
+	'send',
+	'edit',
+	'react',
+	'add',
+	'add-channel',
+	'rename-channel'
+];
+const SUSPENDED: MessagesAnswer = {
+	ok: false,
+	status: 403,
+	error: 'Your account is suspended, so you can’t send messages.'
+};
 const CLOSED: MessagesAnswer = { ok: false, status: 409, error: 'This chat is closed.' };
 
 /**
@@ -322,7 +337,7 @@ async function start(
 	const book = friendBook(env, me);
 	const pair = ids.length === 1;
 	if (!pair && (await book.chats()).length >= MAX_CHATS) {
-		return { ok: false, status: 409, error: 'You are in too many chats. Leave one first.' };
+		return { ok: false, status: 409, error: 'You’re in too many chats. Leave one first.' };
 	}
 	const id = pair ? await pairChatId(me, ids[0]) : `s-${crypto.randomUUID()}`;
 	const since = pair ? 0 : now;
@@ -376,6 +391,7 @@ export async function runMessages(
 	action: MessageAction,
 	body: Record<string, unknown>
 ): Promise<MessagesAnswer> {
+	if (WRITES.includes(action) && (await isSuspended(env, me))) return SUSPENDED;
 	if (action === 'start') return start(env, me, body);
 	const id = body.chat;
 	const place = typeof id === 'string' && id.length <= 80 ? await placeOf(env, me, id) : undefined;
@@ -475,7 +491,9 @@ export async function runMessages(
 	if (await closedFor(env, me, place)) return CLOSED;
 	if (action === 'typing') {
 		const stop = body.stop === true;
-		if (!(await chat.typing(me, now, stop))) return { ok: true, body: { ok: true } };
+		// Nobody waits for words that a suspended account can't send.
+		if ((await isSuspended(env, me)) || !(await chat.typing(me, now, stop)))
+			return { ok: true, body: { ok: true } };
 		const others = (await readersOf(place, now)).filter((other) => other !== me);
 		return {
 			ok: true,
@@ -575,11 +593,11 @@ async function changeChannels(
 		const adding = action === 'add-channel';
 		const same = (other: Channel) => other.name.toLowerCase() === name.toLowerCase();
 		if (channels.some((other) => same(other) && (adding || other.id !== channel))) {
-			return { ok: false, status: 409, error: 'There is a channel with this name.' };
+			return { ok: false, status: 409, error: 'There’s already a channel with this name.' };
 		}
 		if (!adding) await chat.nameChannel(channel, name);
 		else if ((await chat.addChannel(name, MAX_CHANNELS)) === undefined) {
-			return { ok: false, status: 409, error: 'This chat has as many channels as it can.' };
+			return { ok: false, status: 409, error: 'This chat can’t have any more channels.' };
 		}
 	}
 	return {
@@ -634,7 +652,7 @@ async function comeOrGo(
 		} else await place.chat.leave(me);
 	} else if (join) {
 		if ((await book.chats()).length > MAX_CHATS) {
-			return { ok: false, status: 409, error: 'You are in too many chats. Leave one first.' };
+			return { ok: false, status: 409, error: 'You’re in too many chats. Leave one first.' };
 		}
 		await place.chat.join(me);
 	} else {

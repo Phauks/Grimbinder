@@ -26,11 +26,13 @@ import {
 	type ScheduleView
 } from '../src/lib/core/schedule/schedule.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
+import { knownTags } from '../src/lib/core/sync/public-games.ts';
 import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
-import { isAdult, userStub } from './account/objects.ts';
+import { publicPlayRefusal, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
+import { tellDiscord } from './discord/group-posts.ts';
 import { pushNotice, pushOpen } from './schedule-push.ts';
 import { ringFor } from './schedule-ringer.ts';
 import { remote } from './shared-data.ts';
@@ -124,6 +126,25 @@ async function readList(
 	return found.filter((s) => s !== undefined).sort((a, b) => a.at - b.at);
 }
 
+/** The games scheduled in a group, for its posts on Discord (discord/games.ts). */
+export async function groupSchedule(
+	env: Env,
+	code: string,
+	now: number
+): Promise<{ id: string; record: GameRecord }[]> {
+	const ids = (await list(env, groupList(code))?.ids()) ?? [];
+	const games = await Promise.all(
+		ids.map(async (id) => {
+			const record = await scheduledGame(env, id)?.get(now);
+			return record && record.cancelled === undefined ? { id, record } : undefined;
+		})
+	);
+	return games.filter((game) => game !== undefined);
+}
+
+const groupsIn = (visibility: readonly string[]) =>
+	visibility.filter((entry) => entry !== PUBLIC_VISIBILITY);
+
 async function view(
 	env: Env,
 	id: string,
@@ -169,7 +190,9 @@ async function view(
 			viewer
 		),
 		about: record.draft.about,
-		tags: record.draft.tags,
+		// Kept before the tags changed (2026-12-23): tags this build doesn't know read as none.
+		tags: knownTags(record.draft.tags),
+		players: record.draft.players ?? 'everyone',
 		repeats: record.draft.repeats,
 		location: record.draft.location,
 		place: record.draft.place,
@@ -219,9 +242,8 @@ async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleC
 	if (!mine) return { ok: false, reason: 'invalid' };
 	const posted = (await readList(env, accountList(poster), poster)).length;
 	if (posted >= MAX_POSTED_GAMES) return { ok: false, reason: 'limit' };
-	if (visibility.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, poster))) {
-		return { ok: false, reason: 'age' };
-	}
+	const refusal = await publicRefusal(env, poster, visibility);
+	if (refusal) return { ok: false, reason: refusal };
 	const { host, ...rest } = draft;
 	for (let tries = 0; tries < 5; tries++) {
 		const id = newId();
@@ -238,10 +260,15 @@ async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleC
 		if (!made) continue;
 		await mine.add(id, now);
 		await Promise.all(shownLists(visibility).map((key) => list(env, key)?.add(id, now)));
+		await tellDiscord(env, groupsIn(visibility));
 		return { ok: true, id };
 	}
 	return { ok: false, reason: 'invalid' };
 }
+
+/** Why the account may not post or go to a game shown to `visibility`: only Public games ask. */
+const publicRefusal = async (env: Env, account: string, visibility: readonly string[] = []) =>
+	visibility.includes(PUBLIC_VISIBILITY) ? publicPlayRefusal(env, account) : undefined;
 
 async function edit(env: Env, poster: string, id: string, raw: unknown): Promise<ScheduleChange> {
 	const now = Date.now();
@@ -252,9 +279,8 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 	if (!stub || !before || before.poster !== poster) return { ok: false, reason: 'not-found' };
 	const visibility = await checkVisibility(env, poster, draft, before.draft.visibility);
 	if (!visibility) return { ok: false, reason: 'not-member' };
-	if (visibility.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, poster))) {
-		return { ok: false, reason: 'age' };
-	}
+	const refusal = await publicRefusal(env, poster, visibility);
+	if (refusal) return { ok: false, reason: refusal };
 	const { host, ...rest } = draft;
 	if (!(await stub.edit(poster, { ...rest, visibility }, host, now))) {
 		return { ok: false, reason: 'not-found' };
@@ -266,6 +292,7 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 		...[...after].filter((k) => !was.has(k)).map((k) => list(env, k)?.add(id, now))
 	]);
 	await afterChange(env, id, now);
+	await tellDiscord(env, groupsIn([...new Set([...before.draft.visibility, ...visibility])]));
 	return { ok: true, id };
 }
 
@@ -297,14 +324,13 @@ async function act(
 	waitUntil: (promise: Promise<unknown>) => void
 ): Promise<Response> {
 	const stub = scheduledGame(env, id);
-	if (!stub) return fail(503, 'Scheduled games are not available on this site.');
+	if (!stub) return fail(503, 'Scheduled games aren’t available on this site.');
 	const now = Date.now();
 	// Going to a public game, or hosting it, is playing with strangers: for 18 or over.
 	if ((action === 'going' && body?.going === true) || (action === 'host' && body?.host === true)) {
 		const visibility = (await stub.get(now))?.draft.visibility;
-		if (visibility?.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, accountId))) {
-			return json({ ok: false, reason: 'age' } satisfies ScheduleChange);
-		}
+		const refusal = await publicRefusal(env, accountId, visibility);
+		if (refusal) return json({ ok: false, reason: refusal } satisfies ScheduleChange);
 	}
 	switch (action) {
 		case 'edit':
@@ -315,6 +341,7 @@ async function act(
 			// It stays on the lists of those who were going, which say it is cancelled.
 			await unlist(env, id, [accountId], gone.visibility);
 			waitUntil(pushNotice(env, 'cancelled', { id, ...gone }));
+			waitUntil(tellDiscord(env, groupsIn(gone.visibility), id));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'going': {
@@ -327,12 +354,14 @@ async function act(
 			if (on) await mine?.add(id, now);
 			else if (record?.poster !== accountId && answer === 'ok') await mine?.remove(id);
 			if (!on && answer === 'ok') waitUntil(afterChange(env, id, now));
+			waitUntil(tellDiscord(env, groupsIn(record?.draft.visibility ?? [])));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'host': {
 			const answer = await stub.host(accountId, body?.host === true, now);
 			if (answer !== 'ok') return json({ ok: false, reason: answer } satisfies ScheduleChange);
 			if (body?.host === true) await list(env, accountList(accountId))?.add(id, now);
+			waitUntil(tellDiscord(env, groupsIn((await stub.get(now))?.draft.visibility ?? [])));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'open': {
@@ -342,6 +371,7 @@ async function act(
 			if (!people) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
 			const record = await stub.get(now);
 			if (people.length && record) waitUntil(pushOpen(env, id, record.draft.name, people));
+			waitUntil(tellDiscord(env, groupsIn(record?.draft.visibility ?? [])));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'remind': {
@@ -376,6 +406,7 @@ export async function unlistFromGroup(env: Env, code: string, poster?: string): 
 			await shown.remove(id);
 		})
 	);
+	await tellDiscord(env, [code]);
 }
 
 /** Every game the account posted or is going to, as its page shows it, for "Download my data". */
@@ -402,6 +433,10 @@ export async function forgetSchedule(env: Env, accountId: string): Promise<void>
 				const gone = await scheduledGame(env, id)?.forget(accountId);
 				if (gone?.deleted) await unlist(env, id, gone.people, gone.visibility);
 				else await afterChange(env, id, Date.now());
+				const shown = gone?.deleted
+					? gone.visibility
+					: ((await scheduledGame(env, id)?.get(Date.now()))?.draft.visibility ?? []);
+				await tellDiscord(env, groupsIn(shown));
 			})
 		);
 		await Promise.all(ids.map((id) => mine.remove(id)));
@@ -423,7 +458,7 @@ export async function handleSchedule(
 	if (method !== 'GET' && !sameOriginJson(request, url)) {
 		return fail(403, 'This request must come from the app.');
 	}
-	if (!env.DATA) return fail(503, 'Scheduled games are not available on this site.');
+	if (!env.DATA) return fail(503, 'Scheduled games aren’t available on this site.');
 	const auth = await getUser(request, env);
 	const viewer = auth?.userId;
 

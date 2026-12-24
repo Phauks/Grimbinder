@@ -1,13 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
+	import type { GameLog } from '#lib/core/engine/index.ts';
 	import { charactersInPlay, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
 	import type {
 		PublicCorner,
 		PublicLook,
 		PublicSeatLayout
 	} from '#lib/core/sync/public-projection.ts';
-	import { dealtSeats } from '#lib/features/modes/players-line.ts';
+	import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 	import { scriptKey } from '#lib/features/player/notebook.ts';
 	import PlayerScreen from '#lib/features/player/PlayerScreen.svelte';
 	import PlayerStatusRow from '#lib/features/player/PlayerStatusRow.svelte';
@@ -27,6 +28,7 @@
 	 */
 	interface Props {
 		game: Game;
+		log: GameLog;
 		script: LoadedScript;
 		characters: CharacterLookup;
 		layout: PublicSeatLayout;
@@ -48,6 +50,7 @@
 
 	let {
 		game,
+		log,
 		script,
 		characters,
 		layout,
@@ -63,7 +66,9 @@
 	// The very state a phone in the room gets (Trevor, 2026-10-27: "Design it so that these
 	// additions move in automatically"), so the status row and the town show what phones show.
 	// A spectator's, as the Storyteller's room sent it with the grimoire (Trevor, 2026-11-15).
-	const town = $derived(watched?.table ?? tableState(roomHost(), game, characters, layout, corner));
+	const town = $derived(
+		watched?.table ?? tableState(roomHost(), game, characters, layout, corner, log)
+	);
 	// Who is connected, as the room tells the Storyteller; with no room, nothing to say.
 	const presence = $derived.by(() => {
 		const host = roomHost();
@@ -114,7 +119,7 @@
 	ruleCharacters={town.ruleCharacters}
 	town={{
 		seats: town.seats,
-		today: town.today,
+		history: town.history,
 		now: town.now,
 		layout: town.layout,
 		storytellerName: town.storytellerName,

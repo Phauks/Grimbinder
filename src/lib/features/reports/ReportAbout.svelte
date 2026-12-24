@@ -5,23 +5,22 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
-	import { MESSAGE_WORDS } from './message-words.ts';
 	import { subjectName } from './report-subject.ts';
-	import type { Report, ReportSubject, ReportTargetKind } from './reports-protocol.ts';
+	import type { Report, ReportSubject, ReportSubjectKind } from './reports-protocol.ts';
 
 	/**
 	 * What a report is about, for the admins: who or what it is with a button that opens it, and
-	 * the words of a reported message, which an admin can delete. They can open no chat.
+	 * the words of a reported message. They can open no chat.
 	 */
-	let { report, onDeleteMessage }: { report: Report; onDeleteMessage: () => void } = $props();
+	let { report }: { report: Report } = $props();
 
-	const ICONS: Record<ReportTargetKind, IconSlot> = {
+	const ICONS: Record<ReportSubjectKind, IconSlot> = {
 		account: 'profile',
 		game: 'players',
 		group: 'groups',
-		item: 'library'
+		item: 'library',
+		post: 'forum'
 	};
 	const about = $derived(report.about);
 	const name = $derived(subjectName(report));
@@ -35,6 +34,7 @@
 			? t('reports.about.earlier', { count: account.earlier })
 			: t('reports.about.first');
 		if (about.kind === 'group') return `${t('reports.about.owner', { name: who })} · ${earlier}`;
+		if (about.kind === 'post') return `${t('reports.about.by', { name: who })} · ${earlier}`;
 		if (about.kind === 'game') return `${t('reports.about.host', { name: who })} · ${earlier}`;
 		return `${t('account.you.sinceDate', { date: intl.date(account.createdAt) })} · ${earlier}`;
 	});
@@ -42,6 +42,7 @@
 	function hrefOf({ kind, id, account }: ReportSubject) {
 		if (kind === 'group') return resolve('/groups/[code]', { code: id });
 		if (kind === 'item') return resolve('/workshop/[id]', { id });
+		if (kind === 'post') return resolve('/forum/[n]', { n: id });
 		if (kind === 'account')
 			return account && (`${resolve('/accounts')}#${account.id}` as ResolvedPathname);
 		return resolve('/live-games/[code]', { code: id });
@@ -62,15 +63,10 @@
 	</div>
 {/if}
 {#if report.message}
-	{@const { text, deleted, about: kind = 'message' } = report.message}
-	<div class="message" data-testid="report-message">
-		<blockquote>{deleted ? t('reports.messageDeleted', { text }) : text}</blockquote>
-		<DeleteButton
-			label={t(MESSAGE_WORDS[kind].delete)}
-			disabled={deleted}
-			onclick={onDeleteMessage}
-		/>
-	</div>
+	{@const { text, deleted } = report.message}
+	<blockquote data-testid="report-message">
+		{deleted ? t('reports.messageDeleted', { text }) : text}
+	</blockquote>
 {/if}
 
 <style>
@@ -98,12 +94,6 @@
 	.line {
 		font-size: 0.9em;
 		color: var(--on-surface-muted);
-	}
-	.message {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: var(--space-2);
 	}
 	blockquote {
 		margin: 0;

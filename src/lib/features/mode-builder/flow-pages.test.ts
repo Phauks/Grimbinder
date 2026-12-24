@@ -61,9 +61,32 @@ describe('the pages of How it plays', () => {
 		]);
 	});
 
+	it('set up lists the numbers the game keeps for each player, and what they start at', () => {
+		const lives = { id: 'lives', name: 'Lives', icon: '❤️', start: 3, most: 5 };
+		const playerStats = [{ ...lives, seen: 'everyone', atZero: 'die' }];
+		const game = pagesOf(partsOf('botc', { playerStats }));
+		expect(game.ids('setup')).toContain('player-stats');
+		expect(game.rows('setup', 'player-stats')).toEqual({ '❤️ Lives': 'Starts at 3' });
+	});
+
 	it('set up lists only what the game uses', () => {
 		const clocktower = pagesOf(partsOf('botc'), { cast: CAST, scripts: ['First Lantern'] });
-		expect(clocktower.ids('setup')).toEqual(['rules', 'script', 'seats', 'characters', 'bluffs']);
+		expect(clocktower.ids('setup')).toEqual([
+			'rules',
+			'script',
+			'seats',
+			'late-players',
+			'characters',
+			'bluffs'
+		]);
+		expect(clocktower.step('setup', 'late-players').rows?.map((row) => row.value)).toEqual([
+			'Any time',
+			'A character of their own type',
+			'The host',
+			'Yes',
+			'Exile, which spends no votes',
+			'No'
+		]);
 		expect(clocktower.step('setup', 'script').line).toBe('First Lantern');
 		expect(clocktower.step('setup', 'bluffs').line).toBe('3 not in play, shown to the Demon');
 		expect(clocktower.step('setup', 'characters').faces?.cast.map((c) => c.id)).toContain('drunk');

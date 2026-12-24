@@ -14,6 +14,7 @@ import { exportPolls } from '../friends/poll-routes.ts';
 import { reportBox } from '../report-box.ts';
 import { accountSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
+import { liveGameIndex } from '../live-games.ts';
 import { workshop } from '../workshop-api.ts';
 import { accountRecordings } from '../record/export.ts';
 import { userStub } from './objects.ts';
@@ -39,10 +40,12 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	const [
 		groups,
 		scheduledGames,
+		gameAlert,
 		published,
 		written,
 		team,
 		reports,
+		adminActions,
 		messages,
 		polls,
 		posted,
@@ -50,10 +53,12 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
+		liveGameIndex(env).alertOf(userId),
 		workshop(env)?.mine(userId, null),
 		workshop(env)?.written(userId),
 		workshop(env)?.team(userId),
 		sentReports(env, userId),
+		adminActionsOn(env, userId),
 		env.DATA?.exportMessages(userId),
 		exportPolls(env, userId),
 		forum(env)?.written(userId),
@@ -72,16 +77,29 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		groups,
 		polls,
 		scheduledGames,
+		gameAlert,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),
 			...(written ?? { reviews: [], issues: [], following: [] }),
 			team: team ?? []
 		},
 		reports,
+		adminActions,
 		messages: messages ?? [],
 		forum: posted ?? { posts: [], replies: [] },
 		...(recordings && { recordings })
 	};
+}
+
+/** What admins did about the account, without which admin it was. */
+async function adminActionsOn(env: Env, userId: string): Promise<object[]> {
+	return (await reportBox(env).log(userId)).map(({ at, action, rule, reason, days }) => ({
+		at,
+		action,
+		rule,
+		reason,
+		days
+	}));
 }
 
 /** The reports the account sent, each with its script and game when it had one. */

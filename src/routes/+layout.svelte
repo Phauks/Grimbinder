@@ -18,6 +18,7 @@
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
 	import { privacyConsent } from '#lib/features/account/privacy-consent.svelte.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { startAccount } from '#lib/features/account/start.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
@@ -37,6 +38,7 @@
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
 	import {
+		guardBlocksReload,
 		leaveTo,
 		lockedDrawHidesShell,
 		mustAskBeforeLeaving,
@@ -57,6 +59,8 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
+	import { moveTo } from '#lib/ui/storage-slot.ts';
+	import { applyZoom } from '#lib/ui/page-zoom.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
 	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { whenIdle } from '#lib/ui/when-idle.ts';
@@ -76,6 +80,14 @@
 		);
 	});
 
+	// Two fingers zoom any page but a game's own screens (page-zoom.ts). Drawing up a room's map
+	// is all dragging, so it counts as one.
+	const zooms = $derived(
+		(showsAppShell(page.data) && !page.url.pathname.startsWith('/room-map/')) ||
+			preferences.current.allowZoom
+	);
+	$effect.pre(() => applyZoom(zooms));
+
 	// Animations off (the Animations setting, or the device's Reduce motion), before the first
 	// render so nothing starts moving first.
 	$effect.pre(() => markMotion());
@@ -88,6 +100,15 @@
 	// Who is signed in, checked once for every page, including games.
 	$effect(() => {
 		void startAccount();
+	});
+
+	// Another account came into use, here or in another tab: the page starts again with what this
+	// device keeps for it (storage-slot.ts). A game on screen, or anything a reload would lose, is
+	// left first; the next page asks again.
+	$effect(() => {
+		void page.url.pathname;
+		if (account.placed || !shell || guardBlocksReload() || window.parent !== window) return;
+		if (moveTo(account.user?.id)) location.reload();
 	});
 
 	// Asks the browser, silently, not to clear saved games and settings to free up space
@@ -292,6 +313,10 @@
 	bind:open={installApp.dialog}
 />
 <AdultDialog />
+<LazyDialog
+	load={() => import('#lib/features/account/NoticeDialog.svelte')}
+	open={!!account.user?.notices?.length}
+/>
 <!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
 <LazyDialog
 	load={() => import('#lib/features/account/IdentityDialog.svelte')}

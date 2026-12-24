@@ -65,7 +65,6 @@ import ph_check_duotone from '~icons/ph/check-duotone';
 import ph_check_circle_duotone from '~icons/ph/check-circle-duotone';
 import ph_check_square_duotone from '~icons/ph/check-square-duotone';
 import ph_circle_dashed_duotone from '~icons/ph/circle-dashed-duotone';
-import ph_circle_notch_duotone from '~icons/ph/circle-notch-duotone';
 import ph_circles_three_duotone from '~icons/ph/circles-three-duotone';
 import ph_clipboard_duotone from '~icons/ph/clipboard-duotone';
 import ph_clipboard_text_duotone from '~icons/ph/clipboard-text-duotone';
@@ -139,7 +138,6 @@ import ph_hand_grabbing_duotone from '~icons/ph/hand-grabbing-duotone';
 import ph_hand_heart_duotone from '~icons/ph/hand-heart-duotone';
 import ph_hand_palm_duotone from '~icons/ph/hand-palm-duotone';
 import ph_hand_pointing_duotone from '~icons/ph/hand-pointing-duotone';
-import ph_hand_waving_duotone from '~icons/ph/hand-waving-duotone';
 import ph_handbag_duotone from '~icons/ph/handbag-duotone';
 import ph_handshake_duotone from '~icons/ph/handshake-duotone';
 import ph_hard_drives_duotone from '~icons/ph/hard-drives-duotone';
@@ -254,7 +252,6 @@ import ph_spade_duotone from '~icons/ph/spade-duotone';
 import ph_sparkle_duotone from '~icons/ph/sparkle-duotone';
 import ph_speaker_high_duotone from '~icons/ph/speaker-high-duotone';
 import ph_speaker_slash_duotone from '~icons/ph/speaker-slash-duotone';
-import ph_spinner_duotone from '~icons/ph/spinner-duotone';
 import ph_square_duotone from '~icons/ph/square-duotone';
 import ph_square_split_horizontal_duotone from '~icons/ph/square-split-horizontal-duotone';
 import ph_squares_four_duotone from '~icons/ph/squares-four-duotone';
@@ -379,7 +376,6 @@ const icons: IconMap = {
 	'ph:check-circle-duotone': ph_check_circle_duotone,
 	'ph:check-square-duotone': ph_check_square_duotone,
 	'ph:circle-dashed-duotone': ph_circle_dashed_duotone,
-	'ph:circle-notch-duotone': ph_circle_notch_duotone,
 	'ph:circles-three-duotone': ph_circles_three_duotone,
 	'ph:clipboard-duotone': ph_clipboard_duotone,
 	'ph:clipboard-text-duotone': ph_clipboard_text_duotone,
@@ -453,7 +449,6 @@ const icons: IconMap = {
 	'ph:hand-heart-duotone': ph_hand_heart_duotone,
 	'ph:hand-palm-duotone': ph_hand_palm_duotone,
 	'ph:hand-pointing-duotone': ph_hand_pointing_duotone,
-	'ph:hand-waving-duotone': ph_hand_waving_duotone,
 	'ph:handbag-duotone': ph_handbag_duotone,
 	'ph:handshake-duotone': ph_handshake_duotone,
 	'ph:hard-drives-duotone': ph_hard_drives_duotone,
@@ -568,7 +563,6 @@ const icons: IconMap = {
 	'ph:sparkle-duotone': ph_sparkle_duotone,
 	'ph:speaker-high-duotone': ph_speaker_high_duotone,
 	'ph:speaker-slash-duotone': ph_speaker_slash_duotone,
-	'ph:spinner-duotone': ph_spinner_duotone,
 	'ph:square-duotone': ph_square_duotone,
 	'ph:square-split-horizontal-duotone': ph_square_split_horizontal_duotone,
 	'ph:squares-four-duotone': ph_squares_four_duotone,

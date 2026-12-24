@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { demoRoom } from './demo-room.ts';
+import { addPlayers, createGame } from './new-game.ts';
+import { openSettingsDialog } from './shell.ts';
 import { openTab } from './tabs.ts';
 
 /**
@@ -121,4 +123,84 @@ test('Windows high contrast keeps team colours and marks the chosen tab', async 
 		'outline-style',
 		'none'
 	);
+});
+
+test('Press instead of hold shows a secret card with one tap and hides it with the next', async ({
+	page
+}) => {
+	await page.goto('/');
+	await openSettingsDialog(page);
+	const dialog = page.getByRole('dialog', { name: 'Settings' });
+	await dialog.getByRole('button', { name: 'Text', exact: true }).first().tap();
+	await dialog.getByText('Press instead of hold', { exact: true }).tap();
+	await expect(
+		dialog.getByRole('checkbox', { name: 'Press instead of hold', includeHidden: true })
+	).toBeChecked();
+
+	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addPlayers(page, ['Ann', 'Ben', 'Cat', 'Dan']);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	const card = page.getByTestId('word-game-card');
+	const secret = page.getByTestId('word-game-secret');
+	await expect(card).toHaveAccessibleName('Ann, press to see your card');
+	await expect(secret).toBeHidden();
+	await card.tap();
+	await expect(secret).toBeVisible();
+	// A screen reader reads what the card says, not only what the button was for.
+	await expect(card).not.toHaveAccessibleName('Ann, press to see your card');
+	await card.tap();
+	await expect(secret).toBeHidden();
+
+	// By keyboard too; and the next player's card is never left showing.
+	await card.focus();
+	await page.keyboard.press('Enter');
+	await expect(secret).toBeVisible();
+	await page.getByRole('button', { name: 'I’ve seen it, pass it on' }).tap();
+	await expect(card).toHaveAccessibleName('Ben, press to see your card');
+	await expect(secret).toBeHidden();
+});
+
+test('Read aloud, once switched on, reads a character', async ({ page }) => {
+	// Headless Chromium has no voice: this one keeps what it is given and never finishes.
+	await page.addInitScript(() => {
+		const said: string[] = [];
+		Object.assign(window, { said });
+		Object.defineProperty(window, 'speechSynthesis', {
+			value: {
+				getVoices: () => [],
+				speak: (line: SpeechSynthesisUtterance) => said.push(line.text),
+				cancel: () => said.push('(stopped)')
+			}
+		});
+	});
+	const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+	const speaker = page.getByRole('button', { name: 'Read aloud', exact: true });
+	const details = async () => {
+		await page.goto('/character-analyzer#washerwoman');
+		await page.getByRole('button', { name: 'About the Washerwoman' }).tap();
+		const dialog = page.getByRole('dialog', { name: 'Washerwoman' });
+		await expect(dialog.getByTestId('own-summary')).toBeVisible();
+		return dialog;
+	};
+	await details();
+	await expect(speaker).toHaveCount(0);
+
+	await page.goto('/');
+	await openSettingsDialog(page);
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	await settings.getByRole('button', { name: 'Text', exact: true }).first().tap();
+	const speed = settings.getByRole('slider', { name: 'Reading speed' });
+	await expect(speed).toBeDisabled();
+	await settings.getByText('Read aloud', { exact: true }).tap();
+	await expect(speed).toBeEnabled();
+
+	const dialog = await details();
+	await speaker.tap();
+	expect(await said()).toEqual(['Washerwoman']);
+	await dialog.getByRole('button', { name: 'Stop reading' }).tap();
+	expect(await said()).toEqual(['Washerwoman', '(stopped)']);
+	// Closing the card stops it too.
+	await speaker.tap();
+	await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
+	await expect.poll(said).toEqual(['Washerwoman', '(stopped)', 'Washerwoman', '(stopped)']);
 });

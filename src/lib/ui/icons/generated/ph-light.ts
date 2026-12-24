@@ -65,7 +65,6 @@ import ph_check_light from '~icons/ph/check-light';
 import ph_check_circle_light from '~icons/ph/check-circle-light';
 import ph_check_square_light from '~icons/ph/check-square-light';
 import ph_circle_dashed_light from '~icons/ph/circle-dashed-light';
-import ph_circle_notch_light from '~icons/ph/circle-notch-light';
 import ph_circles_three_light from '~icons/ph/circles-three-light';
 import ph_clipboard_light from '~icons/ph/clipboard-light';
 import ph_clipboard_text_light from '~icons/ph/clipboard-text-light';
@@ -139,7 +138,6 @@ import ph_hand_grabbing_light from '~icons/ph/hand-grabbing-light';
 import ph_hand_heart_light from '~icons/ph/hand-heart-light';
 import ph_hand_palm_light from '~icons/ph/hand-palm-light';
 import ph_hand_pointing_light from '~icons/ph/hand-pointing-light';
-import ph_hand_waving_light from '~icons/ph/hand-waving-light';
 import ph_handbag_light from '~icons/ph/handbag-light';
 import ph_handshake_light from '~icons/ph/handshake-light';
 import ph_hard_drives_light from '~icons/ph/hard-drives-light';
@@ -254,7 +252,6 @@ import ph_spade_light from '~icons/ph/spade-light';
 import ph_sparkle_light from '~icons/ph/sparkle-light';
 import ph_speaker_high_light from '~icons/ph/speaker-high-light';
 import ph_speaker_slash_light from '~icons/ph/speaker-slash-light';
-import ph_spinner_light from '~icons/ph/spinner-light';
 import ph_square_light from '~icons/ph/square-light';
 import ph_square_split_horizontal_light from '~icons/ph/square-split-horizontal-light';
 import ph_squares_four_light from '~icons/ph/squares-four-light';
@@ -379,7 +376,6 @@ const icons: IconMap = {
 	'ph:check-circle-light': ph_check_circle_light,
 	'ph:check-square-light': ph_check_square_light,
 	'ph:circle-dashed-light': ph_circle_dashed_light,
-	'ph:circle-notch-light': ph_circle_notch_light,
 	'ph:circles-three-light': ph_circles_three_light,
 	'ph:clipboard-light': ph_clipboard_light,
 	'ph:clipboard-text-light': ph_clipboard_text_light,
@@ -453,7 +449,6 @@ const icons: IconMap = {
 	'ph:hand-heart-light': ph_hand_heart_light,
 	'ph:hand-palm-light': ph_hand_palm_light,
 	'ph:hand-pointing-light': ph_hand_pointing_light,
-	'ph:hand-waving-light': ph_hand_waving_light,
 	'ph:handbag-light': ph_handbag_light,
 	'ph:handshake-light': ph_handshake_light,
 	'ph:hard-drives-light': ph_hard_drives_light,
@@ -568,7 +563,6 @@ const icons: IconMap = {
 	'ph:sparkle-light': ph_sparkle_light,
 	'ph:speaker-high-light': ph_speaker_high_light,
 	'ph:speaker-slash-light': ph_speaker_slash_light,
-	'ph:spinner-light': ph_spinner_light,
 	'ph:square-light': ph_square_light,
 	'ph:square-split-horizontal-light': ph_square_split_horizontal_light,
 	'ph:squares-four-light': ph_squares_four_light,

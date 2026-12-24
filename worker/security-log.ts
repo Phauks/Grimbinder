@@ -8,6 +8,7 @@ export type SecurityEvent =
 	| 'sign-in'
 	| 'sign-in-refused'
 	| 'sign-out'
+	| 'switched'
 	| 'confirmed'
 	| 'confirm-refused'
 	| 'password-changed'

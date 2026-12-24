@@ -18,7 +18,6 @@ import type { VoiceMove } from './room-voice-moves.ts';
 import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { CallPart, Communication, MediaKind, VoicePhase, VoiceView } from './room-voice.ts';
-import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
 
 /** A track this device publishes on its connection: where (`mid`), its name, kind, and if it is `idle`. */
 export interface LocalTrack extends PublishedTrack {
@@ -45,8 +44,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-move'; room: string; member?: string }
 	/** Show `speaker`'s face big here: their camera's large picture; none goes back to small. */
 	| { type: 'voice-spotlight'; speaker?: string }
-	/** Faces this device can't see now (scrolled away, or the app in the background): no camera of theirs. */
-	| { type: 'voice-unseen'; all?: true; speakers?: string[] }
+	/**
+	 * Faces this device can't see now (scrolled away, or the app in the background): no camera of
+	 * theirs. With `all`, `but` is the one its small call window still shows (M186).
+	 */
+	| { type: 'voice-unseen'; all?: true; but?: string; speakers?: string[] }
 	/**
 	 * This device turned its camera off or back on: the room stops sending it to anyone while
 	 * off, so the others see their picture in its place (Trevor, 2026-12-17: "replace black
@@ -57,8 +59,6 @@ export type VoiceClientMessage =
 	| { type: 'voice-mic'; on: boolean }
 	/** This device sends its large picture now, as the room asked (`voice-large`). */
 	| { type: 'voice-large' }
-	/** Raise this device's own hand to speak, or lower it (room-voice-hands.ts). */
-	| { type: 'voice-hand'; on: boolean }
 	/**
 	 * Mirror this device's camera picture (left and right swapped) for everyone in the call: a
 	 * camera that sends it the wrong way round. Each device flips it on screen; nothing is
@@ -79,9 +79,7 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
 	/** Someone types here now, in the chat a `voice-chat` with this `channel` or `to` goes to. */
 	| { type: 'voice-chat-typing'; channel?: ChatChannel; to?: string; stop?: true }
-	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
-	| { type: 'voice-captions'; on: boolean }
-	/** Caption this device's own voice for the people who hear it and read captions. */
+	/** The devices of people who hear this one may write captions of its voice (transcribe-rules.ts). */
 	| { type: 'voice-transcribe-me'; on: boolean }
 	/**
 	 * This person's own recording choices for this game (record-rules.ts chooseOwn): their voice,
@@ -109,8 +107,6 @@ export type VoiceClientMessage =
 	/** Players may move themselves (`free`), or only the Storyteller moves them. */
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
-	/** Lower `member`'s raised hand. */
-	| { type: 'voice-lower-hand'; member: string }
 	/**
 	 * How the game lets people talk: its communication part, and whether its dead may speak (its
 	 * death part's `speak`; left out, they may), and the seats that may not speak by day.
@@ -121,8 +117,6 @@ export type VoiceClientMessage =
 			deadSpeak?: boolean;
 			silentSeats?: string[];
 	  }
-	/** The game's names captions should spell right, such as its script's characters. */
-	| { type: 'voice-caption-words'; words: string[] }
 	/** Each device keeps the lines it heard after the game (`on`), or forgets them (no screen yet). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
@@ -163,7 +157,7 @@ export type VoiceServerMessage =
 	 * the room's call has as many spectators as it takes, or this month's data is used up
 	 * (voice-limits.ts).
 	 */
-	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' }
+	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' | 'suspended' }
 	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
 	| { type: 'voice-cameras-off' }
 	/** Cameras may be on: on joining, and when a new month's data brings them back. */
@@ -197,8 +191,6 @@ export type VoiceServerMessage =
 			you?: string;
 			/** This device may type in room chat now. */
 			chat?: true;
-			/** Whose hands are up to speak, as this device sees them, first in line first. */
-			hands?: string[];
 			/** The Storyteller turned the call's voice off, its video, or typed chat (VoiceState). */
 			noVoice?: true;
 			noVideo?: true;
@@ -227,14 +219,12 @@ export type VoiceServerMessage =
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
-	 * Captions: whether this server can (`available`), whether this device reads them and has
-	 * its own voice captioned (`me`), and everyone who agreed to theirs being. That is their
-	 * choice and nothing of the game, so it never tells who talks to whom.
+	 * Captions: whether this device agreed to its voice being captioned (`me`), and everyone who
+	 * did. That is their choice and nothing of the game, so it never tells who talks to whom. The
+	 * room doesn't know who reads captions: their own device writes them (features/voice/captions).
 	 */
 	| {
 			type: 'voice-transcribing';
-			available: boolean;
-			reading: boolean;
 			/** Each device keeps the lines it heard after the game. */
 			kept: boolean;
 			me: boolean;
@@ -242,8 +232,6 @@ export type VoiceServerMessage =
 	  }
 	/** Recording (test builds): VoiceRecording. */
 	| ({ type: 'voice-recording' } & VoiceRecording)
-	/** A transcript line this device heard live. */
-	| { type: 'voice-transcript'; line: TranscriptLine }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -263,8 +251,6 @@ const CLIENT_TYPES = new Set([
 	'voice-camera',
 	'voice-mic',
 	'voice-large',
-	'voice-hand',
-	'voice-lower-hand',
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
@@ -280,8 +266,6 @@ const CLIENT_TYPES = new Set([
 	'voice-movement',
 	'voice-listen',
 	'voice-communication',
-	'voice-captions',
-	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
@@ -460,14 +444,14 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return typeof m.speaker === 'string' && m.speaker.length <= 64
 				? { type: 'voice-spotlight', speaker: m.speaker }
 				: null;
-		case 'voice-lower-hand':
-			return isId(m.member) ? { type: 'voice-lower-hand', member: m.member } : null;
 		case 'voice-camera':
 		case 'voice-mic':
-		case 'voice-hand':
 			return typeof m.on === 'boolean' ? { type: m.type, on: m.on } : null;
 		case 'voice-unseen': {
-			if (m.all === true) return { type: 'voice-unseen', all: true };
+			if (m.all === true) {
+				const but = typeof m.but === 'string' && m.but.length <= 64 ? m.but : undefined;
+				return { type: 'voice-unseen', all: true, ...(but && { but }) };
+			}
 			const speakers = m.speakers ?? [];
 			return Array.isArray(speakers) &&
 				speakers.every((s) => typeof s === 'string' && s.length <= 64)
@@ -522,10 +506,6 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				typeof m.adult === 'boolean'
 				? { type: 'voice-record-me', voice: m.voice, camera: m.camera, adult: m.adult }
 				: null;
-		case 'voice-caption-words':
-			return Array.isArray(m.words)
-				? { type: 'voice-caption-words', words: cleanVocabulary(m.words) }
-				: null;
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
@@ -554,8 +534,6 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-camera',
 		'voice-mic',
 		'voice-large',
-		'voice-hand',
-		'voice-captions',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

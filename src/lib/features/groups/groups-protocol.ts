@@ -101,6 +101,36 @@ export interface GroupSummary {
 	notify?: true;
 	/** The rules its members accepted to join (core/join-rules), for its members; none if unset. */
 	rules?: JoinRules;
+	/** Where its games are posted on Discord; null for nowhere, missing where there is no bot. */
+	discord?: GroupDiscord | null;
+}
+
+/** A group's Discord channel (plan M179), as its members see it. */
+export interface GroupDiscord {
+	server: string;
+	/** None until the owner chooses one; nothing is posted before. */
+	channel: string | null;
+	/** Whether open games, and scheduled ones, are posted. */
+	open: boolean;
+	scheduled: boolean;
+	/** For the owner, who changes it. */
+	settings?: {
+		channelId: string | null;
+		/** Discord refused the last post. */
+		problem?: true;
+		/** This owner added the bot, so may choose among the server's channels; another adds it again. */
+		mayChoose: boolean;
+	};
+}
+
+/** `POST /api/friends/groups/discord/connect`: Discord's page, where the bot is added. */
+export interface GroupDiscordPage {
+	url: string;
+}
+
+/** `POST /api/friends/groups/discord/channels`: those the bot can post in. */
+export interface GroupDiscordChannels {
+	channels: { id: string; name: string }[];
 }
 
 /** `POST /api/friends/groups/set-rules`: the owner's rules, or `null` for none. */
@@ -179,6 +209,17 @@ export const GROUP_DECLINE_API = `${GROUPS_API}/decline`;
 export const GROUP_SET_RULES_API = `${GROUPS_API}/set-rules`;
 /** `{ code, notify }`: this account's notifications for one group, answered with its groups. */
 export const GROUP_NOTIFY_API = `${GROUPS_API}/notify`;
+/** `{ code }`: its owner goes to Discord to add the bot to a server (plan M179). */
+export const GROUP_DISCORD_CONNECT_API = `${GROUPS_API}/discord/connect`;
+/** Where Discord sends them back to; `DISCORD_FAILED` is the hash of a try that failed. */
+export const DISCORD_RETURN_PATH = '/api/discord/added';
+export const DISCORD_FAILED = '#discord-failed';
+/** `{ code }`: the channels its owner may choose. */
+export const GROUP_DISCORD_CHANNELS_API = `${GROUPS_API}/discord/channels`;
+/** `{ code, channel?, open?, scheduled? }`: the owner's choices, answered with their groups. */
+export const GROUP_DISCORD_SET_API = `${GROUPS_API}/discord/set`;
+/** `{ code }`: stops posting, and deletes the posts of games still on. */
+export const GROUP_DISCORD_DISCONNECT_API = `${GROUPS_API}/discord/disconnect`;
 /** `{ code }`: a group's polls (core/polls), for its members. */
 export const GROUP_POLLS_API = `${GROUPS_API}/polls`;
 /** `{ code, draft }`: posts one (`PollDraft`). */

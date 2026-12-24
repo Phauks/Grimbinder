@@ -27,7 +27,6 @@ const night = (number: number) => ({ kind: 'night' as const, number });
 function table(now: PublicGameState['now'] = night(1)): PublicGameState {
 	return {
 		seats: SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
-		today: { nominations: [], executions: [] },
 		now
 	};
 }

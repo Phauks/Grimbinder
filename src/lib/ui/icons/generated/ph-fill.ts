@@ -65,7 +65,6 @@ import ph_check_fill from '~icons/ph/check-fill';
 import ph_check_circle_fill from '~icons/ph/check-circle-fill';
 import ph_check_square_fill from '~icons/ph/check-square-fill';
 import ph_circle_dashed_fill from '~icons/ph/circle-dashed-fill';
-import ph_circle_notch_fill from '~icons/ph/circle-notch-fill';
 import ph_circles_three_fill from '~icons/ph/circles-three-fill';
 import ph_clipboard_fill from '~icons/ph/clipboard-fill';
 import ph_clipboard_text_fill from '~icons/ph/clipboard-text-fill';
@@ -139,7 +138,6 @@ import ph_hand_grabbing_fill from '~icons/ph/hand-grabbing-fill';
 import ph_hand_heart_fill from '~icons/ph/hand-heart-fill';
 import ph_hand_palm_fill from '~icons/ph/hand-palm-fill';
 import ph_hand_pointing_fill from '~icons/ph/hand-pointing-fill';
-import ph_hand_waving_fill from '~icons/ph/hand-waving-fill';
 import ph_handbag_fill from '~icons/ph/handbag-fill';
 import ph_handshake_fill from '~icons/ph/handshake-fill';
 import ph_hard_drives_fill from '~icons/ph/hard-drives-fill';
@@ -254,7 +252,6 @@ import ph_spade_fill from '~icons/ph/spade-fill';
 import ph_sparkle_fill from '~icons/ph/sparkle-fill';
 import ph_speaker_high_fill from '~icons/ph/speaker-high-fill';
 import ph_speaker_slash_fill from '~icons/ph/speaker-slash-fill';
-import ph_spinner_fill from '~icons/ph/spinner-fill';
 import ph_square_fill from '~icons/ph/square-fill';
 import ph_square_split_horizontal_fill from '~icons/ph/square-split-horizontal-fill';
 import ph_squares_four_fill from '~icons/ph/squares-four-fill';
@@ -379,7 +376,6 @@ const icons: IconMap = {
 	'ph:check-circle-fill': ph_check_circle_fill,
 	'ph:check-square-fill': ph_check_square_fill,
 	'ph:circle-dashed-fill': ph_circle_dashed_fill,
-	'ph:circle-notch-fill': ph_circle_notch_fill,
 	'ph:circles-three-fill': ph_circles_three_fill,
 	'ph:clipboard-fill': ph_clipboard_fill,
 	'ph:clipboard-text-fill': ph_clipboard_text_fill,
@@ -453,7 +449,6 @@ const icons: IconMap = {
 	'ph:hand-heart-fill': ph_hand_heart_fill,
 	'ph:hand-palm-fill': ph_hand_palm_fill,
 	'ph:hand-pointing-fill': ph_hand_pointing_fill,
-	'ph:hand-waving-fill': ph_hand_waving_fill,
 	'ph:handbag-fill': ph_handbag_fill,
 	'ph:handshake-fill': ph_handshake_fill,
 	'ph:hard-drives-fill': ph_hard_drives_fill,
@@ -568,7 +563,6 @@ const icons: IconMap = {
 	'ph:sparkle-fill': ph_sparkle_fill,
 	'ph:speaker-high-fill': ph_speaker_high_fill,
 	'ph:speaker-slash-fill': ph_speaker_slash_fill,
-	'ph:spinner-fill': ph_spinner_fill,
 	'ph:square-fill': ph_square_fill,
 	'ph:square-split-horizontal-fill': ph_square_split_horizontal_fill,
 	'ph:squares-four-fill': ph_squares_four_fill,

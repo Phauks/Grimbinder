@@ -13,8 +13,13 @@
 	);
 </script>
 
-<!-- The strip's height counts in the app's spacing, which tests don't load. -->
-<div style:--space-2="0.5rem" style:--space-3="0.75rem" style:--line-spacing="1">
+<!-- The strip's height counts in the app's spacing and icon size, which tests don't load. -->
+<div
+	style:--icon-size="1.5rem"
+	style:--space-2="0.5rem"
+	style:--space-3="0.75rem"
+	style:--line-spacing="1"
+>
 	{#if gameCall.call && gameCall.captioned}<CaptionsStrip call={gameCall.call} />{/if}
 </div>
 <CallSetup {gameCall} />

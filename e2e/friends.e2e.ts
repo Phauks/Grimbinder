@@ -2,7 +2,7 @@ import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { renderSVG } from 'uqr';
 import { aimCamera, qrSrc } from './camera.ts';
-import { toBoard } from './new-game.ts';
+import { GAME_INFO, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import {
 	befriend,
@@ -53,7 +53,7 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 
 	// A name nobody holds, and Ann's own, are refused in the dialog.
 	let dialog = await sendRequest(ann.page, unique('nobody'));
-	await expect(dialog.getByRole('status')).toHaveText('No one can be found with that username.');
+	await expect(dialog.getByRole('status')).toHaveText('Nobody has that username.');
 	await dialog.getByLabel('Username', { exact: true }).fill(ann.username);
 	await dialog.getByRole('button', { name: 'Send request' }).tap();
 	await expect(dialog.getByRole('status')).toHaveText('That’s your own username.');
@@ -159,7 +159,7 @@ test('a block is silent, and hiding from search stops new requests', async ({ br
 	await expect(findable).not.toBeChecked();
 	await cancelRequest(bob.page);
 	const dialog = await sendRequest(bob.page, ann.username);
-	await expect(dialog.getByRole('status')).toHaveText('No one can be found with that username.');
+	await expect(dialog.getByRole('status')).toHaveText('Nobody has that username.');
 });
 
 test(
@@ -267,7 +267,7 @@ test('a friend code, scanned or opened, fills in Add friend', async ({ browser }
 	).not.toBeChecked();
 	await closeFriendSettings(ann.page);
 	await ann.page.getByRole('button', { name: 'Your friend code' }).tap();
-	await expect(ann.page.getByText('Finding you by username is off.')).toBeVisible();
+	await expect(ann.page.getByText("People can't find you by username right now.")).toBeVisible();
 });
 
 test('a friend code opened with no account signs in on Friends, then fills in Add friend', async ({
@@ -388,8 +388,8 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 	await openTab(bob.page, 'Grim');
 	// From the grim's top right: a phone's corner often has no room for the script's name.
 	await bob.page.getByTestId('grim-game-info').tap();
-	const info = bob.page.getByRole('dialog', { name: 'Game info', exact: true });
-	await expect(info.getByTestId('game-info')).toContainText('Trouble Brewing');
+	const info = bob.page.getByRole('dialog', { name: GAME_INFO });
+	await expect(info).toContainText('Trouble Brewing');
 	await info.getByTestId('info-storyteller').tap();
 	await expect(info).toBeHidden();
 	const profile = bob.page.getByRole('dialog', { name: 'Ann the Storyteller', exact: true });
@@ -659,7 +659,9 @@ test('pronouns and a profile look show to friends, and to everyone once opened',
 	await bob.page.goto('/profile');
 	await bob.page.getByRole('button', { name: 'Edit pronouns' }).tap();
 	const dialog = bob.page.getByRole('dialog', { name: 'Pronouns', exact: true });
-	await expect(dialog).toContainText('People in your games see this, public games included.');
+	await expect(dialog).toContainText(
+		'People in your games can see this, including in public games.'
+	);
 	await dialog.getByRole('button', { name: 'they/them' }).tap();
 	await expect(dialog.getByLabel('Your pronouns')).toHaveValue('they/them');
 	await dialog.getByRole('button', { name: 'Save' }).tap();
@@ -716,7 +718,7 @@ test('links show to friends, and to everyone from someone 18 or over', async ({ 
 	const field = dialog.getByLabel('Paste a link');
 	await field.fill('http://twitch.tv/bob');
 	await dialog.getByRole('button', { name: 'Add' }).tap();
-	await expect(dialog.getByRole('status')).toContainText('over https');
+	await expect(dialog.getByRole('status')).toContainText('starting with https');
 	await field.fill('twitch.tv/bob?ref=me');
 	await dialog.getByRole('button', { name: 'Add' }).tap();
 	await expect(dialog.getByRole('listitem')).toHaveText(/^\s*Twitch\s*twitch\.tv\/bob\s*$/);
@@ -849,7 +851,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await stranger.goto(`/u/${ann.username}`);
 	await expect(stranger.getByTestId('profile-items-none')).toBeVisible();
 	await stranger.goto(`/u/${unique('nobody')}`);
-	await expect(stranger.getByRole('status')).toHaveText('No one can be found with that username.');
+	await expect(stranger.getByRole('status')).toHaveText('Nobody has that username.');
 });
 
 test('the Storyteller hands the room to a friend in it, who takes over with no code', async ({

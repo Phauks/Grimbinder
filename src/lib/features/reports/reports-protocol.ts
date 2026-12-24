@@ -17,6 +17,7 @@
  * (Trevor, 2026-10-19 and 2026-10-22); what a report was sent with stays with its sender and the
  * admins.
  */
+import { FORUM_CHAT } from '../../core/forum/forum.ts';
 import { isReportRule, type ReportRule } from './report-rules.ts';
 
 export const REPORTS_API = '/api/reports';
@@ -93,7 +94,8 @@ export const POLL_CHAT = 'poll-';
 
 /**
  * A message between accounts (features/messages), as its chat counts it, or a channel's name
- * (CHANNEL_NAME_LINE in place of the line), or a group's poll (POLL_CHAT, its number the line).
+ * (CHANNEL_NAME_LINE in place of the line), or a group's poll (POLL_CHAT, its number the line),
+ * or a post or reply in the forum (core/forum/forum.ts `forumLine`).
  */
 export interface MessageRef {
 	chat: string;
@@ -115,9 +117,12 @@ export interface ReportTarget {
 	person?: string;
 }
 
+/** What a report turned out to be about; a post comes from the words reported (`MessageRef`). */
+export type ReportSubjectKind = ReportTargetKind | 'post';
+
 /** What a listed report is about, for the admins. */
 export interface ReportSubject {
-	kind: ReportTargetKind;
+	kind: ReportSubjectKind;
 	id: string;
 	/** Its name when the report came; empty when it has none. */
 	name: string;
@@ -141,10 +146,9 @@ export interface ReportSubject {
 export const RECORDING_CHAT = 'recording';
 
 /** What a `MessageRef` names, when it isn't a message. */
-export function reportedThing({
-	chat,
-	line
-}: MessageRef): 'channel' | 'poll' | 'recording' | undefined {
+export type ReportedThing = 'channel' | 'poll' | 'post' | 'recording';
+export function reportedThing({ chat, line }: MessageRef): ReportedThing | undefined {
+	if (chat === FORUM_CHAT) return 'post';
 	if (chat === RECORDING_CHAT) return 'recording';
 	if (chat.startsWith(POLL_CHAT)) return 'poll';
 	return line === CHANNEL_NAME_LINE ? 'channel' : undefined;
@@ -208,7 +212,7 @@ export interface Report extends Omit<
 	 * The message it is about, for the admins: its words, as our server read them when the report
 	 * came, so nobody can have an admin delete some other message; and whether it was deleted.
 	 */
-	message?: { text: string; deleted?: true; about?: 'channel' | 'poll' | 'recording' };
+	message?: { text: string; deleted?: true; about?: ReportedThing };
 	/** What it is about, for the admins: a reported message's is the account that wrote it. */
 	about?: ReportSubject;
 }
@@ -277,7 +281,7 @@ export function parseReportDraft(raw: unknown): ReportDraft | { error: string } 
 	if (input.message !== undefined && input.message !== null) {
 		const { chat, line } = input.message as Record<string, unknown>;
 		if (typeof chat !== 'string' || typeof line !== 'string') return { error: 'Bad message' };
-		const longest = chat === RECORDING_CHAT ? 64 : 20;
+		const longest = chat === RECORDING_CHAT || chat === FORUM_CHAT ? 64 : 20;
 		if (chat.length > 80 || line.length > longest) return { error: 'Bad message' };
 		draft.message = { chat, line };
 	}
@@ -353,17 +357,6 @@ export function reportGamePath(id: number): string {
 /** `/api/reports/<id>/game` -> id, else undefined. */
 export function parseReportGamePath(pathname: string): number | undefined {
 	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/game$/);
-	return match ? Number(match[1]) : undefined;
-}
-
-/** Where the message a report is about is deleted. */
-export function reportMessagePath(id: number): string {
-	return `${REPORTS_API}/${id}/message`;
-}
-
-/** `/api/reports/<id>/message` -> id, else undefined. */
-export function parseReportMessagePath(pathname: string): number | undefined {
-	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/message$/);
 	return match ? Number(match[1]) : undefined;
 }
 

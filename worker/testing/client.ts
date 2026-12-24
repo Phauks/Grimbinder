@@ -11,6 +11,7 @@ import { env, exports } from 'cloudflare:workers';
 import { expect } from 'vitest';
 import {
 	PRIVACY_VERSION,
+	SESSION_COOKIE,
 	type SessionInfo,
 	type StartResponse
 } from '../../src/lib/features/account/account-protocol.ts';
@@ -31,9 +32,12 @@ export const SITE = 'http://localhost';
 /** The admin in `ADMIN_EMAILS` (vitest-project.ts). */
 export const ADMIN_EMAIL = 'admin@example.com';
 
+/** What `signIn` gives a new account; an account already there keeps its own. */
+export const FIRST_PASSWORD = 'first one, long enough';
+
 let devices = 0;
 
-/** One browser: its cookie, and an address of its own so rate limits don't mix between tests. */
+/** One browser: its cookies, and an address of its own so rate limits don't mix between tests. */
 export class Device {
 	cookie: string | undefined;
 	readonly address = `203.0.113.${++devices}`;
@@ -41,15 +45,16 @@ export class Device {
 	/** Sends a request as our own pages do: JSON, with our `Origin`. */
 	fetch(
 		path: string,
-		{ method = 'GET', body, raw, headers = {} }: RequestOptions = {}
+		{ method = 'GET', body, raw, headers = {}, redirect }: RequestOptions = {}
 	): Promise<Response> {
 		return app.fetch(
 			new Request(`${SITE}${path}`, {
 				method,
+				redirect,
 				headers: {
 					'CF-Connecting-IP': this.address,
 					...(method === 'GET' ? {} : { Origin: SITE, 'Content-Type': 'application/json' }),
-					...(this.cookie ? { Cookie: this.cookie } : {}),
+					...(this.cookiesFor(path) ? { Cookie: this.cookiesFor(path) } : {}),
 					...headers
 				},
 				...(raw ? { body: raw } : body === undefined ? {} : { body: JSON.stringify(body) })
@@ -89,6 +94,7 @@ export class Device {
 			email,
 			code,
 			acceptPrivacy: PRIVACY_VERSION,
+			password: FIRST_PASSWORD,
 			...extra
 		});
 		expect(answer.status).toBe(200);
@@ -97,9 +103,26 @@ export class Device {
 		return user!.id;
 	}
 
-	/** Keeps the session cookie of an answer, as a browser does. */
+	/** Keeps the cookies an answer sets, and drops the ones it clears, as a browser does. */
 	keepCookie(answer: Response): void {
-		this.cookie = answer.headers.get('Set-Cookie')?.split(';')[0];
+		const kept = new Map(this.held().map((held) => [held.split('=')[0], held]));
+		for (const set of answer.headers.getSetCookie()) {
+			const [held, ...rules] = set.split('; ');
+			if (rules.includes('Max-Age=0')) kept.delete(held.split('=')[0]);
+			else kept.set(held.split('=')[0], held);
+		}
+		this.cookie = kept.size ? [...kept.values()].join('; ') : undefined;
+	}
+
+	private held(): string[] {
+		return this.cookie?.split('; ') ?? [];
+	}
+
+	/** The cookies a browser sends to `path`: another account's only to `/api/auth`. */
+	private cookiesFor(path: string): string {
+		return this.held()
+			.filter((held) => held.startsWith(`${SESSION_COOKIE}=`) || path.startsWith('/api/auth/'))
+			.join('; ');
 	}
 
 	/** Who the server says is signed in here. */
@@ -114,6 +137,8 @@ interface RequestOptions {
 	/** Sent as it is, in place of `body`. */
 	raw?: Uint8Array<ArrayBuffer>;
 	headers?: Record<string, string>;
+	/** `manual` to see where an answer sends the browser, not the page there. */
+	redirect?: 'manual';
 }
 
 export async function signedIn(email: string, username?: string): Promise<Device & { id: string }> {
@@ -168,12 +193,13 @@ export class RoomPhone {
 		code: string,
 		role: 'host' | 'player' | 'town',
 		key = newKey(),
-		device = new Device()
+		device = new Device(),
+		hello: { host?: string; protocol?: number } = {}
 	): Promise<RoomPhone> {
 		const answer = await device.get(`/api/room/${code}`, { Upgrade: 'websocket' });
 		expect(answer.status).toBe(101);
 		const phone = new RoomPhone(answer.webSocket!, key);
-		phone.send({ type: 'hello', role, key, protocol: ROOM_PROTOCOL });
+		phone.send({ type: 'hello', role, key, protocol: ROOM_PROTOCOL, ...hello });
 		return phone;
 	}
 

@@ -2,6 +2,7 @@
 	import type { PublicGame } from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
+	import { languageName } from '#lib/i18n/language-name.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
@@ -9,9 +10,9 @@
 	import PingBars from './PingBars.svelte';
 	import {
 		dataText,
-		languageName,
 		regionName,
 		seatsText,
+		spectatorsAllowedText,
 		startsText,
 		talkText
 	} from './public-game-text.ts';
@@ -45,6 +46,8 @@
 	<dd>{talkText(game)}</dd>
 	<dt>{t('public-games.language')}</dt>
 	<dd>{languageName(game.listing.language)}</dd>
+	<dt>{t('public-games.spectators')}</dt>
+	<dd>{spectatorsAllowedText(game)}</dd>
 	<dt>{t('public-games.connection')}</dt>
 	<dd class="row">
 		<PingBars ms={ping} />{#if game.country}<span class="muted">{regionName(game.country)}</span

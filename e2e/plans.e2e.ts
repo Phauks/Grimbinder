@@ -23,6 +23,7 @@ test('an admin compares the plans, and nobody else sees them yet', async ({ page
 		'HD for the whole game'
 	]);
 	await expect(row('Record your games').getByRole('cell')).toHaveText(['No', 'Kept for 30 days']);
+	await expect(row('AI Helper').getByRole('cell')).toHaveText(['No', '100 asks a month']);
 	await expect(row('Space for your Workshop items').getByRole('cell')).toHaveText([
 		'300 MB',
 		'5 GB'

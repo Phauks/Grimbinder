@@ -5,7 +5,6 @@ import {
 	parseReportDraft,
 	parseReportGamePath,
 	parseReportIdPath,
-	parseReportMessagePath,
 	parseReportScriptPath,
 	PRIVATE_REPORT_KINDS,
 	REPORT_OPTIONAL_FIELDS,
@@ -20,9 +19,12 @@ import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { userStub } from './account/objects.ts';
 import { emailSender, reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
+import { reportedPost } from '../src/lib/core/forum/forum.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
-import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
-import { reportedRecording, takeDownRecording, type RecordingReportEnv } from './record/report.ts';
+import { forum } from './forum/api.ts';
+import { mayReadForum } from './forum/routes.ts';
+import type { MessagesRoutesEnv } from './messages/routes.ts';
+import { reportedRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportAbout, type AboutEnv } from './report-about.ts';
 import {
 	reportBox,
@@ -155,7 +157,12 @@ export async function handleReports(
 			const { chat, line } = draft.message;
 			const started = await reportedRecording(env.RECORDINGS, line);
 			if (started) message = { chat, line, text: started };
-		} else if (draft.message && sender && env.DATA) {
+		} else if (
+			draft.message &&
+			sender &&
+			env.DATA &&
+			(reportedThing(draft.message) !== 'post' || (await mayReadForum(env, url, sender)))
+		) {
 			const { chat, line } = draft.message;
 			const words = await env.DATA.messageSeenBy(sender.userId, chat, line).catch(() => null);
 			if (words === null) return text('Not available yet', 503);
@@ -165,7 +172,13 @@ export async function handleReports(
 		const now = Date.now();
 		const id = await box.add(draft, now, sender?.userId, message, about);
 		if (id === undefined) return text('Full', 503);
-		if (PRIVATE_REPORT_KINDS.includes(draft.kind)) later(tellAdmins(env, url, box, id, now));
+		if (PRIVATE_REPORT_KINDS.includes(draft.kind)) {
+			later(tellAdmins(env, url, box, id, now));
+			// Only once the admins have the report: what enough of them hide always waits for one.
+			const post = message && reportedPost(message.chat, message.line);
+			const writer = post && sender && (await forum(env)?.flag(post, sender.userId));
+			if (writer) await userStub(env, writer).moderate({ tell: { at: now, hidden: post.n } });
+		}
 		return Response.json({ id } satisfies CreatedReport, { status: 201, headers: noStore });
 	}
 
@@ -216,21 +229,6 @@ export async function handleReports(
 			await reportList(env, box, { userId: auth.userId, admin: true, ownTrusted: true }),
 			{ headers: noStore }
 		);
-	}
-	const messageId = parseReportMessagePath(url.pathname);
-	if (messageId !== undefined && request.method === 'DELETE') {
-		const message = await box.message(messageId);
-		if (message && reportedThing(message) === 'recording') {
-			if (!(await takeDownRecording(env, message.line)))
-				return text('Recordings are kept only on test builds', 503);
-			await box.messageDeleted(messageId);
-			return new Response(null, { status: 204, headers: noStore });
-		}
-		if (!message || !env.DATA) return text('Not found', 404);
-		const told = await env.DATA.takeDownMessage(message.chat, message.line);
-		await box.messageDeleted(messageId);
-		await tellAll(env, told);
-		return new Response(null, { status: 204, headers: noStore });
 	}
 	const id = parseReportIdPath(url.pathname);
 	if (id === undefined) return text('Not found', 404);

@@ -1,7 +1,7 @@
 /**
  * This device's call in the game on its screen (online play, Trevor 2026-12-17: "i meant actual
  * in-game"): the Storyteller's in the room they host, a player's in the room they joined. It
- * rides that room's own socket (VoiceCall), so it opens and closes with the screen.
+ * rides that room's own socket (VoiceCall), and goes on from one screen to the next (held-call.ts).
  */
 import { getContext, setContext, untrack } from 'svelte';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
@@ -16,19 +16,32 @@ import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callAge } from './call-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { CallVolumes } from './call-volumes.svelte.ts';
+import { captionsHere } from './captions/captions-model.svelte.ts';
+import { followCaptions } from './captions/follow-captions.svelte.ts';
 import { facesOf } from './faces-of.ts';
+import { callFloat } from './float/call-float.svelte.ts';
+import { setupClosed } from './setup-closed.svelte.ts';
 import { heardLines } from './heard-lines.svelte.ts';
 import { PushToTalk } from './push-to-talk.svelte.ts';
+import type { HostWaiting } from '#lib/features/room/host-waiting.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { RoomConduct } from './chat/conversations.ts';
-import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
+import type { VoiceCall, VoiceSocket } from './voice-call.svelte.ts';
+import { holdCall, letGoOfCall } from './held-call.ts';
 import { talkNow } from './talks/talk-now.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 
 const NONE: ReadonlyMap<string, CallFace> = new Map();
 
 export class GameCall {
-	call = $state.raw<VoiceCall>();
+	/** The room's own call; a waiting phone's is the waiting room's. */
+	main = $state.raw<VoiceCall>();
+	/** On the Storyteller's device, the waiting room's call beside it, while it is on. */
+	waiting = $state.raw<VoiceCall>();
+	/** The Storyteller is in the waiting room, so their voice and camera are there. */
+	inside = $state(false);
+	/** The call this device talks in now. */
+	readonly call = $derived(this.inside && this.waiting ? this.waiting : this.main);
 	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
 	player = $state.raw<RoomPlayer>();
 	/**
@@ -38,6 +51,18 @@ export class GameCall {
 	holdsSwitches = $state(false);
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
+	/**
+	 * This device stays out of the call until its set-up is done: its first call, which also asks
+	 * someone with no account their age. Not for a spectator who only listens, with nothing to set up.
+	 */
+	readonly needsSetup = $derived(
+		!!this.call?.on &&
+			this.call.status === 'ready' &&
+			!this.call.moderation.removed &&
+			this.call.maySend &&
+			!callAge.checking &&
+			(!callSettings.current.ready || callAge.needed)
+	);
 	/** How loud each person is on this device; none without a call. */
 	volumes = $state.raw<CallVolumes>();
 	/** Push to talk on this device, whether or not it is on. */
@@ -50,12 +75,16 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);
+	/** Somebody's camera is coming here now. */
+	readonly showsCameras = $derived(!!this.call?.remote.some((media) => media.kind === 'video'));
 	/** The private talk this device is in, while the call is on. */
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
 	);
-	/** This call can be captioned: it is on, and the server can. */
-	readonly captionable = $derived(!!this.call?.on && this.call.captions.state.available);
+	/** This call can be captioned: it is on, and this browser can. */
+	readonly captionable = $derived(!!this.call?.on && captionsHere());
+	/** The game's own names for captions to spell right, such as its script's characters. */
+	spelling = $state.raw<readonly string[]>([]);
 	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
 	readonly captioned = $derived(this.captionable && callSettings.current.captions);
 	/** The seats the Storyteller talks with privately, as this device was told (`voice-call`). */
@@ -82,13 +111,15 @@ function tableOf(player: RoomPlayer | undefined): TableNow {
 
 /**
  * The Transcript of `held`'s call: each line this device hears while its owner has it on, with
- * the night or day and whether it was said in private, both as they were when it was said.
+ * the night or day and whether it was said in private, both as they were when it was said. Never
+ * what is said in a waiting room, which is no part of the game.
  */
 function writeTranscript(held: GameCall, table: () => TableNow): void {
+	const own = $derived(held.main?.waitingRoom ? undefined : held.main);
 	const game = $derived(table().game);
 	const phase = $derived(JSON.stringify(transcriptPhase(table().phase) ?? null));
 	const inPrivate = $derived.by(() => {
-		const { view, you } = held.call ?? {};
+		const { view, you } = own ?? {};
 		if (!view) return false;
 		// By day everyone is told whom the Storyteller talks with; only those in it hear it.
 		return (
@@ -101,7 +132,7 @@ function writeTranscript(held: GameCall, table: () => TableNow): void {
 		moments = addMoment(moments, { at: Date.now(), ...(said && { phase: said }), inPrivate });
 	});
 	$effect(() => {
-		const call = held.call;
+		const call = own;
 		if (!call?.code) return;
 		const { code } = call;
 		const playing = game;
@@ -111,7 +142,7 @@ function writeTranscript(held: GameCall, table: () => TableNow): void {
 		});
 		call.captions.onLine = (line) => {
 			if (!callSettings.current.transcript) return;
-			heardLines.add(code, heardLine(line, call.names[line.speaker] ?? '', moments, Date.now()));
+			heardLines.add(code, heardLine(line, call.names[line.speaker] ?? '', moments));
 		};
 	});
 }
@@ -134,29 +165,80 @@ export function followGameCall(
 				switches?: VoiceSocket;
 				/** Nobody in the room is its Storyteller in the call: a party game, or the Room. */
 				noStoryteller?: boolean;
+				/** This phone waits to be let in: the call is the waiting room's. */
+				waitingRoom?: boolean;
 		  }
+		| { sample: () => VoiceCall }
 		| undefined,
 	role: 'host' | 'player',
 	conduct: () => RoomConduct | undefined,
-	table?: () => TableNow
+	table?: () => TableNow,
+	/** The waiting room of the room this device runs. */
+	waiting: () => HostWaiting | undefined = () => undefined
 ): GameCall {
 	const held = new GameCall(conduct);
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
-		const call = new VoiceCall(current.socket, role, current.code, current.switches);
+		// The Features page's call, which has no room behind it.
+		if ('sample' in current) {
+			const call = untrack(current.sample);
+			held.main = call;
+			return () => {
+				call.stop();
+				if (held.main === call) held.main = undefined;
+			};
+		}
+		const call = untrack(() =>
+			holdCall(current.socket, role, current.code, current.switches, current.waitingRoom)
+		);
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
 		call.noStoryteller = !!current.noStoryteller;
-		held.call = call;
+		held.main = call;
 		held.player = current.player;
 		held.holdsSwitches = !!current.switches;
 		held.volumes = new CallVolumes(current.code);
+		const leaveFloat = untrack(() => callFloat.follow(held));
 		return () => {
-			call.stop();
-			if (held.call === call) held.call = undefined;
+			leaveFloat();
+			letGoOfCall(call);
+			if (held.main === call) held.main = undefined;
 		};
+	});
+	// The Storyteller's device has the waiting room's call beside the room's, each with its own
+	// chats, and talks in one of them at a time.
+	$effect(() => {
+		const main = held.main;
+		const room = waiting();
+		if (!main || !room?.on) return;
+		const call = untrack(() => holdCall(room.voiceSocket, 'host', main.code, undefined, true));
+		call.beside = main;
+		main.beside = call;
+		held.waiting = call;
+		return () => {
+			// The next screen may have it already.
+			if (letGoOfCall(call)) main.beside = undefined;
+			held.waiting = undefined;
+		};
+	});
+	$effect(() => {
+		held.inside = !!waiting()?.inside;
+	});
+	let talkedIn: VoiceCall | undefined;
+	$effect(() => {
+		const call = held.call;
+		untrack(() => {
+			if (talkedIn && talkedIn !== call && talkedIn.wanted) talkedIn.leave();
+		});
+		talkedIn = call;
+	});
+	// With voice in the room's call, people are apart: a player's device plays the night sound too.
+	$effect(() => {
+		const { main, player } = held;
+		const apart = !!main && (main.room.voice || !!main.discord);
+		untrack(() => player?.sounds.hearApart(apart));
 	});
 	// Push to talk: silent from before it joins, and each time it comes on, until held.
 	$effect(() => held.talk.follow());
@@ -171,15 +253,14 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
-		// This device's first call: its set-up first, which also asks someone with no account their
-		// age, and closing that joins. Not for a spectator who only listens, with nothing to set up.
 		if (call.maySend && callAge.checking) return;
-		if ((!callSettings.current.ready || callAge.needed) && call.maySend) {
-			held.setupOpen = true;
-			return;
-		}
+		if (held.needsSetup) return;
 		const { mic, camera } = untrack(() => callSettings.current);
 		void call.join({ mic: mic || untrack(() => held.talk.on), camera });
+	});
+	// The set-up opens by itself once in each room; closed unanswered, it waits to be opened.
+	$effect(() => {
+		if (held.needsSetup && !setupClosed.in(held.call?.code)) held.setupOpen = true;
 	});
 	// Going into a private chat, by day or called by the Storyteller, and out of it, has the
 	// player's own sounds (a sound designer's list, 2026-12-22).
@@ -194,24 +275,34 @@ export function followGameCall(
 	});
 	writeTranscript(held, table ?? (() => tableOf(held.player)));
 	// Captions, read and of your own voice, are each person's choice on this device, for every
-	// room it joins (Trevor, 2026-12-22: "enabled per user"). The Transcript is made of the same
-	// lines, so either one asks for them.
+	// room it joins (Trevor, 2026-12-22: "enabled per user"). Its owner may agree to theirs on a
+	// device that can't write any itself.
 	$effect(() => {
 		const call = held.call;
-		if (!held.captionable || call?.status !== 'in') return;
-		const { captions, transcript, captionMe } = callSettings.current;
-		call.captions.follow({ read: captions || transcript, me: captionMe });
+		if (call?.on && call.status === 'in') call.captions.captionMe(callSettings.current.captionMe);
 	});
-	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
+	followCaptions(
+		() => held.call,
+		() => held.spelling
+	);
+	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data), but
+	// for the one the small call window shows.
 	$effect(() => {
 		const call = held.call;
 		if (!call) return;
+		const { showing, ready } = callFloat;
+		call.unseen.floating(showing, ready);
 		const follow = () => call.unseen.away(document.visibilityState === 'hidden');
 		follow();
 		document.addEventListener('visibilitychange', follow);
 		return () => document.removeEventListener('visibilitychange', follow);
 	});
 	return held;
+}
+
+/** Shows `held` to this component's descendants, drawn apart from its screen (FloatedCall). */
+export function showGameCall(held: GameCall): void {
+	setContext(KEY, held);
 }
 
 /** The game screen's call, when this component is inside one that follows it. */

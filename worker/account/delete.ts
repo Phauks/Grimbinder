@@ -4,6 +4,7 @@ import { endSubscriptions } from '../payments/providers.ts';
 import { reportBox } from '../report-box.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
+import { liveGameIndex } from '../live-games.ts';
 import { forgetOwned } from '../record/space.ts';
 import { forgetRecorded, recordingRooms } from '../record/recorded.ts';
 import { workshop } from '../workshop-api.ts';
@@ -12,7 +13,7 @@ import type { Env } from './routes.ts';
 
 /** Why an account with a paid subscription wasn't deleted. */
 export const SUBSCRIPTION_KEPT =
-	'Your subscription could not be cancelled, so your account is still here. Try again in a minute.';
+	'We couldn’t cancel your subscription, so we haven’t deleted your account. Try again in a minute.';
 
 /**
  * Deletes an account and everything stored for it, and frees its email and username: from
@@ -29,6 +30,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await forgetFriends(env, userId);
 	// It leaves every scheduled game, and the games it posted are cancelled.
 	await forgetSchedule(env, userId);
+	// The public games it wanted to hear about.
+	await liveGameIndex(env).setAlert(userId, null);
 	// What it published in the Workshop goes too, and its favourites stop counting.
 	await workshop(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.

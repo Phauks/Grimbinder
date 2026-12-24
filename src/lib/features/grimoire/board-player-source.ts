@@ -1,4 +1,5 @@
 import type { LoadedScript } from '#lib/core/data/index.ts';
+import type { GameLog } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import type { WatchedTable } from '#lib/core/sync/watched-table.ts';
 import type {
@@ -15,6 +16,8 @@ import type {
  */
 export interface BoardPlayerSource {
 	game: Game;
+	/** The game's log, for the players' History. */
+	log: GameLog;
 	/** The game's script, once the official data has loaded. */
 	script: LoadedScript | undefined;
 	logo: string | undefined;

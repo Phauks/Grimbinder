@@ -16,8 +16,18 @@
 import { BRAND, SITE_URL } from '../../src/lib/core/brand.ts';
 import { SWEEP_DAYS, UNUSED_YEARS } from '../../src/lib/features/account/unused-accounts.ts';
 import type { EmailDelivery } from '../../src/lib/features/account/account-protocol.ts';
+import { reports } from '../../src/lib/i18n/messages/en/reports.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
-import { EMAIL_PICTURE, emailHtml, emailText, type EmailContent } from './email-design.ts';
+import type { ActReason } from '../../src/lib/features/admin/act-protocol.ts';
+import type { Suspension } from '../../src/lib/features/account/notices.ts';
+import type { ReportRule } from '../../src/lib/features/reports/report-rules.ts';
+import {
+	EMAIL_PICTURE,
+	emailHtml,
+	emailText,
+	type EmailBlock,
+	type EmailContent
+} from './email-design.ts';
 
 /** The app's name as users see it, shared with the header. */
 const APP_NAME = shell['shell.appName'];
@@ -60,6 +70,23 @@ function designed(to: string, content: EmailContent): Email {
 	return { to, subject: content.subject, text: emailText(content), html: emailHtml(content) };
 }
 
+/**
+ * The code that makes an account. No link: the account needs the password typed on the device
+ * that asked for the code (Trevor, 2026-12-23).
+ */
+export function signUpEmail(to: string, code: string): Email {
+	return designed(to, {
+		subject: `${APP_NAME} code to create your account: ${code}`,
+		preview: 'Works for 10 minutes.',
+		heading: 'Create your account',
+		blocks: [
+			{ text: `Type this code in to finish making your account at ${APP_NAME}.` },
+			{ code },
+			{ note: 'The code works for 10 minutes. If you did not ask for this, ignore this email.' }
+		]
+	});
+}
+
 /** The sign-in code and link. */
 export function signInEmail(to: string, code: string, link: string): Email {
 	return designed(to, {
@@ -69,11 +96,11 @@ export function signInEmail(to: string, code: string, link: string): Email {
 		blocks: [
 			{ code },
 			{
-				text: 'Type it in on the device you are signing in on, or open this email there and press Sign in.'
+				text: 'Type it in on the device you’re using to sign in, or open this email there and press Sign in.'
 			},
 			{ button: 'Sign in', url: link, lead: 'Sign in:' },
 			{
-				note: 'Both work for 10 minutes. If you did not ask to sign in, ignore this email.'
+				note: 'Both work for 10 minutes. If you didn’t ask to sign in, ignore this email.'
 			}
 		]
 	});
@@ -86,9 +113,9 @@ export function changeEmailCode(to: string, code: string): Email {
 		preview: 'Works for 10 minutes.',
 		heading: 'Confirm your new email',
 		blocks: [
-			{ text: `Type this code in to make this the email address of your account at ${APP_NAME}.` },
+			{ text: `Type in this code to make this the email address of your account at ${APP_NAME}.` },
 			{ code },
-			{ note: 'The code works for 10 minutes. If you did not ask for this, ignore this email.' }
+			{ note: 'The code works for 10 minutes. If you didn’t ask for this, ignore this email.' }
 		]
 	});
 }
@@ -96,17 +123,17 @@ export function changeEmailCode(to: string, code: string): Email {
 /** The code that confirms the person signed in is the account's owner, before a big change. */
 export function confirmCode(to: string, code: string): Email {
 	return designed(to, {
-		subject: `${APP_NAME} code to confirm it is you: ${code}`,
+		subject: `${APP_NAME} code to confirm it’s you: ${code}`,
 		preview: 'Works for 10 minutes. Was this you?',
-		heading: 'Confirm it is you',
+		heading: 'Confirm it’s you',
 		blocks: [
 			{
-				text: `Someone signed in to your account at ${APP_NAME} wants to change its email address, password or API keys, or delete it. If that is you, type this code in.`
+				text: `Someone signed in to your account at ${APP_NAME} wants to change its email address, password or API keys, or delete it. If that’s you, type in this code.`
 			},
 			{ code },
 			{ text: 'The code works for 10 minutes.' },
 			{
-				note: 'If it is not you, do not share this code. Sign in and use "Sign out other devices" on your Account page.'
+				note: 'If it isn’t you, don’t share this code. Sign in and use "Sign out other devices" on your Account page.'
 			}
 		]
 	});
@@ -120,10 +147,10 @@ export function emailChangedNotice(to: string, newEmail: string): Email {
 		heading: 'Your email address was changed',
 		blocks: [
 			{
-				text: `Your account at ${APP_NAME} now uses a new address. This one can no longer sign in to it.`
+				text: `Your account at ${APP_NAME} now uses a new address. You can no longer sign in with this one.`
 			},
 			{ facts: [['New address', newEmail]] },
-			{ text: `If you did not do this, write to us at ${BRAND.supportEmail}.` }
+			{ text: `If you didn’t do this, write to us at ${BRAND.supportEmail}.` }
 		]
 	});
 }
@@ -141,6 +168,70 @@ export function reportEmail(to: string, id: number): Email {
 	});
 }
 
+/** Whether a report led to a decision (never whose), and how to have it looked at again. */
+const lookAgain = (reported: boolean): EmailBlock => ({
+	text: `${reported ? 'Someone reported this.' : 'We found this ourselves.'} A person decided this, not a program. If you think we got it wrong, write to us at ${BRAND.supportEmail} and we will look at it again.`
+});
+const ruleText = (rule: ReportRule) => reports[`reports.rule.${rule}`];
+
+/** An admin suspended the account; the app says the same (features/account/NoticeDialog.svelte). */
+export function suspendedEmail(
+	to: string,
+	{ until, rule, reason }: Pick<Suspension, 'until' | 'rule' | 'reason'>,
+	reported: boolean
+): Email {
+	return designed(to, {
+		subject: `Your ${APP_NAME} account is suspended`,
+		preview: 'What happened, how long it lasts, and how to ask us to look again.',
+		heading: 'Your account is suspended',
+		blocks: [
+			{
+				facts: [
+					['Until', until === null ? 'No end date' : new Date(until).toUTCString()],
+					['Rule broken', ruleText(rule)],
+					['What happened', reason]
+				]
+			},
+			{
+				text: "While it lasts you can't send messages to other accounts, join calls, list or join public games, write in a public game's chat, or post in the Workshop. You can still play on your own device, and download or delete your account."
+			},
+			lookAgain(reported)
+		]
+	});
+}
+
+/** An admin deleted the account, for a rule it broke or because its person asked. */
+export function deletedEmail(
+	to: string,
+	rule: ActReason | undefined,
+	reason: string,
+	reported: boolean
+): Email {
+	const broken = rule && rule !== 'asked' ? rule : undefined;
+	return designed(to, {
+		subject: `Your ${APP_NAME} account was deleted`,
+		preview: broken ? 'What happened, and how to ask us to look again.' : 'As you asked.',
+		heading: 'Your account was deleted',
+		blocks: broken
+			? [
+					{ text: `We deleted your ${APP_NAME} account, with everything saved to it.` },
+					{
+						facts: [
+							['Rule broken', ruleText(broken)],
+							['What happened', reason]
+						]
+					},
+					lookAgain(reported)
+				]
+			: [
+					{
+						text: `We deleted your ${APP_NAME} account, with everything saved to it, as you asked.`
+					},
+					{ text: `If you didn’t ask for this, write to us at ${BRAND.supportEmail}.` }
+				]
+	});
+}
+
 /** An account nobody used for two years: it goes unless someone signs in (time-limits.ts). */
 export function unusedAccountEmail(to: string): Email {
 	return designed(to, {
@@ -152,7 +243,7 @@ export function unusedAccountEmail(to: string): Email {
 				text: `Nobody has used it for ${UNUSED_YEARS} years, so it will be deleted with everything saved to it. To keep it, sign in once.`
 			},
 			{ button: 'Keep my account', url: `${SITE_URL}/account`, lead: 'Keep my account:' },
-			{ note: 'If you no longer want it, you do not need to do anything.' }
+			{ note: 'If you no longer want it, you don’t need to do anything.' }
 		]
 	});
 }

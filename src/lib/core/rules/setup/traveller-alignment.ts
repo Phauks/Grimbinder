@@ -7,7 +7,8 @@
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { alignmentOf, isTraveller } from '#lib/core/model/selectors.ts';
+import { hostPicksTeam, isLatePlayer } from '#lib/core/model/late-players.ts';
+import { alignmentOf, isTraveller, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 
@@ -17,7 +18,10 @@ export const TRAVELLER_ALIGNMENT_STEP = 'traveller-alignment';
 /** Travellers whose alignment is not set, in seating order. */
 export function travellersWithoutAlignment(game: Game, characters: CharacterLookup): SeatId[] {
 	return game.seating.filter(
-		(s) => isTraveller(game, s, characters) && alignmentOf(game, s) === undefined
+		(s) =>
+			alignmentOf(game, s) === undefined &&
+			isLatePlayer(game, s, characters) &&
+			hostPicksTeam(game, game.seats[s], typeOf(game, s, characters))
 	);
 }
 

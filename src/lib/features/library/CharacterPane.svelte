@@ -10,8 +10,9 @@
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import type { GameData } from '#lib/core/data/index.ts';
 	import ChangeKind from './ChangeKind.svelte';
+	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
-	import { entry, type ItemActions } from './item-actions.ts';
+	import { entry, languagesEntry, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import { itemJson } from './item-files.ts';
@@ -44,6 +45,7 @@
 				downloadJson(fileNameFor(fields.name, 'character'), itemJson(characterKey(saved.savedId)))
 			),
 			entry('publish', () => (publishing = true)),
+			languagesEntry(characterKey(saved.savedId)),
 			entry('changeKind', () => (changingKind = true)),
 			entry('delete', () => (deleting = true))
 		]
@@ -51,6 +53,7 @@
 
 	function remove() {
 		// Deleted before closing: closing unmounts this pane.
+		forgetLanguages(characterKey(saved.savedId));
 		savedCharacters.remove(saved.savedId);
 		open = false;
 	}

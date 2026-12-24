@@ -11,6 +11,11 @@ export const publicGames = {
 	'public-games.game': 'Game',
 	'public-games.allGames': 'All games',
 	'public-games.language': 'Language',
+	'public-games.spectators': 'Spectators',
+	'public-games.spectatorsAllowed': 'Allowed',
+	'public-games.spectatorsNo': 'No',
+	'public-games.spectatorsNotAllowed': 'Not allowed',
+	'public-games.noSpectators': 'No spectators',
 	'public-games.anyLanguage': 'Any language',
 	'public-games.freeSeat': 'Has a free seat',
 	'public-games.tags': 'Tags',
@@ -18,7 +23,7 @@ export const publicGames = {
 		one: 'Show {count}',
 		other: 'Show {count}'
 	},
-	'public-games.loadFailed': 'Could not load Public games. Check the connection and try again.',
+	'public-games.loadFailed': 'Couldn’t load Public games. Check your connection and try again.',
 	// The list's columns.
 	'public-games.colHost': 'Host',
 	'public-games.colCode': 'Code',
@@ -41,11 +46,15 @@ export const publicGames = {
 	'public-games.ms': '{ms} ms',
 	'public-games.pingUnknown': 'Not measured',
 	// The host's chosen tags, the same words on every listing.
-	'public-games.tag.beginners': 'Beginners welcome',
+	'public-games.tag.new': 'New players welcome',
 	'public-games.tag.experienced': 'Experienced only',
 	'public-games.tag.teaching': 'Teaching game',
 	'public-games.tag.casual': 'Casual',
+	'public-games.tag.recorded': 'Recorded or streamed',
+	'public-games.tag.new-storyteller': 'New Storyteller',
 	'public-games.tag.homebrew': 'Homebrew characters',
+	'public-games.players': 'Players',
+	'public-games.playersEveryone': 'Everyone',
 	'public-games.talk': 'Talk',
 	'public-games.talkVoice': 'Voice',
 	'public-games.talkVideo': 'Voice and video',
@@ -70,7 +79,7 @@ export const publicGames = {
 	'public-games.backToList': 'Public games',
 	// Public games need an account, so players can report and block each other.
 	'public-games.signInBody':
-		'Public games need an account, so players can report and block each other. Games you join with a code from a friend don’t.',
+		'You need an account to play public games, so that players can report and block each other. You don’t need one to join a friend’s game with a code.',
 	// The Storyteller's listing, from New game and the game's Session.
 	'public-games.listing': 'Public listing',
 	// New game's Visibility card: Public lists the game as it starts, Private (off) doesn't.
@@ -82,7 +91,23 @@ export const publicGames = {
 	'public-games.description': 'Description',
 	'public-games.table': 'Table',
 	'public-games.listRefusedAge': 'Public games are for people {age} or over.',
+	'public-games.listRefusedSuspended':
+		'Your account is suspended, so it can’t list games in Public games.',
 	'public-games.listRefusedSignIn': 'Sign in to list this game in Public games.',
 	'public-games.listRefusedInvalid': 'Give the game a name, then try again.',
-	'public-games.listOffline': 'Not connected. The listing is sent when the room is back.'
+	'public-games.listOffline': 'Not connected. The listing is sent when the room is back.',
+	'public-games.alerts': 'Game alerts',
+	'public-games.alerts.tell': 'Tell me when a game opens',
+	'public-games.alerts.games': 'Games',
+	'public-games.alerts.anyGame': 'Any game',
+	'public-games.alerts.languages': 'Languages',
+	'public-games.alerts.days': 'Days',
+	'public-games.alerts.anyDay': 'Any day',
+	'public-games.alerts.from': 'From',
+	'public-games.alerts.until': 'Until',
+	'public-games.alerts.on': 'Game alerts are on',
+	'public-games.alerts.off': 'Game alerts are off',
+	'public-games.alerts.failed': "Couldn't change your game alerts",
+	'public-games.alerts.signIn': 'Sign in to hear when a game opens.',
+	'public-games.push.title': '{name} is open'
 } as const;

@@ -22,23 +22,12 @@ describe('voice protocol: chat channels', () => {
 });
 
 describe('voice protocol: transcription', () => {
-	it("reads the game's names cleaned, from the Storyteller alone", () => {
-		const words = parseVoiceMessage({
-			type: 'voice-caption-words',
-			words: [' Imp ', 'Imp', 3, 'Chef']
-		});
-		expect(words).toEqual({ type: 'voice-caption-words', words: ['Imp', 'Chef'] });
-		expect(storytellerOnly(words!)).toBe(true);
-		expect(parseVoiceMessage({ type: 'voice-caption-words' })).toBeNull();
-	});
-
-	it('lets anyone read captions, and caption their own voice', () => {
-		for (const type of ['voice-captions', 'voice-transcribe-me']) {
-			const message = parseVoiceMessage({ type, on: true });
-			expect(message).toEqual({ type, on: true });
-			expect(storytellerOnly(message!)).toBe(false);
-			expect(parseVoiceMessage({ type, on: 'yes' })).toBeNull();
-		}
+	it('lets anyone have their own voice captioned', () => {
+		const type = 'voice-transcribe-me';
+		const message = parseVoiceMessage({ type, on: true });
+		expect(message).toEqual({ type, on: true });
+		expect(storytellerOnly(message!)).toBe(false);
+		expect(parseVoiceMessage({ type, on: 'yes' })).toBeNull();
 	});
 
 	it('lets anyone agree to be recorded, but only the Storyteller turn recording on', () => {
@@ -219,16 +208,6 @@ describe('voice protocol: your own camera and microphone', () => {
 			expect(storytellerOnly(off!)).toBe(false);
 			expect(parseVoiceMessage({ type })).toBeNull();
 		}
-	});
-
-	it("lets any device raise its own hand, and only the Storyteller lower another's", () => {
-		const raise = parseVoiceMessage({ type: 'voice-hand', on: true, member: 'bob' });
-		expect(raise).toEqual({ type: 'voice-hand', on: true });
-		expect(storytellerOnly(raise!)).toBe(false);
-		const lower = parseVoiceMessage({ type: 'voice-lower-hand', member: 'bob' });
-		expect(lower).toEqual({ type: 'voice-lower-hand', member: 'bob' });
-		expect(storytellerOnly(lower!)).toBe(true);
-		expect(parseVoiceMessage({ type: 'voice-lower-hand' })).toBeNull();
 	});
 });
 

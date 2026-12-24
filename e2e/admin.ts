@@ -18,3 +18,19 @@ export async function signIn(page: Page, email: string, username = newUsername()
 export function listedAdmin(testInfo: TestInfo, n: number): string {
 	return `${testInfo.project.name}-admin-${n}@example.com`;
 }
+
+/** Fills in why on the sheet `title` that an admin action asks with, and does it. */
+export async function sayWhy(
+	page: Page,
+	title: string,
+	button: string,
+	rule = 'Spam, or attacks on the app'
+) {
+	const sheet = page.getByRole('dialog', { name: title });
+	await sheet.getByRole('combobox', { name: 'Rule broken' }).tap();
+	await page.getByRole('option', { name: rule }).tap();
+	const reason = sheet.getByRole('textbox', { name: "What happened (they'll see this)" });
+	if (await reason.isEnabled()) await reason.fill('You sent adverts to strangers.');
+	await sheet.getByRole('button', { name: button, exact: true }).tap();
+	await expect(sheet).toBeHidden();
+}

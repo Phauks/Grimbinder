@@ -4,15 +4,16 @@
 	import { madeFontsOf, rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { useMadeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
-	import type { PublicDay, PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
-	import type { PlayerGrimTown } from './player-grim-town.ts';
+	import type { PublicHistory } from '#lib/core/sync/public-history.ts';
+	import type { PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
+	import { finalGrimoireOf, type PlayerGrimTown } from './player-grim-town.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import PlayerDay from './PlayerDay.svelte';
+	import PlayerHistory from './PlayerHistory.svelte';
 	import PlayerNotes from './PlayerNotes.svelte';
 	import PlayerPane from './PlayerPane.svelte';
 	import PlayerScriptTabs from './PlayerScriptTabs.svelte';
@@ -51,8 +52,8 @@
 		session?: Snippet;
 		/** A card floating over the game screen (PlayerPane). */
 		notice?: Snippet;
-		/** The day as the town saw it, from a phone's room; the Storyteller's comes with `town`. */
-		day?: { seats: readonly PublicSeat[]; today: PublicDay };
+		/** The game as the town saw it, from a phone's room; the Storyteller's comes with `town`. */
+		history?: { seats: readonly PublicSeat[]; history: PublicHistory };
 	}
 
 	let {
@@ -71,7 +72,7 @@
 		actions,
 		session,
 		notice,
-		day
+		history
 	}: Props = $props();
 
 	// The room's game has its chat beside the player's notes (Trevor, 2026-12-17: messages are
@@ -83,7 +84,12 @@
 	const notesTown = $derived(town && { seats: town.seats, guessKey: town.guessKey, now: town.now });
 	/** The Grimoire this player looks at for their night step, in place of their town (plan M161). */
 	const looking = $derived(game && !town ? joinedRoom.player : undefined);
-	const townDay = $derived(town?.today ? { seats: town.seats, today: town.today } : day);
+	const told = $derived(town?.history ? { seats: town.seats, history: town.history } : history);
+	/** The finished grimoire once the Storyteller shares it: History then tells the whole game. */
+	const final = $derived.by(() => {
+		const sent = game ? finalGrimoireOf(town, joinedRoom.player, undefined) : undefined;
+		return sent && !sent.live ? sent : undefined;
+	});
 	// Players' phones say the game's own words too.
 	useGameWords(() => rulesetOf(script));
 	useMadeFonts(() => madeFontsOf(script));
@@ -99,7 +105,7 @@
 		{ruleCharacters}
 		{grim}
 		{notes}
-		day={townDay ? dayView : undefined}
+		history={told || final ? historyView : undefined}
 		chat={call ? chatView : undefined}
 		{chatUnread}
 		{status}
@@ -140,7 +146,9 @@
 {/snippet}
 {#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
 {#snippet chatView()}<ChatHere />{/snippet}
-{#snippet dayView()}{#if townDay}<PlayerDay
-			seats={townDay.seats}
-			today={townDay.today}
-		/>{/if}{/snippet}
+{#snippet historyView()}{#if final}{#await import('#lib/features/grimoire/SharedStory.svelte') then { default: SharedStory }}<SharedStory
+				grimoire={final.grimoire}
+				ended={final.ended}
+				town={townHistory}
+			/>{/await}{:else}{@render townHistory()}{/if}{/snippet}
+{#snippet townHistory()}{#if told}<PlayerHistory {...told} />{/if}{/snippet}

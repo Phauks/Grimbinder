@@ -30,6 +30,7 @@ import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
 import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
+import { playerStats } from '#lib/i18n/messages/en/player-stats.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
 import { helper } from '#lib/i18n/messages/en/helper.ts';
@@ -57,12 +58,14 @@ import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
+import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
 import { nominationClock } from '#lib/i18n/messages/en/nomination-clock.ts';
 import { themes } from '#lib/i18n/messages/en/themes.ts';
+import { languages } from '#lib/i18n/messages/en/languages.ts';
 import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
@@ -85,6 +88,7 @@ export const en = {
 	...fonts,
 	...setup,
 	...latePlayer,
+	...playerStats,
 	...picker,
 	...errors,
 	...reports,
@@ -107,6 +111,7 @@ export const en = {
 	...friends,
 	...groups,
 	...messages,
+	...discord,
 	...forum,
 	...joinRules,
 	...scriptBuilder,
@@ -142,6 +147,7 @@ export const en = {
 	...workshop,
 	...art,
 	...achievements,
+	...languages,
 	...laurels,
 	...themes,
 	...nominationClock,

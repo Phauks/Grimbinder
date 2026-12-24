@@ -39,6 +39,12 @@ async function openGrimoire(page: Page) {
 test('a feature opens in a sheet, in the demo game under way', async ({ page }) => {
 	await page.goto('/features');
 	await expect(page.getByRole('heading', { name: 'Features', level: 1 })).toBeVisible();
+	// Counted from the list on show, so a new feature in the group doesn't change the test.
+	await expect(row(page, 'day-timer')).toBeVisible();
+	const listed = await page
+		.locator('[data-showcase]')
+		.evaluateAll((rows) => rows.map((r) => r.getAttribute('data-showcase')));
+	const place = listed.indexOf('day-timer') + 1;
 	await row(page, 'day-timer').tap();
 	const sheet = page.getByRole('dialog', { name: 'Day timer' });
 	await expect(sheet).toBeVisible();
@@ -46,7 +52,7 @@ test('a feature opens in a sheet, in the demo game under way', async ({ page }) 
 	await expect(frameOf(page).getByText('Hal', { exact: true }).first()).toBeAttached();
 	// The timer is ringed, and the arrows and the way on are on screen under the app.
 	await expect(ring(page)).toBeVisible();
-	await expect(sheet.getByTestId('showcase-place')).toHaveText('5 of 18');
+	await expect(sheet.getByTestId('showcase-place')).toHaveText(`${place} of ${listed.length}`);
 	await expect(sheet.getByTestId('showcase-open')).toBeInViewport({ ratio: 1 });
 
 	// Using the app in the sheet keeps the sheet.
@@ -58,7 +64,7 @@ test('a feature opens in a sheet, in the demo game under way', async ({ page }) 
 
 	await sheet.getByRole('button', { name: 'Next feature' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Votes' })).toBeVisible();
-	await expect(page.getByTestId('showcase-place')).toHaveText('6 of 18');
+	await expect(page.getByTestId('showcase-place')).toHaveText(`${place + 1} of ${listed.length}`);
 });
 
 test('groups and the search list what there is', async ({ page }) => {
