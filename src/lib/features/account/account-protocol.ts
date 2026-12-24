@@ -6,7 +6,7 @@
  * string (Worker logs keep query strings); sign-in links carry their token in the URL hash,
  * which never reaches the server.
  */
-import type { GivenPlan } from '../../core/payments/given-plan.ts';
+import type { GivenPlan, WaitingGift } from '../../core/payments/given-plan.ts';
 import type { AccountNotice, Suspension } from './notices.ts';
 
 /** Sign-in codes are this many digits. */
@@ -130,8 +130,10 @@ export interface AccountUser {
 	createdAt: number;
 	/** An admin suspended it, and it isn't over (notices.ts). */
 	suspended?: Suspension;
-	/** The Pro an admin gave it free, while it lasts. */
+	/** The Pro an admin, a group or a friend gave it, while it lasts. */
 	given?: GivenPlan;
+	/** A friend's gift of Pro that starts when its other Pro ends. */
+	gift?: WaitingGift;
 	/** What admins decided that the person hasn't read yet. */
 	notices?: AccountNotice[];
 }

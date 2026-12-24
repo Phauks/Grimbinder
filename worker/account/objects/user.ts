@@ -23,6 +23,7 @@ import {
 	savedFeedback
 } from '../../../src/lib/core/feedback/index.ts';
 import type { AccountKey, KeyRequest } from '../../../src/lib/features/account/account-keys.ts';
+import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
@@ -48,6 +49,7 @@ import {
 } from './look.ts';
 import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
 import { storedSessions, type AccountKept } from './kept.ts';
+import { changeGift, GIFT_TABLES, giftsGiven, giftsReceived, type GiftChange } from './gifts.ts';
 import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
@@ -100,7 +102,14 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	private createTables(): void {
 		this.sql.exec(
-			[USER_TABLES, USE_TABLE, OLD_NAMES_TABLE, votes.VOTES_TABLE, MODERATION_TABLES].join(';')
+			[
+				USER_TABLES,
+				USE_TABLE,
+				OLD_NAMES_TABLE,
+				votes.VOTES_TABLE,
+				MODERATION_TABLES,
+				GIFT_TABLES
+			].join(';')
 		);
 		createSubscriptions(this.sql);
 		this.files.createTable();
@@ -665,6 +674,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			privacy: this.privacy(),
 			sessions: storedSessions(await this.sessions('')),
 			subscriptions: await this.subscriptions(),
+			gifts: { given: giftsGiven(this.sql), received: giftsReceived(this.sql) },
 			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
 			oldUsernames: oldNames(this.sql, Date.now()),
@@ -682,6 +692,17 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!this.user()) return false;
 		writeSubscription(this.sql, subscription, askedAt);
 		return true;
+	}
+
+	/** Pro a friend bought it, or it bought a friend (gifts.ts); false when it doesn't exist. */
+	async gift(change: GiftChange): Promise<boolean> {
+		if (!this.user()) return false;
+		changeGift(this.sql, change, (tell) => moderate(this.sql, { tell }));
+		return true;
+	}
+
+	async giftsGiven(): Promise<KeptGift[]> {
+		return giftsGiven(this.sql);
 	}
 
 	/** How many times the account asked the Helper in `month` (core/helper/helper.ts). */

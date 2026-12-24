@@ -9,6 +9,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { payments } from './payments-client.ts';
 	import SubscribeSheet from './SubscribeSheet.svelte';
 
@@ -24,6 +25,7 @@
 	let status = $state.raw<PaymentsStatus>();
 	let buying = $state(false);
 	let signIn = $state(false);
+	let giving = $state(false);
 	/** Nothing for someone who has Pro already. */
 	const offers = $derived(status && !status.subscribed ? status.plans : []);
 	$effect(() => {
@@ -108,6 +110,9 @@
 			<!-- Always in place, and disabled while nothing is on sale. -->
 			<div class="get">
 				{#if account.status === 'signed-in'}
+					<Button icon="friends" onclick={() => (giving = true)} disabled={!status?.plans.length}
+						>{t('plans.gift.title')}</Button
+					>
 					<Button variant="accent" onclick={() => (buying = true)} disabled={!offers.length}
 						>{status?.subscribed ? t('plans.have') : t('plans.get')}</Button
 					>
@@ -117,6 +122,7 @@
 			</div>
 			<p class="small">{t('plans.small')}</p>
 		</div>
+		<LazyDialog load={() => import('./GiftSheet.svelte')} bind:open={giving} />
 		{#if offers.length}<SubscribeSheet bind:open={buying} {offers} />{/if}
 		<!-- What is on sale opens once it is read for the account. -->
 		<SignInSheet bind:open={signIn} reason={t('plans.signIn')} onSignedIn={() => (buying = true)} />
@@ -192,6 +198,7 @@
 	}
 	.get {
 		display: grid;
+		gap: var(--space-3);
 	}
 	.small {
 		font-size: 0.9rem;
@@ -199,6 +206,7 @@
 	}
 	@media (min-width: 40rem) {
 		.get {
+			grid-auto-flow: column;
 			justify-content: end;
 		}
 	}

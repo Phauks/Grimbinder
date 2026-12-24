@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
@@ -11,6 +12,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -44,6 +46,9 @@
 	/** A Block or Remove waiting for its confirmation. */
 	let asked = $state<Asked | undefined>();
 	let asking = $state(false);
+	/** Buying Pro for a friend: on, and who for. Admins only until Pro opens. */
+	let giving = $state(false);
+	let giveTo = $state('');
 
 	/** A username from a scanned friend code's link, filled into Add friend. */
 	let linked = $state('');
@@ -133,6 +138,18 @@
 	<Menu
 		label={t('friends.actionsFor', { name: nameOf(other) })}
 		items={[
+			...(PLANS_OPEN || account.admin
+				? [
+						{
+							value: 'give',
+							label: t('friends.givePro'),
+							onSelect: () => {
+								giveTo = other.id;
+								giving = true;
+							}
+						}
+					]
+				: []),
 			{ value: 'remove', label: t('friends.remove'), onSelect: () => ask('remove', other) },
 			{ value: 'block', label: t('friends.block'), onSelect: () => ask('block', other) }
 		]}
@@ -169,6 +186,11 @@
 	/>
 {/snippet}
 
+<LazyDialog
+	load={() => import('#lib/features/plans/GiftSheet.svelte')}
+	bind:open={giving}
+	to={giveTo}
+/>
 <Page title={t('friends.title')}>
 	{#snippet actions()}
 		<IconButton

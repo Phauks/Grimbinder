@@ -99,11 +99,13 @@ Paid subscriptions sit behind one interface, `PaymentProvider` (`src/lib/core/pa
 
 To turn Stripe on, with a [sandbox](https://docs.stripe.com/sandboxes)'s keys first:
 
-1. In Stripe, make a product with a price per plan, and an event destination (webhook) with the **Snapshot** payload at `https://<the app's address>/api/payments/notices/stripe-test` (`/stripe` with live keys) for the `customer.subscription.*` events.
+1. In Stripe, make a product with a price per plan, and an event destination (webhook) with the **Snapshot** payload at `https://<the app's address>/api/payments/notices/stripe-test` (`/stripe` with live keys) for the `customer.subscription.*` events, and `payment_intent.succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` for gifts.
 2. Set the secrets with `npx wrangler secret put`: `STRIPE_KEY` (Checkout Sessions, Customer portal, Subscriptions and Refunds: write; Prices, Invoices, Payment Intents and Charges: read) and `STRIPE_NOTICE_SECRET` (the destination's signing secret).
-3. Set the vars in `wrangler.jsonc`: `STRIPE_PRICES` (`monthly=price_...,yearly=price_...`), `STRIPE_FEES` (below), `STRIPE_MANAGED` (`on` makes Stripe the seller, which handles sales tax: Trevor's choice, 2026-12-24) and, last, `PAYMENT_PROVIDER` (`stripe-test`, or `stripe` with live keys). Removing `PAYMENT_PROVIDER` stops new purchases and leaves the ones made running.
+3. Set the vars in `wrangler.jsonc`: `STRIPE_PRICES` (`monthly=price_...,yearly=price_...`), `STRIPE_FEES` and `STRIPE_GIFT_FEES` (below), `STRIPE_MANAGED` (`on` makes Stripe the seller, which handles sales tax: Trevor's choice, 2026-12-24) and, last, `PAYMENT_PROVIDER` (`stripe-test`, or `stripe` with live keys). Removing `PAYMENT_PROVIDER` stops new purchases and leaves the ones made running.
 
 People can choose to cover the payment fees, which is a second, higher price for the same plan rather than a card surcharge: the same whatever they pay with, and off unless they turn it on. Set `STRIPE_FEES` to what Stripe takes (`7.1%+30` is 2.9% + 30 cents for the card, 3.5% for Managed Payments and 0.7% for subscriptions), make a second price in Stripe that leaves the plan's price after them ($5.70 for $5.00, $54.14 for $50.00), and add it after a slash: `monthly=price_.../price_...`. A second price that isn't exactly the sum people see is never offered, and the Worker's log says what it should be. It isn't offered in the UK or the European Economic Area, which ban charging for paying by card (`src/lib/core/payments/covered-fees.ts`).
+
+Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts.
 
 Ending a plan early gives back what `src/lib/core/payments/refunds.ts` says: all of a payment for 14 days, a renewal's too, and after that the whole months left of a yearly one, with sales tax and covered fees included. It goes back to the card it came from, and Stripe emails the receipt.
 

@@ -34,6 +34,7 @@ export const friends = {
 	'friends.decline': 'Decline',
 	'friends.cancel': 'Cancel request',
 	'friends.remove': 'Remove friend',
+	'friends.givePro': 'Give Pro',
 	'friends.block': 'Block',
 	'friends.unblock': 'Unblock',
 	'friends.actionsFor': 'Actions for {name}',

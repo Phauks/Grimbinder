@@ -3,9 +3,12 @@ import {
 	CANCEL_API,
 	CHECKOUT_API,
 	COVER_FEES_API,
+	GIFT_REFUND_API,
+	GIFTS_API,
 	MANAGE_API,
 	PAYMENTS_API,
 	REFUND_API,
+	type GiftsStatus,
 	type PaymentsPage,
 	type PaymentsRefund,
 	type PaymentsStatus
@@ -35,6 +38,12 @@ export const payments = {
 	refund: () => call<PaymentsRefund>(REFUND_API),
 	/** Undefined when `back` is no longer what comes back, with nothing done. */
 	refundAndEnd: (back: number) => unless(409, call<PaymentsStatus>(REFUND_API, 'POST', { back })),
+	/** Undefined while payments are off. */
+	gifts: () => unless(404, call<GiftsStatus>(GIFTS_API)),
+	/** Starts the payment for a friend's gift. */
+	give: (to: string, plan: string, coversFees: boolean) =>
+		call<PaymentsPage>(GIFTS_API, 'POST', { to, plan, coversFees }),
+	refundGift: (id: string) => call<GiftsStatus>(GIFT_REFUND_API, 'POST', { id }),
 	/** Asks first who is there, since the page shows cards and receipts. */
 	manage: () => withIdentity(() => call<PaymentsPage>(MANAGE_API, 'POST'))
 };

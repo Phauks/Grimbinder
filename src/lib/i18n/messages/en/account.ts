@@ -362,6 +362,10 @@ export const account = {
 	'account.notice.give-proGroupHow':
 		'The group’s owner and our admins can see that you have it. You can give it back on the group’s page.',
 	'account.notice.take-proGroup': 'Your Pro from {group} has ended',
+	'account.notice.give-proGift': '{name} gave you Pro',
+	'account.notice.take-proGift': 'The Pro from {name} has ended',
+	'account.notice.giftUntil': '{length}, until {date}',
+	'account.notice.giftWaits': '{length}, starting when the Pro you have now ends',
 	'account.notice.thanks': 'Thank you for',
 	'account.notice.howLong': 'How long',
 	'account.notice.take-pro': 'The Pro we gave you has ended',

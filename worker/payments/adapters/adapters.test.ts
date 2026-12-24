@@ -18,6 +18,7 @@ const PRICES: Record<string, [number, 'month' | 'year']> = {
 	price_wrong: [599, 'month']
 };
 const FEES = { rate: 0.071, fixed: 30 };
+const GIFT_FEES = { rate: 0.064, fixed: 30 };
 
 /** Enough of Stripe's API, in the shapes its reference gives, to buy, read, cancel and refund. */
 function fakeStripe() {
@@ -25,10 +26,33 @@ function fakeStripe() {
 	const sold = new Map<string, Record<string, unknown>>();
 	const charge = { amount_refunded: 0, disputed: false };
 	const refunds = new Set<string>();
+	/** Payments that stand alone, by id: a gift's. */
+	const intents = new Map<string, Record<string, unknown>>();
 	const send = async (url: string, init: RequestInit): Promise<Response> => {
 		const path = url.replace('https://api.stripe.com/v1', '');
 		const fields = new URLSearchParams(init.body as string | undefined);
 		calls.push({ method: init.method!, path, fields, headers: new Headers(init.headers) });
+		if (path === '/checkout/sessions' && fields.get('mode') === 'payment') {
+			const id = `pi_gift_${intents.size + 1}`;
+			const metadata = Object.fromEntries(
+				[...fields].flatMap(([name, value]) => {
+					const key = /^payment_intent_data\[metadata\]\[(\w+)\]$/.exec(name)?.[1];
+					return key ? [[key, value]] : [];
+				})
+			);
+			intents.set(id, {
+				id,
+				status: 'succeeded',
+				amount_received: Number(fields.get('line_items[0][price_data][unit_amount]')),
+				currency: fields.get('line_items[0][price_data][currency]'),
+				created: PAID,
+				metadata,
+				latest_charge: { ...charge, created: PAID + 60 }
+			});
+			return Response.json({ url: `https://checkout.stripe.com/c/pay/${id}` });
+		}
+		const intent = intents.get(path.replace(/^\/payment_intents\/|\?.*$/g, ''));
+		if (intent) return Response.json(intent);
 		if (path === '/checkout/sessions') {
 			const id = `sub_${sold.size + 1}`;
 			sold.set(id, {
@@ -82,7 +106,8 @@ function fakeStripe() {
 			return Response.json({ latest_charge: charge });
 		if (path === '/refunds') {
 			const key = calls.at(-1)!.headers.get('Idempotency-Key')!;
-			if (!refunds.has(key)) charge.amount_refunded += Number(fields.get('amount'));
+			const gift = intents.get(fields.get('payment_intent')!)?.latest_charge as typeof charge;
+			if (!refunds.has(key)) (gift ?? charge).amount_refunded += Number(fields.get('amount'));
 			refunds.add(key);
 			return Response.json({ id: 're_1', status: 'succeeded' });
 		}
@@ -93,6 +118,8 @@ function fakeStripe() {
 			return Response.json({
 				unit_amount,
 				currency: 'usd',
+				product: 'prod_pro',
+				tax_behavior: 'exclusive',
 				recurring: { interval, interval_count: 1 }
 			});
 		}
@@ -109,7 +136,7 @@ function fakeStripe() {
 		if (fields.get('cancel_at_period_end') === 'true') subscription.cancel_at_period_end = true;
 		return Response.json(subscription);
 	};
-	return { calls, sold, charge, send };
+	return { calls, sold, charge, intents, send };
 }
 
 function stripe(send?: ReturnType<typeof fakeStripe>['send'], managed = false, key = 'sk_test_1') {
@@ -121,6 +148,7 @@ function stripe(send?: ReturnType<typeof fakeStripe>['send'], managed = false, k
 			['yearly', { plain: 'price_y', covering: 'price_y_covers' }]
 		]),
 		fees: FEES,
+		giftFees: GIFT_FEES,
 		managed,
 		send: send ?? (() => Promise.reject(new Error('no network')))
 	});
@@ -223,6 +251,41 @@ describe.each(adapters)('the payment port: %s', (_name, make) => {
 		expect((await provider.lastPayment(id))!.refunded).toBe(5414);
 		expect(await provider.find(id)).toMatchObject({ state: 'active' });
 		expect(await provider.lastPayment('nobody')).toBeUndefined();
+	});
+
+	it('sells a gift paid once, says who it is from and for, and gives it back', async () => {
+		const { provider } = make();
+		expect((await provider.giftOffers())[0]).toEqual({
+			plan: 'monthly',
+			amount: 500,
+			currency: 'USD',
+			every: 'month',
+			covering: { ...GIFT_FEES, fee: 66, total: 566 }
+		});
+		const page = await provider.checkoutGift({
+			giverId: 'brave-otter',
+			toId: 'calm-heron',
+			plan: 'yearly',
+			coversFees: true,
+			paidTo: 'https://app.test/account#gave',
+			returnTo: 'https://app.test/plans'
+		});
+		const id = page.split('/').at(-1)!;
+		const gift = (await provider.findGift(id))!;
+		expect(gift).toMatchObject({
+			id,
+			giverId: 'brave-otter',
+			toId: 'calm-heron',
+			months: 12,
+			paid: 5374,
+			currency: 'USD',
+			refunded: 0
+		});
+		await provider.refund(gift, gift.paid);
+		await provider.refund(gift, gift.paid);
+		expect((await provider.findGift(id))!.refunded).toBe(5374);
+		expect(await provider.find(id)).toBeUndefined();
+		expect(await provider.findGift('nobody')).toBeUndefined();
 	});
 
 	it('knows nothing of an id it never sold, and refuses an unsigned notice', async () => {
@@ -379,6 +442,69 @@ describe('Stripe', () => {
 		expect(await read(other, `t=${at},v1=${await signature(other, at)}`)).toEqual({
 			genuine: true
 		});
+	});
+
+	it('sells a gift of the plan’s own product as one payment', async () => {
+		const { calls, send } = fakeStripe();
+		await stripe(send, true).checkoutGift({
+			giverId: 'a',
+			toId: 'b',
+			plan: 'monthly',
+			coversFees: false,
+			paidTo: 'https://app.test/account#gave',
+			returnTo: 'https://app.test/plans'
+		});
+		expect(Object.fromEntries(calls.at(-1)!.fields)).toEqual({
+			mode: 'payment',
+			'line_items[0][price_data][product]': 'prod_pro',
+			'line_items[0][price_data][currency]': 'usd',
+			'line_items[0][price_data][unit_amount]': '500',
+			'line_items[0][price_data][tax_behavior]': 'exclusive',
+			'line_items[0][quantity]': '1',
+			'payment_intent_data[metadata][gift_from]': 'a',
+			'payment_intent_data[metadata][gift_to]': 'b',
+			'payment_intent_data[metadata][gift_months]': '1',
+			success_url: 'https://app.test/account#gave',
+			cancel_url: 'https://app.test/plans',
+			'managed_payments[enabled]': 'true'
+		});
+	});
+
+	it('knows a gift by its payment, and counts one in dispute as paid back', async () => {
+		const now = Date.now();
+		const read = async (type: string, object: object) => {
+			const body = JSON.stringify({ type, data: { object } });
+			const at = Math.floor(now / 1000);
+			const header = `t=${at},v1=${await signature(body, at)}`;
+			return stripe().readNotice(new Headers({ 'Stripe-Signature': header }), body, now);
+		};
+		const gift = { genuine: true, giftId: 'pi_9' };
+		const paid = { id: 'pi_9', metadata: { gift_to: 'b' } };
+		expect(await read('payment_intent.succeeded', paid)).toEqual(gift);
+		// A subscription's payment says so too, and is not a gift.
+		expect(await read('payment_intent.succeeded', { id: 'pi_9', metadata: {} })).toEqual({
+			genuine: true
+		});
+		const of = { id: 'ch_1', payment_intent: 'pi_9' };
+		expect(await read('charge.refunded', of)).toEqual(gift);
+		expect(await read('charge.dispute.created', { ...of, id: 'dp_1' })).toEqual(gift);
+
+		const { intents, send } = fakeStripe();
+		const intent = {
+			id: 'pi_9',
+			status: 'succeeded',
+			amount_received: 500,
+			currency: 'usd',
+			created: PAID,
+			metadata: { gift_from: 'a', gift_to: 'b', gift_months: '1' },
+			latest_charge: { amount_refunded: 0, disputed: true, created: PAID }
+		};
+		intents.set('pi_9', intent);
+		expect(await stripe(send).findGift('pi_9')).toMatchObject({ paid: 500, refunded: 500 });
+		intents.set('pi_9', { ...intent, status: 'processing' });
+		expect(await stripe(send).findGift('pi_9')).toBeUndefined();
+		intents.set('pi_9', { ...intent, metadata: {} });
+		expect(await stripe(send).findGift('pi_9')).toBeUndefined();
 	});
 
 	it('throws when Stripe refuses, without repeating what the person typed', async () => {

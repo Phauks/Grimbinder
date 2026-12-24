@@ -7,6 +7,8 @@ import type {
 	Suspension
 } from '../../../src/lib/features/account/notices.ts';
 
+import { giftsOf } from './gifts.ts';
+
 export const MODERATION_TABLES = `
 	CREATE TABLE IF NOT EXISTS suspension (
 		id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -49,7 +51,7 @@ export type Moderation =
 export function moderationOf(
 	sql: SqlStorage,
 	now: number
-): Pick<AccountUser, 'suspended' | 'given' | 'notices'> {
+): Pick<AccountUser, 'suspended' | 'given' | 'gift' | 'notices'> {
 	const suspended = sql
 		.exec<Suspension & Record<string, SqlStorageValue>>(
 			'SELECT until, rule, reason, at FROM suspension WHERE until IS NULL OR until > ?',
@@ -58,13 +60,17 @@ export function moderationOf(
 		.toArray()[0];
 	for (const table of ['given_plan', 'group_license'])
 		sql.exec(`DELETE FROM ${table} WHERE until <= ?`, now);
-	// Its own before a group's, which goes on after it; of two groups', the one that lasts longer.
-	const given = [
+	const { running, waiting } = giftsOf(sql, now);
+	// Its own first, then a friend's gift, then a group's, which goes on after them; of two
+	// groups', the one that lasts longer.
+	const [own, license] = [
 		'SELECT until, reason, at FROM given_plan',
 		'SELECT until, reason, at, name AS "group" FROM group_license ORDER BY until IS NULL DESC, until DESC'
-	]
-		.flatMap((query) => sql.exec<GivenPlan & Record<string, SqlStorageValue>>(query).toArray())
-		.at(0);
+	].map(
+		(query): GivenPlan | undefined =>
+			sql.exec<GivenPlan & Record<string, SqlStorageValue>>(query).toArray()[0]
+	);
+	const given = own ?? running ?? license;
 	const notices = sql
 		.exec<{ id: number; body: string }>('SELECT id, body FROM notice ORDER BY id')
 		.toArray()
@@ -72,6 +78,7 @@ export function moderationOf(
 	return {
 		...(suspended && { suspended }),
 		...(given && { given }),
+		...(waiting && { gift: waiting }),
 		...(notices.length && { notices })
 	};
 }
