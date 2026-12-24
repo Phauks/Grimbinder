@@ -79,6 +79,13 @@ export function withoutStoryteller(
 	return Object.fromEntries(Object.entries(names).filter(([id]) => id !== STORYTELLER));
 }
 
+/** The seats of a waiting room's call, where the Storyteller has a place in the ring too. */
+export function withStoryteller(
+	seats: Readonly<Record<string, string>> | undefined
+): Record<string, string> {
+	return { ...seats, [STORYTELLER]: STORYTELLER };
+}
+
 function storytellerThenName(a: { id: string; name: string }, b: { id: string; name: string }) {
 	return (
 		Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)

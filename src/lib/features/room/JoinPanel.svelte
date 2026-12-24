@@ -176,6 +176,15 @@
 		});
 		return () => (moved = true);
 	});
+	// Waiting to be let in, on a screen of its own too (features/waiting-room).
+	const waits = $derived(!!player?.waiting);
+	$effect(() => {
+		if (!waits || !valid || !inRoom) return;
+		const to = `${resolve('/room')}#${valid}`;
+		// The code rides in the hash, which never reaches the server; the path is resolved.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		leaveWithoutAsking(() => void goto(to, { replaceState: true }));
+	});
 	$effect(() => onJoined?.(inRoom));
 	/** A room vote is open: its ballot is the screen, under the room row (Trevor, 2026-10-26). */
 	const balloting = $derived(inRoom && !!view?.scriptVote);
@@ -307,6 +316,11 @@
 		acceptRoomRules(gate.code, rules);
 		acceptingRules = false;
 		if (!gate.retry) return openRoom(gate.code);
+		openAgain();
+	}
+
+	/** Says hello again to a room that turned this phone away. */
+	function openAgain() {
 		if (player) dropRoom(player);
 		attempt++;
 	}
@@ -323,6 +337,8 @@
 		openRoom(lookup.code);
 	}
 
+	/** The Storyteller turned this phone away at the waiting room; it may ask again. */
+	const turnedAway = $derived(status === 'refused' && player?.refusedReason === 'turned-away');
 	const turnedForRules = $derived(status === 'refused' && player?.refusedReason === 'rules');
 	$effect(() => {
 		const room = valid;
@@ -355,9 +371,7 @@
 	$effect(() => {
 		if (!turnedForAge) return;
 		void ensureAdult('public-games').then((adult) => {
-			if (!adult) return;
-			if (player) dropRoom(player);
-			attempt++;
+			if (adult) openAgain();
 		});
 	});
 
@@ -472,20 +486,23 @@
 					? t('room.tooOld')
 					: player?.refusedReason === 'removed'
 						? t('room.removedYou')
-						: player?.refusedReason === 'sign-in'
-							? t('room.signInPublic')
-							: player?.refusedReason === 'age'
-								? t('room.adultPublic', { age: AGES['public-games'] })
-								: player?.refusedReason === 'suspended'
-									? t('room.suspendedPublic')
-									: player?.refusedReason === 'rules'
-										? t('room.rulesToAccept')
-										: player?.refusedReason === 'spectators'
-											? t('room.noSpectators')
-											: status === 'closed'
-												? t('room.closedByStoryteller')
-												: t('room.closedOrWrong')}
+						: turnedAway
+							? t('room.waiting.turnedAway')
+							: player?.refusedReason === 'sign-in'
+								? t('room.signInPublic')
+								: player?.refusedReason === 'age'
+									? t('room.adultPublic', { age: AGES['public-games'] })
+									: player?.refusedReason === 'suspended'
+										? t('room.suspendedPublic')
+										: player?.refusedReason === 'rules'
+											? t('room.rulesToAccept')
+											: player?.refusedReason === 'spectators'
+												? t('room.noSpectators')
+												: status === 'closed'
+													? t('room.closedByStoryteller')
+													: t('room.closedOrWrong')}
 		</p>
+		{#if turnedAway}<Button onclick={openAgain}>{t('room.waiting.askAgain')}</Button>{/if}
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the
 	     right (Trevor, 2026-10-28). -->

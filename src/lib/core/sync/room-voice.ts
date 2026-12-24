@@ -90,6 +90,11 @@ export interface VoiceState {
 	 * Enchantress silences one), kept silent as the dead are above. Never sent to phones.
 	 */
 	silentSeats?: string[];
+	/**
+	 * The Storyteller and each person may message privately through the call: the waiting room's
+	 * (room-waiting.ts), which has no Storyteller chat kept by the room.
+	 */
+	storytellerPrivate?: true;
 }
 
 /** Someone in the room as voice needs them: seated players and spectators. */

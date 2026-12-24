@@ -67,7 +67,9 @@ async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Prom
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page
-			.getByRole('button', { name: seat === 2 ? 'Seen, start the clues' : 'Seen, pass it on' })
+			.getByRole('button', {
+				name: seat === 2 ? 'I’ve seen it, start the clues' : 'I’ve seen it, pass it on'
+			})
 			.tap();
 	}
 	await expect(game).toHaveAttribute('data-phase', 'clues');

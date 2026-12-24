@@ -216,7 +216,9 @@ test('a closed room transfer turns its code away, and a new game goes without th
 	const other = await otherContext.newPage();
 	const take = await claim(other, code);
 	await typeTransferCode(other, first);
-	await expect(take.getByTestId('transfer-status')).toHaveText('This room has no transfer open.');
+	await expect(take.getByTestId('transfer-status')).toHaveText(
+		'Nobody is handing over this room right now.'
+	);
 
 	// A new transfer, without the game: the new device starts a New game in the same room.
 	const second = await openTransfer(page, board, code);
@@ -229,7 +231,7 @@ test('a closed room transfer turns its code away, and a new game goes without th
 	await expect(ask).toContainText('Another device wants to take over this room');
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(ask).toBeHidden();
-	await expect(take.getByTestId('transfer-status')).toHaveText('The Storyteller turned it down.');
+	await expect(take.getByTestId('transfer-status')).toHaveText('The Storyteller said no.');
 	await take.getByRole('button', { name: 'Take over' }).tap();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(other).toHaveURL(/\/new$/);

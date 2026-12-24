@@ -10,7 +10,7 @@ export function callFollowsPhase(isNight: () => boolean): void {
 	const gameCall = gameCallOf();
 	if (!gameCall) return;
 	$effect(() => {
-		const call = gameCall.call;
+		const call = gameCall.main;
 		const phase = isNight() ? 'night' : 'day';
 		if (call?.view && call.view.phase !== phase) call.setPhase(phase);
 	});

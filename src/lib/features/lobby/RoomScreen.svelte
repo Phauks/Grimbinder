@@ -22,6 +22,7 @@
 	import RoomPeople from './RoomPeople.svelte';
 	import RoomSession from './RoomSession.svelte';
 	import RoomSetupRows from './RoomSetupRows.svelte';
+	import GuestWaitingRoom from '#lib/features/waiting-room/GuestWaitingRoom.svelte';
 	import { roomBefore } from './room-before.svelte.ts';
 
 	/**
@@ -69,7 +70,8 @@
 	// Everyone here has a name; a device with none kept is asked for it once.
 	let askedName = false;
 	$effect(() => {
-		if (askedName || !room.player?.view || room.player.view.me.name || playerName.current) return;
+		const here = room.player?.view ?? room.player?.waiting;
+		if (askedName || !here || here.me.name || playerName.current) return;
 		askedName = true;
 		naming = true;
 	});
@@ -116,9 +118,13 @@
 			: room.host.problem && !room.code
 				? t('room.openFailed')
 				: status === 'open'
-					? t('room.lobby.people', { count: room.people.length })
+					? withWaiting(t('room.lobby.people', { count: room.people.length }))
 					: t('room.connecting')
 	);
+	function withWaiting(people: string): string {
+		const count = room.hosting ? room.host.waiting.people.length : 0;
+		return count ? t('room.waiting.withRoom', { people, count }) : people;
+	}
 	const ballot = $derived(room.hosting ? undefined : room.player?.view?.scriptVote);
 	let asked = $derived(room.asked);
 </script>
@@ -144,18 +150,26 @@
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}<RoomSession {room} onVote={() => (voting = true)} />{/snippet}
 
-<TableGameScreen
-	name={t('room.lobby.title')}
-	status={line}
-	phase={ballot ? 'vote' : 'waiting'}
-	{seats}
-	{centre}
-	{turn}
-	turnView={{ label: t('room.lobby.title'), icon: 'room' }}
-	{people}
-	{session}
-	testid="room"
-/>
+{#if room.code && room.player?.waiting}
+	<GuestWaitingRoom
+		code={room.code}
+		waiting={room.player.waiting}
+		onRename={() => (naming = true)}
+	/>
+{:else}
+	<TableGameScreen
+		name={t('room.lobby.title')}
+		status={line}
+		phase={ballot ? 'vote' : 'waiting'}
+		{seats}
+		{centre}
+		{turn}
+		turnView={{ label: t('room.lobby.title'), icon: 'room' }}
+		{people}
+		{session}
+		testid="room"
+	/>
+{/if}
 
 <ChooseGameDialog {room} bind:open={choosing} bind:voting />
 <PlayerNameDialog bind:open={naming} player={room.player} />

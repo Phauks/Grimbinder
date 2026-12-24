@@ -156,7 +156,7 @@ export async function boardTimer(page: Page): Promise<Locator> {
 		await page
 			.locator('.toolbar-timer')
 			.getByTestId('day-timer')
-			.getByRole('button', { name: /open its controls$/ })
+			.getByRole('button', { name: /Open controls$/ })
 			.tap();
 	}
 	await expect(controls).toBeVisible();

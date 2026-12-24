@@ -3744,7 +3744,7 @@ test('History shows stats from ended games', async ({ page }) => {
 	const filter = await openFilter(scripts, 'Script');
 	await filter.getByRole('searchbox', { name: 'Filter Script' }).fill('violets');
 	await page.keyboard.press('Enter');
-	await expect(scripts).toContainText('None match.');
+	await expect(scripts).toContainText('No matches.');
 	// The old address still works.
 	await page.goto('/previous-games');
 	await expect(page).toHaveURL(/\/history$/);
