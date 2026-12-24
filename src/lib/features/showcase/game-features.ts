@@ -67,6 +67,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'script' }
 			},
 			{
+				id: 'pane-window',
+				icon: 'openItem',
+				title: 'showcase.paneWindow',
+				line: 'showcase.paneWindowLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-pane-window]'
+			},
+			{
 				id: 'character-full-screen',
 				icon: 'showToPlayer',
 				title: 'showcase.characterFullScreen',
@@ -198,13 +206,6 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
 			},
 			{
-				id: 'raise-hand',
-				icon: 'callHand',
-				title: 'showcase.raiseHand',
-				line: 'showcase.raiseHandLine',
-				target: { demo: 'day', view: 'players' }
-			},
-			{
 				// Public Town needs a room too.
 				id: 'town',
 				icon: 'publicTown',
@@ -261,6 +262,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.call',
 				line: 'showcase.callLine',
 				target: { demo: 'day', view: 'call' }
+			},
+			{
+				id: 'call-float',
+				icon: 'openInNewTab',
+				title: 'showcase.callFloat',
+				line: 'showcase.callFloatLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-float-open"]'
 			},
 			{
 				id: 'chat',
