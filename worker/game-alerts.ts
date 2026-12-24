@@ -13,12 +13,12 @@ import {
 	type GameAlertState
 } from '../src/lib/core/sync/game-alerts.ts';
 import { hasFreeSeat, type PublicGame } from '../src/lib/core/sync/public-games.ts';
-import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
 import { isAdult } from './account/objects.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
+import { devicesToPush } from './friends/push-devices.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { liveGameIndex, type LiveGamesEnv } from './live-games.ts';
-import { pushToPhones } from './push.ts';
+import { pushToPhones, type PushTarget } from './push.ts';
 
 /** How long a game is in Public games before anyone is told. */
 export const ALERT_WAIT_MS = 30 * 1000;
@@ -125,13 +125,13 @@ async function tellOf(
 	} as const;
 	await Promise.allSettled(
 		told.map(async ([key, { alert }]) => {
-			const book = friendBook(env, key.slice(ALERT.length));
-			const to = await book.invitePushTargets(now, 'alerts');
+			const account = key.slice(ALERT.length);
+			const to = await devicesToPush(env, account, 'alerts');
 			if (!to.length) return;
 			await storage.put(key, { alert, told: now } satisfies KeptAlert);
-			const targets = to.map((address) => [address.endpoint, address] as [string, PushAddress]);
+			const targets = to.map((address): PushTarget => [address.endpoint, address, account]);
 			const gone = await pushToPhones(env, targets, message, publicGameTtl(startsAt, now));
-			if (gone.length) await book.dropPushDevices(gone, 'alerts');
+			if (gone.length) await friendBook(env, account).dropPushDevices(gone, 'alerts');
 		})
 	);
 }

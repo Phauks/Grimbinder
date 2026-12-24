@@ -35,8 +35,7 @@ function table(count: number): PublicGameState {
 			seatNumber: i + 1,
 			dead: false,
 			...(i === 3 ? { playerName: 'Dee' } : {})
-		})),
-		today: { nominations: [], executions: [] }
+		}))
 	} as PublicGameState;
 }
 

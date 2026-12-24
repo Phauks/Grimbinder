@@ -16,7 +16,10 @@
  * - the photo text reader (`/ocr/`, about 6 MB, plan M54), which only reading a script from a
  *   photo needs.
  *
- * Those are cached on first use instead (`RUNTIME_CACHE`), and the current script's icons
+ * What captions need (24 MB, plan M176) is in neither: a device's owner downloads it in the call
+ * set-up, into a cache of its own (voice/captions/captions-model.svelte.ts).
+ *
+ * The rest are cached on first use instead (`RUNTIME_CACHE`), and the current script's icons
  * are fetched ahead of time (`keep-offline.ts`) so a game still works with no signal.
  */
 
@@ -56,6 +59,9 @@ const NOISE_MODEL = /\/(gtcrn|workletProcessor)[^/]*\.(wasm|js)$/;
 /** The photo text reader (about 6 MB), stored the first time a photo is read (plan M54). */
 const OCR = '/ocr/';
 
+/** The captions model, and the runtime it runs in with the script that opens it. */
+const CAPTIONS = /^\/captions\/|\/ort-wasm[^/]*\.wasm$|\/captions-model\.worker[^/]*\.js$/;
+
 /** True for a build file the service worker should store at install time. */
 export function precached(path: string): boolean {
 	// Cloudflare reads the headers file and never serves it.
@@ -67,6 +73,7 @@ export function precached(path: string): boolean {
 	if (path.startsWith(SOUNDS)) return false;
 	if (path.startsWith(OCR)) return false;
 	if (NOISE_MODEL.test(path)) return false;
+	if (CAPTIONS.test(path)) return false;
 	return !OTHER_SUBSETS.test(path);
 }
 
@@ -74,6 +81,8 @@ export function precached(path: string): boolean {
 export function cachedOnUse(path: string): boolean {
 	// Source maps are read only to explain a problem (source-stack.ts), so none are kept.
 	if (path.endsWith('.map')) return false;
+	// Already in the captions' own cache, and too big to keep twice.
+	if (path.endsWith('.wasm') && CAPTIONS.test(path)) return false;
 	return (
 		path.startsWith('/data/icons/') ||
 		path.startsWith(FLAGS) ||

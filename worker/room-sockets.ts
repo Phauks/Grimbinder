@@ -35,6 +35,19 @@ export function sendText(ws: WebSocket, text: string): void {
 	}
 }
 
+/** The same message to every device here in one of these roles. */
+export function sendToRoles(
+	ctx: DurableObjectState,
+	roles: readonly Attachment['role'][],
+	message: ServerMessage
+): void {
+	const text = JSON.stringify(message);
+	for (const socket of ctx.getWebSockets()) {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		if (who && roles.includes(who.role)) sendText(socket, text);
+	}
+}
+
 /** Closing a socket that has closed already throws too. */
 export function closeSocket(ws: WebSocket, code: number, reason: string): void {
 	try {

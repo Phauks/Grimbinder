@@ -7,13 +7,12 @@ import {
 	noKeptTranscripts,
 	parseKeptTranscripts
 } from './kept-transcripts.ts';
-import type { TranscriptLine } from './transcriber.ts';
+import type { TranscriptLine } from './transcript.ts';
 
 const line = (id: string, at: number, speaker = 'ann'): TranscriptLine => ({
 	id,
 	speaker,
 	text: `line ${id}`,
-	model: 'whisper',
 	startedAt: at,
 	endedAt: at + 500,
 	heardAt: at + 1500

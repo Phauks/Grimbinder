@@ -19,7 +19,8 @@ import {
 import { parsePushAddress, type PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { readBody } from '../account/routes.ts';
 import { userStub } from '../account/objects.ts';
-import { pushToPhones } from '../push.ts';
+import { pushToPhones, type PushTarget } from '../push.ts';
+import { devicesToPush } from './push-devices.ts';
 import { fail, friendBook, json, type FriendsEnv } from './routes.ts';
 
 /** A push address's endpoint as sent, or undefined. */
@@ -42,7 +43,7 @@ export async function invitePushTargets(
 		const book = friendBook(env, other);
 		const waiting = await book.invites(Date.now());
 		if (waiting.some((invite) => invite.sender === from && invite.code === code)) return [];
-		return await book.invitePushTargets(Date.now());
+		return await devicesToPush(env, other);
 	} catch {
 		return [];
 	}
@@ -60,7 +61,7 @@ export async function pushInvite(
 	try {
 		const sender = await userStub(env, from).profile();
 		const message = invitePushMessage(sender?.username ?? null, title);
-		const targets = to.map((address) => [address.endpoint, address] as [string, PushAddress]);
+		const targets = to.map((address): PushTarget => [address.endpoint, address, other]);
 		const gone = await pushToPhones(env, targets, message, INVITE_PUSH_TTL_SECONDS);
 		if (gone.length) await friendBook(env, other).dropPushDevices(gone);
 	} catch {
@@ -88,9 +89,9 @@ export async function pushGroupGame(
 			members.map(async (member) => {
 				try {
 					const book = friendBook(env, member);
-					const to = await book.invitePushTargets(Date.now(), 'groups');
+					const to = await devicesToPush(env, member, 'groups');
 					if (!to.length) return;
-					const targets = to.map((address) => [address.endpoint, address] as [string, PushAddress]);
+					const targets = to.map((address): PushTarget => [address.endpoint, address, member]);
 					const gone = await pushToPhones(env, targets, message, INVITE_PUSH_TTL_SECONDS);
 					if (gone.length) await book.dropPushDevices(gone, 'groups');
 				} catch {
@@ -108,7 +109,8 @@ export async function handleInvitePush(
 	request: Request,
 	env: FriendsEnv,
 	path: string,
-	accountId: string
+	accountId: string,
+	session: string
 ): Promise<Response | undefined> {
 	if (path !== FRIEND_PUSH_API) return undefined;
 	if (request.method !== 'PUT' && request.method !== 'POST') return fail(404, 'Not found');
@@ -120,12 +122,12 @@ export async function handleInvitePush(
 		if (request.method === 'POST') {
 			const endpoint = endpointOf(body?.endpoint);
 			if (!endpoint) return fail(400, 'Bad push address.');
-			return json((await book.pushDevice(endpoint, kind)) satisfies InvitePushState);
+			return json((await book.pushDevice(endpoint, kind, session)) satisfies InvitePushState);
 		}
 		if (body?.on === true) {
 			const address = parsePushAddress(body.address);
 			if (!address) return fail(400, 'Bad push address.');
-			await book.addPushDevice(address, Date.now(), kind);
+			await book.addPushDevice(address, Date.now(), kind, session);
 			return json({ on: true } satisfies InvitePushState);
 		}
 		const endpoint = endpointOf(body?.endpoint);

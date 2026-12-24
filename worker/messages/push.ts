@@ -2,6 +2,7 @@
 import type { MessagePushMessage } from '../../src/lib/core/sync/message-push.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { chatAndChannel } from '../../src/lib/features/messages/messages-protocol.ts';
+import { devicesToPush } from '../friends/push-devices.ts';
 import { friendBook } from '../friends/routes.ts';
 import { chatRoom, type MessagesEnv } from './messages.ts';
 
@@ -32,7 +33,7 @@ export async function pushDevices(
 		asked.map(async (other): Promise<AccountDevices> => {
 			const book = friendBook(env, other);
 			const blocks = (await book.relationTo(from)).blocked;
-			return [other, blocks ? [] : await book.invitePushTargets(now, 'messages')];
+			return [other, blocks ? [] : await devicesToPush(env, other, 'messages')];
 		})
 	);
 	const told = found.filter(([, devices]) => devices.length);

@@ -18,7 +18,6 @@ import type { VoiceMove } from './room-voice-moves.ts';
 import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { CallPart, Communication, MediaKind, VoicePhase, VoiceView } from './room-voice.ts';
-import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
 
 /** A track this device publishes on its connection: where (`mid`), its name, kind, and if it is `idle`. */
 export interface LocalTrack extends PublishedTrack {
@@ -79,9 +78,7 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
 	/** Someone types here now, in the chat a `voice-chat` with this `channel` or `to` goes to. */
 	| { type: 'voice-chat-typing'; channel?: ChatChannel; to?: string; stop?: true }
-	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
-	| { type: 'voice-captions'; on: boolean }
-	/** Caption this device's own voice for the people who hear it and read captions. */
+	/** The devices of people who hear this one may write captions of its voice (transcribe-rules.ts). */
 	| { type: 'voice-transcribe-me'; on: boolean }
 	/**
 	 * This person's own recording choices for this game (record-rules.ts chooseOwn): their voice,
@@ -121,8 +118,6 @@ export type VoiceClientMessage =
 			deadSpeak?: boolean;
 			silentSeats?: string[];
 	  }
-	/** The game's names captions should spell right, such as its script's characters. */
-	| { type: 'voice-caption-words'; words: string[] }
 	/** Each device keeps the lines it heard after the game (`on`), or forgets them (no screen yet). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
@@ -227,14 +222,12 @@ export type VoiceServerMessage =
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
-	 * Captions: whether this server can (`available`), whether this device reads them and has
-	 * its own voice captioned (`me`), and everyone who agreed to theirs being. That is their
-	 * choice and nothing of the game, so it never tells who talks to whom.
+	 * Captions: whether this device agreed to its voice being captioned (`me`), and everyone who
+	 * did. That is their choice and nothing of the game, so it never tells who talks to whom. The
+	 * room doesn't know who reads captions: their own device writes them (features/voice/captions).
 	 */
 	| {
 			type: 'voice-transcribing';
-			available: boolean;
-			reading: boolean;
 			/** Each device keeps the lines it heard after the game. */
 			kept: boolean;
 			me: boolean;
@@ -242,8 +235,6 @@ export type VoiceServerMessage =
 	  }
 	/** Recording (test builds): VoiceRecording. */
 	| ({ type: 'voice-recording' } & VoiceRecording)
-	/** A transcript line this device heard live. */
-	| { type: 'voice-transcript'; line: TranscriptLine }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -280,8 +271,6 @@ const CLIENT_TYPES = new Set([
 	'voice-movement',
 	'voice-listen',
 	'voice-communication',
-	'voice-captions',
-	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
@@ -522,10 +511,6 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				typeof m.adult === 'boolean'
 				? { type: 'voice-record-me', voice: m.voice, camera: m.camera, adult: m.adult }
 				: null;
-		case 'voice-caption-words':
-			return Array.isArray(m.words)
-				? { type: 'voice-caption-words', words: cleanVocabulary(m.words) }
-				: null;
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
@@ -555,7 +540,6 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-mic',
 		'voice-large',
 		'voice-hand',
-		'voice-captions',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

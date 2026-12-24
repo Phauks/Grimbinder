@@ -8,6 +8,7 @@ import {
 	parsePublicGamePath,
 	publicGame,
 	seatedCount,
+	shownTags,
 	sortPublicGames,
 	type PublicGame,
 	type PublicListing
@@ -20,14 +21,23 @@ const NOW = 1_800_000_000_000;
 const listing: PublicListing = {
 	name: 'Friday night town',
 	description: 'Relaxed, teaching as we go.',
-	tags: ['beginners', 'teaching'],
+	tags: ['teaching', 'casual'],
+	players: 'new',
 	language: 'en',
 	talk: 'video'
 };
 
 describe('parseListing', () => {
 	it('keeps a good listing, tags in their fixed order', () => {
-		expect(parseListing({ ...listing, tags: ['teaching', 'beginners'] }, NOW)).toEqual(listing);
+		expect(parseListing({ ...listing, tags: ['casual', 'teaching'] }, NOW)).toEqual(listing);
+	});
+
+	it('takes who a game is for as one choice, Everyone when left out', () => {
+		const { players: _left, ...older } = listing;
+		void _left;
+		expect(parseListing(older, NOW)?.players).toBe('everyone');
+		expect(parseListing({ ...listing, players: 'experienced' }, NOW)?.players).toBe('experienced');
+		expect(parseListing({ ...listing, players: 'pros' }, NOW)).toBeUndefined();
 	});
 
 	it('trims the name and description', () => {
@@ -43,6 +53,7 @@ describe('parseListing', () => {
 			{ ...listing, name: 'x'.repeat(61) },
 			{ ...listing, description: 'x'.repeat(401) },
 			{ ...listing, tags: ['spicy'] },
+			{ ...listing, tags: ['beginners'] },
 			{ ...listing, language: 'xx' },
 			{ ...listing, talk: 'text' },
 			{ ...listing, seats: 0 },
@@ -145,6 +156,31 @@ describe('publicGame', () => {
 		expect(hasFreeSeat(game)).toBe(false);
 	});
 
+	it('marks homebrew characters from the script itself', () => {
+		const room = seatedRoom(5, []);
+		expect(publicGame('482913', room, script, listing, {})).not.toHaveProperty('homebrew');
+		const custom = {
+			...script,
+			entries: [{ kind: 'custom', character: { id: 'baker' } }]
+		} as unknown as Script;
+		expect(publicGame('482913', room, custom, listing, {}).homebrew).toBe(true);
+	});
+
+	it('reads a listing kept by an older build: tags it no longer knows as none', () => {
+		const older = { ...listing, tags: ['beginners', 'teaching'] } as unknown as PublicListing;
+		delete (older as Partial<PublicListing>).players;
+		const game = publicGame('482913', seatedRoom(5, []), script, older, {});
+		expect(game.listing.tags).toEqual(['teaching']);
+		expect(game.listing.players).toBe('everyone');
+	});
+
+	it('says when the room keeps out spectators, and nothing when it welcomes them', () => {
+		const room = seatedRoom(5, ['Ana']);
+		expect(publicGame('482913', room, script, listing, {})).not.toHaveProperty('noSpectators');
+		room.noSpectators = true;
+		expect(publicGame('482913', room, script, listing, {}).noSpectators).toBe(true);
+	});
+
 	it('names a werewolf game’s host by its own word', () => {
 		const werewolf = {
 			meta: { name: 'Classic', ruleset: 'werewolf' },
@@ -159,7 +195,7 @@ describe('filter and sort', () => {
 	const make = (code: string, over: Partial<PublicGame> = {}, l: Partial<PublicListing> = {}) =>
 		({
 			code,
-			listing: { ...listing, ...l },
+			listing: { ...listing, tags: [], players: 'everyone', ...l },
 			game: { id: 'botc', name: 'Blood on the Clocktower', host: 'Storyteller' },
 			seats: ['Ana', null],
 			...over
@@ -190,6 +226,24 @@ describe('filter and sort', () => {
 			'333333'
 		]);
 		expect(filterPublicGames(games, { tags: ['casual'] }).map((g) => g.code)).toEqual(['333333']);
+		// Any ticked tag keeps a game, as the laptop's table filter does.
+		expect(
+			filterPublicGames(games, { tags: ['casual', 'experienced'] }).map((g) => g.code)
+		).toEqual(['333333']);
+		expect(filterPublicGames(games, { tags: [] })).toHaveLength(games.length);
+	});
+
+	it('shows who a game is for first, then its tags, then homebrew, and finds them by their words', () => {
+		const game = make('555555', { homebrew: true }, { players: 'new', tags: ['recorded'] });
+		expect(shownTags(game)).toEqual(['new', 'recorded', 'homebrew']);
+		expect(shownTags(games[0])).toEqual([]);
+		const all = [...games, game];
+		expect(filterPublicGames(all, { tags: ['homebrew'] }).map((g) => g.code)).toEqual(['555555']);
+		expect(filterPublicGames(all, { tags: ['new'] }).map((g) => g.code)).toEqual(['555555']);
+		const words = (tag: string) => (tag === 'recorded' ? 'Recorded or streamed' : '');
+		expect(filterPublicGames(all, { search: 'streamed' }, words).map((g) => g.code)).toEqual([
+			'555555'
+		]);
 	});
 
 	it('puts games starting now first, then later starts, then games in play', () => {
