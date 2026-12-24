@@ -64,14 +64,14 @@ func checkPublic(ip string, port int) (string, error) {
 
 // What this connection is like for hosting: does the router give one outside port whoever we talk
 // to (players can reach us), or a new one each time (many can't)?
-func report(int) {
+func report(servers []string) {
 	c, err := net.ListenUDP("udp4", nil)
 	if err != nil {
 		fmt.Println("UDP is not available:", err)
 		return
 	}
 	seen := map[string]bool{}
-	for _, host := range []string{"stun.cloudflare.com:3478", "stun.l.google.com:19302", "stun1.l.google.com:19302"} {
+	for _, host := range servers {
 		a, err := net.ResolveUDPAddr("udp4", host)
 		if err != nil {
 			continue

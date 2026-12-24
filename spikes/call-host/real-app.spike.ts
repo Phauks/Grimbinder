@@ -163,45 +163,78 @@ test('the app’s call moves to the program and back', async ({ page, browser },
 		const ws = info.project.use.baseURL!.replace('http', 'ws').replace('localhost', '127.0.0.1');
 		program = spawn(
 			process.env.PROGRAM ?? '/tmp/ch/callhost',
-			['-link', `${ws}/api/room/${code}/call-host`, '-key', key,
-				'-port', String(PORT), '-loopback', '-stun', '', '-upnp=false', '-stats'],
+			[
+				'-link',
+				`${ws}/api/room/${code}/call-host`,
+				'-key',
+				key,
+				'-port',
+				String(PORT),
+				'-loopback',
+				'-stun',
+				'',
+				'-upnp=false',
+				'-stats'
+			],
 			{ stdio: ['ignore', out, out] }
 		);
 	};
 	t = Date.now();
 	await start();
-	log(`program started: everyone moved to it after ${(await allHear(everyone, true, t)).toFixed(1)} s`);
+	log(
+		`program started: everyone moved to it after ${(await allHear(everyone, true, t)).toFixed(1)} s`
+	);
 
 	// HD: one person shows another's face big.
-	await phones[0].evaluate(() => {
-		const w = window as unknown as { socks: WebSocket[] };
-		const s = w.socks.findLast((x) => x.readyState === 1 && x.url.includes('/api/room/'))!;
-		s.send(JSON.stringify({ type: 'voice-spotlight', speaker: 'storyteller' }));
-	});
+	await openTab(phones[0], 'Call');
+	await phones[0].getByTestId('call-view').getByText('Beside the board', { exact: true }).tap();
+	await phones[0]
+		.getByTestId('call-tile')
+		.filter({ hasText: 'Storyteller' })
+		.locator('.enlarge')
+		.tap();
 	t = Date.now();
 	await expect(async () => {
 		expect((await heard(phones[0])).sizes).toContain('960x720');
-	}).toPass({ timeout: 25_000 }).catch(async () => log(`no HD: ${JSON.stringify(await heard(phones[0]))}`));
-	log(`big face after ${((Date.now() - t) / 1000).toFixed(1)} s: ${(await heard(phones[0])).sizes.join(' ')}`);
-	await phones[0].evaluate(() => {
-		const w = window as unknown as { socks: WebSocket[] };
-		w.socks.findLast((x) => x.readyState === 1 && x.url.includes('/api/room/'))!.send(JSON.stringify({ type: 'voice-spotlight' }));
-	});
+	})
+		.toPass({ timeout: 25_000 })
+		.catch(async () => log(`no HD: ${JSON.stringify(await heard(phones[0]))}`));
+	log(
+		`big face after ${((Date.now() - t) / 1000).toFixed(1)} s: ${(await heard(phones[0])).sizes.join(' ')}`
+	);
 	await page.screenshot({ path: '/tmp/ch/host.png' });
 	await phones[0].screenshot({ path: '/tmp/ch/player.png' });
 
+	/** The big face's size, once it is what it should be. */
+	const bigFace = async (want: string) => {
+		const from = Date.now();
+		let sizes: string[] = [];
+		while (Date.now() - from < 14_000) {
+			sizes = (await heard(phones[0])).sizes;
+			if (sizes.includes(want)) break;
+		}
+		return `${sizes.join(' ')} after ${((Date.now() - from) / 1000).toFixed(1)} s more`;
+	};
 	t = Date.now();
 	program!.kill('SIGINT');
-	log(`program closed: everyone back on our servers after ${(await allHear(everyone, false, t)).toFixed(1)} s`);
+	log(
+		`program closed: everyone back on our servers after ${(await allHear(everyone, false, t)).toFixed(1)} s`
+	);
+
+	log(`and the big face there: ${await bigFace('640x480')}`);
 
 	await start();
 	await allHear(everyone, true, Date.now());
+	log(`on the program again, the big face: ${await bigFace('960x720')}`);
 	t = Date.now();
 	program!.kill('SIGSTOP');
 	// What a player sees meanwhile.
 	await phones[0].waitForTimeout(4500);
 	await phones[0].screenshot({ path: '/tmp/ch/player-frozen.png' });
-	log(`computer asleep (program frozen): everyone back on our servers after ${(await allHear(everyone, false, t)).toFixed(1)} s`);
+	log(
+		`computer asleep (program frozen): everyone back on our servers after ${(await allHear(everyone, false, t)).toFixed(1)} s`
+	);
+	log(`and the big face there: ${await bigFace('640x480')}`);
 	program!.kill('SIGCONT');
 	t = Date.now();
 	log(`it woke: everyone on it again after ${(await allHear(everyone, true, t)).toFixed(1)} s`);

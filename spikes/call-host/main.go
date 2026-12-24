@@ -101,6 +101,7 @@ func main() {
 	public := flag.String("public", "", "public ip:port, if the router's port is open already")
 	stats := flag.Bool("stats", false, "")
 	check := flag.Bool("check", false, "only report on this computer's connection")
+	servers := flag.String("stuns", "stun.cloudflare.com:3478,stun.l.google.com:19302,stun1.l.google.com:19302", "asked by -check")
 	flag.Parse()
 
 	udp, err := net.ListenUDP("udp4", &net.UDPAddr{Port: *port})
@@ -114,7 +115,7 @@ func main() {
 	local := udp.LocalAddr().(*net.UDPAddr).Port
 
 	if *check {
-		report(local)
+		report(strings.Split(*servers, ","))
 		return
 	}
 	awake, err := keepAwake()
