@@ -122,6 +122,7 @@
 		<span class="row" class:ticked>
 			<StepPiece
 				{step}
+				still
 				template="name"
 				info
 				alignment={one && step.character ? alignmentOf(game, one) : undefined}
