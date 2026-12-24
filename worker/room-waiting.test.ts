@@ -3,6 +3,7 @@ import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts'
 import type { SeatId } from '../src/lib/core/model/index.ts';
 import type { WaitingHostView, WaitingView } from '../src/lib/core/sync/room-waiting.ts';
 import type { PlayerView } from '../src/lib/core/sync/room-protocol.ts';
+import type { RoomPreview } from '../src/lib/core/sync/room.ts';
 import {
 	Device,
 	memberId,
@@ -202,7 +203,7 @@ describe('a game in Public games', () => {
 		const guest = await signedIn('recorded-guest@example.com');
 		expect((await guest.put('/api/account/adult', { adult: true })).status).toBe(200);
 		// The join screen learns what to agree to before it says hello.
-		const preview = await (await guest.get(`/api/room/${code}`)).json();
+		const preview = (await (await guest.get(`/api/room/${code}`)).json()) as RoomPreview;
 		expect(preview.joinRules).toEqual({ name: 'On air', recorded: true });
 
 		const asked = await RoomPhone.connect(code, 'player', undefined, guest);
