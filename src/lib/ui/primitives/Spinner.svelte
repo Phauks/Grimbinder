@@ -45,7 +45,7 @@
 	}
 	/* The dark side, solid, as it covers the lit half. */
 	.dark {
-		fill: color-mix(in srgb, currentColor 28%, var(--surface));
+		fill: var(--moon-dark-side);
 	}
 	/* From new moon to new moon. The eases are a circle seen side on: slow at the rim, fast
 	   across the middle. */
