@@ -135,9 +135,9 @@
 			.map((view) => ({
 				value: view,
 				...faces[view],
+				...(view === 'rulings' && { count: rulingsWaiting.answers, warn: true }),
 				...(view === waitingView && { count: waiting.unread, warn: waiting.urgent }),
-				...(view === 'call' && { count: waiting.call, warn: true }),
-				...(view === 'rulings' && { count: rulingsWaiting.answers, warn: true })
+				...(view === 'call' && { count: waiting.call, warn: true })
 			}));
 	}
 </script>
