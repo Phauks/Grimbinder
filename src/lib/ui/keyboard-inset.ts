@@ -8,21 +8,30 @@ const KEYBOARD_SHARE = 0.2;
  * dialogs lift themselves by this much so their fields and Confirm stay in view (Trevor,
  * 2026-10-25). The browser may also scroll the visual viewport down to show the field being
  * typed in, which slid a dialog's header up off the screen (Trevor, 2026-10-30), so how far it
- * scrolled is `--keyboard-top` and dialogs start there. While it is open the root element has
- * `data-keyboard`, for what makes way for it (a phone's bottom bar, PaneScreen). Returns the
- * cleanup.
+ * scrolled is `--keyboard-top` and dialogs start there. A page zoomed in by two fingers also
+ * shrinks and moves the visual viewport, which is no keyboard: its height is counted at the
+ * page's own size, and where it has moved to is left out. While the keyboard is open the root
+ * element has `data-keyboard`, for what makes way for it (a phone's bottom bar, PaneScreen).
+ * Returns the cleanup.
  */
 export function trackKeyboardInset(): () => void {
 	const viewport = window.visualViewport;
 	if (!viewport) return () => {};
 	const root = document.documentElement;
 	const update = () => {
-		const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+		const zoomed = viewport.scale > 1.01;
+		const scrolled = zoomed ? 0 : viewport.offsetTop;
+		const shown = viewport.height * viewport.scale;
+		// Zoomed, the browser's rounding is multiplied too, so up to a scale's worth is no keyboard.
+		const rounding = zoomed ? viewport.scale : 0;
+		const inset = Math.max(0, window.innerHeight - shown - scrolled - rounding);
 		root.style.setProperty('--keyboard-inset', `${Math.round(inset)}px`); // px-ok: measured
-		const top = Math.max(0, viewport.offsetTop);
+		const top = Math.max(0, scrolled);
 		root.style.setProperty('--keyboard-top', `${Math.round(top)}px`); // px-ok: measured
-		const covered = window.innerHeight - viewport.height * viewport.scale;
-		root.toggleAttribute('data-keyboard', covered > window.innerHeight * KEYBOARD_SHARE);
+		root.toggleAttribute(
+			'data-keyboard',
+			window.innerHeight - shown > window.innerHeight * KEYBOARD_SHARE
+		);
 	};
 	update();
 	viewport.addEventListener('resize', update);

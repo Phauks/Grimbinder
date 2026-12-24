@@ -39,7 +39,7 @@ async function withoutOfficialData(page: Page): Promise<string[]> {
 }
 
 // Spread over a few tests, so they run side by side.
-const PARTS = 4;
+const PARTS = 8;
 for (let part = 0; part < PARTS; part++) {
 	test(`every page opens (${part + 1} of ${PARTS})`, async ({ page }) => {
 		const errors = await withoutOfficialData(page);
