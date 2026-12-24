@@ -53,7 +53,7 @@ test('a game of elections added to the Library is picked in New game and played'
 }) => {
 	await addToLibrary(page);
 	await pickInNewGame(page);
-	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
+	await page.getByTestId('election-play-on').getByText('This device, passed around').tap();
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page.getByTestId('election-quests')).toBeVisible();

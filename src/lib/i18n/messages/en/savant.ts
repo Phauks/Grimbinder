@@ -21,7 +21,7 @@ export const savant = {
 	'savant.mark': 'Statement {number} is',
 	'savant.notMarked': 'Not marked',
 	'savant.about': 'Statement {number} is about',
-	'savant.aboutNone': 'About no one in particular',
+	'savant.aboutNone': 'Not about anyone in particular',
 	'savant.aboutType': 'A character type',
 	'savant.aboutSeat': 'A player',
 	'savant.checkTrue': 'You check: true',
@@ -32,7 +32,7 @@ export const savant = {
 	'savant.giveToday': 'Give today',
 	'savant.showHeld': 'Show yesterday’s statements to player',
 	'savant.heldImpaired': 'Drunk or poisoned now: may be false',
-	'savant.keptForTomorrow': 'Today’s statements are kept for tomorrow.',
+	'savant.keptForTomorrow': 'We’ve kept today’s statements for tomorrow.',
 	'savant.noteTrue': 'True: {statement}',
 	'savant.noteFalse': 'False: {statement}'
 } as const;

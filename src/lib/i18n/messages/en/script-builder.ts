@@ -14,7 +14,7 @@ export const scriptBuilder = {
 	'script-builder.game': 'Game',
 	'script-builder.gameChangeTitle': 'Build a {game} script?',
 	'script-builder.gameChangeBody':
-		'The characters on the script are taken off, as each game has its own. The name, author, version and description stay.',
+		'This removes the characters from the script, because each game has its own. The name, author, version and description will stay.',
 	'script-builder.expected': 'Expected counts',
 	'script-builder.expectedReset': 'Back to the usual counts',
 	'script-builder.selectedOnly': 'Show only selected',
@@ -25,11 +25,11 @@ export const scriptBuilder = {
 	'script-builder.openTitle': 'Open a saved script',
 	'script-builder.openPicked': 'Open in the Script builder',
 	'script-builder.openReplace': 'Open {name}?',
-	'script-builder.openReplaceBody': 'The characters and details on the builder are replaced.',
+	'script-builder.openReplaceBody': 'This replaces the characters and details in the builder.',
 	'script-builder.clear': 'Clear the script',
 	'script-builder.clearTitle': 'Clear the script?',
 	'script-builder.clearBody':
-		'Its characters, name, author and version are removed from the builder.',
+		'This clears the characters, name, author and version from the builder.',
 	'script-builder.counts': 'Characters by type',
 	'script-builder.check': 'Script check',
 	'script-builder.jinxes': '{Overrides}',
@@ -52,5 +52,5 @@ export const scriptBuilder = {
 	'script-builder.by': 'By {creator}',
 	'script-builder.homebrew': 'Homebrew',
 	'script-builder.wikiPage': '{name} on the Homebrew Wiki',
-	'script-builder.saveFailed': 'The script could not be saved'
+	'script-builder.saveFailed': 'Couldn’t save the script'
 } as const;

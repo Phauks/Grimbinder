@@ -30,7 +30,7 @@ export const nominationClock = {
 	'nomination-clock.part.seats': 'Seats',
 	'nomination-clock.part.sounds': 'Sounds',
 	'nomination-clock.behind': 'Behind the clock',
-	'nomination-clock.behindHelp': 'Drawn round the clock, under the seats',
+	'nomination-clock.behindHelp': 'Drawn around the clock, under the seats',
 	'nomination-clock.plate': 'Name plate',
 	'nomination-clock.plateHelp': 'Behind the nominated player. Its middle stretches to fit the name',
 	'nomination-clock.enough': 'Enough votes',
@@ -45,26 +45,28 @@ export const nominationClock = {
 	'nomination-clock.remove': 'Remove {name}',
 	'nomination-clock.handSize': 'Hand size',
 	'nomination-clock.color.numbers': 'Numbers',
-	'nomination-clock.color.marks': 'Marks round the edge',
+	'nomination-clock.color.marks': 'Marks around the edge',
 	'nomination-clock.color.counted': 'Counted votes',
 	'nomination-clock.color.plate': 'Plate text',
 	'nomination-clock.color.enough': 'Numbers with enough votes',
 	'nomination-clock.ticks': 'Hand ticks from seat to seat',
 	'nomination-clock.saved': '{name} is in your Library',
-	'nomination-clock.problem.unreadable': "That picture can't be read. Try a PNG, JPEG or WebP.",
-	'nomination-clock.problem.not-saved': "The clock couldn't be saved on this device.",
-	'nomination-clock.problem.not-clock': 'This file is not a nomination clock.',
+	'nomination-clock.problem.unreadable': 'Couldn’t read that picture. Try a PNG, JPEG or WebP.',
+	'nomination-clock.problem.not-saved': 'Couldn’t save the clock on this device.',
+	'nomination-clock.problem.not-clock': 'This file isn’t a nomination clock.',
 	'nomination-clock.problem.other-format': 'This clock was made for another version of the app.',
 	'nomination-clock.problem.too-large': "This clock's pictures and sounds are too large.",
-	'nomination-clock.problem.no-id': 'This clock has no id.',
+	'nomination-clock.problem.no-id': 'This clock has no ID.',
 	'nomination-clock.problem.no-name': 'Give the clock a name.',
-	'nomination-clock.problem.too-long': "The clock's name, author or about is too long.",
+	'nomination-clock.problem.too-long': 'The clock’s name, author or description is too long.',
 	'nomination-clock.problem.bad-picture':
-		'A picture is missing, or is not a PNG, JPEG or WebP of at most 1024 pixels a side: {where}',
-	'nomination-clock.problem.bad-hand': "The hand's size or the ends that don't stretch are wrong.",
-	'nomination-clock.problem.bad-plate': "The name plate's ends that don't stretch are wrong.",
+		'A picture is missing, or isn’t a PNG, JPEG or WebP of up to 1024 pixels a side: {where}',
+	'nomination-clock.problem.bad-hand':
+		'The hand’s size, or the size of the ends that don’t stretch, is wrong.',
+	'nomination-clock.problem.bad-plate':
+		'The size of the name plate’s ends that don’t stretch is wrong.',
 	'nomination-clock.problem.bad-sound':
-		'A sound is too long (most 15 seconds of MP3), or is not one this app can play: {where}',
+		'A sound is too long (15 seconds of MP3 at most), or the app can’t play it: {where}',
 	'nomination-clock.problem.bad-color':
-		'A color is missing or is not a six-digit hex color: {where}'
+		'A color is missing, or isn’t a six-digit hex color: {where}'
 } as const;

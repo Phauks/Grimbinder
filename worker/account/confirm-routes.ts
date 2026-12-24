@@ -23,8 +23,8 @@ import { readBody, type Env } from './routes.ts';
 export function codeRefused(reason: CodeRefusal, other: string): Response {
 	const message = {
 		expired: 'This code has expired. Send a new one.',
-		wrong: 'That code is not right. Check the email and try again.',
-		'too-many': 'Too many wrong codes. Send a new one.',
+		wrong: 'That code isn’t right. Check the email and try again.',
+		'too-many': 'You’ve entered too many wrong codes. Send a new one.',
 		day: `Too many wrong codes for this address today. ${other}`
 	}[reason];
 	return fail(reason === 'wrong' ? 401 : reason === 'day' ? 429 : 410, message);
@@ -47,10 +47,7 @@ function needsConfirm(path: string, method: string): boolean {
 /** What a session must do before a request that needs its owner; undefined once it has. */
 export function proveFirst(auth: Authenticated): Response | undefined {
 	if (!auth.confirmed) {
-		return json(
-			{ error: 'Confirm it is you first.', confirm: true } satisfies ConfirmRequired,
-			403
-		);
+		return json({ error: 'Confirm it’s you first.', confirm: true } satisfies ConfirmRequired, 403);
 	}
 	if (auth.secondStep === 'asked') {
 		return json(
@@ -70,22 +67,22 @@ async function startConfirm(
 ): Promise<Response> {
 	const sender = emailSender(env, url);
 	if (sender.delivery === 'unavailable') {
-		return fail(503, 'Email is not available yet on this site.');
+		return fail(503, 'Email isn’t available on this site yet.');
 	}
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
-		return fail(429, 'Too many codes asked for. Wait a minute and try again.');
+		return fail(429, 'You’ve asked for too many codes. Wait a minute, then try again.');
 	}
 	const { email } = auth.user;
 	const result = await emailStub(env, email).startConfirm(Date.now());
 	if (!result.ok) {
-		return fail(429, 'Too many codes for this address. Wait an hour and try again.');
+		return fail(429, 'We’ve sent too many codes to this address. Wait an hour, then try again.');
 	}
 	try {
 		await sender.send(confirmCode(email, result.code));
 	} catch (e) {
 		console.error('Confirm code failed', e);
-		return fail(502, 'The email could not be sent. Try again later.');
+		return fail(502, 'We couldn’t send the email. Try again later.');
 	}
 	const response: StartResponse =
 		sender.delivery === 'preview'
@@ -111,12 +108,12 @@ async function confirm(
 	const record = emailStub(env, auth.user.email);
 	if (password) {
 		if ((await record.passwordOwner(now)).limited) {
-			return fail(429, 'Too many wrong passwords. Use a code instead.');
+			return fail(429, 'You’ve entered too many wrong passwords. Use a code instead.');
 		}
 		if (!(await user.checkPassword(password))) {
 			await record.passwordFailed(now);
 			logSecurity('confirm-refused', { account: auth.userId, by: 'password' });
-			return fail(401, 'That is not your password.');
+			return fail(401, 'That isn’t your password.');
 		}
 	} else if (code) {
 		const result = await record.checkConfirm(code, now);
@@ -159,7 +156,7 @@ async function secondStep(
 	if (action === 'finish') {
 		const code = normaliseCode(typed);
 		const codes = code && (await user.finishSecondStep(code, auth.sessionId, now));
-		if (!codes) return fail(400, 'That code is not right. Check the app, or scan again.');
+		if (!codes) return fail(400, 'That code isn’t right. Check the app, or scan again.');
 		logSecurity('second-step-set-up', { account: auth.userId });
 		return json({ codes } satisfies SecondStepSetUp);
 	}
@@ -167,8 +164,8 @@ async function secondStep(
 	if (!result.ok) {
 		logSecurity('second-step-refused', { account: auth.userId, reason: result.reason });
 		return result.reason === 'day'
-			? fail(429, 'Too many wrong codes today. Use a backup code.')
-			: fail(401, 'That code is not right, or was used already. Wait for the next one.');
+			? fail(429, 'You’ve entered too many wrong codes today. Use a backup code.')
+			: fail(401, 'That code isn’t right, or has already been used. Wait for the next one.');
 	}
 	logSecurity('second-step-passed', { account: auth.userId });
 	return json({ ok: true });
