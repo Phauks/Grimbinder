@@ -33,7 +33,12 @@ export function bundleAt(key: string | undefined): Bundle | undefined {
 }
 
 /** The file Publish sends. */
-export const bundleFile = ({ id, name, items }: Bundle): BundleFile => ({ id, name, items });
+export const bundleFile = ({ id, name, items, scripts }: Bundle): BundleFile => ({
+	id,
+	name,
+	items,
+	...(scripts ? { scripts } : {})
+});
 
 /** The file Download saves, as Add takes it back. */
 export const bundleJson = (bundle: Bundle): unknown => ({

@@ -4,8 +4,11 @@ import {
 	BUNDLE_KIND,
 	MAX_BUNDLE_ITEMS,
 	MAX_BUNDLE_NAME,
+	MAX_BUNDLE_SCRIPTS,
+	MAX_SCRIPT_NOTE,
 	type BundleFile,
-	type BundleItem
+	type BundleItem,
+	type BundleScript
 } from '../bundle-file.ts';
 import {
 	ACHIEVEMENTS_FORMAT,
@@ -522,10 +525,13 @@ export const CONNECTOR_GUIDE: FileGuide = {
 export const BUNDLE_GUIDE: FileGuide = {
 	about: 'Workshop items kept together under one name, which download together.',
 	notes: [
-		'A collection holds only the ids of items already in the Workshop, so publish those first. People who subscribe also get what a later version adds.',
+		'For items, a collection holds only the ids of ones already in the Workshop, so publish those first. People who subscribe also get what a later version adds.',
 		'A collection never holds another collection. For a set of characters, write a Character Collection.'
 	],
-	limits: [{ name: 'Items', value: `0 to ${MAX_BUNDLE_ITEMS}` }],
+	limits: [
+		{ name: 'Items', value: `0 to ${MAX_BUNDLE_ITEMS}` },
+		{ name: 'Scripts', value: `0 to ${MAX_BUNDLE_SCRIPTS}` }
+	],
 	objects: [
 		one(
 			'',
@@ -538,7 +544,33 @@ export const BUNDLE_GUIDE: FileGuide = {
 				},
 				id: { type: 'text', about: 'Its own among your collections.' },
 				name: nameRow(MAX_BUNDLE_NAME),
-				items: { type: 'list of items', about: 'What it holds, each item once.' }
+				items: { type: 'list of items', about: 'What it holds, each item once.' },
+				scripts: {
+					type: 'list of scripts',
+					optional: true,
+					about: 'Scripts on other sites, each link once. Each loads from its site when opened.'
+				}
+			})
+		),
+		many(
+			'scripts',
+			'One script on another site. Link to it and credit its author; never paste the script here.',
+			rows<BundleScript>({
+				name: nameRow(MAX_BUNDLE_NAME),
+				link: {
+					type: 'https link',
+					about: 'The script’s page, or its file.'
+				},
+				author: {
+					type: 'text',
+					optional: true,
+					about: 'Who made it. Leave it out when nobody knows.'
+				},
+				note: {
+					type: 'text',
+					optional: true,
+					about: `A few words shown beside the author, up to ${MAX_SCRIPT_NOTE} characters.`
+				}
 			})
 		),
 		many(
@@ -562,6 +594,7 @@ export const BUNDLE_GUIDE: FileGuide = {
 		kind: BUNDLE_KIND,
 		id: 'game-night',
 		name: 'Game night',
-		items: [{ id: 'a1b2c3d4e5', kind: 'script', name: 'First hunt' }]
+		items: [{ id: 'a1b2c3d4e5', kind: 'script', name: 'First hunt' }],
+		scripts: [{ name: 'Long night', link: 'https://example.com/scripts/1', author: 'Ana' }]
 	}
 };

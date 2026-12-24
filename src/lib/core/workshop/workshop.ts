@@ -439,9 +439,10 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		// One published holds something; an empty one stays in the Library.
 		fits: (file) => {
 			const read = readBundleFile(file);
-			return read.ok && read.file.items.length > 0;
+			return read.ok && read.file.items.length + (read.file.scripts?.length ?? 0) > 0;
 		},
-		facets: (file) => listed(file.items),
+		facets: (file) =>
+			listed([file.items, file.scripts].flatMap((list) => (Array.isArray(list) ? list : []))),
 		anyGame: true,
 		maxNeeds: MAX_BUNDLE_ITEMS,
 		needsFit: needsMatchBundle
