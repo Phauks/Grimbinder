@@ -8,7 +8,9 @@
  */
 import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
+import type { KeyScope } from '../account/account-keys.ts';
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
+import type { ReportStatus } from '../reports/reports-protocol.ts';
 import { normaliseRoomCode } from '../../core/sync/room-code.ts';
 
 export const ADMIN_ACT_API = '/api/admin/act';
@@ -17,6 +19,12 @@ export const ADMIN_LOG_API = '/api/admin/log';
 /** `nothing` closes a report that broke no rule. */
 export const ADMIN_ACTIONS = [...TOLD_ACTIONS, 'delete-account', 'nothing'] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
+
+/**
+ * What the log also holds: an admin key made, changed or revoked (worker/account/key-routes.ts),
+ * and a report's status changed with one (worker/admin-keys.ts).
+ */
+export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status';
 
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'report'> = {
@@ -72,7 +80,7 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction;
+	action: AdminAction | KeyAction;
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
@@ -80,6 +88,10 @@ export interface StoredLogLine {
 	rule?: ActReason;
 	reason?: string;
 	days?: SuspendDays;
+	/** With a `KeyAction`: the key's name, what it may do now, and the status it set. */
+	key?: string;
+	scopes?: KeyScope[];
+	status?: ReportStatus;
 }
 /** With the usernames of today; `null` for an account that is gone. */
 export interface LogLine extends StoredLogLine {

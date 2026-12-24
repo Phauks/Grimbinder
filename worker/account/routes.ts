@@ -46,19 +46,11 @@ import {
 	LIBRARY_PARTS,
 	parseKey,
 	partScope,
-	readItems,
-	readKeyName,
-	readKeyTimes,
-	readScopes,
 	scopesAllow,
-	type CreateKeyResponse,
-	type KeyRequest,
 	type KeyScope,
-	type KeySelfResponse,
-	type KeysResponse
+	type KeySelfResponse
 } from '../../src/lib/features/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
-import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
 import type { AdminsEnv } from '../admins.ts';
@@ -74,6 +66,7 @@ import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
 import { roomForFiles } from '../storage-room.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';
+import { handleKeys } from './key-routes.ts';
 import {
 	activeCookie,
 	activeSession,
@@ -300,7 +293,7 @@ export async function getRequester(
 }
 
 /** The account and key of a request's valid API key, whatever it may do; else undefined. */
-async function keyRequester(
+export async function keyRequester(
 	request: Request,
 	env: AccountEnv
 ): Promise<
@@ -405,62 +398,6 @@ async function handleDocs(
 		);
 	}
 	return fail(404, 'Not found');
-}
-
-/** A key as sent: undefined when any part of it can't be. */
-function readKeyRequest(
-	body: Record<string, unknown> | undefined,
-	now: number
-): KeyRequest | undefined {
-	const name = readKeyName(body?.name);
-	const scopes = readScopes(body?.scopes);
-	const items = readItems(body?.items === undefined ? null : body.items);
-	const addresses = readAddresses(body?.addresses);
-	const times = readKeyTimes(body?.startsAt ?? null, body?.expiresAt ?? null, now);
-	if (!name || !scopes || items === undefined || addresses === undefined || !times) {
-		return undefined;
-	}
-	return { name, scopes, items, addresses, ...times };
-}
-
-const BAD_KEY =
-	'An API key needs a name, at least one permission, an end date after its start date, and any addresses written as ranges.';
-
-/** `/api/account/keys`: a signed-in session only, never a key. */
-async function handleKeys(
-	request: Request,
-	user: DurableObjectStub<AccountUser>,
-	path: string,
-	account: string
-): Promise<Response | undefined> {
-	const method = request.method;
-	const now = Date.now();
-	if (path === '/api/account/keys' && method === 'GET') {
-		return json({ keys: await user.listKeys(now) } satisfies KeysResponse);
-	}
-	if (path === '/api/account/keys' && method === 'POST') {
-		const asked = readKeyRequest(await readBody(request, 10_000), now);
-		if (!asked) return fail(400, BAD_KEY);
-		const made = await user.createKey(asked, now);
-		if (!made) return fail(409, 'You can’t have any more API keys. Revoke one first.');
-		logSecurity('key-made', { account, key: made.info.id });
-		return json(made satisfies CreateKeyResponse);
-	}
-	const one = /^\/api\/account\/keys\/([\w-]{1,32})(\/revoke)?$/.exec(path);
-	if (one && one[2] && method === 'POST') {
-		if (!(await user.revokeKey(one[1]))) return fail(404, 'No such key.');
-		logSecurity('key-revoked', { account, key: one[1] });
-		return json({ ok: true });
-	}
-	if (one && !one[2] && method === 'PUT') {
-		const asked = readKeyRequest(await readBody(request, 10_000), now);
-		if (!asked) return fail(400, BAD_KEY);
-		const changed = await user.updateKey(one[1], asked, now);
-		if (!changed) return fail(404, 'No such key.');
-		logSecurity('key-changed', { account, key: one[1] });
-		return json({ info: changed });
-	}
-	return undefined;
 }
 
 /** Changes must come from our own pages, with a JSON body. */
@@ -764,7 +701,7 @@ export async function handleAccount(
 		logSecurity('sessions-ended', { account: auth.userId });
 		return json({ ok: true });
 	}
-	const keys = await handleKeys(request, user, path, auth.userId);
+	const keys = await handleKeys(request, env, url, auth);
 	if (keys) return keys;
 	if (path === '/api/account/export' && method === 'GET') {
 		return exportAccount(user, await accountExport(env, auth.userId));

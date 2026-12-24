@@ -174,5 +174,12 @@ export const admin = {
 	'act.done.end-listing': 'Listing ended',
 	'act.done.close-room': 'Room closed',
 	'act.done.delete-account': 'Account deleted',
-	'act.done.nothing': 'Report closed, no rule broken'
+	'act.done.nothing': 'Report closed, no rule broken',
+	'act.done.key-made': 'Admin key made',
+	'act.done.key-changed': 'Admin key changed',
+	'act.done.key-revoked': 'Admin key revoked',
+	'act.done.key-status': 'Marked {status} by a key',
+	'act.byKey': 'Key: {name}',
+	'act.keyReads': 'Read: {read}',
+	'act.keyReadsWrites': 'Read: {read}. Write: {write}'
 } as const;

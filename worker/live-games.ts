@@ -7,7 +7,11 @@ import {
 	type LiveGame,
 	type LiveGameList
 } from '../src/lib/core/sync/live-games.ts';
-import { GAME_HISTORY_API, parseSince } from '../src/lib/core/sync/game-ledger.ts';
+import {
+	GAME_HISTORY_API,
+	parseSince,
+	type GameHistory
+} from '../src/lib/core/sync/game-ledger.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { gameLedger } from './game-ledger.ts';
 import { getUser } from './account/routes.ts';
@@ -59,6 +63,27 @@ export class LiveGameIndex extends DurableObject {
 	}
 }
 
+/** Every open room, each as it says it is now. */
+export async function openGames(env: LiveGamesEnv): Promise<LiveGame[]> {
+	const index = liveGameIndex(env);
+	const games: LiveGame[] = [];
+	await Promise.all(
+		(await index.rooms()).map(async ({ code, opened }) => {
+			const game = await env.ROOMS.get(env.ROOMS.idFromName(code)).liveGame(code, opened);
+			// A room that has gone (closed or expired before it could say) leaves the list.
+			if (game) games.push(game);
+			else await index.remove(code);
+		})
+	);
+	return sortLiveGames(games);
+}
+
+/** The games played since the `since` in `url`, or all of them. */
+export async function playedGames(env: LiveGamesEnv, url: URL): Promise<GameHistory> {
+	const since = parseSince(url.searchParams.get('since'));
+	return (await gameLedger(env)?.list(since)) ?? { games: [], rooms: [] };
+}
+
 /**
  * `GET /api/admin/games` lists the open rooms; `GET /api/admin/games/<code>` upgrades to a
  * read-only socket to one of them; `GET /api/admin/history?since=<ms>` is the games played in
@@ -79,24 +104,11 @@ export async function handleLiveGames(
 	if (!auth || !(await isAdmin(env, url, auth))) return notFound;
 
 	if (history) {
-		const ledger = gameLedger(env);
-		const since = parseSince(url.searchParams.get('since'));
-		const list = ledger ? await ledger.list(since) : { games: [], rooms: [] };
-		return Response.json(list, { headers: noStore });
+		return Response.json(await playedGames(env, url), { headers: noStore });
 	}
 
 	if (url.pathname === LIVE_GAMES_API) {
-		const index = liveGameIndex(env);
-		const games: LiveGame[] = [];
-		await Promise.all(
-			(await index.rooms()).map(async ({ code, opened }) => {
-				const game = await env.ROOMS.get(env.ROOMS.idFromName(code)).liveGame(code, opened);
-				// A room that has gone (closed or expired before it could say) leaves the list.
-				if (game) games.push(game);
-				else await index.remove(code);
-			})
-		);
-		return Response.json({ games: sortLiveGames(games) } satisfies LiveGameList, {
+		return Response.json({ games: await openGames(env) } satisfies LiveGameList, {
 			headers: noStore
 		});
 	}
