@@ -33,7 +33,17 @@ export interface RoomPreview {
 	 * A game in Public games with rules (core/join-rules): its listed name and the rules a
 	 * newcomer accepts before the room lets them in.
 	 */
-	joinRules?: { name: string; rules: JoinRules };
+	joinRules?: JoinTerms;
+}
+
+/**
+ * What a newcomer agrees to before a listed room lets them in: its rules, and being recorded or
+ * streamed when it says so (public-games.ts `asksRecordingConsent`); at least one of them.
+ */
+export interface JoinTerms {
+	name: string;
+	rules?: JoinRules;
+	recorded?: true;
 }
 
 export function roomPreview(

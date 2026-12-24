@@ -645,7 +645,10 @@ export class RoomPlayer {
 	}
 }
 
-function withAccepted(code: string): { rules?: number } {
-	const at = acceptedRoomRules(code)?.rules.at;
-	return at === undefined ? {} : { rules: at };
+function withAccepted(code: string): { rules?: number; recorded?: true } {
+	const kept = acceptedRoomRules(code);
+	return {
+		...(kept?.rules && { rules: kept.rules.at }),
+		...(kept?.recorded && { recorded: true })
+	};
 }

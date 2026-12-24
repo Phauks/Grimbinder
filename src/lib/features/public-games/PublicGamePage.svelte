@@ -3,7 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import { seatedCount, shownTags, type PublicGame } from '#lib/core/sync/public-games.ts';
+	import {
+		asksRecordingConsent,
+		seatedCount,
+		shownTags,
+		type PublicGame
+	} from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
@@ -22,7 +27,7 @@
 	import ListingTags from './ListingTags.svelte';
 	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
-	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
+	import { acceptRoomRules, termsToAgree } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
 	import NeedsDialog from '#lib/features/room/NeedsDialog.svelte';
 	import NeedsList from '#lib/features/room/NeedsList.svelte';
@@ -81,16 +86,20 @@
 	/** Join game's Public tab (JoinTabs). */
 	const publicTab = `${resolve('/join')}#public` as ResolvedPathname;
 
-	/** The game's rules, accepted before joining (core/join-rules; Trevor picked A, 2026-12-19). */
+	/**
+	 * The game's rules, accepted before joining (core/join-rules; Trevor picked A, 2026-12-19),
+	 * and its being recorded or streamed, agreed to the same way (Trevor, 2026-12-24).
+	 */
 	let accepting = $state(false);
 	const rules = $derived(game?.listing.rules);
+	const recorded = $derived(game ? asksRecordingConsent(game.listing) : false);
 	const tags = $derived(game ? shownTags(game) : []);
 
 	async function join() {
 		await account.checked();
 		if (account.status !== 'signed-in') signIn = true;
 		else if (!(await ensureAdult('public-games'))) return;
-		else if (rules && acceptedRoomRules(code)?.rules.at !== rules.at) accepting = true;
+		else if (termsToAgree(code, { rules, recorded: recorded || undefined })) accepting = true;
 		else accepted();
 	}
 
@@ -99,8 +108,8 @@
 		else enter();
 	}
 
-	function accept(rules: JoinRules) {
-		acceptRoomRules(code, rules);
+	function accept(rules: JoinRules | undefined) {
+		acceptRoomRules(code, { rules, recorded: recorded || undefined });
 		accepting = false;
 		accepted();
 	}
@@ -184,7 +193,13 @@
 </Page>
 
 <SignInSheet bind:open={signIn} reason={t('public-games.signInBody')} onSignedIn={join} />
-<AcceptRulesSheet bind:open={accepting} name={game?.listing.name ?? ''} {rules} onAccept={accept} />
+<AcceptRulesSheet
+	bind:open={accepting}
+	name={game?.listing.name ?? ''}
+	{rules}
+	{recorded}
+	onAccept={accept}
+/>
 <NeedsDialog bind:open={asking} {code} needs={lacking} {own} onDone={enter} />
 <OwnFileInspect {code} bind:file={inspecting} />
 <Dialog bind:open={sharing} title={t('public-games.share')}>

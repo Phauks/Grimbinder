@@ -26,13 +26,14 @@
 	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
 	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
-	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
+	import { acceptRoomRules, termsToAgree } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
+	import type { JoinTerms } from '#lib/core/sync/room.ts';
 	import { rememberRoom } from './recent-rooms.ts';
 	import YourGames from './YourGames.svelte';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
@@ -304,15 +305,17 @@
 	/*
 	 * A game in Public games with rules (Trevor picked A, 2026-12-19): the Rules sheet opens as
 	 * Join is pressed, and the room is joined once they are accepted. A phone that came by the
-	 * room's link is turned away by the room (`rules`), and the sheet opens then.
+	 * room's link is turned away by the room (`rules`), and the sheet opens then. A game tagged
+	 * Recorded or streamed asks the same way (`recorded`; Trevor, 2026-12-24: "consent before
+	 * joining").
 	 */
-	let rulesGate = $state<{ code: string; name: string; rules: JoinRules; retry: boolean }>();
+	let rulesGate = $state<JoinTerms & { code: string; retry: boolean }>();
 	let acceptingRules = $state(false);
 
-	function acceptRules(rules: JoinRules) {
+	function acceptRules(rules: JoinRules | undefined) {
 		const gate = rulesGate;
 		if (!gate) return;
-		acceptRoomRules(gate.code, rules);
+		acceptRoomRules(gate.code, { rules, recorded: gate.recorded });
 		acceptingRules = false;
 		if (!gate.retry) return openRoom(gate.code);
 		openAgain();
@@ -327,9 +330,9 @@
 	function enterCode(event: SubmitEvent) {
 		event.preventDefault();
 		if (!lookup || !canJoin) return;
-		const rules = found?.joinRules;
-		if (rules && acceptedRoomRules(lookup.code)?.rules.at !== rules.rules.at) {
-			rulesGate = { code: lookup.code, ...rules, retry: false };
+		const terms = found?.joinRules;
+		if (terms && termsToAgree(lookup.code, terms)) {
+			rulesGate = { code: lookup.code, ...terms, retry: false };
 			acceptingRules = true;
 			return;
 		}
@@ -338,7 +341,10 @@
 
 	/** The Storyteller turned this phone away at the waiting room; it may ask again. */
 	const turnedAway = $derived(status === 'refused' && player?.refusedReason === 'turned-away');
-	const turnedForRules = $derived(status === 'refused' && player?.refusedReason === 'rules');
+	const turnedForRules = $derived(
+		status === 'refused' &&
+			(player?.refusedReason === 'rules' || player?.refusedReason === 'recorded')
+	);
 	$effect(() => {
 		const room = valid;
 		if (!turnedForRules || !room) return;
@@ -495,11 +501,13 @@
 										? t('room.suspendedPublic')
 										: player?.refusedReason === 'rules'
 											? t('room.rulesToAccept')
-											: player?.refusedReason === 'spectators'
-												? t('room.noSpectators')
-												: status === 'closed'
-													? t('room.closedByStoryteller')
-													: t('room.closedOrWrong')}
+											: player?.refusedReason === 'recorded'
+												? t('room.recordedToAgree')
+												: player?.refusedReason === 'spectators'
+													? t('room.noSpectators')
+													: status === 'closed'
+														? t('room.closedByStoryteller')
+														: t('room.closedOrWrong')}
 		</p>
 		{#if turnedAway}<Button onclick={openAgain}>{t('room.waiting.askAgain')}</Button>{/if}
 	{/if}
@@ -665,6 +673,7 @@
 	bind:open={acceptingRules}
 	name={rulesGate?.name ?? ''}
 	rules={rulesGate?.rules}
+	recorded={rulesGate?.recorded}
 	onAccept={acceptRules}
 />
 

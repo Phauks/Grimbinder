@@ -87,6 +87,11 @@ export type ClientMessage =
 			 * (core/join-rules); turned away with `rules` when they aren't the rules now.
 			 */
 			rules?: number;
+			/**
+			 * From a player new to a listed room tagged Recorded or streamed: it agreed to being
+			 * recorded (public-games.ts `asksRecordingConsent`); turned away with `recorded` if not.
+			 */
+			recorded?: true;
 			/** From a phone in the room handed to it (`open-transfer`'s `to`): its key as a player. */
 			member?: string;
 			/**
@@ -608,6 +613,7 @@ export type ServerMessage =
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
  * `turned-away`: the Storyteller turned this phone away from the waiting room; it may ask again.
  * `waiting-room`: a new Public Town display can't join while the waiting room is on.
+ * `recorded`: a newcomer to a listed room tagged Recorded or streamed hasn't agreed to it.
  * `spectators`: the room keeps out spectators, and a newcomer could only watch now
  * (room-spectators.ts).
  */
@@ -621,6 +627,7 @@ export type RefusedReason =
 	| 'age'
 	| 'suspended'
 	| 'rules'
+	| 'recorded'
 	| 'turned-away'
 	| 'waiting-room'
 	| 'spectators';

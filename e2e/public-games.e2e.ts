@@ -35,6 +35,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await dialog.getByRole('combobox', { name: 'Players' }).tap();
 	await host.page.getByRole('option', { name: 'New players welcome' }).tap();
 	await dialog.getByRole('button', { name: 'Recorded or streamed' }).tap();
+	await dialog.getByRole('button', { name: 'LGBTQ+ friendly' }).tap();
 	// Rules players accept before joining (plan M128; Trevor, 2026-12-18: "Also allow rules to be
 	// set for lobbies and public rooms").
 	await dialog.getByLabel('Rules', { exact: true }).fill('Be kind.\n- No phones at the table');
@@ -73,6 +74,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	);
 	await expect(page.getByText('New players welcome')).toBeVisible();
 	await expect(page.getByText('Recorded or streamed')).toBeVisible();
+	await expect(page.getByText('LGBTQ+ friendly')).toBeVisible();
 	await expect(page.getByTestId('join-rules')).toContainText('No phones at the table');
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();
@@ -81,14 +83,16 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 	await expect(row).toBeVisible();
 
-	// Signed in, joining shows the rules first; accepting them goes on to the game.
+	// Signed in, joining shows the rules first, and that the game may be recorded or streamed
+	// (Trevor, 2026-12-24: "consent before joining"); agreeing goes on to the game.
 	const player = await signedIn(browser, 'rulereader');
 	await player.page.goto(`/public-games/${code}`);
 	await player.page.getByTestId('public-game-join').tap();
 	await sayAdult(player.page);
 	const rules = player.page.getByRole('dialog', { name: 'Rules' });
 	await expect(rules.getByTestId('join-rules')).toContainText('Be kind.');
-	await rules.getByRole('button', { name: 'Accept and join' }).tap();
+	await expect(rules.getByTestId('accept-recorded')).toContainText('recorded or streamed');
+	await rules.getByRole('button', { name: 'Agree and join' }).tap();
 	await expect(player.page.getByRole('dialog', { name: 'Rules' })).toBeHidden();
 	// A public game has its waiting room on (Trevor, 2026-12-23). Someone with no name can't be let
 	// in, so the screen goes on asking for one.
@@ -111,7 +115,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await sayAdult(coder.page);
 	const asked = coder.page.getByRole('dialog', { name: 'Rules' });
 	await expect(asked.getByTestId('join-rules')).toContainText('No phones at the table');
-	await asked.getByRole('button', { name: 'Accept and join' }).tap();
+	await expect(asked.getByTestId('accept-recorded')).toBeVisible();
+	await asked.getByRole('button', { name: 'Agree and join' }).tap();
 	await expect(asked).toBeHidden();
 	await letIn(host.page, coder.page, 'Coder');
 	await expectInRoom(coder.page);

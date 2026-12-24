@@ -194,7 +194,7 @@ export class RoomPhone {
 		role: 'host' | 'player' | 'town',
 		key = newKey(),
 		device = new Device(),
-		hello: { host?: string; protocol?: number } = {}
+		hello: { host?: string; protocol?: number; rules?: number; recorded?: true } = {}
 	): Promise<RoomPhone> {
 		const answer = await device.get(`/api/room/${code}`, { Upgrade: 'websocket' });
 		expect(answer.status).toBe(101);
