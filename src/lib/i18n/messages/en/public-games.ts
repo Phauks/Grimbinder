@@ -107,7 +107,7 @@ export const publicGames = {
 	'public-games.alerts.until': 'Until',
 	'public-games.alerts.on': 'Game alerts are on',
 	'public-games.alerts.off': 'Game alerts are off',
-	'public-games.alerts.failed': 'Could not change your game alerts',
+	'public-games.alerts.failed': "Couldn't change your game alerts",
 	'public-games.alerts.signIn': 'Sign in to hear when a game opens.',
 	'public-games.push.title': '{name} is open'
 } as const;
