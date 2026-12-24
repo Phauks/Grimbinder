@@ -15,7 +15,8 @@
 		type SearchKind
 	} from '#lib/features/workshop/search-kind.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
-	import { aiOptions, gameOptions, kindOptions } from '#lib/features/workshop/workshop-options.ts';
+	import { aiOptions, gameOptions } from '#lib/features/workshop/workshop-options.ts';
+	import WorkshopKindSelect from '#lib/features/workshop/WorkshopKindSelect.svelte';
 	import WorkshopTable from '#lib/features/workshop/WorkshopTable.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -126,14 +127,7 @@
 				bind:sources
 				placeholder={scripts ? undefined : t('workshop.searchPlaceholder')}
 			/>
-			<Select
-				label={t('workshop.filter.kind')}
-				hideLabel
-				value={kind}
-				options={kindOptions()}
-				onChange={chooseKind}
-				testid="search-kind"
-			/>
+			<WorkshopKindSelect value={kind} onChange={chooseKind} />
 			<!-- Game and Tags narrow the Workshop's items; scripts have their own filters. -->
 			<Select
 				label={t('workshop.filter.game')}

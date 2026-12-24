@@ -7,11 +7,12 @@
 import { artPackId, readArtPack, type ArtPack } from '#lib/core/art/art-pack.ts';
 import { loadScript } from '#lib/core/data/index.ts';
 import { roomScriptPath, type OwnFile, type OwnKind } from '#lib/core/sync/own-files.ts';
-import { roomArtPath, type RoomArt } from '#lib/core/sync/room-art.ts';
+import { roomArtPath } from '#lib/core/sync/room-art.ts';
 import { roomSoundPackPath } from '#lib/core/sync/room-sound-packs.ts';
 import { readSoundPack, soundPackText } from '#lib/core/sound/sound-pack.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { chooseScript } from '#lib/features/scripts/current-script.svelte.ts';
+import { addForSession, answeredNeed } from './room-answers.svelte.ts';
 import { loadRoomFile } from './room-file.ts';
 import { asksFor, type RoomNeed } from '#lib/core/sync/room-needs.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
@@ -24,72 +25,9 @@ import {
 	libraryVersion
 } from '#lib/features/workshop/workshop-library.svelte.ts';
 
-/**
- * Answered items, as `<room code>:<item id>`, and trusted own files, as `<room code>:own:<hash>`,
- * for as long as this tab is open.
- */
-const KEY = 'grim-games:room-needs:answered';
-
-function readAnswered(): string[] {
-	try {
-		const stored = JSON.parse(sessionStorage.getItem(KEY) ?? '[]') as unknown;
-		return Array.isArray(stored) ? stored.filter((s): s is string => typeof s === 'string') : [];
-	} catch {
-		return [];
-	}
-}
-
-let answered = $state.raw<readonly string[]>(
-	typeof sessionStorage === 'undefined' ? [] : readAnswered()
-);
-
-function answer(code: string, needs: readonly RoomNeed[], own: readonly OwnFile[] = []): void {
-	const keys = [...needs.map((n) => `${code}:${n.id}`), ...own.map((f) => ownKey(code, f.hash))];
-	answered = [...new Set([...answered, ...keys])];
-	try {
-		sessionStorage.setItem(KEY, JSON.stringify(answered));
-	} catch {
-		// Storage blocked: the answers hold until the page reloads.
-	}
-}
-
 /** What the player of room `code` (or of a game they are about to join) is still asked about. */
 export function unanswered(code: string, needs: readonly RoomNeed[] | undefined): RoomNeed[] {
-	return (needs ?? []).filter(
-		(n) => asksFor(n, libraryVersion(n.id)) && !answered.includes(`${code}:${n.id}`)
-	);
-}
-
-const ownKey = (code: string, hash: string) => `${code}:own:${hash}`;
-
-/**
- * The Storyteller's own files (not on the Workshop) that room `code` offers and this player
- * hasn't trusted yet (Trevor, 2026-12-18: "make sure the user gives special consent").
- */
-export function untrusted(code: string, files: readonly OwnFile[] | undefined): OwnFile[] {
-	return (files ?? []).filter((f) => !answered.includes(ownKey(code, f.hash)));
-}
-
-/** Whether this player trusted room `code`'s own file `hash`, for this session or to keep. */
-export function trusted(code: string, hash: string): boolean {
-	return answered.includes(ownKey(code, hash));
-}
-
-/** Whether this phone may load the pack room `code` offers: on the Workshop, or trusted. */
-export function mayLoad(code: string, art: RoomArt | undefined): art is RoomArt {
-	return art !== undefined && (!art.own || trusted(code, art.hash));
-}
-
-/**
- * Add for this Session: nothing is kept, and the items aren't asked about again. Own files
- * are trusted for the session, so the room's pack may load (`mayLoad`).
- */
-export function addForSession(
-	code: string,
-	needs: readonly RoomNeed[],
-	own: readonly OwnFile[] = []
-): void {
-	answer(code, needs, own);
+	return (needs ?? []).filter((n) => asksFor(n, libraryVersion(n.id)) && !answeredNeed(code, n.id));
 }
 
 /**

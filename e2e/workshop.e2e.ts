@@ -1442,6 +1442,13 @@ test('Charts rank the items, narrowed by time in the Workshop, kind and game', a
 	await expect(rows).toHaveText([loved, taken]);
 	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Most downloaded');
 	await expect(rows).toHaveText([taken, loved]);
+	// Each kind has its icon, closed and in the list (Trevor, 2026-12-24).
+	const kind = page.getByRole('combobox', { name: 'Kind' });
+	await expect(kind.locator('.kind svg')).toBeVisible();
+	await kind.tap();
+	const kinds = page.getByRole('option').filter({ visible: true });
+	await expect(kinds.locator('.kind svg')).toHaveCount(await kinds.count());
+	await page.keyboard.press('Escape');
 	const age = page.getByRole('combobox', { name: 'Time in the Workshop' });
 	await pickOption(page, age, 'New this week');
 	await expect(rows).toHaveText([loved]);
