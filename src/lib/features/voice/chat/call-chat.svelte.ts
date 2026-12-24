@@ -12,8 +12,8 @@ import {
 	reactLine,
 	type ChatLine
 } from '#lib/core/sync/chat-lines.ts';
-import { SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
-import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import { CALL, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
+import { STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 import { Typists } from './typists.svelte.ts';
@@ -133,56 +133,62 @@ export abstract class CallChat {
 		return Object.values(this.desk?.chats ?? {}).some((lines) => lines.some((l) => l.id === id));
 	}
 
-	/** Sends a chat message to the room. */
-	protected abstract sendChat(message: VoiceClientMessage): void;
+	/** Sends a chat message to the room; false while there is no connection, and it is lost. */
+	protected abstract sendChat(message: VoiceClientMessage): boolean;
 
 	/**
 	 * Types `text` in room chat, to everyone who would hear this device speak now; `replyTo`
-	 * answers that line.
+	 * answers that line. False when it couldn't go, as for the other two.
 	 */
-	say(text: string, replyTo?: string): void {
-		this.chatRefused = false;
-		this.sendChat({ type: 'voice-chat', text, ...(replyTo && { replyTo }) });
+	say(text: string, replyTo?: string): boolean {
+		const went = this.sendChat({ type: 'voice-chat', text, ...(replyTo && { replyTo }) });
+		this.chatRefused = !went;
+		return went;
 	}
 
 	/** Types `text` in the spectators' chat, to the spectators and the Storyteller. */
-	sayToSpectators(text: string, replyTo?: string): void {
-		this.spectatorChatRefused = false;
-		this.sendChat({ type: 'voice-chat', text, channel: SPECTATORS, ...(replyTo && { replyTo }) });
+	sayToSpectators(text: string, replyTo?: string): boolean {
+		const went = this.sendChat({
+			type: 'voice-chat',
+			text,
+			channel: SPECTATORS,
+			...(replyTo && { replyTo })
+		});
+		this.spectatorChatRefused = !went;
+		return went;
 	}
 
 	/**
 	 * Sends `text` privately to `to` alone; with `consult`, a player asks the Storyteller for a
 	 * word in private.
 	 */
-	message(to: string, text: string, replyTo?: string, consult?: boolean): void {
-		this.privateRefused = false;
-		if (this.#atDesk(to)) {
-			if (!this.desk!.send(to, text, replyTo, consult)) this.privateRefused = true;
-			return;
-		}
-		this.sendChat({ type: 'voice-chat', text, to, ...(replyTo && { replyTo }) });
+	message(to: string, text: string, replyTo?: string, consult?: boolean): boolean {
+		const went = this.#atDesk(to)
+			? this.desk!.send(to, text, replyTo, consult)
+			: this.sendChat({ type: 'voice-chat', text, to, ...(replyTo && { replyTo }) });
+		this.privateRefused = !went;
+		return went;
 	}
 
 	/** Changes this device's own line `id` to say `text`, for everyone who got it. */
 	edit(id: string, text: string): void {
 		this.changeRefused = false;
 		if (this.#deskLine(id)) this.changeRefused = !this.desk!.edit(id, text);
-		else this.sendChat({ type: 'voice-chat-edit', id, text });
+		else this.changeRefused = !this.sendChat({ type: 'voice-chat-edit', id, text });
 	}
 
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	react(id: string, emoji: Reaction, on: boolean): void {
 		this.changeRefused = false;
 		if (this.#deskLine(id)) this.changeRefused = !this.desk!.react(id, emoji, on);
-		else this.sendChat({ type: 'voice-chat-react', id, emoji, on });
+		else this.changeRefused = !this.sendChat({ type: 'voice-chat-react', id, emoji, on });
 	}
 
 	/** Pins (`on`) or unpins line `id`, for everyone in its chat. */
 	pinLine(id: string, on: boolean): void {
 		this.changeRefused = false;
 		if (this.#deskLine(id)) this.changeRefused = !this.desk!.pin(id, on);
-		else this.sendChat({ type: 'voice-chat-pin', id, on });
+		else this.changeRefused = !this.sendChat({ type: 'voice-chat-pin', id, on });
 	}
 
 	/** This device has read chat `id` up to `at`, its last line's time. */
@@ -209,6 +215,21 @@ export abstract class CallChat {
 		this.canSpectatorChat = view.spectatorChat === true;
 		if (!this.canSpectatorChat) this.spectatorChat = [];
 		this.relayedTo = view.privateTo ?? [];
+	}
+
+	/** Where this device's words go now (room-chat.ts chatScope). */
+	#scope: string | undefined;
+
+	/** Forgets room chat when this device's words start going somewhere else (`host`: the Storyteller's). */
+	protected chatMoved(view: VoiceView | undefined, host: boolean): void {
+		const storytellerCalls = host && (view?.call?.length ?? 0) > 0;
+		const scope = !view ? undefined : view.called || storytellerCalls ? CALL : view.here;
+		if (scope === this.#scope) return;
+		// Its first place: what came just before the room said where this is was said there.
+		const first = this.#scope === undefined;
+		this.#scope = scope;
+		this.typists.clear(ROOM);
+		if (!first && view?.communication.chatOnMove !== 'keep') this.chat = [];
 	}
 
 	/** Takes a chat message from the room; false for any other message. */

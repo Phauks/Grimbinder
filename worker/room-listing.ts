@@ -10,7 +10,12 @@ import {
 	type PublicGame,
 	type PublicListing
 } from '../src/lib/core/sync/public-games.ts';
-import type { RoomPreview, RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import {
+	isWaiting,
+	type RoomPreview,
+	type RoomState,
+	type ScriptView
+} from '../src/lib/core/sync/room.ts';
 import { refusesSpectator } from '../src/lib/core/sync/room-spectators.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
 import { isSuspended, publicPlayRefusal, userStub, type AccountEnv } from './account/objects.ts';
@@ -46,7 +51,8 @@ export async function refusesNewcomer(
 	memberId: string,
 	accepted: unknown
 ): Promise<boolean> {
-	if (room.members.some((m) => m.memberId === memberId)) return false;
+	// Someone waiting was let through this when they asked: the Storyteller decides now.
+	if (room.members.some((m) => m.memberId === memberId) || isWaiting(room, memberId)) return false;
 	if (refusesSpectator(room, memberId)) {
 		send(ws, { type: 'refused', reason: 'spectators' });
 		closeSocket(ws, 4403, 'No spectators');

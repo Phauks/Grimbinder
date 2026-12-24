@@ -11,7 +11,6 @@ import {
 	hostView,
 	isRemoved,
 	isScript,
-	isWaiting,
 	mustWait,
 	setWaitingHost,
 	isSharedGrimoire,
@@ -147,6 +146,7 @@ import {
 } from './room-waiting.ts';
 import { welcomePlayers } from './room-welcome.ts';
 import { actOnRoom, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
+import { DeviceSockets } from './device-sockets.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
@@ -181,6 +181,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** What this file's split-off modules act on. */
 	private readonly parts = { ctx: this.ctx, env: this.env };
 	private readonly messageLimit = new MessageLimit();
+	private readonly sockets = new DeviceSockets(this.ctx);
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -314,6 +315,10 @@ export class Room extends DurableObject<RoomEnv> {
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		if (!this.messageLimit.allows(ws, Date.now()))
 			return closeSocket(ws, 4429, 'Too many messages');
+		return this.sockets.take(ws, () => this.receive(ws, raw));
+	}
+
+	private async receive(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
 		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_SCRIPT_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;
@@ -370,11 +375,7 @@ export class Room extends DurableObject<RoomEnv> {
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
-			if (
-				!isWaiting(room, memberId) &&
-				(await listing.refusesNewcomer(this.parts, ws, room, memberId, message.rules))
-			)
-				return;
+			if (await listing.refusesNewcomer(this.parts, ws, room, memberId, message.rules)) return;
 			const runsRoom = await holdsHostKey(room, message.host);
 			// Others may have joined while that asked this phone's account: read again, so they stay.
 			room = await this.load();
@@ -384,10 +385,8 @@ export class Room extends DurableObject<RoomEnv> {
 			const joined = join(room, memberId, presentMembers(this.ctx));
 			if (!joined) return refuse(ws, 'room-full', 4429, 'Room full');
 			// A phone built after the Storyteller's app tells it there is an update to look for.
-			const here = setNewestBuild(
-				runsRoom ? setWaitingHost(joined, memberId) : joined,
-				message.builtAt
-			);
+			const known = runsRoom ? setWaitingHost(joined, memberId) : joined;
+			const here = setNewestBuild(known, message.builtAt);
 			return welcomePlayers(this.transferRoom(), here, [{ ws, memberId }]);
 		}
 		if (who?.role === 'claim') {
