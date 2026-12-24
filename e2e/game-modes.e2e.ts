@@ -1292,7 +1292,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	// Every part of the one format for game modes and special rules (2026-11-01), less the five
 	// that moved into the file's rules block (M61e), then each kind of game played its own way.
 	const kinds = Object.keys(TABLE_READERS).length;
-	await expect(sections.getByRole('button')).toHaveCount(23 + kinds);
+	await expect(sections.getByRole('button')).toHaveCount(24 + kinds);
 	await sections.getByRole('button', { name: 'Character pool', exact: true }).tap();
 	await expect(guide.locator('section[data-part="pool"]')).toBeVisible();
 	if (!(await sections.isVisible()))
