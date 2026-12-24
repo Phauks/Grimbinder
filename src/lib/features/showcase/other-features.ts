@@ -200,6 +200,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-ai"]'
 			},
 			{
+				id: 'languages',
+				icon: 'language',
+				title: 'showcase.languages',
+				line: 'showcase.languagesLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'file-guide',
 				icon: 'fileGuide',
 				title: 'showcase.fileGuide',
@@ -261,6 +268,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.buildCharacter',
 				line: 'showcase.buildCharacterLine',
 				target: { page: '/build-character' }
+			},
+			{
+				id: 'character-icon',
+				icon: 'appearance',
+				title: 'showcase.characterIcon',
+				line: 'showcase.characterIconLine',
+				target: { page: '/build-character' },
+				spot: '[data-testid="character-icon"]'
 			},
 			{
 				id: 'build-mode',

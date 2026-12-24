@@ -12,6 +12,7 @@ import {
 	type GameData,
 	type ReminderLabel
 } from '#lib/core/data/index.ts';
+import { parseImageColour, type ImageColour } from '#lib/core/data/image-colour.ts';
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { parseCharacterRules, readableRules } from '#lib/core/data/character-rules.ts';
 import { Issues } from '#lib/core/data/validate.ts';
@@ -31,8 +32,12 @@ export interface CharacterFields {
 	team: CharacterType;
 	ability: string;
 	flavor: string;
-	/** Icon URL. */
+	/** The icon: a link, one of the app's emoji, or an uploaded picture as a `data:` address. */
 	image: string;
+	/** The entry's other pictures, for its other teams; kept until another icon is chosen. */
+	otherImages?: string[];
+	/** The colour the icon is shown in; absent: its own colours. */
+	imageColour?: ImageColour;
 	reminders: string[];
 	remindersGlobal: string[];
 	firstNightReminder: string;
@@ -140,7 +145,8 @@ export function characterEntry(fields: CharacterFields): HomebrewEntry {
 	const flavor = fields.flavor.trim();
 	if (flavor) entry.flavor = flavor;
 	const image = fields.image.trim();
-	if (image) entry.image = image;
+	if (image) entry.image = fields.otherImages?.length ? [image, ...fields.otherImages] : image;
+	if (image && fields.imageColour) entry.imageColour = { ...fields.imageColour };
 	if (changesSetup(fields)) entry.setup = true;
 	const reminders = words(fields.reminders);
 	if (reminders.length) entry.reminders = reminders;
@@ -199,7 +205,9 @@ export function fieldsFromEntry(entry: HomebrewEntry): CharacterFields {
 	// Any game's own type id (Werewolf's `werewolf`), not only Clocktower's.
 	const team =
 		typeof entry.team === 'string' && TYPE_ID.test(entry.team) ? entry.team : 'townsfolk';
-	const image = Array.isArray(entry.image) ? text(entry.image[0]) : text(entry.image);
+	const [image = '', ...otherImages] = Array.isArray(entry.image)
+		? list(entry.image)
+		: [text(entry.image)];
 	const fields: CharacterFields = {
 		id: text(entry.id),
 		name: text(entry.name),
@@ -212,6 +220,12 @@ export function fieldsFromEntry(entry: HomebrewEntry): CharacterFields {
 		firstNightReminder: text(entry.firstNightReminder),
 		otherNightReminder: text(entry.otherNightReminder)
 	};
+	if (otherImages.length) fields.otherImages = otherImages;
+	const imageColour =
+		entry.imageColour === undefined
+			? undefined
+			: parseImageColour(entry.imageColour, 'imageColour', new Issues());
+	if (imageColour) fields.imageColour = imageColour;
 	const firstNight = num(entry.firstNight);
 	if (firstNight !== undefined) fields.firstNight = firstNight;
 	const otherNight = num(entry.otherNight);
@@ -273,7 +287,8 @@ export function previewCharacter(fields: CharacterFields): Character {
 		special: []
 	};
 	if (typeof entry.flavor === 'string') character.flavor = entry.flavor;
-	if (typeof entry.image === 'string') character.image = entry.image;
+	if (entry.image !== undefined) character.image = entry.image as string | string[];
+	if (fields.imageColour && character.image) character.imageColour = { ...fields.imageColour };
 	if (typeof entry.firstNightReminder === 'string') {
 		character.firstNightReminder = entry.firstNightReminder;
 	}
