@@ -30,7 +30,7 @@ import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 import { putRoomImage } from './room-images.ts';
 import { callTownPush } from './call-town-push.svelte.ts';
-import { dealtSeats } from '#lib/features/modes/players-line.ts';
+import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { roomPacks } from '#lib/features/sound/room-packs.svelte.ts';
 import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte.ts';

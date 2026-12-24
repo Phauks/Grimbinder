@@ -90,15 +90,6 @@ function joinsTypes(ruleset: Ruleset): CharacterType[] {
 	return ruleset.types.map((t) => t.id).filter((type) => joinsGame(ruleset, type));
 }
 
-/** The seats taking characters from the bag, and the Travellers the town knows about. */
-export function dealtSeats(seats: readonly { traveller?: string }[]): {
-	dealt: number;
-	travellers: number;
-} {
-	const travellers = seats.filter((s) => s.traveller).length;
-	return { dealt: seats.length - travellers, travellers };
-}
-
 /**
  * The game's rule characters by type, "1 Fabled, 1 Loric", on a line of their own under the
  * Players row: no player is one (Trevor, 2026-10-20). Empty when there are none.

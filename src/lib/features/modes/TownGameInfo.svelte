@@ -9,7 +9,8 @@
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import StorytellerProfile from '#lib/features/player/StorytellerProfile.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { dealtSeats, standardPlayerCounts } from './players-line.ts';
+	import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
+	import { standardPlayerCounts } from './players-line.ts';
 	import GameInfoSheet, { type GameInfo } from './GameInfoSheet.svelte';
 
 	/**
