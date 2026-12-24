@@ -5,6 +5,8 @@
  * no team colour around them, since a token's rim and word band show the team).
  * `generic/character.svg` is the face a homebrew character without an image of its own gets.
  * `src/lib/core/data/character-emoji.json` names each character's emoji.
+ * `emoji/<name>.svg` are the ones people choose from for characters of their own
+ * (`src/lib/core/data/icon-emoji.json`; Trevor, 2026-12-24).
  *
  * Usage: `npm run icons:characters` (writes). `scripts/scripts.test.ts` fails if the files on
  * disk are stale.
@@ -15,12 +17,15 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
 	characterIcon,
+	emojiIcon,
 	collectionScripts,
 	GENERIC_ICON,
+	ICONS_PATH,
 	loadScript,
 	SCRIPT_COLLECTIONS,
 	type Character
 } from '../src/lib/core/data/index.ts';
+import ICON_EMOJI from '../src/lib/core/data/icon-emoji.json' with { type: 'json' };
 import { loadGameData } from '../src/lib/core/data/game-data.ts';
 import { NIGHT_GAMES } from '../src/lib/core/one-night/rules.ts';
 
@@ -71,12 +76,14 @@ function gameData() {
 	});
 }
 
-function emojiSvg(set: IconSet, name: string): string {
+/** `sized` gives it a width and height too, which Firefox needs to draw it on a canvas. */
+function emojiSvg(set: IconSet, name: string, sized = false): string {
 	const icon = set.icons[name] ?? set.icons[set.aliases?.[name]?.parent ?? ''];
 	if (!icon) throw new Error(`Not in @iconify-json/noto: ${name}`);
 	const width = icon.width ?? set.width ?? 16;
 	const height = icon.height ?? set.height ?? 16;
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${icon.body}</svg>\n`;
+	const size = sized ? ` width="${width}" height="${height}"` : '';
+	return `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="0 0 ${width} ${height}">${icon.body}</svg>\n`;
 }
 
 /** Every icon file, by path under `static/data/icons/`, plus `index.json` naming their hash. */
@@ -106,6 +113,8 @@ export function generatedIcons(): Map<string, string> {
 		files.set(`${role}.svg`, emojiSvg(set, name));
 	}
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));
+	for (const name of Object.values(ICON_EMOJI).flat())
+		files.set(emojiIcon(name).slice(ICONS_PATH.length + 1), emojiSvg(set, name, true));
 	const hash = createHash('sha256');
 	for (const [file, content] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
 		hash.update(file).update(content);

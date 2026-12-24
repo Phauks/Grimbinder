@@ -247,6 +247,9 @@ export const showcase = {
 	'showcase.scriptFontsLine':
 		'A style for its titles, character names and rules text, shown to everyone who opens it.',
 	'showcase.buildCharacter': 'Character builder',
+	'showcase.characterIcon': 'Character icons',
+	'showcase.characterIconLine':
+		'Choose an emoji or your own picture, and colour it blue, red or anything else.',
 	'showcase.buildCharacterLine': 'Make a character with rules the app can run.',
 	'showcase.cardSets': 'Card sets',
 	'showcase.cardSetsLine': 'Sets of info token cards for any game. You can use several at once.',
