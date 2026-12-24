@@ -107,7 +107,7 @@ describe('being recorded, each person for themselves', () => {
 
 		// A yes tells the room this person's choice, as they gave it.
 		await ask.getByText('Record my voice').click();
-		await adult.getByText('I’m 18 or over').click();
+		await adult.getByText('I am 18 or over').click();
 		await adult.getByRole('button', { name: 'Confirm' }).click();
 		await expect
 			.poll(() => choices(sent))

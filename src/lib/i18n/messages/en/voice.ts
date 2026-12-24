@@ -230,7 +230,7 @@ export const voice = {
 	'voice.moderation.unmute': 'Unmute',
 	'voice.moderation.cameraOff': 'Turn off camera',
 	'voice.moderation.cameraOn': 'Turn camera back on',
-	'voice.moderation.remove': 'Remove from the call',
+	'voice.moderation.remove': 'Take out of the call',
 	'voice.moderation.letBack': 'Let back in',
 	'voice.moderation.letBackNamed': 'Let {name} back in',
 	'voice.moderation.out': 'Removed from the call',

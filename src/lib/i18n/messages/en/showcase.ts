@@ -63,7 +63,7 @@ export const showcase = {
 	'showcase.nightLine': 'Tonight’s steps as a checklist, with what to show each player.',
 	'showcase.scriptNight': "The whole script's night order",
 	'showcase.scriptNightLine':
-		'An icon in the Night view steps from who wakes to every character on the script, by name or with their night text.',
+		'An icon in the Night view swaps who wakes for every character on the script, with their night text.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, saved as you go.',
 	'showcase.dayTimer': 'Day timer',
@@ -78,6 +78,9 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
+	'showcase.characterFullScreen': 'A character, full screen',
+	'showcase.characterFullScreenLine':
+		"Open any character's details, then press the eye to fill the screen with it.",
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'All the players and the devices in the room, in one list.',
 	'showcase.chat': 'Chat',

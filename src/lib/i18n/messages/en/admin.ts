@@ -129,7 +129,7 @@ export const admin = {
 	'act.what.delete-account':
 		"This deletes the account and everything saved to it. It can't be undone. They'll get an email that says why.",
 	'act.what.nothing':
-		"It didn't break a rule. If the person who reported it was signed in, we'll tell them.",
+		'It broke no rule. The person who sent it is told so, if they were signed in.',
 
 	// The same under each row, short enough for a phone.
 	'act.line.suspend': 'No messages, calls, public games or posts',

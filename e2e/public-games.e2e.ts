@@ -237,7 +237,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Show your flags to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not confirmed yet');
-	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
+	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
 	await expect(answer).toContainText('Confirmed on');
 
 	await page.goto('/account');

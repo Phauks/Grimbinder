@@ -36,7 +36,7 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 	await expect(form.or(adult).or(rules).first()).toBeVisible();
 	if (await adult.isVisible()) {
 		await expect(adult).toContainText('The forum is read by people you don’t know');
-		await adult.getByText('I’m 18 or over').tap();
+		await adult.getByText('I am 18 or over').tap();
 		await adult.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(form.or(rules).first()).toBeVisible();
 	}
@@ -56,7 +56,9 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 	// Its own page, where a new account's address is only words.
 	await expect(page).toHaveURL(/\/forum\/\d+$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-	await expect(page.getByRole('navigation', { name: 'Breadcrumbs' })).toContainText('Rulings');
+	await expect(page.getByRole('navigation', { name: 'Breadcrumbs' })).toContainText(
+		'Rulings'
+	);
 	await expect(page.getByRole('link', { name: 'https://example.com/tie' })).toHaveCount(0);
 
 	await page.getByRole('textbox', { name: 'Your reply' }).fill('Nobody.');
@@ -74,8 +76,8 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 		.first()
 		.getByRole('button', { name: /^More for / })
 		.tap();
-	await page.getByRole('menuitem', { name: 'Mark as the answer' }).tap();
-	await expect(replies(page).first()).toContainText('Answer');
+	await page.getByRole('menuitem', { name: 'This settled it' }).tap();
+	await expect(replies(page).first()).toContainText('Settled it');
 	await expectNothingCovered(page);
 
 	// Back in the list: settled, with both replies counted, and found by its words.
@@ -83,7 +85,7 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 	await page.getByRole('searchbox', { name: 'Search posts' }).fill(title);
 	await expect(posts(page)).toHaveCount(1);
 	await expect(posts(page)).toContainText('Rulings');
-	await expect(posts(page)).toContainText('Answered');
+	await expect(posts(page)).toContainText('Settled');
 	await expect(posts(page)).toContainText('2 replies');
 	await expectNothingCovered(page);
 

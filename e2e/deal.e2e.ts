@@ -102,6 +102,16 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await check.getByRole('button', { name: 'Deal again' }).tap();
 	await expect(phone.getByTestId('your-character')).toHaveCount(0);
 	const dealt = await has(2);
+	// Its X would leave with nobody shown theirs, so it asks first (Trevor, 2026-12-24).
+	const leave = page.getByRole('alertdialog', { name: 'Close without showing characters?' });
+	await check.getByRole('button', { name: 'Close' }).tap();
+	await leave.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(leave).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(leave).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(leave).toBeHidden();
+	await expect(check).toBeVisible();
 	// It says who has no phone before it leaves the board for the draw (Trevor, 2026-12-23: "it
 	// goes back to the draw screen. Not sure why"). Cancel or Escape goes on checking the deal.
 	const showAll = page.getByRole('button', { name: 'Show characters', exact: true });

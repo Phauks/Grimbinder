@@ -40,7 +40,7 @@ export async function signedIn(
 export async function sayAdult(page: Page) {
 	const asked = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
 	await expect(asked.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-	await asked.getByText('I’m 18 or over', { exact: true }).tap();
+	await asked.getByText('I am 18 or over', { exact: true }).tap();
 	await asked.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(asked).toBeHidden();
 }

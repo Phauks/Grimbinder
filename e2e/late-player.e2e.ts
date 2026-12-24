@@ -6,7 +6,7 @@ import { expectPageAction } from './page-actions.ts';
 import { pickNumber } from './number-select.ts';
 import { clippedBands } from './type-bands.ts';
 import { openPane, storytellerPane } from './players.ts';
-import { dealToEveryone } from './deal.ts';
+import { closeCheck, dealToEveryone } from './deal.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Add late player (Trevor, 2026-10-30): someone arrives after the tiles are dealt and joins as
@@ -225,7 +225,7 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 		.tap();
 	const check = page.getByTestId('deal-check');
 	await expect(check.getByRole('button', { name: 'Deal again' })).toBeDisabled();
-	await check.getByRole('button', { name: 'Done' }).tap();
+	await closeCheck(page);
 
 	// Gone once the first night starts: a late arrival is then a Traveller
 	// (https://wiki.bloodontheclocktower.com/Travellers).

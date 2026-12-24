@@ -21,6 +21,7 @@ export const characters = {
 	'characters.effectNote': 'Note',
 	'characters.effectMarkDead': 'Mark dead',
 	'characters.openSourcePage': 'Open source page',
+	'characters.fullScreen': 'Show full screen',
 	'characters.summary': 'Summary',
 	'characters.more': 'About this character',
 	'characters.jinx': '{Override}',

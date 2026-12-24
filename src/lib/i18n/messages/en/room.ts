@@ -126,9 +126,9 @@ export const room = {
 	'room.players.remove': 'Block',
 	'room.players.removeConfirm': 'Block this player from the room?',
 	'room.players.removeBody':
-		'They’ll leave the room and can’t join this game again unless you let them back in.',
+		'Their device leaves the room and can’t join again this game unless you let them back in.',
 	'room.players.removeSeated':
-		'They’ll leave the room and can’t join again unless you let them back in. This game may wait for their seat. A new game will go on without them.',
+		'Their device leaves the room and can’t join again unless you let them back in. The game may wait for their seat: a new game goes on without them.',
 	'room.players.spectator': 'Spectator',
 	'room.players.removed': 'Blocked',
 	'room.players.unblock': 'Unblock',
@@ -457,7 +457,7 @@ export const room = {
 	'room.role.team': 'You are {team}',
 	// Grim view (Specters): the whole grimoire, live, on the phones the Storyteller picks
 	'room.watch.title': 'Grim view',
-	'room.watch.hint': 'This device shows the whole grimoire, live.',
+	'room.watch.hint': 'This device sees the whole grimoire, live.',
 	'room.watch.askTitle': 'Share the grimoire?',
 	'room.watch.askBody':
 		'They’ll see the whole grimoire live on their device, with every seat’s character and reminders. Everyone with Grim view sees the same.',
