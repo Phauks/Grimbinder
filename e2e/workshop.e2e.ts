@@ -1111,6 +1111,103 @@ test('a connector that searches asks its site for the words and the next page', 
 	await expect(page.getByTestId('script-version')).toHaveText('2.1.0');
 });
 
+// A connector that says where its site keeps versions offers them, and opens a pasted link to a
+// script's page (Trevor, 2026-12-24: BotC Scripts keeps both once it is a connector).
+test('a connector offers a script’s other versions, and opens a link to its page', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'keeper');
+	const mark = `Qv${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Site`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Site`,
+			reads: 'scripts',
+			url: 'https://example.org/api/scripts',
+			fields: {
+				number: 'id',
+				version: 'version',
+				page: 'https://example.org/script/{id}/{version}'
+			},
+			search: { page: 'page', words: 'q' },
+			versions: {
+				url: 'https://example.org/api/versions/{number}',
+				list: 'versions',
+				script: 'https://example.org/api/version/{id}'
+			}
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'opener');
+	const script = (version: string) => ({
+		name: 'Storm Front',
+		author: 'Ana',
+		json: [
+			{ id: '_meta', name: 'Storm Front', author: 'Ana' },
+			'washerwoman',
+			'imp',
+			...(version === '1.1.0' ? ['mayor'] : [])
+		],
+		number: 19,
+		version,
+		page: `https://example.org/script/19/${version}`
+	});
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1/connector`,
+		(route) => {
+			const params = new URL(route.request().url()).searchParams;
+			const versions = ['1.1.0', '1.0.0'];
+			const want = params.get('version');
+			if (!params.has('script')) {
+				return route.fulfill({
+					json: { version: 1, scripts: [script('1.0.0')], count: 1, hasMore: false }
+				});
+			}
+			const chosen = want === 'latest' ? versions[0] : want;
+			return route.fulfill({
+				json: { version: 1, versions, ...(chosen ? { script: script(chosen) } : {}) }
+			});
+		}
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	const row = page
+		.getByRole('table', { name: 'Scripts' })
+		.getByRole('button', { name: /^Storm Front/ });
+	await row.tap();
+	const pane = page.getByTestId('script-pane');
+	await expect(pane).toContainText('Washerwoman');
+	await expect(pane).not.toContainText('Mayor');
+	await pane.getByTestId('newer-version').getByRole('button', { name: 'Newer: 1.1.0' }).tap();
+	await expect(pane.getByRole('combobox', { name: 'Version' })).toContainText('1.1.0');
+	await expect(pane).toContainText('Mayor');
+	await expect(pane.getByRole('link', { name: `${mark} Site 1.1.0` })).toHaveAttribute(
+		'href',
+		'https://example.org/script/19/1.1.0'
+	);
+
+	// A link without a version opens the latest.
+	await page.goto('/scripts');
+	await page.getByRole('searchbox').fill('https://example.org/script/19');
+	await row.tap();
+	await expect(pane).toContainText('Mayor');
+});
+
 test('a new connector needs an https link to another site, then goes to Publish', async ({
 	browser
 }) => {

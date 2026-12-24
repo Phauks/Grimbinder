@@ -1,3 +1,4 @@
+import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
 import { normaliseSearch } from '#lib/core/connectors/script-query.ts';
 import { describe, expect, it } from 'vitest';
 import {
@@ -23,7 +24,6 @@ import {
 	editionFilter,
 	readCharacterEditions,
 	type BotcEditionGroup,
-	compareVersions,
 	parseVersionsPath,
 	readProxiedVersionList,
 	readVersionList,

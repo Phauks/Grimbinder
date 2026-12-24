@@ -38,6 +38,7 @@ import type {
 	ConnectorFields,
 	ConnectorSearch
 } from '#lib/core/connectors/connector-search.ts';
+import type { ConnectorVersions } from '#lib/core/connectors/connector-versions.ts';
 import {
 	MAX_CARD_TEXT,
 	MAX_CHOICE_TEXT,
@@ -377,6 +378,12 @@ export const CONNECTOR_GUIDE: FileGuide = {
 					type: 'object',
 					optional: true,
 					about: 'How to ask the site for a page of a search. Left out, the link is one list.'
+				},
+				versions: {
+					type: 'object',
+					optional: true,
+					about:
+						'Where the site keeps a script’s other versions. Needs number and version in fields. A link to a script’s page then opens that script too.'
 				}
 			})
 		),
@@ -408,6 +415,27 @@ export const CONNECTOR_GUIDE: FileGuide = {
 					optional: true,
 					about:
 						'Its page on the site: the field holding the link, or a link with fields in braces, such as https://example.org/script/{id}. "page" if left out.'
+				}
+			})
+		),
+		one(
+			'versions',
+			'Two addresses on the same site as the connector’s own link.',
+			rows<ConnectorVersions>({
+				url: {
+					type: 'https link',
+					about:
+						'The versions of one script, with {number} where its number goes, such as https://example.org/versions/{number}.'
+				},
+				list: {
+					type: FIELD,
+					about:
+						'The versions in that answer: an object with each version’s name and its own number, or a link ending in it.'
+				},
+				script: {
+					type: 'https link',
+					about:
+						'One version, with {id} where its own number goes. It answers with one script, named by fields.'
 				}
 			})
 		),

@@ -10,7 +10,6 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { FetchedScript } from '#lib/features/scripts/fetch-script.ts';
 import type { SavedScript, ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
-import { resolveLink } from '#lib/features/scripts/script-links.ts';
 import { account } from './account.svelte.ts';
 import type { ProfileDoc } from './account-protocol.ts';
 import { firstSignIn } from './first-sign-in.svelte.ts';
@@ -168,13 +167,19 @@ export const profileScripts = {
 	async checkForUpdate(entry: ProfileScriptEntry): Promise<ProfileScript | undefined> {
 		const { source } = entry.script;
 		// Loaded now: every screen loads this module, and few people check a script online.
-		const { fetchLinkTarget } = await import('#lib/features/scripts/fetch-script.ts');
+		const [{ fetchLinkTarget }, { resolveLink }] = await Promise.all([
+			import('#lib/features/scripts/fetch-script.ts'),
+			import('#lib/features/scripts/script-links.ts')
+		]);
 		let fetched: FetchedScript;
 		if (source.kind === 'botcscripts') {
 			fetched = await fetchLinkTarget(
 				{ kind: 'botcscripts', ref: { kind: 'script', scriptId: source.scriptId } },
 				''
 			);
+		} else if (source.kind === 'connector' && source.number !== undefined) {
+			const { item, number } = source;
+			fetched = await fetchLinkTarget({ kind: 'connector', item, number }, '');
 		} else if (source.kind === 'link') {
 			fetched = await fetchLinkTarget(resolveLink(source.url), source.url);
 		} else {

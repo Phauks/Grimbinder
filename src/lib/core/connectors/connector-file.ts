@@ -13,6 +13,7 @@ import {
 	type ConnectorFields,
 	type ConnectorSearch
 } from './connector-search.ts';
+import { readConnectorVersionsPart, type ConnectorVersions } from './connector-versions.ts';
 
 export interface ConnectorFile {
 	id: string;
@@ -25,6 +26,8 @@ export interface ConnectorFile {
 	fields?: ConnectorFields;
 	/** Set for a site searched page by page, rather than read as one list. */
 	search?: ConnectorSearch;
+	/** Where the site keeps a script's other versions. */
+	versions?: ConnectorVersions;
 }
 
 /** One script a connector's list holds, before the app's script checks read it. */
@@ -124,6 +127,11 @@ export function readConnectorFile(
 		if (!search.ok) return search;
 		file.search = search.value;
 	}
+	if (raw.versions !== undefined) {
+		const versions = readConnectorVersionsPart(raw.versions, url, file.fields);
+		if (!versions.ok) return versions;
+		file.versions = versions.value;
+	}
 	return { ok: true, file };
 }
 
@@ -160,10 +168,33 @@ function extras(entry: Record<string, unknown>, fields: ConnectorFields): Partia
 }
 
 /**
- * What one answer from the site holds. The list is an array, or an object whose `scripts` (or
- * `fields.list`) is one. Each entry is a script's JSON, or an object with the script under
+ * One script as a site's answer holds it: its JSON alone, or an object with the script under
  * `script` (or `json` or `content`, or `fields.script`) beside its `name`, `author` and `page`.
- * Anything else is passed over.
+ * Undefined for anything else.
+ */
+export function readConnectorScript(
+	entry: unknown,
+	fields: ConnectorFields = {}
+): ConnectorScript | undefined {
+	const own = isObject(entry) && !Array.isArray(entry) ? entry : {};
+	const json = Array.isArray(entry)
+		? entry
+		: (fields.script ? [own[fields.script]] : [own.script, own.json, own.content]).find(
+				Array.isArray
+			);
+	if (!json || json.length === 0) return undefined;
+	const meta = metaOf(json);
+	return {
+		name: line(own[fields.name ?? 'name'], 120) || meta.name,
+		author: line(own[fields.author ?? 'author'], 120) || meta.author,
+		json,
+		...extras(own, fields)
+	};
+}
+
+/**
+ * What one answer from the site holds. The list is an array, or an object whose `scripts` (or
+ * `fields.list`) is one; what isn't a script in it is passed over.
  */
 export function readConnectorPage(raw: unknown, fields: ConnectorFields = {}): ConnectorPage {
 	const top = isObject(raw) && !Array.isArray(raw) ? raw : {};
@@ -172,20 +203,8 @@ export function readConnectorPage(raw: unknown, fields: ConnectorFields = {}): C
 	const scripts: ConnectorScript[] = [];
 	for (const entry of list) {
 		if (scripts.length >= MAX_CONNECTOR_SCRIPTS) break;
-		const own = isObject(entry) && !Array.isArray(entry) ? entry : {};
-		const json = Array.isArray(entry)
-			? entry
-			: (fields.script ? [own[fields.script]] : [own.script, own.json, own.content]).find(
-					Array.isArray
-				);
-		if (!json || json.length === 0) continue;
-		const meta = metaOf(json);
-		scripts.push({
-			name: line(own[fields.name ?? 'name'], 120) || meta.name,
-			author: line(own[fields.author ?? 'author'], 120) || meta.author,
-			json,
-			...extras(own, fields)
-		});
+		const script = readConnectorScript(entry, fields);
+		if (script) scripts.push(script);
 	}
 	const count = fields.count ? whole(top[fields.count]) : undefined;
 	return {

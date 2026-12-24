@@ -18,6 +18,8 @@ import {
 } from './botcscripts-api.ts';
 import { bloodstarPage, bloodstarScriptPath, type BloodstarScript } from './bloodstar-api.ts';
 import { homebrewScriptPage, homebrewScriptPath } from './homebrew-scripts-api.ts';
+import { libraryConnectors } from './library-connectors.svelte.ts';
+import { fetchSiteScript } from '#lib/features/workshop/workshop-api.ts';
 import type { ScriptSource } from './saved-scripts.ts';
 import type { LinkTarget } from './script-links.ts';
 import { decodeScriptToolPayload, ScriptToolLinkError } from './script-tool-link.ts';
@@ -99,6 +101,36 @@ async function fetchBotcScripts(ref: BotcScriptsRef): Promise<FetchedScript> {
 	};
 }
 
+/** One version of a script on the site of a connector in the Library, through our Worker. */
+async function fetchFromConnector(
+	target: Extract<LinkTarget, { kind: 'connector' }>
+): Promise<FetchedScript> {
+	const { item, number } = target;
+	const connector = libraryConnectors.get(item);
+	if (!connector) throw new ScriptFetchError(t('scripts.error.connectorGone'));
+	const { script } = await fetchSiteScript(
+		item,
+		connector.version,
+		number,
+		target.version ?? 'latest'
+	).catch((e: unknown) => {
+		throw new ScriptFetchError(e instanceof Error ? e.message : String(e));
+	});
+	if (!script) throw new ScriptFetchError(t('scripts.error.connectorNoScript'));
+	const { version = target.version, page } = script;
+	return {
+		text: JSON.stringify(withSiteDetails({ ...script, content: script.json })),
+		source: {
+			kind: 'connector',
+			item,
+			name: connector.file.name,
+			number,
+			...(version ? { version } : {}),
+			...(page ? { page } : {})
+		}
+	};
+}
+
 /** One BOTC HomeBrew Wiki script in TPI's format, through our Worker. */
 export async function fetchHomebrewScript(slug: string): Promise<FetchedScript> {
 	const page = homebrewScriptPage(slug);
@@ -149,6 +181,8 @@ export function fetchLinkTarget(target: LinkTarget, typed: string): Promise<Fetc
 			return Promise.reject(new ScriptFetchError(target.message));
 		case 'botcscripts':
 			return fetchBotcScripts(target.ref);
+		case 'connector':
+			return fetchFromConnector(target);
 		case 'bloodstar':
 			return fetchBloodstarScript(target.script);
 		case 'scripttool':

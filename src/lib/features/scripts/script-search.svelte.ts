@@ -11,7 +11,9 @@ import {
 	scriptQueryParams,
 	type ScriptQuery
 } from '#lib/core/connectors/script-query.ts';
-import { searchConnector } from '#lib/features/workshop/workshop-api.ts';
+import { scriptOfPage } from '#lib/core/connectors/connector-versions.ts';
+import type { ConnectorPage } from '#lib/core/connectors/connector-file.ts';
+import { fetchSiteScript, searchConnector } from '#lib/features/workshop/workshop-api.ts';
 import {
 	EMPTY_QUERY,
 	parseBotcScriptsRef,
@@ -91,8 +93,19 @@ interface SearchedConnector {
 function connectorSearch(connector: LibraryConnector): SearchedConnector[] {
 	const { item, version, file } = connector;
 	if (!file.search) return [];
+	/** A link is one script on its own site's connector, and nothing on any other. */
+	async function byLink(link: string): Promise<ConnectorPage> {
+		const found = file.versions && scriptOfPage(file.fields, link);
+		if (!found) return { scripts: [], count: 0, hasMore: false };
+		const { number } = found;
+		const { script } = await fetchSiteScript(item, version, number, found.version ?? 'latest');
+		return { scripts: script ? [script] : [], count: script ? 1 : 0, hasMore: false };
+	}
 	const provider = connectorSearchProvider({ item, name: file.name }, file.search, (query, page) =>
-		searchConnector(item, version, query, page).catch((e: unknown) => {
+		(/^https?:\/\//i.test(query.term.trim())
+			? byLink(query.term)
+			: searchConnector(item, version, query, page)
+		).catch((e: unknown) => {
 			// The site being down or refusing is expected (`RemoteSearch`).
 			throw new ScriptFetchError(e instanceof Error ? e.message : String(e));
 		})

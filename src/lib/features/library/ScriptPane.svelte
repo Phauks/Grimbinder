@@ -19,6 +19,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { profileScripts } from '#lib/features/account/profile-scripts.svelte.ts';
+	import { siteScript } from '#lib/features/scripts/site-versions.svelte.ts';
 	import { canBeOnline, type ProfileScript } from '#lib/features/account/profile-scripts.ts';
 	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -127,7 +128,12 @@
 		const source = row.listing.saved?.source;
 		return source?.kind === 'workshop' ? source.id : undefined;
 	});
-	const online = $derived(!!profileEntry?.script.online && canBeOnline(profileEntry.script.source));
+	const online = $derived.by(() => {
+		if (!profileEntry?.script.online) return false;
+		const { source } = profileEntry.script;
+		// A connector's site says nothing of newer versions unless the connector knows where to ask.
+		return source.kind === 'connector' ? !!siteScript(source) : canBeOnline(source);
+	});
 	let newer = $state.raw<ProfileScript>();
 	let busy = $state(false);
 	$effect.pre(() => {

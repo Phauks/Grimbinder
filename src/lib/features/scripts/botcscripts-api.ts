@@ -13,6 +13,7 @@
  */
 
 import { authorLogo, logoInScriptJson } from '#lib/core/data/script-logo.ts';
+import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
 import {
 	EMPTY_SCRIPT_QUERY,
 	normaliseScriptQuery,
@@ -234,21 +235,6 @@ export interface BotcScriptsVersionList {
 	/** The site's latest version; undefined when it names none. */
 	latest?: string;
 	versions: string[];
-}
-
-/** Orders version labels such as "1.10.0" after "1.9.2"; text parts compare as text. */
-export function compareVersions(a: string, b: string): number {
-	const pa = a.split(/[.-]/);
-	const pb = b.split(/[.-]/);
-	for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-		const x = pa[i] ?? '';
-		const y = pb[i] ?? '';
-		const nx = /^\d+$/.test(x) ? Number(x) : NaN;
-		const ny = /^\d+$/.test(y) ? Number(y) : NaN;
-		const order = Number.isNaN(nx) || Number.isNaN(ny) ? x.localeCompare(y) : nx - ny;
-		if (order !== 0) return order;
-	}
-	return 0;
 }
 
 /** Reads a `/api/script_ids/<pk>/` response as a version list. Undefined when it isn't one. */

@@ -20,8 +20,12 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { chooseScript, currentScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import { describeSource, sourcePage } from '#lib/features/scripts/saved-scripts.ts';
-	import { botcVersions } from '#lib/features/scripts/botc-versions.svelte.ts';
-	import { compareVersions } from '#lib/features/scripts/botcscripts-api.ts';
+	import {
+		siteScript,
+		siteTarget,
+		siteVersions
+	} from '#lib/features/scripts/site-versions.svelte.ts';
+	import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
 	import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
@@ -183,18 +187,18 @@
 	const known = $derived([...bundled, ...ownScripts, ...others]);
 	const chosen = $derived(known.find((o) => o.value === value));
 	const versioned = $derived(scriptVersions(known, chosen));
-	// Every version BotC Scripts publishes for a script saved from there, not only the saved
+	// Every version its site publishes for a script saved from there, not only the saved
 	// ones (Trevor, backlog L14: "a script with multiple versions shows only the saved
 	// version"). A version not saved yet is loaded from BotC Scripts when picked.
-	const botc = $derived(chosen?.source?.kind === 'botcscripts' ? chosen.source : undefined);
+	const site = $derived(siteScript(chosen?.source)?.ref);
 	$effect(() => {
-		const id = botc?.scriptId;
-		if (id !== undefined) untrack(() => void botcVersions.load(id));
+		const ref = site;
+		if (ref) untrack(() => void siteVersions.load(ref));
 	});
-	const ONLINE = 'botc-version:';
+	const ONLINE = 'site-version:';
 	const online = $derived(
-		botc
-			? (botcVersions.get(botc.scriptId)?.versions ?? []).filter(
+		site
+			? (siteVersions.get(site)?.versions ?? []).filter(
 					(v) => !versioned.some((o) => o.version === v)
 				)
 			: []
@@ -220,14 +224,11 @@
 	let loadingVersion = $state(false);
 	async function chooseVersion(next: string) {
 		if (next === NO_VERSION) return;
-		if (!next.startsWith(ONLINE) || !botc) return onChange(next);
+		if (!next.startsWith(ONLINE) || !site) return onChange(next);
 		const version = next.slice(ONLINE.length);
 		loadingVersion = true;
 		try {
-			const fetched = await fetchLinkTarget(
-				{ kind: 'botcscripts', ref: { kind: 'script', scriptId: botc.scriptId, version } },
-				''
-			);
+			const fetched = await fetchLinkTarget(siteTarget(site, version), '');
 			const script = loadScript(JSON.parse(fetched.text), await loadOfficialData()).script;
 			if (!script) throw new Error(`version ${version} could not be loaded`);
 			await chooseScript(script, fetched.source);

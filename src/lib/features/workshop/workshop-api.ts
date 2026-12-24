@@ -44,6 +44,10 @@ import {
 	WORKSHOP_FOLLOWS_API
 } from '#lib/core/workshop/workshop-follows.ts';
 import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
+import {
+	connectorScriptParams,
+	type ConnectorScriptAnswer
+} from '#lib/core/connectors/script-ask.ts';
 import { scriptQueryParams, type ScriptQuery } from '#lib/core/connectors/script-query.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { betaCodes } from './workshop-downloads.svelte.ts';
@@ -237,4 +241,15 @@ export function searchConnector(
 ): Promise<ConnectorList> {
 	const asked = scriptQueryParams(query, page);
 	return callItem<ConnectorList>(id, `${itemPath(id, 'connector', version)}?${asked}`);
+}
+
+/** One script's versions on a connector's site, and one of them (or `latest`) when asked for. */
+export function fetchSiteScript(
+	id: string,
+	version: number,
+	number: number,
+	scriptVersion?: string
+): Promise<ConnectorScriptAnswer> {
+	const asked = connectorScriptParams(number, scriptVersion);
+	return callItem<ConnectorScriptAnswer>(id, `${itemPath(id, 'connector', version)}?${asked}`);
 }

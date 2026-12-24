@@ -50,6 +50,8 @@ export type LoadTarget =
 	| { kind: 'saved'; saved: SavedScript }
 	| { kind: 'json'; json: unknown[]; source: ScriptSource }
 	| { kind: 'botcscripts'; ref: BotcScriptsRef }
+	/** One version of a script on a connector's site (`site-versions.svelte.ts`). */
+	| { kind: 'connector'; item: string; number: number; version?: string }
 	/** A BOTC HomeBrew Wiki script, fetched by its slug (`homebrew-scripts-api.ts`). */
 	| { kind: 'homebrew'; slug: string }
 	/** A Bloodstar Clocktica script, fetched by its folders (`bloodstar-api.ts`). */
@@ -452,6 +454,16 @@ export function matchesSaved(saved: SavedScript, listing: ScriptListing): boolea
 	if (listing.identity) return sameScript(saved, listing.identity);
 	if (listing.target.kind === 'workshop') {
 		return saved.source.kind === 'workshop' && saved.source.id === listing.target.id;
+	}
+	if (listing.target.kind === 'connector') {
+		const { source } = saved;
+		const { item, number, version } = listing.target;
+		return (
+			source.kind === 'connector' &&
+			source.item === item &&
+			source.number === number &&
+			source.version === version
+		);
 	}
 	if (listing.target.kind === 'homebrew' || listing.target.kind === 'bloodstar') {
 		return saved.source.kind === 'link' && saved.source.page === listing.row.page;

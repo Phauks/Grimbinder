@@ -17,7 +17,7 @@ import type { LoadTarget } from './script-providers.ts';
 /** The rows whose script is fetched when shown. */
 export type RemoteTarget = Extract<
 	LoadTarget,
-	{ kind: 'botcscripts' | 'homebrew' | 'bloodstar' | 'workshop' }
+	{ kind: 'botcscripts' | 'connector' | 'homebrew' | 'bloodstar' | 'workshop' }
 >;
 
 const fetches = new SvelteMap<string, Promise<FetchedScript>>();
@@ -29,6 +29,8 @@ function keyOf(target: RemoteTarget): string {
 	switch (target.kind) {
 		case 'botcscripts':
 			return `botc:${JSON.stringify(target.ref)}`;
+		case 'connector':
+			return `connector:${target.item}:${target.number}:${target.version ?? ''}`;
 		case 'homebrew':
 			return `homebrew:${target.slug}`;
 		case 'bloodstar':
@@ -66,6 +68,8 @@ function fetchTarget(target: RemoteTarget): Promise<FetchedScript> {
 	switch (target.kind) {
 		case 'botcscripts':
 			return fetchLinkTarget({ kind: 'botcscripts', ref: target.ref }, '');
+		case 'connector':
+			return fetchLinkTarget(target, '');
 		case 'homebrew':
 			return fetchHomebrewScript(target.slug);
 		case 'bloodstar':
@@ -78,6 +82,7 @@ function fetchTarget(target: RemoteTarget): Promise<FetchedScript> {
 export function isRemote(target: LoadTarget | undefined): target is RemoteTarget {
 	return (
 		target?.kind === 'botcscripts' ||
+		target?.kind === 'connector' ||
 		target?.kind === 'homebrew' ||
 		target?.kind === 'bloodstar' ||
 		target?.kind === 'workshop'

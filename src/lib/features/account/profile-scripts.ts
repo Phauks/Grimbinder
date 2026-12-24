@@ -36,9 +36,13 @@ export interface ProfileScriptEntry {
 	script: ProfileScript;
 }
 
-/** Only scripts from BotC Scripts or a link have an online version to follow. */
+/** Only scripts from BotC Scripts, a connector's site with versions or a link have an online version to follow. */
 export function canBeOnline(source: ScriptSource): boolean {
-	return source.kind === 'botcscripts' || source.kind === 'link';
+	return (
+		source.kind === 'botcscripts' ||
+		source.kind === 'link' ||
+		(source.kind === 'connector' && source.number !== undefined && !!source.version)
+	);
 }
 
 /** The profile record for a script just added on this device; undefined for an official edition. */
@@ -84,6 +88,9 @@ export function findMatch(
 			if (!other.online) return false;
 			if (source.kind === 'botcscripts' && other.source.kind === 'botcscripts') {
 				return source.scriptId === other.source.scriptId;
+			}
+			if (source.kind === 'connector' && other.source.kind === 'connector') {
+				return source.item === other.source.item && source.number === other.source.number;
 			}
 			return (
 				source.kind === 'link' && other.source.kind === 'link' && source.url === other.source.url
