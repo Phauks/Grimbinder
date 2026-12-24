@@ -43,8 +43,7 @@ function table(...ids: string[]): PublicGameState {
 			seatId: s(id),
 			seatNumber: i + 1,
 			dead: false
-		})),
-		today: { nominations: [], executions: [] }
+		}))
 	};
 }
 

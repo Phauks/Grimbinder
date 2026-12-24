@@ -25,6 +25,7 @@ import {
 	type SetupLook
 } from '#lib/core/rules/game-phase.ts';
 import { parsePublicTimer, type PublicDayTimer } from '#lib/core/rules/day/day-timer.ts';
+import type { PublicHistory } from './public-history.ts';
 import { parsePublicSound, type PublicSound } from './room-sound.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
@@ -76,19 +77,6 @@ export interface PublicSeat {
 	/** The avatar and frame the seat's player picked on their phone (plan R6): theirs to show. */
 	avatar?: AvatarId;
 	frame?: FrameId;
-}
-
-/**
- * Today's public events. Nominations and executions happen in front of everyone, so the
- * town may see them; the day log's other entries stay private: ability uses (a "No
- * Ability" token, or a use logged for a player who is not really that character), notes,
- * night info and the Flowergirl's "Demon voted" mark all reveal characters. Whether an
- * execution killed the player is not repeated here: `dead` on the seat already shows it.
- */
-export interface PublicDay {
-	/** In the order they were made. */
-	nominations: { nominator: SeatId; nominee: SeatId }[];
-	executions: SeatId[];
 }
 
 /**
@@ -225,8 +213,11 @@ export interface PublicGameState {
 	storyteller?: PublicStoryteller;
 	/** In clockwise seating order. */
 	seats: PublicSeat[];
-	/** None while the Storyteller keeps the day off players' phones (Game settings). */
-	today?: PublicDay;
+	/**
+	 * The game so far as the town saw it (public-history.ts). None while the Storyteller keeps
+	 * it off players' phones (Game settings), nor in a projection made without the game's log.
+	 */
+	history?: PublicHistory;
 	/** Left out while the board draws its seats on the plain ring. */
 	layout?: PublicSeatLayout;
 	/** Left out until the Storyteller's board is open. */
@@ -387,13 +378,7 @@ export function publicProjection(
 			if (seat.characterId && publicTraveller?.(seat)) view.traveller = seat.characterId;
 			else if (view.dead && seat.characterId && reveals) view.revealed = seat.characterId;
 			return view;
-		}),
-		today: {
-			nominations: game.today.entries.flatMap((e) =>
-				e.kind === 'nomination' ? [{ nominator: e.nominator, nominee: e.nominee }] : []
-			),
-			executions: game.today.entries.flatMap((e) => (e.kind === 'execution' ? [e.seatId] : []))
-		}
+		})
 	};
 }
 
