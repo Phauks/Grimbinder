@@ -1,7 +1,7 @@
 /**
- * What this player answered about a room's Workshop needs and its Storyteller's own files, for
- * as long as this tab is open. Apart from `room-needs.svelte.ts`, which adds them to the Library,
- * so Home can follow a room without downloading the Library's code.
+ * What a player answered about a room's Workshop needs and own files (room-needs.svelte.ts), apart
+ * from adding them to the Library: every screen that can join a room loads this, and the Library's
+ * code only where someone is asked.
  */
 import type { OwnFile } from '#lib/core/sync/own-files.ts';
 import type { RoomArt } from '#lib/core/sync/room-art.ts';
@@ -26,7 +26,7 @@ let answered = $state.raw<readonly string[]>(
 	typeof sessionStorage === 'undefined' ? [] : readAnswered()
 );
 
-/** Remembers that these were answered, and that the own files are trusted. */
+/** The player of room `code` answered for these. */
 export function answer(
 	code: string,
 	needs: readonly RoomNeed[],
@@ -39,6 +39,11 @@ export function answer(
 	} catch {
 		// Storage blocked: the answers hold until the page reloads.
 	}
+}
+
+/** Whether the player of room `code` was asked about the Workshop item `id` already. */
+export function answeredNeed(code: string, id: string): boolean {
+	return answered.includes(`${code}:${id}`);
 }
 
 const ownKey = (code: string, hash: string) => `${code}:own:${hash}`;
@@ -60,7 +65,3 @@ export function trusted(code: string, hash: string): boolean {
 export function mayLoad(code: string, art: RoomArt | undefined): art is RoomArt {
 	return art !== undefined && (!art.own || trusted(code, art.hash));
 }
-
-/** Whether the player of room `code` was already asked about item `id`. */
-export const answeredItem = (code: string, id: string): boolean =>
-	answered.includes(`${code}:${id}`);

@@ -12,7 +12,7 @@ import { roomSoundPackPath } from '#lib/core/sync/room-sound-packs.ts';
 import { readSoundPack, soundPackText } from '#lib/core/sound/sound-pack.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { chooseScript } from '#lib/features/scripts/current-script.svelte.ts';
-import { answer, answeredItem } from './room-answers.svelte.ts';
+import { answer, answeredNeed } from './room-answers.svelte.ts';
 import { loadRoomFile } from './room-file.ts';
 import { asksFor, type RoomNeed } from '#lib/core/sync/room-needs.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
@@ -27,7 +27,7 @@ import {
 
 /** What the player of room `code` (or of a game they are about to join) is still asked about. */
 export function unanswered(code: string, needs: readonly RoomNeed[] | undefined): RoomNeed[] {
-	return (needs ?? []).filter((n) => asksFor(n, libraryVersion(n.id)) && !answeredItem(code, n.id));
+	return (needs ?? []).filter((n) => asksFor(n, libraryVersion(n.id)) && !answeredNeed(code, n.id));
 }
 
 /**
