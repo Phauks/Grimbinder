@@ -29,6 +29,7 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
@@ -137,6 +138,7 @@
 	// device passed round. Everyone's face is on their seat, yours too. Your microphone and camera
 	// are in the top bar beside the pane, and in the middle of a phone's bottom bar, as on every
 	// game screen. The seats grow for faces only while there is a call to show.
+	const host = roomHost();
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
@@ -249,7 +251,8 @@
 					{:else if view === 'transcript'}
 						<TranscriptView />
 					{:else if view === 'call'}
-						<CallView />
+						<!-- Off until the room is there to be told: a switch pressed sooner would be lost. -->
+						<CallView offline={!!gameCall?.holdsSwitches && host.status !== 'open'} />
 					{:else}
 						{@render views.find((v) => v.value === view)?.content()}
 					{/if}

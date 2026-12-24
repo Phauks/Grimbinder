@@ -56,3 +56,34 @@ export async function joinCall(page: Page): Promise<void> {
 	await join.tap();
 	await expect(setup).toHaveCount(0);
 }
+
+/** The Call view of the Room or a table game: under Players on a phone, on the rail beside the table. */
+export async function toRoomCall(page: Page): Promise<void> {
+	const call = page.getByRole('tab', { name: /^Call/ });
+	if (!(await call.count()))
+		await page
+			.getByRole('tab', { name: /^Players/ })
+			.first()
+			.tap();
+	await call.tap();
+}
+
+/** Whoever runs the Room turns its voice and video on, which start off, and goes back to it. */
+export async function startRoomCall(page: Page): Promise<void> {
+	await toRoomCall(page);
+	const switches = page.getByTestId('call-switch');
+	for (const name of ['Voice', 'Video']) {
+		await expect(switches.getByRole('checkbox', { name, exact: true })).not.toBeChecked();
+		await switches.getByText(name, { exact: true }).tap();
+		await expect(switches.getByRole('checkbox', { name, exact: true })).toBeChecked();
+	}
+	// A phone's Players opens on the view it was left on: its list, as before.
+	await page
+		.getByRole('tab', { name: /^Players/ })
+		.first()
+		.tap();
+	await page
+		.getByRole('tab', { name: /^(Table|Room)$/ })
+		.first()
+		.tap();
+}
