@@ -78,6 +78,9 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
+	'showcase.paneWindow': 'Sidebar in its own window',
+	'showcase.paneWindowLine':
+		'On a computer, put the sidebar on a second screen and give the board the whole window.',
 	'showcase.characterFullScreen': 'A character, full screen',
 	'showcase.characterFullScreenLine':
 		"Open any character's details, then press the eye to fill the screen with it.",
