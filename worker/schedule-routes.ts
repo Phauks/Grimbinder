@@ -32,6 +32,7 @@ import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import { publicPlayRefusal, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
+import { tellDiscord } from './discord/group-posts.ts';
 import { pushNotice, pushOpen } from './schedule-push.ts';
 import { ringFor } from './schedule-ringer.ts';
 import { remote } from './shared-data.ts';
@@ -124,6 +125,25 @@ async function readList(
 	);
 	return found.filter((s) => s !== undefined).sort((a, b) => a.at - b.at);
 }
+
+/** The games scheduled in a group, for its posts on Discord (discord/games.ts). */
+export async function groupSchedule(
+	env: Env,
+	code: string,
+	now: number
+): Promise<{ id: string; record: GameRecord }[]> {
+	const ids = (await list(env, groupList(code))?.ids()) ?? [];
+	const games = await Promise.all(
+		ids.map(async (id) => {
+			const record = await scheduledGame(env, id)?.get(now);
+			return record && record.cancelled === undefined ? { id, record } : undefined;
+		})
+	);
+	return games.filter((game) => game !== undefined);
+}
+
+const groupsIn = (visibility: readonly string[]) =>
+	visibility.filter((entry) => entry !== PUBLIC_VISIBILITY);
 
 async function view(
 	env: Env,
@@ -240,6 +260,7 @@ async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleC
 		if (!made) continue;
 		await mine.add(id, now);
 		await Promise.all(shownLists(visibility).map((key) => list(env, key)?.add(id, now)));
+		await tellDiscord(env, groupsIn(visibility));
 		return { ok: true, id };
 	}
 	return { ok: false, reason: 'invalid' };
@@ -271,6 +292,7 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 		...[...after].filter((k) => !was.has(k)).map((k) => list(env, k)?.add(id, now))
 	]);
 	await afterChange(env, id, now);
+	await tellDiscord(env, groupsIn([...new Set([...before.draft.visibility, ...visibility])]));
 	return { ok: true, id };
 }
 
@@ -319,6 +341,7 @@ async function act(
 			// It stays on the lists of those who were going, which say it is cancelled.
 			await unlist(env, id, [accountId], gone.visibility);
 			waitUntil(pushNotice(env, 'cancelled', { id, ...gone }));
+			waitUntil(tellDiscord(env, groupsIn(gone.visibility), id));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'going': {
@@ -331,12 +354,14 @@ async function act(
 			if (on) await mine?.add(id, now);
 			else if (record?.poster !== accountId && answer === 'ok') await mine?.remove(id);
 			if (!on && answer === 'ok') waitUntil(afterChange(env, id, now));
+			waitUntil(tellDiscord(env, groupsIn(record?.draft.visibility ?? [])));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'host': {
 			const answer = await stub.host(accountId, body?.host === true, now);
 			if (answer !== 'ok') return json({ ok: false, reason: answer } satisfies ScheduleChange);
 			if (body?.host === true) await list(env, accountList(accountId))?.add(id, now);
+			waitUntil(tellDiscord(env, groupsIn((await stub.get(now))?.draft.visibility ?? [])));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'open': {
@@ -346,6 +371,7 @@ async function act(
 			if (!people) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
 			const record = await stub.get(now);
 			if (people.length && record) waitUntil(pushOpen(env, id, record.draft.name, people));
+			waitUntil(tellDiscord(env, groupsIn(record?.draft.visibility ?? [])));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'remind': {
@@ -380,6 +406,7 @@ export async function unlistFromGroup(env: Env, code: string, poster?: string): 
 			await shown.remove(id);
 		})
 	);
+	await tellDiscord(env, [code]);
 }
 
 /** Every game the account posted or is going to, as its page shows it, for "Download my data". */
@@ -406,6 +433,10 @@ export async function forgetSchedule(env: Env, accountId: string): Promise<void>
 				const gone = await scheduledGame(env, id)?.forget(accountId);
 				if (gone?.deleted) await unlist(env, id, gone.people, gone.visibility);
 				else await afterChange(env, id, Date.now());
+				const shown = gone?.deleted
+					? gone.visibility
+					: ((await scheduledGame(env, id)?.get(Date.now()))?.draft.visibility ?? []);
+				await tellDiscord(env, groupsIn(shown));
 			})
 		);
 		await Promise.all(ids.map((id) => mine.remove(id)));

@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { discordNote } from './discord-note.ts';
 	import { groups } from './groups.svelte.ts';
 
 	/**
@@ -62,6 +63,7 @@
 		label={t('groups.show', { name: group.name })}
 		checked={shown?.includes(group.code) ?? false}
 		disabled={shown === undefined}
+		note={discordNote(group)}
 		onChange={(show) => void set(group.code, show)}
 	/>
 {/each}
