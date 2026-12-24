@@ -53,6 +53,11 @@
 			never an image.
 		</li>
 		<li>
+			Pro an admin gave you free, to thank you for helping the app: until when, what it thanks you
+			for and the date. It shows on your Account page, and goes when it ends or an admin takes it
+			back. The log of what admins did has it too, for a year.
+		</li>
+		<li>
 			Your scripts: every script you add while signed in, and, if you choose to when you first sign
 			in on a device, the scripts already in its Recent list. Every device you sign in on keeps them
 			in step; you can remove them on the Account page, or stop a device syncing them in Settings,

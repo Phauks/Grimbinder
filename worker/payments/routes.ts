@@ -32,10 +32,11 @@ import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { proveFirst } from '../account/confirm-routes.ts';
 import { isAdult, userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
+import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { noStore, text } from '../http.ts';
-import { onSale, paymentProviders, type PaymentEnv } from './providers.ts';
+import { adminsOnly, onSale, paymentProviders, type PaymentEnv } from './providers.ts';
 
-export type PaymentRoutesEnv = AccountEnv & PaymentEnv & { PAYMENT_STARTS?: RateLimit };
+export type PaymentRoutesEnv = AccountEnv & AdminsEnv & PaymentEnv & { PAYMENT_STARTS?: RateLimit };
 
 /** More than any provider's notice; Stripe's are a few KB. */
 const MAX_NOTICE_BYTES = 256_000;
@@ -101,7 +102,9 @@ async function handleAccountPayments(
 	const user = userStub(env, auth.userId);
 	const now = Date.now();
 	const path = url.pathname;
-	const selling = onSale(env, providers);
+	const sold = onSale(env, providers);
+	const selling =
+		sold && adminsOnly(sold, url) && !(await isAdmin(env, url, auth)) ? undefined : sold;
 	// Fixed, so a link can't send anyone who has just paid to another site.
 	const returnTo = `${url.origin}/account`;
 	const mayAsk = mayAskToCover(request.cf?.country as string | undefined);

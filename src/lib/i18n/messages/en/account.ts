@@ -294,6 +294,7 @@ export const account = {
 	'account.admin.givenDays.days365': '1 year',
 	'account.admin.givenDays.always': 'No end',
 	'account.admin.thanks': 'What it thanks them for',
+	'account.admin.thanksHow': 'They can read this. Leave out anything private.',
 	'account.admin.person': '{username}, {email}',
 	'account.admin.people': 'People',
 	'account.admin.findPeople': 'Find people',

@@ -83,6 +83,7 @@
 			onChange={(value) => (reason = value.slice(0, MAX_REASON))}
 			free
 		/>
+		<p class="muted">{t('account.admin.thanksHow')}</p>
 		<ChoiceGroup
 			label={t('act.for')}
 			layout="joined"
@@ -121,5 +122,10 @@
 	.people {
 		height: 32dvh;
 		overflow-y: auto;
+	}
+	.muted {
+		margin: 0;
+		font-size: 0.9em;
+		color: var(--on-surface-muted);
 	}
 </style>

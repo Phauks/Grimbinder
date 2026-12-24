@@ -80,11 +80,6 @@
 			also email you the same.
 		</li>
 		<li>
-			An admin can also give an account Pro free, to thank someone who helps the app. Your account
-			keeps until when, what it thanks you for and the date, which show on your Account page, and
-			forgets them when it ends or an admin takes it back. The log below has it too.
-		</li>
-		<li>
 			While an account is suspended it can't send messages to other accounts, join calls, list or
 			join public games, write in a public game's chat, or post in the Workshop. You can still
 			download your data and delete the account.
