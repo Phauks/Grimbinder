@@ -59,11 +59,13 @@
 		parseAspect,
 		parseSeatLayout
 	} from '#lib/ui/seating/seat-layout.ts';
+	import { townStats } from './seat-stats.ts';
 	import { ringAboveTray } from './tray-ring.ts';
 	import {
 		GENERIC_GUESSES,
 		genericGuess,
 		guessesOf,
+		namedCharacters,
 		toggleGuess,
 		travellerGuess,
 		travellerTeam,
@@ -239,9 +241,13 @@
 		tools && toolsW > 0 ? [{ x: width - tools.w / 2, y: tools.h / 2, w: tools.w, h: tools.h }] : []
 	);
 	const fit = $derived(matchesShape(display));
-	const placement = $derived(
-		ringAboveTray({ seats, layout, board, aspect, fit, tools, tray: !display }, preferences.current)
-	);
+	const root = watchRootFont();
+	const rootFont = $derived(root.current);
+	// Under each name, what this device may be told of the player's stats (Trevor, 2026-12-24).
+	const told = $derived({ script, mine, own: player?.view?.stats, rootFont });
+	const stats = $derived(townStats(seats, told));
+	const room = $derived({ board, aspect, fit, tools, tray: !display, stats: stats.room });
+	const placement = $derived(ringAboveTray({ seats, layout, ...room }, preferences.current));
 	const { chip, foot, ring, ringPoints, size, points } = $derived(placement);
 	const arrange = localArranging(() => ({
 		local,
@@ -255,13 +261,11 @@
 	}));
 
 	// The corner's script name keeps clear of every seat and name, as on the board.
-	const root = watchRootFont();
-	const rootFont = $derived(root.current);
 	const names = $derived(
 		nameBoxes({ names: seats.map(nameOf), seats: ringPoints, size, unit, rootFont, board: ring })
 	);
 	const cornerBoxes = $derived(
-		cornerObstacles(ringPoints, names, size, boardLooks.current.nameOffset, ring)
+		cornerObstacles(ringPoints, names, size, boardLooks.current.nameOffset, ring, stats.room)
 	);
 	const fitCorner = $derived(cornerFit(cornerBoxes, ring));
 	// The player's reminders keep off the controls and the corner's script name, as on the
@@ -279,14 +283,7 @@
 	]);
 
 	/** The characters this player guessed on any seat, and the Travellers the town knows. */
-	const firstReminders = $derived([
-		...new Set([
-			...Object.values(guesses)
-				.flat()
-				.filter((id) => !genericGuess(id)),
-			...seats.flatMap((seat) => seat.traveller ?? [])
-		])
-	]);
+	const firstReminders = $derived(namedCharacters(guesses, seats));
 
 	// The Storyteller's background, vignette and logo, the same on every device whatever its own
 	// settings or theme (Trevor, 2026-10-26); the script's own image only as a web link.
@@ -430,6 +427,7 @@
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
 			note: !!notes[seat.seatId],
+			stats: stats.shown[seat.seatNumber - 1],
 			flags: flagsOf(seat)
 		});
 </script>
@@ -538,6 +536,7 @@
 						flags={flagsOf(seat)}
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
+						stats={stats.shown[i]}
 						marks={notes[seat.seatId] ? marks : undefined}
 						{camera}
 					/>
@@ -564,6 +563,7 @@
 				bind:held
 				clear={reminderClear}
 				area={ring}
+				stats={stats.room}
 				{gestures}
 			/>
 			{#if !display}<PlayerReminderBin
@@ -600,7 +600,9 @@
 				corner={table?.corner}
 				roomCode={town ? (town.roomCode ?? roomHost().code) : code}
 				logo={logo && !logoFailed ? logo : undefined}
-				townInfo={display ? undefined : { roomCode: friendRoom, storyteller: table?.storyteller }}
+				townInfo={display
+					? undefined
+					: { roomCode: friendRoom, storyteller: table?.storyteller, seats }}
 				fitRoom={fitCorner}
 				bind:titleW
 				bind:titleH

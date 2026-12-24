@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { timestampName } from '#lib/core/timestamp-name.ts';
 	import { MAX_BUNDLE_NAME } from '#lib/core/workshop/bundle-file.ts';
+	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import { bundles, type Bundle } from '#lib/features/workshop/bundles.svelte.ts';
 	import { libraryVersion } from '#lib/features/workshop/workshop-library.svelte.ts';
@@ -14,7 +15,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { bundleFile, bundleJson } from './bundle-items.ts';
-	import { entry, type ItemActions } from './item-actions.ts';
+	import { entry, languagesEntry, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import NameDialog from './NameDialog.svelte';
@@ -44,11 +45,13 @@
 				downloadJson(fileNameFor(bundle.name, bundle.id), bundleJson(bundle))
 			),
 			entry('publish', () => (publishing = true), !own || bundle.items.length === 0),
+			languagesEntry(bundleKey(bundle.id), !own || bundle.items.length === 0),
 			entry('delete', () => (deleting = true))
 		]
 	});
 
 	function remove() {
+		forgetLanguages(bundleKey(bundle.id));
 		removeBundle(bundle);
 		open = false;
 	}

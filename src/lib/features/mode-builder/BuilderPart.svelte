@@ -127,12 +127,11 @@
 		<CardHead {designer} {card} count={part.list ? items.length : undefined} />
 	{/snippet}
 
-	{#if !part.list}
-		{#if settings}
-			{@render settings(value)}
-		{:else}
-			{@render rows(value, card, onChange)}
-		{/if}
+	{#if settings}
+		{@render settings(value)}
+		{@render children?.()}
+	{:else if !part.list}
+		{@render rows(value, card, onChange)}
 		{@render children?.()}
 	{:else if isLinesPart(part)}
 		<div class="span">

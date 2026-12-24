@@ -11,6 +11,18 @@ import type { Alignment, Character } from './types.ts';
 /** URL path of the icons folder, as served from `static/`. */
 export const ICONS_PATH = '/data/icons';
 
+/** The emoji anyone can choose for a character of their own (`icon-emoji.json` names them). */
+const EMOJI_PATH = `${ICONS_PATH}/emoji/`;
+
+export const emojiIcon = (name: string): string => `${EMOJI_PATH}${name}.svg`;
+
+/** The emoji a picture is, by name; undefined for any other picture. */
+export function emojiOfIcon(image: string): string | undefined {
+	return image.startsWith(EMOJI_PATH) && image.endsWith('.svg')
+		? image.slice(EMOJI_PATH.length, -4)
+		: undefined;
+}
+
 /** The one night games in the app, whose roles have pictures here too, until they leave it. */
 const ONE_NIGHT: readonly string[] = ['one-night', 'cheese-thief'];
 

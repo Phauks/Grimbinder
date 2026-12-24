@@ -4,6 +4,7 @@ import {
 	workshopChecksum,
 	type WorkshopPublishResult
 } from '../../src/lib/core/workshop/workshop.ts';
+import type { ItemLanguages } from '../../src/lib/core/workshop/languages/item-languages.ts';
 import type { Device } from './client.ts';
 
 /** Publishes a script holding `file`, as the app does. */
@@ -20,7 +21,7 @@ export async function publish(author: Device, extra: Record<string, unknown> = {
 		access: 'everyone',
 		needs: [],
 		file,
-		checksum: await workshopChecksum(file, undefined),
+		checksum: await workshopChecksum(file, undefined, extra.languages as ItemLanguages | undefined),
 		...extra
 	});
 }

@@ -8,6 +8,7 @@ import type { SeatId } from '#lib/core/model/index.ts';
 import {
 	countedHands,
 	voteCounted,
+	votesOfHands,
 	type NominationVote
 } from '#lib/core/sync/room-nomination-vote.ts';
 
@@ -22,19 +23,14 @@ export interface VotesHeard {
 
 const SILENT: VotesHeard = { raised: [], counted: false, enough: false };
 
-/**
- * What is heard from one state of the vote to the next. `votesOf` is how many votes the town
- * knows a seat's hand to be worth, one when left out.
- */
+/** What is heard from one state of the vote to the next. */
 export function votesHeard(
 	before: NominationVote | undefined,
-	after: NominationVote | undefined,
-	votesOf: (seatId: SeatId) => number = () => 1
+	after: NominationVote | undefined
 ): VotesHeard {
 	if (!after || after.secret || before?.voteId !== after.voteId) return SILENT;
 	const reached = (vote: NominationVote) =>
-		vote.needed !== undefined &&
-		countedHands(vote).reduce((sum, seatId) => sum + votesOf(seatId), 0) >= vote.needed;
+		vote.needed !== undefined && votesOfHands(vote, countedHands(vote)) >= vote.needed;
 	const open = after.counting === 'sequence' || voteCounted(after);
 	const counted = open && after.counted > before.counted && gainedCounted(before, after);
 	return {

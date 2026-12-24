@@ -1,10 +1,11 @@
 /**
- * The words of the game's info on the board, from the lines the Storyteller's eyes show
- * (corner-lines.ts): the Storyteller's line under the reminder bank (BoardInfoLine) and the
+ * The words of the game's info on the board, from the lines the Storyteller shows on the
+ * board (corner-lines.ts): the Storyteller's line under the reminder bank (BoardInfoLine) and the
  * corner of a player's grim (BoardCorner) say the same things, each in its own layout.
  */
 import type { ScriptMeta } from '#lib/core/data/index.ts';
 import * as gameClock from '#lib/core/rules/game-clock.ts';
+import type { CornerLine } from '#lib/core/sync/corner-lines.ts';
 import type { PublicCorner } from '#lib/core/sync/public-projection.ts';
 import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -36,6 +37,10 @@ export class CornerText {
 
 	readonly #meta = $derived.by(() => this.#source().meta);
 	readonly #corner = $derived.by(() => this.#source().corner);
+	/** The game's info is here, and the board shows this line of it. */
+	#shows(line: CornerLine): boolean {
+		return !!this.#corner && !this.#corner.hidden?.includes(line);
+	}
 
 	/**
 	 * The script's name: always shown, unless the script itself asks not to (Trevor, 2026-10-23:
@@ -43,19 +48,24 @@ export class CornerText {
 	 */
 	readonly name = $derived(this.#meta?.hideTitle ? undefined : this.#meta?.name);
 	/** The game being played (Trevor, 2026-12-17: "we need to include the game name"). */
-	readonly game = $derived(this.#corner?.game);
-	readonly author = $derived(this.#corner?.author === false ? undefined : this.#meta?.author);
-	readonly version = $derived(this.#corner?.version);
-	readonly players = $derived(this.#corner?.players);
+	readonly game = $derived(this.#shows('game') ? this.#corner?.game : undefined);
+	readonly author = $derived(
+		this.#corner?.hidden?.includes('author') ? undefined : this.#meta?.author
+	);
+	readonly version = $derived(this.#shows('version') ? this.#corner?.version : undefined);
+	readonly players = $derived(this.#shows('players') ? this.#corner?.players : undefined);
 	/** Who runs the game (Trevor, 2026-10-23); nothing when unnamed. */
 	readonly storyteller = $derived.by(() =>
-		this.#corner?.storyteller === false
+		this.#corner?.hidden?.includes('storyteller')
 			? undefined
 			: this.#source().storytellerName?.trim() || undefined
 	);
 	readonly watchers = $derived(this.#corner?.watchers ?? 0);
 
-	readonly #modes = $derived(this.#corner?.modes ?? []);
+	readonly #modes = $derived([
+		...(this.#corner?.mode && this.#shows('mode') ? [this.#corner.mode] : []),
+		...(this.#corner && this.#shows('rules') ? this.#corner.rules : [])
+	]);
 	/**
 	 * A town's script is named after its mode ("Two Towns and a Boomdandy 1"): the name then
 	 * says it once, in the mode's colour, rather than twice (Trevor, 2026-10-18).
@@ -72,15 +82,17 @@ export class CornerText {
 	 * room opens, so nothing moves when its code arrives. Nothing when it is switched off.
 	 */
 	readonly joinCode = $derived.by(() => {
-		if (!this.#corner?.joinCode) return undefined;
+		if (!this.#shows('join-code')) return undefined;
 		const code = this.#source().roomCode;
 		return code ? shownRoomCode(code) : t('common.none');
 	});
 	/**
-	 * The night or day in play (Trevor, 2026-10-23), with its own eye (Trevor, 2026-10-26).
+	 * The night or day in play (Trevor, 2026-10-23), a line of its own (Trevor, 2026-10-26).
 	 * Setup before the first night, so nothing moves then.
 	 */
-	readonly phase = $derived(this.#corner?.phase ? phaseText(this.#corner.phase) : undefined);
+	readonly phase = $derived(
+		this.#corner?.phase && this.#shows('phase') ? phaseText(this.#corner.phase) : undefined
+	);
 	/**
 	 * How long the game has run, from Start game to End game (Trevor, 2026-10-23): 0:00 before
 	 * the first night, in place so nothing moves when it starts (Trevor, 2026-10-26: "game time
@@ -88,7 +100,7 @@ export class CornerText {
 	 */
 	readonly gameTime = $derived.by(() => {
 		const time = this.#corner?.gameTime;
-		if (!time) return undefined;
+		if (!time || !this.#shows('game-time')) return undefined;
 		if (!time.begun) return gameClock.formatGameLength(0);
 		const { startedAt, endedAt } = time;
 		if (startedAt === undefined) return t('common.none');

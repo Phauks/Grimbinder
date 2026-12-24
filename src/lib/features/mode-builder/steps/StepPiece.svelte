@@ -1,14 +1,15 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import NarratorPart from '../NarratorPart.svelte';
+	import StatsPart from '../StatsPart.svelte';
 	import BuilderPart from '../BuilderPart.svelte';
 	import BoardDealing from '../dealing/BoardDealing.svelte';
 	import type { PieceProps } from '../designer-pieces.ts';
-	import { addCard, cardAbout, cardLabel, isShown, stepAt, WINS } from './steps.ts';
+	import { addCard, cardAbout, cardLabel, isShown, STATS, stepAt, WINS } from './steps.ts';
 	import WinsCard from './WinsCard.svelte';
 
 	/**
@@ -31,6 +32,12 @@
 			: t('modes.designer.sameAs', { game })
 	);
 
+	/** The parts drawn by hand, in place of the fields the format guide gives. */
+	const DRAWN: Record<string, Snippet<[unknown]> | undefined> = {
+		'game.setup': dealing,
+		[STATS]: stats
+	};
+
 	let open = $state(false);
 	async function add(card: string) {
 		open = false;
@@ -42,6 +49,20 @@
 
 {#snippet dealing(value: unknown)}
 	<BoardDealing {designer} {value} onChange={(v) => designer.setGamePart('setup', v)} />
+{/snippet}
+
+{#snippet stats(value: unknown)}
+	<!-- None left is left out of the file, but for a game that has some of its own to take away. -->
+	<StatsPart
+		{value}
+		onChange={(next) =>
+			designer.setGamePart(
+				'playerStats',
+				next.length || (designer.baseGame?.parts.playerStats as unknown[] | undefined)?.length
+					? next
+					: undefined
+			)}
+	/>
 {/snippet}
 
 <header class="step" data-testid="designer-step">
@@ -66,7 +87,7 @@
 	{:else if card === 'game.narrator'}
 		<NarratorPart {designer} />
 	{:else}
-		<BuilderPart {designer} {card} settings={card === 'game.setup' ? dealing : undefined} />
+		<BuilderPart {designer} {card} settings={DRAWN[card]} />
 	{/if}
 {/each}
 

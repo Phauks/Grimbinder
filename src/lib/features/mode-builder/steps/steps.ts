@@ -15,6 +15,7 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { Designer } from '../designer.svelte.ts';
 import { fileFields } from '../file-fields.ts';
+import { newStat } from '../stat-edit.ts';
 
 /**
  * The steps of a game on the Game designer (Trevor picked A, 2026-12-24: "only what the game
@@ -27,6 +28,9 @@ import { fileFields } from '../file-fields.ts';
 export const SIDES = 'game.alignments';
 /** How each side wins: the same part of the file, on a card of its own. */
 export const WINS = 'game.alignments.win';
+
+/** The numbers kept for each player, whose first starts as lives. */
+export const STATS = 'game.playerStats';
 
 export interface Step {
 	id: string;
@@ -47,6 +51,7 @@ export const STEPS = [
 			'game.host',
 			'game.scripts',
 			'game.latePlayers',
+			STATS,
 			'setup.pool',
 			'setup.forced',
 			'setup.restricted',
@@ -189,7 +194,10 @@ export const isShown = (d: Designer, card: string) => isSet(d, card) || isFixed(
 /** Adds a card to the file, starting as its game plays it, or as a game that leaves it out does. */
 export function addCard(d: Designer, card: string) {
 	const guide = guideOf(card);
-	const fresh = () => (guide.list ? [newPartValue(guide)] : newPartValue(guide));
+	const fresh = () => {
+		if (card === STATS) return [newStat([])];
+		return guide.list ? [newPartValue(guide)] : newPartValue(guide);
+	};
 	if (!isGameCard(card)) return d.set(['setup', guide.part], fresh());
 	if (card === SIDES || card === WINS) {
 		d.openHalves = inFile(d, card) ? [...d.openHalves, halfOf(card)] : [halfOf(card)];

@@ -3,7 +3,7 @@
  * has reached, turning clockwise from the nominated player and ending on them.
  */
 import type { SeatId } from '#lib/core/model/index.ts';
-import type { NominationVoteView } from '#lib/core/sync/room.ts';
+import { countedHands, votesOfHands, type NominationVoteView } from '#lib/core/sync/room.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 
@@ -60,13 +60,7 @@ export function clockHand({ vote, places, board, size }: Clock): ClockHand | und
 	return angle === undefined ? undefined : { angle, length };
 }
 
-/** The votes so far, as the town counts them: a player it knows votes twice counts twice. */
-export function votesShown(
-	vote: Pick<ShownVote, 'order' | 'counted' | 'hands'>,
-	seats: readonly { seatId: SeatId; votes?: number }[]
-): number {
-	const counted = new Set(vote.order.slice(0, vote.counted));
-	return seats
-		.filter((s) => counted.has(s.seatId) && vote.hands.includes(s.seatId))
-		.reduce((sum, s) => sum + (s.votes ?? 1), 0);
+/** The votes so far, each counted hand as many as it is worth. */
+export function votesShown(vote: Pick<ShownVote, 'order' | 'counted' | 'hands' | 'worth'>): number {
+	return votesOfHands(vote, countedHands(vote));
 }
