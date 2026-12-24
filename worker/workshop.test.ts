@@ -1,4 +1,4 @@
-import { runDurableObjectAlarm } from 'cloudflare:test';
+import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COPY_KEPT_MS } from '../src/lib/features/account/admin-copies-protocol.ts';
 import {
@@ -28,17 +28,27 @@ import {
 	followPath,
 	WORKSHOP_FOLLOWS_API
 } from '../src/lib/core/workshop/workshop-follows.ts';
+import { FIRST_VERSION, versionLabel } from '../src/lib/core/workshop/workshop-version.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
 import type { WorkshopWritten } from './workshop-api.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
 import { publish, published } from './testing/publish.ts';
+import { renumber } from './workshop-files.ts';
+import { fileKey } from './workshop-tables.ts';
 
 const ITEMS = '/api/workshop/items';
 
 const listed = async (device = new Device()) =>
 	((await (await device.get(ITEMS)).json()) as WorkshopList).items.map((item) => item.id);
 
+/** Reads as someone who entered `code`. */
+const coded = (code?: string): Record<string, string> => (code ? { [BETA_CODE_HEADER]: code } : {});
+const page = async (device: Device, id: string, code?: string) =>
+	(await (await device.get(itemPath(id), coded(code))).json()) as WorkshopPage;
+
+/** The number of version n.0, which a publish that says nothing of who needs it gets. */
+const V = (n: number) => n * FIRST_VERSION;
 const download = (id: string, version?: number) =>
 	new Device().post(itemPath(id, 'download', version));
 
@@ -52,7 +62,7 @@ describe('publishing', () => {
 		const author = await signedIn('author@example.com', 'Author');
 		const { id } = await published(author);
 		const { item } = (await (await new Device().get(`${ITEMS}/${id}`)).json()) as WorkshopPage;
-		expect(item).toMatchObject({ author: 'Author', version: 1, downloads: 0 });
+		expect(item).toMatchObject({ author: 'Author', version: V(1), downloads: 0 });
 		expect(JSON.stringify(item)).not.toMatch(/author@example|\baccount/);
 		const got = (await (await download(id)).json()) as WorkshopDownload;
 		expect(got.file).toEqual([{ id: '_meta', name: 'Mine' }, 'imp', 'chef']);
@@ -93,7 +103,51 @@ describe('publishing', () => {
 		const { id } = await published(author);
 		const other = await signedIn('thief@example.com', 'Thief');
 		expect(await (await publish(other, { id })).json()).toEqual({ ok: false, reason: 'not-yours' });
-		expect(await published(author, { id })).toEqual({ ok: true, id, version: 2 });
+		expect(await published(author, { id })).toEqual({ ok: true, id, version: V(2) });
+	});
+
+	it('numbers a new version by who needs it', async () => {
+		const author = await signedIn('numbers@example.com', 'Numbers');
+		const { id } = await published(author);
+		const next = async (update?: string) =>
+			versionLabel((await published(author, { id, ...(update ? { update } : {}) })).version);
+		expect(await next('storyteller')).toBe('1.1');
+		expect(await next('fix')).toBe('1.1.1');
+		expect(await next()).toBe('2.0');
+		expect((await publish(author, { id, update: 'nobody' })).status).toBe(400);
+	});
+
+	it('gives versions from before they were numbered this way their numbers', async () => {
+		const author = await signedIn('counted@example.com', 'Counted');
+		const { id } = await published(author);
+		await published(author, { id });
+		await published(author, { id, beta: true });
+		await author.post(issuePath(id), { title: 'Typo', text: 'In the name', version: V(1) });
+		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
+		await runInDurableObject(store, async (_, { storage }) => {
+			const files = testEnv.WORKSHOP_FILES;
+			for (const n of [1, 2, 3]) {
+				const stored = await files.get(fileKey(id, V(n)));
+				await files.put(fileKey(id, n), await stored!.arrayBuffer());
+				await files.delete(fileKey(id, V(n)));
+				storage.sql.exec(
+					'UPDATE version SET version = ? WHERE item = ? AND version = ?',
+					n,
+					id,
+					V(n)
+				);
+			}
+			storage.sql.exec('UPDATE item SET version = 2 WHERE id = ?', id);
+			storage.sql.exec('UPDATE issue SET version = 1 WHERE item = ?', id);
+			await renumber({ storage, files });
+			await renumber({ storage, files });
+		});
+		const { item, versions, issues } = await page(author, id);
+		expect(versionLabel(item.version)).toBe('1.0');
+		expect(versions.map((v) => versionLabel(v.version))).toEqual(['1.1', '1.0', '0.1']);
+		expect((await download(id)).status).toBe(200);
+		expect((await download(id, versions[2].version)).status).toBe(200);
+		expect(versionLabel(issues.list[0].version)).toBe('0.1');
 	});
 
 	it(`keeps the files of the newest ${KEPT_FILES} versions`, async () => {
@@ -108,6 +162,7 @@ describe('publishing', () => {
 			tags: [],
 			ai: [],
 			notes: '',
+			update: 'everyone' as const,
 			access: 'everyone' as const,
 			needs: [],
 			file,
@@ -118,8 +173,8 @@ describe('publishing', () => {
 		for (let i = 0; i < KEPT_FILES; i++) {
 			await store.publish(account, 'Many', { ...item, id: first.id }, Date.now(), FILE_ROOM.free);
 		}
-		expect((await download(first.id, 1)).status).toBe(404);
-		expect((await download(first.id, 2)).status).toBe(200);
+		expect((await download(first.id, V(1))).status).toBe(404);
+		expect((await download(first.id, V(2))).status).toBe(200);
 	});
 });
 
@@ -183,8 +238,12 @@ describe('reviews and issues', () => {
 		const author = await signedIn('reviewed@example.com', 'Reviewed');
 		const reader = await signedIn('reader@example.com', 'Reader');
 		const { id } = await published(author);
-		await reader.post(itemPath(id, 'review'), { recommend: false, text: 'Too short', version: 1 });
-		await reader.post(issuePath(id), { title: 'Typo', text: 'In the name', version: 1 });
+		await reader.post(itemPath(id, 'review'), {
+			recommend: false,
+			text: 'Too short',
+			version: V(1)
+		});
+		await reader.post(issuePath(id), { title: 'Typo', text: 'In the name', version: V(1) });
 		await reader.post(issuePath(id, 1, 'reply'), { text: 'And the notes' });
 
 		const mine = (await (await reader.get('/api/account/export')).json()) as {
@@ -208,20 +267,15 @@ describe('reviews and issues', () => {
 		const answer = await author.post(itemPath(id, 'review'), {
 			recommend: true,
 			text: '',
-			version: 1
+			version: V(1)
 		});
 		expect(answer.ok).toBe(false);
 	});
 });
 
 describe('private sharing and beta versions', () => {
-	/** Reads as someone who entered `code`. */
-	const coded = (code?: string): Record<string, string> =>
-		code ? { [BETA_CODE_HEADER]: code } : {};
 	const opens = async (device: Device, id: string, code?: string) =>
 		(await device.get(itemPath(id), coded(code))).status === 200;
-	const page = async (device: Device, id: string, code?: string) =>
-		(await (await device.get(itemPath(id), coded(code))).json()) as WorkshopPage;
 	const share = async (device: Device, id: string, change: ShareChange) =>
 		(await (await device.post(itemPath(id, 'share'), change)).json()) as ShareResult;
 	const newCode = async (device: Device, id: string) => {
@@ -247,7 +301,7 @@ describe('private sharing and beta versions', () => {
 			expect((await other.get(itemPath(id, 'file'))).status).toBe(404);
 		}
 		expect((await stranger.post(itemPath(id, 'favourite'), { on: true })).status).toBe(404);
-		const written = { title: 'Hi', text: 'There', version: 1 };
+		const written = { title: 'Hi', text: 'There', version: V(1) };
 		expect((await stranger.post(issuePath(id), written)).status).toBe(404);
 		// Only who manages it sees who was added.
 		expect((await page(friend, id)).people).toEqual([]);
@@ -273,27 +327,27 @@ describe('private sharing and beta versions', () => {
 		const { id } = await published(author);
 		await author.post(itemPath(id, 'people'), { action: 'invite', name: 'Tester', role: 'tester' });
 		expect(await published(author, { id, name: 'New name', beta: true })).toMatchObject({
-			version: 2
+			version: V(2)
 		});
 		const seen = await page(new Device(), id);
-		expect(seen.item).toMatchObject({ name: 'My script', version: 1 });
-		expect(seen.versions.map((v) => v.version)).toEqual([1]);
-		expect((await download(id, 2)).status).toBe(404);
+		expect(seen.item).toMatchObject({ name: 'My script', version: V(1) });
+		expect(seen.versions.map((v) => v.version)).toEqual([V(1)]);
+		expect((await download(id, V(2))).status).toBe(404);
 		const forTester = await page(tester, id);
 		expect(forTester.tester).toBe(true);
-		expect(forTester.versions[0]).toMatchObject({ version: 2, beta: true });
-		expect((await tester.post(itemPath(id, 'download', 2))).status).toBe(200);
+		expect(forTester.versions[0]).toMatchObject({ version: V(2), beta: true });
+		expect((await tester.post(itemPath(id, 'download', V(2)))).status).toBe(200);
 
-		expect((await tester.post(itemPath(id, 'release'), { version: 2 })).status).toBe(404);
-		expect((await author.post(itemPath(id, 'release'), { version: 2 })).status).toBe(200);
+		expect((await tester.post(itemPath(id, 'release'), { version: V(2) })).status).toBe(404);
+		expect((await author.post(itemPath(id, 'release'), { version: V(2) })).status).toBe(200);
 		const after = await page(new Device(), id);
-		expect(after.item).toMatchObject({ name: 'New name', version: 2 });
+		expect(after.item).toMatchObject({ name: 'New name', version: V(2) });
 		expect(after.versions[0].beta).toBeUndefined();
-		expect((await download(id, 2)).status).toBe(200);
+		expect((await download(id, V(2))).status).toBe(200);
 		// The next version counts on from the newest, and an older beta never comes back.
 		await published(author, { id, beta: true });
-		expect(await published(author, { id })).toMatchObject({ version: 4 });
-		expect((await author.post(itemPath(id, 'release'), { version: 3 })).status).toBe(404);
+		expect(await published(author, { id })).toMatchObject({ version: V(4) });
+		expect((await author.post(itemPath(id, 'release'), { version: V(3) })).status).toBe(404);
 	});
 
 	it('the version everyone gets keeps its file however many betas follow', async () => {
@@ -309,6 +363,7 @@ describe('private sharing and beta versions', () => {
 			tags: [],
 			ai: [],
 			notes: '',
+			update: 'everyone',
 			access: 'everyone',
 			needs: [],
 			file,
@@ -320,7 +375,7 @@ describe('private sharing and beta versions', () => {
 			await store.publish(author.id, 'Betas', beta, Date.now(), FILE_ROOM.free);
 		}
 		expect((await download(id)).status).toBe(200);
-		expect((await author.post(itemPath(id, 'download', 2))).status).toBe(404);
+		expect((await author.post(itemPath(id, 'download', V(2)))).status).toBe(404);
 	});
 
 	it('the beta code opens the item and its beta, until a new one or none', async () => {
@@ -333,8 +388,8 @@ describe('private sharing and beta versions', () => {
 		// As people type it: small letters and a hyphen.
 		const typed = `${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase();
 		expect((await anyone.post(itemPath(id, 'code'), { code: typed })).status).toBe(200);
-		expect((await page(anyone, id, code)).versions[0]).toMatchObject({ version: 2, beta: true });
-		const got = await anyone.post(itemPath(id, 'download', 2), {}, coded(code));
+		expect((await page(anyone, id, code)).versions[0]).toMatchObject({ version: V(2), beta: true });
+		const got = await anyone.post(itemPath(id, 'download', V(2)), {}, coded(code));
 		expect(got.status).toBe(200);
 		expect((await page(author, id)).betaCode).toEqual({ code, uses: 1 });
 		expect((await page(anyone, id, code)).betaCode).toBeUndefined();
@@ -355,7 +410,7 @@ describe('private sharing and beta versions', () => {
 		await helper.post(WORKSHOP_ANSWER_API, { accept: true, item: id });
 		expect((await helper.post(itemPath(id, 'share'), { access: 'everyone' })).status).toBe(404);
 		// A collaborator's version leaves who can see it as it was.
-		expect(await published(helper, { id, access: 'everyone' })).toMatchObject({ version: 2 });
+		expect(await published(helper, { id, access: 'everyone' })).toMatchObject({ version: V(2) });
 		expect((await page(author, id)).item.access).toBe('link');
 		expect((await page(helper, id)).betaCode).toBeUndefined();
 	});
@@ -391,9 +446,9 @@ describe('private sharing and beta versions', () => {
 		const { id: later } = await published(author, { access: 'people' });
 		await published(author, { id: later, needs: [need], access: 'people', beta: true });
 		expect(await share(author, later, { access: 'link' })).toMatchObject({ ok: true });
-		expect((await author.post(itemPath(later, 'release'), { version: 2 })).status).toBe(404);
+		expect((await author.post(itemPath(later, 'release'), { version: V(2) })).status).toBe(404);
 		await share(author, later, { access: 'people' });
-		expect((await author.post(itemPath(later, 'release'), { version: 2 })).status).toBe(200);
+		expect((await author.post(itemPath(later, 'release'), { version: V(2) })).status).toBe(200);
 	});
 });
 
@@ -414,7 +469,7 @@ describe('whether AI was used', () => {
 		// A beta says it for everyone once it is released.
 		await published(author, { id, ai: ['rules'], beta: true });
 		expect(await said(id)).toEqual({ parts: [] });
-		await author.post(itemPath(id, 'release'), { version: 2 });
+		await author.post(itemPath(id, 'release'), { version: V(2) });
 		expect(await said(id)).toEqual({ parts: ['rules'] });
 		// Made by people, AI only added it to the app: that answer stands alone.
 		expect((await author.post(itemPath(id, 'ai'), { parts: ['app'] })).status).toBe(200);
@@ -431,9 +486,9 @@ describe('whether AI was used', () => {
 		const corrected = { parts: ['words'], admin: true };
 		expect(await said(id)).toEqual(corrected);
 		expect((await author.post(itemPath(id, 'ai'), { parts: [] })).status).toBe(404);
-		await author.post(itemPath(id, 'release'), { version: 2 });
+		await author.post(itemPath(id, 'release'), { version: V(2) });
 		expect(await said(id)).toEqual(corrected);
-		expect(await published(author, { id })).toMatchObject({ version: 3 });
+		expect(await published(author, { id })).toMatchObject({ version: V(3) });
 		expect(await said(id)).toEqual(corrected);
 		expect((await admin.post(itemPath(id, 'ai'), { parts: [] })).status).toBe(200);
 		expect(await said(id)).toEqual({ parts: [], admin: true });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { resolve } from '$app/paths';
 	import { WORKSHOP_KINDS, type WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -75,7 +76,9 @@
 							<ItemRow
 								icon={kindIcon(need.kind)}
 								name={need.name}
-								line="{need.author} · {t('workshop.versionName', { version: need.version })}"
+								line="{need.author} · {t('workshop.versionName', {
+									version: versionLabel(need.version)
+								})}"
 								href={resolve('/workshop/[id]', { id: need.id })}
 								have={there(need)}
 							>

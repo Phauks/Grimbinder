@@ -32,6 +32,9 @@ A publish body is what the app's Publish dialog sends (`WorkshopPublishRequest` 
 `src/lib/core/workshop/workshop.ts`), with `checksum` from `workshopChecksum(file, tests)`. The
 server runs the same file checks as the app. `pictures` is the item's logo and up to eight pictures
 (`ItemPictures` in `src/lib/core/workshop/workshop-pictures.ts`), each a `data:` URL, or the hash of
-one the item already has; a new version without it keeps the item's own.
+one the item already has; a new version without it keeps the item's own. `update` says who needs a
+new version, which its number then shows (`workshop-version.ts`): `everyone`, also when it is left
+out (2.4 to 3.0), `storyteller` (to 2.5) or `fix` (to 2.4.1). The answer's `version` is one whole
+number, 2.4.1 as `2004001`.
 
 To publish as a team, make the key on the team's own account; a key can't publish `as` a team.

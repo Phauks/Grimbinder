@@ -56,7 +56,11 @@ const achievements = {
 
 describe('readPublish', () => {
 	it('reads a game mode, trimming its name', () => {
-		expect(readPublish(mode)).toEqual({ ...mode, name: 'Lantern Festival' });
+		const read = { ...mode, name: 'Lantern Festival' };
+		// One that doesn't say who needs it is for everyone.
+		expect(readPublish(mode)).toEqual({ ...read, update: 'everyone' });
+		expect(readPublish({ ...mode, update: 'fix' })?.update).toBe('fix');
+		expect(readPublish({ ...mode, update: 'some' })).toBeUndefined();
 	});
 
 	it('needs to know whether AI was used, and which parts it made', () => {
@@ -256,10 +260,10 @@ describe('item paths', () => {
 		expect(parseItemPath('/api/workshop/items/ABC')).toBeUndefined();
 		expect(parseItemPath('/api/workshop/items/abcdefghij/sell')).toBeUndefined();
 		// One kept version, for a download or a look only.
-		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/3/download')).toEqual({
+		expect(parseItemPath('/api/workshop/items/abcdefghij/versions/2004001/download')).toEqual({
 			id: 'abcdefghij',
 			action: 'download',
-			version: 3
+			version: 2_004_001
 		});
 		expect(parseItemPath(itemPath('abcdefghij', 'file', 12))).toEqual({
 			id: 'abcdefghij',

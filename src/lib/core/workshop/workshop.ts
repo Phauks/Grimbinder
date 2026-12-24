@@ -16,6 +16,7 @@ import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
+import { readUpdate, type VersionUpdate } from './workshop-version.ts';
 import { type ItemPictures, MAX_PICTURES_CHARS, readPictures } from './workshop-pictures.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
@@ -147,6 +148,8 @@ export interface WorkshopPublish {
 	access: WorkshopAccess;
 	/** A new version for beta testers only, until it is released; never a new item. */
 	beta?: boolean;
+	/** Who needs a new version, which its number says; an item's first is always 1.0. */
+	update: VersionUpdate;
 	/** Item ids it needs, which download with it. */
 	needs: string[];
 	/** The item itself, as the Library would save it to a file. */
@@ -180,7 +183,7 @@ export interface WorkshopItem {
 	ai?: AiStatement;
 	/** The author's username when they last published. */
 	author: string;
-	/** The newest version for everyone: whole numbers, one more for each version published. */
+	/** The newest version for everyone, which `versionLabel` writes out (workshop-version.ts). */
 	version: number;
 	/** Milliseconds since the epoch. */
 	published: number;
@@ -353,7 +356,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|ai|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,9})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|ai|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -505,7 +508,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (body.id !== undefined && !isItemId(body.id)) return undefined;
 	const ai = readAiParts(body.ai);
 	const access = readAccess(body.access);
-	if (!ai || !access || (body.beta !== undefined && typeof body.beta !== 'boolean'))
+	const update = readUpdate(body.update);
+	if (!ai || !access || !update || (body.beta !== undefined && typeof body.beta !== 'boolean'))
 		return undefined;
 	// A beta is a version of something people already have.
 	if (body.beta === true && body.id === undefined) return undefined;
@@ -565,6 +569,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		notes,
 		access,
 		...(body.beta === true ? { beta: true } : {}),
+		update,
 		needs: needs as string[],
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),

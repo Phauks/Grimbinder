@@ -1,4 +1,12 @@
 <script lang="ts">
+	import {
+		FIRST_VERSION,
+		nextVersion,
+		VERSION_UPDATES,
+		versionLabel,
+		type VersionUpdate
+	} from '#lib/core/workshop/workshop-version.ts';
+	import { needsNoStoryteller } from '#lib/features/modes/game-choice.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -17,6 +25,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -92,6 +101,15 @@
 	let made = $state<AiPart[]>([]);
 	/** A new version may go to the item's beta testers alone until it is released. */
 	let beta = $state(false);
+	/** Who needs the new version, which its number says (Trevor, 2026-12-24, mockups-15). */
+	let picked = $state<VersionUpdate>('everyone');
+	/** A game with no Storyteller has nobody to update alone. */
+	const noStoryteller = $derived(
+		kind === 'game'
+			? tags.includes('No Storyteller')
+			: forGame !== undefined && needsNoStoryteller(forGame)
+	);
+	const update = $derived(picked === 'storyteller' && noStoryteller ? 'everyone' : picked);
 	let busy = $state(false);
 	/** Its logo and pictures (Trevor, 2026-12-24); a script's own logo comes along until taken out. */
 	let chosen = $state.raw<ChosenPictures>({ pictures: [] });
@@ -201,6 +219,7 @@
 					notes: notes.trim(),
 					access,
 					...(earlier && beta ? { beta } : {}),
+					update,
 					needs,
 					file: signedFile(file),
 					...(checked?.state === 'sent' ? { tests: checked.tests } : {}),
@@ -325,13 +344,38 @@
 				onChange={(value) => (beta = value === 'beta')}
 			/>
 		</div>
+		{#if earlier}
+			<fieldset class="tags" data-testid="publish-update">
+				<legend>{t('workshop.publish.who')}</legend>
+				<ChoiceGroup
+					label={t('workshop.publish.who')}
+					hideLabel
+					layout="list"
+					value={update}
+					options={VERSION_UPDATES.map((value) => ({
+						value,
+						label: t(`workshop.publish.who.${value}`),
+						disabled: value === 'storyteller' && noStoryteller
+					}))}
+					onChange={(value) => (picked = value)}
+				>
+					{#snippet item({ value, label })}
+						<span class="who"
+							><span>{label}</span><span class="next">{versionLabel(nextVersion(was, value))}</span
+							></span
+						>
+					{/snippet}
+				</ChoiceGroup>
+				<p class="version">{t(`workshop.publish.whoNote.${update}`)}</p>
+			</fieldset>
+		{/if}
 		<p class="version">
 			{earlier
 				? t('workshop.publish.versionNext', {
-						version: was + 1,
-						was
+						version: versionLabel(nextVersion(was, update)),
+						was: versionLabel(was)
 					})
-				: t('workshop.versionName', { version: 1 })}
+				: t('workshop.versionName', { version: versionLabel(FIRST_VERSION) })}
 		</p>
 	</div>
 	{#snippet actions()}
@@ -383,6 +427,16 @@
 		margin: 0;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	.who {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		width: 100%;
+	}
+	.next {
+		font-variant-numeric: tabular-nums;
+		color: var(--on-surface-muted);
 	}
 	.version {
 		margin: 0;

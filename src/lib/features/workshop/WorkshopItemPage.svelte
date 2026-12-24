@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
@@ -234,7 +235,7 @@
 		try {
 			await releaseVersion(id, releasing);
 			await load();
-			toast(t('workshop.released', { version: releasing }));
+			toast(t('workshop.released', { version: versionLabel(releasing) }));
 		} catch (e) {
 			toast(t('workshop.takeDownFailed'), errorMessage(e));
 		} finally {
@@ -357,7 +358,7 @@
 			<dd data-testid="workshop-access">{t(`workshop.access.${i.access}`)}</dd>
 		{/if}
 		<dt>{t('workshop.fact.version')}</dt>
-		<dd class="num" data-testid="workshop-version">{intl.number(wanted)}</dd>
+		<dd class="num" data-testid="workshop-version">{versionLabel(wanted)}</dd>
 		<dt>{t('workshop.fact.updated')}</dt>
 		<dd>{date(i.updated)}</dd>
 		<dt>{t('workshop.fact.published')}</dt>
@@ -517,7 +518,9 @@
 							? kindPage?.subscribes
 								? t('workshop.subscribe')
 								: t('workshop.download')
-							: t(have > wanted ? 'workshop.getVersion' : 'workshop.update', { version: wanted })}
+							: t(have > wanted ? 'workshop.getVersion' : 'workshop.update', {
+									version: versionLabel(wanted)
+								})}
 					</Button>
 				{/if}
 				{#if view}
@@ -595,7 +598,7 @@
 <ConfirmDialog
 	bind:open={updating}
 	title={t('workshop.updateTitle', { name: item?.name ?? '' })}
-	description={t('workshop.updateBody', { version: have ?? 0 })}
+	description={t('workshop.updateBody', { version: versionLabel(have ?? 0) })}
 	onConfirm={() => void download()}
 >
 	<VersionList versions={newer} testid="workshop-whats-new" />
@@ -662,7 +665,7 @@
 
 <ConfirmDialog
 	bind:open={askRelease}
-	title={t('workshop.releaseTitle', { version: releasing })}
+	title={t('workshop.releaseTitle', { version: versionLabel(releasing) })}
 	description={t('workshop.releaseText')}
 	disabled={busy}
 	onConfirm={() => void release()}
