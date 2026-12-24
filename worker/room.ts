@@ -61,6 +61,7 @@ import {
 	type RoomState,
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
+import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
 import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
@@ -100,7 +101,7 @@ import {
 	refuseRemoved,
 	send,
 	sendText,
-	toRoles,
+	sendToRoles,
 	type Attachment
 } from './room-sockets.ts';
 import {
@@ -483,7 +484,7 @@ export class Room extends DurableObject<RoomEnv> {
 			) {
 				// Passed on to the Storyteller's device, which seats them on the board (plan J38).
 				const wish = sitWish(room, id, message);
-				if (wish) this.toHosts(JSON.stringify(wish));
+				if (wish) sendToRoles(this.ctx, ['host'], wish);
 				return;
 			} else if (message.type === 'party-act') {
 				const next = partyAct(room, { memberId: id }, message.action, cryptoRandom, Date.now());
@@ -532,7 +533,8 @@ export class Room extends DurableObject<RoomEnv> {
 					file: await roomScriptFile(message.script)
 				};
 				await this.ctx.storage.put('script', view);
-				return toRoles(this.ctx, ['player', 'town', 'admin'], JSON.stringify(view));
+				sendToRoles(this.ctx, ['player', 'town', 'admin'], view);
+				return;
 			}
 			case 'grim-viewers': {
 				const next = setGrimViewers(room, message.members);
@@ -547,7 +549,8 @@ export class Room extends DurableObject<RoomEnv> {
 				// A transfer that brings the game keeps the latest for the device taking over.
 				await keepsTransferGame(this.ctx, room, view);
 				// An admin's copy is passed on and never stored.
-				return toRoles(this.ctx, ['admin'], JSON.stringify(view));
+				sendToRoles(this.ctx, ['admin'], view);
+				return;
 			}
 			case 'grim-view': {
 				const viewers = grimViewersOf(room);
@@ -583,6 +586,9 @@ export class Room extends DurableObject<RoomEnv> {
 				break;
 			case 'spectator-messages':
 				room = setSpectatorMessages(room, message.allow);
+				break;
+			case 'spectators':
+				room = setSpectators(room, message.allow);
 				break;
 			case 'art':
 			case 'sound-packs':
@@ -719,11 +725,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** Sends the Storyteller's device its view, without storing anything. */
 	private tellHost(room: RoomState, going?: WebSocket): void {
-		this.toHosts(JSON.stringify(hostView(room, presentMembers(this.ctx, going))));
-	}
-
-	private toHosts(text: string): void {
-		toRoles(this.ctx, ['host'], text);
+		sendToRoles(this.ctx, ['host'], hostView(room, presentMembers(this.ctx, going)));
 	}
 
 	/** Sends each phone its view again, without storing anything: who is here has changed. */
@@ -745,7 +747,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** Sends the Storyteller's device how many are watching. */
 	private tellWatchers(room: RoomState, going?: WebSocket): void {
 		const count = this.watchers(room, going);
-		this.toHosts(JSON.stringify({ type: 'watchers', count }));
+		sendToRoles(this.ctx, ['host'], { type: 'watchers', count });
 	}
 
 	/** What a transfer needs from this room (room-transfer.ts). */

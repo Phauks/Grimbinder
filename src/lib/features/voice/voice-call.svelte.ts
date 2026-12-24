@@ -30,12 +30,7 @@ import {
 	type RemoteTracks
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
-import {
-	STORYTELLER,
-	type MediaKind,
-	type VoicePhase,
-	type VoiceView
-} from '#lib/core/sync/room-voice.ts';
+import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
@@ -51,7 +46,7 @@ import {
 	thisPlatform,
 	UNAVAILABLE
 } from './call-media.ts';
-import { withoutStoryteller } from './call-faces.ts';
+import { withoutStoryteller, withStoryteller } from './call-faces.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 import { SentVoice } from './sent-voice.svelte.ts';
@@ -152,13 +147,20 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send({ type: 'voice-hand', on });
 	}
 
+	/**
+	 * This device's own yes to being recorded, on its own socket: a player who also hosts the room
+	 * (a party game) says it as their seat, never as the host's switches (record-rules.ts chooseOwn).
+	 */
+	chooseRecording(voice: boolean, camera: boolean, adult: boolean): void {
+		this.#send({ type: 'voice-record-me', voice, camera, adult });
+	}
+
 	/** Whoever runs the call lowers `member`'s hand. */
 	lowerHand(member: string): void {
 		this.control({ type: 'voice-lower-hand', member });
 	}
 
-	/** There is something to press for the call: a microphone and camera (off until it is on in the
-	 * waiting room), or Discord. */
+	/** There is something to press: a microphone and camera (off for now in a waiting room), or Discord. */
 	get reachable(): boolean {
 		return this.on || !!this.discord || this.waitingRoom;
 	}
@@ -210,7 +212,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly #picture = new SentCamera(
 		this,
 		() => this.#senders.video,
-		() => this.#send({ type: 'voice-large' })
+		() => this.#send({ type: 'voice-large' }),
+		(on) => this.status === 'in' && this.#send({ type: 'voice-camera', on })
 	);
 
 	readonly #socket: VoiceSocket;
@@ -728,8 +731,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
-				// In the waiting room the Storyteller has a place in the ring too.
-				this.seats = { ...message.seats, ...(this.waitingRoom && { [STORYTELLER]: STORYTELLER }) };
+				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
 				this.hands = message.hands ?? [];
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
@@ -753,6 +755,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 						});
 					this.status = 'in';
 					this.keeper.joined();
+					this.#picture.joined();
 					// After a rejoin: the face this phone showed big stays big, and unseen ones unsent.
 					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
 					this.unseen.joined();

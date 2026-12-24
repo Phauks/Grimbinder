@@ -144,6 +144,15 @@ h3 {
 	font-family: var(--font-code);
 }
 
+/* What Read aloud is reading (read-aloud.svelte.ts): the sentence, and the word in it. */
+::highlight(read-aloud) {
+	background-color: var(--read-aloud-phrase);
+}
+::highlight(read-aloud-word) {
+	background-color: var(--read-aloud-word);
+	color: var(--on-read-aloud-word);
+}
+
 /*
  * Windows high contrast (and Firefox's own colours): the browser swaps every colour for the
  * reader's few and drops fills and shadows, so what only a fill said is said with their
@@ -209,9 +218,9 @@ a {
 	touch-action: manipulation;
 }
 
-/* Pinch to zoom off (the default; Settings > Text): touches only pan, everywhere, since an
+/* Pinch to zoom off (a game's screens, unless Settings > Text): touches only pan, since an
    element's touch-action can't allow more than its ancestors'. It also ends double-tap zoom.
-   applyZoom (ui/themes/apply.ts) sets data-zoom and covers what iOS ignores here. */
+   applyZoom (ui/page-zoom.ts) sets data-zoom and covers what iOS ignores here. */
 html:not([data-zoom='on']) {
 	touch-action: pan-x pan-y;
 }

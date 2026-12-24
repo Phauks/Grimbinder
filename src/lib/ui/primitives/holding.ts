@@ -56,3 +56,24 @@ export function holding(onhold: (on: boolean) => void) {
 		};
 	};
 }
+
+/**
+ * The same button for someone who can't keep a finger down (Settings > Text, Press instead of
+ * hold): a tap, Enter or Space shows it and the next one hides it. The page going hidden still
+ * hides it.
+ */
+export function tapping(shown: () => boolean, ontap: (on: boolean) => void) {
+	return (button: HTMLButtonElement): (() => void) => {
+		const click = () => ontap(!shown());
+		const hidden = () => {
+			if (document.visibilityState !== 'visible') ontap(false);
+		};
+		button.addEventListener('click', click);
+		document.addEventListener('visibilitychange', hidden);
+		return () => {
+			button.removeEventListener('click', click);
+			document.removeEventListener('visibilitychange', hidden);
+			ontap(false);
+		};
+	};
+}

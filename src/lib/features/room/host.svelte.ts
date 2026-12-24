@@ -45,12 +45,8 @@ import {
 } from '#lib/core/sync/room.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { lookForNewerBuild } from './newer-build.ts';
-import type {
-	ScriptVoteKind,
-	ScriptVoteOption,
-	ScriptVoteTally,
-	VoteSubject
-} from '#lib/core/sync/script-vote.ts';
+import type { ScriptVoteTally } from '#lib/core/sync/script-vote.ts';
+import { HostScriptVote } from './host-script-vote.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
@@ -68,6 +64,7 @@ import { BoardLook } from './board-look.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { HostListing } from '#lib/features/public-games/host-listing.svelte.ts';
 import { RoomInbox } from './inbox.svelte.ts';
+import { HostSpectators } from './host-spectators.svelte.ts';
 import { tableState } from './table-state.svelte.ts';
 import { publishedTable, type Published } from './player-nominations.svelte.ts';
 import { seatRoles } from '#lib/core/sync/seat-roles.ts';
@@ -129,6 +126,9 @@ export class RoomHost {
 	readonly waiting = new HostWaiting((m) => this.#socket?.send(m) ?? false);
 	/** The room's place in Public games. */
 	readonly listing = new HostListing((m) => this.#socket?.send(m) ?? false);
+	readonly scriptVotes = new HostScriptVote((m) => this.#socket?.send(m) ?? false);
+	/** Whether spectators may join (room-spectators.ts). */
+	readonly spectators = new HostSpectators((m) => this.#socket?.send(m) ?? false);
 	#roles: SentRoles | undefined;
 	readonly seatLooks = new SeatLooks(); // A seat given to a spectator: its own character.
 	/**
@@ -500,44 +500,6 @@ export class RoomHost {
 	}
 
 	/**
-	 * Opens a vote on the next script, replacing any open one, with a time limit in minutes
-	 * if given, and the count shown to players when `showTally`. False when offline.
-	 */
-	openScriptVote(
-		kind: ScriptVoteKind,
-		options: ScriptVoteOption[],
-		minutes?: number,
-		subject: VoteSubject = 'script',
-		showTally = false
-	): boolean {
-		return (
-			this.#socket?.send({
-				type: 'open-script-vote',
-				voteId: crypto.randomUUID(),
-				kind,
-				options,
-				...(minutes !== undefined ? { minutes } : {}),
-				...(subject !== 'script' ? { subject } : {}),
-				...(showTally ? { showTally } : {})
-			}) ?? false
-		);
-	}
-
-	/** Shows players the open script vote's count, or hides it (Trevor, 2026-10-26). */
-	showScriptVoteTally(show: boolean): void {
-		this.#socket?.send({ type: 'script-vote-tally', show });
-	}
-
-	/** Ends the script vote at once (Trevor, 2026-10-30). */
-	endScriptVote(): void {
-		this.#socket?.send({ type: 'end-script-vote' });
-	}
-
-	closeScriptVote(): void {
-		this.#socket?.send({ type: 'close-script-vote' });
-	}
-
-	/**
 	 * Tells the room the game is over (End game), or running again (`undefined`, Reopen). The
 	 * room stays open, so its phones see the end; kept and sent again after a reconnect.
 	 */
@@ -675,6 +637,7 @@ export class RoomHost {
 			this.scriptVote = message.scriptVote;
 			this.rolesSeen = message.rolesSeen ?? [];
 			this.inbox.receive(message);
+			this.spectators.receive(message);
 			this.#linked.viewed = true;
 			this.#linked.run(this.code, this.#game);
 			// Saved with the ended game, as the room forgets it once a game runs again.
@@ -745,6 +708,7 @@ export class RoomHost {
 		if (this.#script) this.#socket?.send({ type: 'script', script: this.#script });
 		this.#resendNeeds();
 		this.listing.resend();
+		this.spectators.resend();
 		this.#sendGrimoire();
 	}
 
@@ -771,6 +735,7 @@ export class RoomHost {
 		this.nightInfo.clear();
 		this.listing.clear();
 		this.waiting.clear();
+		this.spectators.clear();
 		this.#roles = undefined;
 		this.seatLooks.clear();
 		this.#grimoire = undefined;

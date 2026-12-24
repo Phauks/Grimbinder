@@ -41,12 +41,13 @@ export function sendText(ws: WebSocket, text: string): void {
 	}
 }
 
-/** Sends `text` to every device in the room with one of `roles`. */
-export function toRoles(
+/** The same message to every device here in one of these roles. */
+export function sendToRoles(
 	ctx: DurableObjectState,
 	roles: readonly Attachment['role'][],
-	text: string
+	message: ServerMessage
 ): void {
+	const text = JSON.stringify(message);
 	for (const socket of ctx.getWebSockets()) {
 		const who = socket.deserializeAttachment() as Attachment | null;
 		if (who && roles.includes(who.role)) sendText(socket, text);

@@ -108,6 +108,23 @@ describe('someone new while the waiting room is on', () => {
 		expect(blocked.last('refused')?.reason).toBe('removed');
 	});
 
+	it('is turned away at once where they could only watch and spectators are kept out', async () => {
+		const { code, host, ann } = await guarded();
+		const bob = await asks(code, 'Bob', host);
+		host.send({ type: 'spectators', allow: false });
+		// Ann takes the one seat, so anyone new could only watch.
+		host.send({ type: 'seat', memberId: await memberId(ann.key), seatId: 's1' as SeatId });
+		await ann.until(() => inRoom(ann)?.me.seatId, 'a seat');
+		const cat = await RoomPhone.connect(code, 'player');
+		await cat.until(() => cat.closed, 'being refused');
+		expect(cat.last('refused')?.reason).toBe('spectators');
+		// Bob asked before that: the Storyteller still decides.
+		const back = await RoomPhone.connect(code, 'player', bob.key);
+		await back.until(() => view(back), 'waiting on');
+		host.send({ type: 'waiting-let-in', memberId: await memberId(bob.key) });
+		await back.until(() => inRoom(back), 'being let in');
+	});
+
 	it('can do nothing in the room', async () => {
 		const { code, host, ann } = await guarded();
 		const bob = await asks(code, 'Bob', host);
