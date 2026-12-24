@@ -147,6 +147,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send({ type: 'voice-hand', on });
 	}
 
+	/**
+	 * This device's own yes to being recorded, on its own socket: a player who also hosts the room
+	 * (a party game) says it as their seat, never as the host's switches (record-rules.ts chooseOwn).
+	 */
+	chooseRecording(voice: boolean, camera: boolean, adult: boolean): void {
+		this.#send({ type: 'voice-record-me', voice, camera, adult });
+	}
+
 	/** Whoever runs the call lowers `member`'s hand. */
 	lowerHand(member: string): void {
 		this.control({ type: 'voice-lower-hand', member });
