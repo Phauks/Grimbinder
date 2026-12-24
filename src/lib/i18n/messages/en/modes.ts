@@ -319,6 +319,7 @@ export const modes = {
 	'modes.game.find': 'Find in Workshop',
 	'modes.game.otherGames': 'Other games',
 	'modes.game.category': 'Category',
+	'modes.game.search': 'Search games',
 	'modes.game.noStoryteller': 'No Storyteller needed',
 	'modes.game.allGames': 'All games',
 	'modes.game.versionLabel': 'Version',

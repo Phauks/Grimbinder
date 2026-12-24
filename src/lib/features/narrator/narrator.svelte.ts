@@ -4,7 +4,7 @@
  * the voice and the countdown; Skip moves on to the next step.
  */
 import type { NarratedStep } from '#lib/core/rules/night/narration.ts';
-import { phoneVoice, type LineVoice } from './speech.ts';
+import { phoneVoice, type LineVoice } from '#lib/ui/speech.ts';
 
 export type NarratorPart = 'ready' | 'wake' | 'act' | 'sleep' | 'done';
 

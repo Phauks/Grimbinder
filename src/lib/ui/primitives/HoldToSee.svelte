@@ -1,18 +1,22 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { holding } from './holding.ts';
+	import { preferences } from '#lib/ui/preferences.svelte.ts';
+	import { holding, tapping } from './holding.ts';
 
 	/**
 	 * Something secret shown only while a finger, mouse button or Space is held on it, so a
 	 * neighbour can't glance at it (Trevor, 2026-10-19: the locked draw; 2026-10-26: a player's
 	 * character on their own phone). Letting go, losing the pointer or the page going hidden
-	 * hides it again. Pointer Events, touch first.
+	 * hides it again. Pointer Events, touch first. With Press instead of hold on (Settings > Text),
+	 * a tap shows it and another hides it, for someone who can't keep a finger down.
 	 */
 	interface Props {
 		/** Held now. */
 		held?: boolean;
 		/** The button's name, and the face shown while it is not held. */
 		label: string;
+		/** The same while Press instead of hold is on: "Press to see ...". */
+		tapLabel: string;
 		/** What shows while held. */
 		children: Snippet;
 		/** Told on every press and release. */
@@ -27,7 +31,18 @@
 		preload?: readonly (string | undefined)[];
 	}
 
-	let { held = $bindable(false), label, children, onhold, testid, preload = [] }: Props = $props();
+	let {
+		held = $bindable(false),
+		label,
+		tapLabel,
+		children,
+		onhold,
+		testid,
+		preload = []
+	}: Props = $props();
+
+	const tap = $derived(preferences.current.tapToSee);
+	const face = $derived(tap ? tapLabel : label);
 
 	/** Every preload image is decoded (or failed); marked on the button for tests. */
 	let preloaded = $state(false);
@@ -58,17 +73,19 @@
 		held = on;
 		onhold?.(on);
 	}
+	const press = $derived(tap ? tapping(() => held, hold) : holding(hold));
 </script>
 
-<!-- Held down to show; let go (or lose the pointer) to hide again. -->
+<!-- Held down to show; let go (or lose the pointer) to hide again. Its name is the face's words
+     until it shows, then what it shows, so a screen reader can read the secret too. -->
 <button
 	type="button"
 	class="hold"
 	data-testid={testid}
 	aria-pressed={held}
-	aria-label={label}
+	aria-label={held ? undefined : face}
 	data-preloaded={preloaded ? '' : undefined}
-	{@attach holding(hold)}
+	{@attach press}
 >
 	<!-- With images to show, the secret stays mounted under the face, unseen and out of the
 	     accessibility tree, so they are already loaded and drawn the moment it is held (a newly
@@ -78,7 +95,7 @@
 			class="secret"
 			data-held={held ? '' : undefined}
 			aria-hidden={!held}>{@render children()}</span
-		>{/if}{#if !held}<span class="hidden-face">{label}</span>{/if}
+		>{/if}{#if !held}<span class="hidden-face">{face}</span>{/if}
 </button>
 
 <style>

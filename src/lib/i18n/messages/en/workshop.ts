@@ -212,7 +212,7 @@ export const workshop = {
 	'workshop.contentsIcons': 'Icons',
 	'workshop.contentsList': 'List',
 	'workshop.notYet': 'Not yet',
-	'workshop.collect': 'Collect',
+	'workshop.collect': 'Add to Collection',
 	'workshop.collectTitle': 'Add {name} to a collection',
 	'workshop.collectNote': 'Your collections are private until you publish one from the Library.',
 	'workshop.collectFull': 'Full: a collection holds up to {count} items.',

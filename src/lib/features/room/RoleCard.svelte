@@ -70,6 +70,7 @@
 	<div class="role" data-testid="role-card" {@attach noLongPress}>
 		<HoldToSee
 			label={t('setup.reveal.hold')}
+			tapLabel={t('setup.reveal.tap')}
 			testid="role-hold"
 			bind:held
 			preload={[character && iconUrl(character)]}

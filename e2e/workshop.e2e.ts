@@ -1624,7 +1624,7 @@ test('an issue is opened, answered by the author, and closed', async ({ browser 
 	expect((await get(page, path)).status).toBe(404);
 });
 
-// Collections of any items (round 2, approved by Trevor 2026-12-18): Collect on an item's page
+// Collections of any items (round 2, approved by Trevor 2026-12-18): Add to Collection on an item's page
 // adds it to one, the Library publishes it, and subscribing brings what is in it now and later.
 test('a collection is made, published and subscribed to, and brings what is added later', async ({
 	browser
@@ -1644,7 +1644,7 @@ test('a collection is made, published and subscribed to, and brings what is adde
 
 	const collect = async (n: number) => {
 		await author.page.goto(`/workshop/${ids[n]}`);
-		await author.page.getByRole('button', { name: 'Collect', exact: true }).tap();
+		await author.page.getByRole('button', { name: 'Add to Collection', exact: true }).tap();
 		return author.page.getByRole('dialog', { name: `Add ${names[n]} to a collection` });
 	};
 	const publish = async (notes: string) => {
@@ -1675,7 +1675,7 @@ test('a collection is made, published and subscribed to, and brings what is adde
 	await expect(contents).toContainText(names[0]);
 	await expect(contents).toContainText('Not yet');
 	await expect(page.getByTestId('bundle-have')).toHaveText('0 of 1');
-	await expect(page.getByRole('button', { name: 'Collect', exact: true })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Add to Collection', exact: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
 	await expect(page.getByTestId('bundle-have')).toHaveText('1 of 1');
 	await expect(page.getByTestId('bundle-updates')).toHaveText('Download as they come');

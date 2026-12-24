@@ -96,9 +96,15 @@ export function categoryOptions(): { value: string; label: string }[] {
 	];
 }
 
-/** The Game drop-down's games in a category from `categoryOptions`. */
-export function gameOptions(category: string = ALL_GAMES): { value: string; label: string }[] {
+/** The Game list's games in a category from `categoryOptions`, whose name or category has `search`. */
+export function gameOptions(
+	category: string = ALL_GAMES,
+	search = ''
+): { value: string; label: string }[] {
 	return listedGames()
+		.filter((game) =>
+			[game.label, ...game.categories].some((words) => key(words).includes(key(search)))
+		)
 		.filter((game) =>
 			category === ALL_GAMES
 				? true
