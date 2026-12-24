@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { DISCORD_BOT_OPEN } from '#lib/core/discord/open.ts';
 	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -40,7 +41,11 @@
 
 	// Admin shows before an admin's second step is entered too: its pages then ask for it.
 	const groups = $derived(
-		menuGroups(account.admin || !!account.secondStep, { plans: PLANS_OPEN, forum: FORUM_OPEN })
+		menuGroups(account.admin || !!account.secondStep, {
+			plans: PLANS_OPEN,
+			forum: FORUM_OPEN,
+			discord: DISCORD_BOT_OPEN
+		})
 	);
 	const sections = $derived(groups.flat());
 

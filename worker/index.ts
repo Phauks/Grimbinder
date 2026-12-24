@@ -19,6 +19,7 @@ import { Room, type RoomEnv } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
 import { handleForum } from './forum/routes.ts';
 import { handleWorkshop } from './workshop-routes.ts';
+import { handleDiscord } from './discord/routes.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handleTranscribe } from './transcribe/routes.ts';
@@ -59,6 +60,7 @@ export {
 	SharedScript
 };
 export { AccountLine } from './messages/line.ts';
+export { DiscordGroup } from './discord/group-posts.ts';
 export { ScheduleRinger } from './schedule-ringer.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
@@ -198,6 +200,8 @@ async function route(
 	if (forum) return forum;
 	const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
+	const discord = await handleDiscord(request, env, url);
+	if (discord) return discord;
 	const profile = await handleProfiles(request, env, url);
 	if (profile) return profile;
 	const friends = await handleFriends(request, env, url);
