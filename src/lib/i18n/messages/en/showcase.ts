@@ -78,6 +78,9 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
+	'showcase.paneWindow': 'Sidebar in its own window',
+	'showcase.paneWindowLine':
+		'On a computer, put the sidebar on a second screen and give the board the whole window.',
 	'showcase.characterFullScreen': 'A character, full screen',
 	'showcase.characterFullScreenLine':
 		"Open any character's details, then press the eye to fill the screen with it.",
@@ -100,9 +103,6 @@ export const showcase = {
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
-	'showcase.raiseHand': 'Raise hand',
-	'showcase.raiseHandLine':
-		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
@@ -232,6 +232,9 @@ export const showcase = {
 	'showcase.fileGuide': 'File guide',
 	'showcase.fileGuideLine':
 		'Every field in every kind of file you can publish in the Workshop, each with an example.',
+	'showcase.languages': 'Items in several languages',
+	'showcase.languagesLine':
+		'Choose Languages on something in your Library, translate its words side by side, and publish them all as one item.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',

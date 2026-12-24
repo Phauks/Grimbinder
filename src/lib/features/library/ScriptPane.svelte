@@ -38,7 +38,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
-	import { entry, rowMenu, type ItemActions } from './item-actions.ts';
+	import { entry, languagesEntry, rowMenu, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import NameDialog from './NameDialog.svelte';
@@ -256,6 +256,7 @@
 					downloadJson(fileNameFor(row.listing.row.name, 'script'), shareable.json)
 				),
 				entry('publish', () => (publishing = true), !editable || Boolean(editable.edition)),
+				languagesEntry(row.key, !editable || Boolean(editable.edition)),
 				entry('changeKind', () => (changingKind = true)),
 				...following,
 				{

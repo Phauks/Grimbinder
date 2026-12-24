@@ -74,7 +74,7 @@
 	let width = $state(0);
 	let height = $state(0);
 	$effect(() => {
-		beside = besidePlacement(width, height, rootRem());
+		beside = sidePane.placed(besidePlacement(width, height, rootRem()));
 	});
 	$effect(() => {
 		sidePane.beside = beside;
@@ -96,6 +96,7 @@
 <div class="board-pane">
 	<PaneScreen
 		placement={beside}
+		own={sidePane.own}
 		label={t('room.players.pane')}
 		room={boxHeight ? `${boxHeight}px` : 'var(--board-room)'}
 		edge={!boxHeight}
@@ -145,7 +146,7 @@
 {#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
 {#snippet pane()}
-	<div class="side-pane" data-at={beside ?? 'over'} inert={hidden}>
+	<div class="side-pane" data-at={sidePane.own.out ? 'window' : (beside ?? 'over')} inert={hidden}>
 		{#if !hidden}{@render paneBody()}{/if}
 	</div>
 {/snippet}

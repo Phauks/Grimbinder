@@ -225,13 +225,16 @@
 		return runs;
 	}
 
+	/** The field's own document: a game's pane can be in another window (PaneWindow). */
+	const page = () => field?.ownerDocument ?? document;
+
 	/** Where the caret is, counted in the plain text (a line break counts one). */
 	function caretOffset(): number | undefined {
-		const selection = document.getSelection();
+		const selection = page().getSelection();
 		if (!field || !selection?.rangeCount) return undefined;
 		const range = selection.getRangeAt(0);
 		if (!field.contains(range.endContainer)) return undefined;
-		const before = document.createRange();
+		const before = page().createRange();
 		before.selectNodeContents(field);
 		before.setEnd(range.endContainer, range.endOffset);
 		return runsOf(before.cloneContents(), true)
@@ -262,13 +265,13 @@
 			return [...node.childNodes].some(visit);
 		};
 		[...field.childNodes].some(visit);
-		const range = document.createRange();
+		const range = page().createRange();
 		if (target) range.setStart(target.node, target.offset);
 		else {
 			range.selectNodeContents(field);
 			range.collapse(false);
 		}
-		const selection = document.getSelection();
+		const selection = page().getSelection();
 		selection?.removeAllRanges();
 		selection?.addRange(range);
 	}
@@ -299,7 +302,7 @@
 
 	/** A new line at the caret, as a `<br>`, then a typed list carried on. */
 	function newLine() {
-		const selection = document.getSelection();
+		const selection = page().getSelection();
 		if (!field || !selection?.rangeCount) return;
 		const range = selection.getRangeAt(0);
 		range.deleteContents();
@@ -334,15 +337,21 @@
 	}
 
 	function syncButtons() {
-		if (!field || !field.contains(document.getSelection()?.anchorNode ?? null)) return;
-		bold = document.queryCommandState('bold');
-		italic = document.queryCommandState('italic');
-		underline = document.queryCommandState('underline');
+		if (!field || !field.contains(page().getSelection()?.anchorNode ?? null)) return;
+		bold = page().queryCommandState('bold');
+		italic = page().queryCommandState('italic');
+		underline = page().queryCommandState('underline');
 		ink = inkAtCaret();
 	}
 
+	$effect(() => {
+		const own = field?.ownerDocument;
+		own?.addEventListener('selectionchange', syncButtons);
+		return () => own?.removeEventListener('selectionchange', syncButtons);
+	});
+
 	function inkAtCaret(): InkColor | undefined {
-		const node = document.getSelection()?.anchorNode ?? null;
+		const node = page().getSelection()?.anchorNode ?? null;
 		const element = node instanceof Element ? node : node?.parentElement;
 		return element && field?.contains(element) ? inkOf(element, resolvedInks()) : undefined;
 	}
@@ -350,14 +359,14 @@
 	function format(command: 'bold' | 'italic' | 'underline') {
 		field?.focus();
 		// execCommand is the only way to format a selection in an editable field everywhere.
-		document.execCommand(command);
+		page().execCommand(command);
 		syncButtons();
 		read();
 	}
 
 	/** Colours the selection (or what is typed next); undefined goes back to the text colour. */
 	function openInks() {
-		const selection = document.getSelection();
+		const selection = page().getSelection();
 		savedRange =
 			selection?.rangeCount && field?.contains(selection.anchorNode)
 				? selection.getRangeAt(0).cloneRange()
@@ -370,7 +379,7 @@
 		choosingInk = false;
 		field.focus();
 		if (savedRange) {
-			const selection = document.getSelection();
+			const selection = page().getSelection();
 			selection?.removeAllRanges();
 			selection?.addRange(savedRange);
 			savedRange = undefined;
@@ -378,14 +387,12 @@
 		const value = color
 			? ([...resolvedInks()].find(([, c]) => c === color)?.[0] ?? '')
 			: getComputedStyle(field).color;
-		document.execCommand('styleWithCSS', false, 'true');
-		document.execCommand('foreColor', false, value);
+		page().execCommand('styleWithCSS', false, 'true');
+		page().execCommand('foreColor', false, value);
 		syncButtons();
 		read();
 	}
 </script>
-
-<svelte:document onselectionchange={syncButtons} />
 
 <!-- The label and the tools share a row above the words, outside their box, so the words get
      its whole width (Trevor, 2026-10-31). -->
@@ -478,13 +485,13 @@
 			let text = e.clipboardData?.getData('text/plain') ?? '';
 			if (!multiline) text = text.replace(/\s*\n\s*/g, ' ');
 			if (!multiline || !text.includes('\n')) {
-				document.execCommand('insertText', false, text);
+				page().execCommand('insertText', false, text);
 				return;
 			}
 			// Line by line, each break a `<br>` as Enter makes, without carrying lists on.
 			text.split(/\r?\n/).forEach((line, i) => {
 				if (i > 0) {
-					const selection = document.getSelection();
+					const selection = page().getSelection();
 					const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined;
 					if (!range) return;
 					range.deleteContents();
@@ -494,7 +501,7 @@
 					range.setStartAfter(br);
 					range.collapse(true);
 				}
-				if (line) document.execCommand('insertText', false, line);
+				if (line) page().execCommand('insertText', false, line);
 			});
 			read();
 		}}
