@@ -82,7 +82,7 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 	});
 	await phone.goto(`/join/${code}`);
 	const question = phone.getByRole('alertdialog', {
-		name: 'Allow Storyteller to push sounds to this device?'
+		name: 'Allow the Storyteller to play sounds on this device?'
 	});
 	await expect(question).toBeVisible();
 	await question.getByRole('button', { name: 'Cancel', exact: true }).tap();
@@ -106,9 +106,9 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 		.getByRole('navigation', { name: 'Settings sections' })
 		.getByRole('button', { name: 'Sound' })
 		.tap();
-	const toggle = settings.getByRole('checkbox', { name: 'Allow Storyteller to push sounds' });
+	const toggle = settings.getByRole('checkbox', { name: 'Allow the Storyteller to play sounds' });
 	await expect(toggle).not.toBeChecked();
-	await settings.getByText('Allow Storyteller to push sounds', { exact: true }).tap();
+	await settings.getByText('Allow the Storyteller to play sounds', { exact: true }).tap();
 	await expect(toggle).toBeChecked();
 	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
 	await phoneContext.close();
@@ -132,7 +132,7 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 	});
 	await phone.goto(`/join/${code}`);
 	const question = phone.getByRole('alertdialog', {
-		name: 'Allow Storyteller to push sounds to this device?'
+		name: 'Allow the Storyteller to play sounds on this device?'
 	});
 	await question.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(question).toBeHidden();

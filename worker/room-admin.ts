@@ -23,6 +23,7 @@ import {
 } from './room-sockets.ts';
 import { accountGone } from './room-stream-messages.ts';
 import { endCallOf, type VoiceHost } from './room-voice.ts';
+import { endWaitingCallOf } from './room-waiting.ts';
 
 /** What Live games shows of a room that expires once nothing was heard from it for `idle`. */
 export async function roomLiveGame(
@@ -62,6 +63,7 @@ export type RoomAct = 'end-listing' | 'close-room' | { suspended: string };
 const isHost = (ws: WebSocket) =>
 	(ws.deserializeAttachment() as Attachment | null)?.role === 'host';
 
+/** Its waiting room stays as it is, so nobody waiting is let in by an admin. */
 async function endListing(room: ListingRoom): Promise<boolean> {
 	const code = await room.ctx.storage.get<string>('code');
 	if (!code || !(await room.ctx.storage.get(LISTING_KEY))) return false;
@@ -92,6 +94,9 @@ export async function actOnRoom(
 	} else {
 		const sockets = accountSockets(ctx, act.suspended);
 		await endCallOf(host, room, sockets);
+		// The Storyteller may be in there. Someone waiting is in no room yet, so no admin's act finds
+		// them here: their account is checked each time they write or join the call.
+		await endWaitingCallOf(host, room, sockets);
 		if (sockets.some((ws) => isHost(ws) && socketAccount(ctx, ws) === act.suspended)) {
 			await endListing(host);
 		}

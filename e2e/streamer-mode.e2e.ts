@@ -134,7 +134,7 @@ test.describe('notifications', () => {
 		await push('two');
 		await expect.poll(async () => (await notes()).length).toBe(2);
 		const said = (await notes()).find((note) => !note.startsWith('Friday game'));
-		expect(said).toMatch(/: Something new\. Open the app to see it\.$/);
+		expect(said).toMatch(/: You have a new notification\. Open the app to see it\.$/);
 		expect(said).not.toContain('Bob');
 
 		// A scheduled game's reminder is another kind of notification, and names the game.

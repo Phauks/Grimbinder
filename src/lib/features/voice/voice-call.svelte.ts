@@ -12,8 +12,7 @@ import {
 	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { discordLink } from '#lib/core/sync/call-link.ts';
-import { CALL } from '#lib/core/sync/room-chat.ts';
-import { FaceOrder } from './face-order.svelte.ts';
+import { CallChat } from './chat/call-chat.svelte.ts';
 import type {
 	ModerationAction,
 	ModerationClientMessage,
@@ -46,10 +45,11 @@ import {
 	thisPlatform,
 	UNAVAILABLE
 } from './call-media.ts';
-import { withoutStoryteller } from './call-faces.ts';
+import { withoutStoryteller, withStoryteller } from './call-faces.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 import { SentVoice } from './sent-voice.svelte.ts';
+import { PlacedFaces } from './placed-faces.svelte.ts';
 import { UnseenFaces } from './unseen-faces.ts';
 import { camerasHere, sendFrom, sendMedia, stopCopies, type Senders } from './send-media.ts';
 import { SentCamera } from './sent-camera.ts';
@@ -64,7 +64,7 @@ export interface RemoteMedia extends RemoteTrack {
 	stream: MediaStream;
 }
 
-export class VoiceCall extends FaceOrder implements KeptCall {
+export class VoiceCall extends CallChat implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
 	/** Why voice can't be used here, when `status` is `unavailable` or `failed`. */
 	problem = $state<string>();
@@ -120,9 +120,12 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 	moderation = $state<ModerationView>({});
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
+	/** Which faces this device keeps first, and where it dragged the others. */
+	readonly placed = new PlacedFaces();
+
 	/** This device can ask to speak: whoever runs the call has the floor already. */
 	get raisesHand(): boolean {
-		return this.#role === 'player';
+		return this.#role === 'player' && !this.waitingRoom;
 	}
 
 	/** This device's own hand is up. */
@@ -148,9 +151,9 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 		this.control({ type: 'voice-lower-hand', member });
 	}
 
-	/** There is something to press for the call: this device's microphone and camera, or Discord. */
+	/** There is something to press: a microphone and camera (off for now in a waiting room), or Discord. */
 	get reachable(): boolean {
-		return this.on || !!this.discord;
+		return this.on || !!this.discord || this.waitingRoom;
 	}
 
 	/** The others' voices and cameras this device has now. */
@@ -176,6 +179,10 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 	/** How this device joined, while it means to be in the call: rejoins join the same way. */
 	#want: { listenOnly: boolean } | undefined;
 	#hushed = false;
+	/** Between two screens (held-call.ts): nothing said is sent until the next one picks it up. */
+	#paused = false;
+	/** Runs once the call has stopped for good. */
+	onStop: (() => void) | undefined;
 	/** This device's voice as it is sent, its noise removed. */
 	readonly voice = new SentVoice(this, () => this.#senders.audio);
 	/** This device's camera as it is sent: small, and large while someone shows it big. */
@@ -197,11 +204,9 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 	/** One offer or answer at a time on the connection. */
 	#chain: Promise<void> = Promise.resolve();
 	readonly #role: 'host' | 'player';
-	readonly #switches: VoiceSocket;
+	#switches: VoiceSocket;
 	/** The room's code, for where its pictures load from. */
 	readonly code: string | undefined;
-	/** Where this device's words go now (room-chat.ts chatScope). */
-	#scope: string | undefined;
 
 	/**
 	 * The call of the room `socket` is open to, as the Storyteller (`host`) or a player: it rides
@@ -228,13 +233,14 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
-			opened: () => this.#send({ type: 'voice-ready' })
+			opened: () => this.#send({ type: 'voice-ready' }),
+			stopping: () => this.stop()
 		});
 	}
 
 	/** CallChat: a chat message goes to the room on the call's socket. */
-	protected sendChat(message: VoiceClientMessage): void {
-		this.#send(message);
+	protected sendChat(message: VoiceClientMessage): boolean {
+		return this.#send(message);
 	}
 
 	/** This person's own choice about the stream: from who they are in the call, not the room's host. */
@@ -242,8 +248,9 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 		this.#send(message);
 	}
 
-	#send(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): void {
-		this.#socket.send(message as unknown as ClientMessage);
+	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
+	#send(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): boolean {
+		return this.#socket.send(message as unknown as ClientMessage);
 	}
 
 	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
@@ -412,7 +419,7 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 			track.stop();
 			return;
 		}
-		track.enabled = !off && !(kind === 'audio' && this.#hushed);
+		track.enabled = !off && !(kind === 'audio' && (this.#hushed || this.#paused));
 		const before = this.local?.getTracks() ?? [];
 		this.local = new MediaStream([...before.filter((t) => t.kind !== kind), track]);
 		if (kind === 'audio') await this.voice.send();
@@ -543,8 +550,25 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 	/** Push to talk: the microphone stays on but `hushed`, sending silence, until it is held. */
 	hush(hushed = this.#hushed): void {
 		this.#hushed = hushed;
-		const open = !this.muted.audio && !hushed;
+		const open = !this.muted.audio && !hushed && !this.#paused;
 		for (const track of this.local?.getAudioTracks() ?? []) track.enabled = open;
+	}
+
+	/**
+	 * The screen showing the call went: silent until the next one, which `resume`s it. The face it
+	 * showed big goes back to small, as the next screen may show no faces.
+	 */
+	pause(): void {
+		if (this.spotlit) this.spotlight(undefined);
+		this.#paused = true;
+		this.hush();
+	}
+
+	/** A screen shows the call; `switches` is the socket that turns it on and off from there. */
+	resume(switches: VoiceSocket = this.#socket): void {
+		this.#switches = switches;
+		this.#paused = false;
+		this.hush();
 	}
 
 	/** Follows what the Storyteller did to this device. */
@@ -578,7 +602,10 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 		this.keeper.left();
 		if (this.#pc || this.local) this.#send({ type: 'voice-leave' });
 		this.#closeConnection();
+		// A screen may still show it: nothing to join until the room answers another one.
+		this.status = 'connecting';
 		this.#release();
+		this.onStop?.();
 	}
 
 	/** Closes the connection; the microphone and camera too, unless `keep` is the stream to keep. */
@@ -627,16 +654,6 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 		});
 		this.#pc = pc;
 		return pc;
-	}
-
-	/** Forgets room chat when this device's words start going somewhere else. */
-	#rescope(view: VoiceView | undefined): void {
-		const storytellerCalls = this.#role === 'host' && (view?.call?.length ?? 0) > 0;
-		const scope = !view ? undefined : view.called || storytellerCalls ? CALL : view.here;
-		if (scope === this.#scope) return;
-		this.#scope = scope;
-		this.typists.clear('room');
-		if (view?.communication.chatOnMove !== 'keep') this.chat = [];
 	}
 
 	#queue(step: () => Promise<void>): void {
@@ -706,7 +723,7 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
-				this.seats = message.seats ?? {};
+				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
 				this.hands = message.hands ?? [];
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
@@ -718,7 +735,7 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 				// Listening only, and may send now (they took a seat): in again with their microphone.
 				if (this.#want?.listenOnly && !before && this.maySend) this.leave();
 				this.chatAllowed(message);
-				this.#rescope(message.view);
+				this.chatMoved(message.view, this.#role === 'host');
 				return;
 			}
 			case 'voice-joined':
@@ -769,7 +786,7 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 				return;
 			case 'voice-error':
 				if (this.chatRefusal(message.reason)) return;
-				this.problem = `The room could not do that (${message.reason}).`;
+				this.problem = `The room couldn’t do that (${message.reason}).`;
 				return;
 		}
 	}

@@ -1,11 +1,7 @@
-/**
- * The order this device keeps the call's faces in: the ones it pinned first, then the ones it
- * dragged. VoiceCall extends it; the room never hears any of it.
- */
+/** Where this device keeps the faces of a call (call-faces.ts `arrangeFaces` puts them there). */
 import { moveOnto } from '#lib/ui/drag-reorder.ts';
-import { CallChat } from './chat/call-chat.svelte.ts';
 
-export abstract class FaceOrder extends CallChat {
+export class PlacedFaces {
 	/**
 	 * Faces this device keeps first, in the order pinned (Trevor, 2026-12-17: "allow pinning
 	 * multiples"; "enlarging is not pinning"). This device's own choice: the room never hears it.

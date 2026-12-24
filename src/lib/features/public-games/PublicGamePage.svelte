@@ -30,7 +30,8 @@
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
 	import OwnMark from '#lib/features/room/OwnMark.svelte';
 	import { fetchRoomPreview, streamedText } from '#lib/features/room/room-preview.ts';
-	import { unanswered, untrusted } from '#lib/features/room/room-needs.svelte.ts';
+	import { untrusted } from '#lib/features/room/room-answers.svelte.ts';
+	import { unanswered } from '#lib/features/room/room-needs.svelte.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 

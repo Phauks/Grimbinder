@@ -8,7 +8,7 @@ import { loadScript, scriptToJson } from '#lib/core/data/index.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { fetchLinkTarget, type FetchedScript } from '#lib/features/scripts/fetch-script.ts';
+import type { FetchedScript } from '#lib/features/scripts/fetch-script.ts';
 import type { SavedScript, ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 import { resolveLink } from '#lib/features/scripts/script-links.ts';
 import { account } from './account.svelte.ts';
@@ -167,6 +167,8 @@ export const profileScripts = {
 	 */
 	async checkForUpdate(entry: ProfileScriptEntry): Promise<ProfileScript | undefined> {
 		const { source } = entry.script;
+		// Loaded now: every screen loads this module, and few people check a script online.
+		const { fetchLinkTarget } = await import('#lib/features/scripts/fetch-script.ts');
 		let fetched: FetchedScript;
 		if (source.kind === 'botcscripts') {
 			fetched = await fetchLinkTarget(

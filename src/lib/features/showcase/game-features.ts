@@ -24,7 +24,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 			},
 			{
 				id: 'script-night',
-				icon: 'asList',
+				icon: 'script',
 				title: 'showcase.scriptNight',
 				line: 'showcase.scriptNightLine',
 				target: { demo: 'day', view: 'night' },
@@ -64,6 +64,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'script',
 				title: 'showcase.script',
 				line: 'showcase.scriptLine',
+				target: { demo: 'day', view: 'script' }
+			},
+			{
+				id: 'character-full-screen',
+				icon: 'showToPlayer',
+				title: 'showcase.characterFullScreen',
+				line: 'showcase.characterFullScreenLine',
 				target: { demo: 'day', view: 'script' }
 			},
 			{
@@ -238,6 +245,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.roomVoteLine',
 				target: { page: '/new' },
 				spot: '[data-testid="new-game-vote"]'
+			},
+			{
+				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
+				id: 'waiting-room',
+				icon: 'join',
+				title: 'showcase.waitingRoom',
+				line: 'showcase.waitingRoomLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-waiting-setting"]'
 			},
 			{
 				id: 'call',

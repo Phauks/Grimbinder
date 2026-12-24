@@ -39,8 +39,8 @@ export const setup = {
 	'setup.sheet': 'Setup sheet',
 	'setup.random': 'Random selection',
 	'setup.randomShort': 'Random',
-	'setup.randomNone': 'No valid selection fits this script and player count',
-	'setup.randomNoneLocked': 'No valid selection fits the locked characters',
+	'setup.randomNone': 'No set of characters fits this script and player count',
+	'setup.randomNoneLocked': 'No set of characters fits with the ones you locked',
 	'setup.required': 'Must be in the bag',
 	'setup.requiredBy': '{rule} requires this character in play.',
 	'setup.countInfo': 'Where the {type} count comes from',
@@ -51,7 +51,7 @@ export const setup = {
 	'setup.bluffsFull': { one: '{count} bluff chosen', other: '{count} bluffs chosen' },
 	'setup.check.bluffInPlay': '{name} is {demon_a} bluff and is also chosen to be in play.',
 	'setup.locked': 'Locked',
-	'setup.lockedHelp': 'Unlock this character to take it out.',
+	'setup.lockedHelp': 'Unlock this character to remove it.',
 	'setup.clearSelection': 'Clear selection',
 	'setup.buildBag': 'Build bag',
 	'setup.continueDraw': 'Continue draw',
@@ -68,8 +68,8 @@ export const setup = {
 		other: 'Now: {count} characters chosen. After: none.'
 	},
 	'setup.clear.bodyLocked': {
-		one: 'Takes out {count} character. Locked characters stay.',
-		other: 'Takes out {count} characters. Locked characters stay.'
+		one: 'This removes {count} character. Locked characters will stay.',
+		other: 'This removes {count} characters. Locked characters will stay.'
 	},
 	'setup.clear.keep': 'Keep',
 	'setup.clear.confirm': 'Clear',
@@ -88,14 +88,14 @@ export const setup = {
 	'setup.replace.title': 'Replace the bag?',
 	'setup.leave.title': 'Leave the draw?',
 	'setup.leave.body': {
-		one: 'Now: {count} of {total} tiles not yet drawn. The bag is kept, so you can come back to the draw.',
+		one: '{count} of {total} tiles hasn’t been drawn yet. We’ll keep the bag, so you can come back to the draw.',
 		other:
-			'Now: {count} of {total} tiles not yet drawn. The bag is kept, so you can come back to the draw.'
+			'{count} of {total} tiles haven’t been drawn yet. We’ll keep the bag, so you can come back to the draw.'
 	},
 	'setup.replace.body': {
-		one: 'Now: {count} of {total} tiles drawn. After: a new bag of {tiles} tiles and the draw starts again. The character it dealt and its reminders are cleared; names stay.',
+		one: '{count} of {total} tiles has been drawn. This makes a new bag of {tiles} tiles and starts the draw again. It clears the character that was dealt and its reminders. Names will stay.',
 		other:
-			'Now: {count} of {total} tiles drawn. After: a new bag of {tiles} tiles and the draw starts again. The characters it dealt and their reminders are cleared; names stay.'
+			'{count} of {total} tiles have been drawn. This makes a new bag of {tiles} tiles and starts the draw again. It clears the characters that were dealt and their reminders. Names will stay.'
 	},
 	'setup.replace.keep': 'Keep',
 	'setup.replace.confirm': 'Replace',
@@ -113,18 +113,18 @@ export const setup = {
 	'setup.check.and': 'and',
 	'setup.check.choose': 'Choose',
 	'setup.check.notOnScript':
-		'{name} needs the {required} in play, but the {required} is not on the script.',
+		'{name} needs the {required} in play, but the {required} isn’t on the script.',
 	'setup.selectedOnly': 'Show only selected',
 	'setup.offScript': 'Not on script',
 	'setup.allOfType': 'All {types}',
 	'setup.addOfType': 'Add a {type}',
 	'setup.bluff': '{demon_one} bluff',
 	'setup.notInBag': 'Not in bag',
-	'setup.notInBagLong': 'In play, but its token is not put in the bag.',
+	'setup.notInBagLong': 'It’s in play, but its token doesn’t go in the bag.',
 	'setup.bluffShort': 'Bluff',
 	'setup.bluffInPlay': '{demon_one} bluff, in play',
 	'setup.characterInfo': 'About the {name}',
-	'setup.check.unchecked': 'Custom characters not checked yet:',
+	'setup.check.unchecked': 'We haven’t checked these custom characters yet:',
 	'setup.check.ownCharacters': 'Custom characters',
 	'setup.check.isChecked': 'Checked',
 	'setup.check.notChecked': 'Not checked',
@@ -136,7 +136,7 @@ export const setup = {
 	'setup.ownCheck.reminders': 'Reminders',
 	'setup.ownCheck.placedOn': 'Placed on',
 	'setup.ownCheck.anySeat': 'Any seat',
-	'setup.ownCheck.asRules': 'As its rules say',
+	'setup.ownCheck.asRules': 'Follows its rules',
 	'setup.ownCheck.beforeGame': 'Before the game',
 	'setup.ownCheck.day': 'Day',
 	'setup.ownCheck.setup': 'Setup',
@@ -145,10 +145,9 @@ export const setup = {
 	'setup.ownCheck.fromScript': 'From the script',
 	'setup.ownCheck.fromRules': 'From its rules',
 	'setup.ownCheck.guessed': 'Guessed from its ability',
-	'setup.ownCheck.unknown': 'Not known',
+	'setup.ownCheck.unknown': 'Unknown',
 	'setup.ownCheck.checked': 'Checked',
-	'setup.ownCheck.cantRead':
-		'The changed character could not be read, so the script was left as it was.',
+	'setup.ownCheck.cantRead': 'Couldn’t read the changed character, so the script hasn’t changed.',
 
 	'setup.tileSymbol.star': 'Star',
 	'setup.tileSymbol.moon': 'Moon',
@@ -252,7 +251,8 @@ export const setup = {
 	'setup.dealCheck': 'Check the deal',
 	'setup.dealCheck.swap': 'Swap',
 	'setup.dealCheck.again': 'Deal again',
-	'setup.dealCheck.done': 'Done',
+	'setup.dealCheck.leave': 'Close without showing characters?',
+	'setup.dealCheck.leaveBody': "The characters you've just dealt haven't been shown to anyone yet.",
 	'setup.deal.title': 'Deal at random?',
 	'setup.deal.body': {
 		one: 'The tile left in the bag goes to an empty seat at random, whether or not that player has a device.',
@@ -292,10 +292,10 @@ export const setup = {
 	'setup.lock.unlock': 'Unlock the draw',
 	'setup.lock.setTitle': 'Lock the draw',
 	'setup.lock.setBody':
-		'Players can draw, but leaving the draw needs this PIN. It stays the PIN for this game.',
+		'Players can draw without this PIN, but need it to leave the draw. It will be the PIN for the whole game.',
 	'setup.lock.pin': 'PIN',
 	'setup.lock.again': 'PIN again',
-	'setup.lock.mismatch': 'The PINs are different.',
+	'setup.lock.mismatch': 'The PINs don’t match.',
 	'setup.lock.enterTitle': 'Enter the {Host} PIN',
 	'setup.lock.wrong': 'Wrong PIN.',
 	'setup.lock.wait': {
@@ -309,14 +309,14 @@ export const setup = {
 		other: 'Unlocking in {count} seconds.'
 	},
 	'setup.lock.keepLocked': 'Keep locked',
-	'setup.lock.handBack': 'Every tile is drawn. Hand the device back to the {Host}.',
+	'setup.lock.handBack': 'All the tiles have been drawn. Hand the device back to the {Host}.',
 	'setup.lock.clear': 'Clear PIN',
 	'setup.lock.boardTitle': 'The grimoire is locked',
 	'setup.lock.boardBody': 'The draw is locked. Only the {Host} can open the grimoire.',
 	'setup.lock.backToDraw': 'Back to the draw',
 	'setup.lock.coverSetTitle': 'Set the {Host} PIN',
 	'setup.lock.coverSetBody':
-		'Taking the cover off needs this PIN. It stays the PIN for this game, the locked draw’s too.',
+		'You’ll need this PIN to uncover the grimoire. It will be the PIN for the whole game, including the locked draw.',
 	'setup.lock.uncovering': {
 		one: 'Uncovering in {count} second.',
 		other: 'Uncovering in {count} seconds.'

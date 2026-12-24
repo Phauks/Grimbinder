@@ -16,7 +16,7 @@
 		{
 			age: AGES.account,
 			name: 'Make an account',
-			text: 'Friends, groups and publishing in the Workshop come with it.'
+			text: 'An account lets you add friends, join groups and publish in the Workshop.'
 		},
 		{
 			age: AGES.call,
@@ -26,7 +26,7 @@
 		{
 			age: AGES['public-games'],
 			name: 'Public games',
-			text: 'Listing or joining one, because you may not know the others.'
+			text: 'Listing or joining one, because you may not know the other players.'
 		},
 		{
 			age: AGES['storyteller-rating'],
@@ -90,8 +90,8 @@
 			</PageSection>
 			<PageSection title="What we keep" card>
 				<p>
-					Your yes and its date, asked once. Never your birthday, and we ask for no proof. Without
-					an account, your yes stays on your device.
+					We ask once, and keep your answer and its date. We never ask for your birthday or for
+					proof. Without an account, your answer stays on your device.
 				</p>
 			</PageSection>
 		{/snippet}

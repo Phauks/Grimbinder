@@ -190,12 +190,13 @@ export class RoomPhone {
 		code: string,
 		role: 'host' | 'player' | 'town' | 'stream',
 		key = newKey(),
-		device = new Device()
+		device = new Device(),
+		hello: { host?: string; protocol?: number } = {}
 	): Promise<RoomPhone> {
 		const answer = await device.get(`/api/room/${code}`, { Upgrade: 'websocket' });
 		expect(answer.status).toBe(101);
 		const phone = new RoomPhone(answer.webSocket!, key);
-		phone.send({ type: 'hello', role, key, protocol: ROOM_PROTOCOL });
+		phone.send({ type: 'hello', role, key, protocol: ROOM_PROTOCOL, ...hello });
 		return phone;
 	}
 
