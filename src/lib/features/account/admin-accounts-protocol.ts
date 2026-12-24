@@ -1,18 +1,20 @@
 /**
  * Accounts for admins (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts
- * as a base, and clicking into an account opens a modal for the details"): every account, then
- * sign one out everywhere, remove its username, clear its Profile or delete it. Every route answers 404 unless an
- * admin account asks.
+ * as a base, and clicking into an account opens a modal for the details"): every account, what
+ * one was reported for and what admins did about it, and signing it out everywhere. What an admin
+ * does about its person goes with a reason (features/admin/act-protocol.ts). Every route answers
+ * 404 unless an admin account asks.
  *
- *   POST   /api/admin/accounts/list                         -> { accounts: AdminAccount[] }
- *   POST   /api/admin/accounts/<id>/sign-out                 -> { account: AdminAccount | null }
- *   POST   /api/admin/accounts/<id>/remove-username          -> { account }
- *   POST   /api/admin/accounts/<id>/clear-profile            -> { account }
- *   DELETE /api/admin/accounts/<id>                          -> 204
+ *   POST /api/admin/accounts/list          -> { accounts: AdminAccount[] }
+ *   POST /api/admin/accounts/<id>/sign-out -> { account: AdminAccount | null }
+ *   POST /api/admin/accounts/<id>/record   -> AccountRecord
  *
  * No email ever travels in the URL, since Worker logs keep query strings.
  */
+import type { StoredLogLine } from '../admin/act-protocol.ts';
+import type { ReportStatus } from '../reports/reports-protocol.ts';
 import { isLegacyAccountId, isWordAccountId } from './account-id.ts';
+import type { Suspension } from './notices.ts';
 
 export const ADMIN_ACCOUNTS_API = '/api/admin/accounts';
 export const ADMIN_ACCOUNTS_LIST = `${ADMIN_ACCOUNTS_API}/list`;
@@ -34,6 +36,21 @@ export interface AdminAccount {
 	admin: boolean;
 	/** Has Pro now. */
 	pro: boolean;
+	suspended?: Suspension;
+}
+
+/** A report about an account, as its page lists it. */
+export interface AccountReport {
+	id: number;
+	title: string;
+	status: ReportStatus;
+	createdAt: number;
+}
+
+/** What an account was reported for, and what admins did about it; each newest first. */
+export interface AccountRecord {
+	reports: AccountReport[];
+	acts: (StoredLogLine & { id: number })[];
 }
 
 export interface AdminAccountList {
@@ -44,23 +61,20 @@ export interface AdminAccountResponse {
 	account: AdminAccount | null;
 }
 
-export type AdminAccountAction = 'sign-out' | 'remove-username' | 'clear-profile';
+export type AdminAccountAction = 'sign-out' | 'record';
 
-/** The path of one account, or of an action on it. */
-export function adminAccountPath(id: string, action?: AdminAccountAction): string {
-	return `${ADMIN_ACCOUNTS_API}/${id}${action ? `/${action}` : ''}`;
+/** The path of an action on one account. */
+export function adminAccountPath(id: string, action: AdminAccountAction): string {
+	return `${ADMIN_ACCOUNTS_API}/${id}/${action}`;
 }
 
 /** The account id and action in a path, or undefined for any other path. */
 export function parseAdminAccountPath(
 	pathname: string
-): { id: string; action?: AdminAccountAction } | undefined {
-	const match =
-		/^\/api\/admin\/accounts\/([a-z0-9-]{1,80})(?:\/(sign-out|remove-username|clear-profile))?$/.exec(
-			pathname
-		);
+): { id: string; action: AdminAccountAction } | undefined {
+	const match = /^\/api\/admin\/accounts\/([a-z0-9-]{1,80})\/(sign-out|record)$/.exec(pathname);
 	if (!match || !(isWordAccountId(match[1]) || isLegacyAccountId(match[1]))) return undefined;
-	return match[2] ? { id: match[1], action: match[2] as AdminAccountAction } : { id: match[1] };
+	return { id: match[1], action: match[2] as AdminAccountAction };
 }
 
 /** The list's order: by email, so an account keeps its place as it is used. */
