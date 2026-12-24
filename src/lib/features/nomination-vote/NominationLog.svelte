@@ -1,6 +1,10 @@
 <script lang="ts">
-	import type { CharacterLookup, DayLog, Game } from '#lib/core/model/index.ts';
-	import { nominationLog, type LoggedNomination } from '#lib/core/rules/day/nomination-log.ts';
+	import type { CharacterLookup, DayLog, Game, SeatId } from '#lib/core/model/index.ts';
+	import {
+		nominationBy,
+		nominationLog,
+		type LoggedNomination
+	} from '#lib/core/rules/day/nomination-log.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -18,9 +22,11 @@
 		day: DayLog;
 		/** A tap on a nomination sets its votes; left out, the log is only read. */
 		onEdit?: (nomination: LoggedNomination) => void;
+		/** Only the nominations one of these seats took part in; with none, every one. */
+		about?: readonly SeatId[];
 	}
-	let { game, characters, day, onEdit }: Props = $props();
-	const log = $derived(nominationLog(day));
+	let { game, characters, day, onEdit, about = [] }: Props = $props();
+	const log = $derived(nominationLog(day).filter((n) => nominationBy(n, about)));
 </script>
 
 <ol data-testid="nomination-log">

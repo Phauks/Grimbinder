@@ -13,13 +13,9 @@
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import { historyItems, historyStage, itemSeats, type HistoryItem } from './history.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
-	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
-	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
-	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';
-	import { endReasonCharacter } from '#lib/core/rules/game-end/end-reason.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
+	import EndedLine from './EndedLine.svelte';
 	import HistoryLine from './HistoryLine.svelte';
 	import type { SeatId } from '#lib/core/model/index.ts';
 
@@ -142,17 +138,7 @@
 	</div>
 	<!-- By stage, newest first, each a gold band as the Day's sections (Trevor, 2026-11-19). -->
 	<div class="history" {@attach moreGlow}>
-		{#if ended}
-			{@const by = ended.reason && endReasonCharacter(ended.reason)}
-			<p class="ended" data-testid="history-ended">
-				<AlignmentPill alignment={ended.winner} text={winnerText(ended.winner)} />
-				{#if by}<CharacterPiece
-						template="badge"
-						characterId={by}
-						character={characters.get(by)}
-					/>{:else if ended.reason}{endReasonLabel(ended.reason, characters)}{/if}
-			</p>
-		{/if}
+		{#if ended}<EndedLine {ended} {characters} />{/if}
 		{#each stages as stage (stage.key)}
 			<!-- Setup starts closed once the game is on: it is long and already done (2026-12-23). -->
 			<Collapsible
@@ -299,14 +285,6 @@
 	li.undone .text {
 		opacity: 0.5;
 		text-decoration: line-through;
-	}
-	.ended {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--tap-target);
-		margin: 0;
-		color: var(--on-surface-muted);
 	}
 	p {
 		margin: 0 0 var(--space-2);
