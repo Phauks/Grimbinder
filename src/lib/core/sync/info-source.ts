@@ -17,7 +17,8 @@
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { trueCharacter, typeJoins } from '#lib/core/model/selectors.ts';
+import { townSeesLate } from '#lib/core/model/late-players.ts';
+import { trueCharacter } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import type { NightStep } from '#lib/core/rules/night/night-order.ts';
@@ -32,7 +33,7 @@ function knownAsOwn(
 	const shown = seatRoles(game, characters)[seatId]?.characterId;
 	if (shown) return shown;
 	const id = game.seats[seatId]?.characterId;
-	return id && typeJoins(game, characters.get(id)?.type) ? id : undefined;
+	return id && townSeesLate(game, game.seats[seatId], characters.get(id)?.type) ? id : undefined;
 }
 
 export function infoSource(

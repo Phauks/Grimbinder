@@ -12,6 +12,7 @@ import {
 	type PaymentsRefund,
 	type PaymentsStatus
 } from '../src/lib/core/payments/payments-api.ts';
+import { NEW_PASSWORD } from './sign-in.ts';
 
 // Paid subscriptions (worker/payments/), bought from the practice provider, which only a local
 // server runs (`PAYMENT_PROVIDER` in playwright.config.ts). Checked through the API: there is
@@ -25,7 +26,12 @@ async function newAccount(request: APIRequestContext, headers: Record<string, st
 	const { preview } = (await start.json()) as { preview: { code: string } };
 	const verify = await request.post('/api/auth/verify', {
 		headers,
-		data: { email, code: preview.code, acceptPrivacy: PRIVACY_VERSION }
+		data: {
+			email,
+			code: preview.code,
+			password: NEW_PASSWORD,
+			acceptPrivacy: PRIVACY_VERSION
+		}
 	});
 	expect(verify.ok()).toBe(true);
 }

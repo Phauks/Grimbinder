@@ -12,14 +12,17 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { shownEmail } from '#lib/ui/streamer-mode.ts';
-	import { accountApi } from './account-api.ts';
+	import { AccountApiError, accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
 	import {
+		checkPassword,
 		cleanEmail,
 		CODE_LENGTH,
 		normaliseCode,
 		normaliseUsername,
+		PASSWORD_MAX,
+		PASSWORD_MIN,
 		PRIVACY_VERSION,
 		USERNAME_MAX,
 		USERNAME_MIN
@@ -29,8 +32,8 @@
 	 * Signing in, one question at a time (Trevor, 2026-12-18: "a single button for an email, you
 	 * click next, and it tells you to register or gives you login options"). The email comes
 	 * first; then a known address picks a code or its password, and a new one picks a username
-	 * (Trevor, 2026-12-22), accepts the Privacy policy and gets a code that makes the account. The code signs in as soon as its
-	 * last digit is typed. A forgotten password is replaced in Account settings once signed in.
+	 * (Trevor, 2026-12-22) and a password (Trevor, 2026-12-23), accepts the Privacy policy and gets
+	 * a code that makes the account. The code signs in as soon as its last digit is typed. A forgotten password is replaced in Account settings once signed in.
 	 */
 	interface Props {
 		/** A message from outside the form, such as a sign-in link that didn't work. */
@@ -55,11 +58,14 @@
 	let username = $state('');
 	const validUsername = $derived(normaliseUsername(username));
 	let password = $state('');
+	const validPassword = $derived(checkPassword(password));
 	/** Off: the session ends when the browser closes, or after a while unused. */
 	let remember = $state(true);
 	let code = $state('');
 	let previewCode = $state<string | undefined>(undefined);
 	let error = $state('');
+	/** The error is about the username, which says it under its own field. */
+	let badUsername = $state(false);
 	let busy = $state(false);
 
 	/** Seconds until another code may be asked for. */
@@ -90,9 +96,11 @@
 	async function run(action: () => Promise<void>): Promise<void> {
 		busy = true;
 		error = '';
+		badUsername = false;
 		try {
 			await action();
 		} catch (e) {
+			badUsername = e instanceof AccountApiError && e.status === 409;
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
 			busy = false;
@@ -127,7 +135,12 @@
 	/** Emails a code; `create` makes the account when it is typed. */
 	function send(create: boolean): void {
 		void run(async () => {
-			const sent = await accountApi.start(address, create ? validUsername : undefined);
+			const sent = await accountApi.start(
+				address,
+				create && validUsername && validPassword
+					? { username: validUsername, password: validPassword }
+					: undefined
+			);
 			creating = create;
 			previewCode = sent.preview?.code;
 			code = '';
@@ -138,7 +151,7 @@
 
 	function create(event: SubmitEvent): void {
 		event.preventDefault();
-		if (validUsername && accepted) send(true);
+		if (validUsername && validPassword && accepted) send(true);
 	}
 
 	function verify(event?: SubmitEvent): void {
@@ -150,12 +163,21 @@
 		}
 		void run(async () => {
 			const session = await withPrivacyConsent(
-				(ok) => accountApi.verifyCode(address, typed, remember, undefined, ok),
+				(ok) =>
+					accountApi.verifyCode(address, typed, remember, creating ? validPassword : undefined, ok),
 				creating ? PRIVACY_VERSION : undefined
 			);
 			account.signedIn(session);
-			// Free when the code was sent, and someone else's by now.
-			if (creating && session.user?.username === null) toast(t('account.signIn.usernameGone'));
+			if (!creating || session.user?.username === validUsername) return;
+			// The username was free when the code was sent, and is someone else's by now. Any other
+			// name is an account made since, on another device: it keeps its own password too.
+			toast(
+				t(
+					session.user?.username === null
+						? 'account.signIn.usernameGone'
+						: 'account.signIn.passwordKept'
+				)
+			);
 		});
 	}
 
@@ -190,6 +212,11 @@
 			aria-label={t('account.signIn.changeEmail')}>{t('account.signIn.change')}</Button
 		>
 	</div>
+{/snippet}
+
+<!-- Never shown: tells a password manager which address the password below it is for. -->
+{#snippet passwordFor()}
+	<input type="email" autocomplete="username" value={address} readonly hidden />
 {/snippet}
 
 {#snippet keepSignedIn()}
@@ -247,6 +274,7 @@
 		{@render who()}
 		<p class="lead">{t('account.signIn.noAccount')}</p>
 		<form onsubmit={create}>
+			{@render passwordFor()}
 			<div>
 				<!-- Not autocomplete="username": browsers would fill in the email. -->
 				<TextField
@@ -260,8 +288,26 @@
 					disabled={busy}
 				/>
 				<!-- This step's errors take the rules' place: under the button they are off a phone's screen. -->
-				<p class="rules" class:wrong={error !== ''} role="status">
-					{error || t('account.username.rules', { min: USERNAME_MIN, max: USERNAME_MAX })}
+				<p class="rules" class:wrong={badUsername} role="status">
+					{badUsername
+						? error
+						: t('account.username.rules', { min: USERNAME_MIN, max: USERNAME_MAX })}
+				</p>
+			</div>
+			<div>
+				<TextField
+					plain
+					label={t('account.signIn.password')}
+					bind:value={password}
+					type="password"
+					autocomplete="new-password"
+					maxlength={PASSWORD_MAX * 2}
+					invalid={password !== '' && !validPassword}
+					disabled={busy}
+				/>
+				<p class="rules" class:wrong={error !== '' && !badUsername} role="status">
+					{(!badUsername && error) ||
+						t('account.signIn.passwordRules', { min: PASSWORD_MIN, max: PASSWORD_MAX })}
 				</p>
 			</div>
 			<div class="consent">
@@ -283,7 +329,10 @@
 			</div>
 			{@render keepSignedIn()}
 			<div class="main">
-				<Button type="submit" variant="accent" disabled={!validUsername || !accepted || busy}
+				<Button
+					type="submit"
+					variant="accent"
+					disabled={!validUsername || !validPassword || !accepted || busy}
 					>{t('account.signIn.create')}</Button
 				>
 			</div>
@@ -328,6 +377,7 @@
 	{:else}
 		{@render who()}
 		<form onsubmit={signInWithPassword}>
+			{@render passwordFor()}
 			<TextField
 				plain
 				label={t('account.signIn.password')}

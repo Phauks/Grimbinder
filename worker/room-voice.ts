@@ -432,7 +432,45 @@ export function voiceMessage(
 		if (message.type !== 'voice-record-me') return step(message);
 		return checkedChoice(host.ctx, host.env, ws, message).then(step);
 	}
-	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
+	// In at once, so chat reaches this device while its call waits its turn behind the SFU's calls.
+	if (message.type === 'voice-ready') {
+		const now = (ws.deserializeAttachment() as Speaking | null) ?? who;
+		ws.serializeAttachment({ ...now, voice: true } satisfies Attachment);
+	}
+	return serial(host.ctx, () => voiceStep(host, ws, speaker, message, room));
+}
+
+/** The call goes from `voice` to `next`: its voice, video or chat turned on or off. */
+async function switchedCall(
+	host: VoiceHost,
+	voice: VoiceState | undefined,
+	next: VoiceState | undefined,
+	room: RoomState
+): Promise<void> {
+	const { ctx } = host;
+	const sfu = sfuOf(host.env);
+	// No voice or video left: recording's streams stop with the call.
+	if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
+	if (next) await ctx.storage.put(VOICE_KEY, next);
+	else if (voice) {
+		await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
+		await forgetModeration(ctx);
+	}
+	// Only chat left on: phones close their connections, and the room forgets them.
+	if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
+	await tellViews(ctx, next, room);
+	await tellModeration(ctx, room, voiceSockets(ctx));
+	// Voice or video turned off stops reaching anyone at once; on again, it comes back.
+	if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
+}
+
+/** Sets the call to `next` where the room decides it, not its Storyteller (room-waiting.ts). */
+export function setVoice(host: VoiceHost, room: RoomState, next: VoiceState): Promise<void> {
+	return serial(host.ctx, async () => {
+		const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+		if (voice && hasMedia(voice) === hasMedia(next)) return;
+		await switchedCall(host, voice, next, room);
+	});
 }
 
 /** A deleted account or a recording taken down is no longer recorded here (room-record.ts). */
@@ -456,9 +494,8 @@ async function transcribeStep(
 async function voiceStep(
 	host: VoiceHost,
 	ws: WebSocket,
-	who: Speaking,
-	message: VoiceClientMessage,
 	speaker: string,
+	message: VoiceClientMessage,
 	room: RoomState
 ): Promise<void> {
 	{
@@ -467,8 +504,6 @@ async function voiceStep(
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 		try {
 			if (message.type === 'voice-ready') {
-				const now = (ws.deserializeAttachment() as Speaking | null) ?? who;
-				ws.serializeAttachment({ ...now, voice: true } satisfies Attachment);
 				if (!sfu) {
 					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
@@ -484,20 +519,7 @@ async function voiceStep(
 					message.type === 'voice-on'
 						? switchCall(voice, message.on, message.kind)
 						: callOnDiscord(voice, message.link);
-				// No voice or video left: recording's streams stop with the call.
-				if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
-				if (next) await ctx.storage.put(VOICE_KEY, next);
-				else if (voice) {
-					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
-					await forgetModeration(ctx);
-				}
-				// Only chat left on: phones close their connections, and the room forgets them.
-				if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
-				await tellViews(ctx, next, room);
-				await tellModeration(ctx, room, voiceSockets(ctx));
-				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
-				if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
-				return;
+				return await switchedCall(host, voice, next, room);
 			}
 			// Night, the Storyteller's talks and moves are the room's own to keep: they hold with no
 			// call service, and while only chat is on (its night rule needs the night too).

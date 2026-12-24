@@ -162,6 +162,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'account.e2e.ts',
 			'account-keys.e2e.ts',
 			'sign-in-prompts.e2e.ts',
+			'switch-accounts.e2e.ts',
 			'admin-accounts.e2e.ts',
 			'ambience.e2e.ts',
 			'api-keys-page.e2e.ts',
@@ -218,10 +219,12 @@ export const E2E_AREAS: E2eArea[] = [
 			'storyteller-chat.e2e.ts',
 			'storyteller-sounds.e2e.ts',
 			'test-room.e2e.ts',
-			'two-rooms.e2e.ts'
+			'two-rooms.e2e.ts',
+			'waiting-room.e2e.ts'
 		],
 		features: [
 			'room',
+			'waiting-room',
 			'lobby',
 			'player',
 			'friends',

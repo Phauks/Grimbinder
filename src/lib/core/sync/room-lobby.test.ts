@@ -24,8 +24,7 @@ import {
 
 const KEY = 'a'.repeat(64);
 const table = (...ids: string[]) => ({
-	seats: ids.map((id, i) => ({ seatId: id as SeatId, seatNumber: i + 1, dead: false })),
-	today: { nominations: [], executions: [] }
+	seats: ids.map((id, i) => ({ seatId: id as SeatId, seatNumber: i + 1, dead: false }))
 });
 
 function room(...names: string[]): RoomState {

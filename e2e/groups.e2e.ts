@@ -127,7 +127,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await bob.page.getByRole('button', { name: 'More actions' }).tap();
 	await bob.page.getByRole('menuitem', { name: 'Leave group' }).tap();
 	const leaving = bob.page.getByRole('alertdialog', { name: 'Leave Board Game Cafe?' });
-	await expect(leaving).toContainText(`${ann.username} has been in it longest`);
+	await expect(leaving).toContainText(`${ann.username} has been in it the longest`);
 	await leaving.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bob.page.getByTestId('groups-none')).toBeVisible();
 	await ann.page.reload();

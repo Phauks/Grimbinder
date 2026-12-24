@@ -24,6 +24,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import WaitingSection from '#lib/features/waiting-room/WaitingSection.svelte';
 	import GiveSeatDialog from './GiveSeatDialog.svelte';
 	import GrimViewSwitch from './GrimViewSwitch.svelte';
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
@@ -200,6 +201,8 @@
 {#snippet show()}<ShowRolesButton {game} />{/snippet}
 
 <div class="players-room" {@attach moreGlow} data-testid="players-room">
+	<!-- Who waits to come in, above everyone who is (Trevor, 2026-12-23). -->
+	{#if host.code && !viewOnly}<WaitingSection />{/if}
 	<!-- Pill sections, as the rest of the pane (Trevor, 2026-11-17); a closed one counts what
 	     it holds (Trevor, 2026-11-01). -->
 	<Collapsible

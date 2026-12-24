@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { liveRoom, signedIn } from './friends.ts';
-import { openSettingsDialog } from './shell.ts';
+import { openSettingsDialog, theMenu } from './shell.ts';
 
 // Streamer mode (plan M175, Trevor 2026-12-23: "Both, the streamer chooses", with Streamer mode
 // in each): what would let a stream's viewers into a room, or find its streamer, is covered on
@@ -94,6 +94,10 @@ test('Streamer mode hides the account’s email address @data-check', async ({ b
 	await page.goto('/profile');
 	await expect(page.getByTestId('profile-account')).toContainText('Hidden');
 	await expect(page.locator('body')).not.toContainText(email);
+	await (await theMenu(page)).getByTestId('nav-account').tap();
+	const accounts = page.getByRole('dialog', { name: 'Accounts', exact: true });
+	await expect(accounts.getByText('Hidden', { exact: true })).toBeVisible();
+	await expect(page.locator('body')).not.toContainText(email);
 });
 
 test.describe('notifications', () => {
@@ -131,7 +135,7 @@ test.describe('notifications', () => {
 		await push('two');
 		await expect.poll(async () => (await notes()).length).toBe(2);
 		const said = (await notes()).find((note) => !note.startsWith('Friday game'));
-		expect(said).toMatch(/: Something new\. Open the app to see it\.$/);
+		expect(said).toMatch(/: You have a new notification\. Open the app to see it\.$/);
 		expect(said).not.toContain('Bob');
 	});
 });
