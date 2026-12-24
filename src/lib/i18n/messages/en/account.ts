@@ -263,16 +263,44 @@ export const account = {
 	'account.admin.signOutTitle': 'Sign out every device?',
 	'account.admin.signOutText':
 		'{email} is signed out on every device and signs in again with a code.',
-	'account.admin.removeUsername': 'Remove username',
-	'account.admin.removeUsernameTitle': 'Remove this username?',
-	'account.admin.removeUsernameText':
-		'{username} is freed for anyone to take. The account keeps everything else.',
-	'account.admin.clearProfile': 'Clear profile',
-	'account.admin.clearProfileTitle': 'Clear this profile?',
-	'account.admin.clearProfileText':
-		"This removes the picture, pronouns, tag-line, details, links and flags of {email} from their profile and their devices. The account keeps everything else. This can't be undone.",
-	'account.admin.delete': 'Delete account',
-	'account.admin.deleteTitle': 'Delete this account?',
-	'account.admin.deleteText':
-		"This deletes {email}, every script saved to its profile and its friends, and signs out all its devices. This can't be undone."
+	'account.admin.reports': 'Reports about them',
+	'account.admin.acts': 'What admins did',
+	'account.admin.newest': 'Newest {date}',
+	'account.admin.onDevices': { one: 'On {count} device now', other: 'On {count} devices now' },
+
+	// What admins decided, for the person to read (NoticeDialog.svelte).
+	'account.suspended.until': 'Suspended until {date}.',
+	'account.suspended.noEnd': 'Suspended with no end date.',
+	'account.notice.what': 'What happened',
+	'account.notice.reported': 'Someone reported this.',
+	'account.notice.found': 'We found this ourselves.',
+	'account.notice.person':
+		'A person decided this. If you think we got it wrong, write to us and we will look at it again.',
+	'account.notice.again': 'Write to us',
+	'account.notice.ok': 'Done',
+	'account.notice.suspend': 'Your account is suspended',
+	'account.notice.suspendText':
+		'While it lasts you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the Workshop. You can still play on this device, and download or delete your account.',
+	'account.notice.lift': 'Your account is no longer suspended',
+	'account.notice.liftText':
+		'You can send messages, join calls, use Public games and post in the Workshop again.',
+	'account.notice.clear-profile': 'We cleared your profile',
+	'account.notice.clear-profileText':
+		'Your picture, pronouns, tag-line, details, links and flags are gone. You can add new ones.',
+	'account.notice.remove-username': 'We removed your username',
+	'account.notice.remove-usernameText': 'You can choose another one on your Account page.',
+	'account.notice.delete-message': 'We deleted something you wrote',
+	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
+	'account.notice.delete-recording': 'We deleted a recording of yours',
+	'account.notice.delete-recordingText': 'It is gone for everyone who was in it.',
+	'account.notice.end-listing': 'We took your game off Public games',
+	'account.notice.end-listingText': 'The game itself goes on.',
+	'account.notice.close-room': 'We closed your room',
+	'account.notice.close-roomText': 'Its game is over for everyone who was in it.',
+	'account.notice.reportActed': 'We acted on your report',
+	'account.notice.reportActedText':
+		'What you told us about in report #{id} broke our rules, and we dealt with it on {date}. We don’t say what we did about someone else’s account. Thank you for telling us.',
+	'account.notice.reportNothing': 'We looked at your report',
+	'account.notice.reportNothingText':
+		'We looked at report #{id} on {date} and found nothing that breaks our rules. Write to us if there is more we should know.'
 } as const;

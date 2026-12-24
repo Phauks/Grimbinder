@@ -22,6 +22,7 @@ export const UNAVAILABLE: Record<
 	'not-set-up': 'Voice is not set up on this server.',
 	off: 'The Storyteller has not started voice.',
 	full: 'This call has no room for more spectators.',
+	suspended: 'Your account is suspended, so it can’t join calls.',
 	budget: 'Voice and video are off for now: this month’s allowance is used up.'
 };
 

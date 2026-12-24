@@ -45,7 +45,7 @@ import {
 	type StartedChat
 } from '../../src/lib/features/messages/messages-protocol.ts';
 import { withoutBlocked } from '../../src/lib/features/messages/blocked.ts';
-import { userStub, type AccountEnv } from '../account/objects.ts';
+import { isSuspended, userStub, type AccountEnv } from '../account/objects.ts';
 import type { FriendBook } from '../friends/book.ts';
 import type { FriendGroup } from '../friends/group.ts';
 import { friendGroup } from '../friends/groups.ts';
@@ -70,6 +70,21 @@ export type MessagesAnswer =
 	| { ok: false; status: number; error: string };
 
 const NOT_FOUND: MessagesAnswer = { ok: false, status: 404, error: 'Not found' };
+/** What a suspended account can't do; it can still read, leave, block and delete. */
+const WRITES: readonly MessageAction[] = [
+	'start',
+	'send',
+	'edit',
+	'react',
+	'add',
+	'add-channel',
+	'rename-channel'
+];
+const SUSPENDED: MessagesAnswer = {
+	ok: false,
+	status: 403,
+	error: 'Your account is suspended, so you can’t send messages.'
+};
 const CLOSED: MessagesAnswer = { ok: false, status: 409, error: 'This chat is closed.' };
 
 /**
@@ -376,6 +391,7 @@ export async function runMessages(
 	action: MessageAction,
 	body: Record<string, unknown>
 ): Promise<MessagesAnswer> {
+	if (WRITES.includes(action) && (await isSuspended(env, me))) return SUSPENDED;
 	if (action === 'start') return start(env, me, body);
 	const id = body.chat;
 	const place = typeof id === 'string' && id.length <= 80 ? await placeOf(env, me, id) : undefined;
@@ -475,7 +491,9 @@ export async function runMessages(
 	if (await closedFor(env, me, place)) return CLOSED;
 	if (action === 'typing') {
 		const stop = body.stop === true;
-		if (!(await chat.typing(me, now, stop))) return { ok: true, body: { ok: true } };
+		// Nobody waits for words that a suspended account can't send.
+		if ((await isSuspended(env, me)) || !(await chat.typing(me, now, stop)))
+			return { ok: true, body: { ok: true } };
 		const others = (await readersOf(place, now)).filter((other) => other !== me);
 		return {
 			ok: true,

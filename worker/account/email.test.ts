@@ -5,7 +5,9 @@ import {
 	confirmCode,
 	emailChangedNotice,
 	emailSender,
+	deletedEmail,
 	reportEmail,
+	suspendedEmail,
 	signInEmail,
 	unusedAccountEmail,
 	type EmailBinding
@@ -18,6 +20,9 @@ const ALL = [
 	confirmCode('a@example.com', '615027'),
 	emailChangedNotice('a@example.com', 'new@example.com'),
 	reportEmail('a@example.com', 7),
+	suspendedEmail('a@example.com', { until: null, rule: 'spam', reason: 'Adverts' }, true),
+	deletedEmail('a@example.com', 'spam', 'Adverts', false),
+	deletedEmail('a@example.com', 'asked', '', false),
 	unusedAccountEmail('a@example.com')
 ];
 

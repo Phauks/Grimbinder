@@ -1,4 +1,5 @@
 import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
+import { handleAdminAct } from './admin-act.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminCopies } from './admin-copies.ts';
 import { handleAdminStatus } from './admin-status.ts';
@@ -131,6 +132,8 @@ async function route(
 	if (adminAccounts) return adminAccounts;
 	const adminCopies = await handleAdminCopies(request, env, url);
 	if (adminCopies) return adminCopies;
+	const adminAct = await handleAdminAct(request, env, url);
+	if (adminAct) return adminAct;
 	const adminStatus = await handleAdminStatus(request, env, url);
 	if (adminStatus) return adminStatus;
 	const callDays = await handleCallDays(request, env, url);

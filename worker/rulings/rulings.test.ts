@@ -1,5 +1,6 @@
 import { runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
+import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
 import type { Report } from '../../src/lib/features/reports/reports-protocol.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
@@ -357,8 +358,13 @@ describe('a report', () => {
 		expect(about).toMatchObject({ kind: 'account', name: ben.name, account: { id: ben.id } });
 		expect(message!.text).toContain(QUESTION.text);
 		expect(message!.text).toContain('Rude words');
-		const gone = await admin.delete(`/api/reports/${number}/message`);
-		expect(gone.status).toBe(204);
+		const remove = {
+			action: 'delete-message',
+			report: number,
+			rule: 'harassment',
+			reason: 'Rude.'
+		};
+		expect((await admin.post(ADMIN_ACT_API, remove)).status).toBe(200);
 		expect((await list(ann)).asked[0].answers).toEqual([]);
 	});
 
@@ -373,6 +379,31 @@ describe('a report', () => {
 });
 
 describe('an account', () => {
+	// Trevor, 2026-12-23, asked whether to block suspended people here too: "Yes, block those too".
+	it('neither asks nor answers while suspended, and still reads and settles its own', async () => {
+		const [ann, ben] = await table(2);
+		const { id } = (await ask(ann, [ben])).asked[0];
+		const admin = await signedIn(ADMIN_EMAIL);
+		for (const { id: account } of [ann, ben]) {
+			const suspend = {
+				action: 'suspend',
+				account,
+				days: 1,
+				rule: 'harassment',
+				reason: 'Rude.'
+			};
+			expect((await admin.post(ADMIN_ACT_API, suspend)).status).toBe(200);
+		}
+		const refused = [
+			act(ben, 'answer', { id, pick: 'No', why: '' }),
+			act(ann, 'ask-more', { id, to: [ben.id] }),
+			act(ann, 'ask', { question: QUESTION, to: [ben.id] })
+		];
+		for (const answer of await Promise.all(refused)) expect(answer.status).toBe(403);
+		expect((await list(ben)).received).toHaveLength(1);
+		await done(ann, 'rule', { id, ruling: 'No' });
+	});
+
 	it('downloads what it asked and answered, not what others answered', async () => {
 		const [ann, ben] = await table(2);
 		const { id } = (await ask(ann, [ben])).asked[0];

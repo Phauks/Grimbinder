@@ -7,11 +7,12 @@ import { rulingPushMessage, RULING_PUSH_TTL_SECONDS } from '../../src/lib/core/s
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import {
 	isRulingAction,
+	type RulingAction,
 	MAX_BOARD,
 	RULINGS_API
 } from '../../src/lib/features/rulings/rulings-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
-import { userStub } from '../account/objects.ts';
+import { isSuspended, userStub } from '../account/objects.ts';
 import { fail, friendBook, json, type FriendsEnv } from '../friends/routes.ts';
 import { tellAll, type MessagesRoutesEnv } from '../messages/routes.ts';
 import { pushToPhones } from '../push.ts';
@@ -22,6 +23,9 @@ export type RulingsRoutesEnv = MessagesRoutesEnv & FriendsEnv;
 
 /** The board is JSON inside JSON, so its quotes take twice the room. */
 const MAX_BODY = 2 * MAX_BOARD + 16_384;
+
+/** What a suspended account can't do; it still reads, settles and deletes its own. */
+const WRITES: readonly RulingAction[] = ['ask', 'ask-more', 'answer'];
 
 /** The room a request names; `refused` when it isn't one this account tells the game of. */
 async function roomIn(
@@ -77,6 +81,9 @@ export async function handleRulings(
 	if (!env.DATA) return unavailable();
 	try {
 		if (!isRulingAction(action)) return json(await env.DATA.listRulings(auth.userId));
+		if (WRITES.includes(action) && (await isSuspended(env, auth.userId))) {
+			return fail(403, 'Your account is suspended, so you can’t ask for or answer rulings.');
+		}
 		const { room: named, ...body } = (await readBody(request, MAX_BODY)) ?? {};
 		const room = await roomIn(env, auth.userId, named);
 		if (room === 'refused') return fail(404, 'Not found');

@@ -1,6 +1,7 @@
-<!-- The Privacy policy's part on reports. -->
+<!-- The Privacy policy's parts on reports, and on what admins do about them. -->
 <script lang="ts">
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 </script>
 
 <PageSection title="Reports">
@@ -63,6 +64,39 @@
 		is not stored with the report. A report is deleted a year after we close it, or sooner when
 		storage fills.
 	</p>
+</PageSection>
+
+<PageSection title="When an admin acts on an account">
+	<p>
+		When something breaks the terms, an admin may suspend or delete an account, clear a profile,
+		take away a username, delete a reported message, take a game off Public games or close a room. A
+		person decides each one.
+	</p>
+	<ul>
+		<li>
+			Your account keeps what was done, which rule was broken, whether someone reported it (never
+			who), what happened in the admin's words and when, so the app can tell you. It goes when you
+			close the notice, and a suspension when it ends. If your account is suspended or deleted, we
+			also email you the same.
+		</li>
+		<li>
+			While an account is suspended it can't send messages to other accounts, ask for or answer
+			rulings, join calls, list or join public games, write in a public game's chat, or post in the
+			Workshop. You can still download your data and delete the account.
+		</li>
+		<li>
+			We keep a log of what admins did: the id of the account, the room's code or the report's
+			number, the action, the rule, the reason, the date and which admin it was. It holds no email
+			address and no messages. Only admins see it, and each line is deleted after a year, also when
+			the account is deleted sooner, so that we can answer a complaint and see when something keeps
+			happening. Download my data has the lines about you.
+		</li>
+		<li>
+			If you sent the report while signed in, the app tells you whether we acted on it, never what
+			was done to someone else.
+		</li>
+		<li>To have a decision looked at again, write to <SupportEmail />.</li>
+	</ul>
 </PageSection>
 
 <style>

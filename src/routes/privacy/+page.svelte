@@ -587,9 +587,9 @@
 		</p>
 		<ul>
 			<li>
-				An account's copy holds its email address, username, icon, accepted policy version and
-				synced data, but not its pictures and sounds. It never holds passwords, sign-in sessions,
-				API keys, friends, groups, messages or rulings.
+				An account's copy holds its email address, username, icon, accepted policy version, any
+				suspension and synced data, but not its pictures and sounds. It never holds passwords,
+				sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it

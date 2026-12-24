@@ -1,11 +1,12 @@
 /**
  * The accounts API shared by the browser and the Worker (`worker/account/`).
  *
- * Plain TypeScript with no imports: the Worker compiles this file too. Design and storage
+ * Plain TypeScript that imports only types: the Worker compiles this file too. Design and storage
  * choice: 07-accounts-and-multi-device.md §2.1. Nothing private ever goes in a URL or query
  * string (Worker logs keep query strings); sign-in links carry their token in the URL hash,
  * which never reaches the server.
  */
+import type { AccountNotice, Suspension } from './notices.ts';
 
 /** Sign-in codes are this many digits. */
 export const CODE_LENGTH = 6;
@@ -116,6 +117,10 @@ export interface AccountUser {
 	/** When they said so. */
 	adultAt: number | null;
 	createdAt: number;
+	/** An admin suspended it, and it isn't over (notices.ts). */
+	suspended?: Suspension;
+	/** What admins decided that the person hasn't read yet. */
+	notices?: AccountNotice[];
 }
 
 /** `POST /api/account/email/start` body: the new address, which is sent a code. */
