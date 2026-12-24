@@ -10,9 +10,8 @@
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { appliedEntries } from '#lib/core/engine/applied-entries.ts';
 import { applyEvents, type GameLog, type LogEntry } from '#lib/core/engine/index.ts';
-import type { CharacterId } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import type { DayEntryId, DayLog, Game, SeatId } from '#lib/core/model/types.ts';
+import type { DayEntryId, DayLog, Game, Seat, SeatId } from '#lib/core/model/types.ts';
 import { nominationLog, type NominationResult } from '#lib/core/rules/day/nomination-log.ts';
 import { townCounts } from '#lib/core/rules/day/voting.ts';
 import { townVoting, votesSecret } from '#lib/core/rules/day/voting-table.ts';
@@ -77,8 +76,8 @@ export interface HistorySource {
 	characters: CharacterLookup;
 	/** When this device saw each night begin, by its number. */
 	nights?: Readonly<Record<number, number>>;
-	/** Whether the town knows a character is a Traveller in play (`publicProjection`). */
-	publicTraveller?: (characterId: CharacterId) => boolean;
+	/** Whether the seat holds a late player whose character the town knows (`publicProjection`). */
+	publicTraveller?: (seat: Seat) => boolean;
 }
 
 export function publicHistory(source: HistorySource): PublicHistory {

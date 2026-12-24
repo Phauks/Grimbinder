@@ -4,7 +4,7 @@ export const fonts = {
 	'fonts.preview': 'Preview',
 	'fonts.reset': 'Reset fonts',
 	'fonts.reader': "Reader's own font",
-	'fonts.note': 'Players who picked their own font keep it.',
+	'fonts.note': 'Players who chose their own font will still see that one.',
 	'fonts.heading': 'Titles',
 	'fonts.character': 'Character names',
 	'fonts.ability': 'Rules text',

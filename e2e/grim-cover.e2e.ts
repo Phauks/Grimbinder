@@ -244,7 +244,7 @@ test('the cover has its own lock, and Settings sets, changes and removes the PIN
 		.tap();
 	await expect(settings.getByRole('heading', { name: 'PIN and locks' })).toBeVisible();
 	await expect(
-		settings.getByRole('checkbox', { name: 'PIN to take the cover off', includeHidden: true })
+		settings.getByRole('checkbox', { name: 'PIN to uncover the grimoire', includeHidden: true })
 	).toBeChecked();
 	await expect(settings.getByText('Set for this game.')).toBeVisible();
 

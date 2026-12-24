@@ -172,7 +172,7 @@ async function fillIn(page: Page, kind: string) {
 test('a fill-in card asks for its word each time and shows it', async ({ page }) => {
 	await page.goto('/info-tokens');
 	await newCard(page, 'Your score is');
-	await fillIn(page, 'Words');
+	await fillIn(page, 'Text');
 	await expect(page.getByRole('figure', { name: 'Preview' })).toContainText('…');
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 

@@ -58,11 +58,11 @@ export async function handleFriendScripts(
 
 	if (path === SEND_SCRIPT_API) {
 		if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
-			return fail(429, 'Too many tries. Wait a minute and try again.');
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
 		}
 		const script = readFriendScript(body);
 		const to = body?.to;
-		if (!script || typeof to !== 'string') return fail(400, 'Not a script.');
+		if (!script || typeof to !== 'string') return fail(400, 'That isn’t a script.');
 		// Both sides must hold the friendship: this one first, so an id alone reaches no one.
 		const sent =
 			(await mine.relationTo(to)).friend &&
@@ -78,14 +78,14 @@ export async function handleFriendScripts(
 	}
 	if (path === PUBLISH_SCRIPT_API) {
 		const script = readFriendScript(body);
-		if (!script) return fail(400, 'Not a script.');
+		if (!script) return fail(400, 'That isn’t a script.');
 		if (!(await mine.publish(script, Date.now()))) {
-			return fail(409, 'Your profile is full. Take a script off it first.');
+			return fail(409, 'Your profile is full. Remove a script first.');
 		}
 		return json(await contents(env, accountId));
 	}
 	if (path === UNPUBLISH_SCRIPT_API) {
-		if (!isLastingHash(body?.hash)) return fail(400, 'Not a script.');
+		if (!isLastingHash(body?.hash)) return fail(400, 'That isn’t a script.');
 		await mine.unpublish(body.hash);
 		return json(await contents(env, accountId));
 	}
@@ -113,9 +113,9 @@ export async function handleProfiles(
 	// Rate limits key on the caller's address; it is not stored or logged by us.
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) {
-		return fail(429, 'Too many tries. Wait a minute and try again.');
+		return fail(429, 'Too many attempts. Wait a minute, then try again.');
 	}
-	const notFound = fail(404, 'No one can be found with that username.');
+	const notFound = fail(404, 'Nobody has that username.');
 	const username = normaliseUsername(typed);
 	if (!username) return notFound;
 	const holder = await nameStub(env, usernameKey(username)).holder();

@@ -58,7 +58,7 @@ test('someone buys Pro covering the fees, then ends it for a refund', async ({
 	const cancel = page.getByRole('button', { name: 'Cancel plan' });
 	const confirm = page.getByRole('button', { name: 'Confirm' });
 	await cancel.tap();
-	await expect(total).toHaveText(/Back to your card\s*\$5\.70/);
+	await expect(total).toHaveText(/Refund to your card\s*\$5\.70/);
 	await page.getByText('Stop renewing').tap();
 	await expect(total).toContainText('$0.00');
 	await confirm.tap();

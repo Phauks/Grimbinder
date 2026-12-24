@@ -28,7 +28,7 @@ import type { RoomEnv } from './room.ts';
 export type ActEnv = Env & MessagesRoutesEnv & RoomEnv & RecordingReportEnv;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const GONE = 'That is not there any more.';
+const GONE = 'That no longer exists.';
 
 /** Something that stopped an action, in words for the admin; nothing was done. */
 class Refused extends Error {
