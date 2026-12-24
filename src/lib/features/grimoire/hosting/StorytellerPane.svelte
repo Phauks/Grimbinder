@@ -120,7 +120,7 @@
 	});
 	/** Where what waits from the players is seen to: the chat in a call, else the inbox. */
 	const waitingView = $derived<PaneView>(gameCall?.call ? 'chat' : 'players');
-	const subjects = $derived(paneSubjects(watching, waiting, watching ? 0 : rulingsWaiting.answers));
+	const subjects = $derived(paneSubjects(watching ? 0 : rulingsWaiting.answers, watching, waiting));
 	/** What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. */
 	const given = $derived<Partial<Record<PaneView, unknown>>>({
 		bluffs,
@@ -136,8 +136,8 @@
 				value: view,
 				...faces[view],
 				...(view === waitingView && { count: waiting.unread, warn: waiting.urgent }),
-				...(view === 'rulings' && { count: rulingsWaiting.answers, warn: true }),
-				...(view === 'call' && { count: waiting.call, warn: true })
+				...(view === 'call' && { count: waiting.call, warn: true }),
+				...(view === 'rulings' && { count: rulingsWaiting.answers, warn: true })
 			}));
 	}
 </script>

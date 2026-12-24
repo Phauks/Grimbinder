@@ -28,10 +28,10 @@ export type PaneView = (typeof PANE_VIEWS)[PaneSubject][number];
  * A spectator has no Players. Players counts what waits from them, and a call that needs a look.
  */
 export function paneSubjects(
-	watching: boolean,
-	waiting: { unread: number; urgent: boolean; call: number },
 	/** Answers to the Storyteller's question about a ruling, not looked at yet. */
-	answers = 0
+	answers: number,
+	watching: boolean,
+	waiting: { unread: number; urgent: boolean; call: number }
 ): { value: PaneSubject; label: string; icon: IconSlot; count?: number; warn?: boolean }[] {
 	return [
 		{ value: 'game', label: t('room.pane.game'), icon: 'script' },

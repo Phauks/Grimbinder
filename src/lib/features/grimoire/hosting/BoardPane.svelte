@@ -86,9 +86,9 @@
 	const tabs = $derived<{ value: PaneTab; label: string; icon: IconSlot }[]>([
 		{ value: 'board', label: t('room.pane.board'), icon: 'grimoire' },
 		...paneSubjects(
+			watching ? 0 : rulingsWaiting.answers,
 			watching,
-			playersWaiting(host, gameCall?.call),
-			watching ? 0 : rulingsWaiting.answers
+			playersWaiting(host, gameCall?.call)
 		)
 	]);
 	// A spectator's bar has no Players: the pane shows Game in its place (StorytellerPane).
