@@ -200,6 +200,9 @@ export const showcase = {
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a game for a day and time and see who is going. A full one has a waiting list, and it can remind you before it starts.',
+	'showcase.gameAlerts': 'Game alerts',
+	'showcase.gameAlertsLine':
+		'Pick games, languages, days and times, and hear when a public game that suits you opens.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine':
 		'Find games, game modes, rules, scripts and characters that people have published.',
@@ -324,6 +327,7 @@ export const showcase = {
 		'Give the voting clock your own face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.sampleOnly': 'These are made-up people, so this does nothing here.',
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':
 		'Stay signed in to up to five accounts on a device, and switch between them at the bottom of the menu. Each one keeps its own games, scripts and settings.',
