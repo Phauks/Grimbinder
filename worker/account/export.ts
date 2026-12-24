@@ -16,6 +16,7 @@ import { accountSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
 import { workshop } from '../workshop-api.ts';
 import { accountRecordings } from '../record/export.ts';
+import { withGiverName, withGiverNames } from './gift-names.ts';
 import { userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
@@ -63,6 +64,11 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	]);
 	return {
 		...(account as object),
+		user: account.user && (await withGiverNames(env, account.user)),
+		gifts: {
+			given: account.gifts.given,
+			received: await Promise.all(account.gifts.received.map((gift) => withGiverName(env, gift)))
+		},
 		friends: {
 			...ownFriends,
 			declined,

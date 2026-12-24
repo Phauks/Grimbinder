@@ -46,19 +46,13 @@ import {
 	LIBRARY_PARTS,
 	parseKey,
 	partScope,
-	readItems,
-	readKeyName,
-	readKeyTimes,
-	readScopes,
 	scopesAllow,
-	type CreateKeyResponse,
-	type KeyRequest,
 	type KeyScope,
-	type KeySelfResponse,
-	type KeysResponse
+	type KeySelfResponse
 } from '../../src/lib/features/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
-import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
+import { withGiverNames } from './gift-names.ts';
+import { handleKeys } from './key-routes.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
 import type { AdminsEnv } from '../admins.ts';
@@ -199,7 +193,7 @@ export async function sessionInfo(
 	auth: (Authenticated & { userId: string }) | undefined
 ): Promise<SessionInfo> {
 	return {
-		user: auth?.user ?? null,
+		user: auth ? await withGiverNames(env, auth.user) : null,
 		delivery: emailSender(env, url).delivery,
 		...(auth && (await accountType(env, url, auth.userId, auth)))
 	};
@@ -407,62 +401,6 @@ async function handleDocs(
 	return fail(404, 'Not found');
 }
 
-/** A key as sent: undefined when any part of it can't be. */
-function readKeyRequest(
-	body: Record<string, unknown> | undefined,
-	now: number
-): KeyRequest | undefined {
-	const name = readKeyName(body?.name);
-	const scopes = readScopes(body?.scopes);
-	const items = readItems(body?.items === undefined ? null : body.items);
-	const addresses = readAddresses(body?.addresses);
-	const times = readKeyTimes(body?.startsAt ?? null, body?.expiresAt ?? null, now);
-	if (!name || !scopes || items === undefined || addresses === undefined || !times) {
-		return undefined;
-	}
-	return { name, scopes, items, addresses, ...times };
-}
-
-const BAD_KEY =
-	'An API key needs a name, at least one permission, an end date after its start date, and any addresses written as ranges.';
-
-/** `/api/account/keys`: a signed-in session only, never a key. */
-async function handleKeys(
-	request: Request,
-	user: DurableObjectStub<AccountUser>,
-	path: string,
-	account: string
-): Promise<Response | undefined> {
-	const method = request.method;
-	const now = Date.now();
-	if (path === '/api/account/keys' && method === 'GET') {
-		return json({ keys: await user.listKeys(now) } satisfies KeysResponse);
-	}
-	if (path === '/api/account/keys' && method === 'POST') {
-		const asked = readKeyRequest(await readBody(request, 10_000), now);
-		if (!asked) return fail(400, BAD_KEY);
-		const made = await user.createKey(asked, now);
-		if (!made) return fail(409, 'You can’t have any more API keys. Revoke one first.');
-		logSecurity('key-made', { account, key: made.info.id });
-		return json(made satisfies CreateKeyResponse);
-	}
-	const one = /^\/api\/account\/keys\/([\w-]{1,32})(\/revoke)?$/.exec(path);
-	if (one && one[2] && method === 'POST') {
-		if (!(await user.revokeKey(one[1]))) return fail(404, 'No such key.');
-		logSecurity('key-revoked', { account, key: one[1] });
-		return json({ ok: true });
-	}
-	if (one && !one[2] && method === 'PUT') {
-		const asked = readKeyRequest(await readBody(request, 10_000), now);
-		if (!asked) return fail(400, BAD_KEY);
-		const changed = await user.updateKey(one[1], asked, now);
-		if (!changed) return fail(404, 'No such key.');
-		logSecurity('key-changed', { account, key: one[1] });
-		return json({ info: changed });
-	}
-	return undefined;
-}
-
 /** Changes must come from our own pages, with a JSON body. */
 export function sameOriginJson(request: Request, url: URL): boolean {
 	if (request.headers.get('Origin') !== url.origin) return false;
@@ -660,7 +598,7 @@ async function setPassword(
 	const changed = await user.setPasswordHash(await hashPassword(password), Date.now());
 	await user.endOtherSessions(auth.sessionId);
 	logSecurity('password-changed', { account: auth.userId });
-	return json({ user: changed! } satisfies UserResponse);
+	return json({ user: await withGiverNames(env, changed!) } satisfies UserResponse);
 }
 
 /** `PUT /api/account/username`. */
@@ -672,7 +610,9 @@ async function setUsername(
 	const name = normaliseUsername((await readBody(request))?.username);
 	if (!name) return fail(400, USERNAME_RULE);
 	const user = await claimUsername(env, auth.userId, name, auth.user.username);
-	return user ? json({ user } satisfies UserResponse) : fail(409, USERNAME_TAKEN);
+	return user
+		? json({ user: await withGiverNames(env, user) } satisfies UserResponse)
+		: fail(409, USERNAME_TAKEN);
 }
 
 /** Handles `/api/auth/*` and `/api/account/*`. Undefined for any other path. */
@@ -735,17 +675,23 @@ export async function handleAccount(
 	if (path === '/api/account/icon' && method === 'PUT') {
 		const icon = normaliseIcon((await readBody(request))?.icon);
 		if (icon === undefined) return fail(400, 'Bad icon.');
-		return json({ user: (await user.setIcon(icon))! } satisfies UserResponse);
+		return json({
+			user: await withGiverNames(env, (await user.setIcon(icon))!)
+		} satisfies UserResponse);
 	}
 	if (path === '/api/account/adult' && method === 'PUT') {
 		const adult = (await readBody(request))?.adult;
 		if (typeof adult !== 'boolean') return fail(400, 'Bad answer.');
-		return json({ user: (await user.setAdult(adult, Date.now()))! } satisfies UserResponse);
+		return json({
+			user: await withGiverNames(env, (await user.setAdult(adult, Date.now()))!)
+		} satisfies UserResponse);
 	}
 	if (path === NOTICE_SEEN_API && method === 'POST') {
 		const id = (await readBody(request))?.id;
 		if (typeof id !== 'number') return fail(400, 'Bad notice.');
-		return json({ user: (await user.moderate({ seen: id }))! } satisfies UserResponse);
+		return json({
+			user: await withGiverNames(env, (await user.moderate({ seen: id }))!)
+		} satisfies UserResponse);
 	}
 	if (path === STORYTELLER_RATING_API && method === 'GET') {
 		return json((await user.ratingProgress(Date.now())) satisfies RatingProgress);

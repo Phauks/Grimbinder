@@ -30,7 +30,7 @@ const TIMEOUT_MS = 10_000;
 
 /** What a gift's payment carries at Stripe, by which it is known again. */
 const GIFT_FROM = 'gift_from';
-const GIFT_TO = 'gift_to';
+const GIFT_ORDER = 'gift_order';
 const GIFT_MONTHS = 'gift_months';
 
 /** docs.stripe.com/api/subscriptions/object: `status`. */
@@ -178,7 +178,7 @@ export class StripePayments implements PaymentProvider {
 		// Paid, or its money gone back or in dispute (docs.stripe.com/api/events/types). Only a gift
 		// is looked up by its payment, and `findGift` knows no other.
 		if (event.type === 'payment_intent.succeeded') {
-			return { genuine: true, ...(object.metadata?.[GIFT_TO] && { giftId: object.id }) };
+			return { genuine: true, ...(object.metadata?.[GIFT_ORDER] && { giftId: object.id }) };
 		}
 		if (event.type.startsWith('charge.')) {
 			return { genuine: true, ...(object.payment_intent && { giftId: object.payment_intent }) };
@@ -288,7 +288,7 @@ export class StripePayments implements PaymentProvider {
 	}
 
 	async checkoutGift(order: GiftOrder): Promise<string> {
-		const { giverId, toId, plan, coversFees, paidTo, returnTo } = order;
+		const { giverId, order: orderId, plan, coversFees, paidTo, returnTo } = order;
 		const price = await this.#price(this.#settings.prices.get(plan)?.plain ?? '');
 		const fees = coversFees ? this.#settings.giftFees : undefined;
 		if (coversFees && !fees) throw new Error('stripe: no fees to cover on a gift');
@@ -304,7 +304,7 @@ export class StripePayments implements PaymentProvider {
 			...(taxed && { 'line_items[0][price_data][tax_behavior]': price.tax_behavior! }),
 			'line_items[0][quantity]': '1',
 			[`payment_intent_data[metadata][${GIFT_FROM}]`]: giverId,
-			[`payment_intent_data[metadata][${GIFT_TO}]`]: toId,
+			[`payment_intent_data[metadata][${GIFT_ORDER}]`]: orderId,
 			[`payment_intent_data[metadata][${GIFT_MONTHS}]`]: String(everyOf(price) === 'year' ? 12 : 1),
 			success_url: paidTo,
 			cancel_url: returnTo,
@@ -316,13 +316,13 @@ export class StripePayments implements PaymentProvider {
 	async findGift(paymentId: string): Promise<FoundGift | undefined> {
 		const intent = await this.#intent(paymentId);
 		if (intent?.status !== 'succeeded') return undefined;
-		const { [GIFT_FROM]: giverId, [GIFT_TO]: toId, [GIFT_MONTHS]: months } = intent.metadata;
-		if (!giverId || !toId || !months) return undefined;
+		const { [GIFT_FROM]: giverId, [GIFT_ORDER]: order, [GIFT_MONTHS]: months } = intent.metadata;
+		if (!giverId || !order || !months) return undefined;
 		const charge = intent.latest_charge;
 		return {
 			id: intent.id,
 			giverId,
-			toId,
+			order,
 			months: Number(months),
 			paidAt: (charge?.created ?? intent.created) * 1000,
 			paid: intent.amount_received,

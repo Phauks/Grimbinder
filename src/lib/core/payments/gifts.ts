@@ -14,7 +14,8 @@ export interface FoundGift {
 	/** The provider's own id for the payment. */
 	id: string;
 	giverId: string;
-	toId: string;
+	/** Our own id for what was ordered. Who it is for stays with us (`GiftStore.giftTo`). */
+	order: string;
 	/** How many months of Pro it is. */
 	months: number;
 	paidAt: number;
@@ -27,7 +28,9 @@ export interface FoundGift {
 }
 
 /** A gift as kept with the account that paid for it. */
-export interface KeptGift extends Omit<FoundGift, 'giverId'> {
+export interface KeptGift extends Omit<FoundGift, 'giverId' | 'order'> {
+	/** The friend's account. */
+	toId: string;
 	/** `PaymentProvider.id`. */
 	provider: string;
 }
@@ -36,8 +39,6 @@ export interface KeptGift extends Omit<FoundGift, 'giverId'> {
 export interface NewGift {
 	id: string;
 	giverId: string;
-	/** The giver's username. */
-	from: string;
 	months: number;
 }
 
@@ -47,9 +48,11 @@ export interface GiftStore {
 	receiveGift(gift: NewGift): Promise<boolean>;
 	/** A gift that was paid back ends now, or never starts. */
 	endGift(id: string): Promise<void>;
+	/** Who the gift it paid for is for; undefined when this account never ordered it. */
+	giftTo(id: string, order: string): Promise<string | undefined>;
 	/** Those it paid for, the newest first. */
 	giftsGiven(): Promise<KeptGift[]>;
-	keepGiftGiven(gift: KeptGift): Promise<void>;
+	keepGiftGiven(gift: KeptGift, order: string): Promise<void>;
 }
 
 /** Whether all of it went back, so nothing is left to give. */
@@ -69,29 +72,27 @@ export const canTakeBack = (
 export async function settleGift(
 	provider: PaymentProvider,
 	id: string,
-	storeOf: (accountId: string) => GiftStore,
-	nameOf: (accountId: string) => Promise<string>
-): Promise<FoundGift | undefined> {
+	storeOf: (accountId: string) => GiftStore
+): Promise<KeptGift | undefined> {
 	const found = await provider.findGift(id);
 	if (!found) return undefined;
-	const { giverId, ...gift } = found;
+	const { giverId, order, ...payment } = found;
 	const giver = storeOf(giverId);
-	const keep = (refunded: number) =>
-		giver.keepGiftGiven({ ...gift, refunded, provider: provider.id });
-	if (paidBack(found)) {
-		await storeOf(found.toId).endGift(id);
-		await keep(found.refunded);
-		return found;
-	}
-	const from = await nameOf(giverId);
-	if (await storeOf(found.toId).receiveGift({ id, giverId, from, months: found.months })) {
-		await keep(found.refunded);
-	} else if (!(await giver.giftsGiven()).some((each) => each.id === id)) {
+	const toId = await giver.giftTo(id, order);
+	// The buyer's account is gone, and with it who this was for. The friend has it already, unless
+	// the account went while its payment page was still open: that payment is for a person to undo.
+	if (toId === undefined) return undefined;
+	const gift: KeptGift = { ...payment, toId, provider: provider.id };
+	if (paidBack(gift)) {
+		await storeOf(toId).endGift(id);
+	} else if (!(await storeOf(toId).receiveGift({ id, giverId, months: gift.months }))) {
+		if ((await giver.giftsGiven()).some((each) => each.id === id)) return gift;
 		// Paid for after the friend's account was deleted: nobody could ever use it.
 		await provider.refund(found, found.paid - found.refunded);
-		await keep(found.paid);
+		gift.refunded = gift.paid;
 	}
-	return found;
+	await giver.keepGiftGiven(gift, order);
+	return gift;
 }
 
 /** Gives all of it back and ends it. False, with nothing done, once it is the friend's to keep. */
@@ -107,6 +108,6 @@ export async function takeBackGift(
 	// The money first, as with a plan (refunds.ts): broken off after it, the notice of the refund
 	// or another try still ends the gift.
 	await provider.refund(found, found.paid - found.refunded);
-	await settleGift(provider, id, storeOf, async () => '');
+	await settleGift(provider, id, storeOf);
 	return true;
 }

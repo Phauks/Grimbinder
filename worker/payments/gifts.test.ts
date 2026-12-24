@@ -142,6 +142,18 @@ describe('Pro for a friend', () => {
 		expect(await giftsOf(giver)).toMatchObject([{ to: '', refunded: true }]);
 	});
 
+	it('keeps no name with the friend: a new username shows at once', async () => {
+		const [giver, friend] = await friends();
+		await give(giver, friend);
+		const kept = await userStub(testEnv, friend.id).profile();
+		expect(kept!.given!.from).toBe(giver.id);
+		const username = `Renamed-${giver.id.slice(0, 8)}`;
+		expect((await giver.put('/api/account/username', { username })).status).toBe(200);
+		const { user } = await friend.session();
+		expect(user!.given!.from).toBe(username);
+		expect(user!.notices![0]).toMatchObject({ from: username });
+	});
+
 	it('stays with the friend when the giver’s account goes, without the name', async () => {
 		const [giver, friend] = await friends();
 		const id = await give(giver, friend);

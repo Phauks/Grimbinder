@@ -61,8 +61,8 @@ export class PracticePayments implements PaymentProvider {
 		return `${returnTo}${PAID_HASH}/${id}`;
 	}
 
-	async checkoutGift(order: GiftOrder): Promise<string> {
-		const { giverId, toId, plan, coversFees, paidTo } = order;
+	async checkoutGift(asked: GiftOrder): Promise<string> {
+		const { giverId, order, plan, coversFees, paidTo } = asked;
 		const id = crypto.randomUUID();
 		const { amount, currency, covering } = (await this.giftOffers()).find(
 			(it) => it.plan === plan
@@ -70,7 +70,7 @@ export class PracticePayments implements PaymentProvider {
 		this.#gifts.set(id, {
 			id,
 			giverId,
-			toId,
+			order,
 			months: plan === 'yearly' ? 12 : 1,
 			paidAt: Date.now(),
 			paid: coversFees ? covering!.total : amount,

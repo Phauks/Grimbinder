@@ -17,11 +17,6 @@ import {
 	type SyncResult,
 	isDocId
 } from '../../../src/lib/features/account/account-protocol.ts';
-import {
-	mergeFeedback,
-	parseSavedFeedback,
-	savedFeedback
-} from '../../../src/lib/core/feedback/index.ts';
 import type { AccountKey, KeyRequest } from '../../../src/lib/features/account/account-keys.ts';
 import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
@@ -36,7 +31,7 @@ import {
 	saveAccount,
 	type AccountSummary
 } from '../../copies/account.ts';
-import { exportedDocs, toDoc, type DocKey, type DocRow } from './docs.ts';
+import { exportedDocs, toDoc, withFeedback, type DocKey, type DocRow } from './docs.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
 import { checkKey, createKey, listKeys, updateKey, type KeyReach } from './keys.ts';
@@ -49,7 +44,14 @@ import {
 } from './look.ts';
 import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
 import { storedSessions, type AccountKept } from './kept.ts';
-import { changeGift, GIFT_TABLES, giftsGiven, giftsReceived, type GiftChange } from './gifts.ts';
+import {
+	changeGift,
+	GIFT_TABLES,
+	giftsGiven,
+	giftsReceived,
+	giftTo,
+	type GiftChange
+} from './gifts.ts';
 import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
@@ -701,6 +703,10 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return true;
 	}
 
+	async giftTo(id: string, order: string): Promise<string | undefined> {
+		return giftTo(this.sql, id, order);
+	}
+
 	async giftsGiven(): Promise<KeptGift[]> {
 		return giftsGiven(this.sql);
 	}
@@ -732,18 +738,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	 */
 	async addFeedback(gameId: string, incoming: unknown[], now: number): Promise<void> {
 		if (!isDocId(gameId) || !Array.isArray(incoming) || !this.user()) return;
-		const existing = this.sql
-			.exec<DocRow>(
-				'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE kind = ? AND id = ?',
-				'feedback',
-				gameId
-			)
-			.toArray()[0];
-		const before =
-			existing?.body && !existing.deleted ? parseSavedFeedback(JSON.parse(existing.body)) : [];
-		const after = mergeFeedback(before, incoming);
-		if (JSON.stringify(after) === JSON.stringify(before)) return;
-		await this.putDoc('feedback', gameId, existing?.rev ?? 0, savedFeedback(after), false, now);
+		const next = withFeedback(this.sql, gameId, incoming);
+		if (next) await this.putDoc('feedback', gameId, next.rev, next.body, false, now);
 	}
 
 	/** What a game's players gave this account as its Storyteller (worker/storyteller-ratings.ts). */

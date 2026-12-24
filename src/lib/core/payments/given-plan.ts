@@ -12,7 +12,10 @@ export interface GivenPlan {
 	at: number;
 	/** The name of the player group whose license it is; absent when it was given to the person. */
 	group?: string;
-	/** The friend who bought it for them (gifts.ts), with no `reason`; '' once their account is gone. */
+	/**
+	 * The friend who bought it for them (gifts.ts), with no `reason`: their account id where it is
+	 * kept, their username once sent out (worker/account/gift-names.ts), '' once they are gone.
+	 */
 	from?: string;
 }
 

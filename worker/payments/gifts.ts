@@ -33,7 +33,8 @@ const storeOf =
 			receiveGift: (gift) => account.gift({ receive: gift, now: Date.now() }),
 			endGift: async (id) => void (await account.gift({ end: id, now: Date.now() })),
 			giftsGiven: () => account.giftsGiven(),
-			keepGiftGiven: async (gave) => void (await account.gift({ gave }))
+			giftTo: (id, order) => account.giftTo(id, order),
+			keepGiftGiven: async (gave, order) => void (await account.gift({ gave, order }))
 		};
 	};
 
@@ -47,7 +48,7 @@ export async function takeGiftNotice(
 	provider: PaymentProvider,
 	id: string
 ): Promise<void> {
-	const gift = await settleGift(provider, id, storeOf(env), nameOf(env));
+	const gift = await settleGift(provider, id, storeOf(env));
 	if (!gift) return;
 	const friend = userStub(env, gift.toId);
 	if (!(await friend.profile())) return;
@@ -119,9 +120,11 @@ export async function handleGifts(
 	if (env.PAYMENT_STARTS && !(await env.PAYMENT_STARTS.limit({ key: accountId })).success) {
 		return text('Too many attempts. Wait a minute, then try again.', 429);
 	}
+	const order = crypto.randomUUID();
+	await mine.gift({ order: { id: order, toId }, now });
 	const page = await selling.checkoutGift({
 		giverId: accountId,
-		toId,
+		order,
 		plan: offer.plan,
 		coversFees,
 		// Fixed, so a link can't send anyone who has just paid to another site.

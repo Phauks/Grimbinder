@@ -264,7 +264,7 @@ describe.each(adapters)('the payment port: %s', (_name, make) => {
 		});
 		const page = await provider.checkoutGift({
 			giverId: 'brave-otter',
-			toId: 'calm-heron',
+			order: 'order-1',
 			plan: 'yearly',
 			coversFees: true,
 			paidTo: 'https://app.test/account#gave',
@@ -275,7 +275,7 @@ describe.each(adapters)('the payment port: %s', (_name, make) => {
 		expect(gift).toMatchObject({
 			id,
 			giverId: 'brave-otter',
-			toId: 'calm-heron',
+			order: 'order-1',
 			months: 12,
 			paid: 5374,
 			currency: 'USD',
@@ -448,7 +448,7 @@ describe('Stripe', () => {
 		const { calls, send } = fakeStripe();
 		await stripe(send, true).checkoutGift({
 			giverId: 'a',
-			toId: 'b',
+			order: 'b',
 			plan: 'monthly',
 			coversFees: false,
 			paidTo: 'https://app.test/account#gave',
@@ -462,7 +462,7 @@ describe('Stripe', () => {
 			'line_items[0][price_data][tax_behavior]': 'exclusive',
 			'line_items[0][quantity]': '1',
 			'payment_intent_data[metadata][gift_from]': 'a',
-			'payment_intent_data[metadata][gift_to]': 'b',
+			'payment_intent_data[metadata][gift_order]': 'b',
 			'payment_intent_data[metadata][gift_months]': '1',
 			success_url: 'https://app.test/account#gave',
 			cancel_url: 'https://app.test/plans',
@@ -479,7 +479,7 @@ describe('Stripe', () => {
 			return stripe().readNotice(new Headers({ 'Stripe-Signature': header }), body, now);
 		};
 		const gift = { genuine: true, giftId: 'pi_9' };
-		const paid = { id: 'pi_9', metadata: { gift_to: 'b' } };
+		const paid = { id: 'pi_9', metadata: { gift_order: 'b' } };
 		expect(await read('payment_intent.succeeded', paid)).toEqual(gift);
 		// A subscription's payment says so too, and is not a gift.
 		expect(await read('payment_intent.succeeded', { id: 'pi_9', metadata: {} })).toEqual({
@@ -496,7 +496,7 @@ describe('Stripe', () => {
 			amount_received: 500,
 			currency: 'usd',
 			created: PAID,
-			metadata: { gift_from: 'a', gift_to: 'b', gift_months: '1' },
+			metadata: { gift_from: 'a', gift_order: 'b', gift_months: '1' },
 			latest_charge: { amount_refunded: 0, disputed: true, created: PAID }
 		};
 		intents.set('pi_9', intent);

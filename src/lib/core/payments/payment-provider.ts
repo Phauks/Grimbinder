@@ -86,7 +86,8 @@ export interface CheckoutOrder {
 /** One payment for some months of Pro for someone else (gifts.ts). */
 export interface GiftOrder {
 	giverId: string;
-	toId: string;
+	/** Our own id for it. The provider isn't told who it is for. */
+	order: string;
 	/** One of the provider's `plans`: paid once here, for one of its months or years. */
 	plan: string;
 	/** Buy it at its `covering` price. Throws when it has none. */
