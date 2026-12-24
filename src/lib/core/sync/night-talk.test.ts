@@ -16,7 +16,8 @@ import {
 	setPhase,
 	STORYTELLER,
 	type Communication,
-	type VoiceMember
+	type VoiceMember,
+	type VoiceState
 } from './room-voice.ts';
 
 const members: VoiceMember[] = ['ann', 'bob', 'cat'].map((memberId, seat) => ({
@@ -102,7 +103,7 @@ describe('what players may do at night', () => {
 describe('whom players may message privately', () => {
 	const day = (communication: Communication) => ({ ...newVoiceState(), communication });
 	const four = [...members, { memberId: 'dee', seated: true, seat: 3 }];
-	const reaches = (rules: Communication, voice = day(rules)) =>
+	const reaches = (rules: Communication, voice: VoiceState = day(rules)) =>
 		['bob', 'cat', 'dee'].filter((to) => canMessage(voice, four, 'ann', to));
 
 	it('is nobody, the neighbours or anyone, as the Storyteller chooses', () => {
