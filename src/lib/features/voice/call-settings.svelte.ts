@@ -82,6 +82,8 @@ export interface CallSettings {
 	/** Heard all the time, or only while held (push-to-talk.svelte.ts). */
 	talk: 'open' | 'push';
 	talkKey: TalkKey;
+	/** The call goes on in a small window when its owner leaves the tab (float/call-float.svelte.ts). */
+	floatOnLeave: boolean;
 }
 
 const DEFAULTS: CallSettings = {
@@ -99,7 +101,8 @@ const DEFAULTS: CallSettings = {
 	noise: 'standard',
 	sensitivity: { level: 0, auto: false },
 	talk: 'open',
-	talkKey: { code: 'KeyV', label: 'V' }
+	talkKey: { code: 'KeyV', label: 'V' },
+	floatOnLeave: true
 };
 
 function parseKey(raw: unknown): TalkKey {
@@ -132,7 +135,8 @@ function parse(raw: unknown): CallSettings {
 		noise: NOISE_REMOVALS.find((noise) => noise === stored.noise) ?? DEFAULTS.noise,
 		sensitivity: parseSensitivity(stored.sensitivity),
 		talk: stored.talk === 'push' ? 'push' : 'open',
-		talkKey: parseKey(stored.talkKey)
+		talkKey: parseKey(stored.talkKey),
+		floatOnLeave: stored.floatOnLeave !== false
 	};
 }
 
