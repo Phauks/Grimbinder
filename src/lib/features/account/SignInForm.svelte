@@ -168,8 +168,16 @@
 				creating ? PRIVACY_VERSION : undefined
 			);
 			account.signedIn(session);
-			// Free when the code was sent, and someone else's by now.
-			if (creating && session.user?.username === null) toast(t('account.signIn.usernameGone'));
+			if (!creating || session.user?.username === validUsername) return;
+			// The username was free when the code was sent, and is someone else's by now. Any other
+			// name is an account made since, on another device: it keeps its own password too.
+			toast(
+				t(
+					session.user?.username === null
+						? 'account.signIn.usernameGone'
+						: 'account.signIn.passwordKept'
+				)
+			);
 		});
 	}
 

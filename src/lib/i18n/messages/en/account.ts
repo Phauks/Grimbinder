@@ -31,6 +31,8 @@ export const account = {
 	'account.signIn.noAccount': 'No account uses this email yet.',
 	'account.signIn.usernameGone':
 		'Someone just took that username. Choose another in Account settings.',
+	'account.signIn.passwordKept':
+		'This email already has an account, so you are signed in to it. Its password has not changed.',
 	'account.signIn.codeTitle': 'Check your email',
 	'account.signIn.passwordTitle': 'Enter your password',
 	'account.signIn.usePassword': 'Use my password',

@@ -227,9 +227,36 @@ describe('the password a new account needs', () => {
 		expect(signedInWith.status).toBe(200);
 	});
 
+	it('is not mentioned to a wrong code, which counts like any other', async () => {
+		const email = 'guesses@example.com';
+		const code = await new Device().askCode(email);
+		const guess = () =>
+			new Device().post('/api/auth/verify', {
+				email,
+				code: wrong(code),
+				acceptPrivacy: PRIVACY_VERSION
+			});
+		for (let i = 1; i < MAX_CODE_ATTEMPTS; i++) expect((await guess()).status).toBe(401);
+		expect((await guess()).status).toBe(410);
+		expect((await verify(new Device(), email, code)).status).toBe(410);
+	});
+
+	it('is checked again with the code, which is not used up by a bad one', async () => {
+		const email = 'persephone-two@example.com';
+		const code = await new Device().askCode(email);
+		expect((await verify(new Device(), email, code, 'short')).status).toBe(400);
+		expect((await verify(new Device(), email, code, 'persephone-two26')).status).toBe(400);
+		expect((await verify(new Device(), email, code)).status).toBe(200);
+	});
+
 	it('is checked before a code is sent, so another can be typed', async () => {
 		const email = 'checked@example.com';
-		expect((await ask(email, 'Checked')).status).toBe(400);
+		// An app from before the field shows these words, so its owner knows what to do.
+		const old = await ask(email, 'Checked');
+		expect(old).toEqual({
+			status: 400,
+			body: { error: 'A new account needs a password. Refresh the app if it does not ask for one.' }
+		});
 		expect((await ask(email, 'Checked', 'short')).status).toBe(400);
 		// Little more than the username or the address.
 		expect((await ask(email, 'Checkmate', 'checkmate2026')).status).toBe(400);

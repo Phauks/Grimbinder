@@ -634,6 +634,23 @@ async function sessionCookie(page: Page) {
 	return (await page.context().cookies()).find((cookie) => cookie.name === SESSION_COOKIE);
 }
 
+test('a password typed for an address that got an account since is said not to be saved @data-check', async ({
+	page
+}) => {
+	const email = uniqueEmail('since');
+	await page.goto('/account');
+	await accountMade(page, email, newUsername());
+	// As it was when the email was typed here, before the other device finished.
+	await page.route(
+		'**/api/auth/lookup',
+		(route) => route.fulfill({ json: { account: false, password: false } }),
+		{ times: 1 }
+	);
+	await signInWith(page, email);
+	await expect(page.getByText('Its password has not changed.')).toBeVisible();
+	await expect(page.getByTestId('account-email')).toHaveText(email);
+});
+
 test('the password picked at sign-up signs in from Welcome back', async ({ page }) => {
 	// Capitals in the address are kept as typed; the account is still found ignoring case.
 	const email = uniqueEmail('Create');
