@@ -46,7 +46,7 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 }, testInfo) => {
 	test.slow();
 	// An admin's pages too, which send anyone signed out to the sign-in page.
-	await signIn(page, listedAdmin(testInfo, 15));
+	await signIn(page, listedAdmin(testInfo, 18));
 	const pages: [string, string][] = [
 		['/library', 'Library'],
 		['/build-script', 'Script builder'],

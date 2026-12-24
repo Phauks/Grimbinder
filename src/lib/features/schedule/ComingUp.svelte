@@ -37,7 +37,6 @@
 	/** Rows whose Going is being changed. */
 	let busy = $state<Record<string, boolean>>({});
 
-	const signedIn = $derived(account.status === 'signed-in');
 	/** Still finding out whether this device is signed in: a tap now would wrongly ask to sign in. */
 	const checking = $derived(account.status === 'checking');
 

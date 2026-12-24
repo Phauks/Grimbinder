@@ -6,7 +6,6 @@
 		MAX_LISTING_NAME,
 		type PublicLanguage
 	} from '#lib/core/sync/public-games.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import { AGES } from '#lib/core/ages.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';

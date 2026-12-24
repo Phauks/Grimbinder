@@ -1,3 +1,4 @@
+/* eslint-disable svelte/no-navigation-without-resolve -- `hrefFrom` resolves the path; what follows is where the person was, taken from the address */
 import { goto, pushState, replaceState } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
