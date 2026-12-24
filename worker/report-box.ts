@@ -16,6 +16,8 @@ import {
 	type ReportStatus,
 	type ReportSubject
 } from '../src/lib/features/reports/reports-protocol.ts';
+import type { StoredLogLine } from '../src/lib/features/admin/act-protocol.ts';
+import type { AccountReport } from '../src/lib/features/account/admin-accounts-protocol.ts';
 import type { ReportRule } from '../src/lib/features/reports/report-rules.ts';
 import { normaliseEmail } from '../src/lib/features/account/account-protocol.ts';
 import { readFile, writeFile } from './copies/files.ts';
@@ -135,6 +137,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				device TEXT,
 				status TEXT NOT NULL DEFAULT 'new',
 				created_at INTEGER NOT NULL
+			);
+		`);
+		// What admins did (act-protocol.ts), each a StoredLogLine as JSON, kept a year (dropLog).
+		this.sql.exec(`
+			CREATE TABLE IF NOT EXISTS admin_log (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				at INTEGER NOT NULL,
+				line TEXT NOT NULL
 			);
 		`);
 		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
@@ -399,6 +409,48 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			JSON.stringify({ ...message, deleted: true }),
 			id
 		);
+	}
+
+	/** Whether a report is still open, who sent it, and the account it is about. */
+	async answering(
+		id: number
+	): Promise<{ open: boolean; sender?: string; account?: string } | undefined> {
+		const [report] = this.#rows('WHERE id = ?', [id], false, false, true);
+		return (
+			report && {
+				open: !isClosedStatus(report.status),
+				...(report.userId && { sender: report.userId }),
+				...(report.about?.account && { account: report.about.account })
+			}
+		);
+	}
+
+	/** Every report about the account, newest first, for its page. */
+	async aboutAccount(account: string): Promise<AccountReport[]> {
+		return this.#rows("WHERE json_extract(about, '$.account') = ?", [account], false, false).map(
+			({ id, title, status, createdAt }) => ({ id, title, status, createdAt })
+		);
+	}
+
+	async addLog(line: StoredLogLine): Promise<void> {
+		this.sql.exec('INSERT INTO admin_log (at, line) VALUES (?, ?)', line.at, JSON.stringify(line));
+	}
+
+	/** What admins did, newest first: all of it, or what was about one account. */
+	async log(account?: string): Promise<(StoredLogLine & { id: number })[]> {
+		return this.sql
+			.exec<{ id: number; line: string }>(
+				`SELECT id, line FROM admin_log
+				 WHERE ?1 IS NULL OR json_extract(line, '$.account') = ?1 ORDER BY id DESC`,
+				account ?? null
+			)
+			.toArray()
+			.map(({ id, line }) => ({ ...(JSON.parse(line) as StoredLogLine), id }));
+	}
+
+	/** Deletes what admins did before `before` (worker/time-limits.ts). */
+	async dropLog(before: number): Promise<void> {
+		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
 	}
 
 	async setStatus(id: number, status: ReportStatus): Promise<boolean> {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listedAdmin, signIn } from './admin.ts';
+import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { befriend, liveRoom, signedIn } from './friends.ts';
 import { menuAt } from './shell.ts';
 
@@ -379,9 +379,11 @@ test('an admin deletes a reported message without opening the chat', async ({ br
 	await expect(report.getByTestId('report-about').getByRole('link')).toHaveText('Account');
 	const about = report.getByTestId('report-message');
 	await expect(about).toContainText(vile);
-	await about.getByRole('button', { name: 'Delete message' }).tap();
-	const sure = page.getByRole('alertdialog', { name: 'Delete this message for everyone?' });
-	await sure.getByRole('button', { name: 'Confirm' }).tap();
+	await report
+		.getByTestId('report-actions')
+		.getByRole('button', { name: 'Delete what they wrote' })
+		.tap();
+	await sayWhy(page, 'Delete what they wrote?', 'Delete');
 	await expect(about).toContainText(`Deleted: ${vile}`);
 	await expect(bob.page.getByTestId('chat-lines')).not.toContainText(vile);
 	await context.close();

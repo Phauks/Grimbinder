@@ -304,6 +304,10 @@
 	bind:open={installApp.dialog}
 />
 <AdultDialog />
+<LazyDialog
+	load={() => import('#lib/features/account/NoticeDialog.svelte')}
+	open={!!account.user?.notices?.length}
+/>
 <!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
 <LazyDialog
 	load={() => import('#lib/features/account/IdentityDialog.svelte')}

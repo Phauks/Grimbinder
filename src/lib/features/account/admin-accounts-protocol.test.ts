@@ -13,20 +13,19 @@ describe('admin account paths (plan S27)', () => {
 	const legacy = 'a'.repeat(64);
 
 	it('reads back the paths it makes', () => {
-		expect(parseAdminAccountPath(adminAccountPath(id))).toEqual({ id });
 		expect(parseAdminAccountPath(adminAccountPath(legacy, 'sign-out'))).toEqual({
 			id: legacy,
 			action: 'sign-out'
 		});
-		expect(parseAdminAccountPath(adminAccountPath(id, 'remove-username'))).toEqual({
+		expect(parseAdminAccountPath(adminAccountPath(id, 'record'))).toEqual({
 			id,
-			action: 'remove-username'
+			action: 'record'
 		});
 	});
 
 	it('takes only account ids and known actions', () => {
 		expect(parseAdminAccountPath('/api/admin/accounts/find')).toBeUndefined();
-		expect(parseAdminAccountPath(`/api/admin/accounts/${id}/export`)).toBeUndefined();
+		expect(parseAdminAccountPath(`/api/admin/accounts/${id}`)).toBeUndefined();
 		expect(parseAdminAccountPath('/api/admin/accounts/not-an-id')).toBeUndefined();
 		expect(parseAdminAccountPath(`/api/account/${id}`)).toBeUndefined();
 	});

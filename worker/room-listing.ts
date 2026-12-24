@@ -12,12 +12,12 @@ import {
 } from '../src/lib/core/sync/public-games.ts';
 import type { RoomPreview, RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
-import { isAdult, userStub, type AccountEnv } from './account/objects.ts';
+import { isSuspended, publicPlayRefusal, userStub, type AccountEnv } from './account/objects.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import { socketAccount } from './room-accounts.ts';
 import { closeSocket, send } from './room-sockets.ts';
 
-const LISTING_KEY = 'listing';
+export const LISTING_KEY = 'listing';
 /** The listing host's username, looked up when they list, for their profile link. */
 const HOST_KEY = 'listing-host';
 /** That host's account, whose Storyteller rating shows beside its name while it shares one. */
@@ -25,14 +25,14 @@ const HOST_ACCOUNT_KEY = 'listing-host-account';
 /** The country the room was opened from (`Room.open`). */
 export const COUNTRY_KEY = 'country';
 
-interface ListingRoom {
+export interface ListingRoom {
 	ctx: DurableObjectState;
 	env: AccountEnv & { LIVE_GAMES: DurableObjectNamespace<LiveGameIndex> };
 }
 
 /**
  * Turns away a phone new to a listed room that isn't signed in (`sign-in`), whose account
- * hasn't said it is 18 or over (`age`), or that didn't
+ * hasn't said it is 18 or over (`age`) or is suspended (`suspended`), or that didn't
  * accept the listing's rules as they are now (`rules`, core/join-rules: `accepted` is the time
  * of the rules it accepted); true when it did. Members already in the room keep coming back.
  */
@@ -52,15 +52,29 @@ export async function refusesNewcomer(
 		closeSocket(ws, 4401, 'Sign in');
 		return true;
 	}
-	if (!(await isAdult(env, account))) {
-		send(ws, { type: 'refused', reason: 'age' });
-		closeSocket(ws, 4403, 'Age');
+	const refusal = await publicPlayRefusal(env, account);
+	if (refusal) {
+		send(ws, { type: 'refused', reason: refusal });
+		closeSocket(ws, 4403, refusal === 'age' ? 'Age' : 'Suspended');
 		return true;
 	}
 	if (acceptsJoinRules(listing.rules, accepted)) return false;
 	send(ws, { type: 'refused', reason: 'rules' });
 	closeSocket(ws, 4403, 'Rules');
 	return true;
+}
+
+/** Whether a suspended account is writing in a listed room, where strangers read it. */
+export async function writesSuspended(
+	{ ctx, env }: { ctx: DurableObjectState; env: AccountEnv },
+	ws: WebSocket
+): Promise<boolean> {
+	const account = socketAccount(ctx, ws);
+	return (
+		account !== undefined &&
+		(await ctx.storage.get(LISTING_KEY)) !== undefined &&
+		isSuspended(env, account)
+	);
 }
 
 /** What a listed room is called on Public games; undefined for one that isn't listed. */
@@ -92,9 +106,8 @@ export async function listingMessage(
 	const current = (await ctx.storage.get<PublicListing>(LISTING_KEY)) ?? null;
 	if (!account) return send(ws, { type: 'listing', listing: current, refused: 'sign-in' });
 	const now = Date.now();
-	if (!(await isAdult(env, account))) {
-		return send(ws, { type: 'listing', listing: current, refused: 'age' });
-	}
+	const refusal = await publicPlayRefusal(env, account);
+	if (refusal) return send(ws, { type: 'listing', listing: current, refused: refusal });
 	const checked = parseListing(listing, now);
 	if (!checked) return send(ws, { type: 'listing', listing: current, refused: 'invalid' });
 	// The same rules keep their time, so nobody accepts them again; changed ones are stamped now.
