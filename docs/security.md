@@ -4,16 +4,20 @@ What the server does to keep accounts safe, for whoever changes it. The numbers 
 
 ## Signing in
 
-- **By code or link.** Signing in emails a 6-digit code and a link, good for 10 minutes and once. An address gets at most 5 codes an hour.
+- **By code or link.** Signing in emails a 6-digit code and a link, good for 10 minutes and once. A new address gets a code alone. An address gets at most 5 codes an hour.
 - **Wrong codes.** 5 wrong ones end a code. After 10 in a day no code works for that address until the day is over; the emailed link still does, so nobody is locked out by someone else's guesses.
-- **By password**, for whoever sets one. It has 10 to 200 characters, any characters, with no rule about which. One that leaked from another site is refused, and so is one made of little more than the app's name, the email address or the username (`worker/account/password-check.ts`). After 10 wrong ones in an hour only a code or link works.
+- **By password**, which a new account must pick (accounts from before Dec 2026 may have none). It is checked before the code is sent but never kept with it: the code's own request brings it, so asking for a code to somebody else's address never sets their password. A code never changes the password of an account that is already there. It has 10 to 200 characters, any characters, with no rule about which. One that leaked from another site is refused, and so is one made of little more than the app's name, the email address or the username (`worker/account/password-check.ts`). After 10 wrong ones in an hour only a code or link works.
 - **Per device limits.** Asking for codes and trying passwords are also limited by network address (`ratelimits` in `wrangler.jsonc`).
 - Sign-in says whether an address has an account, so that it can show the right next step. Those lookups share the limit on asking for codes.
 
 ## Sessions
 
 - A session is a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie that only `/api` receives. The server keeps its SHA-256 hash.
-- It ends a year after signing in however much it is used, after 180 days unused, or after 12 hours without "Remember me". Signing in on a browser ends the session it had.
+- It ends a year after signing in however much it is used, after 180 days unused, or after 12 hours without "Remember me". Signing in again to the same account on a browser ends the session it had.
+- Up to five accounts can be signed in on a browser (Trevor, 2026-12-23). The one in use is in the cookie above. Each other one waits in a cookie of its own, `__Secure-session-<account ID>`, which only `/api/auth` receives, so no other route can act for it. Switching swaps the two and never counts as signing in or confirming it's you: each session keeps its own year, its days unused, its "Remember me" and its second step (`worker/account/cookies.ts`, `device-accounts.ts`).
+- A page sends the account it shows (`X-Account`, or `?as=` on a socket). A request for another account than the one in use counts as signed out, so a tab left open never writes to the wrong account.
+- Each account's stored things have a place of their own on the device (`src/lib/ui/storage-slot.ts`). Someone who can use the browser can still switch to any account signed in there.
+- Notifications go to a device only while the account's session on it lasts (`worker/friends/push-devices.ts`).
 - Account lists every session and can end each one. Changing the password ends the others.
 
 ## Confirm it's you

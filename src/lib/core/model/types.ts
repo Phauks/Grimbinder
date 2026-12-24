@@ -257,6 +257,8 @@ export interface Seat {
 	 * night starts. Absent once in play.
 	 */
 	notInPlay?: true;
+	/** Sat down once the game had started; how late players are treated is the game's (`latePlayers`). */
+	late?: true;
 	/**
 	 * Dealt a character that no one plays (a rule's `seats`: The Ballad of Seat 7,
 	 * https://beardytas.com/garden-of-djinn/the-ballad-of-seat-7/): the Storyteller makes its

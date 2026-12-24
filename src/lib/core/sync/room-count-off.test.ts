@@ -31,8 +31,7 @@ function table(...names: (string | undefined)[]): PublicGameState {
 			seatNumber: i + 1,
 			dead: false,
 			...(playerName ? { playerName } : {})
-		})),
-		today: { nominations: [], executions: [] }
+		}))
 	};
 }
 

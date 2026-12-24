@@ -383,6 +383,8 @@ export const settings = {
 	'settings.storage.icons': 'Stored character icons',
 	'settings.storage.iconsHelp':
 		"They download again when needed; the current script's straight away.",
+	'settings.storage.captions': 'Captions download',
+	'settings.storage.captionsHelp': 'Writes captions on this device. Get it again in a call.',
 	'settings.storage.app': 'Offline copy of the app',
 	'settings.storage.appHelp': 'Needed to open the app offline; replaced with each update.'
 } as const;

@@ -348,11 +348,15 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		noteWarned(this.sql, now);
 	}
 
-	/** The signed-in user for a session secret, or undefined when it isn't (or no longer) valid. */
+	/**
+	 * The signed-in user for a session secret, or undefined when it isn't (or no longer) valid.
+	 * `inUse` is false to look at a session without counting it as used.
+	 */
 	async authenticate(
 		secret: string,
 		now: number,
-		place?: DevicePlace
+		place?: DevicePlace,
+		inUse = true
 	): Promise<Authenticated | undefined> {
 		const user = this.user();
 		if (!user) return undefined;
@@ -377,7 +381,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			)
 			.toArray()[0];
 		if (!row) return undefined;
-		if (now - row.last_seen_at > SEEN_GRANULARITY_MS) {
+		if (inUse && now - row.last_seen_at > SEEN_GRANULARITY_MS) {
 			this.sql.exec('UPDATE sessions SET last_seen_at = ? WHERE id = ?', now, row.id);
 			noteUse(this.sql, now);
 			if (place) setPlace(this.sql, row.id, place);
@@ -415,6 +419,20 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	async enterSecondStep(code: string, session: string, now: number): Promise<SecondStepResult> {
 		return enterSecondStep(this.sql, code, session, now);
+	}
+
+	/** The sign-ins that still count, so a device signed out of is told nothing more. */
+	async liveSessions(now: number): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>(
+				`SELECT id FROM sessions WHERE last_seen_at >= ? AND created_at >= ?
+				AND (last_seen_at >= ? OR id NOT IN (SELECT id FROM short_session))`,
+				now - SESSION_IDLE_MS,
+				now - MAX_SESSION_MS,
+				now - SHORT_SESSION_IDLE_MS
+			)
+			.toArray()
+			.map(({ id }) => id);
 	}
 
 	async sessions(currentId: string): Promise<DeviceSession[]> {

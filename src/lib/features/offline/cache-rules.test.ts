@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FONT_IDS } from '#lib/core/data/fonts.ts';
+import { ENCODER } from '#lib/features/voice/captions/model-files.ts';
 import { THEMES } from '#lib/ui/themes/registry.ts';
 import {
 	FONTS_ON_USE,
@@ -47,6 +48,17 @@ describe('precached', () => {
 	it('leaves sound recordings for the devices that play them', () => {
 		expect(precached('/sounds/ambience/night-meadow.mp3')).toBe(false);
 		expect(precached('/ocr/eng.traineddata.gz')).toBe(false);
+	});
+
+	it('leaves what captions need to the people who download it', () => {
+		const runtime = '/_app/immutable/assets/ort-wasm-simd-threaded.abc.wasm';
+		expect(precached(ENCODER)).toBe(false);
+		expect(precached(runtime)).toBe(false);
+		expect(precached('/_app/immutable/workers/captions-model.worker-abc.js')).toBe(false);
+		// Its worker is a script like any other: kept once used.
+		expect(cachedOnUse('/_app/immutable/workers/captions-model.worker-abc.js')).toBe(true);
+		expect(cachedOnUse(ENCODER)).toBe(false);
+		expect(cachedOnUse(runtime)).toBe(false);
 	});
 
 	it('leaves out the Cloudflare headers file, which is never served', () => {

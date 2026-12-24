@@ -1,3 +1,4 @@
+import { hostPicksTeam } from '#lib/core/model/late-players.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { defaultAlignment } from '#lib/core/data/index.ts';
 import {
@@ -107,7 +108,10 @@ export const CHARACTERS_DECIDERS: Deciders<
 				[character.id, jinxed]
 			);
 		}
-		const typeDefault = defaultAlignment(character.type, rulesetOf(game.script));
+		// The host picks a late player's team where the game says so.
+		const typeDefault = hostPicksTeam(game, seat, character.type)
+			? undefined
+			: defaultAlignment(character.type, rulesetOf(game.script));
 		let alignment = command.alignment;
 		if (alignment === undefined && seat.characterId !== undefined) {
 			alignment = seat.alignment;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { typeJoins } from '#lib/core/model/selectors.ts';
+	import { isExiled } from '#lib/core/model/late-players.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -143,7 +143,8 @@
 	const seat = $derived(seatId === undefined ? undefined : game.seats[seatId]);
 	const number = $derived(seatId === undefined ? 0 : game.seating.indexOf(seatId) + 1);
 	const character = $derived(seat?.characterId ? characters.get(seat.characterId) : undefined);
-	const traveller = $derived(typeJoins(game, character?.type));
+	/** Exiled rather than executed, as the game treats its late players. */
+	const exiled = $derived(seatId !== undefined && isExiled(game, seatId, characters));
 	const title = $derived(seat ? (seat.playerName ?? t('common.seat', { number })) : '');
 	/** Custom tokens can look alike, so the type shows too (Trevor, 2026-10-22, plan L26). */
 	const metaLine = $derived(seatCharacterLine(character?.type, seat?.alignment, number));
@@ -232,7 +233,7 @@
 	// ── Status: Alive, or dead with its cause, in one drop-down (Trevor, 2026-11-02) ──
 	const statusText = $derived(
 		seat?.dead
-			? `Dead: ${causeLabel(seat.deathCause, characters, traveller)}`
+			? `Dead: ${causeLabel(seat.deathCause, characters, exiled)}`
 			: seat?.notInPlay
 				? t('common.notInPlay')
 				: 'Alive'
