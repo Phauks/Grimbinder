@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
+	import { showPicture } from '#lib/features/voice/show-picture.svelte.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -28,12 +29,6 @@
 		call.remote.find((m) => m.speaker === report?.memberId && m.kind === 'video')?.stream
 	);
 	const clock = $derived(new Intl.DateTimeFormat(locale.current, { timeStyle: 'short' }));
-
-	function attach(stream: MediaStream) {
-		return (el: HTMLMediaElement) => {
-			el.srcObject = stream;
-		};
-	}
 </script>
 
 <Dialog
@@ -61,7 +56,7 @@
 						muted
 						class:mirror={call.mirrored.includes(report.memberId)}
 						aria-label={t('voice.report.camera', { name: nameOf(report.memberId) })}
-						{@attach attach(live)}
+						{@attach showPicture(live)}
 					></video>
 				{:else}
 					<NoneState as="div" icon="cameraOff" text={t('none.picture')} />
