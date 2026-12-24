@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import { FILE_ROOM, HELPER_ASKS, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
+	import { TRIAL_DAYS } from '#lib/core/payments/trials.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
@@ -12,7 +13,6 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { payments } from './payments-client.ts';
 	import SubscribeSheet from './SubscribeSheet.svelte';
-	import { TRIAL_DAYS } from '#lib/core/payments/trials.ts';
 
 	// Plans, at /plans: Free Forever beside Pro as one table (Trevor, 2026-12-22: "make table
 	// matrix instead of cards"). Admins only until core/payments/plans.ts opens it.

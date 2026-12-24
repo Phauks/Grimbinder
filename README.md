@@ -107,6 +107,8 @@ People can choose to cover the payment fees, which is a second, higher price for
 
 Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts.
 
+The free trial of Pro (`src/lib/core/payments/trials.ts`, `worker/payments/trials.ts`) is 7 days with a card, then the monthly plan. It needs one more secret, `TRIAL_KEY`: any long random text, such as from `openssl rand -hex 32`. It turns email addresses and cards into codes that show who has had a trial without keeping either, so changing it lets everyone have one again. Without it a real site offers no trials. The var `TRIALS_A_MONTH` changes how many can start each month (100). Stripe sends no reminder before a trial this short, so the nightly job sends ours 2 days before the first payment, by email and in the app.
+
 Ending a plan early gives back what `src/lib/core/payments/refunds.ts` says: all of a payment for 14 days, a renewal's too, and after that the whole months left of a yearly one, with sales tax and covered fees included. It goes back to the card it came from, and Stripe emails the receipt.
 
 A sandbox's subscriptions are kept under another provider id, so they never count on a site that runs the live keys. Its card numbers are public, so on a real site only an admin can buy with one. Locally, `--var PAYMENT_PROVIDER:practice-test` sells pretend subscriptions with no other company involved.
