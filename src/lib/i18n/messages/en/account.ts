@@ -313,7 +313,8 @@ export const account = {
 	'account.notice.delete-message': 'We deleted something you wrote',
 	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
-	'account.notice.delete-recordingText': 'It is gone for everyone who was in it.',
+	'account.notice.delete-recordingText':
+		"It is gone from the app for everyone who was in it. If you downloaded a copy, please delete it and don't share it.",
 	'account.notice.end-listing': 'We took your game off Public games',
 	'account.notice.end-listingText': 'The game itself goes on.',
 	'account.notice.close-room': 'We closed your room',

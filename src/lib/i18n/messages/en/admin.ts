@@ -123,7 +123,8 @@ export const admin = {
 		'Their picture, pronouns, tag-line, details, links and flags go for good.',
 	'act.what.remove-username': 'Anyone can take it. The account keeps everything else.',
 	'act.what.delete-message': 'Gone for everyone who can see it.',
-	'act.what.delete-recording': 'The whole recording goes, for everyone in it.',
+	'act.what.delete-recording':
+		'The whole recording goes, for everyone in it. A copy its owner downloaded stays with them.',
 	'act.what.end-listing': 'The game goes on, off Public games.',
 	'act.what.close-room': 'Ends the game for everyone in it.',
 	'act.what.delete-account':
