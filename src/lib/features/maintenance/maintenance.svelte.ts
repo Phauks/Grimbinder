@@ -31,6 +31,8 @@ let seen = $state.raw<readonly string[]>(readSeen());
 const rooms = new SvelteSet<object>();
 /** It was closed when this page first heard: what the page loads at the start was refused. */
 let closedAtStart: boolean | undefined;
+/** How many answers told, closed or not. */
+let answers = 0;
 let heardAt = 0;
 let settledUntil = 0;
 let starting: ReturnType<typeof setTimeout> | undefined;
@@ -74,6 +76,7 @@ watchAnswers((answer) => {
 	const { origin, pathname } = new URL(answer.url);
 	if (origin !== location.origin || !pathname.startsWith('/api/')) return false;
 	const told = readMaintenance(answer.headers.get(MAINTENANCE_HEADER));
+	answers++;
 	heardAt = Date.now();
 	closedAtStart ??= told?.startsIn === 0;
 	if (heardAt > settledUntil) hear(told);
@@ -111,11 +114,11 @@ export const maintenance = {
 		hear(told);
 	},
 	/** Asks the server, and says whether it answered; without an answer, all stays as it was. */
-	ask: (): Promise<boolean> =>
-		fetchWithTimeout('/api/health').then(
-			() => true,
-			() => false
-		),
+	async ask(): Promise<boolean> {
+		const before = answers;
+		await fetchWithTimeout('/api/health').catch(() => undefined);
+		return answers > before;
+	},
 	inRoom(socket: object, here: boolean): void {
 		untrack(() => (here ? rooms.add(socket) : rooms.delete(socket)));
 	},

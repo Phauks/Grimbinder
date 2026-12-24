@@ -467,8 +467,7 @@
 
 			<StatRows {grimoire} seatId={seat.seatId} />
 
-			<!-- Who the Storyteller fakes this player as, any time in the game (Trevor, 2026-11-02),
-			     on every seat while the game has the Atheist's fake evil team (M26). -->
+			<!-- Who this player is faked as, for the Atheist's fake evil team (Trevor, 2026-11-02, M26). -->
 			{#if fakes}
 				<div class="row">
 					<span class="label" id={`fake-${seat.seatId}`}>Fake</span>
