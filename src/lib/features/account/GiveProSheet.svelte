@@ -3,6 +3,7 @@
 	import { act } from '#lib/features/admin/act-api.ts';
 	import { MAX_REASON } from '#lib/features/admin/act-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Combobox from '#lib/ui/primitives/Combobox.svelte';
@@ -92,7 +93,7 @@
 			onChange={(value) => (days = GIVEN_DAYS.find((each) => String(each) === value) ?? null)}
 		/>
 		<SearchField label={t('account.admin.findPeople')} bind:value={search} />
-		<div class="people">
+		<div class="people" {@attach moreGlow}>
 			<FilterOptions
 				legend={t('account.admin.people')}
 				hideLegend
