@@ -14,6 +14,7 @@ import {
 import type { PushMessage } from '../src/lib/core/sync/room-push.ts';
 import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
 import type { PushKind } from '../src/lib/features/friends/friends-protocol.ts';
+import { devicesToPush } from './friends/push-devices.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';
 import { pushToPhones } from './push.ts';
 
@@ -27,15 +28,20 @@ async function tell(
 ): Promise<void> {
 	await Promise.allSettled(
 		people.map(async (person) => {
-			const book = friendBook(env, person);
 			const to = new Map<string, PushAddress>();
 			for (const kind of kinds) {
 				// A kind the shared data Worker is too old for has no devices.
-				const found = await book.invitePushTargets(Date.now(), kind).catch(() => []);
+				const found = await devicesToPush(env, person, kind).catch(() => []);
 				for (const address of found) to.set(address.endpoint, address);
 			}
-			const gone = await pushToPhones(env, [...to], message, ttl);
-			if (gone.length) for (const kind of kinds) await book.dropPushDevices(gone, kind);
+			const gone = await pushToPhones(
+				env,
+				[...to].map(([endpoint, address]) => [endpoint, address, person]),
+				message,
+				ttl
+			);
+			if (gone.length)
+				for (const kind of kinds) await friendBook(env, person).dropPushDevices(gone, kind);
 		})
 	);
 }

@@ -33,9 +33,16 @@
 			it, the session ends when the browser closes, or after 12 hours unused.
 		</li>
 		<li>
-			Your password, only if you choose to set one (passwords are optional; a sign-in code always
-			works). It is stored only as a salted PBKDF2-SHA256 hash, never as the password itself. After
-			10 wrong passwords for one address in an hour, that address has to wait or use a code.
+			Up to five accounts can stay signed in on a browser. Anyone who can use it can see their email
+			addresses and switch between them without signing in again. What each account keeps there
+			stays on the device, also after you sign out of it, and its notifications keep arriving until
+			you sign out of it.
+		</li>
+		<li>
+			Your password, which you choose when you make your account (older accounts may have none, and
+			a sign-in code always works). It is stored only as a salted PBKDF2-SHA256 hash, never as the
+			password itself. After 10 wrong passwords for one address in an hour, that address has to wait
+			or use a code.
 		</li>
 		<li>
 			Your username, and the ones you changed it from. An old username stays yours for 90 days, so

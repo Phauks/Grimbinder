@@ -47,6 +47,8 @@ beforeEach(() => {
 	userId = crypto.randomUUID();
 	docs = new Map();
 	loseAnswer = false;
+	// A device nobody signed in on yet.
+	localStorage.removeItem('grim-games:slots:v1');
 	accountSync.register('game');
 	vi.spyOn(accountApi, 'sync').mockImplementation(async (request) => {
 		const response = structuredClone(answer(structuredClone(request)));

@@ -4,6 +4,7 @@
  * the next call opens it afresh. Each store keeps its records under keys given on write.
  */
 
+import { inPlace } from './storage-slot.ts';
 import { mediaChanged } from './media-index.ts';
 
 export interface IdbStore {
@@ -16,7 +17,7 @@ export function idbStore(dbName: string, storeName: string): IdbStore {
 	let db: Promise<IDBDatabase> | undefined;
 	function open(): Promise<IDBDatabase> {
 		db ??= new Promise((resolve, reject) => {
-			const request = indexedDB.open(dbName, 1);
+			const request = indexedDB.open(inPlace(dbName), 1);
 			request.onupgradeneeded = () => request.result.createObjectStore(storeName);
 			request.onsuccess = () => {
 				const opened = request.result;
