@@ -84,6 +84,7 @@ export class HostWaiting {
 	}
 
 	clear(): void {
+		this.#listener?.stopping?.();
 		this.on = this.inside = false;
 		this.people = [];
 	}

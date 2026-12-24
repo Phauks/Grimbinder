@@ -29,7 +29,7 @@
 	let { call, layout }: Props = $props();
 
 	const all = $derived(callFaces(facesOf(call), false));
-	const faces = $derived(arrangeFaces(all, call.pinned, call.order, call.spotlit));
+	const faces = $derived(arrangeFaces(all, call.placed.pinned, call.placed.order, call.spotlit));
 	// A tile scrolled out of the column gets no camera (Trevor, 2026-12-18: saving data).
 	function watched(speaker: string) {
 		return (node: HTMLElement) => {
@@ -44,7 +44,7 @@
 		};
 	}
 	const reorder = (id: string, onto: string) =>
-		call.arrange(
+		call.placed.arrange(
 			id,
 			onto,
 			faces.map((face) => face.id)
@@ -90,7 +90,7 @@
 			{/if}
 			<ul class="tiles">
 				{#each faces as face (face.id)}
-					{@const pinned = call.pinned.includes(face.id)}
+					{@const pinned = call.placed.pinned.includes(face.id)}
 					<li
 						data-pinned={pinned || undefined}
 						data-reorder-id={face.id}
@@ -112,7 +112,7 @@
 								label={t(pinned ? 'voice.call.unpin' : 'voice.call.pin', { name: nameOf(face) })}
 								aria-pressed={pinned}
 								data-testid="call-pin"
-								onclick={() => call.pin(face.id, !pinned)}
+								onclick={() => call.placed.pin(face.id, !pinned)}
 							/></span
 						>
 					</li>

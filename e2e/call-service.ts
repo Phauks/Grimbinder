@@ -26,15 +26,22 @@ export async function withCallService(
 			const waiting = whole.type === 'waiting-voice';
 			return { message: waiting ? whole.message! : whole, waiting };
 		};
+		// The room says so to every message of a call; a call service answers each `voice-ready`.
+		const asked = { room: 0, waiting: 0 };
 		room.onMessage((data) => {
 			const { message, waiting } = read(data);
-			if (message.type === 'voice-unavailable') say({ type: 'voice-ice', iceServers: [] }, waiting);
-			else if (message.type !== 'voice-error') phone.send(data);
+			if (message.type === 'voice-unavailable') {
+				const call = waiting ? 'waiting' : 'room';
+				if (asked[call] === 0) return;
+				asked[call]--;
+				say({ type: 'voice-ice', iceServers: [] }, waiting);
+			} else if (message.type !== 'voice-error') phone.send(data);
 		});
 		phone.onMessage((data) => {
 			const { message, waiting } = read(data);
 			if (message.type.startsWith('voice-'))
 				sent.push(`${waiting ? 'waiting' : 'room'} ${message.type}`);
+			if (message.type === 'voice-ready') asked[waiting ? 'waiting' : 'room']++;
 			if (message.type === 'voice-join') {
 				onJoin?.(message as CallJoin & { type: string });
 				say({ type: 'voice-joined' }, waiting);
