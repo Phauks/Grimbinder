@@ -101,7 +101,8 @@
 <style>
 	/* Three rows (ON_NOW_ROWS) whatever has arrived, so what is under it on a phone stays put. */
 	.rows {
-		min-height: calc(3 * (2.5 * var(--icon-size) + 2 * var(--space-2)));
+		--lines: 2px; /* px-ok: the hairlines between the rows */
+		min-height: calc(3 * (2.5 * var(--icon-size) + 2 * var(--space-2)) + var(--lines));
 	}
 	.title,
 	.line {
