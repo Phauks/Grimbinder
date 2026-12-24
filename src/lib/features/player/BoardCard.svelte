@@ -88,7 +88,7 @@
 		flex-direction: column;
 		width: min(21rem, 52vw);
 		max-height: var(--board-card-room, 80dvh);
-		padding: 0 var(--space-2) var(--space-4) var(--space-4);
+		padding: 0 var(--space-2) 0 var(--space-4);
 		border: 1px solid var(--heading);
 		border-radius: var(--radius-lg);
 		background: var(--surface-raised);
@@ -109,14 +109,15 @@
 	}
 	.content {
 		min-height: 0;
-		padding-inline-end: var(--space-2);
+		/* The bottom's space is inside, so a button's touch area at the end isn't more to scroll. */
+		padding: 0 var(--space-2) var(--space-4) 0;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}
 	@media (max-width: 40rem) {
 		.board-card {
 			width: 11.5rem;
-			padding: 0 var(--space-1) var(--space-3) var(--space-3);
+			padding: 0 var(--space-1) 0 var(--space-3);
 		}
 		/* Room for the speaker beside the name; a question stays narrow, clear of the seats. */
 		.reads {
