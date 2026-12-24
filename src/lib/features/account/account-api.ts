@@ -6,6 +6,7 @@ import { NOTICE_SEEN_API } from './notices.ts';
 import type { RatingProgress } from '#lib/core/feedback/index.ts';
 import { HELPER_API } from '#lib/core/helper/helper.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { FILES_PATH } from './account-files.ts';
 import { ACCOUNT_HEADER } from './account-protocol.ts';
@@ -81,6 +82,11 @@ export async function call<T>(
 	body?: unknown,
 	headers: Record<string, string> = {}
 ): Promise<T> {
+	if (inSampleFrame()) {
+		const { answerSample, PASS } = await import('#lib/features/showcase/samples/answers.ts');
+		const answer = answerSample(path, method, body);
+		if (answer !== PASS) return answer as T;
+	}
 	let response: Response;
 	let data: unknown;
 	try {

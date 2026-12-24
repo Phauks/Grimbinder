@@ -107,6 +107,15 @@ export class RoomSounds {
 
 	/** The table last followed, to play once the player says yes. */
 	#table: PublicGameState | undefined;
+	/** The players are apart, as online (`hearsAmbience`). */
+	#apart = false;
+
+	/** Says whether the room's call has voice, here or on Discord: its players are apart then. */
+	hearApart(apart: boolean): void {
+		if (apart === this.#apart) return;
+		this.#apart = apart;
+		if (this.#table) this.follow(this.#table);
+	}
 
 	/**
 	 * A player's phone plays the Storyteller's sounds only once its player said yes (Trevor,
@@ -138,7 +147,7 @@ export class RoomSounds {
 		const sound = parsePublicSound(table?.sound);
 		const heard = !!sound && this.#allowed() && hearsSound(sound.on, this.#listener);
 		const cue =
-			sound && this.#allowed() && hearsAmbience(sound.on, this.#listener)
+			sound && this.#allowed() && hearsAmbience(sound.on, this.#listener, this.#apart)
 				? sound.ambience
 				: undefined;
 		if (cue) this.#askForTap();

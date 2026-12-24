@@ -13,6 +13,10 @@ import {
 	GROUP_CREATE_API,
 	GROUP_DECLINE_API,
 	GROUP_DELETE_API,
+	GROUP_DISCORD_CHANNELS_API,
+	GROUP_DISCORD_CONNECT_API,
+	GROUP_DISCORD_DISCONNECT_API,
+	GROUP_DISCORD_SET_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
 	GROUP_MEMBERS_API,
@@ -25,6 +29,8 @@ import {
 	GROUP_SET_RULES_API,
 	GROUPS_API,
 	type GroupChangeResponse,
+	type GroupDiscordChannels,
+	type GroupDiscordPage,
 	type GroupMembersResponse,
 	type GroupPreviewResponse,
 	type GroupRoomRequest,
@@ -108,6 +114,26 @@ export const groups = {
 	/** This account's notifications of the group's new games, on or off. */
 	async notify(code: string, notify: boolean): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_NOTIFY_API, 'POST', { code, notify }));
+	},
+	/** To Discord's own page, where the owner adds the bot to a server; it sends them back. */
+	async connectDiscord(code: string): Promise<void> {
+		location.assign(
+			(await call<GroupDiscordPage>(GROUP_DISCORD_CONNECT_API, 'POST', { code })).url
+		);
+	},
+	/** The channels the bot can post in. */
+	async discordChannels(code: string): Promise<GroupDiscordChannels['channels']> {
+		return (await call<GroupDiscordChannels>(GROUP_DISCORD_CHANNELS_API, 'POST', { code }))
+			.channels;
+	},
+	async setDiscord(
+		code: string,
+		change: { channel?: string; open?: boolean; scheduled?: boolean }
+	): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_DISCORD_SET_API, 'POST', { code, ...change }));
+	},
+	async disconnectDiscord(code: string): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_DISCORD_DISCONNECT_API, 'POST', { code }));
 	},
 	/** The group's members and requests to join, for its owner. */
 	members(code: string): Promise<GroupMembersResponse> {
