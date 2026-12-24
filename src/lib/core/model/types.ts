@@ -417,7 +417,8 @@ export type DayEntry =
 	| {
 			kind: 'nomination';
 			entryId: DayEntryId;
-			nominator: SeatId;
+			/** Left out when the Storyteller nominated (`storytellerNominates`, the Bishop). */
+			nominator?: SeatId;
 			nominee: SeatId;
 			chosen?: SeatId;
 			/** Who voted, when the Storyteller recorded it (`RecordVotes`, M9a). */
