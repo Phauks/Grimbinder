@@ -15,14 +15,16 @@ import {
 import { CALL, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
 import { STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import type { VoiceCall } from '../voice-call.svelte.ts';
 import { Typists } from './typists.svelte.ts';
 import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
 
 /** Each chat keeps at most this many messages on the device. */
 const CHAT_KEPT = 200;
 
-/** The room chat's id, as in chat/conversations.ts. */
+/** The room chat's id, and the waiting room's, as in chat/conversations.ts. */
 const ROOM = 'room';
+const WAITING = 'waiting';
 
 /** What the room's view of the call says this device may write. */
 interface ChatAllowed {
@@ -68,6 +70,13 @@ export abstract class CallChat {
 	 * by the screen that has the room.
 	 */
 	desk = $state.raw<StorytellerDesk>();
+	/** It is the waiting room's call (core/sync/room-waiting.ts), not the room's own. */
+	waitingRoom = $state.raw(false);
+	/**
+	 * On the Storyteller's device while the waiting room is on: the other of the two calls, whose
+	 * chats show beside this one's.
+	 */
+	beside = $state.raw<VoiceCall>();
 	/** Private chats, the Storyteller chat among them, by the other person's speaker id. */
 	get privateChats(): Record<string, readonly ChatLine[]> {
 		return { ...this.relayedChats, ...this.desk?.chats };
@@ -100,11 +109,16 @@ export abstract class CallChat {
 		return read;
 	}
 
-	/** Who types now, by chat id: `room`, `spectators`, or the other person's speaker id. */
+	/** The id of this call's own chat in the list. */
+	get #roomChat(): string {
+		return this.waitingRoom ? WAITING : ROOM;
+	}
+
+	/** Who types now, by chat id: this call's own, `spectators`, or the other's speaker id. */
 	readonly typists = new Typists((chat, stop) =>
 		this.sendChat({
 			type: 'voice-chat-typing',
-			...(chat === SPECTATORS ? { channel: SPECTATORS } : chat !== ROOM && { to: chat }),
+			...(chat === SPECTATORS ? { channel: SPECTATORS } : chat !== this.#roomChat && { to: chat }),
 			...(stop && { stop: true })
 		})
 	);
@@ -225,7 +239,10 @@ export abstract class CallChat {
 			case 'voice-chat': {
 				const line = chat.message;
 				const partner = this.you && privatePartner(line, this.you);
-				this.typists.remove(partner || (line.scope === SPECTATORS ? SPECTATORS : ROOM), line.from);
+				this.typists.remove(
+					partner || (line.scope === SPECTATORS ? SPECTATORS : this.#roomChat),
+					line.from
+				);
 				if (partner)
 					this.relayedChats = {
 						...this.relayedChats,
@@ -238,7 +255,7 @@ export abstract class CallChat {
 			}
 			case 'voice-chat-typing':
 				this.typists[chat.stop ? 'remove' : 'add'](
-					chat.chat === 'private' ? chat.from : chat.chat,
+					chat.chat === 'private' ? chat.from : chat.chat === ROOM ? this.#roomChat : chat.chat,
 					chat.from
 				);
 				return true;
