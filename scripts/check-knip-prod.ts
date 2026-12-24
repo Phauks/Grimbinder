@@ -21,8 +21,6 @@ export const TESTS_ONLY_TODO: readonly string[] = [
 	'src/lib/core/modes/builder.ts: issuesAt',
 	'src/lib/core/modes/builder.ts: knownType',
 	'src/lib/core/rules/day/day-timer.ts: dayTimers.reset',
-	'src/lib/core/rules/game-clock.ts: gameClock.formatGameLength',
-	'src/lib/core/rules/game-clock.ts: gameClock.gameLength',
 	'src/lib/core/rules/jinxes/jinxes.ts: jinxedWith',
 	'src/lib/core/rules/night/info/answers.ts: answerCauses',
 	'src/lib/core/rules/night/info/picker.ts: truthfulFirst',
