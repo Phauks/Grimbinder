@@ -13,14 +13,19 @@ export async function withCallService(
 ): Promise<void> {
 	await page.routeWebSocket(/\/api\/room/, (phone) => {
 		const room = phone.connectToServer();
+		// The room says so to every message of a call; a call service answers each `voice-ready`.
+		let asked = 0;
 		room.onMessage((data) => {
 			const { type } = JSON.parse(String(data)) as { type: string };
-			if (type === 'voice-unavailable')
+			if (type === 'voice-unavailable') {
+				if (asked === 0) return;
+				asked--;
 				phone.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
-			else if (type !== 'voice-error') phone.send(data);
+			} else if (type !== 'voice-error') phone.send(data);
 		});
 		phone.onMessage((data) => {
 			const message = JSON.parse(String(data)) as { type: string } & CallJoin;
+			if (message.type === 'voice-ready') asked++;
 			if (message.type === 'voice-join') {
 				onJoin?.(message);
 				phone.send(JSON.stringify({ type: 'voice-joined' }));
