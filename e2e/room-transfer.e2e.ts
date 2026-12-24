@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { openPlayerSheet, sessionSection } from './players.ts';
+import { playerAction, sessionSection } from './players.ts';
 
 // Room transfer (Trevor, 2026-10-28): "Storyteller A can transfer the rights of hosting the
 // room to storyteller B so that people don't have to rejoin". The board's ⋯ > Room transfer
@@ -180,8 +180,7 @@ test('Make Storyteller hands the game to a player, who accepts on their own phon
 	await phone.keyboard.press('Escape');
 	await expect(page.getByTestId('status-players')).toHaveText('1 player');
 	await page.goto(board);
-	await openPlayerSheet(page, 'Alex');
-	await page.getByTestId('make-storyteller').tap();
+	await playerAction(page, 'Alex', 'Make Storyteller');
 	const sure = page.getByRole('alertdialog', { name: 'Make Storyteller' });
 	await expect(sure).toContainText('Alex');
 	await sure.getByRole('button', { name: 'Confirm' }).tap();

@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test';
-import {
-	closePane,
-	openPlayers,
-	openPlayerSheet,
-	sessionSection,
-	storytellerPane
-} from './players.ts';
-import { messageStoryteller, words } from './storyteller-chat.ts';
+import { closePane, openPlayers, sessionSection } from './players.ts';
+import { messageStoryteller, playerChat, words } from './storyteller-chat.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 
@@ -47,16 +41,9 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 	).not.toContainText(['Alex']);
 	const spectators = players.getByTestId('room-spectators');
 	await expect(spectators.getByTestId('room-player')).toHaveText([/Alex\s*No seat/]);
-	await expect(
-		spectators
-			.getByTestId('room-player')
-			.filter({ hasText: 'Alex' })
-			.getByTestId('room-player-waiting')
-	).toHaveText('1');
 	await closePane(page);
-	// Their sheet opens their chat with the Storyteller, which has it.
-	await (await openPlayerSheet(page, 'Alex')).getByTestId('player-chat').tap();
-	const thread = storytellerPane(page).getByTestId('chat-thread');
+	// Their chat with the Storyteller has it.
+	const thread = await playerChat(page, 'Alex');
 	await expect(words(thread, 'Can I watch from here?')).toBeVisible();
 
 	// The Storyteller turns them off in Game settings (Trevor, 2026-11-16): the spectator may not send now.
@@ -76,7 +63,7 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 	await expect(allow).toBeChecked();
 	await expect(chat.getByRole('textbox')).toBeEnabled();
 	// What they sent stays.
-	await (await openPlayerSheet(page, 'Alex')).getByTestId('player-chat').tap();
+	await playerChat(page, 'Alex');
 	await expect(words(thread, 'Can I watch from here?')).toHaveCount(1);
 	await closePane(page);
 	await phone.context().close();

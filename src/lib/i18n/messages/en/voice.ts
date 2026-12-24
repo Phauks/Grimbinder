@@ -214,7 +214,6 @@ export const voice = {
 	'voice.noise.offHint': 'For music',
 	'voice.health.reconnecting': 'Reconnecting to the call.',
 	'voice.health.hear': 'Hear the others',
-	'voice.moderation.menu': '{name} in the call',
 	'voice.moderation.mute': 'Mute',
 	'voice.moderation.unmute': 'Unmute',
 	'voice.moderation.cameraOff': 'Turn off camera',
@@ -237,7 +236,6 @@ export const voice = {
 	'voice.report.explain':
 		'The {Host} sees the camera and decides whether it stays on. They are never told who reported it.',
 	'voice.report.title': 'Reported camera',
-	'voice.report.list': 'Reported cameras',
 	'voice.report.count': {
 		one: 'Reported by {count} player',
 		other: 'Reported by {count} players'

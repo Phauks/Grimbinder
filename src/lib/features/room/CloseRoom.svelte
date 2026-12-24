@@ -1,0 +1,31 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import { roomHost } from './host.svelte.ts';
+
+	/**
+	 * Close room, in the Session of a room with no Storyteller's board (Trevor, 2026-12-24:
+	 * "Needs to be a way to close a room from session"): the Room and every party game, on the
+	 * device that runs it. Asks first, sends everyone out and goes to Home.
+	 */
+	let { text }: { text: string } = $props();
+	const host = roomHost();
+	let asking = $state(false);
+</script>
+
+<Button variant="danger" icon="close" disabled={!host.code} onclick={() => (asking = true)}
+	>{t('room.lobby.close')}</Button
+>
+<ConfirmDialog
+	bind:open={asking}
+	title={t('room.lobby.closeTitle')}
+	description={text}
+	danger
+	onConfirm={() => {
+		host.close();
+		void goto(resolve('/'));
+	}}
+/>

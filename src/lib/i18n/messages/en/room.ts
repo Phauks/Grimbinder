@@ -59,6 +59,7 @@ export const room = {
 	'room.lobby.leaveText': 'The room’s code lets you back in.',
 	'room.lobby.close': 'Close room',
 	'room.lobby.closeTitle': 'Close the room for everyone?',
+	'room.lobby.closeGame': 'Every device leaves the room and the game in it ends.',
 	'room.lobby.closeText': 'To leave it open, make someone else the {Host} first.',
 	// A party game's lobby (features/room/PartyLobby.svelte), the same for every game
 	'room.party.players': 'Players',
@@ -121,12 +122,14 @@ export const room = {
 	},
 	'room.players.where': '{seat} · {state}',
 	'room.players.phone': 'Device: {state}',
+	'room.players.putOut': 'Remove from room',
+	'room.players.putOutConfirm': 'Remove this player from the room?',
+	'room.players.putOutBody': 'Their device leaves the room. The room’s code lets them back in.',
 	'room.players.remove': 'Block',
 	'room.players.removeConfirm': 'Block this player from the room?',
 	'room.players.removeBody':
 		'Their device leaves the room and can’t join again this game unless you let them back in.',
-	'room.players.removeSeated':
-		'Their device leaves the room and can’t join again unless you let them back in. The game may wait for their seat: a new game goes on without them.',
+	'room.players.removeSeated': 'The game may wait for their seat: a new game goes on without them.',
 	'room.players.spectator': 'Spectator',
 	'room.players.removed': 'Blocked',
 	'room.players.unblock': 'Unblock',
@@ -451,7 +454,8 @@ export const room = {
 	'room.role.team': 'You are {team}',
 	// Grim view (Specters): the whole grimoire, live, on the phones the Storyteller picks
 	'room.watch.title': 'Grim view',
-	'room.watch.hint': 'This device sees the whole grimoire, live.',
+	'room.watch.stop': 'Stop Grim view',
+	'room.watch.has': 'Has Grim view',
 	'room.watch.askTitle': 'Share the grimoire?',
 	'room.watch.askBody':
 		'They see the whole grimoire on their device, live: every seat’s character and reminders. Everyone with Grim view gets the same.',

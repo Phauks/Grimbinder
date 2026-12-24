@@ -7,6 +7,7 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import jsQR from 'jsqr';
+import { openPane } from './players.ts';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -352,6 +353,18 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	await expect(bob).toHaveURL(new RegExp(`/two-rooms#${code}$`));
 	for (const name of ['Ann', 'Bob'])
 		await expect(page.getByTestId('two-rooms-lobby')).toContainText(name);
+
+	// The game's Session closes the room for everyone (Trevor, 2026-12-24: "a way to close a room
+	// from session"); a player's has no such button.
+	await openPane(bob, 'Session');
+	await expect(bob.getByRole('button', { name: 'Close room' })).toHaveCount(0);
+	await (await openPane(page, 'Session')).getByRole('button', { name: 'Close room' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Close the room for everyone?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(bob.getByRole('alert')).toHaveText('The Storyteller closed this room.');
 });
 
 test('a game on its own screen goes back to the Room, with it still picked', async ({ page }) => {

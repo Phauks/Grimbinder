@@ -7,7 +7,7 @@
 
 	/**
 	 * The people in the Room, in the pane's Players view: your own name with a pencil, and on
-	 * the device that runs the room a ⋯ beside everyone else, with Make Storyteller first.
+	 * the device that runs the room a ⋯ beside everyone else, with Make Storyteller last.
 	 */
 	interface Props {
 		room: RoomBefore;
@@ -46,6 +46,7 @@
 			value: 'storyteller',
 			icon: 'transfer',
 			label: t('room.lobby.make'),
+			divider: true,
 			disabled: room.playing || person.id === room.storyteller,
 			onSelect: () => {
 				chosen = person;

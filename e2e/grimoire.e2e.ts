@@ -4219,8 +4219,7 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 	await expect(cards.first().getByRole('button', { name: 'Hide contents' })).toHaveCount(0);
 	await page.screenshot({ path: `test-results/game-notes-${test.info().project.name}.png` });
 
-	// A player's row on Players holds their controls and messages, not notes (Trevor,
-	// 2026-11-19: "Turn player players into just messages").
+	// A player's row on Players has no notes (Trevor, 2026-11-19).
 	const players = await openPlayers(page);
 	await expect(players.getByTestId('room-player')).toHaveCount(8);
 	// Closed, Players counts its players (Trevor, 2026-11-01).
@@ -4229,11 +4228,8 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 	await expect(list.getByTestId('section-count')).toHaveText('8');
 	await list.tap();
 	const ana = players.getByTestId('room-player').filter({ hasText: 'Ana' });
-	await ana.getByRole('button').first().tap();
-	const player = ana.getByTestId('room-player-sheet');
-	await expect(player).toHaveAttribute('data-seat', /.+/);
-	await expect(player.getByTestId('new-note')).toHaveCount(0);
-	await expect(player.getByRole('button', { name: /^Notes/ })).toHaveCount(0);
+	await expect(ana).toHaveAttribute('data-seat', /.+/);
+	await expect(ana.getByRole('button', { name: /^Notes/ })).toHaveCount(0);
 	await closePane(page);
 
 	await expect(seatLabelled(page, 'Seat 1: Ana, no character, has a note')).toBeAttached();

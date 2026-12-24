@@ -20,23 +20,25 @@
 
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
-	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import HandMark from '#lib/features/voice/HandMark.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import { callEntries } from '#lib/features/voice/moderation/call-entries.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { roomHost } from './host.svelte.ts';
+	import { putOut } from './host-seating.ts';
 	import PlayerDisc, { type Phone } from './PlayerDisc.svelte';
+	import PutOutDialog from './PutOutDialog.svelte';
 	import RemovedPlayers from './RemovedPlayers.svelte';
 
 	/**
 	 * The people in a room with no Storyteller's list of its own, in the pane's Players view: the
 	 * Room before a game (RoomPeople) and every party game (TablePeople). On the device that runs
-	 * the room each other person has a ⋯ with Mute and Block, after whatever the screen adds.
+	 * the room each other person has the ⋯ a Storyteller's Players has: the call, Remove from room and
+	 * Block, then whatever the screen adds.
 	 */
 	interface Props {
 		people: readonly Person[];
@@ -46,27 +48,16 @@
 		hosting: boolean;
 		/** Changes this device's own name; none where names are fixed. */
 		onRename?: () => void;
-		/** The screen's own entries for a person, first in their ⋯. */
+		/** The screen's own entries for a person, last in their ⋯. */
 		more?: (person: Person) => MenuEntry[];
-		/** What Block says before it is done. */
-		blockText?: string;
+		/** What else putting someone out does to the game. */
+		putOutNote?: string;
 		testid: string;
 	}
-	let {
-		people,
-		me,
-		hosting,
-		onRename,
-		more,
-		blockText = t('room.players.removeBody'),
-		testid
-	}: Props = $props();
+	let { people, me, hosting, onRename, more, putOutNote, testid }: Props = $props();
 
-	let chosen = $state.raw<Person>();
-	let blocking = $state(false);
+	let out = $state<PutOutDialog>();
 	const gameCall = gameCallOf();
-	const call = $derived(gameCall?.call);
-	const muted = (id: string) => !!call && !!heldOf(call.moderation, id).muted;
 </script>
 
 {#if people.length}
@@ -93,33 +84,9 @@
 					<Menu
 						label={t('room.lobby.more', { name: person.name })}
 						items={[
-							...(call?.hands.includes(person.id)
-								? [
-										{
-											value: 'lower-hand',
-											icon: 'callHand' as const,
-											label: t('voice.hand.lowerTheirs'),
-											onSelect: () => call.lowerHand(person.id)
-										}
-									]
-								: []),
-							...(more?.(person) ?? []),
-							{
-								value: 'mute',
-								icon: 'micOff',
-								label: muted(person.id) ? t('voice.moderation.unmute') : t('voice.moderation.mute'),
-								disabled: !call?.on,
-								onSelect: () => call?.moderate(person.id, 'mute', !muted(person.id))
-							},
-							{
-								value: 'block',
-								icon: 'remove',
-								label: t('room.players.remove'),
-								onSelect: () => {
-									chosen = person;
-									blocking = true;
-								}
-							}
+							...callEntries(gameCall?.call, person.id),
+							...(out?.entries(person.id, person.name) ?? []),
+							...(more?.(person) ?? [])
 						]}
 					/>
 				{/if}
@@ -131,12 +98,10 @@
 {/if}
 {#if hosting}<RemovedPlayers />{/if}
 
-<ConfirmDialog
-	bind:open={blocking}
-	title={t('room.players.removeConfirm')}
-	description={blockText}
-	danger
-	onConfirm={() => chosen && roomHost().send({ type: 'remove', memberId: chosen.id })}
+<PutOutDialog
+	bind:this={out}
+	note={putOutNote}
+	onConfirm={(id, block) => void putOut(roomHost(), id, block)}
 />
 
 <style>
