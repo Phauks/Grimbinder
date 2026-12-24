@@ -13,6 +13,7 @@
 	import { showsMadeFont } from '#lib/ui/preferences.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ReadAloudButton from '#lib/ui/primitives/ReadAloudButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 
@@ -47,6 +48,7 @@
 		height = $bindable(0)
 	}: Props = $props();
 
+	let cardEl = $state<HTMLElement>();
 	const source = $derived(info.from ? characterOf(info.from) : undefined);
 	const fontOf = (font: FontId | undefined) =>
 		font && FONT_IDS.includes(font) && showsMadeFont(preferences.current, 'heading')
@@ -66,6 +68,8 @@
 
 <section
 	class="night-info"
+	class:reads={preferences.current.readAloud}
+	class:shows={info.kind === 'cards'}
 	class:wide={info.kind === 'cards' && info.cards.some((c) => c.characters)}
 	aria-label={t('day.storyteller')}
 	aria-live="polite"
@@ -79,14 +83,18 @@
 				characterId={source.id}
 				character={source}
 			/>{:else}<span>{t('day.storyteller')}</span>{/if}
-		{#if info.kind === 'cards'}<IconButton
-				icon="close"
-				label={t('common.close')}
-				onclick={onClose}
-			/>{/if}
+		<!-- Only the card itself is announced as it changes. -->
+		<span class="corner" aria-live="off">
+			<ReadAloudButton target={cardEl} subject={JSON.stringify(info)} secret />
+			{#if info.kind === 'cards'}<IconButton
+					icon="close"
+					label={t('common.close')}
+					onclick={onClose}
+				/>{/if}
+		</span>
 	</header>
 	{#if info.kind === 'ask'}
-		<div class="card">
+		<div class="card" bind:this={cardEl}>
 			<strong class="title">{t('show.send.choosePlayers', { count: info.count })}</strong>
 			<span class="players">
 				{#each Array.from({ length: info.count }, (_, i) => picked[i]) as seatId, i (i)}
@@ -107,7 +115,7 @@
 			>
 		</div>
 	{:else}
-		<div class="cards" {@attach moreGlow}>
+		<div class="cards" bind:this={cardEl} {@attach moreGlow}>
 			{#each info.cards as card, i (i)}
 				<div class="card" data-nowrap={card.nowrap} style={fontStyle(card.font)}>
 					{#if card.title}<strong class="title"><InfoTokenText text={card.title} /></strong>{/if}
@@ -164,6 +172,9 @@
 		min-height: var(--tap-target);
 		color: var(--on-surface-muted);
 		font-size: 0.95rem;
+	}
+	.corner {
+		display: flex;
 	}
 	.cards {
 		display: grid;
@@ -246,7 +257,15 @@
 		.card {
 			gap: var(--space-2);
 		}
-		.wide {
+		/* Room for the speaker beside the name; a question stays narrow, clear of the seats. */
+		.reads {
+			width: 13rem;
+		}
+		.reads.shows {
+			width: 15.5rem;
+		}
+		.wide,
+		.wide.reads {
 			width: calc(100vw - 2 * var(--space-4));
 		}
 		.token {
