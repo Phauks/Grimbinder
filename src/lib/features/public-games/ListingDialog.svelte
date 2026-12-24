@@ -47,10 +47,21 @@
 	let draft = $state<ListingDraft>(readListingDraft());
 	let listed = $state(false);
 
-	// Each time it opens, and only then: the room sends its listing again when it reconnects, as it
-	// does once someone signs in, and what they had typed must stay.
+	// Each time it opens, and again when the room says its listing, until something is changed here:
+	// the room says it on every connect, as after signing in, and what was typed must stay.
+	let filled: string | undefined;
+	const shown = () => JSON.stringify([draft, listed, rulesValue]);
 	$effect(() => {
-		if (open) untrack(fill);
+		if (!open) {
+			filled = undefined;
+			return;
+		}
+		void host.listing.current;
+		untrack(() => {
+			if (filled !== undefined && filled !== shown()) return;
+			fill();
+			filled = shown();
+		});
 	});
 	function fill(): void {
 		const next = readListingDraft();
@@ -116,7 +127,9 @@
 		if (rulesText) kept.listing.rules = { ...rulesValue, text: rulesText, at: Date.now() };
 		else delete kept.listing.rules;
 		writeListingDraft(kept);
-		if (inGame && !host.listing.set(listed ? draftListing(kept, Date.now()) : null)) {
+		const sent = !inGame || host.listing.set(listed ? draftListing(kept, Date.now()) : null);
+		// Just signed in, the room is connecting as this account and hears it in a moment.
+		if (!sent && host.status !== 'connecting') {
 			toast(t('public-games.listOffline'));
 		}
 		open = false;
