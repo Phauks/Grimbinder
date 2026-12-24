@@ -1,7 +1,7 @@
 /**
  * The format guide's sections, drawn from the setup specs (`setup-spec.ts`): each section's
  * fields and kinds, with their wording, whether they are required and the values they take.
- * The guide on Import, its export and the Mode builder's form all read these.
+ * The guide on Import, its export and the Game designer's form all read these.
  */
 import type { FieldSpec, ObjectField } from '#lib/core/data/field-spec.ts';
 import { aboutOf } from '#lib/core/data/guide-texts.ts';

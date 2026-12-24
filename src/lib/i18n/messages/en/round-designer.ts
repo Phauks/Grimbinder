@@ -1,5 +1,5 @@
 /**
- * The Game designer's screens of a round (src/lib/features/mode-builder/rounds), for the games
+ * The Game designer's screens of a round (src/lib/features/game-designer/rounds), for the games
  * of questions, places, quick guesses and made-up answers. What every game the app runs has is
  * in `table-designer.ts`; each kind's test steps and checks are in `round-tests.ts`.
  */

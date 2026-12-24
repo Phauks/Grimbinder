@@ -87,7 +87,7 @@ export function checkGames(
 }
 
 /**
- * A game of one's own (`GameFile`, made in the Mode builder) as the ruleset a script carries
+ * A game of one's own (`GameFile`, made in the Game designer) as the ruleset a script carries
  * (`_meta.game`) and play reads: its header, every part, its info token cards and its fonts. Where its rules come from is its
  * first source, or nothing when no page describes it.
  */

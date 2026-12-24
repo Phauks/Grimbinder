@@ -1,6 +1,6 @@
 /**
  * The characters a game offers to the builders (Trevor, 2026-12-18: the Script builder,
- * Character builder, Mode builder and Character analyzer each "choose the game it is built
+ * Character builder, Game designer and Character analyzer each "choose the game it is built
  * for"). Blood on the Clocktower's are TPI's characters; another game's are the ones its bundled
  * scripts write, as a script's own characters, so they keep their game's words and rules.
  */

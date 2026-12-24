@@ -186,7 +186,7 @@
 	/* The room map's blockers under the seats (RoomMapLayer): faint, so seats stay in front. */
 	--blocker-fill: color-mix(in srgb, var(--on-surface) 6%, transparent);
 	--blocker-edge: color-mix(in srgb, var(--on-surface) 18%, transparent);
-	/* A bordered block over the page background (the Mode builder's tables and output). */
+	/* A bordered block over the page background (the Game designer's tables and output). */
 	--panel-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The glow round a seat token being picked or dragged. */
 	--focus-glow: color-mix(in srgb, var(--focus) 55%, transparent);

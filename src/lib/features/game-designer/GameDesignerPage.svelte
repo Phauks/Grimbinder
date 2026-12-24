@@ -472,7 +472,7 @@
 	{/snippet}
 
 	<ErrorBoundary area="modes">
-		<div class="designer" data-testid="mode-builder" data-tab={tab} bind:clientWidth={width}>
+		<div class="designer" data-testid="game-designer" data-tab={tab} bind:clientWidth={width}>
 			<div class="tabs">
 				<Tabs
 					bind:value={tab}
@@ -505,7 +505,7 @@
 				<div class="settings" bind:this={settingsEl}>
 					{#each groups as group (group.id)}
 						{#if group.heading}
-							<h2 class="group" data-testid="mode-builder-group-{group.id}">
+							<h2 class="group" data-testid="game-designer-group-{group.id}">
 								{group.heading}
 							</h2>
 						{/if}

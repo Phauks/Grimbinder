@@ -1,5 +1,5 @@
 /**
- * What each step of the Game designer's How it plays opens to (src/lib/features/mode-builder,
+ * What each step of the Game designer's How it plays opens to (src/lib/features/game-designer,
  * `flow-pages.ts`): setting up, the deal, the night, the day, a death and how the game ends.
  */
 export const gameFlow = {

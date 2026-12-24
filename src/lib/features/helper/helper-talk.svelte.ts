@@ -16,7 +16,7 @@ import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import type { CharacterDraft } from '#lib/features/character-builder/draft.ts';
-import type { ModeDraft } from '#lib/features/mode-builder/draft.svelte.ts';
+import type { ModeDraft } from '#lib/features/game-designer/draft.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** Shown to everyone once Pro is sold; to admins until then, as the Plans page is. */

@@ -4,8 +4,8 @@ import { openDesigner, readJson } from './table-designer.ts';
 
 /** The Game designer on a game mode of one of the app's games. */
 async function designMode(page: Page, game: RegExp) {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: game }).tap();
 	return builder;

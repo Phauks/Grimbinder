@@ -29,7 +29,7 @@
 		open?: boolean;
 		/**
 		 * Where it opens: a section (`top`, `part:<name>`) and, in it, the field to
-		 * scroll to, by its whole path in a game of elections (`game.election.words.leader`) (Trevor, 2026-11-01: each Mode builder setting links "to the specific part
+		 * scroll to, by its whole path in a game of elections (`game.election.words.leader`) (Trevor, 2026-11-01: each Game designer setting links "to the specific part
 		 * of the mode creation guide").
 		 */
 		at?: { section: string; field?: string };

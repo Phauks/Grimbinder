@@ -1,6 +1,6 @@
 /**
  * The Game designer's rounds and cards of a game of two rooms
- * (src/lib/features/mode-builder/rounds), and its tests' steps and checks. What every game the
+ * (src/lib/features/game-designer/rounds), and its tests' steps and checks. What every game the
  * app runs has is in `table-designer.ts`.
  */
 export const roomsDesigner = {

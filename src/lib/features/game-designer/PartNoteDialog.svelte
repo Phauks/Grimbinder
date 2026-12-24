@@ -34,7 +34,7 @@
 </script>
 
 <Dialog bind:open {title}>
-	<div class="note code-font" data-testid="mode-builder-note">
+	<div class="note code-font" data-testid="game-designer-note">
 		<BuilderTable>
 			<BuilderField {field} {parent} {path} {value} {onChange} {onGuide} />
 		</BuilderTable>

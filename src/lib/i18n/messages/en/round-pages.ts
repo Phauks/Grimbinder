@@ -1,7 +1,7 @@
 /**
  * What each step of How it plays opens to on the Game designer, for the games played with cards
  * and a clock: secret words, questions, places, quick guesses, made-up answers and two rooms
- * (src/lib/features/mode-builder/word-games and rounds). What every game's pages share is in
+ * (src/lib/features/game-designer/word-games and rounds). What every game's pages share is in
  * `game-flow.ts`.
  */
 export const roundPages = {

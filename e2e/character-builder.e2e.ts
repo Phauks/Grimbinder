@@ -555,7 +555,7 @@ test('a rule naming a character picks it, and asks for no words of ours (M84)', 
 });
 
 // Trevor, 2026-12-18: the Character builder chooses the game it is built for (a Game drop-down
-// first, as in the Mode builder), and its types are that game's.
+// first, as in the Game designer), and its types are that game's.
 test("builds a character for another game, with that game's types", async ({ page }) => {
 	await page.goto('/build-character');
 	await pickOption(page, page.getByTestId('character-game'), 'Werewolf');

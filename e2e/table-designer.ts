@@ -3,8 +3,8 @@ import { pickOption } from './new-game.ts';
 
 /** A new game played one of the app's own ways, started from one of its plain games. */
 export async function openDesigner(page: Page, way: string, startFrom: string): Promise<void> {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^None, a new game/ }).tap();
 	await builder.getByRole('textbox', { name: /^Id/ }).fill('my-game');
@@ -20,8 +20,8 @@ export async function openDesigner(page: Page, way: string, startFrom: string): 
 export async function readJson(page: Page): Promise<string> {
 	const output = page.getByRole('tab', { name: /^Output/ });
 	await output.tap();
-	const text = (await page.getByTestId('mode-builder-json').textContent()) ?? '';
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
+	const text = (await page.getByTestId('game-designer-json').textContent()) ?? '';
+	await expect(page.getByTestId('game-designer-problems')).toHaveText('No problems');
 	// Narrow screens have the settings under a tab of their own.
 	const settings = page.getByRole('tab', { name: 'Settings', exact: true });
 	if (await settings.isVisible()) await settings.tap();

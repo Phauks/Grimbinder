@@ -36,7 +36,7 @@ async function design(page: Page, name: string, timeout?: number) {
 		.first()
 		.tap({ timeout });
 	await pane(page, name).getByRole('button', { name: 'Edit', exact: true }).tap({ timeout });
-	await expect(page).toHaveURL(/\/build-mode/);
+	await expect(page).toHaveURL(/\/build-game/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(name);
 	return page.getByTestId('designer-tests');
 }

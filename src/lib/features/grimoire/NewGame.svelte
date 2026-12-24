@@ -258,7 +258,7 @@
 		const list = gameOptions(next);
 		if (!list.some((o) => o.value === game) && list[0]) chooseGame(list[0].value);
 	}
-	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
+	/** A game made in the Game designer: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));
 	const playing = (loaded: LoadedScript): LoadedScript => playedAs(loaded, ownGame);
 	function chooseGame(next: string) {

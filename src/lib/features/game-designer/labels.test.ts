@@ -17,8 +17,8 @@ import {
 } from '#lib/core/item-tests/entry-forms.ts';
 import { en } from '#lib/i18n/messages/en.ts';
 
-/** Every part, kind and field the Mode builder draws from the guide has a label of its own. */
-describe('Mode builder labels', () => {
+/** Every part, kind and field the Game designer draws from the guide has a label of its own. */
+describe('Game designer labels', () => {
 	it('names every part, kind and field in plain words', () => {
 		const has = (group: string, name: string, parent?: string) =>
 			(parent && `modes.${group}.${parent}.${name}` in en) || `modes.${group}.${name}` in en;
