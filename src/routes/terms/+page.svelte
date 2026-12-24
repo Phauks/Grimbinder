@@ -79,6 +79,7 @@
 				violence in a game's story is fine.
 			</li>
 			<li>Share someone's private details, or record a call without telling everyone in it.</li>
+			<li>Post a recording of someone who asked you not to.</li>
 			<li>
 				Add links to your profile that aren't your own pages, that lead to anything on this list, or
 				that mislead people about where they go. An admin can remove them.

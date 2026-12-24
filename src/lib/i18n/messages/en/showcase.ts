@@ -103,6 +103,9 @@ export const showcase = {
 	'showcase.transcript': 'Transcript',
 	'showcase.transcriptLine':
 		'A list of what people said in the call, by night and day, that you can search. It only includes people who chose Caption my voice, and it’s deleted when you leave the game.',
+	'showcase.recording': 'Recording games',
+	'showcase.recordingLine':
+		'With Pro, the Storyteller can record a game. Each person chooses whether their own voice or camera is recorded, and recordings are kept for 30 days in Your recordings.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',

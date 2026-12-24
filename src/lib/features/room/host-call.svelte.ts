@@ -101,7 +101,7 @@ export function followHostCall(
 		gameCall.spelling = [...(open()?.characters.values() ?? [])].map((c) => c.name);
 	});
 	watchModeration(() => gameCall.call);
-	// A recording of the call (test builds) gets the game's timeline beside its voices.
+	// A recording of the call gets the game's timeline beside its voices.
 	keepRecordingTimeline(
 		() => gameCall.main,
 		() => open()?.session.log

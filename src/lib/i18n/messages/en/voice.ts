@@ -22,6 +22,7 @@ export const voice = {
 	// Recording a game (Trevor, 2026-12-22: "recording and saving videos and audio should be
 	// pro"; words from the privacy review, consent-wording.md).
 	'voice.record.switch': 'Record',
+	'voice.record.needsPro': 'Needs Pro in this game',
 	'voice.record.mark': 'Recording',
 	'voice.record.full':
 		'The Pro member’s recordings have used all of their {limit}. They need to delete one in Your recordings before they can start another.',
@@ -43,7 +44,7 @@ export const voice = {
 	'voice.record.what.voice': 'Voice',
 	'voice.record.what.camera': 'Camera',
 	'voice.record.what.both': 'Voice, camera',
-	// The Recordings page and its player (test builds only until recording goes public).
+	// The Recordings page and its player.
 	'voice.recordings.title': 'Recordings',
 	'voice.recordings.open': 'Your recordings',
 	'voice.recordings.storage':

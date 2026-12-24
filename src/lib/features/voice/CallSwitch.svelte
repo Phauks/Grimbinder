@@ -90,11 +90,15 @@
 		disabled={off}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'chat' })}
 	/>
-	<!-- Recording (Trevor, 2026-12-22: "should be pro"): only where the room can record. -->
+	<!-- Recording (Trevor, 2026-12-22: "should be pro"): where the room can record, in a game
+	with Pro; the server refuses a start without it too (room-record.ts). -->
 	<Toggle
 		label={t('voice.record.switch')}
 		checked={!!call?.recording.on}
-		disabled={off || !call?.recording.available}
+		disabled={off || !call?.recording.available || (!call.pro && !call.recording.on)}
+		note={call?.recording.available && !call.pro && !call.recording.on
+			? t('voice.record.needsPro')
+			: undefined}
 		onChange={(on) => call?.control({ type: 'voice-record', on })}
 	/>
 	<span class="place"

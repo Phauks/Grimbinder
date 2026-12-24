@@ -142,7 +142,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	reported = $state<string[]>([]);
 	/** Captions of what this device hears (call-captions.svelte.ts). */
 	readonly captions: CallCaptions;
-	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
+	/** Recording (recordings.ts): like transcription, plus this device's listen key. */
 	recording = $state(noRecording());
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);

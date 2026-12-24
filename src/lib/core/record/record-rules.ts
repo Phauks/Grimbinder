@@ -1,5 +1,5 @@
 /**
- * Who is recorded in a room's call (recording, hidden on test builds; design:
+ * Who is recorded in a room's call (Pro; design:
  * https://claude.ai/artifact/25n6EwDJzSQS6aK4qLBRkM, Trevor picked A on 2026-12-18: the server
  * records voices from the call). The Storyteller turns recording on for the game; each person
  * opts in for their own voice. Like transcription, a stretch of speech is only ever played to

@@ -7,8 +7,9 @@ import type { VoiceCall } from './voice-call.svelte.ts';
 vi.mock('#lib/ui/primitives/toaster.ts', () => ({ toast: vi.fn() }));
 
 /** The parts of a call the switches read, as the room last said them. */
-function callWith(full?: number) {
+function callWith(full?: number, pro = true) {
 	const call = $state({
+		pro,
 		room: { voice: true, video: false },
 		chatOn: false,
 		recording: { available: true, on: false, full },
@@ -42,5 +43,21 @@ describe("Record, when the Pro member's recordings are full", () => {
 		seen.recording.full = Date.now();
 		await new Promise((r) => setTimeout(r, 100));
 		expect(toast).not.toHaveBeenCalled();
+	});
+});
+
+describe('Record, in a game without Pro', () => {
+	it('stays off, and says it needs Pro', async () => {
+		const call = callWith(undefined, false);
+		const screen = render(CallSwitch, { call: call as unknown as VoiceCall });
+		await expect
+			.element(screen.getByRole('checkbox', { name: 'Record', exact: true }))
+			.toBeDisabled();
+		await expect.element(screen.getByText('Needs Pro in this game')).toBeVisible();
+		call.pro = true;
+		await expect
+			.element(screen.getByRole('checkbox', { name: 'Record', exact: true }))
+			.toBeEnabled();
+		await expect.element(screen.getByText('Needs Pro in this game')).not.toBeInTheDocument();
 	});
 });

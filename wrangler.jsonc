@@ -152,7 +152,12 @@
 	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
-	"r2_buckets": [{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" }],
+	// Recordings of online games (worker/room-record.ts): the bucket deletes every object after
+	// 30 days, which the privacy page promises.
+	"r2_buckets": [
+		{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" },
+		{ "binding": "RECORDINGS", "bucket_name": "grim-games-recordings" }
+	],
 	// Worker Previews, made by hand with `npx wrangler preview` (see README): each Preview gets
 	// its own URL on this same Worker and its own Durable Object namespaces (the account allows
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.
@@ -164,8 +169,7 @@
 			{ "binding": "DATA", "service": "grim-games-data" },
 			{ "binding": "VOICE", "service": "grim-games-voice" }
 		],
-		// Recordings of online games (worker/room-record.ts), test builds only: production has no
-		// bucket, so recording stays off there. The bucket deletes every object after 30 days.
+		// Test builds keep their recordings apart from the live site's, with the same 30 days.
 		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
 		"durable_objects": {
 			"bindings": [

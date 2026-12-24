@@ -114,7 +114,7 @@ async function deleteRecording({ env, act }: Acting): Done {
 		console.error('recording not taken down', String(error));
 		throw new Refused('The recording could not be deleted. Try again.', 503);
 	});
-	if (!taken) throw new Refused('Recordings are kept only on test builds', 503);
+	if (!taken) throw new Refused('Recordings are off on this server', 503);
 	await box.messageDeleted(act.report!);
 	return taken.owner;
 }
