@@ -1,5 +1,4 @@
 <script lang="ts">
-	import GamesToResume from '#lib/features/room/GamesToResume.svelte';
 	import JoinPanel from '#lib/features/room/JoinPanel.svelte';
 	import RoomRow from '#lib/features/room/RoomRow.svelte';
 	import { lastRoom } from '#lib/features/room/player.svelte.ts';
@@ -34,7 +33,10 @@
 	const enter = (next: string) => (onCode ? onCode(next) : (code = next));
 </script>
 
-{#snippet beside()}<GamesToResume onOpen={enter} />{/snippet}
+<!-- Loaded once Join game shows it: a device already in a room never does. -->
+{#snippet beside()}{#await import('#lib/features/room/GamesToResume.svelte') then { default: GamesToResume }}<GamesToResume
+			onOpen={enter}
+		/>{/await}{/snippet}
 {#key code}
 	<JoinPanel
 		{code}
