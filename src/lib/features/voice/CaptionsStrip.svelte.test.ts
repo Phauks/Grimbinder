@@ -55,7 +55,14 @@ describe('captions, each person for themselves', () => {
 		vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockRejectedValue(
 			new DOMException('Permission denied', 'NotAllowedError')
 		);
-		callSettings.update({ ready: true, captions: false, captionMe: false, signs: false });
+		// The Transcript too: another test file may have left it on, and it listens as captions do.
+		callSettings.update({
+			ready: true,
+			captions: false,
+			transcript: false,
+			captionMe: false,
+			signs: false
+		});
 		// Old enough for a call. Never said for real: the browser keeps it for every test file, so
 		// it would answer the question CallSetup's test asks.
 		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
