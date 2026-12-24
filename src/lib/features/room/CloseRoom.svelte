@@ -25,7 +25,7 @@
 	description={text}
 	danger
 	onConfirm={() => {
-		host.close();
-		void goto(resolve('/'));
+		// Off the room's screen first, which would show this device out of it like the others.
+		void goto(resolve('/')).finally(() => host.close());
 	}}
 />
