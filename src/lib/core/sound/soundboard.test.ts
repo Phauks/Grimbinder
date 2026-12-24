@@ -172,6 +172,14 @@ describe('Play on', () => {
 		expect(hearsAmbience('phones', 'town')).toBe(false);
 	});
 
+	it('plays the day or night recording on the devices of players who are apart', () => {
+		expect(hearsAmbience('all', 'phones', true)).toBe(true);
+		expect(hearsAmbience('all', 'town', true)).toBe(true);
+		expect(hearsAmbience('phones', 'phones', true)).toBe(true);
+		expect(hearsAmbience('town', 'phones', true)).toBe(false);
+		expect(hearsAmbience('phones', 'town', true)).toBe(false);
+	});
+
 	it('moves an older build’s choice off the Storyteller’s device', () => {
 		expect(parseSoundOutput('device')).toBeUndefined();
 		expect(parseSoundOutput('both')).toBe('town');

@@ -20,7 +20,6 @@
 		new WebGLRenderer({
 			canvas,
 			antialias: msaa,
-			powerPreference: 'high-performance',
 			alpha: false,
 			stencil: false,
 			depth: false

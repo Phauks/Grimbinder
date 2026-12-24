@@ -21,6 +21,7 @@ import { closeScriptVote, scriptVoteCount } from './room-script-vote.ts';
 import { memberRole, memberRoleUntil, seatsSeen, seatTaken, type RoomRoles } from './room-roles.ts';
 import { lookOf, seatWords } from './room-look.ts';
 import { tableFlags, withStorytellerFlags } from './room-flags.ts';
+import { statsOfMember, withSeatStats, type SeatStats } from './room-stats.ts';
 import {
 	pictureReports,
 	seatPictures,
@@ -127,6 +128,8 @@ export interface RoomState {
 	public?: PublicGameState;
 	/** The Storyteller's own flags, never part of `public`, which everyone is sent (room-flags.ts). */
 	storytellerFlags?: ShownFlags;
+	/** Each seat's stats that only its own player is told, never part of `public` (room-stats.ts). */
+	seatStats?: SeatStats;
 	members: RoomMember[];
 	/** A spectators' vote the Storyteller has open (Specters), if any. */
 	vote?: SpectatorVote;
@@ -472,6 +475,8 @@ export function playerView(
 	if (Object.keys(profiles).length) view.profiles = profiles;
 	const flags = tableFlags(room, me);
 	if (flags) view.flags = flags;
+	const stats = statsOfMember(room, me);
+	if (stats) view.stats = stats;
 	if (mayMessage(room, me)) view.inbox = true;
 	if (room.storytellerTwoWay) {
 		view.twoWay = true;
@@ -618,13 +623,11 @@ export function publish(
 /** The Storyteller's `publish`: the table, and whom players may nominate from their phones. */
 export function publishTable(
 	room: RoomState,
-	{ gameId, state, nominating, flags }: Extract<ClientMessage, { type: 'publish' }>,
+	{ gameId, state, nominating, flags, stats }: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
-	const { nominating: _was, ...next } = withStorytellerFlags(
-		keepNightInfo(publish(room, gameId, state, present)),
-		flags
-	);
+	const table = withSeatStats(keepNightInfo(publish(room, gameId, state, present)), stats);
+	const { nominating: _was, ...next } = withStorytellerFlags(table, flags);
 	void _was;
 	return nominating ? { ...next, nominating } : next;
 }

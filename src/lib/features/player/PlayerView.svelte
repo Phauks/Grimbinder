@@ -52,10 +52,10 @@
 		keptLocalTown,
 		localNotesKey,
 		openOnGrim,
-		recordLocalVisit,
 		saveLocalTown,
 		startLocalTown
 	} from './local-town.svelte.ts';
+	import { recordLocalVisit } from './local-town-visits.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import StorytellerSoundsAsk from '#lib/features/sound/StorytellerSoundsAsk.svelte';

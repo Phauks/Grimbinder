@@ -32,6 +32,12 @@ describe('iconUrls', () => {
 		]);
 	});
 
+	it('lists the emoji a homebrew character uses', () => {
+		expect(
+			iconUrls([character('mine', 'townsfolk', undefined, '/data/icons/emoji/fox.svg')])
+		).toEqual(['/data/icons/emoji/fox.svg']);
+	});
+
 	it('skips homebrew characters with no image or an inline data: image', () => {
 		expect(
 			iconUrls([
