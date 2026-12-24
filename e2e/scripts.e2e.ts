@@ -569,12 +569,12 @@ test('dropping a script file anywhere on the Library saves it; Search takes no d
 	await expect(detailsName(page)).toHaveText('None');
 
 	await page.goto('/library');
-	await drop('song.mp3', 'audio/mpeg', 'not a script');
+	await drop('song.mp3', 'audio/mpeg', 'isn’t a script');
 	// Said in a toast, so nothing on the page moves.
 	await expect(
 		page
 			.getByRole('status')
-			.filter({ hasText: 'song.mp3 is not a script. Scripts are .json files.' })
+			.filter({ hasText: 'song.mp3 isn’t a script. Scripts are .json files.' })
 	).toBeVisible();
 	await expect(page.getByRole('dialog', { name: 'Storm Front' })).toHaveCount(0);
 
@@ -1642,7 +1642,7 @@ test('Search lists every source on in one table, once they have all answered', a
 	await expect(table.locator('button.pick')).toHaveCount(0);
 	answerBotc();
 	// Then every row at once, each with its Source; a failed source is named, not waited for.
-	await expect(status).toHaveText('2 scripts · Bloodstar Clocktica could not be reached');
+	await expect(status).toHaveText('2 scripts · Couldn’t reach Bloodstar Clocktica');
 	await expect(table.locator('button.pick')).toHaveCount(2);
 	// Source gives way on a phone, like Chars.
 	if (testInfo.project.name !== 'phone') {

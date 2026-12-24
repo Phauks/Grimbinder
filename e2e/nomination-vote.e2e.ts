@@ -246,7 +246,7 @@ test('a player nominates from their phone, everyone sees it, and each part says 
 	await expect(save).toBeVisible({ timeout: 20_000 });
 	await save.tap();
 	await expect(dev.getByTestId('nomination-vote')).toBeHidden();
-	await expect(dev.getByText('You can be heard again')).toBeVisible();
+	await expect(dev.getByText('People can hear you again')).toBeVisible();
 
 	// Recorded once, as if the Storyteller had: Cat has had today's nomination.
 	const history = await openPane(page, 'History');

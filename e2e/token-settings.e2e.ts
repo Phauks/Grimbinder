@@ -297,9 +297,9 @@ test('reminder words can run wider or wrap instead of ending in "…"', async ({
 		label.evaluate((el) =>
 			Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))
 		);
-	const width = (theme: Locator) => theme.getByRole('slider', { name: 'Reminder words width' });
+	const width = (theme: Locator) => theme.getByRole('slider', { name: 'Reminder text width' });
 	const wrap = (theme: Locator) =>
-		theme.getByText('Wrap long reminder words', { exact: true }).tap();
+		theme.getByText('Wrap long reminder text', { exact: true }).tap();
 	// At the narrowest width the words don't fit on one line.
 	await inTheme(page, 'Reminder tokens', (theme) => width(theme).fill('1'));
 	await expect.poll(cut).toBe(true);

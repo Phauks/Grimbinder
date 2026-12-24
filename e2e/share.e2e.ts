@@ -71,7 +71,7 @@ test("the board's Script sheet has the players' tabs, and its Share matches /pla
 	await expect(share.getByRole('img', { name: 'Offline code for Trouble Brewing' })).toBeVisible();
 	// It names the room, so a phone that scans it offline can join once online (N4).
 	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/play#e=tb&o=1&r=${code}$`));
-	await expect(share.getByText('The link could not be made.')).toHaveCount(0);
+	await expect(share.getByText('Couldn’t make the link.')).toHaveCount(0);
 });
 
 test("the players' Grim is drawn as the board: its seats where the board has them, and its corner", async ({

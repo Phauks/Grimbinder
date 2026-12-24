@@ -155,7 +155,7 @@ test('Back to town is in the timer’s controls and on the grim cover', async ({
 
 	await page
 		.locator('.toolbar-timer')
-		.getByRole('button', { name: /^Day timer, .*; open its controls$/ })
+		.getByRole('button', { name: /^Day timer, .*\. Open controls$/ })
 		.tap();
 	const sheetTimer = page.getByTestId('timer-controls');
 	await expect(sheetTimer.getByRole('button', { name: 'Back to town' })).toBeEnabled();
@@ -278,7 +278,7 @@ test('the day timer reaching 0:00 calls Back to town, even by taking time off', 
 	await page.goto(board);
 	await page
 		.locator('.toolbar-timer')
-		.getByRole('button', { name: /^Day timer, .*; open its controls$/ })
+		.getByRole('button', { name: /^Day timer, .*\. Open controls$/ })
 		.tap();
 	const timer = page.getByTestId('timer-controls');
 	const clock = timer.getByRole('timer');

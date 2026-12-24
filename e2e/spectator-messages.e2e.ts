@@ -37,7 +37,7 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 	await setPlayerName(phone, 'Alex');
 	await phone.keyboard.press('Escape');
 	const chat = await messageStoryteller(phone, 'Can I watch from here?');
-	await expect(phone.getByText('Message delivered to the Storyteller')).toBeVisible();
+	await expect(phone.getByText('Your message reached the Storyteller')).toBeVisible();
 
 	// Players: the spectators have their own section, apart from the seats.
 	await page.goto(board);
