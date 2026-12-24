@@ -19,6 +19,7 @@ import { CallVolumes } from './call-volumes.svelte.ts';
 import { captionsHere } from './captions/captions-model.svelte.ts';
 import { followCaptions } from './captions/follow-captions.svelte.ts';
 import { facesOf } from './faces-of.ts';
+import { callFloat } from './float/call-float.svelte.ts';
 import { setupClosed } from './setup-closed.svelte.ts';
 import { heardLines } from './heard-lines.svelte.ts';
 import { PushToTalk } from './push-to-talk.svelte.ts';
@@ -187,7 +188,9 @@ export function followGameCall(
 		held.player = current.player;
 		held.holdsSwitches = !!current.switches;
 		held.volumes = new CallVolumes(current.code);
+		const leaveFloat = untrack(() => callFloat.follow(held));
 		return () => {
+			leaveFloat();
 			letGoOfCall(call);
 			if (held.main === call) held.main = undefined;
 		};
@@ -264,16 +267,24 @@ export function followGameCall(
 		() => held.call,
 		() => held.spelling
 	);
-	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
+	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data), but
+	// for the one the small call window shows.
 	$effect(() => {
 		const call = held.call;
 		if (!call) return;
+		const { showing, ready } = callFloat;
+		call.unseen.floating(showing, ready);
 		const follow = () => call.unseen.away(document.visibilityState === 'hidden');
 		follow();
 		document.addEventListener('visibilitychange', follow);
 		return () => document.removeEventListener('visibilitychange', follow);
 	});
 	return held;
+}
+
+/** Shows `held` to this component's descendants, drawn apart from its screen (FloatedCall). */
+export function showGameCall(held: GameCall): void {
+	setContext(KEY, held);
 }
 
 /** The game screen's call, when this component is inside one that follows it. */
