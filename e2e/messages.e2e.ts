@@ -214,7 +214,9 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 			.first()
 			.tap();
 		// The one yes covers every channel, and the question says so.
-		await expect(page.getByTestId('chat-asked')).toContainText('This covers every channel in it');
+		await expect(page.getByTestId('chat-asked')).toContainText(
+			'This includes every channel in the chat'
+		);
 		await page.getByTestId('chat-asked').getByRole('button', { name: 'Join' }).tap();
 		await expect(page.getByTestId('chat-thread')).toBeVisible();
 	};
@@ -271,7 +273,7 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 		await route.fulfill({ json: { chats: chats.map((c) => ({ ...c, tellOfChannels: true })) } });
 	});
 	await bob.page.goto('/messages');
-	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe has channels now' });
+	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe now has channels' });
 	// Beside the list the first chat is open already, so the notice is up; a phone opens the chat.
 	await expect(async () => {
 		if (!(await notice.isVisible())) await channelRow(bob.page, 'general').tap({ timeout: 1000 });

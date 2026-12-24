@@ -30,7 +30,7 @@ describe("Record, when the Pro member's recordings are full", () => {
 			.poll(() => vi.mocked(toast).mock.calls)
 			.toEqual([
 				[
-					'The Pro member’s recordings fill their 15 GB. A new recording can start once they delete one in Your recordings.'
+					'The Pro member’s recordings have used all of their 15 GB. They need to delete one in Your recordings before they can start another.'
 				]
 			]);
 	});

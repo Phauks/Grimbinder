@@ -37,7 +37,7 @@ export const bloodstarSource: MirroredSource = {
 		try {
 			json = JSON.parse(body);
 		} catch {
-			throw new Error('Bloodstar did not return JSON.');
+			throw new Error('Bloodstar didn’t return JSON.');
 		}
 		const scripts = readAllPublished(json);
 		if (!scripts.length) throw new Error('Bloodstar listed no scripts.');
@@ -71,13 +71,13 @@ export async function handleBloodstarScript(url: URL): Promise<Response> {
 		const body = await response.text();
 		if (body.length > MAX_SCRIPT_BYTES) throw new Error('The script is too large.');
 		const script: unknown = JSON.parse(body);
-		if (!Array.isArray(script)) throw new Error('The script is not in the script format.');
+		if (!Array.isArray(script)) throw new Error('The script isn’t in the script format.');
 		return Response.json(script, {
 			headers: { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` }
 		});
 	} catch (e) {
-		const message = e instanceof SyntaxError ? 'Bloodstar did not return JSON.' : String(e);
+		const message = e instanceof SyntaxError ? 'Bloodstar didn’t return JSON.' : String(e);
 		console.warn('bloodstar', message);
-		return Response.json({ error: 'Could not read the script from Bloodstar.' }, { status: 502 });
+		return Response.json({ error: 'Couldn’t read the script from Bloodstar.' }, { status: 502 });
 	}
 }
