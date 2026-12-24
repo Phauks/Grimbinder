@@ -28,6 +28,7 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
@@ -40,6 +41,7 @@
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { provideOpenChat } from '#lib/features/voice/chat/open-chat.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
@@ -93,6 +95,8 @@
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
+		/** Beside the table the pane starts on the chat, where this screen is mostly for talking. */
+		startOnChat?: boolean;
 		testid: string;
 	}
 
@@ -110,6 +114,7 @@
 		people,
 		session,
 		turnView = { label: t('room.pane.turn'), icon: 'vote' },
+		startOnChat = false,
 		testid
 	}: Props = $props();
 
@@ -119,6 +124,13 @@
 		game: ['turn', ...untrack(() => views).map((v) => v.value)],
 		players: ['people', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
+	});
+	if (untrack(() => startOnChat)) choice.turnTo('chat');
+	/** A chat to open in the pane, from someone's row. */
+	let chatWith = $state<string>();
+	provideOpenChat((id) => {
+		chatWith = id;
+		choice.show('chat');
 	});
 
 	let width = $state(0);
@@ -147,6 +159,8 @@
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+	/** Who waits to be let in, on the device that runs the room. */
+	const outside = $derived(gameCall?.holdsSwitches ? roomHost().waiting.people.length : 0);
 	/** One mark on the Call view while something stops this device from being heard or seen. */
 	const trouble = $derived(callTrouble(call) ? 1 : 0);
 	const viewsOf = (
@@ -159,15 +173,25 @@
 				]
 			: subject === 'players'
 				? [
-						{ value: 'people', label: t('room.players.title'), icon: 'players' },
+						{
+							value: 'people',
+							label: t('room.players.title'),
+							icon: 'players',
+							count: outside
+						},
 						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread },
-						...(gameCall
+						// Nothing said in a waiting room is written down, so it has no Transcript.
+						...(gameCall && !call?.waitingRoom
 							? [
 									{
 										value: 'transcript',
 										label: t('voice.transcript.title'),
 										icon: 'transcript' as const
-									},
+									}
+								]
+							: []),
+						...(gameCall
+							? [
 									{
 										value: 'call',
 										label: t('voice.call.title'),
@@ -199,7 +223,7 @@
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: unread + trouble,
+						count: unread + outside + trouble,
 						warn: trouble > 0
 					}
 				]
@@ -247,7 +271,7 @@
 					{:else if view === 'people'}
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
-						<ChatHere />
+						<ChatHere bind:open={chatWith} />
 					{:else if view === 'transcript'}
 						<TranscriptView />
 					{:else if view === 'call'}
