@@ -3,16 +3,21 @@
  * Profile. Worked out from the games this device keeps a record of each time it loads; nothing
  * earned is stored.
  */
-import type { TakenPart } from '#lib/core/achievements/index.ts';
+import { takenPart, type TakenPart } from '#lib/core/achievements/index.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
+import { playedGameList, playedPart } from '#lib/features/history/played-game-list.ts';
 import { loadGameRecords } from '#lib/features/history/records.ts';
 import { achievementSets } from './achievement-sets.svelte.ts';
 import { mySet } from './my-set.ts';
 
-/** The games that count towards this person's achievements. */
+/** The games that count towards this person's achievements: those they ran and those they joined. */
 export async function myGames(): Promise<TakenPart[]> {
 	// Games run on this device: the record is the Storyteller's, with no seat of theirs.
-	return (await loadGameRecords()).map((record) => ({ record }));
+	const told = (await loadGameRecords()).map((record) => takenPart(record));
+	// Games they joined, here or on another of the account's devices.
+	const joined = playedGameList.read().flatMap((played) => playedPart(played) ?? []);
+	const ran = (gameId: string) => told.some((game) => game.gameId === gameId);
+	return [...told, ...joined.filter((game) => !ran(game.gameId))];
 }
 
 export class MyAchievements {

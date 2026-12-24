@@ -76,7 +76,7 @@
 		}
 	}
 
-	async function follow({ ended, tried }: UnlockCue): Promise<void> {
+	async function follow({ ended, before, tried }: UnlockCue): Promise<void> {
 		if (tried) {
 			// Another one tried replaces it at once.
 			cards = [];
@@ -87,7 +87,7 @@
 				how: t('achievements.tryHow')
 			});
 		} else if (ended && achievementSets.list.length > 0) {
-			const earned = justEarned(achievementSets.list, await myGames(), ended);
+			const earned = justEarned(achievementSets.list, await myGames(), ended, before);
 			showEarned(earned);
 			if (earned.some(({ set }) => itemOfSet(set.id))) await recount();
 		}
