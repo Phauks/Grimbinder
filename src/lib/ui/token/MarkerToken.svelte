@@ -19,9 +19,11 @@
 		 * "should fully fill character image space, not be within a token").
 		 */
 		fill?: boolean;
+		/** Dusk and Dawn hold still. */
+		still?: boolean;
 	}
 
-	let { marker, title, size = 56, label, fill = false }: Props = $props();
+	let { marker, title, size = 56, label, fill = false, still = false }: Props = $props();
 	const name = $derived(
 		label ?? title ?? (isNightMarker(marker) ? MARKER_TEXT[marker].name : marker)
 	);
@@ -48,6 +50,7 @@
 	aria-hidden={name ? undefined : 'true'}
 	data-marker={marker}
 	data-fill={fill || undefined}
+	data-still={still || undefined}
 	style:--token-size={fill ? undefined : `${size}px`}
 >
 	<svg viewBox={fill ? '3 3 94 94' : '0 0 100 100'} aria-hidden="true">
@@ -142,17 +145,17 @@
 		transform-origin: center;
 	}
 	/* Still while animations are off, and on paper. */
-	:global(:root:not([data-motion-off])) .rays {
+	:global(:root:not([data-motion-off])) .token:not([data-still]) .rays {
 		animation: turn 24s linear infinite;
 	}
 	/* The day sun's slow swell (PlayersDayStatus). */
-	:global(:root:not([data-motion-off])) .sun {
+	:global(:root:not([data-motion-off])) .token:not([data-still]) .sun {
 		animation: swell 4s ease-in-out infinite;
 	}
-	:global(:root:not([data-motion-off])) .star {
+	:global(:root:not([data-motion-off])) .token:not([data-still]) .star {
 		animation: twinkle 2.6s ease-in-out infinite;
 	}
-	:global(:root:not([data-motion-off])) .star.second {
+	:global(:root:not([data-motion-off])) .token:not([data-still]) .star.second {
 		animation-delay: -1.3s;
 	}
 	@keyframes turn {
