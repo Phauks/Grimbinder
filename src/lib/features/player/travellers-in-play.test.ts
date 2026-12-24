@@ -10,8 +10,8 @@ const characters = new Map([
 describe('publicTravellerTest', () => {
 	it('shows the town a Clocktower Traveller, never a dealt character', () => {
 		const isPublic = publicTravellerTest(newGame(8).session.game, characters);
-		expect(isPublic('gunslinger')).toBe(true);
-		expect(isPublic('imp')).toBe(false);
+		expect(isPublic({ characterId: 'gunslinger' })).toBe(true);
+		expect(isPublic({ characterId: 'imp' })).toBe(false);
 	});
 
 	it('shows nothing in a game with no type that joins beyond the table (Werewolf)', () => {
@@ -23,6 +23,6 @@ describe('publicTravellerTest', () => {
 				meta: { ...game.script.meta, id: '_meta' as const, name: 'W', ruleset: 'werewolf' }
 			}
 		};
-		expect(publicTravellerTest(werewolf, characters)('gunslinger')).toBe(false);
+		expect(publicTravellerTest(werewolf, characters)({ characterId: 'gunslinger' })).toBe(false);
 	});
 });

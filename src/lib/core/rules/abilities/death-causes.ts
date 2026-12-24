@@ -7,6 +7,7 @@
  * general causes (executed, the Demon, something else) are `GENERAL_DEATH_CAUSES`.
  */
 import { isDemonType } from '#lib/core/rules/demon-type.ts';
+import { isExiled } from '#lib/core/model/late-players.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
@@ -14,7 +15,6 @@ import {
 	aliveNeighbours,
 	charactersInPlay,
 	getSeat,
-	isTraveller,
 	registersAsDead,
 	trueCharacter
 } from '#lib/core/model/selectors.ts';
@@ -233,7 +233,7 @@ export function validDeathCauses(
 	let worlds: RegistrationWorld[] | undefined;
 	// Travellers are exiled, not executed (Trevor, 2026-10-16;
 	// https://wiki.bloodontheclocktower.com/Exile).
-	const removed = isTraveller(game, seatId, characters) ? exile : execution;
+	const removed = isExiled(game, seatId, characters) ? exile : execution;
 	const out: ValidDeathCause[] = [general(removed), general(demon)];
 
 	for (const { characterId, kind } of gameDeathCauses(game, characters)) {

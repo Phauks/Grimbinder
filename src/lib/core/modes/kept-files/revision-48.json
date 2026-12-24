@@ -1067,6 +1067,7 @@
 					"overrides": "Jinxes"
 				},
 				"host": { "by": "person" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "townsfolk", "one": "Townsfolk", "many": "Townsfolk", "alignment": "good" },
 					{ "id": "outsider", "one": "Outsider", "many": "Outsiders", "alignment": "good" },
@@ -1121,6 +1122,14 @@
 						"minion": { "kind": "steps", "start": 1, "from": 10, "every": 3 },
 						"demon": { "kind": "same", "count": 1 }
 					}
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "own-type",
+					"team": "host",
+					"known": true,
+					"removed": "exile",
+					"counted": false
 				},
 				"scripts": { "counts": { "townsfolk": 13, "outsider": 4, "minion": 4, "demon": 4 } },
 				"day": { "kind": "block", "votes": "sequence" },
@@ -1613,6 +1622,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "person" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -1639,6 +1649,14 @@
 						"villager": { "kind": "rest" },
 						"mafioso": { "kind": "steps", "start": 2, "from": 8, "every": 3 }
 					}
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
@@ -2127,6 +2145,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "either" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -2180,6 +2199,14 @@
 						"villager": { "kind": "rest" },
 						"werewolf": { "kind": "steps", "start": 1, "from": 9, "every": 3, "most": 3 }
 					}
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
@@ -2305,6 +2332,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "either" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -2333,6 +2361,14 @@
 					"min": 6,
 					"max": 15,
 					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
@@ -2431,6 +2467,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "person" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -2456,6 +2493,14 @@
 					}
 				],
 				"setup": { "min": 1, "max": 20 },
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
+				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "none" },
 				"nominations": {},
@@ -2585,6 +2630,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "either" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -2613,6 +2659,14 @@
 					"min": 6,
 					"max": 15,
 					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
