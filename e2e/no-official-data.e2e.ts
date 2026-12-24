@@ -15,22 +15,27 @@ async function withoutOfficialData(page: Page): Promise<string[]> {
 		jinxes: [],
 		nightsheet: { firstNight: markers, otherNight: markers }
 	};
-	for (const [file, json] of Object.entries(empty))
-		await page.route(`**/data/${file}.json`, (route) => route.fulfill({ json }));
+	// Swapped inside the page, not with page.route: that turns the browser's cache off, so every
+	// page fetched its 200 to 500 files again and the tests ran out of time.
+	await page.addInitScript((files) => {
+		const real = window.fetch;
+		window.fetch = async (input, init) => {
+			const url = new URL(input instanceof Request ? input.url : input, location.href);
+			const file = /^\/data\/(\w+)\.json$/.exec(url.pathname)?.[1];
+			return file && file in files ? Response.json(files[file]) : real(input, init);
+		};
+	}, empty);
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(`${new URL(page.url()).pathname}: ${error.message}`));
 	return errors;
 }
 
-// A few pages a test, so they run side by side and a new page adds a test rather than making one
-// run out of time.
-const PAGES_A_TEST = 5;
-const paths = plainRoutes();
-const parts = Math.ceil(paths.length / PAGES_A_TEST);
-for (let part = 0; part < parts; part++) {
-	test(`every page opens (${part + 1} of ${parts})`, async ({ page }) => {
+// Spread over a few tests, so they run side by side.
+const PARTS = 8;
+for (let part = 0; part < PARTS; part++) {
+	test(`every page opens (${part + 1} of ${PARTS})`, async ({ page }) => {
 		const errors = await withoutOfficialData(page);
-		for (const path of paths.filter((_, i) => i % parts === part)) {
+		for (const path of plainRoutes().filter((_, i) => i % PARTS === part)) {
 			await page.goto(path);
 			await expect(page.locator('main').first(), path).toBeVisible();
 		}
