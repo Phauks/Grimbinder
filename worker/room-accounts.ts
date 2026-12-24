@@ -50,7 +50,7 @@ export async function notePresence(
 	if (!accountId || !code) return;
 	const book = friendBook(env, accountId);
 	if (joined) return book.joinedRoom(code, Date.now());
-	const still = ctx.getWebSockets(`${TAG_PREFIX}${accountId}`).some((socket) => {
+	const still = accountSockets(ctx, accountId).some((socket) => {
 		const role = (socket.deserializeAttachment() as { role?: string } | null)?.role;
 		return (
 			socket !== ws &&
@@ -61,6 +61,10 @@ export async function notePresence(
 	if (!still) await book.leftRoom(code);
 }
 
+/** Every socket in the room signed in to `accountId`. */
+export const accountSockets = (ctx: DurableObjectState, accountId: string): WebSocket[] =>
+	ctx.getWebSockets(`${TAG_PREFIX}${accountId}`);
+
 /** A player's phone still connected, as `role` says on its socket. */
 function openPlayer(socket: WebSocket): boolean {
 	const role = (socket.deserializeAttachment() as { role?: string } | null)?.role;
@@ -69,7 +73,7 @@ function openPlayer(socket: WebSocket): boolean {
 
 /** The phones in the room now, as players, signed in to `accountId` (plan F14). */
 export function accountPhones(ctx: DurableObjectState, accountId: string): WebSocket[] {
-	return ctx.getWebSockets(`${TAG_PREFIX}${accountId}`).filter(openPlayer);
+	return accountSockets(ctx, accountId).filter(openPlayer);
 }
 
 /** The accounts with a player's phone in the room now, not just once (plan F14). */

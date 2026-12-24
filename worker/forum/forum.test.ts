@@ -13,6 +13,7 @@ import {
 	type ForumThread
 } from '../../src/lib/core/forum/forum.ts';
 import * as core from '../../src/lib/core/forum/forum.ts';
+import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
 import { endOldData } from '../time-limits.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from '../testing/client.ts';
 
@@ -71,6 +72,25 @@ beforeEach(async () => {
 describe('who may read and write', () => {
 	it('is closed to signed-out people', async () => {
 		expect((await new Device().post(FORUM_LIST_API, { page: 1 })).status).toBe(401);
+	});
+
+	// Trevor, 2026-12-23, asked whether to block suspended people here too: "Yes, block those too".
+	it('takes no writing from a suspended account, which still reads and deletes its own', async () => {
+		const n = await start(ann);
+		const id = (await ann.session()).user!.id;
+		const suspend = {
+			action: 'suspend',
+			account: id,
+			days: 1,
+			rule: 'harassment',
+			reason: 'Rude.'
+		};
+		expect((await admin.post(ADMIN_ACT_API, suspend)).status).toBe(200);
+		expect((await ann.post(FORUM_POSTS_API, post)).status).toBe(403);
+		expect((await act(ann, n, 'reply', { text: 'Me again' })).status).toBe(403);
+		expect((await act(ann, n, 'edit', { ...post, text: 'Changed' })).status).toBe(403);
+		expect((await open(ann, n)).words.text).toBe('Who dies?');
+		expect((await act(ann, n, 'remove')).status).toBe(200);
 	});
 
 	it('lets anyone signed in read, and takes a name, 18 and the rules to write', async () => {

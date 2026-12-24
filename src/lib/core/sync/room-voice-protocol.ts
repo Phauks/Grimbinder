@@ -159,7 +159,7 @@ export type VoiceServerMessage =
 	 * the room's call has as many spectators as it takes, or this month's data is used up
 	 * (voice-limits.ts).
 	 */
-	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' }
+	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' | 'suspended' }
 	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
 	| { type: 'voice-cameras-off' }
 	/** Cameras may be on: on joining, and when a new month's data brings them back. */
