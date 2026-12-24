@@ -3,7 +3,6 @@ import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import {
 	REPORTS_API,
 	reportGamePath,
-	reportMessagePath,
 	reportScriptPath,
 	type CreatedReport,
 	type ReportDraft,
@@ -63,15 +62,6 @@ export async function setReportStatus(id: number, status: ReportStatus) {
 
 export async function deleteReport(id: number) {
 	const response = await fetchWithTimeout(`${REPORTS_API}/${id}`, {
-		method: 'DELETE',
-		headers: json
-	});
-	if (!response.ok) throw new Error(await response.text());
-}
-
-/** Deletes the message between accounts a report is about, for everyone in its chat. */
-export async function deleteReportedMessage(id: number) {
-	const response = await fetchWithTimeout(reportMessagePath(id), {
 		method: 'DELETE',
 		headers: json
 	});
