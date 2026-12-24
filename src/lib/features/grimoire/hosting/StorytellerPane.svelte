@@ -20,6 +20,7 @@
 	import StorytellerNotes from '#lib/features/room/StorytellerNotes.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import PlayersPanel from '#lib/features/room/PlayersPanel.svelte';
 	import {
 		PANE_VIEWS,
@@ -137,6 +138,10 @@
 				...faces[view],
 				...(view === 'rulings' && { count: rulingsWaiting.answers, warn: true }),
 				...(view === waitingView && { count: waiting.unread, warn: waiting.urgent }),
+				...(view === 'players' &&
+					waiting.outside && {
+						count: waiting.outside + (waitingView === 'players' ? waiting.unread : 0)
+					}),
 				...(view === 'call' && { count: waiting.call, warn: true })
 			}));
 	}
@@ -179,7 +184,7 @@
 		{:else if view === 'players'}
 			<div class="players"><PlayersPanel {game} {run} /></div>
 		{:else if view === 'chat'}
-			<div class="players"><ChatHere /></div>
+			<div class="players"><ChatHere bind:open={playersDialog.chatWith} /></div>
 		{:else if view === 'transcript'}
 			<div class="players"><TranscriptView /></div>
 		{:else if view === 'call'}

@@ -2,8 +2,7 @@
  * A player's side of a room's Workshop needs (core/sync/room-needs.ts; Trevor, 2026-12-18:
  * "Just give two options, 'Add to Library', 'Add for this Session'"). Each item a player lacks
  * is asked about once per room session: Add to Library downloads it at the version the game
- * uses; Add for this Session keeps nothing, since the room sends a phone what its game needs
- * (what was answered is room-trust.svelte.ts).
+ * uses; Add for this Session keeps nothing, since the room sends a phone what its game needs.
  */
 import { artPackId, readArtPack, type ArtPack } from '#lib/core/art/art-pack.ts';
 import { loadScript } from '#lib/core/data/index.ts';
@@ -13,8 +12,8 @@ import { roomSoundPackPath } from '#lib/core/sync/room-sound-packs.ts';
 import { readSoundPack, soundPackText } from '#lib/core/sound/sound-pack.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { chooseScript } from '#lib/features/scripts/current-script.svelte.ts';
+import { answer, answeredNeed } from './room-answers.svelte.ts';
 import { loadRoomFile } from './room-file.ts';
-import { addForSession, answeredNeed } from './room-trust.svelte.ts';
 import { asksFor, type RoomNeed } from '#lib/core/sync/room-needs.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
@@ -29,6 +28,18 @@ import {
 /** What the player of room `code` (or of a game they are about to join) is still asked about. */
 export function unanswered(code: string, needs: readonly RoomNeed[] | undefined): RoomNeed[] {
 	return (needs ?? []).filter((n) => asksFor(n, libraryVersion(n.id)) && !answeredNeed(code, n.id));
+}
+
+/**
+ * Add for this Session: nothing is kept, and the items aren't asked about again. Own files
+ * are trusted for the session, so the room's pack may load (`mayLoad`).
+ */
+export function addForSession(
+	code: string,
+	needs: readonly RoomNeed[],
+	own: readonly OwnFile[] = []
+): void {
+	answer(code, needs, own);
 }
 
 /**

@@ -29,8 +29,8 @@
 	import OwnFileInspect from '#lib/features/room/OwnFileInspect.svelte';
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
 	import OwnMark from '#lib/features/room/OwnMark.svelte';
+	import { untrusted } from '#lib/features/room/room-answers.svelte.ts';
 	import { unanswered } from '#lib/features/room/room-needs.svelte.ts';
-	import { untrusted } from '#lib/features/room/room-trust.svelte.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 

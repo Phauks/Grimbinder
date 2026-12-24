@@ -1,7 +1,7 @@
 /**
- * What a player answered about a room's Workshop needs and its Storyteller's own files. Apart from
- * room-needs.svelte.ts, which adds them to the Library, so a screen that only asks what was
- * answered (Home, for the game you are in) doesn't load the Library.
+ * What a player answered about a room's Workshop needs and own files (room-needs.svelte.ts), apart
+ * from adding them to the Library: every screen that can join a room loads this, and the Library's
+ * code only where someone is asked.
  */
 import type { OwnFile } from '#lib/core/sync/own-files.ts';
 import type { RoomArt } from '#lib/core/sync/room-art.ts';
@@ -26,9 +26,14 @@ let answered = $state.raw<readonly string[]>(
 	typeof sessionStorage === 'undefined' ? [] : readAnswered()
 );
 
-function answer(code: string, needs: readonly RoomNeed[], own: readonly OwnFile[] = []): void {
+/** The player of room `code` answered for these. */
+export function answer(
+	code: string,
+	needs: readonly RoomNeed[],
+	own: readonly OwnFile[] = []
+): void {
 	const keys = [...needs.map((n) => `${code}:${n.id}`), ...own.map((f) => ownKey(code, f.hash))];
-	answered = [...new Set([...answered, ...keys])];
+	answered = [...answered, ...keys.filter((key) => !answered.includes(key))];
 	try {
 		sessionStorage.setItem(KEY, JSON.stringify(answered));
 	} catch {
@@ -36,7 +41,7 @@ function answer(code: string, needs: readonly RoomNeed[], own: readonly OwnFile[
 	}
 }
 
-/** Whether the player of room `code` was asked about Workshop item `id` and answered. */
+/** Whether the player of room `code` was asked about the Workshop item `id` already. */
 export function answeredNeed(code: string, id: string): boolean {
 	return answered.includes(`${code}:${id}`);
 }
@@ -59,16 +64,4 @@ export function trusted(code: string, hash: string): boolean {
 /** Whether this phone may load the pack room `code` offers: on the Workshop, or trusted. */
 export function mayLoad(code: string, art: RoomArt | undefined): art is RoomArt {
 	return art !== undefined && (!art.own || trusted(code, art.hash));
-}
-
-/**
- * Add for this Session: nothing is kept, and the items aren't asked about again. Own files
- * are trusted for the session, so the room's pack may load (`mayLoad`).
- */
-export function addForSession(
-	code: string,
-	needs: readonly RoomNeed[],
-	own: readonly OwnFile[] = []
-): void {
-	answer(code, needs, own);
 }
