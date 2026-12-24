@@ -5,6 +5,7 @@ import {
 	contentCharacter,
 	fileKind,
 	freeId,
+	GAME_MODES,
 	gameCards,
 	heldAlone,
 	heldGameNames,
@@ -21,6 +22,8 @@ import {
 	type SpecialRule,
 	type StackedPick
 } from '#lib/core/modes/index.ts';
+import { idFollows, idFor, waitsForName } from '#lib/core/modes/entry-ids.ts';
+import type { TeamHalf } from '#lib/core/modes/team-parts.ts';
 import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
@@ -53,9 +56,9 @@ import { isRoundKind, roundGame } from './rounds/round-games.ts';
 import { MASTER } from '#lib/core/word-games/clues.ts';
 import { draftParts as wordDraft, withWinLines } from '#lib/core/word-games/edit.ts';
 import { cardsOf } from '#lib/core/elections/rules.ts';
+import { savedFiles } from './saved-files.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { modeDraft } from './draft.svelte.ts';
-import type { GuideAt } from './guide-at.ts';
 import { roleChoices, type TeamsAndRoles } from './table/table-fields.ts';
 import { TABLE_KINDS, type TableKind } from './table/table-kinds.ts';
 import { kindOfStart, startIds, startingParts } from './table/table-starts.ts';
@@ -141,6 +144,9 @@ export class Designer {
 	/** The number of players the deal is shown at, a usual table's until one is picked. */
 	players = $state<number>();
 
+	/** The halves of the sides added to a mode and not changed yet (`steps/steps.ts`). */
+	openHalves = $state.raw<readonly TeamHalf[]>([]);
+
 	/** The ids of a game's modes and rules being tried in How it plays, in the order tried. */
 	triedIds = $state.raw<readonly string[]>([]);
 
@@ -220,11 +226,14 @@ export class Designer {
 			? 0
 			: this.wholeParsed.issues.filter((i) => !i.startsWith(`modesAndRules[${this.inside}]`)).length
 	);
+	readonly name = $derived(textOf(this.file.name));
+	/** Ids come from names, so something with neither is only missing its name. */
 	readonly shownIssues = $derived([
 		...this.saveIssues,
-		...this.issues.filter((i) => !this.saveIssues.includes(i))
+		...this.issues.filter(
+			(i) => !this.saveIssues.includes(i) && !waitsForName(this.file, splitIssue(i).path)
+		)
 	]);
-	readonly name = $derived(textOf(this.file.name));
 
 	/** The first game the file names, by id. */
 	readonly firstGame = $derived.by(() => {
@@ -324,11 +333,12 @@ export class Designer {
 		})
 	);
 
-	constructor(readonly guide: (at: GuideAt) => void) {}
+	/** `guide` opens the file guide at a section. */
+	constructor(private readonly guide: (section: string) => void) {}
 
-	/** Opens the format guide at a setting of a game the app runs. */
-	guideTo(field: string) {
-		if (this.tableKind) this.guide({ section: this.tableKind.id, field });
+	/** Opens the file guide, at a game the app runs' own section. */
+	openGuide() {
+		this.guide(this.tableKind?.id ?? 'overview');
 	}
 
 	/** Checks a mode or rule the game holds, against the game as it is now. */
@@ -351,6 +361,30 @@ export class Designer {
 						unknown
 					>)
 		);
+	}
+
+	/** Every id a file on this device, or another of the game's modes and rules, goes by. */
+	private otherIds(): string[] {
+		if (this.holder) return this.held.flatMap((h) => (h.at === this.inside ? [] : [h.id]));
+		return [...savedFiles().map((m) => m.id), ...GAME_MODES.map((m) => m.id)];
+	}
+
+	/** Whether the id open is one a saved copy goes by, which links and saved games know. */
+	private idSaved(id: string): boolean {
+		const saved = savedFiles().find((m) => m.id === this.draft.editing);
+		if (!saved || !this.holder) return !!saved && saved.id === id;
+		return JSON.stringify(('modesAndRules' in saved && saved.modesAndRules) || []).includes(
+			`"${id}"`
+		);
+	}
+
+	/** Names the file, and its id with it while that comes from the name (`entry-ids.ts`). */
+	setName(name: string) {
+		const id = textOf(this.file.id);
+		// A mode added to a game with no name yet goes by a stand-in.
+		const follows = idFollows(id, this.name) || (!this.name && /^mode(-\d+)?$/.test(id));
+		const next = setAt(this.file, ['name'], name) as Record<string, unknown>;
+		this.write(follows && !this.idSaved(id) ? { ...next, id: idFor(name, this.otherIds()) } : next);
 	}
 
 	set(path: readonly (string | number)[], value: unknown) {

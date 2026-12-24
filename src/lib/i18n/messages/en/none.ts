@@ -70,6 +70,7 @@ export const none = {
 	'none.seats': 'No seats',
 	'none.settings': 'No settings',
 	'none.setupChanges': 'No setup changes',
+	'none.sides': 'No sides yet',
 	'none.sounds': 'No sounds',
 	'none.specialRules': 'No special rules',
 	'none.spectators': 'No spectators',
