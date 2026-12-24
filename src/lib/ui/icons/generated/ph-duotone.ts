@@ -139,7 +139,6 @@ import ph_hand_grabbing_duotone from '~icons/ph/hand-grabbing-duotone';
 import ph_hand_heart_duotone from '~icons/ph/hand-heart-duotone';
 import ph_hand_palm_duotone from '~icons/ph/hand-palm-duotone';
 import ph_hand_pointing_duotone from '~icons/ph/hand-pointing-duotone';
-import ph_hand_waving_duotone from '~icons/ph/hand-waving-duotone';
 import ph_handbag_duotone from '~icons/ph/handbag-duotone';
 import ph_handshake_duotone from '~icons/ph/handshake-duotone';
 import ph_hard_drives_duotone from '~icons/ph/hard-drives-duotone';
@@ -455,7 +454,6 @@ const icons: IconMap = {
 	'ph:hand-heart-duotone': ph_hand_heart_duotone,
 	'ph:hand-palm-duotone': ph_hand_palm_duotone,
 	'ph:hand-pointing-duotone': ph_hand_pointing_duotone,
-	'ph:hand-waving-duotone': ph_hand_waving_duotone,
 	'ph:handbag-duotone': ph_handbag_duotone,
 	'ph:handshake-duotone': ph_handshake_duotone,
 	'ph:hard-drives-duotone': ph_hard_drives_duotone,

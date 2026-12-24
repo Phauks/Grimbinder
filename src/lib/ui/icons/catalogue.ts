@@ -87,8 +87,6 @@ export const ICON_SLOTS = {
 	/** The call bar in a game (online play, Trevor 2026-12-17: "i meant actual in-game"). */
 	mic: { label: 'Microphone on', choices: ['ph:microphone'] },
 	camera: { label: 'Camera', choices: ['ph:video-camera'] },
-	/** A hand up to speak in the call: not a vote's (`vote`). */
-	callHand: { label: 'Raise hand to speak', choices: ['ph:hand-waving'] },
 	/** Pins a face first among the call's faces, several at once (Trevor, 2026-12-17). */
 	pinFace: { label: 'Pin', choices: ['ph:push-pin'] },
 	unpinFace: { label: 'Unpin', choices: ['ph:push-pin-slash'] },
@@ -111,6 +109,7 @@ export const ICON_SLOTS = {
 	recordingPause: { label: 'Pause recording', choices: ['ph:pause', 'ph:pause-circle'] },
 	/** A scheduled game into the person's own calendar (plan M171). */
 	calendarAdd: { label: 'Add to calendar', choices: ['ph:calendar-plus'], later: true },
+	alerts: { label: 'Game alerts', choices: ['ph:bell'] },
 	follow: { label: 'Follow', choices: ['ph:user-plus'] },
 	home: { label: 'Home', choices: ['ph:house', 'ph:house-simple'] },
 	settings: { label: 'Settings', choices: ['ph:gear', 'ph:gear-six', 'ph:sliders'] },

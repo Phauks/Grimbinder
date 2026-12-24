@@ -6,7 +6,7 @@ import { untrack } from 'svelte';
 import type { CharacterLookup, SeatId } from '#lib/core/model/index.ts';
 import { phoneVote } from '#lib/core/sync/phone-vote.ts';
 import { countedHands, voteCounted, type ClientMessage } from '#lib/core/sync/room.ts';
-import { todaysNominations } from '#lib/core/rules/day/nominations.ts';
+import { todaysNominations, type NominationPair } from '#lib/core/rules/day/nominations.ts';
 import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { tableState } from '#lib/features/room/table-state.svelte.ts';
@@ -15,11 +15,6 @@ import type { DialPress } from './vote-clock.ts';
 
 /** How long the clock hand rests on each player. */
 const STEP_MS = 1000;
-
-interface Pair {
-	nominator: SeatId;
-	nominee: SeatId;
-}
 
 interface Context {
 	grimoire: Grimoire;
@@ -42,7 +37,7 @@ export class NominationCount {
 	/** `onNominated`: a player's own nomination was just recorded, for what it sets off. */
 	constructor(
 		context: () => Context,
-		onNominated: (pair: Pair) => void,
+		onNominated: (pair: NominationPair) => void,
 		apart: () => boolean = () => false
 	) {
 		this.#context = context;
@@ -74,7 +69,7 @@ export class NominationCount {
 	readonly #entry = $derived.by(() => {
 		const { vote } = this;
 		return todaysNominations(this.#context().grimoire.game).findLast(
-			(n) => n.nominator === vote?.nominator && n.nominee === vote.nominee
+			(n) => vote && n.nominator === vote.nominator && n.nominee === vote.nominee
 		);
 	});
 	/** The table as the town sees it, whose votes phones count. */
@@ -104,7 +99,7 @@ export class NominationCount {
 	}
 
 	/** Opens the vote on a nomination just recorded. False when the room can't be reached. */
-	open(pair: Pair): boolean {
+	open(pair: NominationPair): boolean {
 		const { grimoire, characters } = this.#context();
 		const { seats } = tableState(roomHost(), grimoire.game, characters);
 		const vote = phoneVote(grimoire.game, seats, pair.nominee, characters);

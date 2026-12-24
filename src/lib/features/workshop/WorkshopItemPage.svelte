@@ -5,6 +5,12 @@
 	import { onMount } from 'svelte';
 	import { loadScript } from '#lib/core/data/script.ts';
 	import { newestFor, type WorkshopItem, type WorkshopPage } from '#lib/core/workshop/workshop.ts';
+	import {
+		directionOf,
+		itemIn,
+		languagesOf,
+		readersLanguage
+	} from '#lib/core/workshop/languages/item-languages.ts';
 	import { withIssue } from '#lib/core/workshop/workshop-issues.ts';
 	import { picturePath } from '#lib/core/workshop/workshop-pictures.ts';
 	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
@@ -16,6 +22,7 @@
 	import { modeItems } from '#lib/features/library/mode-items.ts';
 	import { playFile } from '#lib/features/library/play-file.ts';
 	import { playScript } from '#lib/features/scripts/current-script.svelte.ts';
+	import { languageName } from '#lib/i18n/language-name.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
@@ -48,6 +55,7 @@
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
 	import type { KindView } from './kinds/kind-view.ts';
 	import ReplaceDialog from './ReplaceDialog.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
@@ -183,6 +191,14 @@
 	}
 
 	const item = $derived(page?.item);
+	/** The languages it is in, its own first; none when its author never said. */
+	const languages = $derived(item?.languages ? languagesOf(item.languages) : []);
+	let chosenLanguage = $state<string>();
+	/** Read in the reader's own language when it is there, or the one they choose. */
+	const language = $derived(
+		chosenLanguage ?? readersLanguage(languages, navigator.languages) ?? languages[0]
+	);
+	const words = $derived(item && itemIn(item, language));
 	/** Who accepted working on it; those still invited show only in the dialog. */
 	const collaborators = $derived(
 		(page?.people ?? []).filter((person) => person.accepted && person.role === 'collaborator')
@@ -357,6 +373,14 @@
 			<dt>{t('workshop.access')}</dt>
 			<dd data-testid="workshop-access">{t(`workshop.access.${i.access}`)}</dd>
 		{/if}
+		<dt>{t('languages.title')}</dt>
+		<dd data-testid="workshop-languages">
+			{#if languages.length}
+				{intl.list(languages.map(languageName))}
+			{:else}
+				<NoneState inline />
+			{/if}
+		</dd>
 		<dt>{t('workshop.fact.version')}</dt>
 		<dd class="num" data-testid="workshop-version">{versionLabel(wanted)}</dd>
 		<dt>{t('workshop.fact.updated')}</dt>
@@ -430,9 +454,14 @@
 			{#if kindPage?.above}
 				<kindPage.above {...section} />
 			{/if}
-			<PageSection title={t('workshop.about')}>
-				{#if shown.item.about}
-					<p class="about">{shown.item.about}</p>
+			<PageSection
+				title={t('workshop.about')}
+				aside={languages.length > 1 ? inLanguage : undefined}
+			>
+				{#if words?.about}
+					<p class="about" lang={language} dir={language ? directionOf(language) : undefined}>
+						{words.about}
+					</p>
 				{:else}
 					<NoneState icon="info" text={t('none.about')} />
 				{/if}
@@ -452,7 +481,18 @@
 	{/if}
 {/snippet}
 
-<Page title={item?.name ?? (problem ? t('workshop.gone') : t('workshop.loading'))}>
+{#snippet inLanguage()}
+	<Select
+		label={t('languages.title')}
+		hideLabel
+		value={language}
+		options={languages.map((tag) => ({ value: tag, label: languageName(tag) }))}
+		onChange={(tag) => (chosenLanguage = tag)}
+		testid="workshop-language"
+	/>
+{/snippet}
+
+<Page title={words?.name ?? (problem ? t('workshop.gone') : t('workshop.loading'))}>
 	{#snippet lead()}
 		{#if item?.logo}<img
 				class="logo"

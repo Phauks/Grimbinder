@@ -139,7 +139,6 @@ import ph_hand_grabbing_bold from '~icons/ph/hand-grabbing-bold';
 import ph_hand_heart_bold from '~icons/ph/hand-heart-bold';
 import ph_hand_palm_bold from '~icons/ph/hand-palm-bold';
 import ph_hand_pointing_bold from '~icons/ph/hand-pointing-bold';
-import ph_hand_waving_bold from '~icons/ph/hand-waving-bold';
 import ph_handbag_bold from '~icons/ph/handbag-bold';
 import ph_handshake_bold from '~icons/ph/handshake-bold';
 import ph_hard_drives_bold from '~icons/ph/hard-drives-bold';
@@ -455,7 +454,6 @@ const icons: IconMap = {
 	'ph:hand-heart-bold': ph_hand_heart_bold,
 	'ph:hand-palm-bold': ph_hand_palm_bold,
 	'ph:hand-pointing-bold': ph_hand_pointing_bold,
-	'ph:hand-waving-bold': ph_hand_waving_bold,
 	'ph:handbag-bold': ph_handbag_bold,
 	'ph:handshake-bold': ph_handshake_bold,
 	'ph:hard-drives-bold': ph_hard_drives_bold,

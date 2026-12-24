@@ -75,6 +75,37 @@ describe('opening a vote on players’ phones', () => {
 		}
 	});
 
+	it('says what the Bureaucrat’s and the Thief’s marked votes are worth', () => {
+		// https://wiki.bloodontheclocktower.com/Bureaucrat and /Thief.
+		const s = scenario(['bureaucrat', 'thief', ...cast]);
+		expect(vote(s, 'imp').worth).toBeUndefined();
+		const marked = s
+			.reminder('chef', 'bureaucrat', '3 Votes')
+			.reminder('monk', 'thief', 'Negative Vote');
+		const worth = { [s.seat('chef')]: 3, [s.seat('monk')]: -1 };
+		expect(vote(marked, 'imp').worth).toEqual(worth);
+		const { seats: town } = publicProjection(
+			marked.game,
+			() => false,
+			undefined,
+			undefined,
+			s.characters
+		);
+		expect(nominationOffer(marked.game, town, true, s.characters)?.worth).toEqual(worth);
+	});
+
+	it('asks a later nominee for more than the votes counted, not the hands', () => {
+		const s = scenario(['bureaucrat', ...cast])
+			.reminder('chef', 'bureaucrat', '3 Votes')
+			.nominate('empath', 'monk')
+			.do((g) => ({
+				type: 'RecordVotes',
+				entryId: g.game.today.entries.at(-1)!.entryId,
+				voters: [g.seat('chef'), g.seat('empath')]
+			}));
+		expect(vote(s, 'imp').needed).toBe(5);
+	});
+
 	it('keeps an Organ Grinder’s votes secret', () => {
 		expect(vote(scenario(['organgrinder', ...cast]), 'imp').secret).toBe(true);
 	});

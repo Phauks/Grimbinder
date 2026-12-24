@@ -2,6 +2,7 @@
 	import type { PublicGame } from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
+	import { languageName } from '#lib/i18n/language-name.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
@@ -9,7 +10,6 @@
 	import PingBars from './PingBars.svelte';
 	import {
 		dataText,
-		languageName,
 		regionName,
 		seatsText,
 		spectatorsAllowedText,

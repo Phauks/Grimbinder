@@ -26,7 +26,8 @@ export function characterToSend(now: CharacterFields, game: Ruleset): Record<str
 	const written = new Set(helperRules(game).map((rule) => rule.key));
 	const rules = Object.entries(now.rules ?? {}).filter(([key]) => written.has(key));
 	const fields: CharacterFields = { ...now, image: '', rules: Object.fromEntries(rules) };
-	for (const key of ['firstNight', 'otherNight', 'setup'] as const) delete fields[key];
+	for (const key of ['otherImages', 'imageColour', 'firstNight', 'otherNight', 'setup'] as const)
+		delete fields[key];
 	if (!rules.length) delete fields.rules;
 	return characterEntry(fields);
 }

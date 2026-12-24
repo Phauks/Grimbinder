@@ -10,9 +10,11 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import { timestampName } from '#lib/core/timestamp-name.ts';
+	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import ChangeKind from './ChangeKind.svelte';
-	import { entry, type ItemActions } from './item-actions.ts';
+	import { entry, languagesEntry, type ItemActions } from './item-actions.ts';
+	import { collectionFile } from './shared-item.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import NameDialog from './NameDialog.svelte';
@@ -61,20 +63,7 @@
 	let deleting = $state(false);
 	let publishing = $state(false);
 
-	/**
-	 * The collection as the Workshop keeps it: official characters by id, Character builder
-	 * ones whole, so whoever downloads it gets them too. Deleted ones are left out.
-	 */
-	const publishedFile = $derived({
-		id: collection.id,
-		name: collection.name,
-		characters: collection.characters.flatMap((ref): unknown[] => {
-			const savedId = savedIdOf(ref);
-			if (savedId === undefined) return [ref];
-			const saved = savedCharacters.get(savedId);
-			return saved ? [saved.entry] : [];
-		})
-	});
+	const publishedFile = $derived(collectionFile(collection));
 
 	function toggle(id: CharacterId) {
 		const ref = refOf.get(id);
@@ -97,6 +86,7 @@
 				)
 			),
 			entry('publish', () => (publishing = true), members.length === 0),
+			languagesEntry(collectionKey(collection.id), members.length === 0),
 			entry('changeKind', () => (changingKind = true)),
 			entry('delete', () => (deleting = true))
 		]
@@ -157,6 +147,7 @@
 	danger
 	onConfirm={() => {
 		// Deleted before closing: closing unmounts this pane.
+		forgetLanguages(collectionKey(collection.id));
 		characterCollections.delete(collection.id);
 		open = false;
 	}}

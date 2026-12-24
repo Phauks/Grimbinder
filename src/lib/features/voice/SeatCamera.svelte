@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
-	import HandMark from './HandMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import TalkMark from './talks/TalkMark.svelte';
 	import { talkOfOther } from './talks/talk-now.ts';
 	import { callSettings } from './call-settings.svelte.ts';
+	import { showPicture } from './show-picture.svelte.ts';
 
 	/**
 	 * Someone's face on their seat (the On the seats view, Trevor's pick 2026-12-17: "A"): their
@@ -57,15 +57,6 @@
 		const video = event.currentTarget as HTMLVideoElement;
 		if (video.videoWidth && video.videoHeight) ratio = video.videoWidth / video.videoHeight;
 	}
-
-	function show(stream: MediaStream) {
-		return (video: HTMLVideoElement) => {
-			video.srcObject = stream;
-			return () => {
-				video.srcObject = null;
-			};
-		};
-	}
 </script>
 
 {#if face && (face.video || face.picture || speaking || muted || cameraOff)}<span
@@ -87,14 +78,13 @@
 				class:mirror={face.mirrored}
 				onloadedmetadata={measure}
 				onresize={measure}
-				{@attach show(face.video)}
+				{@attach showPicture(face.video)}
 			></video>
 		{:else if face.picture}
 			<img src={face.picture} alt="" />
 		{/if}
 		{#if muted || cameraOff}<span class="marks"><CallMarks {muted} {cameraOff} /></span>{/if}
 	</span>{/if}
-{#if who}<span class="hand"><HandMark {who} /></span>{/if}
 {#if outside}<span class="outside" data-testid="talk-outside"></span>{/if}
 {#if apart?.length && gameCall?.call}<TalkMark call={gameCall.call} others={apart} />{/if}
 
@@ -105,14 +95,6 @@
 		border-radius: 50%;
 		background: var(--call-outside);
 		pointer-events: none;
-	}
-	/* A hand up to speak, at the seat's top right, over the face. */
-	.hand {
-		position: absolute;
-		z-index: var(--z-above);
-		inset-block-start: -12%;
-		inset-inline-end: -16%;
-		display: flex;
 	}
 	.seat-camera {
 		position: absolute;

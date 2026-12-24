@@ -116,7 +116,7 @@ function seatedRoom(seats: number, seated: string[]): RoomState {
 			dead: false,
 			...(seated[i] ? { playerName: seated[i] as PlayerName } : {})
 		})),
-		corner: { modes: [] }
+		corner: { rules: [] }
 	} as unknown as PublicGameState;
 	room.members = seated.map((name, i) => ({ memberId: `m${i}`, name, seatId: ids[i] }));
 	return room;
@@ -151,7 +151,7 @@ describe('publicGame', () => {
 
 	it('says the game is playing once it has begun, and has no free seat then', () => {
 		const room = seatedRoom(5, ['Ana']);
-		room.public!.corner = { modes: [], phase: { kind: 'day', number: 2 } };
+		room.public!.corner = { rules: [], phase: { kind: 'day', number: 2 } };
 		const game = publicGame('482913', room, script, listing, {});
 		expect(game.playing).toEqual({ kind: 'day', number: 2 });
 		expect(hasFreeSeat(game)).toBe(false);

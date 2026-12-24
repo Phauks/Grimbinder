@@ -114,6 +114,18 @@ function lateStep(late: GameParts['latePlayers']): SubStep {
 	};
 }
 
+/** The numbers the game keeps for each player, and what everyone starts with. */
+const statsStep = (stats: GameParts['playerStats']): SubStep => ({
+	id: 'player-stats',
+	path: 'game.playerStats',
+	icon: 'favourite',
+	title: modeLabel('part', 'playerStats'),
+	rows: stats.map(({ icon, name, start }) => ({
+		label: `${icon} ${name}`,
+		value: t('modes.stats.startsAt', { count: start })
+	}))
+});
+
 function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith): SubStep[] {
 	const { host, role } = wordsOf(parts);
 	const { setup, types = [], alignments = [] } = parts;
@@ -162,6 +174,7 @@ function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith
 			]
 		},
 		...(parts.latePlayers && treatedApart(parts.latePlayers) ? [lateStep(parts.latePlayers)] : []),
+		...(parts.playerStats?.length ? [statsStep(parts.playerStats)] : []),
 		{
 			id: 'characters',
 			path: 'game.setup',

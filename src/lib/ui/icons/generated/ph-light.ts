@@ -139,7 +139,6 @@ import ph_hand_grabbing_light from '~icons/ph/hand-grabbing-light';
 import ph_hand_heart_light from '~icons/ph/hand-heart-light';
 import ph_hand_palm_light from '~icons/ph/hand-palm-light';
 import ph_hand_pointing_light from '~icons/ph/hand-pointing-light';
-import ph_hand_waving_light from '~icons/ph/hand-waving-light';
 import ph_handbag_light from '~icons/ph/handbag-light';
 import ph_handshake_light from '~icons/ph/handshake-light';
 import ph_hard_drives_light from '~icons/ph/hard-drives-light';
@@ -455,7 +454,6 @@ const icons: IconMap = {
 	'ph:hand-heart-light': ph_hand_heart_light,
 	'ph:hand-palm-light': ph_hand_palm_light,
 	'ph:hand-pointing-light': ph_hand_pointing_light,
-	'ph:hand-waving-light': ph_hand_waving_light,
 	'ph:handbag-light': ph_handbag_light,
 	'ph:handshake-light': ph_handshake_light,
 	'ph:hard-drives-light': ph_hard_drives_light,

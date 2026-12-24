@@ -322,7 +322,7 @@
 	}
 	/** Goes to the line a reply answers ("clicking a replied to message to go to the original"). */
 	function toOriginal(id: string): void {
-		const line = document.getElementById(`chat-line-${id}`);
+		const line = list?.ownerDocument.getElementById(`chat-line-${id}`);
 		if (!line) return;
 		line.scrollIntoView({ block: 'center' });
 		found = id;
@@ -543,12 +543,14 @@
 		block-size: 100%;
 	}
 	.lines {
+		container: chat-lines / inline-size;
 		list-style: none;
 		margin: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
-		padding: var(--space-2) var(--space-3);
+		/* Above the first line, the room its tools take in a narrow chat (ChatBubble). */
+		padding: 2.5rem var(--space-3) var(--space-2);
 		overflow: auto;
 		min-block-size: 0;
 	}

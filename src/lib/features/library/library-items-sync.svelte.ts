@@ -10,6 +10,10 @@ import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { cardFile } from '#lib/core/data/info-token-cards.ts';
 import { readInfoTokenSet, type InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
+import {
+	readItemLanguages,
+	type ItemLanguages
+} from '#lib/core/workshop/languages/item-languages.ts';
 import { readBetaCode } from '#lib/core/workshop/workshop-share.ts';
 import { laurelFile, motionFile, readLaurelFile, readMotionFile } from '#lib/core/frames/index.ts';
 import { store, syncedStores } from '#lib/features/account/sync/synced-stores.svelte.ts';
@@ -56,6 +60,8 @@ import {
 	CODES_KEY,
 	downloads,
 	DOWNLOADS_KEY,
+	itemLanguages,
+	LANGUAGES_KEY,
 	published,
 	PUBLISHED_KEY,
 	type Downloaded
@@ -214,6 +220,13 @@ export const libraryItemsSync = syncedStores({
 			read: () => Object.entries(published.all),
 			fromBody: (raw) => entry(raw, (id) => (typeof id === 'string' ? id : undefined)),
 			show: (list) => published.show(Object.fromEntries(list))
+		}),
+		languages: store<Entry<ItemLanguages>>({
+			key: LANGUAGES_KEY,
+			id: ([item]) => item,
+			read: () => Object.entries(itemLanguages.all),
+			fromBody: (raw) => entry(raw, readItemLanguages),
+			show: (list) => itemLanguages.show(Object.fromEntries(list))
 		}),
 		// A beta code opens its item on the account's other devices too.
 		code: store<Entry<string>>({

@@ -17,7 +17,7 @@
 	 * Storyteller's player view shows exactly the same.
 	 */
 	interface Props {
-		seats: readonly PublicSeat[];
+		seats: readonly Pick<PublicSeat, 'seatId' | 'seatNumber' | 'playerName'>[];
 		history: PublicHistory;
 	}
 
@@ -34,8 +34,8 @@
 
 	// One drop-down of players, as the Storyteller's History has.
 	let chosen = $state<string[]>([]);
-	const about = (...at: number[]) =>
-		chosen.length === 0 || at.some((i) => chosen.includes(history.seats[i]));
+	const about = (...at: (number | undefined)[]) =>
+		chosen.length === 0 || at.some((i) => i !== undefined && chosen.includes(history.seats[i]));
 
 	interface Row {
 		at: number;
@@ -93,7 +93,7 @@
 				{#each nominations as { by, of, votes, secret, result }, i (i)}
 					<li>
 						<NominationRow
-							by={names[by]}
+							by={by === undefined ? undefined : names[by]}
 							votes={votes && { ...votes, voters: votes.hands.map((at) => ({ name: names[at] })) }}
 							{secret}
 							{result}

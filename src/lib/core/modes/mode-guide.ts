@@ -179,7 +179,7 @@ export const GUIDE_TOP: GuideField[] = [
 		type: 'object',
 		required: false,
 		about:
-			'A special rule with a group only: how it shows as a token on the board, in the fields of a script’s own character (ability, flavor, setup, reminders, remindersGlobal, image, firstNight, firstNightReminder, otherNight, otherNightReminder, special). Its id, name and type are the file’s.'
+			'A special rule with a group only: how it shows as a token on the board, in the fields of a script’s own character (ability, flavor, setup, reminders, remindersGlobal, image, imageColour, firstNight, firstNightReminder, otherNight, otherNightReminder, special). Its id, name and type are the file’s.'
 	},
 	{
 		name: 'switches',

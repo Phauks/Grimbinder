@@ -12,6 +12,7 @@
  * the JSON format itself is TPI's `script-schema.json` (botc-release).
  */
 import type { GameData } from './game-data.ts';
+import { parseImageColour } from './image-colour.ts';
 import { findJinx } from './jinxes.ts';
 import { withSpecialParts } from './tpi-special-hooks.ts';
 import { normaliseCharacterId, parseCharacter, parseSpecial } from './parse.ts';
@@ -551,6 +552,13 @@ function loadHomebrew(
 		}
 		if (valid.length === 0) delete fixed.image;
 		else fixed.image = typeof raw.image === 'string' ? valid[0] : valid;
+	}
+	if (raw.imageColour !== undefined) {
+		const issues = new Issues();
+		if (!parseImageColour(raw.imageColour, 'imageColour', issues)) {
+			problems.push(warn(where, `Ignored its icon’s colour: ${issues.list.join('; ')}.`));
+			delete fixed.imageColour;
+		}
 	}
 
 	if (raw.special !== undefined) {

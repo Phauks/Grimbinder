@@ -121,7 +121,7 @@ export async function publishItem(
 	as?: string
 ): Promise<{ id: string; version: number }> {
 	const file = await sharedFile(item);
-	const checksum = await workshopChecksum(file, item.tests);
+	const checksum = await workshopChecksum(file, item.tests, item.languages);
 	// Its file and pictures may be several megabytes.
 	const result = await call<WorkshopPublishResult>(
 		WORKSHOP_PUBLISH_API,

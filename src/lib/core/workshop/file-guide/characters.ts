@@ -1,4 +1,5 @@
 /** Scripts, characters and character collections: the kinds written with character entries. */
+import { ICON_COLOURS } from '#lib/core/data/image-colour.ts';
 import {
 	SPECIAL_GLOBALS,
 	SPECIAL_NAMES,
@@ -49,6 +50,11 @@ const ENTRY = rows<Entry>({
 		type: 'https link, or a list of them',
 		optional: true,
 		about: 'Its picture, or one each for its own team and the other.'
+	},
+	imageColour: {
+		type: '{ colour, strength }',
+		optional: true,
+		about: `A colour to show its picture in. colour is "team" for its player’s team’s, or one such as "${ICON_COLOURS.blue}". strength is 0.1 to 1, or left out for all of it.`
 	},
 	flavor: { type: 'text', optional: true, about: 'A line of story, shown with its details.' },
 	setup: {

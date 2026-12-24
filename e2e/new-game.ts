@@ -189,8 +189,11 @@ export async function toBoard(page: Page): Promise<void> {
 	await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 }
 
+/** Game info's name: "Game info: Trouble Brewing", the script its title. */
+export const GAME_INFO = /^Game info/;
+
 /**
- * Game info: from the corner, or from the pane's More, Session where the board hides the corner
+ * Game info: from the script's name on the board, or from the pane's More, Session where the board hides the corner
  * (a spectator's too, Trevor 2026-11-18).
  */
 export async function openGameInfo(page: Page) {
@@ -199,7 +202,7 @@ export async function openGameInfo(page: Page) {
 	await expect(page.getByTestId('cover-button')).toBeVisible();
 	if (await corner.isVisible()) await corner.tap();
 	else await paneButton(page, 'Session', 'Game info');
-	return page.getByRole('dialog', { name: 'Game info', exact: true });
+	return page.getByRole('dialog', { name: GAME_INFO });
 }
 
 /**

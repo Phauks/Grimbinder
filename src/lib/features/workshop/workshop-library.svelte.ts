@@ -16,6 +16,7 @@ import type { GameData } from '#lib/core/data/game-data.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
+import { readItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import type { WorkshopDownload, WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import type { InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
@@ -32,6 +33,24 @@ import { nominationClocks } from '#lib/features/nomination-clock/nomination-cloc
 import type { ConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
+import {
+	achievementsKey,
+	artKey,
+	backgroundKey,
+	bundleKey,
+	cardSetKey,
+	characterKey,
+	clockKey,
+	collectionKey,
+	connectorKey,
+	gameKey,
+	laurelKey,
+	modeKey,
+	ruleKey,
+	soundKey,
+	themeKey
+} from '#lib/features/library/library-items.ts';
+import { libraryKey } from '#lib/features/library/library-labels.ts';
 import { savedIdOf, savedRef } from '#lib/features/library/library-collections.ts';
 import { characterCollections } from '#lib/features/library/library-collections.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
@@ -48,7 +67,13 @@ import {
 import type { BundleFile } from '#lib/core/workshop/bundle-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { bundles } from './bundles.svelte.ts';
-import { downloads, published, type Downloaded } from './workshop-downloads.svelte.ts';
+import {
+	downloads,
+	forgetLanguages,
+	itemLanguages,
+	published,
+	type Downloaded
+} from './workshop-downloads.svelte.ts';
 
 // A downloaded script is there while the saved scripts hold it, so they are read from storage
 // on any page that asks (an item's page, a public game's Needs), not only the Library's.
@@ -161,6 +186,8 @@ interface SaveContext {
 interface LibraryKind {
 	/** Whether the Library still holds what `ref` points at. */
 	has(ref: string): boolean;
+	/** The Library's own key for `ref`, which its labels and languages are kept under. */
+	key(ref: string): string | undefined;
 	/** Puts the checked file where the kind lives; where it went. */
 	save(file: unknown, context: SaveContext): string | Promise<string>;
 	/**
@@ -176,6 +203,10 @@ interface LibraryKind {
 const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	script: {
 		has: (ref) => recentScripts.list.some((s) => s.scriptId === ref),
+		key: (ref) => {
+			const saved = recentScripts.list.find((s) => s.scriptId === ref);
+			return saved && libraryKey(saved);
+		},
 		async save(file, { data, download, previous }) {
 			const script = loadScript(file, data).script;
 			if (!script) throw new AddError(t('workshop.notAScript'));
@@ -193,6 +224,7 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	'game-mode': {
 		has: (ref) => customModes.list.some((m) => m.id === ref),
+		key: modeKey,
 		save(file, { known }) {
 			const added = customModes.add(JSON.stringify(file), known);
 			if (!added.ok) throw new AddError(added.issues[0]);
@@ -203,6 +235,7 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	'special-rule': {
 		has: (ref) => customRules.list.some((r) => r.id === ref),
+		key: ruleKey,
 		save(file, { known }) {
 			const added = customRules.add(file, known);
 			if (!added.ok) throw new AddError(added.issues[0]);
@@ -213,29 +246,35 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	character: {
 		has: (ref) => savedCharacters.get(ref) !== undefined,
+		key: characterKey,
 		save: (file, { previous }) =>
 			savedCharacters.save(fieldsFromEntry(file as HomebrewEntry), previous)
 	},
 	collection: {
 		has: (ref) => characterCollections.get(ref) !== undefined,
+		key: collectionKey,
 		save: (file, { previous }) => saveCollection(file, previous)
 	},
 	bundle: {
 		has: (ref) => bundles.get(ref) !== undefined,
+		key: bundleKey,
 		// Kept by its item, apart from the user's own; what it holds downloads as its needs.
 		save: (file, { download }) => bundles.subscribe(download.id, file as BundleFile)
 	},
 	'art-pack': {
 		has: (ref) => characterArt.pack(ref) !== undefined,
+		key: artKey,
 		save: (file) => saveArt(file),
 		keptBy: () => characterArt.packs
 	},
 	'info-tokens': {
 		has: (ref) => infoTokenSets.get(ref) !== undefined,
+		key: cardSetKey,
 		save: (file, { download, previous }) => saveCards(file as InfoTokenSet, download.id, previous)
 	},
 	background: {
 		has: (ref) => libraryBackgrounds.get(ref) !== undefined,
+		key: backgroundKey,
 		// An update keeps the place of the one it replaces.
 		save: (file, { download, previous }) =>
 			libraryBackgrounds.save({
@@ -245,15 +284,18 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	'sound-pack': {
 		has: (ref) => soundPacks.pack(ref) !== undefined,
+		key: soundKey,
 		save: (file) => saveSounds(file),
 		keptBy: () => soundPacks.packs
 	},
 	achievements: {
 		has: (ref) => achievementSets.get(ref) !== undefined,
+		key: achievementsKey,
 		save: (file) => saveAchievements(file)
 	},
 	laurel: {
 		has: (ref) => libraryLaurels.get(ref) !== undefined,
+		key: laurelKey,
 		save: (file) => saveLaurel(file)
 	},
 	'laurel-motion': {
@@ -262,6 +304,7 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	theme: {
 		has: (ref) => libraryThemes.get(ref) !== undefined,
+		key: themeKey,
 		// Kept, not chosen: this device's look changes only when its owner picks the theme.
 		save(file) {
 			const theme = file as ThemeFile;
@@ -272,6 +315,7 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	'nomination-clock': {
 		has: (ref) => nominationClocks.get(ref) !== undefined,
+		key: clockKey,
 		// Kept, not chosen: Theme > Board picks the board's clock.
 		async save(file) {
 			const clock = file as ClockFile;
@@ -282,12 +326,14 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	connector: {
 		has: (ref) => libraryConnectors.get(ref) !== undefined,
+		key: connectorKey,
 		// Kept by its item, since its list is read through the item.
 		save: (file, { download }) =>
 			libraryConnectors.save(download.id, download.version, file as ConnectorFile)
 	},
 	game: {
 		has: (ref) => customGames.all.some((g) => g.id === ref),
+		key: gameKey,
 		// Kept with the games made on this device, so New game lists it (2026-12-19).
 		save(file, { known }) {
 			const added = customGames.add(file, known);
@@ -467,8 +513,16 @@ export async function addDownload(
 ): Promise<void> {
 	const earlier = downloads.get(download.id);
 	const previous = earlier && present(earlier) ? earlier.ref : undefined;
+	const where = LIBRARY_KINDS[kind];
+	// Asked before the older version goes, which takes a script's key with it.
+	const oldKey = previous === undefined ? undefined : where.key(previous);
 	const ref = await save(kind, download, previous, replace);
-	if (LIBRARY_KINDS[kind].withTests) itemTests.set(ref, download.tests);
+	if (where.withTests) itemTests.set(ref, download.tests);
+	const key = where.key(ref);
+	if (oldKey !== undefined && oldKey !== key) forgetLanguages(oldKey);
+	const languages = download.languages && readItemLanguages(download.languages);
+	if (key !== undefined && languages) itemLanguages.set(key, languages);
+	else if (key !== undefined) forgetLanguages(key);
 	// A kept item stays kept at the version it was given (its page can download any kept one).
 	downloads.set(download.id, {
 		kind,
