@@ -44,6 +44,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'records of games without a board, for History (kind record)'
 	},
+	'grim-games:played-games:v1': {
+		home: 'synced',
+		why: 'games someone joined as a player, for History (kind record)'
+	},
 	'grim-games:characters': { home: 'synced', why: 'characters made (kind library-item)' },
 	'grim-games:info-tokens': { home: 'synced', why: 'info tokens made (kind library-item)' },
 	'grim-games:info-token-sets:v1': { home: 'synced', why: 'card sets (kind library-item)' },
@@ -151,6 +155,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games-scratch': { home: 'device', why: 'the scratch pad, kept on the device' },
 	'grim-games-offline-room': { home: 'device', why: 'a room script cached for offline use' },
 	'grim-games-offline-script': { home: 'device', why: 'a script cached for offline use' },
+	'grim-games-played': {
+		home: 'device',
+		why: 'the story of each game joined here, too big to send'
+	},
 	'grim-games-room-host': { home: 'device', why: 'the room this device hosts' },
 	'grim-games-room-host:lab': { home: 'device', why: 'the Character Lab room this device hosts' },
 	'grim-games-room-last': { home: 'device', why: 'the room this device last joined' },

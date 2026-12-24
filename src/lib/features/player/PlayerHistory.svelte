@@ -17,7 +17,7 @@
 	 * Storyteller's player view shows exactly the same.
 	 */
 	interface Props {
-		seats: readonly PublicSeat[];
+		seats: readonly Pick<PublicSeat, 'seatId' | 'seatNumber' | 'playerName'>[];
 		history: PublicHistory;
 	}
 
