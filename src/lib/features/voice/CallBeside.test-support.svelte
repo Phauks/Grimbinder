@@ -4,7 +4,12 @@
 	import { followGameCall } from './game-call.svelte.ts';
 	import type { RemoteMedia, VoiceCall, VoiceSocket } from './voice-call.svelte.ts';
 
-	let { socket, people }: { socket: VoiceSocket; people: { here: string[] } } = $props();
+	interface Props {
+		socket: VoiceSocket;
+		/** Who is in the call, and whether their voice or their camera arrives. */
+		people: { here: string[]; kind?: 'audio' | 'video' };
+	}
+	let { socket, people }: Props = $props();
 	const gameCall = followGameCall(
 		() => ({ socket, code: 'ABCDEFGHI' }),
 		'player',
@@ -12,7 +17,9 @@
 	);
 	const silence = new MediaStream();
 	const remote = $derived(
-		people.here.map((speaker) => ({ speaker, kind: 'audio', stream: silence }) as RemoteMedia)
+		people.here.map(
+			(speaker) => ({ speaker, kind: people.kind ?? 'audio', stream: silence }) as RemoteMedia
+		)
 	);
 	/** Sounds and pictures need a real call: these people are heard without one. */
 	function heard(call: VoiceCall): boolean {

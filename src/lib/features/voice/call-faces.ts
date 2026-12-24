@@ -13,6 +13,8 @@ export interface CallFace {
 	name: string;
 	/** Their camera, while it is on and arriving. */
 	video?: MediaStream;
+	/** Their camera shows left-right swapped: yours always, as a mirror; others' when they chose it. */
+	mirrored?: true;
 	/** Their own picture, shown while there is no camera (Trevor, 2026-12-17: not a black screen). */
 	picture?: string;
 	/** The seat they sit in, when they have one: where the board puts their face. */
@@ -30,6 +32,8 @@ export interface FacesOf {
 	pictures: Readonly<Record<string, string>>;
 	/** Each seated speaker's seat. */
 	seats?: Readonly<Record<string, string>>;
+	/** Who chose Mirror my camera, by speaker id. */
+	mirrored?: readonly string[];
 	/** This device's own speaker id, when the room has said. */
 	you?: string;
 	local?: MediaStream;
@@ -84,11 +88,13 @@ function storytellerThenName(a: { id: string; name: string }, b: { id: string; n
 function faceOf(call: FacesOf, id: string): CallFace {
 	const picture = call.pictures[id];
 	const seatId = call.seats?.[id];
+	const mirrored = call.mirrored?.includes(id);
 	return {
 		id,
 		name: call.names[id] ?? '',
 		...(picture ? { picture } : {}),
-		...(seatId ? { seatId } : {})
+		...(seatId ? { seatId } : {}),
+		...(mirrored ? { mirrored: true as const } : {})
 	};
 }
 
@@ -109,7 +115,8 @@ export function ownFace(call: FacesOf): CallFace {
 	const own: CallFace = {
 		...(call.you ? faceOf(call, call.you) : { name: '' }),
 		id: YOU,
-		you: true
+		you: true,
+		mirrored: true
 	};
 	if (call.local?.getVideoTracks().length && !call.cameraOff) own.video = call.local;
 	return own;
