@@ -22,8 +22,9 @@ async function withoutOfficialData(page: Page): Promise<string[]> {
 	return errors;
 }
 
-// Spread over a few tests, so they run side by side.
-const PARTS = 4;
+// Spread over several tests, so they run side by side and each stays well inside its time: serving
+// the files here turns the browser's cache off, so a page takes over a second to open.
+const PARTS = 8;
 for (let part = 0; part < PARTS; part++) {
 	test(`every page opens (${part + 1} of ${PARTS})`, async ({ page }) => {
 		const errors = await withoutOfficialData(page);
