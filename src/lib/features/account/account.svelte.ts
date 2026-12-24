@@ -3,6 +3,7 @@
  * signed out and offline, so a failed check only leaves the state `offline`.
  */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { isPlaceOf } from '#lib/ui/storage-slot.ts';
 import { readStored, writeStoredText } from '#lib/ui/stored.ts';
 import { AccountApiError, accountApi, callAs } from './account-api.ts';
@@ -45,10 +46,13 @@ function apply(info: SessionInfo): void {
 	pro = user !== undefined && info.pro === true;
 	secondStep = user && info.secondStep;
 	if (info.others !== undefined) others = info.others;
-	placed = isPlaceOf(user?.id);
+	// The Features page's frame shares this device's storage but plays a made-up account, which
+	// never takes a place here: nothing stored is joined to it, synced or fetched.
+	placed = !inSampleFrame() && isPlaceOf(user?.id);
 	// Switching: what is stored on this page is still the last account's.
 	if (placed) rememberAdmin();
-	callAs(user?.id, () => void account.refresh());
+	// The server never hears of the made-up account either.
+	if (!inSampleFrame()) callAs(user?.id, () => void account.refresh());
 	status = user ? 'signed-in' : 'signed-out';
 	if (before !== user?.id) for (const listener of listeners) listener(user);
 }

@@ -7,6 +7,7 @@
 	import LiveMark from '#lib/features/voice/LiveMark.svelte';
 	import RecordYou from '#lib/features/voice/recording/RecordYou.svelte';
 	import StreamedYou from '#lib/features/voice/streaming/StreamedYou.svelte';
+	import { followSampleCall } from './hosting/sample-call.svelte.ts';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
 	import { resolve } from '$app/paths';
 	import type { GameId } from '#lib/core/model/index.ts';
@@ -37,7 +38,8 @@
 	const locked = $derived(drawLock.isLocked(gameId));
 	let pinOpen = $state(false);
 	// Online play's call (features/room/host-call.svelte.ts).
-	const gameCall = followHostCall(() => grimoire?.open);
+	const sampleCall = followSampleCall(() => grimoire?.open.game);
+	const gameCall = followHostCall(() => grimoire?.open, { sample: () => sampleCall.current });
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);
 

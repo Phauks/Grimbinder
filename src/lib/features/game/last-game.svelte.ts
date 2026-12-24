@@ -13,13 +13,8 @@ import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { storytellerGameLine, storytellerGames } from '#lib/features/game/storyteller-games.ts';
-import { keptLocalTown, localTownVisits } from '#lib/features/player/local-town.svelte.ts';
-import { openPlayersOnly } from '#lib/features/player/open-players-only.ts';
-import {
-	playersOnlyGames,
-	playersOnlyLine,
-	type PlayersOnlyGame
-} from '#lib/features/player/players-only-games.svelte.ts';
+import { localTownVisits } from '#lib/features/player/local-town-visits.svelte.ts';
+import type { PlayersOnlyGame } from '#lib/features/player/players-only-games.svelte.ts';
 import { recentRooms } from '#lib/features/room/recent-rooms.ts';
 import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -35,7 +30,7 @@ export type LastGame =
 			line: string;
 	  }
 	| { kind: 'room'; at: number; code: string; town: boolean; name?: string }
-	| { kind: 'local'; at: number; game: PlayersOnlyGame }
+	| { kind: 'local'; at: number; game: PlayersOnlyGame; line: string }
 	| { kind: 'table'; at: number; play: TablePlay; name: string; href: string };
 
 /** The newest of each list's first game. */
@@ -78,11 +73,24 @@ function roomCandidate(): LastGame | undefined {
 }
 
 async function localCandidate(): Promise<LastGame | undefined> {
+	const visits = localTownVisits();
+	// Every screen asks this, so the towns only download on a device that has opened one.
+	if (!visits.length) return undefined;
+	const [{ keptLocalTown }, { playersOnlyGames, playersOnlyLine }] = await Promise.all([
+		import('#lib/features/player/local-town.svelte.ts'),
+		import('#lib/features/player/players-only-games.svelte.ts')
+	]);
 	// The character data is only fetched when there is a town to name.
-	if (!localTownVisits().some((v) => keptLocalTown(v.key)?.seats.length)) return undefined;
+	if (!visits.some((v) => keptLocalTown(v.key)?.seats.length)) return undefined;
 	await loadOfficialData();
 	const game = playersOnlyGames()[0];
-	return game && { kind: 'local', at: game.visit.at, game };
+	if (!game) return undefined;
+	return {
+		kind: 'local',
+		at: game.visit.at,
+		game,
+		line: playersOnlyLine(game.seats, game.dead)
+	};
 }
 
 async function tableCandidate(): Promise<LastGame | undefined> {
@@ -158,8 +166,10 @@ export function lastGameHref(game: LastGame): string | undefined {
 	return undefined;
 }
 
-export function openLastGame(game: LastGame): void {
-	if (game.kind === 'local') void openPlayersOnly(game.game.script, game.game.source);
+export async function openLastGame(game: LastGame): Promise<void> {
+	if (game.kind !== 'local') return;
+	const { openPlayersOnly } = await import('#lib/features/player/open-players-only.ts');
+	await openPlayersOnly(game.game.script, game.game.source);
 }
 
 /** The card's name, logo and lines, as Join game's row for it says them. */
@@ -191,7 +201,7 @@ export function lastGameCard(
 	return {
 		name: game.game.script.name,
 		...(logo ? { logo } : {}),
-		line: playersOnlyLine(game.game.seats, game.game.dead),
+		line: game.line,
 		when: at
 	};
 }
