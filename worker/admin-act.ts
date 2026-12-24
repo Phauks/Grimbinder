@@ -24,6 +24,7 @@ import { nameStub, userStub } from './account/objects.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { forum } from './forum/api.ts';
+import { eraseGroup, friendGroup } from './friends/groups.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
@@ -92,6 +93,24 @@ async function onRoom({ env, act }: Acting): Done {
 	return done.account;
 }
 
+/** Renames or deletes a reported group; its owner is the account acted on. */
+async function onGroup({ env, now, act }: Acting): Done {
+	const group = friendGroup(env, act.group!);
+	const info = await group.info();
+	if (!info) throw new Refused(GONE, 404);
+	if (act.action === 'rename-group') {
+		await group.rename(act.name!);
+		return info.owner;
+	}
+	const others = (await group.members()).filter((id) => id !== info.owner);
+	await eraseGroup(env, act.group!);
+	// The members hear it closed; which rule, and why, is told to the owner alone.
+	await Promise.all(
+		others.map((id) => userStub(env, id).moderate({ tell: { at: now, closedGroup: info.name } }))
+	);
+	return info.owner;
+}
+
 /** Takes down the message a report is about, for everyone. */
 async function deleteMessage({ env, act }: Acting): Done {
 	const box = reportBox(env);
@@ -146,6 +165,11 @@ const settles = (act: ActRequest) =>
 async function answers(env: ActEnv, act: ActRequest): Promise<Pick<Acting, 'post' | 'reports'>> {
 	const own = act.report === undefined ? [] : [act.report];
 	const box = reportBox(env);
+	// A deleted group leaves nothing for its other reports to act on.
+	if (act.action === 'delete-group') {
+		const open = await box.openAboutGroup(act.group!);
+		return { reports: [...new Set([...own, ...open])] };
+	}
 	const message = act.report === undefined ? undefined : await box.message(act.report);
 	const post = act.post
 		? reportedPost(FORUM_CHAT, act.post)
@@ -177,6 +201,8 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	},
 	'end-listing': onRoom,
 	'close-room': onRoom,
+	'rename-group': onGroup,
+	'delete-group': onGroup,
 	'delete-message': deleteMessage,
 	'delete-recording': deleteRecording,
 	'delete-post': deletePost,
