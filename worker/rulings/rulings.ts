@@ -36,6 +36,7 @@ import {
 	type Place,
 	type Tell
 } from '../messages/messages.ts';
+import { devicesToPush } from '../friends/push-devices.ts';
 import type { RulingDesk } from './desk.ts';
 import type { KeptQuestion, RulingQuestionBox } from './question.ts';
 
@@ -282,7 +283,7 @@ async function deliver(
 			const book = friendBook(env, account);
 			// Someone in a game of their own finds it on the menu, without a buzz at the table.
 			if ((await book.roomsPrivately(now)).length) return { account, devices: [] };
-			return { account, devices: await book.invitePushTargets(now, 'rulings') };
+			return { account, devices: await devicesToPush(env, account, 'rulings') };
 		})
 	);
 	return { to: found.filter(({ devices }) => devices.length), game };

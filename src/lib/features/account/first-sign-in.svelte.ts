@@ -70,7 +70,7 @@ async function toOffer(): Promise<Offer['items']> {
 
 async function check(userId: string): Promise<void> {
 	// A frame of the app on its own page (app-frame.ts) leaves the question to that page.
-	if (answered(userId) || window.parent !== window) return;
+	if (answered(userId) || window.parent !== window || !account.placed) return;
 	// Every kind, registered before they are counted.
 	await import('./signed-in.ts');
 	const before = await toOffer();

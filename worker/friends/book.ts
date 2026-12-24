@@ -16,25 +16,9 @@ import {
 	type PublishedScript
 } from '../../src/lib/features/friends/friend-scripts-protocol.ts';
 import { GROUPS_PER_DAY, MAX_GROUPS } from '../../src/lib/features/groups/groups-protocol.ts';
-import {
-	addPushDevice,
-	dropPushDevices,
-	type PushDevice
-} from '../../src/lib/core/sync/invite-push.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import type { PushKind } from '../../src/lib/features/friends/friends-protocol.ts';
-
-/**
- * Each kind of notification's own devices, by push address, and when each was last notified:
- * turning one kind on never turns another on.
- */
-const PUSH_TABLES: Record<PushKind, string> = {
-	invites: 'push_device',
-	groups: 'group_push_device',
-	messages: 'message_push_device',
-	scheduled: 'schedule_push_device',
-	rulings: 'ruling_push_device'
-};
+import { BookPush, type PushTarget } from './book-push.ts';
 import {
 	planReceive,
 	planSend,
@@ -93,6 +77,7 @@ export type SendResult =
  */
 export class FriendBook extends DurableObject {
 	private readonly sql: SqlStorage;
+	private readonly push: BookPush;
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
@@ -176,17 +161,7 @@ export class FriendBook extends DurableObject {
 				last_game TEXT NOT NULL
 			);
 		`);
-		for (const table of Object.values(PUSH_TABLES)) {
-			this.sql.exec(`
-				CREATE TABLE IF NOT EXISTS ${table} (
-					endpoint TEXT PRIMARY KEY,
-					p256dh TEXT NOT NULL,
-					auth TEXT NOT NULL,
-					added_at INTEGER NOT NULL,
-					pushed_at INTEGER
-				);
-			`);
-		}
+		this.push = new BookPush(this.sql);
 	}
 
 	private entries(query: string, ...args: SqlStorageValue[]): BookEntry[] {
@@ -503,42 +478,6 @@ export class FriendBook extends DurableObject {
 		this.sql.exec('DELETE FROM invite WHERE id = ?', id);
 	}
 
-	private pushRows(kind: PushKind): (PushDevice & { pushedAt: number | null })[] {
-		return this.sql
-			.exec<{ endpoint: string; p256dh: string; auth: string; at: number; pushed: number | null }>(
-				`SELECT endpoint, p256dh, auth, added_at AS at, pushed_at AS pushed FROM ${PUSH_TABLES[kind]} ORDER BY added_at DESC`
-			)
-			.toArray()
-			.map(({ endpoint, p256dh, auth, at, pushed }) => ({
-				endpoint,
-				keys: { p256dh, auth },
-				at,
-				pushedAt: pushed
-			}));
-	}
-
-	/** Keeps exactly `devices`; one already kept keeps when it was last pushed to. */
-	private keepPushDevices(kind: PushKind, devices: PushDevice[]): void {
-		const table = PUSH_TABLES[kind];
-		const kept = new Set(devices.map((device) => device.endpoint));
-		for (const row of this.pushRows(kind)) {
-			if (!kept.has(row.endpoint)) {
-				this.sql.exec(`DELETE FROM ${table} WHERE endpoint = ?`, row.endpoint);
-			}
-		}
-		for (const { endpoint, keys, at } of devices) {
-			this.sql.exec(
-				`INSERT INTO ${table} (endpoint, p256dh, auth, added_at) VALUES (?, ?, ?, ?)
-				ON CONFLICT (endpoint) DO UPDATE SET
-					p256dh = excluded.p256dh, auth = excluded.auth, added_at = excluded.added_at`,
-				endpoint,
-				keys.p256dh,
-				keys.auth,
-				at
-			);
-		}
-	}
-
 	/**
 	 * Game invites (plan F8), or the account's groups' new games (plan M119), are pushed to this
 	 * device too; the oldest past the cap goes.
@@ -546,37 +485,40 @@ export class FriendBook extends DurableObject {
 	async addPushDevice(
 		address: PushAddress,
 		now: number,
-		kind: PushKind = 'invites'
+		kind: PushKind = 'invites',
+		session?: string
 	): Promise<void> {
-		this.keepPushDevices(kind, addPushDevice(this.pushRows(kind), address, now));
+		this.push.add(address, now, kind, session);
 	}
 
 	/** These devices stop getting `kind` notifications: turned off, or gone. */
 	async dropPushDevices(endpoints: string[], kind: PushKind = 'invites'): Promise<void> {
-		this.keepPushDevices(kind, dropPushDevices(this.pushRows(kind), endpoints));
+		this.push.drop(endpoints, kind);
 	}
 
 	/** Every device that gets notifications, for "Download my data": its push address, not its keys. */
 	async pushDevices(): Promise<{ kind: PushKind; endpoint: string; at: number }[]> {
-		return (Object.keys(PUSH_TABLES) as PushKind[]).flatMap((kind) =>
-			this.pushRows(kind).map(({ endpoint, at }) => ({ kind, endpoint, at }))
-		);
+		return this.push.all();
 	}
 
-	/** Whether the device at `endpoint` gets `kind` notifications, and when one was last pushed. */
+	/**
+	 * Whether the device at `endpoint` gets `kind` notifications, and when one was last pushed.
+	 * `session`: the sign-in the device asks with, from now on the one they end with.
+	 */
 	async pushDevice(
 		endpoint: string,
-		kind: PushKind = 'invites'
+		kind: PushKind = 'invites',
+		session?: string
 	): Promise<{ on: boolean; pushedAt?: number }> {
-		const row = this.pushRows(kind).find((device) => device.endpoint === endpoint);
-		if (!row) return { on: false };
-		return row.pushedAt === null ? { on: true } : { on: true, pushedAt: row.pushedAt };
+		return this.push.one(endpoint, kind, session);
 	}
 
-	/** The devices a new invite, or a group's new game, is pushed to, noting that it was. */
-	async invitePushTargets(now: number, kind: PushKind = 'invites'): Promise<PushAddress[]> {
-		this.sql.exec(`UPDATE ${PUSH_TABLES[kind]} SET pushed_at = ?`, now);
-		return this.pushRows(kind).map(({ endpoint, keys }) => ({ endpoint, keys }));
+	/**
+	 * The devices a new invite, or a group's new game, is pushed to, noting that it was, each with
+	 * the sign-in it is under (devicesToPush leaves out those that ended).
+	 */
+	async invitePushTargets(now: number, kind: PushKind = 'invites'): Promise<PushTarget[]> {
+		return this.push.targets(now, kind);
 	}
 
 	/**

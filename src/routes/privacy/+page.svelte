@@ -614,8 +614,9 @@
 			Cloudflare's request logs, including the full address of each request to our server, to find
 			and fix errors. Beside them we log when an account signs in or out, fails to, or changes its
 			email, password, API keys or, for an admin, second step, with the account's ID but never its
-			email address, so that we can look into a break-in. Cloudflare deletes all of these after 7
-			days, and we use them to look up a person only for that. See
+			email address, so that we can look into a break-in. Requests say which of your accounts they
+			are for, so its ID can appear in these logs, also beside a room's code. Cloudflare deletes all
+			of these after 7 days, and we use them to look up a person only for that. See
 			<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener"
 				>Cloudflare's privacy policy</a
 			>.

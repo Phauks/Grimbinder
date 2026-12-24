@@ -13,7 +13,11 @@ What the server does to keep accounts safe, for whoever changes it. The numbers 
 ## Sessions
 
 - A session is a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie that only `/api` receives. The server keeps its SHA-256 hash.
-- It ends a year after signing in however much it is used, after 180 days unused, or after 12 hours without "Remember me". Signing in on a browser ends the session it had.
+- It ends a year after signing in however much it is used, after 180 days unused, or after 12 hours without "Remember me". Signing in again to the same account on a browser ends the session it had.
+- Up to five accounts can be signed in on a browser (Trevor, 2026-12-23). The one in use is in the cookie above. Each other one waits in a cookie of its own, `__Secure-session-<account ID>`, which only `/api/auth` receives, so no other route can act for it. Switching swaps the two and never counts as signing in or confirming it's you: each session keeps its own year, its days unused, its "Remember me" and its second step (`worker/account/cookies.ts`, `device-accounts.ts`).
+- A page sends the account it shows (`X-Account`, or `?as=` on a socket). A request for another account than the one in use counts as signed out, so a tab left open never writes to the wrong account.
+- Each account's stored things have a place of their own on the device (`src/lib/ui/storage-slot.ts`). Someone who can use the browser can still switch to any account signed in there.
+- Notifications go to a device only while the account's session on it lasts (`worker/friends/push-devices.ts`).
 - Account lists every session and can end each one. Changing the password ends the others.
 
 ## Confirm it's you

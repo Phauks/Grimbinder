@@ -559,6 +559,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/account' }
 			},
 			{
+				// At the foot of the menu, on every page with one (Trevor, 2026-12-23).
+				id: 'switch-accounts',
+				icon: 'accounts',
+				title: 'showcase.switchAccounts',
+				line: 'showcase.switchAccountsLine',
+				target: { page: '/account' }
+			},
+			{
 				// Settings > Streaming (plan M175); Join game's code is one of the things it covers.
 				id: 'streamer-mode',
 				icon: 'stream',
