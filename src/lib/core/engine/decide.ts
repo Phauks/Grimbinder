@@ -26,6 +26,7 @@ import { REMINDERS_DECIDERS } from './decide/reminders.ts';
 import { BLUFFS_BAG_DECIDERS } from './decide/bluffs-bag.ts';
 import { DAY_DECIDERS } from './decide/day.ts';
 import { VOTES_DECIDERS } from './decide/votes.ts';
+import { PLAYER_STATS_DECIDERS } from './decide/player-stats.ts';
 import { LATE_PLAYER_DECIDERS } from './decide/late-player.ts';
 import { STORYTELLERS_WISHES_DECIDERS } from './decide/storytellers-wishes.ts';
 import { GIVEN_ABILITY_DECIDERS } from './decide/given-abilities.ts';
@@ -83,7 +84,9 @@ export type ErrorCode =
 	| 'invalid-effect'
 	| 'invalid-wish'
 	| 'invalid-spoke'
-	| 'invalid-ability';
+	| 'invalid-ability'
+	| 'unknown-stat'
+	| 'invalid-stat';
 
 export type WarningCode =
 	| 'unusual-player-count'
@@ -257,6 +260,7 @@ const DECIDERS: Deciders<CommandType> = {
 	...BLUFFS_BAG_DECIDERS,
 	...DAY_DECIDERS,
 	...VOTES_DECIDERS,
+	...PLAYER_STATS_DECIDERS,
 	...LATE_PLAYER_DECIDERS,
 	...STORYTELLERS_WISHES_DECIDERS,
 	...GIVEN_ABILITY_DECIDERS

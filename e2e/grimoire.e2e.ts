@@ -33,6 +33,7 @@ import {
 } from './players.ts';
 import {
 	chooseRulesOnSetup,
+	GAME_INFO,
 	openGameInfo,
 	pickScript,
 	nameStoryteller,
@@ -1761,8 +1762,7 @@ test('the join code shows with the script name, a Board setting, read only', asy
 	await closePane(page);
 	await expect(corner).toHaveCount(0);
 
-	// Game info's eye controls it, not Share (Trevor, 2026-10-27: "remove setting from share
-	// menu, this is controlled from game info screen").
+	// Not Share's to choose (Trevor, 2026-10-27: "remove setting from share menu").
 	await page.getByRole('button', { name: 'Share', exact: true }).tap();
 	await expect(share.getByRole('checkbox', { name: 'Join code', exact: true })).toHaveCount(0);
 	await share.getByRole('button', { name: 'Close', exact: true }).tap();
@@ -6998,9 +6998,9 @@ test('the Storyteller is the Profile’s name, set nowhere else', async ({ page 
 	await expect(page.getByRole('textbox', { name: 'Storyteller' })).toHaveCount(0);
 	await page.goto(board);
 	await openGameInfo(page);
-	const info = page.getByRole('dialog', { name: 'Game info', exact: true });
-	const name = info.locator('tr[data-field="storyteller"] td:last-child');
-	await expect(name).toHaveText('None');
+	const info = page.getByRole('dialog', { name: GAME_INFO });
+	const name = info.locator('[data-field="storyteller"]');
+	await expect(name).toHaveText('Storyteller: None');
 	await expect(info.getByTestId('game-info-edit')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(info).toBeHidden();
@@ -7008,44 +7008,48 @@ test('the Storyteller is the Profile’s name, set nowhere else', async ({ page 
 	// Renaming the Profile renames the game in play.
 	await nameStoryteller(page, 'Trev');
 	await openGameInfo(page);
-	await expect(name).toHaveText('Trev');
+	await expect(name).toHaveText('Storyteller: Trev');
 	await page.keyboard.press('Escape');
 
 	// A new game starts with it.
 	await page.goto('/new');
 	await startGame(page);
 	await openGameInfo(page);
-	await expect(name).toHaveText('Trev');
+	await expect(name).toHaveText('Storyteller: Trev');
 });
 
 test('the corner script name opens the game’s info, in a Standard game too', async ({ page }) => {
 	// Trevor, 2026-10-19: "Allow tapping on the script name ... even in normal mode".
 	await startGame(page);
 	await nameStoryteller(page, 'Trev');
-	const dialog = page.getByRole('dialog', { name: 'Game info', exact: true });
-	const row = (field: string) => dialog.locator(`tr[data-field="${field}"] td:last-child`);
+	const dialog = page.getByRole('dialog', { name: GAME_INFO });
+	const row = (field: string) => dialog.locator(`[data-field="${field}"]`);
 	await openGameInfo(page);
 	await expect(row('script')).toHaveText('Trouble Brewing');
-	await expect(row('storyteller')).toHaveText('Trev');
+	await expect(row('storyteller')).toHaveText('Storyteller: Trev');
 	// Trevor, 2026-10-19: "In Game info, include player count as well", then how the
 	// characters split by type: the standard split until characters are assigned.
 	const seats = await page.getByTestId('seat').count();
-	await expect(row('players')).toHaveText(
-		new RegExp(`^${seats} \\(\\d+ Townsfolk, \\d+ Outsiders?, \\d+ Minions?, 1 Demon\\)$`)
-	);
+	await expect(row('players').getByRole('heading')).toHaveText(`Players ${seats}`);
+	await expect(row('players').getByRole('listitem')).toHaveText([
+		/^\d+ Townsfolk$/,
+		/^\d+ Outsiders?$/,
+		/^\d+ Minions?$/,
+		'1 Demon'
+	]);
 	await expect(row('mode')).toHaveText('Standard');
 	await expect(row('rules')).toHaveText('None');
-	await expect(row('version')).toHaveText('None');
+	await expect(row('byline')).toHaveText('by The Pandemonium Institute');
 });
 
 test('the corner’s Game info closes when a seat opens', async ({ page }) => {
 	// Trevor, 2026-10-19: "Game info popup should close if other item is opened like a character".
 	await startGame(page);
 	const corner = page.getByTestId('mode-menu');
-	// A phone before setup has no room for the corner name; Game info is then a ⋯ dialog.
-	if (!(await corner.isVisible())) return;
+	// A phone's is a sheet over the board, with no seat to press beside it.
+	if ((page.viewportSize()?.width ?? 0) < 640) return;
 	await corner.tap();
-	const info = page.getByRole('dialog', { name: 'Game info', exact: true });
+	const info = page.getByRole('dialog', { name: GAME_INFO });
 	await expect(info).toBeVisible();
 	// A seat where the popover leaves part of it clear: it covers most of a phone's board.
 	const clear = await page.getByTestId('seat').evaluateAll((seats) => {

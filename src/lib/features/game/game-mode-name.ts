@@ -25,7 +25,7 @@ function gameModeNames(gameId: GameId, ruleNames: readonly string[]): string[] {
 	return [...(mode ? [mode] : []), ...rules];
 }
 
-/** The mode's name, unless Standard, and the rules' names apart: the corner has an eye each. */
+/** The mode's name, unless Standard, and the rules' names apart: the corner shows or hides each. */
 export function gameModeParts(
 	gameId: GameId,
 	ruleNames: readonly string[]

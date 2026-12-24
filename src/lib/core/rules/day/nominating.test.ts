@@ -17,6 +17,7 @@ import { warned } from '#lib/core/model/fixtures.test-support.ts';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
 import {
 	characterNominationPrompts,
+	nominationMarks,
 	nominationsLeftThisGame,
 	storytellerNominates
 } from './nominations.ts';
@@ -68,6 +69,31 @@ describe('Bishop: only the Storyteller nominates', () => {
 		expect(storytellerNominates(s.game, s.characters)).toEqual(['bishop']);
 		expect(nominating(s, 'chef', 'imp')).toEqual(['storyteller-nominates']);
 		expect(s.nominate('chef', 'imp').game.today.entries).toHaveLength(1);
+	});
+
+	it('records the Storyteller’s own nominations, any number a day, each player once', () => {
+		const s = scenario(['bishop', 'chef', 'empath', 'imp']);
+		const byHost = (nominee: SeatRef): Command => ({ type: 'Nominate', nominee: s.seat(nominee) });
+		expect(warned(s.session, s.ctx, byHost('imp'))).toEqual([]);
+		const two = s.do(() => byHost('imp')).do(() => byHost('chef'));
+		expect(two.game.today.entries).toMatchObject([
+			{ kind: 'nomination', nominee: s.seat('imp') },
+			{ kind: 'nomination', nominee: s.seat('chef') }
+		]);
+		expect(two.game.today.entries[0]).not.toHaveProperty('nominator');
+		expect(warned(two.session, s.ctx, byHost('imp'))).toEqual(['already-nominee']);
+	});
+
+	it('takes the nominating mark off every seat, as only being nominated is left', () => {
+		const s = scenario(['bishop', 'chef', 'empath', 'imp']);
+		const marks = nominationMarks(s.game, s.characters);
+		expect(marks(s.seat('chef'))).toEqual({ made: undefined, received: false });
+	});
+
+	it('sets off nothing that needs a player to have nominated', () => {
+		const s = scenario(['bishop', 'virgin', 'chef', 'imp']);
+		const pair = { nominee: s.seat('virgin') };
+		expect(characterNominationPrompts(s.game, pair, s.characters)).toEqual([]);
 	});
 
 	it('does not warn once the Bishop is dead or poisoned', () => {

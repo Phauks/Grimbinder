@@ -5,21 +5,14 @@ import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 
 /**
  * What the device that runs the room can do about one person in its call (Trevor, 2026-12-17:
- * moderation mockups OK'd), in their ⋯: lower their hand, mute, turn off the camera, or take
- * them out of the call, each undone from the same place. Nothing while the call is off. The room
+ * moderation mockups OK'd), in their ⋯: mute, turn off the camera, or take them
+ * out of the call, each undone from the same place. Nothing while the call is off. The room
  * enforces each one (core/sync/room-voice-moderation.ts), not this device.
  */
 export function callEntries(call: VoiceCall | undefined, member: string): MenuEntry[] {
 	if (!call?.on) return [];
 	const held = heldOf(call.moderation, member);
-	const lowerHand: MenuEntry = {
-		value: 'lower-hand',
-		icon: 'callHand',
-		label: t('voice.hand.lowerTheirs'),
-		onSelect: () => call.lowerHand(member)
-	};
 	return [
-		...(call.hands.includes(member) ? [lowerHand] : []),
 		{
 			value: 'mute',
 			icon: 'micOff',

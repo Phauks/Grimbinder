@@ -17,7 +17,7 @@ import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
 import {
 	nameStoryteller,
-	openGameInfo,
+	GAME_INFO,
 	toBoard,
 	chooseScript,
 	modesAndRules,
@@ -742,6 +742,14 @@ test('Share grim after End game lets each phone step through the History in the 
 	await expect(count).not.toHaveText(last!);
 	// Only on that phone: the Storyteller's board stays at the end.
 	await expect(page.getByTestId('history-strip').locator('.count')).toHaveText(last!);
+
+	// Closed, the player's History tells the whole game, won by whom (Trevor, 2026-12-23).
+	await phone.keyboard.press('Escape');
+	await expect(final).toBeHidden();
+	await openTab(phone, 'History');
+	await expect(phone.getByTestId('game-story').getByTestId('history-ended')).toContainText(
+		'Good won'
+	);
 	await phoneContext.close();
 });
 
@@ -1499,7 +1507,7 @@ test('a typed code shows the game it opens before the phone joins', async ({
 	const storytellerNamed = async () => {
 		await openTab(phone, 'Grim');
 		await phone.getByTestId('grim-game-info').tap();
-		const info = phone.getByRole('dialog', { name: 'Game info', exact: true });
+		const info = phone.getByRole('dialog', { name: GAME_INFO });
 		await expect(info.getByTestId('game-info')).toContainText('Sam');
 		await phone.keyboard.press('Escape');
 		await expect(info).toBeHidden();
@@ -1755,10 +1763,10 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	const corner = viewer.getByTestId('grim-view-board').getByTestId('mode-menu');
 	if (await corner.isVisible()) {
 		await corner.tap();
-		await expect(viewer.getByRole('dialog', { name: 'Game info', exact: true })).toBeVisible();
+		await expect(viewer.getByRole('dialog', { name: GAME_INFO })).toBeVisible();
 		await expect(viewer.getByTestId('game-info-edit')).toHaveCount(0);
 		await viewer.keyboard.press('Escape');
-		await expect(viewer.getByRole('dialog', { name: 'Game info', exact: true })).toBeHidden();
+		await expect(viewer.getByRole('dialog', { name: GAME_INFO })).toBeHidden();
 		await expect(viewer.getByTestId('grim-view-board')).toBeVisible();
 	}
 
@@ -1917,12 +1925,24 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	await expect(
 		phone.getByRole('toolbar', { name: 'Your grim' }).getByTestId('hide-guesses')
 	).toBeVisible();
-	// Each corner line follows the Storyteller's eyes in Game info (Trevor, 2026-10-24).
-	const info = await openGameInfo(page);
-	await info.getByRole('button', { name: 'Author on the board' }).tap();
-	await info.getByRole('button', { name: 'Players on the board' }).tap();
-	await page.keyboard.press('Escape');
+	// Game info has every line, whether the corner shows it or not (2026-12-24: Players said
+	// "None" while the Storyteller's board left them out).
+	await expect(corner.getByTestId('board-players')).toHaveCount(0);
+	await phone.getByTestId('grim-game-info').tap();
+	const info = phone.getByRole('dialog', { name: GAME_INFO });
+	await expect(info.locator('[data-field="players"]')).toContainText('Players 8');
+	await expect(info.locator('[data-type="townsfolk"]')).toHaveText('5 Townsfolk');
+	await expect(info.locator('[data-field="mode"]')).toHaveText('Standard');
+	await expect(info.locator('[data-field="join-code"]')).toHaveText(
+		`${code.slice(0, 3)} ${code.slice(3)}`
+	);
+	await phone.keyboard.press('Escape');
 	await expect(info).toBeHidden();
+	// Each corner line follows the Storyteller's choices in Theme > Board (Trevor, 2026-10-24).
+	const lines = await openBoardTheme(page, 'Board');
+	await lines.getByText('Author', { exact: true }).tap();
+	await lines.getByText('Players', { exact: true }).tap();
+	await closePane(page);
 	await expect(corner).not.toContainText('by The Pandemonium Institute');
 	await expect(corner.getByTestId('board-players')).toContainText('Players: 8');
 	// In a game the Script tab's Players section shows only the table's numbers, each in a

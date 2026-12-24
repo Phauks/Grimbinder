@@ -6,6 +6,7 @@
  * alignment (good/evil) is the team (04-architecture.md §3).
  */
 import type { MadeFonts } from './fonts.ts';
+import type { ImageColour } from './image-colour.ts';
 import type { CharacterRules } from './character-rules.ts';
 import type { JinxRules } from './jinx-rules.ts';
 import type { Ruleset } from './ruleset/types.ts';
@@ -178,6 +179,8 @@ export interface Character {
 	special: Special[];
 	/** Only from custom scripts: icon URL(s). Official characters use the synced icons. */
 	image?: string | string[];
+	/** Only from custom scripts: the colour its picture is shown in (`image-colour.ts`). */
+	imageColour?: ImageColour;
 	/** Only from custom scripts: numeric night positions (TPI's script format). */
 	firstNight?: number;
 	otherNight?: number;

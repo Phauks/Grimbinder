@@ -20,7 +20,6 @@
 
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
-	import HandMark from '#lib/features/voice/HandMark.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { callEntries } from '#lib/features/voice/moderation/call-entries.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -72,7 +71,6 @@
 					picture={person.picture}
 				/>
 				<span class="who"><PlayerBadge name={person.name} /></span>
-				<HandMark who={person.id} />
 				{#if person.role}<span class="role">{person.role}</span>{/if}
 				{#if person.id === me}
 					{#if onRename}<IconButton

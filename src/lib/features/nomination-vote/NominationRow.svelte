@@ -4,7 +4,8 @@
 
 	/** What a row says of a nomination, besides who was nominated. */
 	export interface NominationLine {
-		by: PlayerName;
+		/** Left out when the Storyteller nominated. */
+		by?: PlayerName;
 		votes?: { count: number; needed?: number; voters: { name: PlayerName; ghost?: boolean }[] };
 		/** Everyone voted with eyes closed, so players are not told the votes. */
 		secret?: boolean;
@@ -44,7 +45,10 @@
 				name="edit"
 			/>{/if}</span
 	>
-	<span class="by">{t('nomination-vote.log.by')} <PlayerBadge name={by} /></span>
+	<span class="by"
+		>{t('nomination-vote.log.by')}
+		{#if by}<PlayerBadge name={by} />{:else}{t('nomination-vote.log.host')}{/if}</span
+	>
 	<span class="end"
 		>{#if votes?.needed !== undefined}{t('nomination-vote.log.needed', {
 				needed: votes.needed

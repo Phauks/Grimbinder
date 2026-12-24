@@ -1,6 +1,9 @@
 import type { SeatId } from '#lib/core/model/index.ts';
-import { seatNominations } from '#lib/core/rules/day/nominations.ts';
+import { seatNominations, type NominationPair } from '#lib/core/rules/day/nominations.ts';
 import type { Grimoire } from './grimoire.svelte.ts';
+
+/** The Storyteller, as who nominated a seat. */
+export const HOST = Symbol('the Storyteller');
 
 /**
  * Records, changes or clears one side of a seat's nomination today (Track nominations), in
@@ -9,15 +12,16 @@ import type { Grimoire } from './grimoire.svelte.ts';
  * `another`: the seat may nominate again today (the Banshee killed by the Demon, the Butcher
  * after the day's first execution), so a choice records a new nomination instead of changing
  * its latest, and None still clears the latest.
+ * `HOST`: the Storyteller nominated the seat themself (the Bishop).
  * Returns the pair when a nomination was recorded or changed, for what it sets off.
  */
 export function recordNomination(
 	grimoire: Grimoire,
 	seatId: SeatId,
 	side: 'made' | 'received',
-	other: SeatId | undefined,
+	other: SeatId | typeof HOST | undefined,
 	another = false
-): { nominator: SeatId; nominee: SeatId } | undefined {
+): NominationPair | undefined {
 	const today = seatNominations(grimoire.game, seatId);
 	const latest = side === 'made' ? today.made : today.received;
 	const entry = other && another && side === 'made' ? undefined : latest;
@@ -25,8 +29,12 @@ export function recordNomination(
 		if (entry) grimoire.run({ type: 'RemoveDayEntry', entryId: entry.entryId });
 		return undefined;
 	}
-	const pair =
-		side === 'made' ? { nominator: seatId, nominee: other } : { nominator: other, nominee: seatId };
+	const pair: NominationPair =
+		other === HOST
+			? { nominee: seatId }
+			: side === 'made'
+				? { nominator: seatId, nominee: other }
+				: { nominator: other, nominee: seatId };
 	const done = grimoire.run(
 		entry
 			? { type: 'EditNomination', entryId: entry.entryId, ...pair }

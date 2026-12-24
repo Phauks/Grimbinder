@@ -76,7 +76,7 @@ export function groupOf(
 			return markedSeats(game, characterId);
 		case 'nominators':
 			return entriesOf(game, 'nomination')
-				.map((e) => e.nominator)
+				.flatMap((e) => e.nominator ?? [])
 				.filter((s, i, all) => all.indexOf(s) === i);
 		case 'voters':
 		case 'abnormal':

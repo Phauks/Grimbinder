@@ -33,6 +33,8 @@ import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import type { RoomSoundPack } from './room-sound-packs.ts';
 import type { TableFlags } from './room-flags.ts';
+import type { SeatStats } from './room-stats.ts';
+import type { StatValues } from '#lib/core/model/player-stats.ts';
 import type { ShownFlags } from '#lib/core/profile/flags.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
@@ -40,7 +42,8 @@ import type {
 	NominationOffer,
 	NominationVote,
 	NominationVoteView,
-	VoteCounting
+	VoteCounting,
+	VoteWorths
 } from './room-nomination-vote.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
 import type { LobbyHostMessage, LobbyPlayerMessage, LobbyView } from './room-lobby.ts';
@@ -186,6 +189,8 @@ export type ClientMessage =
 			nominating?: NominationOffer;
 			/** The Storyteller's own flags, for the seated players alone (room-flags.ts). */
 			flags?: ShownFlags;
+			/** Each seat's stats that only its own player is told (room-stats.ts). */
+			stats?: SeatStats;
 	  }
 	/**
 	 * The game's script, sent apart from `publish` and only when it changes: phones keep it as
@@ -225,13 +230,14 @@ export type ClientMessage =
 	| {
 			type: 'open-nomination-vote';
 			voteId: string;
-			nominator: SeatId;
+			nominator?: SeatId;
 			nominee: SeatId;
 			counting: VoteCounting;
 			order: SeatId[];
 			barred?: SeatId[];
 			needed?: number;
 			secret?: boolean;
+			worth?: VoteWorths;
 	  }
 	/** On from the accusation to the defence, when they are heard apart (nomination-talk.ts). */
 	| { type: 'nomination-defence'; voteId: string }
@@ -455,6 +461,7 @@ export interface PlayerView {
 	pictures?: Partial<Record<SeatId, string>>; // Each seat's player's picture (room-pictures.ts).
 	profiles?: Partial<Record<SeatId, ProfileWords>>; // Each seat's player's tag-line and details.
 	flags?: TableFlags; // Everyone's flags, for a seated player alone (room-flags.ts).
+	stats?: StatValues; // This player's stats that nobody else is told (room-stats.ts).
 	inbox?: true; // The Storyteller's app takes messages, so this phone may send one.
 	/** The Storyteller chat goes both ways now (storyteller-chat.ts): this phone's own chat. */
 	messages?: PlayerMessage[];

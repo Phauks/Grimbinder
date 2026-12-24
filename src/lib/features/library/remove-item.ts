@@ -29,6 +29,7 @@ import {
 import { characterCollections } from './library-collections.svelte.ts';
 import type { LibraryContents } from './library-contents.svelte.ts';
 import type { DesignerFile } from './mode-items.ts';
+import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import { removeScript } from './remove-script.ts';
 
 export function removeMode(mode: DesignerFile): void {
@@ -50,6 +51,7 @@ export const removable = (key: string): boolean => !cardSetAt(key)?.own;
 export async function removeItem(key: string, contents: LibraryContents): Promise<void> {
 	const script = contents.script(key);
 	if (script) return removeScript(script.listing);
+	forgetLanguages(key);
 	const saved = contents.character(key);
 	if (saved) return savedCharacters.remove(saved.savedId);
 	const collection = contents.collection(key);

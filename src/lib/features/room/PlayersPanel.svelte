@@ -30,7 +30,6 @@
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
 	import ShowRolesButton from './ShowRolesButton.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import HandMark from '#lib/features/voice/HandMark.svelte';
 	import TalksSection from '#lib/features/voice/talks/TalksSection.svelte';
 	import { callEntries } from '#lib/features/voice/moderation/call-entries.ts';
 	import CallOutList from '#lib/features/voice/moderation/CallOutList.svelte';
@@ -210,7 +209,6 @@
 					title={t('room.watch.has')}
 					data-testid="has-grim-view"><Icon name="show" /></span
 				>{/if}
-			<HandMark who={member.memberId} />
 			{#if reports}<CountBadge count={reports} warn testid="room-player-waiting" />{/if}
 			{#if host.code && !viewOnly}<Menu
 					label={menuLabel(entry)}
