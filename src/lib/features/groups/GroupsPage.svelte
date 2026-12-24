@@ -13,6 +13,7 @@
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import GroupFormDialog from './GroupFormDialog.svelte';
+	import { sayIfDiscordFailed } from './discord-failed.ts';
 	import { readGroupLink, type GroupSummary } from './groups-protocol.ts';
 	import { groups } from './groups.svelte.ts';
 
@@ -47,6 +48,7 @@
 
 	onMount(() => {
 		void groups.load();
+		sayIfDiscordFailed();
 		openGroupLink();
 		window.addEventListener('hashchange', openGroupLink);
 		return () => window.removeEventListener('hashchange', openGroupLink);
