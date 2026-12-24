@@ -599,6 +599,19 @@ test("a character's token opens its page, and the row still chooses it", async (
 	await page.getByRole('button', { name: 'About the Chef' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Chef' });
 	await expect(dialog.getByTestId('own-summary')).toBeVisible();
+	// Its eye fills the screen with it, and closing that goes back to the page (Trevor,
+	// 2026-12-24: "Add eyeball on character info page to make big").
+	const eye = dialog.getByRole('button', { name: 'Show full screen' });
+	const size = (await eye.boundingBox())!;
+	expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(43.5);
+	await eye.tap();
+	const large = page.getByTestId('show-to-player');
+	await expect(large).toContainText('Chef');
+	const [box, view] = [(await large.boundingBox())!, page.viewportSize()!];
+	expect([box.width, box.height]).toEqual([view.width, view.height]);
+	await large.getByRole('button', { name: 'Close' }).tap();
+	await expect(large).toBeHidden();
+	await expect(dialog.getByTestId('own-summary')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
 	await character(page, 'Chef').tap();

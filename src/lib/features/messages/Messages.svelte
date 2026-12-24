@@ -142,7 +142,7 @@
 		pinLine: (line: string, on: boolean) => void messages.pin(currentId!, line, on).catch(failed),
 		say: send,
 		message: (_to: string, text: string, replyTo?: string) => send(text, replyTo),
-		sayToSpectators: () => {},
+		sayToSpectators: () => false,
 		typists: messages.typists
 	});
 	const cards = new ChatCards(() => currentId, failed);
