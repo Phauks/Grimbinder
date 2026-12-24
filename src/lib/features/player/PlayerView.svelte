@@ -89,7 +89,6 @@
 	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
-	import NeedsAsk from '#lib/features/room/NeedsAsk.svelte';
 	import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
@@ -308,6 +307,14 @@
 			callRoom = undefined;
 			releaseRoom(player);
 		};
+	});
+	/**
+	 * The room uses something from the Workshop or the Storyteller's own files, so what asks about
+	 * them is downloaded. It then stays for this screen: it remembers a question closed with Cancel.
+	 */
+	let asksNeeds = $state(false);
+	$effect(() => {
+		if (callRoom?.view?.needs?.length || callRoom?.ownFiles.length) asksNeeds = true;
 	});
 	const gameCall = followGameCall(
 		() =>
@@ -675,12 +682,14 @@
 		</div>{/if}
 </div>
 <StorytellerSoundsAsk />
-{#if callRoom}<NeedsAsk
-		code={callRoom?.code ?? ''}
-		needs={callRoom?.view?.needs}
-		files={callRoom?.ownFiles}
-		art={callRoom?.view?.art}
-	/>{/if}
+{#if callRoom && asksNeeds}
+	{#await import('#lib/features/room/NeedsAsk.svelte') then { default: NeedsAsk }}<NeedsAsk
+			code={callRoom?.code ?? ''}
+			needs={callRoom?.view?.needs}
+			files={callRoom?.ownFiles}
+			art={callRoom?.view?.art}
+		/>{/await}
+{/if}
 {#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} /><RecordYou
 		call={gameCall.call}
 	/>{/if}
