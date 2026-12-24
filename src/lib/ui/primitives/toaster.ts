@@ -1,12 +1,35 @@
 import { createToaster } from '@ark-ui/svelte/toast';
 import type { Snippet } from 'svelte';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { preferences } from '#lib/ui/preferences.svelte.ts';
 
 /** The app's one toast queue; render `<Toaster />` once in the root layout. */
-export const toaster = createToaster({ placement: 'bottom', overlap: false, gap: 8, max: 3 });
+const MAX = 3;
+export const toaster = createToaster({ placement: 'bottom', overlap: false, gap: 8, max: MAX });
+
+/** The messages kept up until closed, oldest first. */
+let kept: string[] = [];
+
+/**
+ * How long a message stays: `ms`, or until closed with Keep messages on (Settings > Text). The
+ * oldest kept one then makes room, because one past the queue's limit would wait unseen.
+ */
+function lasting(ms: number): number {
+	if (!preferences.current.keepMessages) return ms;
+	kept = kept.filter((id) => toaster.isVisible(id));
+	while (kept.length >= MAX) toaster.remove(kept.shift());
+	return Infinity;
+}
+
+function show(message: Parameters<typeof toaster.create>[0] & { duration: number }): string {
+	const duration = lasting(message.duration);
+	const id = toaster.create({ ...message, duration });
+	if (duration === Infinity) kept.push(id);
+	return id;
+}
 
 export function toast(title: string, description?: string): void {
-	toaster.create({ title, description, type: 'info', duration: 3000 });
+	show({ title, description, type: 'info', duration: 3000 });
 }
 
 let lastUndo: string | undefined;
@@ -18,7 +41,7 @@ let lastUndo: string | undefined;
  */
 export function undoToast(title: string, badge: Snippet<[string]>, onUndo: () => void): () => void {
 	if (lastUndo) toaster.dismiss(lastUndo);
-	const id = toaster.create({
+	const id = show({
 		title,
 		type: 'info',
 		duration: 8000,
