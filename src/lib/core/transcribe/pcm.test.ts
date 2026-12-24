@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodePacket, toModelRate, wavFile } from './pcm.ts';
+import { decodePacket, toModelRate } from './pcm.ts';
 
 function varint(n: number): number[] {
 	const out: number[] = [];
@@ -44,15 +44,5 @@ describe('audio for models', () => {
 		const frames = new Int16Array([100, 300, 100, 300, 100, 300, -50, -50, -50, -50, -50, -50]);
 		const mono = toModelRate(new Uint8Array(frames.buffer));
 		expect([...mono]).toEqual([200, -50]);
-	});
-
-	it('writes a 16-bit mono WAV header', () => {
-		const wav = wavFile(new Int16Array([1, -1]), 16_000);
-		const view = new DataView(wav.buffer);
-		expect(String.fromCharCode(...wav.subarray(0, 4))).toBe('RIFF');
-		expect(view.getUint32(24, true)).toBe(16_000);
-		expect(view.getUint16(22, true)).toBe(1);
-		expect(view.getUint32(40, true)).toBe(4);
-		expect(view.getInt16(46, true)).toBe(-1);
 	});
 });

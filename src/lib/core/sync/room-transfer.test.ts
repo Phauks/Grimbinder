@@ -32,7 +32,6 @@ function table(): PublicGameState {
 	return {
 		storytellerName: 'Trevor',
 		seats: ['a', 'b', 'c'].map((id, i) => ({ seatId: s(id), seatNumber: i + 1, dead: false })),
-		today: { nominations: [], executions: [] },
 		now: { kind: 'night', number: 3 }
 	};
 }

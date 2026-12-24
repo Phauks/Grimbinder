@@ -13,6 +13,7 @@ import {
 	voiceView,
 	type MediaKind
 } from '#lib/core/sync/room-voice.ts';
+import type { Written } from '#lib/features/voice/captions/voice-listener.ts';
 import {
 	VoiceCall,
 	type RemoteMedia,
@@ -51,7 +52,8 @@ class SampleSocket implements VoiceSocket {
 	#tell: ((message: VoiceServerMessage) => void) | undefined;
 	readonly #seats: readonly SampleSeat[];
 	#made = 0;
-	#captions = { reading: false, me: false };
+	/** Whether your own voice may be captioned. */
+	#me = false;
 
 	constructor(seats: readonly SampleSeat[]) {
 		this.#seats = seats;
@@ -64,15 +66,14 @@ class SampleSocket implements VoiceSocket {
 		return () => (this.#tell = undefined);
 	};
 
-	/** Passes on what a room would: words typed, and this device's captions choice. */
+	/** Passes on what a room would: words typed, and whether your voice may be captioned. */
 	send = (raw: ClientMessage): boolean => {
 		const message = raw as unknown as VoiceClientMessage;
 		if (message.type === 'voice-chat' && !message.to)
 			this.#type(STORYTELLER, message.text, Date.now(), message.replyTo);
 		if (message.type === 'voice-chat-react')
 			this.#tell?.({ ...message, from: STORYTELLER } as VoiceServerMessage);
-		if (message.type === 'voice-captions') this.#caption({ reading: message.on });
-		if (message.type === 'voice-transcribe-me') this.#caption({ me: message.on });
+		if (message.type === 'voice-transcribe-me') this.#caption(message.on);
 		return true;
 	};
 
@@ -100,7 +101,7 @@ class SampleSocket implements VoiceSocket {
 			chat: true,
 			...(hand ? { hands: [hand] } : {})
 		});
-		this.#caption({});
+		this.#caption(this.#me);
 		TYPED.forEach(([place, text], at) => {
 			const from = this.#speaker(place);
 			if (from) this.#type(from, text, Date.now() - (TYPED.length - at) * MINUTE);
@@ -114,37 +115,26 @@ class SampleSocket implements VoiceSocket {
 		this.#tell?.({ type: 'voice-chat', message });
 	}
 
-	#caption(change: Partial<{ reading: boolean; me: boolean }>): void {
-		this.#captions = { ...this.#captions, ...change };
-		this.#tell?.({
-			type: 'voice-transcribing',
-			available: true,
-			kept: false,
-			speakers: this.#seats.map(speakerOf),
-			...this.#captions
-		});
+	#caption(me: boolean): void {
+		this.#me = me;
+		const speakers = this.#seats.map(speakerOf);
+		this.#tell?.({ type: 'voice-transcribing', kept: false, me, speakers });
 	}
 
-	/** Says line `turn` of the table's talk; who says it. */
-	say(turn: number): string | undefined {
+	/** Line `turn` of the table's talk, as this device's captions would write it. */
+	said(turn: number): Written | undefined {
 		const [place, text] = SAID[turn % SAID.length];
 		const speaker = this.#speaker(place);
 		if (!speaker) return undefined;
-		const now = Date.now();
-		if (this.#captions.reading)
-			this.#tell?.({
-				type: 'voice-transcript',
-				line: {
-					id: `sample-line-${turn}`,
-					speaker,
-					text,
-					model: 'sample',
-					startedAt: now,
-					endedAt: now + TALKS_MS,
-					heardAt: now
-				}
-			});
-		return speaker;
+		const startedAt = Date.now();
+		return {
+			id: `sample-line-${turn}`,
+			speaker,
+			text,
+			startedAt,
+			endedAt: startedAt + TALKS_MS,
+			heardAt: startedAt
+		};
 	}
 }
 
@@ -165,14 +155,16 @@ export class SampleCall extends VoiceCall {
 		this.camera = true;
 		this.muted = { audio: false, video: true };
 		const talk = (turn: number) => {
-			const speaker = socket.say(turn);
-			this.speaking = speaker ? [speaker] : [];
+			const line = socket.said(turn);
+			if (line) this.captions.wrote(line);
+			this.speaking = line ? [line.speaker] : [];
 			this.#timer = setTimeout(() => {
 				this.speaking = [];
 				this.#timer = setTimeout(() => talk(turn + 1), QUIET_MS);
 			}, TALKS_MS);
 		};
-		this.#timer = setTimeout(() => talk(0), QUIET_MS);
+		// Someone is already talking as it opens, so the captions are never empty.
+		queueMicrotask(() => talk(0));
 	}
 
 	override get remote(): readonly RemoteMedia[] {

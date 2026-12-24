@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AccountApiError } from '#lib/features/account/account-api.ts';
-import type { SessionInfo } from '#lib/features/account/account-protocol.ts';
+import type { DeviceAccounts, SessionInfo } from '#lib/features/account/account-protocol.ts';
 import type { FriendsResponse } from '#lib/features/friends/friends-protocol.ts';
 import type {
 	MessagesResponse,
@@ -19,6 +19,9 @@ describe("the Features page's sample account", () => {
 		const { user, admin } = get<SessionInfo>('/api/auth/session');
 		expect(user).toMatchObject({ username: 'You', email: 'you@example.com' });
 		expect(admin).toBeUndefined();
+		// Another waits beside it, to show switching.
+		const { accounts } = get<DeviceAccounts>('/api/auth/accounts');
+		expect(accounts.map((one) => one.inUse)).toEqual([true, false]);
 	});
 
 	it('takes a friend request, asks a recent player and blocks a friend', () => {

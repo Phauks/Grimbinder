@@ -24,13 +24,17 @@ export interface CallTownPushMessage {
  * news of one (plan M171), or a message
  * between accounts.
  */
-export type PushMessage =
+export type PushMessage = (
 	| CallTownPushMessage
 	| InvitePushMessage
 	| GroupGamePushMessage
 	| ScheduleOpenPushMessage
 	| ScheduleNoticePushMessage
-	| MessagePushMessage;
+	| MessagePushMessage
+) & {
+	/** The account it is for: a tap switches to it, on a device with several signed in. */
+	to?: string;
+};
 
 /**
  * A call is about now: a phone out of signal for longer than this would only hear it late, so

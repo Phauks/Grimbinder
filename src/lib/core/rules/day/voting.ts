@@ -12,7 +12,8 @@ import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { alignmentOf, inPlay, registersAsDead, typeJoins } from '#lib/core/model/selectors.ts';
+import { isExiled } from '#lib/core/model/late-players.ts';
+import { alignmentOf, inPlay, registersAsDead } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { afterDeath } from './nominations.ts';
 import { deadVoteFree, mostVotesWins, type TownVoting } from './voting-table.ts';
@@ -54,18 +55,13 @@ function neededToBlock(ruleset: Ruleset, alive: number): number | undefined {
 }
 
 /**
- * Players who must support an exile, for the Storyteller, while a living Traveller is in play
+ * Players who must support an exile, for the Storyteller, while a living player the game exiles is in play
  * (`neededToExile` over every seat), or undefined when nobody can be exiled.
  */
 export function exileThreshold(full: Game, characters: CharacterLookup): number | undefined {
 	const game = inPlay(full);
-	const traveller = game.seating.some((s) => {
-		const seat = game.seats[s];
-		return (
-			!seat.dead && !!seat.characterId && typeJoins(full, characters.get(seat.characterId)?.type)
-		);
-	});
-	return traveller ? neededToExile(game.seating.length) : undefined;
+	const exiles = game.seating.some((s) => !game.seats[s].dead && isExiled(full, s, characters));
+	return exiles ? neededToExile(game.seating.length) : undefined;
 }
 
 /**
@@ -78,6 +74,8 @@ export interface TownSeat {
 	votes?: number;
 	/** The Traveller in this seat, when the town knows it. */
 	traveller?: string;
+	/** Exiled, not voted on, though the town doesn't know their character. */
+	late?: true;
 	/** At the table but not in play yet: left out of every count. */
 	notInPlay?: true;
 }
@@ -121,7 +119,9 @@ export function townCounts(
 		...(needed === undefined ? {} : { needed }),
 		ghostVotes
 	};
-	if (seats.some((s) => s.traveller && !s.dead)) counts.exile = neededToExile(seats.length);
+	const exiles = ruleset.latePlayers.removed === 'exile';
+	if (exiles && seats.some((s) => (s.traveller || s.late) && !s.dead))
+		counts.exile = neededToExile(seats.length);
 	return counts;
 }
 

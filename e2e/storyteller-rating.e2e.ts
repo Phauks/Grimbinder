@@ -10,7 +10,14 @@ import { sayAdult, signedIn } from './friends.ts';
 const HOST = 'lanternjo';
 const game = (code: string, more: Partial<PublicGame>): PublicGame => ({
 	code,
-	listing: { name: `Town ${code}`, description: '', tags: [], language: 'en', talk: 'voice' },
+	listing: {
+		name: `Town ${code}`,
+		description: '',
+		tags: [],
+		players: 'everyone',
+		language: 'en',
+		talk: 'voice'
+	},
 	game: { id: 'botc', name: 'Blood on the Clocktower', host: 'Storyteller' },
 	script: 'Trouble Brewing',
 	seats: ['Ana', null, null],
@@ -78,6 +85,10 @@ test('showing your own rating is off until you turn it on, and asks your age', a
 	await page.getByText('Show my Storyteller rating', { exact: true }).tap();
 	await sayAdult(page);
 	await expect(own).toBeChecked();
+	// The switch shows on at once, but is only kept after the server has the answer about age.
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem('grim-games:player-settings:v1')))
+		.toContain('"shareRating":true');
 	await page.reload();
 	await expect(own).toBeChecked();
 });

@@ -10,9 +10,14 @@ import {
 	SCHEDULE_GROUP_API,
 	SCHEDULE_PUBLIC_API
 } from '#lib/core/schedule/schedule.ts';
+import type { RatingProgress } from '#lib/core/feedback/storyteller-rating.ts';
+import { WORKSHOP_FOLLOWS_API, type FollowedItems } from '#lib/core/workshop/workshop-follows.ts';
 import { WORKSHOP_MINE_API, type WorkshopMine } from '#lib/core/workshop/workshop.ts';
 import { AccountApiError } from '#lib/features/account/account-api.ts';
-import type { SessionInfo } from '#lib/features/account/account-protocol.ts';
+import {
+	STORYTELLER_RATING_API,
+	type SessionInfo
+} from '#lib/features/account/account-protocol.ts';
 import {
 	FRIEND_SCRIPTS_API,
 	PROFILES_API,
@@ -49,12 +54,12 @@ import {
 	samplePolls
 } from './sample-groups.ts';
 import { actOnMessages, sampleChats } from './sample-messages.ts';
-import { SAMPLE_USER } from './sample-people.ts';
+import { SAMPLE_ACCOUNTS, SAMPLE_USER } from './sample-people.ts';
 
 /** The call goes to the server after all. */
 export const PASS = Symbol('pass');
 
-const SESSION: SessionInfo = { user: SAMPLE_USER, delivery: 'unavailable' };
+const SESSION: SessionInfo = { user: SAMPLE_USER, delivery: 'unavailable', others: 1 };
 const NO_ITEMS: WorkshopMine = {
 	published: [],
 	shared: [],
@@ -71,9 +76,12 @@ type Body = Record<string, unknown>;
 /** Every path the samples answer whole, by method and path. */
 const ANSWERS: Record<string, (body: Body) => unknown> = {
 	'GET /api/auth/session': () => SESSION,
+	'GET /api/auth/accounts': () => SAMPLE_ACCOUNTS,
 	'GET /api/account/sessions': () => ({ sessions: [] }),
 	'GET /api/account/keys': () => ({ keys: [] }),
+	[`GET ${STORYTELLER_RATING_API}`]: (): RatingProgress => ({ ratings: 6, players: 4, games: 3 }),
 	[`GET ${WORKSHOP_MINE_API}`]: () => NO_ITEMS,
+	[`GET ${WORKSHOP_FOLLOWS_API}`]: (): FollowedItems => ({ items: [] }),
 	[`GET ${SCHEDULE_API}`]: () => ({ games: [] }),
 	[`POST ${SCHEDULE_GROUP_API}`]: () => ({ games: [] }),
 	[`GET ${FRIENDS_API}`]: sampleFriends,

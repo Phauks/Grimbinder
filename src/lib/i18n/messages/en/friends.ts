@@ -46,6 +46,7 @@ export const friends = {
 		'Couldn’t turn on invite notifications. Check the connection and try again.',
 	// A group's new games and a chat's new messages (PushToggle.svelte).
 	'friends.pushFailed': 'Couldn’t turn on notifications. Check the connection and try again.',
+	'friends.push.forAccount': 'For {name}',
 	'friends.invitePush.title': 'Game invite',
 	'friends.invitePush.body': '{name} invites you to their game',
 	'friends.invitePush.bodyWithScript': '{name} invites you to {title}',

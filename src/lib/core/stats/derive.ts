@@ -4,6 +4,7 @@
  * editing a game changes its record.
  */
 import type { Alignment, CharacterId, GameData } from '#lib/core/data/index.ts';
+import { countsWhenFewLive } from '#lib/core/model/late-players.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import { applyEvent, type SavedGame } from '#lib/core/engine/index.ts';
 import {
@@ -11,7 +12,6 @@ import {
 	characterLookup,
 	inPlay,
 	isAliveForWin,
-	isTraveller,
 	trueCharacter,
 	type CharacterLookup,
 	type DayLog,
@@ -51,8 +51,9 @@ function snapshot(game: Game, characters: CharacterLookup): Map<SeatId, RecordCh
 
 function aliveCount(full: Game, characters: CharacterLookup): number {
 	const game = inPlay(full);
-	return game.seating.filter((id) => isAliveForWin(game, id) && !isTraveller(game, id, characters))
-		.length;
+	return game.seating.filter(
+		(id) => isAliveForWin(game, id) && countsWhenFewLive(game, id, characters)
+	).length;
 }
 
 function recordDay(log: DayLog, day: number): RecordDay {

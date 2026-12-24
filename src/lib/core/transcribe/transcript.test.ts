@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { TranscriptLine } from './transcriber.ts';
 import {
 	addLine,
 	addMoment,
@@ -9,21 +8,21 @@ import {
 	transcriptParts,
 	transcriptPhase,
 	type HeardLine,
-	type Moment
+	type Moment,
+	type TranscriptLine
 } from './transcript.ts';
 
 const night = { kind: 'night', number: 1 } as const;
 const day = { kind: 'day', number: 1 } as const;
 
-/** A line that took `took` ms to become text, on a room clock far from this device's. */
-const sent = (took: number): TranscriptLine => ({
+/** A line said at `at`, which took three seconds to become text. */
+const line = (at: number): TranscriptLine => ({
 	id: 'x',
 	speaker: 'ann',
 	text: 'I am the Chef.',
-	model: 'm',
-	startedAt: 5_000_000,
-	endedAt: 5_000_000 + took / 2,
-	heardAt: 5_000_000 + took
+	startedAt: at,
+	endedAt: at + 1500,
+	heardAt: at + 3000
 });
 const said = (id: string, at: number, more: Partial<HeardLine> = {}): HeardLine => ({
 	id,
@@ -43,7 +42,7 @@ describe('placing a line', () => {
 	];
 
 	it('goes by when it was said, not when its text came', () => {
-		expect(heardLine(sent(3000), 'Ann', moments, 3500)).toEqual({
+		expect(heardLine(line(500), 'Ann', moments)).toEqual({
 			id: 'x',
 			speaker: 'ann',
 			name: 'Ann',
@@ -52,7 +51,7 @@ describe('placing a line', () => {
 			phase: night,
 			inPrivate: true
 		});
-		expect(heardLine(sent(3000), 'Ann', moments, 4500)).toMatchObject({
+		expect(heardLine(line(1500), 'Ann', moments)).toMatchObject({
 			at: 1500,
 			phase: day,
 			inPrivate: false
@@ -60,8 +59,8 @@ describe('placing a line', () => {
 	});
 
 	it('takes the first moment it knows for a line said before it, and none without any', () => {
-		expect(heardLine(sent(3000), 'Ann', moments.slice(1), 3500).phase).toEqual(day);
-		const bare = heardLine(sent(3000), 'Ann', [], 3500);
+		expect(heardLine(line(500), 'Ann', moments.slice(1)).phase).toEqual(day);
+		const bare = heardLine(line(500), 'Ann', []);
 		expect(bare).not.toHaveProperty('phase');
 		expect(bare.inPrivate).toBe(false);
 	});

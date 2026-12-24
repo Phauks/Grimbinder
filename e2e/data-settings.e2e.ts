@@ -68,6 +68,7 @@ test('the Data section is a table of what is stored and its size, with Reset set
 		'Settings',
 		'Other saved data',
 		'Stored character icons',
+		'Captions download',
 		'Offline copy of the app'
 	]) {
 		await expect(table.getByRole('rowheader', { name: new RegExp(`^${name}`) })).toBeVisible();

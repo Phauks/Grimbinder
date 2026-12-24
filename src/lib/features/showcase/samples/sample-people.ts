@@ -3,7 +3,7 @@
  * messages and a call): the account signed in there, and those it knows. They go by the demo
  * game's names, so the friends, the chats and the table are the same people.
  */
-import type { AccountUser } from '#lib/features/account/account-protocol.ts';
+import type { AccountUser, DeviceAccounts } from '#lib/features/account/account-protocol.ts';
 import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
 import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
 
@@ -24,6 +24,30 @@ export const SAMPLE_USER: AccountUser = {
 	adult: true,
 	adultAt: ago(90 * DAY),
 	createdAt: ago(90 * DAY)
+};
+
+/** The accounts signed in on the made-up device: the one in use, and one waiting beside it. */
+export const SAMPLE_ACCOUNTS: DeviceAccounts = {
+	accounts: [
+		{
+			id: SAMPLE_USER.id,
+			email: SAMPLE_USER.email,
+			username: SAMPLE_USER.username,
+			icon: SAMPLE_USER.icon,
+			inUse: true,
+			admin: false,
+			pro: false
+		},
+		{
+			id: 'sample-club',
+			email: 'club@example.com',
+			username: 'Friday table',
+			icon: null,
+			inUse: false,
+			admin: false,
+			pro: false
+		}
+	]
 };
 
 /** A made-up account's id, from its name. */

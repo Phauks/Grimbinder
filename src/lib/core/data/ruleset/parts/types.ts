@@ -42,7 +42,7 @@ export const TYPES = gamePart(
 				...TYPE_FIELDS,
 				role: opt(
 					about(
-						'How its characters come in: dealt from the bag, joins beyond the table (the host picks its alignment, and it is exiled rather than executed), or a rule beside the game that no player has.',
+						'How its characters come in: dealt from the bag, joins, for players who arrive late or past the largest table (`latePlayers` says how they are treated), or a rule beside the game that no player has.',
 						oneOf(TYPE_ROLES)
 					)
 				),

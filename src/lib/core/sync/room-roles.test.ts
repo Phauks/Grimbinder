@@ -18,8 +18,7 @@ const s = (id: string) => id as SeatId;
 
 function table(...ids: string[]): PublicGameState {
 	return {
-		seats: ids.map((id, i) => ({ seatId: s(id), seatNumber: i + 1, dead: false })),
-		today: { nominations: [], executions: [] }
+		seats: ids.map((id, i) => ({ seatId: s(id), seatNumber: i + 1, dead: false }))
 	};
 }
 

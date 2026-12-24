@@ -1,11 +1,22 @@
 /**
  * The Transcript (Trevor, 2026-12-23: "We need a transcript tab as well"): the captioned lines
  * this device heard, as its own view lists them. By night and day, then by who spoke, the oldest
- * first. Only what the room already sent this device is ever in it (transcribe-rules.ts says
- * who that is), so two people's transcripts of one game can differ.
+ * first. Only what this device played is ever in it (features/voice/captions writes it down), so
+ * two people's transcripts of one game can differ.
  */
 import type { GamePhase, PlayersPhase } from '../rules/game-phase.ts';
-import type { TranscriptLine } from './transcriber.ts';
+
+/** One line of someone's speech as text, by this device's clock (ms since 1970). */
+export interface TranscriptLine {
+	id: string;
+	speaker: string;
+	text: string;
+	/** When they started and stopped saying it. */
+	startedAt: number;
+	endedAt: number;
+	/** When it became text. */
+	heardAt: number;
+}
 
 /** Where this device was from `at` on (its own clock): the night or day, and who could hear. */
 export interface Moment {
@@ -57,17 +68,15 @@ export function addMoment(moments: readonly Moment[], moment: Moment): Moment[] 
 }
 
 /**
- * `line` as it is kept, received `now`: placed by when it was said, not when its text came, which
- * is seconds later and may be another day or out of a private talk. The room's clock and this
- * device's may differ, so only how long the text took is read from the line.
+ * `line` as it is kept: placed by when it was said, not when its text came, which is seconds
+ * later and may be another day or out of a private talk.
  */
 export function heardLine(
 	line: TranscriptLine,
 	name: string,
-	moments: readonly Moment[],
-	now: number
+	moments: readonly Moment[]
 ): HeardLine {
-	const at = now - Math.max(0, line.heardAt - line.startedAt);
+	const at = line.startedAt;
 	const then = moments.findLast((moment) => moment.at <= at) ?? moments[0];
 	return {
 		id: line.id,
