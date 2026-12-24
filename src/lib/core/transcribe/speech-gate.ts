@@ -1,7 +1,7 @@
 /**
  * The speech gate: cuts one speaker's 16 kHz audio into clips of speech, so only speech reaches
- * a model. Whisper can invent words in silence ("Careless Whisper", arxiv.org/abs/2402.08021),
- * and per-line models bill by audio minute. A window is speech when its loudness (RMS) is over
+ * a model or a recording. A speech model can invent words in silence ("Careless Whisper",
+ * arxiv.org/abs/2402.08021). A window is speech when its loudness (RMS) is over
  * the threshold; a clip starts after a short run of speech and ends after a pause.
  */
 import { MODEL_RATE } from './pcm.ts';

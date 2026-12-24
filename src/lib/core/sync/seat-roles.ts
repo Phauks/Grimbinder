@@ -20,6 +20,7 @@ import {
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { scriptCharacterIds } from '#lib/core/model/characters.ts';
+import { townSeesLate } from '#lib/core/model/late-players.ts';
 import { trueCharacter, typeJoins } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { standInKind } from '#lib/core/rules/setup/bag-plan.ts';
@@ -65,7 +66,12 @@ export function seatRoles(game: Game, characters: CharacterLookup): Record<SeatI
 		if (hidden && !seat.dead) continue;
 		if (typeJoins(game, truth.type)) {
 			// Nothing to tell until the Storyteller has chosen it.
-			if (seat.alignment) roles[seatId] = { alignment: seat.alignment };
+			if (seat.alignment)
+				roles[seatId] = {
+					alignment: seat.alignment,
+					// Everyone sees it, unless the game keeps it to the player.
+					...(townSeesLate(game, seat, truth.type) ? {} : { characterId: truth.id })
+				};
 			continue;
 		}
 		const shows = shownBy.get(seatId);

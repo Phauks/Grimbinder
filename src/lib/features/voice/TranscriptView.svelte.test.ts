@@ -4,14 +4,18 @@ import { page } from 'vitest/browser';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
+import { captionsModel } from './captions/captions-model.svelte.ts';
+import { FakeListener } from './captions/fake-listener.test-support.ts';
 import type { TableNow } from './game-call.svelte.ts';
 import { heardLines } from './heard-lines.svelte.ts';
 import TranscriptViewTest from './TranscriptView.test-support.svelte';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
+vi.mock('./captions/voice-listener.ts', () => ({ VoiceListener: FakeListener }));
+
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
 
-/** A room with a call that can make captions; what this device sends is kept. */
+/** A room with a call; what this device sends is kept. */
 function room() {
 	const sent: { type: string; on?: boolean }[] = [];
 	let listener: Listener | undefined;
@@ -35,7 +39,6 @@ function room() {
 			view: { here: 'town', rooms: [], communication: {}, ...more },
 			names: { me: 'Dana', ann: 'Ann', bob: 'Bob' }
 		});
-	let id = 0;
 	return {
 		sent,
 		socket,
@@ -45,29 +48,18 @@ function room() {
 			view();
 			receive({
 				type: 'voice-transcribing',
-				available: true,
 				kept: false,
-				reading: false,
 				me: false,
 				speakers: ['ann', 'bob']
 			});
-		},
-		say(speaker: string, text: string) {
-			const line = {
-				id: `${++id}`,
-				speaker,
-				text,
-				model: 'm',
-				startedAt: 0,
-				endedAt: 0,
-				heardAt: 0
-			};
-			receive({ type: 'voice-transcript', line });
 		}
 	};
 }
-const reads = (sent: { type: string; on?: boolean }[]) =>
-	sent.filter((m) => m.type === 'voice-captions').map((m) => m.on);
+/** A line this device writes down, once it listens. */
+async function say(speaker: string, text: string) {
+	await expect.poll(() => !!FakeListener.now).toBe(true);
+	FakeListener.now!.say(speaker, text);
+}
 const day = (number: number): TableNow => ({ game: 'g1', phase: { kind: 'day', number } });
 const list = () => page.getByRole('log', { name: 'Transcript' });
 
@@ -77,7 +69,7 @@ async function opened(now = day(1)) {
 	const table = $state({ now });
 	const screen = await render(TranscriptViewTest, { socket: at.socket, table });
 	at.start();
-	at.say('ann', 'I am the Chef.');
+	if (callSettings.current.transcript) await say('ann', 'I am the Chef.');
 	return { ...at, screen, table };
 }
 
@@ -91,29 +83,30 @@ describe('the Transcript', () => {
 		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
 		callSettings.update({ ready: true, captions: false, transcript: true, captionMe: false });
 		heardLines.leave('ABCDEFGHI');
+		vi.spyOn(captionsModel, 'look').mockResolvedValue();
+		captionsModel.state = 'ready';
 	});
 
-	it('is off until its own switch is on, which asks for lines but shows no captions', async () => {
+	it('is off until its own switch is on, which writes lines but shows no captions', async () => {
 		callSettings.update({ transcript: false });
-		const { sent, say } = await opened();
+		await opened();
 		await expect.element(list()).toHaveTextContent('No captions');
-		expect(reads(sent)).toEqual([]);
+		expect(FakeListener.now).toBeUndefined();
 		await page.getByText('Writes down what you hear').click();
 		expect(callSettings.current).toMatchObject({ transcript: true, captions: false });
-		await expect.poll(() => reads(sent)).toEqual([true]);
-		say('ann', 'I am the Chef, still.');
+		await say('ann', 'I am the Chef, still.');
 		await expect.element(list()).toHaveTextContent('I am the Chef, still.');
 		await expect.element(page.getByTestId('call-captions')).not.toBeInTheDocument();
 	});
 
 	it('lists lines by night and day, under who said them, and marks a private talk', async () => {
-		const { say, view, table } = await opened({ game: 'g1', phase: { kind: 'night', number: 1 } });
+		const { view, table } = await opened({ game: 'g1', phase: { kind: 'night', number: 1 } });
 		await expect.element(list()).toHaveTextContent('I am the Chef.');
 		table.now = day(1);
 		view({ called: true });
 		await expect.element(page.getByTestId('transcript')).toBeVisible();
 		await new Promise((done) => setTimeout(done, 5));
-		say('bob', 'Only you should know this.');
+		await say('bob', 'Only you should know this.');
 		await expect.element(page.getByRole('heading', { name: /^Night 1/ })).toBeVisible();
 		await expect.element(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible();
 		const items = list().getByRole('listitem');
@@ -127,8 +120,8 @@ describe('the Transcript', () => {
 	});
 
 	it('finds lines by a name or a word', async () => {
-		const { say } = await opened();
-		say('bob', 'I nominate Ann.');
+		await opened();
+		await say('bob', 'I nominate Ann.');
 		const search = page.getByRole('searchbox', { name: 'Search names and words' });
 		await search.fill('chef');
 		await expect.element(list()).not.toHaveTextContent('I nominate');
@@ -163,7 +156,7 @@ describe('the Transcript', () => {
 		heardLines.leave('ABCDEFGHI');
 		await expect.element(list()).toHaveTextContent('No captions');
 		// A line on its way as they left is not kept either.
-		next.say('ann', 'Too late.');
+		await say('ann', 'Too late.');
 		expect(heardLines.lines).toEqual([]);
 	});
 

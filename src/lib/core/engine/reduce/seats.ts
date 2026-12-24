@@ -51,7 +51,7 @@ export const SEATS_REDUCERS: Reducers<
 			...game,
 			seats: {
 				...game.seats,
-				[event.seatId]: newSeat(event.seatId, event.playerName, event.notInPlay)
+				[event.seatId]: newSeat(event.seatId, event.playerName, event)
 			},
 			seating
 		};

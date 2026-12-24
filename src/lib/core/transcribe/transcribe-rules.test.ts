@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+	heardSpeakers,
 	lineReaders,
 	newTranscribeState,
 	optIn,
-	readCaptions,
 	readersOfLine,
-	transcribedSpeakers,
 	type InCall,
 	type TranscribeState
 } from './transcribe-rules.ts';
@@ -30,10 +29,14 @@ const members: VoiceMember[] = [
 const everyone = [STORYTELLER, 'ann', 'bob', 'cat', 'dan'];
 const inCall: InCall[] = everyone.map((speaker) => ({ speaker, audio: true }));
 
-/** `who` let their voice be captioned, and everyone reads captions. */
+/** `who` agreed to their voice being written down. */
 function on(...who: string[]): TranscribeState {
-	return { ...newTranscribeState(), reading: everyone, optedIn: who };
+	return { ...newTranscribeState(), optedIn: who };
 }
+
+/** Whose microphones someone else hears, of those who agreed. */
+const heard = (state: TranscribeState, voice: VoiceState, call = inCall) =>
+	heardSpeakers(state.optedIn, voice, members, call);
 
 function annAndBobInLibrary(): VoiceState {
 	let voice = openRoom(newVoiceState(), 'lib', 'Library');
@@ -41,49 +44,35 @@ function annAndBobInLibrary(): VoiceState {
 	return moveTo(voice, members, 'bob', 'lib');
 }
 
-describe('who is transcribed', () => {
-	it('is nobody until someone else who hears them reads captions', () => {
-		const spoken = optIn(newTranscribeState(), 'ann', true);
-		expect(transcribedSpeakers(spoken, newVoiceState(), members, inCall)).toEqual([]);
-		const alone = readCaptions(spoken, 'ann', true);
-		expect(transcribedSpeakers(alone, newVoiceState(), members, inCall)).toEqual([]);
-		const read = readCaptions(spoken, 'bob', true);
-		expect(transcribedSpeakers(read, newVoiceState(), members, inCall)).toEqual(['ann']);
-	});
-
-	it('is nobody whose only reader is in another room', () => {
-		const state = readCaptions(optIn(newTranscribeState(), 'ann', true), 'cat', true);
-		expect(transcribedSpeakers(state, annAndBobInLibrary(), members, inCall)).toEqual([]);
+describe('who is worth recording', () => {
+	it('is nobody alone in their room, whom nobody hears', () => {
+		const alone = moveTo(annAndBobInLibrary(), members, 'bob', 'town');
+		expect(heard(on('ann'), alone)).toEqual([]);
+		expect(heard(on('ann'), annAndBobInLibrary())).toEqual(['ann']);
 	});
 
 	it('is only the people who opted in for their own voice', () => {
-		expect(transcribedSpeakers(on('ann', 'cat'), newVoiceState(), members, inCall)).toEqual([
-			'ann',
-			'cat'
-		]);
+		expect(heard(on('ann', 'cat'), newVoiceState())).toEqual(['ann', 'cat']);
 	});
 
 	it('stops when someone opts out', () => {
 		const state = optIn(on('ann', 'cat'), 'ann', false);
-		expect(transcribedSpeakers(state, newVoiceState(), members, inCall)).toEqual(['cat']);
+		expect(heard(state, newVoiceState())).toEqual(['cat']);
 	});
 
 	it('skips someone listening without a microphone', () => {
 		const call = inCall.map((c) => (c.speaker === 'ann' ? { ...c, audio: false } : c));
-		expect(transcribedSpeakers(on('ann', 'bob'), newVoiceState(), members, call)).toEqual(['bob']);
+		expect(heard(on('ann', 'bob'), newVoiceState(), call)).toEqual(['bob']);
 	});
 
 	it('is nobody at night outside the Storyteller call, where nobody hears anyone', () => {
 		const night = setPhase(newVoiceState(), 'night');
-		expect(transcribedSpeakers(on('ann', 'bob'), night, members, inCall)).toEqual([]);
+		expect(heard(on('ann', 'bob'), night)).toEqual([]);
 	});
 
 	it('at night is only those in the Storyteller call', () => {
 		const night = setCall(setPhase(newVoiceState(), 'night'), members, ['ann']);
-		expect(transcribedSpeakers(on('ann', 'bob', STORYTELLER), night, members, inCall)).toEqual([
-			STORYTELLER,
-			'ann'
-		]);
+		expect(heard(on('ann', 'bob', STORYTELLER), night)).toEqual([STORYTELLER, 'ann']);
 	});
 });
 
@@ -127,15 +116,6 @@ describe('who reads a line', () => {
 
 	it('goes only to those who heard it from start to end', () => {
 		expect(readersOfLine(['ann', 'bob', 'cat'], ['bob', 'cat', 'dan'])).toEqual(['bob', 'cat']);
-	});
-});
-
-describe('reading captions', () => {
-	it('is each reader on their own, and the same state when nothing changes', () => {
-		const state = readCaptions(newTranscribeState(), 'ann', true);
-		expect(state.reading).toEqual(['ann']);
-		expect(readCaptions(state, 'ann', true)).toBe(state);
-		expect(readCaptions(state, 'ann', false).reading).toEqual([]);
 	});
 });
 

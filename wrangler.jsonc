@@ -71,7 +71,7 @@
 			// Each account's friends, requests and blocks (worker/friends/book.ts).
 			{ "name": "FRIEND_BOOKS", "class_name": "FriendBook" },
 			{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" },
-			// Each room's transcriber, where the call's microphones stream (worker/transcribe/).
+			// Each room's transcriber, where the microphones of a recorded call stream (worker/transcribe/).
 			{ "name": "ROOM_TRANSCRIBERS", "class_name": "RoomTranscriber" },
 			// Each account's open apps, told of new messages (worker/messages/line.ts).
 			{ "name": "ACCOUNT_LINES", "class_name": "AccountLine" },
@@ -139,9 +139,6 @@
 	// they keep showing the code on screen instead of sending email.
 	"send_email": [{ "name": "EMAIL" }],
 	"vars": { "ENVIRONMENT": "production", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
-	// Workers AI, for captions in calls (worker/transcribe/adapters/): on the live site with no
-	// spending limit (Trevor, 2026-12-22). Only speech whose owner agreed and someone reads is sent.
-	"ai": { "binding": "AI" },
 	// Accounts, share codes and reports live in the shared data Worker (wrangler.data.jsonc,
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
@@ -159,8 +156,6 @@
 	"previews": {
 		// A preview sends real sign-in email from the same address (account/email.ts).
 		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
-		// Captions, as on the live site, and the voice test page's spoken lines.
-		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [
 			{ "binding": "DATA", "service": "grim-games-data" },
@@ -197,7 +192,6 @@
 			{ "name": "REPORT_CREATES", "namespace_id": "1006", "simple": { "limit": 5, "period": 60 } },
 			{ "name": "AUTH_PASSWORDS", "namespace_id": "1007", "simple": { "limit": 10, "period": 60 } },
 			{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } },
-			{ "name": "VOICE_LINES", "namespace_id": "1009", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
 			{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
