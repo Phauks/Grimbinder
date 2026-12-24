@@ -1,6 +1,6 @@
 /**
  * Collections of Workshop items as Library items (Trevor, 2026-12-18). They stay in their own
- * store (features/workshop/bundles), which Collect on an item's page adds to; the Library lists
+ * store (features/workshop/bundles), which Add to Collection on an item's page adds to; the Library lists
  * them with folders and tags kept under `bundle:<id>`.
  */
 import { foldForSearch } from '#lib/core/text/fold.ts';

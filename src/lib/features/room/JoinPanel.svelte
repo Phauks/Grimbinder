@@ -3,6 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { normaliseRoomCode, ROOM_CODE_LENGTH, scannedRoom } from '#lib/core/sync/room-code.ts';
 	import { AGES } from '#lib/core/ages.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
@@ -28,6 +29,7 @@
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
+	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
@@ -107,10 +109,12 @@
 	let typed = $state('');
 	// The room's link and QR open Join game with its code filled in (Trevor, 2026-10-26), so
 	// the person picks Join as player, Grim view or Public Town.
-	// Once, as the panel opens: what is typed after is the person's own.
-	untrack(() => {
-		if (code !== undefined || !entry || typeof location === 'undefined') return;
-		const fromLink = normaliseRoomCode(location.hash.slice(1));
+	// As the panel opens, and when a room's link is pressed while it is open: what is typed
+	// after is the person's own.
+	const fromLink = $derived(
+		code === undefined && entry ? roomInJoinHash(page.url.hash) : undefined
+	);
+	$effect.pre(() => {
 		if (fromLink) typed = fromLink;
 	});
 
@@ -431,11 +435,12 @@
 	}
 
 	/*
-	 * One frame of an animated code, opened by a phone's own camera app (`/join#q=...`, Trevor
-	 * 2026-10-27): the scanner opens here, with that frame already in, to read the rest.
+	 * One frame of an animated code, opened by a phone's own camera app (`/join#q=...`, or
+	 * `#r=<room>&q=...` when it names the live room; Trevor, 2026-10-27): the scanner opens
+	 * here, with that frame already in, to read the rest.
 	 */
 	onMount(() => {
-		if (!entry || !location.hash.startsWith('#q=')) return;
+		if (!entry || !isCodeFrame(location.hash)) return;
 		const first = location.hash;
 		history.replaceState(history.state, '', location.pathname + location.search);
 		scanning = true;

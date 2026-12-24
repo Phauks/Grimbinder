@@ -181,6 +181,45 @@ describe('the camera in a game with Pro', () => {
 	});
 });
 
+describe('a camera a phone holds back while another app is in front', () => {
+	const told = () =>
+		sent.flatMap((message) =>
+			message.type === 'voice-camera' ? [(message as unknown as { on: boolean }).on] : []
+		);
+	const hold = (on: boolean) => {
+		const camera = cameras.at(-1)!;
+		Object.defineProperty(camera, 'muted', { configurable: true, value: on });
+		camera.dispatchEvent(new Event(on ? 'mute' : 'unmute'));
+	};
+
+	it('is said to be off until its pictures are back, so nobody sees a frozen one', async () => {
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		expect(told()).toEqual([]);
+		hold(true);
+		expect(told()).toEqual([false]);
+		// Its owner didn't turn it off.
+		expect(call.muted.video).toBe(false);
+		hold(false);
+		expect(told()).toEqual([false, true]);
+	});
+
+	it('is said again after joining again meanwhile, and is on once another is opened', async () => {
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		hold(true);
+		call.rejoin();
+		const joins = () => sent.filter(({ type }) => type === 'voice-join').length;
+		await expect.poll(joins, { timeout: 5000 }).toBe(2);
+		say({ type: 'voice-joined' });
+		await expect.poll(told).toEqual([false, false]);
+		await call.keeper.reopen('video');
+		await expect.poll(told).toEqual([false, false, true]);
+	});
+});
+
 describe('a camera the system stops', () => {
 	/** The system ends the newest camera, as a failing driver does. */
 	const fail = () => {
@@ -211,5 +250,26 @@ describe('a camera the system stops', () => {
 		}
 		await expect.poll(() => call.keeper.problem).toContain('The camera keeps stopping');
 		expect(cameras).toHaveLength(4);
+	});
+});
+
+describe('a player who also hosts the room (a party game)', () => {
+	it('says their own Record yes as their seat, and turns the call on as the host', () => {
+		const hosted: { type: string }[] = [];
+		const switches = {
+			send: (message: { type: string }) => hosted.push(message),
+			listenForVoice: () => () => {}
+		} as unknown as VoiceSocket;
+		const seat = {
+			send: (message: { type: string }) => sent.push(message),
+			listenForVoice: () => () => {}
+		} as unknown as VoiceSocket;
+		const both = new VoiceCall(seat, 'player', undefined, switches);
+		sent = [];
+		both.chooseRecording(true, false, true);
+		both.control({ type: 'voice-record', on: true });
+		expect(sent.map((message) => message.type)).toEqual(['voice-record-me']);
+		expect(hosted.map((message) => message.type)).toEqual(['voice-record']);
+		both.stop();
 	});
 });
