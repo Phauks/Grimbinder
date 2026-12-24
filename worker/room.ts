@@ -1,3 +1,4 @@
+import { isProgram, programConnects, programGone, programMessage } from './call-host.ts';
 import { DurableObject } from 'cloudflare:workers';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import {
@@ -273,8 +274,13 @@ export class Room extends DurableObject<RoomEnv> {
 		return (await this.load()) ? roomFriendsView(this.ctx) : undefined;
 	}
 
+	private callMoved = () =>
+		this.ctx.waitUntil(this.load().then((room) => room && voice.callMoved(this.parts, room)));
+
 	async fetch(request: Request): Promise<Response> {
 		const room = await this.load();
+		const program = room && (await programConnects(this.ctx, request, this.callMoved));
+		if (program) return program;
 		const file = roomFile(this.ctx.storage, request, room, () => this.touch());
 		if (file) return file;
 		if (request.headers.get('Upgrade') !== 'websocket')
@@ -295,6 +301,7 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+		if (isProgram(ws)) return programMessage(this.ctx, String(raw), this.callMoved);
 		if (!this.messageLimit.allows(ws, Date.now()))
 			return closeSocket(ws, 4429, 'Too many messages');
 		const who = ws.deserializeAttachment() as Attachment | null;
@@ -688,6 +695,7 @@ export class Room extends DurableObject<RoomEnv> {
 	 */
 	async webSocketClose(ws: WebSocket): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
+		if (isProgram(ws)) return programGone(this.ctx, ws, this.callMoved);
 		if (who?.role === 'host' || who?.role === 'player') {
 			this.followPro(ws);
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));

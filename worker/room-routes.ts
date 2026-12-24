@@ -67,7 +67,7 @@ export async function handleRoom(
 		}
 		return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
 	}
-	const match = url.pathname.match(/^\/api\/room\/([^/]+)$/);
+	const match = url.pathname.match(/^\/api\/room\/([^/]+)(?:\/call-host)?$/);
 	if (!match) return undefined;
 	const code = normaliseRoomCode(match[1]);
 	if (!code) return new Response('Invalid room code', { status: 400 });

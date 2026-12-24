@@ -51,7 +51,8 @@ import {
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { relayChat, relayTyping } from './room-chat.ts';
 import type { AccountEnv } from './account/objects.ts';
-import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
+import { callSfu, hosted, newHostKey } from './call-host.ts';
+import { iceServers, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
 	largeStarted,
@@ -157,7 +158,7 @@ async function tellViews(
 	voice: VoiceState | undefined,
 	room: RoomState
 ): Promise<void> {
-	const pro = (await proPayer(ctx)) !== undefined;
+	const pro = hosted(ctx) || (await proPayer(ctx)) !== undefined;
 	const roster = rosterOf(room);
 	const names = namesOf(room);
 	const pictures = picturesOf(room);
@@ -224,7 +225,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 	const mod = await moderationIn(host.ctx, room);
 	if (voice) {
 		const roster = rosterOf(room);
-		const { level } = await voiceBudget(host.env);
+		const level = hosted(host.ctx) ? 'ok' : (await voiceBudget(host.env)).level;
 		// Said once per change, not on every sync.
 		if (((await host.ctx.storage.get<BudgetLevel>(LEVEL_KEY)) ?? 'ok') !== level) {
 			await host.ctx.storage.put(LEVEL_KEY, level);
@@ -255,7 +256,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 			})
 		);
 		const big = facesShownBig(state, { voice, roster, mod, level });
-		const pro = (await proPayer(host.ctx)) !== undefined;
+		const pro = hosted(host.ctx) || (await proPayer(host.ctx)) !== undefined;
 		syncLarge(state, big, pro, (speaker, message) => toSpeaker(host.ctx, speaker, message));
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
@@ -430,11 +431,15 @@ export function voiceMessage(
 	room: RoomState
 ): Promise<void> {
 	const speaker = speakerOf(who);
+	if ((raw as { type?: string }).type === 'voice-call-host' && who.role === 'host')
+		return newHostKey(host.ctx).then((key) =>
+			sendText(ws, JSON.stringify({ type: 'voice-call-host', key }))
+		);
 	// The Storyteller's moderation and camera reports: room-voice-moderation.ts.
 	const moderation = parseModerationMessage(raw);
 	if (moderation) {
 		return serial(host.ctx, async () => {
-			const sfu = sfuOf(host.env);
+			const sfu = callSfu(host);
 			await moderationMessage(host.ctx, room, voiceSockets(host.ctx), speaker, moderation, {
 				drop: async (member) => {
 					await putHand(host.ctx, room, member, false);
@@ -455,7 +460,7 @@ export function voiceMessage(
 			const next = await talkMessage(host.ctx, rosterOf(room), speaker, talk);
 			if (!next) return;
 			await tellViews(host.ctx, next, room);
-			const sfu = sfuOf(host.env);
+			const sfu = callSfu(host);
 			if (sfu && hasMedia(next)) await syncAll(host, sfu, room);
 		});
 	}
@@ -520,7 +525,7 @@ async function transcribeStep(
 	room: RoomState,
 	change = () => Promise.resolve(true)
 ): Promise<void> {
-	const sfu = sfuOf(host.env);
+	const sfu = callSfu(host);
 	if (!sfu || !(await host.ctx.storage.get<VoiceState>(VOICE_KEY))) return;
 	if (!(await change())) return;
 	await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
@@ -536,7 +541,7 @@ async function voiceStep(
 	room: RoomState
 ): Promise<void> {
 	{
-		const sfu = sfuOf(host.env);
+		const sfu = callSfu(host);
 		const { ctx } = host;
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 		try {
@@ -769,7 +774,7 @@ export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<vo
 		const saved = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 		const voice = saved && (await settledTalks(host.ctx, rosterOf(room), saved));
 		await tellViews(host.ctx, voice, room);
-		const sfu = sfuOf(host.env);
+		const sfu = callSfu(host);
 		const regame = await followRecordGame(host.ctx, host.env, room);
 		if (hasMedia(voice)) await tellModeration(host.ctx, room, voiceSockets(host.ctx));
 		if (voice && hasMedia(voice) && sfu) await syncAll(host, sfu, room);
@@ -791,6 +796,18 @@ export function voiceSocketGone(
 		const still = voiceSockets(host.ctx).some(
 			(s) => s.speaker === speaker && s.ws !== ws && s.ws.readyState === WebSocket.OPEN
 		);
-		if (!still) await drop(host, sfuOf(host.env), room, speaker);
+		if (!still) await drop(host, callSfu(host), room, speaker);
+	});
+}
+
+/** SPIKE: the call moved to the host's program, or back: every device joins again, on the new one. */
+export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
+	return serial(host.ctx, async () => {
+		console.log('call moved', hosted(host.ctx) ? 'to the program' : 'to Cloudflare');
+		await host.ctx.storage.delete(SFU_KEY);
+		await tellViews(host.ctx, await host.ctx.storage.get<VoiceState>(VOICE_KEY), room);
+		const ice = await iceServers(host.env);
+		// What a device hears after its room socket came back: it joins again with a new session.
+		for (const { ws } of voiceSockets(host.ctx)) send(ws, { type: 'voice-ice', iceServers: ice });
 	});
 }
