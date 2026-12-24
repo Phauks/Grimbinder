@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import SheetHandle from '#lib/ui/primitives/SheetHandle.svelte';
@@ -133,9 +134,11 @@
 	 */
 	let below = $state(0);
 	function measureBelow() {
-		// Measured where it docks, not where it has risen to.
-		if (!el || el.matches(':focus-within')) return;
-		below = Math.max(0, Math.round(window.innerHeight - el.getBoundingClientRect().bottom));
+		if (!el) return;
+		// Measured where it docks, not where it has risen to (its `translate`, "0px -120px").
+		const risen = -parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0');
+		const docked = el.getBoundingClientRect().bottom + (risen || 0);
+		below = Math.max(0, Math.round(window.innerHeight - docked));
 	}
 	$effect(() => {
 		if (!tall) return;
@@ -320,7 +323,7 @@
 			class="row"
 			bind:this={row}
 			aria-label={label}
-			{@attach fadeMore('x')}
+			{@attach fadeMore}
 			onscroll={(e) => (scrolled = e.currentTarget.scrollLeft)}
 		>
 			{#each items as entry, i (entry.key)}
@@ -344,7 +347,7 @@
 					{@render item(entry.item, true)}
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="reminder" text={t('none.reminders')} />
 			{/each}
 		</ul>
 		<SideScrollbar {row} {label} />

@@ -2,14 +2,19 @@
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
+	import { rootRem } from '#lib/ui/layout/beside.ts';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import QrCode from '#lib/ui/primitives/QrCode.svelte';
+	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import ShareCode from '#lib/ui/share/ShareCode.svelte';
 	import { roomJoinLink } from '#lib/features/room/join-link.ts';
 
 	/**
 	 * How others join, in the middle of the Room's table: the QR code and the code under it, on
 	 * every screen (Trevor, 2026-12-23: "Joincode in room should generate QR code"). It is as big
-	 * as the space between the seats allows, and tapping it opens Share, which has it large.
+	 * as the space between the seats allows, and tapping it opens Share, which has it large and
+	 * the link. That is the screen's one way to Share (Trevor, 2026-12-23: a Share button beside
+	 * all this was a duplicate); a table too full for the QR code has a Share icon by the code.
 	 */
 	interface Props {
 		code: string | undefined;
@@ -18,12 +23,32 @@
 		onShare: () => void;
 	}
 	let { code, wide, onShare }: Props = $props();
+
+	/** Under this many rem a QR code is too small to scan. */
+	const SCANNABLE = 4.5;
+	let height = $state<number>();
+	/** Streamer mode has no QR code here, as on a full table. */
+	const fits = $derived(
+		!streamerMode() && (height === undefined || height > SCANNABLE * rootRem())
+	);
 </script>
 
 <!-- Under a phone's ring there is more to scroll to, so the ring may be taller for the QR code. -->
-<div class="join" class:wide data-tall-middle={!wide || undefined}>
-	<div class="room">
-		{#if code}<button type="button" class="qr" onclick={onShare} data-testid="room-qr"
+<div
+	class="join"
+	class:wide
+	class:full={!fits}
+	class:covered={streamerMode()}
+	data-tall-middle={!wide || undefined}
+>
+	<div class="room" bind:clientHeight={height}>
+		{#if code && fits}<button
+				type="button"
+				class="qr"
+				aria-label={t('room.share')}
+				title={t('room.share')}
+				onclick={onShare}
+				data-testid="room-qr"
 				><QrCode
 					value={roomJoinLink(code)}
 					label={t('room.qrLabel')}
@@ -32,7 +57,11 @@
 				/></button
 			>{/if}
 	</div>
-	<ShareCode label={t('room.joinCode')} value={code && formatRoomCode(code)} testid="room-code" />
+	<ShareCode label={t('room.joinCode')} value={code && formatRoomCode(code)} testid="room-code">
+		{#snippet action()}
+			{#if code && !fits}<IconButton icon="share" label={t('room.share')} onclick={onShare} />{/if}
+		{/snippet}
+	</ShareCode>
 </div>
 
 <style>
@@ -50,6 +79,15 @@
 		font-size: 1.6rem;
 	}
 	.join :global(:is(.head, .code-row)) {
+		justify-content: center;
+	}
+	/* No QR code: its icons take a line of their own under the code, clear of the side seats. */
+	.join.full :global(.code-row) {
+		flex-wrap: wrap;
+		gap: 0 var(--space-2);
+	}
+	.join.full :global(.code) {
+		flex-basis: 100%;
 		justify-content: center;
 	}
 	.join :global(.head) {
@@ -88,6 +126,10 @@
 		inline-size: 100%;
 		block-size: clamp(0rem, calc(var(--core-height) - var(--code-room)), 14rem);
 	}
+	/* Streamer mode: no room kept for a QR code that isn't there, so the code is in the middle. */
+	.covered .room {
+		display: none;
+	}
 	.qr {
 		inline-size: min(100cqi, 100cqb);
 		aspect-ratio: 1;
@@ -95,11 +137,5 @@
 		border: 0;
 		background: none;
 		cursor: pointer;
-	}
-	/* Too small to scan: the code alone, and Share has the QR code. */
-	@container (max-height: 4.5rem) {
-		.qr {
-			display: none;
-		}
 	}
 </style>

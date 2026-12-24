@@ -53,10 +53,9 @@ export class LabSession {
 	setGame(game: string): void {
 		if (game === this.game) return;
 		const setup = builderRuleset(game).setup;
-		const playerCount =
-			setup.kind === 'table'
-				? Math.min(Math.max(this.setup.playerCount, setup.min), setup.max)
-				: this.setup.playerCount;
+		const playerCount = setup.counts
+			? Math.min(Math.max(this.setup.playerCount, setup.min), setup.max)
+			: this.setup.playerCount;
 		lab.update({
 			playerCount,
 			game: game === DEFAULT_GAME ? undefined : game,

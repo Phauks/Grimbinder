@@ -1,4 +1,4 @@
-import { APP_NAME, BRAND } from '#lib/core/brand.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** App shell: sidebar, menu, About, update prompt and the Changelog page. */
 export const shell = {
@@ -11,22 +11,23 @@ export const shell = {
 	'shell.lastGameHide': 'Hide',
 	'shell.lastGameDelete': 'Delete game',
 	'shell.lastGameDeleteTitle': 'Delete this game?',
-	'shell.lastGameDeleteBody': 'It is removed from this device and cannot be brought back.',
+	'shell.lastGameDeleteBody': 'This deletes it from this device. You can’t undo this.',
 	'shell.lastGameLeave': 'Leave room',
 	'shell.lastGameLeaveTitle': 'Leave the room?',
 	'shell.lastGameLeaveBody':
-		'This phone leaves the room, and its seat if it has one. Its code joins it again.',
+		'This device will leave the room, and give up its seat if it has one. You can join again with the room code.',
 	'shell.lastGameDeleteTown': 'Delete town',
 	'shell.lastGameDeleteTownTitle': 'Delete this town?',
 	'shell.lastGameDeleteTownBody':
-		'Its seats are removed from this phone and cannot be brought back. Your notes stay.',
+		'This deletes its seats from this device. You can’t undo this. Your notes will stay.',
 	'shell.leave.title': 'Leave the game?',
-	'shell.leave.saved': 'Opens again from Join game',
-	'shell.leave.room': 'You stay in the room',
-	'shell.leave.roomGone': 'You leave the room',
+	'shell.leave.saved': 'You can open it again from Join game',
+	'shell.leave.room': 'You’ll stay in the room',
+	'shell.leave.roomGone': 'You’ll leave the room',
 	'shell.leave.roomToggle': 'Leave the room',
-	'shell.leave.town': 'Your town stays on this phone',
-	'shell.leave.notes': 'Your notes stay on this phone',
+	'shell.navSections': 'Menu sections',
+	'shell.leave.town': 'Your town will stay on this device',
+	'shell.leave.notes': 'Your notes will stay on this device',
 	'shell.navSectionGames': 'Play',
 	'shell.navSectionWorkshop': 'Workshop',
 	'shell.navSectionCreate': 'Create',
@@ -36,6 +37,7 @@ export const shell = {
 	'shell.navNewGame': 'New game',
 	'shell.navJoinGame': 'Join game',
 	'shell.navGroups': 'Groups',
+	'shell.navForum': 'Forum',
 	'shell.navHistory': 'History',
 	'shell.navScripts': 'Search',
 	'shell.navLibrary': 'Library',
@@ -70,17 +72,21 @@ export const shell = {
 	'shell.about': 'About',
 	'shell.credits': 'Credits',
 	'shell.submitFeedback': 'Submit feedback',
+	'shell.feedback': 'Feedback',
 	'shell.fullScreen': 'Full screen',
-	'shell.aboutIntro': BRAND.tagline,
-	'shell.aboutVersion': 'Version',
-	'shell.aboutCommit': 'Commit',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
+	'shell.flagCredit':
+		'Country flags are flag-icons by Panayiotis Lipiridis, under the MIT License.',
+	'shell.voiceCredit':
+		'The narrator is the voice Bella of Kokoro-82M by hexgrad, under the Apache License 2.0.',
 	'shell.noiseCredit':
 		'Strong noise removal in calls is GTCRN by Rong Xiaobin, through web-noise-suppressor by sapphi-red, under the MIT License.',
+	'shell.captionsCredit':
+		'Captions in calls are written by Moonshine Tiny by Moonshine AI, on ONNX Runtime by Microsoft, both under the MIT License.',
 	'shell.soundCredits': 'Sound credits',
 	'shell.fontCredits': 'Font credits',
-	'shell.aboutAdvanced': 'Advanced',
 	'shell.checkUpdates': 'Check for updates',
+	'shell.appUpdates': 'Updates',
 	'shell.updateCheckedAt': 'Checked {time}',
 	'shell.updateChecking': 'Checking…',
 	'shell.updateDownloading': 'Downloading update…',
@@ -103,7 +109,7 @@ export const shell = {
 	'shell.updateSize': '{done} of {total}',
 	'shell.updateOpenNow': 'Open now, update later',
 	'shell.whatChanged': 'What changed',
-	'shell.olderChanges': 'Older changes not listed.',
+	'shell.olderChanges': 'Older changes aren’t listed.',
 	'shell.changelogTitle': `Changelog · ${APP_NAME}`,
 	'shell.unreleased': 'Unreleased',
 	'shell.roadmap': 'Roadmap',

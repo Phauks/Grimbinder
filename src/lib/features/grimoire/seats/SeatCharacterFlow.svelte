@@ -4,7 +4,7 @@
 	without a token (the Boffin's, on the Demon).
 -->
 <script lang="ts">
-	import { typeJoins } from '#lib/core/model/selectors.ts';
+	import { hostPicksTeam } from '#lib/core/model/late-players.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
@@ -129,7 +129,7 @@
 		if (!seatId) return;
 		const chosen = characters.get(id);
 		// A Traveller needs its alignment chosen, unless the seat already has one.
-		if (typeJoins(game, chosen?.type) && seat?.alignment === undefined) {
+		if (hostPicksTeam(game, seat, chosen?.type) && seat?.alignment === undefined) {
 			alignmentFor = id;
 			alignmentOpen = true;
 			return;
@@ -249,7 +249,7 @@
 		</p>
 		<h3>Removed</h3>
 		{#if dropped.length === 0}
-			<NoneState />
+			<NoneState icon="reminder" text={t('none.reminders')} />
 		{:else}
 			<ul class="dropped" data-testid="dropped-reminders">
 				{#each dropped as { seatId: on, reminder } (reminder.reminderId)}

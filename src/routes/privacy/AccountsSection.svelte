@@ -1,6 +1,8 @@
 <!-- The Privacy policy's part on accounts: what one holds, where it is kept and how it goes. -->
 <script lang="ts">
 	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
+	import { SWEEP_DAYS } from '#lib/features/account/unused-accounts.ts';
+	import { RATING_NEEDS } from '#lib/core/feedback/index.ts';
 	import { BRAND } from '#lib/core/brand.ts';
 	import { resolve } from '$app/paths';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -26,14 +28,21 @@
 			Your sign-in sessions: a random token, stored only as a hash, with a short device description
 			such as "Chrome on Android", the rough place it was last used from (the city and country
 			Cloudflare estimates from your IP address; the address itself is not kept), and when the
-			session was created and last used. A session ends when you sign out, or after 180 days unused.
-			"Keep me signed in" keeps you signed in on that device; without it, the session ends when the
-			browser closes, or after 12 hours unused.
+			session was created and last used. A session ends when you sign out, after 180 days unused, or
+			a year after you signed in. "Keep me signed in" keeps you signed in on that device; without
+			it, the session ends when the browser closes, or after 12 hours unused.
 		</li>
 		<li>
-			Your password, only if you choose to set one (passwords are optional; a sign-in code always
-			works). It is stored only as a salted PBKDF2-SHA256 hash, never as the password itself. After
-			10 wrong passwords for one address in an hour, that address has to wait or use a code.
+			Up to five accounts can stay signed in on a browser. Anyone who can use it can see their email
+			addresses and switch between them without signing in again. What each account keeps there
+			stays on the device, also after you sign out of it, and its notifications keep arriving until
+			you sign out of it.
+		</li>
+		<li>
+			Your password, which you choose when you make your account (older accounts may have none, and
+			a sign-in code always works). It is stored only as a salted PBKDF2-SHA256 hash, never as the
+			password itself. After 10 wrong passwords for one address in an hour, that address has to wait
+			or use a code.
 		</li>
 		<li>
 			Your username, and the ones you changed it from. An old username stays yours for 90 days, so
@@ -85,10 +94,11 @@
 			such as other players' names. Only you can open them.
 		</li>
 		<li>
-			Your Profile, who may see it, and choices about you: your pronouns, tag-line, details and what
-			else you say about yourself there, your character token, laurel and the achievements you show,
-			your print and sheet settings, language, starred games, and whether the Storyteller's sounds
-			play on your devices.
+			Your Profile, who may see it, and choices about you: your pronouns, flags with the date you
+			chose them, tag-line, details, links to your pages on other sites and what else you say about
+			yourself there, your character token, laurel and the achievements you show, your print and
+			sheet settings, language, starred games, and whether the Storyteller's sounds play on your
+			devices.
 		</li>
 		<li>
 			You can stop a device syncing any of these in Settings, Data, and deleting one on a device
@@ -101,6 +111,28 @@
 			script's name and author; never a comment, a name or an account.
 		</li>
 		<li>
+			How players rated you as a Storyteller: after a game, each signed-in player in a seat can give
+			you stars and accolades. Your account keeps them with the game and a code made from both
+			accounts, which tells us that two ratings came from the same person. We never show anyone the
+			code or whose it is, and your download leaves it out. You see each rating with its game, but
+			not who gave it unless they turned Anonymous off, though in a small group you might guess. We
+			delete a rating within
+			{SWEEP_DAYS} days after it turns two years old. Nobody else sees your rating unless you turn on
+			"Show my Storyteller rating" in your Profile, which is for people {AGES['storyteller-rating']} or
+			over. Then anyone can see your average, how many players and games it is from, and the accolades,
+			on your profile page and your public games, once
+			{RATING_NEEDS.players} players have given {RATING_NEEDS.ratings} ratings over {RATING_NEEDS.games}
+			games. Comments are never part of it. Turning it off hides it at once, and deleting your account
+			deletes every rating you were given.
+		</li>
+		<li>
+			Ratings you give as a player: if you are signed in and in a seat, your stars and accolades
+			count towards that Storyteller's rating as above. They see them with the game, and your name
+			only if you turned Anonymous off, though in a small group they might guess. They stay after
+			you delete your account. We then keep nothing with them that says which account gave them, so
+			ask us before deleting it if you want them removed.
+		</li>
+		<li>
 			What you publish in the Workshop is public unless you share it privately: the game, game mode,
 			special rule, script or character, its name, description, tags and notes, each version you
 			publish, its download and favourite counts, and your username as its author. Anyone can find
@@ -109,7 +141,8 @@
 			add and what they may do are kept with the item, as are its beta code and how often it was
 			entered, but not who entered it. Each version names who published it. People you invite to
 			work on an item, or to publish as your account, are kept with it, and an item's page names
-			those who accepted. Your favourites are kept on your account and only their count is shown. A
+			those who accepted. Your favourites are kept on your account and only their count is shown.
+			The creators you follow are kept too, and nobody else sees them, the creators included. A
 			review, issue or reply you write there is public too, with your username and its date; you can
 			delete what you wrote at any time. Taking an item down, or deleting your account, removes it
 			and every version of it from the Workshop straight away, and its files within 30 days.

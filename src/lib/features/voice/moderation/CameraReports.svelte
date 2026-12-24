@@ -57,7 +57,7 @@
 {/snippet}
 
 {#if reports.length === 0}
-	<NoneState />
+	<NoneState icon="reportCamera" text={t('none.reports')} />
 {:else}
 	<ul class="items" data-testid="camera-reports" aria-label={t('voice.report.list')}>
 		{#each reports as report (report.memberId)}
@@ -90,11 +90,12 @@
 						autoplay
 						playsinline
 						muted
+						class:mirror={call.mirrored.includes(opened.memberId)}
 						aria-label={t('voice.report.camera', { name: nameOf(opened.memberId) })}
 						{@attach attach(live)}
 					></video>
 				{:else}
-					<NoneState as="div" />
+					<NoneState as="div" icon="cameraOff" text={t('none.picture')} />
 				{/if}
 			</figure>
 			<p class="count">{t('voice.report.count', { count: opened.count })}</p>
@@ -176,6 +177,10 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	/* As everyone else sees it: they chose Mirror my camera. */
+	video.mirror {
+		transform: scaleX(-1);
 	}
 	.count {
 		margin: 0;

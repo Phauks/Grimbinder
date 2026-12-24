@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectWayBack } from './shell.ts';
 import { expectNothingCovered } from './occlusion.ts';
+import { expectAccessible } from './accessible.ts';
 import { chooseScript } from './new-game.ts';
 import { NOT_SCREENS, plainRoutes, routes } from './routes.ts';
 
@@ -8,7 +9,8 @@ import { NOT_SCREENS, plainRoutes, routes } from './routes.ts';
 // app's screens, a game screen's own Back or the start flow's Back bar. Checked on the phone
 // and tablet, where no sidebar shows. A new route fails the first test until it is listed here.
 // Each screen is also checked for anything covered at rest (e2e/occlusion.ts, Trevor,
-// 2026-11-06: "stuff being covered up"), so a new screen is checked for that too.
+// 2026-11-06: "stuff being covered up"), so a new screen is checked for that too,
+// and for what e2e/accessible.ts can tell of the accessibility guidelines.
 
 // Each screen's words come with its own code (wording-by-module.ts). A key the build could not find
 // loads the rest of the wording late and logs this, so no screen may.
@@ -25,14 +27,22 @@ test.afterEach(() => expect(missed).toEqual([]));
 /** Opened with made-up ids: each of these draws its page (and its hamburger) for any id. */
 const ANY_ID: Record<string, string> = {
 	'/campaigns/[campaignId]': '/campaigns/none',
+	'/forum/[n]': '/forum/1',
 	'/groups/[code]': '/groups/ABCD2345',
 	'/join/[code]': '/join/000000',
 	'/live-games/[code]': '/live-games/000000',
 	'/public-games/[code]': '/public-games/000000',
 	'/elections/[game]': '/elections/my-quests',
 	'/one-night/[game]': '/one-night/my-night',
+	'/word-games/[game]': '/word-games/my-words',
+	'/question-games/[game]': '/question-games/my-questions',
+	'/place-games/[game]': '/place-games/my-places',
+	'/bluff-games/[game]': '/bluff-games/my-answers',
+	'/quick-games/[game]': '/quick-games/my-words',
+	'/two-rooms/[game]': '/two-rooms/my-rooms',
 	'/scheduled/[id]': '/scheduled/aaaaaaaaaa',
 	'/recap/[id]': '/recap/none',
+	'/recordings/[id]': '/recordings/none',
 	'/room-map/[id]': '/room-map/none',
 	'/town/[code]': '/town/000000',
 	'/towns/[groupId]': '/towns/none',
@@ -75,6 +85,7 @@ for (const path of plainRoutes()) {
 		await page.goto(path);
 		await expectWayBack(page);
 		await expectNothingCovered(page, undefined, known(path));
+		await expectAccessible(page);
 	});
 }
 
@@ -83,6 +94,7 @@ for (const [route, path] of Object.entries(ANY_ID)) {
 		await page.goto(path);
 		await expectWayBack(page);
 		await expectNothingCovered(page, undefined, known(route));
+		await expectAccessible(page);
 	});
 }
 
@@ -102,5 +114,6 @@ test("a game's screens each have a way back", async ({ page }) => {
 		await page.goto(game + path);
 		await expectWayBack(page);
 		await expectNothingCovered(page, undefined, known(`/game/[gameId]${path}`));
+		await expectAccessible(page);
 	}
 });

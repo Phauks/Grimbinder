@@ -5,14 +5,15 @@
  * opts in for their own voice. Like transcription, a stretch of speech is only ever played to
  * the people who heard it live (transcribe-rules.ts `lineReaders`, `readersOfLine`).
  */
-import type { VoiceMember, VoiceState } from '../sync/room-voice.ts';
+import { STORYTELLER, type VoiceMember, type VoiceState } from '../sync/room-voice.ts';
 import { heardSpeakers, type InCall } from '../transcribe/transcribe-rules.ts';
+import { spaceFull } from './playback.ts';
 
 /**
  * The consent wording a yes was given to (GDPR thread, /mnt/project-files/online-play/
  * recording/consent-wording.md): kept with each yes, so we can show what was agreed to.
  */
-export const CONSENT_WORDING = '2026-12-22';
+export const CONSENT_WORDING = '2026-12-23';
 
 /** One person's own choice, as given: kept with the recording and deleted with it. */
 export interface Consent {
@@ -43,6 +44,17 @@ export interface RecordState {
 	game?: string;
 	/** When the game ended (Game over or the room closing): the owner's download opens then. */
 	endedAt?: number;
+	/**
+	 * The Storyteller's device as the room knows it (room.ts `hostKeyHash`). When another takes
+	 * over, the Storyteller's yes doesn't pass to them (`handOver`).
+	 */
+	host?: string;
+	/**
+	 * When the Storyteller last tried to start a recording while its owner's recordings already
+	 * filled their space (playback.ts `spaceFull`). Nothing starts until the owner deletes one;
+	 * an old recording is never removed to make room.
+	 */
+	full?: number;
 }
 
 export function newRecordState(): RecordState {
@@ -121,7 +133,24 @@ export function forGame(
 	if (!game) return state.game === undefined ? state : endGame(state, now);
 	if (state.game === undefined) return forGame({ ...state, game }, game, over, now);
 	if (state.game !== game) return { ...nextGame(), game };
-	return over ? endGame(state, now) : state;
+	if (over) return endGame(state, now);
+	// Game over taken back: the game goes on, so the owner's download closes again.
+	if (state.endedAt === undefined) return state;
+	const going = { ...state };
+	delete going.endedAt;
+	return going;
+}
+
+/**
+ * The room's Storyteller device is `host`. The first one is noted; when another takes over (a
+ * transfer), whoever is Storyteller now hasn't agreed to anything, so the Storyteller's voice
+ * and camera are no longer recorded until they say yes themselves (consent wording 4.12).
+ */
+export function handOver(state: RecordState, host: string): RecordState {
+	if (state.host === host) return state;
+	if (state.host === undefined) return { ...state, host };
+	const others = (list: string[]) => list.filter((speaker) => speaker !== STORYTELLER);
+	return { ...state, host, optedIn: others(state.optedIn), cameras: others(state.cameras) };
 }
 
 /** The people whose own device records their camera now: recording on, and they agreed. */
@@ -138,14 +167,20 @@ export function switchRecording(
 	on: boolean,
 	id: string,
 	now: number,
-	owner?: string
+	owner?: string,
+	ownerUsed?: number
 ): RecordState {
 	if (state.on === on) return state;
 	if (!on) return { ...state, on: false };
 	// An ended recording isn't carried on: the next game makes a new one.
 	if (state.endedAt !== undefined) return state;
+	// A new recording needs room in its owner's space; the same game's goes on regardless.
+	if (!state.recording && owner && ownerUsed !== undefined && spaceFull(ownerUsed))
+		return { ...state, full: now };
 	const recording = state.recording ?? { id, startedAt: now, ...(owner && { owner }) };
-	return { ...state, on: true, recording };
+	const next: RecordState = { ...state, on: true, recording };
+	delete next.full;
+	return next;
 }
 
 /** The people whose microphones are recorded now: on, opted in, sending audio and heard. */

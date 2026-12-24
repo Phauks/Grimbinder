@@ -1,31 +1,79 @@
 import { noStore, text } from './http.ts';
 import {
+	MAX_REPORT_BYTES,
 	isReportStatus,
 	parseReportDraft,
 	parseReportGamePath,
 	parseReportIdPath,
-	parseReportMessagePath,
 	parseReportScriptPath,
 	PRIVATE_REPORT_KINDS,
 	REPORT_OPTIONAL_FIELDS,
 	REPORTS_API,
+	reportedThing,
 	type CreatedReport,
 	type Report,
-	type ReportList
+	type ReportList,
+	type ReportSubject
 } from '../src/lib/features/reports/reports-protocol.ts';
+import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { userStub } from './account/objects.ts';
+import { emailSender, reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
-import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
-import { reportBox, type ReportBox, type ReportedMessage } from './report-box.ts';
+import type { MessagesRoutesEnv } from './messages/routes.ts';
+import { reportedRecording, type RecordingReportEnv } from './record/report.ts';
+import { reportAbout, type AboutEnv } from './report-about.ts';
+import {
+	reportBox,
+	type ReportBox,
+	type ReportedMessage,
+	type StoredAbout,
+	type StoredReport
+} from './report-box.ts';
 
 export { ReportBox } from './report-box.ts';
 
-export interface ReportsEnv extends MessagesRoutesEnv, AdminsEnv {
+export interface ReportsEnv extends MessagesRoutesEnv, AdminsEnv, AboutEnv, RecordingReportEnv {
 	/** Per-address limit on sending, against floods (wrangler.jsonc). */
 	REPORT_CREATES: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS. */
 	SHARE_LIMITS?: string;
+}
+
+/** What a report is about as the admins see it: its account as it is now, and earlier reports of it. */
+async function subject(
+	env: ReportsEnv,
+	{ account, ...about }: StoredAbout,
+	report: StoredReport,
+	all: readonly StoredReport[]
+): Promise<ReportSubject> {
+	const profile = account ? await userStub(env, account).profile() : undefined;
+	if (!account || !profile) return about;
+	return {
+		...about,
+		account: {
+			id: account,
+			...(profile.username ? { username: profile.username } : {}),
+			createdAt: profile.createdAt,
+			earlier: all.filter((r) => r.about?.account === account && r.id < report.id).length
+		}
+	};
+}
+
+/** Emails the admins about a new report only they read; the report is kept whether or not it goes. */
+async function tellAdmins(
+	env: ReportsEnv,
+	url: URL,
+	box: DurableObjectStub<ReportBox>,
+	id: number,
+	now: number
+): Promise<void> {
+	try {
+		const sender = emailSender(env, url);
+		for (const to of await box.adminsToTell(id, now)) await sender.send(reportEmail(to, id));
+	} catch (error) {
+		console.error('Report: the admins were not emailed', String(error));
+	}
 }
 
 /**
@@ -41,7 +89,10 @@ async function reportList(
 ): Promise<ReportList> {
 	const names = new Map<string, string | undefined>();
 	const reports: Report[] = [];
-	for (const { userId, ...report } of await box.list(!reader.admin, true, true, reader.admin)) {
+	const all = await box.list(!reader.admin, true, true, reader.admin);
+	for (const stored of all) {
+		const { userId, about, ...rest } = stored;
+		const report: Report = rest;
 		const own = userId !== undefined && userId === reader.userId;
 		if (!reader.admin && !own && PRIVATE_REPORT_KINDS.includes(report.kind)) continue;
 		if (userId !== undefined) {
@@ -59,6 +110,7 @@ async function reportList(
 			delete report.hasScript;
 			delete report.hasGame;
 		}
+		if (about) report.about = await subject(env, about, stored, all);
 		reports.push(report);
 	}
 	return { reports, admin: reader.admin };
@@ -76,7 +128,8 @@ function fromApp(request: Request, url: URL): boolean {
 export async function handleReports(
 	request: Request,
 	env: ReportsEnv,
-	url: URL
+	url: URL,
+	later: (work: Promise<unknown>) => void
 ): Promise<Response | undefined> {
 	if (url.pathname !== REPORTS_API && !url.pathname.startsWith(`${REPORTS_API}/`)) return undefined;
 	const box = reportBox(env);
@@ -87,12 +140,8 @@ export async function handleReports(
 		if (env.SHARE_LIMITS !== 'off' && !(await env.REPORT_CREATES.limit({ key: caller })).success) {
 			return text('Slow down', 429);
 		}
-		let raw: unknown;
-		try {
-			raw = await request.json();
-		} catch {
-			return text('Not JSON', 400);
-		}
+		const raw = await readCappedJson(request, MAX_REPORT_BYTES);
+		if (raw === undefined) return text('Not JSON, or too large', 400);
 		const draft = parseReportDraft(raw);
 		if ('error' in draft) return text(draft.error, 400);
 		// Sent while signed in: stored with the account, so it shows under its user.
@@ -100,14 +149,22 @@ export async function handleReports(
 		// About a message they can read: with its words as they are now, so an admin who deletes it
 		// sees what goes. Not reached, the app sends the report again later.
 		let message: ReportedMessage | undefined;
-		if (draft.message && sender && env.DATA) {
+		if (draft.message && reportedThing(draft.message) === 'recording') {
+			// A call recording, by its id: what the admins see is when it started.
+			const { chat, line } = draft.message;
+			const started = await reportedRecording(env.RECORDINGS, line);
+			if (started) message = { chat, line, text: started };
+		} else if (draft.message && sender && env.DATA) {
 			const { chat, line } = draft.message;
 			const words = await env.DATA.messageSeenBy(sender.userId, chat, line).catch(() => null);
 			if (words === null) return text('Not available yet', 503);
 			if (words !== undefined) message = { chat, line, text: words };
 		}
-		const id = await box.add(draft, Date.now(), sender?.userId, message);
+		const about = await reportAbout(env, draft.about, message, sender?.userId);
+		const now = Date.now();
+		const id = await box.add(draft, now, sender?.userId, message, about);
 		if (id === undefined) return text('Full', 503);
+		if (PRIVATE_REPORT_KINDS.includes(draft.kind)) later(tellAdmins(env, url, box, id, now));
 		return Response.json({ id } satisfies CreatedReport, { status: 201, headers: noStore });
 	}
 
@@ -115,7 +172,7 @@ export async function handleReports(
 	// account only. Answers 404 otherwise, so the routes don't advertise themselves.
 	const auth = await getUser(request, env);
 	if (!auth) return text('Not found', 404);
-	const admin = await isAdmin(env, url, auth.user.email);
+	const admin = await isAdmin(env, url, auth);
 	const scriptId = parseReportScriptPath(url.pathname);
 	if (scriptId !== undefined && request.method === 'GET') {
 		// Like the rest of what it was sent with: for the admins and its sender. A data Worker
@@ -159,19 +216,10 @@ export async function handleReports(
 			{ headers: noStore }
 		);
 	}
-	const messageId = parseReportMessagePath(url.pathname);
-	if (messageId !== undefined && request.method === 'DELETE') {
-		const message = await box.message(messageId);
-		if (!message || !env.DATA) return text('Not found', 404);
-		const told = await env.DATA.takeDownMessage(message.chat, message.line);
-		await box.messageDeleted(messageId);
-		await tellAll(env, told);
-		return new Response(null, { status: 204, headers: noStore });
-	}
 	const id = parseReportIdPath(url.pathname);
 	if (id === undefined) return text('Not found', 404);
 	if (request.method === 'PATCH') {
-		const body = (await request.json().catch(() => null)) as { status?: unknown } | null;
+		const body = (await readCappedJson(request, 1000)) as { status?: unknown } | undefined;
 		if (!isReportStatus(body?.status)) return text('Bad status', 400);
 		return (await box.setStatus(id, body.status))
 			? new Response(null, { status: 204, headers: noStore })

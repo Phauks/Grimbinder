@@ -348,6 +348,7 @@
 		padding: var(--space-2) var(--space-4);
 		border-radius: var(--radius-full);
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 		font-size: 1.25rem;
 		font-weight: 700;

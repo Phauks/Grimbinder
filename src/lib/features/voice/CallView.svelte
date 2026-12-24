@@ -4,6 +4,7 @@
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import CallSwitch from './CallSwitch.svelte';
+	import type { NightTalk } from './night-talk.ts';
 	import OwnRecordSwitches from './recording/OwnRecordSwitches.svelte';
 	import {
 		CAMERA_VIEWS,
@@ -24,7 +25,8 @@
 	 * the right nav"), in two parts that each open and close (Trevor, 2026-12-23). Room Settings
 	 * is what is on for everyone: every device shows it, and the one that runs the room changes it
 	 * (the Storyteller's, or whoever opened the room of a game with none). Only for you is this
-	 * device's own: its voice and video set-up (CallSetup), and how it shows the faces.
+	 * device's own: its voice and video set-up (CallSetup), and how it shows the faces. The waiting
+	 * room has no Room Settings: its call is on while the Storyteller is there (room-waiting.ts).
 	 *
 	 * Those are where they show ("options, alternative views, so that it could be on the board,
 	 * or on the side", 2026-12-17), how big on a seat ("takes up the space of the token, and the
@@ -38,18 +40,21 @@
 		offline?: boolean;
 		/** As CallSwitch's. */
 		nominations?: boolean;
+		night?: NightTalk;
 	}
 	const gameCall = gameCallOf();
-	let { runs = !!gameCall?.holdsSwitches, offline = false, nominations }: Props = $props();
+	let { runs = !!gameCall?.holdsSwitches, offline = false, nominations, night }: Props = $props();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(callTrouble(call));
 	const seats = $derived(callSettings.current.view === 'seats');
 </script>
 
 <div data-testid="call-view">
-	<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
-		<CallSwitch {call} {offline} readOnly={!runs} {nominations} />
-	</Collapsible>
+	{#if !call?.waitingRoom}
+		<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
+			<CallSwitch {call} {offline} readOnly={!runs} {nominations} {night} />
+		</Collapsible>
+	{/if}
 	<Collapsible title={t('voice.call.yours')} storageKey="call.yours" level={3}>
 		<div class="yours">
 			<!-- In place, off, until the call is on. -->
@@ -62,7 +67,7 @@
 					if (gameCall) gameCall.setupOpen = true;
 				}}>{t(trouble ? 'voice.setup.openTrouble' : 'voice.setup.open')}</Button
 			>
-			<OwnRecordSwitches {call} />
+			<OwnRecordSwitches {call} withRecordings />
 			<ChoiceGroup
 				label={t('voice.call.where')}
 				layout="joined"

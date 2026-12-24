@@ -3,8 +3,10 @@ import {
 	currentStart,
 	draftOf,
 	isHere,
+	nextReminder,
 	parseDraft,
 	parseSchedulePath,
+	reminderDue,
 	SCHEDULE_HERE_FROM_MS,
 	SCHEDULE_OVER_AFTER_MS,
 	type ScheduleView
@@ -19,7 +21,8 @@ const draft = {
 	games: ['botc', 'werewolf', 'botc'],
 	host: 'needed',
 	about: 'Weekly.',
-	tags: ['teaching', 'beginners'],
+	tags: ['casual', 'teaching'],
+	players: 'new',
 	at: NOW + 6 * DAY,
 	repeats: 'week',
 	seats: 12,
@@ -35,7 +38,8 @@ describe('parseDraft', () => {
 			games: ['botc', 'werewolf'],
 			host: 'needed',
 			about: 'Weekly.',
-			tags: ['beginners', 'teaching'],
+			tags: ['teaching', 'casual'],
+			players: 'new',
 			at: NOW + 6 * DAY,
 			repeats: 'week',
 			seats: 12,
@@ -66,6 +70,7 @@ describe('parseDraft', () => {
 		['a bad game id', { games: ['Bad Id'] }],
 		['an unknown host', { host: 'someone' }],
 		['an unknown tag', { tags: ['loud'] }],
+		['an unknown Players choice', { players: 'pros' }],
 		['a time long past', { at: NOW - 7 * HOUR }],
 		['a time too far ahead', { at: NOW + 70 * DAY }],
 		['too few seats', { seats: 2 }],
@@ -99,6 +104,27 @@ describe('isHere', () => {
 	});
 });
 
+describe('reminders', () => {
+	const row = { id: 'a', minutes: 60, sent: null };
+	const at = NOW + DAY;
+
+	it('is due from its moment until the start, once for each start', () => {
+		expect(reminderDue(row, at, at - HOUR - 1)).toBe(false);
+		expect(reminderDue(row, at, at - HOUR)).toBe(true);
+		expect(reminderDue(row, at, at)).toBe(false);
+		expect(reminderDue({ ...row, sent: at }, at, at - HOUR)).toBe(false);
+		expect(reminderDue({ ...row, sent: at - 7 * DAY }, at, at - HOUR)).toBe(true);
+	});
+
+	it('looks again at the soonest one left, then after a game that repeats', () => {
+		const early = { id: 'b', minutes: 24 * 60, sent: at };
+		expect(nextReminder([row, early], at, 'never', NOW)).toBe(at - HOUR);
+		expect(nextReminder([early], at, 'never', NOW)).toBeUndefined();
+		expect(nextReminder([early], at, 'week', NOW)).toBe(at + SCHEDULE_OVER_AFTER_MS);
+		expect(nextReminder([], at, 'week', NOW)).toBeUndefined();
+	});
+});
+
 describe('parseSchedulePath', () => {
 	it('reads a game and its action', () => {
 		expect(parseSchedulePath('/api/scheduled/abcdefghij')).toEqual({ id: 'abcdefghij' });
@@ -128,7 +154,8 @@ describe('draftOf', () => {
 			groups: [{ name: 'Thursday Clocktower', code: 'THUR6789' }, { name: 'Other' }],
 			postedBy: { id: 'a', username: 'ann', icon: null },
 			mine: true,
-			people: []
+			people: [],
+			waiting: []
 		} as unknown as ScheduleView;
 		expect(draftOf(view)).toMatchObject({ host: 'needed', visibility: ['public', 'THUR6789'] });
 	});

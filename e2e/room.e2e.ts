@@ -3,7 +3,15 @@ import { oliveFrame } from './laurels.ts';
 import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
+import {
+	addNote,
+	assignNote,
+	deleteNoteFromMenu,
+	expectNotes,
+	noteRows,
+	rewriteNote,
+	storedNotes
+} from './notes.ts';
 import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
@@ -15,7 +23,7 @@ import {
 	modesAndRules,
 	pickModes
 } from './new-game.ts';
-import { menuButton, theMenu } from './shell.ts';
+import { menuButton, goTo } from './shell.ts';
 import { addChoice, setChoice } from './vote-choice.ts';
 import { aimCamera, qrSrc } from './camera.ts';
 import {
@@ -23,6 +31,7 @@ import {
 	closeTimerSheet,
 	openPlayerSheet,
 	paneButton,
+	sessionSection,
 	paneIsSheet,
 	openPane,
 	timerControls,
@@ -32,6 +41,7 @@ import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
 import { withMotion } from './motion.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 /** Olive in red: a laurel's id carries its wreath, so the room needs no download. */
 const OLIVE_DEMON = oliveFrame('demon');
@@ -198,7 +208,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await expect(alex).toContainText(/Alex\s*No seat/);
 	// The phone is a symbol, not words (Trevor, 2026-10-30).
 	await expect(alex.getByTestId('room-player-phone')).toHaveAttribute('data-phone', 'here');
-	await expect(alex.getByRole('img', { name: 'Phone: Here' })).toBeVisible();
+	await expect(alex.getByRole('img', { name: 'Device: Here' })).toBeVisible();
 	// The avatar opens the player's profile, as on the board (Trevor, 2026-10-29), from their
 	// details beside the list (Trevor, 2026-11-01).
 	await alex.getByRole('button').tap();
@@ -241,7 +251,10 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await recent.tap();
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	// A phone with a seat opens on the script.
-	await expect(phone.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
+	await expect(phone.getByRole('tab', { name: 'Script', exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
 	await expectSettingsNamed(phone, 'Alex K');
 	const again = await seatSheet(phone);
@@ -358,7 +371,7 @@ test('once the game has ended the Storyteller can close the room, which sends ev
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
 
-	menu = await openPane(page, 'Session');
+	menu = await sessionSection(page, 'Online room');
 	await expect(menu.getByRole('button', { name: 'New game' })).toBeVisible();
 	await menu.getByRole('button', { name: 'Close room' }).tap();
 	await page
@@ -370,7 +383,8 @@ test('once the game has ended the Storyteller can close the room, which sends ev
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByRole('alert')).toHaveText('This room is closed, or the code is wrong.');
 	menu = await openPane(page, 'Session');
-	await expect(menu.getByRole('button', { name: 'Close room' })).toHaveCount(0);
+	await expect(menu.getByRole('button', { name: 'Add rule' })).toBeVisible();
+	await expect(menu.getByRole('button', { name: 'Online room' })).toHaveCount(0);
 	await phoneContext.close();
 });
 
@@ -748,6 +762,14 @@ test('Share grim after End game lets each phone step through the History in the 
 	await expect(count).not.toHaveText(last!);
 	// Only on that phone: the Storyteller's board stays at the end.
 	await expect(page.getByTestId('history-strip').locator('.count')).toHaveText(last!);
+
+	// Closed, the player's History tells the whole game, won by whom (Trevor, 2026-12-23).
+	await phone.keyboard.press('Escape');
+	await expect(final).toBeHidden();
+	await openTab(phone, 'History');
+	await expect(phone.getByTestId('game-story').getByTestId('history-ended')).toContainText(
+		'Good won'
+	);
 	await phoneContext.close();
 });
 
@@ -841,7 +863,9 @@ test('after a game the room votes on the next script, and the next game opens in
 	// The phone ranks them, then votes (Trevor, 2026-10-26: "I chose my choices but can't
 	// vote, change, or review details"); nothing is sent until Vote.
 	const ballot = phone.getByTestId('ballot-screen');
-	await expect(ballot.getByText('Tap the scripts in order, your favourite first.')).toBeVisible();
+	await expect(
+		ballot.getByText('Choose the scripts in order, your favourite first.')
+	).toBeVisible();
 	await expect(ballot.getByTestId('script-vote-time')).toHaveText(/^Time left: [12]:\d\d$/);
 	const vote = ballot.getByRole('button', { name: 'Vote', exact: true });
 	await expect(vote).toBeDisabled();
@@ -909,7 +933,7 @@ test('after a game the room votes on the next script, and the next game opens in
 	await rounds.getByRole('button', { name: 'Close' }).tap();
 
 	// While the vote is open the ballot is the phone's screen, in place of the tabs.
-	await expect(phone.getByRole('tab', { name: 'Script' })).toHaveCount(0);
+	await expect(phone.getByRole('tab', { name: 'Script', exact: true })).toHaveCount(0);
 
 	// No Play while the vote is open (Trevor, 2026-10-26).
 	await expect(results.getByRole('button', { name: 'Play' })).toHaveCount(0);
@@ -1017,12 +1041,10 @@ test(
 		await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
 
 		await openNotes(phone);
-		// The player's own notes, not a seat's (each seat has its own "+ New note" too).
-		const myNotes = phone
-			.locator('section.collapsible')
-			.filter({ has: phone.getByRole('heading', { name: 'My notes' }) });
-		await addNote(phone, myNotes, { title: 'Game one' });
-		await expectNotes(myNotes, ['Game one']);
+		// The player's own, as no player is chosen: one "+ New note" for the whole list.
+		await addNote(phone, phone, { title: 'Game one' });
+		await expect(noteRows(phone)).toContainText('Game');
+		await expectNotes(phone, ['Game one']);
 		await openTab(phone, 'Grim');
 		await phone.getByTestId('grim-seat').nth(1).tap();
 		await phone
@@ -1044,7 +1066,7 @@ test(
 		await expect(phone.getByTestId('grim-seat').nth(1)).not.toHaveAttribute('data-guess', 'true');
 		await openNotes(phone);
 		// The new game's notebook starts with no notes at all, not a blank one (Trevor, 2026-10-29).
-		await expect(myNotes.getByRole('button', { name: 'New note' })).toBeVisible();
+		await expect(phone.getByTestId('new-note')).toBeVisible();
 		await expect(phone.locator('[data-note]')).toHaveCount(0);
 		await phoneContext.close();
 	}
@@ -1058,6 +1080,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	test.setTimeout(150_000);
 	// Trevor, 2026-10-23: "allow storytellers to create rooms without having selected a
 	// script", so the table can gather and vote first.
+	await addSpecialRules(page);
 	await page.goto('/new');
 	// Its own screen (Trevor, 2026-10-26: "voting should be its own screen. Not a popup").
 	await page.getByRole('link', { name: 'Room vote' }).tap();
@@ -1394,10 +1417,47 @@ test('Share and Copy link carry the room code as well as the link', async ({ pag
 	await opened.close();
 });
 
+// Trevor, 2026-12-24: "Scanning a join code didn't route my app to the proper page". Join game
+// opened on Public, the tab last used, with the scanned code filled in out of sight on Private.
+test('a scanned code shows its game on a device that last used Public', async ({ page }) => {
+	const box = page.getByRole('textbox', { name: 'Room Code' });
+	const privateTab = page.getByRole('tab', { name: 'Private' });
+	const usePublic = async () => {
+		await page.getByRole('tab', { name: 'Public' }).tap();
+		await expect(box).toBeHidden();
+	};
+	await page.goto('/join');
+	await usePublic();
+
+	// The room's QR, opened by the device's camera app.
+	await page.goto('/join/000001#pick');
+	await expect(privateTab).toHaveAttribute('aria-selected', 'true');
+	await expect(box).toHaveValue(/^000\s?001$/);
+	await expect(page.getByTestId('room-preview')).toHaveText('No open game has this code.');
+
+	// A link to another room, pressed while Join game is open on Public.
+	await usePublic();
+	await page.evaluate(() => {
+		const link = document.createElement('a');
+		link.href = '/join#000002';
+		document.body.append(link);
+		link.click();
+		link.remove();
+	});
+	await expect(privateTab).toHaveAttribute('aria-selected', 'true');
+	await expect(box).toHaveValue(/^000\s?002$/);
+
+	// One frame of an animated code that names a live room opens the scanner for the rest.
+	await usePublic();
+	await page.goto('/');
+	await page.goto('/join#r=000001&q=GB2:a:900:1:AAAA');
+	await expect(page.getByRole('dialog', { name: 'Scan a code' })).toBeVisible();
+});
+
 test('a phone can type a code, and wrong codes say so', async ({ page }) => {
 	await page.goto('/join/12345');
 	await expect(page.getByRole('alert')).toHaveText(
-		'That is not a room code. Codes are six digits.'
+		'That isn’t a room code. Room codes have six digits.'
 	);
 	await page.goto('/join');
 	const join = page.getByRole('button', { name: 'Join as player' });
@@ -1910,7 +1970,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 		await expect(counts.getByTestId(`count-${type}`)).toHaveText(n);
 	// A Fabled the Storyteller adds reaches the phones with its setup change (Trevor,
 	// 2026-10-27; https://wiki.bloodontheclocktower.com/Sentinel).
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	await page
 		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Sentinel', exact: true })
@@ -1939,7 +1999,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	await seats.nth(1).tap();
 	const seatTwo = phone.getByRole('dialog', { name: 'Seat 2 · Seat 2' });
 	const yours = seatTwo.getByTestId('seat-guesses');
-	await expect(yours).toHaveText(/None/);
+	await expect(yours).toHaveText(/No guesses/);
 	await seatTwo.getByRole('button', { name: 'Empath', exact: true }).tap();
 	await expect(seats.nth(1)).toHaveAttribute('aria-label', 'Seat 2: Seat 2, your guess: Empath');
 	await expect(seats.nth(1)).toHaveAttribute('data-guess', 'true');
@@ -2620,13 +2680,13 @@ test('a player writes notes on a seat from the Grim tab, and the Notes tab lists
 	await addNote(phone, notes, { title: 'Claim', text: 'Claims Chef: 1' });
 	await expectNotes(notes, ['Claim: Claims Chef: 1']);
 	await addNote(phone, notes, { text: 'Quiet all day' });
-	await expectNotes(notes, ['Claim: Claims Chef: 1', 'Untitled: Quiet all day']);
+	await expectNotes(notes, ['Untitled: Quiet all day', 'Claim: Claims Chef: 1']);
 	// A hidden note keeps its title and hides its text, as everywhere else.
-	await cards.first().getByRole('button', { name: 'Hide contents' }).tap();
-	await expectNotes(notes, ['Claim: Hidden', 'Untitled: Quiet all day']);
-	await cards.first().getByRole('button', { name: 'Hide contents' }).tap();
-	await expectNotes(notes, ['Claim: Claims Chef: 1', 'Untitled: Quiet all day']);
-	// Guessed as two characters, both listed after the name on the Notes tab.
+	await cards.last().getByRole('button', { name: 'Hide contents' }).tap();
+	await expectNotes(notes, ['Untitled: Quiet all day', 'Claim: Hidden']);
+	await cards.last().getByRole('button', { name: 'Hide contents' }).tap();
+	await expectNotes(notes, ['Untitled: Quiet all day', 'Claim: Claims Chef: 1']);
+	// Guessed as two characters, both shown after the name on the Notes tab.
 	await sheet.getByRole('button', { name: 'Empath', exact: true }).tap();
 	await sheet.getByRole('button', { name: 'Spy', exact: true }).tap();
 	await phone.keyboard.press('Escape');
@@ -2639,37 +2699,54 @@ test('a player writes notes on a seat from the Grim tab, and the Notes tab lists
 	// 2026-10-25: the same icon and the same behaviour).
 	await seats.nth(2).getByTestId('note-mark').tap();
 	const notesDialog = phone.getByRole('dialog', { name: 'Notes: Seat 3' });
-	await expectNotes(notesDialog, ['Claim: Claims Chef: 1', 'Untitled: Quiet all day']);
+	await expectNotes(notesDialog, ['Untitled: Quiet all day', 'Claim: Claims Chef: 1']);
 	await expect(sheet).toHaveCount(0);
 	await notesDialog.getByRole('button', { name: 'Close' }).tap();
 
-	// The Notes tab lists every seat with its notes, written the same way.
+	// The Notes tab has them in one list with the player's own (Trevor, 2026-12-23), each saying
+	// whose it is.
 	await openNotes(phone);
-	await expect(phone.getByRole('heading', { name: 'Players' })).toBeVisible();
-	const row = phone.locator('[data-seat-note]').nth(2);
-	await expectNotes(row, ['Claim: Claims Chef: 1', 'Untitled: Quiet all day']);
+	const rows = noteRows(phone);
+	await expectNotes(phone, ['Untitled: Quiet all day', 'Claim: Claims Chef: 1']);
 	// The player's name leads, as the one thing about a seat that never changes, then every
 	// character the seat is guessed as, all alike (Trevor, 2026-10-27).
-	await expect(row.getByTestId('player-badge')).toHaveText('Seat 3');
-	await expect(row.getByTestId('note-guesses').locator('.badge')).toHaveText(['Spy', 'Empath']);
-	await expect(phone.locator('[data-seat-note]').first().locator('[data-note]')).toHaveCount(0);
-	await rewriteNote(phone, noteRows(row).first(), 'Claims Chef: 0');
-	await expectNotes(row, ['Claim: Claims Chef: 0', 'Untitled: Quiet all day']);
-	await addNote(phone, row, { text: 'Voted for Ana' });
-	await expect(noteRows(row)).toHaveCount(3);
-	// On this phone only, and kept after a reload.
-	await phone.reload();
-	const notesAgain = await openNotes(phone);
-	await expectNotes(phone.locator('[data-seat-note]').nth(2), [
-		'Claim: Claims Chef: 0',
+	await expect(rows.first().getByTestId('player-badge')).toHaveText('Seat 3');
+	const guessed = rows.first().getByTestId('note-guesses').getByRole('img');
+	await expect(guessed).toHaveCount(2);
+	await expect(guessed.first()).toHaveAccessibleName('Spy');
+	await expect(guessed.last()).toHaveAccessibleName('Empath');
+	await rewriteNote(phone, rows.last(), 'Claims Chef: 0');
+	await addNote(phone, phone, { text: 'My own thoughts' });
+	await expectNotes(phone, [
+		'Untitled: My own thoughts',
 		'Untitled: Quiet all day',
-		'Untitled: Voted for Ana'
+		'Claim: Claims Chef: 0'
 	]);
-	// Closed, the header counts the notes written on players, not the seats (Trevor, 2026-10-27).
-	const players = notesAgain.getByRole('button', { name: 'Players' });
-	await players.tap();
-	await expect(players.getByTestId('section-count')).toHaveText('3');
-	await players.tap();
+	await expect(rows.first().getByTestId('player-badge')).toHaveCount(0);
+	// With one player chosen, a new note is theirs.
+	const filter = phone.getByRole('combobox', { name: 'Show notes on' });
+	await filter.tap();
+	await phone.getByRole('option', { name: 'Seat 3' }).tap();
+	await phone.keyboard.press('Escape');
+	await expect(rows).toHaveCount(2);
+	await expect(phone.getByTestId('new-note')).toContainText('Seat 3');
+	await addNote(phone, phone, { text: 'Voted for Ana' });
+	await expect(rows).toHaveCount(3);
+	// The ⋯ takes a note back, or gives it to someone else.
+	await assignNote(phone, rows.first(), 'Game');
+	await expect.poll(async () => (await storedNotes(phone)).length).toBe(2);
+	await expectNotes(phone, ['Untitled: Quiet all day', 'Claim: Claims Chef: 0']);
+	// On this phone only, and kept after a reload, in the order they were written.
+	await phone.reload();
+	await openNotes(phone);
+	await expectNotes(phone, [
+		'Untitled: Voted for Ana',
+		'Untitled: My own thoughts',
+		'Untitled: Quiet all day',
+		'Claim: Claims Chef: 0'
+	]);
+	await deleteNoteFromMenu(phone, rows.first());
+	await expect(rows).toHaveCount(3);
 	await phoneContext.close();
 });
 
@@ -2834,7 +2911,7 @@ test('a frame picked while the board is closed is on the seat once it opens @dat
 	}, OLIVE_DEMON);
 	await phone.reload();
 	await told;
-	await (await theMenu(page)).getByRole('link', { name: 'Join game' }).tap();
+	await goTo(page, 'Play', 'Join game');
 	await page.getByRole('link', { name: /Trouble Brewing/ }).tap();
 	await expect(seat.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
 	await phoneContext.close();
@@ -3215,12 +3292,9 @@ test('Scan a code says so when the code is not a room', async ({ browser }, test
 	await phone.goto('/join');
 	await phone.getByRole('button', { name: 'Scan a code' }).tap();
 	const scanner = phone.getByRole('dialog', { name: 'Scan a code' });
-	await expect(scanner.getByRole('alert')).toHaveText(
-		"That code is not a game's room code or a script.",
-		{
-			timeout: 15_000
-		}
-	);
+	await expect(scanner.getByRole('alert')).toHaveText('That code isn’t for a room or a script.', {
+		timeout: 15_000
+	});
 	await expect(phone).toHaveURL(/\/join$/);
 	await scanner.getByRole('button', { name: 'Close' }).tap();
 	await expect(scanner).toBeHidden();

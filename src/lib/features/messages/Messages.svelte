@@ -17,7 +17,13 @@
 	import { ChatCards } from './chat-cards.svelte.ts';
 	import { chatOf } from './chat-changes.ts';
 	import ChatDetails from './ChatDetails.svelte';
-	import { chatTitle, conversationOf, nameOf, openConversation, switchable } from './chat-view.ts';
+	import {
+		chatTitle,
+		conversationOf,
+		nameOf,
+		openConversation,
+		waitingBeside
+	} from './chat-view.ts';
 	import { messages } from './messages.svelte.ts';
 	import type { ChatChannel, ChatPerson } from './messages-protocol.ts';
 	import NewChat from './NewChat.svelte';
@@ -56,19 +62,16 @@
 	);
 	const people = $derived<ChatPerson[]>([
 		...chats.flatMap((chat) => [...chat.people, ...(chat.lastFrom ? [chat.lastFrom] : [])]),
+		...messages.typing,
 		...(opened?.people ?? []),
 		...(account.user ? [account.user] : [])
 	]);
 	const names = $derived(Object.fromEntries(people.map((person) => [person.id, nameOf(person)])));
 	const byId = $derived(new Map(people.map((person) => [person.id, person])));
-	const switcher = $derived(
+	const back = $derived(
 		wide
 			? undefined
-			: {
-					chats: switchable(list),
-					current: currentId ?? '',
-					onOpen: (id?: string) => messages.show(id)
-				}
+			: { waiting: waitingBeside(list, currentId), onBack: () => messages.show(undefined) }
 	);
 
 	let busy = $state(false);
@@ -139,7 +142,8 @@
 		pinLine: (line: string, on: boolean) => void messages.pin(currentId!, line, on).catch(failed),
 		say: send,
 		message: (_to: string, text: string, replyTo?: string) => send(text, replyTo),
-		sayToSpectators: () => {}
+		sayToSpectators: () => false,
+		typists: messages.typists
 	});
 	const cards = new ChatCards(() => currentId, failed);
 	const kept = $derived<KeptChat>({
@@ -190,12 +194,12 @@
 				by={current.askedBy}
 				group={current.kind === 'group'}
 				{busy}
-				{switcher}
+				{back}
 				end={current.owner ? end : undefined}
 				onAnswer={(join) => void run(() => messages.answer(current.id, join))}
 			/>
 		{:else if shown}
-			<ChatThread call={host} chat={shown} {wide} {switcher} {end} {kept} />
+			<ChatThread call={host} chat={shown} {wide} {back} {end} {kept} />
 		{/if}
 	</div>
 </div>
@@ -271,21 +275,16 @@
 		block-size: 100%;
 		min-block-size: 0;
 	}
-	/* A phone's chats reach its edges, as the game's chat does. */
+	/* The chats reach the screen's edges, as the game's chat does (Page's `full`). */
 	.messages {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		block-size: 100%;
 		min-block-size: 0;
-		margin-inline: calc(-1 * var(--page-gutter));
 	}
 	.messages.wide {
 		grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
-		margin-inline: 0;
 		overflow: hidden;
-		border: var(--card-border);
-		border-radius: var(--radius-md);
-		background: var(--surface);
 	}
 	.list {
 		display: grid;

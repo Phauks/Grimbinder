@@ -1,0 +1,37 @@
+{
+	"kind": "special-rule",
+	"format": 2,
+	"id": "phantom-detectives",
+	"name": "The Phantom Detectives",
+	"games": [
+		{
+			"id": "botc",
+			"version": 14
+		}
+	],
+	"aliases": ["Phantom Detectives"],
+	"about": "Townsfolk have no ability while alive and gain it when they die. Every other dead player keeps their ability, except the Demon.",
+	"sources": [
+		{
+			"title": "The Phantom Detectives (Schnauzer Club)",
+			"url": "https://schnauzerclub.neocities.org/scripts/thephantomdetectives"
+		}
+	],
+	"setup": {
+		"text": [
+			"Dead players (not Demons) keep their abilities.",
+			"Each Townsfolk loses their ability at the start of night 1, then regains it on death."
+		],
+		"ruleChanges": [
+			{
+				"instructions": "Living Townsfolk don’t wake and have no ability; setup effects still happen. A Townsfolk who dies gains its ability and wakes at its usual place. Other dead players keep waking, except a dead Demon."
+			}
+		]
+	},
+	"rules": {
+		"deadKeepAbilities": {
+			"deadLose": ["demon"],
+			"livingLose": ["townsfolk"]
+		}
+	}
+}

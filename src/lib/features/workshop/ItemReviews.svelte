@@ -102,7 +102,7 @@
 {/if}
 
 {#if reviews.list.length === 0}
-	{#if !reviews.mine}<NoneState />{/if}
+	{#if !reviews.mine}<NoneState icon="recommend" text={t('none.reviews')} />{/if}
 {:else}
 	<ul class="rows" data-testid="workshop-reviews">
 		{#each reviews.list as review (review.id)}
@@ -120,7 +120,8 @@
 									title: t('workshop.review.reportTitle', {
 										name: review.author,
 										item: item.name
-									})
+									}),
+									about: { kind: 'item', id: item.id }
 								})}
 						/>
 						{#if account.admin}

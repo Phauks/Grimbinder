@@ -9,7 +9,6 @@
 	import TableGameScreen, { type TableSeat } from '#lib/features/table-game/TableGameScreen.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
@@ -23,6 +22,7 @@
 	import RoomPeople from './RoomPeople.svelte';
 	import RoomSession from './RoomSession.svelte';
 	import RoomSetupRows from './RoomSetupRows.svelte';
+	import GuestWaitingRoom from '#lib/features/waiting-room/GuestWaitingRoom.svelte';
 	import { roomBefore } from './room-before.svelte.ts';
 
 	/**
@@ -63,13 +63,18 @@
 		}
 		const view = player.view;
 		if (!view || (view.lobby?.open && !view.party)) return;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
-		void goto(roomPlace(view, code), { replaceState: true });
+		let moved = false;
+		void roomPlace(view, code).then((to) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
+			if (!moved) void goto(to, { replaceState: true });
+		});
+		return () => (moved = true);
 	});
 	// Everyone here has a name; a device with none kept is asked for it once.
 	let askedName = false;
 	$effect(() => {
-		if (askedName || !room.player?.view || room.player.view.me.name || playerName.current) return;
+		const here = room.player?.view ?? room.player?.waiting;
+		if (askedName || !here || here.me.name || playerName.current) return;
 		askedName = true;
 		naming = true;
 	});
@@ -116,19 +121,18 @@
 			: room.host.problem && !room.code
 				? t('room.openFailed')
 				: status === 'open'
-					? t('room.lobby.people', { count: room.people.length })
+					? withWaiting(t('room.lobby.people', { count: room.people.length }))
 					: t('room.connecting')
 	);
+	function withWaiting(people: string): string {
+		const count = room.hosting ? room.host.waiting.people.length : 0;
+		return count ? t('room.waiting.withRoom', { people, count }) : people;
+	}
 	const ballot = $derived(room.hosting ? undefined : room.player?.view?.scriptVote);
 	let asked = $derived(room.asked);
 </script>
 
 <GameCallSound />
-{#snippet tools()}
-	<Button variant="quiet" icon="share" disabled={!room.code} onclick={() => (sharing = true)}
-		><span class="tool-label">{t('room.share')}</span></Button
-	>
-{/snippet}
 {#snippet centre(wide: boolean)}
 	{#if room.place !== 'person'}<RoomJoinCode
 			code={room.code}
@@ -149,19 +153,26 @@
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}<RoomSession {room} onVote={() => (voting = true)} />{/snippet}
 
-<TableGameScreen
-	name={t('room.lobby.title')}
-	status={line}
-	phase={ballot ? 'vote' : 'waiting'}
-	{seats}
-	{centre}
-	{turn}
-	turnView={{ label: t('room.lobby.title'), icon: 'room' }}
-	{people}
-	{tools}
-	{session}
-	testid="room"
-/>
+{#if room.code && room.player?.waiting}
+	<GuestWaitingRoom
+		code={room.code}
+		waiting={room.player.waiting}
+		onRename={() => (naming = true)}
+	/>
+{:else}
+	<TableGameScreen
+		name={t('room.lobby.title')}
+		status={line}
+		phase={ballot ? 'vote' : 'waiting'}
+		{seats}
+		{centre}
+		{turn}
+		turnView={{ label: t('room.lobby.title'), icon: 'room' }}
+		{people}
+		{session}
+		testid="room"
+	/>
+{/if}
 
 <ChooseGameDialog {room} bind:open={choosing} bind:voting />
 <PlayerNameDialog bind:open={naming} player={room.player} />

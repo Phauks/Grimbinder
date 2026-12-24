@@ -7,7 +7,8 @@ import type { CharacterLookup, SeatId } from '#lib/core/model/index.ts';
 import {
 	characterNominationPrompts,
 	nominationMarks,
-	type CharacterNominationPrompt
+	type CharacterNominationPrompt,
+	type NominationPair
 } from '#lib/core/rules/day/nominations.ts';
 import {
 	nominationPrompts,
@@ -15,6 +16,7 @@ import {
 	type NominationPrompt,
 	type RuleFile
 } from '#lib/core/rules/rule-sources.ts';
+import { partsApart } from '#lib/core/sync/nomination-talk.ts';
 import { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
 import { nominationsTracked, phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 import { playerNominations } from '#lib/features/room/player-nominations.svelte.ts';
@@ -42,7 +44,14 @@ export class BoardNominations {
 	/** From the board's setup. */
 	constructor(context: () => Context) {
 		this.#context = context;
-		this.votes = new NominationCount(context, (pair) => this.#setOff(pair));
+		this.votes = new NominationCount(
+			context,
+			(pair) => this.#setOff(pair),
+			() => {
+				const call = this.#call?.main;
+				return !!call?.on && call.voiceOn && partsApart(call.moderation.talk);
+			}
+		);
 		// Players nominate for themselves only while this board is here to record it.
 		$effect(() => {
 			const { gameId } = this.#context().grimoire.game;
@@ -66,14 +75,14 @@ export class BoardNominations {
 	});
 
 	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
-	nominated = (pair: { nominator: SeatId; nominee: SeatId }): void => {
+	nominated = (pair: NominationPair): void => {
 		const { grimoire, day } = this.#context();
 		// A nomination put right at night opens no vote.
 		if (day && phoneVotesOn(grimoire.game.gameId, this.#call)) this.votes.open(pair);
 		this.#setOff(pair);
 	};
 
-	#setOff(pair: { nominator: SeatId; nominee: SeatId }): void {
+	#setOff(pair: NominationPair): void {
 		const { grimoire, characters, gameRules } = this.#context();
 		const { game } = grimoire;
 		this.asks = [
@@ -84,7 +93,7 @@ export class BoardNominations {
 
 	/**
 	 * The seat whose nomination marks were tapped: who did they nominate? A player who may
-	 * not nominate (the dead) is asked who nominated them instead.
+	 * not nominate (the dead, anyone under the Bishop) is asked who nominated them instead.
 	 */
 	ask(seatId: SeatId): void {
 		const made = this.marks(seatId)?.made;

@@ -7,17 +7,18 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import { timestampName } from '#lib/core/timestamp-name.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import ChangeKind from './ChangeKind.svelte';
+	import { entry, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import NameDialog from './NameDialog.svelte';
 	import { savedIdOf, savedRef, type CharacterCollection } from './library-collections.ts';
 	import { characterCollections } from './library-collections.svelte.ts';
+	import { itemJson } from './item-files.ts';
 	import { collectionKey } from './library-items.ts';
 
 	/** A character collection in the Library's pane: its characters, chosen from every one. */
@@ -79,33 +80,30 @@
 		const ref = refOf.get(id);
 		if (ref) characterCollections.toggle(collection.id, ref);
 	}
+
+	const actions = $derived<ItemActions>({
+		main: {
+			value: 'choose',
+			label: t('library.chooseCharacters'),
+			icon: 'add',
+			onSelect: () => (choosing = true)
+		},
+		more: [
+			entry('rename', () => (renaming = true)),
+			entry('download', () =>
+				downloadJson(
+					fileNameFor(collection.name, 'collection'),
+					itemJson(collectionKey(collection.id))
+				)
+			),
+			entry('publish', () => (publishing = true), members.length === 0),
+			entry('changeKind', () => (changingKind = true)),
+			entry('delete', () => (deleting = true))
+		]
+	});
 </script>
 
-<ItemPane bind:open title={collection.name} {inline}>
-	{#snippet headActions()}
-		<IconButton
-			icon="add"
-			label={t('library.chooseCharacters')}
-			onclick={() => (choosing = true)}
-		/>
-		<IconButton
-			icon="edit"
-			label={t('library.renameNamed', { name: collection.name })}
-			onclick={() => (renaming = true)}
-		/>
-		<IconButton
-			icon="changeKind"
-			label={t('library.changeKind')}
-			onclick={() => (changingKind = true)}
-		/>
-		<IconButton
-			icon="publish"
-			label={t('workshop.publish.button')}
-			disabled={members.length === 0}
-			onclick={() => (publishing = true)}
-		/>
-		<DeleteButton label={t('library.deleteCollection')} onclick={() => (deleting = true)} />
-	{/snippet}
+<ItemPane bind:open title={collection.name} {inline} {actions}>
 	<div class="collection" data-testid="library-collection">
 		<ul class="members" aria-label={t('library.characters')}>
 			{#each members as m (m.ref)}
@@ -117,7 +115,7 @@
 					/>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="yourCharacter" text={t('none.characters')} />
 			{/each}
 		</ul>
 		{#if missing > 0}

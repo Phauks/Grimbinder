@@ -28,6 +28,7 @@
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import { OWN_GAME } from '#lib/features/modes/custom-games.svelte.ts';
 	import {
 		loadScriptChoice,
@@ -36,6 +37,7 @@
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
 	import { openPlayersOnly } from '#lib/features/player/open-players-only.ts';
+	import GamePicker from '#lib/features/modes/GamePicker.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { holdChoosing } from '#lib/features/room/choosing.ts';
 	import { takeVotePick, type VotePick } from '#lib/features/room/vote-pick.ts';
@@ -58,23 +60,19 @@
 	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { rooms } from '#lib/features/board/device-notes.ts';
 	import type { Room } from '#lib/ui/seating/rooms.ts';
-	import { roomName, spotsText } from '#lib/features/room-map/room-labels.ts';
+	import RoomPick from '#lib/features/room-map/RoomPick.svelte';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		firstChoiceOf,
-		categoryOfGame,
-		categoryOptions,
 		gameOfChoice,
 		playedAs,
 		gameOptions,
-		needsNoStoryteller,
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
@@ -163,7 +161,7 @@
 		else void findLastSeats();
 		const list = rooms.read();
 		roomOptions = list.rooms;
-		roomId = rooms.chosen()?.id ?? NO_ROOM;
+		roomId = rooms.chosen()?.id ?? null;
 		// A scheduled game's host pressed Open the game (plan M117): its room opens now, so
 		// everyone going can join while the game is chosen.
 		const scheduled = compact ? undefined : takeScheduledHash();
@@ -199,7 +197,6 @@
 	let modeId = $state(STANDARD.id);
 	/** The special rules chosen; the room vote's own when it played them (Trevor, 2026-10-26). */
 	let ruleIds = $state<string[]>([]);
-	// ── New game ──
 	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
 	let edition = $state<ScriptChoice>(mainScript());
 	/**
@@ -211,13 +208,6 @@
 	let game = $state(MAIN_GAME.id);
 	/** The game played on its own screen that is picked; none for a game with a board. */
 	const table = $derived(tableGame(game));
-	/** The category picked in New game, kept while it lists the game (a room vote can change it). */
-	let pickedCategory = $state<string | undefined>();
-	const category = $derived(
-		pickedCategory !== undefined && gameOptions(pickedCategory).some((o) => o.value === game)
-			? pickedCategory
-			: categoryOfGame(game)
-	);
 	const starred = $derived(favouriteGames.has(game));
 	const gameName = $derived(gameOptions().find((o) => o.value === game)?.label ?? game);
 	/** A game downloaded from the Workshop: its item and the version this device holds. */
@@ -252,11 +242,6 @@
 		} catch (e) {
 			toast(t('workshop.downloadFailed'), errorMessage(e));
 		}
-	}
-	function chooseCategory(next: string) {
-		pickedCategory = next;
-		const list = gameOptions(next);
-		if (!list.some((o) => o.value === game) && list[0]) chooseGame(list[0].value);
 	}
 	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));
@@ -380,14 +365,13 @@
 	 * has a game on its own screen, so there it stays in place, None and disabled, as it does
 	 * with no room built.
 	 */
-	const NO_ROOM = 'none';
 	let roomOptions = $state.raw<readonly Room[]>([]);
-	let roomId = $state(NO_ROOM);
+	let roomId = $state<string | null>(null);
 	const canRoom = $derived([!table, roomOptions.length > 0, host !== 'local'].every(Boolean));
-	const room = $derived<string | false>(canRoom && roomId !== NO_ROOM ? roomId : false);
-	function pickRoom(id: string) {
+	const room = $derived<string | false>((canRoom && roomId) || false);
+	function pickRoom(id: string | null) {
 		roomId = id;
-		rooms.choose(id === NO_ROOM ? null : id);
+		rooms.choose(id);
 	}
 
 	/**
@@ -535,38 +519,11 @@
 </script>
 
 {#snippet gameSelect()}
-	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. Three lines (Trevor,
-	     2026-12-18): the category, which loads the list of its games, then the game's version. -->
+	<!-- The game first (Trevor, 2026-12-17); its card's heading names it. A search, then three
+	     lines (Trevor, 2026-12-18): the category, which loads the list of its games, then the
+	     game's version. -->
 	<div class="game-pick">
-		<Select
-			label={t('modes.game.category')}
-			hideLabel
-			value={category}
-			options={categoryOptions()}
-			onChange={chooseCategory}
-			testid="new-game-category"
-		/>
-		<div class="game-list">
-			<ChoiceGroup
-				label={t('modes.game')}
-				hideLabel
-				layout="list"
-				value={game}
-				options={gameOptions(category)}
-				onChange={chooseGame}
-				testid="new-game-games"
-			>
-				{#snippet item(option)}
-					<!-- The chosen line names the chosen game, as the drop-down did. -->
-					<span data-game-name data-testid={option.value === game ? 'new-game-game' : undefined}
-						>{option.label}</span
-					>
-					{#if needsNoStoryteller(option.value)}<span class="no-storyteller"
-							>{t('modes.game.noStoryteller')}</span
-						>{/if}
-				{/snippet}
-			</ChoiceGroup>
-		</div>
+		<GamePicker {game} onChoose={chooseGame} />
 		<!-- A Workshop game offers Latest and each version it keeps; any other game has the one
 		     version it carries, so the drop-down is shown but not choosable. -->
 		<Select
@@ -638,20 +595,7 @@
 			note={!canKeep ? seatsOff : roomSeats ? undefined : keptSeats}
 			onChange={(on) => (keepSeats = on)}
 		/>
-		<Select
-			label={t('modes.newGame.room')}
-			value={room || NO_ROOM}
-			options={[
-				{ value: NO_ROOM, label: t('modes.newGame.noRoom') },
-				...roomOptions.map((r) => ({
-					value: r.id,
-					label: roomName(r),
-					description: spotsText(r)
-				}))
-			]}
-			disabled={!canRoom}
-			onChange={pickRoom}
-		/>
+		<RoomPick rooms={roomOptions} value={room || null} disabled={!canRoom} onChange={pickRoom} />
 	</PageSection>
 	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
@@ -678,12 +622,12 @@
 {/snippet}
 
 <!-- The page's title is the route's (Page); this is its content. -->
-<section>
+<section class:filled={!table}>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
 	{#if table}
 		<!-- The game's own details come on its own screen (Trevor, 2026-12-18: "select what game
 		     to [play], not the details yet"). -->
-		{@render cards()}
+		<Panel first>{@render cards()}</Panel>
 		<TableGameCreate
 			game={table}
 			keepSeats={seatsKept}
@@ -710,7 +654,7 @@
 			{#snippet top()}
 				{@render cards()}
 			{/snippet}
-			{#snippet standard(rules, begin, use, asPlayed)}
+			{#snippet standard(use)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
 				<PageSection title="Script" card>
 					{#snippet aside()}
@@ -721,7 +665,8 @@
 							variant="quiet"
 							icon="vote"
 							href={onRoomVote ? undefined : resolve('/vote')}
-							onclick={onRoomVote}>{t('room.scriptVote.button')}</Button
+							onclick={onRoomVote}
+							data-testid="new-game-vote">{t('room.scriptVote.button')}</Button
 						>
 					{/snippet}
 					<ScriptPicker
@@ -733,6 +678,8 @@
 						list
 					/>
 				</PageSection>
+			{/snippet}
+			{#snippet standardStart(rules, begin, asPlayed)}
 				<Button
 					variant="accent"
 					icon="grimoire"
@@ -757,22 +704,11 @@
 	.kept-more {
 		flex: none;
 	}
-	.no-storyteller {
-		margin-inline-start: var(--space-1);
-		color: var(--on-surface-muted);
-		font-size: 0.85rem;
-	}
 	/* Category and Game side by side, one above the other where both would be cut short
 	   (Trevor, 2026-12-18). */
 	.game-pick {
 		display: grid;
 		gap: var(--space-2);
-	}
-	/* Room for a few games; a longer list scrolls in its box, so nothing below moves. */
-	.game-list {
-		--choice-list-height: calc(
-			4.5 * (var(--tap-target) + 1px)
-		); /* px-ok: the list's 1px rules between lines */
 	}
 	.host {
 		display: grid;
@@ -786,6 +722,11 @@
 	}
 	section {
 		display: grid;
-		gap: var(--space-3);
+		gap: var(--space-4);
+	}
+	.filled:has(> :global([data-side-by-side])) {
+		flex: 1;
+		grid-template-rows: minmax(0, 1fr);
+		min-height: calc(16 * var(--u));
 	}
 </style>

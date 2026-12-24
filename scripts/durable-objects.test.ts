@@ -6,7 +6,7 @@
  * KEPT lists what beta carries. Adding a Durable Object means adding it here as well; nothing
  * here is ever removed or renamed without Trevor's say-so, because that wipes its data.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -25,9 +25,25 @@ const KEPT = {
 		FRIEND_BOOKS: 'FriendBook',
 		FRIEND_GROUPS: 'FriendGroup',
 		ROOM_TRANSCRIBERS: 'RoomTranscriber',
-		ACCOUNT_LINES: 'AccountLine'
+		ACCOUNT_LINES: 'AccountLine',
+		SCHEDULE_RINGERS: 'ScheduleRinger'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v13']
+	migrationTags: [
+		'v1',
+		'v2',
+		'v3',
+		'v4',
+		'v5',
+		'v6',
+		'v7',
+		'v8',
+		'v9',
+		'v10',
+		'v11',
+		'v12',
+		'v13',
+		'v14'
+	]
 };
 
 type Binding = { name: string; class_name: string };
@@ -88,7 +104,8 @@ describe('wrangler.jsonc keeps every Durable Object and its data', () => {
 // The shared data Worker holds accounts, share codes and reports (wrangler.data.jsonc, Trevor 2026-10-19),
 // each account's friends (plan F1, 2026-10-29) and groups (plan F6, 2026-10-31), and the admins'
 // game history (Trevor, 2026-11-12), the Workshop (Trevor, 2026-12-17) and scheduled games
-// (plan M117, Trevor 2026-12-18), and messages between accounts (Trevor, 2026-12-22).
+// (plan M117, Trevor 2026-12-18), messages between accounts (Trevor, 2026-12-22)
+// and the forum (Trevor, 2026-12-23).
 const DATA_KEPT = {
 	bindings: {
 		ACCOUNT_USERS: 'AccountUser',
@@ -103,9 +120,10 @@ const DATA_KEPT = {
 		WORKSHOPS: 'Workshop',
 		SCHEDULED_GAMES: 'ScheduledGame',
 		SCHEDULE_LISTS: 'ScheduleList',
-		ACCOUNT_CHATS: 'AccountChatRoom'
+		ACCOUNT_CHATS: 'AccountChatRoom',
+		FORUMS: 'Forum'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']
+	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']
 };
 
 const dataText = readFileSync(new URL('../wrangler.data.jsonc', import.meta.url), 'utf8');
@@ -126,5 +144,28 @@ describe('wrangler.data.jsonc keeps every shared object and its data', () => {
 		const tags = migrations.map((m) => m.tag);
 		expect(tags.slice(0, DATA_KEPT.migrationTags.length)).toEqual(DATA_KEPT.migrationTags);
 		expect(migrations.filter((m) => 'deleted_classes' in m)).toEqual([]);
+	});
+});
+
+// The voice Worker keeps only the day's count (worker/voice/service.ts), but the app's deploy
+// fails without the Worker its `VOICE` binding names.
+const voiceText = readFileSync(new URL('../wrangler.voice.jsonc', import.meta.url), 'utf8');
+const voiceConfig = ts.parseConfigFileTextToJson('wrangler.voice.jsonc', voiceText)
+	.config as Config & { name: string; containers: { class_name: string; image: string }[] };
+
+describe('wrangler.voice.jsonc is the Worker the app asks for its narrator’s voice', () => {
+	it('has the name the app binds', () => {
+		const services = (config as { services: { binding: string; service: string }[] }).services;
+		expect(services.find((s) => s.binding === 'VOICE')?.service).toBe(voiceConfig.name);
+	});
+
+	it('runs its container on the object that makes phrases', () => {
+		expect(bindingMap(voiceConfig.durable_objects?.bindings)).toEqual({
+			VOICE_MAKER: 'VoiceMaker'
+		});
+		expect(voiceConfig.containers.map((c) => c.class_name)).toEqual(['VoiceMaker']);
+		expect(existsSync(new URL(`../${voiceConfig.containers[0].image}`, import.meta.url))).toBe(
+			true
+		);
 	});
 });

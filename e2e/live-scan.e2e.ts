@@ -1,3 +1,4 @@
+import { openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
@@ -60,7 +61,7 @@ async function pretendCamera(page: Page, picture: string) {
 
 async function takeAPhoto(page: Page) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await page.getByRole('button', { name: 'Take a Photo', exact: true }).tap();
 	return page.getByRole('dialog', { name: 'Take a Photo' });
 }
@@ -103,7 +104,7 @@ test('a picture with problems says so and offers a scan again; Take Picture take
 	await scan.getByRole('button', { name: 'Take Picture' }).tap();
 	const review = page.getByRole('dialog', { name: 'Script from a photo' });
 	const issues = review.getByTestId('live-scan-issues');
-	await expect(issues).toContainText('Only 3 characters read.', { timeout: 90_000 });
+	await expect(issues).toContainText('We could only read 3 characters.', { timeout: 90_000 });
 	await issues.getByRole('button', { name: 'Scan again' }).tap();
 	scan = page.getByRole('dialog', { name: 'Take a Photo' });
 	await expect(scan.getByTestId('live-scan-status')).toBeVisible();
@@ -116,7 +117,7 @@ test("with no camera to give, the phone's camera app is offered", async ({ page 
 			Promise.reject(new DOMException('No camera', 'NotFoundError'));
 	});
 	const scan = await takeAPhoto(page);
-	await expect(scan.getByRole('alert')).toContainText('The camera did not start (NotFoundError).');
+	await expect(scan.getByRole('alert')).toContainText('The camera didn’t start (NotFoundError).');
 	await expect(scan.getByRole('button', { name: 'Use the Camera App' })).toBeVisible();
 	await expect(scan.getByRole('button', { name: 'Take Picture' })).toBeDisabled();
 });

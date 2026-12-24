@@ -7,6 +7,7 @@
  * outside pictures load only once the player trusts it.
  */
 import { isSafeDataPicture } from '#lib/core/art/picture-size.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { homebrewJson } from '#lib/core/data/script.ts';
 import { isBundledPicture } from '#lib/core/data/script-collections.ts';
 import type { Script } from '#lib/core/data/types.ts';
@@ -80,8 +81,10 @@ export function ownScriptFacts(script: Script, bytes: number): OwnFileFacts | un
 	// A bundled script's logo comes with the app, like its characters.
 	const pictures = scriptPictures(script).filter((p) => !isBundledPicture(p));
 	// A bundled game's own characters (Classic Werewolf's Seer) come with every phone. A
-	// character only claims to be one, but its pictures still count below.
-	const game = script.meta?.ruleset;
+	// character only claims to be one, but its pictures still count below. A game from a file is
+	// the Storyteller's own, so its characters are too.
+	const ruleset = script.meta?.ruleset;
+	const game = ruleset && rulesetById(ruleset) ? ruleset : undefined;
 	const ownCharacters = script.entries.some(
 		(e) => e.kind === 'custom' && !(game && e.character.game === game)
 	);
@@ -156,6 +159,10 @@ export function parseRoomScriptPath(pathname: string): { code: string; hash: str
 	return match ? { code: match[1], hash: match[2] } : undefined;
 }
 
+/** Whether the room's script is a Workshop item, or comes with a game that is one. */
+export const scriptFromWorkshop = (needs: readonly RoomNeed[] | undefined): boolean =>
+	needs?.some((n) => n.kind === 'script' || n.kind === 'game') ?? false;
+
 /**
  * The own files a room offers: its art and sound packs when not on the Workshop, and its script when it
  * holds the Storyteller's own and the game doesn't play it from the Workshop.
@@ -171,8 +178,7 @@ export function ownFilesOf(
 	for (const { hash, name, own } of soundPacks)
 		if (own)
 			files.push({ kind: 'sound-pack', hash, name, own: { ...own, pictures: 0, sites: [] } });
-	const fromWorkshop = needs?.some((n) => n.kind === 'script');
-	if (script?.file?.own && !fromWorkshop) {
+	if (script?.file?.own && !scriptFromWorkshop(needs)) {
 		files.push({
 			kind: 'script',
 			hash: script.file.hash,

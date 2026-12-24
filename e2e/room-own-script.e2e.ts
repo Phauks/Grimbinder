@@ -1,3 +1,4 @@
+import { libraryItem, libraryTable } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { toBoard } from './new-game.ts';
 import { openTab } from './tabs.ts';
@@ -47,8 +48,8 @@ test("a game's own script is inspected and trusted before its pictures load or i
 			])
 		)
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
-	await page.getByTestId('script-details').getByRole('button', { name: 'Play', exact: true }).tap();
+	await expect(libraryItem(page, name)).toBeVisible();
+	await libraryItem(page, name).getByRole('button', { name: 'Play', exact: true }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -75,7 +76,7 @@ test("a game's own script is inspected and trusted before its pictures load or i
 	await own.getByRole('button', { name: `Inspect ${name}` }).tap();
 	const inspect = phone.getByRole('dialog', { name });
 	await expect(inspect.getByTestId('own-file-check')).toHaveText(
-		'Unchanged since the Storyteller offered it'
+		'The same as when the Storyteller offered it'
 	);
 	await expect(inspect.getByTestId('own-file-text')).toContainText('"id": "lamplighter"');
 	await phone.keyboard.press('Escape');
@@ -121,8 +122,8 @@ test("a game's own script played for this session only stays out of the Library 
 			])
 		)
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
-	await page.getByTestId('script-details').getByRole('button', { name: 'Play', exact: true }).tap();
+	await expect(libraryItem(page, name)).toBeVisible();
+	await libraryItem(page, name).getByRole('button', { name: 'Play', exact: true }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -141,6 +142,6 @@ test("a game's own script played for this session only stays out of the Library 
 	await expect(phone.locator('[data-character="lamplighter"]').first()).toBeVisible();
 	await phone.goto('/library');
 	// Nothing in the Library's one folder, Home.
-	await expect(phone.getByRole('button', { name: 'Home 0' })).toBeVisible();
+	await expect(libraryTable(phone)).toContainText('No items');
 	await expect(phone.getByText(name, { exact: true })).toHaveCount(0);
 });

@@ -32,7 +32,7 @@
 </script>
 
 <!-- Beside the sidebar the title is plain text: its top already shows the logo. -->
-{#snippet logo()}<AppName />{/snippet}
+{#snippet logo()}<AppName moment="appOpens" />{/snippet}
 <Page
 	title={navDrawer.pageButton ? APP_NAME : t('shell.navHome')}
 	heading={navDrawer.pageButton ? logo : undefined}

@@ -17,6 +17,8 @@
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
+	import { privacyConsent } from '#lib/features/account/privacy-consent.svelte.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { startAccount } from '#lib/features/account/start.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
@@ -27,13 +29,16 @@
 		loadAfresh,
 		staleBuild
 	} from '#lib/features/offline/stale-build.svelte.ts';
+	import { markStreamerMode } from '#lib/features/offline/streamer-mark.ts';
 	import { keepData } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
-	import InstallDialog from '#lib/features/settings/InstallDialog.svelte';
+	import { identity, secondStep } from '#lib/features/account/identity.svelte.ts';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
 	import {
+		guardBlocksReload,
 		leaveTo,
 		lockedDrawHidesShell,
 		mustAskBeforeLeaving,
@@ -47,12 +52,15 @@
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
+	import Announcer from '#lib/ui/primitives/Announcer.svelte';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
+	import { moveTo } from '#lib/ui/storage-slot.ts';
+	import { applyZoom } from '#lib/ui/page-zoom.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
 	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { whenIdle } from '#lib/ui/when-idle.ts';
@@ -72,6 +80,14 @@
 		);
 	});
 
+	// Two fingers zoom any page but a game's own screens (page-zoom.ts). Drawing up a room's map
+	// is all dragging, so it counts as one.
+	const zooms = $derived(
+		(showsAppShell(page.data) && !page.url.pathname.startsWith('/room-map/')) ||
+			preferences.current.allowZoom
+	);
+	$effect.pre(() => applyZoom(zooms));
+
 	// Animations off (the Animations setting, or the device's Reduce motion), before the first
 	// render so nothing starts moving first.
 	$effect.pre(() => markMotion());
@@ -86,6 +102,15 @@
 		void startAccount();
 	});
 
+	// Another account came into use, here or in another tab: the page starts again with what this
+	// device keeps for it (storage-slot.ts). A game on screen, or anything a reload would lose, is
+	// left first; the next page asks again.
+	$effect(() => {
+		void page.url.pathname;
+		if (account.placed || !shell || guardBlocksReload() || window.parent !== window) return;
+		if (moveTo(account.user?.id)) location.reload();
+	});
+
 	// Asks the browser, silently, not to clear saved games and settings to free up space
 	// (Storage plan, Trevor 2026-10-18; always on, no setting, 2026-10-19).
 	$effect(() => keepData());
@@ -98,6 +123,9 @@
 
 	// Whether a mouse or a finger is in use, for what only a mouse needs (using-mouse.svelte.ts).
 	$effect(() => trackPointer());
+
+	// Streamer mode, where the offline worker's notifications can read it (streamer-mark.ts).
+	$effect(() => void markStreamerMode(globalThis.caches, preferences.current.streamerMode));
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());
@@ -262,6 +290,11 @@
 	{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
 		/>{/await}
 {/if}
+<!-- Accepting the Terms and Privacy policy, wherever someone is signing in. -->
+{#if privacyConsent.wanted}
+	{#await import('#lib/features/account/PrivacyConsent.svelte') then { default: PrivacyConsent }}<PrivacyConsent
+		/>{/await}
+{/if}
 <!-- The first sign-in's question, wherever the person is by the time it is ready; never over a game. -->
 {#if shell && firstSignIn.wanted}
 	{#await import('#lib/features/account/FirstSignIn.svelte') then { default: FirstSignIn }}<FirstSignIn
@@ -274,8 +307,27 @@
 		fill={badge ?? characterBadge}
 	/>{/snippet}
 <Toaster describe={toastText} />
-<InstallDialog />
+<Announcer />
+<LazyDialog
+	load={() => import('#lib/features/settings/InstallDialog.svelte')}
+	bind:open={installApp.dialog}
+/>
 <AdultDialog />
+<LazyDialog
+	load={() => import('#lib/features/account/NoticeDialog.svelte')}
+	open={!!account.user?.notices?.length}
+/>
+<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
+<LazyDialog
+	load={() => import('#lib/features/account/IdentityDialog.svelte')}
+	bind:open={() => identity.asking, (open) => open || queueMicrotask(() => identity.answer(false))}
+/>
+<LazyDialog
+	load={() => import('#lib/features/account/SecondStepDialog.svelte')}
+	bind:open={
+		() => secondStep.asking, (open) => open || queueMicrotask(() => secondStep.answer(false))
+	}
+/>
 <UpdateBanner gamePage={!showsAppShell(page.data)} />
 <!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
 <LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />

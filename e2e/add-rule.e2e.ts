@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { paneButton } from './players.ts';
+import { addSpecialRules } from './special-rules.ts';
+
+// The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
+test.beforeEach(({ page }) => addSpecialRules(page));
 
 /**
  * One Add rule for every rule mid-game (M103, Trevor 2026-12-19 picked one Add rule picker): the
@@ -9,7 +13,7 @@ import { paneButton } from './players.ts';
  */
 
 async function openAddRule(page: Page) {
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	const adding = page.getByRole('dialog', { name: 'Add rule' });
 	await expect(adding).toBeVisible();
 	return adding;

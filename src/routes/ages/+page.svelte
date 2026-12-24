@@ -1,20 +1,22 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { AGES } from '#lib/core/ages.ts';
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import AdultRow from '#lib/features/account/AdultRow.svelte';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 
 	// Every age rule in one place (Trevor, 2026-12-22: "a consolidated space to identify age
 	// requirements", its own page, option A). A part of the app that isn't live yet gets its row
-	// when it is: being recorded and paying (core/ages.ts has their ages already).
+	// when it is: the forum, being recorded and paying (core/ages.ts has their ages already).
 	const RULES = [
 		{
 			age: AGES.account,
 			name: 'Make an account',
-			text: 'Friends, groups and publishing in the Workshop come with it.'
+			text: 'An account lets you add friends, join groups and publish in the Workshop.'
 		},
 		{
 			age: AGES.call,
@@ -24,9 +26,26 @@
 		{
 			age: AGES['public-games'],
 			name: 'Public games',
-			text: 'Listing or joining one, because you may not know the others.'
+			text: 'Listing or joining one, because you may not know the other players.'
+		},
+		{
+			age: AGES['storyteller-rating'],
+			name: 'Show your Storyteller rating',
+			text: 'On your profile and beside your name, where anyone can see it.'
+		},
+		{
+			age: AGES['profile-links'],
+			name: 'Show your links to everyone',
+			text: 'The links on your profile. Your friends see them at any age.'
+		},
+		{
+			age: AGES['profile-flags'],
+			name: 'Show your flags to everyone',
+			text: 'The flags on your profile. Your friends can see them at any age, if you like.'
 		}
 	];
+
+	let signingIn = $state(false);
 </script>
 
 <svelte:head>
@@ -34,7 +53,7 @@
 </svelte:head>
 
 <Page title="Age requirements">
-	<div class="columns">
+	<Panel first>
 		<PageSection title="How old you must be" card>
 			<ul class="rules">
 				{#each RULES as rule (rule.name)}
@@ -48,12 +67,13 @@
 				{/each}
 			</ul>
 		</PageSection>
-		<div class="side">
+		{#snippet second()}
 			<PageSection title="Your account" card>
 				{#if account.user}
 					<AdultRow user={account.user} />
 				{:else}
-					<p><a href={resolve('/account')}>Sign in</a> to see or change your answer.</p>
+					<p>Sign in to see or change your answer.</p>
+					<Button variant="quiet" icon="account" onclick={() => (signingIn = true)}>Sign in</Button>
 				{/if}
 			</PageSection>
 			<PageSection title="If you're younger" card>
@@ -70,25 +90,17 @@
 			</PageSection>
 			<PageSection title="What we keep" card>
 				<p>
-					Your yes and its date, asked once. Never your birthday, and we ask for no proof. Without
-					an account, your yes stays on your device.
+					We ask once, and keep your answer and its date. We never ask for your birthday or for
+					proof. Without an account, your answer stays on your device.
 				</p>
 			</PageSection>
-		</div>
-	</div>
+		{/snippet}
+	</Panel>
 </Page>
 
+<SignInSheet bind:open={signingIn} reason="Sign in to see or change your answer." />
+
 <style>
-	.columns {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-		align-items: start;
-		gap: var(--space-4);
-	}
-	.side {
-		display: grid;
-		gap: var(--space-4);
-	}
 	ul {
 		display: grid;
 		margin: 0;
@@ -125,6 +137,7 @@
 		font-weight: var(--text-weight);
 	}
 	h3 {
+		color: var(--on-surface);
 		margin: 0 0 0.15em;
 		font-size: 1.05rem;
 		line-height: calc(1.3 * var(--line-spacing));

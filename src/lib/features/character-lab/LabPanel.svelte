@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
@@ -37,9 +38,9 @@
 	let { session, frame = false, onloaded }: Props = $props();
 
 	const setup = $derived(session.setup);
-	/** A game dealt from a table plays only the counts it lists (Werewolf: 6 to 15). */
+	/** A game that says what it deals plays only the player counts it takes (Werewolf: 6 to 15). */
 	const tableRange = $derived(
-		session.ruleset.setup.kind === 'table'
+		session.ruleset.setup.counts
 			? { min: session.ruleset.setup.min, max: session.ruleset.setup.max }
 			: {}
 	);
@@ -152,7 +153,7 @@
 				<ReportButton name={reportName} />
 			</div>
 			<!-- A set height that scrolls, so a character with more partners moves nothing below. -->
-			<div class="partners" data-testid="lab-partners">
+			<div class="partners" {@attach moreGlow} data-testid="lab-partners">
 				{#each session.opponents as opponent, i (opponent.id)}
 					<Chip
 						pressed={i === session.at}
@@ -161,7 +162,7 @@
 						><CharacterPiece template="badge" characterId={opponent.id} interactive={false} /></Chip
 					>
 				{:else}
-					<NoneState />
+					<NoneState icon="yourCharacter" text={t('none.characters')} />
 				{/each}
 			</div>
 			<div class="nav" data-testid="lab-opponent">
@@ -197,7 +198,7 @@
 				>{session.loading ? t('lab.loading') : t('lab.load')}</Button
 			>
 			<!-- A set height that scrolls, so a pairing with more jinxes moves nothing below. -->
-			<div class="jinx-list" data-testid="lab-jinxes">
+			<div class="jinx-list" {@attach moreGlow} data-testid="lab-jinxes">
 				{#each session.pairJinxes as jinx (jinx.characters.join('+'))}
 					<JinxNote {jinx} />
 				{/each}

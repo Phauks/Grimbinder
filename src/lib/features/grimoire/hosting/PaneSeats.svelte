@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import RotateSeats from '#lib/features/grimoire/seats/RotateSeats.svelte';
 	import PaneFooter from '#lib/ui/layout/PaneFooter.svelte';
-	import RoomMapTools from '#lib/features/grimoire/seats/RoomMapTools.svelte';
 	import { canSpread } from '#lib/ui/seating/seat-layout.ts';
 	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -19,25 +20,23 @@
 	} from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
 
 	/**
-	 * More's Seats (moved from the board's ⋯ menu into the pane, Trevor 2026-11-18): a Fabled or
-	 * Loric to add, and Seating. Beside the board, Seating's controls are here, under its own
-	 * heading, with Rotate and Done in the pane's footer, and the top bar stays as it is (Trevor,
-	 * 2026-11-19: "move those into the right side near the other controls"). On a phone Seating
-	 * swaps the top bar for its own (BoardToolbar).
+	 * More's Seats: who sits where, always ready to use (Trevor, 2026-12-23: with Add rule gone
+	 * from here, "we can always show the functionality under seating"). Beside the board a seat
+	 * is dragged straight away; on a phone Move seats swaps the pane for the board, with the tools
+	 * in its top bar (BoardToolbar). A Done is here only when Seating was opened from Character
+	 * selection or the bag draw, to go back there. The room map is Session's (PaneRoomMap).
 	 */
 	interface Props {
 		grimoire: Grimoire;
 		seatArr: SeatArranging;
-		onAddRule: () => void;
-		/** Places a new seat, then comes back to Seating. */
+		/** Places a new seat on the board. */
 		onAddSeat: () => void;
 	}
 
-	let { grimoire, seatArr, onAddRule, onAddSeat }: Props = $props();
+	let { grimoire, seatArr, onAddSeat }: Props = $props();
 	const host = roomHost();
 	const count = $derived(host.countOff);
 	const here = $derived(seatArr.arranging && seatingInPane());
-	const seatingAction = $derived(t(host.seatingOpen ? 'room.seating.lock' : 'room.seating.unlock'));
 
 	/** A phone's sheet closes first, so what the item opens or starts is on the board. */
 	function act(action: () => void) {
@@ -47,59 +46,53 @@
 </script>
 
 <div class="seats" data-testid="pane-seats">
-	<div class="items">
-		<Button variant="quiet" icon="fabled" onclick={() => act(onAddRule)}
-			>{t('modes.addRule')}</Button
-		>
-		{#if here}
-			<h3 class="heading">{t('room.seating.title')}</h3>
-			<Button variant="quiet" icon="add" aria-label="Add seat" onclick={onAddSeat}>Add seat</Button>
-			<!-- The padlock shows which, never a colour; the words say what a tap does. -->
+	<div class="items" {@attach moreGlow}>
+		{#if sidePane.beside}
+			<p class="hint">{t('room.seating.dragHint')}</p>
+		{:else}
 			<Button
-				variant="quiet"
-				icon={host.seatingOpen ? 'unlock' : 'lock'}
-				aria-label={seatingAction}
-				onclick={() => letPhonesMove(!host.seatingOpen)}>{seatingAction}</Button
+				variant="accent"
+				icon="arrange"
+				data-testid="move-seats"
+				onclick={() => act(() => enterSeating(seatArr))}>{t('room.seating.move')}</Button
 			>
+		{/if}
+		<div class="turn">
+			<span aria-hidden="true">{t('room.seating.rotate')}</span>
+			<RotateSeats {grimoire} />
+		</div>
+		<div class="pair">
 			<Button
 				variant="quiet"
-				icon="countOff"
-				aria-label={t('room.countOff.title')}
-				onclick={countOff}
+				icon="spread"
+				disabled={!canSpread(grimoire.layout)}
+				onclick={() => seatArr.spread()}>{t('room.seating.distribute')}</Button
+			>
+			<Button variant="quiet" icon="add" onclick={() => act(onAddSeat)}
+				>{t('room.seating.addSeat')}</Button
+			>
+		</div>
+		<div class="phones">
+			<Toggle
+				label={t('room.seating.phonesMove')}
+				checked={host.seatingOpen}
+				onChange={letPhonesMove}
+			/>
+			<Button variant="quiet" icon="countOff" onclick={countOff}
 				>{t('room.countOff.title')}{#if count}<span class="count"
 						><CountBadge count={count.tokens.length} total={count.size} /></span
 					>{/if}</Button
 			>
-			<Button
-				variant="quiet"
-				icon="spread"
-				aria-label="Distribute"
-				disabled={!canSpread(grimoire.layout)}
-				onclick={() => seatArr.spread()}>Distribute</Button
-			>
-			<h3 class="heading">{t('room.map.title')}</h3>
-			<RoomMapTools room={seatArr.room} />
-		{:else}
-			<Button
-				variant="quiet"
-				icon="arrange"
-				data-testid="menu-seating"
-				onclick={() => act(() => enterSeating(seatArr))}
-			>
-				{t('room.seating.title')}
-			</Button>
-		{/if}
+		</div>
 	</div>
 	{#if here}
 		<PaneFooter>
-			<RotateSeats {grimoire} />
 			<span class="spacer"></span>
 			<Button
 				variant="accent"
 				icon="check"
-				aria-label="Done"
 				data-way-back
-				onclick={() => leaveSeating(seatArr, grimoire)}>Done</Button
+				onclick={() => leaveSeating(seatArr, grimoire)}>{t('room.map.done')}</Button
 			>
 		</PaneFooter>
 	{/if}
@@ -116,19 +109,34 @@
 		display: grid;
 		flex: 1;
 		align-content: start;
-		gap: var(--space-2);
+		gap: var(--space-3);
 		min-height: 0;
 		padding-inline: var(--pane-gutter, 0rem);
-		padding-block-end: var(--space-3);
+		padding-block: var(--space-1) var(--space-3);
 		overflow-y: auto;
 	}
-	.heading {
-		margin: var(--space-2) 0 0;
-		font-family: var(--font-control);
-		font-size: 1rem;
-		color: var(--heading);
+	.hint {
+		margin: 0;
+		color: var(--on-surface-muted);
 	}
-	.items :global(.button:has(> .count)) {
+	.turn {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-family: var(--font-control);
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+	}
+	.phones {
+		display: grid;
+		gap: var(--space-2);
+		padding-block-start: var(--space-3);
+		border-top: 1px solid var(--border);
+	}
+	.phones :global(.button:has(> .count)) {
 		position: relative;
 	}
 	.count {

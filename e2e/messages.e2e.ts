@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listedAdmin, signIn } from './admin.ts';
+import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { befriend, liveRoom, signedIn } from './friends.ts';
-import { theMenu } from './shell.ts';
+import { menuAt } from './shell.ts';
 
 // Messages between accounts, outside a game (Trevor, 2026-12-22: "Improve messaging functionality
 // between accounts outside of games. Allow multi user conversations"; he picked a page of its
@@ -59,12 +59,20 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 
 	// Bob sees it counted in the menu, then reads and answers it.
 	await bob.page.goto('/');
-	const menu = await theMenu(bob.page);
+	const menu = await menuAt(bob.page, 'You');
 	await expect(menu.getByTestId('messages-count')).toHaveText('1');
 	await menu.getByRole('link', { name: /^Messages/ }).tap();
 	await expect(bob.page).toHaveURL(/\/messages$/);
 	await chatRow(bob.page, new RegExp(ann.username)).first().tap();
 	await expect(lines(bob.page)).toContainText('Good game last night!');
+	// Ann sees that he types, not what, until he empties the field or sends it.
+	const field = bob.page.getByRole('textbox', { name: `Message ${ann.username}` });
+	const typing = ann.page.getByTestId('chat-typing');
+	await field.fill('Same');
+	await expect(typing).toContainText(`${bob.username} is typing`);
+	await expect(bob.page.getByTestId('chat-typing')).toHaveCount(0);
+	await field.fill('');
+	await expect(typing).toHaveCount(0);
 	await write(bob.page, ann.username, 'Same time Friday?');
 	// Ann's open page gets it without a reload.
 	await expect(lines(ann.page)).toContainText('Same time Friday?');
@@ -86,6 +94,32 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	await expect(lines(bob.page)).not.toContainText('Same time Friday?');
 	await expect(lines(ann.page)).not.toContainText('Same time Friday?');
 });
+
+test(
+	'a message sent before the chat has loaded stays',
+	{ tag: '@data-check' },
+	async ({ browser }) => {
+		const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
+		await befriend(ann, bob);
+		// The page the server read before the message was sent comes only after it.
+		let sent = () => {};
+		const once = new Promise<void>((done) => (sent = done));
+		await ann.page.route('**/api/messages/open', async (route) => {
+			const response = await route.fetch();
+			await once;
+			await route.fulfill({ response });
+		});
+		await newChat(ann.page, [bob.username]);
+		await ann.page.getByRole('textbox', { name: `Message ${bob.username}` }).fill('First!');
+		const answered = ann.page.waitForResponse('**/api/messages/send');
+		await ann.page.getByRole('button', { name: 'Send', exact: true }).tap();
+		await answered;
+		const opened = ann.page.waitForResponse('**/api/messages/open');
+		sent();
+		await opened;
+		await expect(lines(ann.page)).toContainText('First!');
+	}
+);
 
 test('a friend joins a chat with several people only by saying yes, and can block and leave', async ({
 	browser
@@ -180,16 +214,16 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 			.first()
 			.tap();
 		// The one yes covers every channel, and the question says so.
-		await expect(page.getByTestId('chat-asked')).toContainText('This covers every channel in it');
+		await expect(page.getByTestId('chat-asked')).toContainText(
+			'This includes every channel in the chat'
+		);
 		await page.getByTestId('chat-asked').getByRole('button', { name: 'Join' }).tap();
 		await expect(page.getByTestId('chat-thread')).toBeVisible();
 	};
 	/** To the list, which a phone shows in place of the chat. */
 	const toList = async (page: Page) => {
-		const back = page.getByTestId('chat-switch');
-		if (!(await back.isVisible())) return;
-		await back.tap();
-		await page.getByRole('menuitem', { name: 'All chats' }).tap();
+		const back = page.getByTestId('chat-back');
+		if (await back.isVisible()) await back.tap();
 	};
 	const channelRow = (page: Page, name: string) =>
 		page.getByTestId('chat-list-channel').filter({ hasText: name });
@@ -239,9 +273,12 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 		await route.fulfill({ json: { chats: chats.map((c) => ({ ...c, tellOfChannels: true })) } });
 	});
 	await bob.page.goto('/messages');
-	await toList(bob.page);
-	await channelRow(bob.page, 'general').tap();
-	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe has channels now' });
+	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe now has channels' });
+	// Beside the list the first chat is open already, so the notice is up; a phone opens the chat.
+	await expect(async () => {
+		if (!(await notice.isVisible())) await channelRow(bob.page, 'general').tap({ timeout: 1000 });
+		await expect(notice).toBeVisible({ timeout: 2000 });
+	}).toPass();
 	const known = bob.page.waitForResponse('**/api/messages/know-channels');
 	await bob.page.unroute('**/api/messages');
 	await notice.getByRole('button', { name: 'Got it' }).tap();
@@ -327,6 +364,8 @@ test('an admin deletes a reported message without opening the chat', async ({ br
 	const form = bob.page.getByRole('dialog', { name: 'Report' });
 	const title = `Vile ${Date.now()}`;
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
+	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
+	await bob.page.getByRole('option', { name: 'Harassment, threats or hate' }).tap();
 	await form.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(form.getByTestId('report-sent')).toBeVisible();
 
@@ -337,11 +376,16 @@ test('an admin deletes a reported message without opening the chat', async ({ br
 	await page.goto('/reports');
 	await page.getByTestId('reports').getByRole('button', { name: title }).tap();
 	const report = page.getByRole('dialog', { name: new RegExp(title) });
+	// Who wrote it, with their account a tap away.
+	await expect(report.getByTestId('report-about')).toContainText(ann.username);
+	await expect(report.getByTestId('report-about').getByRole('link')).toHaveText('Account');
 	const about = report.getByTestId('report-message');
 	await expect(about).toContainText(vile);
-	await about.getByRole('button', { name: 'Delete message' }).tap();
-	const sure = page.getByRole('alertdialog', { name: 'Delete this message for everyone?' });
-	await sure.getByRole('button', { name: 'Confirm' }).tap();
+	await report
+		.getByTestId('report-actions')
+		.getByRole('button', { name: 'Delete what they wrote' })
+		.tap();
+	await sayWhy(page, 'Delete what they wrote?', 'Delete');
 	await expect(about).toContainText(`Deleted: ${vile}`);
 	await expect(bob.page.getByTestId('chat-lines')).not.toContainText(vile);
 	await context.close();

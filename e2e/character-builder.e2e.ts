@@ -1,3 +1,4 @@
+import { libraryItem } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
 import { pickOption } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
@@ -17,15 +18,17 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 	await expect(save).toBeDisabled();
 	// A new character starts with a name of its own, so new ones never share a name or an id.
 	await expect(page.getByTestId('character-name')).toHaveValue(GIVEN_NAME);
-	await expect(page.getByRole('status', { name: 'To save' })).toHaveText('It needs an ability.');
+	await expect(page.getByRole('status', { name: 'Before you can save' })).toHaveText(
+		'Give it an ability.'
+	);
 
 	await page.getByTestId('character-name').fill('Lamp Lighter');
 	// Setup text the app can't apply can't be saved: a setup change does what it says.
 	await page
 		.getByTestId('character-ability')
 		.fill('Each night, learn something. [Swap two players]');
-	await expect(page.getByRole('status', { name: 'To save' })).toHaveText(
-		'The setup text “Swap two players” is not one the app can apply. Build it with Add a setup change.'
+	await expect(page.getByRole('status', { name: 'Before you can save' })).toHaveText(
+		"The app doesn't understand the setup text “Swap two players”. Use “Add a setup change” instead."
 	);
 	await expect(save).toBeDisabled();
 	await page.getByTestId('character-ability').fill('Each night, learn something. [+1 Outsider]');
@@ -48,17 +51,15 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Add to Script builder' }).tap();
-	await expect(page.getByRole('button', { name: 'On Script builder' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'In Script builder' })).toBeDisabled();
 	await page.goto('/build-script');
 	await expect(page.getByTestId('count-minion')).toHaveText('1');
 	await expect(page.getByTestId('homebrew-count')).toHaveText('1');
 
 	await page.goto('/library');
-	// One tap selects, a double tap opens (Trevor, 2026-10-18).
 	const lamp = page.getByTestId('library-table').getByRole('button', { name: /^Lamp Lighter/ });
 	await lamp.tap();
-	await lamp.tap();
-	await page.getByRole('button', { name: 'Edit character' }).tap();
+	await libraryItem(page, 'Lamp Lighter').getByRole('button', { name: 'Edit', exact: true }).tap();
 	await expect(
 		page.getByRole('dialog', { name: 'Edit character' }).getByTestId('character-name')
 	).toHaveValue('Lamp Lighter');
@@ -93,7 +94,7 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 	await expect(ability).toHaveValue('Each night* choose a player: they learn something.');
 
 	const parts = page.getByTestId('setup-parts');
-	await expect(parts).toContainText('None');
+	await expect(parts).toContainText('No setup changes');
 	const add = page.getByRole('button', { name: 'Add a setup change' });
 	await add.tap();
 	let dialog = page.getByRole('dialog', { name: 'Add a setup change' });
@@ -123,7 +124,7 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 	// A setup change is changed in the same dialog, from its row's menu.
 	await parts.getByRole('button', { name: '+2 Outsiders options' }).tap();
 	await page.getByRole('menuitem', { name: 'Change' }).tap();
-	dialog = page.getByRole('dialog', { name: 'Change a setup change' });
+	dialog = page.getByRole('dialog', { name: 'Edit setup change' });
 	await expect(dialog.getByTestId('setup-part-preview')).toHaveText('[+2 Outsiders]');
 	await dialog.getByRole('combobox', { name: 'Second number', exact: true }).tap();
 	await page.getByRole('option', { name: 'Either (or)', exact: true }).tap();
@@ -186,7 +187,7 @@ test('a setup change shows only its own controls, and Changes setup follows it',
 // character, and deletes the saved one once there is one.
 test('one trash item clears a new character and deletes a saved one', async ({ page }) => {
 	await page.goto('/build-character');
-	const trash = /^(Clear the character|Delete the saved character)$/;
+	const trash = /^(Clear the character|Delete saved character)$/;
 	const countTrash = async () => {
 		const items = page.getByRole('menuitem', { name: trash });
 		await pageAction(page, trash);
@@ -203,7 +204,7 @@ test('one trash item clears a new character and deletes a saved one', async ({ p
 	await page.getByTestId('character-ability').fill('You start knowing a candle.');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	expect(await countTrash()).toBe(1);
-	await (await pageAction(page, 'Delete the saved character')).tap();
+	await (await pageAction(page, 'Delete saved character')).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
 
@@ -413,7 +414,7 @@ test('rules are added, changed and removed one at a time', async ({ page }) => {
 	await expect(rulesTab).toHaveText('Rules · 0');
 	await rulesTab.tap();
 	const rules = page.getByTestId('rules');
-	await expect(rules).toHaveText('None');
+	await expect(rules).toHaveText('No rules');
 
 	// A rule with one reminder: its value is picked from the character's own reminders.
 	await page.getByTestId('add-rule').tap();
@@ -435,7 +436,7 @@ test('rules are added, changed and removed one at a time', async ({ page }) => {
 	// the character has already is not offered again.
 	const search = dialog.getByRole('searchbox', { name: 'Find a rule' });
 	await search.fill('curse');
-	await expect(dialog.getByTestId('rule-list')).toHaveText('None');
+	await expect(dialog.getByTestId('rule-list')).toHaveText('No matches');
 	await search.fill('kill');
 	await dialog.getByRole('button', { name: /^Kills/ }).tap();
 	// The picked rule's row goes back to finding another.
@@ -463,7 +464,7 @@ test('rules are added, changed and removed one at a time', async ({ page }) => {
 	// Change: the ⋯ opens the rule with its settings; Rules text shows the same rule as text.
 	await rules.getByRole('button', { name: 'Protects options' }).tap();
 	await page.getByRole('menuitem', { name: 'Change' }).tap();
-	dialog = page.getByRole('dialog', { name: 'Change a rule' });
+	dialog = page.getByRole('dialog', { name: 'Edit rule' });
 	await expect(dialog.getByRole('combobox', { name: 'Who' })).toHaveText(
 		/The player with its reminder/
 	);

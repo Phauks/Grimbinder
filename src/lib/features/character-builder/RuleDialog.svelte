@@ -158,7 +158,7 @@
 				</button>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="search" text={t('none.matches')} />
 		{/each}
 	</ul>
 {/snippet}
@@ -233,11 +233,13 @@
 				</div>
 			{/if}
 			<!-- Reserved room at the foot: problems come and go as it is typed, so nothing moves. -->
-			<ul class="problems" role="status" data-testid="rule-problems">
-				{#each problems as problem (problem)}
-					<li>{problem}</li>
-				{/each}
-			</ul>
+			<div role="status">
+				<ul class="problems" data-testid="rule-problems">
+					{#each problems as problem (problem)}
+						<li>{problem}</li>
+					{/each}
+				</ul>
+			</div>
 		</div>
 	{/if}
 	{#snippet actions()}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { shownFlags } from '#lib/core/profile/flags.ts';
 	import { DEFAULT_FRAME, FRAME_REACH, seatFrame } from '#lib/core/frames/index.ts';
 	import { HistorySummary } from '#lib/features/history/history-summary.svelte.ts';
 	import PlayerNameRow from '#lib/features/room/PlayerNameRow.svelte';
@@ -15,11 +16,15 @@
 	import { avatarPicture } from './avatar-picture.svelte.ts';
 	import AvatarPictureRow from './AvatarPictureRow.svelte';
 	import FlavourTextRow from './FlavourTextRow.svelte';
+	import FlagsRow from './FlagsRow.svelte';
+	import LinksRow from './LinksRow.svelte';
 	import PronounsRow from './PronounsRow.svelte';
 	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
+	import StorytellerRatingRow from './StorytellerRatingRow.svelte';
 	import ProfileDetailsRows from './ProfileDetailsRows.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import AccountCard from '#lib/features/account/AccountCard.svelte';
 	import AccountSheet from '#lib/features/account/AccountSheet.svelte';
 	import ProfileAchievements from '#lib/features/achievements/ProfileAchievements.svelte';
@@ -50,6 +55,7 @@
 
 	const name = $derived(joinedRoom.player?.view?.me.name ?? savedPlayerName());
 	const frame = $derived(seatFrame(playerSettings.current.frame));
+	const flags = $derived(shownFlags(playerSettings.current.flags));
 
 	// History's counts beside the seat on a wide screen (Home's card shows them on a phone).
 	const history = new HistorySummary();
@@ -108,6 +114,7 @@
 		avatar={playerSettings.current.avatar}
 		picture={avatarPicture.url}
 		{frame}
+		{flags}
 		growIn={false}
 	/>
 {/snippet}
@@ -168,15 +175,26 @@
 		<PlayerNameRow player={joinedRoom.player} />
 		<!-- Their pronouns (2026-12-22), and a line about themselves, their tag-line on their profile (2026-10-28, 2026-11-01). -->
 		<PronounsRow />
+		<!-- Flags beside their name or round their picture (2026-12-23), as each person picks. -->
+		<FlagsRow />
 		<FlavourTextRow />
+		<!-- Their pages on other sites (2026-12-23), over the switch that decides who sees them. -->
+		<LinksRow />
 		<!-- Who sees all this outside a game (2026-12-22): only friends until this is on. -->
 		<SettingToggle
 			label={t('player.publicProfile')}
 			description={t('player.publicProfile.who')}
 			checked={playerSettings.current.publicProfile}
 			disabled={account.status !== 'signed-in'}
-			onChange={(publicProfile) => playerSettings.update({ publicProfile })}
+			onChange={(publicProfile) => {
+				playerSettings.update({ publicProfile });
+				// Links and flags reach everyone only at 18 or over; without that they stay with friends.
+				if (!publicProfile) return;
+				if (playerSettings.current.links) void ensureAdult('profile-links');
+				else if (playerSettings.current.flags?.everyone) void ensureAdult('profile-flags');
+			}}
 		/>
+		<StorytellerRatingRow />
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />
@@ -193,6 +211,7 @@
 	avatar={playerSettings.current.avatar}
 	picture={avatarPicture.url}
 	frame={playerSettings.current.frame}
+	{flags}
 	{words}
 />
 

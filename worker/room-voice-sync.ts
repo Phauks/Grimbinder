@@ -6,6 +6,7 @@ import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts
 import { allowedTracks, type VoiceModeration } from '../src/lib/core/sync/room-voice-moderation.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import {
+	CAMERA,
 	canReceive,
 	markEmpty,
 	nextEmptyRetry,
@@ -15,12 +16,14 @@ import {
 	pullChanges,
 	replacedBy,
 	shownBig,
+	startedTracks,
 	unclosedAgain,
 	wantedTracks,
 	type Publication,
 	type Pull,
 	type Retry,
-	type Unseen
+	type Unseen,
+	type WantedTrack
 } from '../src/lib/core/sync/room-voice-pulls.ts';
 import type { BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { SfuError, type CloseResult, type Sfu } from './realtime-sfu.ts';
@@ -43,8 +46,6 @@ export interface SfuState {
 	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
-	/** Speakers asked to send their large picture in HD (`voice-hd`). */
-	hd?: Record<string, true>;
 }
 
 /** Who is synced, and what decides what they may receive. */
@@ -100,24 +101,88 @@ async function stopSending(sfu: Sfu, sessionId: string, mids: string[]): Promise
 	}
 }
 
+/** A stream on for the first time in this session: others can be sent it from here on. */
+export async function syncStarted(sfu: Sfu, pub: Publication): Promise<void> {
+	const started = pub.connected ? startedTracks(pub) : [];
+	if (!started.length) return;
+	await sfu.start(
+		pub.sessionId,
+		started.map(({ mid = '', name }) => ({ mid, trackName: name }))
+	);
+	for (const track of started) delete track.idle;
+}
+
 /**
- * Asks for HD from exactly those whose face someone shows big, while the game has `pro`: a phone
- * nobody enlarges is spared the work of making it.
+ * Asks for the large picture of exactly those whose face someone shows big (`big`), in HD while
+ * the game has `pro`: a phone nobody enlarges is spared the work of making it (Trevor,
+ * 2026-12-23: "Only when enlarged").
  */
-export function syncHd(
+export function syncLarge(
 	state: SfuState,
+	big: ReadonlySet<string>,
 	pro: boolean,
 	tell: (speaker: string, message: VoiceServerMessage) => void
 ): void {
-	const sent = [...Object.values(state.pulls), ...Object.values(state.pending)];
-	const big = pro ? shownBig(sent) : new Set<string>();
-	const hd: Record<string, true> = {};
-	for (const speaker of Object.keys(state.pubs)) {
-		const on = big.has(speaker);
-		if (on) hd[speaker] = true;
-		if (on !== (state.hd?.[speaker] ?? false)) tell(speaker, { type: 'voice-hd', on });
+	for (const [speaker, pub] of Object.entries(state.pubs)) {
+		if (big.has(speaker)) {
+			if (pub.large?.hd === pro) continue;
+			pub.large = { ...pub.large, hd: pro };
+			tell(speaker, { type: 'voice-large', on: true, ...(pro && { hd: true as const }) });
+		} else if (pub.large) {
+			delete pub.large;
+			tell(speaker, { type: 'voice-large', on: false });
+		}
 	}
-	state.hd = hd;
+}
+
+/** `pub`'s device sends its large picture now; whether that changes what others can be sent. */
+export function largeStarted(pub: Publication): boolean {
+	if (!pub.large || pub.large.sending) return false;
+	pub.large.sending = true;
+	delete pub.empty?.[CAMERA.large];
+	return true;
+}
+
+/** Whose face someone shows big: those a device should get the large picture of, or still does. */
+export function facesShownBig(state: SfuState, rules: Omit<SyncFor, 'speaker'>): Set<string> {
+	const wanted = Object.keys(state.pubs).flatMap((speaker) =>
+		wantedBy(state, { ...rules, speaker })
+	);
+	const sent = [...Object.values(state.pulls), ...Object.values(state.pending)].flat();
+	return shownBig([...wanted, ...sent]);
+}
+
+/** Every track `speaker`'s device should receive now. */
+function wantedBy(state: SfuState, { speaker, voice, roster, mod, level }: SyncFor): WantedTrack[] {
+	const wanted = wantedTracks(
+		voice,
+		roster,
+		state.pubs,
+		speaker,
+		state.spotlight?.[speaker],
+		state.unseen?.[speaker]
+	);
+	return allowedTracks(mod, state.pubs, speaker, affordable(wanted, state, level));
+}
+
+/**
+ * Adds `tracks` to what `pub`'s device receives. One that only listens has no connection until
+ * its first track, and the SFU ends a session nobody connects to (410, seen on Cloudflare
+ * 2026-12-23 after 33 s of everyone being muted): it gets a new one then, which it can't tell.
+ */
+async function pullFor(
+	sfu: Sfu,
+	pub: Publication,
+	tracks: { sessionId: string; trackName: string }[]
+): ReturnType<Sfu['pull']> {
+	try {
+		return await sfu.pull(pub.sessionId, tracks);
+	} catch (error) {
+		const ended = error instanceof SfuError && error.status === 410;
+		if (!ended || pub.connected || pub.tracks.length) throw error;
+		pub.sessionId = await sfu.newSession();
+		return sfu.pull(pub.sessionId, tracks);
+	}
 }
 
 /**
@@ -128,9 +193,10 @@ export function syncHd(
 export async function syncOne(
 	sfu: Sfu,
 	state: SfuState,
-	{ speaker, voice, roster, mod, level }: SyncFor,
+	who: SyncFor,
 	tell: (message: VoiceServerMessage) => void
 ): Promise<void> {
+	const { speaker } = who;
 	const pub = state.pubs[speaker];
 	if (!pub) return;
 	if (state.pending[speaker]) {
@@ -140,24 +206,7 @@ export async function syncOne(
 	const have = state.pulls[speaker] ?? [];
 	// Its `voice-connected` brings it back here once its connection is up.
 	if (!canReceive(pub, have)) return;
-	const wanted = allowedTracks(
-		mod,
-		state.pubs,
-		speaker,
-		affordable(
-			wantedTracks(
-				voice,
-				roster,
-				state.pubs,
-				speaker,
-				state.spotlight?.[speaker],
-				state.unseen?.[speaker]
-			),
-			state,
-			level
-		)
-	);
-	const changes = onlySending(pullChanges(have, wanted), state.pubs, Date.now());
+	const changes = onlySending(pullChanges(have, wantedBy(state, who)), state.pubs, Date.now());
 	if (!changes.close.length) delete state.unclosed?.[speaker];
 	if (noChanges(changes)) return;
 	if (changes.close.length) {
@@ -178,8 +227,9 @@ export async function syncOne(
 		}
 	}
 	if (changes.add.length) {
-		const result = await sfu.pull(
-			pub.sessionId,
+		const result = await pullFor(
+			sfu,
+			pub,
 			changes.add.map((t) => ({ sessionId: t.sessionId, trackName: t.track }))
 		);
 		const offered: Pull[] = [];

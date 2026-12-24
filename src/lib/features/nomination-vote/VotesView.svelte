@@ -4,6 +4,7 @@
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { loggedOn } from '#lib/features/reference/game-words.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import NominationLog from './NominationLog.svelte';
 	import VotesDialog from './VotesDialog.svelte';
@@ -46,7 +47,7 @@
 			onEdit={run && number === today ? edit : undefined}
 		/>
 	</Collapsible>
-{:else}<NoneState />{/each}
+{:else}<NoneState icon="vote" text={t('none.votes')} fill />{/each}
 
 {#if editing && run}
 	<VotesDialog bind:open nomination={editing} game={game.game} characters={game.characters} {run} />

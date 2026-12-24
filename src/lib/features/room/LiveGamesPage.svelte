@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { alignmentWord } from '#lib/features/reference/game-words.svelte.ts';
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import type { LiveGame } from '#lib/core/sync/live-games.ts';
-	import { phaseText } from '#lib/features/game/phase-text.ts';
-	import { openAccount } from '#lib/features/shell/shell.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
+	import { adminAccess } from '#lib/features/account/admin-access.svelte.ts';
+	import AdminGate from '#lib/features/account/AdminGate.svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
@@ -20,8 +20,9 @@
 	// Live games, at /live-games (plan J31, Trevor 2026-10-26): every open room, for admin
 	// accounts. A row opens the room read-only and unseen; the Worker decides who may list them.
 
-	/** Still checking, not an admin account (or signed out), or an admin's list. */
-	let access = $state<'checking' | 'none' | 'admin'>('checking');
+	const access = $derived(adminAccess.current);
+	/** The list didn't come, and there is none to show. */
+	let failed = $state(false);
 	let games = $state<LiveGame[]>();
 	let columnFilters = $state<Partial<Record<Column, ColumnFilter>>>({});
 
@@ -147,16 +148,20 @@
 		}
 	]);
 
-	onMount(() => void load());
+	$effect(() => {
+		if (access === 'open') untrack(() => void load());
+	});
 
 	async function load() {
 		try {
 			const list = await listLiveGames();
-			games = list?.games;
-			access = list === undefined ? 'none' : 'admin';
+			if (!list) throw new Error('refused');
+			games = list.games;
+			failed = false;
 		} catch {
-			if (access === 'checking') access = 'none';
-			toast(t('room.liveGames.loadFailed'), t('reports.sendFailedDetail'));
+			if (!(await adminAccess.stillAdmin())) return;
+			if (games) toast(t('room.liveGames.loadFailed'), t('reports.sendFailedDetail'));
+			else failed = true;
 		}
 	}
 
@@ -171,18 +176,11 @@
 		<IconButton
 			icon="refresh"
 			label={t('errors.diag.refresh')}
-			disabled={access !== 'admin'}
+			disabled={access !== 'open' || !games}
 			onclick={load}
 		/>
 	{/snippet}
-	{#if access === 'checking'}
-		<p class="none" aria-busy="true">{t('reports.checking')}</p>
-	{:else if access === 'none'}
-		<div class="none">
-			<p>{t('room.liveGames.adminsOnly')}</p>
-			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-		</div>
-	{:else}
+	<AdminGate text={t('room.liveGames.adminsOnly')} {failed} onRetry={() => void load()}>
 		<DataTable
 			label={t('room.liveGames.title')}
 			{columns}
@@ -193,7 +191,7 @@
 			fit="container"
 			hideKey="live-games"
 			pageSize={50}
-			empty={t('common.none')}
+			none={games ? { icon: 'grimoire', text: t('none.games') } : { text: t('account.loading') }}
 			testid="live-games"
 		>
 			{#snippet cell(game, column)}
@@ -228,7 +226,7 @@
 				</button>
 			{/snippet}
 		</DataTable>
-	{/if}
+	</AdminGate>
 </Page>
 
 <style>
@@ -250,15 +248,5 @@
 	}
 	:global([data-testid='live-games'] tr:has(.open:hover)) {
 		background: var(--surface-hover);
-	}
-	.none {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-2);
-		padding: var(--space-2);
-		color: var(--on-surface-muted);
-	}
-	.none p {
-		margin: 0;
 	}
 </style>

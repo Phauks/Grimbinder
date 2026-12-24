@@ -100,7 +100,11 @@ function check(
 		entries === undefined
 			? undefined
 			: entries.some(
-					(e) => e.kind === 'nomination' && by.includes(e.nominator) && of.includes(e.nominee)
+					(e) =>
+						e.kind === 'nomination' &&
+						e.nominator !== undefined &&
+						by.includes(e.nominator) &&
+						of.includes(e.nominee)
 				);
 	const carries = (seats: SeatId[], of: CharacterId, label: ReminderLabel) =>
 		seats.some((s) =>

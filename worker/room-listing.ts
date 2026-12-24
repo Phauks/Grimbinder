@@ -10,27 +10,37 @@ import {
 	type PublicGame,
 	type PublicListing
 } from '../src/lib/core/sync/public-games.ts';
-import type { RoomPreview, RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import {
+	isWaiting,
+	type RoomPreview,
+	type RoomState,
+	type ScriptView
+} from '../src/lib/core/sync/room.ts';
+import { refusesSpectator } from '../src/lib/core/sync/room-spectators.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
-import { isAdult, userStub, type AccountEnv } from './account/objects.ts';
+import { isSuspended, publicPlayRefusal, userStub, type AccountEnv } from './account/objects.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import { socketAccount } from './room-accounts.ts';
 import { closeSocket, send } from './room-sockets.ts';
 
-const LISTING_KEY = 'listing';
+export const LISTING_KEY = 'listing';
 /** The listing host's username, looked up when they list, for their profile link. */
 const HOST_KEY = 'listing-host';
+/** That host's account, whose Storyteller rating shows beside its name while it shares one. */
+const HOST_ACCOUNT_KEY = 'listing-host-account';
 /** The country the room was opened from (`Room.open`). */
 export const COUNTRY_KEY = 'country';
 
-interface ListingRoom {
+export interface ListingRoom {
 	ctx: DurableObjectState;
 	env: AccountEnv & { LIVE_GAMES: DurableObjectNamespace<LiveGameIndex> };
 }
 
 /**
- * Turns away a phone new to a listed room that isn't signed in (`sign-in`), whose account
- * hasn't said it is 18 or over (`age`), or that didn't
+ * Turns away a phone new to a room that keeps spectators out once it could only watch
+ * (`spectators`, core/sync/room-spectators.ts), and one new to a listed room that isn't
+ * signed in (`sign-in`), whose account hasn't said it is 18 or over (`age`) or is suspended
+ * (`suspended`), or that didn't
  * accept the listing's rules as they are now (`rules`, core/join-rules: `accepted` is the time
  * of the rules it accepted); true when it did. Members already in the room keep coming back.
  */
@@ -41,7 +51,13 @@ export async function refusesNewcomer(
 	memberId: string,
 	accepted: unknown
 ): Promise<boolean> {
-	if (room.members.some((m) => m.memberId === memberId)) return false;
+	// Someone waiting was let through this when they asked: the Storyteller decides now.
+	if (room.members.some((m) => m.memberId === memberId) || isWaiting(room, memberId)) return false;
+	if (refusesSpectator(room, memberId)) {
+		send(ws, { type: 'refused', reason: 'spectators' });
+		closeSocket(ws, 4403, 'No spectators');
+		return true;
+	}
 	const listing = await ctx.storage.get<PublicListing>(LISTING_KEY);
 	if (!listing) return false;
 	const account = socketAccount(ctx, ws);
@@ -50,15 +66,34 @@ export async function refusesNewcomer(
 		closeSocket(ws, 4401, 'Sign in');
 		return true;
 	}
-	if (!(await isAdult(env, account))) {
-		send(ws, { type: 'refused', reason: 'age' });
-		closeSocket(ws, 4403, 'Age');
+	const refusal = await publicPlayRefusal(env, account);
+	if (refusal) {
+		send(ws, { type: 'refused', reason: refusal });
+		closeSocket(ws, 4403, refusal === 'age' ? 'Age' : 'Suspended');
 		return true;
 	}
 	if (acceptsJoinRules(listing.rules, accepted)) return false;
 	send(ws, { type: 'refused', reason: 'rules' });
 	closeSocket(ws, 4403, 'Rules');
 	return true;
+}
+
+/** Whether a suspended account is writing in a listed room, where strangers read it. */
+export async function writesSuspended(
+	{ ctx, env }: { ctx: DurableObjectState; env: AccountEnv },
+	ws: WebSocket
+): Promise<boolean> {
+	const account = socketAccount(ctx, ws);
+	return (
+		account !== undefined &&
+		(await ctx.storage.get(LISTING_KEY)) !== undefined &&
+		isSuspended(env, account)
+	);
+}
+
+/** What a listed room is called on Public games; undefined for one that isn't listed. */
+export async function listedName(storage: DurableObjectStorage): Promise<string | undefined> {
+	return (await storage.get<PublicListing>(LISTING_KEY))?.name;
 }
 
 /** A listed room's name and rules, for the join screen to show before joining. */
@@ -69,36 +104,51 @@ export async function listingJoinRules(
 	return listing?.rules ? { name: listing.name, rules: listing.rules } : undefined;
 }
 
-/** The Storyteller's `listing` message: lists the game, changes its listing, or takes it off. */
+/**
+ * The Storyteller's `listing` message: lists the game, changes its listing, or takes it off.
+ * Whether the game is listed now; undefined when nothing changed.
+ */
 export async function listingMessage(
 	{ ctx, env }: ListingRoom,
 	ws: WebSocket,
 	listing: unknown
-): Promise<void> {
+): Promise<boolean | undefined> {
 	const code = await ctx.storage.get<string>('code');
-	if (!code) return;
+	const refuse = (
+		listing: PublicListing | null,
+		refused: 'sign-in' | 'age' | 'suspended' | 'invalid'
+	) => {
+		send(ws, { type: 'listing', listing, refused });
+		return undefined;
+	};
+	if (!code) return undefined;
 	if (listing === null) {
 		await unlist(ctx.storage, env, code);
-		return send(ws, { type: 'listing', listing: null });
+		send(ws, { type: 'listing', listing: null });
+		return false;
 	}
 	const account = socketAccount(ctx, ws);
 	const current = (await ctx.storage.get<PublicListing>(LISTING_KEY)) ?? null;
-	if (!account) return send(ws, { type: 'listing', listing: current, refused: 'sign-in' });
+	if (!account) return refuse(current, 'sign-in');
 	const now = Date.now();
-	if (!(await isAdult(env, account))) {
-		return send(ws, { type: 'listing', listing: current, refused: 'age' });
-	}
+	const refusal = await publicPlayRefusal(env, account);
+	if (refusal) return refuse(current, refusal);
 	const checked = parseListing(listing, now);
-	if (!checked) return send(ws, { type: 'listing', listing: current, refused: 'invalid' });
+	if (!checked) return refuse(current, 'invalid');
 	// The same rules keep their time, so nobody accepts them again; changed ones are stamped now.
 	const rules = stampJoinRules(current?.rules, checked.rules, now);
 	if (rules) checked.rules = rules;
 	const profile = await userStub(env, account)
 		.profile()
 		.catch(() => undefined);
-	await ctx.storage.put({ [LISTING_KEY]: checked, [HOST_KEY]: profile?.username ?? '' });
+	await ctx.storage.put({
+		[LISTING_KEY]: checked,
+		[HOST_KEY]: profile?.username ?? '',
+		[HOST_ACCOUNT_KEY]: account
+	});
 	await liveGameIndex(env).list(code);
 	send(ws, { type: 'listing', listing: checked });
+	return true;
 }
 
 /** Tells the Storyteller's device the listing as it is, when it connects. */
@@ -113,26 +163,38 @@ export async function unlist(
 	env: { LIVE_GAMES: DurableObjectNamespace<LiveGameIndex> },
 	code: string
 ): Promise<void> {
-	await storage.delete([LISTING_KEY, HOST_KEY]);
+	await storage.delete([LISTING_KEY, HOST_KEY, HOST_ACCOUNT_KEY]);
 	await liveGameIndex(env).unlist(code);
+}
+
+/** Asked each time, so a rating its Storyteller stops sharing is gone at once. */
+async function hostRating(storage: DurableObjectStorage, env: AccountEnv) {
+	const account = await storage.get<string>(HOST_ACCOUNT_KEY);
+	if (!account) return undefined;
+	return userStub(env, account)
+		.storytellerRating(Date.now())
+		.catch(() => undefined);
 }
 
 /** What Public games shows of this room; undefined when it isn't listed. */
 export async function roomPublicGame(
 	storage: DurableObjectStorage,
+	env: AccountEnv,
 	code: string,
 	room: RoomState
 ): Promise<PublicGame | undefined> {
 	const listing = await storage.get<PublicListing>(LISTING_KEY);
 	if (!listing) return undefined;
-	const [script, host, country] = await Promise.all([
+	const [script, host, country, rating] = await Promise.all([
 		storage.get<ScriptView>('script'),
 		storage.get<string>(HOST_KEY),
-		storage.get<string>(COUNTRY_KEY)
+		storage.get<string>(COUNTRY_KEY),
+		hostRating(storage, env)
 	]);
 	return publicGame(code, room, script?.script, listing, {
 		...(host ? { host } : {}),
 		...(country ? { country } : {}),
+		...(host && rating ? { hostRating: { rating: rating.rating, players: rating.players } } : {}),
 		...(script?.file ? { scriptFile: script.file } : {})
 	});
 }

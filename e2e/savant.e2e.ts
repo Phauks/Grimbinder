@@ -3,6 +3,7 @@ import { chooseExecution } from './execution.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { tapStartGame } from './start-game.ts';
 import { chooseRulesOnSetup, pickScript, toBoard } from './new-game.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 // The Savant information sheet (L2): one true and one false statement from the grimoire,
 // from the Savant seat's ⋯ menu (https://wiki.bloodontheclocktower.com/Savant).
@@ -266,7 +267,7 @@ test('earlier days’ Savant information sits beside today’s, which is edited 
 	await tapStartGame(page, bank.getByRole('button', { name: 'Start game', exact: true }));
 	await endNight();
 	// Day 1: nothing earlier yet. Today's lines are written in the shared text field.
-	await expect(earlier).toContainText('None');
+	await expect(earlier).toContainText('No information');
 	await savant.getByRole('button', { name: 'Write statement 1 yourself' }).tap();
 	await savant.getByRole('textbox', { name: 'Statement 1, your words' }).fill('Seat 4 is good.');
 	await savant.getByRole('button', { name: 'Write statement 2 yourself' }).tap();
@@ -307,6 +308,7 @@ test('earlier days’ Savant information sits beside today’s, which is edited 
 test('with One Day More, the Savant is given yesterday’s statements today', async ({ page }) => {
 	// Eight seats, two nights and a day: about 20s on a quiet machine, past 30s on a busy CI runner.
 	test.slow();
+	await addSpecialRules(page);
 	await page.goto('/new');
 	await pickScript(page, 'Sects & Violets');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -338,7 +340,7 @@ test('with One Day More, the Savant is given yesterday’s statements today', as
 	await endNight();
 	// Day 1: nothing held yet; today's pair is kept for tomorrow.
 	await expect(savant.getByTestId('savant-kept')).toHaveText(
-		'Today’s statements are kept for tomorrow.'
+		'We’ve kept today’s statements for tomorrow.'
 	);
 	await expect(earlier.getByTestId('savant-held')).toHaveCount(0);
 	await savant.getByRole('button', { name: 'Write statement 1 yourself' }).tap();

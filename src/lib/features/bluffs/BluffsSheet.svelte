@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -343,7 +344,7 @@
 
 {#if inline}
 	<div class="in-pane" data-testid="pane-bluffs">
-		<div class="inline">
+		<div class="inline" {@attach moreGlow}>
 			<!-- The picker names its set and count, as the sheet's title does. -->
 			{#if editing !== undefined}<h3 class="pick-title">{pickTitle(editing)}</h3>{/if}
 			{@render body()}

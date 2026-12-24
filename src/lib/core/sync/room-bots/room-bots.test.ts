@@ -27,7 +27,7 @@ describe('room bots', () => {
 
 	it('claims an open seat once seating is locked, spreading bots round the table', () => {
 		const v = view({
-			public: { seats: seats(5, { 1: 'Ann' }), today: { nominations: [], executions: [] } }
+			public: { seats: seats(5, { 1: 'Ann' }) }
 		});
 		// Seats 2 to 5 are open; the third bot takes the third of them.
 		expect(sent(v)).toEqual([{ type: 'claim-seat', seatId: 's4' }]);
@@ -38,7 +38,7 @@ describe('room bots', () => {
 		const v = view({
 			me: { memberId: 'm3', name: 'Bot 3', seatId: 's1' },
 			seatingOpen: true,
-			public: { seats: seats(5), today: { nominations: [], executions: [] } }
+			public: { seats: seats(5) }
 		});
 		const first = replies(v, { look: true }, self);
 		expect(first.send).toEqual([{ type: 'sit', onto: 's3' }]);

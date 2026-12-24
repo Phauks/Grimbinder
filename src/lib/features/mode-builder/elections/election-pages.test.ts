@@ -29,7 +29,7 @@ describe('the pages of How it plays for a game of elections', () => {
 			'power',
 			'over'
 		]);
-		expect(pagesOf('avalon', 7).ids).toEqual([
+		expect(pagesOf('dry-county', 7).ids).toEqual([
 			'setup',
 			'deal',
 			'nominate',
@@ -47,7 +47,7 @@ describe('the pages of How it plays for a game of elections', () => {
 		expect(pagesOf('crooked-council', 7).rows('deal', 'learn')['The Kingpin']).toBe(
 			'No one, with 7 players'
 		);
-		expect(pagesOf('avalon', 7).rows('deal', 'learn').Merlin).toBe('Who is Evil');
+		expect(pagesOf('dry-county', 7).rows('deal', 'learn')['The Lookout']).toBe('Who is Informants');
 	});
 
 	it('nominations and the vote give their limits', () => {
@@ -61,10 +61,10 @@ describe('the pages of How it plays for a game of elections', () => {
 		expect(council.step('vote', 'failed').line).toBe('3 failed votes in a row enact the top card');
 		expect(council.step('vote', 'elected').line).toBe('Outlaws win, after 3 Crooked law cards');
 
-		const avalon = pagesOf('avalon', 7);
-		expect(avalon.steps('nominate').map((s) => s.id)).toEqual(['leader', 'pick']);
-		expect(avalon.rows('nominate', 'pick')['Quest 4']).toBe('4 players');
-		expect(avalon.step('vote', 'failed').line).toBe('5 failed votes in a row, and Evil win');
+		const county = pagesOf('dry-county', 7);
+		expect(county.steps('nominate').map((s) => s.id)).toEqual(['leader', 'pick']);
+		expect(county.rows('nominate', 'pick')['Delivery 4']).toBe('4 players');
+		expect(county.step('vote', 'failed').line).toBe('5 failed votes in a row, and Informants win');
 	});
 
 	it('cards, powers and quests are those at this table size', () => {
@@ -77,15 +77,15 @@ describe('the pages of How it plays for a game of elections', () => {
 		]);
 		expect(pagesOf('crooked-council', 9).steps('power')).toHaveLength(5);
 
-		expect(pagesOf('avalon', 7).rows('quest', 'sinks')['Quest 4']).toBe('2 Fail');
-		expect(pagesOf('avalon', 6).rows('quest', 'sinks')['Quest 4']).toBe('1 Fail');
-		expect(pagesOf('avalon', 6).rows('quest', 'play')).toEqual({
-			Success: 'Anyone on the team',
-			Fail: 'Evil'
+		expect(pagesOf('dry-county', 7).rows('quest', 'sinks')['Delivery 4']).toBe('2 Busted');
+		expect(pagesOf('dry-county', 6).rows('quest', 'sinks')['Delivery 4']).toBe('1 Busted');
+		expect(pagesOf('dry-county', 6).rows('quest', 'play')).toEqual({
+			Delivered: 'Anyone on the team',
+			Busted: 'Informants'
 		});
 	});
 
 	it('the end gives each team its ways to win', () => {
-		expect(pagesOf('avalon', 7).step('over', 'evil').line).toBe('Win on 5');
+		expect(pagesOf('dry-county', 7).step('over', 'informant').line).toBe('Win on 5');
 	});
 });

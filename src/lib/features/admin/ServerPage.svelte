@@ -1,22 +1,23 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import { openAccount } from '#lib/features/shell/shell.ts';
+	import AdminGate from '#lib/features/account/AdminGate.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { adminStatus } from './admin-status.svelte.ts';
+	import AdminLogPanel from './AdminLogPanel.svelte';
 	import CopiesPanel from './CopiesPanel.svelte';
 	import CountsPanel from './CountsPanel.svelte';
 	import UsagePanel from './UsagePanel.svelte';
 
 	// Server, at /server (the Dec 22 app review, points 6 and 8), for admins: the anonymous
-	// counts of errors by version, and the nightly copies with a way to put back what is gone; the
-	// call data used this month and a warning when a copy fails came with the Dec 22 admin review.
+	// counts of errors by version, and the nightly copies with a way to put back what is gone. The
+	// call data used, a warning when a copy fails and what admins did came with the Dec 22 admin
+	// review, and the charts that look back with Trevor's ask for "historic data" (2026-12-23).
 	// The Worker decides who may (worker/counts.ts, worker/admin-copies.ts).
-	type Tab = 'usage' | 'copies' | 'errors';
+	type Tab = 'usage' | 'copies' | 'activity' | 'log';
 	let tab = $state<Tab>('usage');
 	/** Goes up on Refresh, which reads the open tab again. */
 	let round = $state(0);
@@ -40,17 +41,11 @@
 			onclick={() => void refresh()}
 		/>
 	{/snippet}
-	{#if account.status === 'checking'}
-		<p aria-busy="true">{t('reports.checking')}</p>
-	{:else if !account.admin}
-		<div class="none">
-			<p>{t('server.adminsOnly')}</p>
-			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-		</div>
-	{:else}
+	<AdminGate text={t('server.adminsOnly')}>
 		<Tabs
 			bind:value={tab}
 			label={t('server.title')}
+			dense
 			tabs={[
 				{ value: 'usage', label: t('server.usage') },
 				{
@@ -59,32 +54,29 @@
 					count: adminStatus.serverCount,
 					warn: true
 				},
-				{ value: 'errors', label: t('server.errors') }
+				{ value: 'activity', label: t('server.activity') },
+				{ value: 'log', label: t('server.log') }
 			]}
 		>
 			{#snippet panel(shown: Tab)}
 				<div class="panel">
 					{#key round}
-						{#if shown === 'usage'}<UsagePanel />
+						{#if !account.admin}<p aria-busy="true">{t('account.loading')}</p>
+						{:else if shown === 'usage'}<UsagePanel />
 						{:else if shown === 'copies'}<CopiesPanel />
-						{:else}<CountsPanel />{/if}
+						{:else if shown === 'activity'}<CountsPanel />
+						{:else}<AdminLogPanel />{/if}
 					{/key}
 				</div>
 			{/snippet}
 		</Tabs>
-	{/if}
+	</AdminGate>
 </Page>
 
 <style>
-	.none,
 	.panel {
 		display: grid;
 		gap: var(--space-3);
-	}
-	.none {
-		justify-items: start;
-	}
-	.panel {
 		padding-top: var(--space-3);
 	}
 </style>

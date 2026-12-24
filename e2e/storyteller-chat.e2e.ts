@@ -52,7 +52,13 @@ test('players message the Storyteller one-way at a table, and both write once th
 	await expect(words(mine, 'Can I swap seats?')).toBeVisible();
 	pane = await openPane(page, 'Chat');
 	ann = await openChat(pane, 'Ann');
+	// Each sees that the other types.
+	await mine.getByRole('textbox').fill('Also');
+	await expect(ann.getByTestId('chat-typing')).toContainText('Ann is typing');
+	await mine.getByRole('textbox').fill('');
+	await expect(ann.getByTestId('chat-typing')).toHaveCount(0);
 	await ann.getByRole('textbox').fill('After the vote');
+	await expect(mine.getByTestId('chat-typing')).toContainText('Storyteller is typing');
 	await ann.getByRole('button', { name: 'Send', exact: true }).tap();
 	await expect(words(ann, 'After the vote')).toBeVisible();
 	await closePane(page);

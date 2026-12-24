@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import type { ScriptNightRow } from '#lib/core/rules/night/script-night.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import PlayerNightOrder from '#lib/features/player/PlayerNightOrder.svelte';
 	import {
 		teamInfoEntry,
@@ -51,8 +52,8 @@
 </script>
 
 <header><NightListButton {box} /></header>
-<div class="night-pane" bind:this={box}>
-	<PlayerNightOrder {nights} storageKey="board:night" names={nightList.current === 'script'} />
+<div class="night-pane" {@attach moreGlow} bind:this={box}>
+	<PlayerNightOrder {nights} storageKey="board:night" />
 </div>
 
 <style>

@@ -9,6 +9,7 @@ import {
 	HOMEBREW_SLUG,
 	readHomebrewScripts
 } from '../src/lib/features/scripts/homebrew-scripts-api.ts';
+import { fetchOutside } from './outside-fetch.ts';
 
 const CACHE_SECONDS = 3600;
 /** The character grid is the whole wiki's: a few hundred kilobytes today. */
@@ -18,9 +19,8 @@ class UpstreamError extends Error {}
 class NotFound extends Error {}
 
 async function getText(path: string): Promise<string> {
-	const response = await fetch(`${HOMEBREW_ORIGIN}${path}`, {
+	const response = await fetchOutside(`${HOMEBREW_ORIGIN}${path}`, {
 		headers: { Accept: 'application/json' },
-		redirect: 'follow',
 		cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 	});
 	if (response.status === 404) throw new NotFound();
@@ -36,7 +36,7 @@ function parse(body: string): unknown {
 	try {
 		return JSON.parse(body);
 	} catch {
-		throw new UpstreamError('The Homebrew Wiki did not return JSON.');
+		throw new UpstreamError('The Homebrew Wiki didn’t return JSON.');
 	}
 }
 
@@ -64,11 +64,11 @@ export async function handleHomebrewScripts(url: URL): Promise<Response> {
 		const script = parse(
 			await getText(`/api/page-json?type=script&slug=${encodeURIComponent(slug)}`)
 		);
-		if (!Array.isArray(script)) throw new UpstreamError('The script is not in the script format.');
+		if (!Array.isArray(script)) throw new UpstreamError('The script isn’t in the script format.');
 		return Response.json(script, { headers });
 	} catch (e) {
 		if (e instanceof NotFound) return new Response('Not found', { status: 404 });
-		const message = e instanceof UpstreamError ? e.message : 'Could not reach the Homebrew Wiki.';
+		const message = e instanceof UpstreamError ? e.message : 'Couldn’t reach the Homebrew Wiki.';
 		console.warn('homebrew-scripts', message);
 		return Response.json({ error: message }, { status: 502 });
 	}

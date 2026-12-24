@@ -170,6 +170,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
+	'grim-games:call-setup-closed:v1': {
+		home: 'device',
+		why: 'the room whose call this device stays out of for now'
+	},
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:call-volumes:v1': {
 		home: 'device',
@@ -197,14 +201,13 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'this tab has opened the app, so a reload is not a launch'
 	},
 	'grim-games:room-setup:v1': { home: 'device', why: 'where the Room was last, on this device' },
-	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:*-game:v1': {
 		home: 'device',
 		why: 'a game played on its own screen being played (TableStore, by game id)'
 	},
 	'grim-games:*-setup:v1': {
 		home: 'device',
-		why: 'last options on this device for a game played on its own screen (TableStore)'
+		why: 'last options on this device for a game played on its own screen'
 	},
 	'grim-games:*-played-on:v1': {
 		home: 'device',
@@ -213,6 +216,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:workshop:contents:v1': {
 		home: 'device',
 		why: "how a collection's items show on this screen"
+	},
+	'grim-games:slots:v1': {
+		home: 'device',
+		why: 'which account is in use here, and whose things have the plain names (storage-slot)'
 	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },
@@ -231,6 +238,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:records-linked': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:player-names:v1': { home: 'device', why: 'a list older builds kept, removed' },
 	'grim-games:first-sign-in': { home: 'device', why: "sync's own bookkeeping" },
+	'grim-games:admin-here': {
+		home: 'device',
+		why: 'an admin was signed in here last, so admin pages show their layout while they ask'
+	},
 	'grim-games:join-tab': { home: 'device', why: 'the tab last open on Join game' },
 	'grim-games:last-game-hidden': { home: 'device', why: "Home's last game card, hidden here" },
 	'grim-games:library-closed-folders': { home: 'device', why: 'folders folded on this screen' },

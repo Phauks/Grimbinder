@@ -5,7 +5,9 @@ export const USER_TABLES = `
 		email TEXT NOT NULL,
 		created_at INTEGER NOT NULL
 	);
-	CREATE TABLE IF NOT EXISTS session (
+	-- Everyone signs in afresh (Trevor, 2026-12-23): the sessions from before then are gone.
+	DROP TABLE IF EXISTS session;
+	CREATE TABLE IF NOT EXISTS sessions (
 		id TEXT PRIMARY KEY,
 		token_hash TEXT NOT NULL UNIQUE,
 		device TEXT NOT NULL,
@@ -19,6 +21,9 @@ export const USER_TABLES = `
 	);
 	-- Sessions made without "Remember me": they end after a shorter time unused.
 	CREATE TABLE IF NOT EXISTS short_session (id TEXT PRIMARY KEY);
+	-- When someone last proved on this session that the account is theirs: by signing in, or by a
+	-- code or the password asked for again (CONFIRMED_MS).
+	CREATE TABLE IF NOT EXISTS session_confirmed (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 	-- Where each session was last used, roughly (Cloudflare's city and country; no IP).
 	CREATE TABLE IF NOT EXISTS session_place (
 		id TEXT PRIMARY KEY,
@@ -101,4 +106,15 @@ export const USER_TABLES = `
 	-- Settings profiles were removed (Trevor, 2026-11-09); one 'settings' document replaced them.
 	DELETE FROM doc_seq WHERE kind = 'settings-profile';
 	DELETE FROM doc WHERE kind = 'settings-profile';
+	-- How many times it asked the Helper in its last month of use: a count, never the words.
+	CREATE TABLE IF NOT EXISTS helper_asks (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		month TEXT NOT NULL,
+		asked INTEGER NOT NULL
+	);
 `;
+
+/** When the person said they are 18 or over; undefined while they haven't. */
+export function adultSince(sql: SqlStorage): number | undefined {
+	return sql.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult').toArray()[0]?.at;
+}

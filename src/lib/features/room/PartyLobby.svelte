@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { shownRoomCode, streamerMode } from '#lib/ui/streamer-mode.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import CopyButton from '#lib/ui/share/CopyButton.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import TableCall from '#lib/features/voice/TableCall.svelte';
@@ -27,33 +28,39 @@
 <PageSection title={t('room.party.players')} card>
 	{#snippet aside()}
 		<span class="code" data-testid="{testid}-code" aria-label={t('room.party.roomCode')}
-			>{room.code ? formatRoomCode(room.code) : ''}</span
+			>{room.code ? shownRoomCode(room.code) : ''}</span
 		>
+		<!-- Covered, the code can still be sent to those who play. -->
+		{#if streamerMode()}<CopyButton
+				label={t('share.copyCode')}
+				text={room.code}
+				failed={t('share.copyCodeFailed')}
+			/>{/if}
 	{/snippet}
 	{#if room.joined.length}
 		<ul class="joined" data-testid="{testid}-lobby">
 			{#each room.joined as name, i (i)}<li><PlayerBadge {name} /></li>{/each}
 		</ul>
 	{:else}
-		<NoneState />
+		<NoneState icon="players" text={t('none.players')} />
 	{/if}
 	<TableCall />
+	{#if room.code && !room.named}
+		<div class="name">
+			<TextField
+				label={t('room.party.yourName')}
+				value={typedName}
+				maxlength={24}
+				oninput={(v) => (typedName = v)}
+				oncommit={() => room.join(typedName)}
+				testid="{testid}-name"
+			/>
+			<Button disabled={!typedName.trim()} onclick={() => room.join(typedName)}
+				>{t('room.party.join')}</Button
+			>
+		</div>
+	{/if}
 </PageSection>
-{#if room.code && !room.named}
-	<div class="name">
-		<TextField
-			label={t('room.party.yourName')}
-			value={typedName}
-			maxlength={24}
-			oninput={(v) => (typedName = v)}
-			oncommit={() => room.join(typedName)}
-			testid="{testid}-name"
-		/>
-		<Button disabled={!typedName.trim()} onclick={() => room.join(typedName)}
-			>{t('room.party.join')}</Button
-		>
-	</div>
-{/if}
 
 <style>
 	.code {

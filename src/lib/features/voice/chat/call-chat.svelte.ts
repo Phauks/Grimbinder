@@ -12,13 +12,19 @@ import {
 	reactLine,
 	type ChatLine
 } from '#lib/core/sync/chat-lines.ts';
-import { SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
-import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import { CALL, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
+import { STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import type { VoiceCall } from '../voice-call.svelte.ts';
+import { Typists } from './typists.svelte.ts';
 import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
 
 /** Each chat keeps at most this many messages on the device. */
 const CHAT_KEPT = 200;
+
+/** The room chat's id, and the waiting room's, as in chat/conversations.ts. */
+const ROOM = 'room';
+const WAITING = 'waiting';
 
 /** What the room's view of the call says this device may write. */
 interface ChatAllowed {
@@ -64,6 +70,13 @@ export abstract class CallChat {
 	 * by the screen that has the room.
 	 */
 	desk = $state.raw<StorytellerDesk>();
+	/** It is the waiting room's call (core/sync/room-waiting.ts), not the room's own. */
+	waitingRoom = $state.raw(false);
+	/**
+	 * On the Storyteller's device while the waiting room is on: the other of the two calls, whose
+	 * chats show beside this one's.
+	 */
+	beside = $state.raw<VoiceCall>();
 	/** Private chats, the Storyteller chat among them, by the other person's speaker id. */
 	get privateChats(): Record<string, readonly ChatLine[]> {
 		return { ...this.relayedChats, ...this.desk?.chats };
@@ -79,7 +92,7 @@ export abstract class CallChat {
 	changeRefused = $state(false);
 	/**
 	 * The chat this device has open, by id, so coming back to Chat from the grim shows the same
-	 * one and a private word is never typed into Town. None yet: the first in the list.
+	 * one and a private word is never typed into Town. None: the list, or the first beside it.
 	 */
 	openChat = $state<string>();
 	/**
@@ -96,6 +109,20 @@ export abstract class CallChat {
 		return read;
 	}
 
+	/** The id of this call's own chat in the list. */
+	get #roomChat(): string {
+		return this.waitingRoom ? WAITING : ROOM;
+	}
+
+	/** Who types now, by chat id: this call's own, `spectators`, or the other's speaker id. */
+	readonly typists = new Typists((chat, stop) =>
+		this.sendChat({
+			type: 'voice-chat-typing',
+			...(chat === SPECTATORS ? { channel: SPECTATORS } : chat !== this.#roomChat && { to: chat }),
+			...(stop && { stop: true })
+		})
+	);
+
 	/** Whether the private chat with `to` is the Storyteller chat, kept by the room. */
 	#atDesk(to: string): boolean {
 		return !!this.desk && (to === STORYTELLER || this.you === STORYTELLER);
@@ -106,56 +133,62 @@ export abstract class CallChat {
 		return Object.values(this.desk?.chats ?? {}).some((lines) => lines.some((l) => l.id === id));
 	}
 
-	/** Sends a chat message to the room. */
-	protected abstract sendChat(message: VoiceClientMessage): void;
+	/** Sends a chat message to the room; false while there is no connection, and it is lost. */
+	protected abstract sendChat(message: VoiceClientMessage): boolean;
 
 	/**
 	 * Types `text` in room chat, to everyone who would hear this device speak now; `replyTo`
-	 * answers that line.
+	 * answers that line. False when it couldn't go, as for the other two.
 	 */
-	say(text: string, replyTo?: string): void {
-		this.chatRefused = false;
-		this.sendChat({ type: 'voice-chat', text, ...(replyTo && { replyTo }) });
+	say(text: string, replyTo?: string): boolean {
+		const went = this.sendChat({ type: 'voice-chat', text, ...(replyTo && { replyTo }) });
+		this.chatRefused = !went;
+		return went;
 	}
 
 	/** Types `text` in the spectators' chat, to the spectators and the Storyteller. */
-	sayToSpectators(text: string, replyTo?: string): void {
-		this.spectatorChatRefused = false;
-		this.sendChat({ type: 'voice-chat', text, channel: SPECTATORS, ...(replyTo && { replyTo }) });
+	sayToSpectators(text: string, replyTo?: string): boolean {
+		const went = this.sendChat({
+			type: 'voice-chat',
+			text,
+			channel: SPECTATORS,
+			...(replyTo && { replyTo })
+		});
+		this.spectatorChatRefused = !went;
+		return went;
 	}
 
 	/**
 	 * Sends `text` privately to `to` alone; with `consult`, a player asks the Storyteller for a
 	 * word in private.
 	 */
-	message(to: string, text: string, replyTo?: string, consult?: boolean): void {
-		this.privateRefused = false;
-		if (this.#atDesk(to)) {
-			if (!this.desk!.send(to, text, replyTo, consult)) this.privateRefused = true;
-			return;
-		}
-		this.sendChat({ type: 'voice-chat', text, to, ...(replyTo && { replyTo }) });
+	message(to: string, text: string, replyTo?: string, consult?: boolean): boolean {
+		const went = this.#atDesk(to)
+			? this.desk!.send(to, text, replyTo, consult)
+			: this.sendChat({ type: 'voice-chat', text, to, ...(replyTo && { replyTo }) });
+		this.privateRefused = !went;
+		return went;
 	}
 
 	/** Changes this device's own line `id` to say `text`, for everyone who got it. */
 	edit(id: string, text: string): void {
 		this.changeRefused = false;
 		if (this.#deskLine(id)) this.changeRefused = !this.desk!.edit(id, text);
-		else this.sendChat({ type: 'voice-chat-edit', id, text });
+		else this.changeRefused = !this.sendChat({ type: 'voice-chat-edit', id, text });
 	}
 
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	react(id: string, emoji: Reaction, on: boolean): void {
 		this.changeRefused = false;
 		if (this.#deskLine(id)) this.changeRefused = !this.desk!.react(id, emoji, on);
-		else this.sendChat({ type: 'voice-chat-react', id, emoji, on });
+		else this.changeRefused = !this.sendChat({ type: 'voice-chat-react', id, emoji, on });
 	}
 
 	/** Pins (`on`) or unpins line `id`, for everyone in its chat. */
 	pinLine(id: string, on: boolean): void {
 		this.changeRefused = false;
 		if (this.#deskLine(id)) this.changeRefused = !this.desk!.pin(id, on);
-		else this.sendChat({ type: 'voice-chat-pin', id, on });
+		else this.changeRefused = !this.sendChat({ type: 'voice-chat-pin', id, on });
 	}
 
 	/** This device has read chat `id` up to `at`, its last line's time. */
@@ -184,6 +217,21 @@ export abstract class CallChat {
 		this.relayedTo = view.privateTo ?? [];
 	}
 
+	/** Where this device's words go now (room-chat.ts chatScope). */
+	#scope: string | undefined;
+
+	/** Forgets room chat when this device's words start going somewhere else (`host`: the Storyteller's). */
+	protected chatMoved(view: VoiceView | undefined, host: boolean): void {
+		const storytellerCalls = host && (view?.call?.length ?? 0) > 0;
+		const scope = !view ? undefined : view.called || storytellerCalls ? CALL : view.here;
+		if (scope === this.#scope) return;
+		// Its first place: what came just before the room said where this is was said there.
+		const first = this.#scope === undefined;
+		this.#scope = scope;
+		this.typists.clear(ROOM);
+		if (!first && view?.communication.chatOnMove !== 'keep') this.chat = [];
+	}
+
 	/** Takes a chat message from the room; false for any other message. */
 	protected chatMessage(message: { type: string }): boolean {
 		const chat = message as VoiceServerMessage;
@@ -191,6 +239,10 @@ export abstract class CallChat {
 			case 'voice-chat': {
 				const line = chat.message;
 				const partner = this.you && privatePartner(line, this.you);
+				this.typists.remove(
+					partner || (line.scope === SPECTATORS ? SPECTATORS : this.#roomChat),
+					line.from
+				);
 				if (partner)
 					this.relayedChats = {
 						...this.relayedChats,
@@ -201,6 +253,12 @@ export abstract class CallChat {
 				else this.chat = addLine(this.chat, line, CHAT_KEPT);
 				return true;
 			}
+			case 'voice-chat-typing':
+				this.typists[chat.stop ? 'remove' : 'add'](
+					chat.chat === 'private' ? chat.from : chat.chat === ROOM ? this.#roomChat : chat.chat,
+					chat.from
+				);
+				return true;
 			case 'voice-chat-edit':
 				this.#change((lines) => editLine(lines, chat.id, chat.text, chat.at));
 				return true;

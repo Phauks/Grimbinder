@@ -7,7 +7,6 @@
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Messages from './Messages.svelte';
 	import { chatOf } from './chat-changes.ts';
@@ -46,7 +45,7 @@
 
 <svelte:window onhashchange={fromHash} />
 
-<Page title={t('messages.title')} fill={signedIn}>
+<Page title={t('messages.title')} fill={signedIn} full={signedIn}>
 	{#snippet actions()}
 		<IconButton
 			icon="add"
@@ -59,17 +58,7 @@
 		{#if signedIn}
 			<Messages bind:composing />
 		{:else}
-			<PageSection title={t('messages.signIn')} card>
-				<p class="line">{t('messages.signedOut')}</p>
-				<SignInPanel />
-			</PageSection>
+			<SignInPanel reason={t('messages.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>
-
-<style>
-	.line {
-		margin: 0;
-		color: var(--on-surface-muted);
-	}
-</style>

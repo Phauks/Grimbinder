@@ -105,3 +105,23 @@ export function recover(signal: CallSignal, now: CallCondition): CallAction {
 			return now.online ? 'rejoin' : 'wait';
 	}
 }
+
+/** A microphone or camera that lasts this long works; one that stops sooner is failing. */
+const LASTED_MS = 5000;
+
+/** How many times in a row one that stops at once is opened again. */
+const QUICK_STOPS = 3;
+
+/**
+ * How many times in a row the system has stopped this microphone or camera at once, now that one
+ * open for `openMs` stopped. A headset switched off stops it once; a failing driver stops every
+ * one it opens, and was opened again without end (45 times a second, measured 2026-12-23).
+ */
+export function quickStops(before: number, openMs: number): number {
+	return openMs < LASTED_MS ? before + 1 : 0;
+}
+
+/** Whether to open it again after `stops` quick stops in a row. */
+export function opensAgain(stops: number): boolean {
+	return stops <= QUICK_STOPS;
+}

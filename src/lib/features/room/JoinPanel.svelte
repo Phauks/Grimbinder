@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { onMount, tick, untrack, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { normaliseRoomCode, ROOM_CODE_LENGTH, scannedRoom } from '#lib/core/sync/room-code.ts';
 	import { AGES } from '#lib/core/ages.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
@@ -10,9 +11,11 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
+	import type { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
 	import { offlineHash, offlineRoomFrom, scannedScriptHash } from '#lib/features/scripts/share.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
@@ -20,11 +23,13 @@
 	import type RoomRow from './RoomRow.svelte';
 	import VoteChoice from './VoteChoice.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
 	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
+	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
@@ -104,10 +109,12 @@
 	let typed = $state('');
 	// The room's link and QR open Join game with its code filled in (Trevor, 2026-10-26), so
 	// the person picks Join as player, Grim view or Public Town.
-	// Once, as the panel opens: what is typed after is the person's own.
-	untrack(() => {
-		if (code !== undefined || !entry || typeof location === 'undefined') return;
-		const fromLink = normaliseRoomCode(location.hash.slice(1));
+	// As the panel opens, and when a room's link is pressed while it is open: what is typed
+	// after is the person's own.
+	const fromLink = $derived(
+		code === undefined && entry ? roomInJoinHash(page.url.hash) : undefined
+	);
+	$effect.pre(() => {
 		if (fromLink) typed = fromLink;
 	});
 
@@ -127,6 +134,7 @@
 	$effect(() => {
 		void playerSettings.current.avatar;
 		void playerSettings.current.frame;
+		void playerSettings.current.flags;
 		void playerSettings.current.pronouns;
 		void playerSettings.current.flavour;
 		void playerSettings.current.details;
@@ -156,9 +164,22 @@
 	// A party game (core/party), and the Room before a game, have screens of their own.
 	$effect(() => {
 		if (!view || !valid) return;
-		const to = roomPlace(view, valid);
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
-		if (to !== resolve('/join/[code]', { code: valid })) leaveWithoutAsking(() => void goto(to));
+		const here = resolve('/join/[code]', { code: valid });
+		let moved = false;
+		void roomPlace(view, valid).then((to) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
+			if (!moved && to !== here) leaveWithoutAsking(() => void goto(to));
+		});
+		return () => (moved = true);
+	});
+	// Waiting to be let in, on a screen of its own too (features/waiting-room).
+	const waits = $derived(!!player?.waiting);
+	$effect(() => {
+		if (!waits || !valid) return;
+		const to = `${resolve('/room')}#${valid}`;
+		// The code rides in the hash, which never reaches the server; the path is resolved.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		leaveWithoutAsking(() => void goto(to, { replaceState: true }));
 	});
 	const status = $derived(player?.status);
 	/** In a room (not the code form): the script, your seat and the table show. */
@@ -294,6 +315,11 @@
 		acceptRoomRules(gate.code, rules);
 		acceptingRules = false;
 		if (!gate.retry) return openRoom(gate.code);
+		openAgain();
+	}
+
+	/** Says hello again to a room that turned this phone away. */
+	function openAgain() {
 		if (player) dropRoom(player);
 		attempt++;
 	}
@@ -310,6 +336,8 @@
 		openRoom(lookup.code);
 	}
 
+	/** The Storyteller turned this phone away at the waiting room; it may ask again. */
+	const turnedAway = $derived(status === 'refused' && player?.refusedReason === 'turned-away');
 	const turnedForRules = $derived(status === 'refused' && player?.refusedReason === 'rules');
 	$effect(() => {
 		const room = valid;
@@ -325,14 +353,24 @@
 		return () => abort.abort();
 	});
 
+	// A listed game takes newcomers who are signed in: the room is asked again once they are.
+	const turnedForAccount = $derived(status === 'refused' && player?.refusedReason === 'sign-in');
+	let signIn = $state(false);
+	$effect(() => {
+		// Turned away while signed in (a sign-in that has ended): asking would join again without end.
+		if (turnedForAccount && untrack(() => account.status) !== 'signed-in') signIn = true;
+	});
+	function joinSignedIn() {
+		if (player) dropRoom(player);
+		attempt++;
+	}
+
 	// A listed game is for people 18 or over: the room asks, and joins once they say so.
 	const turnedForAge = $derived(status === 'refused' && player?.refusedReason === 'age');
 	$effect(() => {
 		if (!turnedForAge) return;
 		void ensureAdult('public-games').then((adult) => {
-			if (!adult) return;
-			if (player) dropRoom(player);
-			attempt++;
+			if (adult) openAgain();
 		});
 	});
 
@@ -361,17 +399,26 @@
 	let scanPieces = $state.raw<boolean[]>([]);
 	/** The live room an animated code's frames name, carried on to /play (2026-10-27). */
 	let scanRoom: string | undefined;
-	let frames = new QrFrameCollector();
+	let frames: QrFrameCollector | undefined;
+	/** The camera and what reads an animated code, downloaded the first time someone scans. */
+	async function loadScanner() {
+		const [scanner, { QrFrameCollector }] = await Promise.all([
+			import('#lib/ui/share/QrScanner.svelte'),
+			import('#lib/core/codes/qr-frames.ts')
+		]);
+		frames ??= new QrFrameCollector();
+		return scanner;
+	}
 	$effect(() => {
 		if (scanning) return;
 		scanProblem = '';
 		scanProgress = '';
 		scanPieces = [];
 		scanRoom = undefined;
-		frames = new QrFrameCollector();
+		frames = undefined;
 	});
 	function scanned(text: string): boolean {
-		const frame = frames.add(text);
+		const frame = frames?.add(text);
 		if (frame) scanRoom = offlineRoomFrom(text) ?? scanRoom;
 		if (frame?.kind === 'frame') {
 			scanProblem = '';
@@ -402,15 +449,16 @@
 	}
 
 	/*
-	 * One frame of an animated code, opened by a phone's own camera app (`/join#q=...`, Trevor
-	 * 2026-10-27): the scanner opens here, with that frame already in, to read the rest.
+	 * One frame of an animated code, opened by a phone's own camera app (`/join#q=...`, or
+	 * `#r=<room>&q=...` when it names the live room; Trevor, 2026-10-27): the scanner opens
+	 * here, with that frame already in, to read the rest.
 	 */
 	onMount(() => {
-		if (!entry || !location.hash.startsWith('#q=')) return;
+		if (!entry || !isCodeFrame(location.hash)) return;
 		const first = location.hash;
 		history.replaceState(history.state, '', location.pathname + location.search);
 		scanning = true;
-		void tick().then(() => scanned(first));
+		void loadScanner().then(() => scanned(first));
 	});
 
 	/**
@@ -437,16 +485,23 @@
 					? t('room.tooOld')
 					: player?.refusedReason === 'removed'
 						? t('room.removedYou')
-						: player?.refusedReason === 'sign-in'
-							? t('room.signInPublic')
-							: player?.refusedReason === 'age'
-								? t('room.adultPublic', { age: AGES['public-games'] })
-								: player?.refusedReason === 'rules'
-									? t('room.rulesToAccept')
-									: status === 'closed'
-										? t('room.closedByStoryteller')
-										: t('room.closedOrWrong')}
+						: turnedAway
+							? t('room.waiting.turnedAway')
+							: player?.refusedReason === 'sign-in'
+								? t('room.signInPublic')
+								: player?.refusedReason === 'age'
+									? t('room.adultPublic', { age: AGES['public-games'] })
+									: player?.refusedReason === 'suspended'
+										? t('room.suspendedPublic')
+										: player?.refusedReason === 'rules'
+											? t('room.rulesToAccept')
+											: player?.refusedReason === 'spectators'
+												? t('room.noSpectators')
+												: status === 'closed'
+													? t('room.closedByStoryteller')
+													: t('room.closedOrWrong')}
 		</p>
+		{#if turnedAway}<Button onclick={openAgain}>{t('room.waiting.askAgain')}</Button>{/if}
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the
 	     right (Trevor, 2026-10-28). -->
@@ -460,6 +515,7 @@
 						id="room-code"
 						bind:value={typed}
 						length={ROOM_CODE_LENGTH}
+						covered={streamerMode()}
 						group={3}
 						centred
 						large
@@ -498,7 +554,7 @@
 						{/if}
 					</section>
 					<div class="entry">
-						<Button type="submit" variant="accent" disabled={!canJoin}>
+						<Button type="submit" variant="accent" disabled={!canJoin} data-testid="join-as-player">
 							{t('room.join')}
 						</Button>
 						<!-- A camera icon, not words (Trevor, 2026-10-23). -->
@@ -546,7 +602,7 @@
 		</div>
 	</div>
 	<Dialog bind:open={scanning} title={t('share.scan')}>
-		{#if scanning}{#await import('#lib/ui/share/QrScanner.svelte') then { default: QrScanner }}<QrScanner
+		{#if scanning}{#await loadScanner() then { default: QrScanner }}<QrScanner
 					onRead={scanned}
 					problem={scanProblem}
 					progress={scanProgress}
@@ -603,6 +659,7 @@
 		offered
 	/>{/if}
 
+<SignInSheet bind:open={signIn} reason={t('room.signInPublic')} onSignedIn={joinSignedIn} />
 <LazyDialog
 	load={() => import('#lib/features/join-rules/AcceptRulesSheet.svelte')}
 	bind:open={acceptingRules}

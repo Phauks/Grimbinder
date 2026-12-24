@@ -3,18 +3,15 @@
 	import {
 		MAX_LISTING_DESCRIPTION,
 		MAX_LISTING_NAME,
-		PUBLIC_LANGUAGES,
-		PUBLIC_TAGS,
-		type PublicLanguage,
-		type PublicTag
+		type PublicLanguage
 	} from '#lib/core/sync/public-games.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { AGES } from '#lib/core/ages.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
@@ -28,8 +25,8 @@
 		type ListingDraft,
 		type StartsIn
 	} from './listing-draft.ts';
-	import { languageName, startText, tagText } from './public-game-text.ts';
-	import SignInDialog from './SignInDialog.svelte';
+	import { languageOptions, startText } from './public-game-text.ts';
+	import TagPick from './TagPick.svelte';
 	import JoinRulesEditor from '#lib/features/join-rules/JoinRulesEditor.svelte';
 	import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 
@@ -57,8 +54,16 @@
 		const current = host.listing.current;
 		// In a game, the room's own listing is what is shown.
 		if (inGame && current) {
-			const { name, description, tags, language, talk, rules } = current;
-			next.listing = { name, description, tags, language, talk, ...(rules ? { rules } : {}) };
+			const { name, description, tags, players, language, talk, rules } = current;
+			next.listing = {
+				name,
+				description,
+				tags,
+				players,
+				language,
+				talk,
+				...(rules ? { rules } : {})
+			};
 		}
 		const { rules } = next.listing;
 		draft = next;
@@ -82,6 +87,7 @@
 		if (refused === 'sign-in') toast(t('public-games.listRefusedSignIn'));
 		else if (refused === 'age')
 			toast(t('public-games.listRefusedAge', { age: AGES['public-games'] }));
+		else if (refused === 'suspended') toast(t('public-games.listRefusedSuspended'));
 		else if (refused === 'invalid') toast(t('public-games.listRefusedInvalid'));
 	});
 
@@ -94,14 +100,6 @@
 			label: startText(s === 'now' ? undefined : 60_000 * s, 0)
 		}))
 	);
-	const languageOptions = PUBLIC_LANGUAGES.map((l) => ({ value: l, label: languageName(l) }));
-
-	function toggleTag(tag: PublicTag) {
-		const tags = draft.listing.tags.includes(tag)
-			? draft.listing.tags.filter((x) => x !== tag)
-			: [...draft.listing.tags, tag];
-		draft.listing.tags = PUBLIC_TAGS.filter((x) => tags.includes(x));
-	}
 
 	async function save() {
 		if (inGame && listed && account.status !== 'signed-in') {
@@ -148,13 +146,14 @@
 				maxlength={MAX_LISTING_DESCRIPTION}
 				disabled={off}
 			/>
-			<fieldset class="tag-pick" disabled={off}>
-				<legend>{t('public-games.tags')}</legend>
-				{#each PUBLIC_TAGS as tag (tag)}<Chip
-						pressed={draft.listing.tags.includes(tag)}
-						onclick={() => toggleTag(tag)}>{tagText(tag)}</Chip
-					>{/each}
-			</fieldset>
+			<TagPick
+				players={draft.listing.players}
+				tags={draft.listing.tags}
+				legend={t('public-games.tags')}
+				disabled={off}
+				onPlayers={(p) => (draft.listing.players = p)}
+				onTags={(tags) => (draft.listing.tags = tags)}
+			/>
 		</section>
 		<section>
 			<h3>{t('public-games.table')}</h3>
@@ -168,7 +167,7 @@
 			<Select
 				label={t('public-games.language')}
 				value={draft.listing.language}
-				options={languageOptions}
+				options={languageOptions()}
 				disabled={off}
 				onChange={(v) => (draft.listing.language = v as PublicLanguage)}
 			/>
@@ -197,7 +196,7 @@
 		/>
 	{/snippet}
 </Dialog>
-<SignInDialog bind:open={signIn} />
+<SignInSheet bind:open={signIn} reason={t('public-games.signInBody')} onSignedIn={save} />
 
 <style>
 	.listed {
@@ -229,18 +228,5 @@
 	}
 	h3.rules {
 		margin-block-start: var(--space-3);
-	}
-	.tag-pick {
-		border: 0;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-	}
-	.tag-pick legend {
-		padding: 0 0 var(--space-1);
-		color: var(--on-surface-muted);
-		font-family: var(--font-heading);
 	}
 </style>

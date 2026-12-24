@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { withMotion } from './motion.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
@@ -15,6 +16,7 @@ import { pickNumber } from './number-select.ts';
 import { nameSeat } from './seat-name.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 import { takenFocus } from './overlays.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 // Character selection, the bag and the draw (ROADMAP Phase 2 Setup).
 
@@ -114,7 +116,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	// Leaving the draw before every tile is drawn asks first (Trevor, 2026-10-16).
 	const leave = page.getByRole('alertdialog', { name: 'Leave the draw?' });
 	await bar.getByRole('link', { name: 'Characters' }).tap();
-	await expect(leave).toContainText('Now: 5 of 5 tiles not yet drawn.');
+	await expect(leave).toContainText('5 of 5 tiles haven’t been drawn yet.');
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(`${board}/setup`);
 	await bar.getByRole('button', { name: 'Continue draw' }).tap();
@@ -126,7 +128,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await expect(page.getByTestId('reveal')).toBeHidden();
 	await expect(page.getByText(/\d+ left|Enter draws/)).toHaveCount(0);
 	await bar.getByRole('link', { name: 'Characters' }).tap();
-	await expect(leave).toContainText('Now: 4 of 5 tiles not yet drawn.');
+	await expect(leave).toContainText('4 of 5 tiles haven’t been drawn yet.');
 	await leave.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(`${board}/draw`);
 	await page.goBack();
@@ -147,7 +149,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await select(page, 'Monk', 'Chef');
 	await bar.getByRole('button', { name: 'Build bag' }).tap();
 	const replace = page.getByRole('alertdialog', { name: 'Replace the bag?' });
-	await expect(replace).toContainText('Now: 1 of 5 tiles drawn.');
+	await expect(replace).toContainText('1 of 5 tiles has been drawn.');
 	await replace.getByRole('button', { name: 'Cancel' }).tap();
 	await bar.getByRole('button', { name: 'Build bag' }).tap();
 	await replace.getByRole('button', { name: 'Confirm' }).tap();
@@ -294,7 +296,7 @@ test('characters can be searched by name or ability', async ({ page }) => {
 	await expect(choice(page, 'Imp')).toBeVisible();
 	await expect(choice(page, 'Chef')).toHaveAttribute('aria-pressed', 'true');
 	await search.fill('zzzz');
-	await expect(page.getByTestId('character-picker')).toHaveText('None');
+	await expect(page.getByTestId('character-picker')).toHaveText('No matches');
 });
 
 // Trevor, 2026-10-19: with Stowed Away, "the 0-2 travelers should show themselves in the
@@ -303,6 +305,7 @@ test(
 	'Stowed Away: up to 2 Travellers count in the bag, the rest for fewer players',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -783,16 +786,16 @@ test('the draw starts with no name and offers the open seats and phones', async 
 	const reveal = page.getByTestId('reveal');
 	await expect(reveal.getByTestId('reveal-player')).toHaveText('Pick your name');
 	// Bea and Cal's seats have no phone here.
-	await expect.poll(() => names(reveal)).toEqual(['Bea, No phone', 'Cal, No phone', 'Alex']);
+	await expect.poll(() => names(reveal)).toEqual(['Bea, No device', 'Cal, No device', 'Alex']);
 	// Cal drew it, so the tile goes to Cal's seat.
-	await reveal.getByRole('button', { name: 'Cal, No phone' }).tap();
+	await reveal.getByRole('button', { name: 'Cal, No device' }).tap();
 	await expect(reveal.getByTestId('reveal-player').getByTestId('player-badge')).toHaveText('Cal');
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 
 	await page.getByRole('button', { name: 'Tile 2', exact: true }).tap();
 	await expect(reveal.getByTestId('reveal-player')).toHaveText('Pick your name');
-	await expect.poll(() => names(reveal)).toEqual(['Bea, No phone', 'Alex']);
+	await expect.poll(() => names(reveal)).toEqual(['Bea, No device', 'Alex']);
 	await phoneContext.close();
 });
 
@@ -853,12 +856,12 @@ test('the names come before the token, marking shared names and phones with no n
 			'Maria',
 			'John, Another player has this name',
 			'John 2, Another player has this name',
-			'No name set on this phone'
+			'No name set on this device'
 		]);
-	await expect(reveal.getByRole('button', { name: 'No name set on this phone' })).toBeDisabled();
+	await expect(reveal.getByRole('button', { name: 'No name set on this device' })).toBeDisabled();
 	const warnings = reveal.getByTestId('reveal-name-warnings');
 	await expect(warnings).toContainText('2 players are called John');
-	await expect(warnings).toContainText('1 phone has no name yet');
+	await expect(warnings).toContainText('1 device has no name yet');
 	await expect(page.getByRole('button', { name: 'Reveal' })).toBeEnabled();
 
 	// Picked, the name and the phone's picture go in the top row; Reveal shows the token.
@@ -1183,7 +1186,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')
@@ -1199,7 +1202,7 @@ test(
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Jinx Check');
+		await expect(libraryItem(page, 'Jinx Check')).toBeVisible();
 
 		await page.goto('/new');
 		await pickScript(page, 'Jinx Check');
@@ -1230,7 +1233,7 @@ test(
 		// No Djinn line: jinxes are enough (Trevor, 2026-10-17).
 		await expect(check).not.toContainText('Djinn');
 		await expect(check).toContainText(
-			'Choirboy needs the King in play, but the King is not on the script.'
+			'Choirboy needs the King in play, but the King isn’t on the script.'
 		);
 		// The Warnings list says it once, without the swap advice it gives when the King is there.
 		await expect(check.locator('.warn li').filter({ hasText: 'swap a Townsfolk' })).toHaveCount(0);
@@ -1245,7 +1248,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste.getByLabel('Link or JSON').fill(
 			JSON.stringify([
@@ -1265,7 +1268,7 @@ test(
 			])
 		);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Custom Check');
+		await expect(libraryItem(page, 'Custom Check')).toBeVisible();
 
 		await page.goto('/new');
 		await pickScript(page, 'Custom Check');
@@ -1393,7 +1396,7 @@ test('the Bluffs step fills the Demon’s set from the good characters not in pl
 	// A fourth is refused; one of the three can come out, from its place or the list.
 	await choice(page, 'Monk').tap();
 	await expect(choice(page, 'Monk')).toHaveAttribute('aria-pressed', 'false');
-	await demon.getByRole('button', { name: 'Take out Soldier' }).tap();
+	await demon.getByRole('button', { name: 'Remove Soldier' }).tap();
 	await expect(choice(page, 'Soldier')).toHaveAttribute('aria-pressed', 'false');
 	await choice(page, 'Soldier').tap();
 	await noSidewaysScroll(page);
@@ -1587,7 +1590,7 @@ test('a Teensyville script greys out player counts above 6 but still allows them
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste
 		.getByLabel('Link or JSON')
@@ -1599,7 +1602,7 @@ test('a Teensyville script greys out player counts above 6 but still allows them
 			])
 		);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Tiny Town');
+	await expect(libraryItem(page, 'Tiny Town')).toBeVisible();
 
 	await page.goto('/new');
 	await pickScript(page, 'Tiny Town');
@@ -1884,7 +1887,7 @@ test(
 		// A lock holds against taps and Clear too (Trevor, 2026-10-22); unlocking lets it go.
 		await choice('baron').tap();
 		await expect(choice('baron')).toHaveAttribute('aria-pressed', 'true');
-		await expect(page.getByText('Unlock this character to take it out.')).toBeVisible();
+		await expect(page.getByText('Unlock this character to remove it.')).toBeVisible();
 		await page.getByRole('button', { name: 'Clear selection' }).tap();
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 		for (const id of ['baron', 'drunk']) await expect(row(id)).toHaveAttribute('data-chosen', '');
@@ -2189,7 +2192,7 @@ test(
 		await expect(choice(page, 'Harlot')).toHaveCount(0);
 
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')
@@ -2202,7 +2205,7 @@ test(
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('No Travellers');
+		await expect(libraryItem(page, 'No Travellers')).toBeVisible();
 		await selectionFor(page, 16, 'No Travellers');
 		await expect(header).toHaveAttribute('aria-expanded', 'true');
 		await expect(page.locator('li', { has: choice(page, 'Harlot') })).toContainText(

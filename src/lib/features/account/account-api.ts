@@ -2,9 +2,13 @@
  * Calls to the accounts API (`worker/account/routes.ts`). Every change is a JSON request,
  * which the Worker requires together with our own `Origin`.
  */
+import { NOTICE_SEEN_API } from './notices.ts';
+import type { RatingProgress } from '#lib/core/feedback/index.ts';
+import { HELPER_API } from '#lib/core/helper/helper.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { FILES_PATH } from './account-files.ts';
+import { ACCOUNT_HEADER } from './account-protocol.ts';
 import type {
 	ApiError,
 	DeviceSession,
@@ -12,6 +16,9 @@ import type {
 	LookupResponse,
 	ProfileDoc,
 	PutDocRequest,
+	ConfirmRequest,
+	SecondStepKey,
+	SecondStepSetUp,
 	SessionInfo,
 	SetAdultRequest,
 	StartResponse,
@@ -19,6 +26,7 @@ import type {
 	SyncResponse,
 	UserResponse
 } from './account-protocol.ts';
+import { STORYTELLER_RATING_API } from './account-protocol.ts';
 import type { AccountKey, KeyRequest, CreateKeyResponse, KeysResponse } from './account-keys.ts';
 
 const KEYS_PATH = '/api/account/keys';
@@ -27,6 +35,12 @@ const KEYS_PATH = '/api/account/keys';
 const EXPORT_PATH = '/api/account/export';
 /** An account's pictures and sounds can be 300 MB, or 5 GB with Pro. */
 const EXPORT_TIMEOUT_MS = 10 * 60_000;
+/** The Helper may take a minute over a whole game (worker/helper/adapters/). */
+const HELPER_TIMEOUT_MS = 65_000;
+const TIMEOUTS: Record<string, number> = {
+	[EXPORT_PATH]: EXPORT_TIMEOUT_MS,
+	[HELPER_API]: HELPER_TIMEOUT_MS
+};
 
 /** A failed call, with a message to show. `status` is 0 when the server couldn't be reached. */
 export class AccountApiError extends Error {
@@ -41,6 +55,25 @@ export class AccountApiError extends Error {
 	}
 }
 
+/**
+ * The account this page is in, sent with its requests: the browser may be in another by now,
+ * switched to in a different tab, and the server then answers as if signed out.
+ */
+let caller: { id?: string; refused?: () => void } = {};
+
+/** `refused` runs when the server answers that this page isn't signed in to that account. */
+export function callAs(id: string | undefined, refused: () => void): void {
+	caller = { id, refused };
+}
+
+/** `url`, a socket's, naming the account this page is in, as sockets can't send a header. */
+export function asCaller(url: string): string {
+	return caller.id ? `${url}${url.includes('?') ? '&' : '?'}as=${caller.id}` : url;
+}
+
+const callerHeader = (path: string): Record<string, string> =>
+	caller.id && !path.startsWith('/api/auth/') ? { [ACCOUNT_HEADER]: caller.id } : {};
+
 /** One call to the Worker's signed-in API; friends (`features/friends/`) uses it too. */
 export async function call<T>(
 	path: string,
@@ -53,9 +86,13 @@ export async function call<T>(
 	try {
 		({ response, body: data } = await fetchJson(path, {
 			method,
-			timeoutMs: path === EXPORT_PATH ? EXPORT_TIMEOUT_MS : undefined,
+			timeoutMs: TIMEOUTS[path],
 			credentials: 'same-origin',
-			headers: method === 'GET' ? headers : { 'Content-Type': 'application/json', ...headers },
+			headers: {
+				...callerHeader(path),
+				...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }),
+				...headers
+			},
 			body: method === 'GET' ? undefined : JSON.stringify(body ?? {})
 		}));
 	} catch {
@@ -65,6 +102,7 @@ export async function call<T>(
 		);
 	}
 	if (!response.ok) {
+		if (response.status === 401 && callerHeader(path)[ACCOUNT_HEADER]) caller.refused?.();
 		const message =
 			typeof data === 'object' && data !== null && typeof (data as ApiError).error === 'string'
 				? (data as ApiError).error
@@ -79,7 +117,8 @@ async function reachFile(hash: string, init: RequestInit = {}): Promise<Response
 		return await fetchWithTimeout(`${FILES_PATH}${hash}`, {
 			timeoutMs: SLOW_FETCH_TIMEOUT_MS,
 			credentials: 'same-origin',
-			...init
+			...init,
+			headers: { ...callerHeader(FILES_PATH), ...init.headers }
 		});
 	} catch {
 		throw new AccountApiError(t('account.api.unreachable'), 0);
@@ -92,10 +131,10 @@ const fileError = ({ status }: Response) =>
 export const accountApi = {
 	session: () => call<SessionInfo>('/api/auth/session'),
 	lookup: (email: string) => call<LookupResponse>('/api/auth/lookup', 'POST', { email }),
-	/** `username` is for the account this code makes. */
-	start: (email: string, username?: string) =>
-		call<StartResponse>('/api/auth/start', 'POST', { email, username }),
-	/** `password` becomes the account's (signing up, or replacing a forgotten one). */
+	/** `creating` is for the account this code makes; its password is only checked here. */
+	start: (email: string, creating?: { username: string; password: string }) =>
+		call<StartResponse>('/api/auth/start', 'POST', { email, ...creating }),
+	/** `password` is for the account this code makes. */
 	verifyCode: (
 		email: string,
 		code: string,
@@ -119,12 +158,21 @@ export const accountApi = {
 		call<SessionInfo>('/api/auth/password', 'POST', { email, password, remember, acceptPrivacy }),
 	verifyLink: (email: string, token: string, acceptPrivacy?: string) =>
 		call<SessionInfo>('/api/auth/verify', 'POST', { email, token, acceptPrivacy }),
-	signOut: () => call<{ ok: true }>('/api/auth/sign-out', 'POST'),
 	sessions: () =>
 		call<{ sessions: DeviceSession[] }>('/api/account/sessions').then((r) => r.sessions),
 	endSession: (id: string) =>
 		call<{ ok: true }>(`/api/account/sessions/${encodeURIComponent(id)}`, 'DELETE'),
 	endOtherSessions: () => call<{ ok: true }>('/api/account/sessions/others', 'POST'),
+	/** Whether a big change would go through now; a 403 with `ConfirmRequired` when it wouldn't. */
+	checkConfirmed: () => call<{ ok: true }>('/api/account/confirm'),
+	startConfirm: () => call<StartResponse>('/api/account/confirm/start', 'POST'),
+	confirm: (proof: ConfirmRequest) => call<{ ok: true }>('/api/account/confirm', 'POST', proof),
+	/** A new key for an authenticator app; the one in use stays until `finishSecondStep`. */
+	startSecondStep: () => call<SecondStepKey>('/api/account/second-step/start', 'POST'),
+	finishSecondStep: (code: string) =>
+		call<SecondStepSetUp>('/api/account/second-step/finish', 'POST', { code }),
+	enterSecondStep: (code: string) =>
+		call<{ ok: true }>('/api/account/second-step/enter', 'POST', { code }),
 	startEmailChange: (email: string) =>
 		call<StartResponse>('/api/account/email/start', 'POST', { email }),
 	verifyEmailChange: (email: string, code: string) =>
@@ -133,10 +181,13 @@ export const accountApi = {
 		call<UserResponse>('/api/account/username', 'PUT', { username }).then((r) => r.user),
 	setIcon: (icon: string | null) =>
 		call<UserResponse>('/api/account/icon', 'PUT', { icon }).then((r) => r.user),
+	noticeSeen: (id: number) =>
+		call<UserResponse>(NOTICE_SEEN_API, 'POST', { id }).then((r) => r.user),
 	setAdult: (adult: boolean) =>
 		call<UserResponse>('/api/account/adult', 'PUT', { adult } satisfies SetAdultRequest).then(
 			(r) => r.user
 		),
+	ratingProgress: () => call<RatingProgress>(STORYTELLER_RATING_API),
 	setPassword: (password: string) =>
 		call<UserResponse>('/api/account/password', 'PUT', { password }).then((r) => r.user),
 	/** Everything stored for the account, for "Download my data". */

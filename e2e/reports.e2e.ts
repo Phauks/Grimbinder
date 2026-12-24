@@ -1,17 +1,17 @@
+import { itemAction } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { newUsername } from './sign-in.ts';
-import { APP_NAME } from '../src/lib/core/brand.ts';
+import { accountMade, newUsername } from './sign-in.ts';
 import { pickScript, toBoard } from './new-game.ts';
-import { menuButton, theMenu } from './shell.ts';
-import { openFilter } from './tables.ts';
+import { goTo, menuAt, openFeedback, openMenu } from './shell.ts';
+import { crampedTables, openFilter } from './tables.ts';
 
 test('a report sent from the menu reaches the inbox, where it can be triaged and deleted', async ({
 	page
 }, testInfo) => {
 	const title = `Enhancement ${Date.now()}`;
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	await openFeedback(page);
 	const form = page.getByRole('dialog', { name: 'Report' });
 
 	// Nothing is sent until Send, which waits for a title and a description.
@@ -35,11 +35,14 @@ test('a report sent from the menu reaches the inbox, where it can be triaged and
 	await expect(page.getByRole('button', { name: 'Refresh' })).toBeDisabled();
 	await expect(page.getByRole('button', { name: 'Admins' })).toBeHidden();
 	await expect(page.getByLabel('Admin key')).toHaveCount(0);
-	await page.getByRole('main').getByRole('button', { name: 'Sign in' }).tap();
-	await expect(page).toHaveURL(/\/account$/);
+	await expect(page.getByText('Sign in to read reports.')).toBeVisible();
 	await signIn(page, listedAdmin(testInfo, 1));
 	await page.goto('/reports');
 
+	// An admin starts on Safety while any wait there, as other tests' reports may.
+	const tabs = page.getByRole('tablist', { name: 'Which reports' });
+	const feedback = tabs.getByRole('tab', { name: /^Feedback/ });
+	await feedback.tap();
 	// One table: every column filters (Trevor, 2026-10-18); a tap anywhere on a row opens it.
 	const table = page.getByTestId('reports');
 	const row = table.locator('tr', { hasText: title });
@@ -72,12 +75,12 @@ test('a report sent from the menu reaches the inbox, where it can be triaged and
 
 	// Still an admin after a reload, with no filter on again.
 	await page.reload();
+	await feedback.tap();
+	await expect(table).toBeVisible();
 	await expect(table.getByRole('button', { name: 'Filters (1 set)' })).toHaveCount(0);
 
 	// Trevor, 2026-11-16: a second screen for finished reports, "closed, not finished". Done
-	// moves it from the Open tab to Closed; delete confirms first.
-	const tabs = page.getByRole('tablist', { name: 'Open or closed reports' });
-	await expect(tabs.getByRole('tab', { name: /^Open/ })).toHaveAttribute('aria-selected', 'true');
+	// moves it from its tab to Closed; delete confirms first.
 	await row.getByRole('button', { name: title }).tap();
 	await report.getByRole('combobox', { name: 'Status' }).tap();
 	await page.getByRole('option', { name: 'Done' }).tap();
@@ -102,16 +105,75 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 }, testInfo) => {
 	// Admin is inherent by user type (Trevor, 2026-10-22): no Admins list, no Only mine.
 	await signIn(page, listedAdmin(testInfo, 2));
-	await expect(page.getByTestId('account-type')).toHaveText('Admin');
+	await expect(page.getByTestId('account-type')).toHaveText('Admin, Free Forever');
 	// Admins have Reports in the menu (Trevor, 2026-10-18).
-	await menuButton(page).tap();
-	await page.getByRole('dialog', { name: APP_NAME }).getByRole('link', { name: 'Reports' }).tap();
+	await goTo(page, 'Admin', 'Reports');
 	await expect(page).toHaveURL(/\/reports$/);
 	await expect(page.getByTestId('reports')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Admins' })).toHaveCount(0);
 	await expect(page.getByText('Only mine', { exact: true })).toHaveCount(0);
 	// The old admin list API is gone.
 	expect((await page.request.get('/api/reports/admins')).status()).toBe(404);
+});
+
+// Trevor picked it from the admin review (2026-12-22): safety reports apart, with the time left and
+// what each is about.
+test('a report of harm waits on Safety with its time left, and opens the account it is about', async ({
+	page
+}, testInfo) => {
+	const username = newUsername();
+	await page.goto('/account');
+	await accountMade(page, `reported-${Date.now()}@example.com`, username);
+	await signIn(page, listedAdmin(testInfo, 3));
+	const title = `Harm ${Date.now()}`;
+	const sent = await page.request.post('/api/reports', {
+		data: {
+			kind: 'removal',
+			rule: 'intimate',
+			title,
+			body: 'A picture of me',
+			about: { kind: 'account', id: username }
+		}
+	});
+	const { id } = (await sent.json()) as { id: number };
+
+	await page.goto('/reports');
+	const tabs = page.getByRole('tablist', { name: 'Which reports' });
+	await expect(tabs.getByRole('tab', { name: /^Safety/ })).toHaveAttribute('aria-selected', 'true');
+	const row = page.getByTestId('reports').locator('tr', { hasText: title });
+	await expect(row).toContainText(`Account: ${username}`);
+	await expect(row).toContainText('47 hours');
+	expect(await crampedTables(page)).toEqual([]);
+	await tabs.getByRole('tab', { name: /^Feedback/ }).tap();
+	expect(await crampedTables(page)).toEqual([]);
+
+	// A tab picked while the list is still on its way stays picked once it arrives.
+	let release = () => {};
+	const held = new Promise<void>((done) => (release = done));
+	await page.route('**/api/reports', async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.reload();
+	await tabs.getByRole('tab', { name: /^Feedback/ }).tap();
+	release();
+	await expect(tabs.getByRole('tab', { name: /^Safety/ })).toContainText(/[1-9]/);
+	await expect(tabs.getByRole('tab', { name: /^Feedback/ })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	const menu = await menuAt(page, 'Admin');
+	await expect(menu.getByTestId('reports-count')).toHaveText(/[1-9]/);
+
+	// The link in the admins' email opens the report, and it opens the account.
+	await page.goto('/');
+	await page.goto(`/reports#${id}`);
+	const report = page.getByRole('dialog', { name: new RegExp(title) });
+	await expect(report).toContainText('Intimate pictures without consent');
+	const about = report.getByTestId('report-about');
+	await expect(about).toContainText('No earlier reports');
+	await about.getByRole('link', { name: 'Account' }).tap();
+	await expect(page.getByTestId('admin-account-username')).toHaveText(username);
 });
 
 test('a signed-in account that is not an admin reads reports but cannot triage them', async ({
@@ -124,7 +186,7 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 	const title = `Signed in ${Date.now()}`;
 	await signIn(page, sender, username);
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	await openFeedback(page);
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
 	await form.getByRole('textbox', { name: 'Description' }).fill('The bag forgets the Drunk.');
@@ -137,12 +199,10 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 	const other = await browser.newContext();
 	const reader = await other.newPage();
 	await signIn(reader, `reader-${Date.now()}@example.com`);
-	await expect(reader.getByTestId('account-type')).toHaveText('User');
-	await menuButton(reader).tap();
-	const menu = reader.getByRole('dialog', { name: APP_NAME });
-	await expect(menu.getByRole('link', { name: 'Library' })).toBeVisible();
-	await expect(menu.getByRole('link', { name: 'Reports' })).toHaveCount(0);
-	await expect(menu.getByRole('list', { name: 'Admin' })).toHaveCount(0);
+	await expect(reader.getByTestId('account-type')).toHaveText('Free Forever');
+	const menu = await openMenu(reader);
+	await expect(menu.getByRole('tab', { name: 'You' })).toBeVisible();
+	await expect(menu.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	await reader.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 	await reader.getByRole('button', { name: 'Reports', exact: true }).tap();
@@ -195,7 +255,7 @@ test('a report sent from the board carries its script, for its sender and the ad
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	await openFeedback(page);
 
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
@@ -230,7 +290,7 @@ test('a report sent mid-game can carry the game, which opens as a copy to step t
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 	const sentFrom = page.url();
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	await openFeedback(page);
 
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
@@ -272,7 +332,7 @@ test('the Library script popup has Submit feedback, and the player view reports 
 		buffer: Buffer.from(JSON.stringify(script))
 	});
 	const pane = page.getByRole('dialog', { name: 'Storm Front' });
-	const report = pane.getByRole('button', { name: 'Submit feedback' });
+	const report = await itemAction(pane, 'Submit feedback');
 	expect((await report.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await report.tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
@@ -290,18 +350,21 @@ test('the Library script popup has Submit feedback, and the player view reports 
 	await expect(page.getByRole('main').getByRole('button', { name: 'Submit feedback' })).toHaveCount(
 		0
 	);
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	await openFeedback(page);
 	await form.getByRole('button', { name: 'Metadata' }).tap();
 	await expect(form.getByTestId('report-script')).toHaveText('Storm Front');
 });
 
-test('reports copy and download as Markdown, to hand off', async ({ page, context }) => {
+test('reports copy and download as Markdown, to hand off @data-check', async ({
+	page,
+	context
+}) => {
 	// Trevor, 2026-10-27: export reports to hand them off; "Just copy" and download.
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	const title = `Export ${Date.now()}`;
 	await signIn(page, `export-${Date.now()}@example.com`);
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	await openFeedback(page);
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
 	await form.getByRole('textbox', { name: 'Description' }).fill('The bag forgets the Drunk.');

@@ -42,7 +42,7 @@
 	}
 </script>
 
-<Page {title} wide fill>
+<Page {title} wide fill full={!!room}>
 	{#snippet subtitle()}
 		<span class="crumbs"
 			><a href={resolve('/room-map')} data-way-back>{t('room.rooms.title')}</a>
@@ -68,7 +68,7 @@
 			<RoomMapEditor {room} onchange={change} />
 		{/key}
 	{:else}
-		<NoneState />
+		<NoneState icon="roomMap" text={t('none.rooms')} />
 	{/if}
 </Page>
 

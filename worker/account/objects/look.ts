@@ -11,6 +11,8 @@ import type { AccountFiles } from './files.ts';
 /** Its look, and its picture's revision, which its link carries so a new picture has a new link. */
 export interface AccountLook extends SharedLook {
 	picture?: number;
+	/** It said it is 18 or over, which showing its links or flags to everyone needs (core/ages.ts). */
+	adult: boolean;
 }
 
 /** The picture as a page may draw it. */
@@ -43,15 +45,22 @@ function profileDoc(sql: SqlStorage): LookDoc | undefined {
 		.toArray()[0];
 }
 
-export function readLook(sql: SqlStorage): AccountLook {
+/** Whether its Profile shows its Storyteller rating to everyone (Trevor, 2026-12-23). */
+export function sharesRating(sql: SqlStorage): boolean {
+	const row = profileDoc(sql);
+	const item = row && (JSON.parse(row.body) as { item?: { shareRating?: unknown } } | null)?.item;
+	return item?.shareRating === true;
+}
+
+export function readLook(sql: SqlStorage, adult: boolean): AccountLook {
 	const row = profileDoc(sql);
 	const item = row && (JSON.parse(row.body) as { item?: unknown } | null)?.item;
 	const picture = pictureDoc(sql)?.rev;
-	return { ...readSharedLook(item), ...(picture === undefined ? {} : { picture }) };
+	return { ...readSharedLook(item), adult, ...(picture === undefined ? {} : { picture }) };
 }
 
 /** What a person wrote in their Profile (features/player/player-settings.svelte.ts). */
-const WRITTEN = ['pronouns', 'flavour', 'details'] as const;
+const WRITTEN = ['pronouns', 'flavour', 'details', 'links', 'flags'] as const;
 
 /** A document to save again without what someone put in it; deleted when `body` is absent. */
 export interface ClearedDoc {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { seatsInOrder, type SeatId } from '#lib/core/model/index.ts';
@@ -23,6 +24,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import WaitingSection from '#lib/features/waiting-room/WaitingSection.svelte';
 	import GiveSeatDialog from './GiveSeatDialog.svelte';
 	import GrimViewSwitch from './GrimViewSwitch.svelte';
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
@@ -200,7 +202,9 @@
 
 {#snippet show()}<ShowRolesButton {game} />{/snippet}
 
-<div class="players-room" data-testid="players-room">
+<div class="players-room" {@attach moreGlow} data-testid="players-room">
+	<!-- Who waits to come in, above everyone who is (Trevor, 2026-12-23). -->
+	{#if host.code && !viewOnly}<WaitingSection />{/if}
 	<!-- Pill sections, as the rest of the pane (Trevor, 2026-11-17); a closed one counts what
 	     it holds (Trevor, 2026-11-01). -->
 	<Collapsible
@@ -211,7 +215,7 @@
 		aside={show}
 	>
 		{#if players.length === 0}
-			<NoneState />
+			<NoneState icon="players" text={t('none.players')} />
 		{:else}
 			<ul class="list" aria-label={t('room.players.title')} bind:this={list}>
 				{#each players as entry (entry.key)}{@render row(entry)}{/each}
@@ -230,7 +234,7 @@
 	>
 		<div data-testid="room-spectators">
 			{#if spectators.length === 0}
-				<NoneState />
+				<NoneState icon="watchers" text={t('none.spectators')} />
 			{:else}
 				<ul class="list" aria-label={t('room.spectators')}>
 					{#each spectators as entry (entry.key)}{@render row(entry)}{/each}
@@ -264,6 +268,7 @@
 					avatar={entry.member.avatar ?? 'initials'}
 					picture={pictureOf(entry.member)}
 					frame={entry.member.frame}
+					flags={entry.member.flags}
 					words={wordsOf(entry.member)}
 					friend={host.code && entry.seatId ? { code: host.code, seatId: entry.seatId } : undefined}
 				/>{/if}

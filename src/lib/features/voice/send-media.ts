@@ -2,6 +2,7 @@
 import { cameraCodecs } from '#lib/core/sync/camera-codec.ts';
 import type { LocalTrack } from '#lib/core/sync/room-voice-protocol.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
+import { CAMERA, SPARE } from '#lib/core/sync/room-voice-pulls.ts';
 import { PICTURES, scaleTo } from './call-pictures.ts';
 
 /** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
@@ -56,8 +57,9 @@ export interface Sending {
 }
 
 /**
- * Adds this device's streams to `pc`, before its offer. A place for the camera is always made,
- * so it can be turned on later without a new offer, unless this browser can't send one.
+ * Adds this device's streams to `pc`, before its offer. A place for each picture of the camera is
+ * always made, so it can be turned on later without a new offer; the large picture's never sends
+ * from the start (sent-camera.ts), and neither does the spare one.
  */
 export function sendMedia(
 	pc: RTCPeerConnection,
@@ -66,12 +68,15 @@ export function sendMedia(
 ): Sending {
 	const voice = pc.addTransceiver(audio ?? 'audio', {
 		direction: 'sendonly',
-		sendEncodings: [{ maxBitrate: VOICE_BITRATE }]
+		// Voices first: on a slow upload with an enlarged face this took what arrives from about
+		// 2 s late to about half a second (measured in Chromium, 2026-12-24).
+		sendEncodings: [{ maxBitrate: VOICE_BITRATE, networkPriority: 'high' }]
 	});
 	const codecs = codecsHere();
-	const pictures = (codecs.length ? PICTURES : []).map((picture, i) => {
-		const track = trackFor(video, i);
-		const t = pc.addTransceiver(track ?? 'video', {
+	const spare = pc.addTransceiver('audio', { direction: 'sendonly' });
+	const pictures = (codecs.length ? PICTURES : []).map((picture) => {
+		const small = picture.name === CAMERA.small;
+		const t = pc.addTransceiver((small && video) || 'video', {
 			direction: 'sendonly',
 			sendEncodings: [
 				{
@@ -81,27 +86,39 @@ export function sendMedia(
 				}
 			]
 		});
-		keepCopy(t.sender, track, i);
 		t.setCodecPreferences(codecs);
 		return { name: picture.name, t };
 	});
 	return {
-		senders: { audio: [voice.sender], video: pictures.map(({ t }) => t.sender) },
+		senders: {
+			audio: [voice.sender],
+			video: pictures.map(({ t }) => t.sender)
+		},
 		tracks: () => [
-			{ mid: voice.mid ?? '', name: 'mic', kind: 'audio' },
-			...pictures.map(({ name, t }) => ({ mid: t.mid ?? '', name, kind: 'video' as const }))
+			placeOf(voice, 'mic', 'audio'),
+			...pictures.map(({ name, t }) => placeOf(t, name, 'video')),
+			placeOf(spare, SPARE, 'audio')
 		]
 	};
 }
 
-/** Sends `track` from every sender, a copy from each after the first, or nothing at all. */
+/** What the room is told of one stream: where it is, and `idle` while it sends nothing. */
+function placeOf({ mid, sender }: RTCRtpTransceiver, name: string, kind: MediaKind): LocalTrack {
+	return { mid: mid ?? '', name, kind, ...(!sender.track && { idle: true as const }) };
+}
+
+/**
+ * Sends `track` from the first sender, or nothing at all; with `large`, a copy from each sender
+ * after it too.
+ */
 export async function sendFrom(
 	senders: readonly RTCRtpSender[],
-	track: MediaStreamTrack | null
+	track: MediaStreamTrack | null,
+	large = false
 ): Promise<void> {
 	await Promise.all(
 		senders.map(async (sender, i) => {
-			const sent = trackFor(track, i);
+			const sent = i && !large ? null : trackFor(track, i);
 			try {
 				await sender.replaceTrack(sent);
 			} catch (error) {

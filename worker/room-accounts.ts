@@ -10,6 +10,8 @@ import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { feedbackView } from '../src/lib/core/sync/room-feedback.ts';
 import type { GameLedgerEnv } from './game-ledger.ts';
 import { rateScript } from './script-ratings.ts';
+import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
+import { rateStorytellers } from './storyteller-ratings.ts';
 import { gamePlayers, type GamePlayer } from '../src/lib/features/friends/friend-rules.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { getUser } from './account/routes.ts';
@@ -48,7 +50,7 @@ export async function notePresence(
 	if (!accountId || !code) return;
 	const book = friendBook(env, accountId);
 	if (joined) return book.joinedRoom(code, Date.now());
-	const still = ctx.getWebSockets(`${TAG_PREFIX}${accountId}`).some((socket) => {
+	const still = accountSockets(ctx, accountId).some((socket) => {
 		const role = (socket.deserializeAttachment() as { role?: string } | null)?.role;
 		return (
 			socket !== ws &&
@@ -59,6 +61,10 @@ export async function notePresence(
 	if (!still) await book.leftRoom(code);
 }
 
+/** Every socket in the room signed in to `accountId`. */
+export const accountSockets = (ctx: DurableObjectState, accountId: string): WebSocket[] =>
+	ctx.getWebSockets(`${TAG_PREFIX}${accountId}`);
+
 /** A player's phone still connected, as `role` says on its socket. */
 function openPlayer(socket: WebSocket): boolean {
 	const role = (socket.deserializeAttachment() as { role?: string } | null)?.role;
@@ -67,7 +73,7 @@ function openPlayer(socket: WebSocket): boolean {
 
 /** The phones in the room now, as players, signed in to `accountId` (plan F14). */
 export function accountPhones(ctx: DurableObjectState, accountId: string): WebSocket[] {
-	return ctx.getWebSockets(`${TAG_PREFIX}${accountId}`).filter(openPlayer);
+	return accountSockets(ctx, accountId).filter(openPlayer);
 }
 
 /** The accounts with a player's phone in the room now, not just once (plan F14). */
@@ -122,7 +128,8 @@ export async function restartStorytellers(ctx: DurableObjectState): Promise<void
 /**
  * Players' feedback on the ended game goes to every Storyteller account in the room, which
  * keeps it with the game for every device signed in to it, and its ratings and accolade counts
- * go to the script's public rating (script-ratings.ts). Sent again on each feedback message;
+ * go to the script's public rating (script-ratings.ts) and the Storyteller's own
+ * (storyteller-ratings.ts). Sent again on each feedback message;
  * each keeps only what is new. Who sent anonymous feedback is never in it (`feedbackView`).
  */
 export async function keepFeedback(
@@ -134,6 +141,7 @@ export async function keepFeedback(
 	const gameId = room.ended?.gameId;
 	if (!gameId || !room.feedback?.length) return;
 	const accountIds = (await ctx.storage.get<string[]>(STORYTELLERS_KEY)) ?? [];
+	const members = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
 	const entries = room.feedback.map((f) => feedbackView(room, f));
 	await Promise.all([
 		...accountIds.map((id) =>
@@ -141,7 +149,8 @@ export async function keepFeedback(
 				.addFeedback(gameId, entries, now)
 				.catch(() => {})
 		),
-		rateScript(ctx.storage, env, room, accountIds, now).catch(() => {})
+		rateScript(ctx.storage, env, room, accountIds, now).catch(() => {}),
+		rateStorytellers(env, room, members, accountIds, now).catch(() => {})
 	]);
 }
 
@@ -186,6 +195,24 @@ export async function seatAccount(
 	const accountId = 'storyteller' in target ? accounts[HOST] : member && accounts[member.memberId];
 	if (!accountId) return undefined;
 	return accountId === requester ? 'self' : accountId;
+}
+
+/**
+ * The account a report about this room is about (report-about.ts): its Storyteller's, or that
+ * of `person` in it (a seat, a member id or `STORYTELLER`), whom only someone in the room may name.
+ */
+export async function reportedAccount(
+	ctx: DurableObjectState,
+	room: RoomState,
+	requester: string | undefined,
+	person: string | undefined
+): Promise<string | undefined> {
+	const accounts = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
+	if (person === undefined) return accounts[HOST];
+	if (!requester || !Object.values(accounts).includes(requester)) return undefined;
+	if (person === STORYTELLER) return accounts[HOST];
+	const member = room.members.find((m) => m.memberId === person || m.seatId === person);
+	return member && accounts[member.memberId];
 }
 
 /** Carries the account from the app Worker to the room; never trusted from the browser. */

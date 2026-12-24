@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import {
 		mentionChoices,
 		mentionQuery,
@@ -86,7 +87,12 @@
 
 <div class="composer">
 	{#if choices.length}
-		<ul class="mentions" aria-label={t('voice.chat.mention')} data-testid="chat-mentions">
+		<ul
+			class="mentions"
+			{@attach moreGlow}
+			aria-label={t('voice.chat.mention')}
+			data-testid="chat-mentions"
+		>
 			{#each choices as person (person.id)}
 				<li>
 					<button type="button" class="person" onclick={() => mention(person.name)}

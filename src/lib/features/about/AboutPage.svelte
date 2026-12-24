@@ -1,19 +1,31 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { buildInfo as info } from '#lib/build-info.ts';
 	import { REPOSITORY_URL, shortCommit } from '#lib/features/about/report-issue.ts';
 	import AppName from '#lib/features/shell/AppName.svelte';
+	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import UpdateChanges from '#lib/features/about/UpdateChanges.svelte';
 	import { updateCheck } from '#lib/features/about/update-check.svelte.ts';
 	import DiagnosticsPanel from '#lib/features/errors/DiagnosticsPanel.svelte';
 	import DiagnosticsActions from '#lib/features/errors/DiagnosticsActions.svelte';
+	import { reportWithDiagnostics } from '#lib/features/errors/report-with-diagnostics.ts';
+	import FactList, { type Fact } from '#lib/ui/layout/FactList.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import { ADVANCED_KEY } from './about-advanced.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+
+	const does = $derived<Fact[]>([
+		{ icon: 'players', name: t('about.does.where'), text: t('about.does.where.text') },
+		{ icon: 'night', name: t('about.does.host'), text: t('about.does.host.text') },
+		{ icon: 'buildMode', name: t('about.does.make'), text: t('about.does.make.text') },
+		{ icon: 'account', name: t('about.does.free'), text: t('about.does.free.text') },
+		{ icon: 'download', name: t('about.does.offline'), text: t('about.does.offline.text') }
+	]);
 
 	const RESULT = {
 		idle: '',
@@ -24,9 +36,12 @@
 		failed: 'shell.updateCheckFailed',
 		unsupported: 'shell.updateUnsupported'
 	} as const;
-	// A waiting build that is no update (update-check.svelte.ts `offered`) reads as up to date.
+	// A build waiting to be taken says so, whoever found it; one that is no update
+	// (update-check.svelte.ts `offered`) reads as up to date.
 	const result = $derived(
-		RESULT[updateCheck.result === 'ready' && !updateCheck.offered ? 'current' : updateCheck.result]
+		updateCheck.offered
+			? RESULT.ready
+			: RESULT[updateCheck.result === 'ready' ? 'current' : updateCheck.result]
 	);
 
 	// What the waiting build changed, here as on the update card, so About need not be left to
@@ -70,111 +85,195 @@
 </script>
 
 <!-- The one About in the app: its own page in the menu's App group, since it holds no settings
-     (2026-10-23; it was a Settings section before). -->
+     (2026-10-23; it was a Settings section before). What the app is and does comes first, then
+     the version, contact and links beside it (Trevor, 2026-12-23: option A, "Front page"). -->
 <Page title={t('shell.about')}>
-	<!-- The app's logo, then what the app is under it (Trevor, 2026-11-16). -->
-	<div class="logo"><AppName /></div>
-	<p>{t('shell.aboutIntro')}</p>
-	<dl>
-		<dt>{t('shell.aboutVersion')}</dt>
-		<!-- Check for updates sits small beside the version, with when it last checked and the
-	     result on the same line, cut off rather than wrapped so nothing moves (Trevor, 2026-10-18). -->
-		<dd class="version">
-			<span>{info.version}</span>
-			<IconButton
-				icon="refresh"
-				label={t('shell.checkUpdates')}
-				disabled={updateCheck.result === 'checking' || updateCheck.result === 'downloading'}
-				onclick={() => void updateCheck.check()}
-			/>
-			<span class="result" role="status" data-testid="update-check-result">{status}</span>
-			<!-- Once a build is ready, Update moves onto it here too (Trevor, 2026-10-19). It takes the
-		     end of the same line, as tall as the check button, so only the status text gets shorter. -->
-			{#if updateCheck.offered}
-				<IconButton
-					icon="history"
-					label={t('shell.whatChanged')}
-					disabled={!updateCheck.changes}
-					onclick={() => (changesOpen = true)}
-				/>
-				<Button
-					variant="accent"
-					data-testid="update-refresh"
-					onclick={() => void updateCheck.refresh()}>{t('shell.updateRefresh')}</Button
+	<div class="front">
+		<div class="logo"><AppName /></div>
+		<div class="intro">
+			<p class="lead">{t('about.intro')}</p>
+			<div class="row">
+				<Button variant="accent" icon="preview" href={resolve('/features')}
+					>{t('about.features')}</Button
 				>
-			{/if}
-		</dd>
-		<dt>{t('shell.aboutCommit')}</dt>
-		<dd>
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-			<a href="{REPOSITORY_URL}/commit/{info.commit}" target="_blank" rel="noopener"
-				>{shortCommit(info)}</a
-			>
-		</dd>
-	</dl>
+				<Button icon="faq" href={resolve('/faq')}>{t('about.questions')}</Button>
+			</div>
+		</div>
+	</div>
+	<Panel>
+		<PageSection title={t('about.does')} card><FactList facts={does} /></PageSection>
+		{#snippet second()}
+			<PageSection title={t('about.version')} card>
+				<div class="version">
+					<!-- The day first: the number stays the same from one update to the next. -->
+					<p class="updated">
+						{t('about.updated', {
+							date: intl.date(Date.parse(info.builtAt), { dateStyle: 'long' })
+						})}
+					</p>
+					<p class="muted">
+						{t('about.number', { version: info.version })} ·
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a href="{REPOSITORY_URL}/commit/{info.commit}" target="_blank" rel="noopener"
+							>{shortCommit(info)}</a
+						>
+					</p>
+					<!-- Check for updates becomes Update now in its place while a build waits, as in the
+					     menu, and What's new then shows that build's changes. Each keeps its width, so
+					     nothing moves. -->
+					<div class="actions">
+						{#if updateCheck.offered}
+							<Button
+								variant="accent"
+								icon="refresh"
+								data-testid="update-refresh"
+								onclick={() => void updateCheck.refresh()}>{t('shell.updateNow')}</Button
+							>
+						{:else}
+							<Button
+								icon="refresh"
+								data-testid="check-updates"
+								disabled={updateCheck.result === 'checking' || updateCheck.result === 'downloading'}
+								onclick={() => void updateCheck.check()}>{t('shell.checkUpdates')}</Button
+							>
+						{/if}
+						{#if updateCheck.offered && updateCheck.changes}
+							<Button variant="quiet" icon="changes" onclick={() => (changesOpen = true)}
+								>{t('about.whatsNew')}</Button
+							>
+						{:else}
+							<Button variant="quiet" icon="changes" href={resolve('/changelog')}
+								>{t('about.whatsNew')}</Button
+							>
+						{/if}
+					</div>
+					<!-- When it last checked and the result, on a line kept free for them and cut off
+					     rather than wrapped, so nothing moves (Trevor, 2026-10-18). -->
+					<p class="result" role="status" data-testid="update-check-result">{status}</p>
+				</div>
+			</PageSection>
+			<PageSection title={t('about.contact')} card>
+				<p>{t('about.contact.text')}</p>
+				<div class="row">
+					<Button icon="report" onclick={() => void reportWithDiagnostics()}
+						>{t('shell.submitFeedback')}</Button
+					>
+					<span class="link"><SupportEmail /></span>
+				</div>
+			</PageSection>
+			<PageSection title={t('about.more')} card>
+				<ul class="links">
+					<li class="link"><a href={resolve('/credits')}>{t('shell.credits')}</a></li>
+					<li class="link"><a href={resolve('/privacy')}>{t('shell.privacy')}</a></li>
+					<li class="link"><a href={resolve('/terms')}>{t('shell.terms')}</a></li>
+					<li class="link"><a href={resolve('/security')}>{t('shell.security')}</a></li>
+					<li class="link"><a href={resolve('/ages')}>{t('shell.ages')}</a></li>
+				</ul>
+			</PageSection>
+		{/snippet}
+	</Panel>
 	{#if updateCheck.changes}
 		<Dialog bind:open={changesOpen} title={t('shell.whatChanged')}>
 			<UpdateChanges changes={updateCheck.changes} />
 		</Dialog>
 	{/if}
 	<!-- Diagnostics, closed beneath About (Trevor, 2026-10-18); the version and commit show once,
-     above, though the copied diagnostics still carry them. /diagnostics opens it. -->
-	<PageSection
-		title={t('shell.aboutAdvanced')}
-		collapsible
-		storageKey={ADVANCED_KEY}
-		defaultOpen={false}
-	>
+	     above, though the copied diagnostics still carry them. /diagnostics opens it. -->
+	<PageSection title={t('about.details')} collapsible storageKey={ADVANCED_KEY} defaultOpen={false}>
 		{#snippet aside()}<DiagnosticsActions />{/snippet}
 		<DiagnosticsPanel hideRows={['errors.diag.version', 'errors.diag.commit']} />
 	</PageSection>
 </Page>
 
 <style>
+	.front {
+		display: grid;
+		gap: var(--space-4);
+		padding-block: var(--space-3) var(--space-2);
+	}
 	.logo {
-		--logo-height: calc(5 * var(--u));
-		margin-top: var(--space-3);
+		--logo-height: calc(6 * var(--u));
+	}
+	.intro {
+		display: grid;
+		gap: var(--space-3);
+	}
+	/* The logo beside the words where there is room for both. */
+	@media (min-width: 60rem) {
+		.front {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			gap: calc(3 * var(--u));
+			padding-block: var(--space-4);
+		}
+		.logo {
+			--logo-height: calc(5 * var(--u));
+		}
+	}
+	@media (min-width: 75rem) {
+		.logo {
+			--logo-height: calc(7.5 * var(--u));
+		}
 	}
 	p {
-		margin: 0 0 var(--space-3);
-	}
-	dl {
 		margin: 0;
-		display: grid;
-		/* minmax: the value column may shrink below its content, so Update stays on a phone's screen. */
-		grid-template-columns: auto minmax(0, 1fr);
-		gap: calc(0.25 * var(--u)) calc(1 * var(--u));
 	}
-	dt {
-		color: var(--on-surface-muted);
+	.lead {
+		max-width: 34ch;
+		font-size: 1.3rem;
+		line-height: calc(1.35 * var(--line-spacing));
 	}
-	dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-	dd a {
-		color: inherit;
-	}
-	dt:has(+ .version) {
-		align-self: center;
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
 	}
 	.version {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-		min-width: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 	}
-	/* Only the status text gives up room. */
-	.version > :global(:not(.result)) {
-		flex: none;
+	.updated {
+		font-size: 1.05rem;
+		font-weight: 700;
+	}
+	.muted,
+	.result {
+		color: var(--on-surface-muted);
+	}
+	.muted a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		color: inherit;
+	}
+	.actions {
+		display: grid;
+		grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
+		gap: var(--space-2);
+		max-width: calc(22 * var(--u));
+		margin-bottom: var(--space-1);
 	}
 	.result {
-		flex: 1;
-		min-width: 0;
+		min-height: 1lh;
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
 		font-size: 0.85rem;
-		color: var(--on-surface-muted);
+	}
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.link :global(a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		color: var(--heading);
+		overflow-wrap: anywhere;
 	}
 </style>

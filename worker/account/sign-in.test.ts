@@ -4,12 +4,17 @@ import {
 	CODE_TTL_MS,
 	MAX_CODE_ATTEMPTS,
 	MAX_CODES_PER_HOUR,
+	MAX_WRONG_CODES_PER_DAY,
+	CONFIRMED_MS,
 	MAX_PASSWORD_FAILURES,
 	PRIVACY_VERSION,
+	readSignInHash,
+	MAX_SESSION_MS,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS
 } from '../../src/lib/features/account/account-protocol.ts';
-import { Device, signedIn, testEnv } from '../testing/client.ts';
+import { CANCEL_API, MANAGE_API } from '../../src/lib/core/payments/payments-api.ts';
+import { Device, FIRST_PASSWORD, signedIn, testEnv } from '../testing/client.ts';
 import { localAccounts } from './objects.ts';
 
 const HOUR = 60 * 60 * 1000;
@@ -25,8 +30,8 @@ afterEach(() => vi.useRealTimers());
 /** A code that isn't `code`. */
 const wrong = (code: string) => (code === '000000' ? '000001' : '000000');
 
-const verify = (device: Device, email: string, code: string) =>
-	device.post('/api/auth/verify', { email, code, acceptPrivacy: PRIVACY_VERSION });
+const verify = (device: Device, email: string, code: string, password: unknown = FIRST_PASSWORD) =>
+	device.post('/api/auth/verify', { email, code, password, acceptPrivacy: PRIVACY_VERSION });
 
 describe('signing in with a code', () => {
 	it('makes one account per address, whatever its capitals', async () => {
@@ -61,6 +66,29 @@ describe('signing in with a code', () => {
 		expect((await verify(device, 'guess@example.com', code)).status).toBe(410);
 	});
 
+	it('stops taking codes for an address after a day of wrong ones, but not its link', async () => {
+		const email = 'guessed@example.com';
+		await signedIn(email);
+		const ask = async () => {
+			const answer = await new Device().post('/api/auth/start', { email });
+			return ((await answer.json()) as { preview: { code: string; link: string } }).preview;
+		};
+		let given = 0;
+		while (given < MAX_WRONG_CODES_PER_DAY) {
+			const { code } = await ask();
+			for (let i = 0; i < MAX_CODE_ATTEMPTS && given < MAX_WRONG_CODES_PER_DAY; i++, given++) {
+				expect([401, 410]).toContain((await verify(new Device(), email, wrong(code))).status);
+			}
+		}
+		const { code, link } = await ask();
+		expect((await verify(new Device(), email, code)).status).toBe(429);
+		const token = readSignInHash(new URL(link).hash)!.token;
+		const byLink = { email, token, acceptPrivacy: PRIVACY_VERSION };
+		expect((await new Device().post('/api/auth/verify', byLink)).status).toBe(200);
+		later(24 * HOUR + 1000);
+		expect((await verify(new Device(), email, (await ask()).code)).status).toBe(200);
+	});
+
 	it('drops a code once it is too old', async () => {
 		const device = new Device();
 		const code = await device.askCode('slow@example.com');
@@ -93,12 +121,18 @@ describe('signing in with a code', () => {
 		const device = new Device();
 		const email = 'policy@example.com';
 		const code = await device.askCode(email);
-		const asked = await device.post('/api/auth/verify', { email, code });
+		const password = FIRST_PASSWORD;
+		const asked = await device.post('/api/auth/verify', { email, code, password });
 		expect(asked.status).toBe(403);
 		expect(await asked.json()).toMatchObject({
 			privacy: { version: PRIVACY_VERSION, creating: true }
 		});
-		const old = await device.post('/api/auth/verify', { email, code, acceptPrivacy: '2020-01-01' });
+		const old = await device.post('/api/auth/verify', {
+			email,
+			code,
+			password,
+			acceptPrivacy: '2020-01-01'
+		});
 		expect(old.status).toBe(403);
 		expect((await verify(device, email, code)).status).toBe(200);
 	});
@@ -118,7 +152,7 @@ describe('signing in with a code', () => {
 			return d.id;
 		});
 		const sessions = await runInDurableObject(accounts.user(id), (_, state) =>
-			JSON.stringify(state.storage.sql.exec('SELECT * FROM session').toArray())
+			JSON.stringify(state.storage.sql.exec('SELECT * FROM sessions').toArray())
 		);
 		expect(sessions).toContain('token_hash');
 		expect(sessions).not.toContain(device.cookie!.split('.')[1]);
@@ -127,7 +161,7 @@ describe('signing in with a code', () => {
 
 describe('the username a new account asks for', () => {
 	const ask = (email: string, username: string) =>
-		new Device().post('/api/auth/start', { email, username });
+		new Device().post('/api/auth/start', { email, username, password: FIRST_PASSWORD });
 	const codeOf = async (answer: Response) =>
 		((await answer.json()) as { preview: { code: string } }).preview.code;
 	const nameAfter = async (email: string, code: string) => {
@@ -161,6 +195,97 @@ describe('the username a new account asks for', () => {
 		expect(await nameAfter('twice@example.com', plain)).toBeNull();
 		const later = await codeOf(await ask('twice@example.com', 'Renamed'));
 		expect(await nameAfter('twice@example.com', later)).toBeNull();
+	});
+});
+
+describe('the password a new account needs', () => {
+	const ask = async (email: string, username: string, password?: unknown) => {
+		const answer = await new Device().post('/api/auth/start', { email, username, password });
+		return { status: answer.status, body: (await answer.json()) as Record<string, unknown> };
+	};
+
+	it('is asked for before the account is made, and the same code still works', async () => {
+		const email = 'needs-one@example.com';
+		const code = await new Device().askCode(email);
+		const refused = await new Device().post('/api/auth/verify', {
+			email,
+			code,
+			acceptPrivacy: PRIVACY_VERSION
+		});
+		expect(refused.status).toBe(400);
+		expect(((await refused.json()) as { error: string }).error).toContain('needs a password');
+		const looked = await new Device().post('/api/auth/lookup', { email });
+		expect(await looked.json()).toEqual({ account: false, password: false });
+
+		expect((await verify(new Device(), email, code)).status).toBe(200);
+		const known = await new Device().post('/api/auth/lookup', { email });
+		expect(await known.json()).toEqual({ account: true, password: true });
+		const signedInWith = await new Device().post('/api/auth/password', {
+			email,
+			password: FIRST_PASSWORD
+		});
+		expect(signedInWith.status).toBe(200);
+	});
+
+	it('is not mentioned to a wrong code, which counts like any other', async () => {
+		const email = 'guesses@example.com';
+		const code = await new Device().askCode(email);
+		const guess = () =>
+			new Device().post('/api/auth/verify', {
+				email,
+				code: wrong(code),
+				acceptPrivacy: PRIVACY_VERSION
+			});
+		for (let i = 1; i < MAX_CODE_ATTEMPTS; i++) expect((await guess()).status).toBe(401);
+		expect((await guess()).status).toBe(410);
+		expect((await verify(new Device(), email, code)).status).toBe(410);
+	});
+
+	it('is checked again with the code, which is not used up by a bad one', async () => {
+		const email = 'persephone-two@example.com';
+		const code = await new Device().askCode(email);
+		expect((await verify(new Device(), email, code, 'short')).status).toBe(400);
+		expect((await verify(new Device(), email, code, 'persephone-two26')).status).toBe(400);
+		expect((await verify(new Device(), email, code)).status).toBe(200);
+	});
+
+	it('is checked before a code is sent, so another can be typed', async () => {
+		const email = 'checked@example.com';
+		// An app from before the field shows these words, so its owner knows what to do.
+		const old = await ask(email, 'Checked');
+		expect(old).toEqual({
+			status: 400,
+			body: { error: 'A new account needs a password. Refresh the app if it does not ask for one.' }
+		});
+		expect((await ask(email, 'Checked', 'short')).status).toBe(400);
+		// Little more than the username or the address.
+		expect((await ask(email, 'Checkmate', 'checkmate2026')).status).toBe(400);
+		expect((await ask(email, 'Checked', FIRST_PASSWORD)).status).toBe(200);
+	});
+
+	it('is never kept with the code, nor sent a link that would go without it', async () => {
+		const email = 'no-link@example.com';
+		const { body } = await ask(email, 'NoLink', FIRST_PASSWORD);
+		expect(body.preview).toEqual({ code: expect.any(String) });
+		const code = (body.preview as { code: string }).code;
+		// The code's own request picks it: whoever asked for the code may be someone else.
+		await verify(new Device(), email, code, 'the owner picked this');
+		const typed = (password: string) =>
+			new Device().post('/api/auth/password', { email, password });
+		expect((await typed(FIRST_PASSWORD)).status).toBe(401);
+		expect((await typed('the owner picked this')).status).toBe(200);
+	});
+
+	it('never replaces the one an account has', async () => {
+		const email = 'keeps@example.com';
+		const device = await signedIn(email);
+		const code = await new Device().askCode(email);
+		expect((await verify(new Device(), email, code, 'another password')).status).toBe(200);
+		expect((await device.session()).user?.id).toBe(device.id);
+		const typed = (password: string) =>
+			new Device().post('/api/auth/password', { email, password });
+		expect((await typed('another password')).status).toBe(401);
+		expect((await typed(FIRST_PASSWORD)).status).toBe(200);
 	});
 });
 
@@ -204,6 +329,17 @@ describe('the session cookie', () => {
 		expect((await device.session()).user).toBeNull();
 	});
 
+	it('ends a year after signing in, however much it is used', async () => {
+		const device = await signedIn('regular@example.com');
+		// Used every 100 days: never idle for long, and the fourth time is over a year on.
+		for (let visit = 1; visit <= 3; visit++) {
+			later(100 * 24 * HOUR);
+			expect((await device.session()).user).not.toBeNull();
+		}
+		later(MAX_SESSION_MS - 300 * 24 * HOUR + HOUR);
+		expect((await device.session()).user).toBeNull();
+	});
+
 	it('ends sooner without Keep me signed in', async () => {
 		const device = new Device();
 		const email = 'borrowed@example.com';
@@ -211,6 +347,7 @@ describe('the session cookie', () => {
 		const answer = await device.post('/api/auth/verify', {
 			email,
 			code,
+			password: FIRST_PASSWORD,
 			acceptPrivacy: PRIVACY_VERSION,
 			remember: false
 		});
@@ -258,10 +395,22 @@ describe('passwords', () => {
 		expect((await signInWith(new Device(), email, PASSWORD)).status).toBe(401);
 	});
 
+	it("can't be the person's own address", async () => {
+		const device = await signedIn('persephone@example.com');
+		const answer = await device.put('/api/account/password', { password: 'Persephone2026' });
+		expect(answer.status).toBe(400);
+		const kept = await signInWith(new Device(), 'persephone@example.com', FIRST_PASSWORD);
+		expect(kept.status).toBe(200);
+	});
+
 	it('answer the same for a wrong password, no password and no account', async () => {
 		const withPassword = await signedIn('has@example.com');
 		await withPassword.put('/api/account/password', { password: PASSWORD });
-		await signedIn('hasnt@example.com');
+		// An account from before sign-up asked for one.
+		const { id } = await signedIn('hasnt@example.com');
+		await runInDurableObject(localAccounts(testEnv).user(id), (_, state) => {
+			state.storage.sql.exec('DELETE FROM password');
+		});
 		const answers = await Promise.all(
 			['has@example.com', 'hasnt@example.com', 'nobody@example.com'].map(async (email) => {
 				const answer = await signInWith(new Device(), email, 'not the password');
@@ -284,6 +433,93 @@ describe('passwords', () => {
 		expect((await signedIn(email)).id).toBe(owner.id);
 		later(HOUR + 1000);
 		expect((await signInWith(new Device(), email, PASSWORD)).status).toBe(200);
+	});
+});
+
+describe('confirming it is you', () => {
+	/** Signed in longer ago than counts as confirmed. */
+	async function idle(email: string) {
+		const device = await signedIn(email);
+		later(CONFIRMED_MS + 1000);
+		return device;
+	}
+	const code = async (device: Device) => {
+		const answer = await device.post('/api/account/confirm/start');
+		return ((await answer.json()) as { preview: { code: string } }).preview.code;
+	};
+
+	it('comes before every change that could take an account over or end it', async () => {
+		const device = await idle('held@example.com');
+		const key = { name: 'Key', scopes: ['library:read'] };
+		const asked = [
+			await device.get('/api/account/confirm'),
+			await device.put('/api/account/password', { password: PASSWORD }),
+			await device.post('/api/account/email/start', { email: 'thief@example.com' }),
+			await device.post('/api/account/email/verify', {
+				email: 'thief@example.com',
+				code: '123456'
+			}),
+			await device.post('/api/account/keys', key),
+			await device.put('/api/account/keys/abc', key),
+			await device.post(MANAGE_API),
+			await device.delete('/api/account')
+		];
+		for (const answer of asked) {
+			expect(answer.status).toBe(403);
+			expect(await answer.json()).toMatchObject({ confirm: true });
+		}
+		// Anything else goes on as before, ending a plan included.
+		expect((await device.post(CANCEL_API)).status).toBe(200);
+		expect((await device.put('/api/account/username', { username: 'Holder' })).status).toBe(200);
+		const kept = { email: 'held@example.com', password: FIRST_PASSWORD };
+		expect((await new Device().post('/api/auth/password', kept)).status).toBe(200);
+	});
+
+	it('takes the code sent to the account, on that device and for a while', async () => {
+		const phone = await idle('phone-and-laptop@example.com');
+		const laptop = await signedIn('phone-and-laptop@example.com');
+		later(CONFIRMED_MS + 1000);
+		const sent = await code(phone);
+		expect((await phone.post('/api/account/confirm', { code: wrong(sent) })).status).toBe(401);
+		expect((await phone.post('/api/account/confirm', { code: sent })).status).toBe(200);
+		expect((await phone.put('/api/account/password', { password: PASSWORD })).status).toBe(200);
+		expect((await laptop.get('/api/account/confirm')).status).not.toBe(200);
+		later(CONFIRMED_MS + 1000);
+		expect((await phone.get('/api/account/confirm')).status).toBe(403);
+	});
+
+	it('takes the password, and counts wrong ones with sign-in', async () => {
+		const email = 'confirms@example.com';
+		const device = await signedIn(email);
+		await device.put('/api/account/password', { password: PASSWORD });
+		later(CONFIRMED_MS + 1000);
+		expect((await device.post('/api/account/confirm', { password: PASSWORD })).status).toBe(200);
+		expect((await device.get('/api/account/confirm')).status).toBe(200);
+		for (let i = 0; i < MAX_PASSWORD_FAILURES; i++) {
+			expect((await device.post('/api/account/confirm', { password: 'a guess' })).status).toBe(401);
+		}
+		expect((await device.post('/api/account/confirm', { password: PASSWORD })).status).toBe(429);
+	});
+
+	it('does not take a code made to sign in, nor sign in with its own', async () => {
+		const email = 'purposes@example.com';
+		const device = await idle(email);
+		const signInCode = await new Device().askCode(email);
+		expect((await device.post('/api/account/confirm', { code: signInCode })).status).toBe(410);
+		const own = await code(device);
+		if (own !== signInCode) expect((await verify(new Device(), email, own)).status).toBe(401);
+	});
+});
+
+describe('signing in again in the same browser', () => {
+	it('ends the session it had', async () => {
+		const device = await signedIn('again@example.com');
+		const before = device.cookie;
+		await device.signIn('again@example.com');
+		const old = new Device();
+		old.cookie = before;
+		expect((await old.session()).user).toBeNull();
+		expect((await device.session()).user?.id).toBe(device.id);
 	});
 });
 
@@ -358,5 +594,30 @@ describe('saying you are 18 or over', () => {
 		await say(false);
 		expect((await me.session()).user).toMatchObject({ adult: false, adultAt: null });
 		expect((await say('yes')).status).toBe(400);
+	});
+});
+
+describe('the security log', () => {
+	it('names what happened and the account, never an address, a code or a password', async () => {
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		const email = 'logged@example.com';
+		const device = await signedIn(email);
+		const code = await new Device().askCode(email);
+		await verify(new Device(), email, wrong(code));
+		await device.put('/api/account/password', { password: PASSWORD });
+		await new Device().get('/api/account/sessions');
+		const events = log.mock.calls
+			.map(([entry]) => entry as { security?: string })
+			.filter((entry) => entry.security);
+		log.mockRestore();
+		expect(events).toEqual([
+			{ security: 'sign-in', account: device.id, by: 'code' },
+			{ security: 'sign-in-refused', by: 'code', reason: 'wrong' },
+			{ security: 'refused', status: 401, method: 'POST', path: '/api/auth/verify' },
+			{ security: 'password-changed', account: device.id },
+			{ security: 'refused', status: 401, method: 'GET', path: '/api/account/sessions' }
+		]);
+		const text = JSON.stringify(events);
+		for (const secret of [email, code, PASSWORD]) expect(text).not.toContain(secret);
 	});
 });

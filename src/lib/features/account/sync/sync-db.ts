@@ -3,6 +3,7 @@
  * waiting to reach the account, the device's copy of the account's documents, and how far
  * it has pulled. Everything is kept per account, so two people on one device stay apart.
  */
+import { inPlace } from '#lib/ui/storage-slot.ts';
 import type { DocKind, ProfileDoc } from '../account-protocol.ts';
 import type { OutboxEntry, OwnSaves } from './outbox.ts';
 
@@ -24,7 +25,7 @@ let db: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
 	db ??= new Promise<IDBDatabase>((resolve, reject) => {
-		const request = indexedDB.open(SYNC_DB, DB_VERSION);
+		const request = indexedDB.open(inPlace(SYNC_DB), DB_VERSION);
 		request.onupgradeneeded = () => {
 			const opened = request.result;
 			if (!opened.objectStoreNames.contains(OUTBOX))

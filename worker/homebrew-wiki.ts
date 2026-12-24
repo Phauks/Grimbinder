@@ -12,6 +12,7 @@ import {
 	readCredits,
 	type HomebrewCollectionAnswer
 } from '../src/lib/features/script-builder/homebrew-wiki-api.ts';
+import { fetchOutside } from './outside-fetch.ts';
 
 const CACHE_SECONDS = 3600;
 /** The character feed is the whole wiki's grid: a few hundred kilobytes today. */
@@ -20,9 +21,8 @@ const MAX_BYTES = 8_000_000;
 class UpstreamError extends Error {}
 
 async function getJson(path: string): Promise<unknown> {
-	const response = await fetch(`${HOMEBREW_WIKI_ORIGIN}${path}`, {
+	const response = await fetchOutside(`${HOMEBREW_WIKI_ORIGIN}${path}`, {
 		headers: { Accept: 'application/json' },
-		redirect: 'follow',
 		cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 	});
 	if (!response.ok) {
@@ -33,7 +33,7 @@ async function getJson(path: string): Promise<unknown> {
 	try {
 		return JSON.parse(body);
 	} catch {
-		throw new UpstreamError('The Homebrew Wiki did not return JSON.');
+		throw new UpstreamError('The Homebrew Wiki didn’t return JSON.');
 	}
 }
 
@@ -53,11 +53,11 @@ export async function handleHomebrewWiki(url: URL): Promise<Response> {
 			getJson(`/api/page-json?type=collection&slug=${encodeURIComponent(id)}`),
 			getJson('/characters.json?fields=grid')
 		]);
-		if (!Array.isArray(script)) throw new UpstreamError('The collection is not a script.');
+		if (!Array.isArray(script)) throw new UpstreamError('The collection isn’t a script.');
 		const answer: HomebrewCollectionAnswer = { script, credits: readCredits(grid, script, id) };
 		return cached(answer);
 	} catch (e) {
-		const message = e instanceof UpstreamError ? e.message : 'Could not reach the Homebrew Wiki.';
+		const message = e instanceof UpstreamError ? e.message : 'Couldn’t reach the Homebrew Wiki.';
 		return Response.json({ error: message }, { status: 502 });
 	}
 }

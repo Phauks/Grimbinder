@@ -115,18 +115,18 @@ test('Back to town can be called before the time is up, and stops the timer', as
 	await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(confirm).toBeHidden();
 	// No room here, so no phones were reached, and it says so; the timer stops all the same.
-	await expect(page.getByText('Couldn’t reach the players’ phones.')).toBeVisible();
+	await expect(page.getByText('Couldn’t reach the players’ devices.')).toBeVisible();
 	await expect(timer.getByRole('button', { name: 'Start timer' })).toBeVisible();
 	await page.clock.runFor(10_000);
 	await expect(timer.getByRole('timer')).toHaveText('3:50');
-	await expect(page.getByText('Couldn’t reach the players’ phones.')).toBeHidden();
+	await expect(page.getByText('Couldn’t reach the players’ devices.')).toBeHidden();
 	// Running out calls Back to town by itself (Trevor, 2026-11-15), saying nothing without a
 	// room: the toast is only for a call the Storyteller made.
 	await timer.getByRole('button', { name: 'Start timer' }).tap();
 	await page.clock.runFor(231_000);
 	await expect(timer.getByRole('timer')).toHaveText('0:00');
 	await expect(page.getByRole('alertdialog', { name: 'Back to town?' })).toHaveCount(0);
-	await expect(page.getByText('Couldn’t reach the players’ phones.')).toHaveCount(0);
+	await expect(page.getByText('Couldn’t reach the players’ devices.')).toHaveCount(0);
 
 	// The same in the timer's sheet and on the grim cover.
 	const dayTimer = await boardTimer(page);
@@ -155,7 +155,7 @@ test('Back to town is in the timer’s controls and on the grim cover', async ({
 
 	await page
 		.locator('.toolbar-timer')
-		.getByRole('button', { name: /^Day timer, .*; open its controls$/ })
+		.getByRole('button', { name: /^Day timer, .*\. Open controls$/ })
 		.tap();
 	const sheetTimer = page.getByTestId('timer-controls');
 	await expect(sheetTimer.getByRole('button', { name: 'Back to town' })).toBeEnabled();
@@ -278,7 +278,7 @@ test('the day timer reaching 0:00 calls Back to town, even by taking time off', 
 	await page.goto(board);
 	await page
 		.locator('.toolbar-timer')
-		.getByRole('button', { name: /^Day timer, .*; open its controls$/ })
+		.getByRole('button', { name: /^Day timer, .*\. Open controls$/ })
 		.tap();
 	const timer = page.getByTestId('timer-controls');
 	const clock = timer.getByRole('timer');

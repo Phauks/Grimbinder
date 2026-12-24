@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { tick } from 'svelte';
 	import { locale, say, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -6,6 +7,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import {
 		groupedSections,
 		sectionLabel,
@@ -88,7 +90,7 @@
 		class="layout"
 		data-view={settingsDialog.only ? 'only' : settingsDialog.section ? 'section' : 'list'}
 	>
-		{#if !settingsDialog.only}<div class="side">
+		{#if !settingsDialog.only}<div class="side" {@attach moreGlow}>
 				<div class="search">
 					<SearchField
 						bind:value={query}
@@ -113,7 +115,11 @@
 									</button>
 								</li>
 							{:else}
-								<li class="none">{found ? t('common.none') : ''}</li>
+								<NoneState
+									as="li"
+									icon={found ? 'search' : undefined}
+									text={found ? t('none.matches') : ''}
+								/>
 							{/each}
 						</ul>
 					{:else}{#each groups as { group, sections: inGroup } (group)}
@@ -142,7 +148,12 @@
 				</nav>
 			</div>{/if}
 		{#if active}
-			<section class="content" bind:this={content} aria-labelledby="settings-section-title">
+			<section
+				class="content"
+				{@attach moreGlow}
+				bind:this={content}
+				aria-labelledby="settings-section-title"
+			>
 				<!-- One sticky row: back icon, then the section's name (Trevor, 2026-10-17). -->
 				<div class="heading">
 					{#if !settingsDialog.only}<BackButton
@@ -275,13 +286,6 @@
 	}
 	nav button:has(.where) {
 		padding-block: var(--space-1);
-	}
-	.none {
-		display: flex;
-		align-items: center;
-		min-height: var(--tap-target);
-		padding: 0 var(--space-3);
-		color: var(--on-surface-muted);
 	}
 	/* The setting a result opened, marked for a moment so the eye lands on it. */
 	.content :global([data-search-hit]) {

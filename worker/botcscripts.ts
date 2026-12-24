@@ -26,6 +26,7 @@ import {
 	type BotcScriptsVersion,
 	type CharacterEditions
 } from '../src/lib/features/scripts/botcscripts-api.ts';
+import { fetchOutside } from './outside-fetch.ts';
 
 /** Scripts are a few KB; anything far bigger is not a script. */
 const MAX_BYTES = 1_000_000;
@@ -49,12 +50,11 @@ async function getJson(
 	maxBytes = MAX_BYTES,
 	cacheTtl = CACHE_SECONDS
 ): Promise<unknown> {
-	const response = await fetch(`${BOTC_SCRIPTS_ORIGIN}${path}`, {
+	const response = await fetchOutside(`${BOTC_SCRIPTS_ORIGIN}${path}`, {
 		headers: { Accept: 'application/json' },
-		redirect: 'follow',
 		cf: { cacheTtl, cacheEverything: true }
 	});
-	if (response.status === 404) throw new LookupError(404, 'BotC Scripts has no such script.');
+	if (response.status === 404) throw new LookupError(404, 'BotC Scripts doesn’t have that script.');
 	if (!response.ok) {
 		throw new LookupError(502, `BotC Scripts answered with HTTP ${response.status}.`);
 	}
@@ -63,7 +63,7 @@ async function getJson(
 	try {
 		return JSON.parse(text);
 	} catch {
-		throw new LookupError(502, 'BotC Scripts did not return JSON.');
+		throw new LookupError(502, 'BotC Scripts didn’t return JSON.');
 	}
 }
 
@@ -75,7 +75,7 @@ async function siteEditions(): Promise<CharacterEditions> {
 	const found = readCharacterEditions(
 		await getJson('/api/characters', MAX_BYTES, CHARACTERS_CACHE_SECONDS)
 	);
-	if (!found) throw new LookupError(502, 'BotC Scripts returned something unexpected.');
+	if (!found) throw new LookupError(502, 'BotC Scripts sent back something the app can’t read.');
 	characterEditions = found;
 	return found;
 }
@@ -87,7 +87,7 @@ async function handleSearch(query: BotcScriptsQuery, page: number): Promise<Resp
 			await getJson(upstreamSearchPath(query, page, editions), MAX_SEARCH_BYTES),
 			page
 		);
-		if (!found) throw new LookupError(502, 'BotC Scripts returned something unexpected.');
+		if (!found) throw new LookupError(502, 'BotC Scripts sent back something the app can’t read.');
 		return Response.json(found, {
 			headers: { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` }
 		});
@@ -98,7 +98,7 @@ async function handleSearch(query: BotcScriptsQuery, page: number): Promise<Resp
 				return Response.json({ page, count: 0, hasMore: false, results: [] });
 			return Response.json({ error: error.message }, { status: error.status });
 		}
-		return Response.json({ error: 'Could not reach BotC Scripts.' }, { status: 502 });
+		return Response.json({ error: 'Couldn’t reach BotC Scripts.' }, { status: 502 });
 	}
 }
 
@@ -112,9 +112,8 @@ async function pageDetails(
 	version: string
 ): Promise<{ pdf?: true; description?: string }> {
 	try {
-		const response = await fetch(scriptPageUrl(scriptId, version), {
+		const response = await fetchOutside(scriptPageUrl(scriptId, version), {
 			headers: { Accept: 'text/html' },
-			redirect: 'follow',
 			cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 		});
 		if (!response.ok) return {};
@@ -134,7 +133,7 @@ async function pageDetails(
 async function handleVersions(scriptId: number): Promise<Response> {
 	try {
 		const list = readVersionList(scriptId, await getJson(`/api/script_ids/${scriptId}/`));
-		if (!list) throw new LookupError(502, 'BotC Scripts returned something unexpected.');
+		if (!list) throw new LookupError(502, 'BotC Scripts sent back something the app can’t read.');
 		return Response.json(list, {
 			headers: { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` }
 		});
@@ -142,7 +141,7 @@ async function handleVersions(scriptId: number): Promise<Response> {
 		if (error instanceof LookupError) {
 			return Response.json({ error: error.message }, { status: error.status });
 		}
-		return Response.json({ error: 'Could not reach BotC Scripts.' }, { status: 502 });
+		return Response.json({ error: 'Couldn’t reach BotC Scripts.' }, { status: 502 });
 	}
 }
 
@@ -151,7 +150,7 @@ export async function fetchLatestVersion(scriptId: number): Promise<BotcScriptsV
 	const versionId = pickVersionId(await getJson(`/api/script_ids/${scriptId}/`));
 	if (versionId === undefined) throw new LookupError(404, 'That script has no versions.');
 	const version = readVersion(await getJson(`/api/scripts/${versionId}/`));
-	if (!version) throw new LookupError(502, 'BotC Scripts returned something unexpected.');
+	if (!version) throw new LookupError(502, 'BotC Scripts sent back something the app can’t read.');
 	return version;
 }
 
@@ -162,7 +161,7 @@ export async function handleBotcScripts(url: URL): Promise<Response> {
 	const versionsOf = parseVersionsPath(pathname);
 	if (versionsOf !== undefined) return handleVersions(versionsOf);
 	const ref = parseProxyPath(pathname);
-	if (!ref) return Response.json({ error: 'Not a BotC Scripts script.' }, { status: 400 });
+	if (!ref) return Response.json({ error: 'That isn’t a BotC Scripts script.' }, { status: 400 });
 	try {
 		let versionId: number | undefined;
 		if (ref.kind === 'version') versionId = ref.versionId;
@@ -178,7 +177,8 @@ export async function handleBotcScripts(url: URL): Promise<Response> {
 			}
 		}
 		const version = readVersion(await getJson(`/api/scripts/${versionId}/`));
-		if (!version) throw new LookupError(502, 'BotC Scripts returned something unexpected.');
+		if (!version)
+			throw new LookupError(502, 'BotC Scripts sent back something the app can’t read.');
 		const details = await pageDetails(version.scriptId, version.version);
 		return Response.json(
 			{ ...version, ...details },
@@ -190,6 +190,6 @@ export async function handleBotcScripts(url: URL): Promise<Response> {
 		if (error instanceof LookupError) {
 			return Response.json({ error: error.message }, { status: error.status });
 		}
-		return Response.json({ error: 'Could not reach BotC Scripts.' }, { status: 502 });
+		return Response.json({ error: 'Couldn’t reach BotC Scripts.' }, { status: 502 });
 	}
 }

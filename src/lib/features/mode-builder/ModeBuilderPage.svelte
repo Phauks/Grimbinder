@@ -12,6 +12,8 @@
 		type ModeSetup,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
+	import { gameSource } from '#lib/core/modes/game-copy.ts';
+	import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
@@ -19,31 +21,37 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { builtInRules, customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { provideBuilderGame } from './builder-game.ts';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
-	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
-	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
+	import Columns from '#lib/ui/layout/Columns.svelte';
+	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import { gameTalk, helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
+	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import BuilderOutput from './BuilderOutput.svelte';
 	import DesignerNav from './DesignerNav.svelte';
-	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
-	import NightFlow from './one-night/NightFlow.svelte';
+	import GameHelper from './GameHelper.svelte';
+	import OpenGameFile from './OpenGameFile.svelte';
+	import { roundOf } from './rounds/round-screens.ts';
+	import { ROUND, showScreen } from './rounds/round-sections.ts';
+	import TableFlow from './table/TableFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
 	import type { PlayedWith } from './flow-pages.ts';
@@ -81,7 +89,6 @@
 				designer.data = data;
 			})
 			.catch((e) => reportError(e, { area: 'modes' }));
-		openFromHash();
 	});
 
 	const draft = $derived(designer.draft);
@@ -112,10 +119,14 @@
 	);
 	/** Where the file's tests fail, outlined on How it plays (M100). */
 	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
+	/** The screens of a game played a round at a time, each of them a step of How it plays. */
+	const screens = $derived(designer.round && roundOf(designer.round).screens);
 	/** A part by its section's name, for a game the app runs, whose parts have no other. */
 	const partName = (part: string) =>
 		groups.flatMap((g) => g.sections).find((s) => designer.tableKind && s.id === `game.${part}`)
-			?.label ?? modeLabel('part', part);
+			?.label ??
+		screens?.find((s) => s.id === part)?.title ??
+		modeLabel('part', part);
 	/** How the tests went, in one line over How it plays, while the file has tests. */
 	const testsLine = $derived.by(() => {
 		const count = designer.tests?.tests.length ?? 0;
@@ -141,6 +152,19 @@
 				: designer.gameParts,
 			baseGame?.parts
 		)
+	);
+	const showPlayers = (players: number) => (designer.players = players);
+	/** The game's characters, or its game's, that change how many of each type are dealt. */
+	const gameCast = $derived(
+		baseGame && !designer.holder && designer.data
+			? gameSource(baseGame.id, designer.data).map((source) => source.character)
+			: designer.cast
+	);
+	const countChanges = $derived(
+		gameCast.flatMap((character) => {
+			const modifier = setupModifierFor(character);
+			return modifier?.ops.length ? [{ character, summary: modifier.summary }] : [];
+		})
 	);
 	/** Which steps the game's modes and rules being tried change (Trevor picked B, 2026-12-22). */
 	const triedNotes = $derived(
@@ -193,8 +217,8 @@
 				pick,
 				designer.held.flatMap((h) => h.pick ?? [])
 			);
-		const others = [...GAME_MODES.filter((m) => m.id !== STANDARD.id), ...builtInRules()].filter(
-			(o) => o.games.some((g) => pick.games.some((h) => h.id === g.id))
+		const others = GAME_MODES.filter(
+			(o) => o.id !== STANDARD.id && o.games.some((g) => pick.games.some((h) => h.id === g.id))
 		);
 		return clashes(STANDARD, pick, others);
 	});
@@ -222,14 +246,26 @@
 	let deleteOpen = $state(false);
 	let inspectOpen = $state(false);
 	let shareOpen = $state(false);
-	let replacing = $state.raw<GameMode | SpecialRule | AnyGameFile>();
-	let replaceOpen = $state(false);
 	/**
 	 * Narrow windows show one of these at a time; wide ones show the editor always, with How it
 	 * plays or the output beside it.
 	 */
 	let tab = $state<'settings' | 'plays' | 'output'>('settings');
-	const sideTab = $derived(tab === 'output' ? 'output' : 'plays');
+	/** By the designer's own width: two columns from 40rem, all three past 64rem. */
+	let width = $state(0);
+	const rem = watchRootFont();
+	const two = $derived(width > 40 * rem.current);
+	const three = $derived(width > 64 * rem.current);
+	/** The Helper is a tab of the side column where there is one, else a sheet. */
+	let helperTab = $state(false);
+	let helperOpen = $state(false);
+	const sideTab = $derived(
+		helperTab && three && helperOn() ? 'helper' : tab === 'output' ? 'output' : 'plays'
+	);
+	function showSide(next: 'plays' | 'helper' | 'output' = 'plays') {
+		helperTab = next === 'helper';
+		if (next !== 'helper') tab = next;
+	}
 	let settingsEl = $state<HTMLElement>();
 	/** Whether the editor is hidden behind a tab (a narrow window). */
 	const editorHidden = () => !settingsEl || settingsEl.offsetParent === null;
@@ -240,20 +276,6 @@
 	/** The parts the test in view plays through, marked while the Tests piece is in view. */
 	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
 	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
-	/** What the flowchart of a game the app runs needs besides the game. */
-	const tableFlow = $derived({
-		current: currentPart,
-		onPick: (part: string) => void go(`game.${part}`),
-		tested: testedParts,
-		failed: failedParts,
-		lines: testsLine && [
-			{
-				id: 'tests',
-				icon: testsLine.failing ? ('warning' as const) : ('check' as const),
-				...testsLine
-			}
-		]
-	});
 	$effect(() => {
 		const root = settingsEl;
 		if (!root || typeof IntersectionObserver === 'undefined') return;
@@ -312,6 +334,11 @@
 			await tick();
 			path = within[2];
 		}
+		// A setting of a round is on the screen it belongs to, picked first.
+		if (showScreen(designer, path)) {
+			path = ROUND;
+			await tick();
+		}
 		const root = settingsEl;
 		if (!root) return;
 		const places = [...root.querySelectorAll<HTMLElement>('[data-path]')];
@@ -360,7 +387,7 @@
 			// They are the game's, so they are shown on it.
 			designer.open(undefined);
 			designer.saveIssues = result.issues;
-			tab = 'output';
+			showSide('output');
 			return;
 		}
 		designer.saveIssues = [];
@@ -388,35 +415,6 @@
 		customGames.remove(id);
 	}
 
-	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
-	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all,
-		...customModes.list,
-		...customRules.list,
-		...GAME_MODES,
-		...builtInRules()
-	]);
-	const isOwn = (m: GameMode | SpecialRule | AnyGameFile) =>
-		customModes.list.includes(m as GameMode) ||
-		customRules.list.includes(m as SpecialRule) ||
-		customGames.all.includes(m as AnyGameFile);
-
-	function choose(m: GameMode | SpecialRule | AnyGameFile) {
-		openOpen = false;
-		if (isEmptyDraft(draft)) openOne(m);
-		else {
-			replacing = m;
-			replaceOpen = true;
-		}
-	}
-	function openOne(m: GameMode | SpecialRule | AnyGameFile) {
-		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
-		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
-		if (isOwn(m))
-			modeDraft.replace({ file: copy, editing: m.id, ...(tests === undefined ? {} : { tests }) });
-		else modeDraft.replace({ file: { ...copy, id: `${m.id}-copy` } });
-	}
-
 	/**
 	 * Ask for something the format can't say yet (Trevor, 2026-11-01: "a button on the mode
 	 * creation screen that allows you to submit a bug report to add certain mode functionality").
@@ -431,22 +429,9 @@
 			details: text && text.length <= REPORT_LIMITS.details ? text : undefined
 		});
 	}
-
-	/** `/build-mode#edit=<id>` opens one of this device's own (Special rules' and New game's Edit). */
-	function openFromHash() {
-		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
-		if (!id) return;
-		history.replaceState(history.state, '', location.pathname);
-		const own = [...customModes.list, ...customRules.list, ...customGames.all].find(
-			(m) => m.id === id
-		);
-		if (own && own.id !== draft.editing) choose(own);
-	}
 </script>
 
-<svelte:window onhashchange={openFromHash} />
-
-<Page title={t('modes.builder.heading')} wide>
+<Page title={t('modes.builder.heading')} full>
 	{#snippet actions()}
 		<BuilderTools
 			save={{
@@ -477,11 +462,17 @@
 					onSelect: () => (shareOpen = true)
 				}
 			]}
-		/>
+		>
+			{#if helperOn() && !three}<IconButton
+					icon="assistance"
+					label={t('helper.title')}
+					onclick={() => (helperOpen = true)}
+				/>{/if}
+		</BuilderTools>
 	{/snippet}
 
 	<ErrorBoundary area="modes">
-		<div class="designer" data-testid="mode-builder" data-tab={tab}>
+		<div class="designer" data-testid="mode-builder" data-tab={tab} bind:clientWidth={width}>
 			<div class="tabs">
 				<Tabs
 					bind:value={tab}
@@ -495,31 +486,22 @@
 					{#snippet panel()}{/snippet}
 				</Tabs>
 			</div>
-			<div class="cols">
-				<div class="nav-col">
-					{#if designer.holder}
-						<div class="back">
-							<Button
-								variant="field"
-								icon="back"
-								data-testid="designer-back"
-								onclick={() => openHeld(undefined)}
-							>
-								{t('modes.contents.backTo', { name })}
-								{#if designer.issuesElsewhere > 0}
-									<CountBadge count={designer.issuesElsewhere} warn />
-								{/if}
-							</Button>
-						</div>
-					{/if}
-					<DesignerNav
-						groups={groups.map((g) => ({ id: g.id, heading: g.heading, sections: g.sections }))}
-						{current}
-						onGo={go}
-						problems={shownIssues.length}
-						onProblems={() => (tab = 'output')}
-					/>
-				</div>
+			<!-- Nav, editor and How it plays side by side, each scrolling on its own (How it plays
+			     has room for a row of seven steps); narrower, the editor with its nav, or How it
+			     plays, or the output, as the tabs say. -->
+			<Columns
+				template={three
+					? '12rem minmax(0, 1fr) minmax(21rem, 27%)'
+					: tab === 'settings'
+						? '12rem minmax(0, 1fr)'
+						: 'minmax(0, 1fr)'}
+				on={two}
+				joined
+				start={three || tab === 'settings' ? nav : undefined}
+				startCard
+				end={plays}
+				endLabel={t('modes.designer.plays')}
+			>
 				<div class="settings" bind:this={settingsEl}>
 					{#each groups as group (group.id)}
 						{#if group.heading}
@@ -539,83 +521,121 @@
 						{/each}
 					{/each}
 				</div>
-				<aside class="side" aria-label={t('modes.designer.plays')}>
-					<div class="side-tabs">
-						<Tabs
-							bind:value={() => sideTab, (v) => (tab = v ?? 'plays')}
-							label={t('modes.designer.plays')}
-							tabs={[
-								{ value: 'plays', label: t('modes.designer.plays') },
-								{ value: 'output', label: outputLabel }
-							]}
-						>
-							{#snippet panel()}{/snippet}
-						</Tabs>
-					</div>
-					{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
-						<ElectionFlow
-							game={designer.electionParts}
-							{...tableFlow}
-							bind:open={openStep}
-							onPick={go}
-							{places}
-						/>
-					{:else if sideTab === 'plays' && designer.tableKind}
-						<NightFlow
-							game={designer.nightParts}
-							{...tableFlow}
-							bind:open={openStep}
-							onPick={go}
-							{places}
-						/>
-					{:else if sideTab === 'plays'}
-						<GameFlow
-							parts={flowParts}
-							held={playedWith}
-							bind:open={openStep}
-							changed={changedParts}
-							current={currentPart}
-							onPick={go}
-							{places}
-							tested={testedParts}
-							failed={failedParts}
-							{testsLine}
-							{trying}
-							notes={triedNotes}
-						/>
-					{:else}
-						<div class="code-font">
-							<BuilderOutput
-								{kind}
-								because={[...wholeGamePartsOf(file), ...gamePartsOf(file)]}
-								version={typeof file.version === 'number' ? file.version : undefined}
-								{file}
-								sections={SETUP_PARTS}
-								issues={shownIssues}
-								clashes={fileClashes}
-								onJump={jump}
-							>
-								{#snippet actions()}
-									<Button
-										variant="field"
-										icon="info"
-										disabled={!built || built.kind === 'game'}
-										onclick={() => (inspectOpen = true)}
-									>
-										{t('modes.builder.inspect')}
-									</Button>
-									<Button variant="field" icon="report" onclick={requestFeature}>
-										{t('modes.builder.request')}
-									</Button>
-								{/snippet}
-							</BuilderOutput>
-						</div>
-					{/if}
-				</aside>
-			</div>
+			</Columns>
 		</div>
 	</ErrorBoundary>
 </Page>
+
+{#if helperOn() && !three}
+	<BottomSheet bind:open={helperOpen} title={t('helper.title')}>
+		<GameHelper onUsed={() => (helperOpen = false)} />
+	</BottomSheet>
+{/if}
+
+{#snippet nav()}
+	<div class="nav-col">
+		{#if designer.holder}
+			<div class="back">
+				<Button
+					variant="field"
+					icon="back"
+					data-testid="designer-back"
+					onclick={() => openHeld(undefined)}
+				>
+					{t('modes.contents.backTo', { name })}
+					{#if designer.issuesElsewhere > 0}
+						<CountBadge count={designer.issuesElsewhere} warn />
+					{/if}
+				</Button>
+			</div>
+		{/if}
+		<DesignerNav
+			groups={groups.map((g) => ({ id: g.id, heading: g.heading, sections: g.sections }))}
+			{current}
+			onGo={go}
+			problems={shownIssues.length}
+			onProblems={() => showSide('output')}
+		/>
+	</div>
+{/snippet}
+
+{#snippet plays()}
+	<div class="side">
+		<div class="side-tabs">
+			<Tabs
+				dense
+				bind:value={() => sideTab, showSide}
+				label={t('modes.designer.plays')}
+				tabs={[
+					{ value: 'plays', label: t('modes.designer.plays') },
+					...(helperOn() ? [{ value: 'helper' as const, label: t('helper.title') }] : []),
+					{ value: 'output', label: outputLabel }
+				]}
+			>
+				{#snippet panel()}{/snippet}
+			</Tabs>
+		</div>
+		{#if sideTab === 'helper'}
+			<GameHelper />
+		{:else if sideTab === 'plays' && designer.tableKind}
+			<TableFlow
+				{designer}
+				current={currentPart}
+				onPick={go}
+				{places}
+				bind:open={openStep}
+				tested={testedParts}
+				failed={failedParts}
+				{testsLine}
+			/>
+		{:else if sideTab === 'plays'}
+			<GameFlow
+				parts={flowParts}
+				chosen={designer.players}
+				onPlayers={showPlayers}
+				changes={countChanges}
+				held={playedWith}
+				bind:open={openStep}
+				changed={changedParts}
+				current={currentPart}
+				onPick={go}
+				{places}
+				tested={testedParts}
+				failed={failedParts}
+				{testsLine}
+				{trying}
+				notes={triedNotes}
+			/>
+		{:else}
+			<div class="code-font">
+				<BuilderOutput
+					{kind}
+					because={[...wholeGamePartsOf(file), ...gamePartsOf(file)]}
+					version={typeof file.version === 'number' ? file.version : undefined}
+					{file}
+					sections={SETUP_PARTS}
+					issues={shownIssues}
+					clashes={fileClashes}
+					onJump={jump}
+				>
+					{#snippet actions()}
+						<Button
+							variant="field"
+							icon="info"
+							disabled={!built || built.kind === 'game'}
+							onclick={() => (inspectOpen = true)}
+						>
+							{t('modes.builder.inspect')}
+						</Button>
+						<Button variant="field" icon="report" onclick={requestFeature}>
+							{t('modes.builder.request')}
+						</Button>
+					{/snippet}
+				</BuilderOutput>
+			</div>
+		{/if}
+	</div>
+{/snippet}
 
 <ModeFormatGuide bind:open={guideOpen} at={guideAt} />
 
@@ -627,44 +647,16 @@
 	mode={isSaved && savedOne?.kind !== 'game' ? savedOne : undefined}
 />
 
-<OpenSavedDialog
-	bind:open={openOpen}
-	title={t('modes.builder.openTitle')}
-	items={openable}
-	key={(m) => `${m.kind ?? 'game-mode'}:${m.id}:${isOwn(m) ? 'own' : 'built-in'}`}
-	onChoose={choose}
-	search={{
-		label: t('modes.builder.search'),
-		matches: (m, words) => words.every((w) => m.name.toLocaleLowerCase().includes(w))
-	}}
-	testid="saved-modes"
->
-	{#snippet row(m)}
-		<span class="open-row">
-			<span>{m.name}</span>
-			<span class="muted"
-				>{t(`modes.builder.makes.${m.kind ?? 'game-mode'}`)}{isOwn(m)
-					? ''
-					: ` · ${t('modes.builder.builtIn')}`}</span
-			>
-		</span>
-	{/snippet}
-</OpenSavedDialog>
-
-<ConfirmDialog
-	bind:open={replaceOpen}
-	title={t('modes.builder.openReplace', { name: replacing?.name ?? '' })}
-	danger
-	onConfirm={() => replacing && openOne(replacing)}
->
-	<p>{t('modes.builder.openReplaceBody')}</p>
-</ConfirmDialog>
+<OpenGameFile bind:open={openOpen} />
 
 <ConfirmDialog
 	bind:open={clearOpen}
 	title={t('modes.builder.clearTitle')}
 	danger
-	onConfirm={() => modeDraft.clear()}
+	onConfirm={() => {
+		gameTalk.clear();
+		modeDraft.clear();
+	}}
 />
 
 <ConfirmDialog
@@ -682,39 +674,42 @@
 		container: designer / inline-size;
 		font-size: 0.9rem;
 	}
-	/* Wide: nav, editor and How it plays side by side, each scrolling on its own. How it plays has
-	   room for a row of seven steps. */
-	.cols {
-		display: grid;
-		grid-template-columns: 12rem minmax(0, 1fr) minmax(21rem, 27%);
-		gap: var(--space-3);
-		align-items: start;
-	}
-	.nav-col,
-	.side {
-		position: sticky;
-		top: var(--space-3);
+	/* Its tabs, then the columns in the room left. */
+	.designer:has(:global([data-side-by-side])) {
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100dvh - var(--app-top, 0rem) - var(--space-6));
+		min-height: 0;
+	}
+	.nav-col {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+		min-height: 0;
 	}
 	.back {
 		display: grid;
-		margin-bottom: var(--space-2);
+		padding: var(--space-2) var(--space-2) 0;
 	}
 	.side {
+		display: flex;
+		flex-direction: column;
 		gap: var(--space-2);
-		overflow-y: auto;
+		min-width: 0;
 		padding: var(--space-3);
-		border: 1px solid var(--border); /* px-ok: hairline */
-		border-radius: var(--radius-sm);
-		background: var(--surface);
+		/* Room under the Helper's field, which is pinned to its foot. */
+		--pin-below: var(--space-3);
 	}
 	.settings {
 		display: grid;
-		gap: var(--space-3);
+		align-content: start;
 		min-width: 0;
+	}
+	/* The sections follow each other down the column, each under its own header band. */
+	.section > :global(.builder-card) {
+		border: 0;
+		border-bottom: var(--card-border);
+		border-radius: 0;
+		background: none;
 	}
 	.section {
 		scroll-margin-top: var(--space-3);
@@ -727,36 +722,28 @@
 	@container designer (max-width: 64rem) {
 		.tabs {
 			display: block;
-			margin-bottom: var(--space-2);
+			padding-inline: var(--space-3);
 		}
 		.side-tabs {
 			display: none;
 		}
-		.cols {
-			grid-template-columns: 12rem minmax(0, 1fr);
+		/* How it plays or the output has the width to itself: no line at its edge. */
+		:is([data-tab='plays'], [data-tab='output']) :global(.column) {
+			--column-line: 0 none;
 		}
-		.side {
-			position: static;
-			grid-column: 1 / -1;
-			max-height: none;
-			padding: 0;
-			border: 0;
-			background: none;
-		}
-		[data-tab='settings'] .side,
-		[data-tab='plays'] :is(.nav-col, .settings),
-		[data-tab='output'] :is(.nav-col, .settings) {
+		[data-tab='settings'] :global(.column:has(> .side)),
+		[data-tab='plays'] :global(.column:has(> .settings)),
+		[data-tab='output'] :global(.column:has(> .settings)) {
 			display: none;
 		}
 	}
 	/* A phone: the nav is a Go to drop-down over the editor. */
 	@container designer (max-width: 40rem) {
-		.cols {
-			grid-template-columns: minmax(0, 1fr);
-		}
 		.nav-col {
-			position: static;
-			max-height: none;
+			padding: var(--space-3);
+		}
+		.back {
+			padding: 0 0 var(--space-2);
 		}
 	}
 	/* Outlined for a moment where the output jumped to. */
@@ -765,13 +752,8 @@
 		outline-offset: 2px; /* px-ok: focus ring */
 	}
 	.group {
-		margin: var(--space-2) 0 0;
+		margin: 0;
+		padding: var(--space-4) var(--space-3) var(--space-2);
 		font-size: 1rem;
-	}
-	.open-row {
-		display: grid;
-	}
-	.muted {
-		color: var(--on-surface-muted);
 	}
 </style>

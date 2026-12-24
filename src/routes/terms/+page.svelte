@@ -42,6 +42,10 @@
 				lists every age.
 			</li>
 			<li>
+				You must be {AGES['profile-links']} or over to show the links on your profile to everyone. Your
+				friends see them whatever your age. The same goes for showing your flags to everyone.
+			</li>
+			<li>
 				Keep your sign-in codes, password and API keys to yourself. Tell us if someone else has used
 				your account.
 			</li>
@@ -75,6 +79,10 @@
 				violence in a game's story is fine.
 			</li>
 			<li>Share someone's private details, or record a call without telling everyone in it.</li>
+			<li>
+				Add links to your profile that aren't your own pages, that lead to anything on this list, or
+				that mislead people about where they go. An admin can remove them.
+			</li>
 			<li>Pretend to be someone else in a way that misleads people.</li>
 			<li>Share what the law forbids, or what someone else owns, without permission.</li>
 			<li>Send spam, or try to break, overload or get around the limits of the app.</li>
@@ -86,7 +94,7 @@
 			everywhere in the app. You can report any message, profile, group, public game or Workshop
 			item, and block anyone who writes to you. Only friends can send you messages directly, and you
 			join a chat with several people, or a group's chat, only if you say yes. Public games are for
-			people of 18 or over.
+			people of {AGES['public-games']} or over.
 		</p>
 	</PageSection>
 	<PageSection title="Ask for something to be removed">
@@ -119,10 +127,10 @@
 	<PageSection title="What we may do">
 		<p>
 			When something breaks these terms, we may remove it, remove a username, end a public listing,
-			or close the account, depending on how serious it is and whether it keeps happening. A person
-			decides, never a program alone. We tell you what we did and why when we have a way to reach
-			you, unless the law stops us, and you can answer with a report if you think we got it wrong.
-			We then look at it again.
+			close a room, or suspend or close the account, depending on how serious it is and whether it
+			keeps happening. A person decides, never a program alone. We tell you what we did and why when
+			we have a way to reach you, unless the law stops us, and you can answer with a report or by
+			email if you think we got it wrong. We then look at it again. You can also go to court.
 		</p>
 		<p>
 			A Storyteller or a group's owner runs their own room or group: they can remove people from it

@@ -107,12 +107,12 @@ test('starts empty; the core character alone on the left, its jinx partners on t
 	await expect(rows.nth(0)).toHaveAttribute('data-character', 'philosopher');
 });
 
-test('a character with no jinx says None once', async ({ page }) => {
+test('a character with no jinx says so once', async ({ page }) => {
 	await page.goto('/character-analyzer');
 	await lock(page, 'Chef');
 	const computer = await onComputer(page);
 	const lab = await labControls(page);
-	await expect(lab.getByText('None', { exact: true })).toHaveCount(1);
+	await expect(lab.getByText('No characters', { exact: true })).toHaveCount(1);
 	if (!computer) await page.keyboard.press('Escape');
 });
 
@@ -162,7 +162,7 @@ test('on a computer window the game opens on the right of the table', async ({ p
 	await lock(page, 'Philosopher');
 	await panel.getByRole('button', { name: 'Load game' }).tap();
 	// Measured from the top of the lab, where nothing has scrolled under the pinned game.
-	await panel.evaluate((el) => el.closest('aside')?.scrollTo(0, 0));
+	await panel.evaluate((el) => el.closest('[data-column-scroll]')?.scrollTo(0, 0));
 	await page.evaluate(() => window.scrollTo(0, 0));
 	const table = await page.getByTestId('lab-select').boundingBox();
 	const frame = await page.getByTestId('lab-frame').boundingBox();
@@ -437,7 +437,7 @@ test('a computer window fits a tall Storyteller screen, its settings in view und
 	await panel.getByRole('button', { name: 'Load game' }).tap();
 	const frame = page.getByTestId('lab-frame');
 	await expect(frame.locator('iframe').contentFrame().getByTestId('seat').first()).toBeAttached();
-	await panel.evaluate((el) => el.closest('aside')?.scrollTo(0, 0));
+	await panel.evaluate((el) => el.closest('[data-column-scroll]')?.scrollTo(0, 0));
 	const box = (await frame.boundingBox())!;
 	expect(box.height).toBeLessThanOrEqual(900 * 0.6 + 1);
 	await expect(frame).toBeInViewport({ ratio: 0.99 });

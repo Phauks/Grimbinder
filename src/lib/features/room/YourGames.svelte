@@ -1,7 +1,7 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
-	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import ResumeGameRow from './ResumeGameRow.svelte';
 	import { forgetRoom } from './player.svelte.ts';
@@ -53,7 +53,7 @@
 	count={shown.length}
 >
 	{#if shown.length === 0}
-		<NoneState />
+		<NoneState icon="players" text={t('none.games')} />
 	{:else}
 		<ul class="recent" data-testid="recent-rooms">
 			{#each shown as room (room.code)}
@@ -64,8 +64,8 @@
 						logo={game?.logo}
 						empty={t('room.noScriptYet')}
 						line={game?.storyteller
-							? t('room.recentLine', { code: formatRoomCode(room.code), name: game.storyteller })
-							: formatRoomCode(room.code)}
+							? t('room.recentLine', { code: shownRoomCode(room.code), name: game.storyteller })
+							: shownRoomCode(room.code)}
 						when={`${lastSeen.format(room.at)}${room.town ? ` · ${t('room.town.title')}` : ''}`}
 						onclick={() => onOpen(room.code, !!room.town)}
 					/>

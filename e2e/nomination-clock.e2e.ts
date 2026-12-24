@@ -1,8 +1,8 @@
+import { itemAction, libraryAdd, rowAction } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import moon from '../src/lib/core/nomination-clock/full-moon.fixture.json' with { type: 'json' };
 import { demoRoom, join } from './demo-room.ts';
 import { signedIn } from './friends.ts';
-import { pageAction } from './page-actions.ts';
 import { closePane } from './players.ts';
 import { recording, silence } from './recordings.ts';
 import { sayNoAi } from './publish-dialog.ts';
@@ -55,7 +55,7 @@ test('a clock made from pictures is on the board and on the phones', async ({
 	const code = await demoRoom(page);
 	const board = page.url();
 	await page.goto('/library');
-	await (await pageAction(page, 'New nomination clock')).tap();
+	await (await libraryAdd(page, 'New nomination clock')).tap();
 	const maker = page.getByRole('dialog', { name: 'New nomination clock' });
 	const confirm = maker.getByRole('button', { name: 'Confirm' });
 	await maker.getByRole('textbox', { name: 'Name' }).fill('Full moon');
@@ -188,7 +188,7 @@ test('a scene shows a picture for each stage of the vote, with a glow on the sea
 	await demoRoom(page);
 	const board = page.url();
 	await page.goto('/library');
-	await (await pageAction(page, 'New nomination clock')).tap();
+	await (await libraryAdd(page, 'New nomination clock')).tap();
 	const maker = page.getByRole('dialog', { name: 'New nomination clock' });
 	const confirm = maker.getByRole('button', { name: 'Confirm' });
 	await maker.getByRole('textbox', { name: 'Name' }).fill('The scales');
@@ -234,7 +234,7 @@ test(
 			.getByRole('dialog', { name })
 			.or(author.page.getByRole('region', { name }));
 		await expect(opened.getByTestId('clock-preview')).toBeVisible();
-		await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+		await (await itemAction(opened, 'Publish to the Workshop')).tap();
 		const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 		await publish.getByLabel("What's new").fill('First version.');
 		await sayNoAi(publish);
@@ -246,17 +246,18 @@ test(
 		await expect(page.getByTestId('clock-preview')).toBeVisible();
 		await expect.poll(() => styleOf(dial(page), 'backgroundImage')).toContain('data:image/');
 		await page.getByRole('button', { name: 'Use on the board' }).tap();
-		await expect(page.getByText('Now the clock for every nomination vote you run')).toBeVisible();
+		await expect(
+			page.getByText('This is now the clock for every nomination vote you run')
+		).toBeVisible();
 		const looks = () => page.evaluate(() => localStorage.getItem('grim.boardLooks'));
 		expect(await looks()).toContain('"clock":"full-moon"');
 		// Kept in the Library, where deleting it gives the board the app's own again.
 		await page.goto('/library');
-		const row = page.getByTestId('library-table').getByRole('button', { name, exact: true });
+		const row = page
+			.getByTestId('library-table')
+			.getByRole('button', { name: new RegExp(`^${name}`) });
 		await expect(row).toHaveAttribute('data-kind', 'clock');
-		await row.tap();
-		await row.tap();
-		const pane = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
-		await pane.getByRole('button', { name: `Delete ${name}` }).tap();
+		await (await rowAction(page, name, 'Delete')).tap();
 		await page
 			.getByRole('alertdialog')
 			.getByRole('button', { name: /^(Delete|Confirm)$/ })

@@ -34,18 +34,29 @@
 	<section aria-label={t('room.feedback.rating')}>
 		<p class="average" data-testid="feedback-average">
 			{#if summary.rating === undefined}
-				<NoneState />
+				<NoneState icon="favourite" text={t('none.ratings')} />
 			{:else}
 				<strong>{t('room.feedback.ratingValue', { rating: intl.number(summary.rating) })}</strong>
 				<RatingStars rating={summary.rating} />
 				<span class="muted">{t('room.feedback.ratedCount', { count: summary.ratings })}</span>
 			{/if}
 		</p>
+		<!-- The Storyteller's own stars, apart from the game's (2026-12-23). -->
+		{#if summary.storyteller !== undefined}
+			<p class="rated" data-testid="feedback-storyteller-average">
+				<span>{t('room.feedback.theHost')}</span>
+				<RatingStars rating={summary.storyteller} />
+				<span class="muted"
+					>{t('room.feedback.ratingValue', { rating: intl.number(summary.storyteller) })}
+					{t('room.feedback.ratedCount', { count: summary.storytellerRatings })}</span
+				>
+			</p>
+		{/if}
 	</section>
 	<section aria-labelledby="{uid}-accolades">
 		<h3 id="{uid}-accolades">{t('room.feedback.accolades')}</h3>
 		{#if given.length === 0}
-			<NoneState />
+			<NoneState icon="achievement" text={t('none.accolades')} />
 		{:else}
 			<ul class="badges" data-testid="feedback-accolade-counts">
 				{#each given as { id, count } (id)}
@@ -57,7 +68,7 @@
 	<section aria-labelledby="{uid}-entries">
 		<h3 id="{uid}-entries">{t('room.feedback.entries')}</h3>
 		{#if entries.length === 0}
-			<NoneState />
+			<NoneState icon="feedback" text={t('none.feedback')} />
 		{:else}
 			<ul class="entries">
 				{#each entries as entry (entry.id)}
@@ -85,6 +96,19 @@
 								</span>
 							{/if}
 						</div>
+						{#if entry.feedback.storyteller !== undefined}
+							<div class="line">
+								<span class="muted">{t('room.feedback.theHost')}</span>
+								<span class="rated">
+									<RatingStars rating={entry.feedback.storyteller} />
+									<span class="muted"
+										>{t('room.feedback.ratingValue', {
+											rating: intl.number(entry.feedback.storyteller)
+										})}</span
+									>
+								</span>
+							</div>
+						{/if}
 						{#if entry.feedback.comment}
 							<p class="comment">{entry.feedback.comment}</p>
 						{/if}

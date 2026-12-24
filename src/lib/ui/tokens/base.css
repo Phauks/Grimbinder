@@ -82,6 +82,8 @@
 	--z-pinned: 5;
 	--z-pinned-bar: 6;
 	--z-pinned-top: 7;
+	/* The glowing line on a scrolling box's edge, over what is pinned there. */
+	--z-glow: 8;
 	/* Controls floating over a screen: the bottom tab bar, the board's pinned bands. */
 	--z-raised: 10;
 	/* The new-version banner, over the screen but under any dialog. */

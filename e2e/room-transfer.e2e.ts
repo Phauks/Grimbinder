@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { openPane, openPlayerSheet } from './players.ts';
+import { openPlayerSheet, sessionSection } from './players.ts';
 
 // Room transfer (Trevor, 2026-10-28): "Storyteller A can transfer the rights of hosting the
 // room to storyteller B so that people don't have to rejoin". The board's ⋯ > Room transfer
@@ -28,8 +28,8 @@ async function startGame(page: Page): Promise<{ board: string; code: string }> {
 /** Opens Room transfer from the pane's Session and reads its code. */
 async function openTransfer(page: Page, board: string, code: string): Promise<string> {
 	if (new URL(page.url()).pathname !== board) await page.goto(board);
-	// Above End game, in Session.
-	const session = (await openPane(page, 'Session')).getByTestId('pane-session');
+	// Above End game, in Session's Online room.
+	const session = await sessionSection(page, 'Online room');
 	await expect(session.getByRole('button')).toContainText(['Room transfer', 'End game']);
 	await session.getByRole('button', { name: 'Room transfer' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Room transfer' });
@@ -217,7 +217,9 @@ test('a closed room transfer turns its code away, and a new game goes without th
 	const other = await otherContext.newPage();
 	const take = await claim(other, code);
 	await typeTransferCode(other, first);
-	await expect(take.getByTestId('transfer-status')).toHaveText('This room has no transfer open.');
+	await expect(take.getByTestId('transfer-status')).toHaveText(
+		'Nobody is handing over this room right now.'
+	);
 
 	// A new transfer, without the game: the new device starts a New game in the same room.
 	const second = await openTransfer(page, board, code);
@@ -230,7 +232,7 @@ test('a closed room transfer turns its code away, and a new game goes without th
 	await expect(ask).toContainText('Another device wants to take over this room');
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(ask).toBeHidden();
-	await expect(take.getByTestId('transfer-status')).toHaveText('The Storyteller turned it down.');
+	await expect(take.getByTestId('transfer-status')).toHaveText('The Storyteller said no.');
 	await take.getByRole('button', { name: 'Take over' }).tap();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(other).toHaveURL(/\/new$/);

@@ -17,16 +17,16 @@ export const latePlayer = {
 	'late-player.changes': 'Changes',
 	'late-player.joins': 'Joins',
 	'late-player.newSeat': 'New seat',
-	'late-player.notPlaced': 'Seat not chosen yet: at the end',
+	'late-player.notPlaced': 'No seat chosen yet: goes at the end',
 	'late-player.place': 'Choose seat',
 	'late-player.inBagMark': 'In the bag',
 	'late-player.move': 'Move seat',
-	'late-player.noneChanged': 'Nothing changes but the new seats.',
+	'late-player.noneChanged': 'Only the new seats change.',
 	'late-player.inPlayOnly': 'Show only In-Play',
 	'late-player.showChanges': 'Show only Changes',
 	'late-player.revert': 'Reset',
 	'late-player.changeTitle': 'Change character',
 	'late-player.invoked': 'Invoked',
 	'late-player.takenOut': 'Taken out',
-	'late-player.pickPhone': 'Pick a phone in the room'
+	'late-player.pickPhone': 'Pick a device in the room'
 } as const;

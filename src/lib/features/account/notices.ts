@@ -1,0 +1,46 @@
+/**
+ * What admins decided that a person is told about in the app (the Dec 22 admin review): their own
+ * account was acted on, or a report they sent was answered. Kept with the account until they
+ * press Done, but for the suspension itself, which stays as long as it lasts.
+ */
+import type { ReportRule } from '../reports/report-rules.ts';
+
+/** While it lasts, the account sends no messages, joins no calls and no public games. */
+export interface Suspension {
+	/** When it ends by itself; null for one with no end. */
+	until: number | null;
+	rule: ReportRule;
+	/** What happened, in an admin's words to them. */
+	reason: string;
+	at: number;
+}
+
+/** What an admin did that its account hears of here; a deleted account can only be emailed. */
+export const TOLD_ACTIONS = [
+	'suspend',
+	'lift',
+	'clear-profile',
+	'remove-username',
+	'delete-message',
+	'delete-recording',
+	'end-listing',
+	'close-room'
+] as const;
+export type ToldAction = (typeof TOLD_ACTIONS)[number];
+
+export type NewNotice =
+	| {
+			at: number;
+			action: ToldAction;
+			rule?: ReportRule;
+			reason?: string;
+			until?: number | null;
+			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
+			reported?: true;
+	  }
+	/** A report they sent: whether it led to anything, never what was done to someone else. */
+	| { at: number; report: number; acted: boolean };
+export type AccountNotice = NewNotice & { id: number };
+
+/** `POST` with `{ id }`: they read the notice, and it goes. */
+export const NOTICE_SEEN_API = '/api/account/notice-seen';

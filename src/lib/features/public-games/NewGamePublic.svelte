@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import { draftListing, readListingDraft } from './listing-draft.ts';
-	import ListingDialog from './ListingDialog.svelte';
-	import SignInDialog from './SignInDialog.svelte';
+	import type { PublicLanguage } from '#lib/core/sync/public-games.ts';
+	import { draftListing, readListingDraft, writeListingDraft } from './listing-draft.ts';
+	import { languageOptions } from './public-game-text.ts';
 	import NewGameGroups from '#lib/features/groups/NewGameGroups.svelte';
 
 	/**
@@ -17,8 +20,10 @@
 	 * game about to start in Public games, Private doesn't; and its listing, there to edit only
 	 * while it is Public. Off, kept in place and saying why (`off`), for Local, which has no
 	 * room, and for a game that can't be listed yet. `/new#public` (Public games' Host a
-	 * public game) starts with it on. Below it, "Show in (group)" for the Storyteller's groups
-	 * (plan M119).
+	 * public game) starts with it on. Under Public, the room's language, so people find rooms in
+	 * theirs (Trevor, 2026-12-23, picked A); off while Private. Then whether spectators may join,
+	 * public or private (Trevor, 2026-12-23, picked A). Below it, "Show in (group)" for the
+	 * Storyteller's groups (plan M119).
 	 */
 	let { off }: { off?: string } = $props();
 	const disabled = $derived(!!off);
@@ -27,6 +32,21 @@
 	let editing = $state(false);
 	let signIn = $state(false);
 	let groupSwitches = $state<NewGameGroups>();
+	let language = $state<PublicLanguage>(readListingDraft().listing.language);
+	/** Whether people may join without a seat, public or private (Trevor, 2026-12-23, A). */
+	let spectators = $state(readListingDraft().spectators);
+
+	function setSpectators(value: boolean) {
+		spectators = value;
+		writeListingDraft({ ...readListingDraft(), spectators: value });
+	}
+
+	function setLanguage(value: PublicLanguage) {
+		language = value;
+		const draft = readListingDraft();
+		draft.listing.language = value;
+		writeListingDraft(draft);
+	}
 	/** Turned on with no name yet: on once the listing is saved. */
 	let turningOn = false;
 	$effect(() => {
@@ -41,6 +61,7 @@
 	});
 
 	async function turn(value: boolean) {
+		if (value) await account.checked();
 		if (!value) {
 			on = false;
 		} else if (account.status !== 'signed-in') {
@@ -61,6 +82,7 @@
 	 */
 	export function start(seats: number): boolean {
 		if (!on || disabled) {
+			if (!disabled) roomHost().spectators.set(spectators);
 			groupSwitches?.start();
 			return true;
 		}
@@ -79,6 +101,7 @@
 		}
 		const host = roomHost();
 		host.listing.set(draftListing(draft, Date.now(), seats));
+		host.spectators.set(spectators);
 		host.prepare();
 		groupSwitches?.start();
 		return true;
@@ -100,13 +123,32 @@
 		note={off}
 		onChange={turn}
 	/>
+	<Select
+		label={t('public-games.language')}
+		value={language}
+		options={languageOptions()}
+		disabled={!on || disabled}
+		onChange={(v) => setLanguage(v as PublicLanguage)}
+	/>
+	<Toggle
+		label={t('public-games.spectators')}
+		checked={spectators && !disabled}
+		{disabled}
+		onChange={setSpectators}
+	/>
 	<NewGameGroups bind:this={groupSwitches} {off} />
 </PageSection>
-<ListingDialog
+<LazyDialog
+	load={() => import('./ListingDialog.svelte')}
 	bind:open={editing}
 	onSave={() => {
+		language = readListingDraft().listing.language;
 		if (turningOn) on = true;
 		turningOn = false;
 	}}
 />
-<SignInDialog bind:open={signIn} />
+<SignInSheet
+	bind:open={signIn}
+	reason={t('public-games.signInBody')}
+	onSignedIn={() => void (on || turn(true))}
+/>

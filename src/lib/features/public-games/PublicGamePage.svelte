@@ -3,9 +3,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import { seatedCount, type PublicGame } from '#lib/core/sync/public-games.ts';
+	import { seatedCount, shownTags, type PublicGame } from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
@@ -19,7 +20,6 @@
 	import ListingFacts from './ListingFacts.svelte';
 	import ListingSeats from './ListingSeats.svelte';
 	import ListingTags from './ListingTags.svelte';
-	import SignInDialog from './SignInDialog.svelte';
 	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
@@ -29,7 +29,8 @@
 	import OwnFileInspect from '#lib/features/room/OwnFileInspect.svelte';
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
 	import OwnMark from '#lib/features/room/OwnMark.svelte';
-	import { unanswered, untrusted } from '#lib/features/room/room-needs.svelte.ts';
+	import { untrusted } from '#lib/features/room/room-answers.svelte.ts';
+	import { unanswered } from '#lib/features/room/room-needs.svelte.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 
@@ -83,8 +84,10 @@
 	/** The game's rules, accepted before joining (core/join-rules; Trevor picked A, 2026-12-19). */
 	let accepting = $state(false);
 	const rules = $derived(game?.listing.rules);
+	const tags = $derived(game ? shownTags(game) : []);
 
 	async function join() {
+		await account.checked();
 		if (account.status !== 'signed-in') signIn = true;
 		else if (!(await ensureAdult('public-games'))) return;
 		else if (rules && acceptedRoomRules(code)?.rules.at !== rules.at) accepting = true;
@@ -127,7 +130,8 @@
 					kind: 'removal',
 					title: t('reports.about.publicGame', {
 						name: game?.listing.name ?? formatRoomCode(code)
-					})
+					}),
+					about: { kind: 'game', id: code }
 				})}
 		/>
 	{/snippet}
@@ -147,12 +151,17 @@
 	{:else if game}
 		<PageSection title={t('public-games.about')}>
 			{#if game.listing.description}<p class="about">{game.listing.description}</p>{/if}
-			{#if game.listing.tags.length}<ListingTags tags={game.listing.tags} />{/if}
-			{#if !game.listing.description && !game.listing.tags.length}<NoneState />{/if}
+			{#if tags.length}<ListingTags {tags} />{/if}
+			{#if !game.listing.description && !tags.length}<NoneState
+					icon="info"
+					text={t('none.about')}
+				/>{/if}
 		</PageSection>
 		<PageSection title={t('join-rules.title')}>
 			{#if game.listing.rules}<JoinRulesView rules={game.listing.rules} />{:else}<NoneState
 					testid="public-game-rules-none"
+					icon="conduct"
+					text={t('none.rules')}
 				/>{/if}
 		</PageSection>
 		<PageSection title={t('room.needs.title')}>
@@ -166,12 +175,15 @@
 						seats: game!.seats.length
 					})}</span
 				>{/snippet}
-			{#if game.seats.length}<ListingSeats seats={game.seats} />{:else}<NoneState />{/if}
+			{#if game.seats.length}<ListingSeats seats={game.seats} />{:else}<NoneState
+					icon="players"
+					text={t('none.seats')}
+				/>{/if}
 		</PageSection>
 	{/if}
 </Page>
 
-<SignInDialog bind:open={signIn} />
+<SignInSheet bind:open={signIn} reason={t('public-games.signInBody')} onSignedIn={join} />
 <AcceptRulesSheet bind:open={accepting} name={game?.listing.name ?? ''} {rules} onAccept={accept} />
 <NeedsDialog bind:open={asking} {code} needs={lacking} {own} onDone={enter} />
 <OwnFileInspect {code} bind:file={inspecting} />

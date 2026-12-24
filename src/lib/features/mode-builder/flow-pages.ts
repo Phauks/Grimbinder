@@ -1,10 +1,12 @@
 import type { Character, GameData } from '#lib/core/data/index.ts';
 import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
+import { LATE_PLAYERS } from '#lib/core/data/ruleset/parts/latePlayers.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
 import { withoutNumber } from '#lib/core/data/ruleset/round-names.ts';
 import type { GameParts, Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { nightOrder, teamInfoOf } from '#lib/core/rules/night/night-order.ts';
+import { nightOrder, teamInfoOf, type NightStep } from '#lib/core/rules/night/night-order.ts';
 import { MARKER_ICONS, stepName } from '#lib/features/grimoire/night/night-steps.ts';
+import { fieldLabel, modeLabel } from '#lib/features/modes/labels.ts';
 import { teamWins } from '#lib/features/modes/win-words.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -75,6 +77,43 @@ function wordsOf(parts: Partial<GameParts>) {
 	};
 }
 
+/** Whether the game treats late players as it treats nobody else: a game that says nothing doesn't. */
+const treatedApart = (late: GameParts['latePlayers']): boolean =>
+	Object.entries(LATE_PLAYERS.fallback ?? {}).some(
+		([field, usual]) => late[field as keyof typeof late] !== usual
+	);
+
+/** How the game treats players who arrive late, each setting as the editor words it. */
+function lateStep(late: GameParts['latePlayers']): SubStep {
+	const label = (field: string) => fieldLabel('latePlayers', field);
+	const choice = (field: 'join' | 'character' | 'team' | 'removed') => ({
+		label: label(field),
+		value: modeLabel('value', late[field])
+	});
+	const yesNo = (field: 'known' | 'counted') => ({
+		label: label(field),
+		value: t(late[field] ? 'modes.yes' : 'modes.no')
+	});
+	return {
+		id: 'late-players',
+		path: 'game.latePlayers',
+		icon: 'latePlayer',
+		title: modeLabel('part', 'latePlayers'),
+		// Nobody joins late, so nothing else about them matters.
+		rows:
+			late.join === 'never'
+				? [choice('join')]
+				: [
+						choice('join'),
+						choice('character'),
+						choice('team'),
+						yesNo('known'),
+						choice('removed'),
+						yesNo('counted')
+					]
+	};
+}
+
 function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith): SubStep[] {
 	const { host, role } = wordsOf(parts);
 	const { setup, types = [], alignments = [] } = parts;
@@ -122,6 +161,7 @@ function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith
 				...(joins.length ? [{ label: t('game-flow.past', { max }), value: names(joins) }] : [])
 			]
 		},
+		...(parts.latePlayers && treatedApart(parts.latePlayers) ? [lateStep(parts.latePlayers)] : []),
 		{
 			id: 'characters',
 			path: 'game.setup',
@@ -130,10 +170,9 @@ function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith
 			rows: [
 				{
 					label: t('game-flow.howMany'),
-					value:
-						setup?.kind === 'table'
-							? t('game-flow.byType', { count: players })
-							: t('game-flow.hostDecides', { host })
+					value: setup?.counts
+						? t('game-flow.byType', { count: players })
+						: t('game-flow.hostDecides', { host })
 				},
 				...(beside.length ? [{ label: t('game-flow.beside'), value: names(beside) }] : [])
 			],
@@ -206,17 +245,16 @@ function dealSteps(parts: Partial<GameParts>, held: PlayedWith): SubStep[] {
 	];
 }
 
-/** Who wakes on one night, in order; in a game with no characters yet, that they do. */
-function nightSteps(
+/** One night of the game being written, with all its characters in play; none until it has teams. */
+export function gameNight(
 	parts: Partial<GameParts>,
 	which: 'first' | 'other',
 	players: number,
-	{ cast, bluffs }: PlayedWith,
+	{ cast, bluffs }: Pick<PlayedWith, 'cast' | 'bluffs'>,
 	data: GameData | undefined
-): SubStep[] {
+): NightStep[] {
 	if (!data || !parts.types || !parts.alignments) return [];
-	const { host } = wordsOf(parts);
-	const { steps } = nightOrder({
+	return nightOrder({
 		night: which,
 		sheet: data.nightSheet,
 		official: data.byId,
@@ -224,7 +262,20 @@ function nightSteps(
 		gameCharacters: cast,
 		players,
 		...teamInfoOf({ name: '', ...parts } as Ruleset, bluffs)
-	});
+	}).steps;
+}
+
+/** Who wakes on one night, in order; in a game with no characters yet, that they do. */
+function nightSteps(
+	parts: Partial<GameParts>,
+	which: 'first' | 'other',
+	players: number,
+	held: PlayedWith,
+	data: GameData | undefined
+): SubStep[] {
+	const steps = gameNight(parts, which, players, held, data);
+	if (!steps.length) return [];
+	const { host } = wordsOf(parts);
 	const order = steps.map((step): SubStep => ({
 		id: step.id,
 		path: step.character ? 'characters' : 'game.night',
@@ -234,7 +285,7 @@ function nightSteps(
 		title: stepName(step),
 		...(step.reminder ? { night: { text: step.reminder, which } } : {})
 	}));
-	if (cast.length) return order;
+	if (held.cast.length) return order;
 	const wake: SubStep = {
 		id: 'wake',
 		path: 'game.night',

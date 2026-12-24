@@ -13,7 +13,7 @@ import {
 import { chooseExecution, startExecution } from './execution.ts';
 import { closePane, openPane } from './players.ts';
 import { tapStartGame } from './start-game.ts';
-import { BOTC_VERSION } from './shell.ts';
+import { BOTC_VERSION, partsOf } from './shell.ts';
 
 /**
  * Modes and special rules name the games they are written for, each at a version of its rules
@@ -35,7 +35,7 @@ test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	picks = await openModesAndRules(page);
-	await expect(picks.getByTestId('game-modes')).toHaveText('None');
+	await expect(picks.getByTestId('game-modes')).toHaveText('No modes');
 	await picks.getByRole('button', { name: 'Close' }).tap();
 	// Standard is the chosen game's own normal rules (Trevor, 2026-12-17: it "still reads as
 	// blood on the clocktower when werewolf game is selected").
@@ -117,16 +117,13 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 const botc = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
 );
-const botcParts = Object.fromEntries(
-	Object.entries(botc).filter(
-		([key]) => !['id', 'name', 'version', 'source', 'about', 'categories'].includes(key)
-	)
-);
+const botcParts = partsOf(botc);
 
 // A game made in the Mode builder is in New game's Game drop-down (Trevor, 2026-12-17: one
 // builder makes games and modes), and the game started in it plays its parts.
 test('a game of one’s own is in the Game drop-down and plays its own counts', async ({ page }) => {
-	const setup = { ...botc.setup, counts: { ...botc.setup.counts, 5: { townsfolk: 4, demon: 1 } } };
+	const minion = { kind: 'steps', start: 0, from: 6 };
+	const setup = { ...botc.setup, counts: { ...botc.setup.counts, minion } };
 	const game = {
 		kind: 'game',
 		format: 2,
@@ -183,10 +180,9 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	).toBeChecked();
 	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
 	await star.tap();
-	await expect(page.getByRole('button', { name: 'Take Werewolf off Favourites' })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
+	await expect(
+		page.getByRole('button', { name: 'Remove Werewolf from Favourites' })
+	).toHaveAttribute('aria-pressed', 'true');
 	const favourites = async () => {
 		await chooseGameCategory(page, 'Favourites');
 		await expect(page.getByTestId('new-game-games').locator('[data-game-name]')).toHaveText([

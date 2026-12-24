@@ -4,12 +4,15 @@
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import HostRating from '#lib/features/room/HostRating.svelte';
+	import ProfileLinks from '#lib/features/player/ProfileLinks.svelte';
 	import PingBars from './PingBars.svelte';
 	import {
 		dataText,
 		languageName,
 		regionName,
 		seatsText,
+		spectatorsAllowedText,
 		startsText,
 		talkText
 	} from './public-game-text.ts';
@@ -25,6 +28,14 @@
 				inline
 			/>{/if}
 	</dd>
+	{#if game.hostRating}
+		<dt>{t('room.feedback.rating')}</dt>
+		<dd><HostRating rating={game.hostRating} /></dd>
+	{/if}
+	{#if game.hostLinks?.length}
+		<dt class="top">{t('player.links')}</dt>
+		<dd class="wrap"><ProfileLinks links={game.hostLinks} look="pills" /></dd>
+	{/if}
 	<dt>{t('public-games.starts')}</dt>
 	<dd>{startsText(game, now)}</dd>
 	<dt>{t('public-games.seats')}</dt>
@@ -35,6 +46,8 @@
 	<dd>{talkText(game)}</dd>
 	<dt>{t('public-games.language')}</dt>
 	<dd>{languageName(game.listing.language)}</dd>
+	<dt>{t('public-games.spectators')}</dt>
+	<dd>{spectatorsAllowedText(game)}</dd>
 	<dt>{t('public-games.connection')}</dt>
 	<dd class="row">
 		<PingBars ms={ping} />{#if game.country}<span class="muted">{regionName(game.country)}</span
@@ -61,6 +74,14 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	.wrap {
+		white-space: normal;
+	}
+	/* Beside the first line of buttons, however many there are. */
+	.top {
+		align-self: start;
+		line-height: var(--tap-target);
 	}
 	.num {
 		font-variant-numeric: tabular-nums;

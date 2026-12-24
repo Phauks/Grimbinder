@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import type { RingSeat } from '#lib/ui/seating/SeatRing.svelte';
 
@@ -27,8 +28,10 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
@@ -37,7 +40,9 @@
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { provideOpenChat } from '#lib/features/voice/chat/open-chat.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
@@ -65,6 +70,8 @@
 		status: string;
 		/** The game's phase: a new one brings the pane back to the turn. */
 		phase: string;
+		/** It is night in the game, for the logo's moons. */
+		night?: boolean;
 		seats: readonly TableSeat[];
 		/** Tapping a seat answers what the turn asks; none while seats only show. */
 		onseat?: (seat: number) => void;
@@ -83,12 +90,12 @@
 		 * room always has Players, with these and the room's chat; one phone passed round has none.
 		 */
 		people?: Snippet;
-		/** The game's own buttons at the top right (Share). */
-		tools?: Snippet;
 		/** More's Session, in place of New game. */
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
+		/** Beside the table the pane starts on the chat, where this screen is mostly for talking. */
+		startOnChat?: boolean;
 		testid: string;
 	}
 
@@ -96,6 +103,7 @@
 		name,
 		status,
 		phase,
+		night,
 		seats,
 		onseat,
 		centre,
@@ -103,9 +111,9 @@
 		turn,
 		views = [],
 		people,
-		tools,
 		session,
 		turnView = { label: t('room.pane.turn'), icon: 'vote' },
+		startOnChat = false,
 		testid
 	}: Props = $props();
 
@@ -113,8 +121,15 @@
 	// A game's views never change while it is played.
 	const choice = new PaneChoice<Subject, string>({
 		game: ['turn', ...untrack(() => views).map((v) => v.value)],
-		players: ['people', 'chat', 'call'],
+		players: ['people', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
+	});
+	if (untrack(() => startOnChat)) choice.turnTo('chat');
+	/** A chat to open in the pane, from someone's row. */
+	let chatWith = $state<string>();
+	provideOpenChat((id) => {
+		chatWith = id;
+		choice.show('chat');
 	});
 
 	let width = $state(0);
@@ -142,6 +157,8 @@
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+	/** Who waits to be let in, on the device that runs the room. */
+	const outside = $derived(gameCall?.holdsSwitches ? roomHost().waiting.people.length : 0);
 	/** One mark on the Call view while something stops this device from being heard or seen. */
 	const trouble = $derived(callTrouble(call) ? 1 : 0);
 	const viewsOf = (
@@ -154,8 +171,23 @@
 				]
 			: subject === 'players'
 				? [
-						{ value: 'people', label: t('room.players.title'), icon: 'players' },
+						{
+							value: 'people',
+							label: t('room.players.title'),
+							icon: 'players',
+							count: outside
+						},
 						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread },
+						// Nothing said in a waiting room is written down, so it has no Transcript.
+						...(gameCall && !call?.waitingRoom
+							? [
+									{
+										value: 'transcript',
+										label: t('voice.transcript.title'),
+										icon: 'transcript' as const
+									}
+								]
+							: []),
 						...(gameCall
 							? [
 									{
@@ -189,7 +221,7 @@
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: unread + trouble,
+						count: unread + outside + trouble,
 						warn: trouble > 0
 					}
 				]
@@ -219,8 +251,9 @@
 			{#snippet panel(view)}
 				<div
 					class="view"
-					class:fills={view === 'chat'}
-					class:words={!['theme', 'people', 'chat', 'call'].includes(view)}
+					{@attach moreGlow}
+					class:fills={view === 'chat' || view === 'transcript'}
+					class:words={!['theme', 'people', 'chat', 'transcript', 'call'].includes(view)}
 					data-testid="{testid}-view-{view}"
 				>
 					{#if view === 'turn'}
@@ -236,7 +269,9 @@
 					{:else if view === 'people'}
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
-						<ChatHere />
+						<ChatHere bind:open={chatWith} />
+					{:else if view === 'transcript'}
+						<TranscriptView />
 					{:else if view === 'call'}
 						<CallView />
 					{:else}
@@ -267,14 +302,16 @@
 		testid="{testid}-screen"
 	>
 		<div class="table">
-			<GameToolbar label={t('room.pane.game')}>
+			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
-				<div class="title">
+				{#if wide}<GameLogo fixed {night} />{/if}
+				<div class="title" class:wide>
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
+				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
+				{#if !wide}<GameLogo end {night} />{/if}
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
-				{@render tools?.()}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
@@ -303,16 +340,12 @@
 		flex-direction: column;
 		min-height: var(--panel-room, var(--screen-height));
 	}
-	/* Held at the top while a short phone's table scrolls under it. */
-	.table > :global(.game-toolbar) {
-		position: sticky;
-		top: 0;
-		z-index: var(--z-raised);
-	}
 	.title {
-		flex: 1;
 		min-width: 0;
 		line-height: calc(1.2 * var(--line-spacing));
+	}
+	.title.wide {
+		flex: 1;
 	}
 	.title > * {
 		overflow: hidden;
@@ -427,7 +460,7 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 	}
-	/* The chat scrolls its own lines, from edge to edge (PlayerPane). */
+	/* The chat and the Transcript scroll their own lines, from edge to edge (PlayerPane). */
 	.view.fills {
 		padding: 0;
 		overflow: hidden;

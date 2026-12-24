@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { concealed, streamerMode } from '#lib/ui/streamer-mode.ts';
 	import CopyButton from './CopyButton.svelte';
 
 	/**
@@ -19,18 +20,35 @@
 		/**
 		 * An eye beside Copy hides the code from anyone looking at the screen, as a password
 		 * field's eye does (Room transfer, Trevor 2026-10-31). Copy still copies it. It starts
-		 * hidden (Trevor, 2026-11-01: "room transfer code should start hidden").
+		 * hidden (Trevor, 2026-11-01: "room transfer code should start hidden"). Streamer mode
+		 * makes every code one of these.
 		 */
 		hideable?: boolean;
 		/** Fixed text before the code that is never typed ("T-" on a transfer code). */
 		prefix?: string;
+		/** The caller's own icon button after Copy (the Room's Share, when it shows no QR code). */
+		action?: Snippet;
 	}
 
-	let { label, value, testid = 'share-code', status, hideable = false, prefix }: Props = $props();
+	let {
+		label,
+		value,
+		testid = 'share-code',
+		status,
+		hideable = false,
+		prefix,
+		action
+	}: Props = $props();
 
-	let hidden = $state(untrack(() => hideable));
+	const covers = $derived(hideable || streamerMode());
+	let revealed = $state(false);
+	const hidden = $derived(covers && !revealed);
+	// Turned on in Settings over an open screen: a code shown before is covered again.
+	$effect(() => {
+		if (streamerMode()) revealed = false;
+	});
 	/** One dot per character, spaces kept, so the hidden code reads as the same shape. */
-	const masked = $derived(value?.replace(/\S/g, '•'));
+	const masked = $derived(value && concealed(value));
 
 	const id = $props.id();
 </script>
@@ -55,14 +73,15 @@
 			text={value?.replace(/\s/g, '')}
 			failed={t('share.copyCodeFailed')}
 		/>
-		{#if hideable}
+		{#if covers}
 			<IconButton
 				icon={hidden ? 'show' : 'hide'}
 				label={t('share.hideCode')}
 				aria-pressed={hidden}
-				onclick={() => (hidden = !hidden)}
+				onclick={() => (revealed = !revealed)}
 			/>
 		{/if}
+		{@render action?.()}
 	</div>
 </div>
 

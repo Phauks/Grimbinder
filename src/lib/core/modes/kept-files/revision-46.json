@@ -169,6 +169,33 @@
 				"scripts": { "counts": { "townsfolk": 6, "outsider": 2, "minion": 2, "demon": 2 } }
 			},
 			"revision": 46
+		},
+		"reads": {
+			"format": 2,
+			"id": "teensyville",
+			"name": "Teensyville",
+			"games": [{ "id": "botc", "version": 11 }],
+			"about": "Smaller scripts for 5 or 6 players: six Townsfolk, two Outsiders, two Minions and two Demons.",
+			"sources": [
+				{ "title": "Blood on the Clocktower", "url": "https://bloodontheclocktower.com/" }
+			],
+			"authors": [
+				{ "title": "The Pandemonium Institute", "url": "https://bloodontheclocktower.com/" }
+			],
+			"setup": {},
+			"game": {
+				"setup": {
+					"min": 5,
+					"max": 6,
+					"counts": {
+						"townsfolk": { "kind": "rest" },
+						"outsider": { "kind": "steps", "start": 0, "from": 6 },
+						"minion": { "kind": "same", "count": 1 },
+						"demon": { "kind": "same", "count": 1 }
+					}
+				},
+				"scripts": { "counts": { "townsfolk": 6, "outsider": 2, "minion": 2, "demon": 2 } }
+			}
 		}
 	},
 	{
@@ -899,6 +926,100 @@
 				}
 			},
 			"revision": 46
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-avalon",
+			"name": "My Avalon",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "good", "name": "Good", "colour": "blue" },
+					{ "id": "evil", "name": "Evil", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "merlin",
+						"one": "Merlin",
+						"many": "Merlins",
+						"alignment": "good",
+						"sees": ["assassin", "minion"],
+						"seesAs": "team"
+					},
+					{
+						"id": "servant",
+						"one": "Loyal Servant of Arthur",
+						"many": "Loyal Servants of Arthur",
+						"alignment": "good"
+					},
+					{
+						"id": "assassin",
+						"one": "Assassin",
+						"many": "Assassins",
+						"alignment": "evil",
+						"sees": ["assassin", "minion"],
+						"seesAs": "team"
+					},
+					{
+						"id": "minion",
+						"one": "Minion of Mordred",
+						"many": "Minions of Mordred",
+						"alignment": "evil",
+						"sees": ["assassin", "minion"],
+						"seesAs": "team"
+					}
+				],
+				"setup": {
+					"min": 5,
+					"max": 10,
+					"counts": {
+						"merlin": { "kind": "same", "count": 1 },
+						"servant": { "kind": "rest" },
+						"assassin": { "kind": "same", "count": 1 },
+						"minion": { "kind": "steps", "start": 1, "from": 7, "every": 3 }
+					}
+				},
+				"election": {
+					"words": {
+						"leader": "Leader",
+						"partner": "On the team",
+						"partnerShort": "Team",
+						"yes": "Approve",
+						"no": "Reject",
+						"round": "Quest {number}",
+						"failTrack": "Rejected teams",
+						"failShort": "Rejected"
+					},
+					"failLimit": 5,
+					"failLimitWins": "evil",
+					"quests": {
+						"cards": [
+							{ "id": "success", "name": "Success", "alignment": "good" },
+							{
+								"id": "fail",
+								"name": "Fail",
+								"alignment": "evil",
+								"playedBy": ["evil"],
+								"fails": true
+							}
+						],
+						"sizes": {
+							"5": [2, 3, 2, 3, 3],
+							"6": [2, 3, 4, 3, 4],
+							"7": [2, 3, 3, 4, 4],
+							"8": [3, 4, 4, 5, 5],
+							"9": [3, 4, 4, 5, 5],
+							"10": [3, 4, 4, 5, 5]
+						},
+						"moreFails": { "quest": 4, "from": 7, "fails": 2 },
+						"wins": 3,
+						"lastChance": { "role": "assassin", "target": "merlin" }
+					}
+				}
+			}
 		}
 	},
 	{
@@ -1019,6 +1140,7 @@
 					"overrides": "Jinxes"
 				},
 				"host": { "by": "person" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "townsfolk", "one": "Townsfolk", "many": "Townsfolk", "alignment": "good" },
 					{ "id": "outsider", "one": "Outsider", "many": "Outsiders", "alignment": "good" },
@@ -1050,22 +1172,37 @@
 					}
 				],
 				"setup": {
-					"kind": "table",
 					"min": 5,
 					"max": 15,
 					"counts": {
-						"5": { "townsfolk": 3, "outsider": 0, "minion": 1, "demon": 1 },
-						"6": { "townsfolk": 3, "outsider": 1, "minion": 1, "demon": 1 },
-						"7": { "townsfolk": 5, "outsider": 0, "minion": 1, "demon": 1 },
-						"8": { "townsfolk": 5, "outsider": 1, "minion": 1, "demon": 1 },
-						"9": { "townsfolk": 5, "outsider": 2, "minion": 1, "demon": 1 },
-						"10": { "townsfolk": 7, "outsider": 0, "minion": 2, "demon": 1 },
-						"11": { "townsfolk": 7, "outsider": 1, "minion": 2, "demon": 1 },
-						"12": { "townsfolk": 7, "outsider": 2, "minion": 2, "demon": 1 },
-						"13": { "townsfolk": 9, "outsider": 0, "minion": 3, "demon": 1 },
-						"14": { "townsfolk": 9, "outsider": 1, "minion": 3, "demon": 1 },
-						"15": { "townsfolk": 9, "outsider": 2, "minion": 3, "demon": 1 }
+						"townsfolk": { "kind": "rest" },
+						"outsider": {
+							"kind": "each",
+							"counts": {
+								"5": 0,
+								"6": 1,
+								"7": 0,
+								"8": 1,
+								"9": 2,
+								"10": 0,
+								"11": 1,
+								"12": 2,
+								"13": 0,
+								"14": 1,
+								"15": 2
+							}
+						},
+						"minion": { "kind": "steps", "start": 1, "from": 10, "every": 3 },
+						"demon": { "kind": "same", "count": 1 }
 					}
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "own-type",
+					"team": "host",
+					"known": true,
+					"removed": "exile",
+					"counted": false
 				},
 				"scripts": { "counts": { "townsfolk": 13, "outsider": 4, "minion": 4, "demon": 4 } },
 				"day": { "kind": "block", "votes": "sequence" },
@@ -1195,6 +1332,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "person" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -1215,21 +1353,20 @@
 					{ "id": "evil", "name": "Mafia", "informed": true, "win": [{ "matchesOthers": true }] }
 				],
 				"setup": {
-					"kind": "table",
 					"min": 6,
 					"max": 15,
 					"counts": {
-						"6": { "villager": 4, "mafioso": 2 },
-						"7": { "villager": 5, "mafioso": 2 },
-						"8": { "villager": 5, "mafioso": 3 },
-						"9": { "villager": 6, "mafioso": 3 },
-						"10": { "villager": 7, "mafioso": 3 },
-						"11": { "villager": 7, "mafioso": 4 },
-						"12": { "villager": 8, "mafioso": 4 },
-						"13": { "villager": 9, "mafioso": 4 },
-						"14": { "villager": 9, "mafioso": 5 },
-						"15": { "villager": 10, "mafioso": 5 }
+						"villager": { "kind": "rest" },
+						"mafioso": { "kind": "steps", "start": 2, "from": 8, "every": 3 }
 					}
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
@@ -1358,6 +1495,96 @@
 				}
 			},
 			"revision": 46
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-secret-hitler",
+			"name": "My Secret Hitler",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "liberal", "name": "Liberals", "colour": "blue" },
+					{ "id": "fascist", "name": "Fascists", "colour": "red" }
+				],
+				"types": [
+					{ "id": "liberal", "one": "Liberal", "many": "Liberals", "alignment": "liberal" },
+					{
+						"id": "fascist",
+						"one": "Fascist",
+						"many": "Fascists",
+						"alignment": "fascist",
+						"sees": ["fascist", "hitler"]
+					},
+					{
+						"id": "hitler",
+						"one": "Hitler",
+						"many": "Hitlers",
+						"alignment": "fascist",
+						"sees": ["fascist"],
+						"seesUpTo": 6
+					}
+				],
+				"setup": {
+					"min": 5,
+					"max": 10,
+					"counts": {
+						"liberal": { "kind": "rest" },
+						"fascist": { "kind": "steps", "start": 1, "from": 7, "every": 2 },
+						"hitler": { "kind": "same", "count": 1 }
+					}
+				},
+				"election": {
+					"words": {
+						"leader": "President",
+						"partner": "Chancellor",
+						"yes": "Ja!",
+						"no": "Nein!",
+						"round": "Government {number}",
+						"failTrack": "Election tracker",
+						"failShort": "Tracker"
+					},
+					"leaderLimitAbove": 5,
+					"failLimit": 3,
+					"policies": {
+						"cards": [
+							{ "id": "liberal", "name": "Liberal", "alignment": "liberal" },
+							{ "id": "fascist", "name": "Fascist", "alignment": "fascist" }
+						],
+						"deck": { "liberal": 6, "fascist": 11 },
+						"draw": 3,
+						"tracks": [
+							{ "card": "liberal", "length": 5 },
+							{
+								"card": "fascist",
+								"length": 6,
+								"powers": [
+									{ "upTo": 6, "spaces": ["none", "none", "peek", "execute", "execute"] },
+									{
+										"upTo": 8,
+										"spaces": ["none", "investigate", "special-election", "execute", "execute"]
+									},
+									{
+										"upTo": 10,
+										"spaces": [
+											"investigate",
+											"investigate",
+											"special-election",
+											"execute",
+											"execute"
+										]
+									}
+								]
+							}
+						],
+						"veto": { "card": "fascist", "from": 5 },
+						"electedWin": { "role": "hitler", "card": "fascist", "from": 3 },
+						"killedWin": { "role": "hitler", "alignment": "liberal" }
+					}
+				}
+			}
 		}
 	},
 	{
@@ -1534,6 +1761,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "either" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -1581,81 +1809,20 @@
 					{ "id": "lovers", "name": "Lovers", "informed": true, "winsAlone": true, "win": [] }
 				],
 				"setup": {
-					"kind": "table",
 					"min": 6,
 					"max": 15,
 					"counts": {
-						"6": {
-							"villager": 5,
-							"werewolf-team": 0,
-							"werewolf": 1,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"7": {
-							"villager": 6,
-							"werewolf-team": 0,
-							"werewolf": 1,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"8": {
-							"villager": 7,
-							"werewolf-team": 0,
-							"werewolf": 1,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"9": {
-							"villager": 7,
-							"werewolf-team": 0,
-							"werewolf": 2,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"10": {
-							"villager": 8,
-							"werewolf-team": 0,
-							"werewolf": 2,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"11": {
-							"villager": 9,
-							"werewolf-team": 0,
-							"werewolf": 2,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"12": {
-							"villager": 9,
-							"werewolf-team": 0,
-							"werewolf": 3,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"13": {
-							"villager": 10,
-							"werewolf-team": 0,
-							"werewolf": 3,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"14": {
-							"villager": 11,
-							"werewolf-team": 0,
-							"werewolf": 3,
-							"vampire": 0,
-							"other-team": 0
-						},
-						"15": {
-							"villager": 12,
-							"werewolf-team": 0,
-							"werewolf": 3,
-							"vampire": 0,
-							"other-team": 0
-						}
+						"villager": { "kind": "rest" },
+						"werewolf": { "kind": "steps", "start": 1, "from": 9, "every": 3, "most": 3 }
 					}
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
@@ -1781,6 +1948,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "either" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -1806,21 +1974,17 @@
 					}
 				],
 				"setup": {
-					"kind": "table",
 					"min": 6,
 					"max": 15,
-					"counts": {
-						"6": { "villager": 4, "werewolf": 2 },
-						"7": { "villager": 5, "werewolf": 2 },
-						"8": { "villager": 6, "werewolf": 2 },
-						"9": { "villager": 7, "werewolf": 2 },
-						"10": { "villager": 8, "werewolf": 2 },
-						"11": { "villager": 9, "werewolf": 2 },
-						"12": { "villager": 10, "werewolf": 2 },
-						"13": { "villager": 11, "werewolf": 2 },
-						"14": { "villager": 12, "werewolf": 2 },
-						"15": { "villager": 13, "werewolf": 2 }
-					}
+					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },
@@ -1919,6 +2083,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "person" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -1943,7 +2108,15 @@
 						"win": [{ "matchesOthers": true }]
 					}
 				],
-				"setup": { "kind": "free", "min": 1, "max": 20 },
+				"setup": { "min": 1, "max": 20 },
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
+				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "none" },
 				"nominations": {},
@@ -2073,6 +2246,7 @@
 					"board": "Grimoire"
 				},
 				"host": { "by": "either" },
+				"narrator": { "comma": 0.6, "colon": 0.5, "sentence": 1, "line": 2, "act": 20 },
 				"types": [
 					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
 					{
@@ -2098,21 +2272,17 @@
 					}
 				],
 				"setup": {
-					"kind": "table",
 					"min": 6,
 					"max": 15,
-					"counts": {
-						"6": { "villager": 4, "werewolf": 2 },
-						"7": { "villager": 5, "werewolf": 2 },
-						"8": { "villager": 6, "werewolf": 2 },
-						"9": { "villager": 7, "werewolf": 2 },
-						"10": { "villager": 8, "werewolf": 2 },
-						"11": { "villager": 9, "werewolf": 2 },
-						"12": { "villager": 10, "werewolf": 2 },
-						"13": { "villager": 11, "werewolf": 2 },
-						"14": { "villager": 12, "werewolf": 2 },
-						"15": { "villager": 13, "werewolf": 2 }
-					}
+					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
+				},
+				"latePlayers": {
+					"join": "any-time",
+					"character": "as-dealt",
+					"team": "character",
+					"known": false,
+					"removed": "same-vote",
+					"counted": true
 				},
 				"scripts": { "counts": {} },
 				"day": { "kind": "majority", "votes": "together" },

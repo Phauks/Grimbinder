@@ -4,6 +4,7 @@
  * The guide on Import, its export and the Mode builder's form all read these.
  */
 import type { FieldSpec, ObjectField } from '#lib/core/data/field-spec.ts';
+import { aboutOf } from '#lib/core/data/guide-texts.ts';
 import { IDS, SEATED, TYPES, type GuideField, type GuideSection } from './guide-fields.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
@@ -22,6 +23,8 @@ export function typeText(spec: FieldSpec): string {
 		case 'number':
 		case 'integer':
 			return 'whole number';
+		case 'seconds':
+			return 'seconds';
 		case 'character':
 			return 'character id';
 		case 'enums': {
@@ -67,6 +70,7 @@ function valuesOf(spec: FieldSpec): readonly string[] | undefined {
 	if (spec.kind === 'enum' || spec.kind === 'enums') return spec.values;
 	if (spec.kind === 'number' && spec.most !== undefined)
 		return Array.from({ length: spec.most + 1 }, (_, n) => String(n));
+	if (spec.kind === 'seconds') return spec.offers.map(String);
 	return undefined;
 }
 
@@ -76,7 +80,7 @@ function guideField(field: ObjectField): GuideField {
 		name: field.key,
 		type: typeText(field.spec),
 		required: !field.optional,
-		about: field.spec.about ?? '',
+		about: aboutOf(field.spec),
 		...(values ? { values } : {})
 	};
 }
@@ -105,9 +109,9 @@ function specSection(section: GuideSection['part'], spec: FieldSpec): GuideSecti
 		item.kind === 'variants'
 			? item.variants.map((v) => ({
 					kind: v.tag ?? v.label,
-					about: v.spec.about ?? '',
+					about: aboutOf(v.spec),
 					fields: ownFields(v.spec)
 				}))
 			: [];
-	return { part: section, list, about: spec.about ?? '', fields: ownFields(item), kinds };
+	return { part: section, list, about: aboutOf(spec), fields: ownFields(item), kinds };
 }

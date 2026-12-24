@@ -84,3 +84,65 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 		}
 	}
 });
+
+// Trevor (2026-12-23, "I don't think library should be a card within the area, might as well
+// use full space", then "Library and the other work screens"): a work screen's content reaches
+// the edges of the page area at every width, with no frame round it.
+test('the work screens run edge to edge with no card round them', async ({ page }) => {
+	const edgeToEdge = async (screen: string) => {
+		const main = (await page.getByRole('main').boundingBox())!;
+		const content = page.getByTestId(screen);
+		const box = (await content.boundingBox())!;
+		expect(box.x, `${screen}: starts at the left edge`).toBeCloseTo(main.x, 0);
+		expect(box.x + box.width, `${screen}: ends at the right edge`).toBeCloseTo(
+			main.x + main.width,
+			0
+		);
+		await expect(content, `${screen}: no frame`).toHaveCSS('border-left-width', '0px');
+		await expect(content, `${screen}: no frame`).toHaveCSS('border-right-width', '0px');
+	};
+	await page.goto('/library');
+	await expect(page.getByTestId('library-table')).toBeVisible();
+	await edgeToEdge('library-manager');
+	await page.goto('/build-mode');
+	await expect(page.getByTestId('mode-builder')).toBeVisible();
+	await edgeToEdge('mode-builder');
+	await page.goto('/room-map');
+	await page.getByRole('button', { name: 'New room' }).first().tap();
+	await expect(page.getByTestId('room-map-editor')).toBeVisible();
+	await edgeToEdge('room-map-editor');
+});
+
+// Trevor (2026-12-23, "A: One panel"): sections share one panel with a line between them, and
+// on a phone it runs from edge to edge, straight under the title's band.
+test('sections share one panel, edge to edge on a phone', async ({ page, isMobile }) => {
+	for (const path of ['/new', '/faq', '/security', '/ages']) {
+		await page.goto(path);
+		const main = page.getByRole('main');
+		const panel = main.getByTestId('panel').first();
+		await expect(panel).toBeVisible();
+		const box = (await panel.boundingBox())!;
+		const width = await page.evaluate(() => document.documentElement.clientWidth);
+		const phone = isMobile && width < 640;
+		expect(box.x === 0 && Math.round(box.width) === width, `${path}: edge to edge`).toBe(phone);
+		const band = (await main.locator('.head-band').boundingBox())!;
+		const gap = box.y - (band.y + band.height);
+		if (phone) expect(Math.abs(gap), `${path}: under the band`).toBeLessThan(1);
+		// The sections touch: no gap, no box of their own.
+		const sections = await panel.locator('.page-section').evaluateAll((all) =>
+			all
+				.filter((el) => !el.parentElement?.closest('.page-section'))
+				.map((el) => {
+					const r = el.getBoundingClientRect();
+					return { left: r.left, top: r.top, bottom: r.bottom, sides: el.clientWidth - r.width };
+				})
+		);
+		expect(sections.length, path).toBeGreaterThan(1);
+		for (const [i, one] of sections.entries()) {
+			expect(Math.abs(one.sides), `${path}: section ${i} has no sides`).toBeLessThan(1);
+			const next = sections[i + 1];
+			if (next?.left === one.left)
+				expect(Math.abs(next.top - one.bottom), `${path}: after section ${i}`).toBeLessThan(2);
+		}
+	}
+});

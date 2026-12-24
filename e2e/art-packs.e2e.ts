@@ -1,9 +1,11 @@
+import { libraryItem } from './library-actions.ts';
 import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { adult, liveRoom, signedIn } from './friends.ts';
-import { openPane } from './players.ts';
+import { sessionSection } from './players.ts';
+import { letIn } from './waiting.ts';
 
 // Trevor (2026-12-17): "allow loading art packs separate from games, so that players can use
 // different art for characters. Allow this to be loaded from a storytellers device." He picked
@@ -47,7 +49,7 @@ async function addPack(page: Page, name: string) {
 		.getByTestId('art-pack-files')
 		.setInputFiles([picture('imp.png'), picture('Fortune Teller_g.png'), picture('holiday.png')]);
 	await expect(add.getByText('2 characters')).toBeVisible();
-	await expect(add.getByText('Not matched: holiday.png')).toBeVisible();
+	await expect(add.getByText("Couldn't match: holiday.png")).toBeVisible();
 	await add.getByRole('textbox', { name: 'Name' }).fill(name);
 	await add.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(add).toBeHidden();
@@ -67,7 +69,7 @@ test('a pack made from pictures shows its art, and is kept in the Library', asyn
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: 'Art Test' }, 'chef', 'imp']))
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText('Art Test');
+	await expect(libraryItem(page, 'Art Test')).toBeVisible();
 	await page.goto('/play');
 	await expect(impIcon(page)).toHaveAttribute('src', /\/data\/icons\/.*imp/);
 
@@ -87,7 +89,6 @@ test('a pack made from pictures shows its art, and is kept in the Library', asyn
 	const row = page.getByTestId('library-table').getByRole('button', { name: /^Inked/ });
 	await expect(row).toHaveAttribute('data-kind', 'art');
 	await expect(row).toContainText('2 characters');
-	await row.tap();
 	await row.tap();
 	const pane = page
 		.getByRole('dialog', { name: 'Inked' })
@@ -154,7 +155,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	await host.page.keyboard.press('Escape');
 	const { board, code } = await liveRoom(host.page);
 	await host.page.goto(board);
-	const session = (await openPane(host.page, 'Session')).getByTestId('pane-session');
+	const session = await sessionSection(host.page, 'Online room');
 	await session.getByRole('button', { name: 'Public listing' }).tap();
 	const listing = host.page.getByRole('dialog', { name: 'Public listing' });
 	await listing.getByText('Listed in Public games', { exact: true }).tap();
@@ -180,7 +181,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	await own.getByRole('button', { name: 'Inspect Inked Own' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Inked Own' });
 	await expect(inspect.getByTestId('own-file-check')).toHaveText(
-		'Unchanged since the Storyteller offered it'
+		'The same as when the Storyteller offered it'
 	);
 	await expect(inspect.getByTestId('own-file-text')).toContainText('"name": "Inked Own"');
 	await page.keyboard.press('Escape');
@@ -194,8 +195,9 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	await expect(ask.getByRole('button', { name: 'Report this room' })).toBeVisible();
 	await ask.getByText('I trust these files from the Storyteller').tap();
 	await ask.getByRole('button', { name: 'Add to Library' }).tap();
-	await expect(page).toHaveURL(new RegExp(`/join/${code}`));
 	await expect(page.getByText('Added to your Library')).toBeVisible();
+	await letIn(host.page, page, 'Looker');
+	await expect(page).toHaveURL(new RegExp(`/join/${code}`));
 
 	// Kept on this device, and offered by the room too.
 	await openIcons(page);

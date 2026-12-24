@@ -61,9 +61,7 @@
 	/** The showing this player closed. */
 	let closed = $state<string>();
 
-	const seats = $derived(
-		ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s), votes: s.votes }))
-	);
+	const seats = $derived(ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s) })));
 </script>
 
 {#if vote}

@@ -1,8 +1,7 @@
 import { openNotes, openTab, frameNames } from './tabs.ts';
-import { seatingTools } from './seating.ts';
+import { enterSeating, leaveSeating } from './seating.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
-import { paneButton } from './players.ts';
 
 // Every Share opens the one share screen, with what fits where it is (Trevor, 2026-10-23: "make
 // sure they are all the same ... the QR code, the join code, etc"). The board's toolbar Share
@@ -72,7 +71,7 @@ test("the board's Script sheet has the players' tabs, and its Share matches /pla
 	await expect(share.getByRole('img', { name: 'Offline code for Trouble Brewing' })).toBeVisible();
 	// It names the room, so a phone that scans it offline can join once online (N4).
 	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/play#e=tb&o=1&r=${code}$`));
-	await expect(share.getByText('The link could not be made.')).toHaveCount(0);
+	await expect(share.getByText('Couldn’t make the link.')).toHaveCount(0);
 });
 
 test("the players' Grim is drawn as the board: its seats where the board has them, and its corner", async ({
@@ -83,7 +82,7 @@ test("the players' Grim is drawn as the board: its seats where the board has the
 	const seat = page.getByRole('button', { name: /^Seat 1:/ });
 	const board = (await page.locator('.board').boundingBox())!;
 	const from = (await seat.boundingBox())!;
-	await paneButton(page, 'Seats', 'Seating');
+	await enterSeating(page);
 	// Seat 1 goes to the middle, a third of the way down, clear of the centre's buttons.
 	const to = { x: board.x + board.width / 2, y: board.y + board.height * 0.3 };
 	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -91,7 +90,7 @@ test("the players' Grim is drawn as the board: its seats where the board has the
 	await page.mouse.move(to.x, (from.y + to.y) / 2, { steps: 4 });
 	await page.mouse.move(to.x, to.y, { steps: 4 });
 	await page.mouse.up();
-	await seatingTools(page).getByRole('button', { name: 'Done' }).tap();
+	await leaveSeating(page);
 
 	const sheet = await openScript(page);
 	await openTab(sheet, 'Grim');

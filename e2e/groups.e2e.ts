@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
-import { theMenu } from './shell.ts';
-import { accountWithoutUsername, signInWithCode } from './sign-in.ts';
+import { menuAt, goTo } from './shell.ts';
+import { accountMade, signInWithCode } from './sign-in.ts';
 
 // Groups (plan M119; Trevor, 2026-12-18): people start groups apart from friends, the owner
 // approves who joins, and a game shown in a group can be joined from it with no code or
@@ -14,7 +14,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 
 	// Ann starts the group from Groups in the menu; its own page opens, its code under Share.
 	await ann.page.goto('/');
-	await (await theMenu(ann.page)).getByRole('link', { name: 'Groups' }).tap();
+	await goTo(ann.page, 'Play', 'Groups');
 	await expect(ann.page).toHaveURL(/\/groups$/);
 	await expect(ann.page.getByTestId('groups-none')).toBeVisible();
 	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
@@ -71,7 +71,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	const requests = ann.page.getByTestId('group-requests').getByRole('listitem');
 	await expect(requests).toContainText(bob.username);
 	// Counted beside Groups in the owner's menu.
-	const count = (await theMenu(ann.page)).getByTestId('group-requests-count');
+	const count = (await menuAt(ann.page, 'Play')).getByTestId('group-requests-count');
 	await expect(count).toHaveText('1');
 	await ann.page.keyboard.press('Escape');
 	await requests.getByRole('button', { name: 'Approve' }).tap();
@@ -127,7 +127,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await bob.page.getByRole('button', { name: 'More actions' }).tap();
 	await bob.page.getByRole('menuitem', { name: 'Leave group' }).tap();
 	const leaving = bob.page.getByRole('alertdialog', { name: 'Leave Board Game Cafe?' });
-	await expect(leaving).toContainText(`${ann.username} has been in it longest`);
+	await expect(leaving).toContainText(`${ann.username} has been in it the longest`);
 	await leaving.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bob.page.getByTestId('groups-none')).toBeVisible();
 	await ann.page.reload();
@@ -154,7 +154,7 @@ test('a group link asks an account without a username for one before it joins', 
 	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
 	await page.goto(`/groups#group=${code}`);
 	const email = `${unique('cat')}@example.com`;
-	await accountWithoutUsername(page, email);
+	await accountMade(page, email);
 	await signInWithCode(page, email);
 
 	// Cancelling the username leaves the group alone; Join a group asks again.

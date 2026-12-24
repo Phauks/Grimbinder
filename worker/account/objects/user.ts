@@ -2,6 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import {
 	MAX_DOC_BYTES,
 	maxDocs,
+	CONFIRMED_MS,
+	MAX_SESSION_MS,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS,
 	type AccountUser as User,
@@ -20,15 +22,7 @@ import {
 	parseSavedFeedback,
 	savedFeedback
 } from '../../../src/lib/core/feedback/index.ts';
-import {
-	keyText,
-	MAX_KEYS,
-	storedScopes,
-	type AccountKey,
-	type KeyRequest,
-	type KeyScope
-} from '../../../src/lib/features/account/account-keys.ts';
-import { addressAllowed } from '../../../src/lib/features/account/key-addresses.ts';
+import type { AccountKey, KeyRequest } from '../../../src/lib/features/account/account-keys.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
@@ -41,10 +35,10 @@ import {
 	saveAccount,
 	type AccountSummary
 } from '../../copies/account.ts';
-import { toDoc, type DocRow } from './docs.ts';
+import { exportedDocs, toDoc, type DocKey, type DocRow } from './docs.ts';
 import { AccountFiles } from './files.ts';
-import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames, type OldName } from './old-names.ts';
-import { readKeys, type KeyRow } from './keys.ts';
+import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
+import { checkKey, createKey, listKeys, updateKey, type KeyReach } from './keys.ts';
 import {
 	lookToClear,
 	readLook,
@@ -52,14 +46,25 @@ import {
 	type AccountLook,
 	type LookPicture
 } from './look.ts';
+import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
+import { storedSessions, type AccountKept } from './kept.ts';
+import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
+import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
-import { USER_TABLES } from './user-tables.ts';
+import { adultSince, USER_TABLES } from './user-tables.ts';
+import * as votes from './votes.ts';
+import {
+	enterSecondStep,
+	finishSecondStep,
+	SECOND_STEP_TABLES,
+	secondStepOf,
+	startSecondStep,
+	type SecondStepResult,
+	type SecondStepState
+} from './second-step.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
 import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
-
-/** Names one document. */
-type DocKey = { kind: string; id: string };
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;
@@ -69,8 +74,18 @@ export type PutResult =
 	| { ok: false; reason: 'conflict'; doc: ProfileDoc }
 	| { ok: false; reason: 'too-large' | 'too-many' };
 
-/** `remember` is false for a session made without "Remember me". */
-export type Authenticated = { user: User; sessionId: string; remember: boolean };
+/**
+ * `remember` is false for a session made without "Remember me"; `confirmed` is true for a while
+ * after someone proved on it that the account is theirs (CONFIRMED_MS).
+ */
+export type Authenticated = {
+	user: User;
+	sessionId: string;
+	remember: boolean;
+	confirmed: boolean;
+	/** Whether this session passed the account's second step (second-step.ts). */
+	secondStep: SecondStepState;
+};
 
 export class AccountUser extends DurableObject<AccountEnv> {
 	private readonly sql: SqlStorage;
@@ -84,11 +99,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	private createTables(): void {
-		this.sql.exec(USER_TABLES);
+		this.sql.exec(
+			[USER_TABLES, USE_TABLE, OLD_NAMES_TABLE, votes.VOTES_TABLE, MODERATION_TABLES].join(';')
+		);
 		createSubscriptions(this.sql);
 		this.files.createTable();
-		this.sql.exec(USE_TABLE);
-		this.sql.exec(OLD_NAMES_TABLE);
+		this.sql.exec(SECOND_STEP_TABLES);
 	}
 
 	private user(): User | undefined {
@@ -117,7 +133,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				hasPassword: row.has_password === 1,
 				adult: row.adult_at !== null,
 				adultAt: row.adult_at,
-				createdAt: row.created_at
+				createdAt: row.created_at,
+				...moderationOf(this.sql, Date.now())
 			}
 		);
 	}
@@ -142,6 +159,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	async setAdult(adult: boolean, now: number): Promise<User | undefined> {
 		if (adult) this.sql.exec('INSERT OR IGNORE INTO adult (id, confirmed_at) VALUES (1, ?)', now);
 		else this.sql.exec('DELETE FROM adult');
+		return this.user();
+	}
+
+	/** An admin decided something about it, or it read what they did (moderation.ts). */
+	async moderate(change: Moderation): Promise<User | undefined> {
+		if (this.user()) moderate(this.sql, change);
 		return this.user();
 	}
 
@@ -268,7 +291,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		const id = randomToken(9);
 		noteUse(this.sql, now);
 		this.sql.exec(
-			'INSERT INTO session (id, token_hash, device, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
+			'INSERT INTO sessions (id, token_hash, device, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
 			id,
 			await sha256(`session:${secret}`),
 			device.slice(0, 60),
@@ -276,7 +299,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			now
 		);
 		if (!remember) this.sql.exec('INSERT INTO short_session (id) VALUES (?)', id);
-		if (place) this.setPlace(id, place);
+		await this.confirmSession(id, now);
+		if (place) setPlace(this.sql, id, place);
 		return `${this.accountId()}.${secret}`;
 	}
 
@@ -287,7 +311,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** Its Profile look and who may see it (Trevor, 2026-12-22; worker/friends/looks.ts). */
 	async look(): Promise<AccountLook> {
-		return readLook(this.sql);
+		return readLook(this.sql, this.user()?.adult === true);
 	}
 
 	async lookPicture(rev: number): Promise<LookPicture | undefined> {
@@ -308,13 +332,14 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	/** When any of this account's devices was last seen, to the hour (friends' presence, plan F5). */
 	async lastSeen(): Promise<number | undefined> {
 		const row = this.sql
-			.exec<{ at: number | null }>('SELECT MAX(last_seen_at) AS at FROM session')
+			.exec<{ at: number | null }>('SELECT MAX(last_seen_at) AS at FROM sessions')
 			.one();
 		return row.at ?? undefined;
 	}
 
-	/** When the account was last used, for the nightly job (worker/time-limits.ts). */
+	/** The nightly job (worker/time-limits.ts): old ratings go, and it hears of the last use. */
 	async use(now: number): Promise<AccountUse> {
+		votes.dropOldVotes(this.sql, now);
 		return readUse(this.sql, now);
 	}
 
@@ -323,73 +348,95 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		noteWarned(this.sql, now);
 	}
 
-	/** The signed-in user for a session secret, or undefined when it isn't (or no longer) valid. */
+	/**
+	 * The signed-in user for a session secret, or undefined when it isn't (or no longer) valid.
+	 * `inUse` is false to look at a session without counting it as used.
+	 */
 	async authenticate(
 		secret: string,
 		now: number,
-		place?: DevicePlace
+		place?: DevicePlace,
+		inUse = true
 	): Promise<Authenticated | undefined> {
 		const user = this.user();
 		if (!user) return undefined;
-		this.sql.exec('DELETE FROM session WHERE last_seen_at < ?', now - SESSION_IDLE_MS);
 		this.sql.exec(
-			'DELETE FROM session WHERE last_seen_at < ? AND id IN (SELECT id FROM short_session)',
+			'DELETE FROM sessions WHERE last_seen_at < ? OR created_at < ?',
+			now - SESSION_IDLE_MS,
+			now - MAX_SESSION_MS
+		);
+		this.sql.exec(
+			'DELETE FROM sessions WHERE last_seen_at < ? AND id IN (SELECT id FROM short_session)',
 			now - SHORT_SESSION_IDLE_MS
 		);
-		this.sql.exec('DELETE FROM short_session WHERE id NOT IN (SELECT id FROM session)');
-		this.sql.exec('DELETE FROM session_place WHERE id NOT IN (SELECT id FROM session)');
+		this.sql.exec('DELETE FROM short_session WHERE id NOT IN (SELECT id FROM sessions)');
+		this.sql.exec('DELETE FROM session_place WHERE id NOT IN (SELECT id FROM sessions)');
+		this.sql.exec('DELETE FROM session_confirmed WHERE id NOT IN (SELECT id FROM sessions)');
+		this.sql.exec('DELETE FROM session_second_step WHERE id NOT IN (SELECT id FROM sessions)');
 		const hash = await sha256(`session:${secret}`);
 		const row = this.sql
 			.exec<{ id: string; last_seen_at: number }>(
-				'SELECT id, last_seen_at FROM session WHERE token_hash = ?',
+				'SELECT id, last_seen_at FROM sessions WHERE token_hash = ?',
 				hash
 			)
 			.toArray()[0];
 		if (!row) return undefined;
-		if (now - row.last_seen_at > SEEN_GRANULARITY_MS) {
-			this.sql.exec('UPDATE session SET last_seen_at = ? WHERE id = ?', now, row.id);
+		if (inUse && now - row.last_seen_at > SEEN_GRANULARITY_MS) {
+			this.sql.exec('UPDATE sessions SET last_seen_at = ? WHERE id = ?', now, row.id);
 			noteUse(this.sql, now);
-			if (place) this.setPlace(row.id, place);
+			if (place) setPlace(this.sql, row.id, place);
 		}
 		const short = this.sql
 			.exec<{ n: number }>('SELECT COUNT(*) AS n FROM short_session WHERE id = ?', row.id)
 			.one().n;
+		const confirmed = this.sql
+			.exec('SELECT 1 FROM session_confirmed WHERE id = ? AND at > ?', row.id, now - CONFIRMED_MS)
+			.toArray().length;
 		await this.addToDirectory();
-		return { user, sessionId: row.id, remember: short === 0 };
+		return {
+			user,
+			sessionId: row.id,
+			remember: short === 0,
+			confirmed: confirmed > 0,
+			secondStep: secondStepOf(this.sql, row.id)
+		};
 	}
 
-	private setPlace(id: string, { city, country }: DevicePlace): void {
-		this.sql.exec(
-			'INSERT OR REPLACE INTO session_place (id, city, country) VALUES (?, ?, ?)',
-			id,
-			city ?? null,
-			country ?? null
-		);
+	/** Someone proved on this session that the account is theirs. */
+	async confirmSession(id: string, now: number): Promise<void> {
+		this.sql.exec('INSERT OR REPLACE INTO session_confirmed (id, at) VALUES (?, ?)', id, now);
+	}
+
+	/** The key to put in an authenticator app; nothing changes until a code from it is typed. */
+	async startSecondStep(now: number): Promise<string> {
+		return startSecondStep(this.sql, now);
+	}
+
+	/** The backup codes, returned only now; undefined for a wrong code. */
+	async finishSecondStep(code: string, session: string, now: number) {
+		return finishSecondStep(this.sql, code, session, now);
+	}
+
+	async enterSecondStep(code: string, session: string, now: number): Promise<SecondStepResult> {
+		return enterSecondStep(this.sql, code, session, now);
+	}
+
+	/** The sign-ins that still count, so a device signed out of is told nothing more. */
+	async liveSessions(now: number): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>(
+				`SELECT id FROM sessions WHERE last_seen_at >= ? AND created_at >= ?
+				AND (last_seen_at >= ? OR id NOT IN (SELECT id FROM short_session))`,
+				now - SESSION_IDLE_MS,
+				now - MAX_SESSION_MS,
+				now - SHORT_SESSION_IDLE_MS
+			)
+			.toArray()
+			.map(({ id }) => id);
 	}
 
 	async sessions(currentId: string): Promise<DeviceSession[]> {
-		return this.sql
-			.exec<{
-				id: string;
-				device: string;
-				created_at: number;
-				last_seen_at: number;
-				city: string | null;
-				country: string | null;
-			}>(
-				`SELECT s.id, s.device, s.created_at, s.last_seen_at, p.city, p.country
-				FROM session s LEFT JOIN session_place p ON p.id = s.id ORDER BY s.last_seen_at DESC`
-			)
-			.toArray()
-			.map((row) => ({
-				id: row.id,
-				device: row.device,
-				createdAt: row.created_at,
-				lastSeenAt: row.last_seen_at,
-				current: row.id === currentId,
-				...(row.city ? { city: row.city } : {}),
-				...(row.country ? { country: row.country } : {})
-			}));
+		return readSessions(this.sql, currentId);
 	}
 
 	/** Makes a key; its text is returned only now. Undefined when the account has MAX_KEYS. */
@@ -397,49 +444,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		asked: KeyRequest,
 		now: number
 	): Promise<{ key: string; info: AccountKey } | undefined> {
-		if (!this.user()) return undefined;
-		this.dropExpiredKeys(now);
-		const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM api_keys').one().n;
-		if (count >= MAX_KEYS) return undefined;
-		const keyId = randomToken(9);
-		const secret = randomToken();
-		this.sql.exec(
-			`INSERT INTO api_keys (id, name, scopes, items, addresses, secret_hash, created_at,
-			   starts_at, expires_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			keyId,
-			asked.name,
-			asked.scopes.join(','),
-			asked.items && JSON.stringify(asked.items),
-			asked.addresses && JSON.stringify(asked.addresses),
-			await sha256(`key:${secret}`),
-			now,
-			asked.startsAt,
-			asked.expiresAt
-		);
-		return {
-			key: keyText({ accountId: this.accountId(), keyId, secret }),
-			info: { ...asked, id: keyId, createdAt: now, lastUsedAt: null }
-		};
+		return this.user() && createKey(this.sql, this.accountId(), asked, now);
 	}
 
 	/** Changes everything about a key but its text. Undefined when there is no such key. */
 	async updateKey(id: string, asked: KeyRequest, now: number): Promise<AccountKey | undefined> {
-		this.dropExpiredKeys(now);
-		const changed = this.sql.exec(
-			`UPDATE api_keys SET name = ?, scopes = ?, items = ?, addresses = ?, starts_at = ?,
-			   expires_at = ?
-			 WHERE id = ?`,
-			asked.name,
-			asked.scopes.join(','),
-			asked.items && JSON.stringify(asked.items),
-			asked.addresses && JSON.stringify(asked.addresses),
-			asked.startsAt,
-			asked.expiresAt,
-			id
-		).rowsWritten;
-		if (!changed) return undefined;
-		return (await this.listKeys(now)).find((key) => key.id === id);
+		return updateKey(this.sql, id, asked, now);
 	}
 
 	/** One key's settings, for the key itself to read (`KEY_SELF_API`). */
@@ -448,8 +458,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	async listKeys(now: number): Promise<AccountKey[]> {
-		this.dropExpiredKeys(now);
-		return readKeys(this.sql);
+		return listKeys(this.sql, now);
 	}
 
 	/** Whether there was such a key. It stops working at once. */
@@ -457,57 +466,28 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return this.sql.exec('DELETE FROM api_keys WHERE id = ?', id).rowsWritten > 0;
 	}
 
-	/** An ended key is gone, like a revoked one. */
-	private dropExpiredKeys(now: number): void {
-		this.sql.exec('DELETE FROM api_keys WHERE expires_at IS NOT NULL AND expires_at <= ?', now);
-	}
-
-	/**
-	 * The account, the key's scopes and its Workshop items (null for all), or undefined when the
-	 * key isn't valid: unknown, ended, not started yet, or used from an address it doesn't
-	 * allow (`address` is where the request came from).
-	 */
+	/** The account and what the key may reach, or undefined when it isn't valid (keys.ts). */
 	async checkKey(
 		keyId: string,
 		secret: string,
 		now: number,
 		address: string | null
-	): Promise<{ user: User; scopes: KeyScope[]; items: string[] | null } | undefined> {
+	): Promise<({ user: User } & KeyReach) | undefined> {
 		const user = this.user();
-		if (!user) return undefined;
-		this.dropExpiredKeys(now);
-		const row = this.sql
-			.exec<KeyRow & { secret_hash: string }>(
-				`SELECT scopes, items, addresses, starts_at, secret_hash, last_used_at
-				 FROM api_keys WHERE id = ?`,
-				keyId
-			)
-			.toArray()[0];
-		if (!row || !sameHash(row.secret_hash, await sha256(`key:${secret}`))) return undefined;
-		if (row.starts_at !== null && now < row.starts_at) return undefined;
-		const addresses = row.addresses === null ? null : (JSON.parse(row.addresses) as string[]);
-		if (addresses && !addressAllowed(address, addresses)) return undefined;
-		if (row.last_used_at === null || now - row.last_used_at > SEEN_GRANULARITY_MS) {
-			this.sql.exec('UPDATE api_keys SET last_used_at = ? WHERE id = ?', now, keyId);
-			noteUse(this.sql, now);
-		}
-		return {
-			user,
-			scopes: storedScopes(row.scopes),
-			items: row.items === null ? null : (JSON.parse(row.items) as string[])
-		};
+		const reach = user && (await checkKey(this.sql, keyId, secret, now, address));
+		return reach && { user, ...reach };
 	}
 
 	async endSession(id: string): Promise<void> {
-		this.sql.exec('DELETE FROM session WHERE id = ?', id);
+		this.sql.exec('DELETE FROM sessions WHERE id = ?', id);
 	}
 
 	async endOtherSessions(keepId: string): Promise<void> {
-		this.sql.exec('DELETE FROM session WHERE id != ?', keepId);
+		this.sql.exec('DELETE FROM sessions WHERE id != ?', keepId);
 	}
 
 	async endAllSessions(): Promise<void> {
-		this.sql.exec('DELETE FROM session');
+		this.sql.exec('DELETE FROM sessions');
 	}
 
 	async listDocs(kind: DocKind): Promise<ProfileDoc[]> {
@@ -679,29 +659,17 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	 * What is stored for this user, for "Download my data", but for the documents and files, which
 	 * may be too many to send at once (`exportDocs`, `getFile`).
 	 */
-	async exportAll(): Promise<{
-		user: User | undefined;
-		privacy: { version: string; acceptedAt: number } | undefined;
-		sessions: Omit<DeviceSession, 'current'>[];
-		subscriptions: KeptSubscription[];
-		adultConfirmedAt: number | undefined;
-		apiKeys: AccountKey[];
-		oldUsernames: OldName[];
-	}> {
+	async exportAll(): Promise<AccountKept> {
 		return {
 			user: this.user(),
 			privacy: this.privacy(),
-			sessions: (await this.sessions('')).map((session) => {
-				const { current, ...stored } = session;
-				void current;
-				return stored;
-			}),
+			sessions: storedSessions(await this.sessions('')),
 			subscriptions: await this.subscriptions(),
-			adultConfirmedAt: this.sql
-				.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult')
-				.toArray()[0]?.at,
+			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
-			oldUsernames: oldNames(this.sql, Date.now())
+			oldUsernames: oldNames(this.sql, Date.now()),
+			helperAsks: readHelperAsks(this.sql),
+			storytellerRatings: votes.exportedVotes(this.sql, Date.now())
 		};
 	}
 
@@ -716,26 +684,23 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return true;
 	}
 
-	/**
-	 * The documents after `after`, up to about MAX_SYNC_BYTES of them, for "Download my data":
-	 * their JSON, and the last one's key to go on from. Undefined once all have been read.
-	 */
+	/** How many times the account asked the Helper in `month` (core/helper/helper.ts). */
+	async helperAsked(month: string): Promise<number> {
+		return helperAsked(this.sql, month);
+	}
+
+	/** Counts one ask of the Helper before it is made; false once `most` are used up. */
+	async takeHelperAsk(month: string, most: number): Promise<boolean> {
+		return !!this.user() && takeHelperAsk(this.sql, month, most);
+	}
+
+	async returnHelperAsk(month: string): Promise<void> {
+		returnHelperAsk(this.sql, month);
+	}
+
+	/** The documents after `after`, for "Download my data" (`exportedDocs`). */
 	async exportDocs(after?: DocKey): Promise<{ json: string; last: DocKey } | undefined> {
-		const rows = this.sql.exec<DocRow>(
-			`SELECT kind, id, rev, updated_at, deleted, body FROM doc
-			 WHERE deleted = 0 AND (kind, id) > (?, ?) ORDER BY kind, id`,
-			after?.kind ?? '',
-			after?.id ?? ''
-		);
-		const docs: ProfileDoc[] = [];
-		let bytes = 0;
-		for (const row of rows) {
-			docs.push(toDoc(row));
-			bytes += row.body?.length ?? 0;
-			if (bytes > MAX_SYNC_BYTES) break;
-		}
-		const last = docs.at(-1);
-		return last && { json: JSON.stringify(docs), last: { kind: last.kind, id: last.id } };
+		return exportedDocs(this.sql, after);
 	}
 
 	/**
@@ -758,6 +723,19 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		const after = mergeFeedback(before, incoming);
 		if (JSON.stringify(after) === JSON.stringify(before)) return;
 		await this.putDoc('feedback', gameId, existing?.rev ?? 0, savedFeedback(after), false, now);
+	}
+
+	/** What a game's players gave this account as its Storyteller (worker/storyteller-ratings.ts). */
+	async addVotes(gameId: string, given: unknown[], now: number): Promise<void> {
+		if (isDocId(gameId) && this.user()) votes.keepVotes(this.sql, gameId, given, now);
+	}
+
+	async storytellerRating(now: number) {
+		return votes.publicRating(this.sql, this.user()?.adult === true, now);
+	}
+
+	async ratingProgress(now: number) {
+		return votes.ratingSoFar(this.sql, now);
 	}
 
 	/** Writes this account's part of a nightly copy (worker/copies/); undefined once deleted. */

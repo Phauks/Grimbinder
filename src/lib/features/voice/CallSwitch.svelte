@@ -3,6 +3,12 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { formatBytes } from '#lib/i18n/bytes.ts';
+	import { PRO_RECORDING_BYTES } from '#lib/core/record/playback.ts';
+	import WhoCanTalk from '#lib/features/nomination-vote/WhoCanTalk.svelte';
+	import NightSwitches from './NightSwitches.svelte';
+	import type { NightTalk } from './night-talk.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
@@ -12,8 +18,8 @@
 	 * ends it for everyone. Typed chat is a third switch (Trevor, 2026-12-17: "even if voice and
 	 * video is on, having chat on is still a storyteller decision"), and works with both off.
 	 * Record is a fourth: each person still says yes for themselves (RecordYou).
-	 * Under them, who is heard in a nomination (Trevor, 2026-12-22: "Storyteller should allow
-	 * setting to mute non nominators or nominated"); off by default.
+	 * Then who can talk in each part of a nomination (WhoCanTalk); everyone by default. Last,
+	 * what players may do at night (NightSwitches).
 	 *
 	 * Everyone else sees them as they are set, and can't change them (Trevor, 2026-12-23:
 	 * "Players should be allowed to see this, but not edit"); the room refuses it too
@@ -36,10 +42,32 @@
 		 * a game with none, which has no switch for them.
 		 */
 		nominations?: boolean;
+		/** What players may do at night; left out by a game with no Storyteller to say so. */
+		night?: NightTalk;
 	}
-	let { call, offline = false, readOnly = false, row = false, nominations }: Props = $props();
+	let {
+		call,
+		offline = false,
+		readOnly = false,
+		row = false,
+		nominations,
+		night
+	}: Props = $props();
 	const off = $derived(!call || offline || readOnly);
 	let placing = $state(false);
+
+	// Record was refused: the Pro member's recordings fill their space. Said once, on the device
+	// that pressed it, and not again when the room's state is read later.
+	let toldFull: number | undefined;
+	/** How recent a refusal must be to say so: a later look at the room's state isn't one. */
+	const FULL_FRESH_MS = 60_000;
+	$effect(() => {
+		const full = call?.recording.full;
+		if (!full || full === toldFull || readOnly) return;
+		toldFull = full;
+		if (Date.now() - full < FULL_FRESH_MS)
+			toast(t('voice.record.full', { limit: formatBytes(PRO_RECORDING_BYTES) }));
+	});
 </script>
 
 <span class="switches" class:row data-testid="call-switch">
@@ -69,14 +97,6 @@
 		disabled={off || !call?.recording.available}
 		onChange={(on) => call?.control({ type: 'voice-record', on })}
 	/>
-	{#if nominations !== undefined}
-		<Toggle
-			label={t('voice.call.muteOthers')}
-			checked={call?.moderation.quietNominations ?? false}
-			disabled={off || !nominations || !call?.room.voice}
-			onChange={(on) => call?.control({ type: 'voice-quiet-nominations', on })}
-		/>
-	{/if}
 	<span class="place"
 		><Button
 			variant="quiet"
@@ -86,6 +106,15 @@
 			data-testid="call-place-open">{t('voice.discord.change')}</Button
 		></span
 	>
+	{#if nominations !== undefined}<div class="talk">
+			<WhoCanTalk
+				talk={call?.moderation.talk}
+				disabled={off || !nominations || !call?.room.voice}
+				onChange={(part, choice) =>
+					call?.control({ type: 'voice-nomination-talk', part, ...(choice && { choice }) })}
+			/>
+		</div>{/if}
+	{#if night}<NightSwitches {call} {night} disabled={off} />{/if}
 </span>
 {#if call}<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />{/if}
 
@@ -98,7 +127,8 @@
 		color: var(--on-surface-muted);
 		font-size: 0.9rem;
 	}
-	.place {
+	.place,
+	.talk {
 		display: grid;
 		grid-column: 1 / -1;
 	}

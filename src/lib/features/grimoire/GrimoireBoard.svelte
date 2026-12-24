@@ -2,7 +2,6 @@
 	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
-	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 	import NightStrip from '#lib/features/grimoire/night/NightStrip.svelte';
 	import HistoryStrip from './HistoryStrip.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -24,21 +23,21 @@
 	import { REMINDERS_HASH } from '#lib/features/setup/setup-steps.ts';
 	import LateSeatOnBoard from '#lib/features/late-player/LateSeatOnBoard.svelte';
 	import { resolve } from '$app/paths';
-	import type { CharacterId } from '#lib/core/data/index.ts';
 	import {
 		boardRuleCount,
 		charactersInPlay,
 		type ReminderId,
 		type SeatId
 	} from '#lib/core/model/index.ts';
-	import InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
+	import SeatProfileDialog from '#lib/features/grimoire/seats/SeatProfileDialog.svelte';
+	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
+	import type InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
 	import { infoSheetCharacters } from '#lib/features/info-tokens/character-cards.ts';
-	import { dayNumber } from '#lib/core/rules/night/night-order.ts';
+	import { dayNumber, type NightStep } from '#lib/core/rules/night/night-order.ts';
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
-	import { playedRules } from '#lib/features/modes/game-mode.ts';
-	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
+	import { allowedOffScriptIn, playedRules } from '#lib/features/modes/game-mode.ts';
 	import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
 	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
 	import { deadKeepRule, ruleSources } from '#lib/core/rules/rule-sources.ts';
@@ -64,22 +63,25 @@
 	import { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
 	import { SeatPlacing } from '#lib/features/grimoire/seats/seat-placing.svelte.ts';
 	import {
-		enterSeating,
-		seatingRequested
+		enterFromSetup,
+		seatingRequested,
+		seatsBeside
 	} from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
 	import { BoardSizing, type BoardSizingContext } from './board-sizing.svelte.ts';
 	import { ReminderDragging } from '#lib/features/board/reminder-drag.svelte.ts';
 	import { markBoardShown } from '#lib/ui/board-cover.ts';
 	import type { Grimoire } from './grimoire.svelte.ts';
-	import { fromScript, scriptLogo } from '#lib/core/data/index.ts';
+	import { fromScript, scriptLogo, type CharacterId } from '#lib/core/data/index.ts';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { endGameRequest } from './end-game-request.svelte.ts';
 	import BoardScriptDialog from './BoardScriptDialog.svelte';
 	import BoardSeats from './BoardSeats.svelte';
 	import BoardRules from './BoardRules.svelte';
 	import CoverButton from '#lib/features/show/CoverButton.svelte';
+	import { provideSeatFlags } from './seats/seat-flags.svelte.ts';
 	import { provideSeatPictures } from './seats/seat-picture.ts';
 	import { ShownLook } from './shown-look.svelte.ts';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
@@ -87,8 +89,6 @@
 	import SavantAsk from '#lib/features/savant/SavantAsk.svelte';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { DAY_HASH } from '#lib/features/day/day-hash.ts';
-	import SeatSheet from '#lib/features/grimoire/seats/SeatSheet.svelte';
-	import SeatProfileDialog from '#lib/features/grimoire/seats/SeatProfileDialog.svelte';
 	import NominationChooser from './NominationChooser.svelte';
 	import ShownBluffs from './ShownBluffs.svelte';
 	import ReminderBank from '#lib/features/grimoire/reminders/ReminderBank.svelte';
@@ -98,8 +98,10 @@
 	import BankReminderDialog from '#lib/features/grimoire/reminders/BankReminderDialog.svelte';
 	import { TrayGestures } from '#lib/features/board/tray-gestures.svelte.ts';
 	import { boardTrayPlaces } from './board-tray-places.ts';
-	import BoardCorner from './BoardCorner.svelte';
+	import AdminWatching from './AdminWatching.svelte';
+	import BoardInfoLine from './BoardInfoLine.svelte';
 	import BoardPane from './hosting/BoardPane.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import type { BesidePlacement } from '#lib/ui/layout/beside.ts';
 	import LeaveGuard from './LeaveGuard.svelte';
 	import BoardToolbar from './BoardToolbar.svelte';
@@ -112,24 +114,14 @@
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import ModeMenu from '#lib/features/modes/ModeMenu.svelte';
 	import NewGameSheet from '#lib/features/modes/NewGameSheet.svelte';
-	import AlignmentAsk from '#lib/features/grimoire/night/AlignmentAsk.svelte';
 	import type { WatchedTimer } from '#lib/features/day/watched-timer.svelte.ts';
-	import ExportGameDialog from '#lib/features/history/ExportGameDialog.svelte';
 	import { gameResult } from '#lib/features/room/game-result.ts';
-	import { screenshotPart } from '#lib/ui/screenshot.ts';
+	import { screenshotParts } from '#lib/ui/screenshot.ts';
 	import { EXPORT_HASH } from '#lib/features/history/export-hash.ts';
-	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
 	import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
 	import { gameAt } from '#lib/features/history/recap.ts';
 	import EndGameDialogs from './EndGameDialogs.svelte';
 	import GameOverMenu from './GameOverMenu.svelte';
-	import StarPassPrompt from '#lib/features/grimoire/night/StarPassPrompt.svelte';
-	import FirstDeathAsk from '#lib/features/grimoire/night/FirstDeathAsk.svelte';
-	import DawnDuskAsks from '#lib/features/grimoire/night/DawnDuskAsks.svelte';
-	import ExplosionAsk from '#lib/features/grimoire/night/ExplosionAsk.svelte';
-	import ReincarnateAsk from '#lib/features/grimoire/night/ReincarnateAsk.svelte';
-	import LinkedDeathAsk from '#lib/features/grimoire/night/LinkedDeathAsk.svelte';
-	import ReminderAsk from '#lib/features/grimoire/reminders/ReminderAsk.svelte';
 	import {
 		NightWalk,
 		type NightWalkContext
@@ -141,6 +133,7 @@
 	import type { BoardPlayerSource } from './board-player-source.ts';
 	import { BoardStatus } from './board-status.svelte.ts';
 	import PhaseDialogs from './PhaseDialogs.svelte';
+	import RuleAsks from './RuleAsks.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
 	import DealCheckBar from './DealCheckBar.svelte';
 	import { SeatAsks } from './seat-asks.svelte.ts';
@@ -196,6 +189,8 @@
 	const characters = $derived(grimoire.open.characters);
 
 	let board = $state<HTMLElement>();
+	/** The pane's Seats is open: a seat drags on the board at once (Trevor, 2026-12-23). */
+	const loose = $derived(!watching && seatsBeside());
 	const seatArr: SeatArranging = new SeatArranging(() => ({
 		table: grimoire,
 		seating: game.seating,
@@ -203,7 +198,8 @@
 		points,
 		size,
 		board: boardSize,
-		element: board
+		element: board,
+		loose
 	}));
 	// ── Where everything sits on the board (board-sizing.svelte.ts) ──
 	const root = watchRootFont();
@@ -261,8 +257,8 @@
 		if (!watching) roomHost().showAspect(game.gameId, aspect);
 	});
 
-	/** How wide the corner may be now (BoardCorner). */
-	let corner = $state(0);
+	/** The game's info under the bank, for Export's picture. */
+	let infoLine = $state<HTMLElement>();
 	/**
 	 * Night order numbers for the tokens' leaf badges (Theme > Board and Character tokens, Trevor
 	 * 2026-10-17): this game's nights, counting characters only, so they match the night list.
@@ -339,13 +335,13 @@
 	// ── Arranging seats (seat-arranging.svelte.ts) ──
 	const shown = $derived(seatArr.shown);
 	onMount(() => {
-		if (seatingRequested(game.gameId)) enterSeating(seatArr); // From Character selection.
+		if (seatingRequested(game.gameId)) enterFromSetup(seatArr); // From Character selection.
 	});
 	/**
 	 * The seat picked up by a hold (Trevor, 2026-10-26): it lifts and the rest of the board
 	 * darkens, so it is plain the seat can now be dragged.
 	 */
-	const heldSeat = $derived(seatArr.arranging ? undefined : seatArr.drag?.seatId);
+	const heldSeat = $derived(seatArr.arranging || loose ? undefined : seatArr.drag?.seatId);
 
 	// Rotating moves the players, not the places: a hand-placed spot or a gap stays where it
 	// is and whoever now sits there takes it. Also after History restores a rotation.
@@ -397,8 +393,9 @@
 			member && messages ? playersDialog.showChat(member.memberId) : playersDialog.showSeat(seatId)
 		);
 	}
-	/** A tap on a seat: its avatar opens the profile, its note and gavel their own asks. */
+	/** A tap on a seat: its parts open their own asks. A key puts the token in hand there. */
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {
+		if (gestures.dropOnSeat(seatId)) return;
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
 		else if (part === 'nominate') nominations.ask(seatId);
@@ -446,7 +443,7 @@
 	/** The seat just appears (Trevor, 2026-10-16); with a room open, Travellers choose follows. */
 	// The seat just appears; a mid-game one is not in play, and its empty token asks whether it
 	// is a Traveller once someone sits there (Trevor, 2026-11-02).
-	const onAddSeat = () => placing.startInSeating((p) => void grimoire.addSeat(p));
+	const onAddSeat = () => placing.start((p) => void grimoire.addSeat(p), [], seatArr.arranging);
 
 	// ── The reminder bank under the board (Trevor, 2026-10-16): setup suggestions until they
 	// are all placed (or the first day starts), then every reminder left; the seats it marks. ──
@@ -580,7 +577,8 @@
 	let grimoireEl = $state<HTMLElement>();
 	const capture = (type?: 'image/png' | 'image/jpeg') => {
 		if (!grimoireEl || !board) throw new Error('the board is not shown');
-		return screenshotPart(grimoireEl, board, type);
+		const parts = infoLine ? [board, infoLine] : [board];
+		return seatFlags.without(() => screenshotParts(grimoireEl!, parts, type));
 	};
 	const exportGame = async () => {
 		const session = grimoire.open.session;
@@ -646,6 +644,7 @@
 	offerScriptToReports(() => loadedScript);
 	const boardLogo = $derived(loadedScript && scriptLogo(loadedScript));
 	provideSeatPictures(() => (watching ? grimoire : undefined));
+	const seatFlags = provideSeatFlags(() => !!watching);
 	const secret = $derived(watching && !ended); // Nothing is secret once it is over (2026-11-15).
 	const lookNow = new ShownLook(() => ({ grimoire, watching }));
 	const watched = $derived(watching ? { look: grimoire.look, room: grimoire.room } : undefined);
@@ -656,7 +655,7 @@
 	let newGameSheet = $state<NewGameSheet>();
 	// ── Info tokens: the cards shown to players, one tap from the toolbar ──
 	let infoOpen = $state(false);
-	let infoSheet = $state<ReturnType<typeof InfoTokensSheet>>();
+	let infoSheet = $state<{ ready: () => Promise<ReturnType<typeof InfoTokensSheet>> }>();
 	/** Where closing the info sheet goes back to, when something other than the toolbar opened it. */
 	let infoReturn: (() => void) | undefined;
 	const infoCharacters = $derived(infoSheetCharacters(game, characters));
@@ -675,8 +674,10 @@
 	const phaseNow = $derived(status.now);
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
-	followGame(nw, () => phaseNow.kind === 'night');
-	callFollowsNight(nw, () => phaseNow.kind === 'night' && !ended && !watching);
+	const atNight = $derived(phaseNow.kind === 'night');
+	const gameId = untrack(() => game.gameId);
+	followGame(gameId, nw, () => atNight);
+	callFollowsNight(nw, () => atNight && !ended && !watching);
 	// Starting the day timer at night asks to start the day (Trevor, 2026-11-16).
 	let startDayOpen = $state(false);
 	let startTimer: (() => void) | undefined;
@@ -693,6 +694,7 @@
 	// One source for the players' screen, whichever way the Storyteller opens it.
 	const playerView: BoardPlayerSource = $derived({
 		game,
+		log: grimoire.open.session.log,
 		script: loadedScript,
 		logo: boardLogo,
 		room: watching ? undefined : roomHost().code,
@@ -712,14 +714,13 @@
 		hideTitle: !showTitle,
 		author: showTitle ? game.script.meta?.author : undefined,
 		storyteller: game.storytellerName?.trim() || undefined,
-		phase
+		phase,
+		night: atNight
 	});
-	// The corner name hidden (switched off, or no room beside the seats) puts Game info on the
-	// ⋯ menu, so a mode's actions stay in reach; otherwise only the corner has it (Trevor,
+	// A script that hides its name has no line under the bank (BoardInfoLine): Game info is then
+	// in Session, so a mode's actions stay in reach; otherwise only the line has it (Trevor,
 	// 2026-10-19: "remove game info and storyteller" from the menu).
-	const cornerHidden = $derived(
-		!(showTitle && game.script.meta?.name) || (width > 0 && corner < 2 * rootFont)
-	);
+	const infoHidden = $derived(!(showTitle && game.script.meta?.name));
 	let modeMenuOpen = $state(false);
 	// The game's Storyteller is the Profile's name (Trevor, 2026-10-30: "All connected to
 	// profile name"), kept in step while the game is in play, so a rename in the Profile reaches
@@ -745,7 +746,7 @@
 		{chip}
 		disabled={seatArr.arranging}
 		lifted={remDrag.drag?.reminderId}
-		onShow={(id, kind) => (id ? rules?.show(id) : rules?.showAll(kind))}
+		onShow={(id, kind) => (id ? gestures.dropOnRule(id) || rules?.show(id) : rules?.showAll(kind))}
 		onShowAbility={(via) => rules?.showAbility(via)}
 		onHeldTap={(id) => holdReminder(id)}
 		onHeldDrag={watching ? undefined : (id, x, y, end) => remDrag.move(id, undefined, x, y, end)}
@@ -779,6 +780,7 @@
 		<GameBackdrop {game} logo={boardLogo || undefined} {watched} onlook={lookNow.share} />
 		{#if toolbar}<BoardToolbar
 				{grimoire}
+				night={atNight}
 				{watching}
 				{seatArr}
 				placing={placing.active}
@@ -806,129 +808,130 @@
 					/>
 				{/snippet}
 			</BoardToolbar>{/if}
-		{#if !watching}<TownPreview source={playerView} />{/if}
-
-		<div
-			class="board"
-			class:arranging={seatArr.arranging}
-			class:holding={heldSeat !== undefined}
-			class:walking={stripShown}
-			class:ended={!!ended}
-			class:showing={showingGrim}
-			inert={showingGrim}
-			style:--tray-h="{chip + 30}px"
-			style:--strip-h={stripShown ? STRIP_H : undefined}
-			style:--name-scale={boardLooks.current.nameSize}
-			style:--name-offset={boardLooks.current.nameOffset}
-			bind:this={board}
-		>
-			<!-- The script's logo, or its name, faint behind the seats (Trevor, 2026-10-18, 10-27). -->
-			{#if lookNow.logoOpacity !== undefined}
-				<BoardLogo
-					src={boardLogo || undefined}
-					name={showTitle ? game.script.meta?.name : undefined}
-					opacity={lookNow.logoOpacity}
-					height={sizing.sizingHeight > 0
-						? `${Math.round(0.42 * sizing.sizingHeight)}px`
-						: undefined}
-				/>
-			{/if}
-			{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
-			<BoardSeats
-				{grimoire}
-				{shown}
-				{fan}
-				{size}
-				{chip}
-				{boardSize}
-				{seatArr}
-				{remDrag}
-				{hints}
-				{nw}
-				{watching}
-				{offScriptOk}
-				{nightNumbers}
-				nominations={nominations.marks}
-				{heldSeat}
-				{heldDrag}
-				heldReminder={hand.placed}
-				{placeSpots}
-				onPlace={(p) => placing.place(p)}
-				onSeat={tapSeat}
-				onReminder={(seatId, id) => holdReminder(id, seatId)}
-				onLooseReminder={(id) => holdReminder(id)}
-				pick={asks.pick}
-			/>
-			<!-- On a phone, tonight's step under the board; beside the board the pane has it. -->
-			{#if nw.walk && !ended && !paneAt}
-				<NightStrip
-					{grimoire}
-					steps={nw.steps}
-					night={nw.walk.night}
-					index={nw.walk.index}
-					onIndex={(index) => nw.walk && (nw.walk = { ...nw.walk, index })}
-					onPastEnd={() => flow.endHint++}
-					asleepBy={nw.asleepRule}
-					emptySeatBy={nw.emptySeatRule}
-					attack={nw.attack}
-					onOpen={(step) => nw.openStep(step)}
-					onClose={() => (nw.walk = undefined)}
-				/>
-			{/if}
-			{#if ended}
-				<HistoryStrip {grimoire} />
-			{:else}
-				<ReminderBank
-					bind:this={bank}
-					{gestures}
-					{grimoire}
-					{board}
-					size={chip}
-					focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
-					focusMode={stepFocus.current.mode}
-					onHints={(h) => (hints.tray = h)}
-					run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
-					disabled={watching}
-				>
-					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
-					{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
-				</ReminderBank>
-				{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
-			{/if}
-			<!-- Measures the tap target, the height every reminder takes on the board. -->
-			<span class="tap-probe" aria-hidden="true" bind:clientHeight={sizing.tapPx}></span>
-			{#if boardRuleCount(game) > 0}
-				{@const tokenSize = Math.max(sizing.tapPx, Math.round(size * 0.5))}
-				<div class="rules-edge" bind:clientWidth={sizing.edgeW} bind:clientHeight={sizing.edgeH}>
-					{@render ruleTokens(tokenSize)}
-				</div>
-			{/if}
-			<BoardCorner
+		<div class="under-bar">
+			{#if toolbar}<CallBeside>{@render table()}</CallBeside>{:else}{@render table()}{/if}
+			<BoardInfoLine
 				{game}
 				{watching}
 				corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
 				gamePhase={phase}
-				fitRoom={sizing.fitCorner}
-				{width}
-				{rootFont}
 				{startedAt}
 				endedAt={ended?.endedAt}
-				editable
+				inert={showingGrim}
 				onShare={() => (phonesOpen = true)}
-				bind:titleW={sizing.titleW}
-				bind:titleH={sizing.titleH}
-				bind:room={corner}
-			></BoardCorner>
-			<!-- A spectator is reminded the whole time they watch (Trevor, 2026-10-28). -->
-			{#if secret}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
-			<!-- A phone's timer in the board's corner (Trevor, 2026-11-19: "closest to A"). -->{#if toolbar && !paneAt}<div
-					class="board-timer"
-					bind:clientWidth={() => sizing.timerW, (w) => keepTimer() && (sizing.timerW = w)}
-					bind:clientHeight={() => sizing.timerH, (h) => keepTimer() && (sizing.timerH = h)}
-				>
-					{@render toolbarTimer()}
-				</div>{/if}
+				bind:element={infoLine}
+			/>
 		</div>
+	</div>
+{/snippet}
+
+<!-- The board under its toolbar, or the town in its place, with the call's faces beside it. -->
+{#snippet table()}
+	{#if !watching}<TownPreview source={playerView} />{/if}
+	<div
+		class="board"
+		class:arranging={seatArr.arranging}
+		class:loose
+		class:holding={heldSeat !== undefined}
+		class:walking={stripShown}
+		class:ended={!!ended}
+		class:showing={showingGrim}
+		inert={showingGrim}
+		style:--tray-h="{chip + 30}px"
+		style:--strip-h={stripShown ? STRIP_H : undefined}
+		style:--name-scale={boardLooks.current.nameSize}
+		style:--name-offset={boardLooks.current.nameOffset}
+		bind:this={board}
+	>
+		<!-- The script's logo, or its name, faint behind the seats (Trevor, 2026-10-18, 10-27). -->
+		{#if lookNow.logoOpacity !== undefined}
+			<BoardLogo
+				src={boardLogo || undefined}
+				name={showTitle ? game.script.meta?.name : undefined}
+				opacity={lookNow.logoOpacity}
+				height={sizing.sizingHeight > 0 ? `${Math.round(0.42 * sizing.sizingHeight)}px` : undefined}
+			/>
+		{/if}
+		{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
+		<BoardSeats
+			{grimoire}
+			{shown}
+			{fan}
+			{size}
+			{chip}
+			{boardSize}
+			{seatArr}
+			{remDrag}
+			{hints}
+			{nw}
+			{watching}
+			{offScriptOk}
+			{nightNumbers}
+			nominations={nominations.marks}
+			{heldSeat}
+			{heldDrag}
+			heldReminder={hand.placed}
+			{placeSpots}
+			onPlace={(p) => placing.place(p)}
+			onSeat={tapSeat}
+			onReminder={(seatId, id) => holdReminder(id, seatId)}
+			onLooseReminder={(id) => holdReminder(id)}
+			pick={asks.pick}
+		/>
+		<!-- On a phone, tonight's step under the board; beside the board the pane has it. -->
+		{#if nw.walk && !ended && !paneAt}
+			<NightStrip
+				{grimoire}
+				steps={nw.steps}
+				night={nw.walk.night}
+				index={nw.walk.index}
+				onIndex={(index) => nw.walk && (nw.walk = { ...nw.walk, index })}
+				onPastEnd={() => flow.endHint++}
+				asleepBy={nw.asleepRule}
+				emptySeatBy={nw.emptySeatRule}
+				attack={nw.attack}
+				onOpen={(step) => nw.openStep(step)}
+				onClose={() => (nw.walk = undefined)}
+			/>
+		{/if}
+		{#if ended}
+			<HistoryStrip {grimoire} />
+		{:else}
+			<ReminderBank
+				bind:this={bank}
+				{gestures}
+				{grimoire}
+				{board}
+				size={chip}
+				focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
+				focusMode={stepFocus.current.mode}
+				onHints={(h) => (hints.tray = h)}
+				run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
+				disabled={watching}
+			>
+				{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
+				{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
+			</ReminderBank>
+			{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
+		{/if}
+		<!-- Measures the tap target, the height every reminder takes on the board. -->
+		<span class="tap-probe" aria-hidden="true" bind:clientHeight={sizing.tapPx}></span>
+		{#if boardRuleCount(game) > 0}
+			{@const tokenSize = Math.max(sizing.tapPx, Math.round(size * 0.5))}
+			<div class="rules-edge" bind:clientWidth={sizing.edgeW} bind:clientHeight={sizing.edgeH}>
+				{@render ruleTokens(tokenSize)}
+			</div>
+		{/if}
+		<AdminWatching roomCode={roomHost().code} raised={watching} />
+		<!-- A spectator is reminded the whole time they watch (Trevor, 2026-10-28). -->
+		{#if secret}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
+		<!-- A phone's timer in the board's corner (Trevor, 2026-11-19: "closest to A"). -->{#if toolbar && !paneAt}<div
+				class="board-timer"
+				bind:clientWidth={() => sizing.timerW, (w) => keepTimer() && (sizing.timerW = w)}
+				bind:clientHeight={() => sizing.timerH, (h) => keepTimer() && (sizing.timerH = h)}
+			>
+				{@render toolbarTimer()}
+			</div>{/if}
 	</div>
 {/snippet}
 
@@ -946,15 +949,18 @@
 {/if}
 
 {#snippet seatsView()}
-	<PaneSeats {grimoire} {seatArr} {onAddSeat} onAddRule={() => rules?.add()} />
+	<PaneSeats {grimoire} {seatArr} {onAddSeat} />
 {/snippet}
 {#snippet playerFeedback()}<PlayerFeedbackSection game={grimoire.open} ended />{/snippet}
 {#snippet sessionView()}
 	<PaneSession
 		{watching}
-		gameInfo={cornerHidden}
+		gameInfo={infoHidden}
 		ended={!!ended}
 		onGameInfo={() => (modeMenuOpen = true)}
+		{grimoire}
+		{seatArr}
+		onAddRule={() => rules?.add()}
 		onCharacterSelection={startedAt === undefined && !setUp && !ended
 			? () => goto(resolve('/game/[gameId]/setup', { gameId: game.gameId }))
 			: undefined}
@@ -991,13 +997,7 @@
 	{watching}
 	onRemove={(id) => moveConfirm?.requestReturn(id)}
 />
-<AlignmentAsk {grimoire} />
-<StarPassPrompt {grimoire} active={!ended && !grimoire.open.viewOnly} />
-<FirstDeathAsk {grimoire} />
-<DawnDuskAsks {grimoire} />
-<ExplosionAsk {grimoire} />
-<ReincarnateAsk {grimoire} />
-<LinkedDeathAsk {grimoire} />
+<RuleAsks {grimoire} over={!!ended} />
 <NominationAsk {grimoire} bind:asks={nominations.asks} />
 <EndGameDialogs
 	{grimoire}
@@ -1009,7 +1009,9 @@
 	onChange={() => (endedRead += 1)}
 />
 
-<InfoTokensSheet
+<LazyDialog
+	load={() => import('#lib/features/info-tokens/InfoTokensSheet.svelte')}
+	soon
 	bind:this={infoSheet}
 	bind:open={infoOpen}
 	characters={infoCharacters}
@@ -1027,12 +1029,13 @@
 	}}
 />
 
-<ReminderAsk {grimoire} />
 <PhaseDialogs {flow} {game} {characters} notStarted={phaseNow.kind === 'setup'} />
 
 <LeaveGuard {game} {watching} />
 
-<SeatSheet
+<LazyDialog
+	load={() => import('#lib/features/grimoire/seats/SeatSheet.svelte')}
+	soon
 	bind:open={sheetOpen}
 	{grimoire}
 	seatId={selected}
@@ -1063,7 +1066,12 @@
 		place={(add, pending) => placing.start(add, pending)}
 	/>{/if}
 
-<ExportGameDialog bind:open={exportOpen} load={exportGame} {capture} />
+<LazyDialog
+	load={() => import('#lib/features/history/ExportGameDialog.svelte')}
+	bind:open={exportOpen}
+	source={exportGame}
+	{capture}
+/>
 {#if !watching}
 	<GameFeedbackSheet bind:open={feedbackOpen} {game} />
 {/if}
@@ -1113,7 +1121,8 @@
 		onDrag={tokens.drag}
 		onInfoTokens={(token, filled, send) => {
 			// A card the step's text names opens over the step, which stays as it is.
-			if (token && infoSheet) return infoSheet.openWith(token, filled, send);
+			if (token && infoSheet)
+				return void infoSheet.ready().then((sheet) => sheet.openWith(token, filled, send));
 			infoReturn = undefined;
 			infoOpen = true;
 		}}
@@ -1182,8 +1191,7 @@
 	}
 	/* The board page's scroll lock is in GrimoirePage: a board inside a scrolling page (the
 	   final grimoire on a phone, Public Town) leaves that page free to scroll. */
-	/* Mirrors the corner's script name, bottom right above the reminder bank (Trevor,
-	   2026-10-28). */
+	/* Bottom right, above the reminder bank (Trevor, 2026-10-28). */
 	.fair-play {
 		position: absolute;
 		right: var(--edge-right, var(--space-1));
@@ -1191,6 +1199,13 @@
 		z-index: var(--z-above);
 		max-width: 40%;
 		pointer-events: none;
+	}
+	.under-bar {
+		position: relative;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 	}
 	.strip-measure {
 		position: absolute;
@@ -1226,6 +1241,9 @@
 		outline: 1px dashed var(--border);
 		outline-offset: var(--space-1);
 		border-radius: var(--radius-md);
+	}
+	.loose {
+		touch-action: none;
 	}
 	/* Everything but a held seat and its reminders darkens (Trevor, 2026-10-26; BoardSeats). */
 	.holding :global(.chip-slot:not(.on-held-seat)) {

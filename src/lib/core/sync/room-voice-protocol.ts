@@ -12,14 +12,14 @@ import {
 	type ChatMessage,
 	type Reaction
 } from './room-chat.ts';
+import type { TypingChat } from './chat-typing.ts';
 import { discordLink } from './call-link.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { CallPart, Communication, MediaKind, VoicePhase, VoiceView } from './room-voice.ts';
-import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
 
-/** A track this device publishes on its connection: where (`mid`), its name and kind. */
+/** A track this device publishes on its connection: where (`mid`), its name, kind, and if it is `idle`. */
 export interface LocalTrack extends PublishedTrack {
 	mid: string;
 }
@@ -54,6 +54,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-camera'; on: boolean }
 	/** This device turned its microphone off (it sends nothing) or back on. */
 	| { type: 'voice-mic'; on: boolean }
+	/** This device sends its large picture now, as the room asked (`voice-large`). */
+	| { type: 'voice-large' }
 	/** Raise this device's own hand to speak, or lower it (room-voice-hands.ts). */
 	| { type: 'voice-hand'; on: boolean }
 	/**
@@ -74,9 +76,9 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
 	/** Pins (`on`) or unpins line `id`, for everyone who got it. */
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
-	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
-	| { type: 'voice-captions'; on: boolean }
-	/** Caption this device's own voice for the people who hear it and read captions. */
+	/** Someone types here now, in the chat a `voice-chat` with this `channel` or `to` goes to. */
+	| { type: 'voice-chat-typing'; channel?: ChatChannel; to?: string; stop?: true }
+	/** The devices of people who hear this one may write captions of its voice (transcribe-rules.ts). */
 	| { type: 'voice-transcribe-me'; on: boolean }
 	/**
 	 * This person's own recording choices for this game (record-rules.ts chooseOwn): their voice,
@@ -116,8 +118,6 @@ export type VoiceClientMessage =
 			deadSpeak?: boolean;
 			silentSeats?: string[];
 	  }
-	/** The game's names captions should spell right, such as its script's characters. */
-	| { type: 'voice-caption-words'; words: string[] }
 	/** Each device keeps the lines it heard after the game (`on`), or forgets them (no screen yet). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
@@ -148,6 +148,8 @@ export interface VoiceRecording {
 	/** Whose cameras are recorded now. */
 	cameras: string[];
 	recording?: { id: string; key: string };
+	/** When starting a recording was last refused: its owner's space is full (record-rules.ts). */
+	full?: number;
 }
 
 export type VoiceServerMessage =
@@ -156,16 +158,16 @@ export type VoiceServerMessage =
 	 * the room's call has as many spectators as it takes, or this month's data is used up
 	 * (voice-limits.ts).
 	 */
-	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' }
+	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' | 'suspended' }
 	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
 	| { type: 'voice-cameras-off' }
 	/** Cameras may be on: on joining, and when a new month's data brings them back. */
 	| { type: 'voice-cameras-on' }
 	/**
-	 * Send this device's large picture in HD, or at its usual size again: someone shows its face
-	 * big, in a game with Pro.
+	 * Send this device's large picture (`on`), as someone shows its face big, or stop. `hd` in a
+	 * game with Pro. The device answers `voice-large` once it sends it.
 	 */
-	| { type: 'voice-hd'; on: boolean }
+	| { type: 'voice-large'; on: boolean; hd?: true }
 	/** Where to connect: STUN and, when set up, short-lived TURN servers. */
 	| { type: 'voice-ice'; iceServers: { urls: string[]; username?: string; credential?: string }[] }
 	/** Joined: the SFU's answer to the device's offer, when it sent one. */
@@ -215,17 +217,17 @@ export type VoiceServerMessage =
 	| { type: 'voice-chat-react'; id: string; from: string; emoji: Reaction; on: boolean }
 	/** Someone who got line `id` pinned (`on`) or unpinned it. */
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
+	/** `from` types now, in the room chat, the spectators' or their private one with this device. */
+	| { type: 'voice-chat-typing'; from: string; chat: TypingChat; stop?: true }
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
-	 * Captions: whether this server can (`available`), whether this device reads them and has
-	 * its own voice captioned (`me`), and everyone who agreed to theirs being. That is their
-	 * choice and nothing of the game, so it never tells who talks to whom.
+	 * Captions: whether this device agreed to its voice being captioned (`me`), and everyone who
+	 * did. That is their choice and nothing of the game, so it never tells who talks to whom. The
+	 * room doesn't know who reads captions: their own device writes them (features/voice/captions).
 	 */
 	| {
 			type: 'voice-transcribing';
-			available: boolean;
-			reading: boolean;
 			/** Each device keeps the lines it heard after the game. */
 			kept: boolean;
 			me: boolean;
@@ -233,8 +235,6 @@ export type VoiceServerMessage =
 	  }
 	/** Recording (test builds): VoiceRecording. */
 	| ({ type: 'voice-recording' } & VoiceRecording)
-	/** A transcript line this device heard live. */
-	| { type: 'voice-transcript'; line: TranscriptLine }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -248,10 +248,12 @@ const CLIENT_TYPES = new Set([
 	'voice-chat-edit',
 	'voice-chat-react',
 	'voice-chat-pin',
+	'voice-chat-typing',
 	'voice-spotlight',
 	'voice-unseen',
 	'voice-camera',
 	'voice-mic',
+	'voice-large',
 	'voice-hand',
 	'voice-lower-hand',
 	'voice-mirror',
@@ -269,8 +271,6 @@ const CLIENT_TYPES = new Set([
 	'voice-movement',
 	'voice-listen',
 	'voice-communication',
-	'voice-captions',
-	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
@@ -353,7 +353,12 @@ function cleanTracks(raw: unknown): LocalTrack[] | null {
 	for (const t of raw as Record<string, unknown>[]) {
 		if (typeof t !== 'object' || t === null) return null;
 		if (!isMid(t.mid) || !isName(t.name) || (t.kind !== 'audio' && t.kind !== 'video')) return null;
-		tracks.push({ mid: t.mid, name: t.name, kind: t.kind });
+		tracks.push({
+			mid: t.mid,
+			name: t.name,
+			kind: t.kind,
+			...(t.idle === true && { idle: true })
+		});
 	}
 	return tracks;
 }
@@ -379,6 +384,7 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return sdpOk(m.sdp, MAX_ANSWER) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
 		case 'voice-ready':
 		case 'voice-connected':
+		case 'voice-large':
 		case 'voice-leave':
 		case 'voice-all-to-town':
 		case 'voice-history':
@@ -416,6 +422,15 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return isId(m.id) && typeof m.on === 'boolean'
 				? { type: 'voice-chat-pin', id: m.id, on: m.on }
 				: null;
+		case 'voice-chat-typing':
+			if (m.to !== undefined && !isId(m.to)) return null;
+			return {
+				type: 'voice-chat-typing',
+				...(m.to !== undefined
+					? { to: m.to }
+					: m.channel === SPECTATORS && { channel: SPECTATORS }),
+				...(m.stop === true && { stop: true })
+			};
 		case 'voice-communication': {
 			const rules = cleanCommunication(m.rules);
 			if (!rules) return null;
@@ -496,10 +511,6 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				typeof m.adult === 'boolean'
 				? { type: 'voice-record-me', voice: m.voice, camera: m.camera, adult: m.adult }
 				: null;
-		case 'voice-caption-words':
-			return Array.isArray(m.words)
-				? { type: 'voice-caption-words', words: cleanVocabulary(m.words) }
-				: null;
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
@@ -522,12 +533,13 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-chat-edit',
 		'voice-chat-react',
 		'voice-chat-pin',
+		'voice-chat-typing',
 		'voice-spotlight',
 		'voice-unseen',
 		'voice-camera',
 		'voice-mic',
+		'voice-large',
 		'voice-hand',
-		'voice-captions',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

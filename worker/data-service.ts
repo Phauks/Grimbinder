@@ -1,8 +1,8 @@
 /**
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
- * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts) and messages between
- * accounts (worker/messages/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
+ * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts), messages between
+ * accounts (worker/messages/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
  * the script mirror stay in each build: a room only lasts one game and its protocol can
  * differ between builds, and the mirror is a cache.
  *
@@ -32,10 +32,13 @@ import { FriendGroup } from './friends/group.ts';
 import { friendGroup } from './friends/groups.ts';
 import { reportedPoll } from '../src/lib/features/groups/groups-protocol.ts';
 import { GameLedger } from './game-ledger.ts';
+import { Forum } from './forum/forum.ts';
 import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
 import * as messages from './messages/messages.ts';
+import * as reported from './messages/reported.ts';
+import * as messagesPush from './messages/push.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
 
 export {
@@ -44,6 +47,7 @@ export {
 	AccountEmail,
 	AccountName,
 	AccountUser,
+	Forum,
 	FriendBook,
 	FriendGroup,
 	GameLedger,
@@ -64,6 +68,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		SCHEDULED_GAMES: DurableObjectNamespace<ScheduledGame>;
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
 		ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
+		FORUMS: DurableObjectNamespace<Forum>;
 		WORKSHOP_FILES: R2Bucket;
 		COPIES: R2Bucket;
 	};
@@ -90,7 +95,8 @@ const kinds: Record<DataKind, [{ prototype: object }, (env: DataEnv, key: string
 	'schedule-list': [
 		ScheduleList,
 		(env, key) => env.SCHEDULE_LISTS.get(env.SCHEDULE_LISTS.idFromName(key))
-	]
+	],
+	forum: [Forum, (env, key) => env.FORUMS.get(env.FORUMS.idFromName(key))]
 };
 
 /** The methods the app may call on each kind of object: its own, not the runtime's. */
@@ -158,12 +164,12 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.runMessages(this.env, account, action, body);
 	}
 
-	messagePushDevices(line: messages.NewLine, open: string[]) {
-		return messages.pushDevices(this.env, line, open);
+	messagePushDevices(line: messagesPush.NewLine, open: string[]) {
+		return messagesPush.pushDevices(this.env, line, open);
 	}
 
 	dropMessagePushDevices(gone: [account: string, endpoints: string[]][]) {
-		return messages.dropPushDevices(this.env, gone);
+		return messagesPush.dropPushDevices(this.env, gone);
 	}
 
 	forgetMessages(account: string) {
@@ -175,13 +181,21 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		const poll = reportedPoll(chat, line);
 		return poll
 			? friendGroup(this.env, poll.code).pollWords(account, poll.poll)
-			: messages.messageSeenBy(this.env, account, chat, line);
+			: reported.messageSeenBy(this.env, account, chat, line);
+	}
+
+	/** Who wrote a message, or posted a group's poll. */
+	async messageAuthor(chat: string, line: string) {
+		const poll = reportedPoll(chat, line);
+		return poll
+			? friendGroup(this.env, poll.code).pollAuthor(poll.poll)
+			: reported.messageAuthor(this.env, chat, line);
 	}
 
 	/** Nobody is told of a poll that goes: its group's page reads them when it opens. */
 	async takeDownMessage(chat: string, line: string): Promise<messages.Tell> {
 		const poll = reportedPoll(chat, line);
-		if (!poll) return messages.takeDownMessage(this.env, chat, line);
+		if (!poll) return reported.takeDownMessage(this.env, chat, line);
 		await friendGroup(this.env, poll.code).takeDownPoll(poll.poll);
 		return { to: [], event: { type: 'list' } };
 	}

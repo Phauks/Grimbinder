@@ -1,3 +1,4 @@
+import { openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { renderSVG } from 'uqr';
@@ -43,7 +44,7 @@ async function photo(
 
 async function takePhoto(page: Page, buffer: Buffer) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await expect(page.getByRole('button', { name: 'Take a Photo' })).toBeVisible();
 	return readPhoto(page, buffer);
 }
@@ -81,7 +82,7 @@ test('a photo of Trouble Brewing is read on the device and added as the script i
 		timeout: 90_000
 	});
 	for (const r of tb) await expect(dialog.locator(`[data-character="${r.id}"]`)).toBeVisible();
-	await expect(dialog.getByText('None', { exact: true })).toBeVisible();
+	await expect(dialog.getByText('No characters', { exact: true })).toBeVisible();
 	// Never swapped for the known edition (Trevor, 2026-11-10): the characters read, named from
 	// the sheet's title, become the script in use.
 	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
@@ -173,7 +174,7 @@ test("a script sheet's PDF is read from its own text, through Upload File", asyn
 	const pdf = await maker.pdf({ format: 'A4' });
 	await context.close();
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await page
 		.getByLabel('Script file', { exact: true })
 		.setInputFiles({ name: 'script.pdf', mimeType: 'application/pdf', buffer: pdf });
@@ -206,7 +207,7 @@ test('Choose a Photo reads a saved picture, and Read Log tells each step', async
 		if (m.text().startsWith('[script-import]')) printed.push(m.text());
 	});
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const add = page.getByRole('dialog', { name: 'Import', exact: true });
 	for (const name of ['Upload File', 'Take a Photo', 'Choose a Photo']) {
 		await expect(add.getByRole('button', { name, exact: true })).toBeVisible();
@@ -254,7 +255,7 @@ test('a picture of a sheet given to Upload File is read like a photo', async ({
 		tb.map((r) => ({ name: r.name, ability: r.ability ?? '' }))
 	);
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await page
 		.getByLabel('Script file', { exact: true })
 		.setInputFiles({ name: 'sheet.jpg', mimeType: 'image/jpeg', buffer: sheet });

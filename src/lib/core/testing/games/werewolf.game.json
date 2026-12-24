@@ -1,0 +1,201 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-werewolf",
+	"name": "Werewolf",
+	"sources": [
+		{
+			"title": "Werewolf, Andrew Plotkin's rules",
+			"url": "https://www.eblong.com/zarf/werewolf.html"
+		}
+	],
+	"about": "Werewolves secretly kill a villager each night, and by day everyone votes on who to eliminate. The village wins when the Werewolves are gone, and the Werewolves win once they match the village.",
+	"version": 8,
+	"categories": ["Execution games"],
+	"game": {
+		"terms": {
+			"host": "Moderator",
+			"elimination": "Lynch",
+			"eliminate": "Lynch",
+			"eliminated": "lynched",
+			"role": "Card",
+			"board": "Grimoire"
+		},
+		"types": [
+			{
+				"id": "villager",
+				"one": "Villager",
+				"many": "Villagers",
+				"about": "Players of the village. Most have no power, and a few learn or protect.",
+				"alignment": "good"
+			},
+			{
+				"id": "werewolf",
+				"one": "Werewolf",
+				"many": "Werewolves",
+				"about": "Know each other, and kill a player together each night.",
+				"alignment": "evil",
+				"nightKill": true
+			}
+		],
+		"alignments": [
+			{
+				"id": "good",
+				"name": "Villagers",
+				"informed": false,
+				"win": [
+					{
+						"eliminatedTag": "werewolf"
+					}
+				]
+			},
+			{
+				"id": "evil",
+				"name": "Werewolves",
+				"informed": true,
+				"win": [
+					{
+						"matchesOthers": true
+					}
+				]
+			}
+		],
+		"setup": {
+			"min": 6,
+			"max": 15,
+			"counts": {
+				"villager": {
+					"kind": "rest"
+				},
+				"werewolf": {
+					"kind": "same",
+					"count": 2
+				}
+			}
+		},
+		"day": {
+			"kind": "majority",
+			"votes": "together"
+		},
+		"nominations": {
+			"perDay": 1,
+			"livingOnly": true,
+			"nominatedOnce": true,
+			"executionsPerDay": 1
+		},
+		"host": {
+			"by": "either"
+		},
+		"death": {
+			"reveal": "character",
+			"speak": false,
+			"vote": "none"
+		},
+		"night": {
+			"kind": "host"
+		}
+	},
+	"setup": {},
+	"characters": [
+		{
+			"id": "villager",
+			"name": "Villager",
+			"team": "villager",
+			"ability": "You have no ability.",
+			"rules": {},
+			"special": [
+				{
+					"type": "selection",
+					"name": "bag-duplicate"
+				}
+			],
+			"image": "/data/icons/werewolf/villager.svg"
+		},
+		{
+			"id": "seer",
+			"name": "Seer",
+			"team": "villager",
+			"ability": "Each night, choose a player: you learn if they are a Werewolf.",
+			"rules": {
+				"learns": {
+					"measure": "any-of",
+					"choose": 1,
+					"types": ["werewolf"]
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns"
+					},
+					"other": {
+						"stage": "learns"
+					}
+				},
+				"reminderTargets": {
+					"Seen": {
+						"seat": "any",
+						"note": "The player the Seer chooses tonight."
+					}
+				},
+				"marksChoice": ["Seen"]
+			},
+			"firstNightReminder": "The Seer points to a player. Place the Seen token beside them. Nod if that player is a Werewolf; shake your head if not.",
+			"otherNightReminder": "The Seer points to a player. Place the Seen token beside them. Nod if that player is a Werewolf; shake your head if not.",
+			"reminders": ["Seen"],
+			"image": "/data/icons/werewolf/seer.svg"
+		},
+		{
+			"id": "werewolf",
+			"name": "Werewolf",
+			"team": "werewolf",
+			"ability": "Each night, the Werewolves choose a player together: they die.",
+			"rules": {
+				"kills": {
+					"by": "demon"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"oneNightStep": true,
+				"evilInfo": {
+					"none": true
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "demon-kills"
+					},
+					"other": {
+						"stage": "demon-kills"
+					}
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"note": "The player the Werewolves choose tonight."
+					}
+				},
+				"reminderPrompts": {
+					"Dead": "markDead"
+				}
+			},
+			"special": [
+				{
+					"type": "selection",
+					"name": "bag-duplicate"
+				}
+			],
+			"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player. Place the Dead token beside them: that player dies.",
+			"otherNightReminder": "The Werewolves wake. Together, they point to a player. Place the Dead token beside them: that player dies.",
+			"reminders": ["Dead"],
+			"image": "/data/icons/werewolf/werewolf.svg"
+		}
+	],
+	"scripts": [
+		{
+			"id": "classic-werewolf",
+			"name": "Classic Werewolf",
+			"author": "Andrew Plotkin",
+			"characters": ["villager", "seer", "werewolf"]
+		}
+	]
+}

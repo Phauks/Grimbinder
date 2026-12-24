@@ -5,7 +5,7 @@ import {
 	type ServerCopy
 } from '../src/lib/features/account/admin-copies-protocol.ts';
 import { listedAdmin, signIn } from './admin.ts';
-import { theMenu } from './shell.ts';
+import { goTo } from './shell.ts';
 import { openFilter } from './tables.ts';
 
 // The admins' Server page (the Dec 22 app review, points 6 and 8): the anonymous counts of games
@@ -33,25 +33,38 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	const context = await browser.newContext({ ...testInfo.project.use });
 	const admin = await context.newPage();
 	await admin.goto('/server');
-	await expect(admin.getByText('Only admin accounts see this page.')).toBeVisible();
+	await expect(admin.getByText('Only admins can see this page.')).toBeVisible();
 	await signIn(admin, listedAdmin(testInfo, 8));
-	await (await theMenu(admin)).getByRole('link', { name: 'Server' }).tap();
+	await goTo(admin, 'Admin', 'Server');
 	await expect(admin).toHaveURL(/\/server$/);
 	await expect(admin.getByTestId('call-usage').getByRole('meter')).toBeVisible();
-	await admin.getByRole('tab', { name: 'Errors' }).tap();
+	// Looking back (Trevor, 2026-12-23: "access for historic data"): by month, day and period.
+	const month = new Date().toLocaleDateString('en', {
+		month: 'long',
+		year: 'numeric',
+		timeZone: 'UTC'
+	});
+	await expect(admin.getByRole('combobox', { name: 'Month' })).toContainText(month);
+	await expect(admin.getByRole('figure', { name: 'Each month' })).toBeVisible();
+	await admin.getByRole('tab', { name: 'Activity' }).tap();
+	const joined = admin.getByRole('figure', { name: 'Devices joined' });
+	await expect(joined.getByRole('listitem')).toHaveCount(30);
+	await admin.getByRole('combobox', { name: 'Period' }).tap();
+	await admin.getByRole('option', { name: 'All time' }).tap();
+	await expect(joined.getByRole('listitem')).toHaveCount(12);
 	await expect(admin.getByTestId('count-versions').getByText('abcdef0')).toBeVisible();
 	const errors = admin.getByTestId('count-errors');
 	await expect(errors.getByRole('row').nth(1)).toBeVisible();
 
 	// A copy, then the account is deleted.
-	await admin.getByRole('tab', { name: 'Copies' }).tap();
-	const take = admin.getByRole('button', { name: 'Take a copy now' });
+	await admin.getByRole('tab', { name: 'Backups' }).tap();
+	const take = admin.getByRole('button', { name: 'Back up now' });
 	await expect(take).toBeEnabled({ timeout: 30_000 });
 	const taken = admin.waitForResponse((answer) => answer.url().endsWith(ADMIN_COPIES_TAKE));
 	await take.tap();
 	const { copy } = (await (await taken).json()) as { copy: ServerCopy };
-	await expect(admin.getByText('Copy taken')).toBeVisible({ timeout: 30_000 });
-	await expect(admin.getByTestId('copy-health')).toContainText('The last copy worked');
+	await expect(admin.getByText('Backup made')).toBeVisible({ timeout: 30_000 });
+	await expect(admin.getByTestId('copy-health')).toContainText('The last backup worked');
 	const origin = { Origin: new URL(page.url()).origin };
 	expect((await page.request.delete('/api/account', { headers: origin, data: {} })).ok()).toBe(
 		true
@@ -66,9 +79,9 @@ test('an admin sees which errors people meet, and puts back an account that was 
 
 	// The page asks again what is missing: the account is, so it can be ticked and put back.
 	await admin.reload();
-	await admin.getByRole('tab', { name: 'Copies' }).tap();
+	await admin.getByRole('tab', { name: 'Backups' }).tap();
 	const list = admin.getByTestId('server-copy');
-	const putBack = admin.getByRole('button', { name: 'Put back', exact: true });
+	const putBack = admin.getByRole('button', { name: 'Restore', exact: true });
 	await expect(take).toBeEnabled({ timeout: 30_000 });
 	await expect(putBack).toBeDisabled();
 	const filter = await openFilter(list, 'Name');
@@ -78,7 +91,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await expect(row).toContainText('Missing');
 	await row.getByRole('checkbox', { name: `Select ${email}` }).tap();
 	await putBack.tap();
-	const confirm = admin.getByRole('alertdialog', { name: 'Put these back?' });
+	const confirm = admin.getByRole('alertdialog', { name: 'Restore these?' });
 	await expect(confirm.getByRole('listitem')).toHaveText([email]);
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(row).toContainText('Still here', { timeout: 30_000 });

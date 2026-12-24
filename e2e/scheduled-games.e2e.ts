@@ -1,6 +1,7 @@
 import { pageAction } from './page-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { adult, sayAdult, signedIn, unique } from './friends.ts';
+import { fakePush } from './push.ts';
 
 // Games scheduled ahead (plan M117; Trevor, 2026-12-18, option B): anyone signed in schedules a
 // game from Join game's Coming up, people say they're going on its page, someone else can host
@@ -102,7 +103,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	await page.goto(path);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 	await page.getByTestId('scheduled-going').getByText("I'm going").tap();
-	await expect(page.getByRole('dialog', { name: 'Sign in to play' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Sign in or sign up' })).toBeVisible();
 
 	const taker = await signedIn(browser, 'taker');
 	await taker.page.goto(path);
@@ -123,7 +124,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	await poster.page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(poster.page.getByRole('heading', { level: 1 })).toHaveText(`${name} 2`);
 
-	// Cancelled, its page says so.
+	// Cancelled, its page says so to the one who was going.
 	await (await pageAction(poster.page, 'Cancel this game')).tap();
 	await poster.page
 		.getByRole('alertdialog', { name: 'Cancel this game?' })
@@ -131,7 +132,8 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 		.tap();
 	await expect(poster.page).toHaveURL(/\/join$/);
 	await taker.page.reload();
-	await expect(taker.page.getByText('This game is no longer scheduled.')).toBeVisible();
+	await expect(taker.page.locator('dl')).toContainText('Cancelled');
+	await expect(taker.page.getByTestId('scheduled-open')).toBeDisabled();
 });
 
 test("a game scheduled from a group's page shows in that group's Coming up", async ({
@@ -211,3 +213,75 @@ test(
 		await expect(bob.page.locator('dl')).toContainText('Upstairs');
 	}
 );
+
+test.describe('with the service worker, which notifications need', () => {
+	test.use({ serviceWorkers: 'allow' });
+
+	test('a full game: a place on its waiting list, then a seat, a reminder and its cancelling', async ({
+		browser
+	}) => {
+		test.slow();
+		const [host, ann, bob] = await Promise.all([
+			signedIn(browser, 'fuller'),
+			signedIn(browser, 'seated'),
+			signedIn(browser, 'waiter', { serviceWorkers: 'allow' })
+		]);
+		const post = async (page: Page, path: string, data: object = {}) => {
+			const headers = { Origin: new URL(page.url()).origin };
+			return (await page.request.post(`/api/scheduled${path}`, { headers, data })).json();
+		};
+		const name = unique('Full house ');
+		const { id } = await post(host.page, '', {
+			draft: {
+				name,
+				games: ['botc'],
+				host: 'me',
+				about: '',
+				tags: [],
+				at: Date.now() + 5 * 60 * 60 * 1000,
+				repeats: 'never',
+				seats: 3,
+				location: 'online',
+				place: '',
+				visibility: []
+			}
+		});
+		const dev = await signedIn(browser, 'third');
+		for (const { page } of [ann, dev]) await post(page, `/${id}/going`, { going: true });
+
+		await fakePush(bob.page);
+		await bob.page.goto(`/scheduled/${id}`);
+		const remind = bob.page.getByRole('combobox', { name: 'Remind me' });
+		await expect(remind).toBeDisabled();
+		const going = bob.page.getByTestId('scheduled-going');
+		await going.getByText('Waiting list').tap();
+		await expect(going).toContainText('Your place: 1');
+		await expect(bob.page.getByTestId('scheduled-waiting')).toContainText(bob.username);
+
+		// A day before is already past for a game this evening; an hour before is not.
+		await bob.page.evaluate(async () => void (await navigator.serviceWorker.ready));
+		await remind.tap();
+		await expect(bob.page.getByRole('option', { name: '1 day before' })).toBeDisabled();
+		await bob.page.getByRole('option', { name: '1 hour before' }).tap();
+		await expect(remind).toHaveText(/1 hour before/);
+
+		await post(ann.page, `/${id}/going`, { going: false });
+		await expect(async () => {
+			await bob.page.reload();
+			await expect(going.getByRole('checkbox', { name: "I'm going" })).toBeChecked({
+				timeout: 3000
+			});
+		}).toPass({ timeout: 30_000 });
+		await expect(remind).toHaveText(/1 hour before/);
+
+		const file = bob.page.waitForEvent('download');
+		await bob.page.getByTestId('scheduled-calendar').tap();
+		await bob.page.getByRole('menuitem', { name: 'Calendar file' }).tap();
+		expect((await file).suggestedFilename()).toMatch(/\.ics$/);
+
+		await post(host.page, `/${id}/cancel`);
+		await bob.page.reload();
+		await expect(bob.page.locator('dl')).toContainText('Cancelled');
+		await expect(remind).toBeDisabled();
+	});
+});

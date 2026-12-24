@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import { jsonChunks, splitIssue, type BuildKind } from '#lib/core/modes/builder.ts';
@@ -120,7 +121,7 @@
 					</button>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="warning" text={t('none.problems')} />
 			{/each}
 		</ul>
 	</section>
@@ -137,7 +138,7 @@
 					<span>{clashLine(c)}</span>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="warning" text={t('none.conflicts')} />
 			{/each}
 		</ul>
 	</section>
@@ -169,6 +170,7 @@
 		<h2 id="builder-json">{t('modes.builder.jsonOut')}</h2>
 		<pre
 			class="json"
+			{@attach moreGlow}
 			data-testid="mode-builder-json">{#each chunks as c, i (i)}{#if c.part}{@const at =
 						c.part}<button
 						type="button"

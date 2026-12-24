@@ -64,10 +64,12 @@
 	}
 	.mark.holds {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.mark.is {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	.mark.believes {

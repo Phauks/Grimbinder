@@ -14,7 +14,7 @@ test('hovering a drop-down keeps its fill', async ({ page }) => {
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
-	await page.getByRole('button', { name: /^Day timer, .*open its controls$/ }).click();
+	await page.getByRole('button', { name: /^Day timer, .*Open controls$/ }).click();
 	await page.getByRole('button', { name: 'Timer settings' }).click();
 
 	const trigger = page
@@ -95,7 +95,7 @@ test('hovered buttons keep their labels readable', async ({ page }) => {
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	const pane = await openPane(page, 'Session');
-	const settings = pane.getByRole('button', { name: 'Game settings' });
+	const settings = pane.getByRole('button', { name: 'Add rule' });
 	await settings.hover();
 	await page.waitForTimeout(300);
 	expect(await textContrast(settings)).toBeGreaterThanOrEqual(4.5);
@@ -115,7 +115,7 @@ test('the day timer sheet and Info tokens read on their panel', async ({ page })
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
-	await page.getByRole('button', { name: /^Day timer, .*open its controls$/ }).click();
+	await page.getByRole('button', { name: /^Day timer, .*Open controls$/ }).click();
 	const sheet = page.getByTestId('timer-controls');
 	await expect(sheet).toBeVisible();
 	await page.waitForTimeout(400);
@@ -147,7 +147,7 @@ test('the board timer shows one ring round the whole pill', async ({ page }) => 
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	const timer = page.getByTestId('day-timer').first();
-	const open = timer.getByRole('button', { name: /open its controls$/ });
+	const open = timer.getByRole('button', { name: /Open controls$/ });
 	const ring = (el: typeof timer) => el.evaluate((node) => getComputedStyle(node).outlineStyle);
 
 	await open.click();

@@ -1,22 +1,31 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { resolve } from '$app/paths';
+	import ActSheet, { type Asked } from '#lib/features/admin/ActSheet.svelte';
+	import type { AdminAction } from '#lib/features/admin/act-protocol.ts';
+	import { doneWords, reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
-	import { openAccount } from '#lib/features/shell/shell.ts';
+	import { accountType } from '#lib/features/plans/plan-names.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
+	import { adminAccess } from './admin-access.svelte.ts';
+	import AdminGate from './AdminGate.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import type { ColumnFilter } from '#lib/ui/table/column-filter.ts';
-	import { account as me } from './account.svelte.ts';
-	import { changeAccount, deleteAccount, listAccounts } from './admin-accounts-api.ts';
+	import { listAccounts, loadRecord, signAccountOut } from './admin-accounts-api.ts';
 	import {
 		firstAdminAccountDirection,
 		orderAdminAccounts,
+		type AccountRecord,
 		type AdminAccount,
-		type AdminAccountAction,
 		type AdminAccountColumn as Column
 	} from './admin-accounts-protocol.ts';
 
@@ -24,6 +33,9 @@
 	// details, where an admin acts on it. The Worker decides who may. A table like Live games
 	// (Trevor, 2026-11-12), the most recently used first.
 
+	const access = $derived(adminAccess.current);
+	/** The list didn't come, and there is none to show. */
+	let failed = $state(false);
 	/** Undefined until the list arrives, so "None" never shows while it loads. */
 	let accounts = $state<AdminAccount[]>();
 	let columnFilters = $state<Partial<Record<Column, ColumnFilter>>>({});
@@ -31,13 +43,14 @@
 	let shown = $state<AdminAccount>();
 	let detailsOpen = $state(false);
 	let busy = $state(false);
-	let confirming = $state<AdminAccountAction | 'delete'>();
+	/** What it was reported for and what admins did about it; undefined until it is read. */
+	let record = $state.raw<AccountRecord>();
+	let listing = $state<'reports' | 'acts'>();
+	let sheet = $state<ReturnType<typeof ActSheet>>();
 	let confirmOpen = $state(false);
 
 	const none = t('common.none');
 	const date = (ms: number | undefined) => (ms === undefined ? none : intl.date(ms));
-	const type = (account: AdminAccount) =>
-		t(account.admin ? 'account.you.typeAdmin' : 'account.you.typeUser');
 	const rows = $derived(orderAdminAccounts(accounts ?? [], sort.column, sort.direction));
 
 	const columns = $derived<DataColumn<Column, AdminAccount>[]>([
@@ -67,10 +80,10 @@
 			flush: true,
 			label: t('account.admin.typeColumn'),
 			wider: true,
-			width: '4rem',
+			width: '8rem',
 			wide: true,
 			sortable: true,
-			value: type
+			value: accountType
 		},
 		{
 			id: 'devices',
@@ -113,14 +126,23 @@
 	async function load() {
 		try {
 			accounts = await listAccounts();
+			failed = false;
 		} catch {
-			toast(t('account.admin.listFailed'), t('reports.sendFailedDetail'));
+			if (!(await adminAccess.stillAdmin())) return;
+			if (!accounts) failed = true;
+			else toast(t('account.admin.listFailed'), t('reports.sendFailedDetail'));
 		}
 	}
 
 	$effect(() => {
-		if (me.admin) void load();
+		if (access === 'open') untrack(() => void load().then(openLinked));
 	});
+
+	/** `/accounts#<id>`, from a report about the account, opens it. */
+	function openLinked() {
+		const linked = accounts?.find((a) => a.id === location.hash.slice(1));
+		if (linked) open(linked);
+	}
 
 	/** The list again, the open account with it. */
 	async function refresh() {
@@ -130,34 +152,31 @@
 
 	function open(account: AdminAccount) {
 		shown = account;
+		record = undefined;
 		detailsOpen = true;
+		void readRecord(account.id);
 	}
 
-	/** Puts the account as it is now in the list, or takes it out when it is gone. */
-	function replace(id: string, account: AdminAccount | undefined) {
-		const rest = (accounts ?? []).filter((a) => a.id !== id);
-		accounts = account ? [...rest, account] : rest;
-		shown = account;
-		if (!account) detailsOpen = false;
+	/** Runs once an admin did something about the open account: it, and what was done, as they are now. */
+	function done({ action }: Asked) {
+		if (action === 'delete-account') detailsOpen = false;
+		void refresh().then(() => shown && readRecord(shown.id));
 	}
 
-	function ask(action: AdminAccountAction | 'delete') {
-		confirming = action;
-		confirmOpen = true;
+	async function readRecord(id: string) {
+		record = await loadRecord(id).catch(() => undefined);
 	}
 
-	async function confirm() {
+	const ask = (action: AdminAction) =>
+		shown && sheet?.ask({ action, account: shown.id, name: shown.username ?? shown.email });
+
+	async function signOut() {
 		const target = shown;
-		const action = confirming;
-		if (!target || !action) return;
+		if (!target) return;
 		busy = true;
 		try {
-			if (action === 'delete') {
-				await deleteAccount(target.id);
-				replace(target.id, undefined);
-			} else {
-				replace(target.id, (await changeAccount(target.id, action)) ?? undefined);
-			}
+			await signAccountOut(target.id);
+			await refresh();
 		} catch {
 			toast(t('account.admin.actionFailed'), t('reports.sendFailedDetail'));
 		} finally {
@@ -165,28 +184,17 @@
 		}
 	}
 
-	const dialog = $derived.by(() => {
-		const email = shown?.email ?? '';
-		if (confirming === 'sign-out')
-			return {
-				title: t('account.admin.signOutTitle'),
-				text: t('account.admin.signOutText', { email })
-			};
-		if (confirming === 'remove-username')
-			return {
-				title: t('account.admin.removeUsernameTitle'),
-				text: t('account.admin.removeUsernameText', { username: shown?.username ?? '' })
-			};
-		if (confirming === 'clear-profile')
-			return {
-				title: t('account.admin.clearProfileTitle'),
-				text: t('account.admin.clearProfileText', { email })
-			};
-		return {
-			title: t('account.admin.deleteTitle'),
-			text: t('account.admin.deleteText', { email })
-		};
-	});
+	/** What can be done about the open account; `off`: there is nothing to do it to. */
+	const actions = $derived<
+		{ action: Exclude<AdminAction, 'lift'>; icon: IconSlot; off?: boolean }[]
+	>([
+		{ action: 'suspend', icon: 'block', off: shown?.admin },
+		{ action: 'clear-profile', icon: 'profile', off: !shown?.hasProfile },
+		{ action: 'remove-username', icon: 'remove', off: !shown?.username },
+		{ action: 'delete-account', icon: 'remove', off: shown?.admin }
+	]);
+	const newest = (at: number | undefined) =>
+		at === undefined ? none : t('account.admin.newest', { date: intl.date(at) });
 </script>
 
 <!-- Refresh is always there, disabled until it applies, so nothing moves when the list appears. -->
@@ -195,18 +203,11 @@
 		<IconButton
 			icon="refresh"
 			label={t('errors.diag.refresh')}
-			disabled={!me.admin || !accounts}
+			disabled={access !== 'open' || !accounts}
 			onclick={refresh}
 		/>
 	{/snippet}
-	{#if me.status === 'checking' || (me.admin && !accounts)}
-		<p class="none" aria-busy="true">{t('reports.checking')}</p>
-	{:else if !me.admin}
-		<div class="none">
-			<p>{t('account.admin.adminsOnly')}</p>
-			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-		</div>
-	{:else}
+	<AdminGate text={t('account.admin.adminsOnly')} {failed} onRetry={() => void load()}>
 		<DataTable
 			label={t('account.admin.title')}
 			{columns}
@@ -219,7 +220,9 @@
 			fit="container"
 			hideKey="admin-accounts"
 			pageSize={50}
-			empty={none}
+			none={accounts
+				? { icon: 'accounts', text: t('none.accounts') }
+				: { text: t('account.loading') }}
 			testid="admin-accounts"
 		>
 			{#snippet cell(account, column)}
@@ -237,7 +240,7 @@
 					{:else if column.id === 'username'}
 						{account.username ?? none}
 					{:else if column.id === 'type'}
-						{type(account)}
+						{accountType(account)}
 					{:else if column.id === 'devices'}
 						{account.devices}
 					{:else if column.id === 'lastUsed'}
@@ -248,67 +251,112 @@
 				</button>
 			{/snippet}
 		</DataTable>
-	{/if}
+	</AdminGate>
 </Page>
 
-<Dialog bind:open={detailsOpen} title={shown?.email ?? t('account.admin.title')}>
-	<!-- Label, value, and what removes it (or nothing), as Account settings. The account is
-	     its id, so deleting it sits on that row; the email is the dialog's title. -->
-	<dl data-testid="admin-account">
-		<dt>{t('account.you.username')}</dt>
-		<dd data-testid="admin-account-username">{shown?.username ?? none}</dd>
-		<DeleteButton
-			label={t('account.admin.removeUsername')}
-			onclick={() => ask('remove-username')}
-			disabled={busy || !shown?.username}
-		/>
-		<!-- What friends and strangers see of them, for a reported profile (2026-12-22). -->
-		<dt>{t('player.profile')}</dt>
-		<dd data-testid="admin-account-profile">
-			{shown?.hasProfile ? t('account.you.passwordSet') : none}
-		</dd>
-		<DeleteButton
-			label={t('account.admin.clearProfile')}
-			onclick={() => ask('clear-profile')}
-			disabled={busy || !shown?.hasProfile}
-		/>
-		<dt>{t('account.you.type')}</dt>
-		<dd>{shown ? type(shown) : none}</dd>
-		<span></span>
-		<dt>{t('account.you.password')}</dt>
-		<dd>{shown?.hasPassword ? t('account.you.passwordSet') : none}</dd>
-		<span></span>
-		<dt>{t('account.admin.devices')}</dt>
-		<dd data-testid="admin-account-devices">{shown ? shown.devices : none}</dd>
-		<span></span>
-		<dt>{t('account.admin.lastUsed')}</dt>
-		<dd>{date(shown?.lastSeenAt)}</dd>
-		<span></span>
-		<dt>{t('account.you.since')}</dt>
-		<dd>{date(shown?.createdAt)}</dd>
-		<span></span>
-		<dt>{t('account.you.id')}</dt>
-		<dd>{shown?.id ?? none}</dd>
-		<DeleteButton
-			label={t('account.admin.delete')}
-			onclick={() => ask('delete')}
-			disabled={busy || !shown}
-		/>
-	</dl>
-	<div class="buttons">
-		<Button onclick={() => ask('sign-out')} disabled={busy || !shown?.devices}
-			>{t('account.admin.signOut')}</Button
-		>
-	</div>
+<Dialog bind:open={detailsOpen} title={shown?.email ?? t('account.admin.title')} size="wide">
+	{#if shown}
+		<div class="account" data-testid="admin-account">
+			{#if shown.suspended}
+				<div class="suspended" data-testid="admin-account-suspended">
+					<div>
+						<strong>{untilWords(shown.suspended.until)}</strong>
+						<span class="muted">{reasonWords(shown.suspended.rule)}</span>
+					</div>
+					<Button variant="quiet" icon="undo" onclick={() => ask('lift')}>
+						{t('act.button.lift')}
+					</Button>
+				</div>
+			{/if}
+			<ul>
+				<ItemRow
+					icon="report"
+					name={t('account.admin.reports')}
+					line={newest(record?.reports[0]?.createdAt)}
+					onclick={record?.reports.length ? () => (listing = 'reports') : undefined}
+				>
+					{#snippet state()}{#if record}<CountBadge count={record.reports.length} />{/if}{/snippet}
+				</ItemRow>
+				<ItemRow
+					icon="history"
+					name={t('account.admin.acts')}
+					line={record?.acts.length ? doneWords(record.acts[0]) : none}
+					onclick={record?.acts.length ? () => (listing = 'acts') : undefined}
+				>
+					{#snippet state()}{#if record}<CountBadge count={record.acts.length} />{/if}{/snippet}
+				</ItemRow>
+				{#each actions as { action, icon, off } (action)}
+					<ItemRow
+						{icon}
+						name={t(`act.row.${action}`, { name: shown.username ?? shown.email })}
+						line={t(`act.line.${action}`)}
+						onclick={off || busy ? undefined : () => ask(action)}
+					>
+						{#snippet state()}{#if !off}<Icon name="forward" />{/if}{/snippet}
+					</ItemRow>
+				{/each}
+				<ItemRow
+					icon="signOut"
+					name={t('account.admin.signOut')}
+					line={t('account.admin.onDevices', { count: shown.devices })}
+					onclick={busy || !shown.devices ? undefined : () => (confirmOpen = true)}
+				>
+					{#snippet state()}{#if shown?.devices}<Icon name="forward" />{/if}{/snippet}
+				</ItemRow>
+			</ul>
+			<dl>
+				<dt>{t('account.you.username')}</dt>
+				<dd data-testid="admin-account-username">{shown.username ?? none}</dd>
+				<dt>{t('account.you.type')}</dt>
+				<dd>{accountType(shown)}</dd>
+				<dt>{t('account.you.password')}</dt>
+				<dd>{shown.hasPassword ? t('account.you.passwordSet') : none}</dd>
+				<dt>{t('account.admin.lastUsed')}</dt>
+				<dd>{date(shown.lastSeenAt)}</dd>
+				<dt>{t('account.you.since')}</dt>
+				<dd>{date(shown.createdAt)}</dd>
+				<dt>{t('account.you.id')}</dt>
+				<dd>{shown.id}</dd>
+			</dl>
+		</div>
+	{/if}
 </Dialog>
 
+<Dialog
+	bind:open={() => listing !== undefined, (open) => (listing = open ? listing : undefined)}
+	title={t(listing === 'acts' ? 'account.admin.acts' : 'account.admin.reports')}
+	description={shown?.email}
+>
+	<ul data-testid="admin-account-record">
+		{#if listing === 'reports'}
+			{#each record?.reports ?? [] as report (report.id)}
+				<ItemRow
+					icon="report"
+					name={`#${report.id} ${report.title}`}
+					line={date(report.createdAt)}
+					href={`${resolve('/reports')}#${report.id}`}
+				>
+					{#snippet state()}{t(`reports.status.${report.status}`)}{/snippet}
+				</ItemRow>
+			{/each}
+		{:else}
+			{#each record?.acts ?? [] as act (act.id)}
+				<ItemRow icon="history" name={doneWords(act)} line={act.reason ?? reasonWords(act.rule)}>
+					{#snippet state()}{date(act.at)}{/snippet}
+				</ItemRow>
+			{/each}
+		{/if}
+	</ul>
+</Dialog>
+
+<ActSheet bind:this={sheet} onDone={done} />
 <ConfirmDialog
 	bind:open={confirmOpen}
-	title={dialog.title}
-	description={dialog.text}
+	title={t('account.admin.signOutTitle')}
+	description={t('account.admin.signOutText', { email: shown?.email ?? '' })}
 	danger
 	disabled={busy}
-	onConfirm={() => void confirm()}
+	onConfirm={() => void signOut()}
 />
 
 <style>
@@ -336,9 +384,9 @@
 		font-family: var(--font-account);
 	}
 	dl {
-		margin: 0 0 var(--space-3);
+		margin: 0;
 		display: grid;
-		grid-template-columns: auto 1fr auto;
+		grid-template-columns: auto 1fr;
 		align-items: center;
 		gap: var(--space-1) var(--space-3);
 	}
@@ -351,19 +399,29 @@
 		overflow-wrap: anywhere;
 		font-family: var(--font-account);
 	}
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-	.none {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-2);
-		padding: var(--space-2);
-		color: var(--on-surface-muted);
-	}
-	.none p {
+	ul {
 		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.account {
+		display: grid;
+		gap: var(--space-4);
+	}
+	.suspended {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-3);
+		border: var(--card-border);
+		border-radius: var(--radius-md);
+	}
+	.suspended div {
+		display: grid;
+	}
+	.muted {
+		font-size: 0.9em;
+		color: var(--on-surface-muted);
 	}
 </style>

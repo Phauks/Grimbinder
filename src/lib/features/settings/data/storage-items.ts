@@ -8,17 +8,19 @@
  */
 import { BUILD_CACHE_PREFIX, RUNTIME_CACHE } from '#lib/features/offline/cache-rules.ts';
 import { emptyCache } from '#lib/features/offline/empty-cache.ts';
+import { captionsModel } from '#lib/features/voice/captions/captions-model.svelte.ts';
+import { MODEL_CACHE } from '#lib/features/voice/captions/model-files.ts';
 import {
 	clearDatabases,
-	GAMES_DB,
+	databaseNames,
+	databases as known,
+	isAnyAppKey,
 	isAppKey,
-	NOTES_DB,
-	removeKeys,
-	SCRIPTS_DB
+	removeKeys
 } from './device-data.ts';
 
 export type StorageItemId =
-	'games' | 'notes' | 'scripts' | 'other-databases' | 'settings' | 'icons' | 'app';
+	'games' | 'notes' | 'scripts' | 'other-databases' | 'settings' | 'icons' | 'captions' | 'app';
 
 export interface StorageItem {
 	id: StorageItemId;
@@ -38,6 +40,7 @@ export const STORAGE_ITEM_IDS: readonly StorageItemId[] = [
 	'settings',
 	'other-databases',
 	'icons',
+	'captions',
 	'app'
 ];
 
@@ -48,7 +51,7 @@ const USER_DATA = new Set<StorageItemId>([
 	'settings',
 	'other-databases'
 ]);
-const KNOWN_DATABASES = new Set([GAMES_DB, NOTES_DB, SCRIPTS_DB]);
+const KNOWN_DATABASES = new Set(Object.values(known));
 
 /** Bytes a stored value takes, roughly: text as UTF-16, files at their size. */
 export function valueBytes(value: unknown): number {
@@ -75,11 +78,6 @@ export function keyBytes(storage: Storage, matches: (key: string) => boolean): n
 		if (key !== null && matches(key)) sum += (key.length + (storage.getItem(key)?.length ?? 0)) * 2;
 	}
 	return sum;
-}
-
-async function appDatabases(): Promise<string[]> {
-	const listed = (await indexedDB.databases?.().catch(() => [])) ?? [];
-	return listed.map((db) => db.name ?? '').filter((name) => name && isAppKey(name));
 }
 
 /** Sums every record of an existing database; 0 when it isn't there. */
@@ -156,19 +154,20 @@ const isBuildCache = (name: string) =>
 
 /** Measures every item. */
 export async function measureStorage(): Promise<StorageItem[]> {
-	const databases = await appDatabases();
+	const databases = await databaseNames(isAppKey);
 	const present = (name: string) => databases.includes(name);
 	const others = databases.filter((name) => !KNOWN_DATABASES.has(name));
 	const sizeOf = async (names: string[]) =>
 		(await Promise.all(names.map(databaseBytes))).reduce((a, b) => a + b, 0);
 
 	const bytes: Record<StorageItemId, number | null> = {
-		games: present(GAMES_DB) ? await databaseBytes(GAMES_DB) : 0,
-		notes: present(NOTES_DB) ? await databaseBytes(NOTES_DB) : 0,
-		scripts: present(SCRIPTS_DB) ? await databaseBytes(SCRIPTS_DB) : 0,
+		games: present(known.games) ? await databaseBytes(known.games) : 0,
+		notes: present(known.notes) ? await databaseBytes(known.notes) : 0,
+		scripts: present(known.scripts) ? await databaseBytes(known.scripts) : 0,
 		'other-databases': await sizeOf(others),
 		settings: keyBytes(localStorage, isAppKey) + keyBytes(sessionStorage, isAppKey),
 		icons: await cacheBytes((name) => name === RUNTIME_CACHE),
+		captions: await cacheBytes((name) => name === MODEL_CACHE),
 		app: await cacheBytes(isBuildCache)
 	};
 	return STORAGE_ITEM_IDS.map((id) => ({
@@ -179,19 +178,26 @@ export async function measureStorage(): Promise<StorageItem[]> {
 	}));
 }
 
-/** Clears the chosen items; the caller reloads the app afterwards (see device-data.ts). */
-export async function clearItems(ids: ReadonlySet<StorageItemId>): Promise<void> {
+/**
+ * Clears the chosen items; the caller reloads the app afterwards (see device-data.ts). They are
+ * the account's in use, or with `everyone`, those of every account on this device.
+ */
+export async function clearItems(
+	ids: ReadonlySet<StorageItemId>,
+	{ everyone = false } = {}
+): Promise<void> {
+	const matches = everyone ? isAnyAppKey : isAppKey;
 	const databases: string[] = [];
-	if (ids.has('games')) databases.push(GAMES_DB);
-	if (ids.has('notes')) databases.push(NOTES_DB);
-	if (ids.has('scripts')) databases.push(SCRIPTS_DB);
+	if (ids.has('games')) databases.push(known.games);
+	if (ids.has('notes')) databases.push(known.notes);
+	if (ids.has('scripts')) databases.push(known.scripts);
 	if (ids.has('other-databases')) {
-		databases.push(...(await appDatabases()).filter((name) => !KNOWN_DATABASES.has(name)));
+		databases.push(...(await databaseNames(matches)).filter((name) => !KNOWN_DATABASES.has(name)));
 	}
 	await clearDatabases(databases);
 	if (ids.has('settings')) {
-		removeKeys(localStorage, isAppKey);
-		removeKeys(sessionStorage, isAppKey);
+		removeKeys(localStorage, matches);
+		removeKeys(sessionStorage, matches);
 	}
 	if (ids.has('icons')) {
 		try {
@@ -200,6 +206,7 @@ export async function clearItems(ids: ReadonlySet<StorageItemId>): Promise<void>
 			// No Cache Storage: nothing stored there.
 		}
 	}
+	if (ids.has('captions')) await captionsModel.remove().catch(() => undefined);
 }
 
 /** The sum of the measured items. */

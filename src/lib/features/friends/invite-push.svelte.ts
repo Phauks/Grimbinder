@@ -7,6 +7,7 @@
 import { account } from '#lib/features/account/account.svelte.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { devicePush, type PushBlocked } from '#lib/features/push/device-push.svelte.ts';
+import { ACCOUNT_USES } from '#lib/features/push/push-uses.ts';
 import { FRIEND_PUSH_API, type InvitePushState, type PushKind } from './friends-protocol.ts';
 
 export class AccountPush {
@@ -115,12 +116,15 @@ export const invitePush = new AccountPush('invites');
 export const groupPush = new AccountPush('groups');
 /** This device for new messages in the chats the account turned that on for. */
 export const messagePush = new AccountPush('messages');
+/** This device for the scheduled games the account goes to (plan M171). */
+export const schedulePush = new AccountPush('scheduled');
 
 /**
- * Signed out, or another account: the device's address stops working, so the account that
- * turned any of these on reaches this device no more (it forgets the address then). Called from
+ * Signed out, with no other account in use after it: the device's address stops working unless
+ * another account here still has it, so the account that turned any of these on reaches this
+ * device no more. Switching accounts keeps each one's. Called from
  * friends.svelte.ts, which every screen has, as this file may not be loaded yet.
  */
 export function releaseAccountPush(): Promise<void> {
-	return devicePush.release(['invites', 'groups', 'messages']);
+	return devicePush.release(ACCOUNT_USES);
 }

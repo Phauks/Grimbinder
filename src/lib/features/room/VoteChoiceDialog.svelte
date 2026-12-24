@@ -4,7 +4,7 @@
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { modeOptions } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { allRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { forGame } from '#lib/features/modes/game-fit.ts';
 	import {
 		firstChoiceOf,
@@ -64,7 +64,7 @@
 	const modes = $derived(ruleset ? modeOptions(ruleset, mode) : []);
 	const modeChoices = $derived([{ value: '', label: t('common.none') }, ...modes]);
 	const rules = $derived(
-		ruleset ? forGame(allRules(), ruleset).map((r) => ({ value: r.id, label: r.name })) : []
+		ruleset ? forGame(customRules.list, ruleset).map((r) => ({ value: r.id, label: r.name })) : []
 	);
 
 	// Each opening starts from the choice it edits, or from the main game's first script.
@@ -168,7 +168,7 @@
 					onChange={(on) => setRule(rule.value, on)}
 				/>
 			{:else}
-				<NoneState />
+				<NoneState icon="specialRule" text={t('none.specialRules')} />
 			{/each}
 		</fieldset>
 		<ModalActions submit disabled={!savable} onCancel={() => (open = false)} />

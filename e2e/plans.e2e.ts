@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { theMenu } from './shell.ts';
+import { menuAt, goTo } from './shell.ts';
 
 // Plans (Trevor, 2026-12-22): Free Forever beside Pro in one table. Admins only until
 // everything it promises works (core/payments/plans.ts `PLANS_OPEN`).
@@ -8,10 +8,10 @@ import { theMenu } from './shell.ts';
 test('an admin compares the plans, and nobody else sees them yet', async ({ page }, testInfo) => {
 	await page.goto('/plans');
 	await expect(page.getByText('There are no paid plans yet.')).toBeVisible();
-	await expect((await theMenu(page)).getByRole('link', { name: 'Plans' })).toHaveCount(0);
+	await expect((await menuAt(page, 'App')).getByRole('link', { name: 'Plans' })).toHaveCount(0);
 
 	await signIn(page, listedAdmin(testInfo, 9));
-	await (await theMenu(page)).getByRole('link', { name: 'Plans' }).tap();
+	await goTo(page, 'Admin', 'Plans');
 	await expect(page).toHaveURL(/\/plans$/);
 	const table = page.getByRole('table', { name: 'What each plan includes' });
 	const row = (name: string) =>
@@ -23,6 +23,7 @@ test('an admin compares the plans, and nobody else sees them yet', async ({ page
 		'HD for the whole game'
 	]);
 	await expect(row('Record your games').getByRole('cell')).toHaveText(['No', 'Kept for 30 days']);
+	await expect(row('AI Helper').getByRole('cell')).toHaveText(['No', '100 asks a month']);
 	await expect(row('Space for your Workshop items').getByRole('cell')).toHaveText([
 		'300 MB',
 		'5 GB'

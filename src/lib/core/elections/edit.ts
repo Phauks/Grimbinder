@@ -2,19 +2,18 @@
  * Changes to an election game being written (the Game designer, Trevor, 2026-12-22: "Edit on
  * the game's own tracks"), each taking the game's parts and giving them back changed. A change
  * to one part carries to those that follow from it, so the game still deals and plays: another
- * player count gets a row to deal and its quests, a role taken out leaves its seats to another.
+ * player count gets its quests, a role taken out leaves its seats to another.
  */
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import { ELECTION_PARTS, type POWERS } from '#lib/core/data/ruleset/election-parts.ts';
 import {
-	countsBetween,
 	nearestCount,
 	newId,
 	without,
-	withoutDealt,
+	withoutType,
+	withPlayerRange,
 	withSetting
 } from '#lib/core/modes/table-edit.ts';
-import { ELECTION_GAMES, electionRules } from './rules.ts';
 import { filled } from '#lib/core/data/fill-spec.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 
@@ -33,12 +32,6 @@ export function draftParts(game: unknown): ElectionParts {
 		setup: filled(ELECTION_PARTS.setup.spec, own.setup),
 		election: filled(ELECTION_PARTS.election.spec, own.election)
 	};
-}
-
-/** One of the app's games of elections as a new game's parts, to change from there. */
-export function startingParts(id: string): ElectionParts {
-	const { alignments, types, setup, election } = electionRules(id) ?? ELECTION_GAMES[0]!;
-	return structuredClone({ alignments, types, setup, election });
 }
 
 const withElection = (game: ElectionParts, election: Election): ElectionParts => ({
@@ -74,7 +67,7 @@ export function withoutRole(game: ElectionParts, id: string): ElectionParts {
 			return withSetting(role, 'sees', sees.length ? sees : undefined);
 		});
 	const heir = (types.find((role) => role.alignment === gone?.alignment) ?? types[0])?.id;
-	const counts = withoutDealt(game.setup.counts, id, heir);
+	const counts = withoutType(game.setup.counts, id, heir);
 	const { policies, quests } = game.election;
 	let election = game.election;
 	if (policies) {
@@ -92,21 +85,20 @@ export function withoutRole(game: ElectionParts, id: string): ElectionParts {
 // The table sizes it deals for.
 
 /**
- * Played by from `min` to `max` players. A new count deals as the nearest one with a player
- * more or fewer of its commonest role, and goes on that count's quests.
+ * Played by from `min` to `max` players. A new count goes on the quests of the nearest one.
  */
 export function withPlayers(game: ElectionParts, min: number, max: number): ElectionParts {
 	const { setup } = game;
 	const quests = game.election.quests;
-	const counts = countsBetween(setup.counts, min, max);
+	const known = Object.keys(quests?.sizes ?? {}).map(Number);
 	const sizes: Record<string, readonly number[]> = {};
 	for (let players = min; quests && players <= max; players++) {
-		const from = nearestCount(setup.counts, players);
+		const from = nearestCount(known, players);
 		sizes[players] =
 			quests.sizes[players] ??
 			(quests.sizes[from] ?? []).map((size) => Math.min(Math.max(size, 1), players));
 	}
-	const next: ElectionParts = { ...game, setup: { ...setup, min, max, counts } };
+	const next: ElectionParts = { ...game, setup: withPlayerRange(setup, min, max) };
 	if (quests) return withQuests(next, { ...quests, sizes });
 	const { policies } = game.election;
 	if (!policies) return next;

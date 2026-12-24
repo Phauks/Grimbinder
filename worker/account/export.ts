@@ -13,7 +13,9 @@ import { accountGroups } from '../friends/groups.ts';
 import { exportPolls } from '../friends/poll-routes.ts';
 import { reportBox } from '../report-box.ts';
 import { accountSchedule } from '../schedule-routes.ts';
+import { forum } from '../forum/api.ts';
 import { workshop } from '../workshop-api.ts';
+import { accountRecordings } from '../record/export.ts';
 import { userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
@@ -34,17 +36,31 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	void presence;
 	void looks;
 	void counts;
-	const [groups, scheduledGames, published, written, team, reports, messages, polls] =
-		await Promise.all([
-			accountGroups(env, userId),
-			accountSchedule(env, userId),
-			workshop(env)?.mine(userId, null),
-			workshop(env)?.written(userId),
-			workshop(env)?.team(userId),
-			sentReports(env, userId),
-			env.DATA?.exportMessages(userId),
-			exportPolls(env, userId)
-		]);
+	const [
+		groups,
+		scheduledGames,
+		published,
+		written,
+		team,
+		reports,
+		adminActions,
+		messages,
+		polls,
+		posted,
+		recordings
+	] = await Promise.all([
+		accountGroups(env, userId),
+		accountSchedule(env, userId),
+		workshop(env)?.mine(userId, null),
+		workshop(env)?.written(userId),
+		workshop(env)?.team(userId),
+		sentReports(env, userId),
+		adminActionsOn(env, userId),
+		env.DATA?.exportMessages(userId),
+		exportPolls(env, userId),
+		forum(env)?.written(userId),
+		accountRecordings(env.RECORDINGS, userId)
+	]);
 	return {
 		...(account as object),
 		friends: {
@@ -60,12 +76,26 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		scheduledGames,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),
-			...(written ?? { reviews: [], issues: [] }),
+			...(written ?? { reviews: [], issues: [], following: [] }),
 			team: team ?? []
 		},
 		reports,
-		messages: messages ?? []
+		adminActions,
+		messages: messages ?? [],
+		forum: posted ?? { posts: [], replies: [] },
+		...(recordings && { recordings })
 	};
+}
+
+/** What admins did about the account, without which admin it was. */
+async function adminActionsOn(env: Env, userId: string): Promise<object[]> {
+	return (await reportBox(env).log(userId)).map(({ at, action, rule, reason, days }) => ({
+		at,
+		action,
+		rule,
+		reason,
+		days
+	}));
 }
 
 /** The reports the account sent, each with its script and game when it had one. */

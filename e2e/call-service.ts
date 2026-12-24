@@ -3,27 +3,48 @@ import { expect, type Page } from '@playwright/test';
 /** What a phone sends to join a call: its offer, and what each track in it is. */
 export interface CallJoin {
 	sdp: string;
-	tracks: { mid: string; name: string; kind: string }[];
+	tracks: { mid: string; name: string; kind: string; idle?: true }[];
 }
 
-/** The room as a server with a call service: `page` can join, and is told it has. */
+/**
+ * The room as a server with a call service: `page` can join, and is told it has. The waiting
+ * room's call (worker/room-waiting.ts) reaches the Storyteller's device wrapped, and is answered
+ * the same way. Returns the call messages `page` sends as it sends them, each after which call it
+ * was for: `room voice-join`.
+ */
 export async function withCallService(
 	page: Page,
 	onJoin?: (join: CallJoin) => void
-): Promise<void> {
+): Promise<string[]> {
+	const sent: string[] = [];
 	await page.routeWebSocket(/\/api\/room/, (phone) => {
 		const room = phone.connectToServer();
+		const say = (message: object, waiting: boolean) =>
+			phone.send(JSON.stringify(waiting ? { type: 'waiting-voice', message } : message));
+		const read = (data: string | Buffer) => {
+			const whole = JSON.parse(String(data)) as { type: string; message?: { type: string } };
+			const waiting = whole.type === 'waiting-voice';
+			return { message: waiting ? whole.message! : whole, waiting };
+		};
+		// The room says so to every message of a call; a call service answers each `voice-ready`.
+		const asked = { room: 0, waiting: 0 };
 		room.onMessage((data) => {
-			const { type } = JSON.parse(String(data)) as { type: string };
-			if (type === 'voice-unavailable')
-				phone.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
-			else if (type !== 'voice-error') phone.send(data);
+			const { message, waiting } = read(data);
+			if (message.type === 'voice-unavailable') {
+				const call = waiting ? 'waiting' : 'room';
+				if (asked[call] === 0) return;
+				asked[call]--;
+				say({ type: 'voice-ice', iceServers: [] }, waiting);
+			} else if (message.type !== 'voice-error') phone.send(data);
 		});
 		phone.onMessage((data) => {
-			const message = JSON.parse(String(data)) as { type: string } & CallJoin;
+			const { message, waiting } = read(data);
+			if (message.type.startsWith('voice-'))
+				sent.push(`${waiting ? 'waiting' : 'room'} ${message.type}`);
+			if (message.type === 'voice-ready') asked[waiting ? 'waiting' : 'room']++;
 			if (message.type === 'voice-join') {
-				onJoin?.(message);
-				phone.send(JSON.stringify({ type: 'voice-joined' }));
+				onJoin?.(message as CallJoin & { type: string });
+				say({ type: 'voice-joined' }, waiting);
 			} else room.send(data);
 		});
 	});
@@ -37,6 +58,7 @@ export async function withCallService(
 			return stream;
 		};
 	});
+	return sent;
 }
 
 /**
@@ -47,7 +69,7 @@ export async function joinCall(page: Page): Promise<void> {
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
 	const join = setup.getByRole('button', { name: 'Join the call' });
 	await expect(join).toBeDisabled();
-	await setup.getByText('I am 13 or over', { exact: true }).tap();
+	await setup.getByText('I’m 13 or over', { exact: true }).tap();
 	await join.tap();
 	await expect(setup).toHaveCount(0);
 }

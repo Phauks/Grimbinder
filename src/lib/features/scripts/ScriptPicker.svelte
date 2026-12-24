@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { rootFontPx } from '#lib/ui/root-font.svelte.ts';
 	import { onMount } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -334,7 +335,9 @@
 						rowSelected={isSelected}
 						moreRows={search.botcMore}
 						onend={loadMore}
-						empty={search.pendingSources.length > 0 ? '' : t('common.none')}
+						none={search.pendingSources.length > 0
+							? { text: '' }
+							: { icon: 'script', text: t('none.scripts') }}
 					/>
 				</div>
 
@@ -358,7 +361,7 @@
 			aria-label={t('scripts.details.label')}
 			inert={narrow && !paneOpen}
 		>
-			<div class="pane-scroll" data-own-scroll>
+			<div class="pane-scroll" {@attach moreGlow} data-own-scroll>
 				<ScriptView
 					listing={baseListing}
 					data={search.data}

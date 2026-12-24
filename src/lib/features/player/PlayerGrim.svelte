@@ -64,15 +64,14 @@
 		GENERIC_GUESSES,
 		genericGuess,
 		guessesOf,
-		readGuesses,
 		toggleGuess,
 		travellerGuess,
 		travellerTeam,
-		writeGuesses,
 		type GenericGuess,
 		type Guesses,
 		type SeatGuess
 	} from './grim-guesses.ts';
+	import { gameGuesses, saveGuesses } from './guesses.svelte.ts';
 	import PlayerSeatFace from './PlayerSeatFace.svelte';
 	import SeatGuessChips from './SeatGuessChips.svelte';
 	import SeatNotesDialog from '#lib/ui/notes/SeatNotesDialog.svelte';
@@ -161,7 +160,9 @@
 						? localGuessKey(local)
 						: undefined
 	);
-	let guesses = $state<Guesses>({});
+	/** This player's guesses, shared with the Notes tab. */
+	let guessBook = $state<ReturnType<typeof gameGuesses>>();
+	const guesses = $derived(guessBook?.guesses ?? {});
 	/** The reminder tokens this player put on seats (Trevor, 2026-10-26), kept as guesses are. */
 	const reminders = new PlayerReminderState();
 	let bin = $state<ReturnType<typeof PlayerReminderBin>>();
@@ -182,7 +183,7 @@
 	// Set in an effect, not a derived, so the derived below follows the notes it reads.
 	let book = $state<ReturnType<typeof seatNotes>>();
 	$effect.pre(() => {
-		guesses = kept ? readGuesses(kept) : {};
+		guessBook = kept ? gameGuesses(kept) : undefined;
 		reminders.load(kept);
 		book = kept ? seatNotes(kept) : undefined;
 	});
@@ -216,6 +217,7 @@
 		seat.playerName ?? t('common.seat', { number: seat.seatNumber });
 	const source = $derived({ town, player, code, display });
 	const pictureOf = (seat: PublicSeat) => seatPicture(source, seat.seatId);
+	const flagsOf = (seat: PublicSeat) => seatProfile(source, seat.seatId).flags;
 
 	// The board's own layout, read like a saved one, so a bad one never stops the drawing; a
 	// players-only town's is the player's own.
@@ -343,9 +345,7 @@
 	};
 
 	function save(next: Guesses) {
-		if (!kept) return;
-		guesses = next;
-		writeGuesses(kept, guesses);
+		if (kept) saveGuesses(kept, next);
 	}
 	/**
 	 * A tap in the sheet adds a guess first, or takes it off (up to three a seat,
@@ -429,7 +429,8 @@
 			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
-			note: !!notes[seat.seatId]
+			note: !!notes[seat.seatId],
+			flags: flagsOf(seat)
 		});
 </script>
 
@@ -442,7 +443,7 @@
 			room={final.room}
 		/>{/await}{/if}
 {#if seats.length === 0 || (!code && !local)}
-	<NoneState testid="grim-none" />
+	<NoneState testid="grim-none" icon="grimoire" text={t('none.grimoire')} fill />
 {:else}
 	{#snippet townBoard()}
 		<div
@@ -534,6 +535,7 @@
 						vote={seat.ghostVote}
 						avatar={seat.avatar}
 						picture={pictureOf(seat)}
+						flags={flagsOf(seat)}
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
 						marks={notes[seat.seatId] ? marks : undefined}
@@ -598,7 +600,6 @@
 				corner={table?.corner}
 				roomCode={town ? (town.roomCode ?? roomHost().code) : code}
 				logo={logo && !logoFailed ? logo : undefined}
-				watching
 				townInfo={display ? undefined : { roomCode: friendRoom, storyteller: table?.storyteller }}
 				fitRoom={fitCorner}
 				bind:titleW
@@ -650,7 +651,7 @@
 		name={nameOf(chosen!)}
 		picture={pictureOf(chosen!)}
 		frame={chosen!.frame}
-		words={seatProfile(source, chosen!.seatId)}
+		{...seatProfile(source, chosen!.seatId)}
 		friend={friendRoom ? { code: friendRoom, seatId: chosen!.seatId } : undefined}
 	/>{/snippet}
 <BottomSheet
@@ -686,7 +687,7 @@
 	     its own card (2026-10-31). -->
 	<SeatNotesRow
 		notes={(chosen && notes[chosen.seatId]) || []}
-		onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note)}
+		onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note, table?.now)}
 		onDelete={(noteId) => kept && chosen && deleteSeatNote(kept, chosen.seatId, noteId)}
 	/>
 	<!-- A seat by its type alone, or only good or evil (Trevor, 2026-10-24), above the
@@ -718,7 +719,7 @@
 	bind:open={noteOpen}
 	title={chosen ? t('player.grim.notesTitle', { name: nameOf(chosen) }) : ''}
 	notes={(chosen && notes[chosen.seatId]) || []}
-	onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note)}
+	onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note, table?.now)}
 	onDelete={(noteId) => kept && chosen && deleteSeatNote(kept, chosen.seatId, noteId)}
 />
 

@@ -1,0 +1,49 @@
+{
+	"kind": "special-rule",
+	"format": 2,
+	"id": "specters",
+	"name": "Specters",
+	"games": [
+		{
+			"id": "botc",
+			"version": 14
+		}
+	],
+	"about": "Spectators share one ability and vote during the game on how it is used.",
+	"sources": [
+		{
+			"title": "PRESENTING: SPECTERS (Arif)",
+			"url": "https://www.youtube.com/watch?v=-R34QbIgDh8"
+		},
+		{
+			"title": "Specters",
+			"url": "https://specters.app"
+		},
+		{
+			"title": "Chill on the Clocktower",
+			"url": "https://chillclocktower.com/"
+		}
+	],
+	"authors": [
+		{
+			"title": "Nashable",
+			"url": "https://www.youtube.com/watch?v=-R34QbIgDh8"
+		}
+	],
+	"unconfirmed": ["daySteps"],
+	"setup": {
+		"participants": {
+			"spectators": "shared-ability"
+		},
+		"daySteps": [
+			{
+				"kind": "spectator-vote",
+				"when": "each-dawn",
+				"pick": "player",
+				"grants": ["wizard"],
+				"lasts": "until-next-dawn",
+				"cite": "https://www.youtube.com/watch?v=-R34QbIgDh8"
+			}
+		]
+	}
+}

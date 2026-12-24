@@ -102,7 +102,9 @@ test('every Valid Information eye is at the night step’s right edge', async ({
 
 // Trevor (2026-12-23): "Cut off for investigator". The strip under the board on a phone listed the
 // characters on one line, which ran off its right edge; they wrap, and the strip scrolls.
-test('the night strip shows every Valid Information name whole', async ({ page }) => {
+test('the night strip shows its character, seat and Valid Information names whole', async ({
+	page
+}) => {
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -128,6 +130,13 @@ test('the night strip shows every Valid Information name whole', async ({ page }
 		for (let i = 0; i < 30 && (await name.textContent()) !== title; i++)
 			await strip.getByRole('button', { name: 'Next step' }).tap();
 		await expect(name).toHaveText(title);
+		// The band over it too: the count beside it left "Washerwo… Se…".
+		const band = strip.locator('.band-name, .band .trim');
+		await expect(band).toHaveText([title, /^Seat \d$/]);
+		expect(await band.evaluateAll((els) => els.map((e) => e.scrollWidth - e.clientWidth))).toEqual([
+			0, 0
+		]);
+		await expect(strip.locator('.count')).toHaveText(/^\d\/\d$/);
 		const info = strip.getByTestId('night-suggested');
 		await info.evaluate((e) => e.scrollIntoView({ block: 'end' }));
 		await page.screenshot({

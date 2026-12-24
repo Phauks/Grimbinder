@@ -27,10 +27,9 @@ export interface Variant {
 }
 
 export type FieldSpec = Shape & {
-	/**
-	 * What the value means: for a written guide (the game mode format guide), and the help line
-	 * under a setting in the Character builder (M81).
-	 */
+	/** What the value means, for a written guide: set with `about`, read with `aboutOf`. */
+	readonly guide?: string;
+	/** What the value means: the help line under a setting in the Character builder (M81). */
 	readonly about?: string;
 	/** The setting's name in plain words, in place of one made from its key (M81). */
 	readonly label?: string;
@@ -54,6 +53,8 @@ type Shape =
 	| { kind: 'number'; most?: number }
 	/** A whole number, which may be below 0. */
 	| { kind: 'integer' }
+	/** A length of time in seconds, 0 to `most`, parts of a second too; `offers` in a drop-down. */
+	| { kind: 'seconds'; most: number; offers: readonly number[] }
 	| { kind: 'string' }
 	/** One of the character's own reminders. */
 	| { kind: 'token' }
@@ -119,6 +120,12 @@ export const NUM: Spec<number> = { kind: 'number' };
 /** A whole number from 0 to `most`, picked from a few. */
 export const upTo = (most: number): Spec<number> => ({ kind: 'number', most });
 export const INT: Spec<number> = { kind: 'integer' };
+/** Seconds from 0 to `most`, picked from `offers`. */
+export const secondsOf = (most: number, offers: readonly number[]): Spec<number> => ({
+	kind: 'seconds',
+	most,
+	offers
+});
 export const STR: Spec<string> = { kind: 'string' };
 export const TOKEN: Spec<ReminderLabel> = { kind: 'token' };
 export const TOKENS: Spec<readonly ReminderLabel[]> = { kind: 'tokens' };
@@ -177,8 +184,11 @@ export const variants = <const V extends readonly Variant[]>(
 	...options: V
 ): Spec<SpecValue<V[number]['spec']>> => ({ kind: 'variants', variants: options });
 
-/** `spec`, with what its value means for a written guide. */
-export const about = <S extends FieldSpec>(text: string, spec: S): S => ({ ...spec, about: text });
+/**
+ * `spec`, with what its value means for a written guide. Write the text out: the built app then
+ * downloads it only with the guide (`guide-texts.ts`), read with `aboutOf`.
+ */
+export const about = <S extends FieldSpec>(text: string, spec: S): S => ({ ...spec, guide: text });
 
 /**
  * `spec`, with its name, help line and choices in plain words for the Character builder (M81,
@@ -392,6 +402,7 @@ export function startFor(spec: FieldSpec): unknown {
 			return 1;
 		case 'number':
 		case 'integer':
+		case 'seconds':
 			return 0;
 		case 'variants':
 			return spec.variants[0] ? startVariant(spec.variants[0]) : undefined;
@@ -421,7 +432,7 @@ export function variantOf(spec: Extract<FieldSpec, { kind: 'variants' }>, value:
 	});
 }
 
-/** Whether a whole number is one a `number` takes: 0 or more, and no more than its `most`. */
+/** Whether a number is one a `number` or `seconds` takes: 0 or more, up to its `most`. */
 export const inRange = (spec: { most?: number }, value: number): boolean =>
 	value >= 0 && value <= (spec.most ?? Infinity);
 
@@ -447,6 +458,8 @@ export function uncovered(spec: FieldSpec, value: unknown, path = ''): string[] 
 			return isWhole(value) && inRange(spec, value as number) ? [] : bad;
 		case 'integer':
 			return isWhole(value) ? [] : bad;
+		case 'seconds':
+			return typeof value === 'number' && inRange(spec, value) ? [] : bad;
 		case 'string':
 		case 'token':
 		case 'character':

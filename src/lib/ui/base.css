@@ -62,7 +62,8 @@ body {
    background: an iPhone home-screen app paints a fixed body background only between the
    status bar and the home bar, leaving both bars the flat --surface (Trevor, 2026-10-19).
    It reaches past the safe areas too, in case the screen's viewport stops short of them. */
-body::before {
+body::before,
+.page-cover::before {
 	content: '';
 	position: fixed;
 	inset: calc(-1 * env(safe-area-inset-top)) calc(-1 * env(safe-area-inset-right))
@@ -71,11 +72,17 @@ body::before {
 	background: var(--page-background);
 	pointer-events: none;
 }
+/* A screen laid over the whole page (the waiting room over a game) has the same backdrop, with
+   the page's colour under it so nothing beneath shows through. */
+.page-cover {
+	background: var(--surface);
+}
 /* No header or footer on any screen (2026-10-22/23): the backdrop fades to the theme's --surface at
    the top and bottom edges. A phone's status and navigation bars take that flat colour (the
    theme-color meta, apply.ts) and can't show a gradient, so they now run into the screen
    instead of standing apart from it (Trevor, 2026-10-19, on a Pixel). */
-body::before {
+body::before,
+.page-cover::before {
 	/* Solid over the bars themselves (the layer starts one inset above the screen), then fading. */
 	--edge-top: calc(2 * env(safe-area-inset-top));
 	--edge-bottom: calc(2 * env(safe-area-inset-bottom));
@@ -97,22 +104,22 @@ body::before {
    The navigation bar's inset is already kept by the root layout. */
 body:has(.pinned-bottom) {
 	--pinned-border: 1px; /* px-ok: the bar's top border */
-	padding-bottom: calc(
-		var(--space-4) + var(--tap-target) + 2 * var(--space-2) + var(--pinned-border)
+	/* How tall the bar is, the navigation bar's inset aside. */
+	--pinned-room: calc(
+		var(--tap-target) + 2 * var(--space-2) + var(--pinned-border) + var(--pinned-call, 0rem) +
+			var(--pinned-captions, 0rem)
 	);
+	padding-bottom: calc(var(--space-4) + var(--pinned-room));
 }
 
-/* The same bar with the call's microphone and camera above its buttons. */
-body:has(.pinned-bottom[data-call]) {
-	padding-bottom: calc(
-		var(--space-4) + 2 * var(--tap-target) + 3 * var(--space-2) + var(--pinned-border)
-	);
+/* The same bar with the call's microphone and camera on a row above its buttons. */
+body:has(.pinned-bottom[data-call='row']) {
+	--pinned-call: calc(var(--tap-target) + var(--space-2));
 }
 /* And the call's captions over those (CaptionsStrip: three lines and its padding). */
 body:has(.pinned-bottom[data-captions]) {
-	padding-bottom: calc(
-		var(--space-4) + 2 * var(--tap-target) + 5 * var(--space-2) + 2 * var(--pinned-border) + 3 *
-			1.05rem * 1.4 * var(--line-spacing)
+	--pinned-captions: calc(
+		2 * var(--space-2) + var(--pinned-border) + 3 * 1.05rem * 1.4 * var(--line-spacing)
 	);
 }
 
@@ -135,6 +142,57 @@ h3 {
 	/* Worked out once at the root, so it is set again here with the coding font. */
 	--button-font: var(--font-control-weight) 0.95rem / 1.1 var(--font-code);
 	font-family: var(--font-code);
+}
+
+/* What Read aloud is reading (read-aloud.svelte.ts): the sentence, and the word in it. */
+::highlight(read-aloud) {
+	background-color: var(--read-aloud-phrase);
+}
+::highlight(read-aloud-word) {
+	background-color: var(--read-aloud-word);
+	color: var(--on-read-aloud-word);
+}
+
+/*
+ * Windows high contrast (and Firefox's own colours): the browser swaps every colour for the
+ * reader's few and drops fills and shadows, so what only a fill said is said with their
+ * Highlight colour here. A team's colour keeps its fill where it is drawn
+ * (`forced-color-adjust: none` beside it; forced-colors.test.ts checks each has one).
+ */
+@media (forced-colors: active) {
+	:is(button, [role='tab'], [role='option'], [data-scope='radio-group'][data-part='item']):is(
+		[aria-pressed='true'],
+		[aria-selected='true'],
+		[data-state='checked'],
+		[aria-current='page']
+	),
+	a[aria-current='page'] {
+		outline: 0.15rem solid Highlight;
+		outline-offset: -0.15rem;
+	}
+	/* The ring of the one in focus still wins. */
+	:is(button, a, [role='tab']):focus-visible {
+		outline: 0.2rem solid CanvasText;
+		outline-offset: 0.1rem;
+	}
+	[data-scope='switch'][data-part='control'] {
+		forced-color-adjust: none;
+		background: Canvas;
+		box-shadow: inset 0 0 0 0.1rem CanvasText;
+	}
+	[data-scope='switch'][data-part='control'][data-state='checked'] {
+		background: Highlight;
+	}
+	[data-scope='switch'][data-part='thumb'] {
+		background: CanvasText;
+	}
+	[data-scope='switch'][data-part='thumb'][data-state='checked'] {
+		background: HighlightText;
+	}
+	[data-scope='slider'][data-part='range'] {
+		forced-color-adjust: none;
+		background: Highlight;
+	}
 }
 
 /* Read by screen readers, not shown (a page title on the blank Home page, table captions). */
@@ -160,9 +218,9 @@ a {
 	touch-action: manipulation;
 }
 
-/* Pinch to zoom off (the default; Settings > Text): touches only pan, everywhere, since an
+/* Pinch to zoom off (a game's screens, unless Settings > Text): touches only pan, since an
    element's touch-action can't allow more than its ancestors'. It also ends double-tap zoom.
-   applyZoom (ui/themes/apply.ts) sets data-zoom and covers what iOS ignores here. */
+   applyZoom (ui/page-zoom.ts) sets data-zoom and covers what iOS ignores here. */
 html:not([data-zoom='on']) {
 	touch-action: pan-x pan-y;
 }
@@ -190,6 +248,11 @@ textarea {
 :root[data-letter-spacing] *:not([data-tight], [data-tight] *) {
 	letter-spacing: var(--letter-spacing) !important;
 	word-spacing: var(--word-spacing) !important;
+}
+/* Theirs, not what their parent was just given; no weight, so a component's own spacing wins. */
+:where(:root[data-letter-spacing] [data-tight]) {
+	letter-spacing: normal;
+	word-spacing: normal;
 }
 
 /* Notes follow the text alignment setting too. */
@@ -395,20 +458,14 @@ select:focus-visible {
 		calc(-1 * var(--space-1) - 0.35rem) 0 0 var(--heading);
 }
 
-/* More of a scrolling box past an edge: that edge fades out (ui/fade-more.ts). */
+/* More of a sideways row past an end: that end fades out (ui/fade-more.ts). */
 [data-fades] {
 	--fade: calc(1.5 * var(--u));
 	--shown: rgb(0 0 0); /* colour-ok: a mask's opacity, not a colour */
-	--fade-to: to right;
-}
-[data-fades='y'] {
-	--fade-to: to bottom;
-	/* What is scrolled to, a view chosen or a key's focus, stops clear of the fade. */
-	scroll-padding-block: var(--fade);
 }
 [data-fades]:is([data-more-start], [data-more-end]) {
 	mask-image: linear-gradient(
-		var(--fade-to),
+		to right,
 		var(--fade-start, var(--shown)),
 		var(--shown) var(--fade),
 		var(--shown) calc(100% - var(--fade)),
@@ -420,6 +477,32 @@ select:focus-visible {
 }
 [data-fades][data-more-end] {
 	--fade-end: transparent;
+}
+
+/* More of a box past its top or bottom: that edge glows (ui/more-glow.ts). A bright line that
+   thins out to its ends, with its light falling into the box. */
+.more-glow {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: var(--z-glow);
+	height: calc(1.375 * var(--u));
+	background:
+		linear-gradient(to right, transparent, var(--glow-line) 15%, var(--glow-line) 85%, transparent)
+			top / 100% calc(0.125 * var(--u)) no-repeat,
+		radial-gradient(50% 100% at top, var(--glow-light), transparent);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-normal) var(--ease-out);
+}
+.more-glow[data-edge='bottom'] {
+	rotate: 180deg;
+}
+.more-glow[data-on] {
+	opacity: 1;
+}
+:root[data-motion-off] .more-glow {
+	transition: none;
 }
 
 /* An item being dragged to another place in its list (ui/drag-reorder.ts): no text selection on the way. */

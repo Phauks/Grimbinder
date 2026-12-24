@@ -172,7 +172,7 @@ async function fillIn(page: Page, kind: string) {
 test('a fill-in card asks for its word each time and shows it', async ({ page }) => {
 	await page.goto('/info-tokens');
 	await newCard(page, 'Your score is');
-	await fillIn(page, 'Words');
+	await fillIn(page, 'Text');
 	await expect(page.getByRole('figure', { name: 'Preview' })).toContainText('…');
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 
@@ -305,7 +305,7 @@ test('the cards sit under Questions, Actions and Info, and the number is picked 
 	// The table's questions and actions are a card set (Trevor, 2026-12-18), so Blood on the
 	// Clocktower's own cards are all Info.
 	for (const heading of ['Questions', 'Actions'])
-		await expect(section(heading).getByText('None', { exact: true })).toBeVisible();
+		await expect(section(heading).getByText('No info tokens', { exact: true })).toBeVisible();
 	const groups = {
 		Info: [
 			'These are your Minions',

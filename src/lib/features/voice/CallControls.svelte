@@ -38,7 +38,12 @@
 		bar?: boolean;
 	}
 	let { call, only, bar = false }: Props = $props();
-	const talk = gameCallOf()?.talk;
+	const gameCall = gameCallOf();
+	const talk = gameCall?.talk;
+	/** Out of the call until its set-up is done, so both are off, and pressing either opens it. */
+	const toSetUp = $derived(!only && !!gameCall?.needsSetup);
+	/** The microphone is held to talk. */
+	const held = $derived(!!talk?.on && !toSetUp);
 
 	/** The third button raises your hand to speak; whoever runs the call has none. */
 	const hands = $derived(!only && call.raisesHand);
@@ -50,10 +55,14 @@
 				// In the call with no microphone (refused, or none): listening only.
 				(inCall && call.camera))
 	);
-	const micOn = $derived(inCall ? !call.muted.audio : callSettings.current.mic);
-	const cameraOn = $derived(inCall ? !call.muted.video : callSettings.current.camera);
+	const micOn = $derived(!toSetUp && (inCall ? !call.muted.audio : callSettings.current.mic));
+	const cameraOn = $derived(!toSetUp && (inCall ? !call.muted.video : callSettings.current.camera));
 
 	function toggle(kind: MediaKind): void {
+		if (toSetUp && gameCall) {
+			gameCall.setupOpen = true;
+			return;
+		}
 		const on = kind === 'audio' ? !micOn : !cameraOn;
 		callSettings.update(kind === 'audio' ? { mic: on } : { camera: on });
 		if (inCall) call.mute(kind, !on);
@@ -72,7 +81,7 @@
 		disabled: boolean;
 	}
 	const mic = $derived<Control>(
-		talk?.on
+		talk && held
 			? {
 					off: false,
 					live: talk.talking,
@@ -106,8 +115,8 @@
 {#snippet control(kind: MediaKind, { off, live, icon, label, word, ...state }: Control)}
 	<!-- Joining again after a drop, they still work, so each is still called what it does. -->
 	{@const name = state.disabled ? (waiting ?? label) : label}
-	{@const press = kind === 'audio' && talk?.on ? undefined : () => toggle(kind)}
-	{@const hold = kind === 'audio' && talk?.on ? holding((on) => talk.hold(on)) : undefined}
+	{@const press = kind === 'audio' && held ? undefined : () => toggle(kind)}
+	{@const hold = talk && kind === 'audio' && held ? holding((on) => talk.hold(on)) : undefined}
 	{@const testid = kind === 'audio' ? 'call-mic' : 'call-camera'}
 	{#if bar}
 		<button
@@ -146,6 +155,7 @@
 	class:bar
 	class:hands
 	class:one-button={!!call.discord}
+	data-in-toolbar={!bar || undefined}
 	data-testid="call-controls"
 >
 	{#if call.discord}

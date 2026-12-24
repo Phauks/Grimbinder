@@ -382,6 +382,8 @@ export default defineConfig(
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
 		ignores: [
 			'src/lib/ui/stored.ts',
+			'src/lib/ui/storage-places.ts',
+			'src/lib/ui/storage-slot.ts',
 			// The Data section lists and clears every key, so it reads storage itself.
 			'src/lib/features/settings/data/**',
 			'src/**/*.test.ts',
@@ -447,7 +449,8 @@ export default defineConfig(
 		files: ['src/**/*.svelte'],
 		ignores: [
 			'src/lib/features/account/SignInForm.svelte',
-			'src/lib/features/account/PasswordDialog.svelte'
+			'src/lib/features/account/PasswordDialog.svelte',
+			'src/lib/features/account/IdentityDialog.svelte'
 		],
 		plugins: { grim },
 		rules: { 'grim/password-field': 'error' }

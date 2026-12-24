@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { oneRow } from '#lib/ui/one-row.ts';
 	import { Dialog } from '@ark-ui/svelte/dialog';
 	import { Portal } from '@ark-ui/svelte/portal';
@@ -158,7 +159,7 @@
 			data-players={shownToPlayers ? '' : undefined}
 		/>
 		<Dialog.Positioner style={layerStyle(layer, 'content')}>
-			<Dialog.Content data-size={size} data-panes={aside ? '' : undefined}>
+			<Dialog.Content {@attach moreGlow} data-size={size} data-panes={aside ? '' : undefined}>
 				<div
 					class="head"
 					data-title-below={titleBelow || undefined}
@@ -206,12 +207,21 @@
 				{#if subtitle && !titleBelow}<Dialog.Description>{@render subtitle()}</Dialog.Description
 					>{:else if description}<Dialog.Description>{description}</Dialog.Description>{/if}
 				{#if aside}
-					<div class="panes" data-pin={pinAside || undefined} style:--aside-column={asideColumn}>
-						<div class="aside" data-testid="dialog-aside">{@render aside()}</div>
-						<div class="pane" data-testid="dialog-pane">{@render children()}</div>
+					<div
+						class="panes"
+						{@attach moreGlow}
+						data-pin={pinAside || undefined}
+						style:--aside-column={asideColumn}
+					>
+						<div class="aside" {@attach moreGlow} data-testid="dialog-aside">{@render aside()}</div>
+						<div class="pane" {@attach moreGlow} data-testid="dialog-pane">
+							{@render children()}
+						</div>
 					</div>
 				{:else if size === 'full' || size === 'max' || size === 'screen' || size === 'side'}
-					<div class="body" data-scroll={scroll || undefined}>{@render children()}</div>
+					<div class="body" {@attach moreGlow} data-scroll={scroll || undefined}>
+						{@render children()}
+					</div>
 				{:else}
 					{@render children()}
 				{/if}
@@ -337,8 +347,7 @@
 	}
 	/*
 	 * The side drawer scrolls its body, not itself, so its top padding (the status bar and
-	 * --menu-inset) stays put and a pinned section heading stops under the header with no rows
-	 * showing above it (Trevor, 2026-11-06: Live games showed above a pinned Admin).
+	 * --menu-inset) stays put; the menu in it scrolls its own columns.
 	 */
 	:global([data-scope='dialog'][data-part='content'][data-size='side']) {
 		display: flex;
@@ -353,6 +362,7 @@
 		/* Its hamburger in the spot every screen's is (--menu-inset), so it closes where it opened. */
 		padding-top: calc(var(--menu-inset) + env(safe-area-inset-top));
 		padding-left: calc(var(--menu-inset) + env(safe-area-inset-left));
+		padding-right: var(--menu-inset);
 	}
 	:global([data-scope='dialog'][data-part='content'][data-size='side'][data-state='open']) {
 		animation: side-in var(--duration-normal) var(--ease-out);
@@ -540,6 +550,8 @@
 		--modal-actions-background: var(--dialog-background);
 		position: sticky;
 		bottom: calc(-1 * var(--space-4));
+		/* Over a section heading that scrolls under it, which took the taps meant for Cancel. */
+		z-index: var(--z-pinned-top);
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: flex-end;

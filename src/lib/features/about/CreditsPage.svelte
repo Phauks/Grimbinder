@@ -17,8 +17,11 @@
      (Trevor, 2026-12-17: the app is not a Blood on the Clocktower product). -->
 <Page title={t('shell.credits')}>
 	<p class="icon-credit">{t('shell.iconCredit')}</p>
-	<!-- Their licences travel with the app too: static/licences/noise-removal.txt. -->
+	<!-- Their licences travel with the app too, in static/licences/. -->
+	<p class="icon-credit">{t('shell.flagCredit')}</p>
 	<p class="icon-credit">{t('shell.noiseCredit')}</p>
+	<p class="icon-credit">{t('shell.captionsCredit')}</p>
+	<p class="icon-credit">{t('shell.voiceCredit')}</p>
 	<SectionStack edge>
 		<PageSection
 			title={t('shell.soundCredits')}

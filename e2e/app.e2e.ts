@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
 import { APP_NAME, REPOSITORY_URL } from '../src/lib/core/brand.ts';
-import { menuButton, openSettingsDialog, theMenu } from './shell.ts';
+import { menuButton, openSettingsDialog, theMenu, menuAt, goTo } from './shell.ts';
 
 test('home page renders on a touch device', async ({ page }) => {
 	await page.goto('/');
@@ -57,7 +57,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 }) => {
 	await page.goto('/');
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
-	const menu = await theMenu(page);
+	const menu = await menuAt(page, 'App');
 	await expect(menu.getByRole('list', { name: 'App', exact: true }).getByRole('link')).toHaveText([
 		'Features',
 		'FAQ',
@@ -110,7 +110,7 @@ test.describe(() => {
 
 test('the menu links the changelog page, which lists merged changes by day', async ({ page }) => {
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('link', { name: 'Changelog' }).tap();
+	await goTo(page, 'App', 'Changelog');
 	await expect(page).toHaveURL(/\/changelog$/);
 	await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
@@ -128,33 +128,33 @@ test('the menu links the changelog page, which lists merged changes by day', asy
 	if ((await rows.count()) > 1) await expect(rows.nth(1)).not.toHaveCSS('border-top-width', '0px');
 });
 
-test('the menu links the roadmap, which is empty for now and says None', async ({ page }) => {
+test('the menu links the roadmap, which is empty for now and says so', async ({ page }) => {
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('link', { name: 'Roadmap' }).tap();
+	await goTo(page, 'App', 'Roadmap');
 	await expect(page).toHaveURL(/\/roadmap$/);
 	await expect(page.getByRole('heading', { name: 'Roadmap', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
 	// Trevor, 2026-11-06: the page and how it works stay, with no entries.
-	await expect(main.getByTestId('roadmap-none')).toHaveText('None');
+	await expect(main.getByTestId('roadmap-none')).toHaveText('No entries');
 	await expect(main.getByTestId('roadmap-item')).toHaveCount(0);
 });
 
 test('the menu links the privacy policy page', async ({ page }) => {
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('link', { name: 'Privacy' }).tap();
+	await goTo(page, 'App', 'Privacy');
 	await expect(page).toHaveURL(/\/privacy$/);
 	await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
 });
 
 test('the menu links the FAQ, whose button opens a report', async ({ page }) => {
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('link', { name: 'FAQ' }).tap();
+	await goTo(page, 'App', 'FAQ');
 	await expect(page).toHaveURL(/\/faq$/);
 	await expect(page.getByRole('heading', { name: 'FAQ', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
 	await expect(main.getByText('Do I need an account?')).toBeVisible();
 	// Answers name buttons by the app's own words for them.
-	await expect(main).toContainText('choose Make Storyteller');
+	await expect(main).toContainText('then Make Storyteller');
 	await main.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
@@ -163,7 +163,7 @@ test('the menu links the Terms, whose button opens a report to ask for a removal
 	page
 }) => {
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('link', { name: 'Terms' }).tap();
+	await goTo(page, 'App', 'Terms');
 	await expect(page).toHaveURL(/\/terms$/);
 	await expect(page.getByRole('heading', { name: 'Terms', level: 1 })).toBeVisible();
 	await expect(page.getByRole('main')).toContainText('within 48 hours');
@@ -177,6 +177,10 @@ test('the menu links the Terms, whose button opens a report to ask for a removal
 	await form.getByRole('textbox', { name: 'Description' }).fill('In the public game Moon.');
 	await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	await form.getByRole('textbox', { name: 'Contact' }).fill('me on Discord');
+	// What is wrong decides how soon it has to be gone, so it is asked too.
+	await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
+	await page.getByRole('option', { name: 'Intimate pictures without consent' }).tap();
 	await expect(form.getByRole('button', { name: 'Confirm' })).toBeEnabled();
 });
 
@@ -184,7 +188,7 @@ test('the menu links Security and rules, whose button opens a private security r
 	page
 }) => {
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('link', { name: 'Security and rules' }).tap();
+	await goTo(page, 'App', 'Security and rules');
 	await expect(page).toHaveURL(/\/security$/);
 	await expect(page.getByRole('heading', { name: 'Security and rules', level: 1 })).toBeVisible();
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
@@ -210,11 +214,11 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 	page
 }) => {
 	await page.goto('/');
-	await (await theMenu(page)).getByRole('link', { name: 'About' }).tap();
+	await goTo(page, 'App', 'About');
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
-	const advanced = main.getByRole('button', { name: 'Advanced' });
+	const advanced = main.getByRole('button', { name: 'Details for a problem report' });
 	await expect(advanced).toHaveAttribute('aria-expanded', 'false');
 	await expect(main.getByTestId('diagnostics')).toBeHidden();
 	await advanced.tap();
@@ -229,7 +233,7 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 			.getByRole('button', { name: 'About' })
 	).toHaveCount(0);
 
-	// The old page address opens About with Advanced open.
+	// The old page address opens About with the diagnostics open.
 	await page.goto('/diagnostics');
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(main.getByTestId('diagnostics')).toBeVisible();

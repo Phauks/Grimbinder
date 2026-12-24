@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import PrivacyConsent from '#lib/features/account/PrivacyConsent.svelte';
 	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -163,7 +161,8 @@
 				onSelect: () =>
 					reportDialog.show({
 						kind: 'removal',
-						title: t('reports.about.profile', { name: nameOf(other) })
+						title: t('reports.about.profile', { name: nameOf(other) }),
+						about: { kind: 'account', id: other.id }
 					})
 			}
 		]}
@@ -208,6 +207,7 @@
 							problem={friends.error}
 							key={(other) => other.id}
 							testid="friend-list"
+							none={{ icon: 'friends', text: t('none.friends'), fill: true }}
 							person={(other) => other}
 							label={friendLabel}
 							actions={friendActions}
@@ -221,6 +221,7 @@
 							problem={friends.error}
 							key={(other) => other.id}
 							testid="friend-recent"
+							none={{ icon: 'players', text: t('none.recent') }}
 							person={(other) => other}
 							label={recentLabel}
 							actions={recentActions}
@@ -229,16 +230,8 @@
 				</div>
 			</div>
 		{:else}
-			<section class="card" aria-labelledby="friends-sign-in">
-				<h2 id="friends-sign-in">{t('friends.signIn')}</h2>
-				<p class="muted">{t('friends.signedOut')}</p>
-				{#if waiting}
-					<!-- From someone's friend code: sign in here, then Add friend opens (plan F12). -->
-					<SignInPanel bare />
-				{:else}
-					<Button variant="accent" href={resolve('/account')}>{t('friends.signIn')}</Button>
-				{/if}
-			</section>
+			<!-- From someone's friend code too: sign in here, then Add friend opens (plan F12). -->
+			<SignInPanel reason={t('friends.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>
@@ -247,7 +240,6 @@
 <FriendCodeDialog bind:open={sharing} />
 <FriendSettingsDialog bind:open={settings} {busy} {change} />
 <FriendConfirm {asked} bind:open={asking} />
-<PrivacyConsent />
 
 <style>
 	.columns {
@@ -271,21 +263,5 @@
 		.recent {
 			grid-column: 2;
 		}
-	}
-	.muted {
-		margin: 0;
-		color: var(--on-surface-muted);
-	}
-	.card {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-4);
-		border: var(--card-border);
-		border-radius: var(--card-radius);
-		background: var(--card-background);
-		justify-items: start;
-	}
-	.card h2 {
-		margin: 0;
 	}
 </style>

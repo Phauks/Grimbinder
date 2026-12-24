@@ -1,3 +1,4 @@
+import { libraryItem } from './library-actions.ts';
 import { expectInRoom } from './player-status.ts';
 import { notesToggle, openNotes, tabNames, openTab, expectOnGrim } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -9,7 +10,8 @@ import {
 	noteRows,
 	noteText,
 	noteTitle,
-	rewriteNote
+	rewriteNote,
+	storedNotes
 } from './notes.ts';
 import {
 	openCogSettings,
@@ -21,6 +23,7 @@ import {
 import { expectMatchingIconRow } from './icon-row.ts';
 import { expectTitleBesideOrUnder } from './title-row.ts';
 import { toBoard, chooseScript } from './new-game.ts';
+import { goTo } from './shell.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
@@ -28,37 +31,6 @@ import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 const lines = (box: Locator) => () => box.evaluate((el) => (el as HTMLElement).innerText.trimEnd());
 
 // Player view (09-player-script-view.md): a reading page with the script, night order and notes.
-
-/**
- * Notes save a moment after typing (a debounce, then IndexedDB). A test waits for what is
- * actually stored before it reloads, never a fixed time, which a busy machine can outrun.
- */
-async function storedNotes(page: Page): Promise<{ title: string; hidden: boolean }[]> {
-	return page.evaluate(
-		() =>
-			new Promise((resolve, reject) => {
-				const req = indexedDB.open('grim-games-player');
-				req.onerror = () => reject(req.error);
-				req.onsuccess = () => {
-					const db = req.result;
-					if (!db.objectStoreNames.contains('notebooks')) {
-						db.close();
-						resolve([]);
-						return;
-					}
-					const all = db.transaction('notebooks').objectStore('notebooks').getAll();
-					all.onsuccess = () => {
-						db.close();
-						resolve(
-							(all.result as { notes: { title: string; hidden: boolean }[] }[]).flatMap((b) =>
-								b.notes.map(({ title, hidden }) => ({ title, hidden }))
-							)
-						);
-					};
-				};
-			})
-	);
-}
 
 /** Opens Settings from the menu: Player view has no app header, as the board has none. */
 async function openSettings(page: Page) {
@@ -279,7 +251,10 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 	// Under the Script tab on an upright tablet, which stays chosen.
 	await toggle.tap();
 	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('tab', { name: 'Script', exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await expect(page.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
 	await addNote(page, notes, { title: 'Day 1', text: 'Seat 3 claims Chef' });
 	const panel = page.getByRole('tabpanel', { name: 'Script' });
@@ -352,32 +327,27 @@ test("the player view's menu is the app's, and leaving it asks first", async ({ 
 	// Never under the hamburger.
 	if (h.y < m.y + m.height) expect(h.x).toBeGreaterThanOrEqual(m.x + m.width);
 
-	await menu.tap();
-	const drawer = page.getByRole('dialog', { name: APP_NAME });
-	await drawer.getByRole('link', { name: 'Library', exact: true }).tap();
+	await goTo(page, 'Workshop', 'Library');
 	const ask = page.getByRole('alertdialog', { name: 'Leave the script?' });
 	await expect(ask).toBeVisible();
-	await expect(ask).toContainText('Your notes, scratch pads and guesses stay on this device.');
+	await expect(ask).toContainText('Your notes, scratch pads and guesses will stay on this device.');
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(/\/play$/);
 
 	// Join game is still the player view, so it doesn't ask.
-	await menu.tap();
-	await drawer.getByRole('link', { name: 'Join game' }).tap();
+	await goTo(page, 'Play', 'Join game');
 	await expect(page).toHaveURL(/\/join$/);
 	await expect(ask).toHaveCount(0);
 
 	// Join game shows none of the phone's script (plan J1), so leaving it has nothing to ask.
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
-	await menu.tap();
-	await drawer.getByRole('link', { name: 'Library', exact: true }).tap();
+	await goTo(page, 'Workshop', 'Library');
 	await expect(page).toHaveURL(/\/library$/);
 	await expect(ask).toHaveCount(0);
 
 	// From the script itself it asks, and Confirm leaves.
 	await page.goto('/play');
-	await menu.tap();
-	await drawer.getByRole('link', { name: 'Library', exact: true }).tap();
+	await goTo(page, 'Workshop', 'Library');
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(/\/library$/);
 });
@@ -611,9 +581,10 @@ test('titled notes are kept after a reload, and deleting asks first', async ({ p
 	// Written where it sits (Trevor, 2026-11-02), and kept as it is left.
 	await addNote(page, page, { title: 'What I really know', text: 'Sam is the Imp' });
 
-	// New ones start from a dashed "+ New note" at the end of each list, not a header button
-	// (Trevor, 2026-10-24).
-	await expect(noteRows(page).last().locator('xpath=following-sibling::li')).toHaveCount(1);
+	// New ones start from a dashed "+ New note" above the list, the newest first (Trevor,
+	// 2026-12-23), not a header button (Trevor, 2026-10-24).
+	const add = (await page.getByTestId('new-note').boundingBox())!;
+	expect(add.y + add.height).toBeLessThanOrEqual((await noteRows(page).boundingBox())!.y);
 	await expect(page.getByTestId('new-note')).toHaveCSS('border-style', 'dashed');
 	await expect(page.getByTestId('new-pad')).toHaveCSS('border-style', 'dashed');
 	await expect(page.getByRole('button', { name: 'New note' })).toHaveCount(1);
@@ -626,15 +597,15 @@ test('titled notes are kept after a reload, and deleting asks first', async ({ p
 		.toEqual(['What I really know', 'My bluff']);
 	await page.reload();
 	await openNotes(page);
-	await expectNotes(page, ['What I really know: Sam is the Imp', 'My bluff: Chef: 0']);
+	await expectNotes(page, ['My bluff: Chef: 0', 'What I really know: Sam is the Imp']);
 
 	// An edit in place is kept too.
-	await rewriteNote(page, noteRows(page).last(), 'Chef: 1');
-	await expectNotes(page, ['What I really know: Sam is the Imp', 'My bluff: Chef: 1']);
+	await rewriteNote(page, noteRows(page).first(), 'Chef: 1');
+	await expectNotes(page, ['My bluff: Chef: 1', 'What I really know: Sam is the Imp']);
 
 	// Every delete is the red trash can alone, no text (Trevor, 2026-10-17), at the end of the
 	// note's title line.
-	const del = noteRows(page).last().getByRole('button', { name: 'Delete note' });
+	const del = noteRows(page).first().getByRole('button', { name: 'Delete note' });
 	await expect(del).toHaveText('');
 	await expect(del.locator('[data-icon]')).toBeVisible();
 	const box = (await del.boundingBox())!;
@@ -671,7 +642,8 @@ test('a note is written in its row, its formatting tools over its buttons', asyn
 	await expect(hide).toBeHidden();
 	const tools = (await row.getByRole('toolbar').boundingBox())!;
 	const title = (await noteTitle(row).boundingBox())!;
-	// On the title's line, and the row no taller.
+	// Beside the title on its line, never over it, and the row no taller.
+	expect(title.x + title.width).toBeLessThanOrEqual(tools.x + 1);
 	expect(Math.abs(tools.y + tools.height / 2 - (title.y + title.height / 2))).toBeLessThan(4);
 	expect((await row.boundingBox())!.height).toBeCloseTo(before.height, 0);
 	await page.screenshot({ path: `test-results/note-inline-${test.info().project.name}.png` });
@@ -718,7 +690,7 @@ test('a homebrew character from a loaded script shows as a badge with its abilit
 			])
 		)
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText('Storm Front');
+	await expect(libraryItem(page, 'Storm Front')).toBeVisible();
 	await page.goto('/play');
 	await expect(page.getByRole('heading', { name: 'Storm Front', level: 1 })).toBeVisible();
 	const row = page.locator('[data-character="stormwarden"]');

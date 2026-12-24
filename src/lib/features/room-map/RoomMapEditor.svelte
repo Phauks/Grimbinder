@@ -13,7 +13,7 @@
 	import { SeatArranging, type SeatTable } from '#lib/features/board/seat-arranging.svelte.ts';
 	import RoomMapTools from '#lib/features/grimoire/seats/RoomMapTools.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import { MAX_ROOM_SEATS, MIN_ROOM_SEATS, type Room } from '#lib/ui/seating/rooms.ts';
+	import { MAX_ROOM_SEATS, MIN_ROOM_SEATS, roomSeating, type Room } from '#lib/ui/seating/rooms.ts';
 
 	/**
 	 * One room's page (Trevor, 2026-12-18: "you should be able to create a game space without
@@ -30,8 +30,7 @@
 	}
 	let { room, onchange }: Props = $props();
 
-	const seatIds = (n: number) => Array.from({ length: n }, (_, i) => `seat-${i + 1}`);
-	const seating = $derived(seatIds(room.seats));
+	const seating = $derived(roomSeating(room.seats));
 	// The board's own copy: a drag changes it before the room is kept.
 	// svelte-ignore state_referenced_locally
 	let layout = $state.raw<SeatLayout>(inRoom(room.map));
@@ -141,7 +140,6 @@
 	.editor {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-3);
 		height: 100%;
 		min-height: 0;
 		overflow: auto;
@@ -150,8 +148,8 @@
 		position: relative;
 		flex: none;
 		height: 60dvh;
-		border: 0.1rem dashed var(--border);
-		border-radius: var(--radius-lg);
+		/* A seat at the side keeps clear of the glass's edge. */
+		margin-inline: var(--space-2);
 		touch-action: none;
 		overflow: hidden;
 	}
@@ -165,6 +163,7 @@
 		.board {
 			height: auto;
 			min-height: 0;
+			margin-inline: 0;
 		}
 	}
 	.seat {
@@ -187,9 +186,14 @@
 		flex-direction: column;
 		gap: var(--space-3);
 		min-height: 0;
+		padding: var(--space-3) var(--page-gutter);
+		border-top: var(--card-border);
 	}
 	@media (min-width: 900px) {
 		.tools {
+			padding: var(--space-3);
+			border-top: 0;
+			border-inline-start: var(--card-border);
 			overflow: auto;
 		}
 	}

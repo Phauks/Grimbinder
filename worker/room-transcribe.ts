@@ -1,24 +1,15 @@
 /**
- * Captions in a room's call (design: https://claude.ai/artifact/KeqpeeMEXyex3uJ39H2LgW).
- * The room asks the Realtime SFU to stream each opted-in speaker's microphone to the room's
- * Transcriber (transcribe/room-transcriber.ts), which cuts it into spoken lines and asks the
- * models. Each line comes back here and goes only to the people who heard it live, by the
- * call's own rule (core/transcribe/transcribe-rules.ts). Nothing is stored: lines go out once.
+ * Captions and recording in a room's call. Captions are written on the device of each person who
+ * reads them (Trevor, 2026-12-23, picked "24 MB model, no server"), so the room only tells every
+ * device who agreed to theirs being. For a recording (test builds) it asks the Realtime SFU to
+ * stream each opted-in speaker's microphone to the room's Transcriber
+ * (transcribe/room-transcriber.ts), which cuts it into spoken lines and stores them.
  */
 import {
-	lineReaders,
 	newTranscribeState,
 	optIn,
-	readCaptions,
-	readersOfLine,
-	transcribedSpeakers,
 	type TranscribeState
 } from '../src/lib/core/transcribe/transcribe-rules.ts';
-import {
-	cleanVocabulary,
-	type Hints,
-	type TranscriptLine
-} from '../src/lib/core/transcribe/transcriber.ts';
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
 import type {
@@ -27,7 +18,6 @@ import type {
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RealtimeEnv, Sfu } from './realtime-sfu.ts';
 import { sendText } from './room-sockets.ts';
-import { transcribersOf, type TranscribeEnv } from './transcribe/adapters/index.ts';
 import type { RoomTranscriber } from './transcribe/room-transcriber.ts';
 import { recordedSpeakers } from '../src/lib/core/record/record-rules.ts';
 import {
@@ -39,7 +29,7 @@ import {
 	type RecordMessage
 } from './room-record.ts';
 
-export interface TranscribeRoomEnv extends TranscribeEnv, RealtimeEnv, RecordEnv {
+export interface TranscribeRoomEnv extends RealtimeEnv, RecordEnv {
 	ROOM_TRANSCRIBERS?: DurableObjectNamespace<RoomTranscriber>;
 }
 
@@ -58,37 +48,22 @@ export async function noteOrigin(ctx: DurableObjectState, url: string): Promise<
 		await ctx.storage.put(ORIGIN_KEY, origin);
 }
 
-/**
- * One speaker's microphone, streaming to the Transcriber: to transcribe, to record to the
- * recording `record`, or both (room-record.ts).
- */
+/** One speaker's microphone, streaming to the Transcriber for the recording `record`. */
 interface Stream {
 	adapterId: string;
 	key: string;
 	sessionId: string;
-	transcribe?: boolean;
-	record?: string;
+	record: string;
 }
 
 type Sockets = { ws: WebSocket; speaker: string }[];
 
-/** A switch for what the room's Transcriber listens for: transcription or recording. */
+/** Someone's choice about what is written down or recorded of the call. */
 export type ListenSwitch =
-	| Extract<
-			VoiceClientMessage,
-			{
-				type:
-					| 'voice-captions'
-					| 'voice-caption-words'
-					| 'voice-transcribe-keep'
-					| 'voice-transcribe-me';
-			}
-	  >
+	| Extract<VoiceClientMessage, { type: 'voice-transcribe-keep' | 'voice-transcribe-me' }>
 	| RecordMessage;
 
 const LISTEN_SWITCHES: readonly string[] = [
-	'voice-captions',
-	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
@@ -103,16 +78,12 @@ function send(ws: WebSocket, message: VoiceServerMessage): void {
 	sendText(ws, JSON.stringify(message));
 }
 
-export function transcribeAvailable(env: TranscribeRoomEnv): boolean {
-	return Boolean(env.ROOM_TRANSCRIBERS) && transcribersOf(env).length > 0;
-}
-
-export async function loadTranscribe(ctx: DurableObjectState): Promise<TranscribeState> {
+async function loadTranscribe(ctx: DurableObjectState): Promise<TranscribeState> {
 	return { ...newTranscribeState(), ...(await ctx.storage.get<TranscribeState>(STATE_KEY)) };
 }
 
 /**
- * Tells each voice socket whether it reads captions, whether it opted in, and everyone who did;
+ * Tells each voice socket whether it opted in to captions of its voice, and everyone who did;
  * and the same for recording (room-record.ts), with the room's `names` when they may have changed.
  */
 export async function tellTranscribing(
@@ -123,32 +94,19 @@ export async function tellTranscribing(
 ): Promise<void> {
 	const state = await loadTranscribe(ctx);
 	const streams = (await ctx.storage.get<Record<string, Stream>>(STREAMS_KEY)) ?? {};
-	const available = transcribeAvailable(env);
-	const speakers = (want: (stream: Stream) => boolean) =>
-		Object.entries(streams)
-			.filter(([, stream]) => want(stream))
-			.map(([speaker]) => speaker);
 	for (const { ws, speaker } of sockets) {
 		send(ws, {
 			type: 'voice-transcribing',
-			available,
-			reading: state.reading.includes(speaker),
 			kept: state.kept,
 			me: state.optedIn.includes(speaker),
-			// Not whose streams run: at night that would tell everyone who the Storyteller talks to.
+			// Their choice alone: whom each hears would tell everyone who the Storyteller talks to.
 			speakers: state.optedIn
 		});
 	}
-	await tellRecording(
-		ctx,
-		env,
-		sockets,
-		speakers((stream) => !!stream.record),
-		names
-	);
+	await tellRecording(ctx, env, sockets, Object.keys(streams), names);
 }
 
-/** Someone's own choice, or the game's names; `true` when the call's streams may change. */
+/** Someone's own choice; `true` when it changed. */
 export async function transcribeMessage(
 	ctx: DurableObjectState,
 	env: TranscribeRoomEnv,
@@ -157,7 +115,6 @@ export async function transcribeMessage(
 ): Promise<boolean> {
 	if (message.type === 'voice-record' || message.type === 'voice-record-me')
 		return recordMessage(ctx, env, speaker, message);
-	if (!transcribeAvailable(env)) return false;
 	const state = await loadTranscribe(ctx);
 	if (message.type === 'voice-transcribe-keep') {
 		// Test copies only, like the page its switch is on: in a game nothing says it came on after
@@ -166,13 +123,7 @@ export async function transcribeMessage(
 		await ctx.storage.put(STATE_KEY, { ...state, kept: message.on });
 		return true;
 	}
-	if (message.type === 'voice-caption-words') {
-		// For the lines from the next stream on; nobody is told, as nothing else changes.
-		await ctx.storage.put(STATE_KEY, { ...state, vocabulary: message.words });
-		return false;
-	}
-	const choose = message.type === 'voice-captions' ? readCaptions : optIn<TranscribeState>;
-	const next = choose(state, speaker, message.on);
+	const next = optIn(state, speaker, message.on);
 	if (next === state) return false;
 	await ctx.storage.put(STATE_KEY, next);
 	return true;
@@ -201,7 +152,7 @@ async function closeStreams(
 }
 
 /**
- * Starts and stops each speaker's stream to match who is transcribed now. Called after every
+ * Starts and stops each speaker's stream to match who is recorded now. Called after every
  * change to the call, one step at a time (room-voice.ts `serial`).
  */
 export async function reconcileStreams(
@@ -210,35 +161,29 @@ export async function reconcileStreams(
 	sfu: Sfu,
 	voice: VoiceState | undefined,
 	roster: VoiceMember[],
-	pubs: Record<string, Publication>,
-	names: Record<string, string> = {}
+	pubs: Record<string, Publication>
 ): Promise<boolean> {
 	const streams = (await ctx.storage.get<Record<string, Stream>>(STREAMS_KEY)) ?? {};
-	const state = await loadTranscribe(ctx);
 	const record = await loadRecord(ctx);
-	const mic = (pub: Publication) => pub.tracks.find((track) => track.kind === 'audio')?.name;
+	// One that has been off since joining isn't at the SFU yet: it streams once it is on.
+	const mic = (pub: Publication) =>
+		pub.tracks.find((track) => track.kind === 'audio' && !track.idle)?.name;
 	const inCall = Object.entries(pubs).map(([speaker, pub]) => ({
 		speaker,
 		audio: Boolean(pub.connected && mic(pub))
 	}));
-	const transcribed =
-		voice && transcribeAvailable(env) ? transcribedSpeakers(state, voice, roster, inCall) : [];
 	const recording = recordAvailable(env) ? record.recording?.id : undefined;
-	const recorded = voice && recording ? recordedSpeakers(record, voice, roster, inCall) : [];
-	/** What each wanted stream is for. */
-	const purpose = (speaker: string) => ({
-		transcribe: transcribed.includes(speaker),
-		...(recorded.includes(speaker) && { record: recording })
-	});
-	const wanted = [...new Set([...transcribed, ...recorded])];
+	const wanted = voice && recording ? recordedSpeakers(record, voice, roster, inCall) : [];
 	const transcriber = env.ROOM_TRANSCRIBERS?.get(
 		env.ROOM_TRANSCRIBERS.idFromName(ctx.id.toString())
 	);
 	let changed = false;
-	// Stop streams nobody should be transcribed or recorded on, and those from a session that's gone.
+	// Stop streams nobody should be recorded on, and those from a session or a recording that's gone.
 	const stop = Object.entries(streams).filter(
 		([speaker, stream]) =>
-			!wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
+			!wanted.includes(speaker) ||
+			pubs[speaker]?.sessionId !== stream.sessionId ||
+			stream.record !== recording
 	);
 	await closeStreams(
 		ctx,
@@ -253,67 +198,26 @@ export async function reconcileStreams(
 		changed = true;
 	}
 	const origin = await ctx.storage.get<string>(ORIGIN_KEY);
-	if (transcriber && origin) {
-		// The players' names first, so a long script never crowds them out.
-		const vocabulary = cleanVocabulary([...Object.values(names), ...state.vocabulary]);
-		const hints: Hints = { language: 'en', vocabulary };
+	if (transcriber && origin && recording) {
 		for (const speaker of wanted) {
 			const pub = pubs[speaker];
 			const track = pub && mic(pub);
-			const now = purpose(speaker);
-			const running = streams[speaker];
-			// Still streaming, but now for something else: the Transcriber is told what for.
-			if (running && (running.transcribe !== now.transcribe || running.record !== now.record)) {
-				await transcriber.expect(running.key, speaker, ctx.id.toString(), hints, now);
-				streams[speaker] = { ...running, transcribe: now.transcribe, record: now.record };
-				changed = true;
-			}
-			if (running || !pub || !track) continue;
+			if (streams[speaker] || !pub || !track) continue;
 			const key = randomKey();
-			await transcriber.expect(key, speaker, ctx.id.toString(), hints, now);
+			await transcriber.expect(key, speaker, ctx.id.toString(), recording);
 			const endpoint = `${origin.replace(/^http/, 'ws')}/api/transcribe/${ctx.id.toString()}/${key}`;
 			try {
 				const adapterId = await sfu.openAudioAdapter(pub.sessionId, track, endpoint);
-				streams[speaker] = { adapterId, key, sessionId: pub.sessionId, ...now };
+				streams[speaker] = { adapterId, key, sessionId: pub.sessionId, record: recording };
 				changed = true;
 			} catch (error) {
-				console.error('transcribe open', speaker, String(error));
+				console.error('record open', speaker, String(error));
 				await transcriber.forget(key);
 			}
 		}
 	}
 	if (changed) await ctx.storage.put(STREAMS_KEY, streams);
 	return changed;
-}
-
-/**
- * Who reads what `speaker` says now: everyone in the call who hears them and reads captions,
- * and themselves if they do. None when they opted out since.
- */
-export async function transcriptReaders(
-	ctx: DurableObjectState,
-	voice: VoiceState | undefined,
-	roster: VoiceMember[],
-	inCall: string[],
-	speaker: string
-): Promise<string[]> {
-	const state = await loadTranscribe(ctx);
-	if (!voice || !state.optedIn.includes(speaker)) return [];
-	const reading = inCall.filter((who) => state.reading.includes(who));
-	return lineReaders(voice, roster, speaker, reading);
-}
-
-/** Sends a finished line to those who heard all of it. */
-export async function deliverLine(
-	sockets: Sockets,
-	line: TranscriptLine,
-	atStart: string[],
-	atEnd: string[]
-): Promise<void> {
-	const readers = readersOfLine(atStart, atEnd);
-	for (const { ws, speaker } of sockets) {
-		if (readers.includes(speaker)) send(ws, { type: 'voice-transcript', line });
-	}
 }
 
 /** 32 random bytes, hex: the path secret the SFU streams to. */

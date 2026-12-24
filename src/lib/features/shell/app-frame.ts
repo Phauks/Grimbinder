@@ -1,10 +1,23 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
-import { tick } from 'svelte';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
-import { APP_ITEMS, NAV_SECTIONS, navHref, type NavItem } from '#lib/features/shell/nav.ts';
-import { PANE_VIEWS, sidePane, type PaneView } from '#lib/features/room/side-pane.svelte.ts';
+import {
+	APP_ITEMS,
+	FRIENDS_ITEM,
+	HISTORY_ITEM,
+	MESSAGES_ITEM,
+	NAV_SECTIONS,
+	navHref,
+	PROFILE_ITEM,
+	type NavItem
+} from '#lib/features/shell/nav.ts';
+import {
+	PANE_VIEWS,
+	paneRequest,
+	sidePane,
+	type PaneView
+} from '#lib/features/room/side-pane.svelte.ts';
 
 /**
  * The app inside a frame on another page of the app: the Character Analyzer's game (plan
@@ -29,13 +42,13 @@ export type FramePage = NavItem['path'] | GamePage | SubPage;
 /** A game's own screen that is not in the menu: a word, election or party game's, which New game opens. */
 export type GamePage =
 	| '/imposter'
-	| '/undercover'
+	| '/crossed-wires'
 	| '/spyfall'
 	| '/insider'
 	| '/werewords'
 	| '/fake-artist'
 	| '/heads-up'
-	| '/sounds-fishy'
+	| '/fools-gold'
 	| '/crooked-council'
 	| '/dry-county'
 	| '/two-rooms'
@@ -43,13 +56,13 @@ export type GamePage =
 	| '/cheese-thief';
 const GAME_PAGES: readonly GamePage[] = [
 	'/imposter',
-	'/undercover',
+	'/crossed-wires',
 	'/spyfall',
 	'/insider',
 	'/werewords',
 	'/fake-artist',
 	'/heads-up',
-	'/sounds-fishy',
+	'/fools-gold',
 	'/crooked-council',
 	'/dry-county',
 	'/two-rooms',
@@ -57,9 +70,9 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/cheese-thief'
 ];
 
-/** A page that is not in the menu but opens from one that is: Account's API keys, the Room's New game. */
-export type SubPage = '/account/api-keys' | '/new';
-const SUB_PAGES: readonly SubPage[] = ['/account/api-keys', '/new'];
+/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game. */
+export type SubPage = '/account' | '/account/api-keys' | '/new';
+const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new'];
 
 /** A frame page's address. */
 export function pagePath(to: FramePage): string {
@@ -70,8 +83,8 @@ export function pagePath(to: FramePage): string {
 			return resolve('/new');
 		case '/imposter':
 			return resolve('/imposter');
-		case '/undercover':
-			return resolve('/undercover');
+		case '/crossed-wires':
+			return resolve('/crossed-wires');
 		case '/spyfall':
 			return resolve('/spyfall');
 		case '/insider':
@@ -82,8 +95,8 @@ export function pagePath(to: FramePage): string {
 			return resolve('/fake-artist');
 		case '/heads-up':
 			return resolve('/heads-up');
-		case '/sounds-fishy':
-			return resolve('/sounds-fishy');
+		case '/fools-gold':
+			return resolve('/fools-gold');
 		case '/crooked-council':
 			return resolve('/crooked-council');
 		case '/dry-county':
@@ -106,10 +119,21 @@ const VIEWS: readonly string[] = Object.values(PANE_VIEWS).flat();
 
 /** The pages a frame may be sent to: the menu's own, never any other address. */
 const PAGES: ReadonlySet<string> = new Set(
-	[...NAV_SECTIONS.flatMap((s) => s.items), ...APP_ITEMS].map((item) => item.path as string)
+	[
+		...NAV_SECTIONS.flatMap((s) => s.items),
+		// The menu's You group, whose items stand on their own in nav.ts.
+		PROFILE_ITEM,
+		MESSAGES_ITEM,
+		FRIENDS_ITEM,
+		HISTORY_ITEM,
+		...APP_ITEMS
+	].map((item) => item.path as string)
 )
 	.union(new Set(GAME_PAGES))
 	.union(new Set(SUB_PAGES));
+
+/** Whether a frame opens `path` when asked; it does nothing for any other address. */
+export const opensInFrame = (path: string): boolean => PAGES.has(path);
 
 const fromThisApp = (event: MessageEvent, from: Window | null | undefined) =>
 	event.origin === location.origin && !!from && event.source === from;
@@ -119,7 +143,7 @@ function targetOf(data: unknown): FrameTarget | undefined {
 	const message = data as { type?: unknown; gameId?: unknown; view?: unknown; page?: unknown };
 	if (message?.type !== OPEN) return undefined;
 	if (typeof message.page === 'string')
-		return PAGES.has(message.page) ? { page: message.page as FramePage } : undefined;
+		return opensInFrame(message.page) ? { page: message.page as FramePage } : undefined;
 	if (typeof message.gameId !== 'string' || !GAME_ID.test(message.gameId)) return undefined;
 	const view = message.view;
 	if (view !== undefined && view !== 'board' && !(typeof view === 'string' && VIEWS.includes(view)))
@@ -145,16 +169,8 @@ function open(target: FrameTarget): void {
 		return;
 	}
 	const to = resolve('/game/[gameId]', { gameId: target.gameId });
-	if (page.url.pathname === to) {
-		turnPane(target.view);
-		return;
-	}
-	leaveWithoutAsking(
-		() =>
-			void goto(to, { replaceState: true })
-				.then(tick)
-				.then(() => turnPane(target.view))
-	);
+	paneRequest.ask(target.gameId, () => turnPane(target.view));
+	if (page.url.pathname !== to) leaveWithoutAsking(() => void goto(to, { replaceState: true }));
 }
 
 /**

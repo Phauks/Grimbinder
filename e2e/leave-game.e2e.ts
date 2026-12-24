@@ -1,22 +1,12 @@
+import { goTo, theMenu } from './shell.ts';
 import { expectOnGrim } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/brand.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openPlayers } from './players.ts';
 
 // Leaving a game in progress shows the game as Join game lists it (Trevor, 2026-11-06,
 // mockup D), and Home keeps the last game at its top so it is one tap away again. The menu
 // doesn't (Trevor, 2026-11-06: "there is already enough ways to access that").
-
-async function openMenu(page: Page) {
-	await page
-		.getByRole('button', { name: /^(Open menu|Menu)$/ })
-		.first()
-		.tap();
-	const drawer = page.getByRole('dialog', { name: APP_NAME });
-	// Wide screens show the sidebar instead of the drawer.
-	return (await drawer.isVisible()) ? drawer : page.getByRole('navigation', { name: 'Menu' });
-}
 
 /** Home's last game row. */
 const homeLast = (page: Page) => page.getByRole('main').getByTestId('last-game');
@@ -29,15 +19,15 @@ test('a Storyteller leaving the board sees the game, then finds it on Home', asy
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	await page.goto(board);
 
-	const menu = await openMenu(page);
+	const menu = await theMenu(page);
 	await expect(menu.getByTestId('last-game')).toHaveCount(0);
-	await menu.getByRole('link', { name: 'Search' }).tap();
+	await goTo(page, 'Workshop', 'Search');
 
 	const leave = page.getByRole('alertdialog', { name: 'Leave the game?' });
 	const card = leave.getByTestId('leave-game-card');
 	await expect(card).toContainText('Trouble Brewing');
 	await expect(card).toContainText(/seats/);
-	await expect(card).toContainText('Opens again from Join game');
+	await expect(card).toContainText('You can open it again from Join game');
 	// Cancel is the only way to stay: no ✕ beside it.
 	await expect(leave.getByRole('button', { name: 'Close' })).toHaveCount(0);
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
@@ -58,12 +48,12 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 	await expect(page).toHaveURL(/\/play$/);
 	await expect(page.getByTestId('grim-seat')).toHaveCount(7);
 
-	await (await openMenu(page)).getByRole('link', { name: 'Library', exact: true }).tap();
+	await goTo(page, 'Workshop', 'Library');
 	const leave = page.getByRole('alertdialog', { name: 'Leave the game?' });
 	const card = leave.getByTestId('leave-game-card');
 	await expect(card).toContainText('Trouble Brewing');
 	await expect(card).toContainText('7 seats · None dead');
-	await expect(card).toContainText('Your town stays on this phone');
+	await expect(card).toContainText('Your town will stay on this device');
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(/\/library$/);
 
@@ -140,15 +130,15 @@ test('a phone leaves the room from Leave the game, and the Storyteller no longer
 	await expect(spectators.getByTestId('room-player')).toHaveText([/Alex/]);
 
 	// Going elsewhere keeps the phone in the room unless it says otherwise.
-	await (await openMenu(phone)).getByRole('link', { name: 'Library', exact: true }).tap();
+	await goTo(phone, 'Workshop', 'Library');
 	const leave = phone.getByRole('alertdialog', { name: 'Leave the game?' });
 	const card = leave.getByTestId('leave-game-card');
-	await expect(card).toContainText('You stay in the room');
+	await expect(card).toContainText('You’ll stay in the room');
 	const out = leave.getByRole('checkbox', { name: 'Leave the room', includeHidden: true });
 	await expect(out).not.toBeChecked();
 	await leave.getByText('Leave the room', { exact: true }).tap();
 	await expect(out).toBeChecked();
-	await expect(card).toContainText('You leave the room');
+	await expect(card).toContainText('You’ll leave the room');
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(phone).toHaveURL(/\/library$/);
 

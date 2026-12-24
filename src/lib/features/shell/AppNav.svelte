@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { navDrawer } from './nav-drawer.svelte.ts';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import NavAccount from '#lib/features/account/NavAccount.svelte';
 	import AppName from './AppName.svelte';
 	import NavList from './NavList.svelte';
 	import NavMenuButton from './NavMenuButton.svelte';
@@ -11,19 +12,27 @@
 	// Set before the page renders, so its title row knows at once whether to carry the
 	// hamburger (no jump on the first frame).
 	navDrawer.sidebarMounted = true;
+	/** The hamburger brought it back, rather than the app opening with it. */
+	let opened = $state(untrack(() => navDrawer.hidden));
+	$effect(() => {
+		if (navDrawer.hidden) opened = true;
+	});
 	onDestroy(() => (navDrawer.sidebarMounted = false));
 </script>
 
 <!-- The left sidebar on wide screens. There is no app header (2026-10-22): the app's
-     name and the hamburger that closes it head the sidebar, and Account and Settings end it. -->
+     name and the hamburger that closes it head the sidebar, and Settings and the account end it. -->
 {#if !navDrawer.hidden}
 	<nav class="app-nav" aria-label={t('shell.navLabel')}>
-		<div class="nav-scroll" data-own-scroll>
+		<div class="column">
 			<div class="brand-row">
 				<NavMenuButton />
-				<a class="brand" href={resolve('/')}><AppName /></a>
+				<a class="brand" href={resolve('/')}
+					><AppName moment={opened ? 'menuOpens' : 'appOpens'} /></a
+				>
 			</div>
 			<NavList />
+			<NavAccount />
 		</div>
 	</nav>
 {/if}
@@ -38,21 +47,23 @@
 		.app-nav {
 			display: block;
 			flex: none;
-			width: calc(14 * var(--u));
+			width: calc(16 * var(--u));
 			border-right: 1px solid var(--border);
+			/* The game's pane's own colour, on the other side of the screen. */
+			background: var(--dialog-background, var(--surface));
 		}
-		/* The links stay in view while the page scrolls. */
-		.nav-scroll {
+		/* The menu stays in view while the page scrolls; what is too long in it scrolls inside. */
+		.column {
 			position: sticky;
 			top: var(--app-top);
 			display: flex;
 			flex-direction: column;
-			gap: var(--space-2);
 			height: calc(100dvh - var(--app-top));
-			overflow-y: auto;
-			/* No top padding: a pinned section heading stops at the very top, so no rows show
-			   in a strip above it (Trevor, 2026-11-05). The brand row holds that space instead. */
-			padding: 0 var(--menu-inset) var(--space-4);
+			padding: var(--menu-inset);
+		}
+		/* Ends above a bar pinned to the screen's foot (base.css), which would cover its buttons. */
+		:global(body:has(.pinned-bottom)) .column {
+			height: calc(100dvh - var(--app-top) - var(--pinned-room) - env(safe-area-inset-bottom));
 		}
 		/* The app's logo beside the hamburger, where the header had them, no taller than it, so the
 		   row keeps its height. */
@@ -60,7 +71,6 @@
 			display: flex;
 			align-items: center;
 			gap: var(--space-1);
-			margin-top: var(--menu-inset);
 			margin-bottom: var(--space-2);
 		}
 		.brand {

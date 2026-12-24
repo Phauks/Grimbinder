@@ -19,6 +19,7 @@ import {
 	voteOrder,
 	type RoomState
 } from './room.ts';
+import { votesOfHands } from './room-nomination-vote.ts';
 import { STORYTELLER } from './room-voice.ts';
 
 const s = (id: string) => id as SeatId;
@@ -30,8 +31,7 @@ function table(
 ): PublicGameState {
 	return {
 		now,
-		seats: seats.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
-		today: { nominations: [], executions: [] }
+		seats: seats.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false }))
 	};
 }
 
@@ -105,6 +105,17 @@ describe('a vote on a nomination', () => {
 		expect(send(r, 'ana', { type: 'close-nomination-vote' })).toBe(r);
 	});
 
+	it('goes on to the defence on the Storyteller’s word alone', () => {
+		const on = { type: 'nomination-defence', voteId: 'v1' } as const;
+		const r = open();
+		expect(playerView(r, 'ana').nominationVote?.defending).toBeUndefined();
+		expect(send(r, 'ana', on)).toBe(r);
+		expect(send(r, STORYTELLER, { ...on, voteId: 'old' })).toBe(r);
+		const next = send(r, STORYTELLER, on);
+		expect(playerView(next, 'ana').nominationVote?.defending).toBe(true);
+		expect(send(next, STORYTELLER, on)).toBe(next);
+	});
+
 	it('lets the Storyteller raise any hand, at any time', () => {
 		const r = send(count(open({ barred: [SEATS[3]] }), 4), STORYTELLER, {
 			type: 'nomination-hand',
@@ -113,6 +124,51 @@ describe('a vote on a nomination', () => {
 			up: true
 		});
 		expect(countedHands(r.nominationVote!)).toEqual(['s4']);
+	});
+
+	describe('a hand that isn’t worth one vote', () => {
+		// https://wiki.bloodontheclocktower.com/Bureaucrat and /Thief: their marked player's vote is
+		// counted as three, or takes one away, "out loud, as normal".
+		const worth = { [SEATS[2]]: 3, [SEATS[0]]: -1 };
+		const told = (r: RoomState, by = 'bo') => playerView(r, by).nominationVote?.worth;
+		const up = (r: RoomState) => hand(hand(r, 'cy'), 'ana');
+
+		it('is told to the town only as it is counted', () => {
+			const r = up(open({ worth }));
+			expect(hostView(r).nominationVote?.worth).toEqual(worth);
+			expect(told(r)).toBeUndefined();
+			expect(told(r, 'cy')).toBeUndefined();
+			expect(told(count(r, 1))).toEqual({ s3: 3 });
+			expect(townView(count(r, 1)).nominationVote?.worth).toEqual({ s3: 3 });
+			expect(told(count(r, 3))).toEqual({ s3: 3, s1: -1 });
+		});
+
+		it('is never told of a hand that stayed down, or in a secret vote', () => {
+			expect(told(count(open({ worth }), 4))).toBeUndefined();
+			expect(told(count(up(open({ worth, secret: true })), 4))).toBeUndefined();
+			const together = up(open({ worth, counting: 'together' }));
+			expect(told(together)).toBeUndefined();
+			expect(told(count(together, 4))).toEqual(worth);
+		});
+
+		it('adds up to what the Storyteller counts', () => {
+			const r = count(hand(up(open({ worth })), 'bo'), 4);
+			expect(votesOfHands(r.nominationVote!, countedHands(r.nominationVote!))).toBe(3);
+		});
+
+		it('keeps only whole numbers, for seats in the vote', () => {
+			const bad = { s1: 1.5, s2: 1000, s3: 3, s9: 2, s4: '2' } as unknown as typeof worth;
+			expect(open({ worth: bad }).nominationVote?.worth).toEqual({ s3: 3 });
+		});
+	});
+
+	it('opens with no nominator when the Storyteller nominates, not with an unknown one', () => {
+		// https://wiki.bloodontheclocktower.com/Bishop: "Only the Storyteller can nominate."
+		const r = open({ nominator: undefined });
+		expect(playerView(r, 'ana').nominationVote).toMatchObject({ nominee: 's2' });
+		expect(r.nominationVote).not.toHaveProperty('nominator');
+		expect(publish(r, 'g1', table()).nominationVote).toEqual(r.nominationVote);
+		expect(open({ nominator: s('s9') }).nominationVote).toBeUndefined();
 	});
 
 	it('hides others’ hands in a vote counted together until the count', () => {

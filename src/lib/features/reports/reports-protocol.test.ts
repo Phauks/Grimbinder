@@ -7,6 +7,8 @@ import {
 	parseReportGamePath,
 	parseReportIdPath,
 	parseReportScriptPath,
+	RECORDING_CHAT,
+	reportedThing,
 	REPORT_LIMITS,
 	REPORT_STATUSES
 } from './reports-protocol.ts';
@@ -39,6 +41,35 @@ describe('parseReportDraft', () => {
 			'error'
 		);
 		expect(parseReportDraft(null)).toHaveProperty('error');
+	});
+});
+
+describe('what a report is about (the Dec 22 admin review)', () => {
+	const base = { kind: 'removal', title: 'x', body: 'y' };
+
+	it('keeps the kind and id alone, and the person in a game', () => {
+		const about = { kind: 'game', id: '123456', person: 'seat-1', name: 'Mine' };
+		expect(parseReportDraft({ ...base, about })).toEqual({
+			...base,
+			about: { kind: 'game', id: '123456', person: 'seat-1' }
+		});
+	});
+
+	it('refuses another kind, no id and too long an id', () => {
+		for (const about of [
+			{ kind: 'server', id: 'x' },
+			{ kind: 'account' },
+			{ kind: 'account', id: 'x'.repeat(81) },
+			'account'
+		]) {
+			expect(parseReportDraft({ ...base, about })).toHaveProperty('error');
+		}
+	});
+
+	it('keeps the rule broken only for the kinds that ask for it', () => {
+		expect(parseReportDraft({ ...base, rule: 'spam' })).toHaveProperty('rule', 'spam');
+		expect(parseReportDraft({ ...base, kind: 'bug', rule: 'spam' })).not.toHaveProperty('rule');
+		expect(parseReportDraft({ ...base, rule: 'rudeness' })).toHaveProperty('error');
 	});
 });
 
@@ -136,5 +167,26 @@ describe('report statuses', () => {
 describe('closed reports', () => {
 	it("are the Done and Won't fix ones", () => {
 		expect(REPORT_STATUSES.filter(isClosedStatus)).toEqual(['done', 'declined']);
+	});
+});
+
+describe('a report about a call recording', () => {
+	const id = 'a'.repeat(64);
+	const draft = (line: string) =>
+		parseReportDraft({
+			kind: 'removal',
+			title: 'Call recording',
+			body: 'x',
+			message: { chat: RECORDING_CHAT, line }
+		});
+
+	it('names the recording by its id, which no message line is as long as', () => {
+		expect(draft(id)).toMatchObject({ message: { chat: RECORDING_CHAT, line: id } });
+		expect(reportedThing({ chat: RECORDING_CHAT, line: id })).toBe('recording');
+		expect(draft(`${id}0`)).toEqual({ error: 'Bad message' });
+		const message = { chat: 'chat-1', line: id };
+		expect(parseReportDraft({ kind: 'removal', title: 'x', body: 'x', message })).toEqual({
+			error: 'Bad message'
+		});
 	});
 });

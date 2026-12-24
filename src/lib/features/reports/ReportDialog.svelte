@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { untrack } from 'svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { buildInfo } from '#lib/build-info.ts';
@@ -22,8 +23,10 @@
 		REPORT_KINDS,
 		REPORT_LIMITS,
 		reportedThing,
+		RULE_REPORT_KINDS,
 		type ReportKind
 	} from './reports-protocol.ts';
+	import { REPORT_RULES, type ReportRule } from './report-rules.ts';
 
 	// The one Report form (Trevor, 2026-10-17: reports go to our Worker, not GitHub). Nothing
 	// leaves the device until Send, and "Metadata" shows everything sent besides the text.
@@ -31,6 +34,8 @@
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
 	let kind = $state<ReportKind>('bug');
+	/** Which of the Terms' rules was broken, for the kinds that say so. */
+	let rule = $state<ReportRule>();
 	let title = $state('');
 	let body = $state('');
 	let contact = $state('');
@@ -54,6 +59,7 @@
 		void reportDialog.opened;
 		const start = reportDialog.start;
 		kind = start.kind ?? 'bug';
+		rule = undefined;
 		title = start.title ?? '';
 		body = start.body ?? '';
 		includeDetails = true;
@@ -70,6 +76,8 @@
 
 	const details = $derived(reportDialog.start.details);
 	const message = $derived(reportDialog.start.message);
+	const about = $derived(reportDialog.start.about);
+	const needsRule = $derived(RULE_REPORT_KINDS.includes(kind));
 	/** Sent now, or sent later while the form still shows it waiting. */
 	const shownId = $derived(
 		sentId ?? reportOutbox.sent.find((s) => s.sendId === waitingId && s.id !== undefined)?.id
@@ -80,11 +88,16 @@
 	const ready = $derived(
 		title.trim() !== '' &&
 			body.trim() !== '' &&
+			(!needsRule || rule !== undefined) &&
 			(!needsContact || contact.trim() !== '') &&
 			!sending
 	);
 	const kinds = $derived(
 		REPORT_KINDS.map((value) => ({ value, label: t(`reports.kind.${value}`) }))
+	);
+
+	const rules = $derived(
+		REPORT_RULES.map((value) => ({ value, label: t(`reports.rule.${value}`) }))
 	);
 
 	/** Enter in a single-line field sends (UI rules). */
@@ -105,6 +118,8 @@
 				...(contact.trim() ? { contact } : {}),
 				...(details && includeDetails ? { details } : {}),
 				...(message ? { message } : {}),
+				...(about ? { about: { ...about } } : {}),
+				...(needsRule && rule ? { rule } : {}),
 				...(script && includeScript ? { script: script.json, scriptName: script.name } : {}),
 				...(typeof game === 'object' && includeGame ? { game: game.json } : {}),
 				page,
@@ -128,6 +143,15 @@
 	{:else}
 		<form class="form" onsubmit={send} data-testid="report-form">
 			<Select label={t('reports.kind')} value={kind} options={kinds} onChange={(v) => (kind = v)} />
+			<!-- Always there, so nothing moves when another kind is chosen. -->
+			<Select
+				label={t('reports.rule')}
+				value={needsRule ? rule : undefined}
+				options={rules}
+				placeholder={t(needsRule ? 'reports.rule.choose' : 'common.none')}
+				disabled={!needsRule}
+				onChange={(v) => (rule = v)}
+			/>
 			<TextField
 				label={t('reports.summary')}
 				bind:value={title}
@@ -185,6 +209,9 @@
 						{#if thing === 'poll'}
 							<dt>{t('reports.poll')}</dt>
 							<dd>{t('reports.pollSent')}</dd>
+						{:else if thing === 'recording'}
+							<dt>{t('reports.recording')}</dt>
+							<dd>{t('reports.recordingSent')}</dd>
 						{:else if thing === 'channel'}
 							<dt>{t('reports.channel')}</dt>
 							<dd>{t('reports.channelSent')}</dd>
@@ -192,6 +219,10 @@
 							<dt>{t('reports.message')}</dt>
 							<dd>{t('reports.messageSent')}</dd>
 						{/if}
+					{/if}
+					{#if about}
+						<dt>{t('reports.about')}</dt>
+						<dd>{t(`reports.about.sent.${about.kind}`)}</dd>
 					{/if}
 					{#if script}
 						<dt>{t('reports.script')}</dt>
@@ -207,7 +238,13 @@
 					{/if}
 				</dl>
 				{#if details}
-					<pre class="details" class:excluded={!includeDetails}>{details}</pre>
+					<!-- It scrolls, so the arrow keys need a way in. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<pre
+						class="details"
+						{@attach moreGlow}
+						class:excluded={!includeDetails}
+						tabindex="0">{details}</pre>
 				{/if}
 			</Collapsible>
 			<ReportOutboxList />

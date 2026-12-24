@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FONT_IDS } from '#lib/core/data/fonts.ts';
+import { ENCODER } from '#lib/features/voice/captions/model-files.ts';
 import { THEMES } from '#lib/ui/themes/registry.ts';
 import {
 	FONTS_ON_USE,
@@ -28,6 +29,7 @@ describe('precached', () => {
 
 	it('leaves edition icons, .woff and other font subsets for first use', () => {
 		expect(precached('/data/icons/tb/imp.svg')).toBe(false);
+		expect(precached('/data/flags/fr.svg')).toBe(false);
 		expect(precached('/data/icons/fabled/doomsayer.svg')).toBe(false);
 		expect(precached('/_app/immutable/assets/inter-latin-400-normal.x1.woff')).toBe(false);
 		expect(precached('/_app/immutable/assets/inter-cyrillic-ext-400-normal.x1.woff2')).toBe(false);
@@ -48,6 +50,17 @@ describe('precached', () => {
 		expect(precached('/ocr/eng.traineddata.gz')).toBe(false);
 	});
 
+	it('leaves what captions need to the people who download it', () => {
+		const runtime = '/_app/immutable/assets/ort-wasm-simd-threaded.abc.wasm';
+		expect(precached(ENCODER)).toBe(false);
+		expect(precached(runtime)).toBe(false);
+		expect(precached('/_app/immutable/workers/captions-model.worker-abc.js')).toBe(false);
+		// Its worker is a script like any other: kept once used.
+		expect(cachedOnUse('/_app/immutable/workers/captions-model.worker-abc.js')).toBe(true);
+		expect(cachedOnUse(ENCODER)).toBe(false);
+		expect(cachedOnUse(runtime)).toBe(false);
+	});
+
 	it('leaves out the Cloudflare headers file, which is never served', () => {
 		expect(precached('/_headers')).toBe(false);
 	});
@@ -56,6 +69,7 @@ describe('precached', () => {
 describe('cachedOnUse', () => {
 	it('covers icons, sounds and build files, not APIs or pages', () => {
 		expect(cachedOnUse('/data/icons/tb/imp.svg')).toBe(true);
+		expect(cachedOnUse('/data/flags/fr.svg')).toBe(true);
 		expect(cachedOnUse('/sounds/ambience/day-forest.mp3')).toBe(true);
 		expect(cachedOnUse('/ocr/worker.min.js')).toBe(true);
 		expect(cachedOnUse('/_app/immutable/assets/inter-latin-400-normal.x1.woff')).toBe(true);

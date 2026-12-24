@@ -236,6 +236,11 @@ export class FriendGroup extends DurableObject {
 		return (await this.isMember(me)) ? this.groupPolls.words(poll) : undefined;
 	}
 
+	/** Who posted a poll, for a report of it (worker/report-about.ts). */
+	async pollAuthor(poll: number): Promise<string | undefined> {
+		return this.groupPolls.author(poll);
+	}
+
 	/** An admin takes down one reported poll. */
 	async takeDownPoll(poll: number): Promise<void> {
 		this.groupPolls.delete('', poll, true);

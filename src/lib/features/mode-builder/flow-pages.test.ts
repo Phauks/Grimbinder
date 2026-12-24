@@ -63,7 +63,22 @@ describe('the pages of How it plays', () => {
 
 	it('set up lists only what the game uses', () => {
 		const clocktower = pagesOf(partsOf('botc'), { cast: CAST, scripts: ['First Lantern'] });
-		expect(clocktower.ids('setup')).toEqual(['rules', 'script', 'seats', 'characters', 'bluffs']);
+		expect(clocktower.ids('setup')).toEqual([
+			'rules',
+			'script',
+			'seats',
+			'late-players',
+			'characters',
+			'bluffs'
+		]);
+		expect(clocktower.step('setup', 'late-players').rows?.map((row) => row.value)).toEqual([
+			'Any time',
+			'A character of their own type',
+			'The host',
+			'Yes',
+			'Exile, which spends no votes',
+			'No'
+		]);
 		expect(clocktower.step('setup', 'script').line).toBe('First Lantern');
 		expect(clocktower.step('setup', 'bluffs').line).toBe('3 not in play, shown to the Demon');
 		expect(clocktower.step('setup', 'characters').faces?.cast.map((c) => c.id)).toContain('drunk');
@@ -128,7 +143,7 @@ describe('the pages of How it plays', () => {
 			'Who nominates': 'The living',
 			'Each player': '1 a day',
 			Nominated: 'Once a day',
-			'On phones': 'Players nominate'
+			'On their devices': 'Players nominate'
 		});
 		expect(clocktower.rows('day', 'vote')).toEqual({
 			How: 'One by one',

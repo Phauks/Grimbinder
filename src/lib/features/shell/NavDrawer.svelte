@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import NavAccount from '#lib/features/account/NavAccount.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import AppName from './AppName.svelte';
@@ -10,7 +11,7 @@
 <!-- The same destinations as the sidebar, sliding in from the left (phones and game screens).
      Headed with the app's logo, as the sidebar is; the nav keeps "Menu" as its label (2026-10-18). -->
 <Dialog bind:open={navDrawer.open} title={t('shell.appName')} size="side" closeButton={false}>
-	{#snippet heading()}<AppName />{/snippet}
+	{#snippet heading()}<AppName moment="menuOpens" />{/snippet}
 	{#snippet lead()}
 		<!-- Where the hamburger that opened it was, so the same spot closes it. -->
 		<IconButton
@@ -22,11 +23,15 @@
 	{/snippet}
 	<nav class="drawer-nav" aria-label={t('shell.navLabel')}>
 		<NavList onChoose={() => (navDrawer.open = false)} />
+		<NavAccount sheet onChoose={() => (navDrawer.open = false)} />
 	</nav>
 </Dialog>
 
 <style>
 	.drawer-nav {
-		margin-top: var(--space-4);
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		padding-top: var(--space-2);
 	}
 </style>

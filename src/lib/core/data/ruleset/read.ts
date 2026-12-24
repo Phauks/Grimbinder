@@ -9,6 +9,7 @@ import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { readCards } from '#lib/core/data/info-token-cards.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
+import { misdealt, MOST_PLAYERS, playerCounts } from './deal-counts.ts';
 import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
 import type { GamePart } from './parts/part.ts';
 import type { GameParts, Ruleset } from './types.ts';
@@ -151,30 +152,49 @@ export function checkDealing(game: Dealing, add: (key: string, message: string) 
 			add(`types[${i}].alignment`, `no alignment “${type.alignment}”`);
 		}
 	});
-	const { min, max } = game.setup;
+	const { min, max, counts } = game.setup;
 	if (min > max) add('setup.min', 'more than setup.max');
 	if (min < 1) add('setup.min', 'must be at least 1');
-	if (game.setup.kind !== 'table') return;
-	const { counts } = game.setup;
-	for (let players = min; players <= max; players++) {
-		const row = counts[players];
-		if (!row) {
-			add(`setup.counts.${players}`, 'missing');
-			// A file someone else wrote may name any `max`: past as many tables as the sheet has
-			// rows, one missing row says enough.
-			if (players - min >= Object.keys(counts).length) break;
-			continue;
+	// A file someone else wrote may name any `max`, and every player count is gone through.
+	if (max > MOST_PLAYERS) add('setup.max', `no more than ${MOST_PLAYERS}`);
+	else if (counts) checkCounts(game.setup, types, add);
+}
+
+/** Every type's rule can be worked out, and together they deal each player one character. */
+function checkCounts(
+	{ min, max, counts = {} }: GameParts['setup'],
+	types: ReadonlySet<string>,
+	add: (key: string, message: string) => void
+): void {
+	const players = playerCounts({ min, max });
+	let rest: string | undefined;
+	let whole = true;
+	for (const [type, rule] of Object.entries(counts)) {
+		const path = `setup.counts.${type}`;
+		if (!types.has(type)) add(path, 'not one of the types');
+		if (rule.kind === 'rest') {
+			if (rest) add(path, `only one type is everyone else, and “${rest}” is`);
+			else rest = type;
 		}
-		const total = Object.values(row).reduce((sum, n) => sum + n, 0);
-		if (total !== players) {
-			add(`setup.counts.${players}`, `deals ${total} characters to ${players} players`);
-		}
+		if (rule.kind === 'range' && rule.min > rule.max) add(`${path}.min`, 'more than max');
+		if (rule.kind !== 'each') continue;
+		// One missing number says enough: the rest are most likely missing too.
+		const missing = players.find((n) => rule.counts[n] === undefined);
+		if (missing === undefined) continue;
+		add(`${path}.counts.${missing}`, 'missing');
+		whole = false;
 	}
-	for (const [players, row] of Object.entries(counts)) {
-		for (const type of Object.keys(row)) {
-			if (!types.has(type)) add(`setup.counts.${players}.${type}`, 'not one of the types');
-		}
-	}
+	const wrong = whole ? misdealt({ min, max, counts }) : undefined;
+	if (wrong) add('setup.counts', `deals ${wrong.dealt} characters to ${wrong.players} players`);
+}
+
+/** A game the app deals itself, with nobody to pick a count within a range. */
+export function checkNoPicks(
+	{ counts = {} }: GameParts['setup'],
+	add: (key: string, message: string) => void
+): void {
+	for (const [type, rule] of Object.entries(counts))
+		if (rule.kind === 'range') add(`setup.counts.${type}.kind`, 'the app deals, so no one picks');
 }
 
 export type GameRead = { ok: true; ruleset: Ruleset } | { ok: false; issues: readonly string[] };
@@ -210,7 +230,7 @@ export function readGame(raw: unknown): GameRead {
 /** What every game's file starts with, whichever way it is played. */
 export type GameHeader = Pick<
 	Ruleset,
-	'id' | 'name' | 'version' | 'source' | 'about' | 'categories'
+	'id' | 'name' | 'version' | 'fitsFrom' | 'source' | 'about' | 'categories'
 >;
 
 /** A game file's header, undefined on a problem, and the `rest` of it: its parts. */
@@ -219,8 +239,15 @@ export function readHeader(
 	issues: Issues
 ): { header: GameHeader | undefined; rest: Record<string, unknown> } {
 	const before = issues.list.length;
-	const { id, name, version, source, about, categories, ...rest } = raw;
-	const top = { id, name, version, source, ...(about === undefined ? {} : { about }) };
+	const { id, name, version, fitsFrom, source, about, categories, ...rest } = raw;
+	const top = {
+		id,
+		name,
+		version,
+		...(fitsFrom === undefined ? {} : { fitsFrom }),
+		source,
+		...(about === undefined ? {} : { about })
+	};
 	for (const [key, value] of Object.entries({ id, name, source })) {
 		// A game of one's own may have no page for its rules: its source is empty.
 		if (typeof value !== 'string' || (!value && key !== 'source')) {
@@ -233,6 +260,7 @@ export function readHeader(
 	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
 		issues.add('version', version === undefined ? 'missing' : 'expected a whole number from 1');
 	}
+	checkFitsFrom(raw, issues);
 	if (typeof id === 'string' && !/^[a-z0-9-]+$/.test(id)) {
 		issues.add('id', 'must be lower-case letters, digits and dashes');
 	}
@@ -242,6 +270,16 @@ export function readHeader(
 			? { ...(top as Omit<GameHeader, 'categories'>), categories: listed }
 			: undefined;
 	return { header, rest };
+}
+
+/** A game's `fitsFrom`, when it has one: one of its versions so far. */
+export function checkFitsFrom(raw: Record<string, unknown>, issues: Issues): void {
+	const { version, fitsFrom } = raw;
+	if (fitsFrom === undefined) return;
+	if (typeof fitsFrom !== 'number' || !Number.isInteger(fitsFrom) || fitsFrom < 1)
+		issues.add('fitsFrom', 'expected a whole number from 1');
+	else if (typeof version === 'number' && fitsFrom > version)
+		issues.add('fitsFrom', 'can’t be above the game’s version');
 }
 
 /**

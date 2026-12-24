@@ -12,6 +12,7 @@ import {
 	type PaymentsRefund,
 	type PaymentsStatus
 } from '../src/lib/core/payments/payments-api.ts';
+import { NEW_PASSWORD } from './sign-in.ts';
 
 // Paid subscriptions (worker/payments/), bought from the practice provider, which only a local
 // server runs (`PAYMENT_PROVIDER` in playwright.config.ts). Checked through the API: there is
@@ -25,7 +26,12 @@ async function newAccount(request: APIRequestContext, headers: Record<string, st
 	const { preview } = (await start.json()) as { preview: { code: string } };
 	const verify = await request.post('/api/auth/verify', {
 		headers,
-		data: { email, code: preview.code, acceptPrivacy: PRIVACY_VERSION }
+		data: {
+			email,
+			code: preview.code,
+			password: NEW_PASSWORD,
+			acceptPrivacy: PRIVACY_VERSION
+		}
 	});
 	expect(verify.ok()).toBe(true);
 }
@@ -55,9 +61,11 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 		subscription: null
 	});
 
-	// Only our own pages can buy, and only what is on sale.
+	// Only people who said they are 18 or over can buy, from our own pages, what is on sale.
 	const buy = (plan: string, headers = json) =>
 		session.post(CHECKOUT_API, { headers, data: { plan } });
+	expect((await buy('monthly')).status()).toBe(403);
+	await session.put('/api/account/adult', { headers: json, data: { adult: true } });
 	expect((await buy('monthly', { ...json, Origin: 'https://example.com' })).status()).toBe(403);
 	expect((await buy('golden')).status()).toBe(400);
 	const bought = await buy('monthly');
@@ -121,6 +129,7 @@ test('an account ends its plan and gets its money back @data-check', async ({
 
 	expect((await session.get(REFUND_API)).status()).toBe(401);
 	await newAccount(session, headers);
+	await session.put('/api/account/adult', { headers, data: { adult: true } });
 	expect((await session.get(REFUND_API)).status()).toBe(404);
 	expect((await giveBack(0)).status()).toBe(404);
 	const bought = await session.post(CHECKOUT_API, {

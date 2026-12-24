@@ -14,6 +14,11 @@ import ElectionPiece from './elections/ElectionPiece.svelte';
 import { electionSections, sectionOf as electionSectionOf } from './elections/election-sections.ts';
 import NightPiece from './one-night/NightPiece.svelte';
 import { nightSections, sectionOf as nightSectionOf } from './one-night/night-sections.ts';
+import { isRoundKind } from './rounds/round-games.ts';
+import { roundSections, sectionOf as roundSectionOf } from './rounds/round-sections.ts';
+import RoundPiece from './rounds/RoundPiece.svelte';
+import WordPiece from './word-games/WordPiece.svelte';
+import { sectionOf as wordSectionOf, wordSections } from './word-games/word-sections.ts';
 import type { TableKind } from './table/table-kinds.ts';
 import GameCardsPiece from './contents/GameCardsPiece.svelte';
 import GameCharactersPiece from './contents/GameCharactersPiece.svelte';
@@ -68,9 +73,11 @@ export interface DesignerPiece {
 const PART_ICONS: Record<string, IconSlot> = {
 	terms: 'pen',
 	host: 'players',
+	narrator: 'sound',
 	types: 'tag',
 	alignments: 'alignment',
 	setup: 'deal',
+	latePlayers: 'latePlayer',
 	scripts: 'deal',
 	day: 'day',
 	nominations: 'nominator',
@@ -123,7 +130,13 @@ function partSections(
 /** The section of a game the app runs that shows each of its file's problems. */
 const SECTION_OF: Record<TableKind['id'], (path: string) => string | undefined> = {
 	election: electionSectionOf,
-	'one-night': nightSectionOf
+	'one-night': nightSectionOf,
+	word: wordSectionOf,
+	ask: roundSectionOf,
+	place: roundSectionOf,
+	quick: roundSectionOf,
+	bluff: roundSectionOf,
+	rooms: (path) => roundSectionOf(path, 'rooms')
 };
 
 /** The problems with a game the app runs that none of its own sections shows. */
@@ -223,6 +236,20 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		heading: (d) => (d.tableKind?.id === 'one-night' ? t('modes.builder.parts.game') : undefined),
 		sections: (d) => (d.tableKind?.id === 'one-night' ? nightSections(d) : []),
 		component: NightPiece
+	},
+	{
+		id: 'word',
+		heading: (d) => (d.tableKind?.id === 'word' ? t('modes.builder.parts.game') : undefined),
+		sections: (d) => (d.tableKind?.id === 'word' ? wordSections(d) : []),
+		component: WordPiece
+	},
+	{
+		// The games played a round at a time: of questions, places, quick guesses, made-up answers or two
+		// rooms.
+		id: 'round',
+		heading: (d) => (isRoundKind(d.tableKind?.id) ? t('modes.builder.parts.game') : undefined),
+		sections: (d) => (isRoundKind(d.tableKind?.id) ? roundSections(d, d.tableKind.id) : []),
+		component: RoundPiece
 	},
 	{
 		id: 'game',

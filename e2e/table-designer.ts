@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { pickOption } from './new-game.ts';
 
-/** A new game played one of the app's own ways, started from one of its games. */
+/** A new game played one of the app's own ways, started from one of its plain games. */
 export async function openDesigner(page: Page, way: string, startFrom: string): Promise<void> {
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
@@ -16,13 +16,14 @@ export async function openDesigner(page: Page, way: string, startFrom: string): 
 	if ((await start.textContent())?.trim() !== startFrom) await pickOption(page, start, startFrom);
 }
 
-/** The Output tab's problems and JSON, back on the editor after. */
+/** The Output tab's problems and JSON, back on the settings after. */
 export async function readJson(page: Page): Promise<string> {
 	const output = page.getByRole('tab', { name: /^Output/ });
 	await output.tap();
 	const text = (await page.getByTestId('mode-builder-json').textContent()) ?? '';
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
-	const edit = page.getByRole('tab', { name: 'Edit', exact: true });
-	if (await edit.isVisible()) await edit.tap();
+	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
+	// Narrow screens have the settings under a tab of their own.
+	const settings = page.getByRole('tab', { name: 'Settings', exact: true });
+	if (await settings.isVisible()) await settings.tap();
 	return text;
 }

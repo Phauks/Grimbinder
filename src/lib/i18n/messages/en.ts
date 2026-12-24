@@ -32,7 +32,9 @@ import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
+import { helper } from '#lib/i18n/messages/en/helper.ts';
 import { plans } from '#lib/i18n/messages/en/plans.ts';
+import { about } from '#lib/i18n/messages/en/about.ts';
 import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
 import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
@@ -40,14 +42,22 @@ import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
 import { nominationVote } from '#lib/i18n/messages/en/nomination-vote.ts';
+import { none } from '#lib/i18n/messages/en/none.ts';
 import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
 import { gameFlow } from '#lib/i18n/messages/en/game-flow.ts';
 import { nightDesigner } from '#lib/i18n/messages/en/night-designer.ts';
+import { wordDesigner } from '#lib/i18n/messages/en/word-designer.ts';
+import { roundDesigner } from '#lib/i18n/messages/en/round-designer.ts';
+import { roundPages } from '#lib/i18n/messages/en/round-pages.ts';
+import { roomsDesigner } from '#lib/i18n/messages/en/rooms-designer.ts';
+import { roundTests } from '#lib/i18n/messages/en/round-tests.ts';
+import { dealDesigner } from '#lib/i18n/messages/en/deal-designer.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
+import { forum } from '#lib/i18n/messages/en/forum.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
@@ -97,6 +107,7 @@ export const en = {
 	...friends,
 	...groups,
 	...messages,
+	...forum,
 	...joinRules,
 	...scriptBuilder,
 	...characterBuilder,
@@ -104,7 +115,9 @@ export const en = {
 	...savant,
 	...storytellers,
 	...lab,
+	...about,
 	...faq,
+	...helper,
 	...plans,
 	...showcase,
 	...publicGames,
@@ -114,9 +127,16 @@ export const en = {
 	...electionDesigner,
 	...gameFlow,
 	...nightDesigner,
+	...wordDesigner,
+	...roundDesigner,
+	...roundPages,
+	...roomsDesigner,
+	...roundTests,
+	...dealDesigner,
 	...tableDesigner,
 	...elections,
 	...nominationVote,
+	...none,
 	...narrator,
 	...voice,
 	...workshop,

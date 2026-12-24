@@ -37,10 +37,34 @@ describe('reading a game file', () => {
 		).toEqual(['extra: unknown part', 'terms: missing', 'day.votes: unknown value "shouted"']);
 	});
 
+	it('reads the oldest version whose files still fit, one of its versions so far', () => {
+		const read = readGame({ ...werewolf, version: 3, fitsFrom: 2 });
+		expect(read.ok && read.ruleset.fitsFrom).toBe(2);
+		expect(problems({ ...werewolf, version: 3, fitsFrom: 4 })).toEqual([
+			'fitsFrom: can’t be above the game’s version'
+		]);
+		expect(problems({ ...werewolf, fitsFrom: 'all' })).toEqual([
+			'fitsFrom: expected a whole number from 1'
+		]);
+	});
+
+	it('reads how the app paces the night, parts of a second too, or its usual pauses', () => {
+		const narrator = { comma: 0.8, colon: 0.5, sentence: 1.25, line: 2, act: 30 };
+		const pauses = [{ line: 'Night falls. Everyone, close your eyes.', phrase: 1, seconds: 2 }];
+		const read = readGame({ ...werewolf, narrator: { ...narrator, pauses } });
+		expect(read.ok && read.ruleset.narrator).toEqual({ ...narrator, pauses });
+		const usual = readGame(werewolf);
+		expect(usual.ok && usual.ruleset.narrator).toEqual(GAME_PARTS.narrator.fallback);
+		expect(problems({ ...werewolf, narrator: { ...narrator, comma: 9, act: 'long' } })).toEqual([
+			'narrator.comma: expected 0 to 5 seconds, got 9',
+			'narrator.act: expected number, got string'
+		]);
+	});
+
 	it('plays an optional part the file leaves out as the engine default, which does nothing', () => {
 		const read = readGame(without(werewolf, 'setup', 'day', 'death', 'night'));
 		if (!read.ok) throw new Error(read.issues.join('\n'));
-		expect(read.ruleset.setup).toEqual({ kind: 'free', min: 1, max: 20 });
+		expect(read.ruleset.setup).toEqual({ min: 1, max: 20 });
 		expect(read.ruleset.day).toEqual(GAME_PARTS.day.fallback);
 		expect(read.ruleset.day).toEqual({ kind: 'none' });
 		expect(read.ruleset.death).toEqual({ reveal: 'none', speak: true, vote: 'none' });
@@ -118,11 +142,11 @@ describe('reading a game file', () => {
 		];
 		const setup = {
 			...werewolf.setup,
-			counts: { ...werewolf.setup.counts, '6': { villager: 4, werewolf: 1 } }
+			counts: { villager: { kind: 'same', count: 4 }, werewolf: { kind: 'same', count: 1 } }
 		};
 		expect(problems({ ...werewolf, types, setup })).toEqual([
 			'types[2].alignment: no alignment “pack”',
-			'setup.counts.6: deals 5 characters to 6 players'
+			'setup.counts: deals 5 characters to 6 players'
 		]);
 	});
 

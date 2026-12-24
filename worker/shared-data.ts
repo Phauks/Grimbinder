@@ -19,7 +19,8 @@ import type {
 	MessageAction,
 	MessagesResponse
 } from '../src/lib/features/messages/messages-protocol.ts';
-import type { AccountDevices, MessagesAnswer, NewLine, Tell } from './messages/messages.ts';
+import type { MessagesAnswer, Tell } from './messages/messages.ts';
+import type { AccountDevices, NewLine } from './messages/push.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =
@@ -34,7 +35,8 @@ export type DataKind =
 	| 'ledger'
 	| 'workshop'
 	| 'schedule'
-	| 'schedule-list';
+	| 'schedule-list'
+	| 'forum';
 
 /** One method call on one shared object. */
 export interface DataCall {
@@ -72,6 +74,8 @@ export interface DataBinding {
 	forgetMessages(account: string): Promise<void>;
 	/** The words of a message `account` can read, for a report of it. */
 	messageSeenBy(account: string, chat: string, line: string): Promise<string | undefined>;
+	/** Who wrote it; missing from an older data Worker. */
+	messageAuthor(chat: string, line: string): Promise<string | undefined>;
 	/** Deletes a reported message; who to tell. */
 	takeDownMessage(chat: string, line: string): Promise<Tell>;
 	leaveGroupChat(code: string, account: string): Promise<void>;

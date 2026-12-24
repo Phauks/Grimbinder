@@ -26,10 +26,8 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import { imagePdf } from '#lib/core/print/image-pdf.ts';
 	import { downloadBlob, fileNameFor } from '#lib/ui/download.ts';
 	import { screenshot } from '#lib/ui/screenshot.ts';
-	import { textRuns } from '#lib/ui/text-runs.ts';
 
 	/**
 	 * Print opens the ways to print a script (Trevor, 2026-10-19: routes 1, 3 and 4 of
@@ -49,9 +47,19 @@
 		rules?: readonly PublicRule[];
 		/** What Share links to, which the sheet's QR code opens too (M56); else the script itself. */
 		share?: Shareable;
+		/** False leaves out the button, for a screen opened from elsewhere (`open`: a Library item's ⋯). */
+		button?: boolean;
 	}
 
-	let { script, version, sourcePrints = [], labelled = false, rules = [], share }: Props = $props();
+	let {
+		script,
+		version,
+		sourcePrints = [],
+		labelled = false,
+		rules = [],
+		share,
+		button = true
+	}: Props = $props();
 	let choosing = $state(false);
 	let printing = $state(false);
 	/** The off-screen sheet is being pictured for a PDF, so it must be visible to the copy. */
@@ -80,7 +88,7 @@
 		if (from === script) qrLink = link ?? null;
 	}
 
-	function choose() {
+	export function open() {
 		if (!script) return;
 		choosing = true;
 		qrMade = makeQrLink(script);
@@ -192,6 +200,11 @@
 		const author = script.meta.author;
 		try {
 			await draw();
+			// What writes the file downloads with the first one: a game opens without it.
+			const [{ imagePdf }, { textRuns }] = await Promise.all([
+				import('#lib/core/print/image-pdf.ts'),
+				import('#lib/ui/text-runs.ts')
+			]);
 			capturing = true;
 			await tick();
 			const sides = [
@@ -232,10 +245,10 @@
 	}
 </script>
 
-{#if labelled}
-	<Button icon="print" onclick={choose} disabled={!script}>{t('player.print')}</Button>
+{#if !button}<!-- opened from elsewhere -->{:else if labelled}
+	<Button icon="print" onclick={open} disabled={!script}>{t('player.print')}</Button>
 {:else}
-	<IconButton icon="print" label={t('player.print')} onclick={choose} disabled={!script} />
+	<IconButton icon="print" label={t('player.print')} onclick={open} disabled={!script} />
 {/if}
 
 <Dialog bind:open={choosing} title={t('player.print')}>

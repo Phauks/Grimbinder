@@ -17,6 +17,7 @@ import type {
 	PaymentsRefund,
 	PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
+import { AGES } from '../../src/lib/core/ages.ts';
 import { mayAskToCover } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
 import { quoteFor, refundAndEnd } from '../../src/lib/core/payments/refunds.ts';
@@ -28,7 +29,8 @@ import {
 	type KeptSubscription
 } from '../../src/lib/core/payments/subscriptions.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
-import { userStub, type AccountEnv } from '../account/objects.ts';
+import { proveFirst } from '../account/confirm-routes.ts';
+import { isAdult, userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { noStore, text } from '../http.ts';
 import { onSale, paymentProviders, type PaymentEnv } from './providers.ts';
@@ -38,7 +40,7 @@ export type PaymentRoutesEnv = AccountEnv & PaymentEnv & { PAYMENT_STARTS?: Rate
 /** More than any provider's notice; Stripe's are a few KB. */
 const MAX_NOTICE_BYTES = 256_000;
 
-const NO_COVERING = 'Covering the fees is not offered for this plan.';
+const NO_COVERING = 'You can’t cover the fees on this plan.';
 
 const NO_SUBSCRIPTION = 'This account has no subscription.';
 
@@ -65,7 +67,7 @@ export async function handlePayments(
 	} catch (error) {
 		// A provider that gets an error sends its notice again later.
 		console.error('payments:', error);
-		return text('Payments are not answering. Try again in a minute.', 502);
+		return text('We couldn’t reach the payment company. Try again in a minute.', 502);
 	}
 }
 
@@ -139,13 +141,17 @@ async function handleAccountPayments(
 		const order = await readBody(request);
 		const plan = order?.plan;
 		if (typeof plan !== 'string' || !selling?.plans.includes(plan)) {
-			return text('This plan is not on sale.', 400);
+			return text('This plan isn’t on sale.', 400);
+		}
+		// Trevor's pick (2026-12-22), and the app asks before it gets here (core/ages.ts).
+		if (!(await isAdult(env, auth.userId))) {
+			return text(`Pro is for people ${AGES.pro} or over.`, 403);
 		}
 		// Only ever from a clear yes: anything else buys the plain price.
 		const coversFees = order?.coversFees === true;
 		if (coversFees && !(await covering(selling, plan))) return text(NO_COVERING, 400);
 		if (env.PAYMENT_STARTS && !(await env.PAYMENT_STARTS.limit({ key: auth.userId })).success) {
-			return text('Too many tries. Wait a minute and try again.', 429);
+			return text('Too many attempts. Wait a minute, then try again.', 429);
 		}
 		const mine = await currentSubscriptions(providers, user, now);
 		if (mine.some((each) => pays(each, now))) {
@@ -175,13 +181,16 @@ async function handleAccountPayments(
 	}
 	if (path === REFUND_API) {
 		const back = (await readBody(request))?.back;
-		if (typeof back !== 'number') return text('Say how much comes back.', 400);
+		if (typeof back !== 'number') return text('Say how much to refund.', 400);
 		const it = await paying();
 		if (!it) return text(NO_SUBSCRIPTION, 404);
 		const done = await refundAndEnd(it.provider, it.subscription, user, back, now);
-		return done ? status() : text('The amount has changed. Look at it again.', 409);
+		return done ? status() : text('The amount has changed. Check it again.', 409);
 	}
 	if (path === MANAGE_API) {
+		// Cards, receipts and the billing address are for the account's owner alone.
+		const first = proveFirst(auth);
+		if (first) return first;
 		const newest = newestOf(await currentSubscriptions(providers, user, now), now);
 		const provider = providers.find(({ id }) => id === newest?.provider);
 		if (!newest?.customerId || !provider?.managePage) return text('Nothing to manage.', 404);

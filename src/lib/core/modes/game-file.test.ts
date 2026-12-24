@@ -48,7 +48,7 @@ describe('a game of one’s own', () => {
 		const noSetup = { terms: parts.terms, types: parts.types, alignments: parts.alignments };
 		const read = parseGame({ ...header, version: 1, game: noSetup });
 		if (!read.ok) throw new Error(read.issues.join('\n'));
-		expect(read.game.game.setup).toEqual({ kind: 'free', min: 1, max: 20 });
+		expect(read.game.game.setup).toEqual({ min: 1, max: 20 });
 		expect(read.game.game.day).toEqual({ kind: 'none' });
 		expect(read.game.game.death.vote).toBe('none');
 	});
@@ -66,6 +66,16 @@ describe('a game of one’s own', () => {
 				categories: ['Party games']
 			})
 		).toMatchObject({ ok: false, issues: ['categories: only a game of its own has categories'] });
+	});
+
+	it('keeps the oldest version whose modes still fit, and refuses one above its own', () => {
+		const read = parseGame({ ...header, version: 3, fitsFrom: 2, game: parts });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(gameFileRuleset(read.game).fitsFrom).toBe(2);
+		expect(parseGame({ ...header, version: 3, fitsFrom: 4, game: parts })).toEqual({
+			ok: false,
+			issues: ['fitsFrom: can’t be above the game’s version']
+		});
 	});
 
 	it('lists each required part it leaves out, and needs a version', () => {

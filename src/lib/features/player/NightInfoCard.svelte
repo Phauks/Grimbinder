@@ -12,6 +12,7 @@
 	import { showsMadeFont } from '#lib/ui/preferences.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ReadAloudButton from '#lib/ui/primitives/ReadAloudButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 	import BoardCard from './BoardCard.svelte';
@@ -49,6 +50,7 @@
 		box = $bindable()
 	}: Props = $props();
 
+	let cardEl = $state<HTMLElement>();
 	const source = $derived(info.from ? characterOf(info.from) : undefined);
 	const fontOf = (font: FontId | undefined) =>
 		font && FONT_IDS.includes(font) && showsMadeFont(preferences.current, 'heading')
@@ -82,8 +84,13 @@
 				character={source}
 			/>{:else}<span>{t('day.storyteller')}</span>{/if}
 	{/snippet}
+	{#snippet corner()}<ReadAloudButton
+			target={cardEl}
+			subject={JSON.stringify(info)}
+			secret
+		/>{/snippet}
 	{#if info.kind === 'ask'}
-		<div class="card">
+		<div class="card" bind:this={cardEl}>
 			<strong class="title">{t('show.send.choosePlayers', { count: info.count })}</strong>
 			<span class="players">
 				{#each Array.from({ length: info.count }, (_, i) => picked[i]) as seatId, i (i)}
@@ -104,7 +111,7 @@
 			>
 		</div>
 	{:else}
-		<div class="cards">
+		<div class="cards" bind:this={cardEl}>
 			{#each info.cards as card, i (i)}
 				<div class="card" data-nowrap={card.nowrap} style={fontStyle(card.font)}>
 					{#if card.title}<strong class="title"><InfoTokenText text={card.title} /></strong>{/if}

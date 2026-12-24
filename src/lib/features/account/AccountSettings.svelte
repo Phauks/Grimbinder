@@ -9,10 +9,13 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
+	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import SubscriptionCard from '#lib/features/plans/SubscriptionCard.svelte';
 	import HandOverList from '#lib/features/workshop/HandOverList.svelte';
 	import TeamCard from '#lib/features/workshop/TeamCard.svelte';
@@ -24,7 +27,10 @@
 	} from '#lib/features/workshop/workshop-publish.svelte.ts';
 	import { accountApi } from './account-api.ts';
 	import AdultRow from './AdultRow.svelte';
+	import SecondStepRow from './SecondStepRow.svelte';
+	import { withIdentity } from './identity.svelte.ts';
 	import { account } from './account.svelte.ts';
+	import { deviceAccounts } from './device-accounts.ts';
 	import { readSignInHash, type DeviceSession } from './account-protocol.ts';
 	import ChangeEmailDialog from './ChangeEmailDialog.svelte';
 	import { exportFileName } from './export-file.ts';
@@ -35,7 +41,6 @@
 	// scripts to the profile, which this module does when the user changes.
 	import './profile-scripts.svelte.ts';
 	import SignInPanel from './SignInPanel.svelte';
-	import PrivacyConsent from './PrivacyConsent.svelte';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
 	import { startAccount } from './start.ts';
 	import UsernameDialog from './UsernameDialog.svelte';
@@ -75,7 +80,7 @@
 		withPrivacyConsent((accepted) => accountApi.verifyLink(link.email, link.token, accepted))
 			.then((info) => {
 				account.signedIn(info);
-				toast(t('account.signIn.done', { email: link.email }));
+				toast(t('account.signIn.done', { email: shownEmail(link.email) }));
 			})
 			.catch((e) => {
 				linkError = t('account.signIn.linkFailed', {
@@ -128,9 +133,18 @@
 
 	// This device's own row signs out here: there is no app header with an account card any more
 	// (2026-10-22).
+	let nextAccount = $state('');
+	let confirmSignOut = $state(false);
 	const signOutHere = () =>
 		act(async () => {
-			await account.signOut();
+			// Another account comes into use then, which is said first (Trevor, 2026-12-23).
+			const next = account.others > 0 && (await deviceAccounts.list()).find((one) => !one.inUse);
+			if (next) {
+				nextAccount = next.username ?? shownEmail(next.email);
+				confirmSignOut = true;
+				return;
+			}
+			await deviceAccounts.signOut();
 			toast(t('account.signedOut'));
 		});
 
@@ -220,110 +234,136 @@
 
 	const deleteAccount = () =>
 		act(async () => {
+			// Before anything is handed over, which stays done if the delete is then refused.
+			await withIdentity(accountApi.checkConfirmed);
 			// First, so an item that can't be handed over stops the delete rather than going with it.
 			for (const [id, name] of Object.entries(handOvers)) {
 				await changePeople(id, { action: 'hand-over', name });
 				handOvers = Object.fromEntries(Object.entries(handOvers).filter(([other]) => other !== id));
 			}
-			await accountApi.deleteAccount();
+			await withIdentity(accountApi.deleteAccount);
 			confirmDelete = false;
-			account.forget();
+			await deviceAccounts.forget();
+			const next = account.others > 0 ? (await deviceAccounts.list())[0] : undefined;
+			if (next) await deviceAccounts.switchTo(next.id);
 			toast(t('account.data.deleted'));
 		});
 </script>
+
+<ConfirmDialog
+	bind:open={confirmSignOut}
+	title={t('account.switch.signOutTitle', {
+		name: account.user ? (account.user.username ?? shownEmail(account.user.email)) : ''
+	})}
+	description={t('account.switch.next', { name: nextAccount })}
+	onConfirm={() => act(() => deviceAccounts.signOut())}
+>
+	<Button
+		variant="quiet"
+		icon="signOut"
+		onclick={() =>
+			act(async () => {
+				await deviceAccounts.signOutOfAll();
+				confirmSignOut = false;
+			})}
+		disabled={busy}>{t('account.switch.signOutOfAll')}</Button
+	>
+</ConfirmDialog>
 
 <!-- In the Profile's Account sheet (Trevor, 2026-12-18: Profile and Account on one page, A). -->
 <div class="account-settings" data-testid="account-settings">
 	<ErrorBoundary area="account">
 		{#if account.status === 'signed-in' && account.user}
-			<!-- Approved Dec 18 (A, with Trevor's edits): who is signed in with Sign out, then cards of
+			<!-- Approved Dec 18 (A, with Trevor's edits): who is signed in with Sign out, then a panel of
 			     rows like Settings, a pencil to change each, and Delete account on its own. -->
-			<div class="identity">
-				<div class="who">
-					<p class="name">{account.user.username ?? account.user.email}</p>
-					{#if account.user.username}<p class="muted">{account.user.email}</p>{/if}
-					<p class="muted small">
-						{t('account.you.sinceDate', { date: date(account.user.createdAt) })}
-					</p>
+			<Panel first bare={inSheet}>
+				<div class="identity">
+					<div class="who">
+						<p class="name">{account.user.username ?? shownEmail(account.user.email)}</p>
+						{#if account.user.username}<p class="muted">{shownEmail(account.user.email)}</p>{/if}
+						<p class="muted small">
+							{t('account.you.sinceDate', { date: date(account.user.createdAt) })}
+						</p>
+					</div>
+					<Button variant="quiet" icon="signOut" onclick={signOutHere} disabled={busy}
+						>{t('account.signOut')}</Button
+					>
 				</div>
-				<Button variant="quiet" icon="signOut" onclick={signOutHere} disabled={busy}
-					>{t('account.signOut')}</Button
-				>
-			</div>
-			<div class="columns">
-				<div class="column">
-					{#if PLANS_OPEN || account.admin}<SubscriptionCard />{/if}
-					<PageSection title={t('account.you.signingIn')} card>
-						<div class="rows">
-							<SettingRow
-								label={t('account.you.username')}
-								description={account.user.username ?? t('common.none')}
-								descriptionTestid="account-username"
-							>
-								{#snippet control()}<IconButton
-										icon="edit"
-										label={t('account.username.title')}
-										onclick={() => (editUsername = true)}
-										disabled={busy}
-									/>{/snippet}
-							</SettingRow>
-							<SettingRow
-								label={t('account.you.email')}
-								description={account.user.email}
-								descriptionTestid="account-email"
-							>
-								{#snippet control()}<IconButton
-										icon="edit"
-										label={t('account.changeEmail.title')}
-										onclick={() => (editEmail = true)}
-										disabled={busy || account.delivery === 'unavailable'}
-									/>{/snippet}
-							</SettingRow>
-							<SettingRow
-								label={t('account.you.password')}
-								description={account.user.hasPassword
-									? t('account.you.passwordSet')
-									: t('common.none')}
-								descriptionTestid="account-password"
-							>
-								{#snippet control()}<IconButton
-										icon="edit"
-										label={t('account.password.title')}
-										onclick={() => (editPassword = true)}
-										disabled={busy}
-									/>{/snippet}
-							</SettingRow>
-							<SettingRow
-								label={t('account.you.id')}
-								description={account.user.id}
-								descriptionTestid="account-id"
-							>
-								{#snippet control()}<IconButton
-										icon="copy"
-										label={t('account.you.copyId')}
-										onclick={() =>
-											account.user &&
-											copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
-									/>{/snippet}
-							</SettingRow>
-							<AdultRow user={account.user} />
-							<!-- Set by admins in the reports inbox, not here. Every account reads reports from
-							     here (Trevor, 2026-10-19); admins also have them in the menu. -->
-							<SettingRow
-								label={t('account.you.type')}
-								description={account.admin ? t('account.you.typeAdmin') : t('account.you.typeUser')}
-								descriptionTestid="account-type"
-							>
-								{#snippet control()}<IconButton
-										icon="report"
-										label={t('shell.navReports')}
-										onclick={() => goto(resolve('/reports'))}
-									/>{/snippet}
-							</SettingRow>
-						</div>
-					</PageSection>
-				</div>
-				<div class="column">
+				{#if PLANS_OPEN || account.admin}<SubscriptionCard />{/if}
+				<PageSection title={t('account.you.signingIn')} card>
+					<div class="rows">
+						<SettingRow
+							label={t('account.you.username')}
+							description={account.user.username ?? t('common.none')}
+							descriptionTestid="account-username"
+						>
+							{#snippet control()}<IconButton
+									icon="edit"
+									label={t('account.username.title')}
+									onclick={() => (editUsername = true)}
+									disabled={busy}
+								/>{/snippet}
+						</SettingRow>
+						<SettingRow
+							label={t('account.you.email')}
+							description={shownEmail(account.user.email)}
+							descriptionTestid="account-email"
+						>
+							{#snippet control()}<IconButton
+									icon="edit"
+									label={t('account.changeEmail.title')}
+									onclick={() => (editEmail = true)}
+									disabled={busy || account.delivery === 'unavailable'}
+								/>{/snippet}
+						</SettingRow>
+						<SettingRow
+							label={t('account.you.password')}
+							description={account.user.hasPassword
+								? t('account.you.passwordSet')
+								: t('common.none')}
+							descriptionTestid="account-password"
+						>
+							{#snippet control()}<IconButton
+									icon="edit"
+									label={t('account.password.title')}
+									onclick={() => (editPassword = true)}
+									disabled={busy}
+								/>{/snippet}
+						</SettingRow>
+						<SettingRow
+							label={t('account.you.id')}
+							description={account.user.id}
+							descriptionTestid="account-id"
+						>
+							{#snippet control()}<IconButton
+									icon="copy"
+									label={t('account.you.copyId')}
+									onclick={() =>
+										account.user &&
+										copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
+								/>{/snippet}
+						</SettingRow>
+						<AdultRow user={account.user} />
+						{#if account.secondStep}<SecondStepRow step={account.secondStep} />{/if}
+						<!-- Set by admins in the reports inbox, not here. Every account reads reports from
+						     here (Trevor, 2026-10-19); admins also have them in the menu. -->
+						<SettingRow
+							label={t('account.you.type')}
+							description={accountType({
+								admin: account.admin || account.secondStep !== undefined,
+								pro: account.pro
+							})}
+							descriptionTestid="account-type"
+						>
+							{#snippet control()}<IconButton
+									icon="report"
+									label={t('shell.navReports')}
+									onclick={() => goto(resolve('/reports'))}
+								/>{/snippet}
+						</SettingRow>
+					</div>
+				</PageSection>
+				{#snippet second()}
 					<PageSection title={t('account.devices.title')} card>
 						{#snippet aside()}
 							<Button
@@ -428,16 +468,14 @@
 							>
 						</div>
 					</PageSection>
-				</div>
-			</div>
+				{/snippet}
+			</Panel>
 		{:else}
 			<!-- In the sheet the sheet's frame is the card; on the page the form brings its own. -->
 			<SignInPanel notice={linkError} bare={inSheet} />
 		{/if}
 	</ErrorBoundary>
 </div>
-
-<PrivacyConsent />
 
 <ConfirmDialog
 	bind:open={confirmImport}
@@ -494,10 +532,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-3);
-		padding: var(--space-3) var(--space-4);
-		border: var(--card-border);
-		border-radius: var(--card-radius);
-		background: var(--card-background);
+		padding: var(--space-3) var(--panel-inset);
 	}
 	.identity :global(.button) {
 		flex-shrink: 0;
@@ -516,20 +551,6 @@
 	}
 	.small {
 		font-size: 0.9em;
-	}
-	/* Side by side once there is room for two cards (the /account page on a computer); one
-	   column in the Profile's sheet. */
-	.columns,
-	.column {
-		display: grid;
-		gap: var(--space-4);
-		align-items: start;
-		min-inline-size: 0;
-	}
-	@container (min-width: 60rem) {
-		.columns {
-			grid-template-columns: 1fr 1fr;
-		}
 	}
 	.rows {
 		display: grid;

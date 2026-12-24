@@ -102,6 +102,16 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await check.getByRole('button', { name: 'Deal again' }).tap();
 	await expect(phone.getByTestId('your-character')).toHaveCount(0);
 	const dealt = await has(2);
+	// Its X would leave with nobody shown theirs, so it asks first (Trevor, 2026-12-24).
+	const leave = page.getByRole('alertdialog', { name: 'Close without showing characters?' });
+	await check.getByRole('button', { name: 'Close' }).tap();
+	await leave.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(leave).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(leave).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(leave).toBeHidden();
+	await expect(check).toBeVisible();
 	// It says who has no phone before it leaves the board for the draw (Trevor, 2026-12-23: "it
 	// goes back to the draw screen. Not sure why"). Cancel or Escape goes on checking the deal.
 	const showAll = page.getByRole('button', { name: 'Show characters', exact: true });
@@ -124,7 +134,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	// to showcase the tokens to non-phone players"): the draw holds a tile with each name of a
 	// player with no phone, by name, and Alex's phone sees theirs on the phone.
 	await expect(page).toHaveURL(`${board}/draw`);
-	await expect(page.getByRole('heading', { name: 'No phone', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No device', exact: true })).toBeVisible();
 	const named = namedTiles(page);
 	await expect(named).toHaveCount(4);
 	const dealtNames = await named.evaluateAll((tiles) => tiles.map((t) => t.ariaLabel));
@@ -212,7 +222,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	const gaps = warning.getByTestId('roles-gap');
 	await expect(gaps).toHaveCount(4);
 	await expect(gaps.first()).toContainText('Seat 1');
-	await expect(gaps.first()).toContainText('No phone');
+	await expect(gaps.first()).toContainText('No device');
 	await expect(warning).not.toContainText('Alex');
 	await warning.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(toggle).toHaveAccessibleName('Show characters');

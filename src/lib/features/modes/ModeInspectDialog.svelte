@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import {
@@ -79,7 +80,7 @@
 </script>
 
 <Dialog bind:open title={mode.name} size="full">
-	<div class="inspect" data-testid="mode-inspect-scroll">
+	<div class="inspect" {@attach moreGlow} data-testid="mode-inspect-scroll">
 		<!-- Each group under its own heading, each part its own card (Trevor, 2026-10-18: "hard
 			to tell what is associated with what"). -->
 		<section class="group" aria-labelledby="inspect-about-title">
@@ -131,7 +132,7 @@
 					</li>
 				{/each}
 				{#if shown.length === 0 && ruleParts.length === 0 && gameParts.length === 0}
-					<NoneState as="li" />
+					<NoneState as="li" icon="changes" text={t('none.changes')} />
 				{/if}
 			</ul>
 		</section>

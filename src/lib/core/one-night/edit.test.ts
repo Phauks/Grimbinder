@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rowAt } from '#lib/core/data/ruleset/deal-counts.ts';
 import { readNightParts, type NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import {
@@ -11,7 +12,6 @@ import {
 	handFor,
 	lookKind,
 	LOOKS,
-	startingParts,
 	teamUsed,
 	withAlone,
 	withCentre,
@@ -34,9 +34,10 @@ import {
 	withWays,
 	type ConditionKind
 } from './edit.ts';
+import { nightRules } from './rules.ts';
 
-const cards = startingParts('one-night');
-const dice = startingParts('cheese-thief');
+const cards = draftParts(nightRules('one-night'));
+const dice = draftParts(nightRules('cheese-thief'));
 
 function problems(game: NightParts): readonly string[] {
 	const issues = new Issues();
@@ -50,10 +51,10 @@ const wakeOf = (game: NightParts, role: string) =>
 	night(game).wakes.find((wake) => wake.role === role)!;
 const roleOf = (game: NightParts, id: string) => game.types.find((role) => role.id === id)!;
 const teamOf = (game: NightParts, id: string) => game.alignments.find((team) => team.id === id)!;
-const countsOf = (game: NightParts) => (game.setup.kind === 'table' ? game.setup.counts : {});
+const dealt = (game: NightParts, players: number) => rowAt(game.setup, players);
 
 describe('a draft', () => {
-	it('starts from one of the app’s games, whole', () => {
+	it('reads a game whole', () => {
 		expect(problems(cards)).toEqual([]);
 		expect(problems(dice)).toEqual([]);
 		expect(draftParts(cards)).toEqual(cards);
@@ -81,7 +82,7 @@ describe('a role taken out', () => {
 
 	it('leaves its seats to another role, never the one that takes', () => {
 		const game = withoutRole(dice, 'sleepyhead');
-		expect(countsOf(game)['5']).toEqual({ thief: 1, fallmouse: 4 });
+		expect(dealt(game, 5)).toEqual({ thief: 1, fallmouse: 4 });
 		expect(roleOf(game, 'fallmouse').optional).toBeUndefined();
 		expect(problems(game)).toEqual([]);
 	});
@@ -108,15 +109,15 @@ describe('dealing', () => {
 	it('deals a new count like the nearest one', () => {
 		const game = withPlayers(dice, 3, 9);
 		expect(problems(game)).toEqual([]);
-		expect(countsOf(game)['3']).toEqual({ thief: 1, sleepyhead: 2 });
-		expect(countsOf(game)['9']).toEqual({ thief: 1, sleepyhead: 8 });
+		expect(dealt(game, 3)).toEqual({ thief: 1, sleepyhead: 2 });
+		expect(dealt(game, 9)).toEqual({ thief: 1, sleepyhead: 8 });
 		expect(game.night.dice?.two).toEqual([3, 4]);
 		expect(game.night.dice?.followers?.at['9']).toEqual(dice.night.dice?.followers?.at['8']);
 	});
 
 	it('forgets the counts it no longer plays', () => {
 		const game = withPlayers(dice, 5, 6);
-		expect(Object.keys(countsOf(game))).toEqual(['5', '6']);
+		expect([4, 5, 6, 7].filter((n) => dealt(game, n))).toEqual([5, 6]);
 		expect(game.night.dice).not.toHaveProperty('two');
 		expect(Object.keys(game.night.dice?.followers?.at ?? {})).toEqual(['5', '6']);
 		expect(problems(game)).toEqual([]);
@@ -131,7 +132,7 @@ describe('dealing', () => {
 	});
 
 	it('plays cards at any count it has the cards for', () => {
-		expect(withPlayers(cards, 4, 8).setup).toEqual({ kind: 'free', min: 4, max: 8 });
+		expect(withPlayers(cards, 4, 8).setup).toEqual({ min: 4, max: 8 });
 	});
 });
 
@@ -202,11 +203,11 @@ describe('what a role does', () => {
 describe('a night of dice', () => {
 	it('gives the taker’s one seat to another role', () => {
 		const game = withTaker(dice, 'fallmouse');
-		expect(countsOf(game)['6']).toEqual({ fallmouse: 1, sleepyhead: 5 });
+		expect(dealt(game, 6)).toEqual({ fallmouse: 1, sleepyhead: 5 });
 		expect(roleOf(game, 'fallmouse').optional).toBeUndefined();
 		expect(problems(game)).toEqual([]);
 		const swapped = withTaker(dice, 'sleepyhead');
-		expect(countsOf(swapped)['6']).toEqual({ sleepyhead: 1, thief: 5 });
+		expect(dealt(swapped, 6)).toEqual({ sleepyhead: 1, thief: 5 });
 		expect(problems(swapped)).toEqual([]);
 	});
 

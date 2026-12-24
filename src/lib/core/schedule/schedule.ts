@@ -7,7 +7,12 @@
  * code reaches everyone going. A scheduled game is its own record, not a room: a room needs the
  * host's device, so it can't wait days ahead.
  */
-import { PUBLIC_TAGS, type PublicTag } from '#lib/core/sync/public-games.ts';
+import {
+	parsePlayers,
+	parseTags,
+	type PublicPlayers,
+	type PublicTag
+} from '#lib/core/sync/public-games.ts';
 
 /** `GET` your games; `POST` a new one. */
 export const SCHEDULE_API = '/api/scheduled';
@@ -17,7 +22,15 @@ export const SCHEDULE_GROUP_API = '/api/scheduled/group';
 export const SCHEDULE_PUBLIC_API = '/api/scheduled/public';
 
 /** What can be done to one game, each `POST` to its path. */
-export const SCHEDULE_ACTIONS = ['edit', 'cancel', 'going', 'host', 'open', 'here'] as const;
+export const SCHEDULE_ACTIONS = [
+	'edit',
+	'cancel',
+	'going',
+	'host',
+	'open',
+	'here',
+	'remind'
+] as const;
 export type ScheduleAction = (typeof SCHEDULE_ACTIONS)[number];
 
 /** A game's id: ten letters and digits, unguessable, so its link is how it is shared. */
@@ -48,6 +61,8 @@ export const MAX_SCHEDULE_GAMES = 6;
 export const MAX_SCHEDULE_GROUPS = 20;
 export const MIN_SCHEDULE_SEATS = 3;
 export const MAX_SCHEDULE_SEATS = 30;
+/** People who may wait for a seat in one full game (plan M171). */
+export const MAX_SCHEDULE_WAITING = 30;
 /** How far ahead a game may be set. */
 export const SCHEDULE_DAYS_AHEAD = 60;
 /** Upcoming games one account may have posted at once. */
@@ -61,6 +76,47 @@ export const SCHEDULE_HERE_MS = 90 * 1000;
 export const SCHEDULE_HERE_FROM_MS = 30 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A cancelled game says so to the people who were going for this long, at most until it is over. */
+export const SCHEDULE_CANCELLED_MS = 7 * DAY_MS;
+
+/** When a person may be reminded, in minutes before the start (plan M171); 0 is never. */
+export const SCHEDULE_REMINDERS = [0, 15, 60, 1440] as const;
+export type ScheduleReminder = (typeof SCHEDULE_REMINDERS)[number];
+const MINUTE_MS = 60 * 1000;
+
+/** One person's reminder: how long before, and the start they were last reminded of. */
+export interface ReminderRow {
+	id: string;
+	minutes: number;
+	sent: number | null;
+}
+
+/** Whether `row`'s moment for a game starting at `at` has come and it wasn't reminded yet. */
+export function reminderDue(row: ReminderRow, at: number, now: number): boolean {
+	return row.sent !== at && now >= at - row.minutes * MINUTE_MS && now < at;
+}
+
+/** Whether a reminder this long before a start at `at` is still ahead. */
+export const reminderAhead = (minutes: number, at: number, now: number) =>
+	now < at - minutes * MINUTE_MS;
+
+/**
+ * When the next of these reminders is due: undefined with none left. A game that repeats looks
+ * again once this date is over, as whoever is still going then (its host) is reminded each time.
+ */
+export function nextReminder(
+	rows: ReminderRow[],
+	at: number,
+	repeats: ScheduleRepeat,
+	now: number
+): number | undefined {
+	const left = rows
+		.filter((row) => row.sent !== at && now < at)
+		.map((row) => Math.max(now, at - row.minutes * MINUTE_MS));
+	if (left.length) return Math.min(...left);
+	return rows.length && repeats !== 'never' ? at + SCHEDULE_OVER_AFTER_MS : undefined;
+}
 
 export const SCHEDULE_REPEATS = ['never', 'week', 'fortnight'] as const;
 export type ScheduleRepeat = (typeof SCHEDULE_REPEATS)[number];
@@ -85,6 +141,8 @@ export interface ScheduleDraft {
 	host: 'me' | 'needed';
 	about: string;
 	tags: PublicTag[];
+	/** Who it is for, as public games say it. */
+	players: PublicPlayers;
 	/** When it starts (ms since the epoch). */
 	at: number;
 	repeats: ScheduleRepeat;
@@ -134,8 +192,9 @@ export function parseDraft(value: unknown, now: number): ScheduleDraft | undefin
 	if (!v.games.every((g) => typeof g === 'string' && GAME_ID.test(g))) return undefined;
 	const games = [...new Set(v.games as string[])];
 	if (v.host !== 'me' && v.host !== 'needed') return undefined;
-	if (!Array.isArray(v.tags) || !v.tags.every((t) => PUBLIC_TAGS.includes(t))) return undefined;
-	const tags = PUBLIC_TAGS.filter((t) => (v.tags as unknown[]).includes(t));
+	const tags = parseTags(v.tags);
+	const players = parsePlayers(v.players);
+	if (!tags || !players) return undefined;
 	const at = v.at;
 	if (typeof at !== 'number' || !Number.isInteger(at)) return undefined;
 	if (at < now - SCHEDULE_OVER_AFTER_MS || at > now + (SCHEDULE_DAYS_AHEAD + 1) * DAY_MS) {
@@ -171,6 +230,7 @@ export function parseDraft(value: unknown, now: number): ScheduleDraft | undefin
 		host: v.host,
 		about,
 		tags,
+		players,
 		at,
 		repeats,
 		seats,
@@ -210,8 +270,8 @@ export interface SchedulePerson extends ScheduleAccount {
 	here: boolean;
 }
 
-/** The viewer's part in a game. */
-export type ScheduleRole = 'host' | 'going' | 'not' | 'signed-out';
+/** The viewer's part in a game; `waiting` for a seat in a full one (plan M171). */
+export type ScheduleRole = 'host' | 'going' | 'waiting' | 'not' | 'signed-out';
 
 /** One scheduled game, as a list row shows it. */
 export interface ScheduleSummary {
@@ -226,12 +286,17 @@ export interface ScheduleSummary {
 	/** Whether the host has opened the game's room. */
 	open: boolean;
 	role: ScheduleRole;
+	/** Its poster cancelled it: shown a while to those who were going, who lose it after. */
+	cancelled?: true;
+	/** The viewer's reminder, in minutes before the start; 0 for none. */
+	remind: ScheduleReminder;
 }
 
 /** One scheduled game's page. */
 export interface ScheduleView extends ScheduleSummary {
 	about: string;
 	tags: PublicTag[];
+	players: PublicPlayers;
 	repeats: ScheduleRepeat;
 	location: ScheduleLocation;
 	place: string;
@@ -242,6 +307,10 @@ export interface ScheduleView extends ScheduleSummary {
 	/** Whether the viewer posted it, so may edit or cancel it. */
 	mine: boolean;
 	people: SchedulePerson[];
+	/** The people waiting for a seat, first come first. */
+	waiting: ScheduleAccount[];
+	/** The viewer's place among them, from 1. */
+	waitingPlace?: number;
 	/** The room's code once the host opened it, for the people going and the host. */
 	room?: string;
 }
@@ -256,7 +325,8 @@ export type ScheduleChange =
 	| { ok: true; id: string }
 	| {
 			ok: false;
-			reason: 'invalid' | 'limit' | 'full' | 'not-found' | 'taken' | 'not-member' | 'age';
+			reason:
+				'invalid' | 'limit' | 'full' | 'not-found' | 'taken' | 'not-member' | 'age' | 'suspended';
 	  };
 
 /** The draft of a game for its edit form. */
@@ -267,6 +337,7 @@ export function draftOf(view: ScheduleView): ScheduleDraft {
 		host: view.host?.id === view.postedBy.id ? 'me' : 'needed',
 		about: view.about,
 		tags: [...view.tags],
+		players: view.players,
 		at: view.at,
 		repeats: view.repeats,
 		seats: view.seats,

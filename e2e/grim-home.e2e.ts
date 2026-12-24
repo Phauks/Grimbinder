@@ -136,9 +136,12 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 		const at = (await rail.boundingBox())!;
 		expect((await pane.getByTestId(id).boundingBox())!.x).toBeGreaterThanOrEqual(at.x + at.width);
 	}
-	// Every view is on it, a whole tap target each, none scrolled out of reach.
+	// Every view is on it, a whole tap target each. With the Transcript (Trevor, 2026-12-23) there
+	// are fifteen, which fit from 740 high; on a shorter laptop the rail scrolls to the last ones,
+	// and shows that there is more (board-pane.e2e.ts).
+	await page.setViewportSize({ width: 1280, height: 740 });
 	const tabs = await rail.getByRole('tab').all();
-	expect(tabs).toHaveLength(14);
+	expect(tabs).toHaveLength(15);
 	for (const tab of tabs) {
 		await expect(tab).toBeInViewport({ ratio: 1 });
 		expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -163,7 +166,7 @@ test("tonight's checklist is the pane's Night tab, and a phone has the strip", a
 	if (!(await paneIsSheet(page))) {
 		await expect(page.getByTestId('night-strip')).toHaveCount(0);
 		const list = storytellerPane(page).getByRole('region', { name: 'First night' });
-		await expect(list).toContainText('None');
+		await expect(list).toContainText('No steps');
 		await expect(list.getByTestId('step-progress')).toBeHidden();
 		await expect(list.getByRole('button', { name: 'End night' })).toBeVisible();
 		return;
@@ -178,7 +181,7 @@ test('starting the timer at night asks to start the day', async ({ page }) => {
 	await firstNight(page);
 
 	const board = page.locator('.toolbar-timer').getByTestId('day-timer');
-	await board.getByRole('button', { name: /open its controls$/ }).tap();
+	await board.getByRole('button', { name: /Open controls$/ }).tap();
 	await page
 		.getByRole('dialog', { name: 'Day timer' })
 		.getByRole('button', { name: 'Start timer' })

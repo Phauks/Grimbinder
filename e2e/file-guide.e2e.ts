@@ -1,3 +1,4 @@
+import { openImport } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
 
 // The File guide (Trevor, 2026-12-22: every kind people may upload to the Workshop "has proper
@@ -41,11 +42,14 @@ test('a kind with many parts opens as a list of them', async ({ page }) => {
 	await expect(phases).toBeHidden();
 	await main.getByRole('button', { name: /^game\.rounds/ }).tap();
 	await expect(phases).toBeVisible();
+	// What a field means, and one inside it, which the built app downloads apart from their
+	// specs (`guide-texts.ts`).
+	await expect(phases).toContainText('Each round’s phases, in order.');
 });
 
 test('Import in the Library links to the File guide', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await page
 		.getByRole('dialog', { name: 'Import' })
 		.getByRole('link', { name: 'File guide' })

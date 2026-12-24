@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { rootFontPx } from '#lib/ui/root-font.svelte.ts';
 	import type { FilterKind, FilterValue } from '#lib/ui/table/column-filter.ts';
 
@@ -40,6 +41,8 @@
 		minWidth?: number;
 		/** Can't be hidden from the Columns list (a row's own controls, such as a tick box). */
 		alwaysShown?: boolean;
+		/** The last column, a tap target wide and `hideLabel`: the header's tools stand over it. */
+		underTools?: boolean;
 	}
 
 	/**
@@ -65,7 +68,9 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { near } from '#lib/ui/near.ts';
 	import {
 		applyFilters,
@@ -121,7 +126,8 @@
 		rowAttrs?: (row: T) => Record<string, string | undefined>;
 		/** Marks a row as the chosen one (e.g. the current script). */
 		rowSelected?: (row: T) => boolean;
-		empty?: string;
+		/** What the table has none of, when it has no rows; no icon while they load or can't. */
+		none: { icon?: IconSlot; text: string };
 		testid?: string;
 		/**
 		 * Columns can be resized by dragging their header's edge; the widths are remembered on
@@ -174,7 +180,7 @@
 		twoLineRowEstimate = `calc(${rowEstimate} + 1.75rem)`,
 		rowAttrs,
 		rowSelected,
-		empty = 'None',
+		none,
 		testid,
 		resizeKey,
 		rowLabel,
@@ -241,9 +247,10 @@
 	// Dragged widths apply to the full table only; narrow tables keep their own tracks.
 	// A resizable column also gets room for its handle, so its header keeps its width.
 	const tracks = $derived(columns.map((c, i) => columnTrack(dragged(c), track(c), room(i))));
-	/** The header's tools have a track of their own, which the rows leave empty. */
+	const sharesLast = $derived(!!columns.at(-1)?.underTools);
+	/** The header's tools have a track of their own, empty in the rows unless `underTools`. */
 	const withTools = (tracks: readonly string[]) =>
-		(hasTools ? [...tracks, 'var(--tap-target)'] : tracks).join(' ');
+		(hasTools && !sharesLast ? [...tracks, 'var(--tap-target)'] : tracks).join(' ');
 	const template = $derived(withTools(tracks));
 	const flexible = (track: string) => /fr|%|minmax|auto|content/.test(track);
 	/**
@@ -381,6 +388,7 @@
 >
 	<div
 		class="scroll"
+		{@attach moreGlow}
 		role={fit === 'content' ? 'region' : undefined}
 		aria-label={fit === 'content' ? `${label} table` : undefined}
 		bind:this={scroller}
@@ -444,7 +452,7 @@
 						</th>
 					{/each}
 					{#if hasTools || bar}
-						<td class="tools" class:only-bar={!hasTools}>
+						<td class="tools" class:only-bar={!hasTools} class:over-last={sharesLast}>
 							<TableTools
 								columns={allColumns}
 								shown={columns}
@@ -456,7 +464,7 @@
 								filters={columnFilters}
 								onfilter={setFilter}
 								{filter}
-								{empty}
+								empty={t('common.none')}
 								bar={bar && narrowNow}
 								{sort}
 								{onSort}
@@ -517,7 +525,7 @@
 						{/each}
 					</tr>
 				{:else}
-					<tr class="empty"><NoneState as="td" colspan={columns.length} text={empty} /></tr>
+					<tr class="empty"><NoneState as="td" colspan={columns.length} {...none} /></tr>
 				{/each}
 				{#if paging.undrawn > 0}
 					<!-- Comes near the screen: more rows are drawn (a new watcher each time). -->
@@ -543,8 +551,9 @@
 		--gap: calc(1.5 * var(--u));
 		/* Above and below each cell. A `flush` cell's own button or link reads it. */
 		--row-pad: calc(0.625 * var(--u));
-		/* From the table's edge to its words: none, so they line up with the page's. */
-		--edge: 0rem;
+		/* From the table's edge to its words: none, so they line up with the page's, unless the
+		   table runs to the edges of a page with no margin (`--table-edge`). */
+		--edge: var(--table-edge, 0rem);
 		container: data-table / inline-size;
 		min-width: 0;
 		/* Keeps the sticky header and pinned cells' z-index inside the table, so a sticky
@@ -687,6 +696,9 @@
 	}
 	.tools {
 		justify-content: flex-end;
+	}
+	.tools.over-last {
+		grid-area: 1 / -2 / auto / -1;
 	}
 	.only-bar {
 		display: none;

@@ -16,7 +16,7 @@ test('recordings become a pack whose sounds every moment can play', async ({ pag
 	await page.goto('/');
 	const settings = await openSoundSettings(page);
 	const packs = settings.getByTestId('sound-packs');
-	await expect(packs.getByText('None')).toBeVisible();
+	await expect(packs.getByText('No sound packs')).toBeVisible();
 
 	await packs.getByRole('button', { name: 'Add sound pack' }).tap();
 	const add = page.getByRole('dialog', { name: 'Add sound pack' });
@@ -42,7 +42,7 @@ test('recordings become a pack whose sounds every moment can play', async ({ pag
 	await packs.getByRole('button', { name: 'Delete Harbour' }).tap();
 	const confirm = page.getByRole('alertdialog', { name: 'Delete Harbour?' });
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(packs.getByText('None')).toBeVisible();
+	await expect(packs.getByText('No sound packs')).toBeVisible();
 });
 
 // The pack editor (Trevor, 2026-12-22, "Build both"), with a sound designer's own file names.
@@ -163,7 +163,9 @@ test("a pack on the Workshop is heard on its page, then used for the game's mome
 	await expect(sounds.getByRole('button', { name: /^(Stop|Play) Low bell$/ })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Use for game moments' }).tap();
-	await expect(page.getByText('Its sounds now play at the game moments they name')).toBeVisible();
+	await expect(
+		page.getByText('Its sounds will now play at the game moments they’re named after')
+	).toBeVisible();
 
 	const settings = await openSoundSettings(page);
 	await expect(settings.getByTestId('sound-packs').getByText(file.name)).toBeVisible();

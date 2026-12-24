@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { tick, type Snippet } from 'svelte';
@@ -148,7 +149,7 @@
 		const before = head.getBoundingClientRect().top;
 		void tick().then(() => {
 			const moved = head.getBoundingClientRect().top - before;
-			if (moved < 0) window.scrollBy({ top: moved });
+			if (moved < 0) (head.closest('[data-column-scroll]') ?? window).scrollBy({ top: moved });
 		});
 	}
 
@@ -232,7 +233,7 @@
 	{#if showSearch}<CharacterSearchBox bind:query />{/if}
 	<!-- Only watches the clicks of its headers' own buttons, so it needs no keys of its own. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div class="list" data-testid="character-picker" onclick={keepPinnedHeader}>
+	<div class="list" {@attach moreGlow} data-testid="character-picker" onclick={keepPinnedHeader}>
 		{#if onNone}
 			<button
 				type="button"
@@ -260,10 +261,16 @@
 				startClosed={closedTypes.includes(group.type)}
 			>
 				{#snippet aside()}{@render groupAside?.(group.type)}{/snippet}
-				{#if group.characters.length > 0}{@render rows(group)}{:else}<NoneState />{/if}
+				{#if group.characters.length > 0}{@render rows(group)}{:else}<NoneState
+						icon="yourCharacter"
+						text={t('none.characters')}
+					/>{/if}
 			</Collapsible>
 		{:else}
-			{#if !onNone && !after}<NoneState />{/if}
+			{#if !onNone && !after}<NoneState
+					icon={searching ? 'search' : 'yourCharacter'}
+					text={t(searching ? 'none.matches' : 'none.characters')}
+				/>{/if}
 		{/each}
 		{@render after?.(query)}
 	</div>

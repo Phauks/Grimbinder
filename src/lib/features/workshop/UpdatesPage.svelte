@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import FollowedItems from './FollowedItems.svelte';
+	import { followed } from './workshop-followed.svelte.ts';
 	import { isKept, setKept } from './workshop-library.svelte.ts';
 	import { kindIcon } from './workshop-text.ts';
 	import { updates, type UpdateRow } from './workshop-updates.svelte.ts';
@@ -19,6 +23,10 @@
 	 * notes, and whether it follows Latest or is kept at its version (version locking).
 	 */
 	onMount(() => void updates.load());
+	// Once more when you sign in or out; what the load itself reads and sets doesn't count.
+	$effect(() => {
+		if (account.status !== 'checking') untrack(() => void followed.load());
+	});
 
 	const onLatest = $derived(updates.rows.filter((row) => !isKept(row.id)));
 
@@ -48,8 +56,11 @@
 		<IconButton
 			icon="refresh"
 			label={t('workshop.updates.check')}
-			disabled={updates.status === 'loading'}
-			onclick={() => void updates.load()}
+			disabled={updates.status === 'loading' || followed.status === 'loading'}
+			onclick={() => {
+				void updates.load();
+				void followed.load();
+			}}
 		/>
 	{/snippet}
 	{#snippet toolbar()}
@@ -62,50 +73,53 @@
 		</Button>
 	{/snippet}
 
-	{#if updates.status === 'failed'}
-		<p class="muted" role="alert">{t('workshop.updates.failed')}: {updates.error}</p>
-	{:else if updates.status !== 'ready'}
-		<p class="muted">{t('workshop.loading')}</p>
-	{:else if updates.rows.length === 0}
-		<NoneState />
-	{:else}
-		<ul class="rows" data-testid="workshop-updates">
-			{#each updates.rows as row (row.id)}
-				{@const kept = isKept(row.id)}
-				<li class="row">
-					<span class="icon"><Icon name={kindIcon(row.kind)} /></span>
-					<a class="what" href={resolve('/workshop/[id]', { id: row.id })}>
-						<span class="name">{row.name}</span>
-						<span class="muted">
-							{t(`workshop.kind.${row.kind}`)} · {t('workshop.updates.line', {
-								have: row.have,
-								newest: row.newest
-							})}{row.notes ? ` · ${row.notes}` : ''}
+	<PageSection title={t('workshop.updates.library')}>
+		{#if updates.status === 'failed'}
+			<p class="muted" role="alert">{t('workshop.updates.failed')}: {updates.error}</p>
+		{:else if updates.status !== 'ready'}
+			<p class="muted">{t('workshop.loading')}</p>
+		{:else if updates.rows.length === 0}
+			<NoneState icon="refresh" text={t('none.updates')} />
+		{:else}
+			<ul class="rows" data-testid="workshop-updates">
+				{#each updates.rows as row (row.id)}
+					{@const kept = isKept(row.id)}
+					<li class="row">
+						<span class="icon"><Icon name={kindIcon(row.kind)} /></span>
+						<a class="what" href={resolve('/workshop/[id]', { id: row.id })}>
+							<span class="name">{row.name}</span>
+							<span class="muted">
+								{t(`workshop.kind.${row.kind}`)} · {t('workshop.updates.line', {
+									have: row.have,
+									newest: row.newest
+								})}{row.notes ? ` · ${row.notes}` : ''}
+							</span>
+						</a>
+						<span class="controls">
+							<Select
+								label={t('workshop.updates.version')}
+								hideLabel
+								value={kept ? 'kept' : 'latest'}
+								options={[
+									{ value: 'latest', label: t('workshop.updates.latest') },
+									{ value: 'kept', label: t('workshop.updates.keep', { version: row.have }) }
+								]}
+								onChange={(value) => setKept(row.id, value === 'kept')}
+							/>
+							<Button
+								variant="quiet"
+								disabled={kept || updates.busy.has(row.id)}
+								onclick={() => updateOne(row)}
+							>
+								{t('workshop.updates.update')}
+							</Button>
 						</span>
-					</a>
-					<span class="controls">
-						<Select
-							label={t('workshop.updates.version')}
-							hideLabel
-							value={kept ? 'kept' : 'latest'}
-							options={[
-								{ value: 'latest', label: t('workshop.updates.latest') },
-								{ value: 'kept', label: t('workshop.updates.keep', { version: row.have }) }
-							]}
-							onChange={(value) => setKept(row.id, value === 'kept')}
-						/>
-						<Button
-							variant="quiet"
-							disabled={kept || updates.busy.has(row.id)}
-							onclick={() => updateOne(row)}
-						>
-							{t('workshop.updates.update')}
-						</Button>
-					</span>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</PageSection>
+	<FollowedItems />
 </Page>
 
 <style>

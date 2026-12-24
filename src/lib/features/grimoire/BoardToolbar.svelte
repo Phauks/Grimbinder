@@ -3,6 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -22,6 +23,7 @@
 		countOff,
 		leaveSeating,
 		letPhonesMove,
+		roomMapSheet,
 		seatingInPane
 	} from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
 
@@ -33,6 +35,8 @@
 	 */
 	interface Props {
 		grimoire: Grimoire;
+		/** It is night, for the logo's moons. */
+		night: boolean;
 		/** A spectator: no Info tokens, and Share opens their own read-only part. */
 		watching: boolean;
 		seatArr: SeatArranging;
@@ -58,6 +62,7 @@
 
 	let {
 		grimoire,
+		night,
 		watching,
 		seatArr,
 		placing,
@@ -73,8 +78,6 @@
 	}: Props = $props();
 	const gameCall = gameCallOf();
 	let viewerShareOpen = $state(false);
-	/** The room map's tools, in a sheet from Seating's bar (beside the board they are in the pane). */
-	let mapOpen = $state(false);
 	const host = roomHost();
 	const count = $derived(host.countOff);
 	const seatingAction = $derived(t(host.seatingOpen ? 'room.seating.lock' : 'room.seating.unlock'));
@@ -115,7 +118,8 @@
 			variant="quiet"
 			icon="roomMap"
 			aria-label={t('room.map.title')}
-			onclick={() => (mapOpen = true)}><span class="tool-label">{t('room.map.title')}</span></Button
+			onclick={() => (roomMapSheet.open = true)}
+			><span class="tool-label">{t('room.map.title')}</span></Button
 		>
 		<!-- The two rotations as one box split down the middle, beside Done, so the tools with
 		     words sit together (Trevor, 2026-11-01), with the same edge as the buttons beside it. -->
@@ -136,8 +140,9 @@
 		<!-- ☰ and the cover, in the same spot as on the day's sheet (GameLead). -->
 		<GameLead>{@render lead?.()}</GameLead>
 		<!-- Icons on phones; with their words on wider screens, where there is room. No
-		     "View-Only" label on a spectator's board (Trevor, 2026-11-15). -->
-		<span class="spacer"></span>
+		     "View-Only" label on a spectator's board (Trevor, 2026-11-15). The logo is in the free
+		     stretch between, where it fits. -->
+		<GameLogo {night} />
 		<!-- A spectator opens Script and Share as players do, and reads the Day in the pane, as
 		     the Storyteller does (Trevor, 2026-11-18); Info tokens, the cards the Storyteller
 		     shows, isn't theirs (Trevor, 2026-11-15). -->
@@ -180,17 +185,17 @@
 	{/if}
 </GameToolbar>
 
-<BottomSheet bind:open={mapOpen} title={t('room.map.title')}>
+<BottomSheet bind:open={roomMapSheet.open} title={t('room.map.title')}>
 	<Button
 		variant="quiet"
 		icon="spread"
 		disabled={!canSpread(grimoire.layout)}
 		onclick={() => {
 			seatArr.spread();
-			mapOpen = false;
+			roomMapSheet.open = false;
 		}}>Distribute</Button
 	>
-	<RoomMapTools room={seatArr.room} onAdded={() => (mapOpen = false)} />
+	<RoomMapTools room={seatArr.room} onAdded={() => (roomMapSheet.open = false)} />
 </BottomSheet>
 
 <style>

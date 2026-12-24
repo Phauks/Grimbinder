@@ -8,7 +8,7 @@ import { loadScript, scriptToJson } from '#lib/core/data/index.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { fetchLinkTarget, type FetchedScript } from '#lib/features/scripts/fetch-script.ts';
+import type { FetchedScript } from '#lib/features/scripts/fetch-script.ts';
 import type { SavedScript, ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 import { resolveLink } from '#lib/features/scripts/script-links.ts';
 import { account } from './account.svelte.ts';
@@ -83,7 +83,10 @@ interface Seen {
  * Library and profile scripts are one list (sync plan, Trevor 2026-10-18): a script removed
  * on another device also leaves this device's Recent list, so the Library doesn't keep it.
  */
-async function followRemovals(userId: string, now: { id: string; key: string }[]): Promise<void> {
+async function followRemovals(
+	userId: string,
+	now: { id: string; key: string; rev: number }[]
+): Promise<void> {
 	const stored = readStored<Seen>(SEEN_KEY);
 	const seen = stored?.userId === userId && stored.scripts ? stored.scripts : {};
 	const { gone, next } = removedElsewhere(seen, now);
@@ -106,7 +109,11 @@ if (typeof window !== 'undefined') {
 			const user = account.user;
 			if (!user || !accountSync.ready || !accountSync.pulled) return;
 			if (!accountSync.enabled('script')) return;
-			const now = entries.map((e) => ({ id: e.id, key: libraryKey({ json: e.script.json }) }));
+			const now = entries.map((e) => ({
+				id: e.id,
+				key: libraryKey({ json: e.script.json }),
+				rev: e.rev
+			}));
 			untrack(() => {
 				void followRemovals(user.id, now).catch((e) =>
 					reportError(e, { area: 'account', notify: false })
@@ -160,6 +167,8 @@ export const profileScripts = {
 	 */
 	async checkForUpdate(entry: ProfileScriptEntry): Promise<ProfileScript | undefined> {
 		const { source } = entry.script;
+		// Loaded now: every screen loads this module, and few people check a script online.
+		const { fetchLinkTarget } = await import('#lib/features/scripts/fetch-script.ts');
 		let fetched: FetchedScript;
 		if (source.kind === 'botcscripts') {
 			fetched = await fetchLinkTarget(
@@ -204,7 +213,7 @@ export async function saveScriptToProfile(saved: SavedScript): Promise<void> {
 	try {
 		if (saved.scriptId === 'unsaved') return;
 		// The session may not have been checked yet on this page load.
-		if (account.status === 'checking') await account.refresh();
+		await account.checked();
 		const user = account.user;
 		if (!user) return;
 		const script = fromSavedScript($state.snapshot(saved) as SavedScript, Date.now());

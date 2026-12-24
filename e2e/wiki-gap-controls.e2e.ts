@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { paneDay, paneButton } from './players.ts';
 import { chooseExecution, startExecution } from './execution.ts';
 import { expect, test, type Page } from '@playwright/test';
@@ -13,11 +14,11 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 /** Adds a script from its JSON in the Library, then starts a five-player game of it. */
 async function newGame(page: Page, name: string, ids: string[]) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
+	await expect(libraryItem(page, name)).toBeVisible();
 	await page.goto('/new');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -45,7 +46,7 @@ async function cast(page: Page, names: string[]) {
 
 /** A Fabled or Loric put in play from the board's ⋯. */
 async function addRuleCharacter(page: Page, name: string) {
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	await page
 		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name, exact: true })

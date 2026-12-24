@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -346,7 +347,7 @@
 					{@const c = nameOf(id)}
 					<li><CharacterPiece template="badge" characterId={id} character={c} /></li>
 				{:else}
-					<NoneState as="li" />
+					<NoneState as="li" icon="dead" text={t('none.players')} />
 				{/each}
 			</ul>
 		</PageSection>
@@ -356,7 +357,7 @@
 <ModeInspectDialog bind:open={inspecting} {mode} />
 
 <Dialog bind:open={planning} title={t('modes.campaign.next')} size="full">
-	<div class="plan" data-testid="campaign-plan">
+	<div class="plan" {@attach moreGlow} data-testid="campaign-plan">
 		<h3>{t('modes.campaign.executed')}</h3>
 		<ul class="rows">
 			{#each listed as id (id)}
@@ -370,7 +371,7 @@
 					/>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="players" text={t('none.players')} />
 			{/each}
 		</ul>
 
@@ -409,7 +410,7 @@
 				</li>
 			{/if}
 			{#if replacements.length === 0 && !added}
-				<NoneState as="li" />
+				<NoneState as="li" icon="traveller" text={t('none.players')} />
 			{/if}
 		</ul>
 		<p class="muted">{t('modes.campaign.scriptSize', { count: nextCharacters.length })}</p>

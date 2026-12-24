@@ -2,9 +2,15 @@
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
+import { ASK_GUIDE } from '#lib/core/modes/ask-guide.ts';
+import { BLUFF_GUIDE } from '#lib/core/modes/bluff-guide.ts';
 import { ELECTION_GUIDE } from '#lib/core/modes/election-guide.ts';
 import { specObjects } from '#lib/core/modes/guide-objects.ts';
 import { NIGHT_GUIDE } from '#lib/core/modes/night-guide.ts';
+import { WORD_GUIDE } from '#lib/core/modes/word-guide.ts';
+import { PLACE_GUIDE } from '#lib/core/modes/place-guide.ts';
+import { QUICK_GUIDE } from '#lib/core/modes/quick-guide.ts';
+import { ROOMS_GUIDE } from '#lib/core/modes/rooms-guide.ts';
 import { currentGame } from '#lib/core/modes/games.ts';
 import {
 	CITE,
@@ -28,6 +34,7 @@ const ONLY: Readonly<Record<string, readonly ('game' | 'game-mode' | 'special-ru
 	games: ['game-mode', 'special-rule'],
 	conflictsWith: ['game-mode', 'special-rule'],
 	version: ['game'],
+	fitsFrom: ['game'],
 	categories: ['game'],
 	characters: ['game'],
 	scripts: ['game'],
@@ -90,12 +97,22 @@ const worded = (objects: GuideObject[]): GuideObject[] =>
 		kinds: o.kinds.map((k) => ({ ...k, fields: wordedFields(k.fields) }))
 	}));
 
-/** Parts a game the app runs itself writes its own way, named for it beside the usual one. */
+/** The parts more than one kind of game writes: every board game's, and those of several others. */
+const SHARED_PARTS = new Set([
+	...Object.keys(GAME_PARTS),
+	'vote',
+	'word',
+	'questions',
+	'points',
+	'turns'
+]);
+
+/** Parts a game the app runs itself writes its own way, named for it beside the others'. */
 const written = (objects: readonly GuideObject[], by: string): GuideObject[] =>
 	objects.map((o) => ({
 		...o,
 		path: o.path.replace(/^game\.(\w+)/, (path, part: string) =>
-			part in GAME_PARTS ? `${path} (${by})` : path
+			SHARED_PARTS.has(part) ? `${path} (${by})` : path
 		)
 	}));
 
@@ -129,7 +146,7 @@ export const GAME_GUIDE: FileGuide = {
 	notes: [
 		SAME,
 		'A part that isn’t required can be left out, and then plays as its default.',
-		'The app runs two kinds of game itself: a game of elections, which sets game.election, and a one night game, which sets game.vote. Parts marked (elections) or (one night) are how those write them, and they have no setup, rules, characters, scripts or info tokens.',
+		'The app runs eight kinds of game itself: a game of elections, which sets game.election, a one night game, which sets night.cards or night.dice, a secret word game of clues, which sets game.clues, one of questions, which sets game.ending, one of places, which sets game.places, a game of made-up answers, which sets game.answers, a quick guessing game, which sets game.words, and a game of two rooms, which sets game.rooms. Parts marked (elections), (one night), (secret word), (questions), (places), (made-up answers), (quick guessing) or (two rooms) are how those write them, and they have no setup, rules, characters, scripts or info tokens.',
 		'The Workshop also keeps a game’s own tests beside it, and Publish sends them.',
 		SECTION_NOTE,
 		KEPT
@@ -141,7 +158,13 @@ export const GAME_GUIDE: FileGuide = {
 		...setupObjects(FILE_SECTIONS),
 		...rulesObjects('rules'),
 		...written(ELECTION_GUIDE, 'elections'),
-		...written(NIGHT_GUIDE, 'one night')
+		...written(NIGHT_GUIDE, 'one night'),
+		...written(WORD_GUIDE, 'secret word'),
+		...written(ASK_GUIDE, 'questions'),
+		...written(PLACE_GUIDE, 'places'),
+		...written(BLUFF_GUIDE, 'made-up answers'),
+		...written(QUICK_GUIDE, 'quick guessing'),
+		...written(ROOMS_GUIDE, 'two rooms')
 	],
 	example: {
 		kind: 'game',

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { openStep } from './bag-steps.ts';
 import { chooseGame, openGameInfo, pickOption, toBoard } from './new-game.ts';
+import { partsOf } from './shell.ts';
 import { openInfoTokens } from './toolbar.ts';
 
 // What a game of one's own holds, in the Game designer (M136; Trevor, 2026-12-18: "Need to be able
@@ -12,8 +13,7 @@ import { openInfoTokens } from './toolbar.ts';
 const werewolf = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/werewolf.json', import.meta.url), 'utf8')
 );
-const ABOUT = ['id', 'name', 'version', 'source', 'about', 'categories'];
-const parts = Object.fromEntries(Object.entries(werewolf).filter(([key]) => !ABOUT.includes(key)));
+const parts = partsOf(werewolf);
 
 /** Opens the designer on a game with Werewolf's parts and nothing in it. */
 async function openDesigner(page: Page, more: Record<string, unknown> = {}) {
@@ -60,7 +60,7 @@ test('a game made with its own characters, script and info token plays with them
 	const characters = page.getByTestId('designer-characters');
 	const scripts = page.getByTestId('designer-scripts');
 	const cards = page.getByTestId('designer-info-tokens');
-	await expect(characters).toContainText('None');
+	await expect(characters).toContainText('No characters');
 	// A script is made of the game's characters, so it waits for some.
 	await expect(scripts.getByTestId('scripts-new')).toBeDisabled();
 
@@ -168,8 +168,7 @@ test('a Library script brings its characters into the game', async ({ page }) =>
 	await openDesigner(page);
 	await page.getByTestId('scripts-library').tap();
 	const library = page.getByRole('dialog', { name: 'Library' });
-	// One tap selects, a double tap takes it (Trevor, 2026-10-18).
-	await library.getByText('Two of them').tap();
+	// One tap takes it (Trevor, 2026-12-23).
 	await library.getByText('Two of them').tap();
 	await expect(library).toBeHidden();
 	await expect(page.getByTestId('game-script')).toContainText('2 characters');

@@ -1,5 +1,5 @@
 /**
- * When each game played without a board (`history/table-games.ts`: the word games, One Night,
+ * When each game played without a board (`modes/table-games.ts`: the word games, One Night,
  * Cheese Thief, the election games) was last played on this device, while a game of it is still
  * going. Last game and Join game read it, so these games come back as a Storyteller's saved game
  * does (Trevor, 2026-12-18, from the Clocktower-only audit: standalone games had no Last game or

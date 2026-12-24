@@ -14,9 +14,11 @@ import {
 	type SentLine,
 	type StartedChat
 } from '../../src/lib/features/messages/messages-protocol.ts';
+import { REPORT_RULES } from '../../src/lib/features/reports/report-rules.ts';
 import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
-import { pushDevices, type MessagesEnv, type NewLine } from './messages.ts';
+import type { MessagesEnv } from './messages.ts';
+import { pushDevices, type NewLine } from './push.ts';
 import { Device, openRoom, SITE, signedIn, testEnv } from '../testing/client.ts';
 
 /** Messages between accounts (Trevor, 2026-12-22), through the real routes and objects. */
@@ -549,13 +551,55 @@ describe('an open app', () => {
 		expect(cats).toEqual([]);
 	});
 
+	it('is told who types, in the chats they are in, and nothing of it is kept', async () => {
+		const [ann, ben, cat] = await friends(3);
+		const chat = await startChat(ann, [ben]);
+		const [anns, bens, cats] = await Promise.all([listen(ann), listen(ben), listen(cat)]);
+		await done(ann, 'typing', { chat });
+		await done(ann, 'typing', { chat });
+		await done(ann, 'typing', { chat, stop: true });
+		await done(ann, 'send', { chat, text: 'Now' });
+		await expect.poll(() => bens.map((event) => event.type)).toEqual(['typing', 'typing', 'line']);
+		expect(bens[1]).toMatchObject({ stop: true });
+		expect(bens[0]).toMatchObject({ type: 'typing', chat, by: { id: ann.id, username: ann.name } });
+		expect(anns.filter((event) => event.type === 'typing')).toEqual([]);
+		expect(cats).toEqual([]);
+		expect(await texts(ben, chat)).toEqual(['Now']);
+	});
+
+	it('is told nothing by someone suspended, who can’t send what they type', async () => {
+		const [ann, ben] = await friends(2);
+		const chat = await startChat(ann, [ben]);
+		const bens = await listen(ben);
+		const now = Date.now();
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(ann.id));
+		await user.moderate({
+			suspend: { until: now + 60_000, at: now, rule: REPORT_RULES[0], reason: 'Spam' }
+		});
+		await done(ann, 'typing', { chat });
+		expect((await act(ann, 'send', { chat, text: 'Hi' })).status).toBe(403);
+		await say(ben, chat, 'Hello?');
+		await expect.poll(() => bens.map((event) => event.type)).toContain('line');
+		expect(bens.filter((event) => event.type === 'typing')).toEqual([]);
+	});
+
+	it('is told nothing by someone outside the chat, or blocked', async () => {
+		const [ann, ben, cat] = await friends(3);
+		const chat = await startChat(ann, [ben]);
+		const bens = await listen(ben);
+		expect((await act(cat, 'typing', { chat })).status).toBe(404);
+		expect((await ben.post('/api/friends/block', { id: ann.id })).status).toBe(200);
+		expect((await act(ann, 'typing', { chat })).status).not.toBe(200);
+		expect(bens.filter((event) => event.type === 'typing')).toEqual([]);
+	});
+
 	it('is opened only by a signed-in page of ours', async () => {
 		const ann = await newPerson();
 		const upgrade = { Upgrade: 'websocket' };
 		expect((await ann.get(MESSAGES_LIVE_API, upgrade)).status).toBe(404);
 		expect(
 			(await ann.get(MESSAGES_LIVE_API, { ...upgrade, Origin: 'https://example.com' })).status
-		).toBe(404);
+		).toBe(403);
 		expect((await new Device().get(MESSAGES_LIVE_API, { ...upgrade, Origin: SITE })).status).toBe(
 			401
 		);

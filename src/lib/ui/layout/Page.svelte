@@ -7,6 +7,7 @@
 	import { oneRow } from '#lib/ui/one-row.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import Columns from './Columns.svelte';
 
 	interface Props {
 		/** The page's one `<h1>`; every page has one, so screen readers can find it. */
@@ -42,8 +43,8 @@
 		/** One row under the title for search, filters and view switches. */
 		toolbar?: Snippet;
 		/**
-		 * A column beside the content on a computer window (counts, players, the check),
-		 * sticky at the top of the screen; above the content on phones and tablets.
+		 * A column beside the content on a computer window (counts, players, the check), each
+		 * scrolling on its own (Columns); above the content on phones and tablets.
 		 */
 		side?: Snippet;
 		/**
@@ -67,6 +68,13 @@
 		 * Library's scrollbar belongs inside the Library).
 		 */
 		fill?: boolean;
+		/**
+		 * A work screen with parts of its own (the Library's folders, list and item): the content
+		 * runs from the sidebar to the window's edges with no margin or frame, a line between its
+		 * parts, and each part brings its own padding (Trevor, 2026-12-23: "might as well use full
+		 * space"). A page people read or fill in keeps its margins and a `Panel`.
+		 */
+		full?: boolean;
 		children: Snippet;
 	}
 
@@ -87,6 +95,7 @@
 		wide = false,
 		gameMenu = false,
 		fill = false,
+		full = false,
 		children
 	}: Props = $props();
 
@@ -122,7 +131,7 @@
 			>{/if}
 	</h1>
 {/snippet}
-<main class="page" class:wide class:fill>
+<main class="page" class:wide class:fill class:full>
 	<PageMenuButton show={showMenu} />
 	<div class="head" class:visually-hidden={hideTitle}>
 		<header class="head-grid">
@@ -177,10 +186,9 @@
 	</div>
 	{#if toolbar}<div class="toolbar">{@render toolbar()}</div>{/if}
 	{#if side}
-		<div class="split" data-side-flow={sideFlow ? '' : undefined}>
-			<div class="side">{@render side()}</div>
+		<Columns template="calc(28 * var(--u)) minmax(0, 1fr)" start={side} flow={sideFlow}>
 			<div class="content" class:columns>{@render children()}</div>
-		</div>
+		</Columns>
 	{:else}
 		<div class="content" class:columns>{@render children()}</div>
 	{/if}
@@ -196,6 +204,17 @@
 		/* The title row starts level with the hamburger and the sidebar's name row. */
 		padding: var(--menu-inset) var(--page-gutter) var(--space-6);
 	}
+	/* A phone's panels run from edge to edge, the first straight under the title's band
+	   (Trevor, 2026-12-23: "One panel"). */
+	@media (max-width: 40rem) {
+		.content {
+			--panel-page-inset: var(--page-gutter);
+			--panel-reach: calc(-1 * var(--page-gutter));
+			--panel-lift: calc(-0.5 * var(--space-4));
+			--panel-side: 0;
+			--panel-radius: 0;
+		}
+	}
 	.page.wide {
 		/* Nothing beyond the gutter, so a pane beside the content may reach over it to the
 		   screen's edge (BesidePane). */
@@ -203,11 +222,26 @@
 		max-width: none;
 	}
 	/* The window's height under the status bar, the content taking what the title leaves. */
-	.page.fill {
+	.page.fill,
+	.page:has(:global([data-side-by-side])) {
 		display: flex;
 		flex-direction: column;
 		height: calc(var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom));
 		padding-bottom: var(--space-4);
+	}
+	/* Columns side by side (Columns.svelte) keep a readable height: a window shorter than that
+	   scrolls as a page. */
+	.page:has(:global([data-side-by-side])) {
+		min-height: calc(24 * var(--u));
+	}
+	/* Above a bar held at the screen's foot, whose room is kept below the page with a space over
+	   it (base.css), so the page keeps none of its own. */
+	:global(body:has(.pinned-bottom)) .page:has(:global([data-side-by-side])) {
+		height: calc(
+			var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom) - var(--pinned-room) -
+				var(--space-4)
+		);
+		padding-bottom: 0;
 	}
 	/* Typing in it, only what is shown above the on-screen keyboard (keyboard-inset.ts), so a
 	   chat's name and last lines stay on the screen, as in a game's pane (PaneScreen). */
@@ -219,11 +253,34 @@
 				max(var(--keyboard-inset, 0rem), env(safe-area-inset-bottom))
 		);
 	}
-	.page.fill > .content {
+	.page.fill > .content,
+	.page:has(:global([data-side-by-side])) > .content {
 		flex: 1;
 		min-height: 0;
 		grid-template-rows: minmax(0, 1fr);
 		align-content: stretch;
+	}
+	/* A work screen: the content starts at the header's line and reaches every edge. */
+	.page.full {
+		align-content: start;
+		gap: 0;
+		width: 100%;
+		max-width: none;
+		min-height: calc(var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom));
+		padding-inline: 0;
+		padding-bottom: 0;
+		background: var(--card-background);
+		--pin-background: var(--card-background);
+	}
+	.page.full > .head {
+		padding: 0 var(--page-gutter) calc(0.5 * var(--space-4));
+	}
+	.page.full:has(:global([data-side-by-side])) {
+		min-height: calc(24 * var(--u));
+	}
+	/* Its parts scroll themselves, so no room is kept for the window's scrollbar. */
+	:global(html:has(.page.full.fill)) {
+		scrollbar-gutter: auto;
 	}
 	/* Keeps the title clear of the hamburger, one spacing step after it. */
 	.menu-room {
@@ -401,38 +458,6 @@
 		.content.columns {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			align-items: start;
-		}
-	}
-	.split {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-4);
-	}
-	.side {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-content: start;
-		gap: var(--space-2);
-	}
-	@media (max-width: 74.99rem) {
-		[data-side-flow] > .side {
-			display: contents;
-		}
-	}
-	/* A computer window: the side column stays in view beside the content. */
-	@media (min-width: 75rem) {
-		.split {
-			grid-template-columns: calc(28 * var(--u)) minmax(0, 1fr);
-			align-items: start;
-			gap: var(--space-5);
-		}
-		.side {
-			position: sticky;
-			/* Just under the phone's status bar. */
-			top: calc(var(--app-top) + var(--space-2));
-			max-height: calc(var(--screen-height) - var(--app-top) - var(--space-4));
-			overflow-y: auto;
-			padding-bottom: var(--space-4);
 		}
 	}
 </style>

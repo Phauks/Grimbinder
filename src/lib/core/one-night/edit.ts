@@ -2,20 +2,21 @@
  * Changes to a one night game being written (the Game designer, Trevor, 2026-12-22: "The night
  * as a row of role cards"), each taking the game's parts and giving them back changed. A change
  * to one part carries to those that follow from it, so the game still deals and plays: a role
- * taken out wakes no more and wins for no one, and another player count gets its row to deal.
+ * taken out wakes no more and wins for no one, and another player count plays as the nearest does.
  */
 import { filled } from '#lib/core/data/fill-spec.ts';
 import { NIGHT_PARTS } from '#lib/core/data/ruleset/night-parts.ts';
 import type { CardNight, DiceNight, NightParts } from '#lib/core/data/ruleset/read-night.ts';
+import { playerCounts } from '#lib/core/data/ruleset/deal-counts.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import {
-	countsBetween,
 	nearestCount,
 	without,
-	withoutDealt,
+	withoutType,
+	withPlayerRange,
 	withSetting
 } from '#lib/core/modes/table-edit.ts';
-import { NIGHT_GAMES, isNightGame, nightRules, type RoleRule } from './rules.ts';
+import type { RoleRule } from './rules.ts';
 
 export type Wake = CardNight['wakes'][number];
 type Followers = NonNullable<DiceNight['followers']>;
@@ -31,14 +32,6 @@ export function draftParts(game: unknown): NightParts {
 		night: filled(NIGHT_PARTS.night.spec, own.night),
 		vote: filled(NIGHT_PARTS.vote.spec, own.vote)
 	};
-}
-
-/** One of the app's one night games as a new game's parts, to change from there. */
-export function startingParts(id: string): NightParts {
-	const { alignments, types, setup, night, vote } = isNightGame(id)
-		? nightRules(id)
-		: NIGHT_GAMES[0]!;
-	return structuredClone({ alignments, types, setup, night, vote });
 }
 
 const withCards = (game: NightParts, change: (cards: CardNight) => CardNight): NightParts =>
@@ -67,11 +60,11 @@ export function withoutRole(game: NightParts, id: string): NightParts {
 		),
 		types
 	};
-	if (game.setup.kind === 'table') {
+	if (game.setup.counts) {
 		// The taker is one player at every table.
 		const others = types.filter((role) => role.id !== game.night.dice?.taker);
 		const heir = others.find((role) => role.alignment === gone?.alignment) ?? others[0];
-		const counts = withoutDealt(game.setup.counts, id, heir?.id);
+		const counts = withoutType(game.setup.counts, id, heir?.id);
 		return { ...next, setup: { ...game.setup, counts } };
 	}
 	return withCards(next, (cards) => ({
@@ -104,12 +97,11 @@ export function withMost(game: NightParts, id: string, most: number): NightParts
 /** Played by from `min` to `max` players; a new count plays as the nearest one does. */
 export function withPlayers(game: NightParts, min: number, max: number): NightParts {
 	const { setup } = game;
-	if (setup.kind === 'free') return { ...game, setup: { ...setup, min, max } };
-	const counts = countsBetween(setup.counts, min, max);
-	const next = { ...game, setup: { ...setup, min, max, counts } };
+	const next = { ...game, setup: withPlayerRange(setup, min, max) };
 	return withDice(next, (dice) => {
-		const sizes = Object.keys(counts).map(Number);
-		const like = (players: number) => nearestCount(setup.counts, players);
+		const known = playerCounts(setup);
+		const sizes = playerCounts({ min, max });
+		const like = (players: number) => nearestCount(known, players);
 		const two = sizes.filter((players) => dice.two?.includes(like(players)));
 		const at = Object.fromEntries(
 			sizes.flatMap((players) => {
@@ -257,13 +249,9 @@ export function withCopies(game: NightParts, role: string, on: boolean): NightPa
 export function withTaker(game: NightParts, taker: string): NightParts {
 	const { setup } = game;
 	const last = game.night.dice?.taker;
-	if (setup.kind !== 'table' || !last || last === taker) return game;
-	const counts = Object.fromEntries(
-		Object.entries(setup.counts).map(([players, row]) => {
-			const left = { ...row, [taker]: row[last] ?? 1, [last]: row[taker] ?? 0 };
-			return [players, left[last] ? left : without(left, last)];
-		})
-	);
+	if (!setup.counts || !last || last === taker) return game;
+	const taken = setup.counts[last] ?? { kind: 'same', count: 1 };
+	const counts = withSetting({ ...setup.counts, [taker]: taken }, last, setup.counts[taker]);
 	const next: NightParts = {
 		...game,
 		setup: { ...setup, counts },

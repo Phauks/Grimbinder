@@ -18,6 +18,27 @@ export const seatProblem = (value: unknown, seats: number): string | undefined =
 export const seatsProblem = (value: unknown, seats: number): string | undefined =>
 	Array.isArray(value) ? value.map((v) => seatProblem(v, seats)).find(Boolean) : 'a list of seats';
 
+/** A list with one thing for each seat, null for a seat that has none. */
+export const eachSeatProblem = (
+	value: unknown,
+	seats: number,
+	problem: (one: unknown) => string | undefined
+): string | undefined =>
+	Array.isArray(value) && value.length === seats
+		? value.map((one) => (one === null ? undefined : problem(one))).find(Boolean)
+		: 'one for each seat, null for a seat with none';
+
+export const yesNoProblem = (value: unknown): string | undefined =>
+	typeof value === 'boolean' ? undefined : 'true or false';
+
+/** What each of `seats` gives, from a list for every seat; throws when another gives one too. */
+export function givenBy<T>(list: readonly (T | null)[], seats: readonly number[]): [number, T][] {
+	const wrong = list.findIndex((one, seat) => (one !== null) !== seats.includes(seat));
+	if (wrong >= 0)
+		throw new Error(`seat ${wrong} ${list[wrong] === null ? 'has a vote' : 'has no vote'}`);
+	return list.flatMap((one, seat): [number, T][] => (one === null ? [] : [[seat, one]]));
+}
+
 export const flagProblem = (value: unknown) => (value === true ? undefined : 'true');
 
 /** The place `ref` names among the seats' roles; throws when the cast has no such seat. */

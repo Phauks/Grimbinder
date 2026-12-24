@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { RoundClock } from '#lib/core/word-games/table.ts';
+	import { NEITHER } from '#lib/core/data/ruleset/read-rooms.ts';
+	import { sidesOf, type RoomsRules } from '#lib/core/two-rooms/rules.ts';
 	import type {
-		Prediction,
 		RoomIndex,
 		TwoRoomsAction,
 		TwoRoomsSeatView,
@@ -19,10 +20,10 @@
 	import type { SeatMark } from '#lib/ui/seating/SeatRing.svelte';
 	import CardFace from './CardFace.svelte';
 	import TwoRoomsResult from './TwoRoomsResult.svelte';
-	import { predictionName } from './two-rooms-text.ts';
+	import { sideName } from './rooms-text.ts';
 
 	/**
-	 * Two Rooms and a Boom on one player's phone (Trevor, 2026-12-18: picked "Each player's
+	 * A game of two rooms on one player's phone (Trevor, 2026-12-18: picked "Each player's
 	 * phone"), on the one game screen (TableGameScreen): the players in their room now sit in the
 	 * ring, the clock in the middle, and their card to hold and to show in the turn. A tap on a
 	 * seat names the room's first leader, points at a new one, or picks a hostage. The room server
@@ -30,6 +31,7 @@
 	 * everyone, with no card.
 	 */
 	interface Props {
+		rules: RoomsRules;
 		table: TwoRoomsTableView;
 		mine?: TwoRoomsSeatView;
 		/** When `table` arrived on this phone: its clock counts on from then. */
@@ -39,7 +41,7 @@
 		onnewgame: () => void;
 	}
 
-	let { table, mine, received, hosting, act, onnewgame }: Props = $props();
+	let { rules, table, mine, received, hosting, act, onnewgame }: Props = $props();
 
 	const room = $derived<RoomIndex>(mine?.room ?? 0);
 	/** The seats in the ring: this player's room, or everyone when watching. */
@@ -55,7 +57,13 @@
 
 	/** The card held up to another player, or only its colour; none while it's in the hand. */
 	let showing = $state<'card' | 'colour'>();
-	let answer = $state<Prediction>('blue');
+	/** The answers a card that predicts may give, in the order the file lists the sides. */
+	const answers = $derived([
+		...rules.alignments.map((side) => side.id).filter((id) => sidesOf(rules).includes(id)),
+		NEITHER
+	]);
+	let picked = $state<string>();
+	const answer = $derived(picked ?? answers[0]!);
 
 	/** What a tap on a seat does now, if anything. */
 	const asks = $derived.by(() => {
@@ -107,6 +115,7 @@
 			mine ? t('two-rooms.room', { number: room + 1 }) : t('two-rooms.watching')
 		].join(' · ')
 	);
+	const winLine = $derived(rules.alignments.find((side) => side.id === table.winner)?.winLine);
 	const nameOf = (seat: number | null) => (seat === null ? '' : (table.names[seat] ?? ''));
 	/** What to do now, in a line. */
 	const line = $derived.by(() => {
@@ -126,13 +135,13 @@
 {#if showing && mine}
 	<!-- Held up to one other player: the whole screen is the card or its colour. -->
 	<div class="shown" data-testid="two-rooms" data-phase="showing">
-		<CardFace card={mine.card} team={mine.team} colourOnly={showing === 'colour'} big />
+		<CardFace {rules} card={mine.card} team={mine.team} colourOnly={showing === 'colour'} big />
 		<Button variant="accent" onclick={() => (showing = undefined)}>{t('two-rooms.hide')}</Button>
 	</div>
 {:else}
 	<TableGameScreen
 		testid="two-rooms"
-		name={t('two-rooms.name')}
+		name={rules.name}
 		{status}
 		phase={table.phase}
 		seats={members.map((seat) => ({
@@ -161,13 +170,13 @@
 			{:else if table.phase === 'predict'}
 				<p class="who">{t('two-rooms.predict')}</p>
 			{:else if table.winner}
-				<p class="who" data-testid="two-rooms-winner">{t(`two-rooms.wins.${table.winner}`)}</p>
+				<p class="who" data-testid="two-rooms-winner">{winLine}</p>
 			{/if}
 		{/snippet}
 
 		{#snippet turn()}
 			{#if table.phase === 'done'}
-				<TwoRoomsResult {table} />
+				<TwoRoomsResult {rules} {table} />
 				{#if hosting}
 					<div class="actions">
 						<Button variant="accent" icon="add" onclick={onnewgame}>{t('two-rooms.newGame')}</Button
@@ -194,11 +203,8 @@
 							label={t('two-rooms.predict')}
 							hideLabel
 							value={answer}
-							options={(['blue', 'red', 'none'] as const).map((v) => ({
-								value: v,
-								label: predictionName(v)
-							}))}
-							onChange={(v) => (answer = v)}
+							options={answers.map((v) => ({ value: v, label: sideName(rules, v) }))}
+							onChange={(v) => (picked = v)}
 						/>
 					{:else}
 						<p class="lead">{t('two-rooms.predicting')}</p>
@@ -209,8 +215,12 @@
 						<p class="lead line" data-testid="two-rooms-line">{line}</p>
 						{#if mine}
 							<div class="card">
-								<HoldToSee label={t('two-rooms.holdCard')} testid="two-rooms-hold">
-									<CardFace card={mine.card} team={mine.team} />
+								<HoldToSee
+									label={t('two-rooms.holdCard')}
+									tapLabel={t('two-rooms.tapCard')}
+									testid="two-rooms-hold"
+								>
+									<CardFace {rules} card={mine.card} team={mine.team} />
 								</HoldToSee>
 							</div>
 						{/if}

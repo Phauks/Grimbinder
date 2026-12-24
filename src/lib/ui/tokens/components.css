@@ -28,6 +28,10 @@
 	 */
 	--card-background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
 
+	/* The line on an edge with more past it, and the light it throws (ui/more-glow.ts). */
+	--glow-line: var(--heading);
+	--glow-light: color-mix(in srgb, var(--glow-line) 45%, transparent);
+
 	--button-background: var(--button);
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */
@@ -155,6 +159,10 @@
 	--choice-color: var(--on-surface);
 	--choice-selected-border: var(--accent);
 	--choice-selected-background: var(--surface-selected);
+	/* What Read aloud is saying: the sentence, and the word in it. */
+	--read-aloud-phrase: color-mix(in srgb, var(--heading) 25%, transparent);
+	--read-aloud-word: var(--heading);
+	--on-read-aloud-word: var(--surface);
 	/* A table's lines (Trevor, 2026-12-23, "Open lines"): between its rows, and under its header. */
 	--row-line: color-mix(in srgb, var(--on-surface) 11%, transparent);
 	--head-line: color-mix(in srgb, var(--heading) 55%, transparent);
@@ -186,6 +194,10 @@
 	--panel-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The glow round a seat token being picked or dragged. */
 	--focus-glow: color-mix(in srgb, var(--focus) 55%, transparent);
+	/* The ring round the feature shown on the Features page: its glow, and the dark line that
+	   parts it from whatever it is drawn over. */
+	--feature-glow: color-mix(in srgb, var(--accent) 55%, transparent);
+	--feature-line: rgb(0 0 0 / 0.55);
 	/* A pale wash of a colour behind a pressed or chosen control. */
 	--accent-wash: color-mix(in srgb, var(--accent) 20%, transparent);
 	--good-wash: color-mix(in srgb, var(--good) 20%, transparent);
@@ -201,8 +213,8 @@
 	--ghost-vote: rgb(244 236 218);
 	--ghost-vote-rim: rgb(232 222 200);
 	--ghost-vote-badge: rgb(16 12 20);
-	/* The Storyteller board's toolbar row (BoardToolbar): a fixed height, so the call's column
-	   beside the board starts under it and never covers a control (CallBeside). */
+	/* The toolbar row over a game's board (GameToolbar): a fixed height, so what swaps into it
+	   never moves the board under it. */
 	--board-toolbar-height: calc(var(--tap-target) + var(--space-2));
 	/* A name over a face in the call (online play): the theme's surface, seen through. */
 	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
@@ -211,6 +223,10 @@
 	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame
 	   it", no glow): one bright green frame, the same on every theme. */
 	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */
+	/* The microphone's level (Sensitivity): a bar at rest, one loud enough to be sent, one lit. */
+	--level-bar: color-mix(in srgb, var(--on-surface) 14%, var(--dialog-background));
+	--level-bar-loud: color-mix(in srgb, var(--call-speaking) 26%, var(--dialog-background));
+	--level-bar-lit: color-mix(in srgb, var(--on-surface) 55%, var(--dialog-background));
 	/* Chat in online play (features/voice/chat): others' lines in a faint wash of the text colour,
 	   yours in the accent, as messaging apps tell the two sides apart: no stronger, or a mention's
 	   gold no longer reads on it (themes.test.ts). */

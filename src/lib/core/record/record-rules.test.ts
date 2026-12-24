@@ -5,6 +5,7 @@ import {
 	CONSENTS_KEPT,
 	forGame,
 	endGame,
+	handOver,
 	newRecordState,
 	nextGame,
 	recordedCameras,
@@ -44,6 +45,22 @@ describe('recording switch', () => {
 		expect(state.on).toBe(false);
 		state = switchRecording(state, true, 'r3', 3000);
 		expect(state.recording).toEqual({ id: 'r1', startedAt: 1000 });
+	});
+
+	it("starts no new recording while its owner's recordings fill their space", () => {
+		const full = switchRecording(newRecordState(), true, 'r1', 1000, 'pro', 15_000_000_000);
+		expect(full).toMatchObject({ on: false, full: 1000 });
+		expect(full.recording).toBeUndefined();
+		const started = switchRecording(full, true, 'r2', 2000, 'pro', 14_999_999_999);
+		expect(started.recording).toEqual({ id: 'r2', startedAt: 2000, owner: 'pro' });
+		expect(started.full).toBeUndefined();
+	});
+
+	it("carries on this game's recording whatever its owner's space holds", () => {
+		let state = switchRecording(newRecordState(), true, 'r1', 1000, 'pro', 0);
+		state = switchRecording(state, false, 'r2', 2000);
+		state = switchRecording(state, true, 'r3', 3000, 'pro', 20_000_000_000);
+		expect(state).toMatchObject({ on: true, recording: { id: 'r1' } });
 	});
 
 	it('is unchanged when already so', () => {
@@ -158,6 +175,29 @@ describe("following the room's game", () => {
 		expect(over.endedAt).toBe(7);
 		expect(forGame(over, 'g1', true, 9)).toBe(over);
 		expect(switchRecording(over, true, 'r2', 10)).toBe(over);
+	});
+
+	it('closes the end again when Game over is taken back, so the game goes on', () => {
+		const over = forGame(forGame(on, 'g1', false, 3), 'g1', true, 7);
+		const reopened = forGame(over, 'g1', false, 8);
+		expect(reopened.endedAt).toBeUndefined();
+		expect(reopened.recording).toEqual(over.recording);
+		expect(switchRecording(reopened, true, 'r2', 9).on).toBe(true);
+	});
+});
+
+describe('a new Storyteller taking over', () => {
+	const yes = { voice: true, camera: true, adult: true };
+	const both = chooseOwn(chooseOwn(newRecordState(), STORYTELLER, yes, 1), 'ann', yes, 2);
+
+	it("notes the first Storyteller device, and doesn't pass their yes to the next", () => {
+		const first = handOver(both, 'host-a');
+		expect(first.optedIn).toEqual([STORYTELLER, 'ann']);
+		expect(handOver(first, 'host-a')).toBe(first);
+		const next = handOver(first, 'host-b');
+		expect(next.optedIn).toEqual(['ann']);
+		expect(next.cameras).toEqual(['ann']);
+		expect(next.host).toBe('host-b');
 	});
 });
 

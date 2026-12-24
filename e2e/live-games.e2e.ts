@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 import { toBoard, chooseScript } from './new-game.ts';
-import { theMenu } from './shell.ts';
+import { goTo } from './shell.ts';
 import { openPane, paneButton } from './players.ts';
 import { crampedTables } from './tables.ts';
 
@@ -36,11 +36,11 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 	// Signed out, the list and the room are not there at all.
 	expect((await admin.request.get('/api/admin/games')).status()).toBe(404);
 	await admin.goto('/live-games');
-	await expect(admin.getByText('Only admin accounts see live games.')).toBeVisible();
+	await expect(admin.getByText('Only admins can see live games.')).toBeVisible();
 
 	await signIn(admin, listedAdmin(testInfo, 3));
 	// Only admins have it, in the menu's Admin group.
-	await (await theMenu(admin)).getByRole('link', { name: 'Live games' }).tap();
+	await goTo(admin, 'Admin', 'Live games');
 	await expect(admin).toHaveURL(/\/live-games$/);
 	const row = admin.getByTestId('live-games').locator('tr', { hasText: shown });
 	await expect(row).toContainText('Trouble Brewing');
@@ -79,7 +79,7 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 
 	// A Fabled stays where the board puts it (Trevor, 2026-10-27: "Admin view allows moving
 	// fable and lorics"): only the Storyteller removes it.
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	await page
 		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Spirit of Ivory', exact: true })
@@ -189,7 +189,7 @@ test('Live games tells a finished game from one going on, and Game history keeps
 	expect(await crampedTables(admin)).toEqual([]);
 
 	// Game history, in the menu's Admin group, keeps the finished game with no names in it.
-	await (await theMenu(admin)).getByRole('link', { name: 'Game history' }).tap();
+	await goTo(admin, 'Admin', 'Game history');
 	await expect(admin).toHaveURL(/\/game-history$/);
 	const games = admin.getByTestId('game-history-games');
 	const game = games.locator('tr', { hasText: shown });
@@ -206,4 +206,60 @@ test('Live games tells a finished game from one going on, and Game history keeps
 		await expect(game).toContainText('End game');
 	}
 	await adminContext.close();
+});
+
+// Trevor, 2026-12-23: "Improve checking access... For admin pages." The server's answers are made
+// up here, as only what the page shows while it waits, or is refused, is asked.
+test('an admin who comes back sees the page at once, and a failed load can be tried again', async ({
+	page
+}) => {
+	let admin = true;
+	let list: 'answer' | 'fail' | 'refuse' = 'answer';
+	let release = () => {};
+	let held = Promise.resolve();
+	const hold = () => (held = new Promise<void>((done) => (release = done)));
+	await page.route('**/api/auth/session', async (route) => {
+		await held;
+		const user = { id: 'calm-otter-lamp', email: 'admin@example.com', username: 'Ines' };
+		await route.fulfill({ json: { user, admin, delivery: 'email' } });
+	});
+	await page.route('**/api/admin/games', async (route) => {
+		await held;
+		if (list === 'fail') return route.abort();
+		if (list === 'refuse') return route.fulfill({ status: 404, body: 'Not found' });
+		return route.fulfill({ json: { games: [] } });
+	});
+	const table = page.getByTestId('live-games');
+	const checking = page.getByText('Checking access…');
+
+	// The first time, this device doesn't know yet.
+	hold();
+	await page.goto('/live-games');
+	await expect(checking).toBeVisible();
+	release();
+	await expect(table).toContainText('No games');
+
+	// After that the page is there before either answer.
+	hold();
+	await page.reload();
+	await expect(table).toContainText('Loading…');
+	await expect(checking).toHaveCount(0);
+	release();
+	await expect(table).toContainText('No games');
+
+	// A list that doesn't come isn't a refusal.
+	list = 'fail';
+	await page.reload();
+	await expect(page.getByRole('alert').getByText("This page didn't load.")).toBeVisible();
+	await expect(page.getByText('Only admins can see live games.')).toHaveCount(0);
+	list = 'answer';
+	await page.getByRole('button', { name: 'Try again' }).tap();
+	await expect(table).toContainText('No games');
+
+	// No longer an admin: the server refuses, and the page says so.
+	admin = false;
+	list = 'refuse';
+	await page.reload();
+	await expect(page.getByText('Only admins can see live games.')).toBeVisible();
+	await expect(table).toHaveCount(0);
 });

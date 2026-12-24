@@ -1,6 +1,8 @@
+import { openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseCustom, chooseScript, openModesAndRules } from './new-game.ts';
+import { partsOf } from './shell.ts';
 
 /**
  * Importing on New game (Trevor, 2026-12-22, picked "Collections or Custom"): the Script card's
@@ -29,7 +31,6 @@ const rule = {
 
 /** A game of one's own, made from Blood on the Clocktower's parts. */
 function tumbleweed() {
-	const header = ['id', 'name', 'version', 'source', 'about', 'categories'];
 	return {
 		kind: 'game',
 		format: 2,
@@ -38,9 +39,7 @@ function tumbleweed() {
 		version: 1,
 		sources: [],
 		setup: {},
-		game: Object.fromEntries(
-			Object.entries(ruleset('botc')).filter(([key]) => !header.includes(key))
-		)
+		game: partsOf(ruleset('botc'))
 	};
 }
 
@@ -71,7 +70,7 @@ test('Collections or Custom: nothing moves, and each side comes back as it was',
 	const before = await top();
 
 	await chooseCustom(page);
-	await expect(list(page)).toContainText('None');
+	await expect(list(page)).toContainText('No scripts');
 	expect(await top()).toBeCloseTo(before, 0);
 	for (const name of ['Upload File', 'Take a Photo', 'Find scripts online']) {
 		const size = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
@@ -152,12 +151,12 @@ test('a rule pasted in Custom is turned on, and the script stays', async ({ page
 	await chooseCustom(page);
 	await paste(page, JSON.stringify(rule));
 	await expect(page.getByTestId('modes-and-rules')).toContainText('High Noon');
-	await expect(list(page)).toContainText('None');
+	await expect(list(page)).toContainText('No scripts');
 });
 
 test('a game imported in the Library opens there', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await box(page).getByTestId('import-text').fill(JSON.stringify(tumbleweed()));
 	await box(page).getByRole('button', { name: 'Confirm' }).tap();
 	await expect(

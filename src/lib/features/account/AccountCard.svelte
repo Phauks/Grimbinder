@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { account } from './account.svelte.ts';
 
 	/**
@@ -15,8 +16,8 @@
 <div class="account-card" data-testid="profile-account">
 	<span class="who">
 		{#if user}
-			<span class="handle">{user.username ?? user.email}</span>
-			<span class="detail">{user.username ? user.email : ''}</span>
+			<span class="handle">{user.username ?? shownEmail(user.email)}</span>
+			<span class="detail">{user.username ? shownEmail(user.email) : ''}</span>
 		{:else}
 			<span class="detail">{t('account.card.signedOut')}</span>
 		{/if}

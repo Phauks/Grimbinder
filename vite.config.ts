@@ -15,6 +15,7 @@ import {
 } from './src/lib/features/offline/chunk-renames.ts';
 import { HASHES_BUILD_KEY } from './src/lib/features/offline/cache-rules.ts';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
+import { guideTexts } from './guide-texts.ts';
 import { wordingByModule } from './wording-by-module.ts';
 import { svelteNestedFlush } from './svelte-nested-flush.ts';
 import { workerTests } from './worker/testing/vitest-project.ts';
@@ -193,6 +194,9 @@ function ocrFiles(): Plugin {
 // The characters' and games' own tests files (`*.tests.json`, M100) run from here.
 const rulesTests = ['src/lib/core/testing/item-tests/bundled.test.ts'];
 
+// The lint rules' tests (scripts/lint): each lints with the whole type-aware ESLint.
+const lintTests = 'scripts/lint/*.test.ts';
+
 export default defineConfig({
 	build: {
 		// A map beside each built file, so an error report can name the source file, line and
@@ -268,6 +272,7 @@ export default defineConfig({
 		// are bundled and work offline (src/lib/ui/icons, scripts/generate-icons.ts).
 		Icons({ compiler: 'svelte' }),
 		wordingByModule(),
+		guideTexts(),
 		buildNotes(),
 		ocrFiles(),
 		precacheSizes(),
@@ -296,7 +301,7 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['{src,scripts}/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', ...rulesTests]
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', ...rulesTests, lintTests]
 				}
 			},
 
@@ -309,6 +314,20 @@ export default defineConfig({
 					environment: 'node',
 					include: rulesTests,
 					isolate: false
+				}
+			},
+
+			{
+				// One process for all of them, after the rest, so ESLint reads the app's types once
+				// instead of once a file (17 times on 2026-12-23, two thirds of all test time).
+				extends: './vite.config.ts',
+				test: {
+					name: 'lint',
+					environment: 'node',
+					include: [lintTests],
+					isolate: false,
+					maxWorkers: 1,
+					sequence: { groupOrder: 1 }
 				}
 			},
 

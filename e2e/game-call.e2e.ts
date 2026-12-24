@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
+import { openChat } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
 
 // The call in a game (online play, Trevor 2026-12-17: video is part of the game, no Join or
@@ -76,7 +77,8 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	for (const [name, checked] of Object.entries({ Voice: true, Video: true, Chat: false })) {
 		await expect(set.getByRole('checkbox', { name, exact: true })).toBeChecked({ checked });
 	}
-	await expect(set.getByRole('checkbox', { name: 'Mute others in nominations' })).not.toBeChecked();
+	for (const part of ['Accusation', 'Defence', 'Vote'])
+		await expect(set.getByRole('combobox', { name: part, exact: true })).toHaveText('Everyone');
 	await expect(set.locator('input:enabled, button:enabled')).toHaveCount(0);
 	// Each part closes and opens on its own.
 	await own.getByRole('button', { name: 'Room Settings' }).tap();
@@ -87,12 +89,14 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	// Each person's own yes to being recorded, kept in place and off while nothing is recorded.
 	await expect(own.getByRole('checkbox', { name: 'Record my voice' })).toBeDisabled();
 	await expect(own.getByRole('checkbox', { name: 'Record my camera' })).toBeDisabled();
+	// The Recordings page opens from here once this device has a recording to play.
+	await expect(own.getByRole('button', { name: 'Your recordings' })).toBeDisabled();
 	await expect(phone.getByTestId('recording-mark')).toHaveCount(0);
 	await own.getByRole('button', { name: 'Microphone and camera, needs attention' }).tap();
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
 	await expect(setup.getByTestId('call-check')).toBeEnabled();
-	await expect(setup.getByTestId('call-problem')).toHaveText('Voice is not set up on this server.');
+	await expect(setup.getByTestId('call-problem')).toHaveText('Voice isn’t set up on this server.');
 	await setup.getByRole('button', { name: 'Close' }).tap();
 	await expect(setup).toHaveCount(0);
 
@@ -127,9 +131,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await openTab(phone, 'Grim');
 	const beside = phone.getByTestId('call-beside');
 	await expect(beside).toBeVisible();
-	await expect(beside.getByTestId('call-problem')).toHaveText(
-		'Voice is not set up on this server.'
-	);
+	await expect(beside.getByTestId('call-problem')).toHaveText('Voice isn’t set up on this server.');
 	await expect(centre).toHaveCount(0);
 	await expect(beside.getByTestId('grim-seat').first()).toBeVisible();
 
@@ -180,15 +182,14 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 	// No call: no faces on the board, but Town's chat works.
 	await expect(phone.getByTestId('board-centre-call')).toHaveCount(0);
 	await openTab(phone, 'Chat');
-	// Town is the chat it opens on.
-	const town = phone.getByTestId('chat-thread');
+	const town = await openChat(phone.getByTestId('chat-panel'), 'Town');
 	await town.getByRole('textbox').fill('Anyone there?');
 	await town.getByRole('button', { name: 'Send', exact: true }).tap();
 	await expect(
 		town.getByTestId('chat-line-text').filter({ hasText: 'Anyone there?' })
 	).toBeVisible();
 
-	const chat = await openPane(page, 'Chat');
+	const chat = await openChat(await openPane(page, 'Chat'), 'Town');
 	await expect(
 		chat.getByTestId('chat-line-text').filter({ hasText: 'Anyone there?' })
 	).toBeVisible();

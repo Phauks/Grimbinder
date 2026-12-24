@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import type { FriendsResponse } from '../../src/lib/features/friends/friends-protocol.ts';
 import type { ProfileResponse } from '../../src/lib/features/friends/friend-scripts-protocol.ts';
-import { Device, signedIn } from '../testing/client.ts';
+import type { PublicGame } from '../../src/lib/core/sync/public-games.ts';
+import { Device, openRoom, signedIn } from '../testing/client.ts';
 
 const PNG =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -115,5 +116,87 @@ describe("an account's Profile outside games", () => {
 		await profile(bob, PROFILE, 3);
 		expect((await pageOf('BobPage')).look).toBeUndefined();
 		expect((await new Device().get(path)).status).toBe(404);
+	});
+
+	it('shows friends its links, and everyone only once it is open and 18 or over', async () => {
+		const ann = await signedIn('ann-links@example.com', 'AnnLinks');
+		const bob = await signedIn('bob-links@example.com', 'BobLinks');
+		await befriend(ann, bob, 'BobLinks');
+		const kept = ['https://www.twitch.tv/bob', 'https://bob.example/'];
+		const item = { links: [...kept, 'http://bob.example', 'https://twitch.tv@evil.example/'] };
+		const shown = async () => (await pageOf('BobLinks')).look;
+		const adult = async (yes: boolean) =>
+			expect((await bob.put('/api/account/adult', { adult: yes })).status).toBe(200);
+
+		// What isn't a checked https link never leaves the account, even written there directly.
+		await profile(bob, item);
+		expect((await listOf(ann)).looks?.[bob.id].links).toEqual(kept);
+		expect(await shown()).toBeUndefined();
+
+		await profile(bob, { ...item, publicProfile: true }, 1);
+		expect(await shown()).toEqual({});
+		await adult(true);
+		expect((await shown())?.links).toEqual(kept);
+		// Taken back, they are for friends again.
+		await adult(false);
+		expect(await shown()).toEqual({});
+		expect((await listOf(ann)).looks?.[bob.id].links).toEqual(kept);
+	});
+
+	it('shows flags to friends and to everyone only once each is chosen, and at 18 or over', async () => {
+		const ann = await signedIn('ann-flags@example.com', 'AnnFlags');
+		const bob = await signedIn('bob-flags@example.com', 'BobFlags');
+		await befriend(ann, bob, 'BobFlags');
+		const shown = { ids: ['trans', 'bi'], place: 'name' };
+		const chosen = { ...shown, agreed: '2026-12-23T06:00:00.000Z' };
+		const toFriends = async () => (await listOf(ann)).looks?.[bob.id].flags;
+		const toEveryone = async () => (await pageOf('BobFlags')).look?.flags;
+
+		// An open page and a yes to 18 or over show nobody his flags: each has its own switch.
+		await bob.put('/api/account/adult', { adult: true });
+		await profile(bob, { publicProfile: true, flags: chosen });
+		expect(await toFriends()).toBeUndefined();
+		expect(await toEveryone()).toBeUndefined();
+
+		await profile(bob, { publicProfile: true, flags: { ...chosen, friends: true } }, 1);
+		expect(await toFriends()).toEqual(shown);
+		expect(await toEveryone()).toBeUndefined();
+
+		await profile(bob, { publicProfile: true, flags: { ...chosen, everyone: true } }, 2);
+		expect(await toEveryone()).toEqual(shown);
+		await bob.put('/api/account/adult', { adult: false });
+		expect(await toEveryone()).toBeUndefined();
+		expect(await toFriends()).toEqual(shown);
+
+		// Cleared, they are gone at once.
+		await bob.put('/api/account/adult', { adult: true });
+		await profile(bob, { publicProfile: true }, 3);
+		expect(await toFriends()).toBeUndefined();
+		expect(await toEveryone()).toBeUndefined();
+	});
+
+	it("shows the host's links on their public game's page, while everyone may see them", async () => {
+		const bob = await signedIn('bob-host@example.com', 'BobHost');
+		await bob.put('/api/account/adult', { adult: true });
+		const links = ['https://youtube.com/@bob'];
+		await profile(bob, { links });
+		const { code, host } = await openRoom(bob);
+		host.sendRaw(
+			JSON.stringify({
+				type: 'listing',
+				listing: { name: 'Town', description: '', tags: [], language: 'en', talk: 'voice' }
+			})
+		);
+		await host.until(() => host.last('listing')?.listing);
+		const game = async (): Promise<PublicGame> =>
+			(await new Device().get(`/api/public-games/${code}`)).json();
+
+		expect(await game()).toMatchObject({ host: 'BobHost' });
+		expect((await game()).hostLinks).toBeUndefined();
+		await profile(bob, { links, publicProfile: true }, 1);
+		expect((await game()).hostLinks).toEqual(links);
+		await profile(bob, { publicProfile: true }, 2);
+		expect((await game()).hostLinks).toBeUndefined();
+		host.close();
 	});
 });

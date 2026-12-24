@@ -32,16 +32,20 @@ import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import type { RoomSoundPack } from './room-sound-packs.ts';
+import type { TableFlags } from './room-flags.ts';
+import type { ShownFlags } from '#lib/core/profile/flags.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type {
 	NominationOffer,
 	NominationVote,
 	NominationVoteView,
-	VoteCounting
+	VoteCounting,
+	VoteWorths
 } from './room-nomination-vote.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
 import type { LobbyHostMessage, LobbyPlayerMessage, LobbyView } from './room-lobby.ts';
+import type { WaitingHostMessage, WaitingHostView, WaitingView } from './room-waiting.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type {
 	NightGrimoireView,
@@ -83,6 +87,11 @@ export type ClientMessage =
 			rules?: number;
 			/** From a phone in the room handed to it (`open-transfer`'s `to`): its key as a player. */
 			member?: string;
+			/**
+			 * From a player or Public Town on the device that runs the room: its host key, so the
+			 * Storyteller's own screens never wait in the waiting room (room-waiting.ts).
+			 */
+			host?: string;
 	  }
 	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
 	| { type: 'town-shape'; on: boolean }
@@ -103,6 +112,7 @@ export type ClientMessage =
 			avatar?: string;
 			frame?: string;
 			picture?: string;
+			flags?: ShownFlags;
 			pronouns?: string;
 			tagline?: string;
 			details?: ProfileDetail[];
@@ -154,6 +164,8 @@ export type ClientMessage =
 	/** The room before a game (room-lobby.ts): its host's, then a phone's. */
 	| LobbyHostMessage
 	| LobbyPlayerMessage
+	/** The Storyteller's waiting room (room-waiting.ts). */
+	| WaitingHostMessage
 	/** Travellers choose (room-traveller-pick.ts): hold one, `null` to let it go, then confirm. */
 	| { type: 'hold-traveller'; pickId: string; characterId: CharacterId | null }
 	| { type: 'confirm-traveller'; pickId: string }
@@ -168,7 +180,14 @@ export type ClientMessage =
 	/** The app is (or no longer is) on this phone's screen, so a call isn't pushed too. */
 	| { type: 'showing'; on: boolean }
 	// From the Storyteller.
-	| { type: 'publish'; gameId: string; state: PublicGameState; nominating?: NominationOffer }
+	| {
+			type: 'publish';
+			gameId: string;
+			state: PublicGameState;
+			nominating?: NominationOffer;
+			/** The Storyteller's own flags, for the seated players alone (room-flags.ts). */
+			flags?: ShownFlags;
+	  }
 	/**
 	 * The game's script, sent apart from `publish` and only when it changes: phones keep it as
 	 * their current script, so players can read it before seats are assigned.
@@ -207,14 +226,17 @@ export type ClientMessage =
 	| {
 			type: 'open-nomination-vote';
 			voteId: string;
-			nominator: SeatId;
+			nominator?: SeatId;
 			nominee: SeatId;
 			counting: VoteCounting;
 			order: SeatId[];
 			barred?: SeatId[];
 			needed?: number;
 			secret?: boolean;
+			worth?: VoteWorths;
 	  }
+	/** On from the accusation to the defence, when they are heard apart (nomination-talk.ts). */
+	| { type: 'nomination-defence'; voteId: string }
 	/** How many seats of that order the count has reached. */
 	| { type: 'move-nomination-vote'; voteId: string; counted: number }
 	/** Raises or lowers a hand for a player, such as one with no phone. */
@@ -291,6 +313,8 @@ export type ClientMessage =
 	| { type: 'storyteller-two-way'; on: boolean }
 	/** Lets spectators message the Storyteller, or stops them (Trevor, 2026-11-03). */
 	| { type: 'spectator-messages'; allow: boolean }
+	/** Lets spectators join, or keeps new ones out (room-spectators.ts, Trevor 2026-12-23). */
+	| { type: 'spectators'; allow: boolean }
 	// The character art pack offered to phones (room-art.ts), or null for none.
 	| { type: 'art'; art: RoomArt | null }
 	// The sound packs the game's moments play (room-sound-packs.ts), uploaded; empty for none.
@@ -353,6 +377,7 @@ export interface HostView {
 	pictureReports?: PictureReportView[]; // Pictures other phones reported, for a verdict.
 	messages?: PlayerMessage[]; // Players' messages this game, oldest first.
 	spectatorsMuted?: true; // Spectators may not message the Storyteller (room-messages.ts).
+	noSpectators?: true; // New spectators are kept out (room-spectators.ts).
 	transfer?: TransferStatus; // The room transfer this device has open.
 	removed?: RemovedMember[]; // Phones removed from the room this game (plan J37).
 	seatingOpen?: true; // Phones may move their own seat (plan J38).
@@ -431,6 +456,7 @@ export interface PlayerView {
 	roleUntil?: number; // When players stop seeing theirs (epoch ms), while all of them may.
 	pictures?: Partial<Record<SeatId, string>>; // Each seat's player's picture (room-pictures.ts).
 	profiles?: Partial<Record<SeatId, ProfileWords>>; // Each seat's player's tag-line and details.
+	flags?: TableFlags; // Everyone's flags, for a seated player alone (room-flags.ts).
 	inbox?: true; // The Storyteller's app takes messages, so this phone may send one.
 	/** The Storyteller chat goes both ways now (storyteller-chat.ts): this phone's own chat. */
 	messages?: PlayerMessage[];
@@ -493,6 +519,12 @@ export type ServerMessage =
 	/** The Storyteller stopped sharing the finished grimoire of `gameId` (Share grim, B). */
 	| { type: 'unreveal'; gameId: string }
 	| PlayerView
+	/** To someone in the waiting room, in place of `player-view` until they are let in. */
+	| WaitingView
+	/** To the Storyteller's device: its waiting room, after every change. */
+	| WaitingHostView
+	/** To the Storyteller's device: a `voice-` message of the waiting room's call. */
+	| { type: 'waiting-voice'; message: { type: string } }
 	| TownView
 	| ScriptView
 	| GrimoireView
@@ -555,7 +587,11 @@ export type ServerMessage =
 	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in; `age`: the account hasn't
 	 * said it is 18 or over).
 	 */
-	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'age' | 'invalid' }
+	| {
+			type: 'listing';
+			listing: PublicListing | null;
+			refused?: 'sign-in' | 'age' | 'suspended' | 'invalid';
+	  }
 	| { type: 'closed' };
 
 /**
@@ -565,6 +601,21 @@ export type ServerMessage =
  * `sign-in`: the game is in Public games, which only signed-in people can join.
  * `age`: the game is in Public games and this account hasn't said it is 18 or over.
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
+ * `turned-away`: the Storyteller turned this phone away from the waiting room; it may ask again.
+ * `waiting-room`: a new Public Town display can't join while the waiting room is on.
+ * `spectators`: the room keeps out spectators, and a newcomer could only watch now
+ * (room-spectators.ts).
  */
 export type RefusedReason =
-	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'age' | 'rules';
+	| 'no-room'
+	| 'not-host'
+	| 'room-full'
+	| 'too-old'
+	| 'removed'
+	| 'sign-in'
+	| 'age'
+	| 'suspended'
+	| 'rules'
+	| 'turned-away'
+	| 'waiting-room'
+	| 'spectators';

@@ -1,6 +1,7 @@
 /** The room's pictures: backgrounds from the Storyteller's device and players' own avatars. */
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
-import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
+import { isWaiting, type RoomState } from '../src/lib/core/sync/room.ts';
 import {
 	addRoomImage,
 	isRoomImageType,
@@ -43,14 +44,14 @@ export async function roomImage(
 	if (request.method !== 'PUT') return new Response('Method not allowed', { status: 405 });
 	const type = request.headers.get('Content-Type');
 	if (!isRoomImageType(type)) return new Response('Not a picture', { status: 415 });
-	const body = new Uint8Array(await request.arrayBuffer());
-	if (body.length > MAX_ROOM_IMAGE_BYTES + 130) return new Response('Too large', { status: 413 });
+	const body = await readCappedBytes(request, MAX_ROOM_IMAGE_BYTES + 130);
+	if (!body) return new Response('Too large', { status: 413 });
 	const upload = splitUpload(body);
 	if (!upload) return new Response('Bad request', { status: 400 });
 	const keyHash = await sha256(upload.key);
-	// The Storyteller's device, or a phone in the room with its own avatar picture.
+	// The Storyteller's device, or a phone in the room or its waiting room with its own avatar picture.
 	const memberId = keyHash === room.hostKeyHash ? undefined : keyHash.slice(0, 24);
-	if (memberId && !room.members.some((m) => m.memberId === memberId))
+	if (memberId && !room.members.some((m) => m.memberId === memberId) && !isWaiting(room, memberId))
 		return new Response('Not the Storyteller', { status: 403 });
 	if ((await sha256(upload.image)) !== hash) return new Response('Wrong hash', { status: 400 });
 	if (memberId) {

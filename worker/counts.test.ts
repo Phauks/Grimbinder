@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
 	COUNT_DAYS,
 	type AppCount,
-	type AppCounts
+	type AppCounts,
+	type CountPeriod
 } from '../src/lib/features/errors/counts-protocol.ts';
 import { ADMIN_EMAIL, Device } from './testing/client.ts';
 
@@ -19,7 +20,7 @@ const crash: AppCount['error'] = {
 const admin = new Device();
 const add = async (count: AppCount, device = new Device()) =>
 	(await device.post('/api/counts', count)).status;
-const read = async (days = 30): Promise<AppCounts> =>
+const read = async (days: CountPeriod = 30): Promise<AppCounts> =>
 	(await admin.post('/api/admin/counts', { days })).json();
 
 afterEach(() => vi.useRealTimers());
@@ -36,7 +37,12 @@ it('counts games and errors by version, for admins only', async () => {
 	await add({ kind: 'error', build: NEW, error: { ...crash!, name: 'RangeError', place: '' } });
 
 	const day = (at: number) => new Date(at).toISOString().slice(0, 10);
+	const totals = [
+		{ day: day(start), started: 3, joined: 0, errors: 1 },
+		{ day: day(start + DAY), started: 0, joined: 1, errors: 2 }
+	];
 	expect(await read()).toEqual({
+		days: totals,
 		versions: [
 			{ build: NEW, since: day(start + DAY), started: 0, joined: 1, errors: 2 },
 			{ build: OLD, since: day(start), started: 3, joined: 0, errors: 1 }
@@ -51,7 +57,13 @@ it('counts games and errors by version, for admins only', async () => {
 	vi.setSystemTime(start + COUNT_DAYS * DAY);
 	expect((await read(90)).versions.map((v) => v.build)).toEqual([NEW]);
 	vi.setSystemTime(start + (COUNT_DAYS + 1) * DAY);
-	expect(await read(90)).toEqual({ versions: [], errors: [] });
+	expect(await read(90)).toEqual({ days: [], versions: [], errors: [] });
+	// The day's totals stay (Trevor, 2026-12-23: "keep for good").
+	expect((await read(365)).days).toEqual(totals);
+	vi.setSystemTime(start + 3 * 365 * DAY);
+	await admin.signIn(ADMIN_EMAIL);
+	expect((await read(365)).days).toEqual([]);
+	expect(await read('all')).toEqual({ days: totals, versions: [], errors: [] });
 
 	const other = new Device();
 	expect((await other.post('/api/admin/counts', { days: 30 })).status).toBe(404);

@@ -1,0 +1,34 @@
+{
+	"kind": "special-rule",
+	"format": 2,
+	"id": "trained-killer",
+	"name": "Trained Killer",
+	"games": [
+		{
+			"id": "botc",
+			"version": 14
+		}
+	],
+	"about": "The Demon doesn’t choose who to attack. Each night after the first, it attacks the next living in-play character in script order.",
+	"sources": [
+		{
+			"title": "Trained Killer (Beardy on the Clocktower)",
+			"url": "https://beardytas.com/garden-of-djinn/trained-killer/"
+		}
+	],
+	"setup": {
+		"text": [
+			"Each night*, the Demon attacks the next living in-play character(s) in script order."
+		],
+		"ruleChanges": [
+			{
+				"instructions": "Each night after the first, the Demon attacks the next living in-play character in script order, carrying on from the last one it killed. You decide whether a survivor is attacked again or passed over."
+			}
+		]
+	},
+	"rules": {
+		"demonAttack": {
+			"target": "script-order"
+		}
+	}
+}

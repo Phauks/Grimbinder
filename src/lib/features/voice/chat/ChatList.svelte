@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -37,8 +38,10 @@
 		const last = chat.lines.at(-1);
 		if (!last) return '';
 		const words = lineWords(last);
-		if (last.from === you) return `${t('voice.chat.you')}: ${words}`;
-		return chat.kind === 'private' ? words : `${speakerName({ names }, last.from)}: ${words}`;
+		if (last.from === (chat.call?.you ?? you)) return `${t('voice.chat.you')}: ${words}`;
+		return chat.kind === 'private'
+			? words
+			: `${speakerName(chat.call ?? { names }, last.from)}: ${words}`;
 	}
 </script>
 
@@ -51,7 +54,7 @@
 {/snippet}
 
 <nav class="chats" aria-label={t('voice.chat.list')}>
-	<ul>
+	<ul {@attach moreGlow}>
 		{#each chats as chat (chat.id)}
 			{@const last = chat.lines.at(-1)}
 			<li>
@@ -66,7 +69,7 @@
 				>
 					<ChatFace
 						name={chat.title}
-						picture={chat.with ? pictures[chat.with] : undefined}
+						picture={chat.with ? (chat.call?.pictures ?? pictures)[chat.with] : undefined}
 						group={chat.kind !== 'private'}
 						icon={chatIcon(chat)}
 						profiles={chat.profiles}
@@ -114,7 +117,7 @@
 				{/if}
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="messages" text={t('none.chats')} fill />
 		{/each}
 	</ul>
 	{#if conduct}

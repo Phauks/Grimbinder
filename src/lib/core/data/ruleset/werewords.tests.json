@@ -1,0 +1,480 @@
+{
+	"tests": [
+		{
+			"name": "deals a Seer and a Werewolf, a second Werewolf from 7 players",
+			"source": "https://gamerules.com/rules/werewords/: for 4 to 10 players, with 2 Werewolves for 7 or more, and Villagers for everyone else.",
+			"steps": [
+				{
+					"probe": "ask.deal",
+					"players": 3,
+					"is": null
+				},
+				{
+					"probe": "ask.deal",
+					"players": 4,
+					"is": {
+						"villager": 2,
+						"seer": 1,
+						"werewolf": 1
+					}
+				},
+				{
+					"probe": "ask.deal",
+					"players": 6,
+					"is": {
+						"villager": 4,
+						"seer": 1,
+						"werewolf": 1
+					}
+				},
+				{
+					"probe": "ask.deal",
+					"players": 7,
+					"is": {
+						"villager": 4,
+						"seer": 1,
+						"werewolf": 2
+					}
+				},
+				{
+					"probe": "ask.deal",
+					"players": 10,
+					"is": {
+						"villager": 7,
+						"seer": 1,
+						"werewolf": 2
+					}
+				},
+				{
+					"probe": "ask.deal",
+					"players": 11,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "the Mayor, the Seer and the Werewolf see the word",
+			"source": "https://gamerules.com/rules/werewords/: the Mayor picks the word, and the Seer and the Werewolf get to see it.",
+			"cast": ["villager", "villager", "seer", "werewolf", "villager"],
+			"steps": [
+				{
+					"probe": "ask.seat",
+					"seat": 0,
+					"at": "card",
+					"is": {
+						"role": "villager",
+						"answers": true,
+						"word": "apple"
+					}
+				},
+				{
+					"probe": "ask.seat",
+					"seat": "seer",
+					"at": "card",
+					"is": {
+						"role": "seer",
+						"word": "apple"
+					}
+				},
+				{
+					"probe": "ask.seat",
+					"seat": "werewolf",
+					"at": "card",
+					"is": {
+						"role": "werewolf",
+						"word": "apple"
+					}
+				},
+				{
+					"probe": "ask.seat",
+					"seat": 1,
+					"at": "card",
+					"is": {
+						"role": "villager"
+					}
+				},
+				{
+					"probe": "ask.table",
+					"at": "word",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "two Werewolves know each other",
+			"source": "https://gamerules.com/rules/werewords/: the Werewolves open their eyes together.",
+			"cast": ["villager", "seer", "werewolf", "werewolf", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "ask.seat",
+					"seat": 2,
+					"at": "card",
+					"is": {
+						"role": "werewolf",
+						"word": "apple",
+						"with": [3]
+					}
+				},
+				{
+					"probe": "ask.seat",
+					"seat": 3,
+					"at": "card",
+					"is": {
+						"role": "werewolf",
+						"word": "apple",
+						"with": [2]
+					}
+				},
+				{
+					"probe": "ask.seat",
+					"seat": "seer",
+					"at": "card.with",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "the Mayor answers with tokens, Yes and No from one pile",
+			"source": "https://gamerules.com/rules/werewords/: thirty-six Yes or No tokens, ten Maybe and one So close.",
+			"cast": ["villager", "villager", "seer", "werewolf", "villager"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"probe": "ask.table",
+					"at": "answers",
+					"is": {
+						"yesNo": 36,
+						"maybe": 10,
+						"soClose": 1
+					}
+				},
+				{
+					"answers": ["yes", "no", "maybe", "soClose"]
+				},
+				{
+					"probe": "ask.table",
+					"at": "answers",
+					"is": {
+						"yesNo": 34,
+						"maybe": 9,
+						"soClose": 0
+					}
+				},
+				{
+					"probe": "ask.table",
+					"at": "last",
+					"is": "soClose"
+				},
+				{
+					"probe": "ask.refused",
+					"seat": 0,
+					"action": {
+						"type": "answer",
+						"answer": "soClose"
+					},
+					"is": "answer"
+				},
+				{
+					"probe": "ask.refused",
+					"seat": 1,
+					"action": {
+						"type": "answer",
+						"answer": "yes"
+					},
+					"is": "seat"
+				}
+			]
+		},
+		{
+			"name": "the last Yes or No ends the questions, and the table looks for a Werewolf",
+			"source": "https://gamerules.com/rules/werewords/: when the Mayor runs out of Yes or No tokens the word can no longer be guessed, and everyone votes on a Werewolf.",
+			"cast": ["villager", "villager", "seer", "werewolf", "villager"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"left": 1
+				},
+				{
+					"answers": ["no"]
+				},
+				{
+					"probe": "ask.table",
+					"at": "phase",
+					"is": "name"
+				},
+				{
+					"probe": "ask.table",
+					"at": "ranOut",
+					"is": "answers"
+				},
+				{
+					"probe": "ask.table",
+					"at": "search",
+					"is": {
+						"seek": "werewolf"
+					}
+				},
+				{
+					"probe": "ask.table",
+					"at": "word",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "once the word is found the Werewolves show themselves and name the Seer",
+			"source": "https://gamerules.com/rules/werewords/: the Werewolves win if they guess who the Seer is after the word is guessed.",
+			"cast": ["villager", "seer", "werewolf", "werewolf", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"probe": "ask.refused",
+					"seat": 1,
+					"action": {
+						"type": "found"
+					},
+					"is": "seat"
+				},
+				{
+					"found": true
+				},
+				{
+					"probe": "ask.table",
+					"at": "word",
+					"is": "apple"
+				},
+				{
+					"probe": "ask.table",
+					"at": "namers",
+					"is": [2, 3]
+				},
+				{
+					"probe": "ask.table",
+					"at": "offered",
+					"is": [1, 4, 5, 6]
+				},
+				{
+					"probe": "ask.table",
+					"at": "talk.left",
+					"is": 15000
+				},
+				{
+					"probe": "ask.refused",
+					"seat": 4,
+					"action": {
+						"type": "vote",
+						"seat": 1
+					},
+					"is": "seat"
+				},
+				{
+					"probe": "ask.refused",
+					"seat": 2,
+					"action": {
+						"type": "vote",
+						"seat": 3
+					},
+					"is": "vote"
+				},
+				{
+					"votes": [null, null, "seer", "seer", null, null, null]
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.winner",
+					"is": "werewolves"
+				},
+				{
+					"probe": "ask.winners",
+					"is": [2, 3]
+				}
+			]
+		},
+		{
+			"name": "Werewolves who name two players name both",
+			"source": "https://gamerules.com/rules/werewords/: in a tie, both players show their card.",
+			"cast": ["villager", "seer", "werewolf", "werewolf", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"found": true
+				},
+				{
+					"votes": [null, null, 4, "seer", null, null, null]
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.named",
+					"is": "@seer"
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.winner",
+					"is": "werewolves"
+				}
+			]
+		},
+		{
+			"name": "the Village wins when the Werewolves miss the Seer",
+			"source": "https://gamerules.com/rules/werewords/: the Village wins by guessing the word in time, unless the Werewolves find the Seer.",
+			"cast": ["villager", "villager", "seer", "werewolf", "villager"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"found": true
+				},
+				{
+					"votes": [null, null, null, 1, null]
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.outcome",
+					"is": "missed"
+				},
+				{
+					"probe": "ask.winners",
+					"is": [0, 1, 2, 4]
+				}
+			]
+		},
+		{
+			"name": "when time runs out the Village can still win by finding a Werewolf",
+			"source": "https://gamerules.com/rules/werewords/: if the timer runs out the Villagers can still win, by voting for a Werewolf.",
+			"cast": ["villager", "villager", "seer", "werewolf", "villager"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"timeUp": true
+				},
+				{
+					"probe": "ask.table",
+					"at": "ranOut",
+					"is": "time"
+				},
+				{
+					"probe": "ask.table",
+					"at": "offered",
+					"is": [0, 1, 2, 3, 4]
+				},
+				{
+					"probe": "ask.refused",
+					"seat": 1,
+					"action": {
+						"type": "vote",
+						"seat": 1
+					},
+					"is": "vote"
+				},
+				{
+					"votes": ["werewolf", "werewolf", "werewolf", 0, "werewolf"]
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.outcome",
+					"is": "named"
+				},
+				{
+					"probe": "ask.winners",
+					"is": [0, 1, 2, 4]
+				}
+			]
+		},
+		{
+			"name": "a tied vote shows everyone tied, and one Werewolf among them is enough",
+			"source": "https://gamerules.com/rules/werewords/: in a tie both show their card, and the Village wins if any of the tied players is a Werewolf.",
+			"cast": ["villager", "seer", "werewolf", "werewolf", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"timeUp": true
+				},
+				{
+					"votes": [2, 2, 4, 4, 2, 4, 5]
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.named",
+					"is": 2
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.winner",
+					"is": "village"
+				}
+			]
+		},
+		{
+			"name": "the Werewolves win when the table finds none of them",
+			"source": "https://gamerules.com/rules/werewords/: the Werewolves win if the word isn’t guessed and no Werewolf is found.",
+			"cast": ["villager", "villager", "seer", "werewolf", "villager"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"timeUp": true
+				},
+				{
+					"votes": [1, 0, 1, 1, 1]
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.outcome",
+					"is": "missed"
+				},
+				{
+					"probe": "ask.winners",
+					"is": ["@werewolf"]
+				}
+			]
+		},
+		{
+			"name": "the Mayor may be a Werewolf, and be found",
+			"source": "https://gamerules.com/rules/werewords/: the Mayor takes a secret role as well.",
+			"cast": ["villager", "villager", "seer", "werewolf", "villager"],
+			"steps": [
+				{
+					"answerer": "werewolf"
+				},
+				{
+					"probe": "ask.seat",
+					"seat": "werewolf",
+					"at": "card",
+					"is": {
+						"role": "werewolf",
+						"answers": true,
+						"word": "apple"
+					}
+				},
+				{
+					"looked": true
+				},
+				{
+					"timeUp": true
+				},
+				{
+					"votes": [3, 3, 3, 0, 3]
+				},
+				{
+					"probe": "ask.table",
+					"at": "end.winner",
+					"is": "village"
+				}
+			]
+		}
+	]
+}

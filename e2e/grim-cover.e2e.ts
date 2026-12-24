@@ -5,6 +5,7 @@ import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openPane, closePane } from './players.ts';
 import { openBoardTheme } from './theme.ts';
+import { overlaps } from './boxes.ts';
 
 // Trevor's playtest notes (2026-10-26): "Hide grim guesses, eyeball feature like we use in
 // notes", and "Grim cover ... Accessible from day or grim view". Later the same day: "Cover
@@ -30,6 +31,20 @@ async function coverAndUncover(page: Page) {
 	await expect(cover.getByTestId('cover-phase')).toHaveText('Setup');
 	await expect(cover.getByTestId('day-timer')).toBeVisible();
 	await expect(cover.getByRole('button', { name: /^Seat / })).toHaveCount(0);
+	// The board's background fills the screen, over the pane and the bottom bar too.
+	const screen = page.viewportSize()!;
+	const shade = (await cover.getByTestId('vignette').boundingBox())!;
+	expect(shade.width).toBeGreaterThanOrEqual(screen.width - 1);
+	expect(shade.height).toBeGreaterThanOrEqual(screen.height - 1);
+	// The app's logo is at the top, clear of the lock, the ✕ and the script (Trevor, 2026-12-23).
+	const logo = (await cover.getByTestId('cover-app-logo').locator('svg').boundingBox())!;
+	expect(logo.height).toBeGreaterThan(40);
+	for (const other of [
+		cover.getByTestId('cover-lock'),
+		cover.getByRole('button', { name: 'Close' }),
+		cover.getByRole('heading', { name: 'Trouble Brewing' })
+	])
+		expect(overlaps(logo, (await other.boundingBox())!)).toBe(false);
 	// A stray tap on the cover keeps it.
 	await cover.tap({ position: { x: 20, y: 200 } });
 	await expect(cover).toBeVisible();
@@ -229,7 +244,7 @@ test('the cover has its own lock, and Settings sets, changes and removes the PIN
 		.tap();
 	await expect(settings.getByRole('heading', { name: 'PIN and locks' })).toBeVisible();
 	await expect(
-		settings.getByRole('checkbox', { name: 'PIN to take the cover off', includeHidden: true })
+		settings.getByRole('checkbox', { name: 'PIN to uncover the grimoire', includeHidden: true })
 	).toBeChecked();
 	await expect(settings.getByText('Set for this game.')).toBeVisible();
 

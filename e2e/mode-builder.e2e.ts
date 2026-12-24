@@ -51,7 +51,7 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	await page.keyboard.press('Escape');
 	await expect(instructions).toHaveAttribute('data-set', '');
 	if (await output.isVisible()) await output.tap();
-	await expect(problems).toHaveText('None');
+	await expect(problems).toHaveText('No problems');
 	// The output's JSON holds the part, and its lines go to its settings.
 	await expect(page.getByTestId('mode-builder-json')).toContainText('"instructions": "Announce');
 	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Special rule');
@@ -81,7 +81,7 @@ test('a rule gives the Demon 0 to 3 bluffs, chosen from a list', async ({ page }
 	await page.getByRole('option', { name: '1', exact: true }).tap();
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
+	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
 	await expect(page.getByTestId('mode-builder-json')).toContainText('"count": 1');
 	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Special rule');
 });
@@ -108,7 +108,7 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 	await text.getByRole('textbox', { name: 'Line 1' }).fill('The dead wake.');
 	if (await output.isVisible()) await output.tap();
 	await expect(kind).toHaveText(/^Game mode, because it sets /);
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
+	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 	expect(await page.evaluate(() => localStorage.getItem('grim-games:custom-modes:v1'))).toContain(
@@ -287,7 +287,7 @@ test('on a laptop, the nav, the settings and How it plays sit side by side', asy
 	await day.getByRole('checkbox', { includeHidden: true }).check({ force: true });
 	await day.getByRole('combobox', { name: /^Votes taken/ }).tap();
 	await page.getByRole('option', { name: /^In turn/ }).tap();
-	await expect(flow.getByTestId('flow-day')).toContainText('votes go round the circle');
+	await expect(flow.getByTestId('flow-day')).toContainText('votes go around the circle');
 	await expect(flow.getByTestId('flow-day')).toHaveAttribute('data-changed', 'true');
 
 	// A step opens its own page, whose details go to their settings.
@@ -307,6 +307,8 @@ test('on a phone or tablet, How it plays is a tab, and a detail opens its settin
 	await page.getByRole('tab', { name: 'How it plays' }).tap();
 	const flow = page.getByTestId('game-flow');
 	await expect(flow.getByTestId('flow-deal')).toContainText('Each player gets a secret card');
+	// The nav goes with the settings, so How it plays starts under the tabs.
+	await expect(page.getByTestId('designer-nav').filter({ visible: true })).toHaveCount(0);
 	await flow.getByTestId('flow-night').tap();
 	await page.getByTestId('flow-page').getByRole('button', { name: 'Players wake' }).tap();
 	await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
@@ -357,6 +359,33 @@ test('each step of How it plays opens its own page, with icons to move between t
 	// Back returns to that step on the chart.
 	await opened.getByTestId('flow-page-back').tap();
 	await expect(flow.getByTestId('flow-death')).toBeFocused();
+});
+
+// Trevor, 2026-12-24: a generic name for late arriving players, "and how they are treated".
+test('a game says how it treats late players, and How it plays shows it', async ({ page }) => {
+	await designWerewolf(page);
+	const late = page.getByTestId('mode-builder').locator('[data-part="latePlayers"]');
+	// Werewolf treats them as anyone else, so Set up has nothing to say of them.
+	const plays = page.getByRole('tab', { name: 'How it plays' });
+	const settings = page.getByRole('tab', { name: 'Settings' });
+	await plays.tap();
+	await page.getByTestId('game-flow').getByTestId('flow-setup').tap();
+	const step = page.getByTestId('flow-page').getByTestId('flow-step-late-players');
+	await expect(page.getByTestId('flow-page').getByTestId('flow-step-script')).toBeVisible();
+	await expect(step).toHaveCount(0);
+
+	if (await settings.isVisible()) await settings.tap();
+	await pickOption(
+		page,
+		late.getByRole('combobox', { name: /^The town removes them by/ }),
+		'Exile, which spends no votes'
+	);
+	await expect(late.getByTestId('game-part-from')).toHaveText('Changed');
+	await plays.tap();
+	if (!(await step.isVisible()))
+		await page.getByTestId('game-flow').getByTestId('flow-setup').tap();
+	await expect(step).toContainText('Late players');
+	await expect(step).toContainText('Exile, which spends no votes');
 });
 
 // A game's own tests in the Game designer (M100; Trevor picked A, 2026-12-18: one test at a time

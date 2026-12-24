@@ -27,6 +27,8 @@
 		inGame?: boolean;
 	}
 
+	let { gameId, title, children, inGame = false }: Props = $props();
+
 	// The room's call goes on while its Storyteller sets the game up (Trevor, 2026-12-22), on
 	// every setup screen: their microphone and camera are in the steps' bar (SetupNav).
 	const host = roomHost();
@@ -36,11 +38,10 @@
 			return socket && host.code ? { socket, code: host.code } : undefined;
 		},
 		'host',
-		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+		() => host.listing.current?.rules && { rules: host.listing.current.rules },
+		() => ({ game: gameId, phase: host.playersPhase(gameId) })
 	);
 	watchModeration(() => gameCall.call);
-
-	let { gameId, title, children, inGame = false }: Props = $props();
 
 	async function prepare(open: OpenGame) {
 		// A set-up game's bag and selection are closed: back to its grimoire. Checked only on

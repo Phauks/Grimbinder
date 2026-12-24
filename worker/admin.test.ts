@@ -1,15 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminAccountList } from '../src/lib/features/account/admin-accounts-protocol.ts';
 import type { AdminStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
-import type { CreatedReport, ReportList } from '../src/lib/features/reports/reports-protocol.ts';
-import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from './testing/client.ts';
-import { isAdmin } from './admins.ts';
+import type {
+	CreatedReport,
+	ReportKind,
+	ReportList
+} from '../src/lib/features/reports/reports-protocol.ts';
+import {
+	ADMIN_ACT_API,
+	ADMIN_LOG_API,
+	type ActRequest,
+	type AdminLog
+} from '../src/lib/features/admin/act-protocol.ts';
+import { NOTICE_SEEN_API } from '../src/lib/features/account/notices.ts';
+import type { AccountRecord } from '../src/lib/features/account/admin-accounts-protocol.ts';
+import { itemPath } from '../src/lib/core/workshop/workshop.ts';
+import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
+import { publish, published } from './testing/publish.ts';
+import { deletedEmail, reportEmail, suspendedEmail } from './account/email.ts';
+import { ownedKey, peopleKey } from '../src/lib/core/record/recording.ts';
+import { RECORDING_CHAT } from '../src/lib/features/reports/reports-protocol.ts';
+import { handleAdminAct } from './admin-act.ts';
+import { localReports, reportBox } from './report-box.ts';
+import {
+	ADMIN_EMAIL,
+	Device,
+	goPro,
+	openRoom,
+	RoomPhone,
+	SITE,
+	signedIn,
+	testEnv
+} from './testing/client.ts';
+import { isAdminAccount } from './admins.ts';
 
 const ACCOUNTS = '/api/admin/accounts/list';
 
 /** Signed in once for every test here: an address gets only so many codes an hour. */
 let admin: ReturnType<typeof signedIn> | undefined;
 const theAdmin = () => (admin ??= signedIn(ADMIN_EMAIL));
+
+async function act(admin: Device, request: ActRequest): Promise<void> {
+	const answer = await admin.post(ADMIN_ACT_API, request);
+	expect([answer.status, await answer.json()]).toEqual([200, { emailed: true }]);
+}
 
 describe('admin routes', () => {
 	it('answer 404 to everyone who is not an admin, changing nothing', async () => {
@@ -19,10 +53,14 @@ describe('admin routes', () => {
 		for (const visitor of visitors) {
 			const answers = await Promise.all([
 				visitor.post(ACCOUNTS),
-				visitor.delete(`/api/admin/accounts/${target.id}`),
 				visitor.post(`/api/admin/accounts/${target.id}/sign-out`),
-				visitor.post(`/api/admin/accounts/${target.id}/remove-username`),
-				visitor.post(`/api/admin/accounts/${target.id}/clear-profile`),
+				visitor.post(`/api/admin/accounts/${target.id}/record`),
+				visitor.post(ADMIN_ACT_API, {
+					action: 'remove-username',
+					account: target.id,
+					rule: 'asked'
+				}),
+				visitor.post(ADMIN_LOG_API),
 				visitor.post('/api/admin/status'),
 				visitor.get('/api/admin/games'),
 				visitor.get('/api/admin/history'),
@@ -43,15 +81,19 @@ describe('admin routes', () => {
 			username: 'Target',
 			devices: 1,
 			hasProfile: false,
-			admin: false
+			admin: false,
+			pro: false
 		});
 		expect((await list()).find((a) => a.id === admin.id)?.admin).toBe(true);
+		await goPro(target);
+		expect((await list()).find((a) => a.id === target.id)?.pro).toBe(true);
+		expect(await target.session()).toMatchObject({ admin: false, pro: true });
 
 		await admin.post(`/api/admin/accounts/${target.id}/sign-out`);
 		expect((await target.session()).user).toBeNull();
-		await admin.post(`/api/admin/accounts/${target.id}/remove-username`);
+		await act(admin, { action: 'remove-username', account: target.id, rule: 'asked' });
 		await signedIn('next@example.com', 'Target');
-		expect((await admin.delete(`/api/admin/accounts/${target.id}`)).status).toBe(204);
+		await act(admin, { action: 'delete-account', account: target.id, rule: 'asked' });
 		expect((await list()).some((a) => a.id === target.id)).toBe(false);
 	});
 
@@ -63,14 +105,17 @@ describe('admin routes', () => {
 		const words = {
 			pronouns: 'they/them',
 			flavour: 'Something cruel',
-			details: [{ label: 'Playing since', text: '2023' }]
+			details: [{ label: 'Playing since', text: '2023' }],
+			links: ['https://cruel.example/'],
+			flags: { ids: ['pirate'], place: 'name', agreed: '2023-01-01T00:00:00.000Z' }
 		};
 		await profile({ ...words, avatar: 'initials', publicProfile: true }, 0);
 		const picture = { ref: 'picture:player', type: 'application/json', text: '{"picture":""}' };
 		await target.put('/api/account/docs/media/picture-1', { baseRev: 0, body: picture });
 
-		const answer = await admin.post(`/api/admin/accounts/${target.id}/clear-profile`);
-		expect(((await answer.json()) as { account: object }).account).toMatchObject({
+		await act(admin, { action: 'clear-profile', account: target.id, rule: 'asked' });
+		const { accounts } = (await (await admin.post(ACCOUNTS)).json()) as AdminAccountList;
+		expect(accounts.find((a) => a.id === target.id)).toMatchObject({
 			hasProfile: false,
 			username: 'Reported'
 		});
@@ -86,7 +131,7 @@ describe('admin routes', () => {
 			{ kind: 'media', rev: 2, deleted: true }
 		]);
 		// The bodies alone: the time a change was made can have 2023 among its digits.
-		expect(JSON.stringify(changes.map(({ body }) => body))).not.toMatch(/they|cruel|2023/);
+		expect(JSON.stringify(changes.map(({ body }) => body))).not.toMatch(/they|cruel|2023|pirate/);
 	});
 
 	it('tell an admin the limits on call data, and nothing it could not read', async () => {
@@ -101,14 +146,14 @@ describe('admin routes', () => {
 		expect((await admin.post(ACCOUNTS, {}, elsewhere)).status).toBe(403);
 		const { code } = await openRoom();
 		const watch = { ...elsewhere, Upgrade: 'websocket' };
-		expect((await admin.get(`/api/admin/games/${code}`, watch)).status).toBe(404);
+		expect((await admin.get(`/api/admin/games/${code}`, watch)).status).toBe(403);
 	});
 
 	it('trust no admin where sign-in codes are shown on screen', async () => {
 		const env = { ...testEnv, ADMINS_TRUST_PREVIEW_SIGN_IN: undefined };
 		const local = new URL('http://localhost/');
-		expect(await isAdmin(env, local, ADMIN_EMAIL)).toBe(false);
-		expect(await isAdmin(testEnv, local, ADMIN_EMAIL)).toBe(true);
+		expect(await isAdminAccount(env, local, ADMIN_EMAIL)).toBe(false);
+		expect(await isAdminAccount(testEnv, local, ADMIN_EMAIL)).toBe(true);
 	});
 });
 
@@ -125,6 +170,8 @@ describe('reports', () => {
 	};
 	const list = async (device: Device) =>
 		((await (await device.get('/api/reports')).json()) as ReportList).reports;
+	const safetyReports = async (device: Device) =>
+		((await (await device.post('/api/admin/status')).json()) as AdminStatus).safetyReports;
 
 	it('show another player neither what was sent with one nor those sent signed out', async () => {
 		const sender = await signedIn('sender@example.com', 'Sender');
@@ -172,14 +219,85 @@ describe('reports', () => {
 		// Sent as a bug, everyone signed in lists it, without the message.
 		expect(await byId(cat, id)).toMatchObject({ title: 'Vile' });
 		expect((await byId(cat, id))?.message).toBeUndefined();
+		// Who wrote it, for the admins alone.
+		expect((await byId(admin, id))?.about?.account).toMatchObject({ id: ann.id });
+		expect((await byId(cat, id))?.about).toBeUndefined();
 
-		expect((await ben.delete(`/api/reports/${id}/message`)).status).toBe(404);
-		expect((await admin.delete(`/api/reports/${fromCat}/message`)).status).toBe(404);
-		expect((await admin.delete(`/api/reports/${id}/message`)).status).toBe(204);
+		const remove = { action: 'delete-message', rule: 'harassment', reason: 'Vile.' } as const;
+		expect((await admin.post(ADMIN_ACT_API, { ...remove, report: fromCat })).status).toBe(404);
+		await act(admin, { ...remove, report: id });
 		const left = await ben.post('/api/messages/open', { chat });
 		const { lines } = (await left.json()) as { lines: { text: string }[] };
 		expect(lines.map((line) => line.text)).toEqual(['Something else']);
 		expect((await byId(admin, id))?.message).toEqual({ text: 'Something vile', deleted: true });
+	});
+
+	it('open for an admin what they are about, as the server found it', async () => {
+		const [sender, owner] = await Promise.all([
+			signedIn('about-sender@example.com', 'AboutSender'),
+			signedIn('about-owner@example.com', 'AboutOwner')
+		]);
+		const made = await owner.post('/api/friends/groups/create', { name: 'Loud Table' });
+		const { code } = (await made.json()) as { code: string };
+		const about = (kind: string, target: string) => ({
+			kind: 'removal',
+			rule: 'harassment',
+			about: { kind, id: target, name: 'Not its name' }
+		});
+		const first = await send(sender, 'First', about('account', 'aboutowner'));
+		const second = await send(sender, 'Second', about('group', code));
+		const nobody = await send(sender, 'Nobody', about('account', 'no-one-at-all'));
+
+		const admin = await theAdmin();
+		const byId = async (id: number) => (await list(admin)).find((each) => each.id === id);
+		const account = { id: owner.id, username: 'AboutOwner' };
+		expect(await byId(first)).toMatchObject({
+			rule: 'harassment',
+			about: { kind: 'account', name: 'AboutOwner', account: { ...account, earlier: 0 } }
+		});
+		expect((await byId(second))?.about).toMatchObject({
+			kind: 'group',
+			id: code,
+			name: 'Loud Table',
+			account: { ...account, earlier: 1 }
+		});
+		expect((await byId(nobody))?.about).toBeUndefined();
+		// Their sender sees the report, and nothing the server added to it.
+		expect((await list(sender)).find((each) => each.id === first)?.about).toBeUndefined();
+
+		const before = await safetyReports(admin);
+		await admin.fetch(`/api/reports/${second}`, { method: 'PATCH', body: { status: 'done' } });
+		expect(await safetyReports(admin)).toBe(before - 1);
+
+		// An account that is gone is named nowhere, and the report stays.
+		await act(admin, { action: 'delete-account', account: owner.id, rule: 'asked' });
+		expect((await byId(first))?.about).toEqual({ kind: 'account', id: '', name: '' });
+		expect(JSON.stringify(await list(admin))).not.toContain(owner.id);
+	});
+
+	it('are emailed to the admins once, when only admins read them, and not in a flood', async () => {
+		const box = localReports(testEnv, 'emails');
+		const draft = { kind: 'removal', title: 'Harm', body: 'Words' } as const;
+		const now = Date.now();
+		const admins = testEnv.ADMIN_EMAILS!.split(',');
+		const add = async (at: number, kind: ReportKind = 'removal', sendId?: string) =>
+			(await box.add({ ...draft, kind, ...(sendId ? { sendId } : {}) }, at))!;
+		const sent = await add(now, 'removal', 'send-id-1');
+		expect(await box.adminsToTell(sent, now)).toEqual(admins);
+		// The same report again after a lost answer, and one everyone reads.
+		expect(await add(now + 1, 'removal', 'send-id-1')).toBe(sent);
+		expect(await box.adminsToTell(sent, now + 1)).toEqual([]);
+		expect(await box.adminsToTell(await add(now + 2, 'bug'), now + 2)).toEqual([]);
+
+		for (let i = 0; i < 9; i++) await add(now + 10 + i);
+		const flood = now + 30;
+		expect(await box.adminsToTell(await add(flood), flood)).toEqual([]);
+		const later = flood + 2 * 60 * 60 * 1000;
+		expect(await box.adminsToTell(await add(later), later)).toEqual(admins);
+		// The email says which report, and nothing of what is in it.
+		const { subject, text } = reportEmail(ADMIN_EMAIL, sent);
+		expect(text).toContain(`/reports#${sent}`);
+		expect(subject + text).not.toMatch(/Harm|Words/);
 	});
 
 	it('are changed and deleted by admins only', async () => {
@@ -200,5 +318,291 @@ describe('reports', () => {
 		const sendId = crypto.randomUUID();
 		const first = await send(device, 'Once', { sendId });
 		expect(await send(device, 'Once', { sendId })).toBe(first);
+	});
+});
+
+describe('what an admin does about someone', () => {
+	const DAY_MS = 24 * 60 * 60 * 1000;
+	const broke = { rule: 'harassment', reason: 'You sent threats on 22 December.' } as const;
+	const suspend = (account: string, days: ActRequest['days'] = 7) =>
+		({ action: 'suspend', account, days, ...broke }) as const;
+	const log = async (admin: Device) =>
+		((await (await admin.post(ADMIN_LOG_API)).json()) as AdminLog).lines;
+	const listing = { name: 'Rude Table', description: '', tags: [], language: 'en', talk: 'voice' };
+
+	/** A room told by `who`, on Public games. */
+	async function publicRoom(who: Device) {
+		const { code, host } = await openRoom();
+		await who.put('/api/account/adult', { adult: true });
+		const teller = await RoomPhone.connect(code, 'host', host.key, who);
+		await teller.until(() => teller.last('host-view'));
+		teller.sendRaw(JSON.stringify({ type: 'listing', listing }));
+		await teller.until(() => teller.last('listing')?.listing);
+		return { code, teller };
+	}
+
+	it('suspends: no messages and no public games, and it is told why until it says it read it', async () => {
+		const admin = await theAdmin();
+		const [mara, friend] = await Promise.all([
+			signedIn('mara@example.com', 'Mara'),
+			signedIn('mara-friend@example.com', 'MaraFriend')
+		]);
+		await mara.post('/api/friends/requests', { username: 'MaraFriend' });
+		await friend.post('/api/friends/accept', { id: mara.id });
+		const started = await mara.post('/api/messages/start', { ids: [friend.id] });
+		const { chat } = (await started.json()) as { chat: string };
+		const write = () => mara.post('/api/messages/send', { chat, text: 'Hello' });
+		expect((await write()).status).toBe(200);
+		const { teller } = await publicRoom(mara);
+
+		await act(admin, suspend(mara.id));
+		expect((await write()).status).toBe(403);
+		expect((await mara.post('/api/messages/open', { chat })).status).toBe(200);
+		// Its game leaves Public games at once, and can't go back.
+		await teller.until(() => teller.last('listing')?.listing === null);
+		teller.sendRaw(JSON.stringify({ type: 'listing', listing }));
+		await teller.until(() => teller.last('listing')?.refused === 'suspended');
+
+		const { user } = await mara.session();
+		expect(user?.suspended).toMatchObject(broke);
+		expect(user!.suspended!.until! - Date.now()).toBeGreaterThan(6 * DAY_MS);
+		expect(user?.notices).toMatchObject([{ action: 'suspend', ...broke }]);
+		expect(user?.notices?.[0]).not.toHaveProperty('reported');
+		const read = await mara.post(NOTICE_SEEN_API, { id: user!.notices![0].id });
+		expect(((await read.json()) as { user: object }).user).not.toHaveProperty('notices');
+		// What is theirs stays theirs.
+		const kept = await (await mara.get('/api/account/export')).text();
+		expect(kept).toContain(broke.reason);
+		expect(kept).not.toContain(admin.id);
+
+		await act(admin, { action: 'lift', account: mara.id });
+		expect((await write()).status).toBe(200);
+		expect((await mara.session()).user).not.toHaveProperty('suspended');
+	});
+
+	it('keeps someone suspended from posting in the Workshop', async () => {
+		const admin = await signedIn(ADMIN_EMAIL);
+		const mara = await signedIn('mara-w@example.com', 'MaraW');
+		const { id } = await published(mara);
+		const other = await published(await signedIn('olga-w@example.com', 'OlgaW'));
+		await act(admin, suspend(mara.id));
+
+		const posts = [
+			await publish(mara),
+			await publish(mara, { id }),
+			await mara.post(itemPath(id, 'share'), { access: 'link' }),
+			await mara.post(itemPath(id, 'people'), { action: 'invite', name: 'OlgaW', role: 'tester' }),
+			await mara.post(itemPath(other.id, 'review'), { recommend: true, text: 'Hi', version: 1 }),
+			await mara.post(issuePath(other.id), { title: 'Hi', text: 'Hi', version: 1 })
+		];
+		expect(posts.map((post) => post.status)).toEqual(posts.map(() => 403));
+		// Fewer people may see it, and it can go.
+		expect((await mara.post(itemPath(id, 'share'), { access: 'people' })).status).toBe(200);
+		expect((await mara.post(itemPath(id, 'remove'), {})).status).toBe(200);
+
+		await act(admin, { action: 'lift', account: mara.id });
+		expect((await publish(mara)).status).toBe(200);
+	});
+
+	it('keeps someone suspended out of a public game’s chat', async () => {
+		const [admin, host, guest] = await Promise.all([
+			theAdmin(),
+			signedIn('chat-host@example.com', 'ChatHost'),
+			signedIn('chat-guest@example.com', 'ChatGuest')
+		]);
+		const { code, teller } = await publicRoom(host);
+		teller.sendRaw(JSON.stringify({ type: 'voice-on', on: true, kind: 'chat' }));
+		teller.sendRaw(JSON.stringify({ type: 'waiting-room', on: false }));
+		await guest.put('/api/account/adult', { adult: true });
+		const phone = await RoomPhone.connect(code, 'player', undefined, guest);
+		await phone.until(() => phone.last('player-view'));
+		phone.sendRaw(JSON.stringify({ type: 'voice-ready' }));
+		await phone.until(() => phone.last('voice-view'));
+		const say = () =>
+			phone.sendRaw(JSON.stringify({ type: 'voice-chat', text: 'Hi', channel: 'spectators' }));
+		say();
+		await phone.until(() => phone.last('voice-chat'));
+
+		await act(admin, suspend(guest.id));
+		say();
+		await phone.until(() => phone.last('voice-error'));
+		expect(phone.messages.filter(({ type }) => type === 'voice-chat')).toHaveLength(1);
+		// A room with friends is not a public game.
+		await act(admin, { action: 'end-listing', room: code, ...broke });
+		say();
+		await phone.until(() => phone.messages.filter(({ type }) => type === 'voice-chat')[1]);
+	});
+
+	it('keeps someone suspended out of its waiting room’s chat, and lets nobody in', async () => {
+		const [admin, host, guest] = await Promise.all([
+			theAdmin(),
+			signedIn('door-host@example.com', 'DoorHost'),
+			signedIn('door-guest@example.com', 'DoorGuest')
+		]);
+		const { code } = await publicRoom(host);
+		await guest.put('/api/account/adult', { adult: true });
+		const phone = await RoomPhone.connect(code, 'player', undefined, guest);
+		await phone.until(() => phone.last('waiting-view'));
+		phone.sendRaw(JSON.stringify({ type: 'request', name: 'Dora' }));
+		phone.sendRaw(JSON.stringify({ type: 'voice-ready' }));
+		await phone.until(() => phone.last('voice-view'));
+		const say = () => phone.sendRaw(JSON.stringify({ type: 'voice-chat', text: 'Hi' }));
+		say();
+		await phone.until(() => phone.last('voice-chat'));
+
+		await act(admin, suspend(guest.id));
+		say();
+		await phone.until(() => phone.last('voice-error'));
+		expect(phone.messages.filter(({ type }) => type === 'voice-chat')).toHaveLength(1);
+
+		await act(admin, { action: 'end-listing', room: code, ...broke });
+		say();
+		await phone.until(() => phone.messages.filter(({ type }) => type === 'voice-chat')[1]);
+		expect(phone.last('player-view')).toBeUndefined();
+		await act(admin, { action: 'close-room', room: code, ...broke });
+		await phone.until(() => phone.closed);
+		expect(phone.last('closed')).toBeDefined();
+	});
+
+	it('ends a suspension by itself, and never suspends or deletes an admin', async () => {
+		const target = await signedIn('short@example.com', 'Short');
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(target.id));
+		await user.moderate({ suspend: { until: Date.now() - 1, at: 0, ...broke } });
+		expect((await target.session()).user).not.toHaveProperty('suspended');
+		const admin = await theAdmin();
+		expect((await admin.post(ADMIN_ACT_API, suspend(admin.id))).status).toBe(409);
+		const gone = { action: 'delete-account', account: admin.id, rule: 'asked' };
+		expect((await admin.post(ADMIN_ACT_API, gone)).status).toBe(409);
+		expect((await admin.session()).user).not.toHaveProperty('suspended');
+	});
+
+	it('ends a listing and closes a room, and tells who ran it', async () => {
+		const admin = await theAdmin();
+		const host = await signedIn('rude-host@example.com', 'RudeHost');
+		const { code, teller } = await publicRoom(host);
+		await act(admin, { action: 'end-listing', room: code, ...broke });
+		await teller.until(() => teller.last('listing')?.listing === null);
+		const again = await admin.post(ADMIN_ACT_API, { action: 'end-listing', room: code, ...broke });
+		expect(again.status).toBe(404);
+
+		await act(admin, { action: 'close-room', room: code, ...broke });
+		await teller.until(() => teller.last('closed'));
+		expect((await host.session()).user?.notices).toMatchObject([
+			{ action: 'end-listing' },
+			{ action: 'close-room', ...broke }
+		]);
+	});
+
+	it('closes the report it answers, and tells its sender once that something was done', async () => {
+		const admin = await theAdmin();
+		const [sender, about] = await Promise.all([
+			signedIn('told-sender@example.com', 'ToldSender'),
+			signedIn('told-about@example.com', 'ToldAbout')
+		]);
+		const report = async () => {
+			const answer = await sender.post('/api/reports', {
+				kind: 'removal',
+				title: 'Harm',
+				body: 'Words',
+				about: { kind: 'account', id: 'ToldAbout' }
+			});
+			return ((await answer.json()) as CreatedReport).id;
+		};
+		const first = await report();
+		await act(admin, { ...suspend(about.id), report: first });
+		expect((await about.session()).user?.notices).toMatchObject([{ reported: true }]);
+		await act(admin, { action: 'clear-profile', account: about.id, report: first, ...broke });
+		const second = await report();
+		await act(admin, { action: 'nothing', report: second });
+		const { user } = await sender.session();
+		expect(user?.notices).toMatchObject([
+			{ report: first, acted: true },
+			{ report: second, acted: false }
+		]);
+		// Nothing of what was done to someone else.
+		expect(JSON.stringify(user)).not.toMatch(/suspend|threats|harassment/);
+
+		const record = await admin.post(`/api/admin/accounts/${about.id}/record`);
+		const { reports, acts } = (await record.json()) as AccountRecord;
+		expect(reports.map(({ id, status }) => [id, status])).toEqual([
+			[second, 'declined'],
+			[first, 'done']
+		]);
+		expect(acts.map(({ action }) => action)).toEqual(['clear-profile', 'suspend']);
+	});
+
+	it('deletes a reported call recording whole, and tells whose it was', async () => {
+		const [admin, owner] = [await theAdmin(), await signedIn('recorder@example.com')];
+		const id = 'd'.repeat(64);
+		const message = { chat: RECORDING_CHAT, line: id, text: '2026-12-23 14:05 UTC' };
+		const box = reportBox(testEnv);
+		const draft = { kind: 'removal', title: 'Recorded', body: 'Me', message } as const;
+		const report = (await box.add(draft, Date.now(), undefined, message))!;
+		const acting = { action: 'delete-recording', report, ...broke } as const;
+		// Kept only on test builds, and never deleted as if it were a line of a chat.
+		expect((await admin.post(ADMIN_ACT_API, acting)).status).toBe(503);
+		const asLine = { ...acting, action: 'delete-message' };
+		expect((await admin.post(ADMIN_ACT_API, asLine)).status).toBe(404);
+
+		const RECORDINGS = testEnv.COPIES!;
+		const people = { keys: {}, names: {}, startedAt: 1, ownerAccount: owner.id };
+		await RECORDINGS.put(peopleKey(id), JSON.stringify(people));
+		await RECORDINGS.put(ownedKey(owner.id, id), '');
+		const url = new URL(ADMIN_ACT_API, SITE);
+		const remove = () =>
+			handleAdminAct(
+				new Request(url, {
+					method: 'POST',
+					headers: { Origin: SITE, 'Content-Type': 'application/json', Cookie: admin.cookie! },
+					body: JSON.stringify(acting)
+				}),
+				{ ...testEnv, RECORDINGS },
+				url
+			);
+		// Its game can't be told to stop, so nothing is deleted and the admin can try again.
+		await RECORDINGS.put(peopleKey(id), JSON.stringify({ ...people, room: 'nowhere' }));
+		expect((await remove())?.status).toBe(503);
+		expect((await RECORDINGS.list({ prefix: 'rec/' })).objects).toHaveLength(1);
+		await RECORDINGS.put(peopleKey(id), JSON.stringify(people));
+		expect((await remove())?.status).toBe(200);
+		expect((await RECORDINGS.list({ prefix: 'rec/' })).objects).toEqual([]);
+		expect((await RECORDINGS.list({ prefix: 'owned/' })).objects).toEqual([]);
+		expect((await owner.session()).user?.notices).toMatchObject([
+			{ action: 'delete-recording', ...broke, reported: true }
+		]);
+	});
+
+	it('writes down who did what and why, which outlives the account and ends after a year', async () => {
+		const admin = await theAdmin();
+		const target = await signedIn('logged@example.com', 'Logged');
+		await act(admin, { action: 'delete-account', account: target.id, ...broke });
+		const line = (await log(admin))[0];
+		expect(line).toMatchObject({
+			action: 'delete-account',
+			admin: admin.id,
+			account: target.id,
+			accountName: null,
+			...broke
+		});
+		expect(JSON.stringify(line)).not.toMatch(/logged@example|Logged/);
+		const box = localReports(testEnv, 'log');
+		await box.addLog({ at: 1, admin: admin.id, action: 'nothing' });
+		await box.addLog({ at: 5, admin: admin.id, action: 'nothing' });
+		await box.dropLog(5);
+		expect((await box.log()).map(({ at }) => at)).toEqual([5]);
+	});
+
+	it('emails which rule and what happened, and how to have it looked at again', () => {
+		const until = Date.UTC(2026, 11, 29);
+		const suspended = suspendedEmail('a@example.com', { until, ...broke }, true).text;
+		expect(suspended).toContain('29 Dec 2026');
+		expect(suspended).toContain('Someone reported this.');
+		const deleted = deletedEmail('a@example.com', 'spam', broke.reason, false).text;
+		expect(deleted).toContain('We found this ourselves.');
+		for (const text of [suspended, deleted]) {
+			expect(text).toContain(broke.reason);
+			expect(text).toContain('support@');
+		}
+		expect(deletedEmail('a@example.com', 'asked', '', false).text).toContain('as you asked');
 	});
 });

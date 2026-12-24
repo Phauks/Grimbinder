@@ -24,6 +24,7 @@ import ph_book_open_text from '~icons/ph/book-open-text';
 import ph_bookmark_simple from '~icons/ph/bookmark-simple';
 import ph_bookmarks_simple from '~icons/ph/bookmarks-simple';
 import ph_books from '~icons/ph/books';
+import ph_broadcast from '~icons/ph/broadcast';
 import ph_bug from '~icons/ph/bug';
 import ph_camera from '~icons/ph/camera';
 import ph_camera_plus from '~icons/ph/camera-plus';
@@ -33,6 +34,7 @@ import ph_caret_right from '~icons/ph/caret-right';
 import ph_caret_up from '~icons/ph/caret-up';
 import ph_chart_bar from '~icons/ph/chart-bar';
 import ph_chat_text from '~icons/ph/chat-text';
+import ph_chats from '~icons/ph/chats';
 import ph_check from '~icons/ph/check';
 import ph_check_circle from '~icons/ph/check-circle';
 import ph_circle_dashed from '~icons/ph/circle-dashed';
@@ -40,6 +42,7 @@ import ph_circle_notch from '~icons/ph/circle-notch';
 import ph_clipboard_text from '~icons/ph/clipboard-text';
 import ph_clock_clockwise from '~icons/ph/clock-clockwise';
 import ph_clock_counter_clockwise from '~icons/ph/clock-counter-clockwise';
+import ph_closed_captioning from '~icons/ph/closed-captioning';
 import ph_coffee from '~icons/ph/coffee';
 import ph_compass from '~icons/ph/compass';
 import ph_copy from '~icons/ph/copy';
@@ -130,6 +133,7 @@ import ph_push_pin from '~icons/ph/push-pin';
 import ph_push_pin_slash from '~icons/ph/push-pin-slash';
 import ph_puzzle_piece from '~icons/ph/puzzle-piece';
 import ph_question from '~icons/ph/question';
+import ph_record from '~icons/ph/record';
 import ph_scroll from '~icons/ph/scroll';
 import ph_shapes from '~icons/ph/shapes';
 import ph_share_network from '~icons/ph/share-network';
@@ -202,6 +206,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple': ph_bookmark_simple,
 	'ph:bookmarks-simple': ph_bookmarks_simple,
 	'ph:books': ph_books,
+	'ph:broadcast': ph_broadcast,
 	'ph:bug': ph_bug,
 	'ph:camera': ph_camera,
 	'ph:camera-plus': ph_camera_plus,
@@ -211,6 +216,7 @@ const icons: IconMap = {
 	'ph:caret-up': ph_caret_up,
 	'ph:chart-bar': ph_chart_bar,
 	'ph:chat-text': ph_chat_text,
+	'ph:chats': ph_chats,
 	'ph:check': ph_check,
 	'ph:check-circle': ph_check_circle,
 	'ph:circle-dashed': ph_circle_dashed,
@@ -218,6 +224,7 @@ const icons: IconMap = {
 	'ph:clipboard-text': ph_clipboard_text,
 	'ph:clock-clockwise': ph_clock_clockwise,
 	'ph:clock-counter-clockwise': ph_clock_counter_clockwise,
+	'ph:closed-captioning': ph_closed_captioning,
 	'ph:coffee': ph_coffee,
 	'ph:compass': ph_compass,
 	'ph:copy': ph_copy,
@@ -308,6 +315,7 @@ const icons: IconMap = {
 	'ph:push-pin-slash': ph_push_pin_slash,
 	'ph:puzzle-piece': ph_puzzle_piece,
 	'ph:question': ph_question,
+	'ph:record': ph_record,
 	'ph:scroll': ph_scroll,
 	'ph:shapes': ph_shapes,
 	'ph:share-network': ph_share_network,

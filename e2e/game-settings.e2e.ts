@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toDayOne } from './execution.ts';
 import { pickScript } from './new-game.ts';
-import { paneButton } from './players.ts';
+import { closePane, sessionSection } from './players.ts';
 
 // Game settings (Trevor, 2026-10-28), the settings kept per game: each game keeps its own;
 // Settings holds the default for new games. Since 2026-10-29 it is no longer a start-flow step:
@@ -40,7 +40,7 @@ test('Game settings opens on Character selection, and a choice there is kept for
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await expect(track).toBeChecked();
 	// What phones show beside Setup is chosen here too (Trevor, 2026-10-28).
-	await settings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await settings.getByRole('tab', { name: 'Players’ devices' }).tap();
 	const look = settings.getByRole('combobox', { name: 'Picture before the game starts' });
 	await look.tap();
 	await page.getByRole('option', { name: 'Town', exact: true }).tap();
@@ -51,18 +51,20 @@ test('Game settings opens on Character selection, and a choice there is kept for
 	await toDayOne(page);
 	await expect(marks(page)).toBeVisible();
 
-	// The board's ⋯ › Game opens the same settings, for this game.
-	await paneButton(page, 'Session', 'Game settings');
-	const dialog = page.getByRole('dialog', { name: 'Game settings' });
+	// The pane's Session has the same settings, for this game, a section for each group (Trevor,
+	// 2026-12-23).
+	const dialog = await sessionSection(page, 'Day');
 	await expect(
 		dialog.getByRole('checkbox', { name: 'Track nominations', includeHidden: true })
 	).toBeChecked();
 	await dialog.getByText('Track nominations', { exact: true }).tap();
-	await dialog.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await sessionSection(page, 'Players’ devices');
 	await expect(dialog.getByRole('combobox', { name: 'Picture before the game starts' })).toHaveText(
 		/Town/
 	);
-	await dialog.getByRole('button', { name: 'Close' }).tap();
+	// One section open at a time.
+	await expect(dialog.getByText('Track nominations', { exact: true })).toBeHidden();
+	await closePane(page);
 	await expect(marks(page)).toHaveCount(0);
 
 	// The next game starts from Settings' default, untouched by the first game's choice.
@@ -84,13 +86,13 @@ test('Game settings is no step: Character selection goes back to New game', asyn
 	await expect(page).toHaveURL(/\/new#back$/);
 });
 
-test('Game settings splits into Day, Players’ phones and Bag draw tabs that keep the dialog one size', async ({
+test('Game settings splits into Day, Players’ devices and Bag draw tabs that keep the dialog one size', async ({
 	page
 }) => {
 	// Trevor (2026-10-29): "game settings page should be tabbed, so it doesn't run down one screen".
 	const settings = await startToGameSettings(page);
 	const tabs = settings.getByRole('tab');
-	await expect(tabs).toHaveText(['Day', 'Players’ phones', 'Bag draw']);
+	await expect(tabs).toHaveText(['Day', 'Players’ devices', 'Bag draw']);
 	await expect(settings.getByText('Track nominations', { exact: true })).toBeVisible();
 	await expect(settings.getByText('Slot machine reveal', { exact: true })).toBeHidden();
 	const dialog = page.getByRole('dialog', { name: 'Game settings' });

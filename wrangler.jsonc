@@ -15,12 +15,17 @@
 		"logs": {
 			"enabled": true,
 			"head_sampling_rate": 1,
-			"invocation_logs": true,
+			// Only what our code logs, not a line for each request and message: a captioned call
+			// streams 50 packets of sound a second for each speaker, and logging them cost more than
+			// the call's video (Trevor, 2026-12-23). Errors and Issues don't need these.
+			"invocation_logs": false,
 			"persist": true
 		},
 		"traces": {
 			"enabled": true,
-			"head_sampling_rate": 1,
+			// 5%, for the same reason; the rate in Cloudflare's own example
+			// (developers.cloudflare.com/workers/best-practices/).
+			"head_sampling_rate": 0.05,
 			"persist": true
 		},
 		// The dashboard snippet said "issue_detection"; wrangler 4.151 and the Issues docs
@@ -42,6 +47,12 @@
 	// Room (live sync), SharedScript (share codes), and for accounts (07-accounts-and-multi-device.md
 	// §2.1) AccountUser, AccountEmail and AccountName (usernames). SQLite Durable Objects need nothing created by hand.
 	"durable_objects": {
+		// How long an object that never falls quiet keeps its old code after a deploy before it is
+		// cut off: the default 5 minutes stopped a call's captions at every deploy. Two hours covers
+		// a game. To put an urgent fix everywhere at once:
+		// `npx wrangler deploy --durable-objects-code-update-mode immediate`
+		// (developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/).
+		"code_update_strategy": { "mode": "deferred", "max_delay": 7200 },
 		"bindings": [
 			{ "name": "ROOMS", "class_name": "Room" },
 			{ "name": "SHARED_SCRIPTS", "class_name": "SharedScript" },
@@ -60,10 +71,12 @@
 			// Each account's friends, requests and blocks (worker/friends/book.ts).
 			{ "name": "FRIEND_BOOKS", "class_name": "FriendBook" },
 			{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" },
-			// Each room's transcriber, where the call's microphones stream (worker/transcribe/).
+			// Each room's transcriber, where the microphones of a recorded call stream (worker/transcribe/).
 			{ "name": "ROOM_TRANSCRIBERS", "class_name": "RoomTranscriber" },
 			// Each account's open apps, told of new messages (worker/messages/line.ts).
-			{ "name": "ACCOUNT_LINES", "class_name": "AccountLine" }
+			{ "name": "ACCOUNT_LINES", "class_name": "AccountLine" },
+			// One alarm for each scheduled game's reminders (worker/schedule-ringer.ts).
+			{ "name": "SCHEDULE_RINGERS", "class_name": "ScheduleRinger" }
 		]
 	},
 	"migrations": [
@@ -79,7 +92,8 @@
 		{ "tag": "v10", "new_sqlite_classes": ["FriendBook"] },
 		{ "tag": "v11", "new_sqlite_classes": ["FriendGroup"] },
 		{ "tag": "v12", "new_sqlite_classes": ["RoomTranscriber"] },
-		{ "tag": "v13", "new_sqlite_classes": ["AccountLine"] }
+		{ "tag": "v13", "new_sqlite_classes": ["AccountLine"] },
+		{ "tag": "v14", "new_sqlite_classes": ["ScheduleRinger"] }
 	],
 	// Nightly refresh of the stored script copies (worker/mirror.ts). Previews run no
 	// schedule; there a copy is refreshed when it is asked for and over a day old.
@@ -104,7 +118,12 @@
 		// Anonymous counts of games and errors (worker/counts.ts), per address.
 		{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } },
 		// Purchases started per account (worker/payments/routes.ts).
-		{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } }
+		{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
+		// Asks of the Helper per account (worker/helper/routes.ts).
+		{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
+		// Phrases of the narrator's voice (worker/voice/routes.ts): a night of Ultimate Werewolf is
+		// about 60, asked for together before it starts.
+		{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } }
 	],
 	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
 	// Cloudflare dashboard. Its former addresses, grimbinder.com and beta.grimbinder.com (Trevor,
@@ -120,13 +139,14 @@
 	// they keep showing the code on screen instead of sending email.
 	"send_email": [{ "name": "EMAIL" }],
 	"vars": { "ENVIRONMENT": "production", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
-	// Workers AI, for captions in calls (worker/transcribe/adapters/): on the live site with no
-	// spending limit (Trevor, 2026-12-22). Only speech whose owner agreed and someone reads is sent.
-	"ai": { "binding": "AI" },
 	// Accounts, share codes and reports live in the shared data Worker (wrangler.data.jsonc,
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
-	"services": [{ "binding": "DATA", "service": "grim-games-data" }],
+	// The narrator's voice is made and kept by a Worker of its own (wrangler.voice.jsonc).
+	"services": [
+		{ "binding": "DATA", "service": "grim-games-data" },
+		{ "binding": "VOICE", "service": "grim-games-voice" }
+	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
 	"r2_buckets": [{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" }],
@@ -136,10 +156,11 @@
 	"previews": {
 		// A preview sends real sign-in email from the same address (account/email.ts).
 		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
-		// Captions, as on the live site, and the voice test page's spoken lines.
-		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
-		"services": [{ "binding": "DATA", "service": "grim-games-data" }],
+		"services": [
+			{ "binding": "DATA", "service": "grim-games-data" },
+			{ "binding": "VOICE", "service": "grim-games-voice" }
+		],
 		// Recordings of online games (worker/room-record.ts), test builds only: production has no
 		// bucket, so recording stays off there. The bucket deletes every object after 30 days.
 		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
@@ -158,7 +179,8 @@
 				{ "name": "FRIEND_BOOKS", "class_name": "FriendBook" },
 				{ "name": "FRIEND_GROUPS", "class_name": "FriendGroup" },
 				{ "name": "ROOM_TRANSCRIBERS", "class_name": "RoomTranscriber" },
-				{ "name": "ACCOUNT_LINES", "class_name": "AccountLine" }
+				{ "name": "ACCOUNT_LINES", "class_name": "AccountLine" },
+				{ "name": "SCHEDULE_RINGERS", "class_name": "ScheduleRinger" }
 			]
 		},
 		"ratelimits": [
@@ -170,9 +192,10 @@
 			{ "name": "REPORT_CREATES", "namespace_id": "1006", "simple": { "limit": 5, "period": 60 } },
 			{ "name": "AUTH_PASSWORDS", "namespace_id": "1007", "simple": { "limit": 10, "period": 60 } },
 			{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } },
-			{ "name": "VOICE_LINES", "namespace_id": "1009", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } },
-			{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } }
+			{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
+			{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
+			{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } }
 		]
 	}
 }

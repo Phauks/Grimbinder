@@ -14,27 +14,29 @@ const KEY = 'grim-games:werewords-game:v1';
 const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
 interface Saved {
-	round: { mayor: number; seer: number; werewolves: number[]; word: string };
+	round: { answerer: number; roles: string[]; word: string };
 }
 
 async function saved(page: Page): Promise<Saved> {
 	return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), KEY);
 }
 
-async function startAndDeal(page: Page): Promise<Saved['round']> {
+/** Where the Mayor, the Seer and the Werewolf sit, and the word. */
+async function startAndDeal(page: Page) {
 	await createGame(page, 'Werewords (Beta)', /\/werewords$/);
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	const { round } = await saved(page);
+	const { answerer, roles, word } = (await saved(page)).round;
+	const [seer, werewolf] = [roles.indexOf('seer'), roles.indexOf('werewolf')];
+	const round = { mayor: answerer, seer, werewolf, word };
 	for (const [seat, name] of PLAYERS.entries()) {
 		await expect(page.getByTestId('werewords')).toContainText(
-			new RegExp(`Pass the phone to\\s*${name}`)
+			new RegExp(`Pass the device to\\s*${name}`)
 		);
 		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 		const secret = page.getByTestId('word-game-secret');
-		const role =
-			seat === round.seer ? 'Seer' : round.werewolves.includes(seat) ? 'Werewolf' : 'Villager';
+		const role = seat === round.seer ? 'Seer' : seat === round.werewolf ? 'Werewolf' : 'Villager';
 		const knows = seat === round.mayor || role !== 'Villager';
 		await expect(secret).toContainText(seat === round.mayor ? `Mayor` : role);
 		await expect(secret).toContainText(role);
@@ -42,7 +44,9 @@ async function startAndDeal(page: Page): Promise<Saved['round']> {
 		else await expect(secret).not.toContainText('The word');
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page
-			.getByRole('button', { name: seat === 4 ? 'Seen, on to the questions' : 'Seen, pass it on' })
+			.getByRole('button', {
+				name: seat === 4 ? 'I’ve seen it, start the questions' : 'I’ve seen it, pass it on'
+			})
 			.tap();
 	}
 	await expect(page.getByTestId('werewords')).toHaveAttribute('data-phase', 'ask');
@@ -64,16 +68,16 @@ test('the Mayor answers from the board, the word is found and the werewolves mis
 	await page.getByRole('button', { name: 'Correct' }).tap();
 	await expect(page.getByText(`${round.word} was found.`, { exact: false })).toBeVisible();
 	// Neither the Mayor nor a werewolf, who has just shown themselves, can be the Seer.
-	const known = [round.mayor, ...round.werewolves];
+	const known = [round.mayor, round.werewolf];
 	const wrong = PLAYERS.find((_, seat) => !known.includes(seat) && seat !== round.seer)!;
 	for (const index of known) await expect(seat(page, index)).toBeDisabled();
 	await seat(page, PLAYERS.indexOf(wrong)).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('werewords-outcome')).toHaveText(
-		`The werewolves named ${wrong}, not the Seer. The village wins.`
+		`The Werewolves named ${wrong}, not the Seer. The Village wins.`
 	);
 	await page.getByRole('button', { name: 'Next round' }).tap();
-	expect((await saved(page)).round.mayor).toBe((round.mayor + 1) % PLAYERS.length);
+	expect((await saved(page)).round.answerer).toBe((round.mayor + 1) % PLAYERS.length);
 });
 
 test('when time runs out, the table points at the werewolf and catches them', async ({ page }) => {
@@ -86,11 +90,11 @@ test('when time runs out, the table points at the werewolf and catches them', as
 	await page.reload();
 	await page.getByRole('button', { name: 'Start the clock' }).tap();
 	await expect(page.getByText('Time is up.')).toBeVisible();
-	const werewolf = PLAYERS[round.werewolves[0]];
-	await seat(page, round.werewolves[0]).tap();
+	const werewolf = PLAYERS[round.werewolf];
+	await seat(page, round.werewolf).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('werewords-outcome')).toHaveText(
-		`${werewolf} was a werewolf. The village wins.`
+		`${werewolf} was a Werewolf, and was caught. The Village wins.`
 	);
 });
 
@@ -122,7 +126,7 @@ test('on their own devices the Mayor answers for all to see, and the werewolf na
 	await board.getByRole('button', { name: 'Correct' }).tap();
 
 	for (const phone of phones) {
-		await expect(phone.getByTestId('werewords')).toHaveAttribute('data-phase', 'seer');
+		await expect(phone.getByTestId('werewords')).toHaveAttribute('data-phase', 'name');
 		await expect(phone.getByTestId(`table-seat-${werewolf}`)).toContainText('Werewolf');
 	}
 	await expect(phones[seer].getByTestId('vote')).toHaveCount(0);
@@ -130,7 +134,7 @@ test('on their own devices the Mayor answers for all to see, and the werewolf na
 	await phones[werewolf].getByTestId('vote').tap();
 	for (const phone of phones)
 		await expect(phone.getByTestId('werewords-outcome')).toHaveText(
-			`The werewolves named ${names[seer]}, the Seer. The werewolves win.`
+			`The Werewolves named ${names[seer]}, the Seer. The Werewolves win.`
 		);
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	for (const phone of phones)

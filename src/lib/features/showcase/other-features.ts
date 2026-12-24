@@ -1,0 +1,590 @@
+import type { ShowcaseGroup } from './showcase-items.ts';
+
+/** The Features page's rows round a game: what to play, the Workshop, making things, looks and people. */
+export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
+	{
+		id: 'games',
+		icon: 'categories',
+		label: 'showcase.shortGames',
+		title: 'showcase.groupGames',
+		items: [
+			{
+				id: 'new',
+				icon: 'add',
+				title: 'showcase.newGame',
+				line: 'showcase.newGameLine',
+				target: { page: '/new' }
+			},
+			{
+				id: 'how-to-win',
+				icon: 'feedback',
+				title: 'showcase.howToWin',
+				line: 'showcase.howToWinLine',
+				target: { page: '/new' },
+				spot: '[data-testid="how-to-win"]'
+			},
+			{
+				id: 'crooked-council',
+				icon: 'players',
+				title: 'showcase.crookedCouncil',
+				line: 'showcase.crookedCouncilLine',
+				target: { page: '/crooked-council' }
+			},
+			{
+				id: 'dry-county',
+				icon: 'players',
+				title: 'showcase.dryCounty',
+				line: 'showcase.dryCountyLine',
+				target: { page: '/dry-county' }
+			},
+			{
+				id: 'one-night',
+				icon: 'players',
+				title: 'showcase.oneNight',
+				line: 'showcase.oneNightLine',
+				target: { page: '/one-night' }
+			},
+			{
+				id: 'cheese-thief',
+				icon: 'players',
+				title: 'showcase.cheeseThief',
+				line: 'showcase.cheeseThiefLine',
+				target: { page: '/cheese-thief' }
+			},
+			{
+				id: 'imposter',
+				icon: 'players',
+				title: 'showcase.imposter',
+				line: 'showcase.imposterLine',
+				target: { page: '/imposter' }
+			},
+			{
+				id: 'crossed-wires',
+				icon: 'players',
+				title: 'showcase.crossedWires',
+				line: 'showcase.crossedWiresLine',
+				target: { page: '/crossed-wires' }
+			},
+			{
+				id: 'spyfall',
+				icon: 'players',
+				title: 'showcase.spyfall',
+				line: 'showcase.spyfallLine',
+				target: { page: '/spyfall' }
+			},
+			{
+				id: 'insider',
+				icon: 'players',
+				title: 'showcase.insider',
+				line: 'showcase.insiderLine',
+				target: { page: '/insider' }
+			},
+			{
+				id: 'werewords',
+				icon: 'players',
+				title: 'showcase.werewords',
+				line: 'showcase.werewordsLine',
+				target: { page: '/werewords' }
+			},
+			{
+				id: 'fake-artist',
+				icon: 'players',
+				title: 'showcase.fakeArtist',
+				line: 'showcase.fakeArtistLine',
+				target: { page: '/fake-artist' }
+			},
+			{
+				id: 'heads-up',
+				icon: 'players',
+				title: 'showcase.headsUp',
+				line: 'showcase.headsUpLine',
+				target: { page: '/heads-up' }
+			},
+			{
+				id: 'fools-gold',
+				icon: 'players',
+				title: 'showcase.foolsGold',
+				line: 'showcase.foolsGoldLine',
+				target: { page: '/fools-gold' }
+			},
+			{
+				id: 'two-rooms',
+				icon: 'players',
+				title: 'showcase.twoRooms',
+				line: 'showcase.twoRoomsLine',
+				target: { page: '/two-rooms' }
+			}
+		]
+	},
+	{
+		id: 'workshop',
+		icon: 'search',
+		label: 'showcase.shortWorkshop',
+		title: 'showcase.groupWorkshop',
+		items: [
+			{
+				id: 'scripts',
+				icon: 'search',
+				title: 'showcase.scripts',
+				line: 'showcase.scriptsLine',
+				target: { page: '/scripts' }
+			},
+			{
+				id: 'categories',
+				icon: 'categories',
+				title: 'showcase.categories',
+				line: 'showcase.categoriesLine',
+				target: { page: '/workshop/categories' }
+			},
+			{
+				id: 'charts',
+				icon: 'charts',
+				title: 'showcase.charts',
+				line: 'showcase.chartsLine',
+				target: { page: '/workshop/charts' }
+			},
+			{
+				// Version locking: each item on Latest or kept (2026-12-18).
+				id: 'updates',
+				icon: 'refresh',
+				title: 'showcase.updates',
+				line: 'showcase.updatesLine',
+				target: { page: '/workshop/updates' }
+			},
+			{
+				// On each Workshop item's page, reached from Search (round 2, Trevor 2026-12-18).
+				id: 'reviews',
+				icon: 'recommend',
+				title: 'showcase.reviews',
+				line: 'showcase.reviewsLine',
+				target: { page: '/scripts' }
+			},
+			{
+				id: 'collections',
+				icon: 'bundle',
+				title: 'showcase.collections',
+				line: 'showcase.collectionsLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
+				id: 'my-items',
+				icon: 'publish',
+				title: 'showcase.myItems',
+				line: 'showcase.myItemsLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
+				// On an item's page, and Team on the Account page (Trevor, 2026-12-22).
+				id: 'collaborators',
+				icon: 'accounts',
+				title: 'showcase.collaborators',
+				line: 'showcase.collaboratorsLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
+				// The Share window on an item's page (Trevor, 2026-12-22, mockups-13).
+				id: 'private-sharing',
+				icon: 'share',
+				title: 'showcase.privateSharing',
+				line: 'showcase.privateSharingLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
+				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
+				id: 'ai-use',
+				icon: 'info',
+				title: 'showcase.aiUse',
+				line: 'showcase.aiUseLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-ai"]'
+			},
+			{
+				id: 'file-guide',
+				icon: 'fileGuide',
+				title: 'showcase.fileGuide',
+				line: 'showcase.fileGuideLine',
+				target: { page: '/workshop/guide' }
+			},
+			{
+				id: 'library',
+				icon: 'library',
+				title: 'showcase.library',
+				line: 'showcase.libraryLine',
+				target: { page: '/library' }
+			},
+			{
+				// Collections or Custom, and one Import box (2026-12-22).
+				id: 'import',
+				icon: 'uploadFile',
+				title: 'showcase.import',
+				line: 'showcase.importLine',
+				target: { page: '/new' },
+				spot: '[data-testid="script-side"]'
+			}
+		]
+	},
+	{
+		id: 'make',
+		icon: 'buildScript',
+		label: 'showcase.shortMake',
+		title: 'showcase.groupMake',
+		items: [
+			{
+				id: 'build-script',
+				icon: 'buildScript',
+				title: 'showcase.buildScript',
+				line: 'showcase.buildScriptLine',
+				target: { page: '/build-script' }
+			},
+			{
+				// Rules inside a script, on with it (2026-12-22).
+				id: 'script-rules',
+				icon: 'fabled',
+				title: 'showcase.scriptRules',
+				line: 'showcase.scriptRulesLine',
+				target: { page: '/build-script' },
+				spot: '[data-testid="builder-rules"]'
+			},
+			{
+				// A style or a font for each part, for a script of one's own (2026-12-22).
+				id: 'script-fonts',
+				icon: 'fonts',
+				title: 'showcase.scriptFonts',
+				line: 'showcase.scriptFontsLine',
+				target: { page: '/build-script' },
+				spot: '[data-testid="builder-fonts"]'
+			},
+			{
+				id: 'build-character',
+				icon: 'buildCharacter',
+				title: 'showcase.buildCharacter',
+				line: 'showcase.buildCharacterLine',
+				target: { page: '/build-character' }
+			},
+			{
+				id: 'build-mode',
+				icon: 'buildMode',
+				title: 'showcase.buildMode',
+				line: 'showcase.buildModeLine',
+				target: { page: '/build-mode' }
+			},
+			{
+				// What a game holds, in the Game designer (M136).
+				id: 'game-contents',
+				icon: 'players',
+				title: 'showcase.gameContents',
+				line: 'showcase.gameContentsLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="setup.pool"]'
+			},
+			{
+				// How many of each character type are dealt, a rule for each, in the Game designer.
+				id: 'deal-designer',
+				icon: 'deal',
+				title: 'showcase.dealDesigner',
+				line: 'showcase.dealDesignerLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="game.setup"]'
+			},
+			{
+				// A game of elections, changed on its own board in the Game designer.
+				id: 'election-designer',
+				icon: 'nominator',
+				title: 'showcase.electionDesigner',
+				line: 'showcase.electionDesignerLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="details"]'
+			},
+			{
+				// A one night game, its night a row of role cards in the Game designer.
+				id: 'night-designer',
+				icon: 'night',
+				title: 'showcase.nightDesigner',
+				line: 'showcase.nightDesignerLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="game.night"]'
+			},
+			{
+				// How the app reads a game's night aloud, paced by its designer.
+				id: 'narrator-pauses',
+				icon: 'sound',
+				title: 'showcase.narratorPauses',
+				line: 'showcase.narratorPausesLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="game.narrator"]'
+			},
+			{
+				// A secret word game, made from the cards its players are dealt in the Game designer.
+				id: 'word-designer',
+				icon: 'glossary',
+				title: 'showcase.wordDesigner',
+				line: 'showcase.wordDesignerLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="details"]'
+			},
+			{
+				// Games of questions, places, quick guesses, made-up answers and two rooms, changed on
+				// the screens of a round in the Game designer.
+				id: 'round-designer',
+				icon: 'timer',
+				title: 'showcase.roundDesigner',
+				line: 'showcase.roundDesignerLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="details"]'
+			},
+			{
+				// A game's own tests, run in the Game designer (M100).
+				id: 'game-tests',
+				icon: 'check',
+				title: 'showcase.gameTests',
+				line: 'showcase.gameTestsLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="tests"]'
+			},
+			{
+				id: 'info-tokens',
+				icon: 'info',
+				title: 'showcase.infoTokens',
+				line: 'showcase.infoTokensLine',
+				target: { page: '/info-tokens' }
+			},
+			{
+				// Info token sets (2026-12-18): from the Workshop or a file, several in play a game.
+				id: 'card-sets',
+				icon: 'info',
+				title: 'showcase.cardSets',
+				line: 'showcase.cardSetsLine',
+				target: { page: '/info-tokens' },
+				spot: '[data-testid="info-tokens-sets"]'
+			},
+			{
+				id: 'room-map',
+				icon: 'roomMap',
+				title: 'showcase.roomMap',
+				line: 'showcase.roomMapLine',
+				target: { page: '/room-map' }
+			},
+			{
+				id: 'analyzer',
+				icon: 'reference',
+				title: 'showcase.analyzer',
+				line: 'showcase.analyzerLine',
+				target: { page: '/character-analyzer' }
+			},
+			{
+				id: 'api-keys',
+				icon: 'account',
+				title: 'showcase.apiKeys',
+				line: 'showcase.apiKeysLine',
+				target: { page: '/account/api-keys' }
+			}
+		]
+	},
+	{
+		id: 'look',
+		icon: 'appearance',
+		label: 'showcase.shortLook',
+		title: 'showcase.groupLook',
+		items: [
+			{
+				id: 'theme',
+				icon: 'appearance',
+				title: 'showcase.theme',
+				line: 'showcase.themeLine',
+				target: { demo: 'day', view: 'theme' }
+			},
+			{
+				// One font and how text is spaced, for players and Storytellers (2026-12-22).
+				id: 'reading',
+				icon: 'fonts',
+				title: 'showcase.reading',
+				line: 'showcase.readingLine',
+				target: { demo: 'day', view: 'theme' },
+				spot: '[data-testid="theme-panel"] .head'
+			},
+			{
+				// The device's voice reads a card, once switched on (Trevor, 2026-12-23).
+				id: 'read-aloud',
+				icon: 'sound',
+				title: 'showcase.readAloud',
+				line: 'showcase.readAloudLine',
+				target: { demo: 'day', view: 'theme' },
+				spot: '[data-testid="theme-panel"] [data-search-label="Read aloud"]'
+			},
+			{
+				// Added in Settings > Icons; kept and listed in the Library (2026-12-17).
+				id: 'art',
+				icon: 'appearance',
+				title: 'showcase.art',
+				line: 'showcase.artLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
+				// Found in Search and added in Settings > Sound (2026-12-18).
+				id: 'sound-packs',
+				icon: 'sound',
+				title: 'showcase.soundPacks',
+				line: 'showcase.soundPacksLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
+				// Saved from your own colours in Settings, or from the Workshop (Trevor, 2026-12-22).
+				id: 'shared-themes',
+				icon: 'appearance',
+				title: 'showcase.sharedThemes',
+				line: 'showcase.sharedThemesLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
+				// Your own pictures for the clock a nomination's vote shows (Trevor, 2026-12-22).
+				id: 'nomination-clocks',
+				icon: 'timer',
+				title: 'showcase.nominationClocks',
+				line: 'showcase.nominationClocksLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
+				// Workshop items worn round your seat, picked in the Profile (Trevor, 2026-12-18).
+				id: 'laurels',
+				icon: 'laurel',
+				title: 'showcase.laurels',
+				line: 'showcase.laurelsLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
+				// Sets from the Workshop, kept in the Library; earned ones show in the Profile
+				// (Trevor, 2026-12-18).
+				id: 'achievements',
+				icon: 'achievement',
+				title: 'showcase.achievements',
+				line: 'showcase.achievementsLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			}
+		]
+	},
+	{
+		id: 'people',
+		icon: 'friends',
+		label: 'showcase.shortPeople',
+		title: 'showcase.groupPeople',
+		items: [
+			{
+				id: 'profile',
+				icon: 'profile',
+				title: 'showcase.profile',
+				line: 'showcase.profileLine',
+				target: { page: '/profile' }
+			},
+			{
+				// Off until its Storyteller turns it on (Trevor, 2026-12-23).
+				id: 'storyteller-rating',
+				icon: 'recommend',
+				title: 'showcase.storytellerRating',
+				line: 'showcase.storytellerRatingLine',
+				target: { page: '/profile' },
+				spot: '[data-testid="share-rating"]'
+			},
+			{
+				id: 'friends',
+				icon: 'friends',
+				title: 'showcase.friends',
+				line: 'showcase.friendsLine',
+				target: { page: '/friends' }
+			},
+			{
+				// Chats with friends and groups, outside a game (Trevor, 2026-12-22).
+				id: 'messages',
+				icon: 'messages',
+				title: 'showcase.messages',
+				line: 'showcase.messagesLine',
+				target: { page: '/messages' }
+			},
+			{
+				// Kept at hand in any chat, a room's too (Trevor, 2026-12-22).
+				id: 'pinned-messages',
+				icon: 'pinFace',
+				title: 'showcase.pins',
+				line: 'showcase.pinsLine',
+				target: { page: '/messages' }
+			},
+			{
+				id: 'groups',
+				icon: 'groups',
+				title: 'showcase.groups',
+				line: 'showcase.groupsLine',
+				target: { page: '/groups' }
+			},
+			{
+				// A vote on nights, games or anything else, on a group's own page.
+				id: 'group-polls',
+				icon: 'charts',
+				title: 'showcase.polls',
+				line: 'showcase.pollsLine',
+				target: { page: '/groups' }
+			},
+			{
+				// A group's or public game's rules, accepted before joining (plan M128).
+				id: 'join-rules',
+				icon: 'groups',
+				title: 'showcase.joinRules',
+				line: 'showcase.joinRulesLine',
+				target: { page: '/groups' }
+			},
+			{
+				// Join game's Private tab: Coming up and Schedule (plan M117).
+				id: 'scheduled',
+				icon: 'join',
+				title: 'showcase.scheduled',
+				line: 'showcase.scheduledLine',
+				target: { page: '/join' },
+				spot: '[data-testid="schedule-game"]'
+			},
+			{
+				id: 'games-history',
+				icon: 'history',
+				title: 'showcase.gamesHistory',
+				line: 'showcase.gamesHistoryLine',
+				target: { page: '/history' }
+			},
+			{
+				id: 'account',
+				icon: 'account',
+				title: 'showcase.account',
+				line: 'showcase.accountLine',
+				target: { page: '/account' }
+			},
+			{
+				// At the foot of the menu, on every page with one (Trevor, 2026-12-23).
+				id: 'switch-accounts',
+				icon: 'accounts',
+				title: 'showcase.switchAccounts',
+				line: 'showcase.switchAccountsLine',
+				target: { page: '/account' }
+			},
+			{
+				// Settings > Streaming (plan M175); Join game's code is one of the things it covers.
+				id: 'streamer-mode',
+				icon: 'stream',
+				title: 'showcase.streamerMode',
+				line: 'showcase.streamerModeLine',
+				target: { page: '/join' }
+			},
+			{
+				// A screen as the app opens, 5 seconds at most, and the menu's button (Trevor, 2026-12-23).
+				id: 'app-updates',
+				icon: 'refresh',
+				title: 'showcase.appUpdates',
+				line: 'showcase.appUpdatesLine',
+				target: { page: '/about' },
+				spot: '[data-testid="check-updates"]'
+			}
+		]
+	}
+];

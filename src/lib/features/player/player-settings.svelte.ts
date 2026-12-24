@@ -6,6 +6,8 @@ import {
 	parseTagline,
 	type ProfileDetail
 } from '#lib/core/profile/index.ts';
+import { parseFlagChoice, type FlagChoice } from '#lib/core/profile/flags.ts';
+import { parseLinks, type ProfileLink } from '#lib/core/profile/links.ts';
 import { SHEET_BACKGROUNDS, type SheetBackground } from '#lib/ui/themes/sheet-backgrounds.ts';
 import {
 	DEFAULT_REMINDER_LINES,
@@ -42,6 +44,11 @@ export interface PlayerSettings {
 	 */
 	publicProfile: boolean;
 	/**
+	 * Anyone sees what players rate this person as a Storyteller, once enough have (Trevor,
+	 * 2026-12-23): on their profile page and beside their name on their public games.
+	 */
+	shareRating: boolean;
+	/**
 	 * A line of the player's own about themselves (Trevor, 2026-10-28: "I don't really know how
 	 * we're going to use it yet, but I wanted it there"). Shown as "Tag-line" (Trevor,
 	 * 2026-11-01) and sent with the avatar, on the player's profile. One line.
@@ -53,6 +60,17 @@ export interface PlayerSettings {
 	 * the order they show. Absent until one is added.
 	 */
 	details?: ProfileDetail[];
+	/**
+	 * The player's pages on other sites, such as their channel (Trevor, 2026-12-23). Their
+	 * friends see them, and everyone once the profile page is open and they are 18 or over;
+	 * never sent to a room.
+	 */
+	links?: ProfileLink[];
+	/**
+	 * The flags the player shows, beside their name or round their picture (Trevor, 2026-12-23),
+	 * with who sees them past their games and the day they agreed to it. Absent until they choose.
+	 */
+	flags?: FlagChoice;
 	/**
 	 * What this player puts on their seat token (plan R6), sent with their frame: always their
 	 * initials (Trevor, 2026-10-25: "always on", no setting).
@@ -266,6 +284,7 @@ const DEFAULTS: PlayerSettings = {
 	avatar: 'initials',
 	sharePronouns: false,
 	publicProfile: false,
+	shareRating: false,
 	hideGuesses: false,
 	matchShape: false,
 	townMatchShape: true,
@@ -284,8 +303,11 @@ export function parsePlayerSettings(stored: unknown): PlayerSettings {
 		pronouns: parsePronouns(raw.pronouns),
 		sharePronouns: raw.sharePronouns === true,
 		publicProfile: raw.publicProfile === true,
+		shareRating: raw.shareRating === true,
 		flavour: parseTagline(raw.flavour),
 		details: parseDetails(raw.details),
+		links: parseLinks(raw.links),
+		flags: parseFlagChoice(raw.flags),
 		avatar: parseAvatarId(raw.avatar) ?? DEFAULTS.avatar,
 		hideGuesses: raw.hideGuesses === true,
 		matchShape: raw.matchShape === true,

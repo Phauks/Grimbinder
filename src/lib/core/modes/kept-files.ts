@@ -14,6 +14,7 @@
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
+import { MOST_PLAYERS, rulesFromTable } from '#lib/core/data/ruleset/deal-counts.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { fileKind } from './file-kind.ts';
@@ -150,7 +151,21 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 		...(isObject(file.game) && isObject(file.game.night)
 			? { game: { ...file.game, night: nightBefore48(file.game.night) } }
 			: {})
-	})
+	}),
+	// 49 made how many of each type are dealt a rule for each type (Trevor, 2026-12-23), in place
+	// of a table of counts by player count, or of `free` for a game whose host picks them.
+	48: (file) =>
+		isObject(file.game) && isObject(file.game.setup)
+			? { ...file, game: { ...file.game, setup: rulesBefore49(file.game.setup) } }
+			: file,
+	// 50 let each game say how it treats late players (Trevor, 2026-12-24). A game with a type that
+	// joins treated them all as Blood on the Clocktower treats its Travellers, so it keeps that.
+	49: (file) =>
+		isObject(file.game) &&
+		Array.isArray(file.game.types) &&
+		file.game.types.some((type) => isObject(type) && type.role === 'joins')
+			? { ...file, game: { latePlayers: CLOCKTOWER_LATE_PLAYERS_BEFORE_50, ...file.game } }
+			: file
 };
 
 /**
@@ -172,6 +187,25 @@ function setupBefore48(setup: Record<string, unknown>): Record<string, unknown> 
 /** Revision 47's night, whose Demon learned three bluffs or none, with how many. */
 const nightBefore48 = (night: Record<string, unknown>): Record<string, unknown> =>
 	typeof night.bluffs === 'boolean' ? { ...night, bluffs: night.bluffs ? 3 : 0 } : night;
+
+/** Revision 48's `table` or `free` setup as revision 49's rules, dealing exactly the same. */
+function rulesBefore49({
+	kind,
+	min,
+	max,
+	counts,
+	...rest
+}: Record<string, unknown>): Record<string, unknown> {
+	const ends = { min, max: typeof max === 'number' ? Math.min(max, MOST_PLAYERS) : max };
+	if (kind !== 'table' || !isObject(counts))
+		return { ...ends, ...(counts === undefined ? {} : { counts }), ...rest };
+	const table = Object.fromEntries(
+		Object.entries(counts).flatMap(([players, row]) =>
+			isObject(row) ? [[players, row as Record<string, number>]] : []
+		)
+	);
+	return { ...ends, counts: rulesFromTable(table, Number(ends.min), Number(ends.max)), ...rest };
+}
 
 /** The file with only the top fields the format has. */
 const withoutUnknownFields = (file: Record<string, unknown>): Record<string, unknown> =>
@@ -223,6 +257,16 @@ const CLOCKTOWER_LIMITS_BEFORE_25 = {
 	livingOnly: true,
 	nominatedOnce: true,
 	executionsPerDay: 1
+};
+
+/** How every game with a type that joins treated late players until revision 50. */
+const CLOCKTOWER_LATE_PLAYERS_BEFORE_50 = {
+	join: 'any-time',
+	character: 'own-type',
+	team: 'host',
+	known: true,
+	removed: 'exile',
+	counted: false
 };
 
 export type Upgraded = { ok: true; file: unknown } | { ok: false; issues: string[] };

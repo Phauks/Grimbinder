@@ -24,7 +24,7 @@ export const PICTURES = [
 ] as const;
 
 /**
- * The large picture in a game with Pro, once someone shows that face big (`voice-hd`): 720 lines
+ * The large picture in a game with Pro, once someone shows that face big (`voice-large`): 720 lines
  * at 30 a second, in the same shape as the others so no face changes its frame. 600 kbps in VP9
  * looks like 1,000 in VP8, and sends about 630 with what the network adds (measured 2026-12-22).
  */

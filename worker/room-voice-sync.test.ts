@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newVoiceState, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
 import {
+	sendsNothing,
 	UNCLOSED_RETRY_MS,
 	UNCLOSED_TIMED_TRIES,
 	type Publication
@@ -8,7 +9,15 @@ import {
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { SfuError, type CloseResult, type Sfu } from './realtime-sfu.ts';
-import { nextRetry, syncHd, syncOne, type SfuState } from './room-voice-sync.ts';
+import {
+	facesShownBig,
+	largeStarted,
+	nextRetry,
+	syncLarge,
+	syncOne,
+	syncStarted,
+	type SfuState
+} from './room-voice-sync.ts';
 
 const roster: VoiceMember[] = ['ann', 'bob', 'cat'].map((memberId) => ({ memberId, seated: true }));
 const publication = (speaker: string): Publication => ({
@@ -18,7 +27,8 @@ const publication = (speaker: string): Publication => ({
 		{ name: 'cam', kind: 'video' },
 		{ name: 'cam-large', kind: 'video' }
 	],
-	connected: true
+	connected: true,
+	large: { hd: false, sending: true }
 });
 
 /** Ann receives Bob's voice and camera, and the call may send cameras or not (`level`). */
@@ -145,35 +155,176 @@ describe('a face going big', () => {
 	});
 });
 
-describe('HD in a game with Pro', () => {
-	const state = (track: string): SfuState => ({
-		pubs: { ann: publication('ann'), bob: publication('bob') },
-		pulls: { ann: [{ speaker: 'bob', track, mid: '3' }] },
-		pending: {},
-		dirty: {}
-	});
-	const asked = (call: SfuState, pro: boolean) => {
-		const told: [string, VoiceServerMessage][] = [];
-		syncHd(call, pro, (speaker, message) => told.push([speaker, message]));
-		return told;
+describe('a session the SFU ended before anything was sent on it', () => {
+	const rules = { voice: newVoiceState(), roster, mod: undefined, level: 'ok' as const };
+	/** Ann listens to Bob, on a session that is gone. */
+	const listening = (ann: Partial<Publication>) => {
+		const asked: string[] = [];
+		const sfu = {
+			newSession: async () => 's-new',
+			pull: async (session: string, tracks: unknown[]) => {
+				asked.push(session);
+				if (session !== 's-new') throw new SfuError('SFU new: 410 session_error', 410);
+				return { offer: 'offer', tracks: tracks.map((_, i) => ({ mid: `${i}` })) };
+			}
+		} as unknown as Sfu;
+		const pub: Publication = { sessionId: 's-ann', tracks: [], ...ann };
+		const state: SfuState = {
+			pubs: { ann: pub, bob: publication('bob') },
+			pulls: { ann: [] },
+			pending: {},
+			dirty: {}
+		};
+		const told: string[] = [];
+		const sync = () =>
+			syncOne(sfu, state, { ...rules, speaker: 'ann' }, ({ type }) => told.push(type));
+		return { asked, pub, told, sync };
 	};
 
-	it('is asked once of someone whose face is shown big, and taken back after', () => {
-		const call = state('cam-large');
-		expect(asked(call, true)).toEqual([['bob', { type: 'voice-hd', on: true }]]);
-		expect(asked(call, true)).toEqual([]);
-		call.pulls.ann[0].track = 'cam';
-		expect(asked(call, true)).toEqual([['bob', { type: 'voice-hd', on: false }]]);
+	it('is replaced for someone who only listens, who then hears', async () => {
+		const { asked, pub, told, sync } = listening({});
+		await sync();
+		expect(asked).toEqual(['s-ann', 's-new']);
+		expect(pub.sessionId).toBe('s-new');
+		expect(told).toEqual(['voice-offer']);
 	});
 
-	it('is asked of nobody without Pro, and stops when Pro ends', () => {
-		const call = state('cam-large');
-		expect(asked(call, false)).toEqual([]);
-		asked(call, true);
-		expect(asked(call, false)).toEqual([['bob', { type: 'voice-hd', on: false }]]);
+	it('is left to the device to join again once it has a connection on it', async () => {
+		const { asked, sync } = listening(publication('ann'));
+		await expect(sync()).rejects.toThrow('410');
+		expect(asked).toEqual(['s-ann']);
+	});
+});
+
+/** An SFU that notes what it is told has started. */
+function startingSfu() {
+	const started: string[] = [];
+	const sfu = {
+		start: async (session: string, tracks: { mid: string; trackName: string }[]) => {
+			started.push(...tracks.map((t) => `${session}/${t.trackName}@${t.mid}`));
+		}
+	} as unknown as Sfu;
+	return { sfu, started };
+}
+
+/** Someone who joined with everything off: the SFU knows none of their tracks. */
+const joinedOff = (): Publication => ({
+	sessionId: 's-bob',
+	tracks: [
+		{ name: 'mic', kind: 'audio', mid: '0', idle: true },
+		{ name: 'cam', kind: 'video', mid: '1', idle: true },
+		{ name: 'cam-large', kind: 'video', mid: '2', idle: true }
+	],
+	connected: true,
+	micOff: true,
+	cameraOff: true
+});
+
+describe('a microphone or camera off since joining', () => {
+	it('is told to the SFU the first time it is on, once', async () => {
+		const { sfu, started } = startingSfu();
+		const bob = joinedOff();
+		await syncStarted(sfu, bob);
+		expect(started).toEqual([]);
+
+		delete bob.cameraOff;
+		await syncStarted(sfu, bob);
+		expect(started).toEqual(['s-bob/cam@1']);
+
+		delete bob.micOff;
+		await syncStarted(sfu, bob);
+		await syncStarted(sfu, bob);
+		expect(started).toEqual(['s-bob/cam@1', 's-bob/mic@0']);
 	});
 
-	it('is asked of nobody whose face is only shown small', () => {
-		expect(asked(state('cam'), true)).toEqual([]);
+	it('waits for the connection to be up', async () => {
+		const { sfu, started } = startingSfu();
+		const bob = joinedOff();
+		delete bob.connected;
+		delete bob.cameraOff;
+		await syncStarted(sfu, bob);
+		expect(started).toEqual([]);
+	});
+
+	it('is asked for again when the SFU could not be told', async () => {
+		const bob = joinedOff();
+		delete bob.cameraOff;
+		const failing = { start: () => Promise.reject(new SfuError('SFU start: 500', 500)) };
+		await expect(syncStarted(failing as unknown as Sfu, bob)).rejects.toThrow();
+		const { sfu, started } = startingSfu();
+		await syncStarted(sfu, bob);
+		expect(started).toEqual(['s-bob/cam@1']);
+	});
+});
+
+describe('the large picture', () => {
+	function shown() {
+		const { sfu, started } = startingSfu();
+		const bob = joinedOff();
+		delete bob.cameraOff;
+		const ann = { ...publication('ann'), large: undefined };
+		const state: SfuState = {
+			pubs: { ann, bob },
+			pulls: { ann: [{ speaker: 'bob', track: 'cam', mid: '3' }] },
+			pending: {},
+			dirty: {},
+			spotlight: { ann: 'bob' }
+		};
+		const told: [string, VoiceServerMessage][] = [];
+		const rules = { voice: newVoiceState(), roster, mod: undefined, level: 'ok' as const };
+		const sync = (pro = false) => {
+			syncLarge(state, facesShownBig(state, rules), pro, (speaker, message) =>
+				told.push([speaker, message])
+			);
+			return told.splice(0);
+		};
+		return { state, bob, sfu, started, sync };
+	}
+	const LARGE = 'cam-large';
+
+	it('is asked for once someone shows that face big, and sent on once it is there', async () => {
+		const { bob, sfu, started, sync } = shown();
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true }]]);
+		expect(sync()).toEqual([]);
+		await syncStarted(sfu, bob);
+		expect(started).toEqual(['s-bob/cam@1']);
+		expect(sendsNothing(bob, LARGE, 0)).toBe(true);
+
+		expect(largeStarted(bob)).toBe(true);
+		expect(largeStarted(bob)).toBe(false);
+		await syncStarted(sfu, bob);
+		expect(started).toEqual(['s-bob/cam@1', 's-bob/cam-large@2']);
+		expect(sendsNothing(bob, LARGE, 0)).toBe(false);
+	});
+
+	it('stops once nobody shows it, or is still sent it', () => {
+		const { state, bob, sync } = shown();
+		sync();
+		largeStarted(bob);
+		state.pulls.ann = [{ speaker: 'bob', track: LARGE, mid: '4' }];
+		delete state.spotlight?.ann;
+		expect(sync()).toEqual([]);
+		state.pulls.ann = [{ speaker: 'bob', track: 'cam', mid: '5' }];
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: false }]]);
+		expect(sendsNothing(bob, LARGE, 0)).toBe(true);
+		expect(largeStarted(bob)).toBe(false);
+	});
+
+	it('is asked of nobody whose face is only shown small, or whose camera is off', () => {
+		const { state, bob, sync } = shown();
+		bob.cameraOff = true;
+		expect(sync()).toEqual([]);
+		delete bob.cameraOff;
+		delete state.spotlight?.ann;
+		expect(sync()).toEqual([]);
+	});
+
+	it('is HD while the game has Pro, without starting again', () => {
+		const { bob, sync } = shown();
+		expect(sync(true)).toEqual([['bob', { type: 'voice-large', on: true, hd: true }]]);
+		expect(sync(true)).toEqual([]);
+		largeStarted(bob);
+		expect(sync(false)).toEqual([['bob', { type: 'voice-large', on: true }]]);
+		expect(bob.large).toEqual({ hd: false, sending: true });
 	});
 });

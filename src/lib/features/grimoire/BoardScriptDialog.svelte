@@ -5,6 +5,7 @@
 	grim cover's Player view both open it.
 -->
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import BoardPlayerView from '#lib/features/grimoire/BoardPlayerView.svelte';
 	import PlayerScriptActions from '#lib/features/player/PlayerScriptActions.svelte';
@@ -30,6 +31,7 @@
 	let {
 		open = $bindable(),
 		game,
+		log,
 		script,
 		logo,
 		room,
@@ -79,12 +81,13 @@
 	lead={logo ? logoLead : undefined}
 >
 	<!-- A max-size dialog doesn't scroll itself: its content does. -->
-	<div class="script-scroll" data-testid={testid}>
+	<div class="script-scroll" {@attach moreGlow} data-testid={testid}>
 		{#if script && painted}
 			<!-- Every screen a player has, Grim and Notes too (Trevor, 2026-10-23: "feature
 			     parity"): the town as the table knows it, and the Storyteller's own notes. -->
 			<BoardPlayerView
 				{game}
+				{log}
 				{script}
 				{characters}
 				{layout}

@@ -64,7 +64,7 @@ async function deal(page: Page): Promise<Saved['round']> {
 	const artists = PLAYERS.map((_, seat) => seat).filter((seat) => seat !== round.master);
 	for (const [i, seat] of artists.entries()) {
 		await expect(page.getByTestId('fake-artist')).toContainText(
-			new RegExp(`Pass the phone to\\s*${PLAYERS[seat]}`)
+			new RegExp(`Pass the device to\\s*${PLAYERS[seat]}`)
 		);
 		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
@@ -76,7 +76,7 @@ async function deal(page: Page): Promise<Saved['round']> {
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		const last = i === artists.length - 1;
 		await page
-			.getByRole('button', { name: last ? 'Seen, start drawing' : 'Seen, pass it on' })
+			.getByRole('button', { name: last ? 'Seen, start drawing' : 'I’ve seen it, pass it on' })
 			.tap();
 	}
 	await expect(page.getByTestId('fake-artist')).toHaveAttribute('data-phase', 'clues');
@@ -89,7 +89,7 @@ test('a Question Master writes the word, the artists draw two laps, and a tie le
 	await create(page, true);
 	const { round: before } = await saved(page);
 	await expect(page.getByTestId('fake-artist')).toContainText(
-		new RegExp(`Pass the phone to\\s*${PLAYERS[before.master!]}`)
+		new RegExp(`Pass the device to\\s*${PLAYERS[before.master!]}`)
 	);
 	await page.getByTestId('fake-artist-category').fill('Food');
 	await page.getByTestId('fake-artist-word').fill('Pizza');

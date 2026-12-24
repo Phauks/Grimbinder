@@ -148,7 +148,8 @@ export function neighboursOf(members: readonly VoiceMember[], who: string): stri
 /**
  * Whether `from` may send a private message through the call to `to` now: between players, as
  * the game's `private` says for this phase. Never with the Storyteller: the room keeps that chat
- * for the game (storyteller-chat.ts), with or without the call.
+ * for the game (storyteller-chat.ts), with or without the call, except in the waiting room's
+ * call (`storytellerPrivate`).
  */
 export function canMessage(
 	voice: VoiceState,
@@ -159,7 +160,7 @@ export function canMessage(
 	if (from === to || !chatOn(voice)) return false;
 	const known = (who: string) => who === STORYTELLER || members.some((m) => m.memberId === who);
 	if (!known(from) || !known(to)) return false;
-	if (from === STORYTELLER || to === STORYTELLER) return false;
+	if (from === STORYTELLER || to === STORYTELLER) return voice.storytellerPrivate === true;
 	const seated = (who: string) => members.some((m) => m.memberId === who && m.seated);
 	if (!seated(from) || !seated(to)) return false;
 	const rule = communicationOf(voice)[voice.phase].private;
@@ -201,6 +202,30 @@ export function spectatorRecipients(
 	everyone: readonly string[]
 ): string[] {
 	return everyone.filter((who) => canSpectatorChat(voice, members, who));
+}
+
+/**
+ * Who else among `everyone` a message from `from` reaches now, in the call's chat, the
+ * spectators' (`channel`) or a private one (`to`); undefined when it may not be sent. That
+ * they type is told to the same people (chat-typing.ts).
+ */
+export function chatReaches(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	everyone: readonly string[],
+	from: string,
+	{ channel, to }: { channel?: ChatChannel; to?: string }
+): string[] | undefined {
+	const others = everyone.filter((who) => who !== from);
+	if (to !== undefined) {
+		return canMessage(voice, members, from, to) && others.includes(to) ? [to] : undefined;
+	}
+	if (channel === SPECTATORS) {
+		return canSpectatorChat(voice, members, from)
+			? spectatorRecipients(voice, members, others)
+			: undefined;
+	}
+	return canChat(voice, members, from) ? chatRecipients(voice, members, from, others) : undefined;
 }
 
 /** `raw` when it is one of the reactions a line can get. */

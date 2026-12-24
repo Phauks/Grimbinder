@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { addChoice, setChoice } from './vote-choice.ts';
+import { addSpecialRules } from './special-rules.ts';
+
+// The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
+test.beforeEach(({ page }) => addSpecialRules(page));
 
 /**
  * The room vote chooses the game too (Trevor, 2026-12-17: "allow room vote to also vote on the
@@ -59,7 +63,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	).toBeDisabled();
 	await expect(imposter.getByRole('combobox', { name: 'Game mode' })).toBeDisabled();
 	await expect(imposter.getByRole('group', { name: 'Special rules' })).toHaveText(
-		/Special rules\s*None/
+		/Special rules\s*No special rules/
 	);
 	await expect(imposter.getByTestId('vote-choice-label')).toHaveText(/Imposter/);
 	await imposter.getByRole('button', { name: 'Confirm', exact: true }).tap();

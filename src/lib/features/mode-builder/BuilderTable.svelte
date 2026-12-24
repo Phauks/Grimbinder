@@ -15,17 +15,20 @@
 		path?: string;
 		/** A part the file leaves out: shown dimmed, every control still usable. */
 		off?: boolean;
+		/** Settings that are all short (a few seconds each): more of them to a row. */
+		tight?: boolean;
 		testid?: string;
 		/** `data-part`, for a part's card. */
 		part?: string;
 	}
 
-	let { head, children, path, off = false, testid, part }: Props = $props();
+	let { head, children, path, off = false, tight = false, testid, part }: Props = $props();
 </script>
 
 <section
 	class="builder-card"
 	class:off
+	class:tight
 	data-path={path}
 	data-part={part}
 	data-testid={testid}
@@ -48,7 +51,7 @@
 		min-width: 0;
 	}
 	.head {
-		padding: var(--space-1) var(--space-2);
+		padding: var(--space-1) var(--space-3);
 		background: var(--surface-raised);
 		border-bottom: 1px solid var(--border); /* px-ok: hairline */
 		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
@@ -64,12 +67,19 @@
 		gap: var(--space-3);
 		padding: var(--space-2) var(--space-3) var(--space-3);
 	}
+	.tight .rows {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+	}
 	.rows:empty {
 		display: none;
 	}
-	/* A part left out: its settings dimmed until one is used, which turns the part on. */
+	/* A part left out: its settings dimmed until one is used, which turns the part on. They
+	   can be used as they are, so their words stay readable (4.5 to 1): the quiet ones start from
+	   the full colour, or being dimmed twice made them too faint. */
 	.off .rows > :global(*) {
-		opacity: 0.6;
+		--on-surface-muted: var(--on-surface);
+
+		opacity: 0.75;
 	}
 	.off .rows > :global(*:hover),
 	.off .rows > :global(*:focus-within) {

@@ -7,11 +7,13 @@ import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 let cameras: MediaStreamTrack[] = [];
 let call: VoiceCall;
 let sent: { type: string }[] = [];
+let connected = true;
 let say: (message: VoiceServerMessage | ModerationServerMessage) => void;
 
 beforeEach(() => {
 	cameras = [];
 	sent = [];
+	connected = true;
 	vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockImplementation(async (wanted) => {
 		const stream = new MediaStream();
 		if (wanted?.audio) {
@@ -30,7 +32,7 @@ beforeEach(() => {
 		return stream;
 	});
 	const socket = {
-		send: (message: { type: string }) => sent.push(message),
+		send: (message: { type: string }) => connected && !!sent.push(message),
 		listenForVoice: (listener: { receive: (message: never) => void }) => {
 			say = (message) => listener.receive(message as never);
 			return () => {};
@@ -178,5 +180,126 @@ describe('the camera in a game with Pro', () => {
 		view();
 		expect(live()).toBe(1);
 		expect(heights()).toEqual([480, 720]);
+	});
+});
+
+describe('a camera a phone holds back while another app is in front', () => {
+	const told = () =>
+		sent.flatMap((message) =>
+			message.type === 'voice-camera' ? [(message as unknown as { on: boolean }).on] : []
+		);
+	const hold = (on: boolean) => {
+		const camera = cameras.at(-1)!;
+		Object.defineProperty(camera, 'muted', { configurable: true, value: on });
+		camera.dispatchEvent(new Event(on ? 'mute' : 'unmute'));
+	};
+
+	it('is said to be off until its pictures are back, so nobody sees a frozen one', async () => {
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		expect(told()).toEqual([]);
+		hold(true);
+		expect(told()).toEqual([false]);
+		// Its owner didn't turn it off.
+		expect(call.muted.video).toBe(false);
+		hold(false);
+		expect(told()).toEqual([false, true]);
+	});
+
+	it('is said again after joining again meanwhile, and is on once another is opened', async () => {
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		hold(true);
+		call.rejoin();
+		const joins = () => sent.filter(({ type }) => type === 'voice-join').length;
+		await expect.poll(joins, { timeout: 5000 }).toBe(2);
+		say({ type: 'voice-joined' });
+		await expect.poll(told).toEqual([false, false]);
+		await call.keeper.reopen('video');
+		await expect.poll(told).toEqual([false, false, true]);
+	});
+});
+
+describe('a camera the system stops', () => {
+	/** The system ends the newest camera, as a failing driver does. */
+	const fail = () => {
+		const camera = cameras.at(-1);
+		camera?.stop();
+		camera?.dispatchEvent(new Event('ended'));
+	};
+	const joined = async () => {
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+	};
+
+	it('opens again', async () => {
+		await joined();
+		fail();
+		await expect.poll(live).toBe(1);
+		expect(cameras).toHaveLength(2);
+	});
+
+	it('is left alone, and says so, once every one it opens stops at once', async () => {
+		await joined();
+		for (let opened = 1; opened <= 4; opened++) {
+			await expect.poll(() => call.local?.getVideoTracks()[0]).toBe(cameras[opened - 1]);
+			// The keeper watches the new camera a moment after the call has it.
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			fail();
+		}
+		await expect.poll(() => call.keeper.problem).toContain('The camera keeps stopping');
+		expect(cameras).toHaveLength(4);
+	});
+});
+
+describe('chat on a connection that comes and goes', () => {
+	it('keeps a line that came just before the room said where this device is', () => {
+		const line = { id: '1', from: 'ben', text: 'Morning', at: 1, scope: 'town' };
+		say({ type: 'voice-chat', message: line } as VoiceServerMessage);
+		const place = (here: string) =>
+			say({
+				type: 'voice-view',
+				on: true,
+				names: {},
+				view: { here, rooms: [], communication: {} }
+			} as unknown as VoiceServerMessage);
+		place('town');
+		expect(call.chat.map((l) => l.text)).toEqual(['Morning']);
+		// What was said in one place doesn't follow you to the next.
+		place('library');
+		expect(call.chat).toEqual([]);
+	});
+
+	it('says that a message did not go', () => {
+		connected = false;
+		expect(call.say('Hello')).toBe(false);
+		expect(call.chatRefused).toBe(true);
+		connected = true;
+		expect(call.say('Hello')).toBe(true);
+		expect(call.chatRefused).toBe(false);
+	});
+});
+
+describe('a player who also hosts the room (a party game)', () => {
+	it('says their own Record yes as their seat, and turns the call on as the host', () => {
+		const hosted: { type: string }[] = [];
+		const switches = {
+			send: (message: { type: string }) => hosted.push(message),
+			listenForVoice: () => () => {}
+		} as unknown as VoiceSocket;
+		const seat = {
+			send: (message: { type: string }) => sent.push(message),
+			listenForVoice: () => () => {}
+		} as unknown as VoiceSocket;
+		const both = new VoiceCall(seat, 'player', undefined, switches);
+		sent = [];
+		both.chooseRecording(true, false, true);
+		both.control({ type: 'voice-record', on: true });
+		expect(sent.map((message) => message.type)).toEqual(['voice-record-me']);
+		expect(hosted.map((message) => message.type)).toEqual(['voice-record']);
+		both.stop();
 	});
 });

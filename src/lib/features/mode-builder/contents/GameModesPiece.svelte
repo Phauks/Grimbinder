@@ -8,7 +8,7 @@
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { builtInRules, customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -80,8 +80,7 @@
 	const library = $derived<(GameMode | SpecialRule)[]>([
 		...customModes.list,
 		...customRules.list,
-		...GAME_MODES.filter((m) => m.id !== STANDARD.id),
-		...builtInRules()
+		...GAME_MODES.filter((m) => m.id !== STANDARD.id)
 	]);
 	function take(file: GameMode | SpecialRule) {
 		libraryOpen = false;
@@ -93,6 +92,7 @@
 </script>
 
 <ContentCard
+	none={{ icon: 'buildMode', text: t('none.modes') }}
 	title={section.label}
 	count={designer.held.length}
 	path="modesAndRules"
@@ -147,7 +147,7 @@
 									<span>{line.text}</span>
 								</li>
 							{:else}
-								<NoneState as="li" />
+								<NoneState as="li" icon="changes" text={t('none.changes')} />
 							{/each}
 						</ul>
 						<Chip
@@ -159,7 +159,7 @@
 					</div>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="buildMode" text={t('none.modes')} />
 			{/each}
 		</ul>
 	{/each}

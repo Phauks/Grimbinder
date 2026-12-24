@@ -7,13 +7,18 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	isClosedStatus,
+	PRIVATE_REPORT_KINDS,
 	reportedThing,
 	REPORT_OPTIONAL_FIELDS,
 	type MessageRef,
 	type Report,
 	type ReportDraft,
-	type ReportStatus
+	type ReportStatus,
+	type ReportSubject
 } from '../src/lib/features/reports/reports-protocol.ts';
+import type { StoredLogLine } from '../src/lib/features/admin/act-protocol.ts';
+import type { AccountReport } from '../src/lib/features/account/admin-accounts-protocol.ts';
+import type { ReportRule } from '../src/lib/features/reports/report-rules.ts';
 import { normaliseEmail } from '../src/lib/features/account/account-protocol.ts';
 import { readFile, writeFile } from './copies/files.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
@@ -63,7 +68,28 @@ interface Row extends Record<string, SqlStorageValue> {
 	has_script: number;
 	has_game: number;
 	message: string | null;
+	about: string | null;
+	rule: string | null;
 }
+
+/** What a report is about, as it was when the report came (report-about.ts). */
+export type StoredAbout = Omit<ReportSubject, 'account'> & {
+	/** The id of the account that answers for it. */
+	account?: string;
+};
+
+/** A listed report before its accounts are looked up (reports.ts). */
+export type StoredReport = Omit<Report, 'about'> & { userId?: string; about?: StoredAbout };
+
+/** An account that is gone is no longer named in what a report is about. */
+function withoutAccount({ kind, id, name }: StoredAbout): StoredAbout {
+	return kind === 'account' ? { kind, id: '', name: '' } : { kind, id, name };
+}
+
+/** At most this many reports an hour are emailed to the admins; the menu counts them all. */
+const ALERTS_PER_HOUR = 10;
+const HOUR_MS = 60 * 60 * 1000;
+const PRIVATE_KINDS = PRIVATE_REPORT_KINDS.map((kind) => `'${kind}'`).join(', ');
 
 /** The message between accounts a report is about, with its words when the report came. */
 export interface ReportedMessage extends MessageRef {
@@ -113,6 +139,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				created_at INTEGER NOT NULL
 			);
 		`);
+		// What admins did (act-protocol.ts), each a StoredLogLine as JSON, kept a year (dropLog).
+		this.sql.exec(`
+			CREATE TABLE IF NOT EXISTS admin_log (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				at INTEGER NOT NULL,
+				line TEXT NOT NULL
+			);
+		`);
 		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
 		// before it, and those sent signed out, have none.
 		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(reports)').toArray();
@@ -134,6 +168,11 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		if (!columns.some((c) => c.name === 'message')) {
 			this.sql.exec('ALTER TABLE reports ADD COLUMN message TEXT');
 		}
+		// What it is about, as `StoredAbout` JSON, and the rule broken (the Dec 22 admin review).
+		if (!columns.some((c) => c.name === 'about')) {
+			this.sql.exec('ALTER TABLE reports ADD COLUMN about TEXT');
+			this.sql.exec('ALTER TABLE reports ADD COLUMN rule TEXT');
+		}
 		// When it was closed, for `dropClosed`; one closed before this was kept counts from its start.
 		if (!columns.some((c) => c.name === 'closed_at')) {
 			this.sql.exec('ALTER TABLE reports ADD COLUMN closed_at INTEGER');
@@ -150,7 +189,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		draft: ReportDraft,
 		now: number,
 		userId?: string,
-		message?: ReportedMessage
+		message?: ReportedMessage,
+		about?: StoredAbout
 	): Promise<number | undefined> {
 		// Sent before, and the answer was lost on the way back: the same report, not a new one.
 		if (draft.sendId) {
@@ -172,8 +212,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return this.sql
 			.exec<{ id: number }>(
 				`INSERT INTO reports (kind, title, body, details, contact, page, build, device, created_at,
-				 user_id, script, script_name, send_id, game, message)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+				 user_id, script, script_name, send_id, game, message, about, rule)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 				draft.kind,
 				draft.title,
 				draft.body,
@@ -188,7 +228,9 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				draft.script ? (draft.scriptName ?? null) : null,
 				draft.sendId ?? null,
 				draft.game ?? null,
-				message ? JSON.stringify(message) : null
+				message ? JSON.stringify(message) : null,
+				about ? JSON.stringify(about) : null,
+				draft.rule ?? null
 			)
 			.one().id;
 	}
@@ -199,14 +241,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	 * include whether each has one and its name; an app from before scripts doesn't ask, as it
 	 * wouldn't keep them from other readers (the data Worker deploys from beta before main).
 	 * `withGames`: include whether each has a game (`game`), asked for the same way.
-	 * `withMessages`: include the words of the message each is about, for the admins only.
+	 * `withMessages`: include what each is about and the words of its message, for the admins only.
 	 */
 	async list(
 		fromAccounts = false,
 		withScripts = false,
 		withGames = false,
 		withMessages = false
-	): Promise<(Report & { userId?: string })[]> {
+	): Promise<StoredReport[]> {
 		return this.#rows(
 			fromAccounts ? 'WHERE user_id IS NOT NULL' : '',
 			[],
@@ -217,13 +259,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	/** Every report the account sent, for "Download my data". */
-	async sentBy(userId: string): Promise<(Report & { userId?: string })[]> {
+	async sentBy(userId: string): Promise<StoredReport[]> {
 		return this.#rows('WHERE user_id = ?', [userId], true, true);
 	}
 
 	/**
 	 * The account was deleted: what it sent goes. An open report about a Workshop item or harmful
 	 * content stays, so what it is about can't outlast it, without anything saying who sent it.
+	 * Reports about the account stay too, and no longer say which account it was.
 	 */
 	async forget(userId: string): Promise<void> {
 		this.sql.exec(
@@ -236,6 +279,43 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			 WHERE user_id = ?`,
 			userId
 		);
+		const named = this.sql
+			.exec<{ id: number; about: string }>(
+				"SELECT id, about FROM reports WHERE json_extract(about, '$.account') = ?",
+				userId
+			)
+			.toArray();
+		for (const { id, about } of named) {
+			const left = withoutAccount(JSON.parse(about) as StoredAbout);
+			this.sql.exec('UPDATE reports SET about = ? WHERE id = ?', JSON.stringify(left), id);
+		}
+	}
+
+	/** Reports of harm, security problems and Workshop items not closed yet. */
+	async openPrivate(): Promise<number> {
+		return this.sql
+			.exec<{ n: number }>(
+				`SELECT COUNT(*) AS n FROM reports
+				 WHERE kind IN (${PRIVATE_KINDS}) AND status NOT IN ('done', 'declined')`
+			)
+			.one().n;
+	}
+
+	/**
+	 * The admins' addresses to tell of the report stored as `id` at `now`: none for one sent
+	 * again, for the kinds everyone reads, or once `ALERTS_PER_HOUR` came in the last hour.
+	 */
+	async adminsToTell(id: number, now: number): Promise<string[]> {
+		const recent = this.sql
+			.exec<{ id: number; created_at: number }>(
+				`SELECT id, created_at FROM reports WHERE kind IN (${PRIVATE_KINDS}) AND created_at > ?`,
+				now - HOUR_MS
+			)
+			.toArray();
+		const isNew = recent.some((row) => row.id === id && row.created_at === now);
+		if (!isNew || recent.length > ALERTS_PER_HOUR) return [];
+		const listed = (this.env.ADMIN_EMAILS ?? '').split(',').map(normaliseEmail);
+		return listed.filter((email): email is string => !!email);
 	}
 
 	#rows(
@@ -244,17 +324,18 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		withScripts: boolean,
 		withGames: boolean,
 		withMessages = false
-	): (Report & { userId?: string })[] {
+	): StoredReport[] {
 		return this.sql
 			.exec<Row>(
 				`SELECT id, kind, title, body, details, contact, page, build, device, status, created_at,
-				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game, message
+				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game,
+				 message, about, rule
 				 FROM reports ${where} ORDER BY id DESC`,
 				...values
 			)
 			.toArray()
 			.map((row) => {
-				const report: Report & { userId?: string } = {
+				const report: StoredReport = {
 					id: row.id,
 					kind: row.kind as Report['kind'],
 					title: row.title,
@@ -267,6 +348,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 					const value = row[key === 'scriptName' ? 'script_name' : key];
 					if (value !== null) report[key] = value;
 				}
+				if (row.rule) report.rule = row.rule as ReportRule;
 				if (withScripts && row.has_script) report.hasScript = true;
 				if (withGames && row.has_game) report.hasGame = true;
 				if (withMessages && row.message) {
@@ -278,6 +360,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 						...(about ? { about } : {})
 					};
 				}
+				if (withMessages && row.about) report.about = JSON.parse(row.about) as StoredAbout;
 				if (row.user_id !== null) report.userId = row.user_id;
 				return report;
 			});
@@ -328,6 +411,48 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		);
 	}
 
+	/** Whether a report is still open, who sent it, and the account it is about. */
+	async answering(
+		id: number
+	): Promise<{ open: boolean; sender?: string; account?: string } | undefined> {
+		const [report] = this.#rows('WHERE id = ?', [id], false, false, true);
+		return (
+			report && {
+				open: !isClosedStatus(report.status),
+				...(report.userId && { sender: report.userId }),
+				...(report.about?.account && { account: report.about.account })
+			}
+		);
+	}
+
+	/** Every report about the account, newest first, for its page. */
+	async aboutAccount(account: string): Promise<AccountReport[]> {
+		return this.#rows("WHERE json_extract(about, '$.account') = ?", [account], false, false).map(
+			({ id, title, status, createdAt }) => ({ id, title, status, createdAt })
+		);
+	}
+
+	async addLog(line: StoredLogLine): Promise<void> {
+		this.sql.exec('INSERT INTO admin_log (at, line) VALUES (?, ?)', line.at, JSON.stringify(line));
+	}
+
+	/** What admins did, newest first: all of it, or what was about one account. */
+	async log(account?: string): Promise<(StoredLogLine & { id: number })[]> {
+		return this.sql
+			.exec<{ id: number; line: string }>(
+				`SELECT id, line FROM admin_log
+				 WHERE ?1 IS NULL OR json_extract(line, '$.account') = ?1 ORDER BY id DESC`,
+				account ?? null
+			)
+			.toArray()
+			.map(({ id, line }) => ({ ...(JSON.parse(line) as StoredLogLine), id }));
+	}
+
+	/** Deletes what admins did before `before` (worker/time-limits.ts). */
+	async dropLog(before: number): Promise<void> {
+		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
+	}
+
 	async setStatus(id: number, status: ReportStatus): Promise<boolean> {
 		const closedAt = isClosedStatus(status) ? Date.now() : null;
 		return (
@@ -369,13 +494,20 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 
 	/**
 	 * Puts back these reports from a copy, where they are gone; how many. One whose sender's
-	 * account is not in `accounts` comes back without who sent it: they deleted that.
+	 * account is not in `accounts` comes back without who sent it: they deleted that. The same
+	 * for the account it is about.
 	 */
 	async putBack(path: string, ids: number[], accounts: string[]): Promise<number> {
 		const senderless = Object.fromEntries(SENDER_COLUMNS.map((name) => [name, null]));
-		const rows = ((await readFile<AnyRow[]>(this.env.COPIES!, path)) ?? []).map((row) =>
-			row.user_id && !accounts.includes(String(row.user_id)) ? { ...row, ...senderless } : row
-		);
+		const gone = (id: unknown) => !!id && !accounts.includes(String(id));
+		const rows = ((await readFile<AnyRow[]>(this.env.COPIES!, path)) ?? []).map((row): AnyRow => {
+			const about = row.about ? (JSON.parse(String(row.about)) as StoredAbout) : undefined;
+			return {
+				...row,
+				...(gone(row.user_id) ? senderless : {}),
+				...(about && gone(about.account) ? { about: JSON.stringify(withoutAccount(about)) } : {})
+			};
+		});
 		return addRows(
 			this.sql,
 			'reports',

@@ -1,3 +1,4 @@
+import { itemAction } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { recording } from './recordings.ts';
 import { BOTC_VERSION } from './shell.ts';
@@ -35,9 +36,7 @@ async function addFile(page: Page, name: string, file: unknown) {
 
 /** Deletes the open item, and sees it leave the list. */
 async function deleteOpen(page: Page, name: string) {
-	await pane(page, name)
-		.getByRole('button', { name: `Delete ${name}` })
-		.tap();
+	await (await itemAction(pane(page, name), 'Delete')).tap();
 	await page
 		.getByRole('alertdialog', { name: `Delete ${name}?` })
 		.getByRole('button', { name: 'Confirm' })
@@ -68,7 +67,9 @@ test('a sound pack is a Library item: added from its file, played, used and dele
 	await expect(opened).toContainText('Ana');
 	await expect(opened.getByTestId('sound-pack-sounds')).toContainText('Dusk bell');
 	await opened.getByRole('button', { name: 'Use for game moments' }).tap();
-	await expect(page.getByText('Its sounds now play at the game moments they name')).toBeVisible();
+	await expect(
+		page.getByText('Its sounds will now play at the game moments they’re named after')
+	).toBeVisible();
 	await deleteOpen(page, 'Harbour');
 });
 
@@ -83,7 +84,9 @@ test('a background is a Library item: added from its file, put on the board and 
 	});
 	await expect(opened.getByTestId('library-background-preview')).toBeVisible();
 	await opened.getByRole('button', { name: 'Use on the board' }).tap();
-	await expect(page.getByText('Now the background of every game without its own')).toBeVisible();
+	await expect(
+		page.getByText('This is now the background of every game that doesn’t have its own')
+	).toBeVisible();
 	await deleteOpen(page, 'Ember Hearth');
 });
 
@@ -111,7 +114,6 @@ test('a connector is a Library item: its site, its switch in Search, and Delete'
 	);
 	await page.reload();
 	await row(page, 'Club lists').tap();
-	await row(page, 'Club lists').tap();
 	const opened = pane(page, 'Club lists');
 	await expect(opened).toContainText('example.org');
 	const on = opened.getByRole('checkbox', { name: 'Search its scripts' });
@@ -120,7 +122,7 @@ test('a connector is a Library item: its site, its switch in Search, and Delete'
 	await expect(on).not.toBeChecked();
 	await deleteOpen(page, 'Club lists');
 	await page.reload();
-	await expect(list(page).getByText('None').first()).toBeVisible();
+	await expect(list(page).getByText('No items').first()).toBeVisible();
 	await expect(row(page, 'Club lists')).toHaveCount(0);
 });
 

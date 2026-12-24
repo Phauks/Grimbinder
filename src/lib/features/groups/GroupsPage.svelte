@@ -120,6 +120,7 @@
 						items={groups.data}
 						key={(group) => group.code}
 						testid="groups"
+						none={{ icon: 'groups', text: t('none.groups'), fill: true }}
 						label={groupLabel}
 						actions={groupActions}
 					/>
@@ -128,10 +129,7 @@
 				{/if}
 			</PageSection>
 		{:else}
-			<PageSection title={t('groups.signIn')} card>
-				<p class="line">{t('groups.signedOut')}</p>
-				<SignInPanel />
-			</PageSection>
+			<SignInPanel reason={t('groups.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>

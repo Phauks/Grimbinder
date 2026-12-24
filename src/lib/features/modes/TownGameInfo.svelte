@@ -3,8 +3,8 @@
 	import type { ScriptMeta } from '#lib/core/data/index.ts';
 	import * as gameClock from '#lib/core/rules/game-clock.ts';
 	import type { PublicCorner, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
-	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
-	import { phaseText } from '#lib/features/game/phase-text.ts';
+	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import StorytellerProfile from '#lib/features/player/StorytellerProfile.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import GameInfoSheet, { type GameInfoRow } from './GameInfoSheet.svelte';
@@ -80,7 +80,7 @@
 		{
 			key: 'join-code',
 			label: t('room.joinCode'),
-			value: roomCode ? formatRoomCode(roomCode) : undefined
+			value: roomCode ? shownRoomCode(roomCode) : undefined
 		},
 		{
 			key: 'phase',

@@ -3,6 +3,7 @@ import {
 	boardTimer as openBoardTimer,
 	paneIsSheet,
 	paneButton,
+	sessionSection,
 	timerControls,
 	timerSettings
 } from './players.ts';
@@ -52,28 +53,25 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	await expect(setupSky.locator('.candle[data-state="lit"]')).toHaveCount(0);
 	await expect(setupSky).toHaveAttribute(
 		'aria-label',
-		`0 of ${seatCount} seats with a player here. 1 more unassigned`
+		`0 of ${seatCount} seats have a player here. 1 more unassigned`
 	);
 	// The Storyteller can show the town at dusk instead, from Game settings; not from the
 	// timer's controls (Trevor, 2026-11-02: "does not belong in timer").
-	await page.getByRole('button', { name: /^Day timer, .*; open its controls$/ }).tap();
+	await page.getByRole('button', { name: /^Day timer, .*\. Open controls$/ }).tap();
 	const timerSheet = page.getByTestId('timer-controls');
 	await expect(
 		timerSheet.getByRole('combobox', { name: 'Picture before the game starts' })
 	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(timerSheet).toBeHidden();
-	await paneButton(page, 'Session', 'Game settings');
-	const gameSettings = page.getByRole('dialog', { name: 'Game settings' });
-	await gameSettings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	const gameSettings = await sessionSection(page, 'Players’ devices');
 	await gameSettings.getByRole('combobox', { name: 'Picture before the game starts' }).tap();
 	await page.getByRole('option', { name: 'Town', exact: true }).tap();
 	await expect(setupSky).toHaveAttribute('data-look', 'town');
 	await gameSettings.getByRole('combobox', { name: 'Picture before the game starts' }).tap();
 	await page.getByRole('option', { name: 'Candles', exact: true }).tap();
 	await expect(setupSky).toHaveAttribute('data-look', 'candles');
-	await gameSettings.getByRole('button', { name: 'Close' }).tap();
-	await expect(gameSettings).toBeHidden();
+	await closePane(page);
 	// Alone on its row, across the whole of it (Trevor, 2026-10-27: "the game status bar should
 	// then take up the entire horizontal of that line area").
 	const across = (await status.locator('xpath=..').boundingBox())!.width;
@@ -233,10 +231,10 @@ test('the candles beside Setup open who is connected, on phones and in character
 	await expectInRoom(phone);
 
 	// On the phone: every seat, nobody sitting yet, and this phone in the room without a seat.
-	await phone.getByRole('button', { name: 'Setup; see who is connected' }).tap();
+	await phone.getByRole('button', { name: 'Setup. See who is connected' }).tap();
 	const list = phone.getByRole('dialog', { name: 'Who is connected' });
 	await expect(list.getByTestId('connected-seat')).toHaveCount(seatCount);
-	await expect(list.getByTestId('connected-seat').first()).toContainText('No phone');
+	await expect(list.getByTestId('connected-seat').first()).toContainText('No device');
 	await expect(list.getByTestId('connected-unseated')).toContainText('1');
 	await phone.keyboard.press('Escape');
 	await expect(list).toBeHidden();
@@ -248,7 +246,7 @@ test('the candles beside Setup open who is connected, on phones and in character
 	const candles = page.getByTestId('setup-candles');
 	await expect(candles.locator('.candle')).toHaveCount(seatCount);
 	await expect(candles).toContainText('+1');
-	await candles.getByRole('button', { name: 'Setup; see who is connected' }).tap();
+	await candles.getByRole('button', { name: 'Setup. See who is connected' }).tap();
 	const stList = page.getByRole('dialog', { name: 'Who is connected' });
 	await expect(stList.getByTestId('connected-seat')).toHaveCount(seatCount);
 	await expect(stList.getByTestId('connected-unseated')).not.toContainText('None');
@@ -258,7 +256,7 @@ test('the candles beside Setup open who is connected, on phones and in character
 	// arrange in order to update the grim to allow there to be more seats"): one more seat here
 	// and on the phone, then back.
 	const phoneSeats = async (count: number) => {
-		await phone.getByRole('button', { name: 'Setup; see who is connected' }).tap();
+		await phone.getByRole('button', { name: 'Setup. See who is connected' }).tap();
 		await expect(list.getByTestId('connected-seat')).toHaveCount(count);
 		await phone.keyboard.press('Escape');
 		await expect(list).toBeHidden();

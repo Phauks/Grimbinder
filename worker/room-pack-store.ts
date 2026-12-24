@@ -7,6 +7,7 @@ import { readArtPack } from '../src/lib/core/art/art-pack.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import { readClockFile } from '../src/lib/core/nomination-clock/clock-file.ts';
 import { readSoundPack } from '../src/lib/core/sound/sound-pack.ts';
+import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
 import { MAX_ROOM_ART_BYTES, setRoomArt } from '../src/lib/core/sync/room-art.ts';
 import { MAX_ROOM_CLOCK_BYTES } from '../src/lib/core/sync/room-clock.ts';
 import { splitUpload } from '../src/lib/core/sync/room-images.ts';
@@ -98,8 +99,8 @@ async function roomPack(
 		});
 	}
 	if (request.method !== 'PUT') return new Response('Method not allowed', { status: 405 });
-	const body = new Uint8Array(await request.arrayBuffer());
-	if (body.length > max + 130) return new Response('Too large', { status: 413 });
+	const body = await readCappedBytes(request, max + 130);
+	if (!body) return new Response('Too large', { status: 413 });
 	const upload = splitUpload(body);
 	if (!upload) return new Response('Bad request', { status: 400 });
 	if ((await sha256(upload.key)) !== room.hostKeyHash)

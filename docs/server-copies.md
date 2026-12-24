@@ -15,7 +15,7 @@ Workshop files are not copied. A file no item uses any more, because the item wa
 
 An account's pictures and sounds are not copied either. A copy is gzipped JSON, and an account's documents fill as many files as they need.
 
-Friends, groups, messages, scheduled games and script share codes are left out. Putting back a friend list could undo a block or an unfriending, and putting back messages could bring back deleted ones. For these, and for a moment between two copies, Cloudflare keeps 30 days of each Durable Object's history ([point in time recovery](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api)); nothing in the app uses it.
+Friends, groups, messages, the forum, scheduled games, who follows which Workshop creator and script share codes are left out. Putting back a friend list could undo a block or an unfriending, and putting back messages or posts could bring back deleted ones. For these, and for a moment between two copies, Cloudflare keeps 30 days of each Durable Object's history ([point in time recovery](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api)); nothing in the app uses it.
 
 ## What a restore does
 

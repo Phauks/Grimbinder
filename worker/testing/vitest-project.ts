@@ -1,7 +1,7 @@
 /**
  * The Vitest project that runs `worker/**\/*.test.ts` inside workerd, Cloudflare's own runtime
  * (developers.cloudflare.com/workers/testing/vitest-integration/). Its bindings are read from
- * wrangler.jsonc and wrangler.data.jsonc, so a Durable Object added there is here too. Nothing
+ * wrangler.jsonc, wrangler.data.jsonc and wrangler.voice.jsonc, so a Durable Object added there is here too. Nothing
  * reaches Cloudflare: every binding is a local copy, empty at the start of each test file.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -25,6 +25,7 @@ function wrangler(file: string): Wrangler {
 
 const app = wrangler('wrangler.jsonc');
 const data = wrangler('wrangler.data.jsonc');
+const voice = wrangler('wrangler.voice.jsonc');
 
 /** Miniflare's `kCurrentWorker`: a service binding to the Worker that holds it. */
 const SAME_WORKER = Symbol.for('miniflare.kCurrentWorker') as unknown as string;
@@ -38,15 +39,17 @@ export const workerTests: TestProjectConfiguration = {
 				// As Wrangler reads them (the transcriber's Opus encoder).
 				modulesRules: [{ type: 'CompiledWasm', include: ['**/*.wasm'] }],
 				durableObjects: Object.fromEntries(
-					[...app.durable_objects.bindings, ...data.durable_objects.bindings].map((b) => [
-						b.name,
-						{ className: b.class_name, useSQLite: true }
-					])
+					[app, data, voice]
+						.flatMap((worker) => worker.durable_objects.bindings)
+						.map((b) => [b.name, { className: b.class_name, useSQLite: true }])
 				),
-				r2Buckets: [...(app.r2_buckets ?? []), ...(data.r2_buckets ?? [])].map((b) => b.binding),
+				r2Buckets: [app, data, voice]
+					.flatMap((worker) => worker.r2_buckets ?? [])
+					.map((b) => b.binding),
 				ratelimits: Object.fromEntries((app.ratelimits ?? []).map((r) => [r.name, r])),
 				serviceBindings: {
 					DATA: { name: SAME_WORKER, entrypoint: 'DataService' },
+					VOICE: { name: SAME_WORKER, entrypoint: 'VoiceService' },
 					// The app's own data files, which a published file is checked against.
 					ASSETS: (request) => {
 						const file = new URL(`../../static${new URL(request.url).pathname}`, import.meta.url);
@@ -57,7 +60,10 @@ export const workerTests: TestProjectConfiguration = {
 				},
 				bindings: {
 					ENVIRONMENT: 'test',
-					ADMIN_EMAILS: 'admin@example.com',
+					// One for most tests, and more for those that sign in often (5 codes an hour each).
+					ADMIN_EMAILS: ['admin', ...Array.from({ length: 9 }, (_, n) => `admin-${n + 1}`)]
+						.map((name) => `${name}@example.com`)
+						.join(','),
 					// Local sign-in shows its code, so admins count only with this (admins.ts).
 					ADMINS_TRUST_PREVIEW_SIGN_IN: 'on',
 					OTHER_SITES: 'off',

@@ -2,17 +2,21 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	/**
-	 * Join game's As Storyteller: the games still being played, newest first. With `view="previous"`, the
+	 * Join game's As Storyteller: the games still being played, newest first. With `past`, the
 	 * History page (Trevor, 2026-10-16): ended games, opened read-only to look around
 	 * (Trevor, 2026-10-17); the board can reopen one.
 	 */
 	let {
-		view = 'active',
+		past: words,
 		game,
 		onCount
 	}: {
-		view?: 'active' | 'previous';
-		/** History's Game drop-down: only this game's ended games (`ALL_GAMES` or none: every game). */
+		/**
+		 * Lists the ended games, with what names their games and teams (`history-games.ts`). History
+		 * gives it, as it loads every game the app has, which Home and Join game don't need.
+		 */
+		past?: typeof import('#lib/features/history/history-games.ts');
+		/** History's Game drop-down: only this game's ended games; every game when left out. */
 		game?: string;
 		/** How many games the list shows (unreadable ones too), for a Clear all in the page header. */
 		onCount?: (count: number) => void;
@@ -32,13 +36,6 @@
 	import { gameStageText, storytellerGames } from './storyteller-games.ts';
 	import { gameModeName } from './game-mode-name.ts';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
-	import {
-		ALL_GAMES,
-		gameName,
-		teamName,
-		teamSide,
-		winningTeams
-	} from '#lib/features/history/history-games.ts';
 	import { forgetTableRecords, tableRecords } from '#lib/features/history/table-records.ts';
 	import type { GameRecord } from '#lib/core/stats/index.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -58,7 +55,7 @@
 	 * newest first (Trevor, 2026-12-18). They keep only their record, so they can't be opened.
 	 */
 	let tables = $state.raw<GameRecord[]>([]);
-	const ofGame = (id: string) => !game || game === ALL_GAMES || id === game;
+	const ofGame = (id: string) => !game || id === game;
 	const past = $derived(allPast.filter((g) => ofGame(g.game)));
 	type PastRow =
 		| { kind: 'board'; saved: SavedGameSummary; endedAt: number }
@@ -83,13 +80,13 @@
 	let unreadable = $state<UnreadableGame[]>([]);
 	let loaded = $state(false);
 	$effect(() => {
-		onCount?.(view === 'active' ? games.length + unreadable.length : pastRows.length);
+		onCount?.(words ? pastRows.length : games.length + unreadable.length);
 	});
 
 	async function refresh() {
 		try {
 			({ all, unreadable, ended } = await storytellerGames());
-			if (view === 'previous') tables = tableRecords();
+			if (words) tables = tableRecords();
 		} catch (e) {
 			reportError(e, { area: 'grimoire' });
 		}
@@ -123,12 +120,11 @@
 
 	/** Deletes every game this list shows (Trevor, 2026-10-18: clear all on Resume game). */
 	export async function clearAll() {
-		const ids =
-			view === 'active'
-				? [...games.map((g) => g.gameId), ...unreadable.map((g) => g.gameId)]
-				: past.map((g) => g.gameId);
+		const ids = words
+			? past.map((g) => g.gameId)
+			: [...games.map((g) => g.gameId), ...unreadable.map((g) => g.gameId)];
 		try {
-			if (view === 'previous')
+			if (words)
 				forgetTableRecords(pastRows.flatMap((r) => (r.kind === 'table' ? [r.record.gameId] : [])));
 			for (const id of ids) await forget(id);
 		} catch (e) {
@@ -142,42 +138,15 @@
 </script>
 
 <!-- The mode in its own colour after the script's name, as in the board's corner title. -->
-<!-- Who won, in their team's colour (Trevor, 2026-11-01). -->
-<!-- The winning team in its game's own words (Trevor, 2026-12-18): Villagers won, Evil won. -->
-{#snippet winnerText(saved: SavedGameSummary)}{@render wonBy(
-		saved.game,
-		ended[saved.gameId]?.winner
-	)}{/snippet}
-{#snippet wonBy(id: string, winner: string | undefined)}{#if winner}<AlignmentPill
-			alignment={winner}
-			tone={teamSide(id, winner)}
-			text={t('history.teamWon', { team: teamName(id, winner) })}
-		/>{:else}{t('history.noWinner')}{/if}{/snippet}
-
-<!-- A game without a board: its team, the sides that won together, or no one. -->
-{#snippet tableWon(record: GameRecord)}{@const teams =
-		winningTeams(record)}{#if teams.length === 1}{@render wonBy(
-			record.game,
-			teams[0]
-		)}{:else if teams.length > 1}<AlignmentPill
-			alignment={undefined}
-			text={t('history.teamWon', {
-				team: intl.list(teams.map((team) => teamName(record.game, team)))
-			})}
-		/>{:else if record.winners}<AlignmentPill
-			alignment={undefined}
-			text={t('history.nobodyWon')}
-		/>{:else}{t('history.noWinner')}{/if}{/snippet}
-
 {#snippet modeName(game: SavedGameSummary)}{#if gameModeName(game.gameId, game.ruleNames)}<span
 			class="mode"
 			data-testid="game-mode">{` · ${gameModeName(game.gameId, game.ruleNames)}`}</span
 		>{/if}{/snippet}
 
 <!-- Join game's As Storyteller heading is SavedGamesSection's; History keeps its own "Games" heading. -->
-{#if view === 'active'}<section aria-label="Saved games">
+{#if !words}<section aria-label="Saved games">
 		{#if loaded && games.length === 0 && unreadable.length === 0}
-			<NoneState />
+			<NoneState icon="grimoire" text={t('none.games')} />
 		{/if}
 		<ul class="games">
 			{#each games as game (game.gameId)}
@@ -219,10 +188,38 @@
 			{/each}
 		</ul>
 	</section>
-{:else}<section aria-labelledby="past-games">
+{:else}{@const names = words}
+	<!-- Who won, in their team's colour (Trevor, 2026-11-01). -->
+	<!-- The winning team in its game's own words (Trevor, 2026-12-18): Villagers won, Evil won. -->
+	{#snippet winnerText(saved: SavedGameSummary)}{@render wonBy(
+			saved.game,
+			ended[saved.gameId]?.winner
+		)}{/snippet}
+	{#snippet wonBy(id: string, winner: string | undefined)}{#if winner}<AlignmentPill
+				alignment={winner}
+				tone={names.teamSide(id, winner)}
+				text={t('history.teamWon', { team: names.teamName(id, winner) })}
+			/>{:else}{t('history.noWinner')}{/if}{/snippet}
+
+	<!-- A game without a board: its team, the sides that won together, or no one. -->
+	{#snippet tableWon(record: GameRecord)}{@const teams =
+			names.winningTeams(record)}{#if teams.length === 1}{@render wonBy(
+				record.game,
+				teams[0]
+			)}{:else if teams.length > 1}<AlignmentPill
+				alignment={undefined}
+				text={t('history.teamWon', {
+					team: intl.list(teams.map((team) => names.teamName(record.game, team)))
+				})}
+			/>{:else if record.winners}<AlignmentPill
+				alignment={undefined}
+				text={t('history.nobodyWon')}
+			/>{:else}{t('history.noWinner')}{/if}{/snippet}
+
+	<section aria-labelledby="past-games">
 		<h2 id="past-games">Games</h2>
 		{#if loaded && pastRows.length === 0}
-			<NoneState />
+			<NoneState icon="history" text={t('none.games')} />
 		{/if}
 		<ul class="games">
 			{#each pastRows as row (row.kind === 'board' ? row.saved.gameId : row.record.gameId)}
@@ -235,7 +232,7 @@
 								>{@render modeName(
 									game
 								)}{#snippet sub()}<!-- One line of text, the pill in it. --><span
-										>{#if namesGame}{gameName(game.game)} ·
+										>{#if namesGame}{names.gameName(game.game)} ·
 										{/if}{@render winnerText(game)} · {stageText(game)} · {when.format(
 											ended[game.gameId].endedAt
 										)}</span
@@ -261,14 +258,14 @@
 					<!-- Kept only as its record: nothing to open or export (Trevor, 2026-12-18). -->
 					<li data-testid="table-game">
 						<span class="open">
-							<ScriptName name={gameName(record.game)}
+							<ScriptName name={names.gameName(record.game)}
 								>{#snippet sub()}<span
 										>{@render tableWon(record)} · {when.format(record.endedAt)}</span
 									>{/snippet}</ScriptName
 							>
 						</span>
 						<DeleteButton
-							label={`Delete ${gameName(record.game)} ended ${when.format(record.endedAt)}`}
+							label={`Delete ${names.gameName(record.game)} ended ${when.format(record.endedAt)}`}
 							onclick={() => {
 								deleting = { kind: 'table', id: record.gameId };
 								deleteOpen = true;
@@ -281,7 +278,7 @@
 	</section>{/if}
 
 <ConfirmDialog bind:open={deleteOpen} title="Delete this game?" danger onConfirm={confirmDelete}>
-	<p>It is removed from this device and cannot be brought back.</p>
+	<p>This deletes it from this device. You can’t undo this.</p>
 </ConfirmDialog>
 
 <style>

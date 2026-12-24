@@ -31,8 +31,10 @@ const SUBJECTS = {
 	Night: 'Game',
 	Votes: 'Game',
 	Bluffs: 'Game',
+	Script: 'Game',
 	Players: 'Players',
 	Chat: 'Players',
+	Transcript: 'Players',
 	Call: 'Players',
 	Notes: 'Players',
 	Seats: 'More',
@@ -158,7 +160,7 @@ export async function boardTimer(page: Page): Promise<Locator> {
 		await page
 			.locator('.toolbar-timer')
 			.getByTestId('day-timer')
-			.getByRole('button', { name: /open its controls$/ })
+			.getByRole('button', { name: /Open controls$/ })
 			.tap();
 	}
 	await expect(controls).toBeVisible();
@@ -213,6 +215,22 @@ export async function paneButton(page: Page, view: PaneTab, name: string | RegEx
 	await press(pane.getByRole('button', { name, exact: typeof name === 'string' }));
 	// Each of these goes back to the board on a phone first.
 	if (sheet) await expect(storytellerPane(page)).toBeHidden();
+}
+
+/**
+ * Opens one of Session's sections (Trevor, 2026-12-23: "A: Sections you open in place"), unless
+ * it is the open one, and gives back Session.
+ */
+export async function sessionSection(
+	page: Page,
+	name: 'Room map' | 'Day' | 'Players’ devices' | 'Bag draw' | 'Online room'
+): Promise<Locator> {
+	const session = (await openPane(page, 'Session')).getByTestId('pane-session');
+	const head = session.getByRole('button', { name, exact: true });
+	await expect(head).toBeVisible();
+	if ((await head.getAttribute('aria-expanded')) !== 'true') await press(head);
+	await expect(head).toHaveAttribute('aria-expanded', 'true');
+	return session;
 }
 
 /**

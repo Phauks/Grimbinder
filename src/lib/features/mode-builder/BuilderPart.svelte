@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import {
 		isLinesPart,
 		newPartValue,
@@ -47,11 +48,34 @@
 		base?: { value: unknown; game: string };
 		/** Where the file keeps its parts: `setup`, or `game` for a game's parts. */
 		root?: 'setup' | 'game';
+		/** What a game that leaves the part out plays with, shown and started from. */
+		start?: unknown;
+		/** A setting the part's own component edits in `children`, so it has no row here. */
+		without?: string;
+		/** Its settings are all short, so more of them fit a row. */
+		tight?: boolean;
+		/** More of the part, under its settings. */
+		children?: Snippet;
+		/** The part's settings drawn by hand, in place of its fields, from the value they show. */
+		settings?: Snippet<[unknown]>;
 	}
 
-	let { part, value: own, onChange, problems, onGuide, base, root = 'setup' }: Props = $props();
+	let {
+		part,
+		value: own,
+		onChange,
+		problems,
+		onGuide,
+		base,
+		root = 'setup',
+		start,
+		without,
+		tight,
+		children,
+		settings
+	}: Props = $props();
 	/** What the settings show: the file's own value, else the game's. */
-	const value = $derived(own ?? base?.value);
+	const value = $derived(own ?? base?.value ?? start);
 	/** A game's parts carry no Source or Storyteller instructions of their own. */
 	const notesShown = $derived(root === 'setup');
 
@@ -140,7 +164,7 @@
 {/snippet}
 
 {#snippet fieldRows(v: unknown, at: string, change: (field: string, next: unknown) => void)}
-	{#each ownPartFields(part, kindOf(v)) as field (field.name)}
+	{#each ownPartFields(part, kindOf(v)).filter((f) => f.name !== without) as field (field.name)}
 		<BuilderField
 			{field}
 			parent={part.part}
@@ -152,7 +176,7 @@
 	{/each}
 {/snippet}
 
-<BuilderTable {path} {off} part={part.part}>
+<BuilderTable {path} {off} {tight} part={part.part}>
 	{#snippet head()}
 		<div class="head">
 			{#if !part.list}
@@ -160,7 +184,7 @@
 					label={t('modes.builder.partOn', { part: name })}
 					hideLabel
 					checked={!off}
-					onChange={(on) => onChange(on ? (base?.value ?? newPartValue(part)) : undefined)}
+					onChange={(on) => onChange(on ? (value ?? newPartValue(part)) : undefined)}
 				/>
 			{/if}
 			<span class="name">
@@ -192,10 +216,15 @@
 	{/snippet}
 
 	{#if !part.list}
-		{@render kindRow(value, path, (next) => onChange(next))}
-		{@render fieldRows(value, path, (field, next) =>
-			onChange(setPartAt(part, value, [field], next))
-		)}
+		{#if settings}
+			{@render settings(value)}
+		{:else}
+			{@render kindRow(value, path, (next) => onChange(next))}
+			{@render fieldRows(value, path, (field, next) =>
+				onChange(setPartAt(part, value, [field], next))
+			)}
+		{/if}
+		{@render children?.()}
 	{:else if isLinesPart(part)}
 		<div class="span">
 			<TextListField

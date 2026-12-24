@@ -11,6 +11,7 @@
 // only when the new build reads the same saved-game format: there are no migrations, so a
 // format change loses a game the app was killed in (platform-gaps.md).
 import { version } from '$app/env';
+import { ACCOUNT_CHANNEL, type DeviceAccounts } from '#lib/features/account/account-protocol.ts';
 import { BRAND } from '#lib/core/brand.ts';
 import { assets, immutable } from '$app/manifest';
 import { self as sw } from '$app/service-worker';
@@ -29,6 +30,7 @@ import {
 	type FileHashes,
 	type KeepOfflineMessage
 } from '#lib/features/offline/cache-rules.ts';
+import { streamerModeMarked } from '#lib/features/offline/streamer-mark.ts';
 import {
 	byShape,
 	fileName,
@@ -449,12 +451,51 @@ async function tellNotified(): Promise<void> {
 }
 
 /**
+ * Shows a notification for account `to`, naming it when several are signed in on this device
+ * (Trevor, 2026-12-23), since each keeps its own while another is in use. In Streamer mode it says
+ * neither, nor who or what it is about.
+ */
+async function showFor(
+	to: string | undefined,
+	title: string,
+	options: NotificationOptions & { body: string }
+): Promise<void> {
+	if (await streamerModeMarked(caches)) {
+		const body = messages['messages.push.streaming'];
+		return sw.registration.showNotification(BRAND.name, { ...options, body });
+	}
+	let { body } = options;
+	try {
+		const response = await fetch('/api/auth/accounts', { signal: AbortSignal.timeout(3000) });
+		const { accounts } = (await response.json()) as DeviceAccounts;
+		const name = accounts.length > 1 && accounts.find(({ id }) => id === to)?.username;
+		if (name) body += `\n${friends['friends.push.forAccount'].replace('{name}', () => name)}`;
+	} catch {
+		// Shown without the name rather than late.
+	}
+	await sw.registration.showNotification(title, { ...options, body });
+}
+
+/** Puts the account a tapped notification was for in use, and tells the app's tabs. */
+async function switchTo(id: string | undefined): Promise<void> {
+	if (!id) return;
+	const response = await fetch('/api/auth/switch', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ id })
+	}).catch(() => undefined);
+	// Refused when it is in use already, or was signed out of since.
+	if (response?.ok) new BroadcastChannel(ACCOUNT_CHANNEL).postMessage('changed');
+}
+
+/**
  * Pushes (worker/push.ts), each shown as a notification, since Chrome and Safari stop pushes to
  * a site that shows none. Back to town on a phone that is locked or has the app closed (plan
  * U12): the room pushes it only to phones not showing the app. A friend's game invite (plan F8):
  * pushed to the devices its account turned "Notify me of game invites" on for. A new game in a
  * group (plan M119): pushed to the members who turned on its "Notify me of new games". A
- * scheduled game its host opened (plan M117): to everyone going, on their invite devices. A new
+ * scheduled game its host opened (plan M117): to everyone going, on their invite devices; its
+ * reminder, cancelling or free seat (plan M171), on their devices for scheduled games. A new
  * message in a chat: to those in it who turned that on and have no app open. The service worker
  * can't read the app's language, so the words are the English messages' own.
  */
@@ -473,12 +514,12 @@ sw.addEventListener('push', (event) => {
 			someone: friends['friends.invitePush.someone']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showFor(message.to, title, {
 				body,
 				// One per sender and script: an invite sent again replaces the first.
 				tag: `friend-invite:${message.from ?? ''}:${message.title}`,
 				icon: BRAND.icons.small,
-				data: { open: INVITE_PUSH_PATH }
+				data: { open: INVITE_PUSH_PATH, to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -491,12 +532,12 @@ sw.addEventListener('push', (event) => {
 			someone: groups['groups.push.someone']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showFor(message.to, title, {
 				body,
 				// One per group, Storyteller and script: the same game shown again replaces it.
 				tag: `group-game:${message.group}:${message.from ?? ''}:${message.title}`,
 				icon: BRAND.icons.small,
-				data: { open: GROUP_PUSH_PATH }
+				data: { open: GROUP_PUSH_PATH, to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -508,11 +549,39 @@ sw.addEventListener('push', (event) => {
 			body: schedule['schedule.push.body']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showFor(message.to, title, {
 				body,
 				tag: `scheduled-open:${message.id}`,
 				icon: BRAND.icons.small,
-				data: { open: schedulePagePath(message.id) }
+				data: { open: schedulePagePath(message.id), to: message.to }
+			})
+		);
+		event.waitUntil(tellNotified());
+		return;
+	}
+	if (message?.type === 'scheduled-notice') {
+		// The start in this device's own time zone, which the server doesn't know.
+		const when = new Intl.DateTimeFormat(undefined, {
+			weekday: 'short',
+			day: 'numeric',
+			month: 'short',
+			hour: 'numeric',
+			minute: '2-digit'
+		}).format(message.at);
+		const { title, body } = scheduleOpenNotification(
+			message,
+			{
+				title: schedule[`schedule.push.${message.notice}.title`],
+				body: schedule[`schedule.push.${message.notice}.body`]
+			},
+			when
+		);
+		event.waitUntil(
+			showFor(message.to, title, {
+				body,
+				tag: `scheduled-${message.notice}:${message.id}`,
+				icon: BRAND.icons.small,
+				data: { open: schedulePagePath(message.id), to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -526,12 +595,12 @@ sw.addEventListener('push', (event) => {
 			someone: messages['messages.push.someone']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showFor(message.to, title, {
 				body,
 				// One per chat or channel: the next message there replaces it.
 				tag: `account-message:${message.chat}`,
 				icon: BRAND.icons.small,
-				data: { open: chatPath(message.chat) }
+				data: { open: chatPath(message.chat), to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -554,7 +623,7 @@ sw.addEventListener('push', (event) => {
  */
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
-	const opens = (event.notification.data as { open?: unknown } | null)?.open;
+	const { open: opens, to } = (event.notification.data ?? {}) as { open?: unknown; to?: string };
 	const chat = isChatPath(opens);
 	const invite =
 		chat || opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH || isSchedulePagePath(opens);
@@ -566,13 +635,16 @@ sw.addEventListener('notificationclick', (event) => {
 			const tab = open.find((client) => new URL(client.url).pathname.startsWith(path)) ?? open[0];
 			if (!tab) {
 				await sw.clients.openWindow(target);
+				await switchTo(to);
 				return;
 			}
 			const focused = await tab.focus();
 			// A chat's page moves to the chat in the hash by itself (MessagesPage.svelte).
 			if (invite && (chat || !new URL(focused.url).pathname.startsWith(path))) {
-				await focused.navigate(target).catch(() => undefined);
+				// Staying in a game there keeps the account that plays it.
+				if (!(await focused.navigate(target).catch(() => null))) return;
 			}
+			await switchTo(to);
 		})()
 	);
 });

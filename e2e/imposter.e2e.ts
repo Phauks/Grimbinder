@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
+import { openChat } from './storyteller-chat.ts';
 import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
 /**
@@ -52,15 +53,17 @@ async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Prom
 	const { round } = await saved(page);
 	const game = page.getByTestId('imposter');
 	for (const [seat, name] of PLAYERS.entries()) {
-		await expect(game).toContainText(new RegExp(`Pass the phone to\\s*${name}`));
+		await expect(game).toContainText(new RegExp(`Pass the device to\\s*${name}`));
 		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 		await expect(page.getByTestId('word-game-secret')).toHaveText(
-			seat === round.imposter ? /You are the\s*Imposter\s*Places/ : new RegExp(round.word)
+			seat === round.imposter ? /You are\s*the Imposter\s*Places/ : new RegExp(round.word)
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page
-			.getByRole('button', { name: seat === 2 ? 'Seen, start the clues' : 'Seen, pass it on' })
+			.getByRole('button', {
+				name: seat === 2 ? 'I’ve seen it, start the clues' : 'I’ve seen it, pass it on'
+			})
 			.tap();
 	}
 	await expect(game).toHaveAttribute('data-phase', 'clues');
@@ -142,7 +145,7 @@ test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores
 
 test('the setup seats each player as a disc, tapped to rename or remove them', async ({ page }) => {
 	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
-	await expect(page.getByTestId('word-game-players')).toContainText('None');
+	await expect(page.getByTestId('word-game-players')).toContainText('No players');
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee']);
 	const discs = page.getByTestId('word-game-player');
 
@@ -204,9 +207,12 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	// Only the device that opened the room can mute or block someone.
 	await expect(page.getByRole('button', { name: 'More for Bea' })).toBeVisible();
 	await expect(phones[1].getByRole('button', { name: /^More for/ })).toHaveCount(0);
-	for (const phone of phones.slice(0, 2)) await pane(phone, 'Chat');
 	// A word game has no Town: the chat is the room's.
-	await expect(phones[1].getByTestId('chat-panel')).not.toContainText('Town');
+	for (const phone of phones.slice(0, 2)) {
+		await pane(phone, 'Chat');
+		await expect(phone.getByTestId('chat-panel')).not.toContainText('Town');
+		await openChat(phone.getByTestId('chat-panel'), 'Room');
+	}
 	await phones[1].getByTestId('chat-thread').getByRole('textbox').fill('Who starts?');
 	await phones[1].getByTestId('chat-thread').getByRole('textbox').press('Enter');
 	await expect(page.getByTestId('chat-line-text').filter({ hasText: 'Who starts?' })).toBeVisible();

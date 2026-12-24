@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { alignmentOf } from '#lib/core/model/index.ts';
 	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
@@ -104,7 +105,7 @@
 	<StepHead {night} tonight={gameNightNumber(game)}>
 		{#snippet list()}<NightListButton {box} />{/snippet}
 	</StepHead>
-	<ol bind:this={box} bind:clientWidth={width}>
+	<ol {@attach moreGlow} bind:this={box} bind:clientWidth={width}>
 		{#each rows as { step, state } (step.id)}
 			{@const out = outOfNight(state)}
 			{@const holders = stepHolders(game, step, characters)}
@@ -150,7 +151,7 @@
 							onCancel={onDrag && (() => onDrag(reminder, token.at, 0, 0, 'cancel'))}
 						/>{/if}</span
 				>
-				{#if list === 'text'}<p class="text">
+				{#if list === 'script'}<p class="text">
 						{#if step.reminder && step.character}<NightText
 								text={step.reminder}
 								character={step.character}
@@ -159,7 +160,7 @@
 					</p>{/if}
 			</li>
 		{:else}
-			<li class="none"><NoneState /></li>
+			<NoneState as="li" icon="night" text={t('none.steps')} fill />
 		{/each}
 	</ol>
 	<footer>
@@ -202,10 +203,6 @@
 		padding-block: var(--space-1);
 		border-bottom: var(--card-border);
 		--character-ring: var(--tap-target);
-	}
-	li.none {
-		display: block;
-		border: 0;
 	}
 	.out .piece,
 	.out .text,

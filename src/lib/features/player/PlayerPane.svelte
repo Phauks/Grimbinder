@@ -1,14 +1,15 @@
 <script lang="ts" module>
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	/**
-	 * The player's pane: Game holds the Script, the Night and the Day as the town saw it (in a
-	 * room), Players the player's own Notes
-	 * and, in online play, the game's Chat and Call after them, so Players still opens on the notes;
+	 * The player's pane: Game holds the Script, the Night and History, the game as the town saw
+	 * it (in a room; Trevor, 2026-12-23, picked "One History tab"), Players the player's own Notes
+	 * and, in online play, the game's Chat, Transcript and Call after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
-		game: ['script', 'night', 'day'],
-		players: ['notes', 'chat', 'call'],
+		game: ['script', 'night', 'history'],
+		players: ['notes', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	} as const;
 	type Subject = keyof typeof PLAYER_PANE;
@@ -29,9 +30,12 @@
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import CallView from '#lib/features/voice/CallView.svelte';
+	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import { callTrouble } from '#lib/features/voice/call-state.ts';
+	import { nightTalkSeen } from '#lib/features/voice/night-talk.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import { fillToBottom } from '#lib/ui/primitives/tabs-fill.ts';
 	import PlayerSheet from './PlayerSheet.svelte';
@@ -64,8 +68,8 @@
 		grim: Snippet;
 		/** The player's own notes. */
 		notes: Snippet;
-		/** The day as the town saw it (PlayerDay), in a room or the Storyteller's player view. */
-		day?: Snippet;
+		/** The game as the town saw it (PlayerHistory), in a room or the Storyteller's player view. */
+		history?: Snippet;
 		/** The game's chat, in a room with one; `chatUnread` lines not yet read. */
 		chat?: Snippet;
 		chatUnread?: number;
@@ -74,6 +78,8 @@
 		 * timer sit in the Storyteller's (PlayerStatusRow).
 		 */
 		status?: Snippet;
+		/** It is night in the game, for the logo's moons. */
+		night?: boolean;
 		/** The toolbar's buttons, at its right (Print, Share). */
 		actions?: Snippet;
 		/** More's Session: leaving the game, a Local game's New game. None, no Session. */
@@ -96,10 +102,11 @@
 		ruleCharacters,
 		grim,
 		notes,
-		day,
+		history,
 		chat,
 		chatUnread = 0,
 		status,
+		night,
 		actions,
 		session,
 		notice,
@@ -186,23 +193,27 @@
 	const faces = $derived<Record<View, { label: string; icon: IconSlot }>>({
 		script: { label: t('player.tab.script'), icon: 'script' },
 		night: { label: phaseTab('night'), icon: 'night' },
-		day: { label: phaseTab('day'), icon: 'day' },
+		history: { label: t('room.pane.history'), icon: 'history' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
 		notes: { label: t('player.tab.notes'), icon: 'notes' },
 		theme: { label: t('settings.theme.title'), icon: 'appearance' },
 		session: { label: t('room.pane.session'), icon: 'settings' }
 	});
-	// Chat and Call only in a room with one, Day only where the room tells the day, Session only where
+	// Chat, Transcript and Call only in a room with one (the Storyteller's look at a player's screen
+	// has no Transcript: a player's own lines are only on their device), History only where the room
+	// tells it, Session only where
 	// there is a way out of the game, Night only in a game that has nights.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
 			.filter(
 				(view) =>
 					(view !== 'chat' || chat) &&
+					(view !== 'transcript' || (gameCall?.call && !inDialog)) &&
 					(view !== 'call' || gameCall?.call) &&
 					(view !== 'session' || session) &&
-					(view !== 'day' || day) &&
+					(view !== 'history' || history) &&
 					(view !== 'night' || gameHasNights())
 			)
 			.map((view) => ({
@@ -242,10 +253,10 @@
 	>
 		<div class="board">
 			{#if status || actions}
-				<GameToolbar label={t('player.toolbar')}>
+				<GameToolbar label={t('player.toolbar')} held>
 					<!-- ☰ as on the Storyteller's board; the Storyteller's player view is a dialog, whose
 					     own X is its way back. -->
-					{#if !inDialog}<GameLead />{/if}
+					{#if !inDialog}<GameLead /><GameLogo fixed {night} />{/if}
 					<span class="status">{@render status?.()}</span>
 					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
 					     Storyteller's look at a player's screen has its own on the board. -->
@@ -287,7 +298,12 @@
 		>
 			{#snippet panel(view)}
 				<!-- A crash in one view replaces only that view. -->
-				<div class="view" class:fills={view === 'chat'} data-testid="player-pane-{view}">
+				<div
+					class="view"
+					{@attach moreGlow}
+					class:fills={view === 'chat' || view === 'transcript'}
+					data-testid="player-pane-{view}"
+				>
 					<ErrorBoundary area="play">
 						{#if view === 'notes'}
 							{@render notes()}
@@ -311,12 +327,14 @@
 							<ThemePanel />
 						{:else if view === 'session'}
 							{@render session?.()}
-						{:else if view === 'day'}
-							{@render day?.()}
+						{:else if view === 'history'}
+							{@render history?.()}
 						{:else if view === 'chat'}
 							{@render chat?.()}
+						{:else if view === 'transcript'}
+							<TranscriptView />
 						{:else if view === 'call'}
-							<CallView nominations />
+							<CallView nominations night={nightTalkSeen(gameCall?.call?.view?.communication)} />
 						{:else}
 							<PlayerSheet
 								{view}
@@ -347,12 +365,6 @@
 	}
 	.board:has(> :global(.game-toolbar)) > .grim {
 		--panel-room: calc(var(--board-room) - var(--board-toolbar-height));
-	}
-	/* Held at the top while a short phone's grim scrolls under it. */
-	.board > :global(.game-toolbar) {
-		position: sticky;
-		top: 0;
-		z-index: var(--z-raised);
 	}
 	/* Where the game is up to, between ☰ and the buttons (PlayerStatusRow). */
 	.status {
@@ -418,9 +430,13 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 		--sheet-bleed: var(--space-3);
+		/* The pane's own top is the sheet's: no space over its first heading, which scrolled off
+		   before the heading held still (Trevor, 2026-12-23: "a slight area to scroll above
+		   townsfolk"). */
+		--sheet-top: 0rem;
 	}
-	/* The chat scrolls its own lines, with its box below them, from edge to edge, as the
-	   Storyteller's does. */
+	/* The chat and the Transcript scroll their own lines, with their own parts above and below
+	   them, from edge to edge, as the Storyteller's do. */
 	.view.fills {
 		display: flex;
 		flex-direction: column;

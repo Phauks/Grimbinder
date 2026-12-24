@@ -22,23 +22,12 @@ describe('voice protocol: chat channels', () => {
 });
 
 describe('voice protocol: transcription', () => {
-	it("reads the game's names cleaned, from the Storyteller alone", () => {
-		const words = parseVoiceMessage({
-			type: 'voice-caption-words',
-			words: [' Imp ', 'Imp', 3, 'Chef']
-		});
-		expect(words).toEqual({ type: 'voice-caption-words', words: ['Imp', 'Chef'] });
-		expect(storytellerOnly(words!)).toBe(true);
-		expect(parseVoiceMessage({ type: 'voice-caption-words' })).toBeNull();
-	});
-
-	it('lets anyone read captions, and caption their own voice', () => {
-		for (const type of ['voice-captions', 'voice-transcribe-me']) {
-			const message = parseVoiceMessage({ type, on: true });
-			expect(message).toEqual({ type, on: true });
-			expect(storytellerOnly(message!)).toBe(false);
-			expect(parseVoiceMessage({ type, on: 'yes' })).toBeNull();
-		}
+	it('lets anyone have their own voice captioned', () => {
+		const type = 'voice-transcribe-me';
+		const message = parseVoiceMessage({ type, on: true });
+		expect(message).toEqual({ type, on: true });
+		expect(storytellerOnly(message!)).toBe(false);
+		expect(parseVoiceMessage({ type, on: 'yes' })).toBeNull();
 	});
 
 	it('lets anyone agree to be recorded, but only the Storyteller turn recording on', () => {
@@ -99,6 +88,22 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 		expect(storytellerOnly({ type: 'voice-chat-react', id: 'abc', emoji: '👍', on: true })).toBe(
 			false
 		);
+	});
+
+	it('reads who types where', () => {
+		const type = 'voice-chat-typing';
+		expect(parseVoiceMessage({ type, text: 'secret' })).toEqual({ type });
+		expect(parseVoiceMessage({ type, channel: 'spectators' })).toEqual({
+			type,
+			channel: 'spectators'
+		});
+		expect(parseVoiceMessage({ type, to: 'ann', stop: true })).toEqual({
+			type,
+			to: 'ann',
+			stop: true
+		});
+		expect(parseVoiceMessage({ type, to: 7 })).toBeNull();
+		expect(storytellerOnly({ type })).toBe(false);
 	});
 
 	it('reads a pin, which any phone may send', () => {
@@ -177,6 +182,25 @@ describe('voice protocol: a mirrored camera', () => {
 });
 
 describe('voice protocol: your own camera and microphone', () => {
+	it('keeps which streams send nothing yet when joining', () => {
+		const track = { mid: '1', name: 'cam', kind: 'video' };
+		const tracks = [
+			{ ...track, idle: true },
+			{ ...track, idle: 'no' }
+		];
+		expect(parseVoiceMessage({ type: 'voice-join', sdp: 'v=0', tracks })).toEqual({
+			type: 'voice-join',
+			sdp: 'v=0',
+			tracks: [{ ...track, idle: true }, track]
+		});
+	});
+
+	it('lets any device say it sends its large picture', () => {
+		const large = parseVoiceMessage({ type: 'voice-large' });
+		expect(large).toEqual({ type: 'voice-large' });
+		expect(storytellerOnly(large!)).toBe(false);
+	});
+
 	it("lets any device say its own camera or microphone is off, not just the Storyteller's", () => {
 		for (const type of ['voice-camera', 'voice-mic'] as const) {
 			const off = parseVoiceMessage({ type, on: false });

@@ -38,9 +38,7 @@ async function addToLibrary(page: Page): Promise<void> {
 	});
 	const pane = page.getByRole('dialog', { name: 'My Quests' });
 	await expect(pane.getByTestId('library-mode')).toBeVisible();
-	await expect(
-		pane.getByRole('button', { name: 'Edit My Quests in the Game designer' })
-	).toBeEnabled();
+	await expect(pane.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
 }
 
 async function pickInNewGame(page: Page): Promise<void> {
@@ -55,7 +53,7 @@ test('a game of elections added to the Library is picked in New game and played'
 }) => {
 	await addToLibrary(page);
 	await pickInNewGame(page);
-	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
+	await page.getByTestId('election-play-on').getByText('This device, passed around').tap();
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page.getByTestId('election-quests')).toBeVisible();

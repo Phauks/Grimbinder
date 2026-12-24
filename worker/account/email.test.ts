@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
 import {
 	changeEmailCode,
+	confirmCode,
 	emailChangedNotice,
 	emailSender,
+	deletedEmail,
+	reportEmail,
+	suspendedEmail,
 	signInEmail,
+	signUpEmail,
 	unusedAccountEmail,
 	type EmailBinding
 } from './email.ts';
@@ -12,8 +17,14 @@ import {
 const LINK = 'https://example.com/account#sign-in=a%40example.com&token=abc';
 const ALL = [
 	signInEmail('a@example.com', '482913', LINK),
+	signUpEmail('a@example.com', '350816'),
 	changeEmailCode('a@example.com', '730284'),
+	confirmCode('a@example.com', '615027'),
 	emailChangedNotice('a@example.com', 'new@example.com'),
+	reportEmail('a@example.com', 7),
+	suspendedEmail('a@example.com', { until: null, rule: 'spam', reason: 'Adverts' }, true),
+	deletedEmail('a@example.com', 'spam', 'Adverts', false),
+	deletedEmail('a@example.com', 'asked', '', false),
 	unusedAccountEmail('a@example.com')
 ];
 

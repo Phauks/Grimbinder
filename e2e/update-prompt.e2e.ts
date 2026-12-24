@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SAVED_GAME_VERSION } from '../src/lib/core/engine/saved-game-version.ts';
 import { LAUNCHED_KEY } from '../src/lib/features/about/launched.ts';
 import { toBoard, chooseScript } from './new-game.ts';
-import { openSettingsDialog, theMenu } from './shell.ts';
+import { openSettingsDialog, goTo } from './shell.ts';
 
 // These tests need the app's service worker, which the config blocks for every other test.
 test.use({ serviceWorkers: 'allow' });
@@ -213,7 +213,7 @@ async function fakeServiceWorker(page: Page, waiting: boolean) {
 
 /** The About page, opened from the menu (its own page since 2026-10-23). */
 async function openAbout(page: Page) {
-	await (await theMenu(page)).getByRole('link', { name: 'About', exact: true }).tap();
+	await goTo(page, 'App', 'About');
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
 	return page.getByRole('main');
 }
@@ -224,27 +224,29 @@ test('Check for updates in About says Up to date in place', async ({ page }) => 
 	const dialog = await openAbout(page);
 	const result = dialog.getByTestId('update-check-result');
 	const button = dialog.getByRole('button', { name: 'Check for updates' });
+	// Down the page on a phone, so the tap itself scrolls nothing.
+	await button.scrollIntoViewIfNeeded();
 	const before = await button.boundingBox();
 	await button.tap();
-	// When it checked and what it found, on the version's line (Trevor, 2026-10-18).
+	// When it checked and what it found, on the line kept for it (Trevor, 2026-10-18).
 	await expect(result).toHaveText(/^Checked \d{1,2}:\d{2}.* · Up to date$/);
-	expect(await button.boundingBox()).toEqual(before);
+	// Once the pressed key is back up.
+	await expect.poll(() => button.boundingBox()).toEqual(before);
 	await page.reload();
 	await openAbout(page);
 	await expect(result).toHaveText(/^Checked \d{1,2}:\d{2}/);
 	await expect(page.getByTestId('update-banner')).toHaveCount(0);
 });
 
-test('Check for updates brings back the update card after Later', async ({ page }) => {
+test('About still offers the update after Later', async ({ page }) => {
 	await fakeServiceWorker(page, true);
 	await page.goto('/about');
 	const banner = page.getByTestId('update-banner');
 	await banner.getByRole('button', { name: 'Later' }).tap();
 	await expect(banner).toHaveCount(0);
 	const dialog = page.getByRole('main');
-	await dialog.getByRole('button', { name: 'Check for updates' }).tap();
-	await expect(dialog.getByTestId('update-check-result')).toHaveText(/ · Update ready$/);
-	await expect(banner).toBeVisible();
+	await expect(dialog.getByTestId('update-refresh')).toHaveText('Update now');
+	await expect(dialog.getByRole('button', { name: 'Check for updates' })).toHaveCount(0);
 });
 
 test('a check that finds a build shows its download, then Update ready', async ({ page }) => {
@@ -312,7 +314,7 @@ test('a check that finds a build shows its download, then Update ready', async (
 		(window as unknown as { swProgress: (d: number, t: number) => void }).swProgress(2, 5)
 	);
 	await expect(result).toHaveText('Downloading update… 40%');
-	// In place, on the version's line: nothing moves.
+	// In place, on its own line: nothing moves.
 	expect((await result.boundingBox())!.y).toBeCloseTo(box!.y, 0);
 	// With the build's sizes, the sizes too (Trevor, 2026-10-18: "show size of update as well").
 	await page.evaluate(() =>
@@ -442,13 +444,15 @@ test('About offers Update once a build is ready, and it moves onto the new build
 	const refresh = dialog.getByTestId('update-refresh');
 	const check = dialog.getByRole('button', { name: 'Check for updates' });
 	await expect(refresh).toHaveCount(0);
+	await check.scrollIntoViewIfNeeded();
 	const before = await check.boundingBox();
 
 	await check.tap();
 	await expect(dialog.getByTestId('update-check-result')).toHaveText(/ · Update ready$/);
 	await expect(refresh).toBeVisible();
-	// It shares the version's line, so nothing below moves.
-	expect(await check.boundingBox()).toEqual(before);
+	// It takes the check's place at its size, as in the menu, so nothing moves.
+	await expect(check).toHaveCount(0);
+	await expect.poll(() => refresh.boundingBox()).toEqual(before);
 	expect((await refresh.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	// Trevor (2026-10-25): on a phone it ran off the screen. It stays inside the page's width.
 	const box = (await refresh.boundingBox())!;
@@ -469,7 +473,7 @@ test('About offers Update when the update card already found a build', async ({ 
 	await page.goto('/about');
 	await expect(page.getByTestId('update-banner')).toBeVisible();
 	const dialog = page.getByRole('main');
-	await expect(dialog.getByTestId('update-refresh')).toHaveText('Update');
+	await expect(dialog.getByTestId('update-refresh')).toHaveText('Update now');
 });
 
 // Trevor (2026-10-19): "we should also proffer the changes there [About], just as we do on the
@@ -483,8 +487,7 @@ test('About shows what a ready build changed, in a dialog', async ({ page, reque
 	await fakeServiceWorker(page, true);
 	await page.goto('/about');
 	const settings = page.getByRole('main');
-	const whatChanged = settings.getByRole('button', { name: 'What changed', exact: true });
-	await expect(whatChanged).toBeEnabled();
+	const whatChanged = settings.getByRole('button', { name: "What's new", exact: true });
 	expect((await whatChanged.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await whatChanged.tap();
 	const dialog = page.getByRole('dialog', { name: 'What changed' });
@@ -549,7 +552,7 @@ test('outside a game, a waiting build takes over on the way to the next page', a
 	await page.evaluate(() => ((window as unknown as Seen).samePage = true));
 
 	const loaded = page.waitForEvent('load');
-	await (await theMenu(page)).getByRole('link', { name: 'About', exact: true }).tap();
+	await goTo(page, 'App', 'About');
 	await loaded;
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();

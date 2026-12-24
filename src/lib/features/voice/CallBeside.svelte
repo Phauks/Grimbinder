@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { callFaces } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
+	import { facesOf } from './faces-of.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import CallPanel from './CallPanel.svelte';
 	import SpotlightFace from './SpotlightFace.svelte';
@@ -10,34 +13,52 @@
 	 * The board, with the call's faces in a column on its right in the Beside the board view
 	 * (Trevor, 2026-12-17: "a design with videos on the right side"). Any other view, or no call
 	 * on, and the board is as it always was: no box of its own. Shared by the Storyteller's board
-	 * and the player's Grim tab, so both look the same (Trevor, 2026-10-28).
+	 * and the player's Grim tab, so both look the same (Trevor, 2026-10-28). It goes under the
+	 * screen's toolbar, never round it, so the whole top bar stays for controls (Trevor,
+	 * 2026-12-17: "reserve the top bar area for controls so it doesn't overlap potential videos").
+	 *
+	 * A few faces are one across, so the board gets the rest of the room (Trevor's pick,
+	 * 2026-12-23: "Full bar and a wider board").
 	 */
 	interface Props {
 		children: Snippet;
-		/**
-		 * The board has its toolbar along its top (the Storyteller's): the column starts under
-		 * it, so the whole top bar stays for controls (Trevor, 2026-12-17: "reserve the top bar
-		 * area for controls so it doesn't overlap potential videos").
-		 */
-		toolbar?: boolean;
 	}
-	let { children, toolbar = false }: Props = $props();
+	let { children }: Props = $props();
 
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const shown = $derived(call?.on === true && callSettings.current.view === 'beside');
 	/** Room for two faces across, as the mockup's laptop has it; one across on a phone. */
 	const wide = new MediaQuery('min-width: 60rem', false);
+	/** The most faces one across, your own included: about what a small laptop's height shows. */
+	const ONE_ACROSS = 3;
+	const count = $derived(call && shown ? callFaces(facesOf(call), false).length + 1 : 0);
+	/**
+	 * More have been in this call than fit one across. It stays so until the call or the view
+	 * ends, so the board changes width once, not each time someone comes, goes or turns off.
+	 */
+	let many = $state(false);
+	$effect.pre(() => {
+		if (count === 0) many = false;
+		else if (count > ONE_ACROSS) many = true;
+	});
+	const column = $derived(wide.current && many);
 </script>
 
 {#if call && shown}
 	<div class="beside" data-testid="call-beside">
 		<div class="board">
 			{@render children()}
-			{#if !wide.current}<SpotlightFace {call} />{/if}
+			{#if !column}<SpotlightFace {call} />{/if}
 		</div>
-		<aside class="faces" class:wide={wide.current} class:toolbar>
-			<CallPanel {call} layout={wide.current ? 'column' : 'narrow'} />
+		<aside
+			class="faces"
+			{@attach moreGlow}
+			data-screenshot="skip"
+			class:roomy={wide.current}
+			class:column
+		>
+			<CallPanel {call} layout={column ? 'column' : 'narrow'} />
 		</aside>
 	</div>
 {:else}{@render children()}{/if}
@@ -45,6 +66,7 @@
 <style>
 	.beside {
 		display: flex;
+		flex: 1;
 		block-size: 100%;
 		min-block-size: 0;
 	}
@@ -62,10 +84,10 @@
 		overflow-y: auto;
 		border-inline-start: var(--border);
 	}
-	.faces.wide {
-		inline-size: calc(20 * var(--u));
+	.faces.roomy {
+		inline-size: calc(11 * var(--u));
 	}
-	.faces.toolbar {
-		margin-block-start: var(--board-toolbar-height);
+	.faces.column {
+		inline-size: calc(20 * var(--u));
 	}
 </style>

@@ -210,7 +210,8 @@
 			onSelect: () =>
 				reportDialog.show({
 					kind: 'removal',
-					title: t('reports.about.group', { name: group?.name ?? '' })
+					title: t('reports.about.group', { name: group?.name ?? '' }),
+					about: code ? { kind: 'group', id: code } : undefined
 				})
 		},
 		{
@@ -249,6 +250,7 @@
 					items={group.games}
 					key={(game) => game.room}
 					testid="group-games"
+					none={{ icon: 'grimoire', text: t('none.games') }}
 					person={(game) => game.storyteller}
 					label={gameLabel}
 					actions={gameActions}
@@ -256,7 +258,7 @@
 				<GroupNotifyToggle {group} />
 			</PageSection>
 			<!-- Games scheduled ahead in this group (plan M117), under Games now. -->
-			<ComingUp list={{ group: group.code }} level={2} />
+			<ComingUp list={{ group: group.code }} />
 			<GroupPolls {group} />
 			<!-- What members accepted to join, and what the next asker reads (Trevor, 2026-12-18). -->
 			<PageSection title={t('join-rules.title')} collapsible storageKey="groups.rules">
@@ -271,6 +273,8 @@
 				{/snippet}
 				{#if group.rules}<JoinRulesView rules={group.rules} updated />{:else}<NoneState
 						testid="group-rules-none"
+						icon="conduct"
+						text={t('none.rules')}
 					/>{/if}
 			</PageSection>
 			{#if owner}
@@ -280,6 +284,7 @@
 							items={people.requests}
 							key={(person) => person.id}
 							testid="group-requests"
+							none={{ icon: 'friends', text: t('none.requests') }}
 							person={(person) => person}
 							label={personLabel}
 							actions={requestActions}
@@ -294,6 +299,7 @@
 							items={people.members}
 							key={(person) => person.id}
 							testid="group-members"
+							none={{ icon: 'groups', text: t('none.people') }}
 							person={(person) => person}
 							label={personLabel}
 							actions={memberActions}

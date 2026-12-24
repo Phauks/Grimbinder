@@ -3,6 +3,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
+	import CameraRecording from './CameraRecording.svelte';
 	import OwnRecordSwitches from './OwnRecordSwitches.svelte';
 
 	/**
@@ -34,6 +35,7 @@
 	});
 </script>
 
+<CameraRecording {call} />
 {#if rec.on}<p class="mark" role="status" data-testid="recording-mark">
 		<span class="dot"></span>{t('voice.record.mark')}
 	</p>{/if}
@@ -42,6 +44,8 @@
 	<div class="ask" data-testid="record-you">
 		<p>{t('voice.record.body', { name })}</p>
 		<OwnRecordSwitches {call} />
+		<!-- Someone near them who said no is still heard through their microphone (condition 10). -->
+		<p class="small">{t('voice.record.near')}</p>
 		<p class="small">{t('voice.record.small', { name })}</p>
 	</div>
 	{#snippet actions()}

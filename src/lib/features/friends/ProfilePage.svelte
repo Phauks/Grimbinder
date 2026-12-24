@@ -1,13 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { PlayerName } from '#lib/core/data/index.ts';
+	import { nameFlags } from '#lib/core/profile/flags.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ProfileCard from '#lib/features/player/ProfileCard.svelte';
+	import ProfileLinks from '#lib/features/player/ProfileLinks.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import FollowButton from '#lib/features/workshop/FollowButton.svelte';
 	import MessageButton from '#lib/features/messages/MessageButton.svelte';
+	import { flagsReported } from '#lib/ui/flags/flag-label.ts';
+	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -16,6 +21,7 @@
 	import FriendConfirm, { type Asked } from './FriendConfirm.svelte';
 	import { profileApi, type ProfileResponse } from './friend-scripts-protocol.ts';
 	import ProfileItems from './ProfileItems.svelte';
+	import ProfileRating from './ProfileRating.svelte';
 	import { friends } from './friends.svelte.ts';
 
 	/**
@@ -106,14 +112,28 @@
 			onSelect: () =>
 				reportDialog.show({
 					kind: 'removal',
-					title: t('reports.about.profile', { name: profile?.username ?? username })
+					title: t('reports.about.profile', { name: profile?.username ?? username }),
+					about: { kind: 'account', id: profile?.username ?? username },
+					// An admin can't see links and flags that only friends do, so the ones on screen go along.
+					...(look?.links?.length || look?.flags
+						? {
+								details: [
+									...(look.links?.length
+										? [t('reports.about.links', { links: look.links.join('\n') })]
+										: []),
+									...flagsReported(look.flags)
+								].join('\n')
+							}
+						: {})
 				})
 		}
 	]}
 >
 	<!-- Always there, so the page doesn't move when the count arrives (plan F11). -->
 	{#snippet subtitle()}<span data-testid="profile-games"
-			>{[
+			>{#if !loading && nameFlags(look?.flags).length}<span class="flags"
+					><NameFlags flags={look?.flags} /></span
+				>{/if}{[
 				loading ? undefined : look?.pronouns,
 				profile?.games === undefined
 					? undefined
@@ -135,6 +155,9 @@
 			<MessageButton to={friend?.id} name={profile?.username ?? username} />
 		{/if}
 	{/snippet}
+	{#snippet toolbar()}
+		<FollowButton username={profile?.username} {own} />
+	{/snippet}
 	<ErrorBoundary area="friends">
 		<div class="columns" class:look>
 			{#if look && !loading}
@@ -144,14 +167,25 @@
 						avatar={look.avatar ?? 'initials'}
 						picture={look.picture}
 						frame={look.frame}
+						flags={look.flags}
 						words={look}
-					/>
+					>
+						{#snippet links()}{#if look.links?.length}<ProfileLinks
+									links={look.links}
+								/>{/if}{/snippet}
+					</ProfileCard>
 				</div>
 			{/if}
 			<!-- One column of the two, whatever it shows. -->
 			<div>
 				{#if profile && !loading}
-					<ProfileItems username={profile.username} scripts={profile.scripts} {own} />
+					{#if profile.rating}<ProfileRating rating={profile.rating} />{/if}
+					<ProfileItems
+						username={profile.username}
+						scripts={profile.scripts}
+						{own}
+						quiet={!!profile.rating}
+					/>
 				{:else}
 					<p class="muted" role="status">{problem || t('friends.loading')}</p>
 				{/if}
@@ -181,6 +215,10 @@
 		width: 1.2em;
 		height: 1.2em;
 		vertical-align: middle;
+	}
+	.flags {
+		margin-inline-end: 0.6em;
+		--flag-size: 1em;
 	}
 	.muted {
 		margin: 0;

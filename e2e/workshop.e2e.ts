@@ -1,3 +1,4 @@
+import { itemAction } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { sayNoAi } from './publish-dialog.ts';
@@ -8,6 +9,7 @@ import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { chooseGame, pickOption } from './new-game.ts';
+import { partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
@@ -232,7 +234,7 @@ test("an item's page downloads it with what it needs, and keeps favourites", asy
 
 	const favourite = page.getByRole('button', { name: 'Favourite', exact: true });
 	await favourite.tap();
-	await expect(page.getByRole('button', { name: 'Take off your favourites' })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Remove from favourites' })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
@@ -286,7 +288,7 @@ test('publishing from the Library, then a new version of the same item', async (
 		.or(page.getByRole('region', { name: 'Quiet Night' }));
 	await expect(opened).toBeVisible();
 
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	let publish = page.getByRole('dialog', { name: 'Publish Quiet Night' });
 	await publish.getByRole('button', { name: 'Beginner friendly' }).tap();
 	await sayNoAi(publish);
@@ -304,8 +306,8 @@ test('publishing from the Library, then a new version of the same item', async (
 	await page
 		.getByRole('button', { name: /^Quiet Night/ })
 		.first()
-		.dblclick();
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+		.tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	publish = page.getByRole('dialog', { name: 'Publish a new version of Quiet Night' });
 	await expect(publish).toContainText('Version 2 (was 1)');
 	await sayNoAi(publish);
@@ -511,7 +513,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 		.getByRole('dialog', { name })
 		.or(author.page.getByRole('region', { name }));
 	await expect(opened).toBeVisible();
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
@@ -568,7 +570,7 @@ test('an achievements set is published, lists its achievements and downloads', a
 	const opened = author.page
 		.getByRole('dialog', { name })
 		.or(author.page.getByRole('region', { name }));
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
@@ -606,7 +608,7 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 		.getByRole('dialog', { name })
 		.or(author.page.getByRole('region', { name }));
 	await expect(opened.getByTestId('laurel-seat').locator('svg[data-frame]')).toBeAttached();
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
@@ -648,16 +650,16 @@ test('own colours are saved as a theme, published and used by someone else', asy
 	await expect(settings.getByRole('button', { name: 'Save theme' })).toBeDisabled();
 
 	await author.page.goto('/library');
-	// The first tap picks a row, the second opens it.
-	const row = author.page.getByTestId('library-table').getByRole('button', { name, exact: true });
+	const row = author.page
+		.getByTestId('library-table')
+		.getByRole('button', { name: new RegExp(`^${name}`) });
 	await expect(row).toHaveAttribute('data-kind', 'theme');
-	await row.tap();
 	await row.tap();
 	const opened = author.page
 		.getByRole('dialog', { name })
 		.or(author.page.getByRole('region', { name }));
 	await expect(opened.getByTestId('theme-preview')).toBeVisible();
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
@@ -742,7 +744,9 @@ test('a background is tried on its page, then used on the board from the Library
 	await expect(settings.getByRole('combobox', { name: 'Preset' })).toHaveText(/Hearth/);
 
 	await page.getByRole('button', { name: 'Use on the board' }).tap();
-	await expect(page.getByText('Now the background of every game without its own')).toBeVisible();
+	await expect(
+		page.getByText('This is now the background of every game that doesn’t have its own')
+	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await openTheme(page, 'Background');
@@ -788,6 +792,8 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue(`${name}: `);
 	await form.getByRole('textbox', { name: 'Title' }).fill(`${name}: rude about text`);
 	await form.getByRole('textbox', { name: 'Description' }).fill('The About is rude.');
+	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
+	await page.getByRole('option', { name: 'Harassment, threats or hate' }).tap();
 	await form.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(form.getByTestId('report-sent')).toBeVisible();
 
@@ -1067,7 +1073,7 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 	await keepDownloads(page);
 	await page.goto('/workshop/updates');
 	await expect(page.getByRole('heading', { name: 'Updates' })).toBeVisible();
-	await expect(page.getByText('None', { exact: true })).toBeVisible();
+	await expect(page.getByText('No updates', { exact: true })).toBeVisible();
 
 	for (const [index, [id, name]] of [
 		['latest-rule', 'Latest Rule'],
@@ -1102,6 +1108,54 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
 });
 
+// Following a creator (M172, Trevor, 2026-12-23): Follow on their profile, then what they
+// publish is in Updates, with a Download of its own.
+test('someone follows a creator, and downloads their new item from Updates', async ({
+	browser
+}, testInfo) => {
+	const maker = await signedIn(browser, 'followed');
+	const { page } = await signedIn(browser, 'fan');
+	const profile = `/u/${maker.username}`;
+
+	await maker.page.goto(profile);
+	await expect(maker.page.getByRole('button', { name: 'Follow', exact: true })).toBeDisabled();
+
+	await page.goto('/workshop/updates');
+	await expect(page.getByText('No new items', { exact: true })).toBeVisible();
+	await page.goto(profile);
+	await page.getByRole('button', { name: 'Follow', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Following', exact: true })).toBeEnabled();
+
+	const [base, name] = ['Hush Rule', 'Owl Rule'].map((rule) => runName(rule, testInfo));
+	const needed = await post(maker.page, '/api/workshop/publish', quietRule('hush-rule', base, []));
+	await post(maker.page, '/api/workshop/publish', quietRule('owl-rule', name, [needed.body.id]));
+
+	await page.goto('/workshop/updates');
+	const items = page.getByTestId('followed-items').getByRole('listitem');
+	await expect(items).toHaveCount(2);
+	const owl = items.filter({ hasText: name });
+	await expect(owl).toContainText(`Special rule · ${maker.username}`);
+	await owl.getByRole('button', { name: `Download ${name}` }).tap();
+	// Its button is off while it downloads too, so wait for the message.
+	await expect(page.getByText('Added to your Library', { exact: true })).toBeVisible();
+	await expect(owl.getByRole('button', { name: `Download ${name}` })).toBeDisabled();
+	// It came with the rule it needs.
+	await expect(page.getByRole('button', { name: `Download ${base}` })).toBeDisabled();
+
+	await page.reload();
+	await expect(page.getByText('No new items', { exact: true })).toBeVisible();
+
+	await page.goto(profile);
+	await page.getByRole('button', { name: 'Following', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeEnabled();
+
+	// Signed out, Follow asks you to sign in first.
+	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
+	await stranger.goto(profile);
+	await stranger.getByRole('button', { name: 'Follow', exact: true }).tap();
+	await expect(stranger.getByRole('dialog')).toContainText('Sign in to follow creators.');
+});
+
 /** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
 const botcRuleset = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
@@ -1122,11 +1176,7 @@ const wholeGame = (name: string) => ({
 		version: 1,
 		sources: [],
 		setup: {},
-		game: Object.fromEntries(
-			Object.entries(botcRuleset).filter(
-				([key]) => !['id', 'name', 'version', 'source', 'about', 'categories'].includes(key)
-			)
-		)
+		game: partsOf(botcRuleset)
 	}
 });
 
@@ -1274,7 +1324,7 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 // Search's table; signed out, it asks you to sign in.
 test('My items lists what you published, unlisted items too', async ({ browser, page }) => {
 	await page.goto('/workshop/mine');
-	await expect(page.getByText('Sign in to see what you published.')).toBeVisible();
+	await expect(page.getByText('Sign in to see what you’ve published.')).toBeVisible();
 
 	const author = await signedIn(browser, 'lister');
 	await post(author.page, '/api/workshop/publish', quietRule('shown-rule', 'Shown Rule', []));
@@ -1420,7 +1470,7 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await expect(page.getByRole('heading', { name: 'Mafia', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Special rules/ })).toContainText('None');
 
-	const crumbs = page.getByRole('navigation', { name: 'Where this page is' });
+	const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
 	await crumbs.getByRole('link', { name: 'Categories' }).tap();
 	await page.getByTestId('workshop-categories').getByRole('link').first().tap();
 	await page.getByRole('link', { name: /^Special rules/ }).tap();
@@ -1514,7 +1564,7 @@ test('people review an item, and change or delete their review', async ({ browse
 
 	await mine.getByRole('button', { name: 'Delete your review' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByText(`Do you recommend ${name}?`)).toBeVisible();
+	await expect(page.getByText(`Would you recommend ${name}?`)).toBeVisible();
 	await expect(page.getByTestId('workshop-score')).toHaveText('0% of 1 review recommends it');
 
 	// Nobody deletes another account's.
@@ -1574,7 +1624,7 @@ test('an issue is opened, answered by the author, and closed', async ({ browser 
 	expect((await get(page, path)).status).toBe(404);
 });
 
-// Collections of any items (round 2, approved by Trevor 2026-12-18): Collect on an item's page
+// Collections of any items (round 2, approved by Trevor 2026-12-18): Add to Collection on an item's page
 // adds it to one, the Library publishes it, and subscribing brings what is in it now and later.
 test('a collection is made, published and subscribed to, and brings what is added later', async ({
 	browser
@@ -1594,16 +1644,16 @@ test('a collection is made, published and subscribed to, and brings what is adde
 
 	const collect = async (n: number) => {
 		await author.page.goto(`/workshop/${ids[n]}`);
-		await author.page.getByRole('button', { name: 'Collect', exact: true }).tap();
+		await author.page.getByRole('button', { name: 'Add to Collection', exact: true }).tap();
 		return author.page.getByRole('dialog', { name: `Add ${names[n]} to a collection` });
 	};
 	const publish = async (notes: string) => {
 		await author.page.goto('/library');
-		await author.page.locator('[data-kind="bundle"]', { hasText: title }).dblclick();
+		await author.page.locator('[data-kind="bundle"]', { hasText: title }).tap();
 		const opened = author.page
 			.getByRole('dialog', { name: title })
 			.or(author.page.getByRole('region', { name: title }));
-		await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+		await (await itemAction(opened, 'Publish to the Workshop')).tap();
 		const dialog = author.page.getByRole('dialog', { name: /^Publish / });
 		await sayNoAi(dialog);
 		await dialog.getByLabel("What's new").fill(notes);
@@ -1625,10 +1675,10 @@ test('a collection is made, published and subscribed to, and brings what is adde
 	await expect(contents).toContainText(names[0]);
 	await expect(contents).toContainText('Not yet');
 	await expect(page.getByTestId('bundle-have')).toHaveText('0 of 1');
-	await expect(page.getByRole('button', { name: 'Collect', exact: true })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Add to Collection', exact: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
 	await expect(page.getByTestId('bundle-have')).toHaveText('1 of 1');
-	await expect(page.getByTestId('bundle-updates')).toHaveText('Download as they come');
+	await expect(page.getByTestId('bundle-updates')).toHaveText('Download automatically');
 	await expect(contents).toContainText('In your Library');
 
 	// What is added later comes when the app next starts.
@@ -1687,7 +1737,9 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	await owner.page.goto(`/workshop/${id}`);
 	const share = await openShare(owner.page, name);
 	await addPerson(share, 'nobody-has-this-name', 'Collaborator');
-	await expect(owner.page.getByText('Nobody by that username can be invited.')).toBeVisible();
+	await expect(
+		owner.page.getByText('There’s nobody with that username you can invite.')
+	).toBeVisible();
 	await addPerson(share, helper.username, 'Collaborator');
 	await expect(share.getByRole('listitem').filter({ hasText: helper.username })).toContainText(
 		'Invited'
@@ -1853,7 +1905,7 @@ test('a beta code opens a private item and its beta, typed or by its link', asyn
 	await enter.getByRole('textbox').first().tap();
 	await page.keyboard.type('ZZZZZZZZ');
 	await get.tap();
-	await expect(enter.getByRole('alert')).toHaveText('This code does not work.');
+	await expect(enter.getByRole('alert')).toHaveText('This code doesn’t work.');
 	await enter.getByRole('textbox').first().tap();
 	for (let i = 0; i < 8; i++) await page.keyboard.press('Backspace');
 	await page.keyboard.type(code);
@@ -1906,7 +1958,7 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 		buffer: Buffer.from(JSON.stringify(quietRule('hidden-rule', name, []).file))
 	});
 	const opened = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	let publish = page.getByRole('dialog', { name: `Publish ${name}` });
 	// The first version is there for everyone who can see it.
 	await expect(publish.getByRole('combobox', { name: 'Release to' })).toBeDisabled();
@@ -1923,8 +1975,8 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 	await page
 		.getByRole('button', { name: new RegExp(`^${name}`) })
 		.first()
-		.dblclick();
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+		.tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	publish = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
 	await pickNoted(publish, 'Release to', 'Beta testers only');
 	await sayNoAi(publish);
@@ -1968,7 +2020,7 @@ test('a team member publishes as the team, and manages what it published', async
 	const opened = page
 		.getByRole('dialog', { name: title })
 		.or(page.getByRole('region', { name: title }));
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${title}` });
 	const as = publish.getByRole('combobox', { name: 'Publish as' });
 	await expect(as).toHaveText(new RegExp(username));
@@ -2108,7 +2160,7 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 		buffer: Buffer.from(JSON.stringify(quietRule('lantern-rule', name, []).file))
 	});
 	const opened = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${name}` });
 	await publish.getByLabel("What's new").fill('First version.');
 	// It waits for an answer, and AI helped create it for what AI made.
@@ -2179,8 +2231,8 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await page
 		.getByRole('button', { name: new RegExp(`^${name}`) })
 		.first()
-		.dblclick();
-	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+		.tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const again = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
 	await expect(again.getByRole('combobox', { name: 'AI use' })).toBeDisabled();
 	await expect(again).toContainText('Corrected by an admin');

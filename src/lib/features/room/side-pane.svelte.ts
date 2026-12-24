@@ -16,7 +16,7 @@ import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
  */
 export const PANE_VIEWS = {
 	game: ['day', 'night', 'votes', 'bluffs', 'script', 'history'],
-	players: ['players', 'chat', 'call', 'notes'],
+	players: ['players', 'chat', 'transcript', 'call', 'notes'],
 	more: ['seats', 'sounds', 'theme', 'session']
 } as const;
 
@@ -25,11 +25,11 @@ export type PaneView = (typeof PANE_VIEWS)[PaneSubject][number];
 
 /**
  * The pane's subjects, as a phone's bar (PaneScreen) names them and the rail groups its views.
- * A spectator has no Players. Players counts what waits from them, and a call that needs a look.
+ * A spectator has no Players. Players counts what waits from them, who waits to come in, and a call that needs a look.
  */
 export function paneSubjects(
 	watching: boolean,
-	waiting: { unread: number; urgent: boolean; call: number }
+	waiting: { unread: number; urgent: boolean; outside: number; call: number }
 ): { value: PaneSubject; label: string; icon: IconSlot; count?: number; warn?: boolean }[] {
 	return [
 		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
@@ -40,7 +40,7 @@ export function paneSubjects(
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: waiting.unread + waiting.call,
+						count: waiting.unread + waiting.outside + waiting.call,
 						warn: waiting.urgent || waiting.call > 0
 					}
 				]),
@@ -52,3 +52,42 @@ export function paneSubjects(
 export type PaneTab = PaneSubject | 'board';
 
 export const sidePane = new PaneChoice<PaneSubject, PaneView>(PANE_VIEWS);
+
+/**
+ * Turns the pane for whoever opens a game at one view (the Features page's demo). A board turns
+ * its own pane to the day or night as it starts, so what is asked for before then waits for it.
+ */
+class PaneRequest {
+	#up: string | undefined;
+	#waiting: { gameId: string; turn: () => void } | undefined;
+
+	/** Runs `turn` now, or once the game's board has started. */
+	ask(gameId: string, turn: () => void): void {
+		this.#waiting = undefined;
+		if (this.#up === gameId) turn();
+		else this.#waiting = { gameId, turn };
+	}
+
+	/**
+	 * Turns to what was asked for before the board's pane draws, and says whether anything was:
+	 * tabs turned once they are up keep the panel they first drew.
+	 */
+	turnFirst(gameId: string): boolean {
+		if (this.#waiting?.gameId !== gameId) return false;
+		this.#waiting.turn();
+		return true;
+	}
+
+	/** The game's board has started and turned its pane; returns what to call as it goes. */
+	started(gameId: string): () => void {
+		this.#up = gameId;
+		const waiting = this.#waiting;
+		this.#waiting = undefined;
+		if (waiting?.gameId === gameId) waiting.turn();
+		return () => {
+			if (this.#up === gameId) this.#up = undefined;
+		};
+	}
+}
+
+export const paneRequest = new PaneRequest();

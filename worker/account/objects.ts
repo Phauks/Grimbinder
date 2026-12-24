@@ -89,6 +89,20 @@ export async function isAdult(env: AccountEnv, userId: string): Promise<boolean>
 	return (await userStub(env, userId).profile())?.adult === true;
 }
 
+/** Whether an admin's suspension of the account still holds (features/account/notices.ts). */
+export async function isSuspended(env: AccountEnv, userId: string): Promise<boolean> {
+	return (await userStub(env, userId).profile())?.suspended !== undefined;
+}
+
+/** Why an account may not list, post or join a public game now; undefined when it may. */
+export async function publicPlayRefusal(
+	env: AccountEnv,
+	userId: string
+): Promise<'age' | 'suspended' | undefined> {
+	const [suspended, adult] = await Promise.all([isSuspended(env, userId), isAdult(env, userId)]);
+	return suspended ? 'suspended' : adult ? undefined : 'age';
+}
+
 /** The record of one email address: its sign-in codes and which account it belongs to. */
 export function emailStub(env: AccountEnv, email: string): DurableObjectStub<AccountEmail> {
 	return accounts(env).address(normaliseEmail(email) ?? email);
@@ -111,6 +125,8 @@ export {
 	AccountEmail,
 	type ChangeResult,
 	type ChangeStartResult,
+	type CodeRefusal,
+	type ConfirmResult,
 	type StartResult,
 	type VerifyResult
 } from './objects/email.ts';

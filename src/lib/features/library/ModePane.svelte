@@ -6,27 +6,25 @@
 	import ModeAbout from '#lib/features/modes/ModeAbout.svelte';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
-	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
-	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { designerKey, modeJson, type DesignerFile } from './mode-items.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
+	import { entry, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
+	import { playFile } from './play-file.ts';
+	import { removeMode } from './remove-item.ts';
 
 	/**
 	 * A game, game mode or special rule added on this device, in the Library's pane (Trevor,
 	 * 2026-11-01: mode files in the Library like scripts and characters): its About, and the
 	 * same Inspect, Share and Delete as New game and Special rules (a whole game has no Inspect
-	 * or share link yet, so those are off). Edit opens it in the Game designer, which is also
-	 * where its name changes, so the file and the Library agree; the designer has no parts for a
-	 * one night game yet, so Edit is off for one. Publish sends its own tests too.
+	 * or share link yet). Play opens New game with it chosen. Edit opens it in the Game
+	 * designer, which is also where its name changes, so the file and the Library agree. Publish
+	 * sends its own tests too.
 	 */
 	interface Props {
 		open?: boolean;
@@ -53,34 +51,22 @@
 	function download() {
 		downloadFile(fileNameFor(mode.name, mode.id), modeFileText(mode));
 	}
+
+	const actions = $derived<ItemActions>({
+		main: entry('play', () => void playFile(mode)),
+		edit: entry('edit', edit),
+		more: [
+			...(addOn
+				? [entry('inspect', () => (inspecting = true)), entry('share', () => (sharing = true))]
+				: []),
+			entry('download', download),
+			entry('publish', () => (publishing = true)),
+			entry('delete', () => (deleting = true))
+		]
+	});
 </script>
 
-<ItemPane bind:open title={mode.name} {inline}>
-	{#snippet headActions()}
-		<IconButton
-			icon="info"
-			label={t('modes.inspect', { name: mode.name })}
-			disabled={!addOn}
-			onclick={() => (inspecting = true)}
-		/>
-		<IconButton icon="edit" label={t('library.editMode', { name: mode.name })} onclick={edit} />
-		<IconButton
-			icon="share"
-			label={t('modes.shareFile', { name: mode.name })}
-			disabled={!addOn}
-			onclick={() => (sharing = true)}
-		/>
-		<IconButton icon="download" label={t('library.download')} onclick={download} />
-		<IconButton
-			icon="publish"
-			label={t('workshop.publish.button')}
-			onclick={() => (publishing = true)}
-		/>
-		<DeleteButton
-			label={t('modes.add.delete', { name: mode.name })}
-			onclick={() => (deleting = true)}
-		/>
-	{/snippet}
+<ItemPane bind:open title={mode.name} {inline} {actions}>
 	<div class="mode" data-testid="library-mode">
 		<ModeAbout {mode} />
 		<dl>
@@ -110,9 +96,7 @@
 	title={t('modes.add.deleteConfirm', { name: mode.name })}
 	danger
 	onConfirm={() => {
-		if (mode.kind === 'game') customGames.remove(mode.id);
-		else if (mode.kind === 'special-rule') customRules.remove(mode.id);
-		else customModes.remove(mode.id);
+		removeMode(mode);
 		open = false;
 	}}
 />

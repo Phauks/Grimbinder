@@ -1,19 +1,26 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import CallView from '#lib/features/voice/CallView.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
+	import { nightTalkOf } from '#lib/features/voice/night-talk.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import type { Snippet } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
+	import { stageStarts } from '#lib/features/board/device-notes.ts';
+	import { historyStage } from '../history.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import StorytellerNotes from '#lib/features/room/StorytellerNotes.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import PlayersPanel from '#lib/features/room/PlayersPanel.svelte';
 	import {
 		PANE_VIEWS,
@@ -75,9 +82,23 @@
 	}: Props = $props();
 	const live = $derived(new LiveDay(game));
 
+	/** The stage a note was written in, the same one History puts it under. */
+	function stageOf(when: { at: number; days: number }) {
+		return historyStage(when, stageStarts.read(game.game.gameId));
+	}
+
 	const host = roomHost();
 	const gameCall = gameCallOf();
 	const waiting = $derived(playersWaiting(host, gameCall?.call));
+
+	/** What players may do at night, for Room Settings: this game's own choice. */
+	const nightTalk = $derived(
+		nightTalkOf(
+			rulesetOf(game.game.script),
+			gameSettings.of(gameSettings.gameId).atNight,
+			(atNight) => gameSettings.set(gameSettings.gameId, { atNight })
+		)
+	);
 
 	const faces = $derived<Record<PaneView, { label: string; icon: IconSlot }>>({
 		day: { label: phaseTab('day'), icon: 'day' },
@@ -87,6 +108,7 @@
 		script: { label: t('player.tab.script'), icon: 'script' },
 		players: { label: t('room.players.title'), icon: 'players' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
 		notes: { label: t('room.pane.notes'), icon: 'notes' },
 		seats: { label: t('room.pane.seats'), icon: 'arrange' },
@@ -107,6 +129,10 @@
 				value: view,
 				...faces[view],
 				...(view === waitingView && { count: waiting.unread, warn: waiting.urgent }),
+				...(view === 'players' &&
+					waiting.outside && {
+						count: waiting.outside + (waitingView === 'players' ? waiting.unread : 0)
+					}),
 				...(view === 'call' && { count: waiting.call, warn: true })
 			}));
 	}
@@ -139,7 +165,7 @@
 		{:else if view === 'night'}
 			<div class="phase" data-testid="pane-night">{@render night?.()}</div>
 		{:else if view === 'votes'}
-			<div class="notes" data-testid="pane-votes">
+			<div class="notes" {@attach moreGlow} data-testid="pane-votes">
 				<VotesView {game} run={watching || game.viewOnly ? undefined : run} />
 			</div>
 		{:else if view === 'bluffs'}
@@ -149,25 +175,30 @@
 		{:else if view === 'players'}
 			<div class="players"><PlayersPanel {game} {run} /></div>
 		{:else if view === 'chat'}
-			<div class="players"><ChatHere /></div>
+			<div class="players"><ChatHere bind:open={playersDialog.chatWith} /></div>
+		{:else if view === 'transcript'}
+			<div class="players"><TranscriptView /></div>
 		{:else if view === 'call'}
-			<div class="notes">
+			<div class="notes" {@attach moreGlow}>
 				<CallView
 					runs
 					offline={host.status !== 'open'}
 					nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
+					night={nightTalk}
 				/>
 			</div>
 		{:else if view === 'notes'}
 			<!-- Each written where it sits (Trevor, 2026-11-02). -->
-			<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} /></div>
+			<div class="notes" {@attach moreGlow} data-testid="game-notes">
+				<StorytellerNotes {game} {run} {stageOf} />
+			</div>
 		{:else if view === 'seats'}
 			<div class="phase">{@render seats?.()}</div>
 		{:else if view === 'sounds'}
 			<div class="phase">{@render sounds?.()}</div>
 		{:else if view === 'theme'}
 			<!-- The board's looks beside the board, their preview (Trevor, 2026-11-18). -->
-			<div class="notes" data-testid="pane-theme"><ThemePanel /></div>
+			<div class="notes" {@attach moreGlow} data-testid="pane-theme"><ThemePanel /></div>
 		{:else if view === 'history'}
 			<div class="phase">{@render history()}</div>
 		{:else}

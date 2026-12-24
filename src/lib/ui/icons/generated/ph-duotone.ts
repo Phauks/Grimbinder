@@ -41,8 +41,11 @@ import ph_book_open_text_duotone from '~icons/ph/book-open-text-duotone';
 import ph_bookmark_simple_duotone from '~icons/ph/bookmark-simple-duotone';
 import ph_bookmarks_simple_duotone from '~icons/ph/bookmarks-simple-duotone';
 import ph_books_duotone from '~icons/ph/books-duotone';
+import ph_broadcast_duotone from '~icons/ph/broadcast-duotone';
 import ph_bug_duotone from '~icons/ph/bug-duotone';
+import ph_butterfly_duotone from '~icons/ph/butterfly-duotone';
 import ph_calculator_duotone from '~icons/ph/calculator-duotone';
+import ph_calendar_plus_duotone from '~icons/ph/calendar-plus-duotone';
 import ph_camera_duotone from '~icons/ph/camera-duotone';
 import ph_camera_plus_duotone from '~icons/ph/camera-plus-duotone';
 import ph_campfire_duotone from '~icons/ph/campfire-duotone';
@@ -57,6 +60,7 @@ import ph_certificate_duotone from '~icons/ph/certificate-duotone';
 import ph_chart_bar_duotone from '~icons/ph/chart-bar-duotone';
 import ph_chat_centered_text_duotone from '~icons/ph/chat-centered-text-duotone';
 import ph_chat_text_duotone from '~icons/ph/chat-text-duotone';
+import ph_chats_duotone from '~icons/ph/chats-duotone';
 import ph_check_duotone from '~icons/ph/check-duotone';
 import ph_check_circle_duotone from '~icons/ph/check-circle-duotone';
 import ph_check_square_duotone from '~icons/ph/check-square-duotone';
@@ -68,6 +72,7 @@ import ph_clipboard_text_duotone from '~icons/ph/clipboard-text-duotone';
 import ph_clock_duotone from '~icons/ph/clock-duotone';
 import ph_clock_clockwise_duotone from '~icons/ph/clock-clockwise-duotone';
 import ph_clock_counter_clockwise_duotone from '~icons/ph/clock-counter-clockwise-duotone';
+import ph_closed_captioning_duotone from '~icons/ph/closed-captioning-duotone';
 import ph_club_duotone from '~icons/ph/club-duotone';
 import ph_coffee_duotone from '~icons/ph/coffee-duotone';
 import ph_coin_duotone from '~icons/ph/coin-duotone';
@@ -84,6 +89,7 @@ import ph_device_mobile_duotone from '~icons/ph/device-mobile-duotone';
 import ph_device_tablet_duotone from '~icons/ph/device-tablet-duotone';
 import ph_diamond_duotone from '~icons/ph/diamond-duotone';
 import ph_dice_five_duotone from '~icons/ph/dice-five-duotone';
+import ph_discord_logo_duotone from '~icons/ph/discord-logo-duotone';
 import ph_door_duotone from '~icons/ph/door-duotone';
 import ph_door_open_duotone from '~icons/ph/door-open-duotone';
 import ph_dots_three_duotone from '~icons/ph/dots-three-duotone';
@@ -97,11 +103,13 @@ import ph_export_duotone from '~icons/ph/export-duotone';
 import ph_eye_duotone from '~icons/ph/eye-duotone';
 import ph_eye_closed_duotone from '~icons/ph/eye-closed-duotone';
 import ph_eye_slash_duotone from '~icons/ph/eye-slash-duotone';
+import ph_facebook_logo_duotone from '~icons/ph/facebook-logo-duotone';
 import ph_feather_duotone from '~icons/ph/feather-duotone';
 import ph_file_arrow_down_duotone from '~icons/ph/file-arrow-down-duotone';
 import ph_file_arrow_up_duotone from '~icons/ph/file-arrow-up-duotone';
 import ph_file_code_duotone from '~icons/ph/file-code-duotone';
 import ph_file_text_duotone from '~icons/ph/file-text-duotone';
+import ph_film_reel_duotone from '~icons/ph/film-reel-duotone';
 import ph_fire_duotone from '~icons/ph/fire-duotone';
 import ph_fish_duotone from '~icons/ph/fish-duotone';
 import ph_flag_duotone from '~icons/ph/flag-duotone';
@@ -119,7 +127,9 @@ import ph_gear_duotone from '~icons/ph/gear-duotone';
 import ph_gear_six_duotone from '~icons/ph/gear-six-duotone';
 import ph_ghost_duotone from '~icons/ph/ghost-duotone';
 import ph_git_diff_duotone from '~icons/ph/git-diff-duotone';
+import ph_github_logo_duotone from '~icons/ph/github-logo-duotone';
 import ph_globe_duotone from '~icons/ph/globe-duotone';
+import ph_globe_simple_duotone from '~icons/ph/globe-simple-duotone';
 import ph_grid_four_duotone from '~icons/ph/grid-four-duotone';
 import ph_hammer_duotone from '~icons/ph/hammer-duotone';
 import ph_hand_arrow_up_duotone from '~icons/ph/hand-arrow-up-duotone';
@@ -146,6 +156,7 @@ import ph_image_duotone from '~icons/ph/image-duotone';
 import ph_image_square_duotone from '~icons/ph/image-square-duotone';
 import ph_images_duotone from '~icons/ph/images-duotone';
 import ph_info_duotone from '~icons/ph/info-duotone';
+import ph_instagram_logo_duotone from '~icons/ph/instagram-logo-duotone';
 import ph_key_duotone from '~icons/ph/key-duotone';
 import ph_leaf_duotone from '~icons/ph/leaf-duotone';
 import ph_lifebuoy_duotone from '~icons/ph/lifebuoy-duotone';
@@ -186,6 +197,7 @@ import ph_paint_brush_duotone from '~icons/ph/paint-brush-duotone';
 import ph_paint_bucket_duotone from '~icons/ph/paint-bucket-duotone';
 import ph_palette_duotone from '~icons/ph/palette-duotone';
 import ph_paper_plane_tilt_duotone from '~icons/ph/paper-plane-tilt-duotone';
+import ph_patreon_logo_duotone from '~icons/ph/patreon-logo-duotone';
 import ph_pause_duotone from '~icons/ph/pause-duotone';
 import ph_pause_circle_duotone from '~icons/ph/pause-circle-duotone';
 import ph_pen_nib_duotone from '~icons/ph/pen-nib-duotone';
@@ -213,7 +225,9 @@ import ph_push_pin_slash_duotone from '~icons/ph/push-pin-slash-duotone';
 import ph_puzzle_piece_duotone from '~icons/ph/puzzle-piece-duotone';
 import ph_qr_code_duotone from '~icons/ph/qr-code-duotone';
 import ph_question_duotone from '~icons/ph/question-duotone';
+import ph_record_duotone from '~icons/ph/record-duotone';
 import ph_rectangle_duotone from '~icons/ph/rectangle-duotone';
+import ph_reddit_logo_duotone from '~icons/ph/reddit-logo-duotone';
 import ph_scales_duotone from '~icons/ph/scales-duotone';
 import ph_scan_duotone from '~icons/ph/scan-duotone';
 import ph_scroll_duotone from '~icons/ph/scroll-duotone';
@@ -251,6 +265,7 @@ import ph_star_half_duotone from '~icons/ph/star-half-duotone';
 import ph_stop_duotone from '~icons/ph/stop-duotone';
 import ph_stop_circle_duotone from '~icons/ph/stop-circle-duotone';
 import ph_storefront_duotone from '~icons/ph/storefront-duotone';
+import ph_subtitles_duotone from '~icons/ph/subtitles-duotone';
 import ph_sun_duotone from '~icons/ph/sun-duotone';
 import ph_sun_horizon_duotone from '~icons/ph/sun-horizon-duotone';
 import ph_swap_duotone from '~icons/ph/swap-duotone';
@@ -262,6 +277,7 @@ import ph_text_t_duotone from '~icons/ph/text-t-duotone';
 import ph_textbox_duotone from '~icons/ph/textbox-duotone';
 import ph_thumbs_down_duotone from '~icons/ph/thumbs-down-duotone';
 import ph_thumbs_up_duotone from '~icons/ph/thumbs-up-duotone';
+import ph_tiktok_logo_duotone from '~icons/ph/tiktok-logo-duotone';
 import ph_timer_duotone from '~icons/ph/timer-duotone';
 import ph_tote_duotone from '~icons/ph/tote-duotone';
 import ph_translate_duotone from '~icons/ph/translate-duotone';
@@ -270,6 +286,7 @@ import ph_trash_simple_duotone from '~icons/ph/trash-simple-duotone';
 import ph_tree_duotone from '~icons/ph/tree-duotone';
 import ph_triangle_duotone from '~icons/ph/triangle-duotone';
 import ph_trophy_duotone from '~icons/ph/trophy-duotone';
+import ph_twitch_logo_duotone from '~icons/ph/twitch-logo-duotone';
 import ph_umbrella_duotone from '~icons/ph/umbrella-duotone';
 import ph_upload_simple_duotone from '~icons/ph/upload-simple-duotone';
 import ph_user_duotone from '~icons/ph/user-duotone';
@@ -292,7 +309,9 @@ import ph_wine_duotone from '~icons/ph/wine-duotone';
 import ph_wrench_duotone from '~icons/ph/wrench-duotone';
 import ph_x_duotone from '~icons/ph/x-duotone';
 import ph_x_circle_duotone from '~icons/ph/x-circle-duotone';
+import ph_x_logo_duotone from '~icons/ph/x-logo-duotone';
 import ph_yin_yang_duotone from '~icons/ph/yin-yang-duotone';
+import ph_youtube_logo_duotone from '~icons/ph/youtube-logo-duotone';
 
 const icons: IconMap = {
 	'ph:address-book-duotone': ph_address_book_duotone,
@@ -336,8 +355,11 @@ const icons: IconMap = {
 	'ph:bookmark-simple-duotone': ph_bookmark_simple_duotone,
 	'ph:bookmarks-simple-duotone': ph_bookmarks_simple_duotone,
 	'ph:books-duotone': ph_books_duotone,
+	'ph:broadcast-duotone': ph_broadcast_duotone,
 	'ph:bug-duotone': ph_bug_duotone,
+	'ph:butterfly-duotone': ph_butterfly_duotone,
 	'ph:calculator-duotone': ph_calculator_duotone,
+	'ph:calendar-plus-duotone': ph_calendar_plus_duotone,
 	'ph:camera-duotone': ph_camera_duotone,
 	'ph:camera-plus-duotone': ph_camera_plus_duotone,
 	'ph:campfire-duotone': ph_campfire_duotone,
@@ -352,6 +374,7 @@ const icons: IconMap = {
 	'ph:chart-bar-duotone': ph_chart_bar_duotone,
 	'ph:chat-centered-text-duotone': ph_chat_centered_text_duotone,
 	'ph:chat-text-duotone': ph_chat_text_duotone,
+	'ph:chats-duotone': ph_chats_duotone,
 	'ph:check-duotone': ph_check_duotone,
 	'ph:check-circle-duotone': ph_check_circle_duotone,
 	'ph:check-square-duotone': ph_check_square_duotone,
@@ -363,6 +386,7 @@ const icons: IconMap = {
 	'ph:clock-duotone': ph_clock_duotone,
 	'ph:clock-clockwise-duotone': ph_clock_clockwise_duotone,
 	'ph:clock-counter-clockwise-duotone': ph_clock_counter_clockwise_duotone,
+	'ph:closed-captioning-duotone': ph_closed_captioning_duotone,
 	'ph:club-duotone': ph_club_duotone,
 	'ph:coffee-duotone': ph_coffee_duotone,
 	'ph:coin-duotone': ph_coin_duotone,
@@ -379,6 +403,7 @@ const icons: IconMap = {
 	'ph:device-tablet-duotone': ph_device_tablet_duotone,
 	'ph:diamond-duotone': ph_diamond_duotone,
 	'ph:dice-five-duotone': ph_dice_five_duotone,
+	'ph:discord-logo-duotone': ph_discord_logo_duotone,
 	'ph:door-duotone': ph_door_duotone,
 	'ph:door-open-duotone': ph_door_open_duotone,
 	'ph:dots-three-duotone': ph_dots_three_duotone,
@@ -392,11 +417,13 @@ const icons: IconMap = {
 	'ph:eye-duotone': ph_eye_duotone,
 	'ph:eye-closed-duotone': ph_eye_closed_duotone,
 	'ph:eye-slash-duotone': ph_eye_slash_duotone,
+	'ph:facebook-logo-duotone': ph_facebook_logo_duotone,
 	'ph:feather-duotone': ph_feather_duotone,
 	'ph:file-arrow-down-duotone': ph_file_arrow_down_duotone,
 	'ph:file-arrow-up-duotone': ph_file_arrow_up_duotone,
 	'ph:file-code-duotone': ph_file_code_duotone,
 	'ph:file-text-duotone': ph_file_text_duotone,
+	'ph:film-reel-duotone': ph_film_reel_duotone,
 	'ph:fire-duotone': ph_fire_duotone,
 	'ph:fish-duotone': ph_fish_duotone,
 	'ph:flag-duotone': ph_flag_duotone,
@@ -414,7 +441,9 @@ const icons: IconMap = {
 	'ph:gear-six-duotone': ph_gear_six_duotone,
 	'ph:ghost-duotone': ph_ghost_duotone,
 	'ph:git-diff-duotone': ph_git_diff_duotone,
+	'ph:github-logo-duotone': ph_github_logo_duotone,
 	'ph:globe-duotone': ph_globe_duotone,
+	'ph:globe-simple-duotone': ph_globe_simple_duotone,
 	'ph:grid-four-duotone': ph_grid_four_duotone,
 	'ph:hammer-duotone': ph_hammer_duotone,
 	'ph:hand-arrow-up-duotone': ph_hand_arrow_up_duotone,
@@ -441,6 +470,7 @@ const icons: IconMap = {
 	'ph:image-square-duotone': ph_image_square_duotone,
 	'ph:images-duotone': ph_images_duotone,
 	'ph:info-duotone': ph_info_duotone,
+	'ph:instagram-logo-duotone': ph_instagram_logo_duotone,
 	'ph:key-duotone': ph_key_duotone,
 	'ph:leaf-duotone': ph_leaf_duotone,
 	'ph:lifebuoy-duotone': ph_lifebuoy_duotone,
@@ -481,6 +511,7 @@ const icons: IconMap = {
 	'ph:paint-bucket-duotone': ph_paint_bucket_duotone,
 	'ph:palette-duotone': ph_palette_duotone,
 	'ph:paper-plane-tilt-duotone': ph_paper_plane_tilt_duotone,
+	'ph:patreon-logo-duotone': ph_patreon_logo_duotone,
 	'ph:pause-duotone': ph_pause_duotone,
 	'ph:pause-circle-duotone': ph_pause_circle_duotone,
 	'ph:pen-nib-duotone': ph_pen_nib_duotone,
@@ -508,7 +539,9 @@ const icons: IconMap = {
 	'ph:puzzle-piece-duotone': ph_puzzle_piece_duotone,
 	'ph:qr-code-duotone': ph_qr_code_duotone,
 	'ph:question-duotone': ph_question_duotone,
+	'ph:record-duotone': ph_record_duotone,
 	'ph:rectangle-duotone': ph_rectangle_duotone,
+	'ph:reddit-logo-duotone': ph_reddit_logo_duotone,
 	'ph:scales-duotone': ph_scales_duotone,
 	'ph:scan-duotone': ph_scan_duotone,
 	'ph:scroll-duotone': ph_scroll_duotone,
@@ -546,6 +579,7 @@ const icons: IconMap = {
 	'ph:stop-duotone': ph_stop_duotone,
 	'ph:stop-circle-duotone': ph_stop_circle_duotone,
 	'ph:storefront-duotone': ph_storefront_duotone,
+	'ph:subtitles-duotone': ph_subtitles_duotone,
 	'ph:sun-duotone': ph_sun_duotone,
 	'ph:sun-horizon-duotone': ph_sun_horizon_duotone,
 	'ph:swap-duotone': ph_swap_duotone,
@@ -557,6 +591,7 @@ const icons: IconMap = {
 	'ph:textbox-duotone': ph_textbox_duotone,
 	'ph:thumbs-down-duotone': ph_thumbs_down_duotone,
 	'ph:thumbs-up-duotone': ph_thumbs_up_duotone,
+	'ph:tiktok-logo-duotone': ph_tiktok_logo_duotone,
 	'ph:timer-duotone': ph_timer_duotone,
 	'ph:tote-duotone': ph_tote_duotone,
 	'ph:translate-duotone': ph_translate_duotone,
@@ -565,6 +600,7 @@ const icons: IconMap = {
 	'ph:tree-duotone': ph_tree_duotone,
 	'ph:triangle-duotone': ph_triangle_duotone,
 	'ph:trophy-duotone': ph_trophy_duotone,
+	'ph:twitch-logo-duotone': ph_twitch_logo_duotone,
 	'ph:umbrella-duotone': ph_umbrella_duotone,
 	'ph:upload-simple-duotone': ph_upload_simple_duotone,
 	'ph:user-duotone': ph_user_duotone,
@@ -587,7 +623,9 @@ const icons: IconMap = {
 	'ph:wrench-duotone': ph_wrench_duotone,
 	'ph:x-duotone': ph_x_duotone,
 	'ph:x-circle-duotone': ph_x_circle_duotone,
-	'ph:yin-yang-duotone': ph_yin_yang_duotone
+	'ph:x-logo-duotone': ph_x_logo_duotone,
+	'ph:yin-yang-duotone': ph_yin_yang_duotone,
+	'ph:youtube-logo-duotone': ph_youtube_logo_duotone
 };
 
 export default icons;

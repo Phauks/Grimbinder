@@ -16,8 +16,6 @@
  */
 import { cleanChatText, cleanReaction } from '../../src/lib/core/sync/room-chat.ts';
 import type { ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
-import type { MessagePushMessage } from '../../src/lib/core/sync/message-push.ts';
-import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
 	inviteOver,
@@ -46,14 +44,14 @@ import {
 	type SentLine,
 	type StartedChat
 } from '../../src/lib/features/messages/messages-protocol.ts';
-import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import { withoutBlocked } from '../../src/lib/features/messages/blocked.ts';
-import { userStub, type AccountEnv } from '../account/objects.ts';
+import { isSuspended, userStub, type AccountEnv } from '../account/objects.ts';
 import type { FriendBook } from '../friends/book.ts';
 import type { FriendGroup } from '../friends/group.ts';
 import { friendGroup } from '../friends/groups.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
 import type { AccountChatRoom, Channel, ChatMember } from './chat.ts';
+import type { NewLine } from './push.ts';
 
 export interface MessagesEnv extends AccountEnv {
 	ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
@@ -67,20 +65,26 @@ export interface Tell {
 	event: LiveEvent;
 }
 
-/** A new line to push to those whose app is closed (pushDevices). */
-export interface NewLine {
-	from: string;
-	message: MessagePushMessage;
-}
-
-/** An account and the devices it gets new messages on. */
-export type AccountDevices = [account: string, devices: PushAddress[]];
-
 export type MessagesAnswer =
 	| { ok: true; body: unknown; tell?: Tell; push?: NewLine }
 	| { ok: false; status: number; error: string };
 
 const NOT_FOUND: MessagesAnswer = { ok: false, status: 404, error: 'Not found' };
+/** What a suspended account can't do; it can still read, leave, block and delete. */
+const WRITES: readonly MessageAction[] = [
+	'start',
+	'send',
+	'edit',
+	'react',
+	'add',
+	'add-channel',
+	'rename-channel'
+];
+const SUSPENDED: MessagesAnswer = {
+	ok: false,
+	status: 403,
+	error: 'Your account is suspended, so you can’t send messages.'
+};
 const CLOSED: MessagesAnswer = { ok: false, status: 409, error: 'This chat is closed.' };
 
 /**
@@ -89,7 +93,7 @@ const CLOSED: MessagesAnswer = { ok: false, status: 409, error: 'This chat is cl
  */
 const RECENT_READER_MS = 7 * 24 * 60 * 60 * 1000;
 
-function chatRoom(env: MessagesEnv, id: string): DurableObjectStub<AccountChatRoom> {
+export function chatRoom(env: MessagesEnv, id: string): DurableObjectStub<AccountChatRoom> {
 	return env.ACCOUNT_CHATS.get(env.ACCOUNT_CHATS.idFromName(id));
 }
 
@@ -124,7 +128,11 @@ interface Place {
 	members: ChatMember[];
 }
 
-async function placeOf(env: MessagesEnv, me: string, thread: string): Promise<Place | undefined> {
+export async function placeOf(
+	env: MessagesEnv,
+	me: string,
+	thread: string
+): Promise<Place | undefined> {
 	const { chat: id, channel } = chatAndChannel(thread);
 	const chat = chatRoom(env, id);
 	const code = groupOfChat(id);
@@ -329,7 +337,7 @@ async function start(
 	const book = friendBook(env, me);
 	const pair = ids.length === 1;
 	if (!pair && (await book.chats()).length >= MAX_CHATS) {
-		return { ok: false, status: 409, error: 'You are in too many chats. Leave one first.' };
+		return { ok: false, status: 409, error: 'You’re in too many chats. Leave one first.' };
 	}
 	const id = pair ? await pairChatId(me, ids[0]) : `s-${crypto.randomUUID()}`;
 	const since = pair ? 0 : now;
@@ -361,7 +369,7 @@ async function noteFor(env: MessagesEnv, ids: string[], chat: string, now: numbe
 }
 
 /** Who an open app must be told about a line sent at `at`, `me`'s other devices included. */
-async function readersOf(
+export async function readersOf(
 	place: Pick<Place, 'kind' | 'chat' | 'members'>,
 	at: number
 ): Promise<string[]> {
@@ -372,7 +380,7 @@ async function readersOf(
 }
 
 /** A line's id in a request, as the chat counts them. */
-function lineIn(value: unknown): number | undefined {
+export function lineIn(value: unknown): number | undefined {
 	return typeof value === 'string' && /^[1-9]\d{0,14}$/.test(value) ? Number(value) : undefined;
 }
 
@@ -383,6 +391,7 @@ export async function runMessages(
 	action: MessageAction,
 	body: Record<string, unknown>
 ): Promise<MessagesAnswer> {
+	if (WRITES.includes(action) && (await isSuspended(env, me))) return SUSPENDED;
 	if (action === 'start') return start(env, me, body);
 	const id = body.chat;
 	const place = typeof id === 'string' && id.length <= 80 ? await placeOf(env, me, id) : undefined;
@@ -480,6 +489,26 @@ export async function runMessages(
 		}
 	}
 	if (await closedFor(env, me, place)) return CLOSED;
+	if (action === 'typing') {
+		const stop = body.stop === true;
+		// Nobody waits for words that a suspended account can't send.
+		if ((await isSuspended(env, me)) || !(await chat.typing(me, now, stop)))
+			return { ok: true, body: { ok: true } };
+		const others = (await readersOf(place, now)).filter((other) => other !== me);
+		return {
+			ok: true,
+			body: { ok: true },
+			tell: {
+				to: others,
+				event: {
+					type: 'typing',
+					chat: place.thread,
+					by: await person(env, me),
+					...(stop && { stop })
+				}
+			}
+		};
+	}
 	const line = await changeLine(env, me, place, action, body, now);
 	if (line === 'slow') {
 		return { ok: false, status: 429, error: 'Too many messages. Wait a moment.' };
@@ -511,50 +540,6 @@ export async function runMessages(
 			}
 		})
 	};
-}
-
-/**
- * The devices a new line is pushed to: of those who turned that on for the chat, the ones with
- * no app open (`open` were told there) who don't block who wrote it. They count as told.
- */
-export async function pushDevices(
-	env: MessagesEnv,
-	{ from, message }: NewLine,
-	open: string[]
-): Promise<AccountDevices[]> {
-	const { chat: id, channel } = chatAndChannel(message.chat);
-	const chat = chatRoom(env, id);
-	const now = Date.now();
-	const skip = new Set([from, ...open]);
-	const asked = (await chat.toNotify(channel, now)).filter((other) => !skip.has(other));
-	const found = await Promise.all(
-		asked.map(async (other): Promise<AccountDevices> => {
-			const book = friendBook(env, other);
-			const blocks = (await book.relationTo(from)).blocked;
-			return [other, blocks ? [] : await book.invitePushTargets(now, 'messages')];
-		})
-	);
-	const told = found.filter(([, devices]) => devices.length);
-	if (told.length) {
-		await chat.notified(
-			channel,
-			told.map(([other]) => other),
-			now
-		);
-	}
-	return told;
-}
-
-/** Devices the push service says are gone are forgotten. */
-export async function dropPushDevices(
-	env: MessagesEnv,
-	gone: [account: string, endpoints: string[]][]
-): Promise<void> {
-	await Promise.all(
-		gone.map(([account, endpoints]) =>
-			friendBook(env, account).dropPushDevices(endpoints, 'messages')
-		)
-	);
 }
 
 /** A new line, an edit, a reaction or a pin, in a chat `me` may write in. */
@@ -608,11 +593,11 @@ async function changeChannels(
 		const adding = action === 'add-channel';
 		const same = (other: Channel) => other.name.toLowerCase() === name.toLowerCase();
 		if (channels.some((other) => same(other) && (adding || other.id !== channel))) {
-			return { ok: false, status: 409, error: 'There is a channel with this name.' };
+			return { ok: false, status: 409, error: 'There’s already a channel with this name.' };
 		}
 		if (!adding) await chat.nameChannel(channel, name);
 		else if ((await chat.addChannel(name, MAX_CHANNELS)) === undefined) {
-			return { ok: false, status: 409, error: 'This chat has as many channels as it can.' };
+			return { ok: false, status: 409, error: 'This chat can’t have any more channels.' };
 		}
 	}
 	return {
@@ -667,7 +652,7 @@ async function comeOrGo(
 		} else await place.chat.leave(me);
 	} else if (join) {
 		if ((await book.chats()).length > MAX_CHATS) {
-			return { ok: false, status: 409, error: 'You are in too many chats. Leave one first.' };
+			return { ok: false, status: 409, error: 'You’re in too many chats. Leave one first.' };
 		}
 		await place.chat.join(me);
 	} else {
@@ -708,46 +693,6 @@ export async function forgetMessages(env: MessagesEnv, me: string): Promise<void
 			} else await endIfEmpty(env, id, left);
 		})
 	);
-}
-
-/** The words of a line `me` can read, or a channel's name, for a report of it (worker/reports.ts). */
-export async function messageSeenBy(
-	env: MessagesEnv,
-	me: string,
-	chat: string,
-	line: string
-): Promise<string | undefined> {
-	const place = await placeOf(env, me, chat);
-	const id = lineIn(line);
-	if (!place?.joined) return undefined;
-	if (line === CHANNEL_NAME_LINE) {
-		return place.channels.find((channel) => channel.id === place.channel)?.name || undefined;
-	}
-	return id === undefined
-		? undefined
-		: (await place.chat.wrote(place.channel, id, place.since))?.text;
-}
-
-/**
- * An admin takes down one reported line, or a channel's name; nothing else in its chat is read.
- * Who to tell.
- */
-export async function takeDownMessage(env: MessagesEnv, id: string, line: string): Promise<Tell> {
-	const { chat: of, channel } = chatAndChannel(id);
-	const chat = chatRoom(env, of);
-	const [info, number] = [await chat.info(), lineIn(line)];
-	const nobody: Tell = { to: [], event: { type: 'list' } };
-	if (!info?.channels.some((each) => each.id === channel)) return nobody;
-	const to = () => readersOf({ kind: info.kind, chat, members: info.members }, Date.now());
-	if (line === CHANNEL_NAME_LINE) {
-		await chat.nameChannel(channel, '');
-		return { to: await to(), event: { type: 'list' } };
-	}
-	if (number === undefined || !(await chat.deleteLine('', channel, number, true))) return nobody;
-	return {
-		to: await to(),
-		event: { type: 'deleted', chat: id, line }
-	};
 }
 
 /** Someone left a group, or was removed: they are out of its chat too, and what they wrote stays. */

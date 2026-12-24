@@ -1,7 +1,7 @@
 // The shared data Worker (worker/data-service.ts): accounts, friends, share codes and reports for production
 // and every preview of the app (Trevor, 2026-10-19). The app reaches it only through its
 // `DATA` service binding, so it has no workers.dev or preview address of its own.
-// Workers Builds deploys it as its own Worker, with this file as its config.
+// The app's build deploys it, when it changed (scripts/deploy-data-server.ts).
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "grim-games-data",
@@ -44,7 +44,9 @@
 			{ "name": "SCHEDULED_GAMES", "class_name": "ScheduledGame" },
 			{ "name": "SCHEDULE_LISTS", "class_name": "ScheduleList" },
 			// Messages between accounts, one object a chat (worker/messages/chat.ts).
-			{ "name": "ACCOUNT_CHATS", "class_name": "AccountChatRoom" }
+			{ "name": "ACCOUNT_CHATS", "class_name": "AccountChatRoom" },
+			// The forum's posts and replies (worker/forum/forum.ts).
+			{ "name": "FORUMS", "class_name": "Forum" }
 		]
 	},
 	"migrations": [
@@ -64,6 +66,7 @@
 		{ "tag": "v5", "new_sqlite_classes": ["GameLedger"] },
 		{ "tag": "v6", "new_sqlite_classes": ["Workshop"] },
 		{ "tag": "v7", "new_sqlite_classes": ["ScheduledGame", "ScheduleList"] },
-		{ "tag": "v8", "new_sqlite_classes": ["AccountChatRoom"] }
+		{ "tag": "v8", "new_sqlite_classes": ["AccountChatRoom"] },
+		{ "tag": "v9", "new_sqlite_classes": ["Forum"] }
 	]
 }

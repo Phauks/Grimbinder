@@ -2,6 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import { ringMiddle } from '#lib/features/nomination-vote/vote-clock.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 
@@ -18,6 +20,8 @@
 		board: { width: number; height: number };
 		/** The corner's words, before the ✕. */
 		head: Snippet;
+		/** Buttons beside the ✕, such as Read aloud; they aren't announced as the card changes. */
+		corner?: Snippet;
 		children: Snippet;
 		/** Shows the ✕; none for a card that waits for an answer. */
 		onClose?: () => void;
@@ -33,6 +37,7 @@
 		points,
 		board,
 		head,
+		corner,
 		children,
 		onClose,
 		wide = false,
@@ -51,6 +56,8 @@
 
 <section
 	class="board-card"
+	class:reads={corner && preferences.current.readAloud}
+	class:shows={onClose}
 	class:wide
 	style:left="{centre.x}%"
 	style:top="{centre.y}%"
@@ -63,9 +70,12 @@
 >
 	<header>
 		{@render head()}
-		{#if onClose}<IconButton icon="close" label={t('common.close')} onclick={onClose} />{/if}
+		<span class="corner" aria-live="off">
+			{@render corner?.()}
+			{#if onClose}<IconButton icon="close" label={t('common.close')} onclick={onClose} />{/if}
+		</span>
 	</header>
-	<div class="content">{@render children()}</div>
+	<div class="content" {@attach moreGlow}>{@render children()}</div>
 </section>
 
 <style>
@@ -94,6 +104,9 @@
 		color: var(--on-surface-muted);
 		font-size: 0.95rem;
 	}
+	.corner {
+		display: flex;
+	}
 	.content {
 		min-height: 0;
 		padding-inline-end: var(--space-2);
@@ -105,7 +118,15 @@
 			width: 11.5rem;
 			padding: 0 var(--space-1) var(--space-3) var(--space-3);
 		}
-		.wide {
+		/* Room for the speaker beside the name; a question stays narrow, clear of the seats. */
+		.reads {
+			width: 13rem;
+		}
+		.reads.shows {
+			width: 15.5rem;
+		}
+		.wide,
+		.wide.reads {
 			width: calc(100vw - 2 * var(--space-4));
 		}
 	}

@@ -1,5 +1,13 @@
-import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Browser,
+	type Locator,
+	type Page,
+	type TestInfo
+} from '@playwright/test';
 import jsQR from 'jsqr';
+import { expectAccessible } from './accessible.ts';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -54,6 +62,9 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	// Online to start with, so the call is on: this device's microphone and camera are here.
 	await expect(page.getByTestId('call-controls')).toBeVisible();
 	await expect(page.getByTestId('room-place')).toContainText('Online');
+	// Share works once the room has its code, and has a name where only its icon shows.
+	await expect(page.getByRole('button', { name: 'Share', exact: true }).first()).toBeEnabled();
+	await expectAccessible(page);
 
 	const bob = await joins(browser, testInfo, code, 'Bob');
 	const cat = await joins(browser, testInfo, code, 'Cat');
@@ -115,13 +126,11 @@ test('the join code has its QR code, clear of the people round it, and Share has
 	page,
 	browser
 }, testInfo) => {
-	test.setTimeout(90_000);
+	test.setTimeout(120_000);
 	const code = await openRoom(page, 'Ann');
 	const qr = page.getByTestId('room-qr');
-	const clear = async () => {
-		const middle = (await qr.boundingBox())!;
-		// Big enough to scan off the screen.
-		expect(middle.width).toBeGreaterThan(90);
+	const clearOf = async (what: Locator) => {
+		const middle = (await what.boundingBox())!;
 		for (const seat of await page.getByTestId(/^table-seat-\d+$/).all()) {
 			const box = (await seat.boundingBox())!;
 			const apart =
@@ -131,6 +140,11 @@ test('the join code has its QR code, clear of the people round it, and Share has
 				box.y + box.height <= middle.y;
 			expect(apart).toBe(true);
 		}
+	};
+	const clear = async () => {
+		// Big enough to scan off the screen.
+		expect((await qr.boundingBox())!.width).toBeGreaterThan(90);
+		await clearOf(qr);
 	};
 	await expect(qr).toBeVisible();
 	await clear();
@@ -153,10 +167,26 @@ test('the join code has its QR code, clear of the people round it, and Share has
 	await expect(page.getByTestId('room-status')).toHaveText('5 people');
 	await clear();
 
+	// The QR code is the one way to Share, which has the link too (Trevor, 2026-12-23).
+	const share = page.getByRole('button', { name: 'Share', exact: true });
+	const opened = dialog(page, 'Share');
+	await expect(share).toHaveCount(1);
 	await qr.tap();
-	await expect(dialog(page, 'Share').getByTestId('share-code')).toHaveText(
-		`${code.slice(0, 3)} ${code.slice(3)}`
-	);
+	await expect(opened.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
+	await expect(opened.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
+	await opened.getByRole('button', { name: 'Close' }).tap();
+
+	// A phone's table too full for the QR code has a Share icon by the code instead.
+	await Promise.all(['Fay', 'Gus', 'Hal'].map((name) => joins(browser, testInfo, code, name)));
+	await expect(page.getByTestId('room-status')).toHaveText('8 people');
+	if (testInfo.project.name === 'phone') await expect(qr).toHaveCount(0);
+	await expect(share).toHaveCount(1);
+	const box = (await share.boundingBox())!;
+	expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+	await clearOf(share);
+	await clearOf(page.getByTestId('room-code'));
+	await share.tap();
+	await expect(opened.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
 });
 
 test('the Storyteller hands over to someone who says yes, and steps down', async ({
@@ -299,7 +329,7 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	const bob = await joins(browser, testInfo, code, 'Bob');
 	const place = page.getByTestId('room-place');
 	await place.tap();
-	await page.getByRole('option', { name: 'In person with phones' }).tap();
+	await page.getByRole('option', { name: 'In person with devices' }).tap();
 	// Off for everyone, and Random seats with it: people sit where they sit.
 	await expect(page.getByRole('checkbox', { name: 'Random seats' })).toBeDisabled();
 	// A phone's Call is under Players; beside the table the rail holds every view.

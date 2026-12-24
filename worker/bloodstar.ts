@@ -15,6 +15,7 @@ import {
 } from '../src/lib/features/scripts/bloodstar-api.ts';
 import type { MirroredSource } from './mirror.ts';
 import { USER_AGENT } from './user-agent.ts';
+import { fetchOutside } from './outside-fetch.ts';
 
 const CACHE_SECONDS = 3600;
 /** The list is paths only: a few hundred kilobytes for thousands of scripts. */
@@ -26,9 +27,8 @@ export const bloodstarSource: MirroredSource = {
 	id: 'bloodstar',
 	async build() {
 		const started = Date.now();
-		const response = await fetch(`${BLOODSTAR_ORIGIN}/api/allpublished.php`, {
-			headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
-			redirect: 'follow'
+		const response = await fetchOutside(`${BLOODSTAR_ORIGIN}/api/allpublished.php`, {
+			headers: { Accept: 'application/json', 'User-Agent': USER_AGENT }
 		});
 		if (!response.ok) throw new Error(`Bloodstar answered with HTTP ${response.status}.`);
 		const body = await response.text();
@@ -37,7 +37,7 @@ export const bloodstarSource: MirroredSource = {
 		try {
 			json = JSON.parse(body);
 		} catch {
-			throw new Error('Bloodstar did not return JSON.');
+			throw new Error('Bloodstar didn’t return JSON.');
 		}
 		const scripts = readAllPublished(json);
 		if (!scripts.length) throw new Error('Bloodstar listed no scripts.');
@@ -62,9 +62,8 @@ export async function handleBloodstarScript(url: URL): Promise<Response> {
 		return new Response('Not found', { status: 404 });
 	}
 	try {
-		const response = await fetch(bloodstarScriptUrl({ user, edition }), {
+		const response = await fetchOutside(bloodstarScriptUrl({ user, edition }), {
 			headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
-			redirect: 'follow',
 			cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 		});
 		if (response.status === 404) return new Response('Not found', { status: 404 });
@@ -72,13 +71,13 @@ export async function handleBloodstarScript(url: URL): Promise<Response> {
 		const body = await response.text();
 		if (body.length > MAX_SCRIPT_BYTES) throw new Error('The script is too large.');
 		const script: unknown = JSON.parse(body);
-		if (!Array.isArray(script)) throw new Error('The script is not in the script format.');
+		if (!Array.isArray(script)) throw new Error('The script isn’t in the script format.');
 		return Response.json(script, {
 			headers: { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` }
 		});
 	} catch (e) {
-		const message = e instanceof SyntaxError ? 'Bloodstar did not return JSON.' : String(e);
+		const message = e instanceof SyntaxError ? 'Bloodstar didn’t return JSON.' : String(e);
 		console.warn('bloodstar', message);
-		return Response.json({ error: 'Could not read the script from Bloodstar.' }, { status: 502 });
+		return Response.json({ error: 'Couldn’t read the script from Bloodstar.' }, { status: 502 });
 	}
 }

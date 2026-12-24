@@ -582,7 +582,7 @@ export const STORYTELLER = 'storyteller';
 export function checkNomination(
 	game: Game,
 	characters: CharacterLookup,
-	nominator: string,
+	nominator: string | undefined,
 	nominee: string | typeof STORYTELLER,
 	warn: Warn,
 	ignore?: string
@@ -591,20 +591,27 @@ export function checkNomination(
 		(e): e is Extract<DayEntry, { kind: 'nomination' | 'storyteller-nomination' }> =>
 			(e.kind === 'nomination' || e.kind === 'storyteller-nomination') && e.entryId !== ignore
 	);
-	if (game.seats[nominator]?.notInPlay) warn('not-in-play', 'the nominator is not in play yet');
+	const twice = () => {
+		const nominees = others.map((e) => (e.kind === 'nomination' ? e.nominee : STORYTELLER));
+		if (rulesetOf(game.script).nominations.nominatedOnce && nominees.includes(nominee))
+			warn('already-nominee', 'this player has already been nominated today');
+	};
 	if (nominee !== STORYTELLER && game.seats[nominee]?.notInPlay)
 		warn('not-in-play', 'the nominee is not in play yet');
-	// A player a reminder keeps out of the day (Ultimate Werewolf's Old Hag's).
-	const away = keptFrom(game, nominator, 'nominating', characters);
-	if (away)
-		warn('kept-from-nominating', 'the nominator may not nominate today', [away.characterId]);
 	const safe =
 		nominee === STORYTELLER ? undefined : keptFrom(game, nominee, 'nominated', characters);
 	if (safe)
 		warn('kept-from-nominated', 'the nominee may not be nominated today', [safe.characterId]);
+	// The Storyteller's own nomination (the Bishop) has none of a player's limits.
+	if (nominator === undefined) return twice();
+	if (game.seats[nominator]?.notInPlay) warn('not-in-play', 'the nominator is not in play yet');
+	// A player a reminder keeps out of the day (Ultimate Werewolf's Old Hag's).
+	const away = keptFrom(game, nominator, 'nominating', characters);
+	if (away)
+		warn('kept-from-nominating', 'the nominator may not nominate today', [away.characterId]);
 	const allowed = nominationsPerDay(game, nominator, characters);
 	if (allowed === 0) warn('dead-nominator', 'dead players may not nominate');
-	// The Bishop: only the Storyteller nominates; their nomination is logged as usual.
+	// The Bishop: only the Storyteller nominates, not a player.
 	const onlyStoryteller = storytellerNominates(game, characters);
 	if (onlyStoryteller.length > 0) {
 		warn('storyteller-nominates', 'only the Storyteller nominates now', onlyStoryteller);
@@ -621,10 +628,7 @@ export function checkNomination(
 	if (others.filter((e) => e.nominator === nominator).length >= Math.max(allowed, 1)) {
 		warn('already-nominated', 'this player has already nominated today');
 	}
-	const nominees = others.map((e) => (e.kind === 'nomination' ? e.nominee : STORYTELLER));
-	if (rulesetOf(game.script).nominations.nominatedOnce && nominees.includes(nominee)) {
-		warn('already-nominee', 'this player has already been nominated today');
-	}
+	twice();
 }
 
 /**

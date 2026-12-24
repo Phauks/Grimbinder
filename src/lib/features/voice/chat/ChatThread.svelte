@@ -20,6 +20,7 @@
 </script>
 
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
@@ -30,6 +31,7 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -40,8 +42,7 @@
 	import ChatBubble from './ChatBubble.svelte';
 	import ChatComposer from './ChatComposer.svelte';
 	import ChatReport from './ChatReport.svelte';
-	import ChatHead, { type ChatSwitcher } from './ChatHead.svelte';
-	import type { PinnedButton } from './ChatStrip.svelte';
+	import ChatHead, { type ChatBack } from './ChatHead.svelte';
 	import ChatHistory from './ChatHistory.svelte';
 	import {
 		chatIcon,
@@ -53,6 +54,7 @@
 	} from './conversations.ts';
 	import PinnedLines from './PinnedLines.svelte';
 	import ReactionRow from './ReactionRow.svelte';
+	import TypingBubble from './TypingBubble.svelte';
 
 	/**
 	 * One chat (Trevor picked "A: list of chats, then one chat", 2026-12-17): its lines, grouped
@@ -64,16 +66,14 @@
 		call: ChatHost;
 		chat: Conversation;
 		wide: boolean;
-		/** On a phone, the other chats, from this one's name (ChatHead). */
-		switcher?: ChatSwitcher;
-		/** What stands in for its head: a game's chats along the top (ChatStrip). */
-		head?: Snippet<[PinnedButton]>;
+		/** The way back to the list, where it isn't beside the chat (ChatHead). */
+		back?: ChatBack;
 		/** A button at the end of its head, such as Chat details. */
 		end?: Snippet;
 		/** What an account's chat has and a game's hasn't: its lines are kept (features/messages). */
 		kept?: KeptChat;
 	}
-	let { call, chat, wide, switcher, head, end, kept }: Props = $props();
+	let { call, chat, wide, back, end, kept }: Props = $props();
 
 	let text = $state('');
 	/**
@@ -163,6 +163,29 @@
 		});
 	});
 
+	// The others see that you type, not what (core/sync/chat-typing.ts): not while you change an
+	// earlier line, and no longer once you empty the field or leave the chat.
+	$effect(() => {
+		const words = editing || !chat.canSend ? '' : text;
+		untrack(() => call.typists.typed(chat.id, words));
+	});
+	$effect(() => {
+		const left = chatId;
+		return () => call.typists.stopped(left);
+	});
+	const typing = $derived(call.typists.in(chatId));
+	/** Whether the end of the chat is in view, so what comes there is followed. */
+	const nearEnd = (box: HTMLElement) =>
+		box.scrollHeight - box.scrollTop - box.clientHeight < box.clientHeight * 0.1;
+	let followed = true;
+	$effect.pre(() => {
+		void typing;
+		followed = untrack(() => !list || nearEnd(list));
+	});
+	$effect(() => {
+		if (typing.length && followed) list?.scrollTo({ top: list.scrollHeight });
+	});
+
 	/**
 	 * A chat at its newest line stays there as its room changes: the on-screen keyboard opening
 	 * takes half of it, which left the lines just written under it (Trevor, 2026-12-23).
@@ -173,7 +196,7 @@
 		const look = () => {
 			// A scroll told only once the room has changed: where it was before that counts.
 			if (box.clientHeight !== height) return;
-			atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < box.clientHeight * 0.1;
+			atEnd = nearEnd(box);
 		};
 		const resized = new ResizeObserver(() => {
 			height = box.clientHeight;
@@ -191,13 +214,15 @@
 		const words = text.trim();
 		const asks = consultable && consult && !editing;
 		if (!words && !asks) return;
+		call.typists.sent();
 		if (editing) call.edit(editing.id, words);
-		else if (chat.kind === 'spectators') call.sayToSpectators(words, replyTo?.id);
 		else {
 			const sent =
 				chat.kind === 'room'
 					? call.say(words, replyTo?.id)
-					: call.message(chat.id, words, replyTo?.id, asks);
+					: chat.kind === 'spectators'
+						? call.sayToSpectators(words, replyTo?.id)
+						: call.message(chat.id, words, replyTo?.id, asks);
 			const from = chat.id;
 			void Promise.resolve(sent).then((went) => {
 				if (went === false && chat.id === from && !text) text = words;
@@ -267,7 +292,10 @@
 			...(kept
 				? { message: kept.refOf(line) }
 				: call.code
-					? { details: t('reports.about.room', { code: call.code }) }
+					? {
+							details: t('reports.about.room', { code: call.code }),
+							about: { kind: 'game', id: call.code, person: line.from }
+						}
 					: {})
 		});
 	}
@@ -305,22 +333,23 @@
 </script>
 
 <section class="thread" aria-label={chat.title} data-testid="chat-thread" data-chat={chat.id}>
-	{#if head}{@render head({ count: pins.length, onOpen: () => (pinsOpen = true) })}{:else}<ChatHead
-			title={chat.title}
-			subtitle={chat.subtitle}
-			picture={chat.with ? call.pictures[chat.with] : undefined}
-			group={chat.kind !== 'private'}
-			icon={chatIcon(chat)}
-			{switcher}
-			profiles={chat.profiles}
-			end={tools}
-		/>{/if}
+	<ChatHead
+		title={chat.title}
+		subtitle={chat.subtitle}
+		picture={chat.with ? call.pictures[chat.with] : undefined}
+		group={chat.kind !== 'private'}
+		icon={chatIcon(chat)}
+		{back}
+		profiles={chat.profiles}
+		end={tools}
+	/>
 	<ol
 		class="lines"
-		class:started={chat.lines.length}
+		class:started={chat.lines.length || typing.length}
 		bind:this={list}
 		data-testid="chat-lines"
 		{@attach keepEnd}
+		{@attach moreGlow}
 	>
 		{#if kept?.earlier}
 			<li class="earlier">
@@ -371,8 +400,17 @@
 					cardOver={kept?.cardOver(line)}
 				/>{/if}
 		{:else}
-			<NoneState as="li" />
+			{#if !typing.length}
+				<NoneState as="li" icon="messages" text={t('none.messages')} fill />
+			{/if}
 		{/each}
+		{#if typing.length}
+			<TypingBubble
+				names={typing.map(nameOf)}
+				picture={call.pictures[typing[0]]}
+				profile={kept?.profileOf(typing[0])}
+			/>
+		{/if}
 	</ol>
 	<ChatComposer
 		bind:value={text}
@@ -440,14 +478,24 @@
 {/if}
 
 {#snippet tools()}
-	<Button
-		variant="quiet"
-		icon="pinFace"
-		aria-label={t('voice.chat.pins')}
-		disabled={!pins.length}
-		data-testid="chat-pins"
-		onclick={() => (pinsOpen = true)}><CountBadge count={pins.length} /></Button
-	>
+	{#if back}
+		<IconButton
+			icon="pinFace"
+			label={t('voice.chat.pins')}
+			disabled={!pins.length}
+			data-testid="chat-pins"
+			onclick={() => (pinsOpen = true)}
+		/>
+	{:else}
+		<Button
+			variant="quiet"
+			icon="pinFace"
+			aria-label={t('voice.chat.pins')}
+			disabled={!pins.length}
+			data-testid="chat-pins"
+			onclick={() => (pinsOpen = true)}><CountBadge count={pins.length} /></Button
+		>
+	{/if}
 	{@render end?.()}
 {/snippet}
 
