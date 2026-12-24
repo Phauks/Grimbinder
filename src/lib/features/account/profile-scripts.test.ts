@@ -108,7 +108,7 @@ describe('profile scripts', () => {
 describe('removedElsewhere', () => {
 	it('finds scripts taken out of the profile since this device last looked', () => {
 		const seen = { a: 'json:one', b: 'json:two' };
-		expect(removedElsewhere(seen, [{ id: 'a', key: 'json:one' }])).toEqual({
+		expect(removedElsewhere(seen, [{ id: 'a', key: 'json:one', rev: 1 }])).toEqual({
 			gone: ['json:two'],
 			next: { a: 'json:one' }
 		});
@@ -117,13 +117,20 @@ describe('removedElsewhere', () => {
 		const seen = { a: 'json:one' };
 		expect(
 			removedElsewhere(seen, [
-				{ id: 'a', key: 'json:one-edited' },
-				{ id: 'c', key: 'json:three' }
+				{ id: 'a', key: 'json:one-edited', rev: 1 },
+				{ id: 'c', key: 'json:three', rev: 1 }
 			])
 		).toEqual({ gone: [], next: { a: 'json:one-edited', c: 'json:three' } });
 	});
+	it('remembers a script only once the account has saved it, so a lost upload loses no script', () => {
+		const waiting = { id: 'a', key: 'json:one', rev: 0 };
+		const { gone, next } = removedElsewhere({}, [waiting]);
+		expect({ gone, next }).toEqual({ gone: [], next: {} });
+		// The page closed before the upload was stored, or the account refused it.
+		expect(removedElsewhere(next, []).gone).toEqual([]);
+	});
 	it('keeps a script whose content is still in the profile under another id', () => {
 		const seen = { a: 'json:one', b: 'json:one' };
-		expect(removedElsewhere(seen, [{ id: 'b', key: 'json:one' }]).gone).toEqual([]);
+		expect(removedElsewhere(seen, [{ id: 'b', key: 'json:one', rev: 1 }]).gone).toEqual([]);
 	});
 });

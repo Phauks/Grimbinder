@@ -570,7 +570,11 @@ export type ServerMessage =
 	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in; `age`: the account hasn't
 	 * said it is 18 or over).
 	 */
-	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'age' | 'invalid' }
+	| {
+			type: 'listing';
+			listing: PublicListing | null;
+			refused?: 'sign-in' | 'age' | 'suspended' | 'invalid';
+	  }
 	| { type: 'closed' };
 
 /**
@@ -582,4 +586,12 @@ export type ServerMessage =
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
  */
 export type RefusedReason =
-	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'age' | 'rules';
+	| 'no-room'
+	| 'not-host'
+	| 'room-full'
+	| 'too-old'
+	| 'removed'
+	| 'sign-in'
+	| 'age'
+	| 'suspended'
+	| 'rules';
