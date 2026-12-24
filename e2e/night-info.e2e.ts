@@ -82,6 +82,12 @@ test('a night step asks its player and answers on their own board', async ({
 }, testInfo) => {
 	test.setTimeout(150_000);
 	const { ann, ben, open } = await onlineNight(page, browser, testInfo);
+	// Read aloud's speaker shares the card's corner with Close (Settings > Text).
+	await ann.evaluate(() =>
+		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ readAloud: true }))
+	);
+	await ann.reload();
+	await openTab(ann, 'Grim');
 	const step = await open('Fortune Teller');
 	const ask = step.getByTestId('ask-player');
 	const card = ann.getByTestId('night-info');
@@ -116,6 +122,12 @@ test('a night step asks its player and answers on their own board', async ({
 	// Nothing moved as it was sent and seen.
 	expect(await send.boundingBox()).toEqual(before);
 	await expect(ben.getByTestId('night-info')).toHaveCount(0);
+
+	// Both buttons stay on the card.
+	await expect(card.getByRole('button', { name: /^Read aloud/ })).toBeVisible();
+	const edge = (await card.boundingBox())!;
+	const close = (await card.getByRole('button', { name: 'Close' }).boundingBox())!;
+	expect(close.x + close.width).toBeLessThanOrEqual(edge.x + edge.width);
 
 	// Closed, it can be sent again, once without saying whose it is, and taken back.
 	await card.getByRole('button', { name: 'Close' }).tap();
