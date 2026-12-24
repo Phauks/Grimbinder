@@ -233,7 +233,7 @@ export async function handleWorkshop(
 		const refused = await refuseSuspended(env, accountId);
 		if (refused) return refused;
 		// What arrived is what the app checked and summed: nothing changed on the way.
-		if ((await workshopChecksum(item.file, item.tests)) !== item.checksum) {
+		if ((await workshopChecksum(item.file, item.tests, item.languages)) !== item.checksum) {
 			return fail(400, 'This did not arrive whole. Try again.');
 		}
 		// The same checks the app runs before publishing, so the API can't list what it refuses.
