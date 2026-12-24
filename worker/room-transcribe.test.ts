@@ -4,10 +4,9 @@ import {
 	reconcileStreams,
 	tellTranscribing,
 	transcribeMessage,
-	transcriptReaders,
 	type TranscribeRoomEnv
 } from './room-transcribe.ts';
-import { newVoiceState, setPhase } from '../src/lib/core/sync/room-voice.ts';
+import { newVoiceState } from '../src/lib/core/sync/room-voice.ts';
 
 const CLOSING = 'voice-transcribe-closing';
 
@@ -65,100 +64,84 @@ describe('a stream to the Transcriber the SFU did not close', () => {
 	});
 });
 
-describe('captions, each person for themselves', () => {
-	const roster = ['ann', 'bob', 'cat'].map((memberId) => ({ memberId, seated: true }));
+describe('a call being recorded', () => {
+	const roster = ['ann', 'bob'].map((memberId) => ({ memberId, seated: true }));
 	const pubs = Object.fromEntries(
-		['ann', 'bob', 'cat'].map((id) => [
+		['ann', 'bob'].map((id) => [
 			id,
 			{ sessionId: `s-${id}`, connected: true, tracks: [{ kind: 'audio', name: `mic-${id}` }] }
 		])
 	) as unknown as Parameters<typeof reconcileStreams>[5];
 
-	/** A room on a server that can caption, and what its Transcriber and SFU were asked. */
-	function captioning() {
+	it('streams the microphones of those who agreed, for that recording alone', async () => {
 		const { stored, ctx } = memory();
 		stored.set('origin', 'https://app.test');
-		const hints: { speaker: string; words: readonly string[] }[] = [];
+		const asked: string[] = [];
 		const env = {
-			AI: {},
+			ENVIRONMENT: 'preview',
+			RECORDINGS: {},
 			ROOM_TRANSCRIBERS: {
 				idFromName: (name: string) => name,
 				get: () => ({
-					expect: async (_: string, speaker: string, __: string, h: { vocabulary: string[] }) =>
-						void hints.push({ speaker, words: h.vocabulary }),
+					expect: async (_: string, speaker: string, __: string, record: string) =>
+						void asked.push(`${speaker} for ${record}`),
 					forget: async () => {}
 				})
 			}
 		} as unknown as TranscribeRoomEnv;
-		const opened: string[] = [];
 		const sfu = {
-			openAudioAdapter: async (_: string, track: string) => {
-				opened.push(track);
-				return `adapter-${track}`;
-			},
-			closeAdapters: async (ids: string[]) => ({ closed: ids, failed: [] })
+			openAudioAdapter: async (_: string, track: string) => `adapter-${track}`,
+			closeAdapters: async (ids: string[]) => {
+				asked.push(`close ${ids.join()}`);
+				return { closed: ids, failed: [] };
+			}
 		} as unknown as Sfu;
-		const say = (speaker: string, message: Parameters<typeof transcribeMessage>[3]) =>
-			transcribeMessage(ctx, env, speaker, message);
-		const reconcile = (voice = newVoiceState()) =>
-			reconcileStreams(ctx, env, sfu, voice, roster, pubs, { ann: 'Ann' });
-		return { ctx, env, hints, opened, say, reconcile };
-	}
-
-	it('streams a microphone only once its owner agrees and someone else reads', async () => {
-		const { opened, say, reconcile } = captioning();
-		await say('ann', { type: 'voice-transcribe-me', on: true });
+		const recording = (id: string) =>
+			stored.set('voice-record', { on: true, optedIn: ['ann'], recording: { id } });
+		const reconcile = () => reconcileStreams(ctx, env, sfu, newVoiceState(), roster, pubs);
+		// Captions need no stream: the devices of those who hear them write their own.
+		await transcribeMessage(ctx, env, 'bob', { type: 'voice-transcribe-me', on: true });
 		await reconcile();
-		expect(opened).toEqual([]);
-		await say('bob', { type: 'voice-captions', on: true });
+		expect(asked).toEqual([]);
+		recording('r1');
 		await reconcile();
-		expect(opened).toEqual(['mic-ann']);
+		await reconcile();
+		expect(asked).toEqual(['ann for r1']);
+		recording('r2');
+		await reconcile();
+		expect(asked).toEqual(['ann for r1', 'close adapter-mic-ann', 'ann for r2']);
 	});
+});
 
-	it('sends a line only to those who read captions', async () => {
-		const { ctx, say } = captioning();
-		await say('ann', { type: 'voice-transcribe-me', on: true });
-		await say('bob', { type: 'voice-captions', on: true });
-		const everyone = ['ann', 'bob', 'cat'];
-		expect(await transcriptReaders(ctx, newVoiceState(), roster, everyone, 'ann')).toEqual(['bob']);
-		expect(await transcriptReaders(ctx, newVoiceState(), roster, everyone, 'cat')).toEqual([]);
-	});
+describe('captions, each person for themselves', () => {
+	const env = {} as TranscribeRoomEnv;
 
 	it('lets devices keep transcripts on test copies only', async () => {
-		const { ctx, env, say } = captioning();
-		expect(await say('storyteller', { type: 'voice-transcribe-keep', on: true })).toBe(false);
-		const preview = { ...env, ENVIRONMENT: 'preview' };
+		const { ctx } = memory();
 		const keep = { type: 'voice-transcribe-keep', on: true } as const;
+		expect(await transcribeMessage(ctx, env, 'storyteller', keep)).toBe(false);
+		const preview = { ...env, ENVIRONMENT: 'preview' };
 		expect(await transcribeMessage(ctx, preview, 'storyteller', keep)).toBe(true);
 	});
 
-	it("gives the models the players' names before the script's", async () => {
-		const { hints, say, reconcile } = captioning();
-		await say('storyteller', { type: 'voice-caption-words', words: ['Chef', 'Ann'] });
-		await say('ann', { type: 'voice-transcribe-me', on: true });
-		await say('bob', { type: 'voice-captions', on: true });
-		await reconcile();
-		expect(hints).toEqual([{ speaker: 'ann', words: ['Ann', 'Chef'] }]);
-	});
-
-	it('tells everyone who agreed, the same by night, never whose voice runs or who reads', async () => {
-		const { ctx, env, say, reconcile } = captioning();
-		await say('ann', { type: 'voice-transcribe-me', on: true });
-		await say('bob', { type: 'voice-captions', on: true });
-		await reconcile(setPhase(newVoiceState(), 'night'));
+	it('tells everyone who agreed, and each whether they did', async () => {
+		const { ctx } = memory();
+		const agree = { type: 'voice-transcribe-me', on: true } as const;
+		expect(await transcribeMessage(ctx, env, 'ann', agree)).toBe(true);
+		expect(await transcribeMessage(ctx, env, 'ann', agree)).toBe(false);
 		const got: Record<string, unknown>[] = [];
 		const ws = {
 			readyState: 1,
 			send: (text: string) => void got.push(JSON.parse(text))
 		} as unknown as WebSocket;
-		await tellTranscribing(ctx, env, [{ ws, speaker: 'cat' }]);
-		expect(got.find((m) => m.type === 'voice-transcribing')).toEqual({
-			type: 'voice-transcribing',
-			available: true,
-			reading: false,
-			kept: false,
-			me: false,
-			speakers: ['ann']
-		});
+		await tellTranscribing(ctx, env, [
+			{ ws, speaker: 'ann' },
+			{ ws, speaker: 'cat' }
+		]);
+		const told = { type: 'voice-transcribing', kept: false, speakers: ['ann'] };
+		expect(got.filter((m) => m.type === 'voice-transcribing')).toEqual([
+			{ ...told, me: true },
+			{ ...told, me: false }
+		]);
 	});
 });

@@ -22,23 +22,12 @@ describe('voice protocol: chat channels', () => {
 });
 
 describe('voice protocol: transcription', () => {
-	it("reads the game's names cleaned, from the Storyteller alone", () => {
-		const words = parseVoiceMessage({
-			type: 'voice-caption-words',
-			words: [' Imp ', 'Imp', 3, 'Chef']
-		});
-		expect(words).toEqual({ type: 'voice-caption-words', words: ['Imp', 'Chef'] });
-		expect(storytellerOnly(words!)).toBe(true);
-		expect(parseVoiceMessage({ type: 'voice-caption-words' })).toBeNull();
-	});
-
-	it('lets anyone read captions, and caption their own voice', () => {
-		for (const type of ['voice-captions', 'voice-transcribe-me']) {
-			const message = parseVoiceMessage({ type, on: true });
-			expect(message).toEqual({ type, on: true });
-			expect(storytellerOnly(message!)).toBe(false);
-			expect(parseVoiceMessage({ type, on: 'yes' })).toBeNull();
-		}
+	it('lets anyone have their own voice captioned', () => {
+		const type = 'voice-transcribe-me';
+		const message = parseVoiceMessage({ type, on: true });
+		expect(message).toEqual({ type, on: true });
+		expect(storytellerOnly(message!)).toBe(false);
+		expect(parseVoiceMessage({ type, on: 'yes' })).toBeNull();
 	});
 
 	it('lets anyone agree to be recorded, but only the Storyteller turn recording on', () => {
