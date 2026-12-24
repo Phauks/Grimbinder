@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScriptName } from '#lib/features/scripts/shown-script.ts';
 	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
@@ -710,7 +711,7 @@
 	/** What the grim cover shows: nothing from the grimoire (Trevor, 2026-10-26). */
 	const coverDetails = $derived<CoverDetails>({
 		logo: boardLogo || undefined,
-		name: game.script.meta?.name || undefined,
+		name: shownScriptName(game.script) || undefined,
 		hideTitle: !showTitle,
 		author: showTitle ? game.script.meta?.author : undefined,
 		storyteller: game.storytellerName?.trim() || undefined,
@@ -847,7 +848,7 @@
 		{#if lookNow.logoOpacity !== undefined}
 			<BoardLogo
 				src={boardLogo || undefined}
-				name={showTitle ? game.script.meta?.name : undefined}
+				name={showTitle ? shownScriptName(game.script) : undefined}
 				opacity={lookNow.logoOpacity}
 				height={sizing.sizingHeight > 0 ? `${Math.round(0.42 * sizing.sizingHeight)}px` : undefined}
 			/>

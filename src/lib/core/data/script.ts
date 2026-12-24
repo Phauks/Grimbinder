@@ -11,6 +11,8 @@
  * Format reference: https://wiki.bloodontheclocktower.com/Script_Tool links to the tool;
  * the JSON format itself is TPI's `script-schema.json` (botc-release).
  */
+import { scriptLanguages } from '#lib/core/workshop/languages/shown-words.ts';
+import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import type { GameData } from './game-data.ts';
 import { parseImageColour } from './image-colour.ts';
 import { findJinx } from './jinxes.ts';
@@ -70,6 +72,8 @@ export interface LoadedScript {
 	homebrewJinxes: Jinx[];
 	/** Ids the loader rewrote, original → id used ("fortune_teller" → "fortuneteller"). */
 	renamedIds: Record<string, CharacterId>;
+	/** Its words in other languages, kept beside its file and never in it (`scriptToJson`). */
+	languages?: ItemLanguages;
 }
 
 export interface ScriptLoadResult {
@@ -734,6 +738,8 @@ export function toScript(loaded: LoadedScript): Script {
 		)
 	};
 	if (loaded.homebrewJinxes.length > 0) script.jinxes = [...loaded.homebrewJinxes];
+	const languages = scriptLanguages(loaded.languages, loaded.homebrew);
+	if (languages) script.languages = languages;
 	return script;
 }
 
@@ -779,7 +785,8 @@ export function fromScript(
 			characters,
 			homebrew,
 			homebrewJinxes: [...(script.jinxes ?? [])],
-			renamedIds: {}
+			renamedIds: {},
+			...(script.languages ? { languages: script.languages } : {})
 		},
 		missing
 	};

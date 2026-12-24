@@ -7,6 +7,7 @@
  * link (`SharedGrimoire`) or players' own characters (`RoomRoles`). Phones ask (a name, a seat); the Storyteller approves, and only
  * then does the grimoire change, through its own commands.
  */
+import { readItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
@@ -294,6 +295,25 @@ export function isScript(value: unknown): value is Script {
 					(e.kind === 'custom' && typeof e.character === 'object' && e.character !== null))
 		)
 	);
+}
+
+/**
+ * A script as the room passes it on: its languages are read whole here, or left out when any
+ * part of them is wrong, so each device can show them as they come.
+ */
+export function relayedScript(script: Script): Script {
+	const { languages, ...rest } = script;
+	const read = readItemLanguages(languages);
+	return read ? { ...rest, languages: read } : rest;
+}
+
+/** A script the Storyteller's device sends: without its languages when they don't fit. */
+export function scriptToSend(script: Script): Script {
+	// Room for the message around it.
+	if (!script.languages || JSON.stringify(script).length < MAX_SCRIPT_BYTES - 1024) return script;
+	const rest = { ...script };
+	delete rest.languages;
+	return rest;
 }
 
 export function newRoom(hostKeyHash: string): RoomState {

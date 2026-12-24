@@ -26,6 +26,7 @@ import { seatPictures } from '#lib/core/sync/room-pictures.ts';
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
 import {
 	MAX_GRIMOIRE_BYTES,
+	scriptToSend,
 	type ClientMessage,
 	type CountOffView,
 	type NominationVote,
@@ -313,7 +314,7 @@ export class RoomHost {
 				}
 			});
 			$effect(() => {
-				const script = $state.snapshot(game.game.script) as Script;
+				const script = scriptToSend($state.snapshot(game.game.script) as Script);
 				if (JSON.stringify(script) === JSON.stringify(this.#script)) return;
 				this.#script = script;
 				this.#socket?.send({ type: 'script', script });

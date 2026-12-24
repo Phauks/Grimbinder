@@ -32,6 +32,7 @@ import {
 	sitWish,
 	MAX_GRIMOIRE_BYTES,
 	MAX_SCRIPT_BYTES,
+	relayedScript,
 	messageFits,
 	openScriptVote,
 	showScriptVoteTally,
@@ -531,7 +532,7 @@ export class Room extends DurableObject<RoomEnv> {
 				if (!isScript(message.script)) return;
 				const view: ScriptView = {
 					type: 'script',
-					script: message.script,
+					script: relayedScript(message.script),
 					file: await roomScriptFile(message.script)
 				};
 				await this.ctx.storage.put('script', view);
