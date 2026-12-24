@@ -146,7 +146,7 @@ export async function listingMessage(
 		[HOST_KEY]: profile?.username ?? '',
 		[HOST_ACCOUNT_KEY]: account
 	});
-	await liveGameIndex(env).list(code);
+	await liveGameIndex(env).list(code, account);
 	send(ws, { type: 'listing', listing: checked });
 	return true;
 }
