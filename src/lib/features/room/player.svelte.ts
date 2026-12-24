@@ -37,7 +37,7 @@ import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { mayLoad, trusted } from './room-needs.svelte.ts';
+import { mayLoad, trusted } from './room-answers.svelte.ts';
 import {
 	ownFilesOf,
 	scriptForPhone,

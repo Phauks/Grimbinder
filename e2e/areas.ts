@@ -347,6 +347,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'achievements.e2e.ts',
 			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
+			'character-icon.e2e.ts',
 			'helper.e2e.ts',
 			'character-lab.e2e.ts',
 			'deal-designer.e2e.ts',

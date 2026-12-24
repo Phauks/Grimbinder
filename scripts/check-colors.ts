@@ -22,7 +22,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const scanned = ['src'];
 // app.html's theme-color meta must be a literal colour (it is read before any CSS loads).
 // Moving backgrounds (M43) are pictures whose colours the Storyteller picks, not theme colours;
-// ready-made profile pictures are kept and sent as pictures. A flag's colours are the flag.
+// ready-made profile pictures are kept and sent as pictures. A flag's colours are the flag. An
+// icon's colour is saved with its character and looks the same on every device.
 const allowed = [
 	'src/lib/ui/themes/',
 	'src/lib/assets/',
@@ -31,7 +32,8 @@ const allowed = [
 	'src/lib/core/themes/',
 	'src/lib/core/nomination-clock/',
 	'src/lib/core/avatars/ready-made.ts',
-	'src/lib/core/profile/flag-art.ts'
+	'src/lib/core/profile/flag-art.ts',
+	'src/lib/core/data/image-colour.ts'
 ];
 // Token files define the shared mixes; board backgrounds, seat frames and laurels are pictures,
 // not theme colours.

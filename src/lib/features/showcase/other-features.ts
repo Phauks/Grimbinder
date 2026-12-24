@@ -263,6 +263,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/build-character' }
 			},
 			{
+				id: 'character-icon',
+				icon: 'appearance',
+				title: 'showcase.characterIcon',
+				line: 'showcase.characterIconLine',
+				target: { page: '/build-character' },
+				spot: '[data-testid="character-icon"]'
+			},
+			{
 				id: 'build-mode',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
