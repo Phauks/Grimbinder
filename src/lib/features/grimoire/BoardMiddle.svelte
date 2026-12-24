@@ -7,6 +7,7 @@
 	import OnTheBlock from '#lib/features/nomination-vote/OnTheBlock.svelte';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import type { BoardSizing } from './board-sizing.svelte.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 
 	/**
@@ -19,11 +20,11 @@
 		game: Game;
 		votes: NominationCount;
 		points: readonly SeatPoint[];
-		size: number;
-		board: { width: number; height: number };
+		sizing: Pick<BoardSizing, 'size' | 'board' | 'stats'>;
 	}
 
-	let { game, votes, points, size, board }: Props = $props();
+	let { game, votes, points, sizing }: Props = $props();
+	const { size, board, stats } = $derived(sizing);
 	/** Read before a vote opens, so its clock is there at once. */
 	const clock = $derived(nominationClocks.active);
 	const seats = $derived(
@@ -43,6 +44,7 @@
 	seats={game.seating.map((seatId) => ({ seatId }))}
 	{points}
 	{size}
+	{stats}
 	width={board.width}
 />
 

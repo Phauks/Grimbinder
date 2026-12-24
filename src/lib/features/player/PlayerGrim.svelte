@@ -480,7 +480,7 @@
 				/>
 			{/if}
 			<PlayerGrimMiddle
-				ring={{ seats, points: arrange.shown, size }}
+				ring={{ seats, points: arrange.shown, size, stats: stats.room }}
 				{board}
 				{nameOf}
 				{display}

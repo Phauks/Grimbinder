@@ -853,7 +853,7 @@
 				height={sizing.sizingHeight > 0 ? `${Math.round(0.42 * sizing.sizingHeight)}px` : undefined}
 			/>
 		{/if}
-		{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
+		{#if !watching}<BoardMiddle {game} {votes} points={shown} {sizing} />{/if}
 		<BoardSeats
 			{grimoire}
 			{shown}

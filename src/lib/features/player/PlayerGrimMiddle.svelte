@@ -14,6 +14,7 @@
 	import NightInfo from './NightInfo.svelte';
 	import type { NightPick } from './night-pick.svelte.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+	import type { StatsRoom } from '#lib/ui/seating/stats-room.ts';
 
 	/**
 	 * What the middle of the players' grim holds: the vote on a nomination while the
@@ -23,7 +24,12 @@
 	 * Public Town or a spectator only watches the vote.
 	 */
 	interface Props {
-		ring: { seats: readonly PublicSeat[]; points: readonly SeatPoint[]; size: number };
+		ring: {
+			seats: readonly PublicSeat[];
+			points: readonly SeatPoint[];
+			size: number;
+			stats: StatsRoom;
+		};
 		board: { width: number; height: number };
 		nameOf: (seat: PublicSeat) => string;
 		display: boolean;
@@ -67,7 +73,14 @@
 	const seats = $derived(ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s) })));
 </script>
 
-<OnTheBlock {block} seats={ring.seats} points={ring.points} size={ring.size} width={board.width} />
+<OnTheBlock
+	{block}
+	seats={ring.seats}
+	points={ring.points}
+	size={ring.size}
+	stats={ring.stats}
+	width={board.width}
+/>
 {#if vote}
 	<VoteOnBoard
 		{vote}

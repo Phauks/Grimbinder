@@ -3,10 +3,11 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+	import { reachBelow, type StatsRoom } from '#lib/ui/seating/stats-room.ts';
 
 	/**
 	 * Who is on the block, on their seat for as long as they are: a ring round the token and a
-	 * tag with their votes under its name (Trevor, 2026-12-24: it "disappears while votes are
+	 * tag with their votes under its name and stats (Trevor, 2026-12-24: it "disappears while votes are
 	 * being tallied"). It lies on the board and takes no taps.
 	 */
 	interface Props {
@@ -18,9 +19,13 @@
 		size: number;
 		/** The board's width in px: the tag keeps inside it. */
 		width: number;
+		/** What each seat's stats take under its name, in a game that keeps some. */
+		stats: StatsRoom;
 	}
-	let { block, seats, points, size, width }: Props = $props();
+	let { block, seats, points, size, width, stats }: Props = $props();
 	const point = $derived(block && points[seats.findIndex((s) => s.seatId === block.seatId)]);
+	/** How far the seat's stats reach under its token, in px. */
+	const below = $derived(Math.max(reachBelow(size, stats) - size / 2, 0));
 	let tag = $state(0);
 	const shift = $derived.by(() => {
 		if (!point) return 0;
@@ -45,7 +50,7 @@
 		data-testid="on-the-block"
 		data-seat={block.seatId}
 	>
-		<span class="tag" bind:clientWidth={tag} style:--shift="{shift}px"
+		<span class="tag" bind:clientWidth={tag} style:--shift="{shift}px" style:--below="{below}px"
 			>{t('nomination-vote.log.result.on-the-block')}<CountBadge count={block.votes} /></span
 		>
 	</span>
@@ -70,7 +75,7 @@
 	}
 	.tag {
 		position: absolute;
-		inset-block-start: calc(100% + 0.4 * var(--u));
+		inset-block-start: calc(100% + var(--below) + 0.4 * var(--u));
 		inset-inline-start: calc(50% + var(--shift));
 		translate: -50% 0;
 		display: flex;
