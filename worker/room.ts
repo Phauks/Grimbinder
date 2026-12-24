@@ -231,8 +231,10 @@ export class Room extends DurableObject<RoomEnv> {
 	/** An account deleted, or a recording an admin took down: this room records and streams no more of it. */
 	async recordTakenDown(what: TakenDown): Promise<void> {
 		const room = await this.load();
-		if (room && 'account' in what) await stream.accountGone(this.parts, room, what.account);
-		if (room) await voice.recordTakenDown(this.parts, room, what);
+		if (!room) return;
+		const cut = 'account' in what ? stream.accountGone(this.parts, room, what.account) : undefined;
+		// The recording stops even when the stream's side fails.
+		await Promise.resolve(cut).finally(() => voice.recordTakenDown(this.parts, room, what));
 	}
 
 	/** What Public games shows of this room (also its ping); undefined unless listed. */

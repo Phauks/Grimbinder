@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { runInDurableObject } from 'cloudflare:test';
+import { describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
+import { newRecordState } from '../src/lib/core/record/record-rules.ts';
 import { newKey, openRoom, RoomPhone, signedIn, testEnv, Device } from './testing/client.ts';
 
 /** A link's secret and its hash, as the streamer's device makes them. */
@@ -173,6 +175,30 @@ describe('a game streamed through its page', () => {
 		else await object.byAdmin({ suspended: account.id });
 		await page.until(() => page.closed, 'the stream ending');
 		await bob.until(() => status(bob) && !status(bob)?.live, 'everyone hearing it');
+	});
+
+	it('stops the recording of a deleted account though the stream fails', async () => {
+		const { code } = await game();
+		const object = testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code));
+		await runInDurableObject(object, async (room, { storage }) => {
+			// Only a test build records, so this room is made one.
+			const { parts } = room as unknown as { parts: { env: object } };
+			const RECORDINGS = { put: () => Promise.resolve() };
+			parts.env = { ...parts.env, ENVIRONMENT: 'preview', ROOM_TRANSCRIBERS: {}, RECORDINGS };
+			const recording = { id: 'f'.repeat(64), startedAt: 1, owner: 'gone' };
+			await storage.put('voice-record', { ...newRecordState(), on: true, recording });
+			const get = storage.get.bind(storage) as (key: string) => Promise<unknown>;
+			const failing = vi
+				.spyOn(storage, 'get')
+				.mockImplementation(((key: string) =>
+					key === 'voice-stream-accounts'
+						? Promise.reject(new Error('the stream failed'))
+						: get(key)) as never);
+			await expect(room.recordTakenDown({ account: 'gone' })).rejects.toThrow('the stream failed');
+			failing.mockRestore();
+			const after = await storage.get<{ recording?: unknown }>('voice-record');
+			expect(after?.recording).toBeUndefined();
+		});
 	});
 
 	it('names the streamer on the join screen, before anyone joins', async () => {

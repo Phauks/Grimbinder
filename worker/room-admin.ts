@@ -92,10 +92,10 @@ export async function actOnRoom(
 	} else {
 		const sockets = accountSockets(ctx, act.suspended);
 		await endCallOf(host, room, sockets);
-		await accountGone(host, room, act.suspended);
 		if (sockets.some((ws) => isHost(ws) && socketAccount(ctx, ws) === act.suspended)) {
 			await endListing(host);
 		}
+		await accountGone(host, room, act.suspended);
 	}
 	return { ...(account && { account }) };
 }
