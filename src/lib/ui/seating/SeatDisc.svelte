@@ -3,6 +3,8 @@
 	import { FACE_RADIUS, type Frame } from '#lib/core/frames/index.ts';
 	import DeadBadge from './DeadBadge.svelte';
 	import FrameDrawing from './FrameDrawing.svelte';
+	import SeatStats from './SeatStats.svelte';
+	import type { ShownStat } from './stats-room.ts';
 	import AvatarFace from './AvatarFace.svelte';
 	import type { AvatarId } from '#lib/core/avatars/index.ts';
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
@@ -76,6 +78,10 @@
 		 * camera can sit at its edge rather than hide a token.
 		 */
 		camera?: Snippet<[covers: boolean]>;
+		/** The player's stats, drawn under the name (a game that keeps some). */
+		stats?: readonly ShownStat[];
+		/** Pressing the stats changes them, so they take a finger's room. */
+		pressStats?: boolean;
 		/** The caller shows the name itself, under the token (SeatRing), so none is drawn on it. */
 		nameBelow?: boolean;
 	}
@@ -100,6 +106,8 @@
 		from = false,
 		growIn = true,
 		camera,
+		stats = [],
+		pressStats = false,
 		nameBelow = false
 	}: Props = $props();
 
@@ -156,6 +164,7 @@
 		<!-- Over the face, not in it, so the face's own size never moves the name. -->
 		<!-- One name badge for every seat, named or empty (Trevor, 2026-10-19). -->
 		{#if name.trim() && !nameBelow}<PlayerNameMark {name} {flags} />{/if}
+		<SeatStats {stats} press={pressStats} />
 		{#if dead}<DeadBadge {vote} usedLook={usedVote} testid="dead-mark" />{/if}
 		{#if marks}{@render marks()}{/if}
 		{#if notInPlay}<span class="not-in-play" data-testid="not-in-play">{notInPlay}</span>{/if}

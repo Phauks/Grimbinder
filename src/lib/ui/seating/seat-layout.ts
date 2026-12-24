@@ -19,6 +19,7 @@ import {
 	spotSeat,
 	type RoomMap
 } from './room-map.ts';
+import { reachBelow, tokenShare, type StatsRoom } from './stats-room.ts';
 
 export type SeatShape = 'oval' | 'circle';
 
@@ -240,14 +241,17 @@ export function sharedSeats(
 	preferences: { tokenAppearance: { tokenScale: number } },
 	/** The controls in the board's top right, which the ring keeps clear of (clearOfCorner). */
 	corner?: { w: number; h: number },
+	stats?: StatsRoom,
 	unit = 16
 ): { size: number; points: SeatPoint[] } {
 	const seatIds = seats.map((s) => s.seatId);
 	const scale = preferences.tokenAppearance.tokenScale;
 	const box = aspect && fit ? fitAspect(board, aspect) : board;
-	const size = seatTokenSize(seatIds, layout, box, scale);
+	const size = seatTokenSize(seatIds, layout, box, scale, stats);
+	const edge = size / 2 + unit;
+	const below = Math.max(edge, reachBelow(size, stats) + unit);
 	const onBoard = (l: SeatLayout) =>
-		centredIn(keepInside(seatPoints(seatIds, l, box, aspect), box, size / 2 + unit), box, board);
+		centredIn(keepInside(seatPoints(seatIds, l, box, aspect), box, edge, edge, below), box, board);
 	const points = onBoard(layout);
 	if (!corner) return { size, points };
 	const ring = onBoard(ringOnly(layout));
@@ -258,22 +262,24 @@ export function sharedSeats(
 /**
  * Points pulled in so that something `margin` px from its centre to its edge stays on the
  * board: on a narrow phone the ring would otherwise put tokens past the screen edge. `across`
- * is the margin at the sides, where it is more.
+ * is the margin at the sides, where it is more, and `below` the one at the foot (a player's stats
+ * hang under their token).
  */
 export function keepInside(
 	points: readonly SeatPoint[],
 	board: BoardSize,
 	margin: number,
-	across = margin
+	across = margin,
+	below = margin
 ): SeatPoint[] {
-	const clamp = (v: number, size: number, keep: number) => {
+	const clamp = (v: number, size: number, keep: number, end = keep) => {
 		if (size <= 0) return v;
 		const m = Math.min(50, (keep / size) * 100);
-		return Math.min(100 - m, Math.max(m, v));
+		return Math.min(100 - Math.min(50, (end / size) * 100), Math.max(m, v));
 	};
 	return points.map((p) => ({
 		x: clamp(p.x, board.width, across),
-		y: clamp(p.y, board.height, margin)
+		y: clamp(p.y, board.height, margin, below)
 	}));
 }
 
@@ -319,7 +325,9 @@ export function seatTokenSize(
 	layout: SeatLayout,
 	board: BoardSize,
 	/** The user's token size setting: grows or shrinks tokens, but never past the spacing. */
-	scale = 1
+	scale = 1,
+	/** The players' stats under the names, which need room between neighbours too. */
+	stats?: StatsRoom
 ): number {
 	const { width, height } = board;
 	if (width <= 0 || height <= 0) return 56;
@@ -331,7 +339,7 @@ export function seatTokenSize(
 	// room for the name under each token.
 	const h = ((a - b) / (a + b)) ** 2;
 	const perimeter = Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
-	const bySpacing = (perimeter / Math.max(total, 1)) * 0.72;
+	const bySpacing = (perimeter / Math.max(total, 1)) * tokenShare(stats);
 	const byBoard = Math.min(width, height) * 0.2;
 	const fit = Math.max(44, Math.min(96, bySpacing, byBoard));
 	return Math.round(Math.max(44, Math.min(fit * scale, Math.max(fit, bySpacing))));

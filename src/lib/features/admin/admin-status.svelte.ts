@@ -58,6 +58,9 @@ export const adminStatus = {
 	get reportCount(): number {
 		return status?.safetyReports ?? 0;
 	},
+	get hiddenPosts(): number {
+		return status?.hiddenPosts ?? 0;
+	},
 	/** Asks again now; throws when there is no answer. */
 	refresh: load
 };

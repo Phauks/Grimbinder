@@ -1,4 +1,5 @@
 import { sharedSeats, type SeatLayout, type SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+import type { StatsRoom } from '#lib/ui/seating/stats-room.ts';
 import { reminderChip } from './player-reminders.ts';
 
 /** The tray's height over its tokens, as the board's bank (GrimoireBoard `--tray-h`), in px. */
@@ -26,7 +27,8 @@ export function ringAboveTray(
 		aspect,
 		fit,
 		tools,
-		tray
+		tray,
+		stats
 	}: {
 		seats: readonly { seatId: string }[];
 		layout: SeatLayout;
@@ -35,12 +37,14 @@ export function ringAboveTray(
 		fit: boolean;
 		tools: { w: number; h: number } | undefined;
 		tray: boolean;
+		/** The players' stats this grim shows under the names. */
+		stats?: StatsRoom;
 	},
 	preferences: { tokenAppearance: { tokenScale: number; reminderScale: number } }
 ) {
 	const scale = preferences.tokenAppearance.reminderScale;
 	const chip = reminderChip(
-		sharedSeats(seats, layout, board, aspect, fit, preferences).size,
+		sharedSeats(seats, layout, board, aspect, fit, preferences, undefined, stats).size,
 		scale
 	);
 	const trayH = chip + TRAY_EXTRA;
@@ -53,7 +57,8 @@ export function ringAboveTray(
 		aspect,
 		fit,
 		preferences,
-		tools
+		tools,
+		stats
 	);
 	const points: SeatPoint[] =
 		board.height > 0 && foot > 0

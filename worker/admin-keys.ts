@@ -68,7 +68,7 @@ function openGame({ preview, active, phones, storyteller, phase, ended, games, o
 	};
 }
 
-/** A played game without its room's code, which its id may hold. */
+/** A played game without its room's code. */
 const playedGame = (game: LedgerGame) => ({
 	site: game.site,
 	started: game.started,

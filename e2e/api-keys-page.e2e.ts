@@ -97,7 +97,7 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 test('an admin makes an admin key apart from other keys, and the admin log has it', async ({
 	page
 }, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 14));
+	await signIn(page, listedAdmin(testInfo, 18));
 	await page.goto('/account/api-keys');
 	await page.getByRole('button', { name: 'New admin key' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'New admin key' });
