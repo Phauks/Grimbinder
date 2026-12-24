@@ -69,6 +69,17 @@ export function guessesOf(guesses: Guesses, seatId: string): readonly CharacterI
 	return guesses[seatId] ?? [];
 }
 
+/** Every character guessed on some seat, and each the town was told of, once each. */
+export function namedCharacters(
+	guesses: Guesses,
+	seats: readonly { traveller?: CharacterId }[]
+): CharacterId[] {
+	const guessed = Object.values(guesses)
+		.flat()
+		.filter((id) => !genericGuess(id));
+	return [...new Set([...guessed, ...seats.flatMap((seat) => seat.traveller ?? [])])];
+}
+
 /**
  * The characters a seat is guessed as, newest first: its guesses without a type or team
  * alone, so the Notes tab names every one (Trevor, 2026-10-27: "it only notes

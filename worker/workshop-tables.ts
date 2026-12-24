@@ -25,7 +25,9 @@ const ADDED: Readonly<Record<string, readonly (readonly [name: string, type: str
 		['beta_code', 'TEXT'],
 		['code_uses', 'INTEGER NOT NULL DEFAULT 0'],
 		// Whether AI was used (Trevor, 2026-12-22, workshop-ai.ts); unknown for those before it.
-		['ai', 'TEXT']
+		['ai', 'TEXT'],
+		// The languages it is in (Trevor, 2026-12-23); unknown for those before it.
+		['languages', 'TEXT']
 	],
 	version: [
 		// Each version's tests file (M100, 2026-12-18).
@@ -66,6 +68,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			needs TEXT NOT NULL,
 			facets TEXT NOT NULL DEFAULT '{}',
 			ai TEXT,
+			languages TEXT,
 			hidden INTEGER NOT NULL DEFAULT 0
 		);
 		CREATE INDEX IF NOT EXISTS item_author ON item (author);

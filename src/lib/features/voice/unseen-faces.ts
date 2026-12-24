@@ -9,6 +9,10 @@ const UNSEEN_MS = 600;
 
 export class UnseenFaces {
 	#away = false;
+	/** Whose face the small call window shows, over the other tabs (float/call-float.svelte.ts). */
+	#floating: string | undefined;
+	/** That window opens by itself once this tab is left. */
+	#opening = false;
 	#offScreen: string[] = [];
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#said = '';
@@ -32,8 +36,17 @@ export class UnseenFaces {
 	away(away: boolean): void {
 		if (this.#away === away) return;
 		this.#away = away;
-		// Away at once; back after a moment, so a quick look elsewhere doesn't churn.
-		this.#update(away ? 0 : UNSEEN_MS);
+		// Away at once, unless the small window is about to show someone; back after a moment, so a
+		// quick look elsewhere doesn't churn.
+		this.#update(away && !this.#opening ? 0 : UNSEEN_MS);
+	}
+
+	/** The small call window shows `speaker` now, or nobody; it is `opening` when this tab is left. */
+	floating(speaker: string | undefined, opening: boolean): void {
+		this.#opening = opening;
+		if (this.#floating === speaker) return;
+		this.#floating = speaker;
+		this.#update(0);
 	}
 
 	/** `speaker`'s face scrolled into view here, or out of it. */
@@ -53,14 +66,18 @@ export class UnseenFaces {
 		clearTimeout(this.#timer);
 		this.#timer = setTimeout(() => {
 			if (!this.#inCall()) return;
-			const message: VoiceClientMessage =
-				this.#away || !this.#cameras
-					? { type: 'voice-unseen', all: true }
-					: { type: 'voice-unseen', speakers: [...this.#offScreen].sort() };
+			const message = this.#unseen();
 			const said = JSON.stringify(message);
 			if (said === this.#said) return;
 			this.#said = said;
 			this.#tell(message);
 		}, after);
+	}
+
+	#unseen(): VoiceClientMessage {
+		const but = this.#floating;
+		if (!this.#cameras) return { type: 'voice-unseen', all: true };
+		if (this.#away) return { type: 'voice-unseen', all: true, ...(but && { but }) };
+		return { type: 'voice-unseen', speakers: this.#offScreen.filter((id) => id !== but).sort() };
 	}
 }

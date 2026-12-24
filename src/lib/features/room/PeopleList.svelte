@@ -21,7 +21,6 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
-	import HandMark from '#lib/features/voice/HandMark.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -81,7 +80,6 @@
 					picture={person.picture}
 				/>
 				<span class="who"><PlayerBadge name={person.name} /></span>
-				<HandMark who={person.id} />
 				{#if person.role}<span class="role">{person.role}</span>{/if}
 				{#if person.id === me}
 					{#if onRename}<IconButton
@@ -93,16 +91,6 @@
 					<Menu
 						label={t('room.lobby.more', { name: person.name })}
 						items={[
-							...(call?.hands.includes(person.id)
-								? [
-										{
-											value: 'lower-hand',
-											icon: 'callHand' as const,
-											label: t('voice.hand.lowerTheirs'),
-											onSelect: () => call.lowerHand(person.id)
-										}
-									]
-								: []),
 							...(more?.(person) ?? []),
 							{
 								value: 'mute',

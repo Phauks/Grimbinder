@@ -12,10 +12,17 @@
 		type WorkshopTag
 	} from '#lib/core/workshop/workshop.ts';
 	import { aiUse, answeredParts, type AiPart, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
+	import {
+		currentLanguages,
+		DEFAULT_LANGUAGE,
+		progress
+	} from '#lib/core/workshop/languages/item-languages.ts';
+	import { itemTexts } from '#lib/core/workshop/languages/item-texts.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { languageName } from '#lib/i18n/language-name.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -29,6 +36,7 @@
 	import AiUseField from './AiUseField.svelte';
 	import NeedsUsername from './NeedsUsername.svelte';
 	import type { PublishTests } from './publish-tests.ts';
+	import { itemLanguages } from './workshop-downloads.svelte.ts';
 	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
 	import { loadMine, myItems, publishedItem, publishItem } from './workshop-publish.svelte.ts';
 
@@ -133,6 +141,27 @@
 	);
 	const was = $derived(earlier ? myItems.newest(earlier) : 0);
 
+	/**
+	 * What goes up of its Languages page (Trevor, 2026-12-23): the words that translate the item
+	 * as it is now, so a description changed here leaves its translations behind.
+	 */
+	const texts = $derived(itemTexts(kind, { name: title.trim(), about: description.trim(), file }));
+	const languages = $derived(
+		currentLanguages(itemLanguages.get(itemKey) ?? { original: DEFAULT_LANGUAGE, words: {} }, texts)
+	);
+	const inLanguages = $derived(
+		intl.list([
+			languageName(languages.original),
+			...Object.entries(languages.words).map(([language, words]) => {
+				const { checked, total } = progress(words, texts);
+				return t('languages.listed', {
+					language: languageName(language),
+					progress: t('languages.checkedOf', { checked, total })
+				});
+			})
+		])
+	);
+
 	const signedIn = $derived(account.status === 'signed-in');
 	const named = $derived(Boolean(account.user?.username));
 	const ai = $derived(answeredParts(use, made));
@@ -182,6 +211,7 @@
 					...(earlier && beta ? { beta } : {}),
 					needs,
 					file: signedFile(file),
+					languages,
 					...(checked?.state === 'sent' ? { tests: checked.tests } : {})
 				},
 				earlier ? undefined : as
@@ -258,6 +288,10 @@
 			rows={2}
 			maxlength={MAX_NOTES}
 		/>
+		<dl class="fact" data-testid="publish-languages">
+			<dt>{t('languages.title')}</dt>
+			<dd>{inLanguages}</dd>
+		</dl>
 		{#if hasTests}
 			<!-- How its own tests did; a failing one never stops a publish (M100). -->
 			<dl class="fact" data-testid="publish-tests">
