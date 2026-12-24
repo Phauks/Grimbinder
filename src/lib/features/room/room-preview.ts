@@ -7,6 +7,7 @@ import { authorLogo, editionLogo, OFFICIAL_EDITIONS } from '#lib/core/data/index
 import type { RoomPreview } from '#lib/core/sync/room.ts';
 import { REMOVED_PROBE_HEADER } from '#lib/core/sync/room-removed.ts';
 import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 
 export interface GamePreview {
@@ -20,6 +21,8 @@ export interface GamePreview {
 	removed?: boolean;
 	/** A game in Public games with rules to accept before joining (core/join-rules). */
 	joinRules?: { name: string; rules: JoinRules };
+	/** Whoever streams the game live; empty when they gave no name. */
+	streamedBy?: string;
 }
 
 /** `undefined` when no open room has the code. Throws when the Worker can't be reached. */
@@ -51,5 +54,10 @@ export function toGamePreview(preview: RoomPreview): GamePreview | undefined {
 	}
 	if (preview.removed) game.removed = true;
 	if (preview.joinRules) game.joinRules = preview.joinRules;
+	if (preview.streamedBy !== undefined) game.streamedBy = preview.streamedBy;
 	return game;
 }
+
+/** Who streams the game live, as the screens before joining say it. */
+export const streamedText = (name: string): string =>
+	name ? t('stream.by', { name }) : t('stream.byNobody');

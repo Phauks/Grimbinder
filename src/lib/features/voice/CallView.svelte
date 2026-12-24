@@ -6,6 +6,8 @@
 	import CallSwitch from './CallSwitch.svelte';
 	import type { NightTalk } from './night-talk.ts';
 	import OwnRecordSwitches from './recording/OwnRecordSwitches.svelte';
+	import OwnStreamSwitches from './streaming/OwnStreamSwitches.svelte';
+	import StreamThis from './streaming/StreamThis.svelte';
 	import {
 		CAMERA_VIEWS,
 		FACE_SHAPES,
@@ -64,7 +66,9 @@
 					if (gameCall) gameCall.setupOpen = true;
 				}}>{t(trouble ? 'voice.setup.openTrouble' : 'voice.setup.open')}</Button
 			>
+			{#if call?.stream}<StreamThis {call} />{/if}
 			<OwnRecordSwitches {call} withRecordings />
+			{#if call?.stream}<OwnStreamSwitches {call} />{/if}
 			<ChoiceGroup
 				label={t('voice.call.where')}
 				layout="joined"

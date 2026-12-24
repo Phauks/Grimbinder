@@ -31,6 +31,7 @@ import {
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
+import type { StreamClientMessage, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
@@ -188,6 +189,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly captions: CallCaptions;
 	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
 	recording = $state(noRecording());
+	/** The game's live stream; none on a server that can't. */
+	stream = $state.raw<StreamStatus>();
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
 	/**
@@ -253,13 +256,17 @@ export class VoiceCall extends CallChat implements KeptCall {
 		});
 	}
 
-	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
 	/** CallChat: a chat message goes to the room on the call's socket. */
 	protected sendChat(message: VoiceClientMessage): void {
 		this.#send(message);
 	}
 
-	#send(message: VoiceClientMessage | ModerationClientMessage): void {
+	/** This person's own choice about the stream: from who they are in the call, not the room's host. */
+	streamOwn(message: StreamClientMessage): void {
+		this.#send(message);
+	}
+
+	#send(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
 	}
 
@@ -276,7 +283,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	);
 
 	/** Storyteller and player controls that change the voice room, sent as they are. */
-	control(message: VoiceClientMessage | ModerationClientMessage): void {
+	control(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): void {
 		this.#switches.send(message as unknown as ClientMessage);
 	}
 
@@ -663,7 +670,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	}
 
 	#receive(raw: ServerMessage): void {
-		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage;
+		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage | StreamStatus;
 		if (this.chatMessage(message)) return;
 		switch (message.type) {
 			case 'voice-moderation':
@@ -773,6 +780,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			case 'voice-recording':
 				this.recording = heardRecording(message);
+				return;
+			case 'stream-status':
+				this.stream = message;
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;

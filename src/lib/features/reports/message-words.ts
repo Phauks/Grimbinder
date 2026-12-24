@@ -17,5 +17,9 @@ export const MESSAGE_WORDS = {
 	recording: {
 		delete: 'reports.recordingDelete',
 		ask: 'reports.recordingDeleteTitle'
+	},
+	stream: {
+		delete: 'stream.end',
+		ask: 'reports.streamEndTitle'
 	}
 } as const satisfies Record<string, Record<string, MessageKey>>;

@@ -17,7 +17,8 @@
 	 * not the other, ex) charades, audio only games"). The call is on while either is; both off
 	 * ends it for everyone. Typed chat is a third switch (Trevor, 2026-12-17: "even if voice and
 	 * video is on, having chat on is still a storyteller decision"), and works with both off.
-	 * Record is a fourth: each person still says yes for themselves (RecordYou).
+	 * Record is a fourth and Streaming a fifth: each person still says yes for themselves
+	 * (RecordYou, StreamedYou).
 	 * Then who can talk in each part of a nomination (WhoCanTalk); everyone by default. Last,
 	 * what players may do at night (NightSwitches).
 	 *
@@ -97,6 +98,13 @@
 		disabled={off || !call?.recording.available}
 		onChange={(on) => call?.control({ type: 'voice-record', on })}
 	/>
+	<!-- Streaming a game (plan M175): only on a server that can, which test builds alone are. -->
+	{#if call?.stream}<Toggle
+			label={t('stream.switch')}
+			checked={call.stream.on}
+			disabled={off}
+			onChange={(on) => call?.control({ type: 'stream-allow', on })}
+		/>{/if}
 	<span class="place"
 		><Button
 			variant="quiet"

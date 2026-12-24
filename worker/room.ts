@@ -115,7 +115,6 @@ import {
 	type SeatTarget
 } from './room-accounts.ts';
 import type { FriendBook } from './friends/book.ts';
-import type { AccountEnv } from './account/objects.ts';
 import { recordGame } from './friends/routes.ts';
 import type { DataBinding } from './shared-data.ts';
 import {
@@ -129,8 +128,10 @@ import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
 import { dropNightGrimoires, giveNightInfo, sendNightGrimoire } from './room-night-grimoire.ts';
 import * as voice from './room-voice.ts';
+import { pageHello, pageMessage, streamMessage, tellPagesNow } from './room-stream-messages.ts';
+import { streamForReport, type ReportedStream } from './stream-report.ts';
 import type { TakenDown } from './room-record.ts';
-import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
+import { noteOrigin } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
@@ -138,7 +139,7 @@ import { reportedRoom, roomLiveGame } from './room-admin.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
-export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
+export interface RoomEnv extends PushEnv, RoomLedgerEnv, voice.VoiceEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
@@ -245,6 +246,12 @@ export class Room extends DurableObject<RoomEnv> {
 		return roomLiveGame(this.ctx, await this.load(), code, ROOM_IDLE_MS, opened);
 	}
 
+	/** The stream of this game, for someone's report; with `end`, an admin ends that one. */
+	async reportedStream(end?: string): Promise<ReportedStream | undefined> {
+		const room = await this.load();
+		return room && streamForReport(this.parts, room, end);
+	}
+
 	/** A finished game to the admins' history, after this message is answered. */
 	private sendToHistory(game: LedgerGame | undefined): void {
 		if (game) this.ctx.waitUntil(sendFinished(this.env, game));
@@ -348,6 +355,7 @@ export class Room extends DurableObject<RoomEnv> {
 				} satisfies Attachment);
 				return;
 			}
+			if (message.role === 'stream') return pageHello(this.parts, ws, room, hash);
 			if (message.role === 'town') return welcomeTown(this.ctx, ws, room, hash, message.shape);
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
@@ -385,7 +393,10 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
+		if (who?.role === 'stream') return pageMessage(this.parts, ws, who.page, JSON.parse(raw), room);
 		if (!who) return;
+		if (message.type.startsWith('stream-'))
+			return streamMessage(this.parts, ws, who, JSON.parse(raw), room);
 		if (message.type.startsWith('voice-'))
 			return voice.voiceMessage(this.parts, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host')
@@ -762,13 +773,14 @@ export class Room extends DurableObject<RoomEnv> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
 		voice.followVoiceRoster(this.parts, room);
+		tellPagesNow(this.parts, room);
 		this.followPro();
 		const present = presentMembers(this.ctx);
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));
 		for (const socket of this.ctx.getWebSockets()) {
 			const who = socket.deserializeAttachment() as Attachment | null;
-			if (!who || who.role === 'claim') continue;
+			if (!who || who.role === 'claim' || who.role === 'stream') continue;
 			sendText(
 				socket,
 				who.role === 'host'

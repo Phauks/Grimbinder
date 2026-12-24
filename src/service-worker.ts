@@ -547,7 +547,7 @@ sw.addEventListener('push', (event) => {
 			when
 		);
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showNews(title, {
 				body,
 				tag: `scheduled-${message.notice}:${message.id}`,
 				icon: BRAND.icons.small,

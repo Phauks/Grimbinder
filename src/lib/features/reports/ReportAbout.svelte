@@ -64,7 +64,11 @@
 {#if report.message}
 	{@const { text, deleted, about: kind = 'message' } = report.message}
 	<div class="message" data-testid="report-message">
-		<blockquote>{deleted ? t('reports.messageDeleted', { text }) : text}</blockquote>
+		<blockquote>
+			{deleted
+				? t(kind === 'stream' ? 'reports.streamEnded' : 'reports.messageDeleted', { text })
+				: text}
+		</blockquote>
 		<DeleteButton
 			label={t(MESSAGE_WORDS[kind].delete)}
 			disabled={deleted}

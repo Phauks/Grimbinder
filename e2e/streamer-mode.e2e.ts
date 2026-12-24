@@ -113,15 +113,14 @@ test.describe('notifications', () => {
 			registration.showNotification = async (title, options) =>
 				void shown.push(`${title}: ${options?.body}`);
 		});
+		const send = (message: object) =>
+			worker.evaluate((data) => {
+				const Push = (self as unknown as { PushEvent: new (type: string, init: object) => Event })
+					.PushEvent;
+				self.dispatchEvent(new Push('push', { data }));
+			}, JSON.stringify(message));
 		const push = (chat: string) =>
-			worker.evaluate(
-				(data) => {
-					const Push = (self as unknown as { PushEvent: new (type: string, init: object) => Event })
-						.PushEvent;
-					self.dispatchEvent(new Push('push', { data }));
-				},
-				JSON.stringify({ type: 'account-message', from: 'Bob', name: 'Friday game', chat })
-			);
+			send({ type: 'account-message', from: 'Bob', name: 'Friday game', chat });
 		const notes = () => worker.evaluate(() => (self as unknown as { shown: string[] }).shown);
 
 		await push('one');
@@ -133,5 +132,16 @@ test.describe('notifications', () => {
 		const said = (await notes()).find((note) => !note.startsWith('Friday game'));
 		expect(said).toMatch(/: Something new\. Open the app to see it\.$/);
 		expect(said).not.toContain('Bob');
+
+		// A scheduled game's reminder is another kind of notification, and names the game.
+		await send({
+			type: 'scheduled-notice',
+			notice: 'soon',
+			id: 'abcdefghij',
+			name: 'Saturday game',
+			at: Date.now()
+		});
+		await expect.poll(async () => (await notes()).length).toBe(3);
+		expect((await notes()).at(-1)).toBe(said);
 	});
 });

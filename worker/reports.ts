@@ -22,6 +22,7 @@ import { emailSender, reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
+import { endReportedStream, reportedStream } from './stream-report.ts';
 import { reportedRecording, takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportAbout, type AboutEnv } from './report-about.ts';
 import {
@@ -155,6 +156,10 @@ export async function handleReports(
 			const { chat, line } = draft.message;
 			const started = await reportedRecording(env.RECORDINGS, line);
 			if (started) message = { chat, line, text: started };
+		} else if (draft.message && reportedThing(draft.message) === 'stream') {
+			// A live stream, by its room: what the admins see is that and when it started.
+			const stream = await reportedStream(env, draft.message.line);
+			if (stream) message = { chat: draft.message.chat, ...stream };
 		} else if (draft.message && sender && env.DATA) {
 			const { chat, line } = draft.message;
 			const words = await env.DATA.messageSeenBy(sender.userId, chat, line).catch(() => null);
@@ -223,6 +228,12 @@ export async function handleReports(
 		if (message && reportedThing(message) === 'recording') {
 			if (!(await takeDownRecording(env, message.line)))
 				return text('Recordings are kept only on test builds', 503);
+			await box.messageDeleted(messageId);
+			return new Response(null, { status: 204, headers: noStore });
+		}
+		if (message && reportedThing(message) === 'stream') {
+			if (!(await endReportedStream(env, message.line)))
+				return text('That stream is over, or on another site', 503);
 			await box.messageDeleted(messageId);
 			return new Response(null, { status: 204, headers: noStore });
 		}

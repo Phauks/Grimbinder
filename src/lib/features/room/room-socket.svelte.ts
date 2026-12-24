@@ -123,8 +123,8 @@ export class RoomSocket {
 				this.status = 'open';
 			}
 			if (message.type === 'admin-watching') setAdminWatching(this, this.#code, message.on);
-			// The room's own protocol doesn't list the call's messages.
-			if ((message.type as string).startsWith('voice-')) this.#voice?.receive(message);
+			// The room's own protocol doesn't list the call's messages, nor its stream's.
+			if (/^(voice|stream)-/.test(message.type)) this.#voice?.receive(message);
 			else this.#onMessage(message);
 		};
 		ws.onclose = () => {

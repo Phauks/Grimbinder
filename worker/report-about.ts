@@ -9,6 +9,7 @@ import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.t
 import {
 	CHANNEL_NAME_LINE,
 	RECORDING_CHAT,
+	STREAM_CHAT,
 	type MessageRef,
 	type ReportTarget
 } from '../src/lib/features/reports/reports-protocol.ts';
@@ -20,6 +21,7 @@ import { friendGroup } from './friends/groups.ts';
 import type { FriendsEnv } from './friends/routes.ts';
 
 import type { StoredAbout } from './report-box.ts';
+import { codeOf } from './stream-report.ts';
 import { workshop, type WorkshopEnv } from './workshop-api.ts';
 
 export type AboutEnv = FriendsEnv & WorkshopEnv;
@@ -63,9 +65,21 @@ async function item(env: AboutEnv, id: string): Found {
 	return page && { kind: 'item', id, name: page.item.name };
 }
 
-async function message(env: AboutEnv, { chat, line }: MessageRef): Found {
+/** Whoever streams the game, for someone signed in to it; else the game alone. */
+async function streamer(env: AboutEnv, line: string, sender: string | undefined): Found {
+	const code = codeOf(line);
+	const stream = await env.ROOMS.get(env.ROOMS.idFromName(code)).reportedStream();
+	return stream && game(env, { kind: 'game', id: code, person: stream.by }, sender);
+}
+
+async function message(
+	env: AboutEnv,
+	{ chat, line }: MessageRef,
+	sender: string | undefined
+): Found {
 	// Nobody's words alone: everyone in a call is in its recording.
 	if (chat === RECORDING_CHAT) return undefined;
+	if (chat === STREAM_CHAT) return streamer(env, line, sender);
 	// A group's owner names its channels.
 	const code = groupOfChat(chat);
 	if (line === CHANNEL_NAME_LINE) return code ? group(env, code) : undefined;
@@ -84,7 +98,7 @@ export async function reportAbout(
 	sender: string | undefined
 ): Found {
 	try {
-		if (reported) return await message(env, reported);
+		if (reported) return await message(env, reported, sender);
 		if (!target) return undefined;
 		if (target.kind === 'account') return await account(env, target.id);
 		if (target.kind === 'group') return await group(env, target.id);

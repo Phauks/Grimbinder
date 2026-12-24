@@ -140,11 +140,18 @@ export interface ReportSubject {
  */
 export const RECORDING_CHAT = 'recording';
 
+/**
+ * What a live stream of a game has for its chat in a `MessageRef`, its room's code the line
+ * (hidden: test builds only, worker/stream-report.ts), so an admin can end it.
+ */
+export const STREAM_CHAT = 'stream';
+
 /** What a `MessageRef` names, when it isn't a message. */
 export function reportedThing({
 	chat,
 	line
-}: MessageRef): 'channel' | 'poll' | 'recording' | undefined {
+}: MessageRef): 'channel' | 'poll' | 'recording' | 'stream' | undefined {
+	if (chat === STREAM_CHAT) return 'stream';
 	if (chat === RECORDING_CHAT) return 'recording';
 	if (chat.startsWith(POLL_CHAT)) return 'poll';
 	return line === CHANNEL_NAME_LINE ? 'channel' : undefined;
@@ -208,7 +215,7 @@ export interface Report extends Omit<
 	 * The message it is about, for the admins: its words, as our server read them when the report
 	 * came, so nobody can have an admin delete some other message; and whether it was deleted.
 	 */
-	message?: { text: string; deleted?: true; about?: 'channel' | 'poll' | 'recording' };
+	message?: { text: string; deleted?: true; about?: 'channel' | 'poll' | 'recording' | 'stream' };
 	/** What it is about, for the admins: a reported message's is the account that wrote it. */
 	about?: ReportSubject;
 }

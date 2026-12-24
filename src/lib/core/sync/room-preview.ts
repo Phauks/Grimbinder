@@ -34,6 +34,8 @@ export interface RoomPreview {
 	 * newcomer accepts before the room lets them in.
 	 */
 	joinRules?: { name: string; rules: JoinRules };
+	/** Whoever streams the game live (empty with no name), so a newcomer knows before joining. */
+	streamedBy?: string;
 }
 
 export function roomPreview(

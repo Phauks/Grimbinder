@@ -29,6 +29,7 @@
 	import OwnFileInspect from '#lib/features/room/OwnFileInspect.svelte';
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
 	import OwnMark from '#lib/features/room/OwnMark.svelte';
+	import { fetchRoomPreview, streamedText } from '#lib/features/room/room-preview.ts';
 	import { unanswered, untrusted } from '#lib/features/room/room-needs.svelte.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
@@ -44,6 +45,7 @@
 	/** Not listed (any more), or the list couldn't be reached. */
 	let missing = $state<'gone' | 'failed'>();
 	let ping = $state<number>();
+	let streamedBy = $state<string>();
 	let now = $state(Date.now());
 	let signIn = $state(false);
 	let sharing = $state(false);
@@ -56,7 +58,13 @@
 
 	async function load() {
 		try {
-			game = await loadPublicGame(code);
+			// With it, whether it is streamed live: a newcomer knows before joining.
+			const [listed, room] = await Promise.all([
+				loadPublicGame(code),
+				fetchRoomPreview(code).catch(() => undefined)
+			]);
+			game = listed;
+			streamedBy = room?.streamedBy;
 			missing = game ? undefined : 'gone';
 			now = Date.now();
 		} catch {
@@ -140,6 +148,7 @@
 					>{t('public-games.join')}</Button
 				>
 				<ListingFacts {game} {ping} {now} />
+				{#if streamedBy !== undefined}<p class="streamed">{streamedText(streamedBy)}</p>{/if}
 			</div>
 		{/if}
 	{/snippet}
@@ -202,6 +211,10 @@
 	.side {
 		display: grid;
 		gap: var(--space-4);
+	}
+	.streamed {
+		margin: 0;
+		font-weight: 700;
 	}
 	.about {
 		margin: 0 0 var(--space-2);

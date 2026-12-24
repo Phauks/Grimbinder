@@ -86,6 +86,8 @@ export function voiceRosterKey(room: RoomState): string {
 		// (room-record.ts followRecordGame).
 		room.gameId,
 		room.ended?.gameId,
-		room.hostKeyHash
+		room.hostKeyHash,
+		// The same people playing a game with no Storyteller again: another game to stream.
+		room.party?.game?.gameId
 	]);
 }

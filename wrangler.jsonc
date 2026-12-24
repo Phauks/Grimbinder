@@ -158,7 +158,13 @@
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.
 	"previews": {
 		// A preview sends real sign-in email from the same address (account/email.ts).
-		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
+		// Streaming a game (worker/room-stream.ts) is on test builds only until Trevor approves its
+		// risk assessment.
+		"vars": {
+			"ENVIRONMENT": "preview",
+			"EMAIL_FROM": "sign-in@themidnightsaloon.com",
+			"STREAM_VIEW": "on"
+		},
 		// Captions, as on the live site, and the voice test page's spoken lines.
 		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
