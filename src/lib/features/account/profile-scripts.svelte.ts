@@ -83,7 +83,10 @@ interface Seen {
  * Library and profile scripts are one list (sync plan, Trevor 2026-10-18): a script removed
  * on another device also leaves this device's Recent list, so the Library doesn't keep it.
  */
-async function followRemovals(userId: string, now: { id: string; key: string }[]): Promise<void> {
+async function followRemovals(
+	userId: string,
+	now: { id: string; key: string; rev: number }[]
+): Promise<void> {
 	const stored = readStored<Seen>(SEEN_KEY);
 	const seen = stored?.userId === userId && stored.scripts ? stored.scripts : {};
 	const { gone, next } = removedElsewhere(seen, now);
@@ -106,7 +109,11 @@ if (typeof window !== 'undefined') {
 			const user = account.user;
 			if (!user || !accountSync.ready || !accountSync.pulled) return;
 			if (!accountSync.enabled('script')) return;
-			const now = entries.map((e) => ({ id: e.id, key: libraryKey({ json: e.script.json }) }));
+			const now = entries.map((e) => ({
+				id: e.id,
+				key: libraryKey({ json: e.script.json }),
+				rev: e.rev
+			}));
 			untrack(() => {
 				void followRemovals(user.id, now).catch((e) =>
 					reportError(e, { area: 'account', notify: false })

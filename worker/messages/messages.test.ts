@@ -14,6 +14,7 @@ import {
 	type SentLine,
 	type StartedChat
 } from '../../src/lib/features/messages/messages-protocol.ts';
+import { REPORT_RULES } from '../../src/lib/features/reports/report-rules.ts';
 import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
 import type { MessagesEnv } from './messages.ts';
@@ -564,6 +565,22 @@ describe('an open app', () => {
 		expect(anns.filter((event) => event.type === 'typing')).toEqual([]);
 		expect(cats).toEqual([]);
 		expect(await texts(ben, chat)).toEqual(['Now']);
+	});
+
+	it('is told nothing by someone suspended, who can’t send what they type', async () => {
+		const [ann, ben] = await friends(2);
+		const chat = await startChat(ann, [ben]);
+		const bens = await listen(ben);
+		const now = Date.now();
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(ann.id));
+		await user.moderate({
+			suspend: { until: now + 60_000, at: now, rule: REPORT_RULES[0], reason: 'Spam' }
+		});
+		await done(ann, 'typing', { chat });
+		expect((await act(ann, 'send', { chat, text: 'Hi' })).status).toBe(403);
+		await say(ben, chat, 'Hello?');
+		await expect.poll(() => bens.map((event) => event.type)).toContain('line');
+		expect(bens.filter((event) => event.type === 'typing')).toEqual([]);
 	});
 
 	it('is told nothing by someone outside the chat, or blocked', async () => {

@@ -1,18 +1,18 @@
 import { noStore, text } from './http.ts';
-import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import {
 	ADMIN_ACCOUNTS_API,
 	ADMIN_ACCOUNTS_LIST,
 	parseAdminAccountPath,
 	sortAdminAccounts,
+	type AccountRecord,
 	type AdminAccount,
 	type AdminAccountList,
 	type AdminAccountResponse
 } from '../src/lib/features/account/admin-accounts-protocol.ts';
-import { directoryStub, nameStub, userStub } from './account/objects.ts';
-import { deleteAccount, SUBSCRIPTION_KEPT } from './account/delete.ts';
+import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
+import { reportBox } from './report-box.ts';
 import { paysNow } from './payments/providers.ts';
 
 /**
@@ -53,7 +53,8 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		devices: sessions.length,
 		...(sessions.length ? { lastSeenAt: Math.max(...sessions.map((s) => s.lastSeenAt)) } : {}),
 		admin,
-		pro
+		pro,
+		...(profile.suspended && { suspended: profile.suspended })
 	};
 }
 
@@ -92,22 +93,14 @@ export async function handleAdminAccounts(
 	if (!target) return text('Not found', 404);
 	const user = userStub(env, target.id);
 	if (!(await user.profile())) return text('Not found', 404);
-	if (!target.action && request.method === 'DELETE') {
-		if (!(await deleteAccount(env, url, target.id))) return text(SUBSCRIPTION_KEPT, 502);
-		return new Response(null, { status: 204, headers: noStore });
-	}
 	if (target.action === 'sign-out' && request.method === 'POST') {
 		await user.endAllSessions();
 		return answer(await adminAccount(env, url, target.id));
 	}
-	if (target.action === 'remove-username' && request.method === 'POST') {
-		const { old } = await user.clearUsername();
-		if (old !== null) await nameStub(env, usernameKey(old)).release(target.id);
-		return answer(await adminAccount(env, url, target.id));
-	}
-	if (target.action === 'clear-profile' && request.method === 'POST') {
-		await user.clearLook(Date.now());
-		return answer(await adminAccount(env, url, target.id));
+	if (target.action === 'record' && request.method === 'POST') {
+		const box = reportBox(env);
+		const [reports, acts] = await Promise.all([box.aboutAccount(target.id), box.log(target.id)]);
+		return Response.json({ reports, acts } satisfies AccountRecord, { headers: noStore });
 	}
 	return text('Method not allowed', 405);
 }

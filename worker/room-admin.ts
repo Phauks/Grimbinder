@@ -1,10 +1,14 @@
-/** What admins ask of a room: how it stands on Live games, and what a report of it is about. */
+/**
+ * What admins ask of a room: how it stands on Live games, what a report of it is about, and what
+ * they do to it (admin-act.ts).
+ */
 import { liveGame, type LiveGame } from '../src/lib/core/sync/live-games.ts';
 import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
-import { reportedAccount } from './room-accounts.ts';
+import { accountSockets, reportedAccount, socketAccount } from './room-accounts.ts';
 import { gamesRun } from './room-ledger.ts';
-import { listedName } from './room-listing.ts';
-import { hostConnected, presentMembers } from './room-sockets.ts';
+import { LISTING_KEY, listedName, unlist, type ListingRoom } from './room-listing.ts';
+import { hostConnected, presentMembers, send, type Attachment } from './room-sockets.ts';
+import { endCallOf, type VoiceHost } from './room-voice.ts';
 
 /** What Live games shows of a room that expires once nothing was heard from it for `idle`. */
 export async function roomLiveGame(
@@ -36,4 +40,47 @@ export async function reportedRoom(
 	if (!room) return undefined;
 	const account = await reportedAccount(ctx, room, requester, person);
 	return { name: (await listedName(ctx.storage)) ?? '', ...(account && { account }) };
+}
+
+/** `suspended`: the account it names has to stop its call and its listing here. */
+export type RoomAct = 'end-listing' | 'close-room' | { suspended: string };
+
+const isHost = (ws: WebSocket) =>
+	(ws.deserializeAttachment() as Attachment | null)?.role === 'host';
+
+async function endListing(room: ListingRoom): Promise<boolean> {
+	const code = await room.ctx.storage.get<string>('code');
+	if (!code || !(await room.ctx.storage.get(LISTING_KEY))) return false;
+	await unlist(room.ctx.storage, room.env, code);
+	for (const ws of room.ctx.getWebSockets()) {
+		if (isHost(ws)) send(ws, { type: 'listing', listing: null });
+	}
+	return true;
+}
+
+/**
+ * The account of the room's Storyteller, who hears of what was done (none when they aren't signed
+ * in), or false when there was nothing to do it to.
+ */
+export async function actOnRoom(
+	host: ListingRoom & VoiceHost,
+	room: RoomState | undefined,
+	act: RoomAct,
+	close: () => Promise<void>
+): Promise<{ account?: string } | false> {
+	if (!room) return false;
+	const { ctx } = host;
+	// Read first: closing the room forgets it.
+	const account = await reportedAccount(ctx, room, undefined, undefined);
+	if (act === 'close-room') await close();
+	else if (act === 'end-listing') {
+		if (!(await endListing(host))) return false;
+	} else {
+		const sockets = accountSockets(ctx, act.suspended);
+		await endCallOf(host, room, sockets);
+		if (sockets.some((ws) => isHost(ws) && socketAccount(ctx, ws) === act.suspended)) {
+			await endListing(host);
+		}
+	}
+	return { ...(account && { account }) };
 }

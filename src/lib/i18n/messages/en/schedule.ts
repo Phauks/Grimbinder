@@ -86,6 +86,7 @@ export const schedule = {
 	'schedule.refused.not-found': 'This game is no longer scheduled.',
 	'schedule.refused.taken': 'Someone else is hosting it now.',
 	'schedule.refused.age': 'Public games are for people {age} or over.',
+	'schedule.refused.suspended': 'Your account is suspended, so it can’t use Public games.',
 	'schedule.refused.not-member': 'You are not in one of those groups.',
 	// The notification when the host opens it.
 	'schedule.push.title': '{name} is open',
