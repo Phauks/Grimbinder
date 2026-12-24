@@ -247,6 +247,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="new-game-vote"]'
 			},
 			{
+				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
+				id: 'waiting-room',
+				icon: 'join',
+				title: 'showcase.waitingRoom',
+				line: 'showcase.waitingRoomLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-waiting-setting"]'
+			},
+			{
 				id: 'call',
 				icon: 'callOpen',
 				title: 'showcase.call',

@@ -42,5 +42,5 @@ export const nominationVote = {
 	'nomination-vote.log.result.executed': '{Eliminated}',
 	'nomination-vote.setting': 'Votes on players’ devices',
 	'nomination-vote.settingHelp':
-		'A nomination opens a vote players raise their hands in, and in some games players nominate for themselves. On by itself while the game has a call.'
+		'Each nomination opens a vote, and players raise their hands on their own devices. In some games, players can nominate too. This turns on by itself when the game has a call.'
 } as const;

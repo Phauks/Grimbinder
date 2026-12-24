@@ -234,7 +234,7 @@ test("an item's page downloads it with what it needs, and keeps favourites", asy
 
 	const favourite = page.getByRole('button', { name: 'Favourite', exact: true });
 	await favourite.tap();
-	await expect(page.getByRole('button', { name: 'Take off your favourites' })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Remove from favourites' })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
@@ -744,7 +744,9 @@ test('a background is tried on its page, then used on the board from the Library
 	await expect(settings.getByRole('combobox', { name: 'Preset' })).toHaveText(/Hearth/);
 
 	await page.getByRole('button', { name: 'Use on the board' }).tap();
-	await expect(page.getByText('Now the background of every game without its own')).toBeVisible();
+	await expect(
+		page.getByText('This is now the background of every game that doesn’t have its own')
+	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await openTheme(page, 'Background');
@@ -1324,7 +1326,7 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 // Search's table; signed out, it asks you to sign in.
 test('My items lists what you published, unlisted items too', async ({ browser, page }) => {
 	await page.goto('/workshop/mine');
-	await expect(page.getByText('Sign in to see what you published.')).toBeVisible();
+	await expect(page.getByText('Sign in to see what you’ve published.')).toBeVisible();
 
 	const author = await signedIn(browser, 'lister');
 	await post(author.page, '/api/workshop/publish', quietRule('shown-rule', 'Shown Rule', []));
@@ -1477,7 +1479,7 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await expect(page.getByRole('heading', { name: 'Ultimate Werewolf', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Info token sets/ })).toContainText('None');
 
-	const crumbs = page.getByRole('navigation', { name: 'Where this page is' });
+	const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
 	await crumbs.getByRole('link', { name: 'Categories' }).tap();
 	await page.getByTestId('workshop-categories').getByRole('link').first().tap();
 	await page.getByRole('link', { name: /^Special rules/ }).tap();
@@ -1571,7 +1573,7 @@ test('people review an item, and change or delete their review', async ({ browse
 
 	await mine.getByRole('button', { name: 'Delete your review' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByText(`Do you recommend ${name}?`)).toBeVisible();
+	await expect(page.getByText(`Would you recommend ${name}?`)).toBeVisible();
 	await expect(page.getByTestId('workshop-score')).toHaveText('0% of 1 review recommends it');
 
 	// Nobody deletes another account's.
@@ -1685,7 +1687,7 @@ test('a collection is made, published and subscribed to, and brings what is adde
 	await expect(page.getByRole('button', { name: 'Add to Collection', exact: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
 	await expect(page.getByTestId('bundle-have')).toHaveText('1 of 1');
-	await expect(page.getByTestId('bundle-updates')).toHaveText('Download as they come');
+	await expect(page.getByTestId('bundle-updates')).toHaveText('Download automatically');
 	await expect(contents).toContainText('In your Library');
 
 	// What is added later comes when the app next starts.
@@ -1744,7 +1746,9 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	await owner.page.goto(`/workshop/${id}`);
 	const share = await openShare(owner.page, name);
 	await addPerson(share, 'nobody-has-this-name', 'Collaborator');
-	await expect(owner.page.getByText('Nobody by that username can be invited.')).toBeVisible();
+	await expect(
+		owner.page.getByText('There’s nobody with that username you can invite.')
+	).toBeVisible();
 	await addPerson(share, helper.username, 'Collaborator');
 	await expect(share.getByRole('listitem').filter({ hasText: helper.username })).toContainText(
 		'Invited'
@@ -1919,7 +1923,7 @@ test('a beta code opens a private item and its beta, typed or by its link', asyn
 	await enter.getByRole('textbox').first().tap();
 	await page.keyboard.type('ZZZZZZZZ');
 	await get.tap();
-	await expect(enter.getByRole('alert')).toHaveText('This code does not work.');
+	await expect(enter.getByRole('alert')).toHaveText('This code doesn’t work.');
 	await enter.getByRole('textbox').first().tap();
 	for (let i = 0; i < 8; i++) await page.keyboard.press('Backspace');
 	await page.keyboard.type(code);

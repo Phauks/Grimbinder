@@ -185,10 +185,9 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	).toBeChecked();
 	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
 	await star.tap();
-	await expect(page.getByRole('button', { name: 'Take Werewolf off Favourites' })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
+	await expect(
+		page.getByRole('button', { name: 'Remove Werewolf from Favourites' })
+	).toHaveAttribute('aria-pressed', 'true');
 	const favourites = async () => {
 		await chooseGameCategory(page, 'Favourites');
 		await expect(page.getByTestId('new-game-games').locator('[data-game-name]')).toHaveText([

@@ -280,7 +280,7 @@
 	</section>{/if}
 
 <ConfirmDialog bind:open={deleteOpen} title="Delete this game?" danger onConfirm={confirmDelete}>
-	<p>It is removed from this device and cannot be brought back.</p>
+	<p>This deletes it from this device. You can’t undo this.</p>
 </ConfirmDialog>
 
 <style>

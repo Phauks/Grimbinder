@@ -61,7 +61,7 @@ export async function handleHelper(
 	const game = ask && gameOfAsk(ask);
 	if (!ask || !game) return refuse("The Helper couldn't read that.", 400);
 	if (env.HELPER_STARTS && !(await allowed(env, env.HELPER_STARTS, auth.userId)))
-		return refuse('Too many at once. Wait a minute and try again.', 429);
+		return refuse('Too many requests at once. Wait a minute, then try again.', 429);
 
 	const model = helperModel(
 		env,
@@ -69,7 +69,7 @@ export async function handleHelper(
 	);
 	if (!model) return refuse(NOT_ANSWERING, 503);
 	if (!(await account.takeHelperAsk(month, HELPER_ASKS)))
-		return refuse('You have used all your asks this month.', 429);
+		return refuse('You’ve used all your Helper requests this month.', 429);
 	try {
 		const said = await askHelper(model, ask, game);
 		if (said) return answer({ allowed: true, left: await left(), answer: said });

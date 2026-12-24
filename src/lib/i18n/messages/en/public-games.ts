@@ -23,7 +23,7 @@ export const publicGames = {
 		one: 'Show {count}',
 		other: 'Show {count}'
 	},
-	'public-games.loadFailed': 'Could not load Public games. Check the connection and try again.',
+	'public-games.loadFailed': 'Couldn’t load Public games. Check your connection and try again.',
 	// The list's columns.
 	'public-games.colHost': 'Host',
 	'public-games.colCode': 'Code',
@@ -79,7 +79,7 @@ export const publicGames = {
 	'public-games.backToList': 'Public games',
 	// Public games need an account, so players can report and block each other.
 	'public-games.signInBody':
-		'Public games need an account, so players can report and block each other. Games you join with a code from a friend don’t.',
+		'You need an account to play public games, so that players can report and block each other. You don’t need one to join a friend’s game with a code.',
 	// The Storyteller's listing, from New game and the game's Session.
 	'public-games.listing': 'Public listing',
 	// New game's Visibility card: Public lists the game as it starts, Private (off) doesn't.

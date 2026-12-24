@@ -33,6 +33,7 @@
 	{onChange}
 	item={kind}
 	selected={kind}
+	listFitsTrigger={false}
 	testid="search-kind"
 />
 

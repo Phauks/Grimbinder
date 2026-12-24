@@ -44,7 +44,7 @@ import {
 	thisPlatform,
 	UNAVAILABLE
 } from './call-media.ts';
-import { withoutStoryteller } from './call-faces.ts';
+import { withoutStoryteller, withStoryteller } from './call-faces.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 import { SentVoice } from './sent-voice.svelte.ts';
@@ -124,7 +124,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** This device can ask to speak: whoever runs the call has the floor already. */
 	get raisesHand(): boolean {
-		return this.#role === 'player';
+		return this.#role === 'player' && !this.waitingRoom;
 	}
 
 	/** This device's own hand is up. */
@@ -150,9 +150,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.control({ type: 'voice-lower-hand', member });
 	}
 
-	/** There is something to press for the call: this device's microphone and camera, or Discord. */
+	/** There is something to press: a microphone and camera (off for now in a waiting room), or Discord. */
 	get reachable(): boolean {
-		return this.on || !!this.discord;
+		return this.on || !!this.discord || this.waitingRoom;
 	}
 
 	/** The others' voices and cameras this device has now. */
@@ -715,7 +715,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
-				this.seats = message.seats ?? {};
+				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
 				this.hands = message.hands ?? [];
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
@@ -775,7 +775,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			case 'voice-error':
 				if (this.chatRefusal(message.reason)) return;
-				this.problem = `The room could not do that (${message.reason}).`;
+				this.problem = `The room couldn’t do that (${message.reason}).`;
 				return;
 		}
 	}
