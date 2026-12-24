@@ -24,13 +24,11 @@ import {
 	markTokenSwap,
 	marksInPlay
 } from '#lib/core/rules/day/day-marks.ts';
-import { dayUseOpen, dayUseUsers, isDayUseAlly } from '#lib/core/rules/day/day-claims.ts';
 import { isExiled } from '#lib/core/model/late-players.ts';
 import { statsGained } from '#lib/core/model/player-stats.ts';
 import { executionSavers, exileSavers, protection } from '#lib/core/rules/abilities/protection.ts';
 import { executionsAllowed, executionsToday } from '#lib/core/rules/day/execution-limit.ts';
 import { extraExecutionOpen } from '#lib/core/rules/day/nominations.ts';
-import { mayBeFalseSource } from '#lib/core/rules/night/info/reliability.ts';
 import {
 	outcomeHolder,
 	outcomeProblem,
@@ -64,6 +62,8 @@ import {
 	type Deciders,
 	type Warn
 } from './shared.ts';
+import { anyoneUse } from './anyone-use.ts';
+import { spendFalseInfo } from './false-info.ts';
 import { releaseVotes } from './votes.ts';
 
 /** One of the Storyteller's answers to an ability guess; anything else is left out. */
@@ -731,74 +731,4 @@ function tokenEvents(
 			reminder: { reminderId: ctx.newId(), characterId: p.characterId, label: p.label }
 		}))
 	];
-}
-
-/**
- * False information given by a character whose `falseInfo` may make it false once (the
- * Fibbin, https://wiki.bloodontheclocktower.com/Fibbin: "loses their ability"): its
- * `spentToken` goes on its token, beside a rule character or on the seat that holds it. The
- * info entry lists the token, so removing the entry takes it back.
- */
-function spendFalseInfo(
-	game: Game,
-	seatId: string,
-	characterId: string,
-	abnormal: readonly AbnormalCause[],
-	ctx: EngineContext
-): { events: GameEvent[]; ids: string[] } {
-	const type = ctx.characters.get(characterId)?.type;
-	const by = mayBeFalseSource(game, seatId, type, ctx.characters);
-	const label = by ? rulesFor(game, by, ctx.characters)?.falseInfo?.spentToken : undefined;
-	if (!by || !label || !abnormal.some((c) => c.characterId === by)) return { events: [], ids: [] };
-	const reminder = { reminderId: ctx.newId(), characterId: by, label };
-	if (ruleCharacterIds(game).includes(by)) {
-		return {
-			events: [{ type: 'RuleReminderAdded', characterId: by, reminder }],
-			ids: [reminder.reminderId]
-		};
-	}
-	const holder = game.seating.find((s) => trueCharacter(game, s, ctx.characters) === by);
-	if (!holder) return { events: [], ids: [] };
-	return {
-		events: [{ type: 'ReminderAdded', seatId: holder, reminder }],
-		ids: [reminder.reminderId]
-	};
-}
-
-/**
- * A day ability any living player may use once per game, of a character no player holds
- * (`dayUse.anyone`: the Doomsayer, https://wiki.bloodontheclocktower.com/Doomsayer). Only the
- * use is logged; its kill is the Storyteller's `SetDead` with the character as cause. Warns,
- * never refuses: when its player is dead or already used it this game, when too few players
- * live (`dayUse.minAlive`), or when `on` is not a living player of its player's alignment.
- */
-function anyoneUse(
-	game: Game,
-	command: { seatId: string; on?: string },
-	character: { id: string; name: string },
-	ctx: EngineContext,
-	warn: Warn
-): GameEvent[] {
-	const seat = seatOf(game, command.seatId);
-	if (seat.dead) warn('already-dead', `only living players may use the ${character.name}`);
-	if (dayUseUsers(game, character.id).includes(seat.seatId)) {
-		warn('already-used', `this player already used the ${character.name} this game`);
-	}
-	if (!dayUseOpen(game, character.id, ctx.characters)) {
-		warn('too-few-alive', `too few players live to use the ${character.name}`);
-	}
-	const entry: Extract<DayEntry, { kind: 'ability' }> = {
-		kind: 'ability',
-		entryId: ctx.newId(),
-		seatId: seat.seatId,
-		characterId: character.id
-	};
-	if (command.on !== undefined) {
-		entry.on = seatOf(game, command.on).seatId;
-		const rule = rulesFor(game, character.id, ctx.characters)?.dayUse;
-		if (rule?.who === 'ally' && !isDayUseAlly(game, seat.seatId, entry.on)) {
-			warn('not-ally', `the ${character.name} kills a living player of its user's alignment`);
-		}
-	}
-	return [{ type: 'DayEntryAdded', entry }];
 }
