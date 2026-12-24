@@ -20,6 +20,13 @@ import { type ItemPictures, MAX_PICTURES_CHARS, readPictures } from './workshop-
 import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
 import { isItemId } from './item-id.ts';
+import {
+	type ItemLanguages,
+	type ListedLanguages,
+	MAX_ITEM_LANGUAGES,
+	readItemLanguages,
+	withWords
+} from './languages/item-languages.ts';
 import { plainText } from './plain-text.ts';
 import { type AiPart, type AiStatement, readAiParts } from './workshop-ai.ts';
 import type { WorkshopIssues } from './workshop-issues.ts';
@@ -104,10 +111,14 @@ export const fileBytes = (file: unknown): number =>
 	new TextEncoder().encode(JSON.stringify(file)).length;
 /** The largest tests file one version may hold, in characters of JSON. */
 export const MAX_TESTS = 256_000;
-/** The longest request to publish: the largest file any kind may hold, its tests, words and pictures. */
+/**
+ * The longest request to publish: the largest file of any kind, its tests, words, languages and
+ * pictures.
+ */
 export const maxPublish = (): number =>
 	Math.max(...WORKSHOP_KINDS.map(maxFile)) +
 	MAX_TESTS +
+	MAX_ITEM_LANGUAGES +
 	MAX_ABOUT +
 	MAX_NOTES +
 	MAX_PICTURES_CHARS +
@@ -158,6 +169,11 @@ export interface WorkshopPublish {
 	tests?: unknown;
 	/** Its logo and pictures; left out, a new version keeps the item's own. */
 	pictures?: ItemPictures;
+	/**
+	 * The language it is written in and its words in others, kept beside the file as its tests
+	 * are. Left out, the item doesn't say.
+	 */
+	languages?: ItemLanguages;
 }
 
 /** What Publish sends: the item and the checksum of what it carries (`workshopChecksum`). */
@@ -178,6 +194,8 @@ export interface WorkshopItem {
 	tags: WorkshopTag[];
 	/** Whether AI was used to make it; left out for one published before Publish asked. */
 	ai?: AiStatement;
+	/** The languages it is in; left out for one whose author never said. */
+	languages?: ListedLanguages;
 	/** The author's username when they last published. */
 	author: string;
 	/** The newest version for everyone: whole numbers, one more for each version published. */
@@ -262,10 +280,12 @@ export interface WorkshopDownload {
 	file: unknown;
 	/** The version's tests file, when its author published one. */
 	tests?: unknown;
+	/** Its words in other languages, when its author added any. */
+	languages?: ItemLanguages;
 	/** Only some people may get it: a private item, or a beta version. */
 	limited?: true;
 	/**
-	 * The checksum of `file` and `tests` (`workshopChecksum`), taken when the version was
+	 * The checksum of `file`, `tests` and `languages` (`workshopChecksum`), taken when the version was
 	 * published; the app checks it before anything reaches the Library.
 	 */
 	checksum: string;
@@ -548,6 +568,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
 	const pictures = body.pictures === undefined ? undefined : readPictures(body.pictures);
 	if (body.pictures !== undefined && !pictures) return undefined;
+	const languages = body.languages === undefined ? undefined : readItemLanguages(body.languages);
+	if (body.languages !== undefined && !languages) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
 	const as = readName(body.as);
 	// Only a new item chooses whose it is; a new version stays its owner's.
@@ -569,6 +591,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),
 		...(pictures ? { pictures } : {}),
+		...(languages ? { languages } : {}),
 		checksum: body.checksum,
 		...(as ? { as } : {})
 	};
@@ -624,11 +647,16 @@ export function canonicalJson(value: unknown): string {
 
 /**
  * The checksum of one version (Trevor, 2026-12-18: "all downloads should have a checksum"):
- * SHA-256 of its file and tests as canonical JSON. Publish sends it, the Workshop checks and
+ * SHA-256 of its file, tests and translations as canonical JSON. Publish sends it, the Workshop checks and
  * keeps it, and the app checks a download against it before anything reaches the Library.
  */
-export async function workshopChecksum(file: unknown, tests?: unknown): Promise<string> {
-	const text = canonicalJson(tests === undefined ? { file } : { file, tests });
+export async function workshopChecksum(
+	file: unknown,
+	tests?: unknown,
+	languages?: ItemLanguages
+): Promise<string> {
+	// A part with nothing in it isn't in the sum, and `canonicalJson` leaves those out.
+	const text = canonicalJson({ file, tests, languages: withWords(languages) });
 	const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
 	return `sha256-${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 }

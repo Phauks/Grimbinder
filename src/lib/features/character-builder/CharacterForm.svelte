@@ -24,6 +24,8 @@
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import AbilityField from './AbilityField.svelte';
+	import { withIcon } from './icon-draft.ts';
+	import IconField from './IconField.svelte';
 	import NightPlaceField from './NightPlaceField.svelte';
 	import RulesField from './RulesField.svelte';
 	import TypeAbout from './TypeAbout.svelte';
@@ -135,6 +137,12 @@
 							onChange={(team: CharacterType) => draft.update({ team })}
 						/>
 						<TypeAbout {ruleset} type={f.team} />
+						<IconField
+							character={preview}
+							icon={f}
+							{ruleset}
+							onchange={(icon) => draft.setFields(withIcon(f, icon))}
+						/>
 						<AbilityField
 							ability={f.ability}
 							name={f.name}
@@ -152,12 +160,6 @@
 							rows={2}
 							value={f.flavor}
 							oninput={(flavor) => draft.update({ flavor })}
-						/>
-						<TextField
-							label={t('character-builder.image')}
-							type="url"
-							value={f.image}
-							oninput={(image) => draft.update({ image })}
 						/>
 						<TextField
 							label={t('character-builder.id')}

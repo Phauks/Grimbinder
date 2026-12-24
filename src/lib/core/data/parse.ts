@@ -4,6 +4,7 @@
  * problem found.
  */
 import { parseCharacterRules, type CharacterRules } from './character-rules.ts';
+import { parseImageColour, type ImageColour } from './image-colour.ts';
 import {
 	CHARACTER_TYPES,
 	SPECIAL_GLOBALS,
@@ -48,6 +49,7 @@ const ROLE_KEYS = [
 const SCRIPT_CHARACTER_KEYS = [
 	...ROLE_KEYS,
 	'image',
+	'imageColour',
 	'firstNight',
 	'otherNight',
 	'jinxes',
@@ -134,12 +136,15 @@ export function parseCharacter(
 	}
 
 	let image: string | string[] | undefined;
+	let imageColour: ImageColour | undefined;
 	let firstNight: number | undefined;
 	let otherNight: number | undefined;
 	let rules: CharacterRules | undefined;
 	if (options.scriptFields) {
 		if (typeof raw.image === 'string') image = raw.image;
 		else if (raw.image !== undefined) image = readStringArray(raw, 'image', path, issues);
+		if (raw.imageColour !== undefined)
+			imageColour = parseImageColour(raw.imageColour, `${path}.imageColour`, issues);
 		firstNight = readNumber(raw, 'firstNight', path, issues);
 		otherNight = readNumber(raw, 'otherNight', path, issues);
 		if (raw.rules !== undefined)
@@ -165,6 +170,7 @@ export function parseCharacter(
 	if (firstNightReminder !== undefined) character.firstNightReminder = firstNightReminder;
 	if (otherNightReminder !== undefined) character.otherNightReminder = otherNightReminder;
 	if (image !== undefined) character.image = image;
+	if (imageColour !== undefined) character.imageColour = imageColour;
 	if (firstNight !== undefined) character.firstNight = firstNight;
 	if (rules !== undefined) character.rules = rules;
 	if (otherNight !== undefined) character.otherNight = otherNight;

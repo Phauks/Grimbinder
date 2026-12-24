@@ -95,8 +95,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	pictures = $state<Record<string, string>>({});
 	/** Each seated speaker's seat, as the room last said. */
 	seats = $state<Record<string, string>>({});
-	/** Whose hands are up to speak, by speaker id, first in line first (room-voice-hands.ts). */
-	hands = $state<readonly string[]>([]);
 	/** This device's own speaker id, from the room: its face shows its own name and picture. */
 	you = $state<string>();
 	/** The room has no Storyteller in its call, so none of its lists or chats name one. */
@@ -122,32 +120,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** Which faces this device keeps first, and where it dragged the others. */
 	readonly placed = new PlacedFaces();
 
-	/** This device can ask to speak: whoever runs the call has the floor already. */
-	get raisesHand(): boolean {
-		return this.#role === 'player' && !this.waitingRoom;
-	}
-
-	/** This device's own hand is up. */
-	get handUp(): boolean {
-		return !!this.you && this.hands.includes(this.you);
-	}
-
-	/** Raises this device's own hand to speak, or lowers it. */
-	raiseHand(on: boolean): void {
-		this.#send({ type: 'voice-hand', on });
-	}
-
 	/**
 	 * This device's own yes to being recorded, on its own socket: a player who also hosts the room
 	 * (a party game) says it as their seat, never as the host's switches (record-rules.ts chooseOwn).
 	 */
 	chooseRecording(voice: boolean, camera: boolean, adult: boolean): void {
 		this.#send({ type: 'voice-record-me', voice, camera, adult });
-	}
-
-	/** Whoever runs the call lowers `member`'s hand. */
-	lowerHand(member: string): void {
-		this.control({ type: 'voice-lower-hand', member });
 	}
 
 	/** There is something to press: a microphone and camera (off for now in a waiting room), or Discord. */
@@ -370,6 +348,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 		return this.#pc?.connectionState;
 	}
 
+	/** The browser's counts of this call's connection, while there is one. */
+	stats(): Promise<RTCStatsReport> | undefined {
+		return this.#pc?.getStats();
+	}
+
 	/**
 	 * Joins again with a new connection and session, sending the same microphone and camera (or
 	 * listening only): after a network change or sleep (call-keeper.svelte.ts). No new
@@ -466,7 +449,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const was = carried();
 		change();
 		const on = carried();
-		if (was === on || !this.local) return;
+		if (was === on || !(this.local || this.status === 'joining')) return;
 		if (!on && !this.muted[kind]) {
 			this.#offByRoom.push(kind);
 			this.mute(kind, true);
@@ -716,7 +699,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
-				this.hands = message.hands ?? [];
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
 				if (gained && this.status === 'in') void this.#enlargeCamera();
@@ -740,6 +722,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.status = 'in';
 					this.keeper.joined();
 					this.#picture.joined();
+					// Turned on while joining, too late to be opened with the microphone: opened now.
+					if (this.local && !this.muted.video && !this.local.getVideoTracks().length)
+						this.mute('video', false);
 					// After a rejoin: the face this phone showed big stays big, and unseen ones unsent.
 					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
 					this.unseen.joined();

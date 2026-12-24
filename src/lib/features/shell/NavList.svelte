@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { DISCORD_BOT_OPEN } from '#lib/core/discord/open.ts';
 	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -16,6 +17,7 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NavActions from './NavActions.svelte';
 	import {
+		FORUM_ITEM,
 		FRIENDS_ITEM,
 		GROUPS_ITEM,
 		isCurrent,
@@ -39,7 +41,11 @@
 
 	// Admin shows before an admin's second step is entered too: its pages then ask for it.
 	const groups = $derived(
-		menuGroups(account.admin || !!account.secondStep, { plans: PLANS_OPEN, forum: FORUM_OPEN })
+		menuGroups(account.admin || !!account.secondStep, {
+			plans: PLANS_OPEN,
+			forum: FORUM_OPEN,
+			discord: DISCORD_BOT_OPEN
+		})
 	);
 	const sections = $derived(groups.flat());
 
@@ -63,6 +69,7 @@
 		[FRIENDS_ITEM.id]: { count: friends.waiting, testid: 'friend-requests-count' },
 		[MESSAGES_ITEM.id]: { count: messagesWaiting.count, warn: true, testid: 'messages-count' },
 		[REPORTS_ITEM.id]: { count: adminStatus.reportCount, warn: true, testid: 'reports-count' },
+		[FORUM_ITEM.id]: { count: adminStatus.hiddenPosts, warn: true, testid: 'forum-count' },
 		[SERVER_ITEM.id]: { count: adminStatus.serverCount, warn: true, testid: 'server-count' },
 		[GROUPS_ITEM.id]: { count: friends.groupRequests, testid: 'group-requests-count' }
 	});

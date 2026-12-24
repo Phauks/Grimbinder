@@ -111,7 +111,9 @@ export function isDayUseAlly(game: Game, seatId: SeatId, target: SeatId): boolea
 export function dayUseSuggestion(game: Game, seatId: SeatId, who: DayUseWho): SeatId | undefined {
 	const nominations = game.today.entries.filter((e) => e.kind === 'nomination');
 	if (who === 'nominator') return nominations.find((e) => e.nominee === seatId)?.nominator;
-	if (who === 'nominee') return nominations.findLast((e) => e.nominator !== seatId)?.nominee;
+	if (who === 'nominee')
+		return nominations.findLast((e) => e.nominator !== undefined && e.nominator !== seatId)
+			?.nominee;
 	// "You may only nominate once per game" (https://wiki.bloodontheclocktower.com/Golem).
 	if (who === 'nominated') return nominations.find((e) => e.nominator === seatId)?.nominee;
 	return undefined;

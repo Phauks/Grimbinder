@@ -18,6 +18,7 @@ Trevor, 2026-12-17: "our name will be changing in the near future, make sure the
 - [ ] Attach it to the `grim-games` Worker as a Custom Domain. `wrangler.jsonc` lists no routes on purpose (its comment says why), so this is dashboard only.
 - [ ] Onboard the new domain under Email Sending (Cloudflare Email Service) before the release, or sign-in emails from `signInEmail` fail.
 - [ ] Turn on Email Routing for the new domain and forward `supportEmail` to an inbox someone reads, then send it a test: the privacy page and the Terms give it as the contact.
+- [ ] On Discord's developer site, change the bot's name and picture and add the redirect for the new domain (README, Discord bot), or nobody can add the bot.
 - [ ] Decide what the old domain does (below). To redirect it: add the old host to `BRAND.formerDomains` and add a Redirect Rule on its zone (301 to the new domain, path and query kept) for every path except `/service-worker.js`. The Worker answers that one with a service worker that retires the copy of the app each device kept (`worker/former-domain.ts`); without it, devices that opened the old address keep running their cached copy and never see the redirect. Keep the old domain registered so old links and printed QR codes still land somewhere.
 
 ### What a new domain does to people's devices

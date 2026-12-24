@@ -63,6 +63,14 @@ describe('camera pictures: small tiles and one spotlight face', () => {
 		expect(away.map((t) => `${t.speaker}/${t.track}`)).toEqual(['ann/mic', 'bob/mic']);
 	});
 
+	it('sends the one camera a small call window shows while the app is away, always small', () => {
+		const want = wantedTracks(newVoiceState(), members, publications, STORYTELLER, 'bob', {
+			all: true,
+			but: 'bob'
+		});
+		expect(want.map((t) => `${t.speaker}/${t.track}`)).toEqual(['ann/mic', 'bob/mic', 'bob/cam']);
+	});
+
 	it('still sends the spotlit face when its tile is scrolled away', () => {
 		const want = wantedTracks(newVoiceState(), members, publications, STORYTELLER, 'bob', {
 			speakers: ['bob']
