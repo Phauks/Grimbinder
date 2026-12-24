@@ -25,5 +25,6 @@ export function reportSubject(report: Report): string {
 		return t(message ? 'reports.about.wrote' : 'reports.about.account', { name });
 	}
 	if (about.kind === 'group') return t('reports.about.groupNamed', { name });
+	if (about.kind === 'post') return t('reports.about.inForum', { name });
 	return t(about.kind === 'game' ? 'reports.about.game' : 'reports.about.item', { name });
 }

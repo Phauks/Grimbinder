@@ -80,7 +80,7 @@
 	import ScriptCheck from './ScriptCheck.svelte';
 	import ScriptDetails from './ScriptDetails.svelte';
 	import { chosenHomebrew, draftRules, isEmptyDraft, isTeensyville, metaRules } from './draft.ts';
-	import { replaceBuilt } from './replace-saved.svelte.ts';
+	import { savedFrom } from './replace-saved.svelte.ts';
 	import type { HomebrewCollection } from './homebrew-wiki-api.ts';
 	import {
 		homebrewCollection,
@@ -341,7 +341,7 @@
 		if (!d.name.trim()) draft.setName(timestampName());
 		saving = true;
 		try {
-			const editing = asNew ? undefined : savedRecord;
+			const from = savedRecord;
 			// A copy of a saved built script is a variation of it as it was saved. Snapshots, as
 			// storage takes plain objects and these are reactive state.
 			const variationOf: VariationOf | undefined = $state.snapshot(
@@ -356,10 +356,7 @@
 				toast(t('script-builder.saveFailed'));
 				return;
 			}
-			// A script made here is replaced by its new version; one opened from elsewhere is kept.
-			if (editing && editing.scriptId !== saved.scriptId && editing.source.kind === 'built') {
-				await replaceBuilt(editing, saved);
-			}
+			if (from) await savedFrom(from, saved, asNew);
 			draft.setEditing(saved.scriptId, variationOf);
 		} catch (e) {
 			reportError(e, { area: 'script-builder' });

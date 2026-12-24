@@ -13,6 +13,7 @@ import { SEATS_REDUCERS } from './reduce/seats.ts';
 import { CHARACTERS_REDUCERS } from './reduce/characters.ts';
 import { OVERRIDES_REDUCERS } from './reduce/overrides.ts';
 import { VOTES_REDUCERS } from './reduce/votes.ts';
+import { PLAYER_STATS_REDUCERS } from './reduce/player-stats.ts';
 import { REMINDERS_REDUCERS } from './reduce/reminders.ts';
 import { BLUFFS_BAG_REDUCERS } from './reduce/bluffs-bag.ts';
 import { DAY_REDUCERS } from './reduce/day.ts';
@@ -22,6 +23,7 @@ const REDUCERS: Reducers<Exclude<GameEventType, 'GameCreated'>> = {
 	...CHARACTERS_REDUCERS,
 	...OVERRIDES_REDUCERS,
 	...VOTES_REDUCERS,
+	...PLAYER_STATS_REDUCERS,
 	...REMINDERS_REDUCERS,
 	...BLUFFS_BAG_REDUCERS,
 	...DAY_REDUCERS

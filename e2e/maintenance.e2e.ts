@@ -108,7 +108,7 @@ test('people hear of it before it starts, and in an online game too', async ({ p
 });
 
 test('an admin turns it on, changes it and turns it off', async ({ page }, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 14));
+	await signIn(page, listedAdmin(testInfo, 18));
 	const site = await closeSite(page);
 	const sent: SiteActRequest[] = [];
 	await page.route(`**${ADMIN_ACT_API}`, async (route) => {

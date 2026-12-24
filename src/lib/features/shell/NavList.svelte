@@ -17,6 +17,7 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NavActions from './NavActions.svelte';
 	import {
+		FORUM_ITEM,
 		FRIENDS_ITEM,
 		GROUPS_ITEM,
 		isCurrent,
@@ -64,6 +65,7 @@
 		[FRIENDS_ITEM.id]: { count: friends.waiting, testid: 'friend-requests-count' },
 		[MESSAGES_ITEM.id]: { count: messagesWaiting.count, warn: true, testid: 'messages-count' },
 		[REPORTS_ITEM.id]: { count: adminStatus.reportCount, warn: true, testid: 'reports-count' },
+		[FORUM_ITEM.id]: { count: adminStatus.hiddenPosts, warn: true, testid: 'forum-count' },
 		[SERVER_ITEM.id]: {
 			count: adminStatus.serverCount + (maintenance.plan ? 1 : 0),
 			warn: true,

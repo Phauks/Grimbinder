@@ -2,7 +2,7 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { charactersInPlay } from '#lib/core/model/index.ts';
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
-	import { dealtSeats } from '#lib/features/modes/players-line.ts';
+	import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 	import PlayerSheet from '#lib/features/player/PlayerSheet.svelte';
 	import { travellersInPlay } from '#lib/features/player/travellers-in-play.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';

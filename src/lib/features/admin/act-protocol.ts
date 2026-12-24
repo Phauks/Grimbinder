@@ -9,6 +9,7 @@
 import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
+import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
 import {
 	parseMaintenanceRequest,
 	type MaintenanceRequest
@@ -33,7 +34,7 @@ export interface SiteActRequest {
 }
 
 /** What each action is done to. */
-const TARGET: Record<AdminAction, 'account' | 'room' | 'report'> = {
+const TARGET: Record<AdminAction, 'account' | 'room' | 'report' | 'post'> = {
 	suspend: 'account',
 	lift: 'account',
 	'clear-profile': 'account',
@@ -43,11 +44,13 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'report'> = {
 	'close-room': 'room',
 	'delete-message': 'report',
 	'delete-recording': 'report',
+	'delete-post': 'post',
+	'put-back': 'post',
 	nothing: 'report'
 };
 /** Done with no rule broken. */
 export const needsNoReason = (action: AdminAction): boolean =>
-	action === 'lift' || action === 'nothing';
+	action === 'lift' || action === 'put-back' || action === 'nothing';
 /** What a person may also ask an admin to do for them, with no rule broken. */
 export const maybeAsked = (action: AdminAction): boolean =>
 	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
@@ -65,6 +68,8 @@ export interface ActRequest {
 	/** The account's id, room's code, as `action` needs. */
 	account?: string;
 	room?: string;
+	/** What in the forum it is about, as a report names it (core/forum/forum.ts `forumLine`). */
+	post?: string;
 	/** The report it answers, which it closes. */
 	report?: number;
 	rule?: ActReason;
@@ -141,6 +146,10 @@ export function parseAct(raw: unknown): ActRequest | undefined {
 		const room = typeof input.room === 'string' ? normaliseRoomCode(input.room) : undefined;
 		if (!room) return undefined;
 		act.room = room;
+	}
+	if (target === 'post') {
+		if (typeof input.post !== 'string' || !reportedPost(FORUM_CHAT, input.post)) return undefined;
+		act.post = input.post;
 	}
 	if (needsNoReason(action)) return act;
 
