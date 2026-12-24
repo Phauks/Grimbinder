@@ -292,7 +292,7 @@ function callOf(host: Parts): Parts & { sockets: CallSockets } {
 			getTags: (ws: WebSocket) => ctx.getTags(sockets.unwrap(ws)),
 			waitUntil: (work: Promise<unknown>) => ctx.waitUntil(work)
 		} as unknown as DurableObjectState,
-		// Nothing said here is captioned or recorded.
+		// Nothing said here is recorded.
 		env: { ...host.env, ROOM_TRANSCRIBERS: undefined, RECORDINGS: undefined } as Parts['env']
 	};
 	calls.set(ctx, call);

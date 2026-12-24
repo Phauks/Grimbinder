@@ -16,6 +16,8 @@ import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callAge } from './call-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { CallVolumes } from './call-volumes.svelte.ts';
+import { captionsHere } from './captions/captions-model.svelte.ts';
+import { followCaptions } from './captions/follow-captions.svelte.ts';
 import { facesOf } from './faces-of.ts';
 import { heardLines } from './heard-lines.svelte.ts';
 import { PushToTalk } from './push-to-talk.svelte.ts';
@@ -62,8 +64,10 @@ export class GameCall {
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
 	);
-	/** This call can be captioned: it is on, and the server can. */
-	readonly captionable = $derived(!!this.call?.on && this.call.captions.state.available);
+	/** This call can be captioned: it is on, and this browser can. */
+	readonly captionable = $derived(!!this.call?.on && captionsHere());
+	/** The game's own names for captions to spell right, such as its script's characters. */
+	spelling = $state.raw<readonly string[]>([]);
 	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
 	readonly captioned = $derived(this.captionable && callSettings.current.captions);
 	/** The seats the Storyteller talks with privately, as this device was told (`voice-call`). */
@@ -121,7 +125,7 @@ function writeTranscript(held: GameCall, table: () => TableNow): void {
 		});
 		call.captions.onLine = (line) => {
 			if (!callSettings.current.transcript) return;
-			heardLines.add(code, heardLine(line, call.names[line.speaker] ?? '', moments, Date.now()));
+			heardLines.add(code, heardLine(line, call.names[line.speaker] ?? '', moments));
 		};
 	});
 }
@@ -237,17 +241,16 @@ export function followGameCall(
 	});
 	writeTranscript(held, table ?? (() => tableOf(held.player)));
 	// Captions, read and of your own voice, are each person's choice on this device, for every
-	// room it joins (Trevor, 2026-12-22: "enabled per user"). The Transcript is made of the same
-	// lines, so either one asks for them.
+	// room it joins (Trevor, 2026-12-22: "enabled per user"). Its owner may agree to theirs on a
+	// device that can't write any itself.
 	$effect(() => {
 		const call = held.call;
-		if (!held.captionable || call?.status !== 'in') return;
-		const { captions, transcript, captionMe } = callSettings.current;
-		call.captions.follow({
-			read: captions || (transcript && !call.waitingRoom),
-			me: captionMe
-		});
+		if (call?.on && call.status === 'in') call.captions.captionMe(callSettings.current.captionMe);
 	});
+	followCaptions(
+		() => held.call,
+		() => held.spelling
+	);
 	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
 	$effect(() => {
 		const call = held.call;

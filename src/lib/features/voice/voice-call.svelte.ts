@@ -777,7 +777,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.moves = message.moves;
 				return;
 			case 'voice-transcribing':
-			case 'voice-transcript':
 				this.captions.receive(message);
 				return;
 			case 'voice-recording':

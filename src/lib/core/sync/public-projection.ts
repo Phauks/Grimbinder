@@ -66,6 +66,11 @@ export interface PublicSeat {
 	 * `death.reveal` is `character`, as in Werewolf and Mafia; Trevor, 2026-12-17).
 	 */
 	revealed?: CharacterId;
+	/**
+	 * Joined late in a game that exiles such players without showing their character: everyone
+	 * saw them sit down, and the exile count needs it. Never set beside `traveller`.
+	 */
+	late?: true;
 	/** At the table but not in play yet (`Seat.notInPlay`): everyone sees it. */
 	notInPlay?: true;
 	/** The avatar and frame the seat's player picked on their phone (plan R6): theirs to show. */
@@ -313,7 +318,7 @@ export function appearsDead(seat: Seat, characters: CharacterLookup | undefined)
 }
 
 /**
- * @param publicTraveller Whether a character is a Traveller the town knows about: the
+ * @param publicTraveller Whether the seat holds a late player whose character the town knows: the
  *   caller knows the character types and the game's mode. Left out, no character is shown.
  * @param layout Where the board draws the seats, kept on the Storyteller's device.
  * @param corner What the board's corner shows now, from the Storyteller's board.
@@ -327,7 +332,7 @@ export function appearsDead(seat: Seat, characters: CharacterLookup | undefined)
  */
 export function publicProjection(
 	game: Game,
-	publicTraveller?: (characterId: CharacterId) => boolean,
+	publicTraveller?: (seat: Seat) => boolean,
 	layout?: PublicSeatLayout,
 	corner?: PublicCorner,
 	characters?: CharacterLookup,
@@ -339,7 +344,9 @@ export function publicProjection(
 	sound?: PublicSound
 ): PublicGameState {
 	const drawn = layout && boardLayout(layout);
-	const reveals = rulesetOf(game.script).death.reveal === 'character';
+	const { death, latePlayers } = rulesetOf(game.script);
+	const reveals = death.reveal === 'character';
+	const unseen = latePlayers.removed === 'exile' && !latePlayers.known;
 	// Field by field, so nothing else rides along with it.
 	const clock = parsePublicTimer(timer);
 	const phase = parsePlayersPhase(now);
@@ -376,8 +383,8 @@ export function publicProjection(
 				if (votes !== undefined) view.votes = votes;
 				else if (view.dead) view.ghostVote = seat.ghostVoteUsed ? 'used' : 'unused';
 			}
-			if (seat.characterId && publicTraveller?.(seat.characterId))
-				view.traveller = seat.characterId;
+			if (seat.late && unseen) view.late = true;
+			if (seat.characterId && publicTraveller?.(seat)) view.traveller = seat.characterId;
 			else if (view.dead && seat.characterId && reveals) view.revealed = seat.characterId;
 			return view;
 		}),
