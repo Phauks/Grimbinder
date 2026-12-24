@@ -1,10 +1,13 @@
+import type { GameLog } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
+import { publicHistory, type PublicHistory } from '#lib/core/sync/public-history.ts';
 import {
 	publicProjection,
 	type PublicCorner,
 	type PublicGameState,
 	type PublicSeatLayout
 } from '#lib/core/sync/public-projection.ts';
+import { stageStarts } from '#lib/features/board/device-notes.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { gameSheetRules } from '#lib/features/modes/sheet-rules.ts';
@@ -13,20 +16,35 @@ import { gameSound } from '#lib/features/sound/room-sounds.svelte.ts';
 import type { RoomHost } from './host.svelte.ts';
 import { storytellerLook } from './storyteller-look.svelte.ts';
 
+/** Each log's History, worked out once: it replays the game, and the table changes more often. */
+const told = new WeakMap<GameLog, PublicHistory>();
+
+function historyOf(log: GameLog, game: Game, characters: CharacterLookup): PublicHistory {
+	let history = told.get(log);
+	if (!history) {
+		const { nights } = stageStarts.read(game.gameId);
+		const publicTraveller = publicTravellerTest(game, characters);
+		history = publicHistory({ log, characters, nights, publicTraveller });
+		told.set(log, history);
+	}
+	return history;
+}
+
 /**
  * The game's public state as players' phones get it now: the town, where the game is up to,
  * the day timer as players see it, the rules, the board's look, the Storyteller's own look and
  * the sounds the room plays. The room sends it, and the
  * board's Script and the grim cover's Player view draw from it too, so they show whatever
  * phones show (Trevor, 2026-10-27: "Design it so that these additions move in
- * automatically"), with or without a room.
+ * automatically"), with or without a room. With the game's `log`, it holds players' History.
  */
 export function tableState(
 	host: RoomHost,
 	game: Game,
 	characters: CharacterLookup,
 	layout?: PublicSeatLayout,
-	corner?: PublicCorner
+	corner?: PublicCorner,
+	log?: GameLog
 ): PublicGameState {
 	const now = host.playersPhase(game.gameId);
 	const state = publicProjection(
@@ -47,9 +65,10 @@ export function tableState(
 		// Played by the Public Town and phones, never by the board (Trevor, 2026-10-30).
 		gameSound(now)
 	);
-	// The day's nominations and executions only while the Storyteller shows them (Trevor,
-	// 2026-12-18: "some storytellers don't want this shown").
-	if (!gameSettings.of(game.gameId).dayForPlayers) delete state.today;
+	// What the town saw only while the Storyteller shows it (Trevor, 2026-12-18: "some
+	// storytellers don't want this shown").
+	if (log && gameSettings.of(game.gameId).dayForPlayers)
+		state.history = historyOf(log, game, characters);
 	// The Storyteller's own avatar and laurel, as each phone shares its own (Trevor, 2026-10-30).
 	const storyteller = storytellerLook(host.code);
 	return storyteller ? { ...state, storyteller } : state;

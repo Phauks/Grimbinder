@@ -277,7 +277,8 @@ export class RoomHost {
 						...spotsPlaced(layout, game.game.seating),
 						...(aspect !== undefined ? { aspect } : {})
 					},
-					corner
+					corner,
+					game.session.log
 				);
 				this.#publish(publishedTable(game, state));
 			});

@@ -30,8 +30,7 @@ function table(
 ): PublicGameState {
 	return {
 		now,
-		seats: seats.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
-		today: { nominations: [], executions: [] }
+		seats: seats.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false }))
 	};
 }
 

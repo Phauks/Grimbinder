@@ -439,12 +439,12 @@
 		if (nightInfoId) tab = 'grim';
 	});
 	/**
-	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
-	 * Storyteller shows it (Game settings).
+	 * The game so far as the town saw it, for the pane's History: what the room sends every
+	 * phone, while the Storyteller shows it (Game settings).
 	 */
-	const townDay = $derived.by(() => {
+	const townHistory = $derived.by(() => {
 		const table = held.player?.view?.public;
-		return table?.today && { seats: table.seats, today: table.today };
+		return table?.history && { seats: table.seats, history: table.history };
 	});
 
 	const night = $derived(parsePlayersPhase(held.player?.view?.public?.now)?.kind === 'night');
@@ -618,7 +618,7 @@
 					actions={game ? gameActions : undefined}
 					session={game ? gameSession : undefined}
 					notice={game && held.player ? rateCard : undefined}
-					day={game ? townDay : undefined}
+					history={game ? townHistory : undefined}
 					bind:tab
 				/>{/await}{/key}
 	{/if}

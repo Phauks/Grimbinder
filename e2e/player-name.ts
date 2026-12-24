@@ -70,7 +70,7 @@ export async function setPlayerName(phone: Page, name: string) {
  * back after it.
  */
 /** A view's tab inside one of the pane's subjects, rather than a subject of its own. */
-const PANE_VIEWS = new Set(['Script', 'Night', 'Day', 'Notes', 'Theme', 'Session']);
+const PANE_VIEWS = new Set(['Script', 'Night', 'History', 'Notes', 'Theme', 'Session']);
 
 export async function expectSettingsNamed(phone: Page, name: string) {
 	const named = phone.getByRole('button', { name: `Settings: ${name}`, exact: true });

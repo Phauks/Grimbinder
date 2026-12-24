@@ -2,13 +2,13 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Where a player's tab went in the game screen (PlayerPane), every view in one rail beside the
- * grim, and each under its subject in a phone's bar: Script and Night are views of the pane's Game, Chat, Transcript, Call (online play) and Notes of its Players, and the Grim is the board, with a tab of its own only in a
+ * grim, and each under its subject in a phone's bar: Script, Night and History are views of the pane's Game, Chat, Transcript, Call (online play) and Notes of its Players, and the Grim is the board, with a tab of its own only in a
  * phone's bar.
  */
 const PANE_SUBJECT: Record<string, string> = {
 	Script: 'Game',
 	Night: 'Game',
-	Day: 'Game',
+	History: 'Game',
 	Chat: 'Players',
 	Transcript: 'Players',
 	Call: 'Players',
