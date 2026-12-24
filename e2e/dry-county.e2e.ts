@@ -29,7 +29,7 @@ test('Dry County: a truck is voted for and plays its cards, a Bootlegger only De
 	await chooseGame(page, 'Dry County (Beta)');
 	await page.getByTestId('table-game-create').tap();
 	await expect(page).toHaveURL(/\/dry-county$/);
-	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
+	await page.getByTestId('election-play-on').getByText('This device, passed around').tap();
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 

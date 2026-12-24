@@ -7,7 +7,7 @@ export const oneNight = {
 	'one-night.oneNight': 'One Night',
 	'one-night.cheeseThief': 'Cheese Thief',
 	'one-night.playedOn': 'Played on',
-	'one-night.on.phone': 'One device passed round',
+	'one-night.on.phone': 'One device, passed around',
 	'one-night.on.phoneLine': 'Everyone takes their turns on this device.',
 	'one-night.on.devices': 'Each player’s own device',
 	'one-night.on.devicesLine': 'Everyone joins with the room code and plays on their own device.',
@@ -30,7 +30,7 @@ export const oneNight = {
 	'one-night.gains': 'The {taker} gains {count} {followers}.',
 	'one-night.gainsNone': 'The {taker} gains no {followers}.',
 	'one-night.optional': '{ability} {from} to {most} players.',
-	'one-night.problem.optional': 'The {role} needs {from} players or more.',
+	'one-night.problem.optional': 'The {role} needs at least {from} players.',
 
 	'one-night.night': 'Night',
 	'one-night.secondRound': 'Night, what you saw',
@@ -72,8 +72,8 @@ export const oneNight = {
 	'one-night.look.optionalOne': 'You may look at one centre card. Choose it, or don’t look.',
 	'one-night.look': 'Look',
 	'one-night.dontLook': 'Don’t look',
-	'one-night.talk': 'Talk it over. When you are ready, everyone points at once.',
-	'one-night.mostVotes': 'Choose who got the most votes, everyone tied.',
+	'one-night.talk': 'Talk it over. When you’re ready, everyone points at the same time.',
+	'one-night.mostVotes': 'Choose who got the most votes. If it’s a tie, choose everyone who tied.',
 	'one-night.noOneGot': 'No one got {least}',
 	'one-night.showCards': 'Show the cards',
 	'one-night.taker': '{name} was the {role}. Choose who they were pointing at.',
@@ -82,7 +82,7 @@ export const oneNight = {
 	'one-night.takerChoosing': '{name} was the {role}, and says who they were pointing at.',
 	'one-night.doneOwn': 'Done',
 	'one-night.waiting': 'Waiting for everyone: {ready} of {count} ready.',
-	'one-night.watching': 'You joined after the deal, so you are watching.',
+	'one-night.watching': 'You joined after the deal, so you’re watching this one.',
 	'one-night.voteFor': 'Choose who you vote for. Everyone votes at once, on their own device.',
 	'one-night.vote': 'Vote',
 	'one-night.yourVote': 'You voted for {name}. You can change it until everyone has voted.',
@@ -101,7 +101,7 @@ export const oneNight = {
 	'one-night.won': 'Won',
 	'one-night.playAgain': 'Play again',
 	'one-night.newGame': 'New game',
-	'one-night.noGame': 'No game of {game} on this device.',
+	'one-night.noGame': 'There’s no game of {game} on this device.',
 
 	'one-night.yourDie': 'Your die',
 	'one-night.yourDice': 'Your dice',
@@ -124,7 +124,8 @@ export const oneNight = {
 	'one-night.follower': 'You are now a {follower}. You win if the {taker} does.',
 	'one-night.followerKnows': 'You know: {names}.',
 	'one-night.yourFollowers': 'Your {followers}: {names}.',
-	'one-night.takerVote': 'Who is the {taker}? Choose who got the most votes, everyone tied.',
+	'one-night.takerVote':
+		'Who is the {taker}? Choose who got the most votes. If it’s a tie, choose everyone who tied.',
 	'one-night.mostVoted': 'Most votes: {names}.',
 	'one-night.dice': 'Dice'
 } as const;

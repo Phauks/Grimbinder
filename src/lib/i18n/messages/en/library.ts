@@ -62,9 +62,9 @@ export const library = {
 	'library.kindName.connector': 'Connector',
 	'library.deleteItemConfirm': 'Delete {name}?',
 	'library.deleteBackgroundBody':
-		'It is deleted from your Library. Boards already showing it keep it.',
+		'This deletes it from your Library. Boards that already use it will keep it.',
 	'library.deleteConnectorBody':
-		'Search stops listing its scripts. Scripts you saved from it stay in your Library.',
+		'Search will stop listing its scripts. Scripts you saved from it will stay in your Library.',
 	'library.connectorSite': 'Site',
 	'library.connectorOn': 'Search its scripts',
 	'library.characterCount': { one: '{count} character', other: '{count} characters' },
@@ -94,11 +94,11 @@ export const library = {
 	'library.selected.deleteButton': { one: 'Delete {count} item', other: 'Delete {count} items' },
 	'library.selected.delete': { one: 'Delete {count} item?', other: 'Delete {count} items?' },
 	'library.selected.deleteBody': {
-		one: 'It is deleted from this device and from your account.',
-		other: 'They are deleted from this device and from your account.'
+		one: 'This deletes it from this device and from your account.',
+		other: 'This deletes them from this device and from your account.'
 	},
 	'library.selected.keepsCards':
-		'Your cards stay: each one is deleted on the Info tokens page, where you made it.',
+		'Your own cards will stay. You can delete each one on the Info tokens page, where you made it.',
 	'library.addMenu': 'Add',
 	'library.add.import': 'Import a file or link',
 	'library.add.find': 'Find in the Workshop',
@@ -106,7 +106,7 @@ export const library = {
 	'library.add.character': 'New character',
 	'library.add.game': 'New game or mode',
 	'library.useArt': 'Use as your character art',
-	'library.usedArt': 'Now your character art',
+	'library.usedArt': 'This is now your character art',
 	'library.preview': 'Preview',
 	'library.openWindow': 'Open in a window',
 	'library.pick': 'Choose',
@@ -116,18 +116,17 @@ export const library = {
 		one: '{count} character was deleted from the Character builder.',
 		other: '{count} characters were deleted from the Character builder.'
 	},
-	'library.deleteBundleBody':
-		'{name} is deleted from your Library. The items in it stay where they are.',
+	'library.deleteBundleBody': 'This deletes {name} from your Library. The items in it will stay.',
 	'library.removeFromBundle': 'Remove {name}',
 	'library.deleteCollectionConfirm': 'Delete collection?',
-	'library.deleteCollectionBody': '{name} is deleted. Its characters stay where they are.',
+	'library.deleteCollectionBody': 'This deletes {name}. The characters in it will stay.',
 	'library.deleteCharacterConfirm': 'Delete character?',
-	'library.deleteCharacterBody': 'It is deleted from this device.',
+	'library.deleteCharacterBody': 'This deletes it from this device.',
 	'library.folderPath': 'Folder path',
 	'library.itemCount': { one: '{count} item', other: '{count} items' },
 	'library.moveNamed': 'Move {name}',
 	'library.moveTo': 'Move to',
-	'library.deleteFolderBody': '{name} is deleted. What it holds moves to {parent}.',
+	'library.deleteFolderBody': 'This deletes {name}. Everything in it moves to {parent}.',
 	'library.tags': 'Tags',
 	'library.folder': 'Folder',
 	'library.newFolder': 'New folder',
@@ -138,22 +137,22 @@ export const library = {
 	'library.changeKind.notKept': 'Not kept',
 	'library.changeKind.allKept': 'Everything carries over.',
 	'library.changeKind.lossDetails':
-		'The script’s details (author, logo and the rest) are not kept.',
+		"The script's details, such as its author and logo, won't be kept.",
 	'library.changeKind.lossOthers': {
-		one: 'Only one character is kept; {count} other is not.',
-		other: 'Only one character is kept; {count} others are not.'
+		one: "Only one character is kept. {count} other won't be.",
+		other: "Only one character is kept. {count} others won't be."
 	},
 	'library.changeKind.keptCharacter':
-		'The character stays in the Library too, since the collection holds it.',
-	'library.changeKind.no-characters': 'It has no characters to become a character.',
+		"The character also stays in the Library, because it's part of the collection.",
+	'library.changeKind.no-characters': 'It has no characters in it.',
 	'library.changeKind.no-homebrew':
-		'It has no character of its own (official characters are already in the game).',
+		'It has no custom characters. Official characters are already in the game.',
 	'library.renameScript': 'Rename script',
 	'library.showFoldersIn': 'Folders in {name}',
 	'library.add': 'Add',
-	'library.nameTaken': 'That name is already used.',
+	'library.nameTaken': 'That name is already taken.',
 	'library.moveInside': '{name} can’t go inside itself.',
-	'library.moveNameTaken': 'There is already a folder called {name} there.',
+	'library.moveNameTaken': "There's already a folder called {name} there.",
 	'library.renameNamed': 'Rename {name}',
 	'library.deleteNamed': 'Delete {name}',
 	'library.renameTitle': 'Rename',
@@ -161,8 +160,8 @@ export const library = {
 	'library.deleteFolderConfirm': 'Delete folder?',
 	'library.deleteTagConfirm': 'Delete tag?',
 	'library.deleteLabelBody': {
-		one: '{name} is taken off {count} item. It stays in your Library.',
-		other: '{name} is taken off {count} items. They stay in your Library.'
+		one: 'This removes {name} from {count} item. The item will stay in your Library.',
+		other: 'This removes {name} from {count} items. The items will stay in your Library.'
 	},
 	'library.details': 'Script',
 	'library.author': 'Author',
@@ -180,5 +179,5 @@ export const library = {
 	'library.change.otherChanged': 'Changed',
 	'library.removeConfirm': 'Remove script?',
 	'library.removeBody':
-		'{name} is removed from your saved scripts on this device and from your account.'
+		'This removes {name} from your saved scripts on this device and from your account.'
 } as const;

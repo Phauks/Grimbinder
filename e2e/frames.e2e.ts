@@ -198,7 +198,7 @@ test('tapping the seat in the Profile shows the profile as others see it, over t
 	await modal.getByRole('textbox', { name: 'Your name' }).fill('Pixelation');
 	await modal.getByRole('button', { name: 'Save' }).tap();
 	const small = await dialog.getByTestId('profile-preview').boundingBox();
-	await dialog.getByRole('button', { name: 'See your profile as others do' }).tap();
+	await dialog.getByRole('button', { name: 'See your profile the way others do' }).tap();
 	const shown = page.getByTestId('player-profile');
 	await expect(shown).toBeVisible();
 	await expect(
@@ -448,7 +448,7 @@ test('in a profile, a Regrow laurel draws in once rather than again every few se
 	expect(own.length).toBeGreaterThan(2);
 	expect(new Set(own)).toEqual(new Set(['1']));
 	// The profile as others see it.
-	await dialog.getByRole('button', { name: 'See your profile as others do' }).tap();
+	await dialog.getByRole('button', { name: 'See your profile the way others do' }).tap();
 	await expect(page.getByTestId('player-profile').locator('[data-motion="regrow"]')).toBeAttached();
 	expect(await repeats('[data-testid="player-profile"]')).toEqual(['1']);
 });

@@ -155,7 +155,7 @@ test('Press instead of hold shows a secret card with one tap and hides it with t
 	await card.focus();
 	await page.keyboard.press('Enter');
 	await expect(secret).toBeVisible();
-	await page.getByRole('button', { name: 'Seen, pass it on' }).tap();
+	await page.getByRole('button', { name: 'I’ve seen it, pass it on' }).tap();
 	await expect(card).toHaveAccessibleName('Ben, press to see your card');
 	await expect(secret).toBeHidden();
 });
