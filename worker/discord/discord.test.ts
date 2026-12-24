@@ -298,6 +298,15 @@ describe('the posts of open games', () => {
 		expect(JSON.stringify([...discord.messages.values()])).not.toContain(room);
 	});
 
+	it('carry the group’s new name once it is renamed', async () => {
+		const { owner, code } = await connected();
+		await showRoom(owner, code);
+		await ring(code);
+		expect((await post(owner, 'rename', { code, name: 'Lantern Street' })).status).toBe(200);
+		await ring(code);
+		expect(JSON.stringify([...discord.messages.values()])).toContain('Lantern Street');
+	});
+
 	it('are deleted when the game stops showing in the group, or its host leaves the group', async () => {
 		const { owner, code } = await connected();
 		const ann = await member(owner, code);

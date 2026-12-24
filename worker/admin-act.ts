@@ -24,6 +24,7 @@ import { nameStub, userStub } from './account/objects.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { forum } from './forum/api.ts';
+import { tellDiscord } from './discord/group-posts.ts';
 import { eraseGroup, friendGroup } from './friends/groups.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
@@ -100,6 +101,7 @@ async function onGroup({ env, now, act }: Acting): Done {
 	if (!info) throw new Refused(GONE, 404);
 	if (act.action === 'rename-group') {
 		await group.rename(act.name!);
+		await tellDiscord(env, [act.group!]);
 		return info.owner;
 	}
 	const others = (await group.members()).filter((id) => id !== info.owner);

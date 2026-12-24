@@ -391,6 +391,7 @@ export async function handleGroups(
 				return fail(404, 'Not found');
 			}
 			await group.rename(name);
+			await tellDiscord(env, [code]);
 			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_SET_RULES_API:
