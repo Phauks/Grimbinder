@@ -12,7 +12,7 @@ import {
 import { formatParam, matchingPreset, paramPreset } from './params.ts';
 
 /** How a device moves a background when nothing is saved. */
-const DEFAULT_MOTION = { fps: 'screen' } as const;
+const DEFAULT_MOTION = { fps: '30' } as const;
 const movingPreset = (id: MovingId, name: string) => paramPreset(MOVING_BACKGROUNDS[id], name);
 const presetOf = (id: MovingId, params: MovingParams) =>
 	matchingPreset(MOVING_BACKGROUNDS[id], params);
@@ -62,7 +62,7 @@ describe('moving backgrounds', () => {
 
 	it('reads the frame rate, falling back to drawing every refresh', () => {
 		expect(parseMovingMotion(undefined)).toEqual(DEFAULT_MOTION);
-		expect(parseMovingMotion({ fps: '30' })).toEqual({ fps: '30' });
+		expect(parseMovingMotion({ fps: 'screen' })).toEqual({ fps: 'screen' });
 		expect(parseMovingMotion({ fps: 12 })).toEqual(DEFAULT_MOTION);
 	});
 
