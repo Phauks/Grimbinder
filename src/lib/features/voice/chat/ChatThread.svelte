@@ -70,10 +70,12 @@
 		back?: ChatBack;
 		/** A button at the end of its head, such as Chat details. */
 		end?: Snippet;
+		/** Asks the Storyteller for a private talk in the call, in place of asking in a message. */
+		talk?: Snippet;
 		/** What an account's chat has and a game's hasn't: its lines are kept (features/messages). */
 		kept?: KeptChat;
 	}
-	let { call, chat, wide, back, end, kept }: Props = $props();
+	let { call, chat, wide, back, end, talk, kept }: Props = $props();
 
 	let text = $state('');
 	/**
@@ -212,7 +214,7 @@
 
 	function send(): void {
 		const words = text.trim();
-		const asks = consultable && consult && !editing;
+		const asks = consultable && !talk && consult && !editing;
 		if (!words && !asks) return;
 		call.typists.sent();
 		if (editing) call.edit(editing.id, words);
@@ -424,6 +426,7 @@
 		attach={kept?.attach}
 		bind:consult
 		{consultable}
+		{talk}
 		onSend={send}
 		onCancel={cancel}
 	/>

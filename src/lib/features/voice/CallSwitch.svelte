@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { PRIVATE_WITH, type PrivateWith } from '#lib/core/data/ruleset/parts/communication.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
@@ -19,7 +21,8 @@
 	 * video is on, having chat on is still a storyteller decision"), and works with both off.
 	 * Record is a fourth: each person still says yes for themselves (RecordYou).
 	 * Then who can talk in each part of a nomination (WhoCanTalk); everyone by default. Last,
-	 * what players may do at night (NightSwitches).
+	 * whom players may message privately (Trevor's pick, 2026-12-24: "A: one choice") and what
+	 * they may do at night (NightSwitches), which follows it.
 	 *
 	 * Everyone else sees them as they are set, and can't change them (Trevor, 2026-12-23:
 	 * "Players should be allowed to see this, but not edit"); the room refuses it too
@@ -42,7 +45,7 @@
 		 * a game with none, which has no switch for them.
 		 */
 		nominations?: boolean;
-		/** What players may do at night; left out by a game with no Storyteller to say so. */
+		/** Whom players may message and what they may do at night; left out by a game with no Storyteller to say so. */
 		night?: NightTalk;
 	}
 	let {
@@ -114,7 +117,16 @@
 					call?.control({ type: 'voice-nomination-talk', part, ...(choice && { choice }) })}
 			/>
 		</div>{/if}
-	{#if night}<NightSwitches {call} {night} disabled={off} />{/if}
+	{#if night}<div class="talk" data-testid="private-with">
+			<Select
+				label={t('voice.private.title')}
+				value={night.privateWith}
+				options={PRIVATE_WITH.map((who) => ({ value: who, label: t(`voice.private.${who}`) }))}
+				disabled={off || !night.changePrivateWith || !call?.chatOn}
+				onChange={(who) => night.changePrivateWith?.(who as PrivateWith)}
+			/>
+		</div>
+		<NightSwitches {call} {night} disabled={off} />{/if}
 </span>
 {#if call}<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />{/if}
 

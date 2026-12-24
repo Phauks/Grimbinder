@@ -8,11 +8,12 @@
 import { untrack } from 'svelte';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { keptFromSpeaking } from '#lib/core/rules/day/kept-from.ts';
-import { withNightChoices } from '#lib/core/sync/night-talk.ts';
+import { chosenRules } from '#lib/core/sync/night-talk.ts';
 import type { Communication } from '#lib/core/sync/room-voice.ts';
 import { twoWay } from '#lib/core/sync/storyteller-chat.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
+import { gameModeOf } from '#lib/features/modes/game-mode.ts';
 import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
 import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
@@ -57,8 +58,8 @@ export function followHostCall(
 	});
 	// The room's call talks as the game says (its communication part), and keeps a game's dead
 	// silent when its death part says they may not speak (Werewolf), and a player a reminder keeps
-	// from speaking today; sent again on reconnect. The Storyteller's choices for the night go over
-	// the game's (Room Settings, Trevor 2026-12-23). The room holds them with only chat on, and
+	// from speaking today; sent again on reconnect. The Storyteller's choices go over the game's
+	// (Room Settings, Trevor 2026-12-23), and over its mode's and special rules'. The room holds them with only chat on, and
 	// with no call service.
 	const callRules = $derived.by(() => {
 		const call = gameCall.call;
@@ -66,7 +67,11 @@ export function followHostCall(
 		const game = open();
 		return JSON.stringify({
 			rules: game
-				? withNightChoices(ruleset.communication, gameSettings.of(game.game.gameId).atNight)
+				? chosenRules(
+						ruleset.communication,
+						gameSettings.of(game.game.gameId),
+						gameModeOf(game.game)?.setup.privateMessages?.kind
+					)
 				: ruleset.communication,
 			deadSpeak: ruleset.death.speak,
 			silentSeats: game ? keptFromSpeaking(game.game, game.characters) : []

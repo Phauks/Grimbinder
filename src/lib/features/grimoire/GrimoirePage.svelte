@@ -3,6 +3,7 @@
 	import { attachRoom } from '#lib/features/room/host.svelte.ts';
 	import { followHostCall } from '#lib/features/room/host-call.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
+	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 	import RecordYou from '#lib/features/voice/recording/RecordYou.svelte';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
@@ -83,7 +84,9 @@
 				</main>
 				<!-- Players, their notes, messages and reported pictures, from ⋯ (Trevor, 2026-10-29). -->
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
-				{#if gameCall.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} />{/if}
+				{#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard
+						call={gameCall.call}
+					/><RecordYou call={gameCall.call} />{/if}
 				<CallSetup {gameCall} />
 			</ErrorBoundary>
 		{/if}

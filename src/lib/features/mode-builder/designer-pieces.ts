@@ -101,6 +101,7 @@ const PART_ICONS: Record<string, IconSlot> = {
 	travellers: 'traveller',
 	seats: 'seatSpot',
 	deaths: 'dead',
+	privateMessages: 'messages',
 	counts: 'deal',
 	assignment: 'random',
 	towns: 'roomMap',

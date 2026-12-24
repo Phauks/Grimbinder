@@ -6,6 +6,7 @@
 	import { playersWaiting } from './players-waiting.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
+	import { gameModeOf } from '#lib/features/modes/game-mode.ts';
 	import { nightTalkOf } from '#lib/features/voice/night-talk.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
@@ -90,12 +91,13 @@
 	const gameCall = gameCallOf();
 	const waiting = $derived(playersWaiting(host, gameCall?.call));
 
-	/** What players may do at night, for Room Settings: this game's own choice. */
+	/** Whom players may message, and what they may do at night, for Room Settings: this game's own choice. */
 	const nightTalk = $derived(
 		nightTalkOf(
 			rulesetOf(game.game.script),
-			gameSettings.of(gameSettings.gameId).atNight,
-			(atNight) => gameSettings.set(gameSettings.gameId, { atNight })
+			gameSettings.of(gameSettings.gameId),
+			(choices) => gameSettings.set(gameSettings.gameId, choices),
+			gameModeOf(game.game)?.setup.privateMessages?.kind
 		)
 	);
 

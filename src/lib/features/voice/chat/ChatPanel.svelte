@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
+	import { hasTalks } from '#lib/core/sync/room-voice-talks.ts';
+	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { updatedText } from '#lib/features/join-rules/join-rules-text.ts';
+	import TalkAskButton from '../talks/TalkAskButton.svelte';
 	import { CONDUCT, conversationsOf, latestFirst, type RoomConduct } from './conversations.ts';
 	import ChatConduct from './ChatConduct.svelte';
 	import ChatList from './ChatList.svelte';
@@ -32,6 +35,10 @@
 		call.openChat = open;
 		open = undefined;
 	});
+	/** A seated player may ask the Storyteller for a private talk in this game's call. */
+	const asks = $derived(
+		call.on && !!call.you && !!call.seats[call.you] && hasTalks(call.view?.communication)
+	);
 	const wide = $derived(layout === 'wide');
 	const reading = $derived(call.openChat === CONDUCT ? conduct : undefined);
 	const shown = $derived(
@@ -76,6 +83,8 @@
 	);
 </script>
 
+{#snippet talk()}<TalkAskButton {call} who={STORYTELLER} />{/snippet}
+
 <section
 	class="chat-panel {layout}"
 	aria-label={t('voice.chat.title')}
@@ -94,7 +103,13 @@
 		/>
 	{/if}
 	{#if shown}
-		<ChatThread {call} chat={shown} {wide} {back} />
+		<ChatThread
+			{call}
+			chat={shown}
+			{wide}
+			{back}
+			talk={asks && shown.id === STORYTELLER ? talk : undefined}
+		/>
 	{:else if reading}
 		<ChatConduct rules={reading.rules} subtitle={conductAbout ?? ''} {back} />
 	{:else if wide}

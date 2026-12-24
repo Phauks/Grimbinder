@@ -5,8 +5,17 @@
  * Storyteller may change; the Storyteller's choices are put over it before it goes to the room,
  * which keeps every phone to it (room-voice.ts). The Storyteller can always be written to, and
  * can always call players to talk.
+ *
+ * Whom players may message privately is one choice for day and night (Trevor, 2026-12-24: "Allow
+ * setting so players can only send private messages to their neighbors", his pick "A: one
+ * choice"): the game's, a game mode's or special rule's over it, then the Storyteller's.
  */
-import { NIGHT_WAYS, type NightWay } from '#lib/core/data/ruleset/parts/communication.ts';
+import {
+	NIGHT_WAYS,
+	PRIVATE_WITH,
+	type NightWay,
+	type PrivateWith
+} from '#lib/core/data/ruleset/parts/communication.ts';
 import type { Communication, VoicePhase } from './room-voice.ts';
 
 /** The Storyteller's own choices; one left out is as the game says. */
@@ -48,6 +57,43 @@ export function withNightChoices(rules: Communication, choices: NightChoices = {
 		return turned(now, way, on);
 	}, rules);
 }
+
+/**
+ * `rules` with private messages going to `who`, by day and on any night that has them; as they
+ * are when nobody chose.
+ */
+export function withPrivateWith(rules: Communication, who: PrivateWith | undefined): Communication {
+	if (who === undefined) return rules;
+	const night = rules.night.private === 'none' ? 'none' : who;
+	return {
+		...rules,
+		day: { ...rules.day, private: who },
+		night: { ...rules.night, private: night }
+	};
+}
+
+/** What the Storyteller chose for one game over what it says (Room Settings). */
+export interface TalkChoices {
+	atNight?: NightChoices;
+	privateWith?: PrivateWith;
+}
+
+/**
+ * How people may talk in one game: its own rules, then whom a game mode or special rule lets
+ * players message (`byRule`), then the Storyteller's choices.
+ */
+export function chosenRules(
+	rules: Communication,
+	choices: TalkChoices,
+	byRule?: PrivateWith
+): Communication {
+	const who = choices.privateWith ?? byRule;
+	return withNightChoices(withPrivateWith(rules, who), choices.atNight);
+}
+
+/** Whom players may message, read from storage; none when it isn't one of the choices. */
+export const cleanPrivateWith = (raw: unknown): PrivateWith | undefined =>
+	PRIVATE_WITH.find((who) => who === raw);
 
 /** Choices read from storage: each checked on its own; none when there is nothing to keep. */
 export function cleanNightChoices(raw: unknown): NightChoices | undefined {
