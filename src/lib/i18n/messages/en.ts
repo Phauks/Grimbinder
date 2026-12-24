@@ -30,6 +30,7 @@ import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
 import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
+import { playerStats } from '#lib/i18n/messages/en/player-stats.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
 import { helper } from '#lib/i18n/messages/en/helper.ts';
@@ -85,6 +86,7 @@ export const en = {
 	...fonts,
 	...setup,
 	...latePlayer,
+	...playerStats,
 	...picker,
 	...errors,
 	...reports,
