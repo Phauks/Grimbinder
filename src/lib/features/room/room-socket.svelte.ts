@@ -26,6 +26,8 @@ export type RoomStatus = 'connecting' | 'open' | 'offline' | 'refused' | 'closed
 export interface VoiceListener {
 	receive(message: ServerMessage): void;
 	opened(): void;
+	/** The device is leaving the room, while the last words still get through. */
+	stopping?(): void;
 }
 
 const MAX_BACKOFF_MS = 15_000;
@@ -107,6 +109,7 @@ export class RoomSocket {
 	}
 
 	stop(): void {
+		this.#voice?.stopping?.();
 		this.#stopped = true;
 		setAdminWatching(this, this.#code, false);
 		this.#unregister();
