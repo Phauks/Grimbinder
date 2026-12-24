@@ -52,7 +52,10 @@
 	let busy = $state(false);
 	/** Leaving, deleting, or making a member the owner, waiting for its confirmation. */
 	let choice = $state.raw<
-		{ kind: 'leave' } | { kind: 'delete' } | { kind: 'owner'; person: FriendAccount }
+		| { kind: 'leave' }
+		| { kind: 'delete' }
+		| { kind: 'handBack' }
+		| { kind: 'owner'; person: FriendAccount }
 	>({ kind: 'leave' });
 	let confirmOpen = $state(false);
 	let editingRules = $state(false);
@@ -126,6 +129,12 @@
 				text: t('groups.confirmOwner.text')
 			};
 		}
+		if (choice.kind === 'handBack') {
+			return {
+				title: t('groups.confirmHandBack.title', { name }),
+				text: t('groups.confirmHandBack.text')
+			};
+		}
 		if (choice.kind === 'delete') {
 			return {
 				title: t('groups.confirmDelete.title', { name }),
@@ -145,6 +154,12 @@
 	});
 
 	async function confirmed(code: string): Promise<void> {
+		if (choice.kind === 'handBack') {
+			await groups.handBack(code);
+			confirmOpen = false;
+			// The account's plan follows.
+			return account.refresh();
+		}
 		if (choice.kind === 'owner') await groups.handOver(code, choice.person.id);
 		else await (choice.kind === 'delete' ? groups.delete(code) : groups.leave(code));
 		confirmOpen = false;
@@ -295,6 +310,24 @@
 						text={t('none.rules')}
 					/>{/if}
 			</PageSection>
+			<!-- The owner has a switch beside their own name instead. -->
+			{#if group.pro && !owner}
+				<PageSection title={t('groups.pro')}>
+					<div class="mine" data-testid="group-pro">
+						<p class="from">
+							{t('groups.proMine', { howLong: givenWords(group.pro) })}
+							{t('groups.proHow')}
+							{t('groups.proSeen')}
+						</p>
+						<Button
+							variant="quiet"
+							icon="undo"
+							disabled={busy}
+							onclick={() => ask({ kind: 'handBack' })}>{t('groups.handBack')}</Button
+						>
+					</div>
+				</PageSection>
+			{/if}
 			{#if owner}
 				<PageSection title={t('groups.requestsTitle')}>
 					{#if people}
@@ -387,6 +420,11 @@
 		align-items: center;
 		gap: var(--space-2);
 		color: var(--on-surface-muted);
+	}
+	.mine {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-2);
 	}
 	.from {
 		display: block;

@@ -35,10 +35,10 @@ export const narrator = {
 	'narrator.design.stopLine': 'Stop this line',
 	'narrator.design.reset': 'Reset',
 	'narrator.design.hosted':
-		'Nobody hears these lines while a {Host} runs every game. Change Who runs it to let the app read them.',
+		'No one hears these lines while a {Host} runs every game. To have the app read them, change Who runs it.',
 	'narrator.design.noNight': 'This game has no night to read aloud.',
-	'narrator.design.ownVoice': "The narrator's voice couldn't be loaded",
-	'narrator.design.ownVoiceLine': "This device's own voice reads instead, without your pauses.",
+	'narrator.design.ownVoice': 'Couldn’t load the narrator’s voice',
+	'narrator.design.ownVoiceLine': 'This device’s own voice will read instead, without your pauses.',
 	'narrator.hostApp': 'The app (Beta)',
 	'narrator.hostAppHint':
 		'The app reads each night step aloud, so everyone plays. For games that need no {Host}.',

@@ -46,7 +46,7 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 	// Signed out, the routes are not there at all, and the page says who it is for.
 	expect((await admin.request.post('/api/admin/accounts/list', { data: {} })).status()).toBe(404);
 	await admin.goto('/accounts');
-	await expect(admin.getByText('Only admin accounts see accounts.')).toBeVisible();
+	await expect(admin.getByText('Only admins can see accounts.')).toBeVisible();
 
 	const adminEmail = listedAdmin(testInfo, 4);
 	await signIn(admin, adminEmail);
@@ -81,7 +81,7 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 
 	// Delete it: it leaves the list.
 	await row(/^Delete the account/).tap();
-	await sayWhy(admin, `Delete the account of ${email}?`, 'Delete');
+	await sayWhy(admin, `Delete ${email}'s account?`, 'Delete');
 	await expect(details).toBeHidden();
 	await expect(list.getByRole('rowheader')).toHaveCount(0);
 	await expect(list.getByRole('cell', { name: 'No accounts' })).toBeVisible();
@@ -117,9 +117,9 @@ test('an admin clears a profile and suspends its account, and the person is told
 	const { details, row } = await openAccount(admin, { email, name });
 
 	// Clear a reported profile: the words leave the account, and the person's own device.
-	await row(/^Clear the profile/).tap();
-	await sayWhy(admin, `Clear the profile of ${name}?`, 'Clear');
-	await expect(row(/^Clear the profile/)).toHaveCount(0);
+	await row(/^Clear .*'s profile/).tap();
+	await sayWhy(admin, `Clear ${name}'s profile?`, 'Clear');
+	await expect(row(/^Clear .*'s profile/)).toHaveCount(0);
 
 	// Suspend it: the account says so, and so does the person's own app, until they press Done.
 	await row(/^Suspend/).tap();
@@ -145,7 +145,7 @@ test('an admin clears a profile and suspends its account, and the person is told
 	await acts.getByRole('button', { name: 'Close' }).tap();
 	await details.getByRole('button', { name: 'Lift' }).tap();
 	await admin
-		.getByRole('alertdialog', { name: `Lift the suspension of ${name}?` })
+		.getByRole('alertdialog', { name: `Lift ${name}'s suspension?` })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(details.getByTestId('admin-account-suspended')).toHaveCount(0);
@@ -157,7 +157,7 @@ test('an admin clears a profile and suspends its account, and the person is told
 		await route.fulfill({ json: { ...status, copies: { health: 'late' } } satisfies AdminStatus });
 	});
 	await admin.goto('/server');
-	await expect(admin.getByRole('tab', { name: 'Copies 1' })).toBeVisible();
+	await expect(admin.getByRole('tab', { name: 'Backups 1' })).toBeVisible();
 	await admin.getByRole('tab', { name: 'Admin log' }).tap();
 	const log = admin.getByTestId('admin-log');
 	await expect(log.locator('tr', { hasText: name }).first()).toBeVisible();
@@ -219,6 +219,67 @@ test('an admin gives two people Pro for the same thing, and takes it back from t
 	await admin.context().close();
 });
 
+// Trevor, 2026-12-24: "Player groups as well, but we can limit number of free licenses they have".
+// Who may do what is tested in worker/friends/licenses.test.ts; here, the screens of all three.
+test('an admin gives a player group licenses, its owner gives one out, and the member gives it back', async ({
+	page,
+	browser
+}, testInfo) => {
+	const owner = await someone(page, testInfo);
+	const from = (at: Page) => ({ Origin: new URL(at.url()).origin });
+	const ask = async (at: Page, action: string, data: object) =>
+		(await at.request.post(`/api/friends/groups/${action}`, { headers: from(at), data })).json();
+	const { code } = await ask(page, 'create', { name: `Cafe ${owner.name}` });
+	const theirs = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+	const member = await someone(theirs, testInfo);
+	await ask(theirs, 'join', { code });
+	const { requests } = await ask(page, 'members', { code });
+	await ask(page, 'approve', { code, id: requests[0].id });
+
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 15));
+	await admin.goto('/accounts');
+	await admin.getByRole('tab', { name: 'Given Pro' }).tap();
+	const given = admin.getByTestId('given-pro');
+	await given.getByRole('button', { name: 'Give Pro', exact: true }).tap();
+	const sheet = admin.getByTestId('give-pro');
+	await sheet.getByText('A player group', { exact: true }).tap();
+	await sheet.getByRole('combobox', { name: 'What it thanks them for' }).fill('Testing');
+	await sheet.getByLabel('The group’s join code').fill(code);
+	await expect(sheet.getByTestId('give-pro-group')).toContainText(`Owner: ${owner.name}`);
+	await sheet.getByRole('button', { name: 'Give 1 license' }).tap();
+	await expect(sheet).toBeHidden();
+	const listed = given.getByRole('button', { name: `Cafe ${owner.name}` });
+	await expect(listed).toContainText('0 of 1 in use');
+
+	// The owner gives it to the member, and has none left for themselves.
+	await page.goto(`/groups/${code}`);
+	const pro = (name: string) => page.getByRole('checkbox', { name: `Pro for ${name}` });
+	await pro(member.name).tap();
+	await expect(page.getByTestId('group-licenses')).toContainText('1 of 1 in use');
+	await expect(pro(member.name)).toBeChecked();
+	await expect(pro(owner.name)).toBeDisabled();
+
+	// The member is told whose it is and who sees it, and gives it back on the group's page.
+	await theirs.goto(`/groups/${code}`);
+	const told = theirs.getByRole('dialog', { name: `You have Pro from Cafe ${owner.name}` });
+	await expect(told).toContainText('can see that you have it');
+	await told.getByRole('button', { name: 'Done' }).tap();
+	const mine = theirs.getByTestId('group-pro');
+	await mine.getByRole('button', { name: 'Give it back' }).tap();
+	await theirs.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(mine).toHaveCount(0);
+	await page.reload();
+	await expect(pro(member.name)).not.toBeChecked();
+
+	// The admin takes them all back.
+	await listed.tap();
+	await admin.getByRole('button', { name: 'Take all back' }).tap();
+	await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(listed).toHaveCount(0);
+	await Promise.all([admin.context().close(), theirs.context().close()]);
+});
+
 test('an account that is not an admin gets no Accounts', async ({ page }, testInfo) => {
 	await signIn(page, `${testInfo.project.name}-not-admin-${Date.now().toString(36)}@example.com`);
 	expect(
@@ -231,7 +292,7 @@ test('an account that is not an admin gets no Accounts', async ({ page }, testIn
 	).toBe(404);
 	await expect((await menuAt(page, 'You')).getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	await page.goto('/accounts');
-	await expect(page.getByText('Only admin accounts see accounts.')).toBeVisible();
+	await expect(page.getByText('Only admins can see accounts.')).toBeVisible();
 });
 
 // Trevor, 2026-12-22: "a second step for admins". What each code does is tested in
@@ -255,7 +316,7 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	const listed = saved.getByTestId('backup-codes').getByRole('listitem');
 	await expect(listed).toHaveCount(10);
 	const codes = await listed.allTextContents();
-	await saved.getByRole('button', { name: 'I saved them' }).tap();
+	await saved.getByRole('button', { name: "I've saved them" }).tap();
 	await expect(status).toHaveText('On, with an authenticator app');
 
 	// Signed in again: the menu still has the admin pages, which ask for the step.
@@ -265,7 +326,7 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	await goTo(page, 'Admin', 'Accounts');
 	await page.getByRole('button', { name: 'Enter code' }).tap();
 	await dialog.getByLabel('Code from the app').fill('000000');
-	await expect(dialog.getByTestId('second-step-error')).toContainText('That code is not right');
+	await expect(dialog.getByTestId('second-step-error')).toContainText('That code isn’t right');
 	await dialog.getByRole('button', { name: 'Use a backup code' }).tap();
 	await dialog.getByLabel('Backup code', { exact: true }).fill(codes[0]);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();

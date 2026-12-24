@@ -89,6 +89,7 @@
 						<dt>{t('account.notice.howLong')}</dt>
 						<dd>{givenWords({ until: notice.until ?? null })}</dd>
 					</dl>
+					{#if notice.group}<p class="muted">{t('account.notice.give-proGroupHow')}</p>{/if}
 				{/if}
 			{/if}
 		</div>

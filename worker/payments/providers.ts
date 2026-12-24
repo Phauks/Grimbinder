@@ -50,6 +50,9 @@ function pricesOf(setting = ''): Map<string, StripePrices> {
 	return prices;
 }
 
+/** By address, as the sign-in codes shown on screen are (account/email.ts). */
+const isLocal = (url: URL) => url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
 /** Every provider this Worker can talk to, on sale or not. */
 export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 	const providers: PaymentProvider[] = [];
@@ -64,9 +67,7 @@ export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 			})
 		);
 	}
-	// By address, as the sign-in codes shown on screen are (account/email.ts).
-	const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-	if (local && env.PAYMENT_PROVIDER === 'practice-test') {
+	if (isLocal(url) && env.PAYMENT_PROVIDER === 'practice-test') {
 		providers.push((practice ??= new PracticePayments()));
 	}
 	return providers;
@@ -79,6 +80,13 @@ export function onSale(
 ): PaymentProvider | undefined {
 	return providers.find(({ id }) => id === env.PAYMENT_PROVIDER);
 }
+
+/**
+ * Whether what it sells is only for an admin to try: a sandbox takes card numbers anyone can look
+ * up, so on a real site they would buy Pro with no money.
+ */
+export const adminsOnly = ({ id }: Pick<PaymentProvider, 'id'>, url: URL): boolean =>
+	id.endsWith('-test') && !isLocal(url);
 
 /** An account's subscriptions, and the Pro an admin gave it. */
 export interface PlanStore extends SubscriptionStore {

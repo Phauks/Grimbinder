@@ -102,6 +102,8 @@ export interface GroupSummary {
 	notify?: true;
 	/** The rules its members accepted to join (core/join-rules), for its members; none if unset. */
 	rules?: JoinRules;
+	/** This account holds one of the group's Pro licenses, which last this long (null for good). */
+	pro?: Pick<HeldLicenses, 'until'>;
 }
 
 /** `POST /api/friends/groups/set-rules`: the owner's rules, or `null` for none. */
@@ -181,6 +183,8 @@ export const GROUP_APPROVE_API = `${GROUPS_API}/approve`;
 export const GROUP_DECLINE_API = `${GROUPS_API}/decline`;
 /** `{ code, id, on }`: its owner gives a member one of its Pro licenses, or takes it back. */
 export const GROUP_LICENSE_API = `${GROUPS_API}/license`;
+/** `{ code }`: a member hands back the Pro license they hold, answered with their groups. */
+export const GROUP_HAND_BACK_API = `${GROUPS_API}/hand-back`;
 export const GROUP_SET_RULES_API = `${GROUPS_API}/set-rules`;
 /** `{ code, notify }`: this account's notifications for one group, answered with its groups. */
 export const GROUP_NOTIFY_API = `${GROUPS_API}/notify`;

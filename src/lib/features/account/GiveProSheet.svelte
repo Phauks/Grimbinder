@@ -160,6 +160,7 @@
 			onChange={(value) => (reason = value.slice(0, MAX_REASON))}
 			free
 		/>
+		<p class="muted">{t('account.admin.thanksHow')}</p>
 		<ChoiceGroup
 			label={t('act.for')}
 			layout="joined"

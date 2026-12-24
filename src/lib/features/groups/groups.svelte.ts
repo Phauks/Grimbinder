@@ -13,6 +13,7 @@ import {
 	GROUP_CREATE_API,
 	GROUP_DECLINE_API,
 	GROUP_DELETE_API,
+	GROUP_HAND_BACK_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
 	GROUP_LICENSE_API,
@@ -86,6 +87,10 @@ export const groups = {
 	/** Leaves the group, or cancels a request to join it; an owner's goes to someone else. */
 	async leave(code: string): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_LEAVE_API, 'POST', { code }));
+	},
+	/** A member hands back the Pro license they hold. */
+	async handBack(code: string): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_HAND_BACK_API, 'POST', { code }));
 	},
 	/** Its owner deletes the group for everyone in it. */
 	async delete(code: string): Promise<void> {

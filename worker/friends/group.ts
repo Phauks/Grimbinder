@@ -291,15 +291,18 @@ export class FriendGroup extends DurableObject {
 			.map((row) => row.id);
 	}
 
-	/** The group's Pro licenses and who holds one; undefined with none, or once they ended. */
+	/** The group's Pro licenses and who holds one; undefined with none. Ended, both are forgotten. */
 	async licenses(now: number): Promise<HeldLicenses | undefined> {
+		this.sql.exec('DELETE FROM license WHERE until <= ?', now);
 		const given = this.sql
 			.exec<GroupLicenses & Record<string, SqlStorageValue>>(
-				'SELECT count, until, reason, at FROM license WHERE until IS NULL OR until > ?',
-				now
+				'SELECT count, until, reason, at FROM license'
 			)
 			.toArray()[0];
-		if (!given) return undefined;
+		if (!given) {
+			this.sql.exec('DELETE FROM licensed');
+			return undefined;
+		}
 		const holders = this.sql.exec<{ id: string }>('SELECT id FROM licensed ORDER BY rowid');
 		return { ...given, holders: holders.toArray().map(({ id }) => id) };
 	}
@@ -312,9 +315,10 @@ export class FriendGroup extends DurableObject {
 		const holders = (await this.licenses(Date.now()))?.holders ?? [];
 		if (next && holders.length > next.count) return undefined;
 		this.sql.exec('DELETE FROM license');
-		// Those who held one that ended hold none of the new ones.
-		if (!next || !holders.length) this.sql.exec('DELETE FROM licensed');
-		if (!next) return [];
+		if (!next) {
+			this.sql.exec('DELETE FROM licensed');
+			return [];
+		}
 		const { count, until, reason, at } = next;
 		this.sql.exec(
 			'INSERT INTO license (id, count, until, reason, at) VALUES (1, ?, ?, ?, ?)',

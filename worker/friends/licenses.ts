@@ -47,12 +47,13 @@ export async function takeLicenses(env: FriendsEnv, code: string): Promise<boole
 	return true;
 }
 
-/** The group's owner gives a member a license, or takes it from them. */
+/** The group's owner gives a member a license or takes it from them, or they hand it back. */
 export async function holdLicense(
 	env: FriendsEnv,
 	code: string,
 	id: string,
-	on: boolean
+	on: boolean,
+	by: 'owner' | 'holder' = 'owner'
 ): Promise<'full' | boolean> {
 	const group = friendGroup(env, code);
 	const info = await group.info();
@@ -60,7 +61,8 @@ export async function holdLicense(
 	if (!info || !given) return false;
 	if (given.holders.includes(id) === on) return true;
 	if (!on) {
-		await change(env, [id], { unlicense: code }, { tell: ended(info.name) });
+		const told: Moderation[] = by === 'owner' ? [{ tell: ended(info.name) }] : [];
+		await change(env, [id], { unlicense: code }, ...told);
 		return group.holdLicense(id, false);
 	}
 	const held = await group.holdLicense(id, true);

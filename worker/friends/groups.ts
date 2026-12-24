@@ -12,6 +12,7 @@ import {
 	GROUP_CREATE_API,
 	GROUP_DECLINE_API,
 	GROUP_DELETE_API,
+	GROUP_HAND_BACK_API,
 	GROUP_NOTIFY_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
@@ -34,6 +35,7 @@ import {
 import { MAX_INVITE_TITLE } from '../../src/lib/features/friends/friends-protocol.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import { parseJoinRulesText, stampJoinRules } from '../../src/lib/core/join-rules/join-rules.ts';
+import { isSuspended } from '../account/objects.ts';
 import { readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup, GroupInfo } from './group.ts';
@@ -95,9 +97,10 @@ async function memberView(
 ): Promise<GroupSummary> {
 	const group = friendGroup(env, code);
 	const owner = info.owner === accountId;
-	const [rules, notifies, games] = await Promise.all([
+	const [rules, notifies, licenses, games] = await Promise.all([
 		group.rules(),
 		group.notifies(accountId),
+		group.licenses(now),
 		groupGames(env, code, now)
 	]);
 	return {
@@ -108,7 +111,8 @@ async function memberView(
 		games,
 		...(owner && info.requests ? { requests: info.requests } : {}),
 		...(notifies ? { notify: true as const } : {}),
-		...(rules ? { rules } : {})
+		...(rules ? { rules } : {}),
+		...(licenses?.holders.includes(accountId) ? { pro: { until: licenses.until } } : {})
 	};
 }
 
@@ -341,7 +345,7 @@ export async function handleGroups(
 		case GROUP_JOIN_API:
 			// Codes can't be tried one after another.
 			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
-				return fail(429, 'Too many tries. Wait a minute and try again.');
+				return fail(429, 'Too many attempts. Wait a minute, then try again.');
 			}
 			return json(await join(env, accountId, body));
 		case GROUP_SET_RULES_API:
@@ -389,7 +393,11 @@ export async function handleGroups(
 			}
 			// The owner may hold one too.
 			if (path === GROUP_LICENSE_API && typeof body?.id === 'string') {
-				const held = await holdLicense(env, code, body.id, body.on === true);
+				const on = body.on === true;
+				if (on && (await isSuspended(env, accountId))) {
+					return fail(403, 'Your account is suspended, so you can’t give out licenses.');
+				}
+				const held = await holdLicense(env, code, body.id, on);
 				if (held === 'full') return fail(409, 'All the licenses are given out.');
 				if (!held) return fail(404, 'Not found');
 			}
@@ -401,6 +409,13 @@ export async function handleGroups(
 			}
 			if (path === GROUP_DECLINE_API && other) await group.answer(other, false, Date.now());
 			return json(await membersOf(env, group));
+		}
+		case GROUP_HAND_BACK_API: {
+			const code = normaliseGroupCode(body?.code);
+			if (!code || !(await holdLicense(env, code, accountId, false, 'holder'))) {
+				return fail(404, 'Not found');
+			}
+			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_NOTIFY_API: {
 			const code = normaliseGroupCode(body?.code);

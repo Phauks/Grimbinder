@@ -340,7 +340,7 @@ test('with One Day More, the Savant is given yesterday’s statements today', as
 	await endNight();
 	// Day 1: nothing held yet; today's pair is kept for tomorrow.
 	await expect(savant.getByTestId('savant-kept')).toHaveText(
-		'Today’s statements are kept for tomorrow.'
+		'We’ve kept today’s statements for tomorrow.'
 	);
 	await expect(earlier.getByTestId('savant-held')).toHaveCount(0);
 	await savant.getByRole('button', { name: 'Write statement 1 yourself' }).tap();

@@ -49,12 +49,13 @@
 		);
 	$effect(() => void load());
 	const licenseLine = ({ licenses }: AdminGroup) =>
-		licenses &&
-		t('account.admin.licensesHeld', {
-			held: licenses.holders.length,
-			count: licenses.count,
-			howLong: givenWords(licenses)
-		});
+		licenses
+			? t('account.admin.licensesHeld', {
+					held: licenses.holders.length,
+					count: licenses.count,
+					howLong: givenWords(licenses)
+				})
+			: '';
 
 	function done() {
 		void load();
@@ -168,7 +169,7 @@
 		</p>
 		<ul data-testid="given-pro-holders">
 			{#each shownGroup.licenses.holders as { id, username } (id)}
-				<ItemRow icon="account" name={username ?? t('friends.noUsername')} />
+				<ItemRow icon="account" name={username ?? t('friends.noUsername')} line="" />
 			{:else}
 				<NoneState icon="account" text={t('none.licenseHolders')} />
 			{/each}

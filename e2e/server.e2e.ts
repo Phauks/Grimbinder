@@ -33,7 +33,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	const context = await browser.newContext({ ...testInfo.project.use });
 	const admin = await context.newPage();
 	await admin.goto('/server');
-	await expect(admin.getByText('Only admin accounts see this page.')).toBeVisible();
+	await expect(admin.getByText('Only admins can see this page.')).toBeVisible();
 	await signIn(admin, listedAdmin(testInfo, 8));
 	await goTo(admin, 'Admin', 'Server');
 	await expect(admin).toHaveURL(/\/server$/);
@@ -57,14 +57,14 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await expect(errors.getByRole('row').nth(1)).toBeVisible();
 
 	// A copy, then the account is deleted.
-	await admin.getByRole('tab', { name: 'Copies' }).tap();
-	const take = admin.getByRole('button', { name: 'Take a copy now' });
+	await admin.getByRole('tab', { name: 'Backups' }).tap();
+	const take = admin.getByRole('button', { name: 'Back up now' });
 	await expect(take).toBeEnabled({ timeout: 30_000 });
 	const taken = admin.waitForResponse((answer) => answer.url().endsWith(ADMIN_COPIES_TAKE));
 	await take.tap();
 	const { copy } = (await (await taken).json()) as { copy: ServerCopy };
-	await expect(admin.getByText('Copy taken')).toBeVisible({ timeout: 30_000 });
-	await expect(admin.getByTestId('copy-health')).toContainText('The last copy worked');
+	await expect(admin.getByText('Backup made')).toBeVisible({ timeout: 30_000 });
+	await expect(admin.getByTestId('copy-health')).toContainText('The last backup worked');
 	const origin = { Origin: new URL(page.url()).origin };
 	expect((await page.request.delete('/api/account', { headers: origin, data: {} })).ok()).toBe(
 		true
@@ -79,9 +79,9 @@ test('an admin sees which errors people meet, and puts back an account that was 
 
 	// The page asks again what is missing: the account is, so it can be ticked and put back.
 	await admin.reload();
-	await admin.getByRole('tab', { name: 'Copies' }).tap();
+	await admin.getByRole('tab', { name: 'Backups' }).tap();
 	const list = admin.getByTestId('server-copy');
-	const putBack = admin.getByRole('button', { name: 'Put back', exact: true });
+	const putBack = admin.getByRole('button', { name: 'Restore', exact: true });
 	await expect(take).toBeEnabled({ timeout: 30_000 });
 	await expect(putBack).toBeDisabled();
 	const filter = await openFilter(list, 'Name');
@@ -91,7 +91,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await expect(row).toContainText('Missing');
 	await row.getByRole('checkbox', { name: `Select ${email}` }).tap();
 	await putBack.tap();
-	const confirm = admin.getByRole('alertdialog', { name: 'Put these back?' });
+	const confirm = admin.getByRole('alertdialog', { name: 'Restore these?' });
 	await expect(confirm.getByRole('listitem')).toHaveText([email]);
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(row).toContainText('Still here', { timeout: 30_000 });
