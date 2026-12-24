@@ -15,9 +15,25 @@ async function withoutOfficialData(page: Page): Promise<string[]> {
 		jinxes: [],
 		nightsheet: { firstNight: markers, otherNight: markers }
 	};
-	for (const [file, json] of Object.entries(empty))
-		await page.route(`**/data/${file}.json`, (route) => route.fulfill({ json }));
+	// Answered inside the page: `page.route` turns the browser's cache off, and each page then
+	// loads all its files again, three times slower (measured 2026-12-24).
+	await page.addInitScript((files) => {
+		const real = window.fetch;
+		window.fetch = (input, init) => {
+			const url = input instanceof Request ? input.url : String(input);
+			const name = /\/data\/(\w+)\.json/.exec(url)?.[1];
+			return name && name in files
+				? Promise.resolve(Response.json(files[name]))
+				: real(input, init);
+		};
+	}, empty);
 	const errors: string[] = [];
+	// None of the official files is ever fetched for real.
+	page.on('request', (request) => {
+		const { pathname } = new URL(request.url());
+		if (Object.keys(empty).some((file) => pathname.endsWith(`/data/${file}.json`)))
+			errors.push(`${pathname} was fetched`);
+	});
 	page.on('pageerror', (error) => errors.push(`${new URL(page.url()).pathname}: ${error.message}`));
 	return errors;
 }
