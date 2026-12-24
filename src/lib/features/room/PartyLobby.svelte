@@ -8,7 +8,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import TableCall from '#lib/features/voice/TableCall.svelte';
-	import { playerName } from './player.svelte.ts';
+	import { playerName } from './room-memory.svelte.ts';
 	import type { PartyRoom } from './party-room.svelte.ts';
 
 	/**

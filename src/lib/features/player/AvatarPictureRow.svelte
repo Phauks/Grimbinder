@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';

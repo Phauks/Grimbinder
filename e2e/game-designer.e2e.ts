@@ -364,7 +364,7 @@ test('each step of How it plays opens its own page, with icons to move between t
 // Trevor, 2026-12-24: a generic name for late arriving players, "and how they are treated".
 test('a game says how it treats late players, and How it plays shows it', async ({ page }) => {
 	await designWerewolf(page);
-	const late = page.getByTestId('mode-builder').locator('[data-part="latePlayers"]');
+	const late = page.getByTestId('game-designer').locator('[data-part="latePlayers"]');
 	// Werewolf treats them as anyone else, so Set up has nothing to say of them.
 	const plays = page.getByRole('tab', { name: 'How it plays' });
 	const settings = page.getByRole('tab', { name: 'Settings' });

@@ -15,7 +15,7 @@ import { PhoneBot } from './phone-bot.ts';
 import { closeRoom, JoinQueue } from './socket.ts';
 
 const STORAGE_KEY = 'grim-games:test-room:v2';
-/** Where the player app keeps a phone's key and name (features/room/player.svelte.ts). */
+/** Where the player app keeps a phone's key and name (features/room/room-memory.svelte.ts). */
 const PLAYER_KEY = 'grim-games-room-player';
 const NAME_KEY = 'grim-games-room-name';
 /** The longest pause before a bot answers by itself, as a person reading their phone. */

@@ -5,7 +5,7 @@
 	import { HistorySummary } from '#lib/features/history/history-summary.svelte.ts';
 	import PlayerNameRow from '#lib/features/room/PlayerNameRow.svelte';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import StatCards from '#lib/ui/layout/StatCards.svelte';

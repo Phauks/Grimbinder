@@ -3,7 +3,8 @@
  * and Grim tabs, and the Join game page. The socket closes when the last of them lets go.
  */
 import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
-import { deviceKey, forgetRoom, RoomPlayer } from './player.svelte.ts';
+import { RoomPlayer } from './player.svelte.ts';
+import { deviceKey, forgetRoom } from './room-memory.svelte.ts';
 import { RoomSocket } from './room-socket.svelte.ts';
 
 const open = new Map<string, { player: RoomPlayer; users: number }>();

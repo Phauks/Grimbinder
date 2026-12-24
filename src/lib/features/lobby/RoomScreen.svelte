@@ -14,7 +14,7 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { roomJoinLink } from '#lib/features/room/join-link.ts';
 	import { roomPlace } from '#lib/features/room/party-route.ts';
-	import { playerName } from '#lib/features/room/player.svelte.ts';
+	import { playerName } from '#lib/features/room/room-memory.svelte.ts';
 	import PlayerNameDialog from '#lib/features/room/PlayerNameDialog.svelte';
 	import ScriptBallot from '#lib/features/room/ScriptBallot.svelte';
 	import ChooseGameDialog from './ChooseGameDialog.svelte';
