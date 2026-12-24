@@ -11,6 +11,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
@@ -148,11 +149,10 @@
 			return;
 		}
 		void run(async () => {
-			const session = creating
-				? await accountApi.verifyCode(address, typed, remember, undefined, PRIVACY_VERSION)
-				: await withPrivacyConsent((ok) =>
-						accountApi.verifyCode(address, typed, remember, undefined, ok)
-					);
+			const session = await withPrivacyConsent(
+				(ok) => accountApi.verifyCode(address, typed, remember, undefined, ok),
+				creating ? PRIVACY_VERSION : undefined
+			);
 			account.signedIn(session);
 			// Free when the code was sent, and someone else's by now.
 			if (creating && session.user?.username === null) toast(t('account.signIn.usernameGone'));
@@ -291,7 +291,7 @@
 	{:else if step === 'code'}
 		<form onsubmit={verify}>
 			<label class="lead" for="{id}-code">
-				{t('account.signIn.codeSentTo', { email: address })}
+				{t('account.signIn.codeSentTo', { email: shownEmail(address) })}
 			</label>
 			<div class="code">
 				<CodeField

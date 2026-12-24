@@ -144,6 +144,48 @@ h3 {
 	font-family: var(--font-code);
 }
 
+/*
+ * Windows high contrast (and Firefox's own colours): the browser swaps every colour for the
+ * reader's few and drops fills and shadows, so what only a fill said is said with their
+ * Highlight colour here. A team's colour keeps its fill where it is drawn
+ * (`forced-color-adjust: none` beside it; forced-colors.test.ts checks each has one).
+ */
+@media (forced-colors: active) {
+	:is(button, [role='tab'], [role='option'], [data-scope='radio-group'][data-part='item']):is(
+		[aria-pressed='true'],
+		[aria-selected='true'],
+		[data-state='checked'],
+		[aria-current='page']
+	),
+	a[aria-current='page'] {
+		outline: 0.15rem solid Highlight;
+		outline-offset: -0.15rem;
+	}
+	/* The ring of the one in focus still wins. */
+	:is(button, a, [role='tab']):focus-visible {
+		outline: 0.2rem solid CanvasText;
+		outline-offset: 0.1rem;
+	}
+	[data-scope='switch'][data-part='control'] {
+		forced-color-adjust: none;
+		background: Canvas;
+		box-shadow: inset 0 0 0 0.1rem CanvasText;
+	}
+	[data-scope='switch'][data-part='control'][data-state='checked'] {
+		background: Highlight;
+	}
+	[data-scope='switch'][data-part='thumb'] {
+		background: CanvasText;
+	}
+	[data-scope='switch'][data-part='thumb'][data-state='checked'] {
+		background: HighlightText;
+	}
+	[data-scope='slider'][data-part='range'] {
+		forced-color-adjust: none;
+		background: Highlight;
+	}
+}
+
 /* Read by screen readers, not shown (a page title on the blank Home page, table captions). */
 .visually-hidden {
 	position: absolute;
@@ -197,6 +239,11 @@ textarea {
 :root[data-letter-spacing] *:not([data-tight], [data-tight] *) {
 	letter-spacing: var(--letter-spacing) !important;
 	word-spacing: var(--word-spacing) !important;
+}
+/* Theirs, not what their parent was just given; no weight, so a component's own spacing wins. */
+:where(:root[data-letter-spacing] [data-tight]) {
+	letter-spacing: normal;
+	word-spacing: normal;
 }
 
 /* Notes follow the text alignment setting too. */

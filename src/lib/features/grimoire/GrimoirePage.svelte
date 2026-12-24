@@ -78,7 +78,10 @@
 		{:else}
 			<ErrorBoundary area="grimoire">
 				<!-- No box of its own: only marks the board page for its scroll lock below. -->
-				<div class="board-page"><GrimoireBoard grimoire={board} /></div>
+				<main class="board-page">
+					<h1 class="visually-hidden">{board.game.script.meta?.name ?? t('common.board')}</h1>
+					<GrimoireBoard grimoire={board} />
+				</main>
 				<!-- Players, their notes, messages and reported pictures, from ⋯ (Trevor, 2026-10-29). -->
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
 				{#if gameCall.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} />{/if}

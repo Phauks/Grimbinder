@@ -22,6 +22,12 @@ import {
 	WORKSHOP_ANSWER_API,
 	WORKSHOP_TEAM_API
 } from '../src/lib/core/workshop/workshop-people.ts';
+import {
+	FOLLOWED_NEW_MS,
+	type FollowedItems,
+	followPath,
+	WORKSHOP_FOLLOWS_API
+} from '../src/lib/core/workshop/workshop-follows.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
 import type { WorkshopWritten } from './workshop-api.ts';
@@ -459,5 +465,51 @@ describe('what an item gained lately', () => {
 		expect(await lately(id)).toEqual({ downloads: 1, favourites: 0 });
 		vi.setSystemTime(Date.now() + 5 * 24 * 60 * 60 * 1000);
 		expect(await lately(id)).toBeUndefined();
+	});
+});
+
+describe('following a creator', () => {
+	const news = async (device: Device) => {
+		const answer = await device.get(WORKSHOP_FOLLOWS_API);
+		return ((await answer.json()) as FollowedItems).items.map((item) => item.id);
+	};
+
+	it('shows what they published for everyone lately, until you stop', async () => {
+		const maker = await signedIn('maker@example.com', 'Maker');
+		const reader = await signedIn('follower@example.com', 'Follower');
+		const { id } = await published(maker);
+		const hidden = await published(maker, { name: 'By link', access: 'link' });
+		expect(await news(reader)).toEqual([]);
+
+		expect(await (await reader.get(followPath('maker'))).json()).toEqual({ following: false });
+		expect((await reader.post(followPath('maker'), { on: true })).status).toBe(200);
+		expect(await (await reader.get(followPath('Maker'))).json()).toEqual({ following: true });
+		expect(await news(reader)).toEqual([id]);
+		expect(await news(reader)).not.toContain(hidden.id);
+
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + FOLLOWED_NEW_MS + 1000 });
+		expect(await news(reader)).toEqual([]);
+		vi.useRealTimers();
+
+		await reader.post(followPath('Maker'), { on: false });
+		expect(await news(reader)).toEqual([]);
+	});
+
+	it('needs an account, someone else and a username there is', async () => {
+		const maker = await signedIn('alone@example.com', 'Alone');
+		expect((await new Device().get(WORKSHOP_FOLLOWS_API)).status).toBe(401);
+		expect((await new Device().post(followPath('Alone'), { on: true })).status).toBe(401);
+		expect((await maker.post(followPath('Alone'), { on: true })).status).toBe(400);
+		expect((await maker.post(followPath('Nobody9'), { on: true })).status).toBe(404);
+	});
+
+	it('is in your own copy of your data, and goes with either account', async () => {
+		const maker = await signedIn('leaver@example.com', 'Leaver');
+		const reader = await signedIn('keeper@example.com', 'Keeper');
+		await reader.post(followPath('Leaver'), { on: true });
+		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
+		expect((await store.written(reader.id)).following).toEqual(['Leaver']);
+		await maker.delete('/api/account');
+		expect((await store.written(reader.id)).following).toEqual([]);
 	});
 });

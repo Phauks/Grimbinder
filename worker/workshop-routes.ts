@@ -50,6 +50,7 @@ import type { PaymentEnv } from './payments/providers.ts';
 import type { ShareEnv } from './share.ts';
 import { roomForItems } from './storage-room.ts';
 import { workshop, type WorkshopApi } from './workshop-api.ts';
+import { handleFollows } from './workshop-follow-routes.ts';
 import type { Reader } from './workshop-share.ts';
 import {
 	BETA_CODE_HEADER,
@@ -236,19 +237,14 @@ export async function handleWorkshop(
 		return changeItem(request, store, target.id, target.action, editor.userId, async () => false);
 	}
 
-	// A key releases a beta with Versions write, and changes an item's sharing and AI statement
-	// with Item pages write (Trevor, 2026-12-23), on the items it reaches.
-	if (keyed && target && isItemChange(target.action) && method === 'POST') {
-		const editor = await getRequester(request, env, ITEM_CHANGE_SCOPES[target.action]);
-		if (!editor || !requesterMayItem(editor, target.id)) return noAccess();
-		return changeItem(request, store, target.id, target.action, editor.userId, async () => false);
-	}
-
 	// Favourites, reviews, people, taking down and hiding stay with a signed-in session, never a key.
 	if (keyed) return fail(403, 'This key cannot do that.');
 	const auth = await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
 	const accountId = auth.userId;
+
+	const follows = await handleFollows(request, env, path, store, accountId);
+	if (follows) return follows;
 
 	if (path === WORKSHOP_TEAM_API && method === 'GET') return json(await store.team(accountId));
 
@@ -346,10 +342,6 @@ export async function handleWorkshop(
 	return fail(404, 'Not found');
 }
 
-/**
- * The account an invitation names. Nobody, and an account that can't be asked by this one
- * (it blocked them, or isn't found by username), read the same, as friend requests do.
- */
 /** What each change to a published item needs of a key. */
 const ITEM_CHANGE_SCOPES = {
 	release: 'workshop.versions:write',
@@ -391,6 +383,10 @@ async function changeItem(
 	return stated ? json({ ok: true }) : fail(404, 'This cannot be changed.');
 }
 
+/**
+ * The account an invitation names. Nobody, and an account that can't be asked by this one
+ * (it blocked them, or isn't found by username), read the same, as friend requests do.
+ */
 async function findInvitee(
 	env: WorkshopRoutesEnv,
 	by: string,

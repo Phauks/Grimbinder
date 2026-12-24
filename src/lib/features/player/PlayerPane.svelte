@@ -78,6 +78,8 @@
 		 * timer sit in the Storyteller's (PlayerStatusRow).
 		 */
 		status?: Snippet;
+		/** It is night in the game, for the logo's moons. */
+		night?: boolean;
 		/** The toolbar's buttons, at its right (Print, Share). */
 		actions?: Snippet;
 		/** More's Session: leaving the game, a Local game's New game. None, no Session. */
@@ -104,6 +106,7 @@
 		chat,
 		chatUnread = 0,
 		status,
+		night,
 		actions,
 		session,
 		notice,
@@ -252,7 +255,7 @@
 				<GameToolbar label={t('player.toolbar')} held>
 					<!-- ☰ as on the Storyteller's board; the Storyteller's player view is a dialog, whose
 					     own X is its way back. -->
-					{#if !inDialog}<GameLead /><GameLogo fixed />{/if}
+					{#if !inDialog}<GameLead /><GameLogo fixed {night} />{/if}
 					<span class="status">{@render status?.()}</span>
 					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
 					     Storyteller's look at a player's screen has its own on the board. -->

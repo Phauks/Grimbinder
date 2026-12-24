@@ -48,6 +48,13 @@ import {
 } from './copies/workshop.ts';
 import type { WorkshopApi, WorkshopWritten } from './workshop-api.ts';
 import {
+	followedBy,
+	forgetFollows,
+	isFollowing,
+	newFromFollowed,
+	setFollow
+} from './workshop-follows.ts';
+import {
 	deleteFromIssue,
 	dropIssues,
 	forgetIssues,
@@ -93,7 +100,7 @@ import {
 	worksAt
 } from './workshop-people.ts';
 import { bytesHeld, itemBytes, whoseRoom, type TakesRoom } from './workshop-room.ts';
-import { count, withLately } from './workshop-lately.ts';
+import { count, forgetFavourites, withLately } from './workshop-lately.ts';
 import { deleteReview, reviewsBy, reviewsOf, writeReview } from './workshop-reviews.ts';
 
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
@@ -590,7 +597,23 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	async written(account: string): Promise<WorkshopWritten> {
-		return { reviews: reviewsBy(this.sql, account), issues: issuesBy(this.sql, account) };
+		return {
+			reviews: reviewsBy(this.sql, account),
+			issues: issuesBy(this.sql, account),
+			following: followedBy(this.sql, account)
+		};
+	}
+
+	async follows(account: string, creator: string): Promise<boolean> {
+		return isFollowing(this.sql, account, creator);
+	}
+
+	async follow(account: string, creator: Named, on: boolean): Promise<boolean> {
+		return setFollow(this.sql, account, creator, on);
+	}
+
+	async newFromFollowed(account: string, now: number): Promise<WorkshopItem[]> {
+		return newFromFollowed(this.sql, account, now);
 	}
 
 	/** What an account is asked to join and hasn't answered: teams, then items not hidden. */
@@ -711,19 +734,16 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return team ? answerAt(this.sql, teamPlace(team.account), account, answer.accept) : false;
 	}
 
-	/** A deleted account: its items, team, favourites, reviews and issues go, and it works on nothing. */
+	/** A deleted account: its items, team, favourites, follows, reviews and issues go, and it works on nothing. */
 	async forget(account: string): Promise<void> {
 		const own = this.sql
 			.exec<{ id: string }>('SELECT id FROM item WHERE author = ?', account)
 			.toArray();
 		for (const { id } of own) await this.drop(id);
-		const favourited = this.sql
-			.exec<{ item: string }>('SELECT item FROM favourite WHERE account = ?', account)
-			.toArray();
-		for (const { item } of favourited) count(this.sql, 'favourites', item, -1);
-		this.sql.exec('DELETE FROM favourite WHERE account = ?', account);
+		forgetFavourites(this.sql, account);
 		this.sql.exec('DELETE FROM review WHERE account = ?', account);
 		forgetIssues(this.sql, account);
+		forgetFollows(this.sql, account);
 		forgetPerson(this.sql, account);
 	}
 

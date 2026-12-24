@@ -167,14 +167,17 @@
 	}
 	:global(.game-over-pill.game-over-pill.game-over-pill[data-team='good']) {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	:global(.game-over-pill.game-over-pill.game-over-pill[data-team='evil']) {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	:global(.game-over-pill.game-over-pill.game-over-pill[data-team^='team-']) {
 		background: var(--team);
+		forced-color-adjust: none;
 		color: var(--on-team);
 	}
 	@media (max-width: 40rem) {

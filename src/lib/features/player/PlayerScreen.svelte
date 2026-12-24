@@ -44,6 +44,8 @@
 		tab?: string;
 		/** The game screen's toolbar: where the game is up to, then its buttons (PlayerPane). */
 		status?: Snippet;
+		/** It is night in the game (PlayerPane). */
+		night?: boolean;
 		actions?: Snippet;
 		/** More's Session in the game screen (PlayerPane). */
 		session?: Snippet;
@@ -65,6 +67,7 @@
 		game = !!town,
 		tab = $bindable('script'),
 		status,
+		night,
 		actions,
 		session,
 		notice,
@@ -100,6 +103,7 @@
 		chat={call ? chatView : undefined}
 		{chatUnread}
 		{status}
+		{night}
 		{actions}
 		{session}
 		{notice}

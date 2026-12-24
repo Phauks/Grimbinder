@@ -4,11 +4,11 @@
 	import { withoutNumber } from '#lib/core/data/ruleset/round-names.ts';
 	import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { teamWins } from '#lib/features/modes/win-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import FlowChart, { type FlowLine, type FlowStep } from './FlowChart.svelte';
 	import { ruleWords } from './dealing/rule-words.ts';
 	import type { CountChange, FlowTeam } from './dealing/TeamCounts.svelte';
+	import { dayLine, dealLine, deathLine, hostOf, nightLine, winLines } from './flow-lines.ts';
 	import type { FlowNote } from './flow-notes.ts';
 	import FlowOpened from './FlowOpened.svelte';
 	import { flowPages, type PlayedWith } from './flow-pages.ts';
@@ -71,8 +71,7 @@
 	}: Props = $props();
 
 	const cast = $derived(held.cast);
-	const host = $derived(parts.terms?.host ?? t('modes.designer.aHost'));
-	const role = $derived((parts.terms?.role ?? t('modes.designer.aRole')).toLowerCase());
+	const host = $derived(hostOf(parts));
 	const setup = $derived(parts.setup);
 	const min = $derived(setup?.min ?? 1);
 	const max = $derived(Math.max(min, setup?.max ?? min));
@@ -110,31 +109,6 @@
 		})
 	);
 
-	const nightLine = $derived(
-		parts.host && parts.host.by !== 'person'
-			? t('modes.designer.nightNarrated', { host })
-			: t('modes.designer.nightHost', { host })
-	);
-	const dayLine = $derived.by(() => {
-		const day = parts.day;
-		if (!day || day.kind === 'none') return t('modes.designer.dayNone', { host });
-		const votes = t(`modes.designer.votes.${day.votes}`);
-		const elimination = parts.terms?.elimination ?? t('modes.designer.anElimination');
-		return day.kind === 'block'
-			? t('modes.designer.dayBlock', { votes, outcome: elimination })
-			: t('modes.designer.dayMajority', { votes, outcome: elimination });
-	});
-	const deathLine = $derived.by(() => {
-		const death = parts.death;
-		if (!death) return '';
-		return [
-			death.reveal === 'character'
-				? t('modes.designer.deathShown', { role })
-				: t('modes.designer.deathHidden'),
-			death.speak ? t('modes.designer.deathSpeak') : t('modes.designer.deathSilent'),
-			death.vote === 'once' ? t('modes.designer.deathVote') : t('modes.designer.deathNoVote')
-		].join(', ');
-	});
 	const round = $derived<FlowStep[]>([
 		...(parts.rounds?.phases ?? []).map((phase): FlowStep => ({
 			part: phase.runs,
@@ -142,7 +116,7 @@
 			id: phase.runs,
 			icon: phase.runs === 'night' ? 'night' : 'day',
 			title: withoutNumber(phase.name),
-			line: phase.runs === 'night' ? nightLine : dayLine,
+			line: phase.runs === 'night' ? nightLine(parts) : dayLine(parts),
 			note: notes[phase.runs]
 		})),
 		{
@@ -150,7 +124,7 @@
 			id: 'death',
 			icon: 'dead',
 			title: t('modes.designer.death'),
-			line: deathLine,
+			line: deathLine(parts),
 			note: notes.death
 		}
 	]);
@@ -159,10 +133,7 @@
 		id: 'deal',
 		icon: 'deal',
 		title: t('modes.designer.deal'),
-		line:
-			setup && !setup.counts
-				? t('modes.designer.dealFree', { host, role })
-				: t('modes.designer.dealTable', { role }),
+		line: dealLine(parts),
 		note: notes.deal
 	});
 	const pages = $derived(flowPages(parts, players, held, officialData.current));
@@ -176,15 +147,7 @@
 		note: notes.setup
 	});
 	const picker = $derived(setup && { min, max, shown: players, onchange: onPlayers });
-	const wins = $derived(
-		(parts.alignments ?? []).map((team) => ({
-			id: team.id,
-			name: team.name,
-			line: parts.types
-				? teamWins({ types: parts.types, alignments: parts.alignments ?? [] }, team)
-				: ''
-		}))
-	);
+	const wins = $derived(winLines(parts));
 	const lines = $derived<FlowLine[]>([
 		...(trying
 			? [

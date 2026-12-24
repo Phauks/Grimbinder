@@ -23,6 +23,10 @@ export const common = {
 	'common.showPassword': 'Show password',
 	'common.seat': 'Seat {number}',
 	'common.seatWithName': '{seat} ({name})',
+	/** The board's heading for a screen reader, when its script has no name. */
+	'common.board': 'Board',
+	/** Read out after a reminder's name: where it is. */
+	'common.onSeat': 'On {seat}',
 	'common.notInPlay': 'Not in play',
 	'common.inPlay': 'In play',
 	'common.save': 'Save',

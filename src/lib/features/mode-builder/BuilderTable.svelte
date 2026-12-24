@@ -73,9 +73,12 @@
 	.rows:empty {
 		display: none;
 	}
-	/* A part left out: its settings dimmed until one is used, which turns the part on.
-	   They can be used as they are, so their words stay readable (4.5 to 1). */
+	/* A part left out: its settings dimmed until one is used, which turns the part on. They
+	   can be used as they are, so their words stay readable (4.5 to 1): the quiet ones start from
+	   the full colour, or being dimmed twice made them too faint. */
 	.off .rows > :global(*) {
+		--on-surface-muted: var(--on-surface);
+
 		opacity: 0.75;
 	}
 	.off .rows > :global(*:hover),

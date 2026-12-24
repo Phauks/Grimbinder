@@ -28,6 +28,7 @@
 		loadAfresh,
 		staleBuild
 	} from '#lib/features/offline/stale-build.svelte.ts';
+	import { markStreamerMode } from '#lib/features/offline/streamer-mark.ts';
 	import { keepData } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
@@ -49,6 +50,7 @@
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
+	import Announcer from '#lib/ui/primitives/Announcer.svelte';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
@@ -100,6 +102,9 @@
 
 	// Whether a mouse or a finger is in use, for what only a mouse needs (using-mouse.svelte.ts).
 	$effect(() => trackPointer());
+
+	// Streamer mode, where the offline worker's notifications can read it (streamer-mark.ts).
+	$effect(() => void markStreamerMode(globalThis.caches, preferences.current.streamerMode));
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());
@@ -281,6 +286,7 @@
 		fill={badge ?? characterBadge}
 	/>{/snippet}
 <Toaster describe={toastText} />
+<Announcer />
 <LazyDialog
 	load={() => import('#lib/features/settings/InstallDialog.svelte')}
 	bind:open={installApp.dialog}

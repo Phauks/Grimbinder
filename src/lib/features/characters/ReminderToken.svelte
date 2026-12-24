@@ -97,6 +97,7 @@
 		border-radius: 0.35em;
 		background: var(--reminder-face);
 		box-shadow: inset 0 0 0 1.5px var(--rim);
+		forced-color-adjust: none;
 		color: var(--on-reminder);
 		/*
 		 * Easy to read (Trevor, 2026-10-16): the Reminder tokens font role (plain by default) in normal case and bold, not
