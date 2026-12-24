@@ -23,7 +23,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import { LOGO_ART } from './logo-art.ts';
-	import { lengthOf, litPath, moonTransform, poseAt, standing } from './moons/draw.ts';
+	import { lengthOf, litPath, moonTransform, poseAt, standing, type Pose } from './moons/draw.ts';
 	import { moveAt, type MoonMoment } from './moons/moves.ts';
 
 	interface Props {
@@ -43,8 +43,8 @@
 	);
 
 	/** Each moon as it moves; as it stands while nothing plays. */
-	let moving = $state.raw<ReturnType<typeof standing>[]>();
-	const poses = $derived(moving ?? LOGO_ART.moons.map(() => standing(night)));
+	let moving = $state.raw<Pose[]>();
+	const poses = $derived(moving ?? LOGO_ART.moons.map((moon) => standing(night, moon)));
 
 	let frame = 0;
 	function play(what: MoonMoment, from = performance.now()) {
@@ -91,7 +91,7 @@
 	<g clip-path={poses.some((pose) => pose.sunk > 0) ? `url(#${foot})` : undefined}>
 		{#each LOGO_ART.moons as moon, index (moon.x)}
 			<g style:transform={moonTransform(moon, poses[index])}>
-				<!-- The whole disc, faintly, so a crescent still reads as an O. -->
+				<!-- The whole disc, faintly: the dark side, so a crescent still reads as an O. -->
 				<circle class="disc" cx={moon.x} cy={LOGO_ART.moonsY} r={LOGO_ART.moonRadius} />
 				<path d={litPath(moon, poses[index])} />
 			</g>
