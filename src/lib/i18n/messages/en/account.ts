@@ -16,7 +16,7 @@ export const account = {
 	'account.signIn.remember': 'Keep me signed in',
 	'account.signIn.emailCode': 'Email me a code',
 	'account.signIn.create': 'Create account',
-	'account.signIn.badPassword': 'A password is {min} to {max} characters.',
+	'account.signIn.passwordRules': '{min} to {max} characters.',
 	'account.signIn.sendCode': 'Send code',
 	'account.signIn.codeSentTo': 'Code sent to {email}',
 	'account.signIn.previewCode': 'Preview build: no email is sent. Your code is {code}.',
@@ -31,6 +31,8 @@ export const account = {
 	'account.signIn.noAccount': 'No account uses this email yet.',
 	'account.signIn.usernameGone':
 		'Someone just took that username. Choose another in Account settings.',
+	'account.signIn.passwordKept':
+		'This email already has an account, so you are signed in to it. Its password has not changed.',
 	'account.signIn.codeTitle': 'Check your email',
 	'account.signIn.passwordTitle': 'Enter your password',
 	'account.signIn.usePassword': 'Use my password',

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newUsername, previewCode, signInWithCode } from './sign-in.ts';
+import { NEW_PASSWORD, newUsername, previewCode, signInWithCode } from './sign-in.ts';
 import { libraryItem, openImport } from './library-actions.ts';
 import { theMenu } from './shell.ts';
 import { chooseScript } from './new-game.ts';
@@ -35,6 +35,7 @@ async function addAccount(page: Page, inUse: string, address: string, username: 
 	await sheet.getByLabel('Email address').fill(address);
 	await sheet.getByRole('button', { name: 'Next' }).tap();
 	await sheet.getByLabel('Username', { exact: true }).fill(username);
+	await sheet.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
 	await sheet
 		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
 		.tap();

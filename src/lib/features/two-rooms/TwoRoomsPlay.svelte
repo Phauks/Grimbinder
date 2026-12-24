@@ -215,7 +215,11 @@
 						<p class="lead line" data-testid="two-rooms-line">{line}</p>
 						{#if mine}
 							<div class="card">
-								<HoldToSee label={t('two-rooms.holdCard')} testid="two-rooms-hold">
+								<HoldToSee
+									label={t('two-rooms.holdCard')}
+									tapLabel={t('two-rooms.tapCard')}
+									testid="two-rooms-hold"
+								>
 									<CardFace {rules} card={mine.card} team={mine.team} />
 								</HoldToSee>
 							</div>

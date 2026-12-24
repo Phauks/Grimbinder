@@ -131,10 +131,10 @@ const fileError = ({ status }: Response) =>
 export const accountApi = {
 	session: () => call<SessionInfo>('/api/auth/session'),
 	lookup: (email: string) => call<LookupResponse>('/api/auth/lookup', 'POST', { email }),
-	/** `username` is for the account this code makes. */
-	start: (email: string, username?: string) =>
-		call<StartResponse>('/api/auth/start', 'POST', { email, username }),
-	/** `password` becomes the account's (signing up, or replacing a forgotten one). */
+	/** `creating` is for the account this code makes; its password is only checked here. */
+	start: (email: string, creating?: { username: string; password: string }) =>
+		call<StartResponse>('/api/auth/start', 'POST', { email, ...creating }),
+	/** `password` is for the account this code makes. */
 	verifyCode: (
 		email: string,
 		code: string,

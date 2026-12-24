@@ -10,6 +10,9 @@ export async function previewCode(page: Page): Promise<string> {
 	return code;
 }
 
+/** What a test's new account signs in with, beside a code. */
+export const NEW_PASSWORD = 'correct horse battery';
+
 /** A username no other test has. */
 export const newUsername = () => `p${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
 
@@ -34,7 +37,7 @@ export async function deviceJoined(page: Page): Promise<void> {
 /**
  * Signs in with an emailed code on the sign-in form showing in `scope` (Trevor, 2026-12-18:
  * the email, Next, then a known address's options or Create your account). A new address
- * picks a username and accepts the Privacy policy on the way. Waits until the device has joined
+ * picks a username and a password and accepts the Privacy policy on the way. Waits until the device has joined
  * the account or asks about its data, not for what the page shows, which each caller checks.
  */
 export async function signInWithCode(
@@ -52,6 +55,7 @@ export async function signInWithCode(
 	const creating = await create.isVisible();
 	if (creating) {
 		await scope.getByLabel('Username', { exact: true }).fill(username);
+		await scope.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
 		await scope
 			.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
 			.tap();
@@ -72,10 +76,18 @@ export async function signInWithCode(
  */
 export async function signInQuietly(page: Page, email: string, username?: string): Promise<void> {
 	const headers = { Origin: new URL(page.url()).origin, 'Content-Type': 'application/json' };
-	const start = await page.request.post('/api/auth/start', { headers, data: { email, username } });
+	const start = await page.request.post('/api/auth/start', {
+		headers,
+		data: { email, ...(username && { username, password: NEW_PASSWORD }) }
+	});
 	expect(start.ok(), await start.text()).toBe(true);
 	const { preview } = (await start.json()) as { preview: { code: string } };
-	const data = { email, code: preview.code, acceptPrivacy: PRIVACY_VERSION };
+	const data = {
+		email,
+		code: preview.code,
+		password: NEW_PASSWORD,
+		acceptPrivacy: PRIVACY_VERSION
+	};
 	expect((await page.request.post('/api/auth/verify', { headers, data })).ok()).toBe(true);
 }
 

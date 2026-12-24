@@ -8,6 +8,7 @@ export function facesOf(call: VoiceCall): FacesOf {
 		names: call.names,
 		pictures: call.pictures,
 		seats: call.seats,
+		mirrored: call.mirrored,
 		...(call.you ? { you: call.you } : {}),
 		...(call.local ? { local: call.local } : {}),
 		cameraOff: call.muted.video
