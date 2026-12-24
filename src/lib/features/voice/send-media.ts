@@ -68,7 +68,9 @@ export function sendMedia(
 ): Sending {
 	const voice = pc.addTransceiver(audio ?? 'audio', {
 		direction: 'sendonly',
-		sendEncodings: [{ maxBitrate: VOICE_BITRATE }]
+		// Voices first: on a slow upload with an enlarged face this took what arrives from about
+		// 2 s late to about half a second (measured in Chromium, 2026-12-24).
+		sendEncodings: [{ maxBitrate: VOICE_BITRATE, networkPriority: 'high' }]
 	});
 	const codecs = codecsHere();
 	const spare = pc.addTransceiver('audio', { direction: 'sendonly' });

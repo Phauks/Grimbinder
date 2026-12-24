@@ -12,9 +12,13 @@ import {
 
 type CameraSender = Pick<RTCRtpSender, 'getParameters' | 'setParameters'>;
 
+/**
+ * Each small picture's sender, with the full limits it started with: kept past the screen that
+ * slowed it, as the call goes on to the next one (held-call.ts). A rejoin brings a new sender.
+ */
+const slowed = new WeakMap<CameraSender, { full: PictureLimits; quiet: boolean }>();
+
 export class OwnPicture {
-	/** The small picture's sender now, with the full limits it started with; a rejoin brings a new one. */
-	#sent: { sender: CameraSender; full: PictureLimits; quiet: boolean } | undefined;
 	#busy = false;
 	#talkedAt: number | undefined;
 
@@ -32,7 +36,7 @@ export class OwnPicture {
 		if (!sender || this.#busy) return;
 		const talkedAgo = this.#talkedAt === undefined ? undefined : now - this.#talkedAt;
 		const quiet = isQuiet({ ...voice, talkedAgo });
-		const sent = this.#sent?.sender === sender ? this.#sent : undefined;
+		const sent = slowed.get(sender);
 		if ((sent?.quiet ?? false) === quiet) return;
 		const parameters = sender.getParameters();
 		const small = parameters.encodings?.[0];
@@ -46,7 +50,7 @@ export class OwnPicture {
 		this.#busy = true;
 		try {
 			await sender.setParameters(parameters);
-			this.#sent = { sender, full, quiet };
+			slowed.set(sender, { full, quiet });
 		} catch {
 			// Changed under us, by a rejoin or a camera switch: the next call tries again.
 		} finally {
