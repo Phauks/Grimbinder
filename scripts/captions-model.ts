@@ -1,11 +1,11 @@
 /**
- * Writes the captions' speech model to `static/captions/<MODEL_FOLDER>/`: Moonshine Tiny for
+ * Writes the captions' speech model to `static/captions/<MODEL.folder>/`: Moonshine Tiny for
  * English (MIT, Useful Sensors; github.com/moonshine-ai/moonshine), as onnx-community made it
  * for browsers. The app serves it itself, so no device asks another site for it, and each file
  * is gzipped, which our host doesn't do for this kind of file. Its list of word pieces is kept
  * without what only a trainer needs.
  *
- * A new model goes in a new folder, so a device never mixes two.
+ * A new model goes in a new folder, so a device never mixes two, with its name and version there.
  *
  * Usage: npm run captions:model
  */
@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { MODEL_FOLDER } from '../src/lib/features/voice/captions/model-files.ts';
+import { MODEL } from '../src/lib/features/voice/captions/model-files.ts';
 
 const FROM =
 	'https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95';
@@ -51,7 +51,7 @@ function piecesOf(tokenizer: Buffer): string[] {
 	return pieces;
 }
 
-const folder = path.join(import.meta.dirname, '..', 'static', 'captions', MODEL_FOLDER);
+const folder = path.join(import.meta.dirname, '..', 'static', 'captions', MODEL.folder);
 mkdirSync(folder, { recursive: true });
 const write = (name: string, bytes: Buffer | string) => {
 	const packed = gzipSync(bytes, { level: 9 });
