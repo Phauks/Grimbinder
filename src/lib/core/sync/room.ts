@@ -161,6 +161,8 @@ export interface RoomState {
 	storytellerTwoWay?: true;
 	/** The Storyteller stopped spectators (members with no seat) messaging (room-messages.ts). */
 	spectatorsMuted?: true;
+	/** The Storyteller keeps out new spectators (room-spectators.ts). */
+	noSpectators?: true;
 	/** A room transfer the Storyteller has open (room-transfer.ts). */
 	transfer?: RoomTransfer;
 	/** Phones the Storyteller removed this game (room-removed.ts); a new game clears it. */
@@ -322,6 +324,7 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	if (reports.length) view.pictureReports = reports;
 	if (room.messages?.length) view.messages = room.messages;
 	if (room.spectatorsMuted) view.spectatorsMuted = true;
+	if (room.noSpectators) view.noSpectators = true;
 	if (room.removed?.length) view.removed = room.removed;
 	if (room.newestBuiltAt) view.newestBuiltAt = room.newestBuiltAt;
 	if (room.seatingOpen) view.seatingOpen = true;

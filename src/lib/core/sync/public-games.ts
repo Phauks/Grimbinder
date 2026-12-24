@@ -27,9 +27,37 @@ export function parsePublicGamePath(pathname: string): { code: string; ping: boo
 	return match ? { code: match[1], ping: match[2] !== undefined } : undefined;
 }
 
-/** The tags a host may give a listing: a fixed set, so they read the same on every listing. */
-export const PUBLIC_TAGS = ['beginners', 'experienced', 'teaching', 'casual', 'homebrew'] as const;
+/**
+ * The tags a host may give a listing or a scheduled game: a fixed set, so they read the same on
+ * every listing and in every language (Trevor, 2026-12-23: "Follow recommendations", the tags
+ * review). Who it is for is `players`, one choice; homebrew characters the room tells itself.
+ */
+export const PUBLIC_TAGS = ['teaching', 'casual', 'recorded', 'new-storyteller'] as const;
 export type PublicTag = (typeof PUBLIC_TAGS)[number];
+
+/** Who a game is for: one choice, so a listing can't say both. */
+export const PUBLIC_PLAYERS = ['new', 'everyone', 'experienced'] as const;
+export type PublicPlayers = (typeof PUBLIC_PLAYERS)[number];
+
+/** The tags a list row and its filter show: who it is for, the host's tags, then homebrew. */
+export type ShownTag = Exclude<PublicPlayers, 'everyone'> | PublicTag | 'homebrew';
+export const SHOWN_TAGS: readonly ShownTag[] = ['new', 'experienced', ...PUBLIC_TAGS, 'homebrew'];
+
+/** Tags as sent, in their fixed order; undefined when any is unknown. */
+export function parseTags(value: unknown): PublicTag[] | undefined {
+	if (!Array.isArray(value) || !value.every((t) => PUBLIC_TAGS.includes(t))) return undefined;
+	return PUBLIC_TAGS.filter((t) => value.includes(t));
+}
+
+/** Who a game is for, as sent; Everyone when left out, undefined when unknown. */
+export function parsePlayers(value: unknown): PublicPlayers | undefined {
+	if (value === undefined) return 'everyone';
+	return PUBLIC_PLAYERS.find((p) => p === value);
+}
+
+/** A kept record's tags that this build knows, in order; others read as none. */
+export const knownTags = (tags: readonly unknown[]): PublicTag[] =>
+	PUBLIC_TAGS.filter((t) => tags.includes(t));
 
 /**
  * The languages a listing may be in, by BCP 47 code; the app names each in its own words, so
@@ -81,6 +109,8 @@ export interface PublicListing {
 	/** Empty when the host wrote none. */
 	description: string;
 	tags: PublicTag[];
+	/** Who it is for (the tags review, 2026-12-23). */
+	players: PublicPlayers;
 	language: PublicLanguage;
 	/** Voice only, or voice and video. */
 	talk: 'voice' | 'video';
@@ -103,14 +133,16 @@ export function parseListing(value: unknown, now: number): PublicListing | undef
 	if (!name || name.length > MAX_LISTING_NAME) return undefined;
 	const description = typeof v.description === 'string' ? v.description.trim() : '';
 	if (description.length > MAX_LISTING_DESCRIPTION) return undefined;
-	if (!Array.isArray(v.tags) || !v.tags.every((t) => PUBLIC_TAGS.includes(t))) return undefined;
-	const tags = PUBLIC_TAGS.filter((t) => (v.tags as unknown[]).includes(t));
+	const tags = parseTags(v.tags);
+	const players = parsePlayers(v.players);
+	if (!tags || !players) return undefined;
 	if (!PUBLIC_LANGUAGES.includes(v.language as PublicLanguage)) return undefined;
 	if (v.talk !== 'voice' && v.talk !== 'video') return undefined;
 	const listing: PublicListing = {
 		name,
 		description,
 		tags,
+		players,
 		language: v.language as PublicLanguage,
 		talk: v.talk
 	};
@@ -169,6 +201,23 @@ export interface PublicGame {
 	 * trusts or not when joining (Trevor, 2026-12-18); left out for none.
 	 */
 	own?: OwnFile[];
+	/** The room keeps out spectators (room-spectators.ts); left out when it welcomes them. */
+	noSpectators?: true;
+	/** Its script has homebrew characters; left out when every one is official. */
+	homebrew?: true;
+}
+
+/** A game's tags as its row shows them: who it is for first, then the host's, then homebrew. */
+export function shownTags(game: {
+	listing: Pick<PublicListing, 'players' | 'tags'>;
+	homebrew?: true;
+}): ShownTag[] {
+	const { players, tags } = game.listing;
+	return [
+		...(players === 'everyone' ? [] : [players]),
+		...tags,
+		...(game.homebrew ? (['homebrew'] as const) : [])
+	];
 }
 
 /** What a listed room says of itself besides its state. */
@@ -190,7 +239,8 @@ export function publicGame(
 	const ruleset = rulesetOf(script);
 	const game: PublicGame = {
 		code,
-		listing,
+		// A room listed by an older build keeps its listing: what this one doesn't know reads as none.
+		listing: { ...listing, tags: knownTags(listing.tags), players: listing.players ?? 'everyone' },
 		game: { id: ruleset.id, name: ruleset.name, host: ruleset.terms.host },
 		seats: tableSeats(room, listing)
 	};
@@ -208,6 +258,8 @@ export function publicGame(
 	if (own.length) game.own = own;
 	const phase = room.public?.corner?.phase;
 	if (phase && phase.kind !== 'setup') game.playing = phase;
+	if (room.noSpectators) game.noSpectators = true;
+	if (script?.entries.some((e) => e.kind === 'custom')) game.homebrew = true;
 	return game;
 }
 
@@ -233,21 +285,35 @@ export interface PublicGameFilter {
 	game?: string;
 	language?: PublicLanguage;
 	freeSeat?: boolean;
-	tags?: readonly PublicTag[];
+	/** Keeps a game with any of these, as every table filter does (DataTable). */
+	tags?: readonly ShownTag[];
 }
 
-/** The games a filter keeps; search looks in the name, code, script, host and description. */
+/**
+ * The games a filter keeps; search looks in the name, code, script, host, description and, given
+ * `tagText`, the tags in the reader's words.
+ */
 export function filterPublicGames(
 	games: readonly PublicGame[],
-	filter: PublicGameFilter
+	filter: PublicGameFilter,
+	tagText: (tag: ShownTag) => string = () => ''
 ): PublicGame[] {
 	const words = (filter.search ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 	return games.filter((g) => {
 		if (filter.game && g.game.id !== filter.game) return false;
 		if (filter.language && g.listing.language !== filter.language) return false;
 		if (filter.freeSeat && !hasFreeSeat(g)) return false;
-		if (filter.tags?.some((t) => !g.listing.tags.includes(t))) return false;
-		const text = [g.listing.name, g.code, g.script, g.host, g.listing.description, g.game.name]
+		const tags = shownTags(g);
+		if (filter.tags?.length && !filter.tags.some((t) => tags.includes(t))) return false;
+		const text = [
+			g.listing.name,
+			g.code,
+			g.script,
+			g.host,
+			g.listing.description,
+			g.game.name,
+			...tags.map(tagText)
+		]
 			.join(' ')
 			.toLowerCase();
 		return words.every((w) => text.includes(w));

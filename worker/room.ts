@@ -61,6 +61,7 @@ import {
 	type RoomState,
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
+import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
 import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
@@ -101,6 +102,7 @@ import {
 	refuseRemoved,
 	send,
 	sendText,
+	sendToRoles,
 	type Attachment
 } from './room-sockets.ts';
 import {
@@ -521,12 +523,7 @@ export class Room extends DurableObject<RoomEnv> {
 					file: await roomScriptFile(message.script)
 				};
 				await this.ctx.storage.put('script', view);
-				const text = JSON.stringify(view);
-				for (const socket of this.ctx.getWebSockets()) {
-					const to = socket.deserializeAttachment() as Attachment | null;
-					if (to?.role === 'player' || to?.role === 'town' || to?.role === 'admin')
-						sendText(socket, text);
-				}
+				sendToRoles(this.ctx, ['player', 'town', 'admin'], view);
 				return;
 			}
 			case 'grim-viewers': {
@@ -542,11 +539,7 @@ export class Room extends DurableObject<RoomEnv> {
 				// A transfer that brings the game keeps the latest for the device taking over.
 				await keepsTransferGame(this.ctx, room, view);
 				// An admin's copy is passed on and never stored.
-				const text = JSON.stringify(view);
-				for (const socket of this.ctx.getWebSockets()) {
-					const to = socket.deserializeAttachment() as Attachment | null;
-					if (to?.role === 'admin') sendText(socket, text);
-				}
+				sendToRoles(this.ctx, ['admin'], view);
 				return;
 			}
 			case 'grim-view': {
@@ -583,6 +576,9 @@ export class Room extends DurableObject<RoomEnv> {
 				break;
 			case 'spectator-messages':
 				room = setSpectatorMessages(room, message.allow);
+				break;
+			case 'spectators':
+				room = setSpectators(room, message.allow);
 				break;
 			case 'art':
 			case 'sound-packs':
