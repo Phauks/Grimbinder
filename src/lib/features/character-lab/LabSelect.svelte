@@ -9,7 +9,7 @@
 	import { lab } from './lab-store.svelte.ts';
 	import type { LabSession } from './lab-session.svelte.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
 
 	/**
 	 * The Character Lab's core character, on the left above its row (plan M47, Trevor
@@ -23,7 +23,7 @@
 	let { session }: Props = $props();
 
 	const setup = $derived(session.setup);
-	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
+	const gameOptions = $derived(boardGameOptions());
 	let adding = $state(false);
 </script>
 

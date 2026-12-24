@@ -59,7 +59,7 @@ export const showcase = {
 		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
 	'showcase.narrator': 'The app reads the night',
 	'showcase.narratorLine':
-		'Pick The app as Host, and it reads each step of a Werewolf night aloud while everyone plays.',
+		'Pick The app as Host, and it reads each step of the night aloud while everyone plays.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',

@@ -11,6 +11,7 @@ import {
 	type LinkPreview
 } from '../src/lib/core/share/link-preview.ts';
 import { rulesetById } from '../src/lib/core/data/ruleset/index.ts';
+import { movedGame, movedTo } from '../src/lib/core/data/ruleset/moved-games.ts';
 import { electionRules } from '../src/lib/core/elections/rules.ts';
 import { parseSchedulePath, SCHEDULE_API } from '../src/lib/core/schedule/schedule.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
@@ -37,6 +38,7 @@ const NAMES = { ...wordGames, ...oneNight, ...twoRooms };
 export function gameName(id: string): string | undefined {
 	return (
 		rulesetById(id)?.name ??
+		(movedGame(id) ?? movedTo(id))?.name ??
 		electionRules(id)?.name ??
 		(Object.hasOwn(TABLE_GAME_NAMES, id)
 			? NAMES[TABLE_GAME_NAMES[id as NamedTableGame]]

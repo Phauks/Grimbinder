@@ -11,6 +11,8 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { modeItems } from '#lib/features/library/mode-items.ts';
+	import { playFile } from '#lib/features/library/play-file.ts';
 	import { playScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -56,6 +58,7 @@
 		setHidden,
 		takeDown
 	} from './workshop-api.ts';
+	import { downloads } from './workshop-downloads.svelte.ts';
 	import {
 		addDownload,
 		followsBeta,
@@ -263,7 +266,7 @@
 		}
 	}
 
-	/** A script plays at once without saving; a mode or rule is added, then New game opens. */
+	/** A script plays at once without saving; a game, mode or rule is added, then New game opens with it chosen. */
 	async function play() {
 		if (!item) return;
 		if (item.kind === 'script') {
@@ -272,14 +275,19 @@
 				const script = loadScript(file, await loadOfficialData()).script;
 				if (!script) throw new Error(t('workshop.notAScript'));
 				playScript(script, { kind: 'workshop', id: item.id, workshopVersion: version });
+				await goto(resolve('/new'));
 			} catch (e) {
 				toast(t('workshop.downloadFailed'), errorMessage(e));
-				return;
 			}
-		} else if (!current && !(await download())) {
 			return;
 		}
-		await goto(resolve('/new'));
+		const { id: itemId, kind } = item;
+		if (!current && !(await download())) return;
+		const ref = downloads.get(itemId)?.ref;
+		const added = modeItems().find(
+			(i) => i.mode.id === ref && (i.mode.kind ?? 'game-mode') === kind
+		);
+		if (added) await playFile(added.mode);
 	}
 
 	let signIn = $state(false);
@@ -295,7 +303,7 @@
 			page = { ...page, favourite: on, item: { ...page.item, favourites } };
 		} catch (e) {
 			if (!(e instanceof AccountApiError && e.status === 401)) {
-				toast(t('workshop.downloadFailed'), errorMessage(e));
+				toast(t('workshop.favouriteFailed'), errorMessage(e));
 			}
 		}
 	}

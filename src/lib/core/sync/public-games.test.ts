@@ -15,6 +15,7 @@ import {
 import type { PublicGameState } from './public-projection.ts';
 import { newStoredRoom } from './room-state.ts';
 import type { RoomState } from './room.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const NOW = 1_800_000_000_000;
 const listing: PublicListing = {
@@ -147,11 +148,11 @@ describe('publicGame', () => {
 
 	it('names a werewolf game’s host by its own word', () => {
 		const werewolf = {
-			meta: { name: 'Classic', ruleset: 'werewolf' },
+			meta: { name: 'Classic', game: WEREWOLF },
 			entries: []
 		} as unknown as Script;
 		const game = publicGame('482913', seatedRoom(5, []), werewolf, listing, {});
-		expect(game.game).toEqual({ id: 'werewolf', name: 'Werewolf', host: 'Moderator' });
+		expect(game.game).toEqual({ id: WEREWOLF.id, name: 'Werewolf', host: 'Moderator' });
 	});
 });
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { pickNumber } from './number-select.ts';
 import {
 	chooseCollection,
@@ -24,6 +25,7 @@ import { BOTC_VERSION, partsOf } from './shell.ts';
 const panel = (page: Page) => page.getByRole('main');
 
 test('New game offers only the chosen game’s modes', async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	let picks = await openModesAndRules(page);
 	await expect(
@@ -86,6 +88,7 @@ test(
 // A mode that changes parts of its game plays them over the game's own (Trevor, 2026-12-17:
 // games and modes "are the same"), and Inspect lists each changed part with the rest.
 test('a mode that changes a part of its game shows the part in Inspect', async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
@@ -98,6 +101,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 			format: 2,
 			id: 'werewolf-on-the-block',
 			name: 'Werewolf on the block',
+			// Written while the app brought Werewolf, under the id it had then.
 			games: [{ id: 'werewolf', version: 5 }],
 			sources: [],
 			setup: {},
@@ -138,8 +142,8 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		game: { ...botcParts, setup }
 	};
 	await page.addInitScript(
-		(g) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify([g])),
-		game
+		(games) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify(games)),
+		[game, WEREWOLF_FILE]
 	);
 	await page.goto('/new');
 	// Listed under each of its categories, which load the Game drop-down (Trevor, 2026-12-17:
@@ -152,7 +156,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	};
 	expect(await listed('Homebrew games')).toEqual(['No Minions (Custom)']);
 	expect(await listed('Execution games')).toContain('No Minions (Custom)');
-	expect(await listed('Execution games')).toContain('Werewolf');
+	expect(await listed('Execution games')).toContain('Werewolf (Custom)');
 	expect(await listed('Word games')).not.toContain('No Minions (Custom)');
 	await chooseGame(page, 'No Minions (Custom)');
 	// The Game card says what its file does; the mode's card is still the mode's.
@@ -172,6 +176,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 // A starred game is listed under Favourites (Trevor, 2026-12-18: "add a favorites category and
 // a way to delineate a game as a favorite"), kept on the device.
 test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
 	// The app can run it (Trevor, 2026-12-22), which its line says after its name.

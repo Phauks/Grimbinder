@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
-	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { boardGames } from '#lib/features/modes/game-names.ts';
+	import { gameOfItem, workshopGame } from '#lib/features/workshop/game-item.ts';
 	import type { AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import type { WorkshopTag } from '#lib/core/workshop/workshop.ts';
 	import { usedTags } from '#lib/core/workshop/workshop-search.ts';
@@ -56,13 +58,13 @@
 	 * own types): the chosen game's, or every game's under its name.
 	 */
 	const typeGames = $derived(
-		game === 'all' ? ALL_RULESETS : [rulesetById(game)].filter((r) => r !== undefined)
+		game === 'all' ? boardGames() : [rulesetById(gameOfItem(game))].filter((r) => r !== undefined)
 	);
 	const typeOptions = $derived([
 		{ value: 'any', label: t('workshop.types.any') },
 		...typeGames.flatMap((r) =>
 			r.types.map((type) => ({
-				value: `${r.id}:${type.id}`,
+				value: `${workshopGame(r.id)}:${type.id}`,
 				label: type.many,
 				...(typeGames.length > 1 ? { group: r.name } : {})
 			}))

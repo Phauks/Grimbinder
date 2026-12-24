@@ -3,6 +3,9 @@
  * through the app's readers, and once more with what they refused.
  */
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { readGame } from '#lib/core/data/ruleset/read.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import {
 	HELPER_LIMITS,
@@ -14,6 +17,14 @@ import {
 } from './helper.ts';
 import { helperInstructions } from './instructions.ts';
 import { readAnswer } from './read-answer.ts';
+
+/** The game an ask is about; undefined for one that doesn't read or that the app doesn't have. */
+export function gameOfAsk({ game }: HelperAsk): Ruleset | undefined {
+	if (game === undefined) return MAIN_GAME;
+	if (typeof game === 'string') return rulesetById(game);
+	const read = readGame(game);
+	return read.ok ? read.ruleset : undefined;
+}
 
 /** What a person sent, cut to the limits; undefined when it isn't an ask. */
 export function readAsk(raw: unknown): HelperAsk | undefined {
@@ -30,9 +41,13 @@ export function readAsk(raw: unknown): HelperAsk | undefined {
 	if (turns.at(-1)?.by !== 'person') return undefined;
 	const draft = isObject(raw.draft) ? raw.draft : undefined;
 	if (draft && JSON.stringify(draft).length > HELPER_LIMITS.draft) return undefined;
+	const game = typeof raw.game === 'string' || isObject(raw.game) ? raw.game : undefined;
+	if (typeof game === 'object' && JSON.stringify(game).length > HELPER_LIMITS.game)
+		return undefined;
 	return {
 		kind: raw.kind,
-		...(typeof raw.game === 'string' ? { game: raw.game } : {}),
+		// `gameOfAsk` reads it.
+		...(game ? { game: game as string | Ruleset } : {}),
 		turns: turns.slice(-HELPER_LIMITS.turns),
 		...(draft ? { draft } : {})
 	};

@@ -18,6 +18,8 @@ import {
 	suggestedNightPlace,
 	type NightOrderInput
 } from './night-order.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { MAFIA, WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const data = committedGameData();
 const get = (...ids: string[]) => ids.map((id) => data.byId.get(id)!);
@@ -117,16 +119,17 @@ describe('the 7+ player rule', () => {
 
 	it('every bundled game has a team that learns itself', () => {
 		expect(noTeamInfo(undefined)).toMatchObject({ teamInfoFrom: 7 });
-		expect(noTeamInfo({ meta: { ruleset: 'werewolf' } })).toMatchObject({ teamInfoFrom: 0 });
+		expect(noTeamInfo({ meta: { game: WEREWOLF } })).toMatchObject({ teamInfoFrom: 0 });
 	});
 
 	// G2 (Dec 19 2026 review): a game's own types learn their team in steps of their own.
 	it("names each game's own team info steps, one per informed group", () => {
+		const teamInfoOf = (game: Ruleset) => noTeamInfo({ meta: { game } }).teamInfo?.map((s) => s.id);
 		const ids = (ruleset?: string) =>
 			noTeamInfo(ruleset ? { meta: { ruleset } } : undefined).teamInfo?.map((s) => s.id);
 		expect(ids()).toEqual(['minioninfo', 'demoninfo']);
-		expect(ids('werewolf')).toEqual(['werewolfinfo']);
-		expect(ids('mafia')).toEqual(['mafiosoinfo']);
+		expect(teamInfoOf(WEREWOLF)).toEqual(['werewolfinfo']);
+		expect(teamInfoOf(MAFIA)).toEqual(['mafiosoinfo']);
 		// Ultimate Werewolf's Werewolf team wakes with the Werewolves; its Vampires on their own.
 		expect(ids('ultimate-werewolf')).toEqual(['werewolfinfo', 'vampireinfo']);
 	});
@@ -135,7 +138,7 @@ describe('the 7+ player rule', () => {
 		const steps = order({
 			inPlay: [],
 			players: 6,
-			...noTeamInfo({ meta: { ruleset: 'werewolf' } })
+			...noTeamInfo({ meta: { game: WEREWOLF } })
 		}).steps;
 		expect(steps.map((s) => s.id)).toEqual(['dusk', 'werewolfinfo', 'dawn']);
 		expect(steps[1]).toMatchObject({
