@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { AccountApiError } from '#lib/features/account/account-api.ts';
+import type { DeviceAccounts, SessionInfo } from '#lib/features/account/account-protocol.ts';
+import type { FriendsResponse } from '#lib/features/friends/friends-protocol.ts';
+import type {
+	MessagesResponse,
+	OpenedChat,
+	SentLine,
+	StartedChat
+} from '#lib/features/messages/messages-protocol.ts';
+import { answerSample, PASS } from './answers.ts';
+
+const get = <T>(path: string) => answerSample(path) as T;
+const post = <T>(path: string, body: object) => answerSample(path, 'POST', body) as T;
+const names = (list: readonly { username: string | null }[]) => list.map((one) => one.username);
+
+describe("the Features page's sample account", () => {
+	it('is signed in, with nothing of a real account', () => {
+		const { user, admin } = get<SessionInfo>('/api/auth/session');
+		expect(user).toMatchObject({ username: 'You', email: 'you@example.com' });
+		expect(admin).toBeUndefined();
+		// Another waits beside it, to show switching.
+		const { accounts } = get<DeviceAccounts>('/api/auth/accounts');
+		expect(accounts.map((one) => one.inUse)).toEqual([true, false]);
+	});
+
+	it('takes a friend request, asks a recent player and blocks a friend', () => {
+		const [eve] = get<FriendsResponse>('/api/friends').incoming;
+		const added = post<FriendsResponse>('/api/friends/accept', { id: eve.id });
+		expect(added.incoming).toEqual([]);
+		expect(names(added.friends)).toContain('Eve');
+
+		const [dev] = added.recent ?? [];
+		expect(post('/api/friends/recent', { recent: dev.id })).toEqual({ state: 'add' });
+		expect(post('/api/friends/recent', { recent: dev.id, send: true })).toEqual({
+			state: 'requested'
+		});
+
+		const ben = added.friends.find((one) => one.username === 'Ben');
+		const after = post<FriendsResponse>('/api/friends/block', { id: ben?.id });
+		expect(names(after.friends)).not.toContain('Ben');
+		expect(names(after.blocked)).toEqual(['Ben']);
+		expect(names(after.outgoing)).toContain('Dev');
+	});
+
+	it('writes, reacts and pins in a chat, and starts one', () => {
+		const [first] = get<MessagesResponse>('/api/messages').chats;
+		const { line } = post<SentLine>('/api/messages/send', { chat: first.id, text: 'See you' });
+		post('/api/messages/react', { chat: first.id, line: line.id, emoji: '👍', on: true });
+		post('/api/messages/pin', { chat: first.id, line: line.id, on: true });
+		const opened = post<OpenedChat>('/api/messages/open', { chat: first.id });
+		expect(opened.lines.at(-1)).toMatchObject({
+			text: 'See you',
+			reactions: { '👍': [line.from] }
+		});
+		expect(opened.pins.map((one) => one.id)).toContain(line.id);
+
+		const started = post<StartedChat>('/api/messages/start', { ids: ['sample-cat'] });
+		expect(started.chats[0]).toMatchObject({ id: started.chat, people: [{ username: 'Cat' }] });
+		// The one there is with a friend, not a second.
+		expect(post<StartedChat>('/api/messages/start', { ids: ['sample-ana'] }).chat).toBe(first.id);
+	});
+
+	it('refuses whatever would change something real, and reads only public lists', () => {
+		for (const [method, path] of [
+			['POST', '/api/auth/signout'],
+			['DELETE', '/api/account'],
+			['POST', '/api/account/sync'],
+			['POST', '/api/workshop/publish'],
+			['POST', '/api/payments/checkout'],
+			['GET', '/api/account/export']
+		])
+			expect(() => answerSample(path, method, {})).toThrow(AccountApiError);
+		expect(answerSample('/api/workshop')).toBe(PASS);
+	});
+});
