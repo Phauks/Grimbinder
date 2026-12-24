@@ -69,6 +69,12 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			given: account.gifts.given,
 			received: await Promise.all(account.gifts.received.map((gift) => withGiverName(env, gift)))
 		},
+		planPeople: await Promise.all(
+			account.planPeople.map(async ({ id, at }) => ({
+				username: (await userStub(env, id).profile())?.username ?? '',
+				at
+			}))
+		),
 		friends: {
 			...ownFriends,
 			declined,

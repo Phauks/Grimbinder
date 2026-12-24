@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PlanOffer } from '#lib/core/payments/payment-provider.ts';
+	import { peopleOn } from '#lib/core/payments/shared-plan.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -12,13 +13,20 @@
 	import Receipt from './Receipt.svelte';
 
 	/** What is on sale; at least one. */
-	let { open = $bindable(false), offers }: { open?: boolean; offers: readonly PlanOffer[] } =
+	let { open = $bindable(false), offers: all }: { open?: boolean; offers: readonly PlanOffer[] } =
 		$props();
 
-	let chosen = $state('');
+	const forFour = $derived(all.filter(({ plan }) => peopleOn(plan) > 1));
+	const forOne = $derived(all.filter(({ plan }) => peopleOn(plan) === 1));
+	let shares = $state(false);
+	/** Only one kind may be on sale. */
+	const offers = $derived((shares || !forOne.length) && forFour.length ? forFour : forOne);
+
+	let every = $state<PlanOffer['every']>('month');
 	let covers = $state(false);
 	let busy = $state(false);
-	const offer = $derived(offers.find(({ plan }) => plan === chosen) ?? offers[0]);
+	const offer = $derived(offers.find((each) => each.every === every) ?? offers[0]);
+	const people = $derived(peopleOn(offer.plan));
 	const cents = (amount: number) => money(amount, offer.currency);
 
 	async function pay(): Promise<void> {
@@ -35,18 +43,39 @@
 </script>
 
 <BottomSheet bind:open title={t('plans.buy.title')}>
-	<div class="buy">
+	<div class="buy" data-testid="buy">
+		{#if forOne.length && forFour.length}
+			<ChoiceGroup
+				label={t('plans.buy.who')}
+				hideLabel
+				layout="joined"
+				value={shares ? 'four' : 'me'}
+				options={[
+					{ value: 'me', label: t('plans.buy.me') },
+					{ value: 'four', label: t('plans.buy.people', { count: peopleOn(forFour[0].plan) }) }
+				]}
+				onChange={(who) => (shares = who === 'four')}
+			/>
+			<p>
+				{people > 1
+					? t(offer.every === 'year' ? 'plans.buy.eachYear' : 'plans.buy.eachMonth', {
+							count: people - 1,
+							price: cents(offer.amount / people)
+						})
+					: t('plans.buy.forMe')}
+			</p>
+		{/if}
 		{#if offers.length > 1}
 			<ChoiceGroup
 				label={t('plans.buy.plan')}
 				hideLabel
 				layout="joined"
-				value={offer.plan}
-				options={offers.map(({ plan, every }) => ({
-					value: plan,
+				value={offer.every}
+				options={offers.map(({ every }) => ({
+					value: every,
 					label: every === 'year' ? t('plans.buy.yearly') : t('plans.buy.monthly')
 				}))}
-				onChange={(plan) => (chosen = plan)}
+				onChange={(value) => (every = value)}
 			/>
 		{/if}
 		{#snippet cover()}
@@ -55,7 +84,7 @@
 			{/if}
 		{/snippet}
 		<Receipt
-			lines={[{ label: planName(offer.every), amount: cents(offer.amount) }]}
+			lines={[{ label: planName(offer), amount: cents(offer.amount) }]}
 			total={{ label: everyPlan(offer.every), amount: cents(priceOf(offer, covers)) }}
 			children={offer.covering ? cover : undefined}
 		/>
@@ -68,5 +97,12 @@
 		display: grid;
 		gap: var(--space-4);
 		padding-block-end: var(--space-2);
+	}
+	/* As tall for either, so nothing under it moves. */
+	p {
+		min-block-size: calc(3 * 1.3em * var(--line-spacing));
+		margin: 0;
+		line-height: calc(1.3 * var(--line-spacing));
+		color: var(--on-surface-muted);
 	}
 </style>

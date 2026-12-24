@@ -1,5 +1,6 @@
 import { usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import { forgetFriends } from '../friends/routes.ts';
+import { forgetShared } from '../friends/shared-plan.ts';
 import { endSubscriptions } from '../payments/providers.ts';
 import { reportBox } from '../report-box.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
@@ -30,6 +31,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 			userStub(env, toId).gift({ forget: userId })
 		)
 	);
+	// The Pro plan it shares, or is on.
+	await forgetShared(env, userId);
 	// What it wrote to others, before its friend book, which knows where, is gone.
 	await env.DATA?.forgetMessages(userId);
 	// Everyone this account was friends with, asked or blocked forgets it first.

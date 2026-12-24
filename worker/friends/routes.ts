@@ -6,6 +6,7 @@
  * already on this account's book, so an id alone can't be used to reach anyone. Block also takes
  * a username, whose profile anyone can open.
  */
+import { endSharing } from './shared-plan.ts';
 import {
 	friendActionApi,
 	FRIEND_REQUESTS_API,
@@ -325,8 +326,10 @@ async function act(env: FriendsEnv, accountId: string, action: string, other: st
 		case 'cancel':
 		case 'remove':
 			await (action === 'cancel' ? mine.cancel(other) : mine.unfriend(other));
+			if (action === 'remove') await endSharing(env, accountId, other);
 			return theirs().drop(accountId);
 		case 'block':
+			await endSharing(env, accountId, other);
 			return blockAccount(env, accountId, other);
 		case 'unblock':
 			await mine.unblock(other);

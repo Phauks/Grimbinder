@@ -32,6 +32,12 @@ export const MODERATION_TABLES = `
 		reason TEXT NOT NULL,
 		at INTEGER NOT NULL
 	);
+	-- The plans friends pay for and share with it (friends/shared-plan.ts), by who pays.
+	CREATE TABLE IF NOT EXISTS shared_plan (
+		payer_id TEXT PRIMARY KEY,
+		until INTEGER NOT NULL,
+		at INTEGER NOT NULL
+	);
 	-- Each a NewNotice as JSON, until the person has read it.
 	CREATE TABLE IF NOT EXISTS notice (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL);
 `;
@@ -44,6 +50,9 @@ export type Moderation =
 	| { license: GivenPlan & { code: string; group: string } }
 	/** The code of the group whose license it no longer holds. */
 	| { unlicense: string }
+	/** It has a place on `payer`'s plan, paid for until then. */
+	| { share: { payer: string; until: number; at: number } }
+	| { unshare: string }
 	| { tell: NewNotice }
 	| { seen: number };
 
@@ -58,19 +67,20 @@ export function moderationOf(
 			now
 		)
 		.toArray()[0];
-	for (const table of ['given_plan', 'group_license'])
+	for (const table of ['given_plan', 'group_license', 'shared_plan'])
 		sql.exec(`DELETE FROM ${table} WHERE until <= ?`, now);
 	const { running, waiting } = giftsOf(sql, now);
-	// Its own first, then a friend's gift, then a group's, which goes on after them; of two
-	// groups', the one that lasts longer.
-	const [own, license] = [
+	// Its own first, then a friend's gift, a place on a friend's plan and a group's, which go on
+	// after them; of two alike, the one that lasts longer.
+	const [own, shared, license] = [
 		'SELECT until, reason, at FROM given_plan',
+		`SELECT until, '' AS reason, at, payer_id AS "from" FROM shared_plan ORDER BY until DESC`,
 		'SELECT until, reason, at, name AS "group" FROM group_license ORDER BY until IS NULL DESC, until DESC'
 	].map(
 		(query): GivenPlan | undefined =>
 			sql.exec<GivenPlan & Record<string, SqlStorageValue>>(query).toArray()[0]
 	);
-	const given = own ?? running ?? license;
+	const given = own ?? running ?? (shared && { ...shared, shared: true as const }) ?? license;
 	const notices = sql
 		.exec<{ id: number; body: string }>('SELECT id, body FROM notice ORDER BY id')
 		.toArray()
@@ -115,6 +125,16 @@ export function moderate(sql: SqlStorage, change: Moderation): void {
 		);
 	} else if ('unlicense' in change)
 		sql.exec('DELETE FROM group_license WHERE code = ?', change.unlicense);
+	else if ('share' in change) {
+		const { payer, until, at } = change.share;
+		sql.exec(
+			'INSERT OR REPLACE INTO shared_plan (payer_id, until, at) VALUES (?, ?, ?)',
+			payer,
+			until,
+			at
+		);
+	} else if ('unshare' in change)
+		sql.exec('DELETE FROM shared_plan WHERE payer_id = ?', change.unshare);
 	else if ('tell' in change)
 		sql.exec('INSERT INTO notice (body) VALUES (?)', JSON.stringify(change.tell));
 	else sql.exec('DELETE FROM notice WHERE id = ?', change.seen);

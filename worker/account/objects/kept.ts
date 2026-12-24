@@ -2,6 +2,7 @@
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import type { TrialYes } from '../../../src/lib/core/payments/trials.ts';
 import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
+import type { PlanPerson } from '../../../src/lib/core/payments/shared-plan.ts';
 import type { AccountKey } from '../../../src/lib/features/account/account-keys.ts';
 import type {
 	AccountUser,
@@ -18,6 +19,7 @@ export interface AccountKept {
 	subscriptions: KeptSubscription[];
 	trialAgreed: TrialYes | undefined;
 	gifts: { given: KeptGift[]; received: ReturnType<typeof giftsReceived> };
+	planPeople: PlanPerson[];
 	adultConfirmedAt: number | undefined;
 	apiKeys: AccountKey[];
 	oldUsernames: OldName[];

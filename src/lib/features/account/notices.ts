@@ -46,6 +46,8 @@ export type NewNotice =
 			group?: string;
 			/** With the same two: the friend who bought it, '' once their account is gone. */
 			from?: string;
+			/** With `from`: it is a place on their plan rather than a gift. */
+			shared?: true;
 			/** With a gift: how many months of Pro it is. */
 			months?: number;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
