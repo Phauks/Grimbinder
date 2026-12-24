@@ -5,6 +5,7 @@
  * starts a fresh selection, and the last few games' are kept, so going back to one (a town's
  * setup from the next town's) finds it as it was left.
  */
+import { inPlace } from '#lib/ui/storage-slot.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { MAX_SEATS } from '#lib/core/engine/index.ts';
 
@@ -71,7 +72,7 @@ function load() {
 	if (loaded) return;
 	loaded = true;
 	try {
-		const raw = localStorage.getItem(KEY);
+		const raw = localStorage.getItem(inPlace(KEY));
 		const value = (raw ? JSON.parse(raw) : undefined) as { earlier?: unknown } | undefined;
 		const saved = parse(value);
 		if (saved) state = saved;
@@ -83,7 +84,7 @@ function load() {
 
 function save() {
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ ...state, earlier }));
+		localStorage.setItem(inPlace(KEY), JSON.stringify({ ...state, earlier }));
 	} catch {
 		// Storage blocked or full: the selection still works for this visit.
 	}
