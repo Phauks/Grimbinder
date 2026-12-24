@@ -177,9 +177,11 @@ export const profileScripts = {
 				{ kind: 'botcscripts', ref: { kind: 'script', scriptId: source.scriptId } },
 				''
 			);
-		} else if (source.kind === 'connector' && source.number !== undefined) {
-			const { item, number } = source;
-			fetched = await fetchLinkTarget({ kind: 'connector', item, number }, '');
+		} else if (source.kind === 'connector') {
+			const { item, number, id } = source;
+			const ref = id !== undefined ? { id } : number !== undefined ? { number } : undefined;
+			if (!ref) return undefined;
+			fetched = await fetchLinkTarget({ kind: 'connector', item, ...ref }, '');
 		} else if (source.kind === 'link') {
 			fetched = await fetchLinkTarget(resolveLink(source.url), source.url);
 		} else {

@@ -67,7 +67,9 @@ async function ask(ref: SiteRef): Promise<SiteVersions | undefined> {
 	}
 	const connector = libraryConnectors.get(ref.item);
 	if (!connector) return undefined;
-	const { versions } = await fetchSiteScript(ref.item, connector.version, ref.number);
+	const { versions } = await fetchSiteScript(ref.item, connector.version, {
+		number: ref.number
+	});
 	return { versions, latest: versions[0] };
 }
 

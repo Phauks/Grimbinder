@@ -2,7 +2,8 @@
  * `GET /api/workshop/items/<id>[/versions/<n>]/connector`: the scripts a published connector's
  * list holds, or, for a connector that searches, one page of what its site found for the words
  * and filters in the query string (`src/lib/core/connectors`). `?script=<number>` asks for one
- * script's versions instead, and `&version=` for one of them too, for a connector with `versions`.
+ * script's versions instead, and `&version=` for one of them too, for a connector with `versions`;
+ * `?id=` asks for one script a list only names, for a connector with `open`.
  * Our server asks for the app, since most sites don't answer browsers, but only at the addresses
  * a listed connector holds: never a link the app sends, so this is no open proxy. A list is kept an hour, so a busy connector asks its
  * site once an hour at most; each page of a search is kept ten minutes. New searches are limited
@@ -14,7 +15,8 @@ import {
 } from '../src/lib/core/connectors/connector-file.ts';
 import {
 	fetchConnector,
-	fetchConnectorScript
+	fetchConnectorScript,
+	openConnectorScript
 } from '../src/lib/core/connectors/connector-fetch.ts';
 import {
 	EMPTY_SCRIPT_QUERY,
@@ -22,6 +24,7 @@ import {
 	scriptQueryParams
 } from '../src/lib/core/connectors/script-query.ts';
 import {
+	asksForScript,
 	connectorScriptParams,
 	readScriptAsk,
 	type ConnectorScriptAnswer
@@ -53,15 +56,16 @@ export async function connectorScripts(
 	if (!found || !read?.ok) return fail(404, 'This is no longer in the Workshop.');
 
 	const { file } = read;
-	const one = params.has('script') ? readScriptAsk(params) : undefined;
-	if (params.has('script') && (!one || !file.versions)) {
+	const wanted = asksForScript(params);
+	const one = wanted ? readScriptAsk(params) : undefined;
+	if (wanted && !(one && ('id' in one ? file.open : file.versions))) {
 		return fail(400, 'There is no such script.');
 	}
 	const searches = file.search !== undefined;
 	const ask = searches ? readScriptQuery(params) : { query: EMPTY_SCRIPT_QUERY, page: 1 };
 	if (!ask) return fail(400, 'There is no such page.');
 	const asked = one
-		? `?${connectorScriptParams(one.number, one.version)}`
+		? `?${connectorScriptParams(one)}`
 		: searches
 			? `?${scriptQueryParams(ask.query, ask.page)}`
 			: '';
@@ -72,7 +76,9 @@ export async function connectorScripts(
 	if (!(await mayAsk())) return fail(429, 'Too many searches. Wait a minute, then try again.');
 
 	const result = one
-		? await fetchConnectorScript(file, fetch, USER_AGENT, one.number, one.version)
+		? 'id' in one
+			? await openConnectorScript(file, fetch, USER_AGENT, one.id)
+			: await fetchConnectorScript(file, fetch, USER_AGENT, one.number, one.version)
 		: await fetchConnector(file, fetch, USER_AGENT, searches ? ask : undefined);
 	if (!result.ok) return fail(502, result.problem);
 	const answer = json({ version: found.version, ...result.found } satisfies

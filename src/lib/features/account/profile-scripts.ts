@@ -41,7 +41,8 @@ export function canBeOnline(source: ScriptSource): boolean {
 	return (
 		source.kind === 'botcscripts' ||
 		source.kind === 'link' ||
-		(source.kind === 'connector' && source.number !== undefined && !!source.version)
+		(source.kind === 'connector' &&
+			(source.id !== undefined || (source.number !== undefined && !!source.version)))
 	);
 }
 
@@ -90,7 +91,11 @@ export function findMatch(
 				return source.scriptId === other.source.scriptId;
 			}
 			if (source.kind === 'connector' && other.source.kind === 'connector') {
-				return source.item === other.source.item && source.number === other.source.number;
+				return (
+					source.item === other.source.item &&
+					source.number === other.source.number &&
+					source.id === other.source.id
+				);
 			}
 			return (
 				source.kind === 'link' && other.source.kind === 'link' && source.url === other.source.url

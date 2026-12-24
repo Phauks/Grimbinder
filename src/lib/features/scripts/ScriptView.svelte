@@ -96,6 +96,10 @@
 		const row = listing?.row;
 		if (!listing || !row) return undefined;
 		if (listing.target.kind === 'json') return siteScript(listing.target.source);
+		// Known once the script has loaded.
+		if (listing.target.kind === 'connector') {
+			return siteScript(remotePreviews.get(listing.target)?.source);
+		}
 		if (row.number !== undefined && row.version !== undefined) {
 			return siteScript({ kind: 'botcscripts', scriptId: row.number, version: row.version });
 		}

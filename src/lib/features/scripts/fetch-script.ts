@@ -105,26 +105,27 @@ async function fetchBotcScripts(ref: BotcScriptsRef): Promise<FetchedScript> {
 async function fetchFromConnector(
 	target: Extract<LinkTarget, { kind: 'connector' }>
 ): Promise<FetchedScript> {
-	const { item, number } = target;
+	const { item } = target;
+	const ref = 'id' in target ? { id: target.id } : { number: target.number };
+	const wanted = 'id' in target ? undefined : target.version;
 	const connector = libraryConnectors.get(item);
 	if (!connector) throw new ScriptFetchError(t('scripts.error.connectorGone'));
 	const { script } = await fetchSiteScript(
 		item,
 		connector.version,
-		number,
-		target.version ?? 'latest'
+		'id' in ref ? ref : { ...ref, version: wanted ?? 'latest' }
 	).catch((e: unknown) => {
 		throw new ScriptFetchError(e instanceof Error ? e.message : String(e));
 	});
 	if (!script) throw new ScriptFetchError(t('scripts.error.connectorNoScript'));
-	const { version = target.version, page } = script;
+	const { version = wanted, page } = script;
 	return {
 		text: JSON.stringify(withSiteDetails({ ...script, content: script.json })),
 		source: {
 			kind: 'connector',
 			item,
 			name: connector.file.name,
-			number,
+			...ref,
 			...(version ? { version } : {}),
 			...(page ? { page } : {})
 		}

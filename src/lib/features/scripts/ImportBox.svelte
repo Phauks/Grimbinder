@@ -69,7 +69,7 @@
 		type FetchedScript
 	} from './fetch-script.ts';
 	import type { Imported } from './imported.ts';
-	import { relaxJson } from './relaxed-json.ts';
+	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
 	import type { ScriptSource } from './saved-scripts.ts';
 	import TakePhotoButton from './TakePhotoButton.svelte';
 	import { isPdf } from './pdf-reader.ts';

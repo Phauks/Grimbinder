@@ -21,7 +21,8 @@ import type { CollectionScript } from './collection-api.ts';
 import type { BloodstarScript } from './bloodstar-api.ts';
 import type { HomebrewScript } from './homebrew-scripts-api.ts';
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
-import type { ConnectorPage, ConnectorScript } from '#lib/core/connectors/connector-file.ts';
+import type { SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
+import type { ConnectorEntry, ConnectorPage } from '#lib/core/connectors/connector-file.ts';
 import { leftToFilter, type ConnectorSearch } from '#lib/core/connectors/connector-search.ts';
 import type { ScriptQuery } from '#lib/core/connectors/script-query.ts';
 import type { WorldCupStage, WorldCupYear } from './world-cup.ts';
@@ -29,6 +30,7 @@ import type { WorldCupScript } from './world-cup.svelte.ts';
 import {
 	bloodstarRow,
 	botcRow,
+	connectorNamedRow,
 	filterRows,
 	homebrewRow,
 	pickerRow,
@@ -50,8 +52,8 @@ export type LoadTarget =
 	| { kind: 'saved'; saved: SavedScript }
 	| { kind: 'json'; json: unknown[]; source: ScriptSource }
 	| { kind: 'botcscripts'; ref: BotcScriptsRef }
-	/** One version of a script on a connector's site (`site-versions.svelte.ts`). */
-	| { kind: 'connector'; item: string; number: number; version?: string }
+	/** A script on a connector's site (`site-versions.svelte.ts`); without a version, its latest. */
+	| ({ kind: 'connector'; item: string } & SiteScriptRef)
 	/** A BOTC HomeBrew Wiki script, fetched by its slug (`homebrew-scripts-api.ts`). */
 	| { kind: 'homebrew'; slug: string }
 	/** A Bloodstar Clocktica script, fetched by its folders (`bloodstar-api.ts`). */
@@ -92,7 +94,7 @@ export interface LocalContext {
 	/** The Workshop's listed items; its scripts are a source. */
 	workshop?: readonly WorkshopItem[];
 	/** The connectors turned on, each with the scripts its list held (`library-connectors.svelte.ts`). */
-	connectors?: readonly (ConnectorSource & { scripts: readonly ConnectorScript[] })[];
+	connectors?: readonly (ConnectorSource & { scripts: readonly ConnectorEntry[] })[];
 	recent: readonly SavedScript[];
 	profile: readonly ProfileScriptEntry[];
 	/** Says where a saved script came from. */
@@ -247,10 +249,20 @@ const workshopProvider: LocalProvider = {
  */
 function connectorListing(
 	connector: ConnectorSource,
-	entry: ConnectorScript,
+	entry: ConnectorEntry,
 	key: string,
 	data: GameData
 ): ScriptListing | undefined {
+	if (!entry.json) {
+		const { id, number } = entry;
+		const ref = id !== undefined ? { id } : number !== undefined ? { number } : undefined;
+		return (
+			ref && {
+				row: connectorNamedRow(connector, entry, key, data),
+				target: { kind: 'connector', item: connector.item, ...ref }
+			}
+		);
+	}
 	const json = withSiteDetails({ ...entry, content: entry.json }) as unknown[];
 	const script = loadScript(json, data).script;
 	if (!script) return undefined;
@@ -457,12 +469,12 @@ export function matchesSaved(saved: SavedScript, listing: ScriptListing): boolea
 	}
 	if (listing.target.kind === 'connector') {
 		const { source } = saved;
-		const { item, number, version } = listing.target;
+		const { target } = listing;
+		if (source.kind !== 'connector' || source.item !== target.item) return false;
+		if ('id' in target) return source.id === target.id;
+		// A row that names no version stands for the script, whichever version is saved.
 		return (
-			source.kind === 'connector' &&
-			source.item === item &&
-			source.number === number &&
-			source.version === version
+			source.number === target.number && (!target.version || source.version === target.version)
 		);
 	}
 	if (listing.target.kind === 'homebrew' || listing.target.kind === 'bloodstar') {

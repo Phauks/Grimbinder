@@ -2,6 +2,7 @@
  * The app's side of the Workshop (src/lib/core/workshop/workshop.ts): reading items, which
  * needs no account, and favourites, reviews, issues, sharing and taking an item down, which do.
  */
+import type { SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import {
 	itemPath,
@@ -243,13 +244,15 @@ export function searchConnector(
 	return callItem<ConnectorList>(id, `${itemPath(id, 'connector', version)}?${asked}`);
 }
 
-/** One script's versions on a connector's site, and one of them (or `latest`) when asked for. */
+/**
+ * One script on a connector's site: by its id, or by its number, which gives its versions and one
+ * of them (or `latest`) when asked for.
+ */
 export function fetchSiteScript(
 	id: string,
 	version: number,
-	number: number,
-	scriptVersion?: string
+	ref: SiteScriptRef
 ): Promise<ConnectorScriptAnswer> {
-	const asked = connectorScriptParams(number, scriptVersion);
+	const asked = connectorScriptParams(ref);
 	return callItem<ConnectorScriptAnswer>(id, `${itemPath(id, 'connector', version)}?${asked}`);
 }

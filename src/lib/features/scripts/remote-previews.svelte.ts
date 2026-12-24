@@ -30,7 +30,9 @@ function keyOf(target: RemoteTarget): string {
 		case 'botcscripts':
 			return `botc:${JSON.stringify(target.ref)}`;
 		case 'connector':
-			return `connector:${target.item}:${target.number}:${target.version ?? ''}`;
+			return 'id' in target
+				? `connector:${target.item}:id:${target.id}`
+				: `connector:${target.item}:${target.number}:${target.version ?? ''}`;
 		case 'homebrew':
 			return `homebrew:${target.slug}`;
 		case 'bloodstar':

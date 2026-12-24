@@ -6,7 +6,7 @@
  * Shared by the app and the Worker (`worker/collections.ts`).
  */
 
-import { relaxJson } from './relaxed-json.ts';
+import { relaxJson } from '#lib/core/data/relaxed-json.ts';
 import { decodeEntities } from './script-tool-link.ts';
 
 export const COLLECTIONS_API = '/api/collections';

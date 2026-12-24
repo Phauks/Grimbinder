@@ -28,6 +28,7 @@ import type {
 import {
 	MAX_CONNECTOR_BYTES,
 	MAX_CONNECTOR_NAME,
+	MAX_CONNECTOR_NAMED,
 	MAX_CONNECTOR_PAGE_BYTES,
 	MAX_CONNECTOR_SCRIPTS,
 	MAX_CONNECTOR_URL,
@@ -354,6 +355,10 @@ export const CONNECTOR_GUIDE: FileGuide = {
 	],
 	limits: [
 		{ name: 'Scripts read', value: `${MAX_CONNECTOR_SCRIPTS} at most, or on each page` },
+		{
+			name: 'Scripts named',
+			value: `${MAX_CONNECTOR_NAMED} at most, when each is loaded as it’s opened`
+		},
 		{ name: 'List size', value: `${MAX_CONNECTOR_BYTES / 1_000_000} MB at most` },
 		{ name: 'Page size', value: `${MAX_CONNECTOR_PAGE_BYTES / 1_000_000} MB at most` }
 	],
@@ -384,6 +389,12 @@ export const CONNECTOR_GUIDE: FileGuide = {
 					optional: true,
 					about:
 						'Where the site keeps a script’s other versions. Needs number and version in fields. A link to a script’s page then opens that script too.'
+				},
+				open: {
+					type: 'https link',
+					optional: true,
+					about:
+						'For a list that only names its scripts: the address of one script, with {id} where its id goes. It is asked when someone opens the script, and answers with the script’s JSON. Needs id in fields.'
 				}
 			})
 		),
@@ -406,6 +417,17 @@ export const CONNECTOR_GUIDE: FileGuide = {
 				},
 				name: { type: FIELD, optional: true, about: 'Its name. "name" if left out.' },
 				author: { type: FIELD, optional: true, about: 'Its author. "author" if left out.' },
+				id: {
+					type: FIELD,
+					optional: true,
+					about:
+						'Its id, for open. An id that is the path to the script works too, and names the script when nothing else does.'
+				},
+				characters: {
+					type: FIELD,
+					optional: true,
+					about: 'The ids of its characters, for a list that only names its scripts.'
+				},
 				version: { type: FIELD, optional: true, about: 'Its version, as text.' },
 				likes: { type: FIELD, optional: true, about: 'Its votes, a whole number.' },
 				number: { type: FIELD, optional: true, about: 'Its number on the site.' },

@@ -10,7 +10,7 @@
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { chooseScript, currentScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import { ScriptFetchError } from '#lib/features/scripts/fetch-script.ts';
-	import { relaxJson } from '#lib/features/scripts/relaxed-json.ts';
+	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
 	import { reloadSavedScript, type ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 	import type { ScriptListing } from '#lib/features/scripts/script-providers.ts';
 	import { GROUPED_SOURCES, type PageSource } from '#lib/features/scripts/search-sources.ts';

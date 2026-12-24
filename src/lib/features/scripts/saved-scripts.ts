@@ -52,6 +52,8 @@ export type ScriptSource =
 			item: string;
 			name: string;
 			number?: number;
+			/** Its id there, for a script loaded when opened. */
+			id?: string;
 			version?: string;
 			page?: string;
 	  }

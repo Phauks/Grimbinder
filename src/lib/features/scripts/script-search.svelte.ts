@@ -11,7 +11,7 @@ import {
 	scriptQueryParams,
 	type ScriptQuery
 } from '#lib/core/connectors/script-query.ts';
-import { scriptOfPage } from '#lib/core/connectors/connector-versions.ts';
+import { linkedScript } from '#lib/core/connectors/connector-open.ts';
 import type { ConnectorPage } from '#lib/core/connectors/connector-file.ts';
 import { fetchSiteScript, searchConnector } from '#lib/features/workshop/workshop-api.ts';
 import {
@@ -95,10 +95,13 @@ function connectorSearch(connector: LibraryConnector): SearchedConnector[] {
 	if (!file.search) return [];
 	/** A link is one script on its own site's connector, and nothing on any other. */
 	async function byLink(link: string): Promise<ConnectorPage> {
-		const found = file.versions && scriptOfPage(file.fields, link);
+		const found = linkedScript(file, link);
 		if (!found) return { scripts: [], count: 0, hasMore: false };
-		const { number } = found;
-		const { script } = await fetchSiteScript(item, version, number, found.version ?? 'latest');
+		const { script } = await fetchSiteScript(
+			item,
+			version,
+			'id' in found ? found : { version: 'latest', ...found }
+		);
 		return { scripts: script ? [script] : [], count: script ? 1 : 0, hasMore: false };
 	}
 	const provider = connectorSearchProvider({ item, name: file.name }, file.search, (query, page) =>

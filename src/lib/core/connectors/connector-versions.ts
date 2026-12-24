@@ -45,7 +45,7 @@ export function compareVersions(a: string, b: string): number {
 }
 
 /** An https address on `host` with `{name}` in its path or query, once, and no other braces. */
-function addressWith(raw: unknown, name: string, host: string): string | undefined {
+export function addressWith(raw: unknown, name: string, host: string): string | undefined {
 	if (typeof raw !== 'string' || raw.length > MAX_URL) return undefined;
 	const parts = raw.split(`{${name}}`);
 	if (parts.length !== 2 || /[{}]/.test(parts.join(''))) return undefined;

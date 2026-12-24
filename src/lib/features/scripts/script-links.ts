@@ -3,7 +3,7 @@
  * Pastebin, GitHub or Gist page (Pocket Grimoire issue 124 was a Pastebin page link), or a
  * BotC Scripts or Bloodstar Clocktica lookup through our Worker. Design: 08-script-loading.md §5.2.
  */
-import { scriptOfPage } from '#lib/core/connectors/connector-versions.ts';
+import { linkedScript, type SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { parseBloodstarLink, type BloodstarScript } from './bloodstar-api.ts';
 import { parseBotcScriptsRef, type BotcScriptsRef } from './botcscripts-api.ts';
@@ -13,8 +13,8 @@ import { scriptToolPayload } from './script-tool-link.ts';
 export type LinkTarget =
 	| { kind: 'fetch'; url: string }
 	| { kind: 'botcscripts'; ref: BotcScriptsRef }
-	/** One version of a script on a connector's site; left out, its latest. */
-	| { kind: 'connector'; item: string; number: number; version?: string }
+	/** A script on a connector's site. A numbered one without a version is its latest. */
+	| ({ kind: 'connector'; item: string } & SiteScriptRef)
 	/** A Bloodstar Clocktica script, on its old or new address, through our Worker. */
 	| { kind: 'bloodstar'; script: BloodstarScript }
 	/** A Script Tool link holds the script itself: read without any request. */
@@ -24,7 +24,7 @@ export type LinkTarget =
 /** A link to a script's page on the site of a connector in the Library. */
 function connectorScript(text: string): LinkTarget | undefined {
 	for (const { item, file } of libraryConnectors.list) {
-		const found = file.versions && scriptOfPage(file.fields, text);
+		const found = linkedScript(file, text);
 		if (found) return { kind: 'connector', item, ...found };
 	}
 	return undefined;

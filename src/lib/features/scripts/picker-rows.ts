@@ -3,6 +3,7 @@
  * Local sources are searched, filtered and sorted here; BotC Scripts does that on the site,
  * so its rows arrive ready (`botcRow`). Design: 08-script-loading.md §5.6.
  */
+import type { ConnectorEntry } from '#lib/core/connectors/connector-file.ts';
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import {
 	scriptLogo,
@@ -185,6 +186,42 @@ export function bloodstarRow(script: BloodstarScript): PickerRow {
 		entries: [],
 		page: bloodstarPage(script),
 		haystack: foldForSearch(`${name}\n${script.user}`)
+	};
+}
+
+/**
+ * A script a connector's list only names: its characters are known when the list gives their ids
+ * and the app knows them all. A site may put its own prefix before an official id (`off-imp`).
+ */
+export function connectorNamedRow(
+	connector: { item: string; name: string },
+	script: ConnectorEntry,
+	key: string,
+	data: GameData
+): PickerRow {
+	const { name, author, page, version, likes, number, type } = script;
+	const entries = (script.characters ?? []).map((id) => ({ id: id.replace(/^off-/, '') }));
+	const card = botcCard(entries, data);
+	const characters = PLAYABLE.reduce((n, kind) => n + (card.counts[kind] ?? 0), 0);
+	const sized = entries.length > 0 && !card.homebrew;
+	return {
+		key: `connector:${connector.item}:${key}`,
+		name,
+		author,
+		source: 'connector',
+		sourceName: connector.name,
+		note: '',
+		kind: type ?? (sized && characters <= TEENSYVILLE_MAX_CHARACTERS ? 'Teensyville' : 'Full'),
+		characters: sized ? characters : 0,
+		...(sized ? {} : { unsized: true as const }),
+		entries,
+		...(page ? { page } : {}),
+		...(version ? { version } : {}),
+		...(likes === undefined ? {} : { likes }),
+		...(number === undefined ? {} : { number }),
+		haystack: foldForSearch(
+			[name, author, ...card.groups.flatMap((g) => g.characters.map((c) => c.name))].join('\n')
+		)
 	};
 }
 

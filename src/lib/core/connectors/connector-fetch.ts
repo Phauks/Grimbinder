@@ -15,6 +15,8 @@ import {
 	type ConnectorScript
 } from './connector-file.ts';
 import { connectorSearchUrl } from './connector-search.ts';
+import { relaxJson } from '#lib/core/data/relaxed-json.ts';
+import { openAddress, pageOfId } from './connector-open.ts';
 import { readVersionIds, versionAddress, versionsAddress } from './connector-versions.ts';
 import type { ScriptQuery } from './script-query.ts';
 
@@ -88,7 +90,8 @@ async function askSite(
 	const text = await readCapped(response, max);
 	if (text === undefined) return { ok: false, problem: `${host} sent too much.` };
 	try {
-		return { ok: true, body: JSON.parse(text.replace(/^\uFEFF/, '')) };
+		// Script files are often edited by hand.
+		return { ok: true, body: JSON.parse(relaxJson(text.replace(/^\uFEFF/, ''))) };
 	} catch {
 		return { ok: false, problem: `${host} did not send a list.` };
 	}
@@ -96,7 +99,7 @@ async function askSite(
 
 /** Asks a connector's site with `fetcher` (the Worker's own fetch), and reads its answer. */
 export async function fetchConnector(
-	file: Pick<ConnectorFile, 'url' | 'fields' | 'search'>,
+	file: Pick<ConnectorFile, 'url' | 'fields' | 'search' | 'open'>,
 	fetcher: typeof fetch,
 	userAgent: string,
 	ask?: ConnectorAsk
@@ -115,7 +118,7 @@ export async function fetchConnector(
 		return { ok: true, found: { scripts: [], hasMore: false } };
 	}
 	if (!answer.ok) return { ok: false, problem: answer.problem };
-	const found = readConnectorPage(answer.body, file.fields);
+	const found = readConnectorPage(answer.body, file.fields, file.open);
 	// A list that isn't searched comes whole.
 	return { ok: true, found: searching ? found : { ...found, hasMore: false } };
 }
@@ -155,4 +158,28 @@ export async function fetchConnectorScript(
 	return script
 		? { ok: true, found: { versions, script } }
 		: { ok: false, problem: `${host} did not send a script.` };
+}
+
+/** One script a list only named, by its id. */
+export async function openConnectorScript(
+	file: Pick<ConnectorFile, 'fields' | 'open'>,
+	fetcher: typeof fetch,
+	userAgent: string,
+	id: string
+): Promise<{ ok: true; found: ConnectorSiteScript } | { ok: false; problem: string }> {
+	const { open, fields = {} } = file;
+	const url = open && connectorUrl(openAddress(open, id));
+	if (!url) return { ok: false, problem: 'This connector has no such script.' };
+	const answer = await askSite(url, MAX_CONNECTOR_BYTES, fetcher, userAgent);
+	if (!answer.ok) return { ok: false, problem: answer.problem };
+	const script = readConnectorScript(answer.body, fields);
+	if (!script) return { ok: false, problem: `${new URL(url).hostname} did not send a script.` };
+	const page = connectorUrl(pageOfId(fields, id));
+	return {
+		ok: true,
+		found: {
+			versions: [],
+			script: { ...script, ...(page ? { page } : {}) }
+		}
+	};
 }

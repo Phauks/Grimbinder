@@ -99,8 +99,8 @@ describe('scriptOfPage', () => {
 
 describe('script asks', () => {
 	it('reads back what the app asks', () => {
-		expect(readScriptAsk(connectorScriptParams(12))).toEqual({ number: 12 });
-		expect(readScriptAsk(connectorScriptParams(12, '1.0.0'))).toEqual({
+		expect(readScriptAsk(connectorScriptParams({ number: 12 }))).toEqual({ number: 12 });
+		expect(readScriptAsk(connectorScriptParams({ number: 12, version: '1.0.0' }))).toEqual({
 			number: 12,
 			version: '1.0.0'
 		});

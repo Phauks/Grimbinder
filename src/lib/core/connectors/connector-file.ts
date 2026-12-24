@@ -13,6 +13,13 @@ import {
 	type ConnectorFields,
 	type ConnectorSearch
 } from './connector-search.ts';
+import {
+	listedId,
+	namesInId,
+	pageOfId,
+	readCharacters,
+	readConnectorOpen
+} from './connector-open.ts';
 import { readConnectorVersionsPart, type ConnectorVersions } from './connector-versions.ts';
 
 export interface ConnectorFile {
@@ -28,6 +35,8 @@ export interface ConnectorFile {
 	search?: ConnectorSearch;
 	/** Where the site keeps a script's other versions. */
 	versions?: ConnectorVersions;
+	/** The address one script is loaded from when opened, for a list that only names them. */
+	open?: string;
 }
 
 /** One script a connector's list holds, before the app's script checks read it. */
@@ -45,9 +54,18 @@ export interface ConnectorScript {
 	type?: 'Full' | 'Teensyville';
 }
 
+/** One script as listed: whole, or only named, to be loaded when it is opened. */
+export interface ConnectorEntry extends Omit<ConnectorScript, 'json'> {
+	json?: unknown[];
+	/** Its id on the site, for one loaded through `open`. */
+	id?: string;
+	/** Its characters' ids, when the list says. */
+	characters?: string[];
+}
+
 /** What one answer from the site held. */
 export interface ConnectorPage {
-	scripts: ConnectorScript[];
+	scripts: ConnectorEntry[];
 	/** How many match in all, when the site says. */
 	count?: number;
 	/** Whether the site has another page of them. */
@@ -63,6 +81,8 @@ export const MAX_CONNECTOR_NAME = 60;
 export const MAX_CONNECTOR_URL = 500;
 /** The most scripts one list may hold; a longer one is cut there. */
 export const MAX_CONNECTOR_SCRIPTS = 500;
+/** The most a list that only names its scripts may hold. */
+export const MAX_CONNECTOR_NAMED = 10_000;
 /** The largest list our server reads, in bytes. */
 export const MAX_CONNECTOR_BYTES = 2_000_000;
 /** The largest page of a search it reads: 50 whole scripts, homebrew abilities included. */
@@ -132,6 +152,21 @@ export function readConnectorFile(
 		if (!versions.ok) return versions;
 		file.versions = versions.value;
 	}
+	if (raw.open !== undefined) {
+		const open = readConnectorOpen(raw.open, url);
+		if (!open) {
+			const { hostname } = new URL(url);
+			return {
+				ok: false,
+				where: 'open',
+				problem: `must be an https link to ${hostname} with {id} in it`
+			};
+		}
+		if (!file.fields?.id) {
+			return { ok: false, where: 'open', problem: 'needs fields.id' };
+		}
+		file.open = open;
+	}
 	return { ok: true, file };
 }
 
@@ -193,17 +228,48 @@ export function readConnectorScript(
 }
 
 /**
+ * One script a list only names, to be loaded from `open`. The list may hold objects, or lists
+ * whose fields are places in them ("0" the first).
+ */
+function readNamedScript(
+	raw: unknown,
+	fields: ConnectorFields,
+	open: string
+): ConnectorEntry | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const entry = raw as Record<string, unknown>;
+	const id = listedId(entry[fields.id ?? 'id'], open);
+	if (!id) return undefined;
+	const names = namesInId(id);
+	const characters = fields.characters ? readCharacters(entry[fields.characters]) : undefined;
+	const page = connectorUrl(pageOfId(fields, id));
+	return {
+		name: line(entry[fields.name ?? 'name'], 120) || names.name,
+		author: line(entry[fields.author ?? 'author'], 120) || names.author,
+		...extras(entry, fields),
+		...(page ? { page } : {}),
+		...(characters ? { characters } : {}),
+		id
+	};
+}
+
+/**
  * What one answer from the site holds. The list is an array, or an object whose `scripts` (or
  * `fields.list`) is one; what isn't a script in it is passed over.
  */
-export function readConnectorPage(raw: unknown, fields: ConnectorFields = {}): ConnectorPage {
+export function readConnectorPage(
+	raw: unknown,
+	fields: ConnectorFields = {},
+	open?: string
+): ConnectorPage {
 	const top = isObject(raw) && !Array.isArray(raw) ? raw : {};
 	const held = top[fields.list ?? 'scripts'];
 	const list = Array.isArray(raw) ? raw : Array.isArray(held) ? held : [];
-	const scripts: ConnectorScript[] = [];
+	const scripts: ConnectorEntry[] = [];
+	const most = open ? MAX_CONNECTOR_NAMED : MAX_CONNECTOR_SCRIPTS;
 	for (const entry of list) {
-		if (scripts.length >= MAX_CONNECTOR_SCRIPTS) break;
-		const script = readConnectorScript(entry, fields);
+		if (scripts.length >= most) break;
+		const script = open ? readNamedScript(entry, fields, open) : readConnectorScript(entry, fields);
 		if (script) scripts.push(script);
 	}
 	const count = fields.count ? whole(top[fields.count]) : undefined;

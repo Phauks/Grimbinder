@@ -1208,6 +1208,79 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 	await expect(pane).toContainText('Mayor');
 });
 
+// A connector's site may list scripts by name alone, each loaded when it is opened (Trevor,
+// 2026-12-24: the HomeBrew Wiki and Bloodstar become connectors).
+test('a connector that only names its scripts loads one when it is opened, then saves it', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'lister');
+	const mark = `Qn${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Wiki`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Wiki`,
+			reads: 'scripts',
+			url: 'https://example.org/all',
+			open: 'https://example.org/files/{id}.json',
+			fields: { id: 'slug', characters: 'characters' }
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'reader');
+	const opened: string[] = [];
+	const storm = { name: 'Storm Front', author: 'Ana' };
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1/connector`,
+		(route) => {
+			const id = new URL(route.request().url()).searchParams.get('id');
+			if (id === null) {
+				return route.fulfill({
+					json: {
+						version: 1,
+						scripts: [
+							{ ...storm, id: 'storm', characters: ['washerwoman', 'imp'] },
+							{ name: 'Rain Dance', author: '', id: 'rain' }
+						],
+						hasMore: false
+					}
+				});
+			}
+			opened.push(id);
+			const json = [{ id: '_meta', name: 'Storm Front' }, 'washerwoman', 'mayor', 'imp'];
+			return route.fulfill({ json: { version: 1, versions: [], script: { ...storm, json } } });
+		}
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	const table = page.getByRole('table', { name: 'Scripts' });
+	await expect(table.getByRole('button', { name: /^Rain Dance/ })).toBeVisible();
+	const row = table.getByRole('button', { name: /^Storm Front/ });
+	await expect(row).toBeVisible();
+	expect(opened).toEqual([]);
+	await row.tap();
+	const pane = page.getByTestId('script-pane');
+	await expect(pane).toContainText('Mayor');
+	expect(opened).toEqual(['storm']);
+	const save = pane.getByRole('button', { name: 'Save', exact: true });
+	await save.tap();
+	await expect(save).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a new connector needs an https link to another site, then goes to Publish', async ({
 	browser
 }) => {
