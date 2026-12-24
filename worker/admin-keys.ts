@@ -17,7 +17,7 @@ import {
 import { ADMIN_CALL_DAYS_API } from '../src/lib/features/admin/call-days-protocol.ts';
 import { ADMIN_STATUS_API } from '../src/lib/features/admin/admin-status-protocol.ts';
 import { ADMIN_COUNTS_API, countPeriod } from '../src/lib/features/errors/counts-protocol.ts';
-import { GAME_HISTORY_API } from '../src/lib/core/sync/game-ledger.ts';
+import { GAME_HISTORY_API, type LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { LIVE_GAMES_API, type LiveGame } from '../src/lib/core/sync/live-games.ts';
 import {
 	isReportStatus,
@@ -68,6 +68,20 @@ function openGame({ preview, active, phones, storyteller, phase, ended, games, o
 	};
 }
 
+/** A played game without its room's code, which its id may hold. */
+const playedGame = (game: LedgerGame) => ({
+	site: game.site,
+	started: game.started,
+	ended: game.ended,
+	finish: game.finish,
+	script: game.script,
+	official: game.official,
+	players: game.players,
+	phones: game.phones,
+	winner: game.winner,
+	reason: game.reason
+});
+
 /** A room's code, which the app already leaves out of the page a report names. */
 const ROOM_CODE = /\d{6}/g;
 
@@ -108,8 +122,8 @@ const READS: Record<string, { need: KeyScope; read: (asked: Asked) => Promise<un
 		read: async ({ env, url }) => {
 			const { games, rooms } = await playedGames(env, url);
 			return {
-				games: games.map(({ room: _, ...game }) => game),
-				rooms: rooms.map(({ room: _, ...room }) => room)
+				games: games.map(playedGame),
+				rooms: rooms.map(({ site, opened }) => ({ site, opened }))
 			};
 		}
 	},

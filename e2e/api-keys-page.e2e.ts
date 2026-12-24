@@ -127,7 +127,7 @@ test('an admin makes an admin key apart from other keys, and the admin log has i
 	await card.getByRole('button', { name: `Revoke ${name}` }).tap();
 	await page
 		.getByRole('alertdialog', { name: `Revoke ${name}?` })
-		.getByRole('button', { name: 'Revoke', exact: true })
+		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(card).toHaveCount(0);
 	await page.goto('/server');
