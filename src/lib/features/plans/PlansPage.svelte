@@ -1,25 +1,22 @@
 <script lang="ts">
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import { FILE_ROOM, HELPER_ASKS, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
+	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
+	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
-	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { payments } from './payments-client.ts';
+	import { payments, wholeMoney } from './payments-client.ts';
 	import SubscribeSheet from './SubscribeSheet.svelte';
 
 	// Plans, at /plans: Free Forever beside Pro as one table (Trevor, 2026-12-22: "make table
 	// matrix instead of cards"). Admins only until core/payments/plans.ts opens it.
-	const price = (cents: number) =>
-		intl.number(cents / 100, {
-			style: 'currency',
-			currency: PRO_MONTH.currency,
-			minimumFractionDigits: cents % 100 ? 2 : 0
-		});
+	const price = (cents: number) => wholeMoney(cents, PRO_MONTH.currency);
 
 	let status = $state.raw<PaymentsStatus>();
 	let buying = $state(false);
@@ -116,6 +113,11 @@
 				{/if}
 			</div>
 			<p class="small">{t('plans.small')}</p>
+			{#if SUPPORT_OPEN || account.admin}
+				<div class="get">
+					<Button href={resolve('/sponsor')}>{t('support.more')}</Button>
+				</div>
+			{/if}
 		</div>
 		{#if offers.length}<SubscribeSheet bind:open={buying} {offers} />{/if}
 		<!-- What is on sale opens once it is read for the account. -->

@@ -194,6 +194,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'payments.e2e.ts',
 			'plans.e2e.ts',
 			'subscription.e2e.ts',
+			'support.e2e.ts',
 			'play.e2e.ts',
 			'player-messages.e2e.ts',
 			'held-top-bar.e2e.ts',

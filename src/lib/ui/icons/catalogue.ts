@@ -137,6 +137,8 @@ export const ICON_SLOTS = {
 	credits: { label: 'Credits', choices: ['ph:scroll', 'ph:certificate'] },
 	/** The Plans page, Free Forever beside Pro (Trevor, 2026-12-22). */
 	support: { label: 'Support', choices: ['ph:coffee', 'ph:hand-coins'] },
+	/** The Support page, for giving more than Pro costs (Trevor, 2026-12-24). */
+	sponsor: { label: 'Sponsor', choices: ['ph:hand-heart', 'ph:heart'] },
 	back: { label: 'Back', choices: ['ph:caret-left', 'ph:arrow-left'] },
 	forward: { label: 'Forward', choices: ['ph:caret-right', 'ph:arrow-right'] },
 	check: { label: 'Selected', choices: ['ph:check'] },

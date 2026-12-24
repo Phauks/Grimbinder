@@ -251,11 +251,11 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Server, Plans, Forum or Discord bot page's place in the menu. Their own path type, since `resolve` checks a path against at
+ * The Server, Plans, Support, Forum or Discord bot page's place in the menu. Their own path type, since `resolve` checks a path against at
  * most 25 routes and NavItem's paths are at that limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/server' | '/plans' | '/forum' | '/discord';
+	path: '/server' | '/plans' | '/sponsor' | '/forum' | '/discord';
 }
 
 /** Any place in the menu. */
@@ -270,6 +270,17 @@ export const PLANS_ITEM: MoreNavItem = {
 	path: '/plans',
 	label: 'plans.title',
 	icon: 'support'
+};
+
+/**
+ * Giving more than Pro costs (Trevor, 2026-12-24): in the Admin group until it takes payments
+ * (core/payments/support.ts `SUPPORT_OPEN`), then in the App group after Plans.
+ */
+export const SUPPORT_ITEM: MoreNavItem = {
+	id: 'support',
+	path: '/sponsor',
+	label: 'support.title',
+	icon: 'sponsor'
 };
 
 /**
@@ -326,12 +337,12 @@ export const APP_ITEMS: readonly NavItem[] = [
 
 /**
  * The menu's rail, a line between its groups: where you play and make things, then you, the app
- * and, for admins, Admin. A page not `open` to everyone yet is under Admin: Plans moves to App
- * once it opens, and Discord bot and Forum to Play, after Groups.
+ * and, for admins, Admin. A page not `open` to everyone yet is under Admin: Plans and Support move to
+ * App once they open, and Discord bot and Forum to Play, after Groups.
  */
 export function menuGroups(
 	admin: boolean,
-	open: { plans: boolean; forum: boolean; discord: boolean }
+	open: { plans: boolean; support: boolean; forum: boolean; discord: boolean }
 ): NavSection[][] {
 	return [
 		NAV_SECTIONS.map((section) =>
@@ -357,7 +368,11 @@ export function menuGroups(
 				id: 'app',
 				label: 'shell.navSectionApp',
 				icon: 'info',
-				items: open.plans ? [PLANS_ITEM, ...APP_ITEMS] : APP_ITEMS
+				items: [
+					...(open.plans ? [PLANS_ITEM] : []),
+					...(open.support ? [SUPPORT_ITEM] : []),
+					...APP_ITEMS
+				]
 			},
 			...(admin
 				? [
@@ -373,6 +388,7 @@ export function menuGroups(
 								ACCOUNTS_ITEM,
 								SERVER_ITEM,
 								...(open.plans ? [] : [PLANS_ITEM]),
+								...(open.support ? [] : [SUPPORT_ITEM]),
 								...(open.forum ? [] : [FORUM_ITEM]),
 								...(open.discord ? [] : [DISCORD_ITEM])
 							]
