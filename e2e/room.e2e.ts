@@ -1389,6 +1389,43 @@ test('Share and Copy link carry the room code as well as the link', async ({ pag
 	await opened.close();
 });
 
+// Trevor, 2026-12-24: "Scanning a join code didn't route my app to the proper page". Join game
+// opened on Public, the tab last used, with the scanned code filled in out of sight on Private.
+test('a scanned code shows its game on a device that last used Public', async ({ page }) => {
+	const box = page.getByRole('textbox', { name: 'Room Code' });
+	const privateTab = page.getByRole('tab', { name: 'Private' });
+	const usePublic = async () => {
+		await page.getByRole('tab', { name: 'Public' }).tap();
+		await expect(box).toBeHidden();
+	};
+	await page.goto('/join');
+	await usePublic();
+
+	// The room's QR, opened by the device's camera app.
+	await page.goto('/join/000001#pick');
+	await expect(privateTab).toHaveAttribute('aria-selected', 'true');
+	await expect(box).toHaveValue(/^000\s?001$/);
+	await expect(page.getByTestId('room-preview')).toHaveText('No open game has this code.');
+
+	// A link to another room, pressed while Join game is open on Public.
+	await usePublic();
+	await page.evaluate(() => {
+		const link = document.createElement('a');
+		link.href = '/join#000002';
+		document.body.append(link);
+		link.click();
+		link.remove();
+	});
+	await expect(privateTab).toHaveAttribute('aria-selected', 'true');
+	await expect(box).toHaveValue(/^000\s?002$/);
+
+	// One frame of an animated code that names a live room opens the scanner for the rest.
+	await usePublic();
+	await page.goto('/');
+	await page.goto('/join#r=000001&q=GB2:a:900:1:AAAA');
+	await expect(page.getByRole('dialog', { name: 'Scan a code' })).toBeVisible();
+});
+
 test('a phone can type a code, and wrong codes say so', async ({ page }) => {
 	await page.goto('/join/12345');
 	await expect(page.getByRole('alert')).toHaveText(
