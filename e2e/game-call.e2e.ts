@@ -120,7 +120,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 		own.getByRole('radio', { name: 'Big, token small', includeHidden: true })
 	).toBeEnabled();
 	await openTab(phone, 'Grim');
-	await expect(centre.getByTestId('call-face')).toHaveAttribute('data-shape', 'square');
+	await expect(ownFace.getByTestId('call-face')).toHaveAttribute('data-shape', 'square');
 
 	// Beside the board: the faces move to a column, which says why there is no call here, and
 	// the seats' size is off, as only the seats have a token to make room on.
