@@ -114,6 +114,7 @@ import {
 	seatAccount,
 	type SeatTarget
 } from './room-accounts.ts';
+import { tellDiscord } from './discord/group-posts.ts';
 import { recordGame } from './friends/routes.ts';
 import {
 	claimGone,
@@ -198,9 +199,11 @@ export class Room extends DurableObject<RoomEnv> {
 			finish,
 			ended
 		);
+		const { groups } = await roomFriendsView(this.ctx);
 		await this.ctx.storage.deleteAll();
 		if (code) await liveGameIndex(this.env).remove(code);
 		if (last) await sendFinished(this.env, last);
+		await tellDiscord(this.env, groups);
 	}
 
 	/**

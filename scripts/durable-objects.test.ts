@@ -26,7 +26,8 @@ const KEPT = {
 		FRIEND_GROUPS: 'FriendGroup',
 		ROOM_TRANSCRIBERS: 'RoomTranscriber',
 		ACCOUNT_LINES: 'AccountLine',
-		SCHEDULE_RINGERS: 'ScheduleRinger'
+		SCHEDULE_RINGERS: 'ScheduleRinger',
+		DISCORD_GROUPS: 'DiscordGroup'
 	} as Record<string, string>,
 	migrationTags: [
 		'v1',
@@ -42,7 +43,8 @@ const KEPT = {
 		'v11',
 		'v12',
 		'v13',
-		'v14'
+		'v14',
+		'v15'
 	]
 };
 
