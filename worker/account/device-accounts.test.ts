@@ -104,7 +104,12 @@ describe('several accounts on one device', () => {
 		const emails = Array.from({ length: MAX_DEVICE_ACCOUNTS }, (_, i) => `full-${i}@example.com`);
 		const { device, ids } = await holding(...emails);
 		const code = await device.askCode('full-more@example.com');
-		const more = { email: 'full-more@example.com', code, password: FIRST_PASSWORD, acceptPrivacy: PRIVACY_VERSION };
+		const more = {
+			email: 'full-more@example.com',
+			code,
+			password: FIRST_PASSWORD,
+			acceptPrivacy: PRIVACY_VERSION
+		};
 		expect((await device.post('/api/auth/verify', more)).status).toBe(409);
 		await signOut(device, { id: ids[0] });
 		// The code still works: it wasn't used up by being refused.

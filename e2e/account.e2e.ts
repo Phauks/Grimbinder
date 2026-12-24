@@ -81,7 +81,9 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	await expect(create).toBeDisabled();
 	await choosing.fill(`${username}-1`);
 	await create.tap();
-	await expect(page.getByRole('status').filter({ hasText: 'too close to your name' })).toBeVisible();
+	await expect(
+		page.getByRole('status').filter({ hasText: 'too close to your name' })
+	).toBeVisible();
 	await choosing.fill(NEW_PASSWORD);
 	await create.tap();
 	// A wrong code says so; the last digit of the right one signs in, with no button.

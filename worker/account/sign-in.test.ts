@@ -243,7 +243,8 @@ describe('the password a new account needs', () => {
 		const code = (body.preview as { code: string }).code;
 		// The code's own request picks it: whoever asked for the code may be someone else.
 		await verify(new Device(), email, code, 'the owner picked this');
-		const typed = (password: string) => new Device().post('/api/auth/password', { email, password });
+		const typed = (password: string) =>
+			new Device().post('/api/auth/password', { email, password });
 		expect((await typed(FIRST_PASSWORD)).status).toBe(401);
 		expect((await typed('the owner picked this')).status).toBe(200);
 	});
@@ -254,7 +255,8 @@ describe('the password a new account needs', () => {
 		const code = await new Device().askCode(email);
 		expect((await verify(new Device(), email, code, 'another password')).status).toBe(200);
 		expect((await device.session()).user?.id).toBe(device.id);
-		const typed = (password: string) => new Device().post('/api/auth/password', { email, password });
+		const typed = (password: string) =>
+			new Device().post('/api/auth/password', { email, password });
 		expect((await typed('another password')).status).toBe(401);
 		expect((await typed(FIRST_PASSWORD)).status).toBe(200);
 	});

@@ -321,7 +321,10 @@
 			</div>
 			{@render keepSignedIn()}
 			<div class="main">
-				<Button type="submit" variant="accent" disabled={!validUsername || !validPassword || !accepted || busy}
+				<Button
+					type="submit"
+					variant="accent"
+					disabled={!validUsername || !validPassword || !accepted || busy}
 					>{t('account.signIn.create')}</Button
 				>
 			</div>

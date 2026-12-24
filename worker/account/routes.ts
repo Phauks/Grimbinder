@@ -117,7 +117,8 @@ const USERNAME_RULE = `A username is ${USERNAME_MIN} to ${USERNAME_MAX} letters 
 const USERNAME_TAKEN = 'That username is taken.';
 const PASSWORD_RULE = `A password is ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`;
 /** For an app from before sign-up asked for one: a refreshed one has the field. */
-const PASSWORD_NEEDED = 'A new account needs a password. Refresh the app if it does not ask for one.';
+const PASSWORD_NEEDED =
+	'A new account needs a password. Refresh the app if it does not ask for one.';
 
 /** Why this password can't be set, for the person typing it; undefined when it can. */
 async function passwordProblem(
