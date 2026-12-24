@@ -24,6 +24,8 @@
 		placement?: 'bottom' | 'bottom-end';
 		/** Room for a few controls side by side (the day timer's), not only a line of text. */
 		wide?: boolean;
+		/** Replaces the title's text, as a sheet's: a title that links, or is read out in full. */
+		heading?: Snippet;
 		/** Extra icon buttons in the header, just before Close, as Dialog's. */
 		headActions?: Snippet;
 		/** A Back button before the title, for a popover with a list and a page for each row. */
@@ -39,6 +41,7 @@
 		keepOpenOn,
 		placement = 'bottom',
 		wide = false,
+		heading,
 		headActions,
 		onback,
 		children
@@ -95,7 +98,9 @@
 							{@attach (button) => button.focus()}><Icon name="back" /></button
 						>
 					{/if}
-					<Popover.Title>{title}</Popover.Title>
+					<Popover.Title
+						>{#if heading}{@render heading()}{:else}{title}{/if}</Popover.Title
+					>
 					{#if headActions}<span class="head-actions">{@render headActions()}</span>{/if}
 					<Popover.CloseTrigger aria-label="Close"><Icon name="close" /></Popover.CloseTrigger>
 				</div>
