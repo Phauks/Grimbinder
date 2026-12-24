@@ -18,6 +18,7 @@
 	import { callSettings } from './call-settings.svelte.ts';
 	import CaptionsDownload from './captions/CaptionsDownload.svelte';
 	import { captionsModel } from './captions/captions-model.svelte.ts';
+	import { MODEL } from './captions/model-files.ts';
 	import { chatTime } from './chat/conversations.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import { heardLines } from './heard-lines.svelte.ts';
@@ -113,10 +114,13 @@
 			<NoneState as="div" icon="transcript" text={t('none.captions')} fill />
 		{/each}
 	</div>
-	<p class="foot">
-		{#if can}{t('voice.transcript.people', { agreed, people })}{/if}
-		{t('voice.transcript.note')}
-	</p>
+	<div class="foot">
+		<p>
+			{#if can}{t('voice.transcript.people', { agreed, people })}{/if}
+			{t('voice.transcript.note')}
+		</p>
+		<p>{t('voice.transcript.model', { name: MODEL.name, version: MODEL.version })}</p>
+	</div>
 </div>
 
 <style>
@@ -181,12 +185,14 @@
 	p + p {
 		margin-block-start: 0.2rem;
 	}
-	/* Two lines whether or not the call is on, so the list above never moves. */
+	/* Its first part takes two lines whether or not the call is on, so the list above never moves. */
 	.foot {
-		min-block-size: 2lh;
 		padding: var(--space-2) var(--pane-gutter, 0rem);
 		border-block-start: 1px solid var(--border); /* px-ok: a hairline */
 		color: var(--on-surface-muted);
 		font-size: 0.85rem;
+	}
+	.foot p:first-child {
+		min-block-size: 2lh;
 	}
 </style>

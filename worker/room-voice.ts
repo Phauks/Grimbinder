@@ -639,7 +639,7 @@ async function voiceStep(
 				const state = await loadSfu(ctx);
 				if (!state.pubs[speaker]) return;
 				const unseen = { ...state.unseen };
-				if (message.all) unseen[speaker] = { all: true };
+				if (message.all) unseen[speaker] = { all: true, ...(message.but && { but: message.but }) };
 				else if (message.speakers?.length) unseen[speaker] = { speakers: message.speakers };
 				else delete unseen[speaker];
 				state.unseen = unseen;
