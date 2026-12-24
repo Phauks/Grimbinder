@@ -5,13 +5,15 @@
  * and the Drive files it links.
  */
 import {
+	driveDownloadUrls,
+	driveViewUrl,
+	readScriptFile
+} from '../src/lib/core/data/drive-file.ts';
+import {
 	collectionExportUrl,
 	collectionHeadingUrl,
 	collectionMobileUrl,
-	driveDownloadUrls,
-	driveViewUrl,
 	readCollectionDoc,
-	readScriptFile,
 	type CollectionDocLink,
 	type CollectionScript,
 	type ScriptCollectionInfo

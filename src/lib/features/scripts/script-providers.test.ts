@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { CAROUSEL_COLLECTION, collectionHeadingUrl, driveViewUrl } from './collection-api.ts';
+import { driveViewUrl } from '#lib/core/data/drive-file.ts';
+import { CAROUSEL_COLLECTION, collectionHeadingUrl } from './collection-api.ts';
 import { WORLD_CUPS } from './world-cup.ts';
 import {
 	isSpecificPage,

@@ -233,6 +233,11 @@ export function fetchConnectorScripts(id: string, version?: number): Promise<Con
 	return callItem<ConnectorList>(id, itemPath(id, 'connector', version));
 }
 
+/** The script a published collection links to in Google Drive, by its place in the list. */
+export function fetchDriveScript(id: string, version: number, place: number): Promise<unknown[]> {
+	return callItem<unknown[]>(id, `${itemPath(id, 'linked', version)}?script=${place}`);
+}
+
 /** One page of what a connector's site finds, for a connector that searches. */
 export function searchConnector(
 	id: string,
