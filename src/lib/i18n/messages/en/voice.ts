@@ -182,6 +182,7 @@ export const voice = {
 	'voice.transcript.search': 'Search names and words',
 	'voice.transcript.people': '{agreed} of {people} people are captioned.',
 	'voice.transcript.note': 'Captions can be wrong. They clear when you leave the game.',
+	'voice.transcript.model': 'Written by {name}, version {version}',
 	// Push to talk, and how loud each person is here (Trevor, 2026-12-22).
 	'voice.talk.mode': 'Talk',
 	'voice.talk.open': 'Open microphone',

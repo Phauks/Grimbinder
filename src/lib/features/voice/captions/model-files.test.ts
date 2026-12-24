@@ -2,12 +2,18 @@ import { readFileSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { END, START, textOf } from '#lib/core/transcribe/model-text.ts';
-import { MODEL_FILES, PIECES, RUNTIME_BYTES } from './model-files.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
+import { MODEL, MODEL_FILES, PIECES, RUNTIME_BYTES } from './model-files.ts';
 
 // A device knows a whole download by its size, so a file replaced here changes the list too.
 describe("the captions' files", () => {
 	it.each(Object.entries(MODEL_FILES))('%s is the size the app expects', (path, bytes) => {
 		expect(statSync(`static${path}`).size).toBe(bytes);
+	});
+
+	it('are the model that the app names, in its licence and the credits too', () => {
+		expect(readFileSync('static/licences/captions.txt', 'utf8')).toContain(MODEL.name);
+		expect(t('shell.captionsCredit')).toContain(MODEL.name);
 	});
 
 	it('run on the installed runtime', () => {
