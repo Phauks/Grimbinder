@@ -8,6 +8,7 @@
  * - each saved game's `schemaVersion` covers the game data, and is checked by core on
  *   load (`readSavedGame`), which refuses any other format rather than converting it.
  */
+import { inPlace } from '#lib/ui/storage-slot.ts';
 import {
 	listSavedGames,
 	readSavedGame,
@@ -40,7 +41,7 @@ export class IdbGameStore implements GameStore {
 	#db: Promise<IDBDatabase> | undefined;
 
 	constructor(
-		private readonly name: string = DB_NAME,
+		private readonly name: string = inPlace(DB_NAME),
 		private readonly factory: IDBFactory = globalThis.indexedDB
 	) {}
 

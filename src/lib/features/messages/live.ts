@@ -2,6 +2,7 @@
  * The app's line to its account's messages (`GET /api/messages/live`): open while the app is on
  * the screen, and opened again after a break, waiting a little longer each time.
  */
+import { asCaller } from '#lib/features/account/account-api.ts';
 import { MESSAGES_LIVE_API, type LiveEvent } from './messages-protocol.ts';
 
 const FIRST_WAIT_MS = 2000;
@@ -21,7 +22,9 @@ export class LiveMessages {
 
 	start(): void {
 		if (this.#socket || this.#timer) return;
-		const socket = new WebSocket(`${location.origin.replace(/^http/, 'ws')}${MESSAGES_LIVE_API}`);
+		const socket = new WebSocket(
+			asCaller(`${location.origin.replace(/^http/, 'ws')}${MESSAGES_LIVE_API}`)
+		);
 		this.#socket = socket;
 		socket.onopen = () => {
 			this.#wait = FIRST_WAIT_MS;

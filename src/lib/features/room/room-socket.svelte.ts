@@ -3,6 +3,7 @@
  * (re)connect and retries with backoff when the phone sleeps or the Wi-Fi drops ("Code
  * updates disconnect all WebSockets", 07-accounts-and-multi-device.md §4).
  */
+import { asCaller } from '#lib/features/account/account-api.ts';
 import { toHex } from '#lib/core/codes/hash.ts';
 import type { ClientMessage, RefusedReason, ServerMessage } from '#lib/core/sync/room.ts';
 import { setDiagnostic } from '#lib/features/errors/diagnostics.ts';
@@ -94,7 +95,7 @@ export class RoomSocket {
 
 	#connect(): void {
 		if (this.#stopped) return;
-		const ws = new WebSocket(this.#url);
+		const ws = new WebSocket(asCaller(this.#url));
 		this.#ws = ws;
 		this.status = this.#attempt === 0 ? 'connecting' : 'offline';
 		ws.onopen = () => {
