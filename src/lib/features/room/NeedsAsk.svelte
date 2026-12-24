@@ -4,7 +4,8 @@
 	import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import NeedsDialog from './NeedsDialog.svelte';
-	import { mayLoad, unanswered, untrusted } from './room-needs.svelte.ts';
+	import { unanswered } from './room-needs.svelte.ts';
+	import { mayLoad, untrusted } from './room-trust.svelte.ts';
 
 	/**
 	 * On a phone in room `code`: asks about what its game uses that this player lacks and hasn't

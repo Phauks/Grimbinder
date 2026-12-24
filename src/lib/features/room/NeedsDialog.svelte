@@ -13,7 +13,8 @@
 	import NeedsList from './NeedsList.svelte';
 	import OwnFileInspect from './OwnFileInspect.svelte';
 	import OwnFileRows from './OwnFileRows.svelte';
-	import { addForSession, addToLibrary } from './room-needs.svelte.ts';
+	import { addToLibrary } from './room-needs.svelte.ts';
+	import { addForSession } from './room-trust.svelte.ts';
 
 	/**
 	 * Asks a player about what a game uses that they lack, on joining it or when the Storyteller
