@@ -176,7 +176,8 @@ export async function handleReports(
 			later(tellAdmins(env, url, box, id, now));
 			// Only once the admins have the report: what enough of them hide always waits for one.
 			const post = message && reportedPost(message.chat, message.line);
-			if (post && sender) await forum(env)?.flag(post, sender.userId);
+			const writer = post && sender && (await forum(env)?.flag(post, sender.userId));
+			if (writer) await userStub(env, writer).moderate({ tell: { at: now, hidden: post.n } });
 		}
 		return Response.json({ id } satisfies CreatedReport, { status: 201, headers: noStore });
 	}

@@ -293,6 +293,14 @@ export const account = {
 	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
 	'account.notice.delete-recordingText': 'It is gone for everyone who was in it.',
+	'account.notice.delete-post': 'We deleted something you wrote in the forum',
+	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
+	'account.notice.put-back': 'What you wrote in the forum is back',
+	'account.notice.put-backText':
+		'People reported it, so it was hidden. An admin looked at it and found nothing that breaks our rules, and everyone in the forum can see it again.',
+	'account.notice.hidden': 'Something you wrote in the forum is hidden',
+	'account.notice.hiddenText':
+		'{count} people reported it, so only you and the admins see it for now. An admin will look at it and decide whether it comes back, and you will hear what they decide. Write to us if there is something they should know.',
 	'account.notice.end-listing': 'We took your game off Public games',
 	'account.notice.end-listingText': 'The game itself goes on.',
 	'account.notice.close-room': 'We closed your room',

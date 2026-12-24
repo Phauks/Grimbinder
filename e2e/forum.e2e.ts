@@ -182,4 +182,45 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	await signIn(page, listedAdmin(testInfo, 12));
 	const menu = await menuAt(page, 'Admin');
 	await expect(menu.getByTestId('forum-count')).toBeVisible();
+	await menu.getByRole('link', { name: 'Forum' }).tap();
+	const age = page.getByRole('button', { name: 'Say you are 18 or over' });
+	const board = page.getByRole('combobox', { name: 'Board' });
+	await expect(age.or(board).first()).toBeVisible();
+	if (await age.isVisible()) {
+		await age.tap();
+		const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+		await adult.getByText('I am 18 or over').tap();
+		await adult.getByRole('button', { name: 'Confirm' }).tap();
+	}
+	await board.tap();
+	await page.getByRole('option', { name: /^Hidden by reports \(\d+\)$/ }).tap();
+	const row = posts(page).filter({ hasText: title });
+	await expect(row).toContainText('Hidden by reports');
+	await expectNothingCovered(page);
+
+	// Put back by an admin, for whoever reported it to see again; the writer hears of both.
+	await row.getByRole('link', { name: title }).tap();
+	await page.getByRole('button', { name: /^More for / }).tap();
+	await page.getByRole('menuitem', { name: 'Put back' }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByText('Hidden, because 3 people reported it.')).toHaveCount(0);
+	await writer.page.reload();
+	const told = writer.page.getByRole('dialog', {
+		name: 'Something you wrote in the forum is hidden'
+	});
+	await told.getByRole('button', { name: 'Done' }).tap();
+	const back = writer.page.getByRole('dialog', { name: 'What you wrote in the forum is back' });
+	await expect(back).toContainText('An admin looked at it');
+	await back.getByRole('button', { name: 'Done' }).tap();
+
+	// Deleted by an admin, it takes a reason.
+	await page.getByRole('button', { name: /^More for / }).tap();
+	await page.getByRole('menuitem', { name: 'Delete' }).tap();
+	const sheet = page.getByRole('dialog', { name: /^Delete what .* wrote\?$/ });
+	await expect(sheet.getByRole('button', { name: 'Delete' })).toBeDisabled();
+	await sheet.getByRole('combobox', { name: 'Rule broken' }).tap();
+	await page.getByRole('option', { name: 'Harassment, threats or hate' }).tap();
+	await sheet.getByRole('textbox', { name: 'What happened, for them to read' }).fill('An insult.');
+	await sheet.getByRole('button', { name: 'Delete' }).tap();
+	await expect(page).toHaveURL(/\/forum$/);
 });

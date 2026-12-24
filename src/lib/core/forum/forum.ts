@@ -138,7 +138,7 @@ export const FORUM_RULES_API = `${FORUM_API}/rules`;
  * What a post's page does, each a POST that answers with the thread after it:
  * - `reply` `{ text, under? }`
  * - `edit` a `ForumPostRequest`, or `{ reply, text }`: its writer
- * - `remove` `{ reply? }`: its writer or an admin
+ * - `remove` `{ reply? }`: its writer; an admin's says why (worker/admin-act.ts `delete-post`)
  * - `settle` `{ reply }`, or null for none: the post's writer
  * - `block` `{ reply? }`: blocks who wrote it, as Friends does
  * - `pin` and `close` `{ on }`: admins

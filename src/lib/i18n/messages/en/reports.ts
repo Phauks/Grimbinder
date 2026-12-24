@@ -120,8 +120,6 @@ export const reports = {
 	'reports.pollDeleteTitle': 'Delete this poll for everyone?',
 	'reports.post': 'Forum post',
 	'reports.postSent': 'The post or reply itself, so an admin can delete it',
-	'reports.postDelete': 'Delete post',
-	'reports.postDeleteTitle': 'Delete this from the forum for everyone?',
 	'reports.recording': 'Call recording',
 	'reports.recordingSent':
 		'Which recording it is and when it started. Admins can’t hear it, so say what is wrong.',

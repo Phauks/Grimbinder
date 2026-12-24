@@ -66,6 +66,7 @@ export const forum = {
 	'forum.block': 'Block {name}',
 	'forum.blockText':
 		'You won’t see each other’s messages, and their posts and replies go from your forum. You can unblock them in Friends.',
+	'forum.putBack': 'Put back',
 	'forum.pin': 'Pin to the top',
 	'forum.unpin': 'Unpin',
 	'forum.close': 'Close to replies',

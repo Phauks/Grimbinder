@@ -13,6 +13,8 @@
 	} from '#lib/core/forum/forum.ts';
 	import { webLinks } from '#lib/core/text/web-links.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import ActSheet from '#lib/features/admin/ActSheet.svelte';
+	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
@@ -64,6 +66,8 @@
 	/** What Delete or Block asks about, kept while its question closes. */
 	let choice = $state.raw<{ kind: 'remove' | 'block'; reply?: ForumReply }>({ kind: 'remove' });
 	let asking = $state(false);
+	/** An admin's say about someone else's words: with a reason, and the writer is told. */
+	let sheet = $state<ReturnType<typeof ActSheet>>();
 
 	function show(next: ForumThread | undefined) {
 		thread = next ?? null;
@@ -126,6 +130,13 @@
 		});
 	}
 
+	/** An admin did something to the post or a reply: the page as it is now, or the list. */
+	async function acted() {
+		void adminStatus.refresh().catch(() => undefined);
+		await load();
+		if (thread === null) await goto(resolve('/forum'));
+	}
+
 	/** What the menu beside someone's words offers; `about` is a reply, none for the post. */
 	function entries(words: ForumWords, about?: ForumReply): MenuEntry[] {
 		if (!thread || !words.writer) return [];
@@ -164,12 +175,22 @@
 				}
 			);
 		}
+		const act = (action: 'delete-post' | 'put-back') => () =>
+			sheet?.ask({ action, name: username, post: forumLine({ n, reply: about?.id }) });
+		if (account.admin && words.hidden) {
+			list.push({
+				value: 'put-back',
+				label: t('forum.putBack'),
+				icon: 'undo',
+				onSelect: act('put-back')
+			});
+		}
 		if (words.mine || account.admin) {
 			list.push({
 				value: 'delete',
 				label: t('forum.delete'),
 				icon: 'remove',
-				onSelect: () => ask('remove', about)
+				onSelect: words.mine ? () => ask('remove', about) : act('delete-post')
 			});
 		}
 		if (!words.mine) {
@@ -370,6 +391,7 @@
 	danger
 	onConfirm={() => void confirmed()}
 />
+{#if account.admin}<ActSheet bind:this={sheet} onDone={() => void acted()} />{/if}
 <ForumRules />
 
 <style>

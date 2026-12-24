@@ -66,6 +66,12 @@ const numbers = async (who: Device, asked?: Partial<ForumListRequest>) =>
 	(await list(who, asked)).posts.map((p) => p.n);
 const texts = (thread: ForumThread) => thread.replies.map((r) => r.text);
 
+/** What someone was told, without when. */
+async function notices(who: Device): Promise<object[]> {
+	const { user } = await who.session();
+	return (user?.notices ?? []).map(({ at: _at, id: _id, ...told }) => told);
+}
+
 const stub = () => testEnv.FORUMS.get(testEnv.FORUMS.idFromName('all'));
 
 let ann: Person, ben: Person, admin: Person;
@@ -253,11 +259,18 @@ describe('deleting', () => {
 		expect((await ann.get(postPath(n))).status).toBe(404);
 	});
 
-	it('is open to admins for anyone’s words', async () => {
+	it('by an admin gives the writer the reason', async () => {
 		const n = await start(ann);
 		const [reply] = (await done(ben, n, 'reply', { text: 'spam' })).replies;
-		expect(texts(await done(admin, n, 'remove', { reply: reply.id }))).toEqual([]);
-		expect(await done(admin, n, 'remove')).toBeNull();
+		expect((await act(admin, n, 'remove', { reply: reply.id })).status).toBe(404);
+		const why = { rule: 'spam', reason: 'An advert.' };
+		const remove = { action: 'delete-post', post: forumLine({ n, reply: reply.id }), ...why };
+		expect((await ann.post(ADMIN_ACT_API, remove)).status).toBe(404);
+		expect((await admin.post(ADMIN_ACT_API, { ...remove, reason: '' })).status).toBe(400);
+		expect((await admin.post(ADMIN_ACT_API, remove)).status).toBe(200);
+		expect(texts(await open(ann, n))).toEqual([]);
+		expect(await notices(ben)).toEqual([{ action: 'delete-post', ...why }]);
+		expect((await admin.post(ADMIN_ACT_API, remove)).status).toBe(404);
 	});
 });
 
@@ -318,6 +331,64 @@ describe('reports', () => {
 		await done(ann, n, 'edit', { ...post, text: 'Hello' });
 		expect((await ben.get(postPath(n))).status).toBe(404);
 		expect(await numbers(admin, { hidden: true })).toContain(n);
+	});
+
+	/** A post three people reported; their report numbers. */
+	async function hidden(place: ForumPlace) {
+		const people = [await newPerson(), await newPerson(), await newPerson()];
+		const ids: number[] = [];
+		for (const who of people) ids.push(await report(who, place));
+		return { people, ids };
+	}
+	const open3 = async (ids: number[]) =>
+		(await reports()).filter((r) => ids.includes(r.id) && r.status === 'new').length;
+
+	it('an admin finds nothing in put the post back, and one look answers all three', async () => {
+		const n = await start(ann);
+		const { people, ids } = await hidden({ n });
+		expect(await notices(ann)).toEqual([{ hidden: n }]);
+		expect(await open3(ids)).toBe(3);
+		const nothing = { action: 'nothing', report: ids[1] };
+		expect((await admin.post(ADMIN_ACT_API, nothing)).status).toBe(200);
+		expect((await open(ben, n)).words.text).toBe('Who dies?');
+		expect(await open3(ids)).toBe(0);
+		expect(await notices(ann)).toEqual([{ hidden: n }, { action: 'put-back' }]);
+		for (const [i, who] of people.entries()) {
+			expect(await notices(who)).toEqual([{ report: ids[i], acted: false }]);
+		}
+		// More reports of words an admin looked at don't hide them again, until they change.
+		await hidden({ n });
+		expect((await open(ben, n)).post.hidden).toBeUndefined();
+		await done(ann, n, 'edit', { ...post, text: 'New words' });
+		await hidden({ n });
+		expect((await ben.get(postPath(n))).status).toBe(404);
+	});
+
+	it('are answered from the post itself too: put back, or deleted with a reason', async () => {
+		const n = await start(ann);
+		const [reply] = (await done(ben, n, 'reply', { text: 'spam' })).replies;
+		const place = { n, reply: reply.id };
+		const putBack = { action: 'put-back', post: forumLine(place) };
+		expect((await admin.post(ADMIN_ACT_API, putBack)).status).toBe(409);
+		const first = await hidden(place);
+		expect((await admin.post(ADMIN_ACT_API, putBack)).status).toBe(200);
+		expect(texts(await open(ann, n))).toEqual(['spam']);
+		expect(await open3(first.ids)).toBe(0);
+
+		const { people, ids } = await hidden({ n });
+		const why = { rule: 'harassment', reason: 'It insults someone.' };
+		const remove = { action: 'delete-post', post: forumLine({ n }), ...why };
+		expect((await admin.post(ADMIN_ACT_API, remove)).status).toBe(200);
+		expect((await open(ann, n)).words.text).toBe('');
+		const all = (await reports()).filter((r) => ids.includes(r.id));
+		for (const each of all) {
+			expect(each).toMatchObject({ status: 'done', message: { deleted: true } });
+		}
+		expect(await notices(ann)).toEqual([
+			{ hidden: n },
+			{ action: 'delete-post', ...why, reported: true }
+		]);
+		expect(await notices(people[0])).toEqual([{ report: ids[0], acted: true }]);
 	});
 
 	it('hide a reply alone, and reach an admin who blocked its writer', async () => {

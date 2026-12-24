@@ -170,9 +170,7 @@ async function act(
 			);
 		}
 		case 'remove':
-			return done(
-				(await store.remove(n, reply, me)) || (reader.admin && (await store.remove(n, reply)))
-			);
+			return done(await store.remove(n, reply, me));
 		case 'settle':
 			return done(await store.settle(me, n, reply));
 		case 'block': {

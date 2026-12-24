@@ -446,10 +446,13 @@ export class Forum extends DurableObject {
 		return row.account;
 	}
 
-	/** An admin found nothing wrong: it shows again. The account to tell when it was hidden. */
-	async keep(place: ForumPlace): Promise<string | undefined> {
+	/**
+	 * An admin found nothing wrong: it shows again, and more reports of the same words don't hide
+	 * it. The account to tell when it was hidden; `onlyHidden` leaves anything else as it is.
+	 */
+	async keep(place: ForumPlace, onlyHidden = false): Promise<string | undefined> {
 		const row = this.rowOf(place);
-		if (!row?.account) return undefined;
+		if (!row?.account || (onlyHidden && row.review !== 'hidden')) return undefined;
 		this.review(place, 'kept');
 		return row.review === 'hidden' ? row.account : undefined;
 	}
