@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GamesToResume from '#lib/features/room/GamesToResume.svelte';
 	import JoinPanel from '#lib/features/room/JoinPanel.svelte';
 	import RoomRow from '#lib/features/room/RoomRow.svelte';
 	import { lastRoom } from '#lib/features/room/player.svelte.ts';
@@ -30,12 +31,15 @@
 	let { initialCode, onCode, onVoting, onRoom, onSeatToPick, selectSeat }: Props = $props();
 	// svelte-ignore state_referenced_locally
 	let code = $state(initialCode === undefined ? lastRoom() : (initialCode ?? undefined));
+	const enter = (next: string) => (onCode ? onCode(next) : (code = next));
 </script>
 
+{#snippet beside()}<GamesToResume onOpen={enter} />{/snippet}
 {#key code}
 	<JoinPanel
 		{code}
-		onCode={(c) => (onCode ? onCode(c) : (code = c))}
+		onCode={enter}
+		{beside}
 		entry={initialCode !== undefined}
 		Room={RoomRow}
 		{onVoting}

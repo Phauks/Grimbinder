@@ -34,10 +34,6 @@
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import { rememberRoom } from './recent-rooms.ts';
-	import YourGames from './YourGames.svelte';
-	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
-	import PlayersOnlyGames from '#lib/features/player/PlayersOnlyGames.svelte';
-	import SavedGamesSection from '#lib/features/game/SavedGamesSection.svelte';
 	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import { finalGrimoire } from './final-grimoire.svelte.ts';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
@@ -85,8 +81,11 @@
 		Room?: typeof RoomRow;
 		/** Above the code form, in its column (Home's last game and New game, plan M69). */
 		lead?: Snippet;
-		/** Above the games to resume, in their column (Home's player card, Trevor 2026-11-06). */
-		aside?: Snippet;
+		/**
+		 * The column beside the code form: Join game's games to resume, Home's games to play. The
+		 * page brings it, as neither should download the other's.
+		 */
+		beside?: Snippet;
 	}
 
 	let {
@@ -101,7 +100,7 @@
 		entry = true,
 		Room,
 		lead,
-		aside
+		beside
 	}: Props = $props();
 
 	const valid = $derived(code === undefined ? null : normaliseRoomCode(code));
@@ -506,7 +505,7 @@
 	<!-- Join game: once there is room, the code on the left and the games to resume on the
 	     right (Trevor, 2026-10-28). -->
 	<div class="continue">
-		<div class="columns" class:split={code === undefined}>
+		<div class="columns" class:split={beside && code === undefined}>
 			<div class="entry-column">
 				{#if lead}<div class="lead">{@render lead()}</div>{/if}
 				<form class="code-form" onsubmit={enterCode}>
@@ -586,19 +585,7 @@
 					</div>
 				</form>
 			</div>
-			<!-- Joining and resuming on one page: games played above games hosted (Trevor, 2026-10-28). -->
-			{#if code === undefined}<div class="your-games">
-					{#if aside}{@render aside()}{/if}
-					<!-- Games scheduled ahead that this account posted, hosts or goes to (plan M117). -->
-					<ComingUp list="mine" />
-					<YourGames
-						onOpen={(c, town) =>
-							town ? void goto(resolve('/town/[code]', { code: c })) : openRoom(c)}
-					/>
-					<!-- Towns kept with no Storyteller (plan M55), between the two. -->
-					<PlayersOnlyGames />
-					<SavedGamesSection />
-				</div>{/if}
+			{#if beside && code === undefined}<div class="beside">{@render beside()}</div>{/if}
 		</div>
 	</div>
 	<Dialog bind:open={scanning} title={t('share.scan')}>
@@ -743,7 +730,7 @@
 		justify-content: center;
 		gap: var(--space-2);
 	}
-	.your-games {
+	.beside {
 		display: grid;
 		gap: var(--space-5);
 	}

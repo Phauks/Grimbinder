@@ -3,6 +3,7 @@ import type { PlayerName, Script } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import {
 	filterPublicGames,
+	gamesNow,
 	hasFreeSeat,
 	parseListing,
 	parsePublicGamePath,
@@ -231,6 +232,13 @@ describe('filter and sort', () => {
 			filterPublicGames(games, { tags: ['casual', 'experienced'] }).map((g) => g.code)
 		).toEqual(['333333']);
 		expect(filterPublicGames(games, { tags: [] })).toHaveLength(games.length);
+	});
+
+	it('gives Home the games with a seat to take that start within the hour, soonest first', () => {
+		const later = make('555555', {}, { startsAt: NOW + 3 * 3_600_000 });
+		const more = [make('666666'), make('777777')];
+		expect(gamesNow([...games, later], NOW).map((g) => g.code)).toEqual(['333333', '111111']);
+		expect(gamesNow([...games, later, ...more], NOW)).toHaveLength(3);
 	});
 
 	it('shows who a game is for first, then its tags, then homebrew, and finds them by their words', () => {
