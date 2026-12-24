@@ -26,6 +26,7 @@ import {
 } from '#lib/core/rules/day/day-marks.ts';
 import { dayUseOpen, dayUseUsers, isDayUseAlly } from '#lib/core/rules/day/day-claims.ts';
 import { isExiled } from '#lib/core/model/late-players.ts';
+import { statsGained } from '#lib/core/model/player-stats.ts';
 import { executionSavers, exileSavers, protection } from '#lib/core/rules/abilities/protection.ts';
 import { executionsAllowed, executionsToday } from '#lib/core/rules/day/execution-limit.ts';
 import { extraExecutionOpen } from '#lib/core/rules/day/nominations.ts';
@@ -63,7 +64,6 @@ import {
 	type Deciders,
 	type Warn
 } from './shared.ts';
-import { gainedStats } from './player-stats.ts';
 import { releaseVotes } from './votes.ts';
 
 /** One of the Storyteller's answers to an ability guess; anything else is left out. */
@@ -590,9 +590,10 @@ export const DAY_DECIDERS: Deciders<
 			warn('empty-day', 'nothing was logged since the last new day');
 		}
 		// Each dawn the "no" token goes on and the "yes" one comes off; the mark itself stays
-		// unset until the Storyteller marks it (the wiki's How to Run, Flowergirl and Town Crier).
+		// unset until the Storyteller marks it (wiki How to Run:
+		// https://wiki.bloodontheclocktower.com/Flowergirl, /Town_Crier).
 		// All of a dawn's automatic token changes, which the Storyteller can turn off together.
-		const gained = gainedStats(game, 'eachDay');
+		const gained = statsGained(game, 'eachDay').map((c): GameEvent => ({ type: 'StatSet', ...c }));
 		if (command.keepReminders) return [{ type: 'DayStarted', at: ctx.now() }, ...gained];
 		const tokens = marksInPlay(game, ctx.characters).flatMap((mark) =>
 			tokenEvents(game, mark, false, ctx)
@@ -611,7 +612,10 @@ export const DAY_DECIDERS: Deciders<
 				`the ${name}'s "${r.label}" is still on, so nominations may not end yet`
 			);
 		}
-		const gained = gainedStats(game, 'eachNight');
+		const gained = statsGained(game, 'eachNight').map((c): GameEvent => ({
+			type: 'StatSet',
+			...c
+		}));
 		return [...gained, ...(command.keepReminders ? [] : endingAt(game, 'dusk', ctx))];
 	}
 };

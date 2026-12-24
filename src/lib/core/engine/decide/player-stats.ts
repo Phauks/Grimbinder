@@ -4,13 +4,9 @@
  * that ends them dies in the same step; giving some back never brings them to life, which stays the
  * Storyteller's to do.
  */
-import { playerStatsOf, statOf, statsGained, withinStat } from '#lib/core/model/player-stats.ts';
+import { playerStatsOf, statOf, withinStat } from '#lib/core/model/player-stats.ts';
 import type { GameEvent } from '../events.ts';
 import { deathEvent, endingOnDeath, refuse, seatOf, type Deciders } from './shared.ts';
-
-/** What players gain as each day or night begins. */
-export const gainedStats = (...asked: Parameters<typeof statsGained>): GameEvent[] =>
-	statsGained(...asked).map((change) => ({ type: 'StatSet', ...change }));
 
 export const PLAYER_STATS_DECIDERS: Deciders<'SetStats'> = {
 	SetStats(game, command, ctx, warn) {
