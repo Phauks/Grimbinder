@@ -10,7 +10,7 @@ export const wordDesigner = {
 	'word-designer.clues': 'Clues',
 	'word-designer.vote': 'Vote and points',
 
-	'word-designer.oneRole': 'One vote a round finds one role',
+	'word-designer.oneRole': 'Each round has one vote to find one role',
 	'word-designer.cardsSay': 'What each role’s card says',
 	'word-designer.everyoneElse': 'Everyone else',
 	'word-designer.holders': { one: '{count} player', other: '{count} players' },
@@ -43,11 +43,11 @@ export const wordDesigner = {
 	'word-designer.flow.dealBoth': 'Most see the word, others a near one or none',
 	'word-designer.flow.say': {
 		one: 'Each player says one word, in turn',
-		other: 'Each player says one word, in turn, up to {count} times round'
+		other: 'Each player says one word, in turn, up to {count} times around'
 	},
 	'word-designer.flow.draw': {
 		one: 'Each player draws one line, in turn',
-		other: 'Each player draws one line, in turn, up to {count} times round'
+		other: 'Each player draws one line, in turn, up to {count} times around'
 	},
 	'word-designer.flow.vote': 'Vote',
 	'word-designer.flow.once': 'The table votes once, then the word is shown',
@@ -67,7 +67,7 @@ export const wordDesigner = {
 	'word-designer.form.goesOn': 'On to the next clues',
 	'word-designer.form.nextRound': 'The next round',
 	'word-designer.form.opens': 'Who gives the first clue',
-	'word-designer.form.rounds': 'Times round before a vote',
+	'word-designer.form.rounds': 'Times around before a vote',
 	'word-designer.form.writes': 'A player writes the word',
 	'word-designer.form.grid': 'The words shown to everyone',
 	'word-designer.form.points': 'Points from earlier rounds',
@@ -118,8 +118,8 @@ export const wordDesigner = {
 	'word-designer.step.nextRound': 'The next round',
 	'word-designer.step.opens': '{seat} gives the first clue',
 	'word-designer.step.rounds': {
-		one: 'Clues go once round before a vote',
-		other: 'Clues go {count} times round before a vote'
+		one: 'Clues go around once before a vote',
+		other: 'Clues go around {count} times before a vote'
 	},
 	'word-designer.step.writes': 'The word written is “{word}”',
 	'word-designer.step.grid': 'Everyone sees: {words}',

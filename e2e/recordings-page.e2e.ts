@@ -95,7 +95,7 @@ test('a recording is listed, plays what you heard, and you can delete yourself f
 	await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 
 	await page.goto('/recordings');
-	await row.getByRole('button', { name: 'Delete what was recorded of me' }).tap();
+	await row.getByRole('button', { name: 'Delete recordings of me' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByText('2 files deleted')).toBeVisible();
 	await expect(row).toContainText('1 line');
@@ -159,9 +159,7 @@ test('the owner saves everything recorded as one zip, once the game is over', as
 	// The owner's 15 GB, and Download only once the game is over.
 	await expect(page.getByTestId('recordings-storage')).toBeVisible();
 	await expect(page.getByTestId('recordings-storage')).toContainText('of 15 GB used');
-	await expect(
-		row.getByRole('button', { name: 'Download everything recorded, after Game over' })
-	).toBeDisabled();
+	await expect(row.getByRole('button', { name: 'Download after Game over' })).toBeDisabled();
 
 	ended = true;
 	await page.reload();
@@ -248,7 +246,7 @@ test('someone recorded, signed in on another device, deletes what was recorded o
 	await expect(row).toContainText('1 line');
 	// Not the owner: no 15 GB line, and the bin takes out only their own part.
 	await expect(page.getByTestId('recordings-storage')).toBeHidden();
-	await row.getByRole('button', { name: 'Delete what was recorded of me' }).tap();
+	await row.getByRole('button', { name: 'Delete recordings of me' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByText('2 files deleted')).toBeVisible();
 	await expect(row).toContainText('0 lines');

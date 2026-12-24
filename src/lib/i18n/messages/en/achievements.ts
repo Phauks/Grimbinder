@@ -51,15 +51,15 @@ export const achievements = {
 	'achievements.fact.minPlayers': 'with {count} or more players',
 	'achievements.fact.minDays': 'that reaches {day}',
 	'achievements.fact.and': '{first} and {rest}',
-	'achievements.problem.not-achievements': 'This file is not an achievements set.',
+	'achievements.problem.not-achievements': "This file isn't an achievements set.",
 	'achievements.problem.other-format':
 		'This achievements set was made for another version of the app.',
-	'achievements.problem.no-id': 'This achievements set has no id.',
+	'achievements.problem.no-id': 'This achievements set has no ID.',
 	'achievements.problem.no-name': 'Give the achievements set a name.',
 	'achievements.problem.too-long': "The achievements set's {where} is too long.",
-	'achievements.problem.no-game': 'This achievements set names no game.',
+	'achievements.problem.no-game': "This achievements set doesn't say which game it's for.",
 	'achievements.problem.none': 'This achievements set has no achievements.',
-	'achievements.problem.too-many': 'This achievements set has too many achievements (most 200).',
-	'achievements.problem.bad-achievement': 'The achievement {where} is not one this app can check.',
+	'achievements.problem.too-many': 'This achievements set has too many achievements (200 at most).',
+	'achievements.problem.bad-achievement': "This app can't check the achievement {where}.",
 	'achievements.problem.same-id': 'Two achievements are both called {where}.'
 } as const;

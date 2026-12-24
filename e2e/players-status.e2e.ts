@@ -53,11 +53,11 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	await expect(setupSky.locator('.candle[data-state="lit"]')).toHaveCount(0);
 	await expect(setupSky).toHaveAttribute(
 		'aria-label',
-		`0 of ${seatCount} seats with a player here. 1 more unassigned`
+		`0 of ${seatCount} seats have a player here. 1 more unassigned`
 	);
 	// The Storyteller can show the town at dusk instead, from Game settings; not from the
 	// timer's controls (Trevor, 2026-11-02: "does not belong in timer").
-	await page.getByRole('button', { name: /^Day timer, .*; open its controls$/ }).tap();
+	await page.getByRole('button', { name: /^Day timer, .*\. Open controls$/ }).tap();
 	const timerSheet = page.getByTestId('timer-controls');
 	await expect(
 		timerSheet.getByRole('combobox', { name: 'Picture before the game starts' })
@@ -231,7 +231,7 @@ test('the candles beside Setup open who is connected, on phones and in character
 	await expectInRoom(phone);
 
 	// On the phone: every seat, nobody sitting yet, and this phone in the room without a seat.
-	await phone.getByRole('button', { name: 'Setup; see who is connected' }).tap();
+	await phone.getByRole('button', { name: 'Setup. See who is connected' }).tap();
 	const list = phone.getByRole('dialog', { name: 'Who is connected' });
 	await expect(list.getByTestId('connected-seat')).toHaveCount(seatCount);
 	await expect(list.getByTestId('connected-seat').first()).toContainText('No device');
@@ -246,7 +246,7 @@ test('the candles beside Setup open who is connected, on phones and in character
 	const candles = page.getByTestId('setup-candles');
 	await expect(candles.locator('.candle')).toHaveCount(seatCount);
 	await expect(candles).toContainText('+1');
-	await candles.getByRole('button', { name: 'Setup; see who is connected' }).tap();
+	await candles.getByRole('button', { name: 'Setup. See who is connected' }).tap();
 	const stList = page.getByRole('dialog', { name: 'Who is connected' });
 	await expect(stList.getByTestId('connected-seat')).toHaveCount(seatCount);
 	await expect(stList.getByTestId('connected-unseated')).not.toContainText('None');
@@ -256,7 +256,7 @@ test('the candles beside Setup open who is connected, on phones and in character
 	// arrange in order to update the grim to allow there to be more seats"): one more seat here
 	// and on the phone, then back.
 	const phoneSeats = async (count: number) => {
-		await phone.getByRole('button', { name: 'Setup; see who is connected' }).tap();
+		await phone.getByRole('button', { name: 'Setup. See who is connected' }).tap();
 		await expect(list.getByTestId('connected-seat')).toHaveCount(count);
 		await phone.keyboard.press('Escape');
 		await expect(list).toBeHidden();
