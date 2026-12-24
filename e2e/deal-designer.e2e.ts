@@ -54,7 +54,7 @@ test('rules that can’t deal every table say at which one', async ({ page }) =>
 		.tap();
 	await pickNumber(dialog(page), 'How many', '7');
 	await page.getByRole('button', { name: 'Done' }).tap();
-	await expect(page.getByTestId('deal-sum')).toHaveText('At 5 players that deals 8');
+	await expect(page.getByTestId('deal-sum')).toHaveText('With 5 players, that deals 8');
 });
 
 test('How it plays adds up each team and says where its counts come from', async ({ page }) => {

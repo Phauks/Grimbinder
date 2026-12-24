@@ -37,7 +37,7 @@ async function addAccount(page: Page, inUse: string, address: string, username: 
 	await sheet.getByLabel('Username', { exact: true }).fill(username);
 	await sheet.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
 	await sheet
-		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.getByText('I’m 13 or over and accept the Terms and Privacy policy', { exact: true })
 		.tap();
 	await sheet.getByRole('button', { name: 'Create account' }).tap();
 	// The page starts again with the new account's own things.

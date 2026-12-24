@@ -135,7 +135,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await expect(draft).toContainText('Station Nine');
 	const part = (title: string) => draft.locator('section').filter({ hasText: title });
 	await expect(part('The app runs')).toContainText('Each player gets a secret');
-	await expect(part('You run by hand')).toContainText('No vote the app counts');
+	await expect(part('You run this by hand')).toContainText('The app doesn’t count votes');
 	await draft.getByRole('button', { name: 'Use this draft' }).tap();
 	await expect(draft.getByRole('button', { name: 'In the form' })).toBeDisabled();
 	await expect(page.getByRole('textbox', { name: /^Name\b/ }).first()).toHaveValue('Station Nine');

@@ -56,7 +56,7 @@ export const roomsDesigner = {
 	'rooms-designer.wins.predicts': 'By saying which team wins',
 	'rooms-designer.wins.with': 'In the same room as',
 	'rooms-designer.wins.away': 'In a different room from',
-	'rooms-designer.whom': 'Whom',
+	'rooms-designer.whom': 'Who',
 	'rooms-designer.newCard': 'New card',
 	'rooms-designer.removeCard': 'Remove this card',
 

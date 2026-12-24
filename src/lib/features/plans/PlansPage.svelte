@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
-	import { FILE_ROOM, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
+	import { FILE_ROOM, HELPER_ASKS, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
@@ -38,12 +38,13 @@
 	/**
 	 * A row: what it is, then what each plan has of it; `true` is a tick. What Pro adds to a game
 	 * reaches everyone in it while one Pro member plays (Trevor, 2026-12-22); what it adds to an
-	 * account, its files and its mark, stays with whoever pays.
+	 * account, its asks of the AI Helper, its files and its mark, stays with whoever pays.
 	 */
 	type Row = readonly [label: string, free: string | true, pro: string | true];
 	const adds = $derived<Row[]>([
 		[t('plans.video'), t('plans.video.free'), t('plans.video.pro')],
 		[t('plans.record'), t('plans.no'), t('plans.record.pro')],
+		[t('plans.helper'), t('plans.no'), t('plans.helper.pro', { count: HELPER_ASKS })],
 		[t('plans.files'), formatBytes(FILE_ROOM.free), formatBytes(FILE_ROOM.pro)],
 		[t('plans.mark'), t('plans.no'), t('plans.mark.pro')]
 	]);

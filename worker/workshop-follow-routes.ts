@@ -38,7 +38,7 @@ export async function handleFollows(
 	const name = parseFollowPath(path);
 	if (name === undefined) return undefined;
 	if (!(await allowed(env, env.SHARE_LOOKUPS, account))) {
-		return fail(429, 'Too many tries. Wait a minute and try again.');
+		return fail(429, 'Too many attempts. Wait a minute, then try again.');
 	}
 	const creator = await findCreator(env, name);
 	if (!creator) return fail(404, 'Nobody has this username.');
@@ -52,5 +52,5 @@ export async function handleFollows(
 	}
 	return (await store.follow(account, creator, on))
 		? json({ following: on } satisfies Following)
-		: fail(409, 'You follow as many creators as you can. Stop following one first.');
+		: fail(409, 'You can’t follow any more creators. Stop following one first.');
 }

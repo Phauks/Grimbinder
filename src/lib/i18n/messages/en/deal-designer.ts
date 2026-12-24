@@ -5,22 +5,22 @@
  */
 export const dealDesigner = {
 	'deal-designer.each': 'How many of each',
-	'deal-designer.table': 'What that deals',
+	'deal-designer.table': 'What that deals out',
 	'deal-designer.full': 'Every player gets a character',
-	'deal-designer.wrong': 'At {players} players that deals {dealt}',
+	'deal-designer.wrong': 'With {players} players, that deals {dealt}',
 	'deal-designer.edit': 'How many {types}: {rule}',
 	'deal-designer.howMany': 'How many {types}',
 
 	'deal-designer.way.rest': 'Everyone else',
-	'deal-designer.way.restAbout': 'Fills the seats the others leave',
+	'deal-designer.way.restAbout': 'Fills whatever seats are left',
 	'deal-designer.way.same': 'Always the same',
-	'deal-designer.way.sameAbout': 'One number for every table',
+	'deal-designer.way.sameAbout': 'One number for every player count',
 	'deal-designer.way.steps': 'Goes up',
 	'deal-designer.way.stepsAbout': '1 more at a player count, then every few after',
 	'deal-designer.way.share': 'A share',
 	'deal-designer.way.shareAbout': '1 for every few players',
 	'deal-designer.way.range': '{host} picks',
-	'deal-designer.way.rangeAbout': 'Any number from a lowest to a highest',
+	'deal-designer.way.rangeAbout': 'Any number between a lowest and a highest',
 	'deal-designer.way.each': 'Set each one',
 	'deal-designer.way.eachAbout': 'A number for each player count',
 

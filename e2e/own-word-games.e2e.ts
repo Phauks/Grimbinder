@@ -74,7 +74,9 @@ test('a game added to the Library is played on one phone', async ({ page }) => {
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		const last = seat === PLAYERS.length - 1;
 		await page
-			.getByRole('button', { name: last ? 'Seen, start the clues' : 'Seen, pass it on' })
+			.getByRole('button', {
+				name: last ? 'I’ve seen it, start the clues' : 'I’ve seen it, pass it on'
+			})
 			.tap();
 	}
 	await expect(page.getByTestId('odd-one')).toHaveAttribute('data-phase', 'clues');

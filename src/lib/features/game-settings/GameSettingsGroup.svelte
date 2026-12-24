@@ -78,6 +78,13 @@
 			disabled={!host.code}
 			onChange={(on) => host.inbox.allowSpectators(on)}
 		/>
+		<SettingToggle
+			label={t('room.waiting.setting')}
+			description={t('room.waiting.settingHelp')}
+			checked={host.waiting.on}
+			disabled={host.status !== 'open'}
+			onChange={(on) => host.waiting.set(on)}
+		/>
 	{:else}
 		<BagDrawRows {values} onChange={(change) => gameSettings.set(gameId, change)} />
 	{/if}

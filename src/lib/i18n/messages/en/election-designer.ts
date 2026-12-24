@@ -54,7 +54,7 @@ export const electionDesigner = {
 
 	// What each step opens to (`election-pages.ts`).
 	'election-designer.page.device': 'Choose what to play on',
-	'election-designer.page.deviceLine': 'Each player’s own device, or one passed round',
+	'election-designer.page.deviceLine': "Each player's own device, or one passed around",
 	'election-designer.page.dealLine': 'The app deals them at random',
 	'election-designer.page.learn': 'Some learn who others are',
 	'election-designer.page.whoIs': 'Who is {names}',
@@ -74,12 +74,12 @@ export const electionDesigner = {
 	'election-designer.page.electedLine': '{team} win, after {count} {card} cards',
 	'election-designer.page.deck': 'The deck',
 	'election-designer.page.draw': 'The {leader} draws {count}',
-	'election-designer.page.drawLine': 'Discards 1 and hands on the rest, in secret',
+	'election-designer.page.drawLine': 'Discards 1 and hands on the rest in secret',
 	'election-designer.page.enact': 'The {partner} enacts 1',
 	'election-designer.page.enactLine': 'It goes on its track, and the rest are discarded',
 	'election-designer.page.veto': 'Veto',
 	'election-designer.page.vetoLine':
-		'After {count} {card} cards, the {partner} may ask to discard them all. If the {leader} agrees, it counts as a failed vote.',
+		'After {count} {card} cards, the {partner} can ask to discard them all. If the {leader} agrees, it counts as a failed vote.',
 	'election-designer.page.space': 'Space',
 	'election-designer.page.spaceOf': '{card} {number}',
 	'election-designer.page.noPowers': 'No powers with {count} players',
@@ -101,7 +101,7 @@ export const electionDesigner = {
 	'election-designer.form.enacted': 'Cards already on their tracks',
 	'election-designer.form.leader': 'Who leads this round',
 	'election-designer.form.wins': 'A team wins',
-	'election-designer.form.goesOn': 'The game goes on',
+	'election-designer.form.goesOn': 'The game continues',
 	'election-designer.form.onTrack': 'Cards on a track',
 	'election-designer.form.failed': 'Failed votes in a row',
 	'election-designer.form.leads': 'Who leads',

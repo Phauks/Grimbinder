@@ -15,7 +15,7 @@ export const nightDesigner = {
 	'night-designer.sleeps': '{role}, sleeps',
 	'night-designer.earlier': 'Earlier',
 	'night-designer.later': 'Later',
-	'night-designer.sleep': 'Let it sleep',
+	'night-designer.sleep': 'Remove from the night',
 	'night-designer.wake': 'Wake it',
 	'night-designer.sees': 'Sees the players who are',
 	'night-designer.looks': 'Looks at',
@@ -60,7 +60,7 @@ export const nightDesigner = {
 	'night-designer.winsWhen': 'Wins when',
 	'night-designer.orWhen': 'Or when',
 	'night-designer.and': 'and',
-	'night-designer.condition': 'What must be so',
+	'night-designer.condition': 'Condition',
 	'night-designer.role': 'Role',
 	'night-designer.removeCondition': 'Remove: {condition}',
 	'night-designer.addAnd': 'And',
@@ -77,7 +77,7 @@ export const nightDesigner = {
 	'night-designer.condition.someDies': 'Someone is voted out',
 	'night-designer.condition.noOneDies': 'No one is voted out',
 	'night-designer.condition.ownDies': 'This player is voted out',
-	'night-designer.condition.ownLives': 'This player is not voted out',
+	'night-designer.condition.ownLives': 'This player isn’t voted out',
 
 	'night-designer.win': 'win when {ways}',
 	'night-designer.when.dies': 'any {role} is voted out',
@@ -87,7 +87,7 @@ export const nightDesigner = {
 	'night-designer.when.someDies': 'someone is voted out',
 	'night-designer.when.noOneDies': 'no one is voted out',
 	'night-designer.when.ownDies': 'they are voted out',
-	'night-designer.when.ownLives': 'they are not voted out',
+	'night-designer.when.ownLives': 'they aren’t voted out',
 
 	'night-designer.flow.dealCards': 'One card each, and {count} in the centre',
 	'night-designer.flow.dealDice': 'Each player gets a secret role and rolls a die',
@@ -108,8 +108,9 @@ export const nightDesigner = {
 		'Everyone sees who was awake with them. A player awake alone may peek at a die',
 	'night-designer.flow.day': 'Day',
 	'night-designer.flow.dayLine': {
-		one: 'Everyone talks, then votes at once. The most votes are out',
-		other: 'Everyone talks, then votes at once. The most votes are out, from {count} up'
+		one: 'Everyone talks, then votes at once. Whoever gets the most votes is out',
+		other:
+			'Everyone talks, then votes at once. Whoever gets the most votes is out, if they have at least {count}'
 	},
 
 	'night-designer.page.cards': 'Choose {count} cards',
@@ -123,7 +124,7 @@ export const nightDesigner = {
 		one: '{count} card in the centre',
 		other: '{count} cards in the centre'
 	},
-	'night-designer.page.centreLine': 'Face down, and no one’s',
+	'night-designer.page.centreLine': 'Face down, and they don’t belong to anyone',
 	'night-designer.page.roll': 'Roll a die each',
 	'night-designer.page.rollTwo': 'Roll two dice each',
 	'night-designer.page.rollLine': 'In secret, for the hour they wake at',
@@ -154,8 +155,8 @@ export const nightDesigner = {
 	'night-designer.page.learns.notTaker': 'Not who the {taker} is',
 	'night-designer.page.talkLine': 'Everyone, until they are ready or the clock runs out',
 	'night-designer.page.for': 'For',
-	'night-designer.page.out': 'The most votes are out',
-	'night-designer.page.outLine': 'Everyone tied for the most is out',
+	'night-designer.page.out': 'Whoever gets the most votes is out',
+	'night-designer.page.outLine': 'If players tie for the most votes, they’re all out',
 	'night-designer.page.least': 'At least',
 	'night-designer.page.takesOne': '{role} takes one more',
 	'night-designer.page.takesOneLine': 'Voted out, they also take the player they voted for',

@@ -103,9 +103,11 @@
 				? t('room.tooOld')
 				: town?.refusedReason === 'removed'
 					? t('room.town.removed')
-					: status === 'refused' || status === 'closed'
-						? t('room.closedOrWrong')
-						: undefined
+					: town?.refusedReason === 'waiting-room'
+						? t('room.waiting.noTown')
+						: status === 'refused' || status === 'closed'
+							? t('room.closedOrWrong')
+							: undefined
 	);
 	// A closed room leaves Your games, as it does for a phone.
 	$effect(() => {

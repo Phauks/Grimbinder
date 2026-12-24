@@ -10,7 +10,12 @@ import {
 	type PublicGame,
 	type PublicListing
 } from '../src/lib/core/sync/public-games.ts';
-import type { RoomPreview, RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import {
+	isWaiting,
+	type RoomPreview,
+	type RoomState,
+	type ScriptView
+} from '../src/lib/core/sync/room.ts';
 import { refusesSpectator } from '../src/lib/core/sync/room-spectators.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
 import { isSuspended, publicPlayRefusal, userStub, type AccountEnv } from './account/objects.ts';
@@ -46,7 +51,8 @@ export async function refusesNewcomer(
 	memberId: string,
 	accepted: unknown
 ): Promise<boolean> {
-	if (room.members.some((m) => m.memberId === memberId)) return false;
+	// Someone waiting was let through this when they asked: the Storyteller decides now.
+	if (room.members.some((m) => m.memberId === memberId) || isWaiting(room, memberId)) return false;
 	if (refusesSpectator(room, memberId)) {
 		send(ws, { type: 'refused', reason: 'spectators' });
 		closeSocket(ws, 4403, 'No spectators');
@@ -98,26 +104,37 @@ export async function listingJoinRules(
 	return listing?.rules ? { name: listing.name, rules: listing.rules } : undefined;
 }
 
-/** The Storyteller's `listing` message: lists the game, changes its listing, or takes it off. */
+/**
+ * The Storyteller's `listing` message: lists the game, changes its listing, or takes it off.
+ * Whether the game is listed now; undefined when nothing changed.
+ */
 export async function listingMessage(
 	{ ctx, env }: ListingRoom,
 	ws: WebSocket,
 	listing: unknown
-): Promise<void> {
+): Promise<boolean | undefined> {
 	const code = await ctx.storage.get<string>('code');
-	if (!code) return;
+	const refuse = (
+		listing: PublicListing | null,
+		refused: 'sign-in' | 'age' | 'suspended' | 'invalid'
+	) => {
+		send(ws, { type: 'listing', listing, refused });
+		return undefined;
+	};
+	if (!code) return undefined;
 	if (listing === null) {
 		await unlist(ctx.storage, env, code);
-		return send(ws, { type: 'listing', listing: null });
+		send(ws, { type: 'listing', listing: null });
+		return false;
 	}
 	const account = socketAccount(ctx, ws);
 	const current = (await ctx.storage.get<PublicListing>(LISTING_KEY)) ?? null;
-	if (!account) return send(ws, { type: 'listing', listing: current, refused: 'sign-in' });
+	if (!account) return refuse(current, 'sign-in');
 	const now = Date.now();
 	const refusal = await publicPlayRefusal(env, account);
-	if (refusal) return send(ws, { type: 'listing', listing: current, refused: refusal });
+	if (refusal) return refuse(current, refusal);
 	const checked = parseListing(listing, now);
-	if (!checked) return send(ws, { type: 'listing', listing: current, refused: 'invalid' });
+	if (!checked) return refuse(current, 'invalid');
 	// The same rules keep their time, so nobody accepts them again; changed ones are stamped now.
 	const rules = stampJoinRules(current?.rules, checked.rules, now);
 	if (rules) checked.rules = rules;
@@ -131,6 +148,7 @@ export async function listingMessage(
 	});
 	await liveGameIndex(env).list(code);
 	send(ws, { type: 'listing', listing: checked });
+	return true;
 }
 
 /** Tells the Storyteller's device the listing as it is, when it connects. */

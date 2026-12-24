@@ -287,7 +287,7 @@ test('on a laptop, the nav, the settings and How it plays sit side by side', asy
 	await day.getByRole('checkbox', { includeHidden: true }).check({ force: true });
 	await day.getByRole('combobox', { name: /^Votes taken/ }).tap();
 	await page.getByRole('option', { name: /^In turn/ }).tap();
-	await expect(flow.getByTestId('flow-day')).toContainText('votes go round the circle');
+	await expect(flow.getByTestId('flow-day')).toContainText('votes go around the circle');
 	await expect(flow.getByTestId('flow-day')).toHaveAttribute('data-changed', 'true');
 
 	// A step opens its own page, whose details go to their settings.
