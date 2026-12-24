@@ -14,13 +14,14 @@
 	}
 	let { open = $bindable(false), sounds, onConfirm }: Props = $props();
 
-	let changed = $state.raw<ReadonlyMap<string, SoundTag[]>>(new Map());
+	let changed = $state.raw<Readonly<Record<string, SoundTag[]>>>({});
 	$effect(() => {
-		if (open) changed = new Map();
+		if (open) changed = {};
 	});
 
 	function confirm() {
-		if (changed.size) onConfirm(changed);
+		const entries = Object.entries(changed);
+		if (entries.length) onConfirm(new Map(entries));
 		open = false;
 	}
 </script>
@@ -29,9 +30,9 @@
 	{#each sounds as sound (sound.id)}
 		<h3>{sound.name}</h3>
 		<SoundTagChips
-			chosen={changed.get(sound.id) ?? sound.tags ?? []}
+			chosen={changed[sound.id] ?? sound.tags ?? []}
 			label={sound.name}
-			onChange={(tags) => (changed = new Map(changed).set(sound.id, tags))}
+			onChange={(tags) => (changed = { ...changed, [sound.id]: tags })}
 		/>
 	{/each}
 	{#snippet actions()}
