@@ -52,13 +52,13 @@ describe('a reported call recording', () => {
 
 	it('is taken down whole, its game told first so it writes no more', async () => {
 		const { env, files, told } = recording();
-		expect(await takeDownRecording(env, ID)).toBe(true);
+		expect(await takeDownRecording(env, ID)).toEqual({ owner: 'pro' });
 		expect(told).toEqual([{ room: 'room-1', what: { recording: ID }, filesLeft: 4 }]);
 		expect([...files.keys()]).toEqual(['rec/other/people.json']);
 	});
 
 	it("can't be taken down where no recordings are kept", async () => {
 		const { env } = recording();
-		expect(await takeDownRecording({ ROOMS: env.ROOMS }, ID)).toBe(false);
+		expect(await takeDownRecording({ ROOMS: env.ROOMS }, ID)).toBeUndefined();
 	});
 });
