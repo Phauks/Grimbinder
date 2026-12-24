@@ -18,8 +18,11 @@ import { gameName } from '../link-preview.ts';
 import { groupSchedule, scheduledGame } from '../schedule-routes.ts';
 import type { GameRecord } from '../schedule.ts';
 
-/** A game by where it is kept: a room's code, or a scheduled game's id. */
-export type GameKey = `room:${string}` | `game:${string}`;
+/**
+ * A game's place on Discord, by where the game is kept: a room's code or a scheduled game's id for a
+ * post, and `event:` with that id for its entry in the server's Events.
+ */
+export type GameKey = `room:${string}` | `game:${string}` | `event:${string}`;
 
 /** What becomes of a post: it stays as `post` says, is finished with, or is taken down. */
 export type Fate = { post: GamePost; done: boolean } | 'delete';
@@ -112,10 +115,11 @@ export async function scheduledGames(
 	env: FriendsEnv,
 	group: string,
 	now: number
-): Promise<{ key: GameKey; post: ScheduledGamePost }[]> {
+): Promise<{ key: GameKey; id: string; post: ScheduledGamePost }[]> {
 	const games = await Promise.all(
 		(await groupSchedule(env, group, now)).map(async ({ id, record }) => ({
 			key: `game:${id}` as const,
+			id,
 			post: await describeScheduled(env, group, id, record)
 		}))
 	);

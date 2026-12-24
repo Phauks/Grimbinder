@@ -27,7 +27,8 @@ const KEPT = {
 		ROOM_TRANSCRIBERS: 'RoomTranscriber',
 		ACCOUNT_LINES: 'AccountLine',
 		SCHEDULE_RINGERS: 'ScheduleRinger',
-		DISCORD_GROUPS: 'DiscordGroup'
+		DISCORD_GROUPS: 'DiscordGroup',
+		DISCORD_SERVERS: 'DiscordServerGroups'
 	} as Record<string, string>,
 	migrationTags: [
 		'v1',
@@ -44,7 +45,8 @@ const KEPT = {
 		'v12',
 		'v13',
 		'v14',
-		'v15'
+		'v15',
+		'v16'
 	]
 };
 
