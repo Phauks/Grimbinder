@@ -12,7 +12,7 @@ export const forum = {
 	'forum.failed': 'That didn’t work',
 	'forum.board': 'Board',
 	'forum.board.all': 'All boards',
-	'forum.board.hidden': 'Hidden by reports ({count})',
+	'forum.board.hidden': 'Hidden by reports',
 	'forum.board.news': 'News',
 	'forum.board.rulings': 'Rulings',
 	'forum.board.running': 'Running games',

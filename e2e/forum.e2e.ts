@@ -193,7 +193,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 		await adult.getByRole('button', { name: 'Confirm' }).tap();
 	}
 	await board.tap();
-	await page.getByRole('option', { name: /^Hidden by reports \(\d+\)$/ }).tap();
+	await page.getByRole('option', { name: 'Hidden by reports' }).tap();
 	const row = posts(page).filter({ hasText: title });
 	await expect(row).toContainText('Hidden by reports');
 	await expectNothingCovered(page);

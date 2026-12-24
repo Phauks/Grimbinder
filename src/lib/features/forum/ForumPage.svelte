@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import { FORUM_BOARDS, type ForumPostRequest } from '#lib/core/forum/forum.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -31,9 +30,7 @@
 	const mayRead = $derived(forumAccess.mayRead);
 	const boards = $derived([
 		{ value: ALL, label: t('forum.board.all') },
-		...(account.admin
-			? [{ value: HIDDEN, label: t('forum.board.hidden', { count: adminStatus.hiddenPosts }) }]
-			: []),
+		...(account.admin ? [{ value: HIDDEN, label: t('forum.board.hidden') }] : []),
 		...boardOptions()
 	]);
 	let writing = $state(false);
