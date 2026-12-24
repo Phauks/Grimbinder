@@ -168,6 +168,7 @@ export function followGameCall(
 				/** This phone waits to be let in: the call is the waiting room's. */
 				waitingRoom?: boolean;
 		  }
+		| { sample: () => VoiceCall }
 		| undefined,
 	role: 'host' | 'player',
 	conduct: () => RoomConduct | undefined,
@@ -180,6 +181,15 @@ export function followGameCall(
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
+		// The Features page's call, which has no room behind it.
+		if ('sample' in current) {
+			const call = untrack(current.sample);
+			held.main = call;
+			return () => {
+				call.stop();
+				if (held.main === call) held.main = undefined;
+			};
+		}
 		const call = untrack(() =>
 			holdCall(current.socket, role, current.code, current.switches, current.waitingRoom)
 		);
