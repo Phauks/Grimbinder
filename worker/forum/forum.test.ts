@@ -69,7 +69,9 @@ const texts = (thread: ForumThread) => thread.replies.map((r) => r.text);
 /** What someone was told, without when. */
 async function notices(who: Device): Promise<object[]> {
 	const { user } = await who.session();
-	return (user?.notices ?? []).map(({ at: _at, id: _id, ...told }) => told);
+	return (user?.notices ?? []).map((notice) =>
+		Object.fromEntries(Object.entries(notice).filter(([key]) => key !== 'at' && key !== 'id'))
+	);
 }
 
 const stub = () => testEnv.FORUMS.get(testEnv.FORUMS.idFromName('all'));
