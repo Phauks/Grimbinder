@@ -8,7 +8,7 @@
 		PublicLook,
 		PublicSeatLayout
 	} from '#lib/core/sync/public-projection.ts';
-	import { dealtSeats } from '#lib/features/modes/players-line.ts';
+	import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 	import { scriptKey } from '#lib/features/player/notebook.ts';
 	import PlayerScreen from '#lib/features/player/PlayerScreen.svelte';
 	import PlayerStatusRow from '#lib/features/player/PlayerStatusRow.svelte';

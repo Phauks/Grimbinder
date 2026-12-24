@@ -2,7 +2,6 @@
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import HandMark from './HandMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import RecordMark from './recording/RecordMark.svelte';
 	import type { CallFace } from './call-faces.ts';
@@ -104,7 +103,7 @@
 		>
 	{:else}<span class="name">{name}</span>{/if}
 	{#if !bare}<span class="marks"
-			><RecordMark who={face.id} /><HandMark who={face.id} />{#if muted || cameraOff}<CallMarks
+			><RecordMark who={face.id} />{#if muted || cameraOff}<CallMarks
 					{muted}
 					{cameraOff}
 				/>{/if}</span

@@ -5,6 +5,7 @@
  */
 import type { PublicGameState } from '#lib/core/sync/public-projection.ts';
 import type { ClientMessage } from '#lib/core/sync/room.ts';
+import { ownStats } from '#lib/core/model/player-stats.ts';
 import { nominationOffer, type NominationStage } from '#lib/core/sync/phone-vote.ts';
 import type { Game } from '#lib/core/model/index.ts';
 import { todaysNominations } from '#lib/core/rules/day/nominations.ts';
@@ -56,10 +57,13 @@ export function publishedTable({ game, characters }: OpenGame, state: PublicGame
 			: undefined;
 	// The Storyteller's own flags go beside the table, not in it: everyone is sent the table.
 	const flags = shownFlags(playerSettings.current.flags);
+	const stats = ownStats(game);
 	return {
 		gameId,
 		state,
 		...(nominating ? { nominating } : {}),
-		...(flags ? { flags } : {})
+		...(flags ? { flags } : {}),
+		// Each player's own numbers go beside it too, for their own device (room-stats.ts).
+		...(stats ? { stats } : {})
 	};
 }
