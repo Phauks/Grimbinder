@@ -28,6 +28,10 @@ import {
 	followPath,
 	WORKSHOP_FOLLOWS_API
 } from '../src/lib/core/workshop/workshop-follows.ts';
+import {
+	fingerprint,
+	type ItemLanguages
+} from '../src/lib/core/workshop/languages/item-languages.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
 import type { WorkshopWritten } from './workshop-api.ts';
@@ -394,6 +398,68 @@ describe('private sharing and beta versions', () => {
 		expect((await author.post(itemPath(later, 'release'), { version: 2 })).status).toBe(404);
 		await share(author, later, { access: 'people' });
 		expect((await author.post(itemPath(later, 'release'), { version: 2 })).status).toBe(200);
+	});
+});
+
+describe('an item in several languages', () => {
+	const translated = (text: string, original: string) => ({
+		text,
+		of: fingerprint(original),
+		checked: true as const
+	});
+	const languages: ItemLanguages = {
+		original: 'en',
+		words: {
+			es: {
+				name: translated('Mi guion', 'My script'),
+				about: translated('Para seis.', 'For six.')
+			}
+		}
+	};
+
+	it('keeps them beside the file, and lists the item’s name in each', async () => {
+		const author = await signedIn('lang@example.com', 'Polyglot');
+		const { id } = await published(author, { about: 'For six.', languages });
+		const { item } = (await (await new Device().get(itemPath(id))).json()) as WorkshopPage;
+		const es = { name: 'Mi guion', about: 'Para seis.' };
+		expect(item.languages).toEqual({ original: 'en', others: { es } });
+		const all = ((await (await new Device().get(ITEMS)).json()) as WorkshopList).items;
+		expect(all.find((other) => other.id === id)?.languages?.others).toEqual({
+			es: { name: 'Mi guion' }
+		});
+		const got = (await (await download(id)).json()) as WorkshopDownload;
+		expect(got.languages).toEqual(languages);
+		expect(await workshopChecksum(got.file, undefined, got.languages)).toBe(got.checksum);
+	});
+
+	it('an item with no translations says its language, and its download is as before', async () => {
+		const author = await signedIn('lang-one@example.com', 'Oneword');
+		const { id } = await published(author, { languages: { original: 'es', words: {} } });
+		const { item } = (await (await new Device().get(itemPath(id))).json()) as WorkshopPage;
+		expect(item.languages).toEqual({ original: 'es', others: {} });
+		const got = (await (await download(id)).json()) as WorkshopDownload;
+		expect(got).not.toHaveProperty('languages');
+		expect(await workshopChecksum(got.file)).toBe(got.checksum);
+	});
+
+	it('a beta’s languages wait for its release', async () => {
+		const author = await signedIn('lang-beta@example.com', 'Betaword');
+		const { id } = await published(author);
+		await published(author, { id, languages, beta: true });
+		const said = async () =>
+			((await (await new Device().get(itemPath(id))).json()) as WorkshopPage).item.languages;
+		expect(await said()).toBeUndefined();
+		await author.post(itemPath(id, 'release'), { version: 2 });
+		expect((await said())?.others.es).toEqual({ name: 'Mi guion' });
+	});
+
+	it('refuses languages it can’t read, or that changed on the way', async () => {
+		const author = await signedIn('lang-bad@example.com', 'Badword');
+		expect((await publish(author, { languages: { original: 'Spanish', words: {} } })).status).toBe(
+			400
+		);
+		const checksum = await workshopChecksum([{ id: '_meta', name: 'Mine' }, 'imp', 'chef']);
+		expect((await publish(author, { languages, checksum })).status).toBe(400);
 	});
 });
 

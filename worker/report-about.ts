@@ -14,9 +14,11 @@ import {
 	type ReportTarget
 } from '../src/lib/features/reports/reports-protocol.ts';
 import { groupOfChat } from '../src/lib/features/messages/messages-protocol.ts';
+import { reportedPost } from '../src/lib/core/forum/forum.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { isItemId } from '../src/lib/core/workshop/workshop.ts';
 import { nameStub, userStub } from './account/objects.ts';
+import { forum } from './forum/api.ts';
 import { friendGroup } from './friends/groups.ts';
 import type { FriendsEnv } from './friends/routes.ts';
 
@@ -80,6 +82,11 @@ async function message(
 	// Nobody's words alone: everyone in a call is in its recording.
 	if (chat === RECORDING_CHAT) return undefined;
 	if (chat === STREAM_CHAT) return streamer(env, line, sender);
+	const post = reportedPost(chat, line);
+	if (post) {
+		const found = await forum(env)?.reported(post);
+		return found && { kind: 'post', id: String(post.n), name: found.title, account: found.account };
+	}
 	// A group's owner names its channels.
 	const code = groupOfChat(chat);
 	if (line === CHANNEL_NAME_LINE) return code ? group(env, code) : undefined;

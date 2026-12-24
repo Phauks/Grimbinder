@@ -80,6 +80,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'connectors added (kind library-item)'
 	},
+	'grim-games:workshop:languages:v1': {
+		home: 'synced',
+		why: 'Library items’ words in other languages (kind library-item)'
+	},
 	'grim-games:item-tests:v1': {
 		home: 'synced',
 		why: "own games' and modes' tests (M100), sent with their file (kind game-file)"

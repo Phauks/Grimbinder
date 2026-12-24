@@ -17,6 +17,7 @@
  * (Trevor, 2026-10-19 and 2026-10-22); what a report was sent with stays with its sender and the
  * admins.
  */
+import { FORUM_CHAT } from '../../core/forum/forum.ts';
 import { isReportRule, type ReportRule } from './report-rules.ts';
 
 export const REPORTS_API = '/api/reports';
@@ -93,7 +94,8 @@ export const POLL_CHAT = 'poll-';
 
 /**
  * A message between accounts (features/messages), as its chat counts it, or a channel's name
- * (CHANNEL_NAME_LINE in place of the line), or a group's poll (POLL_CHAT, its number the line).
+ * (CHANNEL_NAME_LINE in place of the line), or a group's poll (POLL_CHAT, its number the line),
+ * or a post or reply in the forum (core/forum/forum.ts `forumLine`).
  */
 export interface MessageRef {
 	chat: string;
@@ -115,9 +117,12 @@ export interface ReportTarget {
 	person?: string;
 }
 
+/** What a report turned out to be about; a post comes from the words reported (`MessageRef`). */
+export type ReportSubjectKind = ReportTargetKind | 'post';
+
 /** What a listed report is about, for the admins. */
 export interface ReportSubject {
-	kind: ReportTargetKind;
+	kind: ReportSubjectKind;
 	id: string;
 	/** Its name when the report came; empty when it has none. */
 	name: string;
@@ -147,10 +152,9 @@ export const RECORDING_CHAT = 'recording';
 export const STREAM_CHAT = 'stream';
 
 /** What a `MessageRef` names, when it isn't a message. */
-export function reportedThing({
-	chat,
-	line
-}: MessageRef): 'channel' | 'poll' | 'recording' | 'stream' | undefined {
+export type ReportedThing = 'channel' | 'poll' | 'post' | 'recording' | 'stream';
+export function reportedThing({ chat, line }: MessageRef): ReportedThing | undefined {
+	if (chat === FORUM_CHAT) return 'post';
 	if (chat === STREAM_CHAT) return 'stream';
 	if (chat === RECORDING_CHAT) return 'recording';
 	if (chat.startsWith(POLL_CHAT)) return 'poll';
@@ -215,7 +219,7 @@ export interface Report extends Omit<
 	 * The message it is about, for the admins: its words, as our server read them when the report
 	 * came, so nobody can have an admin delete some other message; and whether it was deleted.
 	 */
-	message?: { text: string; deleted?: true; about?: 'channel' | 'poll' | 'recording' | 'stream' };
+	message?: { text: string; deleted?: true; about?: ReportedThing };
 	/** What it is about, for the admins: a reported message's is the account that wrote it. */
 	about?: ReportSubject;
 }
@@ -284,7 +288,7 @@ export function parseReportDraft(raw: unknown): ReportDraft | { error: string } 
 	if (input.message !== undefined && input.message !== null) {
 		const { chat, line } = input.message as Record<string, unknown>;
 		if (typeof chat !== 'string' || typeof line !== 'string') return { error: 'Bad message' };
-		const longest = chat === RECORDING_CHAT ? 64 : 20;
+		const longest = chat === RECORDING_CHAT || chat === FORUM_CHAT ? 64 : 20;
 		if (chat.length > 80 || line.length > longest) return { error: 'Bad message' };
 		draft.message = { chat, line };
 	}

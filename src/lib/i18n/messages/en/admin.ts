@@ -111,6 +111,8 @@ export const admin = {
 	'act.title.delete-message': 'Delete what they wrote?',
 	'act.title.delete-recording': 'Delete this recording?',
 	'act.title.end-stream': 'End this stream?',
+	'act.title.delete-post': 'Delete what {name} wrote?',
+	'act.title.put-back': 'Put this back in the forum?',
 	'act.title.end-listing': 'End the listing of {name}?',
 	'act.title.close-room': 'Close this room?',
 	'act.title.delete-account': "Delete {name}'s account?",
@@ -126,6 +128,10 @@ export const admin = {
 	'act.what.delete-message': 'Gone for everyone who can see it.',
 	'act.what.end-stream':
 		'It stops for everyone who watches, and the room’s Streaming switch goes off. The game goes on.',
+	'act.what.delete-post':
+		'Gone for everyone in the forum. Replies by other people stay, and every report of it closes.',
+	'act.what.put-back':
+		'It broke no rule. Everyone in the forum sees it again, and every report of it closes.',
 	'act.what.delete-recording':
 		'The whole recording goes, for everyone in it. A copy its owner downloaded stays with them.',
 	'act.what.end-listing': 'The game goes on, off Public games.',
@@ -133,7 +139,7 @@ export const admin = {
 	'act.what.delete-account':
 		"This deletes the account and everything saved to it. It can't be undone. They'll get an email that says why.",
 	'act.what.nothing':
-		'It broke no rule. The person who sent it is told so, if they were signed in.',
+		'It broke no rule. The person who sent it is told so, if they were signed in. Something hidden in the forum shows again.',
 
 	// The same under each row, short enough for a phone.
 	'act.line.suspend': 'No messages, calls, public games or posts',
@@ -142,6 +148,8 @@ export const admin = {
 	'act.line.delete-message': 'Deleted for everyone who can see it',
 	'act.line.delete-recording': 'All of it, for everyone in it',
 	'act.line.end-stream': 'It stops at once, and the game goes on',
+	'act.line.delete-post': 'Gone for everyone in the forum',
+	'act.line.put-back': 'Everyone in the forum sees it again',
 	'act.line.end-listing': 'The game goes on, off Public games',
 	'act.line.close-room': 'Ends the game for everyone',
 	'act.line.delete-account': 'Along with everything saved to it',
@@ -153,6 +161,8 @@ export const admin = {
 	'act.row.delete-message': 'Delete what they wrote',
 	'act.row.delete-recording': 'Delete the recording',
 	'act.row.end-stream': 'End the stream',
+	'act.row.delete-post': 'Delete from the forum',
+	'act.row.put-back': 'Put it back in the forum',
 	'act.row.end-listing': 'End the listing',
 	'act.row.close-room': 'Close the room',
 	'act.row.delete-account': 'Delete the account',
@@ -165,6 +175,8 @@ export const admin = {
 	'act.button.delete-message': 'Delete',
 	'act.button.delete-recording': 'Delete',
 	'act.button.end-stream': 'End',
+	'act.button.delete-post': 'Delete',
+	'act.button.put-back': 'Put back',
 	'act.button.end-listing': 'End',
 	'act.button.close-room': 'Close room',
 	'act.button.delete-account': 'Delete',
@@ -178,6 +190,8 @@ export const admin = {
 	'act.done.delete-message': 'Deleted what they wrote',
 	'act.done.delete-recording': 'Deleted a recording',
 	'act.done.end-stream': 'Ended a stream',
+	'act.done.delete-post': 'Deleted from the forum',
+	'act.done.put-back': 'Back in the forum',
 	'act.done.end-listing': 'Listing ended',
 	'act.done.close-room': 'Room closed',
 	'act.done.delete-account': 'Account deleted',

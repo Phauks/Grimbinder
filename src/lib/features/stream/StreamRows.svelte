@@ -31,14 +31,7 @@
 	const vote = $derived(view.vote);
 	const nameOf = (seatId: string | undefined) => seats.find((s) => s.key === seatId)?.name ?? '';
 	const up = $derived(new Set(vote?.hands));
-	const votes = $derived(
-		vote
-			? votesShown(
-					vote,
-					seats.map((s) => ({ seatId: s.key, votes: s.seat.votes }))
-				)
-			: 0
-	);
+	const votes = $derived(vote ? votesShown(vote) : 0);
 	/** What a seat's corner says of the vote: nominated, or a hand up and whether it is counted. */
 	function markOf(seatId: string): { icon: IconSlot; counted: boolean } | undefined {
 		if (!vote) return undefined;

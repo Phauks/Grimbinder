@@ -49,9 +49,15 @@ describe('the vote’s clock hand', () => {
 });
 
 describe('the votes shown', () => {
-	it('counts the hands the count has reached, and a known double vote twice', () => {
-		const vote = { order: seats, counted: 2, hands: [seats[0], seats[1], seats[3]] };
-		const town = seats.map((seatId, i) => ({ seatId, ...(i === 1 ? { votes: 2 } : {}) }));
-		expect(votesShown(vote, town)).toBe(3);
+	const vote = { order: seats, counted: 2, hands: [seats[0], seats[1], seats[3]] };
+
+	it('counts the hands the count has reached, each for what it is worth', () => {
+		expect(votesShown(vote)).toBe(2);
+		expect(votesShown({ ...vote, worth: { [seats[1]]: 3 } })).toBe(4);
+		expect(votesShown({ ...vote, worth: { [seats[3]]: 3 } })).toBe(2);
+	});
+
+	it('takes away a hand that counts against', () => {
+		expect(votesShown({ ...vote, worth: { [seats[1]]: -1 } })).toBe(0);
 	});
 });

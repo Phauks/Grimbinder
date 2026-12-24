@@ -35,7 +35,7 @@ function board(): RoomState {
 			avatar: `avatar-${name}` as AvatarId
 		})),
 		now: { kind: 'day', number: 2 },
-		corner: { modes: [], joinCode: true, watchers: 1 }
+		corner: { rules: [], watchers: 1 }
 	};
 	let room = publish(newRoom('host-hash'), 'g1', state);
 	IDS.forEach((id, i) => {

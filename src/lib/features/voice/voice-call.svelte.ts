@@ -96,8 +96,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	pictures = $state<Record<string, string>>({});
 	/** Each seated speaker's seat, as the room last said. */
 	seats = $state<Record<string, string>>({});
-	/** Whose hands are up to speak, by speaker id, first in line first (room-voice-hands.ts). */
-	hands = $state<readonly string[]>([]);
 	/** This device's own speaker id, from the room: its face shows its own name and picture. */
 	you = $state<string>();
 	/** The room has no Storyteller in its call, so none of its lists or chats name one. */
@@ -123,32 +121,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** Which faces this device keeps first, and where it dragged the others. */
 	readonly placed = new PlacedFaces();
 
-	/** This device can ask to speak: whoever runs the call has the floor already. */
-	get raisesHand(): boolean {
-		return this.#role === 'player' && !this.waitingRoom;
-	}
-
-	/** This device's own hand is up. */
-	get handUp(): boolean {
-		return !!this.you && this.hands.includes(this.you);
-	}
-
-	/** Raises this device's own hand to speak, or lowers it. */
-	raiseHand(on: boolean): void {
-		this.#send({ type: 'voice-hand', on });
-	}
-
 	/**
 	 * This device's own yes to being recorded, on its own socket: a player who also hosts the room
 	 * (a party game) says it as their seat, never as the host's switches (record-rules.ts chooseOwn).
 	 */
 	chooseRecording(voice: boolean, camera: boolean, adult: boolean): void {
 		this.#send({ type: 'voice-record-me', voice, camera, adult });
-	}
-
-	/** Whoever runs the call lowers `member`'s hand. */
-	lowerHand(member: string): void {
-		this.control({ type: 'voice-lower-hand', member });
 	}
 
 	/** There is something to press: a microphone and camera (off for now in a waiting room), or Discord. */
@@ -724,7 +702,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
-				this.hands = message.hands ?? [];
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
 				if (gained && this.status === 'in') void this.#enlargeCamera();
