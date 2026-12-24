@@ -94,6 +94,7 @@
 	}
 	.aside {
 		flex: none;
+		max-width: 100%;
 	}
 	.body {
 		display: grid;
