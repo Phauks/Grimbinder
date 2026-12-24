@@ -19,9 +19,9 @@ export const UNAVAILABLE: Record<
 	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
 	string
 > = {
-	'not-set-up': 'Voice is not set up on this server.',
-	off: 'The Storyteller has not started voice.',
-	full: 'This call has no room for more spectators.',
+	'not-set-up': 'Voice isn’t set up on this server.',
+	off: 'The Storyteller hasn’t started voice.',
+	full: 'This call is full for spectators.',
 	suspended: 'Your account is suspended, so it can’t join calls.',
 	budget: 'Voice and video are off for now: this month’s allowance is used up.'
 };

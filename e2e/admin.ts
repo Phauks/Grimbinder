@@ -29,7 +29,7 @@ export async function sayWhy(
 	const sheet = page.getByRole('dialog', { name: title });
 	await sheet.getByRole('combobox', { name: 'Rule broken' }).tap();
 	await page.getByRole('option', { name: rule }).tap();
-	const reason = sheet.getByRole('textbox', { name: 'What happened, for them to read' });
+	const reason = sheet.getByRole('textbox', { name: "What happened (they'll see this)" });
 	if (await reason.isEnabled()) await reason.fill('You sent adverts to strangers.');
 	await sheet.getByRole('button', { name: button, exact: true }).tap();
 	await expect(sheet).toBeHidden();

@@ -330,7 +330,7 @@ test("the player view's menu is the app's, and leaving it asks first", async ({ 
 	await goTo(page, 'Workshop', 'Library');
 	const ask = page.getByRole('alertdialog', { name: 'Leave the script?' });
 	await expect(ask).toBeVisible();
-	await expect(ask).toContainText('Your notes, scratch pads and guesses stay on this device.');
+	await expect(ask).toContainText('Your notes, scratch pads and guesses will stay on this device.');
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(/\/play$/);
 

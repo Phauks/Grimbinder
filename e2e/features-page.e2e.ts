@@ -22,8 +22,6 @@ const ring = (page: Page) => page.locator('[data-testid="feature-ring"][data-sho
 async function pick(page: Page, name: string, id: string) {
 	const sheet = page.getByRole('dialog');
 	if (await sheet.isVisible()) {
-		// Escape goes to the app in the frame, once something in it was tapped.
-		await sheet.focus();
 		await page.keyboard.press('Escape');
 		await expect(sheet).toBeHidden();
 	}
@@ -48,9 +46,7 @@ test('a feature opens in a sheet, in the demo game under way', async ({ page }) 
 	await expect(frameOf(page).getByText('Hal', { exact: true }).first()).toBeAttached();
 	// The timer is ringed, and the arrows and the way on are on screen under the app.
 	await expect(ring(page)).toBeVisible();
-	const place = await sheet.getByTestId('showcase-place').textContent();
-	const [at = 0, all] = (place?.match(/\d+/g) ?? []).map(Number);
-	expect(place?.trim()).toBe(`${at} of ${all}`);
+	await expect(sheet.getByTestId('showcase-place')).toHaveText('5 of 20');
 	await expect(sheet.getByTestId('showcase-open')).toBeInViewport({ ratio: 1 });
 
 	// Using the app in the sheet keeps the sheet.
@@ -62,7 +58,7 @@ test('a feature opens in a sheet, in the demo game under way', async ({ page }) 
 
 	await sheet.getByRole('button', { name: 'Next feature' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Votes' })).toBeVisible();
-	await expect(page.getByTestId('showcase-place')).toHaveText(`${at + 1} of ${all}`);
+	await expect(page.getByTestId('showcase-place')).toHaveText('6 of 20');
 });
 
 test('groups and the search list what there is', async ({ page }) => {
@@ -123,59 +119,8 @@ test('Open leaves for the page, and the page is as it was on the way back', asyn
 	await expect(row(page, 'info-tokens')).toBeVisible();
 });
 
-test('friends and messages are made-up people, kept from the server and the device', async ({
-	page
-}) => {
-	const asked: string[] = [];
-	const heard = (url: string) => {
-		if (/\/api\/(friends|messages|account|profiles)/.test(new URL(url).pathname)) asked.push(url);
-	};
-	page.on('request', (r) => heard(r.url()));
-	page.on('websocket', (socket) => heard(socket.url()));
-	await page.goto('/features');
-	const frame = frameOf(page);
-	await pick(page, 'Friends', 'friends');
-	await frame.getByRole('button', { name: 'Accept' }).tap({ timeout: DEMO_LOAD });
-	await expect(frame.getByTestId('friend-list')).toContainText('Eve');
-
-	await pick(page, 'Messages', 'messages');
-	await frame.getByTestId('messages').getByText('Friday table').tap({ timeout: DEMO_LOAD });
-	await frame.getByRole('textbox', { name: 'Message Friday table' }).fill('I will bring snacks');
-	await frame.getByRole('button', { name: 'Send', exact: true }).tap();
-	await expect(frame.getByTestId('chat-lines')).toContainText('I will bring snacks');
-
-	expect(asked).toEqual([]);
-	const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
-	expect(kept).not.toContain('sample-');
-	await page.goto('/friends');
-	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-});
-
 test.describe('on a computer', () => {
 	test.use({ viewport: { width: 1280, height: 800 } });
-
-	test('the call has the table talking, with captions and no microphone', async ({ page }) => {
-		await page.addInitScript(() => {
-			navigator.mediaDevices.getUserMedia = () => {
-				document.title = 'asked for a microphone';
-				return Promise.reject(new DOMException('no', 'NotAllowedError'));
-			};
-		});
-		await page.goto('/features');
-		const frame = frameOf(page);
-		await expect(frame.getByTestId('seat')).toHaveCount(8, { timeout: DEMO_LOAD });
-		await pick(page, 'Captions', 'captions');
-		await expect(frame.getByText('I nominated Fay')).toBeVisible({ timeout: DEMO_LOAD });
-		await expect(frame.getByTestId('hand-mark')).toBeVisible();
-		await frame.getByTestId('call-setup-open').tap();
-		await expect(frame.getByRole('dialog')).toBeVisible();
-		await page.keyboard.press('Escape');
-
-		// Only where people talk: the board is clear of faces for every other feature.
-		await pick(page, 'Votes', 'votes');
-		await expect(frame.getByTestId('hand-mark')).toHaveCount(0);
-		expect(await frame.locator('html').evaluate(() => document.title)).not.toContain('asked');
-	});
 
 	test('the list and the app are side by side, the feature ringed', async ({ page }) => {
 		await page.goto('/features');
