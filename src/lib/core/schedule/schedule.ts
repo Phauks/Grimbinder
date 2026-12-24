@@ -325,7 +325,8 @@ export type ScheduleChange =
 	| { ok: true; id: string }
 	| {
 			ok: false;
-			reason: 'invalid' | 'limit' | 'full' | 'not-found' | 'taken' | 'not-member' | 'age';
+			reason:
+				'invalid' | 'limit' | 'full' | 'not-found' | 'taken' | 'not-member' | 'age' | 'suspended';
 	  };
 
 /** The draft of a game for its edit form. */

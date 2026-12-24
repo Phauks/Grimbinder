@@ -1,0 +1,28 @@
+import { fetchWithTimeout } from '#lib/ui/fetch.ts';
+import {
+	ADMIN_ACT_API,
+	ADMIN_LOG_API,
+	type ActDone,
+	type ActRequest,
+	type AdminLog
+} from './act-protocol.ts';
+
+const post = (path: string, body: unknown) =>
+	fetchWithTimeout(path, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+
+/** Does it; throws with the server's words when it can't be done. */
+export async function act(request: ActRequest): Promise<ActDone> {
+	const response = await post(ADMIN_ACT_API, request);
+	if (!response.ok) throw new Error(await response.text());
+	return (await response.json()) as ActDone;
+}
+
+export async function loadLog(): Promise<AdminLog> {
+	const response = await post(ADMIN_LOG_API, {});
+	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	return (await response.json()) as AdminLog;
+}

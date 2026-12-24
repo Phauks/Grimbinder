@@ -29,7 +29,7 @@ import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { knownTags } from '../src/lib/core/sync/public-games.ts';
 import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
-import { isAdult, userStub } from './account/objects.ts';
+import { publicPlayRefusal, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
 import { pushNotice, pushOpen } from './schedule-push.ts';
@@ -222,9 +222,8 @@ async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleC
 	if (!mine) return { ok: false, reason: 'invalid' };
 	const posted = (await readList(env, accountList(poster), poster)).length;
 	if (posted >= MAX_POSTED_GAMES) return { ok: false, reason: 'limit' };
-	if (visibility.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, poster))) {
-		return { ok: false, reason: 'age' };
-	}
+	const refusal = await publicRefusal(env, poster, visibility);
+	if (refusal) return { ok: false, reason: refusal };
 	const { host, ...rest } = draft;
 	for (let tries = 0; tries < 5; tries++) {
 		const id = newId();
@@ -246,6 +245,10 @@ async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleC
 	return { ok: false, reason: 'invalid' };
 }
 
+/** Why the account may not post or go to a game shown to `visibility`: only Public games ask. */
+const publicRefusal = async (env: Env, account: string, visibility: readonly string[] = []) =>
+	visibility.includes(PUBLIC_VISIBILITY) ? publicPlayRefusal(env, account) : undefined;
+
 async function edit(env: Env, poster: string, id: string, raw: unknown): Promise<ScheduleChange> {
 	const now = Date.now();
 	const draft = parseDraft(raw, now);
@@ -255,9 +258,8 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 	if (!stub || !before || before.poster !== poster) return { ok: false, reason: 'not-found' };
 	const visibility = await checkVisibility(env, poster, draft, before.draft.visibility);
 	if (!visibility) return { ok: false, reason: 'not-member' };
-	if (visibility.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, poster))) {
-		return { ok: false, reason: 'age' };
-	}
+	const refusal = await publicRefusal(env, poster, visibility);
+	if (refusal) return { ok: false, reason: refusal };
 	const { host, ...rest } = draft;
 	if (!(await stub.edit(poster, { ...rest, visibility }, host, now))) {
 		return { ok: false, reason: 'not-found' };
@@ -305,9 +307,8 @@ async function act(
 	// Going to a public game, or hosting it, is playing with strangers: for 18 or over.
 	if ((action === 'going' && body?.going === true) || (action === 'host' && body?.host === true)) {
 		const visibility = (await stub.get(now))?.draft.visibility;
-		if (visibility?.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, accountId))) {
-			return json({ ok: false, reason: 'age' } satisfies ScheduleChange);
-		}
+		const refusal = await publicRefusal(env, accountId, visibility);
+		if (refusal) return json({ ok: false, reason: refusal } satisfies ScheduleChange);
 	}
 	switch (action) {
 		case 'edit':

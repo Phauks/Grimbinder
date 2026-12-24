@@ -87,6 +87,7 @@
 		if (refused === 'sign-in') toast(t('public-games.listRefusedSignIn'));
 		else if (refused === 'age')
 			toast(t('public-games.listRefusedAge', { age: AGES['public-games'] }));
+		else if (refused === 'suspended') toast(t('public-games.listRefusedSuspended'));
 		else if (refused === 'invalid') toast(t('public-games.listRefusedInvalid'));
 	});
 

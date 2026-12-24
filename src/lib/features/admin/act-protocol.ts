@@ -1,0 +1,136 @@
+/**
+ * What an admin does about someone, each with the rule that was broken and what happened in words
+ * for them (the Dec 22 admin review: "suspend, giving a reason, and an admin log"). Every route
+ * answers 404 unless an admin account asks.
+ *
+ *   POST /api/admin/act  ActRequest -> ActDone, or what went wrong in words
+ *   POST /api/admin/log  {}         -> AdminLog
+ */
+import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
+import { TOLD_ACTIONS } from '../account/notices.ts';
+import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
+import { normaliseRoomCode } from '../../core/sync/room-code.ts';
+
+export const ADMIN_ACT_API = '/api/admin/act';
+export const ADMIN_LOG_API = '/api/admin/log';
+
+/** `nothing` closes a report that broke no rule. */
+export const ADMIN_ACTIONS = [...TOLD_ACTIONS, 'delete-account', 'nothing'] as const;
+export type AdminAction = (typeof ADMIN_ACTIONS)[number];
+
+/** What each action is done to. */
+const TARGET: Record<AdminAction, 'account' | 'room' | 'report'> = {
+	suspend: 'account',
+	lift: 'account',
+	'clear-profile': 'account',
+	'remove-username': 'account',
+	'delete-account': 'account',
+	'end-listing': 'room',
+	'close-room': 'room',
+	'delete-message': 'report',
+	'delete-recording': 'report',
+	nothing: 'report'
+};
+/** Done with no rule broken. */
+export const needsNoReason = (action: AdminAction): boolean =>
+	action === 'lift' || action === 'nothing';
+/** What a person may also ask an admin to do for them, with no rule broken. */
+export const maybeAsked = (action: AdminAction): boolean =>
+	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
+
+/** The rule broken, or `asked`: the person asked for it themselves (`maybeAsked`). */
+export type ActReason = ReportRule | 'asked';
+
+/** How long a suspension lasts, in days; null has no end. */
+export const SUSPEND_DAYS = [1, 7, 30, null] as const;
+export type SuspendDays = (typeof SUSPEND_DAYS)[number];
+export const MAX_REASON = 500;
+
+export interface ActRequest {
+	action: AdminAction;
+	/** The account's id, room's code, as `action` needs. */
+	account?: string;
+	room?: string;
+	/** The report it answers, which it closes. */
+	report?: number;
+	rule?: ActReason;
+	/** What happened, for the person to read. */
+	reason?: string;
+	/** With `suspend`. */
+	days?: SuspendDays;
+	/** With an action on an account, from a report of a message: the message goes too. */
+	deleteMessage?: boolean;
+}
+
+/** It was done; `emailed` is false when an email about it was due and did not go out. */
+export interface ActDone {
+	emailed: boolean;
+}
+
+/** One line of the admin log: ids, the rule and the reason, never an email or a message. */
+export interface StoredLogLine {
+	at: number;
+	/** The admin's account. */
+	admin: string;
+	action: AdminAction;
+	/** The account it was about, when there was one. */
+	account?: string;
+	room?: string;
+	report?: number;
+	rule?: ActReason;
+	reason?: string;
+	days?: SuspendDays;
+}
+/** With the usernames of today; `null` for an account that is gone. */
+export interface LogLine extends StoredLogLine {
+	id: number;
+	adminName: string | null;
+	/** Undefined when the line is about no account. */
+	accountName?: string | null;
+}
+export interface AdminLog {
+	lines: LogLine[];
+}
+
+const isAccountId = (id: unknown): id is string =>
+	typeof id === 'string' && id.length <= 80 && (isWordAccountId(id) || isLegacyAccountId(id));
+
+/** A request as its action needs it, or undefined. */
+export function parseAct(raw: unknown): ActRequest | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const input = raw as Record<string, unknown>;
+	const action = ADMIN_ACTIONS.find((each) => each === input.action);
+	if (!action) return undefined;
+	const act: ActRequest = { action };
+
+	if (input.report !== undefined) {
+		if (!Number.isSafeInteger(input.report)) return undefined;
+		act.report = input.report as number;
+	}
+	const target = TARGET[action];
+	if (target === 'report' && act.report === undefined) return undefined;
+	if (target === 'account') {
+		if (!isAccountId(input.account)) return undefined;
+		act.account = input.account;
+	}
+	if (target === 'room') {
+		const room = typeof input.room === 'string' ? normaliseRoomCode(input.room) : undefined;
+		if (!room) return undefined;
+		act.room = room;
+	}
+	if (needsNoReason(action)) return act;
+
+	if (input.rule === 'asked' && maybeAsked(action)) return { ...act, rule: 'asked' };
+	const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
+	if (!isReportRule(input.rule) || !reason || reason.length > MAX_REASON) return undefined;
+	Object.assign(act, { rule: input.rule, reason });
+	if (action === 'suspend') {
+		const days = SUSPEND_DAYS.find((each) => each === input.days);
+		if (days === undefined) return undefined;
+		act.days = days;
+	}
+	if (target === 'account' && act.report !== undefined && input.deleteMessage === true) {
+		act.deleteMessage = true;
+	}
+	return act;
+}

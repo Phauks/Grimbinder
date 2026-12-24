@@ -6,9 +6,32 @@ import type {
 	ReportKind,
 	ReportList
 } from '../src/lib/features/reports/reports-protocol.ts';
-import { reportEmail } from './account/email.ts';
-import { localReports } from './report-box.ts';
-import { ADMIN_EMAIL, Device, goPro, openRoom, signedIn, testEnv } from './testing/client.ts';
+import {
+	ADMIN_ACT_API,
+	ADMIN_LOG_API,
+	type ActRequest,
+	type AdminLog
+} from '../src/lib/features/admin/act-protocol.ts';
+import { NOTICE_SEEN_API } from '../src/lib/features/account/notices.ts';
+import type { AccountRecord } from '../src/lib/features/account/admin-accounts-protocol.ts';
+import { itemPath } from '../src/lib/core/workshop/workshop.ts';
+import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
+import { publish, published } from './testing/publish.ts';
+import { deletedEmail, reportEmail, suspendedEmail } from './account/email.ts';
+import { ownedKey, peopleKey } from '../src/lib/core/record/recording.ts';
+import { RECORDING_CHAT } from '../src/lib/features/reports/reports-protocol.ts';
+import { handleAdminAct } from './admin-act.ts';
+import { localReports, reportBox } from './report-box.ts';
+import {
+	ADMIN_EMAIL,
+	Device,
+	goPro,
+	openRoom,
+	RoomPhone,
+	SITE,
+	signedIn,
+	testEnv
+} from './testing/client.ts';
 import { isAdminAccount } from './admins.ts';
 
 const ACCOUNTS = '/api/admin/accounts/list';
@@ -16,6 +39,11 @@ const ACCOUNTS = '/api/admin/accounts/list';
 /** Signed in once for every test here: an address gets only so many codes an hour. */
 let admin: ReturnType<typeof signedIn> | undefined;
 const theAdmin = () => (admin ??= signedIn(ADMIN_EMAIL));
+
+async function act(admin: Device, request: ActRequest): Promise<void> {
+	const answer = await admin.post(ADMIN_ACT_API, request);
+	expect([answer.status, await answer.json()]).toEqual([200, { emailed: true }]);
+}
 
 describe('admin routes', () => {
 	it('answer 404 to everyone who is not an admin, changing nothing', async () => {
@@ -25,10 +53,14 @@ describe('admin routes', () => {
 		for (const visitor of visitors) {
 			const answers = await Promise.all([
 				visitor.post(ACCOUNTS),
-				visitor.delete(`/api/admin/accounts/${target.id}`),
 				visitor.post(`/api/admin/accounts/${target.id}/sign-out`),
-				visitor.post(`/api/admin/accounts/${target.id}/remove-username`),
-				visitor.post(`/api/admin/accounts/${target.id}/clear-profile`),
+				visitor.post(`/api/admin/accounts/${target.id}/record`),
+				visitor.post(ADMIN_ACT_API, {
+					action: 'remove-username',
+					account: target.id,
+					rule: 'asked'
+				}),
+				visitor.post(ADMIN_LOG_API),
 				visitor.post('/api/admin/status'),
 				visitor.get('/api/admin/games'),
 				visitor.get('/api/admin/history'),
@@ -59,9 +91,9 @@ describe('admin routes', () => {
 
 		await admin.post(`/api/admin/accounts/${target.id}/sign-out`);
 		expect((await target.session()).user).toBeNull();
-		await admin.post(`/api/admin/accounts/${target.id}/remove-username`);
+		await act(admin, { action: 'remove-username', account: target.id, rule: 'asked' });
 		await signedIn('next@example.com', 'Target');
-		expect((await admin.delete(`/api/admin/accounts/${target.id}`)).status).toBe(204);
+		await act(admin, { action: 'delete-account', account: target.id, rule: 'asked' });
 		expect((await list()).some((a) => a.id === target.id)).toBe(false);
 	});
 
@@ -81,8 +113,9 @@ describe('admin routes', () => {
 		const picture = { ref: 'picture:player', type: 'application/json', text: '{"picture":""}' };
 		await target.put('/api/account/docs/media/picture-1', { baseRev: 0, body: picture });
 
-		const answer = await admin.post(`/api/admin/accounts/${target.id}/clear-profile`);
-		expect(((await answer.json()) as { account: object }).account).toMatchObject({
+		await act(admin, { action: 'clear-profile', account: target.id, rule: 'asked' });
+		const { accounts } = (await (await admin.post(ACCOUNTS)).json()) as AdminAccountList;
+		expect(accounts.find((a) => a.id === target.id)).toMatchObject({
 			hasProfile: false,
 			username: 'Reported'
 		});
@@ -190,9 +223,9 @@ describe('reports', () => {
 		expect((await byId(admin, id))?.about?.account).toMatchObject({ id: ann.id });
 		expect((await byId(cat, id))?.about).toBeUndefined();
 
-		expect((await ben.delete(`/api/reports/${id}/message`)).status).toBe(404);
-		expect((await admin.delete(`/api/reports/${fromCat}/message`)).status).toBe(404);
-		expect((await admin.delete(`/api/reports/${id}/message`)).status).toBe(204);
+		const remove = { action: 'delete-message', rule: 'harassment', reason: 'Vile.' } as const;
+		expect((await admin.post(ADMIN_ACT_API, { ...remove, report: fromCat })).status).toBe(404);
+		await act(admin, { ...remove, report: id });
 		const left = await ben.post('/api/messages/open', { chat });
 		const { lines } = (await left.json()) as { lines: { text: string }[] };
 		expect(lines.map((line) => line.text)).toEqual(['Something else']);
@@ -237,7 +270,7 @@ describe('reports', () => {
 		expect(await safetyReports(admin)).toBe(before - 1);
 
 		// An account that is gone is named nowhere, and the report stays.
-		await admin.delete(`/api/admin/accounts/${owner.id}`);
+		await act(admin, { action: 'delete-account', account: owner.id, rule: 'asked' });
 		expect((await byId(first))?.about).toEqual({ kind: 'account', id: '', name: '' });
 		expect(JSON.stringify(await list(admin))).not.toContain(owner.id);
 	});
@@ -285,5 +318,250 @@ describe('reports', () => {
 		const sendId = crypto.randomUUID();
 		const first = await send(device, 'Once', { sendId });
 		expect(await send(device, 'Once', { sendId })).toBe(first);
+	});
+});
+
+describe('what an admin does about someone', () => {
+	const DAY_MS = 24 * 60 * 60 * 1000;
+	const broke = { rule: 'harassment', reason: 'You sent threats on 22 December.' } as const;
+	const suspend = (account: string, days: ActRequest['days'] = 7) =>
+		({ action: 'suspend', account, days, ...broke }) as const;
+	const log = async (admin: Device) =>
+		((await (await admin.post(ADMIN_LOG_API)).json()) as AdminLog).lines;
+	const listing = { name: 'Rude Table', description: '', tags: [], language: 'en', talk: 'voice' };
+
+	/** A room told by `who`, on Public games. */
+	async function publicRoom(who: Device) {
+		const { code, host } = await openRoom();
+		await who.put('/api/account/adult', { adult: true });
+		const teller = await RoomPhone.connect(code, 'host', host.key, who);
+		await teller.until(() => teller.last('host-view'));
+		teller.sendRaw(JSON.stringify({ type: 'listing', listing }));
+		await teller.until(() => teller.last('listing')?.listing);
+		return { code, teller };
+	}
+
+	it('suspends: no messages and no public games, and it is told why until it says it read it', async () => {
+		const admin = await theAdmin();
+		const [mara, friend] = await Promise.all([
+			signedIn('mara@example.com', 'Mara'),
+			signedIn('mara-friend@example.com', 'MaraFriend')
+		]);
+		await mara.post('/api/friends/requests', { username: 'MaraFriend' });
+		await friend.post('/api/friends/accept', { id: mara.id });
+		const started = await mara.post('/api/messages/start', { ids: [friend.id] });
+		const { chat } = (await started.json()) as { chat: string };
+		const write = () => mara.post('/api/messages/send', { chat, text: 'Hello' });
+		expect((await write()).status).toBe(200);
+		const { teller } = await publicRoom(mara);
+
+		await act(admin, suspend(mara.id));
+		expect((await write()).status).toBe(403);
+		expect((await mara.post('/api/messages/open', { chat })).status).toBe(200);
+		// Its game leaves Public games at once, and can't go back.
+		await teller.until(() => teller.last('listing')?.listing === null);
+		teller.sendRaw(JSON.stringify({ type: 'listing', listing }));
+		await teller.until(() => teller.last('listing')?.refused === 'suspended');
+
+		const { user } = await mara.session();
+		expect(user?.suspended).toMatchObject(broke);
+		expect(user!.suspended!.until! - Date.now()).toBeGreaterThan(6 * DAY_MS);
+		expect(user?.notices).toMatchObject([{ action: 'suspend', ...broke }]);
+		expect(user?.notices?.[0]).not.toHaveProperty('reported');
+		const read = await mara.post(NOTICE_SEEN_API, { id: user!.notices![0].id });
+		expect(((await read.json()) as { user: object }).user).not.toHaveProperty('notices');
+		// What is theirs stays theirs.
+		const kept = await (await mara.get('/api/account/export')).text();
+		expect(kept).toContain(broke.reason);
+		expect(kept).not.toContain(admin.id);
+
+		await act(admin, { action: 'lift', account: mara.id });
+		expect((await write()).status).toBe(200);
+		expect((await mara.session()).user).not.toHaveProperty('suspended');
+	});
+
+	it('keeps someone suspended from posting in the Workshop', async () => {
+		const admin = await signedIn(ADMIN_EMAIL);
+		const mara = await signedIn('mara-w@example.com', 'MaraW');
+		const { id } = await published(mara);
+		const other = await published(await signedIn('olga-w@example.com', 'OlgaW'));
+		await act(admin, suspend(mara.id));
+
+		const posts = [
+			await publish(mara),
+			await publish(mara, { id }),
+			await mara.post(itemPath(id, 'share'), { access: 'link' }),
+			await mara.post(itemPath(id, 'people'), { action: 'invite', name: 'OlgaW', role: 'tester' }),
+			await mara.post(itemPath(other.id, 'review'), { recommend: true, text: 'Hi', version: 1 }),
+			await mara.post(issuePath(other.id), { title: 'Hi', text: 'Hi', version: 1 })
+		];
+		expect(posts.map((post) => post.status)).toEqual(posts.map(() => 403));
+		// Fewer people may see it, and it can go.
+		expect((await mara.post(itemPath(id, 'share'), { access: 'people' })).status).toBe(200);
+		expect((await mara.post(itemPath(id, 'remove'), {})).status).toBe(200);
+
+		await act(admin, { action: 'lift', account: mara.id });
+		expect((await publish(mara)).status).toBe(200);
+	});
+
+	it('keeps someone suspended out of a public game’s chat', async () => {
+		const [admin, host, guest] = await Promise.all([
+			theAdmin(),
+			signedIn('chat-host@example.com', 'ChatHost'),
+			signedIn('chat-guest@example.com', 'ChatGuest')
+		]);
+		const { code, teller } = await publicRoom(host);
+		teller.sendRaw(JSON.stringify({ type: 'voice-on', on: true, kind: 'chat' }));
+		await guest.put('/api/account/adult', { adult: true });
+		const phone = await RoomPhone.connect(code, 'player', undefined, guest);
+		await phone.until(() => phone.last('player-view'));
+		phone.sendRaw(JSON.stringify({ type: 'voice-ready' }));
+		await phone.until(() => phone.last('voice-view'));
+		const say = () =>
+			phone.sendRaw(JSON.stringify({ type: 'voice-chat', text: 'Hi', channel: 'spectators' }));
+		say();
+		await phone.until(() => phone.last('voice-chat'));
+
+		await act(admin, suspend(guest.id));
+		say();
+		await phone.until(() => phone.last('voice-error'));
+		expect(phone.messages.filter(({ type }) => type === 'voice-chat')).toHaveLength(1);
+		// A room with friends is not a public game.
+		await act(admin, { action: 'end-listing', room: code, ...broke });
+		say();
+		await phone.until(() => phone.messages.filter(({ type }) => type === 'voice-chat')[1]);
+	});
+
+	it('ends a suspension by itself, and never suspends or deletes an admin', async () => {
+		const target = await signedIn('short@example.com', 'Short');
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(target.id));
+		await user.moderate({ suspend: { until: Date.now() - 1, at: 0, ...broke } });
+		expect((await target.session()).user).not.toHaveProperty('suspended');
+		const admin = await theAdmin();
+		expect((await admin.post(ADMIN_ACT_API, suspend(admin.id))).status).toBe(409);
+		const gone = { action: 'delete-account', account: admin.id, rule: 'asked' };
+		expect((await admin.post(ADMIN_ACT_API, gone)).status).toBe(409);
+		expect((await admin.session()).user).not.toHaveProperty('suspended');
+	});
+
+	it('ends a listing and closes a room, and tells who ran it', async () => {
+		const admin = await theAdmin();
+		const host = await signedIn('rude-host@example.com', 'RudeHost');
+		const { code, teller } = await publicRoom(host);
+		await act(admin, { action: 'end-listing', room: code, ...broke });
+		await teller.until(() => teller.last('listing')?.listing === null);
+		const again = await admin.post(ADMIN_ACT_API, { action: 'end-listing', room: code, ...broke });
+		expect(again.status).toBe(404);
+
+		await act(admin, { action: 'close-room', room: code, ...broke });
+		await teller.until(() => teller.last('closed'));
+		expect((await host.session()).user?.notices).toMatchObject([
+			{ action: 'end-listing' },
+			{ action: 'close-room', ...broke }
+		]);
+	});
+
+	it('closes the report it answers, and tells its sender once that something was done', async () => {
+		const admin = await theAdmin();
+		const [sender, about] = await Promise.all([
+			signedIn('told-sender@example.com', 'ToldSender'),
+			signedIn('told-about@example.com', 'ToldAbout')
+		]);
+		const report = async () => {
+			const answer = await sender.post('/api/reports', {
+				kind: 'removal',
+				title: 'Harm',
+				body: 'Words',
+				about: { kind: 'account', id: 'ToldAbout' }
+			});
+			return ((await answer.json()) as CreatedReport).id;
+		};
+		const first = await report();
+		await act(admin, { ...suspend(about.id), report: first });
+		expect((await about.session()).user?.notices).toMatchObject([{ reported: true }]);
+		await act(admin, { action: 'clear-profile', account: about.id, report: first, ...broke });
+		const second = await report();
+		await act(admin, { action: 'nothing', report: second });
+		const { user } = await sender.session();
+		expect(user?.notices).toMatchObject([
+			{ report: first, acted: true },
+			{ report: second, acted: false }
+		]);
+		// Nothing of what was done to someone else.
+		expect(JSON.stringify(user)).not.toMatch(/suspend|threats|harassment/);
+
+		const record = await admin.post(`/api/admin/accounts/${about.id}/record`);
+		const { reports, acts } = (await record.json()) as AccountRecord;
+		expect(reports.map(({ id, status }) => [id, status])).toEqual([
+			[second, 'declined'],
+			[first, 'done']
+		]);
+		expect(acts.map(({ action }) => action)).toEqual(['clear-profile', 'suspend']);
+	});
+
+	it('deletes a reported call recording whole, and tells whose it was', async () => {
+		const [admin, owner] = [await theAdmin(), await signedIn('recorder@example.com')];
+		const id = 'd'.repeat(64);
+		const message = { chat: RECORDING_CHAT, line: id, text: '2026-12-23 14:05 UTC' };
+		const box = reportBox(testEnv);
+		const draft = { kind: 'removal', title: 'Recorded', body: 'Me', message } as const;
+		const report = (await box.add(draft, Date.now(), undefined, message))!;
+		const acting = { action: 'delete-recording', report, ...broke } as const;
+		// Kept only on test builds, and never deleted as if it were a line of a chat.
+		expect((await admin.post(ADMIN_ACT_API, acting)).status).toBe(503);
+		const asLine = { ...acting, action: 'delete-message' };
+		expect((await admin.post(ADMIN_ACT_API, asLine)).status).toBe(404);
+
+		const RECORDINGS = testEnv.COPIES!;
+		const people = { keys: {}, names: {}, startedAt: 1, ownerAccount: owner.id };
+		await RECORDINGS.put(peopleKey(id), JSON.stringify(people));
+		await RECORDINGS.put(ownedKey(owner.id, id), '');
+		const url = new URL(ADMIN_ACT_API, SITE);
+		const request = new Request(url, {
+			method: 'POST',
+			headers: { Origin: SITE, 'Content-Type': 'application/json', Cookie: admin.cookie! },
+			body: JSON.stringify(acting)
+		});
+		const done = await handleAdminAct(request, { ...testEnv, RECORDINGS }, url);
+		expect(done?.status).toBe(200);
+		expect((await RECORDINGS.list({ prefix: 'rec/' })).objects).toEqual([]);
+		expect((await RECORDINGS.list({ prefix: 'owned/' })).objects).toEqual([]);
+		expect((await owner.session()).user?.notices).toMatchObject([
+			{ action: 'delete-recording', ...broke, reported: true }
+		]);
+	});
+
+	it('writes down who did what and why, which outlives the account and ends after a year', async () => {
+		const admin = await theAdmin();
+		const target = await signedIn('logged@example.com', 'Logged');
+		await act(admin, { action: 'delete-account', account: target.id, ...broke });
+		const line = (await log(admin))[0];
+		expect(line).toMatchObject({
+			action: 'delete-account',
+			admin: admin.id,
+			account: target.id,
+			accountName: null,
+			...broke
+		});
+		expect(JSON.stringify(line)).not.toMatch(/logged@example|Logged/);
+		const box = localReports(testEnv, 'log');
+		await box.addLog({ at: 1, admin: admin.id, action: 'nothing' });
+		await box.addLog({ at: 5, admin: admin.id, action: 'nothing' });
+		await box.dropLog(5);
+		expect((await box.log()).map(({ at }) => at)).toEqual([5]);
+	});
+
+	it('emails which rule and what happened, and how to have it looked at again', () => {
+		const until = Date.UTC(2026, 11, 29);
+		const suspended = suspendedEmail('a@example.com', { until, ...broke }, true).text;
+		expect(suspended).toContain('29 Dec 2026');
+		expect(suspended).toContain('Someone reported this.');
+		const deleted = deletedEmail('a@example.com', 'spam', broke.reason, false).text;
+		expect(deleted).toContain('We found this ourselves.');
+		for (const text of [suspended, deleted]) {
+			expect(text).toContain(broke.reason);
+			expect(text).toContain('support@');
+		}
+		expect(deletedEmail('a@example.com', 'asked', '', false).text).toContain('as you asked');
 	});
 });
