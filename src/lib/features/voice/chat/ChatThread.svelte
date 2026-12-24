@@ -216,12 +216,13 @@
 		if (!words && !asks) return;
 		call.typists.sent();
 		if (editing) call.edit(editing.id, words);
-		else if (chat.kind === 'spectators') call.sayToSpectators(words, replyTo?.id);
 		else {
 			const sent =
 				chat.kind === 'room'
 					? call.say(words, replyTo?.id)
-					: call.message(chat.id, words, replyTo?.id, asks);
+					: chat.kind === 'spectators'
+						? call.sayToSpectators(words, replyTo?.id)
+						: call.message(chat.id, words, replyTo?.id, asks);
 			const from = chat.id;
 			void Promise.resolve(sent).then((went) => {
 				if (went === false && chat.id === from && !text) text = words;
