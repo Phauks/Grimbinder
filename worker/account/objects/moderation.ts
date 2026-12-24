@@ -45,11 +45,9 @@ export function moderationOf(
 			now
 		)
 		.toArray()[0];
+	sql.exec('DELETE FROM given_plan WHERE until <= ?', now);
 	const given = sql
-		.exec<GivenPlan & Record<string, SqlStorageValue>>(
-			'SELECT until, reason, at FROM given_plan WHERE until IS NULL OR until > ?',
-			now
-		)
+		.exec<GivenPlan & Record<string, SqlStorageValue>>('SELECT until, reason, at FROM given_plan')
 		.toArray()[0];
 	const notices = sql
 		.exec<{ id: number; body: string }>('SELECT id, body FROM notice ORDER BY id')
