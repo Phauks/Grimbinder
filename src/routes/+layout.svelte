@@ -14,6 +14,7 @@
 		updateOnNavigate,
 		watchAway
 	} from '#lib/features/about/auto-update.svelte.ts';
+	import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
@@ -305,6 +306,11 @@
 <!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
 {#if glossaryPopover.term || glossaryDialog.used}
 	{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
+		/>{/await}
+{/if}
+<!-- What a game that just ended unlocked, over whichever screen it ended on. -->
+{#if unlocks.cue}
+	{#await import('#lib/features/achievements/UnlockShow.svelte') then { default: UnlockShow }}<UnlockShow
 		/>{/await}
 {/if}
 <!-- Accepting the Terms and Privacy policy, wherever someone is signing in. -->
