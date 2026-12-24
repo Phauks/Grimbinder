@@ -4,6 +4,13 @@
  * updates disconnect all WebSockets", 07-accounts-and-multi-device.md §4).
  */
 import { toHex } from '#lib/core/codes/hash.ts';
+import {
+	PING_AFTER_MS,
+	PING_EVERY_MS,
+	PONG_WITHIN_MS,
+	ROOM_PING,
+	ROOM_PONG
+} from '#lib/core/sync/room-ping.ts';
 import type { ClientMessage, RefusedReason, ServerMessage } from '#lib/core/sync/room.ts';
 import { setDiagnostic } from '#lib/features/errors/diagnostics.ts';
 import { setAdminWatching } from './admin-watching.svelte.ts';
@@ -21,11 +28,15 @@ export interface VoiceListener {
 }
 
 const MAX_BACKOFF_MS = 15_000;
+/** How often a connection is looked at (`#check`). */
+const PULSE_MS = 1_000;
 
 export class RoomSocket {
 	status = $state<RoomStatus>('connecting');
 	/** Why the room turned this device away, when `status` is `refused`. */
 	refusedReason = $state<RefusedReason>();
+	/** How long the room last took to answer, in ms; none before its first answer, or cut off. */
+	roundTrip = $state<number>();
 	readonly #code: string;
 	readonly #url: string;
 	readonly #hello: ClientMessage;
@@ -37,6 +48,16 @@ export class RoomSocket {
 	#stopped = false;
 	#unregister: () => void;
 	#voice: VoiceListener | undefined;
+	/** When this connection last brought anything, was last asked, and was asked and hasn't answered. */
+	#heardAt = 0;
+	#pingedAt = 0;
+	#askedAt: number | undefined;
+	/** An earlier question went unanswered while this device slept. */
+	#missed = false;
+	#lookedAt = 0;
+	/** The room answers pings. One on an older server doesn't, and is left alone. */
+	#answers = false;
+	#pulse: ReturnType<typeof setInterval> | undefined;
 
 	/**
 	 * `onOpen` runs after each hello, to resend what the room may have missed. `path` is the
@@ -70,6 +91,8 @@ export class RoomSocket {
 	send(message: ClientMessage): boolean {
 		if (this.#ws?.readyState !== WebSocket.OPEN) return false;
 		this.#ws.send(JSON.stringify(message));
+		// Into a connection that has been quiet: whether it still arrives is known soon.
+		if (Date.now() - this.#heardAt > PONG_WITHIN_MS) this.#ask();
 		return true;
 	}
 
@@ -87,6 +110,7 @@ export class RoomSocket {
 		setAdminWatching(this, this.#code, false);
 		this.#unregister();
 		clearTimeout(this.#retry);
+		clearInterval(this.#pulse);
 		removeEventListener('online', this.#reconnectNow);
 		document.removeEventListener('visibilitychange', this.#reconnectNow);
 		this.#ws?.close(1000);
@@ -99,11 +123,28 @@ export class RoomSocket {
 		this.status = this.#attempt === 0 ? 'connecting' : 'offline';
 		ws.onopen = () => {
 			this.#attempt = 0;
+			this.#heardAt = Date.now();
+			this.#askedAt = undefined;
+			this.#missed = false;
+			this.#lookedAt = Date.now();
 			ws.send(JSON.stringify(this.#hello));
+			clearInterval(this.#pulse);
+			this.#pulse = setInterval(() => this.#check(ws), PULSE_MS);
 			this.#onOpen?.();
 			this.#voice?.opened();
 		};
 		ws.onmessage = (event) => {
+			if (this.#ws !== ws) return;
+			this.#heardAt = Date.now();
+			const asked = this.#askedAt;
+			// Anything it brings shows it works, but only the answer has a round trip.
+			this.#missed = false;
+			if (event.data === ROOM_PONG) {
+				this.#answers = true;
+				this.#askedAt = undefined;
+				if (asked !== undefined) this.roundTrip = this.#heardAt - asked;
+				return;
+			}
 			let message: ServerMessage;
 			try {
 				message = JSON.parse(String(event.data));
@@ -127,19 +168,61 @@ export class RoomSocket {
 			if ((message.type as string).startsWith('voice-')) this.#voice?.receive(message);
 			else this.#onMessage(message);
 		};
-		ws.onclose = () => {
-			if (this.#ws !== ws || this.#stopped) return;
-			this.status = 'offline';
-			// Said again on the next hello, if it is still so.
-			setAdminWatching(this, this.#code, false);
-			const delay = Math.min(MAX_BACKOFF_MS, 500 * 2 ** this.#attempt++);
-			this.#retry = setTimeout(() => this.#connect(), delay);
-		};
+		ws.onclose = () => this.#lost(ws);
+	}
+
+	/** Connection `ws` is gone: connects again, after a wait that grows with each try. */
+	#lost(ws: WebSocket): void {
+		if (this.#ws !== ws) return;
+		clearInterval(this.#pulse);
+		this.roundTrip = undefined;
+		if (this.#stopped) return;
+		this.#ws = undefined;
+		this.status = 'offline';
+		// Said again on the next hello, if it is still so.
+		setAdminWatching(this, this.#code, false);
+		const delay = Math.min(MAX_BACKOFF_MS, 500 * 2 ** this.#attempt++);
+		this.#retry = setTimeout(() => this.#connect(), delay);
+	}
+
+	/** Asks the room whether this connection still works; `#check` reads the answer. */
+	#ask(): void {
+		if (this.#askedAt !== undefined || this.#ws?.readyState !== WebSocket.OPEN) return;
+		this.#pingedAt = this.#askedAt = Date.now();
+		this.#ws.send(ROOM_PING);
+	}
+
+	/**
+	 * A connection can die without closing (a phone that slept, or left the Wi-Fi), and the
+	 * browser says nothing for minutes, while the room's messages go nowhere: one that doesn't
+	 * answer is replaced.
+	 */
+	#check(ws: WebSocket): void {
+		const now = Date.now();
+		// This device slept since the last look, or a browser slowed its timers in the background:
+		// an answer may be waiting to be read, so an open question is asked once more.
+		const slept = now - this.#lookedAt > PULSE_MS * 3;
+		this.#lookedAt = now;
+		const quiet = now - Math.max(this.#heardAt, this.#askedAt ?? now) >= PONG_WITHIN_MS;
+		const waited = this.#askedAt !== undefined && quiet;
+		if (waited && this.#answers && (!slept || this.#missed)) {
+			// Its own close event can take a minute to come, waiting for an answer to the close.
+			ws.close();
+			return this.#lost(ws);
+		}
+		if (slept && waited) {
+			this.#missed = true;
+			this.#askedAt = undefined;
+		}
+		const due = document.visibilityState === 'visible' && now - this.#pingedAt >= PING_EVERY_MS;
+		if (slept || due || now - this.#heardAt >= PING_AFTER_MS) this.#ask();
 	}
 
 	readonly #reconnectNow = () => {
 		if (this.#stopped || document.visibilityState === 'hidden') return;
-		if (this.#ws && this.#ws.readyState <= WebSocket.OPEN) return;
+		// Back on the screen, or on another network: it may have died meanwhile.
+		if (this.#ws?.readyState === WebSocket.OPEN) return this.#ask();
+		if (this.#ws?.readyState === WebSocket.CONNECTING) return;
 		clearTimeout(this.#retry);
 		this.#attempt = 0;
 		this.#connect();

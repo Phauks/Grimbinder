@@ -13,7 +13,6 @@ import {
 	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { discordLink } from '#lib/core/sync/call-link.ts';
-import { CALL } from '#lib/core/sync/room-chat.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
 import type {
 	ModerationAction,
@@ -230,8 +229,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly #switches: VoiceSocket;
 	/** The room's code, for where its pictures load from. */
 	readonly code: string | undefined;
-	/** Where this device's words go now (room-chat.ts chatScope). */
-	#scope: string | undefined;
 
 	/**
 	 * The call of the room `socket` is open to, as the Storyteller (`host`) or a player: it rides
@@ -262,14 +259,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 		});
 	}
 
-	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
 	/** CallChat: a chat message goes to the room on the call's socket. */
-	protected sendChat(message: VoiceClientMessage): void {
-		this.#send(message);
+	protected sendChat(message: VoiceClientMessage): boolean {
+		return this.#send(message);
 	}
 
-	#send(message: VoiceClientMessage | ModerationClientMessage): void {
-		this.#socket.send(message as unknown as ClientMessage);
+	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
+	#send(message: VoiceClientMessage | ModerationClientMessage): boolean {
+		return this.#socket.send(message as unknown as ClientMessage);
 	}
 
 	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
@@ -655,16 +652,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 		return pc;
 	}
 
-	/** Forgets room chat when this device's words start going somewhere else. */
-	#rescope(view: VoiceView | undefined): void {
-		const storytellerCalls = this.#role === 'host' && (view?.call?.length ?? 0) > 0;
-		const scope = !view ? undefined : view.called || storytellerCalls ? CALL : view.here;
-		if (scope === this.#scope) return;
-		this.#scope = scope;
-		this.typists.clear('room');
-		if (view?.communication.chatOnMove !== 'keep') this.chat = [];
-	}
-
 	#queue(step: () => Promise<void>): void {
 		this.#chain = this.#chain.then(step).catch((error) => {
 			this.problem = error instanceof Error ? error.message : String(error);
@@ -744,7 +731,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				// Listening only, and may send now (they took a seat): in again with their microphone.
 				if (this.#want?.listenOnly && !before && this.maySend) this.leave();
 				this.chatAllowed(message);
-				this.#rescope(message.view);
+				this.chatMoved(message.view, this.#role === 'host');
 				return;
 			}
 			case 'voice-joined':
