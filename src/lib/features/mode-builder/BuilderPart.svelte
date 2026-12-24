@@ -215,15 +215,14 @@
 		</div>
 	{/snippet}
 
-	{#if !part.list}
-		{#if settings}
-			{@render settings(value)}
-		{:else}
-			{@render kindRow(value, path, (next) => onChange(next))}
-			{@render fieldRows(value, path, (field, next) =>
-				onChange(setPartAt(part, value, [field], next))
-			)}
-		{/if}
+	{#if settings}
+		{@render settings(value)}
+		{@render children?.()}
+	{:else if !part.list}
+		{@render kindRow(value, path, (next) => onChange(next))}
+		{@render fieldRows(value, path, (field, next) =>
+			onChange(setPartAt(part, value, [field], next))
+		)}
 		{@render children?.()}
 	{:else if isLinesPart(part)}
 		<div class="span">

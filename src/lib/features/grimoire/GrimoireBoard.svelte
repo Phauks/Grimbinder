@@ -968,7 +968,6 @@
 <ModeMenu
 	{game}
 	bind:open={modeMenuOpen}
-	editable={!watching}
 	{startedAt}
 	endedAt={ended?.endedAt}
 	{phase}

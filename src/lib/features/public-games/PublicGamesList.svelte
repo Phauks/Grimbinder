@@ -17,6 +17,7 @@
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
+	import { languageName } from '#lib/i18n/language-name.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -33,7 +34,6 @@
 	import PingBars from './PingBars.svelte';
 	import { listPublicGames, pingPublicGame } from './public-games-api.ts';
 	import {
-		languageName,
 		languageOptions,
 		regionName,
 		seatsText,
