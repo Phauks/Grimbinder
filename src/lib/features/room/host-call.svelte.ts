@@ -18,15 +18,20 @@ import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
 import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
 import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
+import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 import { roomHost } from './host.svelte.ts';
 
 /**
  * `open` is the game on this device's screen, once it has opened. `switches`: this screen has no
  * Storyteller's pane, so the shared one (TableGameScreen) is told this device runs the room.
+ * `sample`: the Features page's frame has a made-up call in its place.
  */
 export function followHostCall(
 	open: () => OpenGame | undefined,
-	{ switches = false }: { switches?: boolean } = {}
+	{
+		switches = false,
+		sample
+	}: { switches?: boolean; sample?: () => { sample: () => VoiceCall } | undefined } = {}
 ): GameCall {
 	const host = roomHost();
 	const desk = new HostDesk(
@@ -36,6 +41,8 @@ export function followHostCall(
 	);
 	const gameCall = followGameCall(
 		() => {
+			const made = sample?.();
+			if (made) return made;
 			const socket = host.framed ? undefined : host.voiceSocket;
 			return socket && host.code
 				? { socket, code: host.code, desk, ...(switches && { switches: socket }) }
