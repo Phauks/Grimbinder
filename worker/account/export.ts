@@ -45,6 +45,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		written,
 		team,
 		reports,
+		adminActions,
 		messages,
 		polls,
 		posted,
@@ -57,6 +58,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		workshop(env)?.written(userId),
 		workshop(env)?.team(userId),
 		sentReports(env, userId),
+		adminActionsOn(env, userId),
 		env.DATA?.exportMessages(userId),
 		exportPolls(env, userId),
 		forum(env)?.written(userId),
@@ -82,10 +84,22 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			team: team ?? []
 		},
 		reports,
+		adminActions,
 		messages: messages ?? [],
 		forum: posted ?? { posts: [], replies: [] },
 		...(recordings && { recordings })
 	};
+}
+
+/** What admins did about the account, without which admin it was. */
+async function adminActionsOn(env: Env, userId: string): Promise<object[]> {
+	return (await reportBox(env).log(userId)).map(({ at, action, rule, reason, days }) => ({
+		at,
+		action,
+		rule,
+		reason,
+		days
+	}));
 }
 
 /** The reports the account sent, each with its script and game when it had one. */

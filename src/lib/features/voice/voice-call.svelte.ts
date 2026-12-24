@@ -204,7 +204,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly #picture = new SentCamera(
 		this,
 		() => this.#senders.video,
-		() => this.#send({ type: 'voice-large' })
+		() => this.#send({ type: 'voice-large' }),
+		(on) => this.status === 'in' && this.#send({ type: 'voice-camera', on })
 	);
 
 	readonly #socket: VoiceSocket;
@@ -747,6 +748,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 						});
 					this.status = 'in';
 					this.keeper.joined();
+					this.#picture.joined();
 					// After a rejoin: the face this phone showed big stays big, and unseen ones unsent.
 					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
 					this.unseen.joined();

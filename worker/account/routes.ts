@@ -40,6 +40,7 @@ import {
 	USERNAME_MAX,
 	USERNAME_MIN
 } from '../../src/lib/features/account/account-protocol.ts';
+import { NOTICE_SEEN_API } from '../../src/lib/features/account/notices.ts';
 import {
 	bearerKey,
 	KEY_SELF_API,
@@ -718,6 +719,11 @@ export async function handleAccount(
 		const adult = (await readBody(request))?.adult;
 		if (typeof adult !== 'boolean') return fail(400, 'Bad answer.');
 		return json({ user: (await user.setAdult(adult, Date.now()))! } satisfies UserResponse);
+	}
+	if (path === NOTICE_SEEN_API && method === 'POST') {
+		const id = (await readBody(request))?.id;
+		if (typeof id !== 'number') return fail(400, 'Bad notice.');
+		return json({ user: (await user.moderate({ seen: id }))! } satisfies UserResponse);
 	}
 	if (path === STORYTELLER_RATING_API && method === 'GET') {
 		return json((await user.ratingProgress(Date.now())) satisfies RatingProgress);
