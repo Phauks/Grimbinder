@@ -49,7 +49,7 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await storytellerPane(page).getByTestId('menu-late-player').tap();
 	const sheet = page.getByRole('dialog', { name: 'Add late player' });
 	await expect(sheet.getByTestId('late-player-row')).toHaveCount(1);
-	await expect(sheet.getByTestId('late-player-row')).toContainText('Seat not chosen yet');
+	await expect(sheet.getByTestId('late-player-row')).toContainText('No seat chosen yet');
 	// Every character type's band is drawn whole (Trevor, 2026-11-01: a cut-off pill).
 	await expect(sheet.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
 	expect(await clippedBands(page)).toEqual([]);

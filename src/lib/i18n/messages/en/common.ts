@@ -12,7 +12,7 @@ export const common = {
 	'common.typeBelow': 'To confirm, type:',
 	'common.typeToConfirm': 'Type {phrase} to confirm',
 	'common.none': 'None',
-	'common.crumbs': 'Where this page is',
+	'common.crumbs': 'Breadcrumbs',
 	'common.putDown': 'Put down',
 	'common.aboutReminder': 'About this reminder',
 	'common.moreReminderActions': 'More reminder actions',

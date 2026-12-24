@@ -62,7 +62,7 @@ describe('voice and video set-up', () => {
 		await expect.element(setup).toBeVisible();
 		const join = screen.getByRole('button', { name: 'Join the call' });
 		await expect.element(join).toBeDisabled();
-		await screen.getByText('I am 13 or over').click();
+		await screen.getByText('I’m 13 or over').click();
 		await expect.element(join).toBeEnabled();
 		expect(joins(sent)).toBe(0);
 		await join.click();

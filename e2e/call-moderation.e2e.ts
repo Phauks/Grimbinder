@@ -60,7 +60,7 @@ async function withReports(phone: Page) {
 }
 
 // In the game (Trevor, 2026-12-18: "Are these still not in? ... continue"): the Storyteller's ⋯
-// on a player's row in Players, their reported camera judged there, and "Out of the call" at the
+// on a player's row in Players, their reported camera judged there, and 'Removed from the call' at the
 // foot of Players. The player's screen says what was done to them.
 test("in the game, the Storyteller moderates from Players; a reported camera waits on the player's row", async ({
 	page,
@@ -115,11 +115,11 @@ test("in the game, the Storyteller moderates from Players; a reported camera wai
 	await openTab(alex, 'Grim');
 	await expect(alex.getByTestId('call-beside')).toBeVisible();
 	await sheet.getByRole('button', { name: 'Alex in the call' }).tap();
-	await page.getByRole('menuitem', { name: 'Take out of the call' }).tap();
+	await page.getByRole('menuitem', { name: 'Remove from the call' }).tap();
 	const out = players.getByTestId('call-out-list');
 	await expect(out).toContainText('Alex');
 	await expect(alex.getByTestId('call-removed')).toHaveText(
-		'The Storyteller took you out of the call'
+		'The Storyteller removed you from the call'
 	);
 	await page.screenshot({ path: `test-results/call-out-${testInfo.project.name}.png` });
 	await out.getByRole('button', { name: 'Let Alex back in' }).tap();

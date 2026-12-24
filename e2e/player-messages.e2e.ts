@@ -54,7 +54,7 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 	await expect(chat.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
 	await messageStoryteller(phone, 'Can I swap seats with Sam?', { consult: true });
 	// The phone is told it arrived, and nothing more (Trevor, 2026-10-28).
-	await expect(phone.getByText('Message delivered to the Storyteller')).toBeVisible();
+	await expect(phone.getByText('Your message reached the Storyteller')).toBeVisible();
 	await expect(words(chat, 'swap')).toHaveCount(0);
 	await expect(
 		chat.getByRole('checkbox', { name: 'Request a Storyteller consult', includeHidden: true })

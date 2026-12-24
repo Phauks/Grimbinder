@@ -19,12 +19,12 @@ export const PROTECTS: readonly Fact[] = [
 	{
 		icon: 'lock',
 		name: 'Signing in',
-		text: 'An emailed code works once, for 10 minutes. A password is optional, and we never keep the password itself, only a scrambled form for checking it. One that leaked from another site is refused. Changing your email or password, or deleting your account, asks you to confirm it is you. Everyone signs in again after a year, and Account can sign out your other devices.'
+		text: 'An emailed code works once, for 10 minutes. A password is optional, and we never keep the password itself, only a scrambled form for checking it. One that leaked from another site is refused. Changing your email or password, or deleting your account, asks you to confirm it’s you. Everyone signs in again after a year, and Account can sign out your other devices.'
 	},
 	{
 		icon: 'protected',
 		name: 'Encrypted connections',
-		text: 'Everything between your device and this site is encrypted. A page asked for without encryption is sent to the encrypted address instead.'
+		text: 'Everything between your device and this site is encrypted. If you open a page without encryption, we send you to the encrypted address instead.'
 	},
 	{
 		icon: 'script',

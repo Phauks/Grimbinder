@@ -16,7 +16,7 @@ describe('what a player is told of the Storyteller moderating them', () => {
 			'The Storyteller turned off your camera'
 		]);
 		expect(moderationNotices({ cameraOff: true }, {})).toEqual([
-			'The Storyteller let your camera back on'
+			'The Storyteller is letting you use your camera again'
 		]);
 	});
 
@@ -37,7 +37,7 @@ describe('what a player is told of the Storyteller moderating them', () => {
 		expect(told({}, quiet(undefined, 's1', 's2'))).toEqual([
 			'Only Ann and Bob can talk in this nomination'
 		]);
-		expect(told(accusation, {})).toEqual(['You can be heard again']);
+		expect(told(accusation, {})).toEqual(['People can hear you again']);
 	});
 
 	it("leaves taking out of the call to the call's own place, and tells the Storyteller nothing", () => {

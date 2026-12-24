@@ -5,31 +5,31 @@
 export const tableDesigner = {
 	'table-designer.played': 'How it’s played',
 	'table-designer.played.board': 'Days and nights',
-	'table-designer.played.boardAbout': 'A host runs it on the board, as Werewolf plays',
+	'table-designer.played.boardAbout': 'A host runs it on the board, like Werewolf',
 	'table-designer.played.election': 'Elections',
 	'table-designer.played.electionAbout':
-		'The app runs it: nominate, vote, play cards, as Crooked Council and Dry County play',
+		'The app runs it: nominate, vote and play cards, like Crooked Council and Dry County',
 	'table-designer.played.oneNight': 'One night',
 	'table-designer.played.oneNightAbout':
-		'The app runs it: one night, then one vote, as One Night and Cheese Thief play',
+		'The app runs it: one night, then one vote, like One Night and Cheese Thief',
 	'table-designer.played.word': 'Secret word',
 	'table-designer.played.wordAbout':
-		'The app runs it: someone doesn’t know the word, as Imposter and Crossed Wires play',
+		'The app runs it: someone doesn’t know the word, like Imposter and Crossed Wires',
 	'table-designer.played.ask': 'Questions',
 	'table-designer.played.askAbout':
-		'The app runs it: ask about a word, then find who knew it, as Insider and Werewords play',
+		'The app runs it: ask about a word, then find who knew it, like Insider and Werewords',
 	'table-designer.played.place': 'Places',
 	'table-designer.played.placeAbout':
-		'The app runs it: one player doesn’t know where everyone is, as Spyfall plays',
+		'The app runs it: one player doesn’t know where everyone is, like Spyfall',
 	'table-designer.played.quick': 'Quick guesses',
 	'table-designer.played.quickAbout':
-		'The app runs it: guess words against the clock, as Heads Up! plays',
+		'The app runs it: guess words against the clock, like Heads Up!',
 	'table-designer.played.bluff': 'Made-up answers',
 	'table-designer.played.bluffAbout':
-		'The app runs it: pick out the fake answers, as Fool’s Gold plays',
+		'The app runs it: pick out the fake answers, like Fool’s Gold',
 	'table-designer.played.rooms': 'Two rooms',
 	'table-designer.played.roomsAbout':
-		'The app runs it: two rooms trade players each round, as Two Rooms and a Boom plays',
+		'The app runs it: two rooms trade players each round, like Two Rooms and a Boom',
 	'table-designer.startFrom': 'Start from',
 	'table-designer.start.tracks': 'Cards on tracks',
 	'table-designer.start.quests': 'Quests',

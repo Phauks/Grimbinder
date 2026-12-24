@@ -104,7 +104,7 @@ describe('setupWarningMessages', () => {
 		).requirements;
 		const messages = setupWarningMessages(analyse(chosen).warnings, reqs, name);
 		expect(messages).toContain(
-			'Choirboy needs the King in play, but the King is not on the script.'
+			'Choirboy needs the King in play, but the King isn’t on the script.'
 		);
 		expect(messages.some((m) => /swap a Townsfolk/.test(m))).toBe(false);
 	});

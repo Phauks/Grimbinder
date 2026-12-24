@@ -46,7 +46,8 @@ async function deal(page: Page): Promise<void> {
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page
 			.getByRole('button', {
-				name: seat === PLAYERS.length - 1 ? 'Seen, start the clues' : 'Seen, pass it on'
+				name:
+					seat === PLAYERS.length - 1 ? 'I’ve seen it, start the clues' : 'I’ve seen it, pass it on'
 			})
 			.tap();
 	}

@@ -116,7 +116,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	// Leaving the draw before every tile is drawn asks first (Trevor, 2026-10-16).
 	const leave = page.getByRole('alertdialog', { name: 'Leave the draw?' });
 	await bar.getByRole('link', { name: 'Characters' }).tap();
-	await expect(leave).toContainText('Now: 5 of 5 tiles not yet drawn.');
+	await expect(leave).toContainText('5 of 5 tiles haven’t been drawn yet.');
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(`${board}/setup`);
 	await bar.getByRole('button', { name: 'Continue draw' }).tap();
@@ -128,7 +128,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await expect(page.getByTestId('reveal')).toBeHidden();
 	await expect(page.getByText(/\d+ left|Enter draws/)).toHaveCount(0);
 	await bar.getByRole('link', { name: 'Characters' }).tap();
-	await expect(leave).toContainText('Now: 4 of 5 tiles not yet drawn.');
+	await expect(leave).toContainText('4 of 5 tiles haven’t been drawn yet.');
 	await leave.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(`${board}/draw`);
 	await page.goBack();
@@ -149,7 +149,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await select(page, 'Monk', 'Chef');
 	await bar.getByRole('button', { name: 'Build bag' }).tap();
 	const replace = page.getByRole('alertdialog', { name: 'Replace the bag?' });
-	await expect(replace).toContainText('Now: 1 of 5 tiles drawn.');
+	await expect(replace).toContainText('1 of 5 tiles has been drawn.');
 	await replace.getByRole('button', { name: 'Cancel' }).tap();
 	await bar.getByRole('button', { name: 'Build bag' }).tap();
 	await replace.getByRole('button', { name: 'Confirm' }).tap();
@@ -1233,7 +1233,7 @@ test(
 		// No Djinn line: jinxes are enough (Trevor, 2026-10-17).
 		await expect(check).not.toContainText('Djinn');
 		await expect(check).toContainText(
-			'Choirboy needs the King in play, but the King is not on the script.'
+			'Choirboy needs the King in play, but the King isn’t on the script.'
 		);
 		// The Warnings list says it once, without the swap advice it gives when the King is there.
 		await expect(check.locator('.warn li').filter({ hasText: 'swap a Townsfolk' })).toHaveCount(0);
@@ -1887,7 +1887,7 @@ test(
 		// A lock holds against taps and Clear too (Trevor, 2026-10-22); unlocking lets it go.
 		await choice('baron').tap();
 		await expect(choice('baron')).toHaveAttribute('aria-pressed', 'true');
-		await expect(page.getByText('Unlock this character to take it out.')).toBeVisible();
+		await expect(page.getByText('Unlock this character to remove it.')).toBeVisible();
 		await page.getByRole('button', { name: 'Clear selection' }).tap();
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 		for (const id of ['baron', 'drunk']) await expect(row(id)).toHaveAttribute('data-chosen', '');

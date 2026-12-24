@@ -32,7 +32,7 @@
 			Still matches the setup sheet
 		{:else}
 			<span class="off"
-				>{check.wasOff ? 'Already did not match' : 'No longer matches'} the setup sheet:</span
+				>{check.wasOff ? 'Already didn’t match' : 'No longer matches'} the setup sheet:</span
 			>
 			{#each check.problems as problem (problem)}<span class="problem">{problem}</span>{/each}
 		{/if}

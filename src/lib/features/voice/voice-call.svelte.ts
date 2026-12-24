@@ -783,7 +783,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			case 'voice-error':
 				if (this.chatRefusal(message.reason)) return;
-				this.problem = `The room could not do that (${message.reason}).`;
+				this.problem = `The room couldn’t do that (${message.reason}).`;
 				return;
 		}
 	}
