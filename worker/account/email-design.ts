@@ -1,6 +1,7 @@
 /**
  * The one look of every email the app sends (Trevor, 2026-12-23, who picked "B. Follows the
- * phone"): the saloon at midnight over a light page, dark where the mail app is in dark mode.
+ * phone"): the app's logo over the saloon at midnight (Trevor, 2026-12-23: "make sure emails use
+ * our new logo"), on a light page, dark where the mail app is in dark mode.
  * An email says what it says once, as blocks; this file makes both the designed version and the
  * plain text one from them.
  *
