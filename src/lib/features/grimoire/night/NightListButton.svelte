@@ -6,9 +6,9 @@
 	import { keepPlace, nightList, type NightList } from './night-list.svelte.ts';
 
 	/**
-	 * Steps the pane's Night tab through its lists, one tap each: who wakes, the whole script by
-	 * name, then with its night text (Trevor, 2026-12-23: "just an icon would suffice, clicking
-	 * it would showcase the differences"). Its icon and its name say which list shows.
+	 * Swaps the pane's Night tab between its lists: who wakes, and the whole script with its night
+	 * text (Trevor, 2026-12-23: "just an icon would suffice, clicking it would showcase the
+	 * differences"). Its icon and its name say which list shows.
 	 */
 	interface Props {
 		/** The list's scroll box, whose place is kept as the list changes. */
@@ -19,8 +19,7 @@
 
 	const FACES = {
 		tonight: { icon: 'night', label: 'day.nightList.tonight' },
-		script: { icon: 'asList', label: 'day.nightList.script' },
-		text: { icon: 'script', label: 'day.nightList.text' }
+		script: { icon: 'script', label: 'day.nightList.script' }
 	} as const satisfies Record<NightList, { icon: IconSlot; label: MessageKey }>;
 	const face = $derived(FACES[nightList.current]);
 </script>

@@ -61,6 +61,7 @@ import {
 	type RoomState,
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
+import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
 import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
@@ -101,6 +102,7 @@ import {
 	refuseRemoved,
 	send,
 	sendText,
+	sendToRoles,
 	type Attachment
 } from './room-sockets.ts';
 import {
@@ -135,6 +137,7 @@ import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
 import { actOnRoom, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
+import { DeviceSockets } from './device-sockets.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
@@ -169,6 +172,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** What this file's split-off modules act on. */
 	private readonly parts = { ctx: this.ctx, env: this.env };
 	private readonly messageLimit = new MessageLimit();
+	private readonly sockets = new DeviceSockets(this.ctx);
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -295,13 +299,17 @@ export class Room extends DurableObject<RoomEnv> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	async transcript(ask: voice.TranscriptAsk): Promise<string[]> {
-		return voice.transcriptCall(this.ctx, await this.load(), ask);
+	async listeners(speaker: string): Promise<string[]> {
+		return voice.recordedListeners(this.ctx, await this.load(), speaker);
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		if (!this.messageLimit.allows(ws, Date.now()))
 			return closeSocket(ws, 4429, 'Too many messages');
+		return this.sockets.take(ws, () => this.receive(ws, raw));
+	}
+
+	private async receive(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
 		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_SCRIPT_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;
@@ -521,12 +529,7 @@ export class Room extends DurableObject<RoomEnv> {
 					file: await roomScriptFile(message.script)
 				};
 				await this.ctx.storage.put('script', view);
-				const text = JSON.stringify(view);
-				for (const socket of this.ctx.getWebSockets()) {
-					const to = socket.deserializeAttachment() as Attachment | null;
-					if (to?.role === 'player' || to?.role === 'town' || to?.role === 'admin')
-						sendText(socket, text);
-				}
+				sendToRoles(this.ctx, ['player', 'town', 'admin'], view);
 				return;
 			}
 			case 'grim-viewers': {
@@ -542,11 +545,7 @@ export class Room extends DurableObject<RoomEnv> {
 				// A transfer that brings the game keeps the latest for the device taking over.
 				await keepsTransferGame(this.ctx, room, view);
 				// An admin's copy is passed on and never stored.
-				const text = JSON.stringify(view);
-				for (const socket of this.ctx.getWebSockets()) {
-					const to = socket.deserializeAttachment() as Attachment | null;
-					if (to?.role === 'admin') sendText(socket, text);
-				}
+				sendToRoles(this.ctx, ['admin'], view);
 				return;
 			}
 			case 'grim-view': {
@@ -583,6 +582,9 @@ export class Room extends DurableObject<RoomEnv> {
 				break;
 			case 'spectator-messages':
 				room = setSpectatorMessages(room, message.allow);
+				break;
+			case 'spectators':
+				room = setSpectators(room, message.allow);
 				break;
 			case 'art':
 			case 'sound-packs':

@@ -21,8 +21,9 @@
 	 * while it is Public. Off, kept in place and saying why (`off`), for Local, which has no
 	 * room, and for a game that can't be listed yet. `/new#public` (Public games' Host a
 	 * public game) starts with it on. Under Public, the room's language, so people find rooms in
-	 * theirs (Trevor, 2026-12-23, picked A); off while Private. Below it, "Show in (group)" for the Storyteller's groups
-	 * (plan M119).
+	 * theirs (Trevor, 2026-12-23, picked A); off while Private. Then whether spectators may join,
+	 * public or private (Trevor, 2026-12-23, picked A). Below it, "Show in (group)" for the
+	 * Storyteller's groups (plan M119).
 	 */
 	let { off }: { off?: string } = $props();
 	const disabled = $derived(!!off);
@@ -32,6 +33,13 @@
 	let signIn = $state(false);
 	let groupSwitches = $state<NewGameGroups>();
 	let language = $state<PublicLanguage>(readListingDraft().listing.language);
+	/** Whether people may join without a seat, public or private (Trevor, 2026-12-23, A). */
+	let spectators = $state(readListingDraft().spectators);
+
+	function setSpectators(value: boolean) {
+		spectators = value;
+		writeListingDraft({ ...readListingDraft(), spectators: value });
+	}
 
 	function setLanguage(value: PublicLanguage) {
 		language = value;
@@ -74,6 +82,7 @@
 	 */
 	export function start(seats: number): boolean {
 		if (!on || disabled) {
+			if (!disabled) roomHost().spectators.set(spectators);
 			groupSwitches?.start();
 			return true;
 		}
@@ -92,6 +101,7 @@
 		}
 		const host = roomHost();
 		host.listing.set(draftListing(draft, Date.now(), seats));
+		host.spectators.set(spectators);
 		host.prepare();
 		groupSwitches?.start();
 		return true;
@@ -119,6 +129,12 @@
 		options={languageOptions()}
 		disabled={!on || disabled}
 		onChange={(v) => setLanguage(v as PublicLanguage)}
+	/>
+	<Toggle
+		label={t('public-games.spectators')}
+		checked={spectators && !disabled}
+		{disabled}
+		onChange={setSpectators}
 	/>
 	<NewGameGroups bind:this={groupSwitches} {off} />
 </PageSection>

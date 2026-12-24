@@ -16,7 +16,7 @@ export const account = {
 	'account.signIn.remember': 'Keep me signed in',
 	'account.signIn.emailCode': 'Email me a code',
 	'account.signIn.create': 'Create account',
-	'account.signIn.badPassword': 'A password is {min} to {max} characters.',
+	'account.signIn.passwordRules': '{min} to {max} characters.',
 	'account.signIn.sendCode': 'Send code',
 	'account.signIn.codeSentTo': 'Code sent to {email}',
 	'account.signIn.previewCode': 'Preview build: no email is sent. Your code is {code}.',
@@ -31,6 +31,8 @@ export const account = {
 	'account.signIn.noAccount': 'No account uses this email yet.',
 	'account.signIn.usernameGone':
 		'Someone just took that username. Choose another in Account settings.',
+	'account.signIn.passwordKept':
+		'This email already has an account, so you are signed in to it. Its password has not changed.',
 	'account.signIn.codeTitle': 'Check your email',
 	'account.signIn.passwordTitle': 'Enter your password',
 	'account.signIn.usePassword': 'Use my password',
@@ -70,6 +72,20 @@ export const account = {
 	'account.changeEmail.howItWorks':
 		'We email a code to the new address. Your old address gets a notice once it changes.',
 	'account.changeEmail.done': 'Your email is now {email}',
+	'account.switch.accounts': 'Accounts',
+	'account.switch.admin': 'Admin',
+	'account.switch.signIn': 'Sign in',
+	'account.switch.signInReason': 'Your games, scripts and settings follow you to every device.',
+	'account.switch.add': 'Add another account',
+	'account.switch.addReason': 'You stay signed in to {name} too.',
+	'account.switch.addTitle': 'Add another account?',
+	'account.switch.title': 'Switch to {name}?',
+	'account.switch.signOutOf': 'Sign out of {name}',
+	'account.switch.signOutTitle': 'Sign out of {name}?',
+	'account.switch.signOutOfAll': 'Sign out of all',
+	'account.switch.next': 'You then use {name}, which stays signed in here.',
+	'account.switch.leavesGame':
+		'{name} leaves this game and its call first. You can rejoin after switching back.',
 	'account.signOut': 'Sign out',
 	'account.signedOut': 'Signed out on this device',
 	'account.failed': 'That did not work',
@@ -292,7 +308,6 @@ export const account = {
 	'account.notice.delete-message': 'We deleted something you wrote',
 	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
-	'account.notice.delete-recordingText': 'It is gone for everyone who was in it.',
 	'account.notice.delete-post': 'We deleted something you wrote in the forum',
 	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
 	'account.notice.put-back': 'What you wrote in the forum is back',
@@ -301,6 +316,8 @@ export const account = {
 	'account.notice.hidden': 'Something you wrote in the forum is hidden',
 	'account.notice.hiddenText':
 		'{count} people reported it, so only you and the admins see it for now. An admin will look at it and decide whether it comes back, and you will hear what they decide. Write to us if there is something they should know.',
+	'account.notice.delete-recordingText':
+		"It is gone from the app for everyone who was in it. If you downloaded a copy, please delete it and don't share it.",
 	'account.notice.end-listing': 'We took your game off Public games',
 	'account.notice.end-listingText': 'The game itself goes on.',
 	'account.notice.close-room': 'We closed your room',

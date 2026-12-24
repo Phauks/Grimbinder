@@ -6,6 +6,7 @@ import type { ProfileLook } from '#lib/core/profile/look.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
+import { readStored } from '#lib/ui/stored.ts';
 import {
 	friendActionApi,
 	FRIEND_INVITE_API,
@@ -158,7 +159,7 @@ if (typeof document !== 'undefined') {
 
 let signedIn: string | undefined;
 account.onChange((user) => {
-	if (signedIn && signedIn !== user?.id) {
+	if (signedIn && !user) {
 		void import('./invite-push.svelte.ts')
 			.then((push) => push.releaseAccountPush())
 			.catch((e: unknown) => reportError(e, { area: 'friends', notify: false }));
@@ -168,4 +169,12 @@ account.onChange((user) => {
 	data = undefined;
 	error = '';
 	if (user) void friends.load();
+	// Loading it asks the account about this device, which ties the notifications it has here to
+	// this sign-in, so they end with it (worker/friends/push-devices.ts). Only on a device that
+	// has had some turned on.
+	if (user && readStored('grim-games:push-uses')) {
+		void import('./invite-push.svelte.ts').catch((e: unknown) =>
+			reportError(e, { area: 'friends', notify: false })
+		);
+	}
 });
