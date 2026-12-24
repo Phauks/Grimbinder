@@ -7,8 +7,13 @@ import { untrack } from 'svelte';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 import { loadScriptText, type CharacterId, type GameData } from '#lib/core/data/index.ts';
 import {
-	EMPTY_QUERY,
 	normaliseSearch,
+	scriptQueryParams,
+	type ScriptQuery
+} from '#lib/core/connectors/script-query.ts';
+import { searchConnector } from '#lib/features/workshop/workshop-api.ts';
+import {
+	EMPTY_QUERY,
 	parseBotcScriptsRef,
 	scriptPageUrl,
 	searchPath,
@@ -19,17 +24,18 @@ import { collectionScripts } from './collection.svelte.ts';
 import { bloodstarScripts } from './bloodstar.svelte.ts';
 import { homebrewScripts } from './homebrew-scripts.svelte.ts';
 import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
-import { libraryConnectors } from './library-connectors.svelte.ts';
+import { libraryConnectors, type LibraryConnector } from './library-connectors.svelte.ts';
 import { fetchRemote, remotePreviews } from './remote-previews.svelte.ts';
 import { worldCupScripts } from './world-cup.svelte.ts';
 import { recentScripts } from './current-script.svelte.ts';
-import { searchBotcScripts } from './fetch-script.ts';
+import { ScriptFetchError, searchBotcScripts } from './fetch-script.ts';
 import { filterRows, pickerRow, sortRows, type RowSort } from './picker-rows.ts';
-import { RemoteSearch } from './remote-search.svelte.ts';
+import { mergePages, RemoteSearch } from './remote-search.svelte.ts';
 import { describeSource } from './saved-scripts.ts';
 import type { PageSource } from './search-sources.ts';
 import {
 	botcProvider,
+	connectorSearchProvider,
 	localListings,
 	SCRIPTS_PAGE_PROVIDERS,
 	recentProvider,
@@ -75,6 +81,29 @@ interface SearchInput {
 	connectors?: boolean;
 }
 
+/** A connector that searches its site, with its search. */
+interface SearchedConnector {
+	connector: LibraryConnector;
+	remote: RemoteSearch<ScriptQuery>;
+}
+
+/** A connector's own search; one that doesn't search its site has none. */
+function connectorSearch(connector: LibraryConnector): SearchedConnector[] {
+	const { item, version, file } = connector;
+	if (!file.search) return [];
+	const provider = connectorSearchProvider(
+		{ item, name: file.name, url: file.url },
+		file.search,
+		(query, page) =>
+			searchConnector(item, version, query, page).catch((e: unknown) => {
+				// The site being down or refusing is expected (`RemoteSearch`).
+				throw new ScriptFetchError(e instanceof Error ? e.message : String(e));
+			})
+	);
+	const remote = new RemoteSearch(provider, (q) => String(scriptQueryParams(q)));
+	return [{ connector, remote }];
+}
+
 export class ScriptSearch {
 	readonly #input: () => SearchInput;
 
@@ -92,6 +121,13 @@ export class ScriptSearch {
 
 	/** The Library's connectors searched, when the page asks for them. */
 	readonly connectors = $derived.by(() => (this.#input().connectors ? libraryConnectors.on : []));
+	readonly #searched = $derived(this.connectors.flatMap(connectorSearch));
+	/** The connectors read as one list. */
+	readonly #listed = $derived(this.connectors.filter((c) => !c.file.search));
+	/** Whether a source on shows likes and numbers, as BotC Scripts does. */
+	readonly voted = $derived(
+		this.searchingBotc || this.#searched.some(({ connector }) => connector.file.fields?.likes)
+	);
 
 	constructor(input: () => SearchInput) {
 		this.#input = input;
@@ -120,7 +156,7 @@ export class ScriptSearch {
 
 		// Each connector's list is asked for once it is searched.
 		$effect(() => {
-			const wanted = this.connectors;
+			const wanted = this.#listed;
 			untrack(() => {
 				for (const connector of wanted) void libraryConnectors.load(connector);
 			});
@@ -140,6 +176,23 @@ export class ScriptSearch {
 		});
 		$effect(() => () => this.botc.abort());
 
+		// Each connector that searches, on its own, so one's answer never asks another again.
+		$effect(() => {
+			for (const { remote } of this.#searched) {
+				$effect(() => {
+					const d = this.data;
+					if (!d || this.connectorKey === remote.searched) return;
+					const q = $state.snapshot(this.connectorQuery) as ScriptQuery;
+					const timer = setTimeout(
+						() => void remote.load(q, 1, d),
+						remote.searched === undefined ? 0 : DEBOUNCE_MS
+					);
+					return () => clearTimeout(timer);
+				});
+				$effect(() => () => remote.abort());
+			}
+		});
+
 		$effect(() => {
 			const target = this.refTarget;
 			if (target) untrack(() => void fetchRemote(target).catch(() => {}));
@@ -155,7 +208,7 @@ export class ScriptSearch {
 				homebrew: homebrewScripts.list,
 				bloodstar: bloodstarScripts.list,
 				workshop: workshopList.items,
-				connectors: this.connectors.map((connector) => {
+				connectors: this.#listed.map((connector) => {
 					const state = libraryConnectors.state(connector);
 					return {
 						item: connector.item,
@@ -182,7 +235,7 @@ export class ScriptSearch {
 		if (!context) return [];
 		return SCRIPTS_PAGE_PROVIDERS.filter((p) =>
 			p.id === 'connector'
-				? this.connectors.length > 0
+				? this.#listed.length > 0
 				: (this.sources as readonly string[]).includes(p.id)
 		).flatMap((provider) => localListings(context, [provider]));
 	});
@@ -226,6 +279,13 @@ export class ScriptSearch {
 		term: normaliseSearch(this.term)
 	});
 	readonly botcKey = $derived(searchPath(this.botcQuery));
+	/** The same question for the connectors; Characters from is BotC Scripts' own. */
+	readonly connectorQuery = $derived.by((): ScriptQuery => {
+		const { type, include, exclude, author, oneDemon, officialOnly, term } = this.botcQuery;
+		const sort = this.siteSort === 'match' ? 'votes' : this.siteSort;
+		return { term, sort, type, include, exclude, author, oneDemon, officialOnly };
+	});
+	readonly connectorKey = $derived(String(scriptQueryParams(this.connectorQuery)));
 
 	toggleCharacter(list: 'include' | 'exclude', id: CharacterId) {
 		const other = list === 'include' ? 'exclude' : 'include';
@@ -306,17 +366,21 @@ export class ScriptSearch {
 	readonly pendingSources = $derived(this.sources.filter((s) => this.stateOf(s) === 'loading'));
 	readonly #failedSources = $derived(this.sources.filter((s) => this.stateOf(s) === 'failed'));
 	/** The names of the connectors still loading, and of those that failed. */
-	readonly #connectorsIn = (status: 'loading' | 'failed') =>
-		this.connectors
-			.filter((c) => libraryConnectors.state(c).status === status)
-			.map((c) => c.file.name);
+	#connectorState(connector: LibraryConnector): SourceState {
+		const remote = this.#searched.find((s) => s.connector === connector)?.remote;
+		if (!remote) return libraryConnectors.state(connector).status;
+		if (remote.failure) return 'failed';
+		return remote.searched === this.connectorKey ? 'done' : 'loading';
+	}
+	readonly #connectorsIn = (state: SourceState) =>
+		this.connectors.filter((c) => this.#connectorState(c) === state).map((c) => c.file.name);
 	readonly pendingConnectors = $derived(this.#connectorsIn('loading'));
 	readonly #failedConnectors = $derived(this.#connectorsIn('failed'));
 
 	/**
 	 * Every source's rows in one list, shown only once every source has answered (Trevor,
-	 * 2026-10-18), so rows never jump about as each one arrives. BotC Scripts comes last, so
-	 * its further pages add to the end.
+	 * 2026-10-18), so rows never jump about as each one arrives. The sites searched page by page
+	 * come last, so their further pages add to the end.
 	 */
 	readonly shown = $derived.by<ScriptListing[]>(() => {
 		if (!this.data || this.pendingSources.length > 0 || this.pendingConnectors.length > 0) {
@@ -326,10 +390,13 @@ export class ScriptSearch {
 			? []
 			: this.botcRef
 				? this.#refListing
-					? [this.#refListing]
+					? [{ batches: [{ at: 0, listings: [this.#refListing] }] }]
 					: []
-				: this.botc.listings;
-		const all = [...this.#shownLocal, ...botcRows];
+				: [this.botc];
+		const all = [
+			...this.#shownLocal,
+			...mergePages([...botcRows, ...this.#searched.map((s) => s.remote)])
+		];
 		if (!this.sort) return all;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- built and read inside one derived
 		const byKey = new Map(all.map((l) => [l.row.key, l]));
@@ -339,19 +406,29 @@ export class ScriptSearch {
 		).map((row) => byKey.get(row.key)!);
 	});
 
-	readonly #botcStatus = $derived(
-		!this.searchingBotc
-			? ''
-			: this.botc.failure ||
-					(this.botc.loading && this.botc.listings.length === 0
-						? t('scripts.botc.searching')
-						: this.botc.searched === undefined || this.botc.count === 0
-							? ''
-							: t('scripts.botc.count', {
-									count: this.botc.count,
-									sort: t(`scripts.botc.sort.${this.siteSort}`).toLowerCase()
-								}))
-	);
+	/** The one site searched, when nothing else is: its own count says more than the rows so far. */
+	readonly #onlySite = $derived.by(() => {
+		const connectors = this.connectors.length;
+		if (this.sources.length === 1 && connectors === 0 && this.searchingBotc && !this.botcRef) {
+			return { search: this.botc, name: t('scripts.picker.source.botc') };
+		}
+		if (this.sources.length > 0 || connectors !== 1 || !this.#searched[0]) return undefined;
+		const { remote, connector } = this.#searched[0];
+		return remote.count === undefined ? undefined : { search: remote, name: connector.file.name };
+	});
+	readonly #siteStatus = $derived.by(() => {
+		if (!this.#onlySite) return undefined;
+		const { search, name } = this.#onlySite;
+		if (search.failure) return search.failure;
+		if (search.loading && search.listings.length === 0) return t('scripts.botc.searching');
+		return search.searched === undefined || !search.count
+			? t('common.none')
+			: t('scripts.botc.count', {
+					count: search.count,
+					name,
+					sort: t(`scripts.botc.sort.${this.siteSort}`).toLowerCase()
+				});
+	});
 	readonly #failedNote = $derived(
 		this.#failedSources.length + this.#failedConnectors.length > 0
 			? t('scripts.sources.failed', {
@@ -367,29 +444,47 @@ export class ScriptSearch {
 				? t('scripts.sources.searching', {
 						names: sourceNames(this.pendingSources, this.pendingConnectors)
 					})
-				: this.sources.length === 1 &&
-					  this.connectors.length === 0 &&
-					  this.searchingBotc &&
-					  !this.botcRef
-					? this.#botcStatus || t('common.none')
-					: (this.shownCount === 0
-							? t('common.none')
-							: t('scripts.picker.count', { count: this.shownCount })) + this.#failedNote
+				: (this.#siteStatus ??
+					(this.shownCount === 0
+						? t('common.none')
+						: t('scripts.picker.count', { count: this.shownCount })) + this.#failedNote)
 	);
 
+	/** The searches with another page to ask for, and how to ask for it. */
+	readonly #unfinished = $derived.by(() => {
+		const { botc } = this;
+		const more: { search: RemoteSearch<never>; next: (data: GameData) => void }[] = [];
+		if (this.searchingBotc && !this.botcRef && botc.hasMore) {
+			more.push({
+				search: botc,
+				next: (data) =>
+					void botc.load($state.snapshot(this.botcQuery) as BotcScriptsQuery, botc.page + 1, data)
+			});
+		}
+		for (const { remote } of this.#searched) {
+			if (!remote.hasMore) continue;
+			more.push({
+				search: remote,
+				next: (data) =>
+					void remote.load(
+						$state.snapshot(this.connectorQuery) as ScriptQuery,
+						remote.page + 1,
+						data
+					)
+			});
+		}
+		return more;
+	});
 	/**
-	 * More BotC Scripts results load by themselves when the list's end comes near (Trevor,
-	 * 2026-10-17: no More button). The table keeps the space of the results still to come, so
-	 * scrolling never stops at the end of a page, and asks again after each page arrives.
+	 * More results from the sites searched page by page load by themselves when the list's end
+	 * comes near (Trevor, 2026-10-17: no More button). The table keeps the space of the results
+	 * still to come, so scrolling never stops at the end of a page, and asks again after each page
+	 * arrives.
 	 */
-	readonly botcMore = $derived(
-		this.searchingBotc && !this.botcRef && this.botc.hasMore
-			? Math.max(1, this.botc.count - this.botc.listings.length)
-			: 0
-	);
+	readonly rest = $derived(this.#unfinished.reduce((sum, { search }) => sum + search.rest, 0));
 	loadMore() {
-		const { botc, data } = this;
-		if (!this.searchingBotc || botc.loading || !botc.hasMore || this.botcRef || !data) return;
-		void botc.load($state.snapshot(this.botcQuery) as BotcScriptsQuery, botc.page + 1, data);
+		const { data } = this;
+		if (!data || this.#unfinished.some(({ search }) => search.loading)) return;
+		for (const { next } of this.#unfinished) next(data);
 	}
 }

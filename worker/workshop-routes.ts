@@ -65,6 +65,8 @@ export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
 	PaymentEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
+		/** What a caller may have connectors ask their sites (`workshop-connector.ts`). */
+		CONNECTOR_ASKS: RateLimit;
 		/** `off` in tests: a connector never asks its site. */
 		OTHER_SITES?: string;
 		/** The app's own files: the official characters a published file is checked against. */
@@ -147,9 +149,10 @@ export async function handleWorkshop(
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		// Tests fake this answer, as they do the other sites'.
 		if (env.OTHER_SITES === 'off') return fail(503, 'Other sites are off');
-		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
 		const account = (await getUser(request, env))?.userId;
-		return connectorScripts(store, target, { account, code });
+		return connectorScripts(store, target, { account, code }, url.searchParams, () =>
+			allowed(env, env.CONNECTOR_ASKS, caller)
+		);
 	}
 
 	if (target?.action === 'download') {

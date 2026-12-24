@@ -196,8 +196,8 @@ export const scripts = {
 	'scripts.botc.sort.match': 'Best match',
 	'scripts.botc.searching': 'Searching…',
 	'scripts.botc.count': {
-		one: '{count} on BotC Scripts · {sort}',
-		other: '{count} on BotC Scripts · {sort}'
+		one: '{count} on {name} · {sort}',
+		other: '{count} on {name} · {sort}'
 	},
 	'scripts.botc.scriptType': 'Script type',
 	'scripts.botc.type.any': 'Any',
