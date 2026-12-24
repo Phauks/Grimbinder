@@ -59,7 +59,7 @@ export const room = {
 	'room.lobby.leaveText': 'The room’s code lets you back in.',
 	'room.lobby.close': 'Close room',
 	'room.lobby.closeTitle': 'Close the room for everyone?',
-	'room.lobby.closeGame': 'Every device leaves the room and the game in it ends.',
+	'room.lobby.closeGame': 'Everyone leaves the room and the game ends.',
 	'room.lobby.closeText': 'To leave it open, make someone else the {Host} first.',
 	// A party game's lobby (features/room/PartyLobby.svelte), the same for every game
 	'room.party.players': 'Players',
@@ -124,7 +124,8 @@ export const room = {
 	'room.players.phone': 'Device: {state}',
 	'room.players.putOut': 'Remove from room',
 	'room.players.putOutConfirm': 'Remove this player from the room?',
-	'room.players.putOutBody': 'Their device leaves the room. The room’s code lets them back in.',
+	'room.players.putOutBody':
+		'Their device leaves the room. They can come back with the room’s code.',
 	'room.players.remove': 'Block',
 	'room.players.removeConfirm': 'Block this player from the room?',
 	'room.players.removeBody':
