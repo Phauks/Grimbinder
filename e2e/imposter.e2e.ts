@@ -2,7 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
 import { openChat } from './storyteller-chat.ts';
-import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
+import {
+	closesForEveryone,
+	hostRoom,
+	lookAtCards,
+	openTableSession,
+	phoneJoins
+} from './table-rooms.ts';
 
 /**
  * Imposter, the secret word game (Trevor, 2026-12-17: "Let's start with easy games like the
@@ -266,22 +272,11 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	for (const phone of phones)
 		await expect(phone.getByTestId('imposter')).toHaveAttribute('data-phase', 'deal');
 
-	// Session closes the room for everyone, on the device that opened it alone (Trevor,
-	// 2026-12-24: "Needs to be a way to close a room from session").
-	for (const phone of phones.slice(0, 2)) {
-		const session = phone.getByRole('tab', { name: 'Session', exact: true });
-		if (!(await session.count())) await phone.getByRole('tab', { name: 'More', exact: true }).tap();
-		await session.tap();
-	}
+	// Session closes the room for everyone, on the device that opened it alone.
+	await openTableSession(phones[1]);
 	await expect(phones[1].getByRole('link', { name: 'New game' })).toBeVisible();
 	await expect(phones[1].getByRole('button', { name: 'Close room' })).toHaveCount(0);
-	await page.getByRole('button', { name: 'Close room' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Close the room for everyone?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page).toHaveURL(/\/$/);
-	await expect(phones[1].getByRole('alert')).toHaveText(/closed/);
+	await closesForEveryone(page, phones.slice(1));
 });
 
 test("History counts an ended round in Imposter's own teams and roles", async ({ page }) => {

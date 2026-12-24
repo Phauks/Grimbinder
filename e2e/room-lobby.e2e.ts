@@ -7,6 +7,7 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import jsQR from 'jsqr';
+import { closesForEveryone } from './table-rooms.ts';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -370,4 +371,14 @@ test('a game on its own screen goes back to the Room, with it still picked', asy
 	await expect(choose.getByTestId('new-game-category')).toContainText('Party games');
 	await choose.getByRole('button', { name: 'Close' }).tap();
 	await expect(page.getByTestId('room-status')).toHaveText('1 person');
+});
+
+test('closing the Room moves everyone to Join game, which says why and stays', async ({
+	page,
+	browser
+}, testInfo) => {
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	await expect(page.getByTestId('room-status')).toHaveText('2 people');
+	await closesForEveryone(page, [bob]);
 });
