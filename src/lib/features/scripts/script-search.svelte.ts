@@ -91,14 +91,11 @@ interface SearchedConnector {
 function connectorSearch(connector: LibraryConnector): SearchedConnector[] {
 	const { item, version, file } = connector;
 	if (!file.search) return [];
-	const provider = connectorSearchProvider(
-		{ item, name: file.name, url: file.url },
-		file.search,
-		(query, page) =>
-			searchConnector(item, version, query, page).catch((e: unknown) => {
-				// The site being down or refusing is expected (`RemoteSearch`).
-				throw new ScriptFetchError(e instanceof Error ? e.message : String(e));
-			})
+	const provider = connectorSearchProvider({ item, name: file.name }, file.search, (query, page) =>
+		searchConnector(item, version, query, page).catch((e: unknown) => {
+			// The site being down or refusing is expected (`RemoteSearch`).
+			throw new ScriptFetchError(e instanceof Error ? e.message : String(e));
+		})
 	);
 	const remote = new RemoteSearch(provider, (q) => String(scriptQueryParams(q)));
 	return [{ connector, remote }];
@@ -213,7 +210,6 @@ export class ScriptSearch {
 					return {
 						item: connector.item,
 						name: connector.file.name,
-						url: connector.file.url,
 						scripts: state.status === 'done' ? state.scripts : []
 					};
 				}),

@@ -46,6 +46,15 @@ export type ScriptSource =
 	 */
 	| { kind: 'link'; url: string; page?: string }
 	| { kind: 'botcscripts'; scriptId: number; version: string }
+	/** From a connector's site (Workshop item `item`), which may name its number, version and page. */
+	| {
+			kind: 'connector';
+			item: string;
+			name: string;
+			number?: number;
+			version?: string;
+			page?: string;
+	  }
 	/** `code` is the share code it was opened with, so sharing it again reuses that code. */
 	| { kind: 'share'; code?: string }
 	/** One version of a campaign's script (Flesh and Bone): game `game` (from 1) of it. */
@@ -139,6 +148,10 @@ export function describeSource(source: ScriptSource): string {
 		}
 		case 'botcscripts':
 			return t('scripts.from.botcscripts', { version: source.version });
+		case 'connector':
+			return source.version
+				? t('scripts.from.connector', { name: source.name, version: source.version })
+				: source.name;
 		case 'game':
 			return source.name;
 		case 'share':
@@ -163,6 +176,8 @@ export function sourcePage(source: ScriptSource): string | undefined {
 			return source.page ?? (isSpecificPage(source.url) ? source.url : undefined);
 		case 'botcscripts':
 			return scriptPageUrl(source.scriptId, source.version || undefined);
+		case 'connector':
+			return source.page;
 		case 'workshop':
 			return workshopItemHref(source.id);
 		default:

@@ -25,6 +25,7 @@ export const scripts = {
 	'scripts.from.built': 'Script builder',
 	'scripts.from.scriptTool': 'Script Tool',
 	'scripts.from.botcscripts': 'BotC Scripts {version}',
+	'scripts.from.connector': '{name} {version}',
 	'scripts.from.share': 'Shared link',
 	'scripts.from.campaign': 'Campaign, game {number}',
 	'scripts.from.workshop': 'Workshop, version {version}',

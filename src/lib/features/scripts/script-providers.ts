@@ -72,11 +72,10 @@ export interface ScriptListing {
 	saved?: SavedScript;
 }
 
-/** A connector as its rows name it: its Workshop item, its name and the link it reads. */
+/** A connector as its rows name it: its Workshop item and its name. */
 export interface ConnectorSource {
 	item: string;
 	name: string;
-	url: string;
 }
 
 /** Everything the local providers read. */
@@ -268,7 +267,14 @@ function connectorListing(
 		target: {
 			kind: 'json',
 			json,
-			source: { kind: 'link', url: connector.url, ...(page ? { page } : {}) }
+			source: {
+				kind: 'connector',
+				item: connector.item,
+				name: connector.name,
+				...(number === undefined ? {} : { number }),
+				...(version ? { version } : {}),
+				...(page ? { page } : {})
+			}
 		},
 		identity: { json: scriptToJson(script) }
 	};
