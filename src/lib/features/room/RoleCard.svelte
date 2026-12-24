@@ -130,16 +130,19 @@
 		padding: var(--space-3);
 		border-radius: 50%;
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 		font-family: var(--font-heading);
 		font-size: 1.3rem;
 	}
 	.alignment-face[data-alignment='evil'] {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	.alignment-face[data-alignment^='team-'] {
 		background: var(--team);
+		forced-color-adjust: none;
 		color: var(--on-team);
 	}
 	.name {

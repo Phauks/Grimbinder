@@ -226,13 +226,23 @@ export class TrayGestures {
 
 	/** A seat tapped with a token in hand: it goes there. False when nothing is held. */
 	dropOnSeat(seatId: string): boolean {
+		return this.#dropOn({ seatId });
+	}
+
+	/** A Fabled or Loric chosen with a key while a token is in hand: it goes there, as on a seat. */
+	dropOnRule(ruleId: CharacterId): boolean {
+		return this.#dropOn({ ruleId });
+	}
+
+	#dropOn(to: TraySpot): boolean {
 		const held = this.hand.held;
 		if (!held) return false;
 		const places = this.#places();
 		const { number, look } = this.hand;
 		this.hand.putDown();
-		if (held.kind === 'bank') places.place(held.item, { seatId }, number, look);
-		else if (held.from !== seatId) places.move(held.reminderId, held.from, { seatId });
+		if (held.kind === 'bank') places.place(held.item, to, number, look);
+		else if (!('seatId' in to) || held.from !== to.seatId)
+			places.move(held.reminderId, held.from, to);
 		return true;
 	}
 

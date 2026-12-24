@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
@@ -86,12 +87,13 @@
 <div class="frame" bind:clientWidth={width}>
 	<div
 		class="layout"
+		{@attach moreGlow}
 		bind:this={layoutEl}
 		data-home={home ? '' : undefined}
 		data-pane-at-home={paneAtHome ? '' : undefined}
 	>
 		{#if !hideNav}
-			<nav class="nav" aria-label={label}>
+			<nav class="nav" {@attach moreGlow} aria-label={label}>
 				{#if navTop}<div class="nav-top">{@render navTop()}</div>{/if}
 				<ul>
 					{#each items as item (item.id)}
@@ -116,7 +118,7 @@
 		{/if}
 		<!-- It scrolls, so the arrow keys need a way in. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="pane" bind:this={paneEl} tabindex="0">
+		<div class="pane" {@attach moreGlow} bind:this={paneEl} tabindex="0">
 			{#key current}
 				<div
 					class="view"

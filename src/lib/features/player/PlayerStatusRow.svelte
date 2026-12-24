@@ -240,16 +240,19 @@
 	.said[data-team='good'] {
 		border-color: var(--good);
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.said[data-team='evil'] {
 		border-color: var(--evil);
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	.said[data-team^='team-'] {
 		border-color: var(--team);
 		background: var(--team);
+		forced-color-adjust: none;
 		color: var(--on-team);
 	}
 	/* The game's end in the theme's display face (Trevor, 2026-11-15: "game over font should

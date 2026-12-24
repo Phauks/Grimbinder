@@ -1,4 +1,5 @@
 import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
+import { handleAdminAct } from './admin-act.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminCopies } from './admin-copies.ts';
 import { handleAdminStatus } from './admin-status.ts';
@@ -31,6 +32,7 @@ import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.
 import { handlePublicGames } from './public-games.ts';
 import { logRefusal } from './security-log.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
+import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import {
@@ -75,6 +77,7 @@ export interface Env
 		MirrorEnv,
 		TranscribeRoutesEnv,
 		PaymentRoutesEnv,
+		HelperEnv,
 		RecordEnv,
 		MessagesRoutesEnv,
 		VoiceRoutesEnv {
@@ -127,6 +130,8 @@ async function route(
 	if (adminAccounts) return adminAccounts;
 	const adminCopies = await handleAdminCopies(request, env, url);
 	if (adminCopies) return adminCopies;
+	const adminAct = await handleAdminAct(request, env, url);
+	if (adminAct) return adminAct;
 	const adminStatus = await handleAdminStatus(request, env, url);
 	if (adminStatus) return adminStatus;
 	const callDays = await handleCallDays(request, env, url);
@@ -202,6 +207,8 @@ async function route(
 	if (messages) return messages;
 	const payments = await handlePayments(request, env, url);
 	if (payments) return payments;
+	const helper = await handleHelper(request, env, url);
+	if (helper) return helper;
 	const account = await handleAccount(request, env, url);
 	if (account) return account;
 	if (url.pathname.startsWith('/api/')) {

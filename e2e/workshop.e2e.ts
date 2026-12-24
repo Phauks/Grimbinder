@@ -1106,6 +1106,54 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
 });
 
+// Following a creator (M172, Trevor, 2026-12-23): Follow on their profile, then what they
+// publish is in Updates, with a Download of its own.
+test('someone follows a creator, and downloads their new item from Updates', async ({
+	browser
+}, testInfo) => {
+	const maker = await signedIn(browser, 'followed');
+	const { page } = await signedIn(browser, 'fan');
+	const profile = `/u/${maker.username}`;
+
+	await maker.page.goto(profile);
+	await expect(maker.page.getByRole('button', { name: 'Follow', exact: true })).toBeDisabled();
+
+	await page.goto('/workshop/updates');
+	await expect(page.getByText('No new items', { exact: true })).toBeVisible();
+	await page.goto(profile);
+	await page.getByRole('button', { name: 'Follow', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Following', exact: true })).toBeEnabled();
+
+	const [base, name] = ['Hush Rule', 'Owl Rule'].map((rule) => runName(rule, testInfo));
+	const needed = await post(maker.page, '/api/workshop/publish', quietRule('hush-rule', base, []));
+	await post(maker.page, '/api/workshop/publish', quietRule('owl-rule', name, [needed.body.id]));
+
+	await page.goto('/workshop/updates');
+	const items = page.getByTestId('followed-items').getByRole('listitem');
+	await expect(items).toHaveCount(2);
+	const owl = items.filter({ hasText: name });
+	await expect(owl).toContainText(`Special rule · ${maker.username}`);
+	await owl.getByRole('button', { name: `Download ${name}` }).tap();
+	// Its button is off while it downloads too, so wait for the message.
+	await expect(page.getByText('Added to your Library', { exact: true })).toBeVisible();
+	await expect(owl.getByRole('button', { name: `Download ${name}` })).toBeDisabled();
+	// It came with the rule it needs.
+	await expect(page.getByRole('button', { name: `Download ${base}` })).toBeDisabled();
+
+	await page.reload();
+	await expect(page.getByText('No new items', { exact: true })).toBeVisible();
+
+	await page.goto(profile);
+	await page.getByRole('button', { name: 'Following', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeEnabled();
+
+	// Signed out, Follow asks you to sign in first.
+	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
+	await stranger.goto(profile);
+	await stranger.getByRole('button', { name: 'Follow', exact: true }).tap();
+	await expect(stranger.getByRole('dialog')).toContainText('Sign in to follow creators.');
+});
+
 /** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
 const botcRuleset = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
@@ -1574,7 +1622,7 @@ test('an issue is opened, answered by the author, and closed', async ({ browser 
 	expect((await get(page, path)).status).toBe(404);
 });
 
-// Collections of any items (round 2, approved by Trevor 2026-12-18): Collect on an item's page
+// Collections of any items (round 2, approved by Trevor 2026-12-18): Add to Collection on an item's page
 // adds it to one, the Library publishes it, and subscribing brings what is in it now and later.
 test('a collection is made, published and subscribed to, and brings what is added later', async ({
 	browser
@@ -1594,7 +1642,7 @@ test('a collection is made, published and subscribed to, and brings what is adde
 
 	const collect = async (n: number) => {
 		await author.page.goto(`/workshop/${ids[n]}`);
-		await author.page.getByRole('button', { name: 'Collect', exact: true }).tap();
+		await author.page.getByRole('button', { name: 'Add to Collection', exact: true }).tap();
 		return author.page.getByRole('dialog', { name: `Add ${names[n]} to a collection` });
 	};
 	const publish = async (notes: string) => {
@@ -1625,7 +1673,7 @@ test('a collection is made, published and subscribed to, and brings what is adde
 	await expect(contents).toContainText(names[0]);
 	await expect(contents).toContainText('Not yet');
 	await expect(page.getByTestId('bundle-have')).toHaveText('0 of 1');
-	await expect(page.getByRole('button', { name: 'Collect', exact: true })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Add to Collection', exact: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
 	await expect(page.getByTestId('bundle-have')).toHaveText('1 of 1');
 	await expect(page.getByTestId('bundle-updates')).toHaveText('Download as they come');

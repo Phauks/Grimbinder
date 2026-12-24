@@ -188,6 +188,12 @@ export interface Preferences {
 	 */
 	coverPin: boolean;
 	/**
+	 * Streamer mode (plan M175, Trevor 2026-12-23): this device's screen is being broadcast, so
+	 * join codes, share links, the account's email and what notifications say are covered
+	 * (`streamer-mode.ts`). Kept per device, as only the one on the stream needs it.
+	 */
+	streamerMode: boolean;
+	/**
 	 * What goes in the middle of a share QR code (Trevor, 2026-10-20, plan R1): the script's
 	 * logo (or its name), the Storyteller's own picture, or nothing.
 	 */
@@ -423,6 +429,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
 	coverPin: false,
+	streamerMode: false,
 	qrCentre: 'script',
 	qrPictureWhole: false,
 	qrPictureZoom: 1,
@@ -542,6 +549,7 @@ export function parsePreferences(raw: unknown): Preferences {
 		setupForPlayers: oneOf(SETUP_LOOKS, input.setupForPlayers, 'candles'),
 		dayForPlayers: input.dayForPlayers !== false,
 		coverPin: input.coverPin === true,
+		streamerMode: input.streamerMode === true,
 		timerPerPlayer:
 			Number.isInteger(input.timerPerPlayer) &&
 			(input.timerPerPlayer as number) >= DAY_SECONDS_PER_ALIVE_MIN &&

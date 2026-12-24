@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import FileView from '#lib/ui/primitives/FileView.svelte';
@@ -21,7 +22,7 @@
 </script>
 
 <Dialog bind:open {title} size="full">
-	<div class="json">
+	<div class="json" {@attach moreGlow}>
 		<FileView
 			title={fileName}
 			{text}

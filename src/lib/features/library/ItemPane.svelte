@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Snippet } from 'svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -84,7 +85,7 @@
 				</div>
 			</header>
 			{@render acts()}
-			<div class="body" data-own-scroll>{@render children?.()}</div>
+			<div class="body" {@attach moreGlow} data-own-scroll>{@render children?.()}</div>
 		{:else}
 			<div class="none"><NoneState icon="library" text={t('none.open')} fill /></div>
 		{/if}
@@ -93,7 +94,9 @@
 	<Dialog bind:open {title} size="full" {heading}>
 		{@render acts()}
 		<!-- A full dialog doesn't scroll itself: its content does (Trevor, 2026-10-18). -->
-		<div class="body screen" data-testid="library-pane">{@render children?.()}</div>
+		<div class="body screen" {@attach moreGlow} data-testid="library-pane">
+			{@render children?.()}
+		</div>
 	</Dialog>
 {/if}
 

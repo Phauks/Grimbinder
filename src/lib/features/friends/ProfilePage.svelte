@@ -9,6 +9,7 @@
 	import ProfileCard from '#lib/features/player/ProfileCard.svelte';
 	import ProfileLinks from '#lib/features/player/ProfileLinks.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import FollowButton from '#lib/features/workshop/FollowButton.svelte';
 	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import { flagsReported } from '#lib/ui/flags/flag-label.ts';
 	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
@@ -153,6 +154,9 @@
 			/>
 			<MessageButton to={friend?.id} name={profile?.username ?? username} />
 		{/if}
+	{/snippet}
+	{#snippet toolbar()}
+		<FollowButton username={profile?.username} {own} />
 	{/snippet}
 	<ErrorBoundary area="friends">
 		<div class="columns" class:look>

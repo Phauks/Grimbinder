@@ -367,14 +367,17 @@
 	em[data-team='good'] {
 		background: var(--good);
 		color: var(--on-good);
+		forced-color-adjust: none;
 	}
 	em[data-team='evil'] {
 		background: var(--evil);
 		color: var(--on-evil);
+		forced-color-adjust: none;
 	}
 	em[data-team^='team-'] {
 		background: var(--team);
 		color: var(--on-team);
+		forced-color-adjust: none;
 	}
 	.fields {
 		display: grid;

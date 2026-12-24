@@ -18,6 +18,7 @@ import {
 	readReplyId,
 	type ForumAction
 } from '../../src/lib/core/forum/forum.ts';
+import { isSuspended } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { blockAccount, fail, friendBook, json, type FriendsEnv } from '../friends/routes.ts';
@@ -56,6 +57,9 @@ export async function mayReadForum(env: AdminsEnv, url: URL, auth: SignedIn): Pr
 async function writing(env: ForumRoutesEnv, auth: SignedIn): Promise<Writing | Response> {
 	const { user, userId } = auth;
 	if (!user.username) return fail(409, 'Choose a username first.');
+	if (await isSuspended(env, userId)) {
+		return fail(403, 'Your account is suspended, so you can’t post in the forum.');
+	}
 	if (!(await allowed(env, env.SHARE_CREATES, userId))) {
 		return fail(429, 'Too many tries. Wait a minute and try again.');
 	}

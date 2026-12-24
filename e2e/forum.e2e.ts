@@ -140,7 +140,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 }, testInfo) => {
 	test.slow();
 	const title = `Rude ${Date.now()}`;
-	const writer = await member(browser, listedAdmin(testInfo, 13));
+	const writer = await member(browser, listedAdmin(testInfo, 17));
 	const post = { board: 'general', title, text: 'You are all fools.' };
 	const started = (await (await writer.send('/api/forum/posts', post)).json()) as ForumThread;
 	const { n } = started.post;

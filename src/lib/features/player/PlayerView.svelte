@@ -40,6 +40,7 @@
 		sharedRefFromHash
 	} from '#lib/features/scripts/share.ts';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
+	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import OfflineGame from './OfflineGame.svelte';
 	import { markOfflineScript, offlineScript } from './offline-script.svelte.ts';
 	import { startingTown } from '#lib/core/town/local-town.ts';
@@ -80,7 +81,7 @@
 	import LeaveGuard from '#lib/features/setup/LeaveGuard.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
-	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
 	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
@@ -373,7 +374,7 @@
 		const named = { name: script.name, ...(logo ? { logo } : {}) };
 		const title = t('shell.leave.title');
 		if (inRoom) {
-			const code = formatRoomCode(inRoom);
+			const code = shownRoomCode(inRoom);
 			const line =
 				inRoom === lastRoom() && roomTable.storyteller
 					? t('room.recentLine', { code, name: roomTable.storyteller })
@@ -445,6 +446,8 @@
 		const table = held.player?.view?.public;
 		return table?.today && { seats: table.seats, today: table.today };
 	});
+
+	const night = $derived(parsePlayersPhase(held.player?.view?.public?.now)?.kind === 'night');
 
 	/** The script came from an offline code and no room sent it: the game is offline. */
 	const offline = $derived(!!script && !inRoom && !join && offlineScript.key === scriptKey(script));
@@ -611,6 +614,7 @@
 					notesKey={key}
 					{game}
 					status={game ? room : undefined}
+					{night}
 					actions={game ? gameActions : undefined}
 					session={game ? gameSession : undefined}
 					notice={game && held.player ? rateCard : undefined}

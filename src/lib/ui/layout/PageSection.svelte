@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Snippet } from 'svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import Panel from './Panel.svelte';
@@ -54,7 +55,7 @@
 			<svelte:element this={`h${level}`} id="{id}-title" class="title">{title}</svelte:element>
 			{#if aside}<div class="aside">{@render aside()}</div>{/if}
 		</div>
-		{#if children}<div class="body" data-column-scroll={scroll ? '' : undefined}>
+		{#if children}<div class="body" data-column-scroll={scroll ? '' : undefined} {@attach moreGlow}>
 				{@render children()}
 			</div>{/if}
 	</section>

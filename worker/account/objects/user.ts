@@ -37,7 +37,7 @@ import {
 } from '../../copies/account.ts';
 import { exportedDocs, toDoc, type DocKey, type DocRow } from './docs.ts';
 import { AccountFiles } from './files.ts';
-import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames, type OldName } from './old-names.ts';
+import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
 import { checkKey, createKey, listKeys, updateKey, type KeyReach } from './keys.ts';
 import {
 	lookToClear,
@@ -46,6 +46,10 @@ import {
 	type AccountLook,
 	type LookPicture
 } from './look.ts';
+import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
+import { storedSessions, type AccountKept } from './kept.ts';
+import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
+import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
 import { adultSince, USER_TABLES } from './user-tables.ts';
@@ -95,7 +99,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	private createTables(): void {
-		this.sql.exec([USER_TABLES, USE_TABLE, OLD_NAMES_TABLE, votes.VOTES_TABLE].join(';'));
+		this.sql.exec(
+			[USER_TABLES, USE_TABLE, OLD_NAMES_TABLE, votes.VOTES_TABLE, MODERATION_TABLES].join(';')
+		);
 		createSubscriptions(this.sql);
 		this.files.createTable();
 		this.sql.exec(SECOND_STEP_TABLES);
@@ -127,7 +133,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				hasPassword: row.has_password === 1,
 				adult: row.adult_at !== null,
 				adultAt: row.adult_at,
-				createdAt: row.created_at
+				createdAt: row.created_at,
+				...moderationOf(this.sql, Date.now())
 			}
 		);
 	}
@@ -152,6 +159,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	async setAdult(adult: boolean, now: number): Promise<User | undefined> {
 		if (adult) this.sql.exec('INSERT OR IGNORE INTO adult (id, confirmed_at) VALUES (1, ?)', now);
 		else this.sql.exec('DELETE FROM adult');
+		return this.user();
+	}
+
+	/** An admin decided something about it, or it read what they did (moderation.ts). */
+	async moderate(change: Moderation): Promise<User | undefined> {
+		if (this.user()) moderate(this.sql, change);
 		return this.user();
 	}
 
@@ -287,7 +300,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		);
 		if (!remember) this.sql.exec('INSERT INTO short_session (id) VALUES (?)', id);
 		await this.confirmSession(id, now);
-		if (place) this.setPlace(id, place);
+		if (place) setPlace(this.sql, id, place);
 		return `${this.accountId()}.${secret}`;
 	}
 
@@ -367,7 +380,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (now - row.last_seen_at > SEEN_GRANULARITY_MS) {
 			this.sql.exec('UPDATE sessions SET last_seen_at = ? WHERE id = ?', now, row.id);
 			noteUse(this.sql, now);
-			if (place) this.setPlace(row.id, place);
+			if (place) setPlace(this.sql, row.id, place);
 		}
 		const short = this.sql
 			.exec<{ n: number }>('SELECT COUNT(*) AS n FROM short_session WHERE id = ?', row.id)
@@ -404,38 +417,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return enterSecondStep(this.sql, code, session, now);
 	}
 
-	private setPlace(id: string, { city, country }: DevicePlace): void {
-		this.sql.exec(
-			'INSERT OR REPLACE INTO session_place (id, city, country) VALUES (?, ?, ?)',
-			id,
-			city ?? null,
-			country ?? null
-		);
-	}
-
 	async sessions(currentId: string): Promise<DeviceSession[]> {
-		return this.sql
-			.exec<{
-				id: string;
-				device: string;
-				created_at: number;
-				last_seen_at: number;
-				city: string | null;
-				country: string | null;
-			}>(
-				`SELECT s.id, s.device, s.created_at, s.last_seen_at, p.city, p.country
-				FROM sessions s LEFT JOIN session_place p ON p.id = s.id ORDER BY s.last_seen_at DESC`
-			)
-			.toArray()
-			.map((row) => ({
-				id: row.id,
-				device: row.device,
-				createdAt: row.created_at,
-				lastSeenAt: row.last_seen_at,
-				current: row.id === currentId,
-				...(row.city ? { city: row.city } : {}),
-				...(row.country ? { country: row.country } : {})
-			}));
+		return readSessions(this.sql, currentId);
 	}
 
 	/** Makes a key; its text is returned only now. Undefined when the account has MAX_KEYS. */
@@ -658,28 +641,16 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	 * What is stored for this user, for "Download my data", but for the documents and files, which
 	 * may be too many to send at once (`exportDocs`, `getFile`).
 	 */
-	async exportAll(): Promise<{
-		user: User | undefined;
-		privacy: { version: string; acceptedAt: number } | undefined;
-		sessions: Omit<DeviceSession, 'current'>[];
-		subscriptions: KeptSubscription[];
-		adultConfirmedAt: number | undefined;
-		apiKeys: AccountKey[];
-		oldUsernames: OldName[];
-		storytellerRatings: ReturnType<typeof votes.exportedVotes>;
-	}> {
+	async exportAll(): Promise<AccountKept> {
 		return {
 			user: this.user(),
 			privacy: this.privacy(),
-			sessions: (await this.sessions('')).map((session) => {
-				const { current, ...stored } = session;
-				void current;
-				return stored;
-			}),
+			sessions: storedSessions(await this.sessions('')),
 			subscriptions: await this.subscriptions(),
 			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
 			oldUsernames: oldNames(this.sql, Date.now()),
+			helperAsks: readHelperAsks(this.sql),
 			storytellerRatings: votes.exportedVotes(this.sql, Date.now())
 		};
 	}
@@ -693,6 +664,20 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!this.user()) return false;
 		writeSubscription(this.sql, subscription, askedAt);
 		return true;
+	}
+
+	/** How many times the account asked the Helper in `month` (core/helper/helper.ts). */
+	async helperAsked(month: string): Promise<number> {
+		return helperAsked(this.sql, month);
+	}
+
+	/** Counts one ask of the Helper before it is made; false once `most` are used up. */
+	async takeHelperAsk(month: string, most: number): Promise<boolean> {
+		return !!this.user() && takeHelperAsk(this.sql, month, most);
+	}
+
+	async returnHelperAsk(month: string): Promise<void> {
+		returnHelperAsk(this.sql, month);
 	}
 
 	/** The documents after `after`, for "Download my data" (`exportedDocs`). */

@@ -2,7 +2,9 @@
  * Calls to the accounts API (`worker/account/routes.ts`). Every change is a JSON request,
  * which the Worker requires together with our own `Origin`.
  */
+import { NOTICE_SEEN_API } from './notices.ts';
 import type { RatingProgress } from '#lib/core/feedback/index.ts';
+import { HELPER_API } from '#lib/core/helper/helper.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { FILES_PATH } from './account-files.ts';
@@ -32,6 +34,12 @@ const KEYS_PATH = '/api/account/keys';
 const EXPORT_PATH = '/api/account/export';
 /** An account's pictures and sounds can be 300 MB, or 5 GB with Pro. */
 const EXPORT_TIMEOUT_MS = 10 * 60_000;
+/** The Helper may take a minute over a whole game (worker/helper/adapters/). */
+const HELPER_TIMEOUT_MS = 65_000;
+const TIMEOUTS: Record<string, number> = {
+	[EXPORT_PATH]: EXPORT_TIMEOUT_MS,
+	[HELPER_API]: HELPER_TIMEOUT_MS
+};
 
 /** A failed call, with a message to show. `status` is 0 when the server couldn't be reached. */
 export class AccountApiError extends Error {
@@ -58,7 +66,7 @@ export async function call<T>(
 	try {
 		({ response, body: data } = await fetchJson(path, {
 			method,
-			timeoutMs: path === EXPORT_PATH ? EXPORT_TIMEOUT_MS : undefined,
+			timeoutMs: TIMEOUTS[path],
 			credentials: 'same-origin',
 			headers: method === 'GET' ? headers : { 'Content-Type': 'application/json', ...headers },
 			body: method === 'GET' ? undefined : JSON.stringify(body ?? {})
@@ -148,6 +156,8 @@ export const accountApi = {
 		call<UserResponse>('/api/account/username', 'PUT', { username }).then((r) => r.user),
 	setIcon: (icon: string | null) =>
 		call<UserResponse>('/api/account/icon', 'PUT', { icon }).then((r) => r.user),
+	noticeSeen: (id: number) =>
+		call<UserResponse>(NOTICE_SEEN_API, 'POST', { id }).then((r) => r.user),
 	setAdult: (adult: boolean) =>
 		call<UserResponse>('/api/account/adult', 'PUT', { adult } satisfies SetAdultRequest).then(
 			(r) => r.user

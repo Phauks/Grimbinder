@@ -1,0 +1,152 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { HelperAnswer, HelperAsk } from '../src/lib/core/helper/helper.ts';
+import { listedAdmin, signIn } from './admin.ts';
+
+// The Helper beside the Character builder and the Game designer (Trevor, 2026-12-23, "A: Helper
+// beside the form"), for Pro. Admins only until Pro is sold. What a real model answers is not
+// tested here: the server's answer is made up, and worker/helper.test.ts tests the server.
+
+const GUARDIAN = {
+	id: 'guardian',
+	name: 'Guardian',
+	team: 'townsfolk',
+	ability: 'Each night, choose a player: the Demon cannot kill them tonight.',
+	reminders: ['Safe'],
+	otherNightReminder: 'The Guardian points to a player. Place the Safe token beside them.',
+	rules: { protects: { who: 'marked', token: 'Safe', from: 'demon' } }
+};
+
+const STATION = {
+	kind: 'game',
+	format: 2,
+	id: 'station',
+	name: 'Station Nine',
+	about: 'Aliens hide among a space station’s crew.',
+	version: 1,
+	sources: [],
+	setup: {},
+	game: {
+		types: [
+			{ id: 'crew', one: 'Crew Member', many: 'Crew Members', alignment: 'crew' },
+			{ id: 'alien', one: 'Alien', many: 'Aliens', alignment: 'alien' }
+		],
+		alignments: [
+			{ id: 'crew', name: 'Crew', informed: false, win: [{ eliminatedTag: 'alien' }] },
+			{ id: 'alien', name: 'Aliens', informed: true, win: [{ matchesOthers: true }] }
+		],
+		setup: {
+			min: 5,
+			max: 5,
+			counts: { crew: { kind: 'rest' }, alien: { kind: 'same', count: 1 } }
+		},
+		day: { kind: 'none' },
+		host: { by: 'person' }
+	}
+};
+
+/** A server that answers with each of these in turn, or fails; returns what it was asked. */
+async function fakeHelper(page: Page, answers: (HelperAnswer | string)[], allowed = true) {
+	const asked: HelperAsk[] = [];
+	let left = 74;
+	await page.unroute('**/api/helper');
+	await page.route('**/api/helper', async (route) => {
+		if (route.request().method() === 'GET') return route.fulfill({ json: { allowed, left } });
+		asked.push(route.request().postDataJSON() as HelperAsk);
+		const answer = answers.shift()!;
+		if (typeof answer === 'string') return route.fulfill({ status: 502, json: { error: answer } });
+		left--;
+		return route.fulfill({ json: { allowed, left, answer } });
+	});
+	return asked;
+}
+
+test('an admin has a character and a game written, changed and undone', async ({
+	page
+}, testInfo) => {
+	// Nobody else has it yet.
+	await page.goto('/build-character');
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
+
+	await signIn(page, listedAdmin(testInfo, 13));
+	const asked = await fakeHelper(page, [
+		'The Helper isn’t answering. Try again in a minute.',
+		{ reply: 'Here is a Guardian.', draft: GUARDIAN, byHand: ['Never the same player twice'] },
+		{ reply: 'Now it wakes first.', draft: { ...GUARDIAN, name: 'Warden' }, byHand: [] }
+	]);
+	await page.goto('/build-character');
+	const name = page.getByTestId('character-name');
+	const given = await name.inputValue();
+
+	// Phones and tablets: a sheet over the form.
+	await page.getByRole('button', { name: 'Helper' }).tap();
+	const helper = page.getByTestId('helper');
+	await expect(helper).toContainText('74 of 100 left');
+	const field = page.getByTestId('helper-field');
+	const send = helper.getByRole('button', { name: 'Send' });
+	await expect(send).toBeDisabled();
+	await field.fill('A villager who saves someone each night');
+	await send.tap();
+	// A failed ask keeps what was typed.
+	await expect(page.getByTestId('helper-problem')).toContainText('Try again in a minute');
+	await expect(field).toHaveValue('A villager who saves someone each night');
+	await send.tap();
+	const draft = page.getByTestId('helper-draft');
+	await expect(draft).toContainText('Guardian');
+	await expect(draft).toContainText('Protects');
+	await expect(draft).toContainText('Never the same player twice');
+	await expect(helper).toContainText('73 of 100 left');
+	// Nothing touches the form until it is used, and the sheet closes to show it.
+	await expect(draft.getByRole('button', { name: 'Undo' })).toBeDisabled();
+	await draft.getByRole('button', { name: 'Use this draft' }).tap();
+	await expect(helper).toBeHidden();
+	await expect(name).toHaveValue('Guardian');
+	await expect(page.getByTestId('character-ability')).toHaveValue(GUARDIAN.ability);
+
+	// What is in the form, changed by hand or not, is what the next ask is about.
+	await page.getByTestId('character-ability').fill('Changed by hand.');
+	await page.getByRole('button', { name: 'Helper' }).tap();
+	await expect(draft.getByRole('button', { name: 'Undo' })).toBeDisabled();
+	await field.fill('Call it Warden');
+	await send.tap();
+	await expect(draft).toHaveCount(2);
+	expect(asked.at(-1)).toMatchObject({
+		kind: 'character',
+		draft: { name: 'Guardian', ability: 'Changed by hand.' }
+	});
+	expect(asked.at(-1)!.turns.map((turn) => turn.by)).toEqual(['person', 'helper', 'person']);
+	await draft.nth(1).getByRole('button', { name: 'Use this draft' }).tap();
+	await expect(name).toHaveValue('Warden');
+	await page.getByRole('button', { name: 'Helper' }).tap();
+	await draft.nth(1).getByRole('button', { name: 'Undo' }).tap();
+	await page.keyboard.press('Escape');
+	await expect(name).toHaveValue('Guardian');
+	await expect(page.getByTestId('character-ability')).toHaveValue('Changed by hand.');
+	expect(given).not.toBe('Guardian');
+
+	// A laptop: a tab beside the form, in the Game designer.
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await fakeHelper(page, [{ reply: 'Here is your game.', draft: STATION, byHand: [] }]);
+	await page.goto('/build-mode');
+	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
+	await page.getByRole('tab', { name: 'Helper' }).tap();
+	await field.fill('Aliens on a space station');
+	await send.tap();
+	await expect(draft).toContainText('Station Nine');
+	const part = (title: string) => draft.locator('section').filter({ hasText: title });
+	await expect(part('The app runs')).toContainText('Each player gets a secret');
+	await expect(part('You run by hand')).toContainText('No vote the app counts');
+	await draft.getByRole('button', { name: 'Use this draft' }).tap();
+	await expect(draft.getByRole('button', { name: 'In the form' })).toBeDisabled();
+	await expect(page.getByRole('textbox', { name: /^Name\b/ }).first()).toHaveValue('Station Nine');
+	await page.getByRole('tab', { name: 'How it plays' }).tap();
+	await expect(page.getByRole('complementary')).toContainText('Crew Member');
+
+	// Without Pro it says what it is, and where Pro is.
+	await fakeHelper(page, [], false);
+	await page.goto('/build-character');
+	await page.getByRole('tab', { name: 'Helper' }).tap();
+	await expect(helper).toContainText('The Helper is part of Pro.');
+	await expect(helper.getByRole('link', { name: 'See the plans' })).toBeVisible();
+	await expect(field).toHaveCount(0);
+});

@@ -8,6 +8,14 @@ export const room = {
 	// Back to town (plan U2, Trevor's words): the Storyteller's call, and what a phone shows.
 	'room.callTown': 'Back to town',
 	'room.callTownHeard': 'Back to town',
+	// Read out by a screen reader on a player's phone, never shown (PlayerNews).
+	'room.news.died': '{who} died',
+	'room.news.died.you': 'You died',
+	'room.news.alive': '{who} is alive again',
+	'room.news.alive.you': 'You are alive again',
+	'room.news.timer': 'The timer started',
+	'room.news.timerTime': 'The timer started, {time} left',
+	'room.news.timeUp': 'Time is up',
 	'room.callTownConfirm': 'Back to town?',
 	'room.callTownWhat': 'Notify Players to return to their seats.',
 	'room.callTownFailed': 'Couldn’t reach the players’ devices.',
@@ -216,6 +224,8 @@ export const room = {
 	'room.signInPublic': 'This game is in Public games, so joining it needs an account.',
 	'room.adultPublic':
 		'This game is in Public games, which are for people {age} or over. Say so to join it.',
+	'room.suspendedPublic':
+		'This game is in Public games, which your account can’t join while it is suspended.',
 	'room.rulesToAccept': 'This game has rules to accept before you join.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',

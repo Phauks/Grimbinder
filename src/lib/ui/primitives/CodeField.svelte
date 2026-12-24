@@ -47,6 +47,8 @@
 		prefix?: string;
 		/** An emailed sign-in code: the phone may fill it in, and password managers too. */
 		oneTimeCode?: boolean;
+		/** Each box shows a dot in place of what was typed (Join game in Streamer mode). */
+		covered?: boolean;
 	}
 
 	let {
@@ -63,7 +65,8 @@
 		onenter,
 		oncomplete,
 		prefix,
-		oneTimeCode = false
+		oneTimeCode = false,
+		covered = false
 	}: Props = $props();
 
 	let focused = $state(false);
@@ -116,7 +119,7 @@
 				class:filled={i < value.length}
 				class:current={focused && i === current}
 				class:group-end={group !== undefined && (i + 1) % group === 0 && i + 1 < length}
-				>{value[i] ?? ''}</span
+				>{covered && value[i] ? '•' : (value[i] ?? '')}</span
 			>
 		{/each}
 	</span>
