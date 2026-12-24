@@ -451,7 +451,7 @@ async function tellNotified(): Promise<void> {
 		client.postMessage({ type: APP_NOTIFIED });
 }
 
-/** An invite, a game or a message; in Streamer mode, without who or what it is about. */
+/** An invite, a game, a message or a ruling; in Streamer mode, without who or what it is about. */
 async function showNews(title: string, options: NotificationOptions): Promise<void> {
 	const quiet = await streamerModeMarked(caches);
 	await sw.registration.showNotification(quiet ? BRAND.name : title, {
@@ -524,7 +524,7 @@ sw.addEventListener('push', (event) => {
 			someone: rulings['rulings.push.someone']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showNews(title, {
 				body,
 				// One per Storyteller: their next question replaces the last, which it closed.
 				tag: `ruling:${message.from ?? ''}`,
