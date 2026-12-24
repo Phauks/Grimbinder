@@ -11,8 +11,10 @@ import type { RoomState } from './room.ts';
  * open app keeps its build until the user taps Refresh, so the two can differ for hours.
  * Changes to these messages stay backward compatible (new optional fields only); when one
  * cannot, bump `ROOM_PROTOCOL` and raise `MIN_ROOM_PROTOCOL` so older apps are told to update.
+ * 3 (2026-12-23): the app has a waiting room's screen (room-waiting.ts); an older one is told to
+ * update only where it would have to wait.
  */
-export const ROOM_PROTOCOL = 2;
+export const ROOM_PROTOCOL = 3;
 /**
  * The oldest protocol the room still accepts. 2 (2026-10-22): the room stays open after End
  * game and says the game is over (`game-over`); an older app would show the game as running.

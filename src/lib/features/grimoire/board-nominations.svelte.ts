@@ -47,7 +47,7 @@ export class BoardNominations {
 			context,
 			(pair) => this.#setOff(pair),
 			() => {
-				const call = this.#call?.call;
+				const call = this.#call?.main;
 				return !!call?.on && call.voiceOn && partsApart(call.moderation.talk);
 			}
 		);

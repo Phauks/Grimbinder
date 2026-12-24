@@ -50,6 +50,7 @@ import {
 	type NominationVote
 } from './room-nomination-vote.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
+import type { RoomWaiting } from './room-waiting.ts';
 import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
 	keepNightInfo,
@@ -189,6 +190,8 @@ export interface RoomState {
 	party?: RoomParty;
 	/** The room before a game: where its people are and who its Storyteller is (room-lobby.ts). */
 	lobby?: RoomLobby;
+	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
+	waiting?: RoomWaiting;
 }
 
 /**
@@ -269,6 +272,7 @@ export {
 } from './room-party.ts';
 export * from './room-traveller-pick.ts';
 export * from './room-lobby.ts';
+export * from './room-waiting.ts';
 
 /**
  * A light shape check of a script from the Storyteller's device: the room only stores and
