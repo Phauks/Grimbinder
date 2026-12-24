@@ -387,6 +387,7 @@ test('New game and Join game are screens of their own', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
 	// Players only (plan M55) sits between them.
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+		'Coming up',
 		'As player',
 		'Players only',
 		'As Storyteller'

@@ -378,8 +378,9 @@
 			member && messages ? playersDialog.showChat(member.memberId) : playersDialog.showSeat(seatId)
 		);
 	}
-	/** A tap on a seat: its avatar opens the profile, its note and gavel their own asks. */
+	/** A tap on a seat: its parts open their own asks. A key puts the token in hand there. */
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {
+		if (gestures.dropOnSeat(seatId)) return;
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
 		else if (part === 'nominate') nominations.ask(seatId);
@@ -729,7 +730,7 @@
 		{chip}
 		disabled={seatArr.arranging}
 		lifted={remDrag.drag?.reminderId}
-		onShow={(id, kind) => (id ? rules?.show(id) : rules?.showAll(kind))}
+		onShow={(id, kind) => (id ? gestures.dropOnRule(id) || rules?.show(id) : rules?.showAll(kind))}
 		onShowAbility={(via) => rules?.showAbility(via)}
 		onHeldTap={(id) => holdReminder(id)}
 		onHeldDrag={watching ? undefined : (id, x, y, end) => remDrag.move(id, undefined, x, y, end)}

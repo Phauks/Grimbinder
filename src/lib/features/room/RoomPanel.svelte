@@ -173,6 +173,7 @@
 	.dot.live {
 		border-color: var(--good);
 		background: var(--good);
+		forced-color-adjust: none;
 	}
 	.status {
 		min-height: 1.4em;

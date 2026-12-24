@@ -37,6 +37,15 @@ export function count(
 	);
 }
 
+/** A deleted account's favourites go, and stop counting. */
+export function forgetFavourites(sql: SqlStorage, account: string): void {
+	const favourited = sql
+		.exec<{ item: string }>('SELECT item FROM favourite WHERE account = ?', account)
+		.toArray();
+	for (const { item } of favourited) count(sql, 'favourites', item, -1);
+	sql.exec('DELETE FROM favourite WHERE account = ?', account);
+}
+
 /** Says on each item what it gained in the last week, where it gained anything. */
 export function withLately(sql: SqlStorage, items: WorkshopItem[]): WorkshopItem[] {
 	const gained = new Map(

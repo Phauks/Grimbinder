@@ -3,7 +3,7 @@
  * newer version, each on Latest or kept at its version ("allow version locking, or just
  * setting to 'latest'"). Update all updates those on Latest.
  */
-import { newestFor, type WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { newestFor, type WorkshopItem, type WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { errorMessage } from '#lib/features/errors/app-error.ts';
 import { downloadItem, fetchItemPage } from './workshop-api.ts';
 import {
@@ -25,6 +25,20 @@ export interface UpdateRow {
 	newest: number;
 	/** The newest version's notes. */
 	notes: string;
+}
+
+/** Downloads an item into the Library, after what it needs that isn't there yet. */
+export async function addWithNeeds(
+	{ id, kind }: Pick<WorkshopItem, 'id' | 'kind'>,
+	version?: number
+): Promise<void> {
+	const page = await fetchItemPage(id);
+	for (const need of page?.needs ?? []) {
+		if (libraryVersion(need.id) === undefined) {
+			await addDownload(need.kind, await downloadItem(need.id));
+		}
+	}
+	await addDownload(kind, await downloadItem(id, version));
 }
 
 class Updates {
@@ -77,13 +91,7 @@ class Updates {
 		if (!row || this.busy.has(id)) return;
 		this.busy = new Set([...this.busy, id]);
 		try {
-			const page = await fetchItemPage(id);
-			for (const need of page?.needs ?? []) {
-				if (libraryVersion(need.id) === undefined) {
-					await addDownload(need.kind, await downloadItem(need.id));
-				}
-			}
-			await addDownload(row.kind, await downloadItem(id, row.newest));
+			await addWithNeeds(row, row.newest);
 			this.rows = this.rows.filter((r) => r.id !== id);
 		} finally {
 			this.busy = new Set([...this.busy].filter((b) => b !== id));

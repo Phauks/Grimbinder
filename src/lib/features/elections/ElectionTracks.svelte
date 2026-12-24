@@ -171,11 +171,13 @@
 	}
 	.slot[data-filled][data-side='good'] {
 		background: var(--good);
+		forced-color-adjust: none;
 		border-color: var(--good);
 		color: var(--on-good);
 	}
 	.slot[data-filled][data-side='evil'] {
 		background: var(--evil);
+		forced-color-adjust: none;
 		border-color: var(--evil);
 		color: var(--on-evil);
 	}
@@ -202,6 +204,7 @@
 	}
 	.pip[data-on] {
 		background: var(--evil);
+		forced-color-adjust: none;
 		border-color: var(--evil);
 	}
 	.warn {
