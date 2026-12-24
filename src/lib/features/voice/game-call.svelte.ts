@@ -66,6 +66,8 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);
+	/** Somebody's camera is coming here now. */
+	readonly showsCameras = $derived(!!this.call?.remote.some((media) => media.kind === 'video'));
 	/** The private talk this device is in, while the call is on. */
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined

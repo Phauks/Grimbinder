@@ -7,6 +7,7 @@
 	import RecordMark from './recording/RecordMark.svelte';
 	import type { CallFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
+	import { showPicture } from './show-picture.svelte.ts';
 
 	/**
 	 * One face in the call: their camera, or while it is off their own picture, or their initial
@@ -54,15 +55,6 @@
 		const video = event.currentTarget as HTMLVideoElement;
 		if (video.videoWidth && video.videoHeight) ratio = video.videoWidth / video.videoHeight;
 	}
-
-	function show(stream: MediaStream) {
-		return (video: HTMLVideoElement) => {
-			video.srcObject = stream;
-			return () => {
-				video.srcObject = null;
-			};
-		};
-	}
 </script>
 
 <span
@@ -83,7 +75,7 @@
 			class:mirror={face.mirrored}
 			onloadedmetadata={measure}
 			onresize={measure}
-			{@attach show(face.video)}
+			{@attach showPicture(face.video)}
 		></video>
 	{:else if face.picture}
 		<img src={face.picture} alt="" data-testid="call-face-picture" />

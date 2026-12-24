@@ -370,6 +370,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 		return this.#pc?.connectionState;
 	}
 
+	/** The browser's counts of this call's connection, while there is one. */
+	stats(): Promise<RTCStatsReport> | undefined {
+		return this.#pc?.getStats();
+	}
+
 	/**
 	 * Joins again with a new connection and session, sending the same microphone and camera (or
 	 * listening only): after a network change or sleep (call-keeper.svelte.ts). No new
@@ -466,7 +471,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const was = carried();
 		change();
 		const on = carried();
-		if (was === on || !this.local) return;
+		if (was === on || !(this.local || this.status === 'joining')) return;
 		if (!on && !this.muted[kind]) {
 			this.#offByRoom.push(kind);
 			this.mute(kind, true);
@@ -740,6 +745,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.status = 'in';
 					this.keeper.joined();
 					this.#picture.joined();
+					// Turned on while joining, too late to be opened with the microphone: opened now.
+					if (this.local && !this.muted.video && !this.local.getVideoTracks().length)
+						this.mute('video', false);
 					// After a rejoin: the face this phone showed big stays big, and unseen ones unsent.
 					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
 					this.unseen.joined();
