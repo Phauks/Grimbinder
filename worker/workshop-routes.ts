@@ -42,7 +42,7 @@ import {
 	sameOriginJson
 } from './account/routes.ts';
 import type { KeyScope } from '../src/lib/features/account/account-keys.ts';
-import { nameStub, userStub } from './account/objects.ts';
+import { isSuspended, nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
@@ -72,6 +72,19 @@ export type WorkshopRoutesEnv = FriendsEnv &
 	};
 
 const TOO_MANY = 'Too many tries. Wait a minute and try again.';
+
+/**
+ * The answer to a suspended account that posts here (Trevor, 2026-12-23): an item, a version, a
+ * review, an issue, a reply or an invitation. It still reads, takes its own things down and leaves.
+ */
+async function refuseSuspended(
+	env: WorkshopRoutesEnv,
+	account: string
+): Promise<Response | undefined> {
+	return (await isSuspended(env, account))
+		? fail(403, 'Your account is suspended, so you can’t post in the Workshop.')
+		: undefined;
+}
 
 /** Handles `/api/workshop` and below; undefined for any other path. */
 export async function handleWorkshop(
@@ -217,6 +230,8 @@ export async function handleWorkshop(
 				? requesterMay(auth, 'workshop.items:write') && auth.workshopItems === null
 				: requesterMay(auth, 'workshop.versions:write') && requesterMayItem(auth, item.id);
 		if (!mayPublish) return noAccess();
+		const refused = await refuseSuspended(env, accountId);
+		if (refused) return refused;
 		// What arrived is what the app checked and summed: nothing changed on the way.
 		if ((await workshopChecksum(item.file, item.tests)) !== item.checksum) {
 			return fail(400, 'This did not arrive whole. Try again.');
@@ -234,7 +249,15 @@ export async function handleWorkshop(
 	if (keyed && target && isItemChange(target.action) && method === 'POST') {
 		const editor = await getRequester(request, env, ITEM_CHANGE_SCOPES[target.action]);
 		if (!editor || !requesterMayItem(editor, target.id)) return noAccess();
-		return changeItem(request, store, target.id, target.action, editor.userId, async () => false);
+		return changeItem(
+			request,
+			env,
+			store,
+			target.id,
+			target.action,
+			editor.userId,
+			async () => false
+		);
 	}
 
 	// Favourites, reviews, people, taking down and hiding stay with a signed-in session, never a key.
@@ -259,6 +282,8 @@ export async function handleWorkshop(
 		const by: Named = { account: accountId, name: auth.user.username };
 		let invitee: Named | undefined;
 		if (change.action === 'invite') {
+			const refused = await refuseSuspended(env, accountId);
+			if (refused) return refused;
 			if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
 			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
 				return fail(429, TOO_MANY);
@@ -286,7 +311,7 @@ export async function handleWorkshop(
 	}
 
 	if (target && isItemChange(target.action) && method === 'POST') {
-		return changeItem(request, store, target.id, target.action, accountId, () =>
+		return changeItem(request, env, store, target.id, target.action, accountId, () =>
 			isAdmin(env, url, auth)
 		);
 	}
@@ -304,6 +329,8 @@ export async function handleWorkshop(
 		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
 		const review = readReview(await readBody(request));
 		if (!review) return fail(400, 'This review cannot be posted.');
+		const refused = await refuseSuspended(env, accountId);
+		if (refused) return refused;
 		const after = await store.review(accountId, auth.user.username, target.id, review, Date.now());
 		if (after === 'gone') return fail(404, 'This is no longer in the Workshop.');
 		if (after === 'yours') return fail(403, 'You cannot review your own item.');
@@ -355,6 +382,7 @@ const isItemChange = (action: string | undefined): action is ItemChange =>
 /** Releases a beta, or changes an item's sharing or AI statement, as `accountId`. */
 async function changeItem(
 	request: Request,
+	env: WorkshopRoutesEnv,
 	store: WorkshopApi,
 	id: string,
 	action: ItemChange,
@@ -364,12 +392,18 @@ async function changeItem(
 	if (action === 'share') {
 		const change = readShareChange(await readBody(request));
 		if (!change) return fail(400, 'Bad request.');
+		// Showing it to fewer people is no post.
+		const narrower = 'access' in change ? change.access === 'people' : change.code === 'off';
+		const refused = narrower ? undefined : await refuseSuspended(env, accountId);
+		if (refused) return refused;
 		const shared = await store.share(accountId, id, change);
 		return shared ? json(shared) : fail(404, 'This is no longer in the Workshop.');
 	}
 	if (action === 'release') {
 		const version = (await readBody(request))?.version;
 		if (!Number.isInteger(version)) return fail(400, 'Bad request.');
+		const refused = await refuseSuspended(env, accountId);
+		if (refused) return refused;
 		return (await store.release(accountId, id, version as number, Date.now()))
 			? json({ ok: true })
 			: fail(404, 'This version cannot be released.');
@@ -434,6 +468,8 @@ async function handleIssue(
 	if (n === undefined || action === 'reply') {
 		if (!user.username) return fail(409, 'Choose a username first.');
 		if (!(await allowed(env, env.SHARE_CREATES, userId))) return fail(429, TOO_MANY);
+		const refused = await refuseSuspended(env, userId);
+		if (refused) return refused;
 		if (n === undefined) {
 			const issue = readIssue(body);
 			if (!issue) return fail(400, 'This issue cannot be posted.');
