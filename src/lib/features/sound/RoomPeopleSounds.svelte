@@ -41,9 +41,7 @@
 	let voteBefore: NominationVote | undefined;
 	$effect(() => {
 		const vote = roomHost().nominationVote;
-		const { raised, counted, enough } = untrack(() =>
-			votesHeard(voteBefore, vote, (seatId) => (vote ? roomHost().votesOf(vote.gameId, seatId) : 1))
-		);
+		const { raised, counted, enough } = untrack(() => votesHeard(voteBefore, vote));
 		voteBefore = vote;
 		untrack(() => {
 			const own = raised.length > 0 && momentSound('youVote');

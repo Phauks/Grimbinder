@@ -27,6 +27,8 @@ export const CHARACTER_COVERAGE = {
 	special: 'special',
 	// Custom scripts only; official characters use the synced icons, shown in Icons.
 	image: 'icons',
+	// Custom scripts only: the colour that picture is shown in.
+	imageColour: 'icons',
 	// Custom scripts only; the official order is shown as steps in the night columns.
 	firstNight: 'firstNight',
 	otherNight: 'otherNight',

@@ -9,7 +9,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	allNeeds,
-	itemFacets,
 	KEPT_FILES,
 	MAX_ITEMS_PER_AUTHOR,
 	type WorkshopDownload,
@@ -66,11 +65,11 @@ import {
 	replyTo,
 	setIssueOpen
 } from './workshop-issues.ts';
-import { accessColumns, accessOf, type ItemRow, newId, toItem } from './workshop-item.ts';
+import { accessColumns, accessOf, type ItemRow, newId, toItem, toListed } from './workshop-item.ts';
 import {
 	betaCodeOf,
 	betasOf,
-	type Details,
+	detailsOf,
 	needsPrivate,
 	opened,
 	type Opened,
@@ -81,7 +80,11 @@ import {
 	stateAi
 } from './workshop-share.ts';
 import { fileKey, openTables } from './workshop-tables.ts';
-import type { AiPart, AiStatement } from '../src/lib/core/workshop/workshop-ai.ts';
+import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
+import {
+	type ItemLanguages,
+	withWords
+} from '../src/lib/core/workshop/languages/item-languages.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import {
 	answerAt,
@@ -144,7 +147,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			'SELECT * FROM item WHERE listed = 1 AND hidden = 0 ORDER BY downloads DESC, updated DESC LIMIT ?',
 			LIST_LIMIT
 		);
-		return withLately(this.sql, rows.toArray().map(toItem));
+		return withLately(this.sql, rows.toArray().map(toListed));
 	}
 
 	/** What `reader` may do with an item; undefined when it is gone or not theirs to open. */
@@ -254,12 +257,17 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (!found) return undefined;
 		const stored = await this.files.get(fileKey(id, found.version));
 		if (!stored) return undefined;
-		const { file, tests } = (await stored.json()) as { file: unknown; tests?: unknown };
+		const { file, tests, languages } = (await stored.json()) as {
+			file: unknown;
+			tests?: unknown;
+			languages?: ItemLanguages;
+		};
 		return {
 			id,
 			version: found.version,
 			file,
 			...(tests === undefined ? {} : { tests }),
+			...(languages ? { languages } : {}),
 			...(found.limited ? { limited: true as const } : {}),
 			checksum: found.checksum
 		};
@@ -313,22 +321,13 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const owner = row?.author ?? team?.account ?? author;
 		const ownerName =
 			owner === author ? authorName : (row?.author_name ?? team?.name ?? authorName);
-		const body = JSON.stringify(
-			item.tests === undefined ? { file: item.file } : { file: item.file, tests: item.tests }
-		);
+		const { file, tests, languages } = item;
+		// A part the item doesn't have is left out.
+		const body = JSON.stringify({ file, tests, languages: withWords(languages) });
 		if (bytesHeld(this.sql, owner) + body.length > room) {
 			return { ok: false, reason: 'no-room' };
 		}
-		const details: Details = [
-			item.name,
-			item.about,
-			item.game ?? null,
-			item.players ? JSON.stringify(item.players) : null,
-			JSON.stringify(item.tags),
-			JSON.stringify(item.needs),
-			JSON.stringify(itemFacets(item.kind, item.file)),
-			JSON.stringify({ parts: item.ai } satisfies AiStatement)
-		];
+		const details = detailsOf(item);
 
 		let id = item.id;
 		let version = 1;
@@ -339,8 +338,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			while (this.row(id));
 			this.sql.exec(
 				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets, ai,
-					author_name, listed, people_only, author, version, published, updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+					languages, author_name, listed, people_only, author, version, published, updated)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
 				id,
 				item.kind,
 				...details,

@@ -9,6 +9,7 @@
 		type SeatId
 	} from '#lib/core/model/index.ts';
 	import { heldAbilitiesOf } from '#lib/core/rules/abilities/gained-abilities.ts';
+	import { seatStats } from '#lib/core/model/player-stats.ts';
 	import { madAsOf } from '#lib/core/rules/abilities/mad-as.ts';
 	import { pretendTeam } from '#lib/core/rules/abilities/pretend.ts';
 	import { votesWithoutToken } from '#lib/core/rules/day/voting.ts';
@@ -32,6 +33,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SeatMarksSheet from '#lib/features/grimoire/seats/SeatMarksSheet.svelte';
 	import SeatIssuesSheet from '#lib/features/grimoire/seats/SeatIssuesSheet.svelte';
+	import StatsPopover from '#lib/features/grimoire/seats/StatsPopover.svelte';
 	import SeatToken from '#lib/features/grimoire/seats/SeatToken.svelte';
 	import RoomMapLayer from '#lib/features/board/RoomMapLayer.svelte';
 	import {
@@ -155,6 +157,8 @@
 	const issuesTitle = $derived(
 		issuesSeat ? (issuesSeat.playerName ?? t('common.seat', { number: (issuesOf ?? 0) + 1 })) : ''
 	);
+	/** The seat whose stats are being changed, opened by pressing them. */
+	let statsAt = $state.raw<{ seatId: SeatId; anchor: HTMLElement }>();
 	const truthsInPill = $derived(bigToken !== 'reminders');
 	/**
 	 * Each seat's reminders as stacks (board-stacks.ts): a run's tokens, and with "Stack
@@ -268,6 +272,7 @@
 				: undefined}
 			issues={issues[i]}
 			nominations={nominations(seat.seatId)}
+			stats={seatStats(game, seat)}
 			tokenFreeVotes={votesWithoutToken(game, seat.seatId, characters)}
 			heldAbilities={vanilla ? [] : held[i]}
 			trueCharacters={bigToken === 'believed' ? truths[i] : []}
@@ -294,6 +299,9 @@
 						: part === 'issues'
 							? (issuesOf = i)
 							: onSeat(seat.seatId, part))}
+			onStats={pick || watching || seatArr.arranging
+				? undefined
+				: (anchor) => (statsAt = { seatId: seat.seatId, anchor })}
 			onHold={seatArr.arranging || watching ? undefined : (on) => on && seatArr.held(seat.seatId)}
 			onGhostVote={() =>
 				!seatArr.arranging &&
@@ -434,6 +442,9 @@
 		onReminder={(reminderId) => onReminder(seat.seatId, reminderId)}
 	/>
 {/if}
+
+<!-- A player's stats, opened by pressing the numbers under their name (Trevor, 2026-12-24). -->
+<StatsPopover {grimoire} bind:at={statsAt} />
 
 <!-- What is wrong with a seat, opened by tapping its warning mark (Trevor, 2026-11-15). -->
 {#if issuesOf !== undefined && seats[issuesOf]}

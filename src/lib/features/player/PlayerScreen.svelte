@@ -6,7 +6,7 @@
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import type { PublicHistory } from '#lib/core/sync/public-history.ts';
 	import type { PublicRule, PublicSeat } from '#lib/core/sync/public-projection.ts';
-	import type { PlayerGrimTown } from './player-grim-town.ts';
+	import { finalGrimoireOf, type PlayerGrimTown } from './player-grim-town.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import PlayerGrim from './PlayerGrim.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
@@ -85,6 +85,11 @@
 	/** The Grimoire this player looks at for their night step, in place of their town (plan M161). */
 	const looking = $derived(game && !town ? joinedRoom.player : undefined);
 	const told = $derived(town?.history ? { seats: town.seats, history: town.history } : history);
+	/** The finished grimoire once the Storyteller shares it: History then tells the whole game. */
+	const final = $derived.by(() => {
+		const sent = game ? finalGrimoireOf(town, joinedRoom.player, undefined) : undefined;
+		return sent && !sent.live ? sent : undefined;
+	});
 	// Players' phones say the game's own words too.
 	useGameWords(() => rulesetOf(script));
 	useMadeFonts(() => madeFontsOf(script));
@@ -100,7 +105,7 @@
 		{ruleCharacters}
 		{grim}
 		{notes}
-		history={told ? historyView : undefined}
+		history={told || final ? historyView : undefined}
 		chat={call ? chatView : undefined}
 		{chatUnread}
 		{status}
@@ -141,4 +146,9 @@
 {/snippet}
 {#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
 {#snippet chatView()}<ChatHere />{/snippet}
-{#snippet historyView()}{#if told}<PlayerHistory {...told} />{/if}{/snippet}
+{#snippet historyView()}{#if final}{#await import('#lib/features/grimoire/SharedStory.svelte') then { default: SharedStory }}<SharedStory
+				grimoire={final.grimoire}
+				ended={final.ended}
+				town={townHistory}
+			/>{/await}{:else}{@render townHistory()}{/if}{/snippet}
+{#snippet townHistory()}{#if told}<PlayerHistory {...told} />{/if}{/snippet}
