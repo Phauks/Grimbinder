@@ -10,15 +10,13 @@
 	import type { SpokeHow } from '#lib/core/model/index.ts';
 	import NominationChooser from '#lib/features/grimoire/NominationChooser.svelte';
 	import { seatCharacterLine, seatName } from '#lib/features/game/seat-label.ts';
-	import type { Character, CharacterId } from '#lib/core/data/index.ts';
+	import type { CharacterId } from '#lib/core/data/index.ts';
 	import type { ReminderId, SeatId } from '#lib/core/model/index.ts';
 	import ShowToPlayer from '#lib/features/show/ShowToPlayer.svelte';
 	import { characterJinxes } from '#lib/features/game/game-jinxes.ts';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { abilityGivers } from '#lib/core/rules/abilities/gained-abilities.ts';
 	import { abilityState } from '#lib/core/rules/abilities/ability.ts';
-	import { borrowedAbilitiesOf } from '#lib/core/rules/abilities/borrowed-abilities.ts';
-	import { madAsOf } from '#lib/core/rules/abilities/mad-as.ts';
 	import {
 		mayNominate,
 		seatNominations,
@@ -27,9 +25,7 @@
 	import { deadVote, votesWithoutToken } from '#lib/core/rules/day/voting.ts';
 	import { type ImpairmentReason } from '#lib/core/data/parts/impairs.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import MarkedCharacterRows, {
-		type Relation
-	} from '#lib/features/characters/MarkedCharacterRows.svelte';
+	import MarkedCharacterRows from '#lib/features/characters/MarkedCharacterRows.svelte';
 	import CharacterDialog from '#lib/features/characters/CharacterDialog.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -46,6 +42,7 @@
 	import SeatNameField from './SeatNameField.svelte';
 	import SeatNameSuggestions from './SeatNameSuggestions.svelte';
 	import { SeatNameEdit } from './seat-name-edit.svelte.ts';
+	import { relatedCharacters } from './related-characters.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import { seatChanges } from '#lib/features/grimoire/history.ts';
 	import DeadBadge from '#lib/ui/seating/DeadBadge.svelte';
@@ -159,30 +156,7 @@
 
 	// ── What the rules say about this seat, in one line ──
 	const ability = $derived(seatId ? abilityState(game, seatId, characters) : undefined);
-	const really = $derived(
-		ability?.characterId && ability.characterId !== seat?.characterId
-			? characters.get(ability.characterId)
-			: undefined
-	);
-	/**
-	 * Who else this player is tied to, as character rows under their own, as day view shows
-	 * them (Trevor, 2026-11-06): who they really are, whom they are mad as, and the abilities
-	 * they have besides their own.
-	 */
-	const related = $derived.by(() => {
-		if (!seatId) return [];
-		const rows: { character: Character; relation: Relation; faded?: boolean }[] = [];
-		if (really) rows.push({ character: really, relation: 'is' });
-		for (const m of madAsOf(game, seatId, characters)) {
-			const mad = characters.get(m.characterId);
-			if (mad) rows.push({ character: mad, relation: 'mad' });
-		}
-		for (const b of borrowedAbilitiesOf(game, seatId, characters)) {
-			const held = characters.get(b.characterId);
-			if (held) rows.push({ character: held, relation: 'holds', faded: !b.works });
-		}
-		return rows;
-	});
+	const related = $derived(seatId ? relatedCharacters(game, seatId, characters, ability) : []);
 	const impairmentWords: Record<ImpairmentReason, string> = {
 		drunk: 'Drunk',
 		poisoned: 'Poisoned',
