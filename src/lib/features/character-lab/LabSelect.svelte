@@ -9,7 +9,7 @@
 	import { lab } from './lab-store.svelte.ts';
 	import type { LabSession } from './lab-session.svelte.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
+	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
 
 	/**
 	 * The Character Lab's core character, on the left above its row (plan M47, Trevor

@@ -4,7 +4,7 @@
 	import { MediaQuery, SvelteMap } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
+	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
 	import {
 		SHOWN_TAGS,
 		filterPublicGames,

@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import { boardGames } from '#lib/features/modes/game-names.ts';
+	import { boardGames } from '#lib/features/modes/board-games.ts';
 	import { gameOfItem, workshopGame } from '#lib/features/workshop/game-item.ts';
 	import type { AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import type { WorkshopTag } from '#lib/core/workshop/workshop.ts';

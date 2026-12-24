@@ -5,7 +5,7 @@
 		MAX_CONNECTOR_URL,
 		type ConnectorFile
 	} from '#lib/core/connectors/connector-file.ts';
-	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
+	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';

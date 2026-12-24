@@ -10,7 +10,8 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import CategoryCards from './CategoryCards.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { categoryName, kindIcon } from './workshop-text.ts';
+	import { categoryName } from './workshop-names.ts';
+	import { kindIcon } from './workshop-text.ts';
 
 	/** One game's kinds of Workshop items, or the kinds that fit any game (`ANY_GAME`). */
 	interface Props {

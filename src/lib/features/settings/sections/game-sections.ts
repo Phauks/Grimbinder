@@ -1,4 +1,4 @@
-import { boardGames } from '#lib/features/modes/game-names.ts';
+import { boardGames } from '#lib/features/modes/board-games.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { registerSettingsSections } from '../registry.ts';
 import GameSection from './GameSection.svelte';

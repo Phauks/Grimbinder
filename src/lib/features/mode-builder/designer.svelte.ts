@@ -22,7 +22,7 @@ import {
 	type StackedPick
 } from '#lib/core/modes/index.ts';
 import { readMadeFonts } from '#lib/core/data/fonts.ts';
-import { boardGames } from '#lib/features/modes/game-names.ts';
+import { boardGames } from '#lib/features/modes/board-games.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';

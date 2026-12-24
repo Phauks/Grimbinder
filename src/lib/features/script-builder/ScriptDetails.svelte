@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX } from '#lib/core/data/types.ts';
 	import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
-	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
+	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
 	import { scriptModes, STANDARD } from '#lib/core/modes/registry.ts';
 	import type { Character } from '#lib/core/data/types.ts';
 	import MadeFontsDialog from '#lib/features/fonts/MadeFontsDialog.svelte';

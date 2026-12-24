@@ -67,7 +67,8 @@
 		setFollowsBeta,
 		unsubscribe
 	} from './workshop-library.svelte.ts';
-	import { countLabel, gameName, kindIcon, playersText, typeName } from './workshop-text.ts';
+	import { gameName, typeName } from './workshop-names.ts';
+	import { countLabel, kindIcon, playersText } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own

@@ -16,7 +16,8 @@
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import { workshopGame } from '#lib/features/workshop/game-item.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
-	import { categoryName, kindIcon } from '#lib/features/workshop/workshop-text.ts';
+	import { categoryName } from '#lib/features/workshop/workshop-names.ts';
+	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';

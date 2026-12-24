@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { isSeatable } from '#lib/core/data/index.ts';
-	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
+	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
 	import { builderRuleset, gameCharacters } from '#lib/core/data/game-characters.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
