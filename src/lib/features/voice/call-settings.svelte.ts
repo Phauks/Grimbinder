@@ -4,6 +4,7 @@
  * is heard all the time or only while a key or button is held.
  */
 import type { GateSetting } from '#lib/core/sync/voice-gate.ts';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:call-settings:v1';
@@ -140,8 +141,20 @@ function parse(raw: unknown): CallSettings {
 	};
 }
 
+/** CSS pixels: a tablet held sideways, as the Features page shows the app on a computer. */
+const SAMPLE_CAPTIONS = 960;
+
 class CallSettingsState {
-	#current = $state<CallSettings>(readParsed(KEY, parse));
+	/**
+	 * The Features page's sample call is set up already, and shows captions where they leave room
+	 * for the rest; what is tried there never changes how this device joins a real one.
+	 */
+	readonly #sample = inSampleFrame();
+	#current = $state<CallSettings>(
+		this.#sample
+			? { ...DEFAULTS, ready: true, captions: innerWidth >= SAMPLE_CAPTIONS }
+			: readParsed(KEY, parse)
+	);
 
 	get current(): CallSettings {
 		return this.#current;
@@ -150,7 +163,7 @@ class CallSettingsState {
 	update(patch: Partial<CallSettings>): void {
 		this.#current = { ...this.#current, ...patch };
 		// Private browsing or full storage: it lasts until the page closes.
-		writeStored(KEY, this.#current);
+		if (!this.#sample) writeStored(KEY, this.#current);
 	}
 }
 

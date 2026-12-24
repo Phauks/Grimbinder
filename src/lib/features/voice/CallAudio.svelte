@@ -19,10 +19,13 @@
 	let { call }: Props = $props();
 	const voices = $derived(call.remote.filter((media) => media.kind === 'audio'));
 
-	const meter = new SpeakingMeter((ids) => {
-		call.speaking = ids;
-		slowWhileQuiet();
-	});
+	const meter = new SpeakingMeter(
+		(ids) => {
+			call.speaking = ids;
+			slowWhileQuiet();
+		},
+		() => call.stats()
+	);
 
 	// This device's own camera sends less while its owner isn't talking (own-picture.ts),
 	// unless they sign.
@@ -46,9 +49,11 @@
 	onDestroy(() => clearInterval(following));
 
 	$effect(() => {
-		const own =
-			call.local && !call.muted.audio ? [{ id: YOU, stream: call.voice.stream ?? call.local }] : [];
-		meter.watch([...voices.map((media) => ({ id: media.speaker, stream: media.stream })), ...own]);
+		const own = call.local && !call.muted.audio ? (call.voice.stream ?? call.local) : undefined;
+		meter.watch(
+			voices.map((media) => ({ id: media.speaker, stream: media.stream })),
+			own && { id: YOU, stream: own }
+		);
 	});
 	onDestroy(() => meter.stop());
 
