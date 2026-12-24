@@ -49,6 +49,15 @@ describe('OwnPicture', () => {
 		expect(next.sending()[0].maxBitrate).toBe(30_000);
 	});
 
+	it('brings a camera another screen slowed back to full', async () => {
+		const sender = camera();
+		await new OwnPicture().follow(sender, VOICE, 0);
+		const next = new OwnPicture();
+		next.talked(500);
+		await next.follow(sender, VOICE, 500);
+		expect(sender.sending()).toEqual([SMALL]);
+	});
+
 	it('tries again after the browser refuses a change', async () => {
 		const picture = new OwnPicture();
 		const sender = camera();

@@ -8,8 +8,11 @@ import CallSetupTest from './CallSetup.test-support.svelte';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
-// Another test's age may still be stored in this browser (CaptionsStrip); it is read on import.
-vi.hoisted(() => localStorage.removeItem('grim-games:age-said:v1'));
+// Another test's age or closed set-up may still be stored in this browser (CaptionsStrip); both are read on import.
+vi.hoisted(() => {
+	localStorage.removeItem('grim-games:age-said:v1');
+	localStorage.removeItem('grim-games:call-setup-closed:v1');
+});
 
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
 
@@ -28,6 +31,7 @@ function room() {
 	return {
 		sent,
 		socket,
+		receive,
 		/** The call is on; a spectator who only listens may send neither. */
 		start(cantSend: MediaKind[] = []) {
 			receive({ type: 'voice-ice', iceServers: [] });
@@ -52,7 +56,42 @@ describe('voice and video set-up', () => {
 		vi.spyOn(account, 'status', 'get').mockReturnValue('signed-out');
 	});
 
-	// First, while nobody has said an age on this device; the tests after it have.
+	// First, while nobody has said an age on this device; the tests after these two have.
+	it('stays closed in this room once closed unanswered, until it is opened', async () => {
+		callSettings.update({ ready: false });
+		const { sent, socket, start, receive } = room();
+		const screen = render(CallSetupTest, { socket, code: 'CLOSEDROOM' });
+		start();
+		const setup = screen.getByTestId('call-setup');
+		await expect.element(setup).toBeVisible();
+		await screen.getByRole('button', { name: 'Close' }).click();
+		await expect.element(setup).not.toBeInTheDocument();
+		// What the room says of the call all the time, and a choice made on this device.
+		receive({ type: 'voice-moderation', view: { heard: [] } });
+		callSettings.update({ view: 'beside' });
+		await screen.unmount();
+		// The next screen of the same room.
+		const next = room();
+		const after = render(CallSetupTest, { socket: next.socket, code: 'CLOSEDROOM' });
+		next.start();
+		await expect.element(after.getByTestId('call-camera')).toBeEnabled();
+		await new Promise((done) => setTimeout(done, 300));
+		await expect.element(after.getByTestId('call-setup')).not.toBeInTheDocument();
+		// Not in the call, so the microphone shows off, and pressing it is a way in.
+		const mic = after.getByTestId('call-mic');
+		await expect.element(mic).toHaveAccessibleName('Turn microphone on');
+		// This bare page has no layout, so the icons lie over each other.
+		(mic.element() as HTMLElement).click();
+		await expect.element(after.getByTestId('call-setup')).toBeVisible();
+		expect(joins([...sent, ...next.sent])).toBe(0);
+		await after.unmount();
+		// Another room asks for itself.
+		const other = room();
+		const there = render(CallSetupTest, { socket: other.socket, code: 'OTHERROOM' });
+		other.start();
+		await expect.element(there.getByTestId('call-setup')).toBeVisible();
+	});
+
 	it('asks someone with no account their age, and stays out of the call without it', async () => {
 		callSettings.update({ ready: true });
 		const { sent, socket, start } = room();
