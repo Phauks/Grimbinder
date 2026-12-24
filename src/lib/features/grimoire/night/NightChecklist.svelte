@@ -151,7 +151,7 @@
 							onCancel={onDrag && (() => onDrag(reminder, token.at, 0, 0, 'cancel'))}
 						/>{/if}</span
 				>
-				{#if list === 'text'}<p class="text">
+				{#if list === 'script'}<p class="text">
 						{#if step.reminder && step.character}<NightText
 								text={step.reminder}
 								character={step.character}
