@@ -38,8 +38,10 @@
 		const last = chat.lines.at(-1);
 		if (!last) return '';
 		const words = lineWords(last);
-		if (last.from === you) return `${t('voice.chat.you')}: ${words}`;
-		return chat.kind === 'private' ? words : `${speakerName({ names }, last.from)}: ${words}`;
+		if (last.from === (chat.call?.you ?? you)) return `${t('voice.chat.you')}: ${words}`;
+		return chat.kind === 'private'
+			? words
+			: `${speakerName(chat.call ?? { names }, last.from)}: ${words}`;
 	}
 </script>
 
@@ -67,7 +69,7 @@
 				>
 					<ChatFace
 						name={chat.title}
-						picture={chat.with ? pictures[chat.with] : undefined}
+						picture={chat.with ? (chat.call?.pictures ?? pictures)[chat.with] : undefined}
 						group={chat.kind !== 'private'}
 						icon={chatIcon(chat)}
 						profiles={chat.profiles}

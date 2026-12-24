@@ -33,6 +33,9 @@ describe('messages arriving at the same moment', () => {
 			}
 		});
 		await host.until(() => host.last('listing')?.listing, 'the listing');
+		// A listed game has a waiting room until its Storyteller turns it off.
+		host.send({ type: 'waiting-room', on: false });
+		await host.until(() => host.last('waiting')?.on === false, 'the waiting room off');
 		const people = await Promise.all(
 			[1, 2, 3, 4].map((n) => adult(`listed-player-${n}@example.com`))
 		);

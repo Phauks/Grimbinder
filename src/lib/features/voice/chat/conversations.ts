@@ -15,6 +15,8 @@ import type { VoiceCall } from '../voice-call.svelte.ts';
 
 /** The room chat's id in the list. */
 export const ROOM_CHAT = 'room';
+/** The waiting room's chat's id in the list (core/sync/room-waiting.ts). */
+export const WAITING_CHAT = 'waiting';
 /** The spectators' chat's id in the list. */
 export const SPECTATOR_CHAT = 'spectators';
 
@@ -50,6 +52,8 @@ export interface Conversation {
 	with?: string;
 	/** Account chats (features/messages): the people in it, for its face. */
 	profiles?: readonly (RowPerson | null)[];
+	/** The call it is in, where that isn't the one this device talks in (`ChatSource.beside`). */
+	call?: VoiceCall;
 	/** Why this device can't write in it, in place of "Chat is closed now". */
 	closed?: string;
 	/** A group chat's channels, as rows under it in the list; none for one with a single channel. */
@@ -114,6 +118,10 @@ export interface ChatSource {
 	names: Readonly<Record<string, string>>;
 	/** The room has no Storyteller of its own: a party game's, or the Room before any game. */
 	noStoryteller?: boolean;
+	/** It is the waiting room's call. */
+	waitingRoom?: boolean;
+	/** The Storyteller's other call, the waiting room's or the room's, whose chats show too. */
+	beside?: VoiceCall;
 	chat: readonly ChatLine[];
 	canChat: boolean;
 	spectatorChat: readonly ChatLine[];
@@ -144,6 +152,8 @@ function inCall(source: ChatSource): boolean {
 
 /** The room chat's title and who reads it, from where this device's words go. */
 function roomTitle(source: ChatSource): { title: string; subtitle: string } {
+	if (source.waitingRoom)
+		return { title: t('room.waiting.title'), subtitle: t('room.waiting.chatWho') };
 	if (inCall(source)) return { title: t('voice.chat.call'), subtitle: t('voice.chat.callWho') };
 	const here = source.view?.here ?? TOWN;
 	const talks = source.view?.talks;
@@ -182,21 +192,39 @@ function peopleOf(ids: readonly string[], lines: readonly ChatLine[], you?: stri
 	return [...new Set([...ids, ...lines.map((line) => line.from)])].filter((id) => id !== you);
 }
 
+const roomChatId = (source: ChatSource): string => (source.waitingRoom ? WAITING_CHAT : ROOM_CHAT);
+
 /**
  * Every chat this device has, in the list's order: the room chat, the spectators' chat, the
- * Storyteller, then players by name.
+ * Storyteller, then players by name. The Storyteller's other call's come in the same order: its
+ * room chat second, then its private ones last.
  */
 export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conversation[] {
+	const list = ownConversations(source, read);
+	const { beside } = source;
+	if (!beside) return list;
+	const others = ownConversations(beside, beside.chatRead).map((chat) => ({
+		...chat,
+		call: beside
+	}));
+	const first = list.filter((chat) => chat.kind === 'room');
+	const second = others.filter((chat) => chat.kind === 'room');
+	const rest = [...list, ...others].filter((chat) => chat.kind !== 'room');
+	return [...first, ...second, ...rest];
+}
+
+/** The chats of one call. */
+function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
 	const list: Conversation[] = [];
 	const { you } = source;
 	if (hasRoomChat(source.view) || source.chat.length) {
 		list.push({
-			id: ROOM_CHAT,
+			id: roomChatId(source),
 			kind: 'room',
 			...roomTitle(source),
 			lines: source.chat,
 			canSend: source.canChat,
-			unread: unreadIn(source.chat, you, read[ROOM_CHAT]),
+			unread: unreadIn(source.chat, you, read[roomChatId(source)]),
 			people: peopleOf(roomPeople(source), source.chat, you)
 		});
 	}

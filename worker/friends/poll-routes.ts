@@ -69,7 +69,7 @@ export async function handlePolls(
 		}
 		const posted = await group.postPoll(me, draft);
 		if (posted === 'full') {
-			return fail(409, 'This group has as many open polls as it can. Close one first.');
+			return fail(409, 'This group can’t have any more open polls. Close one first.');
 		}
 		done = posted;
 	} else if (path === GROUP_POLL_PICK_API) {

@@ -46,14 +46,15 @@ export function followHostCall(
 		() => {
 			const game = open()?.game.gameId;
 			return { game, phase: game ? host.playersPhase(game) : undefined };
-		}
+		},
+		() => host.waiting
 	);
 	/** The game file's own parts, which say how the call and the chats go. */
 	const ruleset = $derived(rulesetOf(open()?.game.script));
 	// The Storyteller chat goes one way or both as the game says, at a table or online (with
 	// voice, video or chat on); the room is told whenever that changes or it reconnects.
 	$effect(() => {
-		desk.twoWay = twoWay(ruleset.communication, !!gameCall.call?.view);
+		desk.twoWay = twoWay(ruleset.communication, !!gameCall.main?.view);
 		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
 	});
 	// The room's call talks as the game says (its communication part), and keeps a game's dead
@@ -62,7 +63,7 @@ export function followHostCall(
 	// (Room Settings, Trevor 2026-12-23), and over its mode's and special rules'. The room holds them with only chat on, and
 	// with no call service.
 	const callRules = $derived.by(() => {
-		const call = gameCall.call;
+		const call = gameCall.main;
 		if (!call || !(call.on || call.chatOn) || call.status === 'connecting') return '';
 		const game = open();
 		return JSON.stringify({
@@ -85,7 +86,7 @@ export function followHostCall(
 			silentSeats: string[];
 		};
 		untrack(() =>
-			gameCall.call?.control({
+			gameCall.main?.control({
 				type: 'voice-communication',
 				rules,
 				...(deadSpeak ? {} : { deadSpeak: false }),
@@ -100,7 +101,7 @@ export function followHostCall(
 	watchModeration(() => gameCall.call);
 	// A recording of the call (test builds) gets the game's timeline beside its voices.
 	keepRecordingTimeline(
-		() => gameCall.call,
+		() => gameCall.main,
 		() => open()?.session.log
 	);
 	return gameCall;
