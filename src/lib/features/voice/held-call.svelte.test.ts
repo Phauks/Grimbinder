@@ -92,6 +92,20 @@ describe('a call from one screen to the next', () => {
 		call.stop();
 	});
 
+	it('is another call once someone waiting is let in', async () => {
+		const { socket, sent } = room();
+		const waiting = holdCall(socket, 'player', 'ABCD', undefined, true);
+		const mic = await joined(waiting);
+		letGoOfCall(waiting);
+		const inside = holdCall(socket, 'player', 'ABCD');
+		// Nothing of the waiting room goes with them: not its chat, nor a microphone left on.
+		expect(inside).not.toBe(waiting);
+		expect(inside.waitingRoom).toBe(false);
+		expect(mic.readyState).toBe('ended');
+		expect(sent.at(-1)).toBe('voice-leave');
+		inside.stop();
+	});
+
 	it('is another call as the Storyteller than as a player', () => {
 		const { socket } = room();
 		const player = holdCall(socket, 'player', 'ABCD');

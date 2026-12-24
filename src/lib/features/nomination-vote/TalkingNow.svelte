@@ -14,7 +14,7 @@
 		seats: readonly { seatId: SeatId; name: string }[];
 	}
 	let { seats }: Props = $props();
-	const call = $derived(gameCallOf()?.call);
+	const call = $derived(gameCallOf()?.main);
 	const talking = $derived(call?.on && call.voiceOn ? call.moderation.talking : undefined);
 	const players = $derived(
 		talking?.seats.flatMap((id) => seats.find((s) => s.seatId === id) ?? []) ?? []
