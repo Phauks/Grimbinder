@@ -95,16 +95,19 @@ export function findMatch(
 /**
  * Which scripts another device took out of the profile (Library sync, 2026-10-19): `seen` is
  * each profile script's id and content key as this device last saw them, `now` the profile's
- * scripts now. Returns the content keys whose script is gone, and what to remember next.
+ * scripts now. Returns the content keys whose script is gone, and what to remember next: only
+ * scripts the account has saved (`rev` over 0). One still waiting to be sent can be lost with the
+ * page or refused, which must never look like another device taking it out.
  */
 export function removedElsewhere(
 	seen: Readonly<Record<string, string>>,
-	now: readonly { id: string; key: string }[]
+	now: readonly { id: string; key: string; rev: number }[]
 ): { gone: string[]; next: Record<string, string> } {
-	const next = Object.fromEntries(now.map(({ id, key }) => [id, key]));
+	const next = Object.fromEntries(now.filter(({ rev }) => rev > 0).map(({ id, key }) => [id, key]));
+	const ids = new Set(now.map(({ id }) => id));
 	const kept = new Set(now.map(({ key }) => key));
 	const gone = Object.entries(seen)
-		.filter(([id, key]) => !(id in next) && !kept.has(key))
+		.filter(([id, key]) => !ids.has(id) && !kept.has(key))
 		.map(([, key]) => key);
 	return { gone: [...new Set(gone)], next };
 }
