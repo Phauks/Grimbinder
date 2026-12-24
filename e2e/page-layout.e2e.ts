@@ -45,16 +45,18 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 	page
 }, testInfo) => {
 	test.slow();
-	// An admin's pages too, which send anyone signed out to the sign-in page.
-	await signIn(page, listedAdmin(testInfo, 18));
+
 	const pages: [string, string][] = [
 		['/library', 'Library'],
 		['/build-script', 'Script builder'],
 		['/build-character', 'Character builder'],
 		['/build-mode', 'Game designer'],
 		['/scripts', 'Search'],
+		['/test-room', 'Test room']
+	];
+	// These send anyone signed out to the sign-in page.
+	const adminPages: [string, string][] = [
 		['/reports', 'Reports'],
-		['/test-room', 'Test room'],
 		['/accounts', 'Accounts'],
 		['/server', 'Server'],
 		['/live-games', 'Live games'],
@@ -62,7 +64,8 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 	];
 	await page.goto('/about');
 	const band = (await page.getByRole('main').locator('.head-band').boundingBox())!.height;
-	for (const [path, title] of pages) {
+	for (const [path, title] of [...pages, ...adminPages]) {
+		if (path === adminPages[0][0]) await signIn(page, listedAdmin(testInfo, 18));
 		await page.goto(path);
 		const heading = page.getByRole('heading', { level: 1, name: title });
 		await expect(heading).toBeVisible();
@@ -79,14 +82,21 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 			.getByRole('button', { name: 'More actions' })
 			.count();
 		expect(count - more, `${path}: icon buttons before ⋯`).toBeLessThanOrEqual(3);
-		const row = (await heading.boundingBox())!;
-		for (let i = 0; i < count; i++) {
-			const button = actions.nth(i);
-			expect((await button.innerText()).trim(), `${path}: an icon, not words`).toBe('');
-			const box = (await button.boundingBox())!;
-			const middle = box.y + box.height / 2;
-			expect(middle, `${path}: on the title's row`).toBeGreaterThan(row.y);
-			expect(middle, `${path}: on the title's row`).toBeLessThan(row.y + row.height);
+		// Measured at once, as the Test room scrolls while its frames load.
+		const [row, ...buttons] = await main.evaluate((el) => {
+			const shown = [...el.querySelectorAll('[data-testid="page-actions"] button')].filter((b) =>
+				b.checkVisibility()
+			);
+			return [el.querySelector('h1')!, ...shown].map((item) => {
+				const { top, bottom } = item.getBoundingClientRect();
+				return { top, bottom, words: (item as HTMLElement).innerText.trim() };
+			});
+		});
+		for (const { top, bottom, words } of buttons) {
+			expect(words, `${path}: an icon, not words`).toBe('');
+			const middle = (top + bottom) / 2;
+			expect(middle, `${path}: on the title's row`).toBeGreaterThan(row.top);
+			expect(middle, `${path}: on the title's row`).toBeLessThan(row.bottom);
 		}
 	}
 });

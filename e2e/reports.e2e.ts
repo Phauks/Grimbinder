@@ -350,6 +350,8 @@ test('the Library script popup has Submit feedback, and the player view reports 
 	await expect(page.getByRole('main').getByRole('button', { name: 'Submit feedback' })).toHaveCount(
 		0
 	);
+	// The form takes the script as it opens.
+	await expect(page.getByRole('main')).toContainText('Storm Front');
 	await openFeedback(page);
 	await form.getByRole('button', { name: 'Metadata' }).tap();
 	await expect(form.getByTestId('report-script')).toHaveText('Storm Front');
