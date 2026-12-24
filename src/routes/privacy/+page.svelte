@@ -93,6 +93,12 @@
 				For each script you shared with a code, a random key kept for deleting it (localStorage).
 			</li>
 			<li>
+				Up to 200 finished games you joined as a player: who won and your character, which also go
+				to your account if you sign in (localStorage), and the game's history with the players'
+				names, and its grimoire if the Storyteller shared it, which stay on this device (IndexedDB).
+				You can delete each one in <a href={resolve('/history')}>History</a>.
+			</li>
+			<li>
 				For a live room, its code, your device's key for it and the name you joined with
 				(localStorage).
 			</li>
