@@ -1,5 +1,6 @@
 /** Everything an account keeps but its documents and files, for "Download my data". */
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
+import type { TrialYes } from '../../../src/lib/core/payments/trials.ts';
 import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
 import type { AccountKey } from '../../../src/lib/features/account/account-keys.ts';
 import type {
@@ -15,6 +16,7 @@ export interface AccountKept {
 	privacy: { version: string; acceptedAt: number } | undefined;
 	sessions: Omit<DeviceSession, 'current'>[];
 	subscriptions: KeptSubscription[];
+	trialAgreed: TrialYes | undefined;
 	gifts: { given: KeptGift[]; received: ReturnType<typeof giftsReceived> };
 	adultConfirmedAt: number | undefined;
 	apiKeys: AccountKey[];

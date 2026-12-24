@@ -66,7 +66,7 @@ export interface EmailEnv {
 }
 
 /** An email in the app's look, with its plain text version (email-design.ts). */
-function designed(to: string, content: EmailContent): Email {
+export function designed(to: string, content: EmailContent): Email {
 	return { to, subject: content.subject, text: emailText(content), html: emailHtml(content) };
 }
 

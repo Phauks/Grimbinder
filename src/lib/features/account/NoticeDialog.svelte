@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { BRAND } from '#lib/core/brand.ts';
 	import { REPORTS_TO_HIDE } from '#lib/core/forum/forum.ts';
 	import { FILE_ROOM } from '#lib/core/payments/plans.ts';
@@ -7,6 +9,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { money } from '#lib/features/plans/payments-client.ts';
 	import { giftLength } from '#lib/features/plans/plan-names.ts';
 	import { account } from './account.svelte.ts';
 	import { accountApi } from './account-api.ts';
@@ -39,6 +42,9 @@
 			return t(notice.acted ? 'account.notice.reportActed' : 'account.notice.reportNothing');
 		}
 		if ('hidden' in notice) return t('account.notice.hidden');
+		if ('trial' in notice) {
+			return t(notice.trial === 'ends' ? 'account.notice.trialEnds' : 'account.notice.trialUsed');
+		}
 		const { action, group, from } = notice;
 		if (from !== undefined && (action === 'give-pro' || action === 'take-pro'))
 			return t(`account.notice.${action}Gift`, { name: from || t('plans.gifts.friend') });
@@ -73,6 +79,15 @@
 				</p>
 			{:else if 'hidden' in notice}
 				<p>{t('account.notice.hiddenText', { count: REPORTS_TO_HIDE })}</p>
+			{:else if 'trial' in notice}
+				<p>
+					{notice.trial === 'ends'
+						? t('account.notice.trialEndsText', {
+								date: intl.date(notice.until),
+								price: money(notice.amount, notice.currency)
+							})
+						: t('account.notice.trialUsedText')}
+				</p>
 			{:else}
 				<p>
 					{#if notice.action === 'suspend'}<strong>{untilWords(notice.until ?? null)}</strong>{/if}
@@ -114,9 +129,19 @@
 		</div>
 	{/if}
 	{#snippet actions()}
-		<Button variant="quiet" icon="reply" href={`mailto:${BRAND.supportEmail}`}>
-			{t('account.notice.again')}
-		</Button>
+		{#if notice && 'trial' in notice}
+			<Button
+				variant="quiet"
+				onclick={() => {
+					setOpen(false);
+					void goto(resolve('/account'));
+				}}>{t('plans.trial.seePlan')}</Button
+			>
+		{:else}
+			<Button variant="quiet" icon="reply" href={`mailto:${BRAND.supportEmail}`}>
+				{t('account.notice.again')}
+			</Button>
+		{/if}
 		<Button icon="check" onclick={() => setOpen(false)}>{t('account.notice.ok')}</Button>
 	{/snippet}
 </Dialog>

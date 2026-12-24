@@ -20,6 +20,7 @@ import {
 import type { AccountKey, KeyRequest } from '../../../src/lib/features/account/account-keys.ts';
 import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
+import type { TrialYes } from '../../../src/lib/core/payments/trials.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
@@ -55,7 +56,7 @@ import {
 import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
-import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
+import * as subscriptions from './subscriptions.ts';
 import { adultSince, USER_TABLES } from './user-tables.ts';
 import * as votes from './votes.ts';
 import {
@@ -113,7 +114,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				GIFT_TABLES
 			].join(';')
 		);
-		createSubscriptions(this.sql);
+		subscriptions.createSubscriptions(this.sql);
 		this.files.createTable();
 		this.sql.exec(SECOND_STEP_TABLES);
 	}
@@ -676,6 +677,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			privacy: this.privacy(),
 			sessions: storedSessions(await this.sessions('')),
 			subscriptions: await this.subscriptions(),
+			trialAgreed: subscriptions.readTrialYes(this.sql),
 			gifts: { given: giftsGiven(this.sql), received: giftsReceived(this.sql) },
 			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
@@ -687,13 +689,17 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** The account's paid subscriptions (core/payments/subscriptions.ts `SubscriptionStore`). */
 	async subscriptions(): Promise<KeptSubscription[]> {
-		return readSubscriptions(this.sql);
+		return subscriptions.readSubscriptions(this.sql);
 	}
 
 	async keepSubscription(subscription: KeptSubscription, askedAt: number): Promise<boolean> {
 		if (!this.user()) return false;
-		writeSubscription(this.sql, subscription, askedAt);
+		subscriptions.writeSubscription(this.sql, subscription, askedAt);
 		return true;
+	}
+
+	async trialAgreed(yes: TrialYes): Promise<void> {
+		if (this.user()) subscriptions.keepTrialYes(this.sql, yes);
 	}
 
 	/** Pro a friend bought it, or it bought a friend (gifts.ts); false when it doesn't exist. */

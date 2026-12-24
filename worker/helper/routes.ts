@@ -12,12 +12,12 @@ import {
 } from '../../src/lib/core/helper/helper.ts';
 import { askHelper, readAsk } from '../../src/lib/core/helper/ask-helper.ts';
 import { builderRuleset } from '../../src/lib/core/data/game-characters.ts';
-import { HELPER_ASKS, PLANS_OPEN } from '../../src/lib/core/payments/plans.ts';
+import { HELPER_ASKS, PLANS_OPEN, TRIAL_HELPER_ASKS } from '../../src/lib/core/payments/plans.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { noStore } from '../http.ts';
-import { hasPlan, type PaymentEnv } from '../payments/providers.ts';
+import { planOf, type PaymentEnv } from '../payments/providers.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
 import { helperModel, type HelperModelEnv } from './adapters/index.ts';
 
@@ -51,8 +51,10 @@ export async function handleHelper(
 
 	const account = userStub(env, auth.userId);
 	const month = helperMonth(Date.now());
-	const pro = admin || (await hasPlan(env, url, account));
-	const left = async () => Math.max(0, HELPER_ASKS - (await account.helperAsked(month)));
+	const plan = admin ? 'pro' : await planOf(env, url, account);
+	const pro = plan !== 'free';
+	const most = plan === 'trial' ? TRIAL_HELPER_ASKS : HELPER_ASKS;
+	const left = async () => Math.max(0, most - (await account.helperAsked(month)));
 
 	if (request.method === 'GET') return answer({ allowed: pro, left: await left() });
 	if (request.method !== 'POST') return refuse('Method not allowed', 405);
@@ -66,8 +68,13 @@ export async function handleHelper(
 	const game = builderRuleset(ask.game);
 	const model = helperModel(env, ask.kind === 'game' ? 'game' : game.id);
 	if (!model) return refuse(NOT_ANSWERING, 503);
-	if (!(await account.takeHelperAsk(month, HELPER_ASKS)))
-		return refuse('You’ve used all your Helper requests this month.', 429);
+	if (!(await account.takeHelperAsk(month, most)))
+		return refuse(
+			plan === 'trial'
+				? 'You’ve used all the Helper requests in your free trial.'
+				: 'You’ve used all your Helper requests this month.',
+			429
+		);
 	try {
 		const said = await askHelper(model, ask, game);
 		if (said) return answer({ allowed: true, left: await left(), answer: said });

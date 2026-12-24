@@ -22,6 +22,7 @@ import type { ReportRule } from '../src/lib/features/reports/report-rules.ts';
 import { normaliseEmail } from '../src/lib/features/account/account-protocol.ts';
 import { readFile, writeFile } from './copies/files.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
+import * as trials from './payments/trial-records.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 
 export interface ReportBoxEnv {
@@ -149,6 +150,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		`);
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
+		this.sql.exec(trials.TRIAL_RECORD_TABLES);
 		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
 		// before it, and those sent signed out, have none.
 		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(reports)').toArray();
@@ -271,6 +273,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	 * Reports about the account stay too, and no longer say which account it was.
 	 */
 	async forget(userId: string): Promise<void> {
+		trials.endTrial(this.sql, userId);
 		this.sql.exec(
 			`DELETE FROM reports WHERE user_id = ?
 			 AND (kind NOT IN ('workshop', 'removal') OR status IN ('done', 'declined'))`,
@@ -462,6 +465,34 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			.exec<{ code: string }>('SELECT code FROM licensed_group')
 			.toArray()
 			.map(({ code }) => code);
+	}
+
+	/** Whether the email address behind `mail` had a free trial, and how many started since. */
+	async trialsOf(mail: string, since: number): Promise<{ used: boolean; started: number }> {
+		return {
+			used: trials.hadTrial(this.sql, mail),
+			started: trials.trialsSince(this.sql, since)
+		};
+	}
+
+	async startTrial(trial: trials.NewTrial): Promise<'started' | 'known' | 'used'> {
+		return trials.startTrial(this.sql, trial);
+	}
+
+	async markTrialEmail(account: string, email: trials.TrialEmail, sent: boolean): Promise<boolean> {
+		return trials.markTrialEmail(this.sql, account, email, sent);
+	}
+
+	async runningTrials(): Promise<trials.RunningTrial[]> {
+		return trials.runningTrials(this.sql);
+	}
+
+	async endTrial(account: string): Promise<void> {
+		trials.endTrial(this.sql, account);
+	}
+
+	async dropTrialRecords(now: number): Promise<void> {
+		trials.dropTrialRecords(this.sql, now);
 	}
 
 	async addLog(line: StoredLogLine): Promise<void> {

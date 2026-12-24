@@ -4,7 +4,8 @@
  * year after they closed, what admins did after a year, the admins' game history after two
  * years, forum posts two years after their last reply, ratings of a Storyteller after two years,
  * and accounts nobody used for two years, after an email. An account with items in the Workshop
- * stays, because other people use them, and so does one that is paid for.
+ * stays, because other people use them, and so does one that is paid for. It also reminds people
+ * whose free trial is about to be paid for (payments/trials.ts).
  */
 import { SITE_URL } from '../src/lib/core/brand.ts';
 import { sweptTonight, unusedStep } from '../src/lib/features/account/unused-accounts.ts';
@@ -17,6 +18,7 @@ import { forum } from './forum/api.ts';
 import { friendGroup } from './friends/groups.ts';
 import { gameLedger } from './game-ledger.ts';
 import { paymentProviders } from './payments/providers.ts';
+import { followTrials } from './payments/trials.ts';
 import { reportBox } from './report-box.ts';
 import { workshop } from './workshop-api.ts';
 
@@ -29,6 +31,7 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		['game history', gameLedger(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['forum', forum(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['group licenses', endGroupLicenses(env, now)],
+		['trials', followTrials(env, now)],
 		['accounts', endUnusedAccounts(env, now)]
 	];
 	const done = await Promise.allSettled(jobs.map(([, job]) => job));
