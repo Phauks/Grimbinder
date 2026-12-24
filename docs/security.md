@@ -4,9 +4,9 @@ What the server does to keep accounts safe, for whoever changes it. The numbers 
 
 ## Signing in
 
-- **By code or link.** Signing in emails a 6-digit code and a link, good for 10 minutes and once. An address gets at most 5 codes an hour.
+- **By code or link.** Signing in emails a 6-digit code and a link, good for 10 minutes and once. A new address gets a code alone. An address gets at most 5 codes an hour.
 - **Wrong codes.** 5 wrong ones end a code. After 10 in a day no code works for that address until the day is over; the emailed link still does, so nobody is locked out by someone else's guesses.
-- **By password**, for whoever sets one. It has 10 to 200 characters, any characters, with no rule about which. One that leaked from another site is refused, and so is one made of little more than the app's name, the email address or the username (`worker/account/password-check.ts`). After 10 wrong ones in an hour only a code or link works.
+- **By password**, which a new account must pick (accounts from before Dec 2026 may have none). It is checked before the code is sent but never kept with it: the code's own request brings it, so nobody can pick the password of an account someone else's address makes. It has 10 to 200 characters, any characters, with no rule about which. One that leaked from another site is refused, and so is one made of little more than the app's name, the email address or the username (`worker/account/password-check.ts`). After 10 wrong ones in an hour only a code or link works.
 - **Per device limits.** Asking for codes and trying passwords are also limited by network address (`ratelimits` in `wrangler.jsonc`).
 - Sign-in says whether an address has an account, so that it can show the right next step. Those lookups share the limit on asking for codes.
 

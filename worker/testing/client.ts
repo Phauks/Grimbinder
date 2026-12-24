@@ -32,6 +32,9 @@ export const SITE = 'http://localhost';
 /** The admin in `ADMIN_EMAILS` (vitest-project.ts). */
 export const ADMIN_EMAIL = 'admin@example.com';
 
+/** What `signIn` gives a new account; an account already there keeps its own. */
+export const FIRST_PASSWORD = 'first one, long enough';
+
 let devices = 0;
 
 /** One browser: its cookies, and an address of its own so rate limits don't mix between tests. */
@@ -90,6 +93,7 @@ export class Device {
 			email,
 			code,
 			acceptPrivacy: PRIVACY_VERSION,
+			password: FIRST_PASSWORD,
 			...extra
 		});
 		expect(answer.status).toBe(200);

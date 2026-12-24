@@ -58,7 +58,7 @@ import {
 } from '../../src/lib/features/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
 import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
-import { emailSender, signInEmail, type EmailEnv } from './email.ts';
+import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
 import type { AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
@@ -115,6 +115,8 @@ const WRONG_PASSWORD = 'That email and password do not match. Check them, or sig
 const USERNAME_RULE = `A username is ${USERNAME_MIN} to ${USERNAME_MAX} letters A-Z, digits, dots, dashes or underscores.`;
 const USERNAME_TAKEN = 'That username is taken.';
 const PASSWORD_RULE = `A password is ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`;
+/** For an app from before sign-up asked for one: a refreshed one has the field. */
+const PASSWORD_NEEDED = 'A new account needs a password. Refresh the app if it does not ask for one.';
 
 /** Why this password can't be set, for the person typing it; undefined when it can. */
 async function passwordProblem(
@@ -500,20 +502,33 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	if (username && !(await nameStub(env, usernameKey(username)).isFree())) {
 		return fail(409, USERNAME_TAKEN);
 	}
-	const result = await emailStub(env, email).start(Date.now(), username);
+	// Checked here so it can still be changed, and not kept: the code brings it again. Kept with
+	// the code, whoever asked for one for somebody else's address would have picked its password.
+	if (username) {
+		if (body?.password === undefined) return fail(400, PASSWORD_NEEDED);
+		const password = checkPassword(body.password);
+		if (!password) return fail(400, PASSWORD_RULE);
+		const problem = await passwordProblem(env, password, email, username);
+		if (problem) return fail(400, problem);
+	}
+	const address = emailStub(env, email);
+	const known = (await address.ownerId()) !== undefined;
+	const result = await address.start(Date.now(), username);
 	if (!result.ok) {
 		return fail(429, 'Too many codes for this address. Wait an hour and try again.');
 	}
 	const link = `${url.origin}/account${signInHash(email, result.token)}`;
 	try {
-		await sender.send(signInEmail(email, result.code, link));
+		await sender.send(
+			known ? signInEmail(email, result.code, link) : signUpEmail(email, result.code)
+		);
 	} catch (e) {
 		console.error('Sign-in email failed', e);
 		return fail(502, 'The sign-in email could not be sent. Try again later.');
 	}
 	const response: StartResponse =
 		sender.delivery === 'preview'
-			? { delivery: 'preview', preview: { code: result.code, link } }
+			? { delivery: 'preview', preview: { code: result.code, ...(known && { link }) } }
 			: { delivery: sender.delivery };
 	return json(response);
 }
@@ -558,18 +573,22 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 		email,
 		code ? { code } : { token: token! },
 		now,
-		acceptedPrivacy(body)
+		acceptedPrivacy(body),
+		password !== undefined
 	);
 	if (!result.ok && result.reason === 'privacy') return privacyRequired(result.creating);
+	if (!result.ok && result.reason === 'password') return fail(400, PASSWORD_NEEDED);
 	if (!result.ok) {
 		logSecurity('sign-in-refused', { by: code ? 'code' : 'link', reason: result.reason });
-		return codeRefused(result.reason, 'Open the link in the email, or use your password.');
+		return codeRefused(
+			result.reason,
+			// Only signing up brings a password, and its email has no link.
+			password ? 'Try again tomorrow.' : 'Open the link in the email, or use your password.'
+		);
 	}
-	if (password) {
-		const user = userStub(env, result.userId);
-		await user.setPasswordHash(await hashPassword(password), now);
-		// A new password ends sessions elsewhere, as when it is changed in Account settings.
-		if (!result.created) await user.endAllSessions();
+	// Only a new account's: one already there changes its password in Account settings.
+	if (password && result.created) {
+		await userStub(env, result.userId).setPasswordHash(await hashPassword(password), now);
 	}
 	// Someone else may have taken it since the code was sent: the account starts without one.
 	if (result.created && result.username) {

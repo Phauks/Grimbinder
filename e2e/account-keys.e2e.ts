@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
+import { NEW_PASSWORD } from './sign-in.ts';
 
 // Account keys (account-keys.ts): made by a signed-in session, then used with no cookie at all,
 // as an app, a script or an AI agent would. Checked through the API: what a key may reach.
@@ -18,7 +19,7 @@ async function signUp(request: APIRequestContext, origin: string): Promise<void>
 	expect(code).toMatch(/^\d{6}$/);
 	const verify = await request.post('/api/auth/verify', {
 		headers,
-		data: { email, code, acceptPrivacy: PRIVACY_VERSION }
+		data: { email, code, password: NEW_PASSWORD, acceptPrivacy: PRIVACY_VERSION }
 	});
 	expect(verify.ok()).toBe(true);
 }

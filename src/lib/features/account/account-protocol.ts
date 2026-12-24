@@ -251,14 +251,15 @@ export interface LookupResponse {
 
 export interface StartResponse {
 	delivery: EmailDelivery;
-	preview?: { code: string; link: string };
+	/** `link` only for an address with an account: a new one is made by its code alone. */
+	preview?: { code: string; link?: string };
 }
 
 /**
  * `POST /api/auth/verify` body: the typed code, or the token from a sign-in link. A
- * `password` sent with it becomes the account's (signing up, or replacing a forgotten one):
- * only whoever holds the code can set it. `remember` false makes a session that ends with
- * the browser.
+ * new account needs a `password` too (Trevor, 2026-12-23: "so password is always available
+ * for login"); an account already there keeps its own. `remember` false makes a session that
+ * ends with the browser.
  */
 export type VerifyRequest = ({ code: string } | { token: string }) & {
 	email: string;

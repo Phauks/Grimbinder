@@ -11,7 +11,7 @@ import {
 	type SessionInfo,
 	type SignOutRequest
 } from '../../src/lib/features/account/account-protocol.ts';
-import { ADMIN_EMAIL, Device, goPro, signedIn } from '../testing/client.ts';
+import { ADMIN_EMAIL, Device, FIRST_PASSWORD, goPro, signedIn } from '../testing/client.ts';
 
 /** Moves the server's clock on; stored times and ages follow it. */
 function later(ms: number): void {
@@ -104,7 +104,7 @@ describe('several accounts on one device', () => {
 		const emails = Array.from({ length: MAX_DEVICE_ACCOUNTS }, (_, i) => `full-${i}@example.com`);
 		const { device, ids } = await holding(...emails);
 		const code = await device.askCode('full-more@example.com');
-		const more = { email: 'full-more@example.com', code, acceptPrivacy: PRIVACY_VERSION };
+		const more = { email: 'full-more@example.com', code, password: FIRST_PASSWORD, acceptPrivacy: PRIVACY_VERSION };
 		expect((await device.post('/api/auth/verify', more)).status).toBe(409);
 		await signOut(device, { id: ids[0] });
 		// The code still works: it wasn't used up by being refused.
@@ -265,7 +265,7 @@ describe('a tab that still shows another account', () => {
 		const code = await device.askCode(email);
 		const answer = await device.post(
 			'/api/auth/verify',
-			{ email, code, acceptPrivacy: PRIVACY_VERSION },
+			{ email, code, password: FIRST_PASSWORD, acceptPrivacy: PRIVACY_VERSION },
 			old(a)
 		);
 		device.keepCookie(answer);

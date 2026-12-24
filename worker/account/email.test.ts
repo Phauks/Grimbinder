@@ -7,6 +7,7 @@ import {
 	emailSender,
 	reportEmail,
 	signInEmail,
+	signUpEmail,
 	unusedAccountEmail,
 	type EmailBinding
 } from './email.ts';
@@ -14,6 +15,7 @@ import {
 const LINK = 'https://example.com/account#sign-in=a%40example.com&token=abc';
 const ALL = [
 	signInEmail('a@example.com', '482913', LINK),
+	signUpEmail('a@example.com', '350816'),
 	changeEmailCode('a@example.com', '730284'),
 	confirmCode('a@example.com', '615027'),
 	emailChangedNotice('a@example.com', 'new@example.com'),

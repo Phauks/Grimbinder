@@ -16,7 +16,7 @@ export const account = {
 	'account.signIn.remember': 'Keep me signed in',
 	'account.signIn.emailCode': 'Email me a code',
 	'account.signIn.create': 'Create account',
-	'account.signIn.badPassword': 'A password is {min} to {max} characters.',
+	'account.signIn.passwordRules': '{min} to {max} characters.',
 	'account.signIn.sendCode': 'Send code',
 	'account.signIn.codeSentTo': 'Code sent to {email}',
 	'account.signIn.previewCode': 'Preview build: no email is sent. Your code is {code}.',

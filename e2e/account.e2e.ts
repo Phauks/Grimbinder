@@ -5,7 +5,13 @@ import { openSettingsDialog, menuAt, goTo } from './shell.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { openTheme } from './theme.ts';
 import { BRAND } from '../src/lib/core/brand.ts';
-import { newUsername, previewCode, signInWithCode as signInWith } from './sign-in.ts';
+import {
+	accountMade,
+	NEW_PASSWORD,
+	newUsername,
+	previewCode,
+	signInWithCode as signInWith
+} from './sign-in.ts';
 
 // Local runs use the preview email sender: no email is sent and the code is shown on screen.
 const homebrew = [
@@ -44,19 +50,6 @@ async function signInWithCode(page: Page, email: string) {
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 }
 
-/** A new account accepts the privacy policy before it is made (Trevor, 2026-10-18). */
-async function acceptPrivacy(page: Page) {
-	const dialog = page.getByRole('alertdialog', { name: 'Privacy policy' });
-	await expect(dialog).toContainText(
-		'To create your account, accept the Terms and Privacy policy.'
-	);
-	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-	await dialog
-		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
-		.tap();
-	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-}
-
 test('signing in with an emailed code, then signing out', async ({ page }) => {
 	const email = uniqueEmail('code');
 	await page.goto('/account');
@@ -81,6 +74,15 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	await naming.fill('no spaces');
 	await expect(create).toBeDisabled();
 	await naming.fill(username);
+	// And a password (Trevor, 2026-12-23), refused here while it can still be changed.
+	await expect(create).toBeDisabled();
+	const choosing = page.getByLabel('Password', { exact: true });
+	await choosing.fill('too short');
+	await expect(create).toBeDisabled();
+	await choosing.fill(`${username}-1`);
+	await create.tap();
+	await expect(page.getByRole('status').filter({ hasText: 'too close to your name' })).toBeVisible();
+	await choosing.fill(NEW_PASSWORD);
 	await create.tap();
 	// A wrong code says so; the last digit of the right one signs in, with no button.
 	const field = page.getByLabel(`Code sent to ${email}`);
@@ -95,11 +97,12 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	await expect(page.getByRole('alertdialog', { name: 'Privacy policy' })).toHaveCount(0);
 	await signOut(page);
 
-	// Known now: Welcome back, with only a code, as the account has no password.
+	// Known now: Welcome back, with a code or the password.
 	await page.getByLabel('Email address').fill(email);
 	await page.getByRole('button', { name: 'Next' }).tap();
 	await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Use my password' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Email me a code' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Use my password' })).toBeVisible();
 	// Change goes back to the email, keeping what was typed.
 	await page.getByRole('button', { name: 'Change email' }).tap();
 	await expect(page.getByLabel('Email address')).toHaveValue(email);
@@ -135,7 +138,7 @@ test('a sign-in link signs in and keeps its token out of the address', async ({
 }) => {
 	const email = uniqueEmail('link');
 	await page.goto('/account');
-	const username = newUsername();
+	await accountMade(page, email);
 	const link = await page.evaluate(
 		async (asked) => {
 			const response = await fetch('/api/auth/start', {
@@ -145,16 +148,13 @@ test('a sign-in link signs in and keeps its token out of the address', async ({
 			});
 			return (await response.json()).preview.link as string;
 		},
-		{ email, username }
+		{ email }
 	);
 	expect(new URL(link).search).toBe('');
 	// Like tapping the link in an email: it opens in a new tab of the same browser.
 	const opened = await context.newPage();
 	await opened.goto(link);
-	await acceptPrivacy(opened);
 	await expect(opened.getByTestId('account-email')).toHaveText(email);
-	// The username was picked before the email was sent, so the link's account has it too.
-	await expect(opened.getByTestId('account-username')).toHaveText(username);
 	expect(opened.url()).not.toContain('signin=');
 });
 
@@ -544,6 +544,7 @@ test('the account id is a chain of words that stays when the username and email 
 	await page.getByRole('button', { name: 'Next' }).tap();
 	// Usernames are unique, ignoring case: a taken one is said before a code is sent.
 	await page.getByLabel('Username', { exact: true }).fill(name.toUpperCase());
+	await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
 	await page
 		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
 		.tap();
@@ -631,16 +632,10 @@ async function sessionCookie(page: Page) {
 	return (await page.context().cookies()).find((cookie) => cookie.name === SESSION_COOKIE);
 }
 
-test('a password set in Account settings signs in from Welcome back', async ({ page }) => {
+test('the password picked at sign-up signs in from Welcome back', async ({ page }) => {
 	// Capitals in the address are kept as typed; the account is still found ignoring case.
 	const email = uniqueEmail('Create');
-	const password = 'correct horse battery';
 	await signInWithCode(page, email);
-	await expect(page.getByTestId('account-password')).toHaveText('None');
-	await page.getByRole('button', { name: 'Set password' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Set password' });
-	await dialog.getByLabel('New password').fill(password);
-	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('account-password')).toHaveText('Set');
 	// Keep me signed in is on by default: the cookie outlives the browser.
 	expect((await sessionCookie(page))?.expires).toBeGreaterThan(Date.now() / 1000 + 86400);
@@ -668,7 +663,7 @@ test('a password set in Account settings signs in from Welcome back', async ({ p
 	expect(unknown).toEqual(wrong);
 
 	// Without Keep me signed in, the cookie ends with the browser.
-	await page.getByLabel('Password', { exact: true }).fill(password);
+	await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
 	const remember = page.getByRole('checkbox', { name: 'Keep me signed in' });
 	await expect(remember).toBeChecked();
 	await page.getByText('Keep me signed in', { exact: true }).tap();
@@ -684,12 +679,6 @@ test('a password set in Account settings signs in from Welcome back', async ({ p
 test('a forgotten password signs in with a code instead', async ({ page }) => {
 	const email = uniqueEmail('forgot');
 	await signInWithCode(page, email);
-	await page.getByRole('button', { name: 'Set password' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Set password' });
-	await dialog.getByLabel('New password').fill('a much longer password');
-	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('account-password')).toHaveText('Set');
-
 	await signOut(page);
 	await page.getByLabel('Email address').fill(email);
 	await page.getByRole('button', { name: 'Next' }).tap();
@@ -790,14 +779,14 @@ test('a big change asks to confirm it is you, by code and by password', async ({
 		);
 	const asks = page.getByRole('dialog', { name: 'Confirm it’s you' });
 	const setPassword = page.getByRole('dialog', { name: 'Set password' });
-	const password = 'correct horse battery';
+	const password = 'a much longer password';
 
-	// No password yet: the code goes out at once, and its last digit confirms.
+	// By a code, sent when it is asked for: its last digit confirms.
 	await askFirst('**/api/account/password');
 	await page.getByRole('button', { name: 'Set password' }).tap();
 	await setPassword.getByLabel('New password').fill(password);
 	await setPassword.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(asks).toBeVisible();
+	await asks.getByRole('button', { name: 'Email me a code' }).tap();
 	const note = asks.getByTestId('identity-note');
 	await expect(note).toContainText(/\d{6}/);
 	const code = /\d{6}/.exec((await note.textContent())!)![0];
