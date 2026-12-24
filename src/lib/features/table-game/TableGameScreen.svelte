@@ -30,7 +30,6 @@
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
-	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
@@ -160,7 +159,7 @@
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
 	/** Who waits to be let in, on the device that runs the room. */
-	const outside = $derived(gameCall?.holdsSwitches ? roomHost().waiting.people.length : 0);
+	const outside = $derived(gameCall?.holdsSwitches ? host.waiting.people.length : 0);
 	/** One mark on the Call view while something stops this device from being heard or seen. */
 	const trouble = $derived(callTrouble(call) ? 1 : 0);
 	const viewsOf = (
