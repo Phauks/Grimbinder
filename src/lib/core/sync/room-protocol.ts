@@ -304,6 +304,8 @@ export type ClientMessage =
 	| { type: 'storyteller-two-way'; on: boolean }
 	/** Lets spectators message the Storyteller, or stops them (Trevor, 2026-11-03). */
 	| { type: 'spectator-messages'; allow: boolean }
+	/** Lets spectators join, or keeps new ones out (room-spectators.ts, Trevor 2026-12-23). */
+	| { type: 'spectators'; allow: boolean }
 	// The character art pack offered to phones (room-art.ts), or null for none.
 	| { type: 'art'; art: RoomArt | null }
 	// The sound packs the game's moments play (room-sound-packs.ts), uploaded; empty for none.
@@ -366,6 +368,7 @@ export interface HostView {
 	pictureReports?: PictureReportView[]; // Pictures other phones reported, for a verdict.
 	messages?: PlayerMessage[]; // Players' messages this game, oldest first.
 	spectatorsMuted?: true; // Spectators may not message the Storyteller (room-messages.ts).
+	noSpectators?: true; // New spectators are kept out (room-spectators.ts).
 	transfer?: TransferStatus; // The room transfer this device has open.
 	removed?: RemovedMember[]; // Phones removed from the room this game (plan J37).
 	seatingOpen?: true; // Phones may move their own seat (plan J38).
@@ -583,6 +586,8 @@ export type ServerMessage =
  * `sign-in`: the game is in Public games, which only signed-in people can join.
  * `age`: the game is in Public games and this account hasn't said it is 18 or over.
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
+ * `spectators`: the room keeps out spectators, and a newcomer could only watch now
+ * (room-spectators.ts).
  */
 export type RefusedReason =
 	| 'no-room'
@@ -593,4 +598,5 @@ export type RefusedReason =
 	| 'sign-in'
 	| 'age'
 	| 'suspended'
-	| 'rules';
+	| 'rules'
+	| 'spectators';

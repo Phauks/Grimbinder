@@ -47,7 +47,6 @@ const ELECTION_PARTS = [
 export type StreamedElection = Pick<TableView, (typeof ELECTION_PARTS)[number]>;
 
 const BOARD_PARTS = [
-	'today',
 	'layout',
 	'timer',
 	'now',

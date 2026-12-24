@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { pickScript, toBoard } from './new-game.ts';
+import { chooseGameCategory, pickScript, toBoard } from './new-game.ts';
 import { closePane, openPane, storytellerPane } from './players.ts';
 import { dealToEveryone } from './deal.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
@@ -107,4 +107,31 @@ test('an ended game offers no way back to Character selection', async ({ page })
 	await closePane(page);
 	// The bank, with its Set up, gives way to History's strip.
 	await expect(page.getByRole('button', { name: 'Set up', exact: true })).toHaveCount(0);
+});
+
+// Trevor (2026-12-24): "In game section, add search bar for new game".
+test('New game finds a game by its name, from any category', async ({ page }) => {
+	await page.goto('/new');
+	const games = page.getByTestId('new-game-games');
+	const lines = games.getByRole('radio');
+	await chooseGameCategory(page, 'Word games');
+	const list = await games.boundingBox();
+
+	const search = page.getByTestId('new-game-search');
+	await search.fill('dry');
+	await expect(lines).toHaveCount(1);
+	await expect(page.getByTestId('new-game-category')).toHaveText('All games');
+	// Fewer games leave everything under the list where it was.
+	expect((await games.boundingBox())!.height).toBe(list!.height);
+	await games.getByText('Dry County (Beta)').tap();
+	await expect(page.getByTestId('new-game-game')).toHaveText('Dry County (Beta)');
+
+	await search.fill('no such game');
+	await expect(games.getByText('No games')).toBeVisible();
+	// Enter picks the first one found.
+	await search.fill('crooked');
+	await search.press('Enter');
+	await expect(page.getByTestId('new-game-game')).toHaveText('Crooked Council (Beta)');
+	await search.fill('');
+	await expect(games.getByText('Blood on the Clocktower')).toBeAttached();
 });

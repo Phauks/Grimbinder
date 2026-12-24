@@ -25,7 +25,9 @@ export type VerifyResult =
 	| { ok: true; userId: string; created: boolean; username?: string }
 	| { ok: false; reason: CodeRefusal }
 	/** The code is right but the privacy policy must be accepted first; the code still works. */
-	| { ok: false; reason: 'privacy'; creating: boolean };
+	| { ok: false; reason: 'privacy'; creating: boolean }
+	/** The code is right but would make an account, which needs a password; the code still works. */
+	| { ok: false; reason: 'password' };
 
 export type ChangeStartResult = { ok: true; code: string } | { ok: false; reason: 'rate-limited' };
 
@@ -244,17 +246,22 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 		proof: { code: string } | { token: string },
 		now: number,
 		/** The privacy policy version the user accepted on this request, if any. */
-		accepted?: string
+		accepted?: string,
+		/** The request brings the password a new account needs. */
+		withPassword = false
 	): Promise<VerifyResult> {
 		// One at a time, so two devices finishing at once can't make two users.
-		return this.ctx.blockConcurrencyWhile(() => this.check(email, proof, now, accepted));
+		return this.ctx.blockConcurrencyWhile(() =>
+			this.check(email, proof, now, accepted, withPassword)
+		);
 	}
 
 	private async check(
 		email: string,
 		proof: { code: string } | { token: string },
 		now: number,
-		accepted?: string
+		accepted: string | undefined,
+		withPassword: boolean
 	): Promise<VerifyResult> {
 		const row = this.sql
 			.exec<{ code_hash: string; token_hash: string; expires_at: number; attempts: number }>(
@@ -275,7 +282,8 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 			return { ok: false, reason: wrongCode(this.sql, 'pending', row.attempts, now) };
 		}
 		const owner = this.owner();
-		// Asked before the code is used up, so the same code works once the policy is accepted.
+		// Both asked before the code is used up, so the same code works once they are given.
+		if (!owner && !withPassword) return { ok: false, reason: 'password' };
 		if (accepted !== PRIVACY_VERSION) {
 			if (!owner) return { ok: false, reason: 'privacy', creating: true };
 			if ((await userStub(this.env, owner).privacyVersion()) !== PRIVACY_VERSION) {

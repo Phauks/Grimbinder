@@ -1,9 +1,9 @@
 /**
- * Audio plumbing for transcription: the Realtime SFU's WebSocket adapter sends each audio frame
+ * Audio plumbing for a call's recording: the Realtime SFU's WebSocket adapter sends each audio frame
  * as a protobuf `Packet { uint32 sequenceNumber = 1; uint32 timestamp = 2; bytes payload = 5; }`
  * whose payload is 48 kHz stereo signed 16-bit little-endian PCM, left and right interleaved
- * (developers.cloudflare.com/realtime/sfu/media-transport-adapters/websocket-adapter/). Models
- * want 16 kHz mono, and Workers AI Whisper takes a whole audio file, so clips become WAV.
+ * (developers.cloudflare.com/realtime/sfu/media-transport-adapters/websocket-adapter/). The
+ * speech gate, and the captions' model on each device (line-cutter.ts), take 16 kHz mono.
  */
 
 const ADAPTER_RATE = 48_000;
@@ -78,28 +78,4 @@ export function toModelRate(payload: Uint8Array): Int16Array {
 		out[i] = Math.round(sum / (STEP * 2));
 	}
 	return out;
-}
-
-/** A 16-bit mono WAV file of `pcm` at `rate`. */
-export function wavFile(pcm: Int16Array, rate = MODEL_RATE): Uint8Array {
-	const bytes = new Uint8Array(44 + pcm.length * 2);
-	const view = new DataView(bytes.buffer);
-	const text = (at: number, s: string) => {
-		for (let i = 0; i < s.length; i++) bytes[at + i] = s.charCodeAt(i);
-	};
-	text(0, 'RIFF');
-	view.setUint32(4, 36 + pcm.length * 2, true);
-	text(8, 'WAVE');
-	text(12, 'fmt ');
-	view.setUint32(16, 16, true);
-	view.setUint16(20, 1, true); // PCM
-	view.setUint16(22, 1, true); // mono
-	view.setUint32(24, rate, true);
-	view.setUint32(28, rate * 2, true);
-	view.setUint16(32, 2, true);
-	view.setUint16(34, 16, true);
-	text(36, 'data');
-	view.setUint32(40, pcm.length * 2, true);
-	for (let i = 0; i < pcm.length; i++) view.setInt16(44 + i * 2, pcm[i], true);
-	return bytes;
 }

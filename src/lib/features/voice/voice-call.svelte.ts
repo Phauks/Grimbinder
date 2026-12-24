@@ -752,7 +752,6 @@ export class VoiceCall extends FaceOrder implements KeptCall {
 				this.moves = message.moves;
 				return;
 			case 'voice-transcribing':
-			case 'voice-transcript':
 				this.captions.receive(message);
 				return;
 			case 'voice-recording':

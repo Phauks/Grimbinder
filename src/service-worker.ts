@@ -11,6 +11,7 @@
 // only when the new build reads the same saved-game format: there are no migrations, so a
 // format change loses a game the app was killed in (platform-gaps.md).
 import { version } from '$app/env';
+import { ACCOUNT_CHANNEL, type DeviceAccounts } from '#lib/features/account/account-protocol.ts';
 import { BRAND } from '#lib/core/brand.ts';
 import { assets, immutable } from '$app/manifest';
 import { self as sw } from '$app/service-worker';
@@ -449,13 +450,42 @@ async function tellNotified(): Promise<void> {
 		client.postMessage({ type: APP_NOTIFIED });
 }
 
-/** An invite, a game or a message; in Streamer mode, without who or what it is about. */
-async function showNews(title: string, options: NotificationOptions): Promise<void> {
-	const quiet = await streamerModeMarked(caches);
-	await sw.registration.showNotification(quiet ? BRAND.name : title, {
-		...options,
-		...(quiet && { body: messages['messages.push.streaming'] })
-	});
+/**
+ * Shows a notification for account `to`, naming it when several are signed in on this device
+ * (Trevor, 2026-12-23), since each keeps its own while another is in use. In Streamer mode it says
+ * neither, nor who or what it is about.
+ */
+async function showFor(
+	to: string | undefined,
+	title: string,
+	options: NotificationOptions & { body: string }
+): Promise<void> {
+	if (await streamerModeMarked(caches)) {
+		const body = messages['messages.push.streaming'];
+		return sw.registration.showNotification(BRAND.name, { ...options, body });
+	}
+	let { body } = options;
+	try {
+		const response = await fetch('/api/auth/accounts', { signal: AbortSignal.timeout(3000) });
+		const { accounts } = (await response.json()) as DeviceAccounts;
+		const name = accounts.length > 1 && accounts.find(({ id }) => id === to)?.username;
+		if (name) body += `\n${friends['friends.push.forAccount'].replace('{name}', () => name)}`;
+	} catch {
+		// Shown without the name rather than late.
+	}
+	await sw.registration.showNotification(title, { ...options, body });
+}
+
+/** Puts the account a tapped notification was for in use, and tells the app's tabs. */
+async function switchTo(id: string | undefined): Promise<void> {
+	if (!id) return;
+	const response = await fetch('/api/auth/switch', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ id })
+	}).catch(() => undefined);
+	// Refused when it is in use already, or was signed out of since.
+	if (response?.ok) new BroadcastChannel(ACCOUNT_CHANNEL).postMessage('changed');
 }
 
 /**
@@ -484,12 +514,12 @@ sw.addEventListener('push', (event) => {
 			someone: friends['friends.invitePush.someone']
 		});
 		event.waitUntil(
-			showNews(title, {
+			showFor(message.to, title, {
 				body,
 				// One per sender and script: an invite sent again replaces the first.
 				tag: `friend-invite:${message.from ?? ''}:${message.title}`,
 				icon: BRAND.icons.small,
-				data: { open: INVITE_PUSH_PATH }
+				data: { open: INVITE_PUSH_PATH, to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -502,12 +532,12 @@ sw.addEventListener('push', (event) => {
 			someone: groups['groups.push.someone']
 		});
 		event.waitUntil(
-			showNews(title, {
+			showFor(message.to, title, {
 				body,
 				// One per group, Storyteller and script: the same game shown again replaces it.
 				tag: `group-game:${message.group}:${message.from ?? ''}:${message.title}`,
 				icon: BRAND.icons.small,
-				data: { open: GROUP_PUSH_PATH }
+				data: { open: GROUP_PUSH_PATH, to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -519,11 +549,11 @@ sw.addEventListener('push', (event) => {
 			body: schedule['schedule.push.body']
 		});
 		event.waitUntil(
-			showNews(title, {
+			showFor(message.to, title, {
 				body,
 				tag: `scheduled-open:${message.id}`,
 				icon: BRAND.icons.small,
-				data: { open: schedulePagePath(message.id) }
+				data: { open: schedulePagePath(message.id), to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -547,11 +577,11 @@ sw.addEventListener('push', (event) => {
 			when
 		);
 		event.waitUntil(
-			showNews(title, {
+			showFor(message.to, title, {
 				body,
 				tag: `scheduled-${message.notice}:${message.id}`,
 				icon: BRAND.icons.small,
-				data: { open: schedulePagePath(message.id) }
+				data: { open: schedulePagePath(message.id), to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -565,12 +595,12 @@ sw.addEventListener('push', (event) => {
 			someone: messages['messages.push.someone']
 		});
 		event.waitUntil(
-			showNews(title, {
+			showFor(message.to, title, {
 				body,
 				// One per chat or channel: the next message there replaces it.
 				tag: `account-message:${message.chat}`,
 				icon: BRAND.icons.small,
-				data: { open: chatPath(message.chat) }
+				data: { open: chatPath(message.chat), to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -593,7 +623,7 @@ sw.addEventListener('push', (event) => {
  */
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
-	const opens = (event.notification.data as { open?: unknown } | null)?.open;
+	const { open: opens, to } = (event.notification.data ?? {}) as { open?: unknown; to?: string };
 	const chat = isChatPath(opens);
 	const invite =
 		chat || opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH || isSchedulePagePath(opens);
@@ -605,13 +635,16 @@ sw.addEventListener('notificationclick', (event) => {
 			const tab = open.find((client) => new URL(client.url).pathname.startsWith(path)) ?? open[0];
 			if (!tab) {
 				await sw.clients.openWindow(target);
+				await switchTo(to);
 				return;
 			}
 			const focused = await tab.focus();
 			// A chat's page moves to the chat in the hash by itself (MessagesPage.svelte).
 			if (invite && (chat || !new URL(focused.url).pathname.startsWith(path))) {
-				await focused.navigate(target).catch(() => undefined);
+				// Staying in a game there keeps the account that plays it.
+				if (!(await focused.navigate(target).catch(() => null))) return;
 			}
+			await switchTo(to);
 		})()
 	);
 });

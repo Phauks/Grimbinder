@@ -3,7 +3,6 @@ import {
 	GUESS_ANSWERS,
 	SPOKE_HOWS,
 	getSeat,
-	isTraveller,
 	trueCharacter,
 	typeOf,
 	type AbnormalCause,
@@ -26,6 +25,7 @@ import {
 	marksInPlay
 } from '#lib/core/rules/day/day-marks.ts';
 import { dayUseOpen, dayUseUsers, isDayUseAlly } from '#lib/core/rules/day/day-claims.ts';
+import { isExiled } from '#lib/core/model/late-players.ts';
 import { executionSavers, exileSavers, protection } from '#lib/core/rules/abilities/protection.ts';
 import { executionsAllowed, executionsToday } from '#lib/core/rules/day/execution-limit.ts';
 import { extraExecutionOpen } from '#lib/core/rules/day/nominations.ts';
@@ -250,7 +250,7 @@ export const DAY_DECIDERS: Deciders<
 		) {
 			warn('already-executed', 'there is usually one execution a day');
 		}
-		if (isTraveller(game, seat.seatId, ctx.characters)) {
+		if (isExiled(game, seat.seatId, ctx.characters)) {
 			warn('traveller-executed', '{traveller_many} are exiled, not executed');
 		}
 		const entry: DayEntry = {
@@ -309,7 +309,7 @@ export const DAY_DECIDERS: Deciders<
 
 	Exile(game, command, ctx, warn) {
 		const seat = seatOf(game, command.seatId);
-		if (!isTraveller(game, seat.seatId, ctx.characters)) {
+		if (!isExiled(game, seat.seatId, ctx.characters)) {
 			warn('not-traveller', 'only {traveller_many} are exiled');
 		}
 		const entry: DayEntry = {

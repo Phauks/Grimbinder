@@ -30,9 +30,14 @@ export function removeAt<T>(list: T[], index: number): T[] {
 }
 
 /** A new seat: alive, with its ghost vote, and nothing on it. */
-export function newSeat(seatId: SeatId, playerName?: PlayerName, notInPlay?: true): Seat {
+export function newSeat(
+	seatId: SeatId,
+	playerName?: PlayerName,
+	{ notInPlay, late }: Pick<Seat, 'notInPlay' | 'late'> = {}
+): Seat {
 	const seat: Seat = { seatId, dead: false, ghostVoteUsed: false, overrides: [], reminders: [] };
 	if (playerName !== undefined) seat.playerName = playerName;
 	if (notInPlay) seat.notInPlay = true;
+	if (late) seat.late = true;
 	return seat;
 }
