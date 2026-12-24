@@ -60,6 +60,7 @@ import {
 import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';
 import { fileProblem } from './workshop-check.ts';
+import { handleAchievements } from './workshop-achievement-routes.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
@@ -109,6 +110,9 @@ export async function handleWorkshop(
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		return json({ items: await store.list() } satisfies WorkshopList);
 	}
+
+	const counts = await handleAchievements(request, env, path, store);
+	if (counts) return counts;
 
 	const target = parseItemPath(path);
 	const issue = parseIssuePath(path);

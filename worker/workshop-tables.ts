@@ -4,6 +4,7 @@
  */
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { RETIRED_TABLE } from './copies/workshop.ts';
+import { COUNT_TABLES } from './workshop-achievements.ts';
 import { FOLLOW_TABLE } from './workshop-follows.ts';
 import { ISSUE_TABLES } from './workshop-issues.ts';
 import { LATELY_TABLE } from './workshop-lately.ts';
@@ -45,6 +46,7 @@ const ADDED: Readonly<Record<string, readonly (readonly [name: string, type: str
 export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<void>) | undefined {
 	sql.exec(RETIRED_TABLE);
 	sql.exec(FOLLOW_TABLE);
+	sql.exec(COUNT_TABLES);
 	sql.exec(`
 		CREATE TABLE IF NOT EXISTS item (
 			id TEXT PRIMARY KEY,

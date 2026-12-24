@@ -23,6 +23,18 @@ export const achievements = {
 	'achievements.order.set': "Set's order",
 	'achievements.order.newest': 'Newest first',
 	'achievements.order.nearest': 'Nearly earned first',
+	'achievements.order.rarest': 'Rarest first',
+	'achievements.share.exact': '{percent}%',
+	'achievements.share.under': 'Under {percent}%',
+	'achievements.share.over': 'Over {percent}%',
+	'achievements.share.of': 'of people',
+	'achievements.share.note':
+		'Percentages are of people who share theirs. They show once {count} people do, and update once a day.',
+	'achievements.count.on': 'Count my achievements',
+	'achievements.count.about':
+		'Adds which ones you have to the percentages everyone sees. Nobody sees they are yours.',
+	'achievements.count.signIn': 'Sign in to have your achievements counted.',
+	'achievements.count.failed': "Couldn't change whether you're counted",
 	'achievements.find': 'Find sets in the Workshop',
 	'achievements.all': 'All achievements',
 	'achievements.author': 'Author',

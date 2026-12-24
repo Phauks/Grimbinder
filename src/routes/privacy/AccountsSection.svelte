@@ -3,6 +3,7 @@
 	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
 	import { SWEEP_DAYS } from '#lib/features/account/unused-accounts.ts';
 	import { RATING_NEEDS } from '#lib/core/feedback/index.ts';
+	import { MIN_SHARING } from '#lib/core/workshop/workshop-achievements.ts';
 	import { BRAND } from '#lib/core/brand.ts';
 	import { resolve } from '$app/paths';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -147,6 +148,11 @@
 			review, issue or reply you write there is public too, with your username and its date; you can
 			delete what you wrote at any time. Taking an item down, or deleting your account, removes it
 			and every version of it from the Workshop straight away, and its files within 30 days.
+		</li>
+		<li>
+			If you turn on Count my achievements, when you did and which achievements you have in each
+			public Workshop set, without games or when you earned them. Only percentages are shown, once {MIN_SHARING}
+			people share theirs. Turning it off deletes it.
 		</li>
 		<li>
 			Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the

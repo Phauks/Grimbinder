@@ -27,6 +27,12 @@ import { remote, type DataBinding } from './shared-data.ts';
 import type { WrittenIssue } from './workshop-issues.ts';
 import type { Named } from './workshop-people.ts';
 import type { reviewsBy } from './workshop-reviews.ts';
+import type {
+	AchievementStats,
+	Counted,
+	CountedSets,
+	CountRequest
+} from '../src/lib/core/workshop/workshop-achievements.ts';
 import type { Reader } from './workshop-share.ts';
 import type { TakesRoom } from './workshop-room.ts';
 
@@ -45,6 +51,8 @@ export interface WorkshopWritten {
 	issues: WrittenIssue[];
 	/** The creators it follows, by username. */
 	following: string[];
+	/** What it is counted with, and since when (worker/workshop-achievements.ts). */
+	countedAchievements: Counted & { sets: CountedSets };
 }
 
 /** What the app Worker calls; each call goes over the service binding as plain data. */
@@ -69,6 +77,13 @@ export interface WorkshopApi {
 	stateAi(account: string, id: string, parts: AiPart[], admin?: boolean): Promise<boolean>;
 	enterCode(id: string, code: string): Promise<boolean>;
 	favourite(account: string, id: string, on: boolean): Promise<number | undefined>;
+	/** How many people have each achievement of these sets, and whether `account` is counted. */
+	achievementStats(
+		items: string[],
+		account: string | undefined,
+		now: number
+	): Promise<AchievementStats>;
+	countAchievements(account: string, change: CountRequest, now: number): Promise<Counted>;
 	review(
 		account: string,
 		authorName: string,
