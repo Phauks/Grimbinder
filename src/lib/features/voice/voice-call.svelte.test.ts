@@ -84,6 +84,58 @@ describe('the camera at the month’s data limit', () => {
 	});
 });
 
+describe('a camera asked for while the call is still being joined', () => {
+	/** Holds the microphone back until let go, as a slow permission prompt does. */
+	const slowMic = () => {
+		const open = vi.mocked(navigator.mediaDevices.getUserMedia).getMockImplementation()!;
+		const held = Promise.withResolvers<void>();
+		vi.mocked(navigator.mediaDevices.getUserMedia).mockImplementation(async (wanted) => {
+			if (wanted?.audio) await held.promise;
+			return open(wanted);
+		});
+		return held.resolve;
+	};
+	const video = (on: boolean) =>
+		say({ type: 'voice-view', on: true, names: {}, ...(!on && { noVideo: true }) } as never);
+	const joinDone = async (joining: Promise<void>, letGo: () => void) => {
+		letGo();
+		await joining;
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+	};
+
+	it('comes on once joined, when the Storyteller turned Video on meanwhile', async () => {
+		const letGo = slowMic();
+		video(false);
+		const joining = call.join({ mic: true, camera: true });
+		video(true);
+		await joinDone(joining, letGo);
+		await expect.poll(live).toBe(1);
+		expect(call.muted.video).toBe(false);
+		await expect.poll(() => sent.at(-1)).toEqual({ type: 'voice-camera', on: true });
+	});
+
+	it('comes on once joined, when its owner turned it on meanwhile', async () => {
+		const letGo = slowMic();
+		const joining = call.join({ mic: true, camera: false });
+		call.mute('video', false);
+		await joinDone(joining, letGo);
+		await expect.poll(live).toBe(1);
+	});
+
+	it('stays off when its owner had it off, or Video went off again', async () => {
+		const letGo = slowMic();
+		video(false);
+		const joining = call.join({ mic: true, camera: true });
+		video(true);
+		video(false);
+		await joinDone(joining, letGo);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(cameras).toHaveLength(0);
+		expect(call.muted.video).toBe(true);
+	});
+});
+
 describe('the microphone while others are muted for a nomination', () => {
 	const quiet = (on: boolean, more = {}) =>
 		say({ type: 'voice-moderation', view: on ? { heard: [], quiet: true, ...more } : more });

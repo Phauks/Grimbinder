@@ -97,9 +97,19 @@ test('your microphone and camera are on every tab, and your face on your own sea
 
 	await camera.tap();
 	await expect(camera).toHaveAccessibleName('Turn camera off');
-	await expect(
-		phone.getByTestId('grim-seat').first().getByTestId('seat-camera').locator('video')
-	).toBeVisible();
+	const seat = phone.getByTestId('grim-seat').first();
+	const face = seat.getByTestId('seat-camera').locator('video');
+	await expect(face).toBeVisible();
+	// Held at its last picture behind a dialog or sheet, and going again after it (Trevor,
+	// 2026-12-24): blurring faces that move was most of a big call's work.
+	const held = () => face.evaluate((video: HTMLVideoElement) => video.paused);
+	await expect.poll(held).toBe(false);
+	await seat.tap();
+	await expect(phone.getByRole('dialog')).toBeVisible();
+	await expect.poll(held).toBe(true);
+	await phone.keyboard.press('Escape');
+	await expect(phone.getByRole('dialog')).toHaveCount(0);
+	await expect.poll(held).toBe(false);
 	if (process.env.SHOTS) {
 		await phone.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-me.png` });
 		await page.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-st.png` });
