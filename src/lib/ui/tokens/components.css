@@ -159,6 +159,10 @@
 	--choice-color: var(--on-surface);
 	--choice-selected-border: var(--accent);
 	--choice-selected-background: var(--surface-selected);
+	/* What Read aloud is saying: the sentence, and the word in it. */
+	--read-aloud-phrase: color-mix(in srgb, var(--heading) 25%, transparent);
+	--read-aloud-word: var(--heading);
+	--on-read-aloud-word: var(--surface);
 	/* A table's lines (Trevor, 2026-12-23, "Open lines"): between its rows, and under its header. */
 	--row-line: color-mix(in srgb, var(--on-surface) 11%, transparent);
 	--head-line: color-mix(in srgb, var(--heading) 55%, transparent);

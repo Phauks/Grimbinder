@@ -22,7 +22,7 @@ export async function chooseOwnRecording(
 	const turningOn = (voice && !me) || (cam && !camera);
 	const adult = turningOn ? await ensureAdult('recording') : me || camera;
 	if (turningOn && !adult) return false;
-	call.control({ type: 'voice-record-me', voice, camera: cam, adult });
+	call.chooseRecording(voice, cam, adult);
 	return true;
 }
 

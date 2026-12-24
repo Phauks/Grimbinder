@@ -78,10 +78,18 @@ export interface Preferences {
 	/** How paragraphs of body text line up: ragged right, or justified to both edges. */
 	textAlign: TextAlign;
 	/**
-	 * Two fingers can zoom the page. Off by default (Trevor, 2026-10-19: two thumbs on the board
-	 * zoomed the app by accident); Text size enlarges everything instead.
+	 * Two fingers can zoom a game's screens too. Off by default (Trevor, 2026-10-19: two thumbs
+	 * on the board zoomed the app by accident); every other page always zooms (2026-12-23).
 	 */
 	allowZoom: boolean;
+	/** A tap shows a secret card and another hides it, instead of holding a finger on it. */
+	tapToSee: boolean;
+	/** Toasts stay until closed, for someone who needs longer to read them (WCAG 2.2.1). */
+	keepMessages: boolean;
+	/** A speaker button on cards reads them aloud (Trevor, 2026-12-23: only once switched on). */
+	readAloud: boolean;
+	/** How fast it reads: 1 is the voice's own pace. */
+	readingSpeed: number;
 	/**
 	 * Whether anything in the app moves on this device (Trevor, 2026-11-16: one switch for
 	 * players, Storytellers and spectators): follow the device's Reduce motion, or always on
@@ -360,6 +368,8 @@ export const TEXT_SCALE: ScaleRange = { min: 0.75, max: 1.5, step: 0.05 };
  */
 export const LETTER_SPACING: ScaleRange = { min: 0, max: 0.12, step: 0.02 };
 export const LINE_SPACING: ScaleRange = { min: 1, max: 1.5, step: 0.1 };
+/** How fast Read aloud reads. */
+export const READING_SPEED: ScaleRange = { min: 0.5, max: 2, step: 0.25 };
 /** Icon size, same range as text. */
 export const ICON_SCALE: ScaleRange = { min: 0.75, max: 1.5, step: 0.05 };
 /** Sound volume: silent to full in 5% steps (plan U1). */
@@ -398,6 +408,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	characterIconScale: 1,
 	textAlign: 'left',
 	allowZoom: false,
+	tapToSee: false,
+	keepMessages: false,
+	readAloud: false,
+	readingSpeed: 1,
 	animations: 'device',
 	iconSet: null,
 	iconOverrides: {},
@@ -461,6 +475,10 @@ export function parsePreferences(raw: unknown): Preferences {
 		styles: knownStyles(input.styles),
 		fonts: parseFonts(input),
 		creatorFonts: input.creatorFonts !== false,
+		tapToSee: input.tapToSee === true,
+		keepMessages: input.keepMessages === true,
+		readAloud: input.readAloud === true,
+		readingSpeed: parseScale(input.readingSpeed, READING_SPEED, DEFAULT_PREFERENCES.readingSpeed),
 		textScale: parseScale(input.textScale, TEXT_SCALE, DEFAULT_PREFERENCES.textScale),
 		letterSpacing: parseScale(
 			input.letterSpacing,

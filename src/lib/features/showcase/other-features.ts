@@ -404,6 +404,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="theme-panel"] .head'
 			},
 			{
+				// The device's voice reads a card, once switched on (Trevor, 2026-12-23).
+				id: 'read-aloud',
+				icon: 'sound',
+				title: 'showcase.readAloud',
+				line: 'showcase.readAloudLine',
+				target: { demo: 'day', view: 'theme' },
+				spot: '[data-testid="theme-panel"] [data-search-label="Read aloud"]'
+			},
+			{
 				// Added in Settings > Icons; kept and listed in the Library (2026-12-17).
 				id: 'art',
 				icon: 'appearance',
