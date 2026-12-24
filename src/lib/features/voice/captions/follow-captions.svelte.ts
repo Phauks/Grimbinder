@@ -4,6 +4,7 @@
  * the model downloaded (captions-model.svelte.ts).
  */
 import { untrack } from 'svelte';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { callSettings } from '../call-settings.svelte.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 import { captionsModel } from './captions-model.svelte.ts';
@@ -36,7 +37,8 @@ export function followCaptions(
 	const reads = $derived(
 		callSettings.current.captions || (callSettings.current.transcript && !call?.waitingRoom)
 	);
-	const on = $derived(!!call?.on && call.status === 'in' && reads);
+	// The Features page's sample call has its lines ready, and no sound to write them from.
+	const on = $derived(!!call?.on && call.status === 'in' && reads && !inSampleFrame());
 	$effect(() => {
 		if (on) void captionsModel.look();
 	});

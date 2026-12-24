@@ -45,11 +45,12 @@ export class Device {
 	/** Sends a request as our own pages do: JSON, with our `Origin`. */
 	fetch(
 		path: string,
-		{ method = 'GET', body, raw, headers = {} }: RequestOptions = {}
+		{ method = 'GET', body, raw, headers = {}, redirect }: RequestOptions = {}
 	): Promise<Response> {
 		return app.fetch(
 			new Request(`${SITE}${path}`, {
 				method,
+				redirect,
 				headers: {
 					'CF-Connecting-IP': this.address,
 					...(method === 'GET' ? {} : { Origin: SITE, 'Content-Type': 'application/json' }),
@@ -136,6 +137,8 @@ interface RequestOptions {
 	/** Sent as it is, in place of `body`. */
 	raw?: Uint8Array<ArrayBuffer>;
 	headers?: Record<string, string>;
+	/** `manual` to see where an answer sends the browser, not the page there. */
+	redirect?: 'manual';
 }
 
 export async function signedIn(email: string, username?: string): Promise<Device & { id: string }> {
