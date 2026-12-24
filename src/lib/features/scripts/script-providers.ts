@@ -20,6 +20,7 @@ import { scriptPageUrl, withSiteDetails } from './botcscripts-api.ts';
 import type { CollectionScript } from './collection-api.ts';
 import type { BloodstarScript } from './bloodstar-api.ts';
 import type { HomebrewScript } from './homebrew-scripts-api.ts';
+import { isFromLink, type LinkedScript } from './linked-scripts.ts';
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 import type { SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
 import type { ConnectorEntry, ConnectorPage } from '#lib/core/connectors/connector-file.ts';
@@ -59,7 +60,9 @@ export type LoadTarget =
 	/** A Bloodstar Clocktica script, fetched by its folders (`bloodstar-api.ts`). */
 	| { kind: 'bloodstar'; script: BloodstarScript }
 	/** A Workshop script, fetched by its item id (`workshop-api.ts`). */
-	| { kind: 'workshop'; id: string };
+	| { kind: 'workshop'; id: string }
+	/** A script a Workshop collection links to on another site (`linked-scripts.ts`). */
+	| { kind: 'linked'; script: LinkedScript };
 
 /** One row of the picker, and how to load it. */
 export interface ScriptListing {
@@ -466,6 +469,9 @@ export function matchesSaved(saved: SavedScript, listing: ScriptListing): boolea
 	if (listing.identity) return sameScript(saved, listing.identity);
 	if (listing.target.kind === 'workshop') {
 		return saved.source.kind === 'workshop' && saved.source.id === listing.target.id;
+	}
+	if (listing.target.kind === 'linked') {
+		return isFromLink(saved.source, listing.target.script.link);
 	}
 	if (listing.target.kind === 'connector') {
 		const { source } = saved;

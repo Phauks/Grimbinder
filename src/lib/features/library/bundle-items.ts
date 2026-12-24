@@ -17,13 +17,20 @@ export interface BundleRow extends LibraryItem {
 
 const PREFIX = 'bundle:';
 
+/** How much it holds: Workshop items, and scripts on other sites. */
+export const heldCount = ({ items, scripts = [] }: Bundle): number => items.length + scripts.length;
+
 export function bundleItems(): BundleRow[] {
 	return bundles.list.map((bundle) => ({
 		key: bundleKey(bundle.id),
 		kind: 'bundle',
 		name: bundle.name,
-		haystack: foldForSearch([bundle.name, ...bundle.items.map((item) => item.name)].join(' ')),
-		sub: t('workshop.itemCount', { count: bundle.items.length })
+		haystack: foldForSearch(
+			[bundle.name, ...[...bundle.items, ...(bundle.scripts ?? [])].map((held) => held.name)].join(
+				' '
+			)
+		),
+		sub: t('workshop.itemCount', { count: heldCount(bundle) })
 	}));
 }
 

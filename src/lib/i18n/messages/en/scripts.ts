@@ -71,6 +71,8 @@ export const scripts = {
 	'scripts.kind.Full': 'Full',
 	'scripts.kind.Teensyville': 'Teensyville',
 	'scripts.print.sourcePdf': 'Script PDF',
+	'scripts.linked.failed': 'Couldn’t load the script',
+	'scripts.linked.unknownAuthor': 'Unknown author',
 	'scripts.sourceLabel.official': 'Official',
 	'scripts.sourceLabel.collection': 'Collection',
 	'scripts.sourceLabel.homebrew': 'HomeBrew Wiki',

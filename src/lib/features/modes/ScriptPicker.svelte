@@ -39,6 +39,20 @@
 		type ScriptChoiceOption
 	} from './script-choices.svelte.ts';
 	import { scriptVersions } from './script-versions.ts';
+	import {
+		fetchLinkedChoice,
+		linkedChoice,
+		linkedCollection,
+		linkedCollections,
+		linkedCollectionValue,
+		linkedOptions,
+		OFFERED,
+		offerFetched
+	} from './linked-collections.svelte.ts';
+	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { ScriptFetchError, type FetchedScript } from '#lib/features/scripts/fetch-script.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 
 	/**
 	 * Choosing the script on New game and wherever a script is picked. Under the two drop-downs,
@@ -88,17 +102,29 @@
 		const played = SCRIPT_COLLECTIONS.filter((c) => collectionGame(c) === game);
 		return played.length > 0 ? played : SCRIPT_COLLECTIONS;
 	});
+	/**
+	 * Collections from the Workshop that link to scripts, which people make for the main game's
+	 * script sites; like its own collections, a game without any lists them too.
+	 */
+	const linked = $derived(
+		collections.some((c) => collectionGame(c) === MAIN_GAME.id) ? linkedCollections() : []
+	);
 	const collectionOptions = $derived([
 		// A game of one's own that comes with scripts lists those, under its name.
 		...(ownScripts.length
 			? [{ value: OWN_SCRIPTS, label: ownGame?.name ?? '' }]
 			: collections.map((c) => ({ value: c.id as string, label: t(`modes.collection.${c.id}`) }))),
+		...(ownScripts.length
+			? []
+			: linked.map((bundle) => ({ value: linkedCollectionValue(bundle), label: bundle.name }))),
 		...(list ? [] : [{ value: SAVED, label: t('modes.collection.saved') }])
 	]);
 	/** Each collection's scripts, as choices. */
 	function optionsOf(collection: string): ScriptChoiceOption[] {
 		if (collection === SAVED) return others;
 		if (collection === OWN_SCRIPTS) return ownScripts;
+		const linkedOne = linkedCollection(collection);
+		if (linkedOne) return linkedOptions(linkedOne);
 		const found = SCRIPT_COLLECTIONS.find((c) => c.id === collection);
 		if (!found) return [];
 		if (!('scripts' in found)) return editions;
@@ -119,11 +145,43 @@
 				SCRIPT_COLLECTIONS.find((c) => optionsOf(c.id).some((o) => o.value === choice))?.id ?? SAVED
 			);
 		}
+		if (choice === OFFERED) {
+			const from = linked.find((b) => linkedOptions(b).some((o) => o.value === choice));
+			if (from) return linkedCollectionValue(from);
+		}
 		return SAVED;
+	}
+	/** A collection's script being fetched from its site: marked, with a spinner, until it is there. */
+	let fetching = $state<ScriptChoice>();
+	const shown = $derived(fetching ?? value);
+	/** Chooses a script; one a collection links to is fetched first, unless another is chosen meanwhile. */
+	function choose(next: ScriptChoice) {
+		const script = linkedChoice(next);
+		if (!script) {
+			fetching = undefined;
+			onChange(next);
+			return;
+		}
+		fetching = next;
+		void offer(() => fetchLinkedChoice(script), next).finally(() => {
+			if (fetching === next) fetching = undefined;
+		});
+	}
+	async function offer(load: () => Promise<FetchedScript>, asked?: ScriptChoice) {
+		try {
+			const fetched = await load();
+			if (asked !== fetching) return;
+			await offerFetched(fetched);
+			onChange(OFFERED);
+		} catch (e) {
+			// A script taken down or no connection is expected; anything else is a bug worth logging.
+			if (!(e instanceof ScriptFetchError)) reportError(e, { area: 'scripts', notify: false });
+			toast(t('scripts.linked.failed'), errorMessage(e));
+		}
 	}
 	const collection = $derived(
 		pickedCollection &&
-			(optionsOf(pickedCollection).some((o) => o.value === value) ||
+			(optionsOf(pickedCollection).some((o) => o.value === shown) ||
 				(pickedCollection === SAVED && others.length === 0 && emptySavedOver === value))
 			? pickedCollection
 			: collectionOf(value)
@@ -140,7 +198,7 @@
 		emptySavedOver = value;
 		const options = optionsOf(next);
 		const script = options.find((o) => o.value === last) ?? options[0];
-		if (script) onChange(script.value);
+		if (script) choose(script.value);
 	}
 
 	// ── Collections or Custom, over the list ──
@@ -222,12 +280,18 @@
 	const versionValue = $derived(noVersion ? NO_VERSION : listedVersion);
 	/** A version from BotC Scripts is being fetched: the drop-down waits, with a spinner. */
 	let loadingVersion = $state(false);
+	const loading = $derived(loadingVersion || fetching !== undefined);
 	async function chooseVersion(next: string) {
 		if (next === NO_VERSION) return;
 		if (!next.startsWith(ONLINE) || !site) return onChange(next);
 		const version = next.slice(ONLINE.length);
 		loadingVersion = true;
 		try {
+			// A collection's script stays in its collection, unsaved, whichever version is chosen.
+			if (linkedCollection(collection)) {
+				const target = siteTarget(site, version);
+				return await offer(() => fetchLinkTarget(target, ''));
+			}
 			const fetched = await fetchLinkTarget(siteTarget(site, version), '');
 			const script = loadScript(JSON.parse(fetched.text), await loadOfficialData()).script;
 			if (!script) throw new Error(`version ${version} could not be loaded`);
@@ -328,16 +392,16 @@
 				layout="list"
 				testid="script-list"
 				none={{ icon: 'script', text: t('none.scripts') }}
-				value={scriptOptions.some((o) => o.value === value) ? value : ''}
+				value={scriptOptions.some((o) => o.value === shown) ? shown : ''}
 				options={scriptOptions}
 				onChange={(v) => {
 					pickedCollection = collection;
-					onChange(v);
+					choose(v);
 				}}
 			>
 				{#snippet item(option)}
 					<!-- The chosen line names the chosen script, as the drop-down did. -->
-					<span data-testid={option.value === value ? 'script-choice' : undefined}
+					<span data-testid={option.value === shown ? 'script-choice' : undefined}
 						>{option.label}</span
 					>
 				{/snippet}
@@ -348,11 +412,11 @@
 			{@render collectionSelect()}
 			<Select
 				{label}
-				value={scriptOptions.some((o) => o.value === value) ? value : undefined}
+				value={scriptOptions.some((o) => o.value === shown) ? shown : undefined}
 				options={scriptOptions}
 				onChange={(v) => {
 					pickedCollection = collection;
-					onChange(v);
+					choose(v);
 				}}
 				placeholder={t('common.none')}
 				disabled={scriptOptions.length === 0}
@@ -368,10 +432,10 @@
 				value={versionValue}
 				options={versionOptions}
 				onChange={(v) => void chooseVersion(v)}
-				disabled={!custom || versions.length < 2 || loadingVersion}
+				disabled={!custom || versions.length < 2 || loading}
 			/>
 			<!-- Over the drop-down's own caret, so nothing moves while it loads. -->
-			{#if loadingVersion}<span class="version-loading"
+			{#if loading}<span class="version-loading"
 					><Spinner label={t('modes.scriptSearch.loadingVersion')} testid="version-loading" /></span
 				>{/if}
 		</span>

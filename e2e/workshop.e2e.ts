@@ -1947,6 +1947,102 @@ test('a collection is made, published and subscribed to, and brings what is adde
 	await expect(page.getByTestId('bundle-have')).toHaveText('2 of 2');
 });
 
+// Scripts on other sites (Trevor, 2026-12-24: "Link to each script"): a collection names them and
+// each loads from its own site, on the collection's page and in New game's Collection menu.
+test('a collection links to scripts that load from their own sites', async ({ browser }) => {
+	const author = await signedIn(browser, 'linker');
+	const name = `Cup ${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'bundle',
+		name,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `cup-${name}`,
+			name,
+			items: [],
+			scripts: [
+				{
+					name: 'Boozling',
+					link: 'https://www.botcscripts.com/script/42',
+					author: 'Lau',
+					note: 'Winner'
+				},
+				{ name: 'Contempt', link: 'https://drive.google.com/file/d/contempt-file/view' }
+			]
+		}
+	});
+	expect(published.body.ok).toBe(true);
+	const id = published.body.id as string;
+
+	const { page } = await signedIn(browser, 'cupfan');
+	const script = (title: string, last: string) => [
+		{ id: '_meta', name: title, author: 'Lau' },
+		'washerwoman',
+		last,
+		'imp'
+	];
+	await page.route('**/api/botcscripts/script/42', (route) =>
+		route.fulfill({
+			json: {
+				scriptId: 42,
+				versionId: 900,
+				version: '1.0.0',
+				name: 'Boozling',
+				author: 'Lau',
+				content: script('Boozling', 'mayor')
+			}
+		})
+	);
+	await page.route('**/api/botcscripts/versions/42', (route) =>
+		route.fulfill({ json: { scriptId: 42, latest: '1.0.0', versions: ['1.0.0'] } })
+	);
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${id}/versions/1/linked`,
+		(route) => {
+			expect(new URL(route.request().url()).searchParams.get('script')).toBe('1');
+			return route.fulfill({ json: script('Contempt', 'saint') });
+		}
+	);
+	await page.goto(`/workshop/${id}`);
+	const contents = page.getByTestId('bundle-contents');
+	await expect(contents.getByRole('button', { name: /Boozling/ })).toContainText('Lau · Winner');
+	await expect(contents.getByRole('button', { name: /Contempt/ })).toContainText('Unknown author');
+	await contents.getByRole('button', { name: /Boozling/ }).tap();
+	const opened = page.getByRole('dialog', { name: 'Boozling' });
+	await expect(opened).toContainText('Mayor');
+	await opened.getByRole('button', { name: 'Close' }).tap();
+	await expect(opened).toBeHidden();
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
+
+	await page.goto('/new');
+	const menu = page.getByTestId('script-collection').filter({ visible: true });
+	await menu.tap();
+	await page.getByRole('option', { name }).tap();
+	const chosen = page.getByTestId('script-choice').filter({ visible: true });
+	await expect(chosen).toHaveText('Boozling');
+	await expect(menu).toContainText(name);
+	await page.getByTestId('script-list').getByText('Contempt').tap();
+	await expect(chosen).toHaveText('Contempt');
+	await expect(menu).toContainText(name);
+	// Play on the collection's page opens New game on that script, in its collection.
+	await page.goto(`/workshop/${id}`);
+	await contents.getByRole('button', { name: /Boozling/ }).tap();
+	await opened.getByRole('button', { name: 'Play', exact: true }).tap();
+	await expect(page).toHaveURL(/\/new$/);
+	await expect(chosen).toHaveText('Boozling');
+	await expect(menu).toContainText(name);
+	// Looking through a collection leaves the Library alone.
+	await page.goto('/library');
+	await expect(page.locator('[data-kind="bundle"]', { hasText: name })).toContainText('2 items');
+	await expect(page.locator('[data-kind="script"]', { hasText: 'Contempt' })).toHaveCount(0);
+});
+
 /** Accepts or declines an invitation on My items. */
 async function answerInvitation(page: Page, name: string, answer: 'Accept' | 'Decline') {
 	await page.goto('/workshop/mine');

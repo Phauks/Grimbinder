@@ -97,7 +97,7 @@
 		if (!listing || !row) return undefined;
 		if (listing.target.kind === 'json') return siteScript(listing.target.source);
 		// Known once the script has loaded.
-		if (listing.target.kind === 'connector') {
+		if (listing.target.kind === 'connector' || listing.target.kind === 'linked') {
 			return siteScript(remotePreviews.get(listing.target)?.source);
 		}
 		if (row.number !== undefined && row.version !== undefined) {
@@ -192,7 +192,8 @@
 			case 'connector':
 			case 'homebrew':
 			case 'bloodstar':
-			case 'workshop': {
+			case 'workshop':
+			case 'linked': {
 				const fetched = remotePreviews.get(target);
 				return fetched && loadScriptText(fetched.text, data).script;
 			}
@@ -224,6 +225,7 @@
 			case 'homebrew':
 			case 'bloodstar':
 			case 'workshop':
+			case 'linked':
 				return remotePreviews.get(target)?.source;
 		}
 		return undefined;
