@@ -82,6 +82,10 @@ function picked<T extends object, K extends keyof T>(from: T, keys: readonly K[]
 	return out as Pick<T, K>;
 }
 
+/** The town sleeps: the call's phase says so, or the Storyteller's board, whichever is first. */
+export const townAsleep = (room: RoomState, voice: VoiceState | undefined): boolean =>
+	voice?.phase === 'night' || (!room.party && room.public?.now?.kind === 'night');
+
 /** What the page shows now; nothing while nobody streams. */
 export function streamView(
 	state: StreamState,
@@ -101,11 +105,11 @@ export function streamView(
 					}
 				}
 			: {};
-	const night = voice?.phase === 'night';
 	const view = {
 		type: 'stream-view' as const,
 		layout: state.link.layout,
-		call: hasMedia(voice)
+		call: hasMedia(voice),
+		asleep: townAsleep(room, voice)
 	};
 	const party = partySeats(room);
 	if (party && room.party) {
@@ -122,7 +126,6 @@ export function streamView(
 		}
 		return {
 			...view,
-			asleep: night,
 			seats: seats.sort((a, b) => a.number - b.number),
 			party: picked(room.party, ['kind', 'file']),
 			...(isElection(table) && { election: picked(table, ELECTION_PARTS) })
@@ -132,7 +135,6 @@ export function streamView(
 	const vote = nominationVoteView(room);
 	return {
 		...view,
-		asleep: night || table?.now?.kind === 'night',
 		seats: (table?.seats ?? []).map((seat) => ({
 			seatId: seat.seatId,
 			number: seat.seatNumber,

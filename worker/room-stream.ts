@@ -16,16 +16,17 @@ import {
 	type StreamState
 } from '../src/lib/core/stream/stream-rules.ts';
 import type { StreamServerMessage, StreamStatus } from '../src/lib/core/stream/stream-protocol.ts';
-import { streamView } from '../src/lib/core/stream/stream-view.ts';
+import { streamView, townAsleep } from '../src/lib/core/stream/stream-view.ts';
 import { nextUnclosedRetry, unclosedAgain } from '../src/lib/core/sync/room-voice-pulls.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { hasMedia, STORYTELLER, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
 import type { Sfu } from './realtime-sfu.ts';
-import { accountOn, changedSeats } from './record/seat-accounts.ts';
+import { accountOn, changedSeats, NO_ACCOUNT } from './record/seat-accounts.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import { stopSending, syncOne, type SfuState, type SyncFor } from './room-voice-sync.ts';
 import { namesOf } from './room-voice-roster.ts';
+import { copyNotes, forgetStreamed, noteConsents, noteStreamed } from './stream-notes.ts';
 
 export interface StreamEnv {
 	/** `on` where games can be streamed. */
@@ -117,27 +118,26 @@ export async function changeStream(
  * so nobody's voice from the last game is sent on.
  */
 export async function followStream(host: StreamHost, room: RoomState): Promise<void> {
-	if (await host.ctx.storage.get(STATE_KEY)) await changeStream(host, room);
+	if (!(await host.ctx.storage.get(STATE_KEY))) return;
+	await changeStream(host, room);
+	copyNotes(host);
 }
 
 /** Each yes and each streamer's agreement, for 30 days: the room itself forgets the game. */
 async function keepConsents(
-	{ ctx, env }: StreamHost,
+	host: StreamHost,
 	saved: StreamState | undefined,
 	{ game, consents, agreements }: StreamState
 ): Promise<void> {
-	if (!env.RECORDINGS || !game || !(consents.length || agreements.length)) return;
+	const { storage } = host.ctx;
+	if (!host.env.RECORDINGS || !game || !(consents.length || agreements.length)) return;
 	if (saved?.consents === consents && saved.agreements === agreements) return;
-	let file = await ctx.storage.get<{ game: string; id: string }>(FILE_KEY);
+	let file = await storage.get<{ game: string; id: string }>(FILE_KEY);
 	if (file?.game !== game) {
 		file = { game, id: crypto.randomUUID() };
-		await ctx.storage.put(FILE_KEY, file);
+		await storage.put(FILE_KEY, file);
 	}
-	await env.RECORDINGS.put(
-		`stream/${file.id}/consents.json`,
-		JSON.stringify({ consents, agreements }),
-		{ httpMetadata: { contentType: 'application/json' } }
-	);
+	await noteConsents(host, file.id, { consents, agreements });
 }
 
 /** Tells everyone in the room, or only `to`, whether the game streams, and their own choices. */
@@ -165,16 +165,43 @@ function tellStatus(
 	}
 }
 
-/** Someone's yes, or the stream they started, is for the account they gave it as (`ws`). */
+/**
+ * Someone's choice, or the stream they started, is for the account they gave it as (`ws`). With a
+ * `yes`, deleting that account finds this room.
+ */
 export async function noteAccount(
-	{ ctx }: StreamHost,
+	host: StreamHost,
 	ws: WebSocket,
-	speaker: string
+	speaker: string,
+	yes: boolean
 ): Promise<void> {
+	const { ctx } = host;
 	const accounts = (await ctx.storage.get<Record<string, string>>(ACCOUNTS_KEY)) ?? {};
 	const now = accountOn(ctx, ws);
 	if (accounts[speaker] !== now)
 		await ctx.storage.put(ACCOUNTS_KEY, { ...accounts, [speaker]: now });
+	if (yes && now !== NO_ACCOUNT) await noteStreamed(host, now);
+}
+
+/**
+ * An account was deleted (account/delete.ts): its yes goes, and the stream it made. A new yes on
+ * its sockets can't count (checkedChoice). `true` when the call has to follow.
+ */
+export async function streamAccountGone(
+	host: StreamHost,
+	room: RoomState,
+	account: string
+): Promise<boolean> {
+	if (!streamAvailable(host.env) || account === NO_ACCOUNT) return false;
+	const accounts = (await host.ctx.storage.get<Record<string, string>>(ACCOUNTS_KEY)) ?? {};
+	const theirs = Object.keys(accounts).filter((speaker) => accounts[speaker] === account);
+	await forgetStreamed(host, account);
+	return (
+		theirs.length > 0 &&
+		changeStream(host, room, (state) =>
+			theirs.reduce((next, speaker) => leaveStream(next, speaker, Date.now()), state)
+		)
+	);
 }
 
 /**
@@ -298,12 +325,17 @@ function forgetPage(pages: Pages, page: string): void {
 		delete part?.[page];
 }
 
-/** What a page may be sent now: only those who said yes, by day, in the open. */
+/**
+ * What a page may be sent now: only those who said yes, by day, in the open. It is night when
+ * the call or the Storyteller's board says so, whichever the room hears first.
+ */
 function streamed(
-	state: StreamState | undefined,
+	saved: StreamState | undefined,
+	room: RoomState,
 	{ voice, roster }: Pick<SyncFor, 'voice' | 'roster'>,
 	pubs: SfuState['pubs']
 ): NonNullable<SyncFor['only']> {
+	const state = townAsleep(room, voice) ? undefined : saved;
 	const voices = new Set(state ? streamedSpeakers(state, voice, roster, 'audio') : []);
 	const cameras = new Set(state ? streamedSpeakers(state, voice, roster, 'video') : []);
 	return ({ speaker, track }) => {
@@ -327,7 +359,7 @@ export async function syncStreamPages(
 ): Promise<number | undefined> {
 	const pages = await loadPages(ctx);
 	if (!Object.keys(pages.pubs).length) return undefined;
-	const only = streamed(await loadStream(ctx.storage, room), rules, call.pubs);
+	const only = streamed(await loadStream(ctx.storage, room), room, rules, call.pubs);
 	const open = new Map(pageSockets(ctx).map(({ page, ws }) => [page, ws]));
 	const state: SfuState = { ...pages, pubs: { ...call.pubs, ...pages.pubs } };
 	await Promise.all(
@@ -388,7 +420,7 @@ export async function offerHolds(
 	rules: Pick<SyncFor, 'voice' | 'roster'>,
 	page: string
 ): Promise<boolean> {
-	const only = streamed(await loadStream(ctx.storage, room), rules, call);
+	const only = streamed(await loadStream(ctx.storage, room), room, rules, call);
 	const offered = (await loadPages(ctx)).pending[page] ?? [];
 	return offered.every((pull) => only({ ...pull, sessionId: '' }));
 }

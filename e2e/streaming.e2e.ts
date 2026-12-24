@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
-import { listedAdmin, signIn } from './admin.ts';
+import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openPane } from './players.ts';
 import { openTab } from './tabs.ts';
@@ -114,8 +114,11 @@ test('someone reports a stream, and an admin ends it from the report', async ({
 	await admin.getByTestId('reports').getByRole('button', { name: title }).tap();
 	const about = admin.getByTestId('report-message');
 	await expect(about).toContainText(`${code.slice(0, 3)} ${code.slice(3)}, `);
-	await about.getByRole('button', { name: 'End stream' }).tap();
-	await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await admin
+		.getByTestId('report-actions')
+		.getByRole('button', { name: /^End the stream/ })
+		.tap();
+	await sayWhy(admin, 'End this stream?', 'End');
 	await expect(about).toContainText('Ended: ');
 
 	await expect(page.getByTestId('live-mark')).toHaveCount(0);

@@ -49,8 +49,7 @@ import {
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
-import { relayChat, relayTyping } from './room-chat.ts';
-import type { AccountEnv } from './account/objects.ts';
+import { chatMessage, isChatMessage } from './room-voice-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
@@ -69,6 +68,8 @@ import {
 	type StreamEnv
 } from './room-stream.ts';
 import { serial } from './room-voice-queue.ts';
+import { isSuspended, type AccountEnv } from './account/objects.ts';
+import { socketAccount } from './room-accounts.ts';
 import { voiceBudget } from './voice-budget.ts';
 import { proPayer } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
@@ -459,38 +460,8 @@ export function voiceMessage(
 	const message = parseVoiceMessage(raw);
 	if (!message || (storytellerOnly(message) && speaker !== STORYTELLER)) return Promise.resolve();
 	// Room chat needs no SFU and doesn't wait behind its calls.
-	if (
-		message.type === 'voice-chat' ||
-		message.type === 'voice-chat-edit' ||
-		message.type === 'voice-chat-react' ||
-		message.type === 'voice-chat-pin'
-	) {
-		return Promise.all([loadVoice(host.ctx), loadModeration(host.ctx)]).then(([voice, mod]) =>
-			relayChat(
-				host.ctx,
-				// Someone out of the call can't type, nor read what others type.
-				isRemoved(mod, speaker) ? undefined : voice,
-				rosterOf(room),
-				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
-				ws,
-				speaker,
-				message
-			)
-		);
-	}
-	if (message.type === 'voice-chat-typing') {
-		return Promise.all([loadVoice(host.ctx), loadModeration(host.ctx)]).then(([voice, mod]) =>
-			relayTyping(
-				host.ctx,
-				voice,
-				room,
-				rosterOf(room),
-				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
-				speaker,
-				message
-			)
-		);
-	}
+	if (isChatMessage(message))
+		return chatMessage(host, ws, room, voiceSockets(host.ctx), speaker, message);
 	if (isListenSwitch(message)) {
 		const step = (m: ListenSwitch) =>
 			transcribeStep(host, room, () => transcribeMessage(host.ctx, host.env, speaker, m));
@@ -594,6 +565,9 @@ async function voiceStep(
 				if (isRemoved(await loadModeration(ctx), speaker)) {
 					return send(ws, { type: 'voice-error', reason: 'voice-join' });
 				}
+				const account = socketAccount(ctx, ws);
+				if (account && (await isSuspended(host.env, account)))
+					return send(ws, { type: 'voice-unavailable', reason: 'suspended' });
 				// A game with no voice or cameras at any time has no call (its chat still works).
 				if (!hasCall(communicationOf(voice)))
 					return send(ws, { type: 'voice-unavailable', reason: 'off' });
@@ -741,6 +715,21 @@ export function syncCall(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
 		const sfu = sfuOf(host.env);
 		if (sfu && hasMedia(await loadVoice(host.ctx))) await syncAll(host, sfu, room);
+	});
+}
+
+/** An admin suspended the account on these sockets: they leave the call. */
+export async function endCallOf(
+	host: VoiceHost,
+	room: RoomState,
+	sockets: readonly WebSocket[]
+): Promise<void> {
+	await serial(host.ctx, async () => {
+		for (const { ws, speaker } of voiceSockets(host.ctx)) {
+			if (!sockets.includes(ws)) continue;
+			await drop(host, sfuOf(host.env), room, speaker);
+			send(ws, { type: 'voice-unavailable', reason: 'suspended' });
+		}
 	});
 }
 

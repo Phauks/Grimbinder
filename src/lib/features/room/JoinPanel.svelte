@@ -470,11 +470,13 @@
 							? t('room.signInPublic')
 							: player?.refusedReason === 'age'
 								? t('room.adultPublic', { age: AGES['public-games'] })
-								: player?.refusedReason === 'rules'
-									? t('room.rulesToAccept')
-									: status === 'closed'
-										? t('room.closedByStoryteller')
-										: t('room.closedOrWrong')}
+								: player?.refusedReason === 'suspended'
+									? t('room.suspendedPublic')
+									: player?.refusedReason === 'rules'
+										? t('room.rulesToAccept')
+										: status === 'closed'
+											? t('room.closedByStoryteller')
+											: t('room.closedOrWrong')}
 		</p>
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the

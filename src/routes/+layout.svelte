@@ -31,6 +31,7 @@
 	import { markStreamerMode } from '#lib/features/offline/streamer-mark.ts';
 	import { keepData } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
 	import { identity, secondStep } from '#lib/features/account/identity.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
@@ -298,6 +299,10 @@
 		bind:open={installApp.dialog}
 	/>
 	<AdultDialog />
+	<LazyDialog
+		load={() => import('#lib/features/account/NoticeDialog.svelte')}
+		open={!!account.user?.notices?.length}
+	/>
 	<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
 	<LazyDialog
 		load={() => import('#lib/features/account/IdentityDialog.svelte')}

@@ -1,7 +1,7 @@
 /**
  * Streaming a game (plan M175): the room's switch, the streamer's agreement and link, and each
  * person's own yes. The words of the agreement and the question are the privacy review's
- * (2026-12-23); a change to what they say needs a new STREAM_WORDING (core/stream).
+ * (2026-12-24); a change to what they say needs a new STREAM_WORDING (core/stream).
  */
 export const stream = {
 	'stream.switch': 'Streaming',
@@ -17,6 +17,8 @@ export const stream = {
 		'Each person says yes for themselves. Anyone who doesn’t is a seat number, with no voice or face.',
 	'stream.agree.only':
 		'Stream that page only, never the app’s own screen: it shows and plays people who said no.',
+	'stream.agree.name':
+		'People about to join see that you stream the game, with your name in the game.',
 	'stream.agree.yours':
 		'What you send out can’t be taken back. You’re responsible for your stream.',
 	'stream.agree.age': 'You need to be 18 or over.',

@@ -2,10 +2,9 @@ import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import {
 	ADMIN_ACCOUNTS_LIST,
 	adminAccountPath,
+	type AccountRecord,
 	type AdminAccount,
-	type AdminAccountAction,
-	type AdminAccountList,
-	type AdminAccountResponse
+	type AdminAccountList
 } from './admin-accounts-protocol.ts';
 
 /** Not an admin account (or signed out): the Worker answers 404. */
@@ -31,16 +30,12 @@ export async function listAccounts(): Promise<AdminAccount[]> {
 	return (await read<AdminAccountList>(await call(ADMIN_ACCOUNTS_LIST, 'POST'))).accounts;
 }
 
-/** Runs an action on an account and returns it as it is now. */
-export async function changeAccount(
-	id: string,
-	action: AdminAccountAction
-): Promise<AdminAccount | null> {
-	return (await read<AdminAccountResponse>(await call(adminAccountPath(id, action), 'POST')))
-		.account;
+/** What it was reported for, and what admins did about it. */
+export async function loadRecord(id: string): Promise<AccountRecord> {
+	return read<AccountRecord>(await call(adminAccountPath(id, 'record'), 'POST'));
 }
 
-export async function deleteAccount(id: string): Promise<void> {
-	const response = await call(adminAccountPath(id), 'DELETE');
-	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+/** Signs it out on every device. */
+export async function signAccountOut(id: string): Promise<void> {
+	await read(await call(adminAccountPath(id, 'sign-out'), 'POST'));
 }

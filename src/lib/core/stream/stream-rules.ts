@@ -17,7 +17,7 @@ import {
 import { talkOf } from '../sync/room-voice-talk-state.ts';
 
 /** The wording a yes to being streamed, or the streamer's own agreement, was given to. */
-export const STREAM_WORDING = '2026-12-23';
+export const STREAM_WORDING = '2026-12-24';
 
 /** How the page draws everyone: round the table, or in rows of faces. The streamer chooses. */
 export const STREAM_LAYOUTS = ['table', 'rows'] as const;

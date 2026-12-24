@@ -363,17 +363,6 @@ export function parseReportGamePath(pathname: string): number | undefined {
 	return match ? Number(match[1]) : undefined;
 }
 
-/** Where the message a report is about is deleted. */
-export function reportMessagePath(id: number): string {
-	return `${REPORTS_API}/${id}/message`;
-}
-
-/** `/api/reports/<id>/message` -> id, else undefined. */
-export function parseReportMessagePath(pathname: string): number | undefined {
-	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/message$/);
-	return match ? Number(match[1]) : undefined;
-}
-
 /** `/api/reports/<id>` -> id, else undefined. */
 export function parseReportIdPath(pathname: string): number | undefined {
 	const match = pathname.match(/^\/api\/reports\/(\d{1,9})$/);

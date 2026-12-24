@@ -80,6 +80,7 @@ function streaming(yes: { voices?: string[]; cameras?: string[] }, gone = false)
 		ctx,
 		net,
 		kept,
+		room,
 		pulled,
 		stopped,
 		told,
@@ -127,6 +128,12 @@ describe('what the call server sends a stream’s page', () => {
 		const night = streaming({ voices: ['bob', 'cat'] });
 		await night.sync({ phase: 'night' });
 		expect(night.pulled).toEqual([]);
+
+		// The Storyteller's board says night before the call has heard: night all the same.
+		const early = streaming({ voices: ['bob', 'cat'] });
+		Object.assign(early.room, { public: { now: { kind: 'night', number: 1 }, seats: [] } });
+		await early.sync();
+		expect(early.pulled).toEqual([]);
 
 		const apart = streaming({ voices: ['bob', 'cat'] });
 		await apart.sync({ at: { bob: 'cottage' } });

@@ -16,8 +16,18 @@
 import { BRAND, SITE_URL } from '../../src/lib/core/brand.ts';
 import { SWEEP_DAYS, UNUSED_YEARS } from '../../src/lib/features/account/unused-accounts.ts';
 import type { EmailDelivery } from '../../src/lib/features/account/account-protocol.ts';
+import { reports } from '../../src/lib/i18n/messages/en/reports.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
-import { EMAIL_PICTURE, emailHtml, emailText, type EmailContent } from './email-design.ts';
+import type { ActReason } from '../../src/lib/features/admin/act-protocol.ts';
+import type { Suspension } from '../../src/lib/features/account/notices.ts';
+import type { ReportRule } from '../../src/lib/features/reports/report-rules.ts';
+import {
+	EMAIL_PICTURE,
+	emailHtml,
+	emailText,
+	type EmailBlock,
+	type EmailContent
+} from './email-design.ts';
 
 /** The app's name as users see it, shared with the header. */
 const APP_NAME = shell['shell.appName'];
@@ -138,6 +148,70 @@ export function reportEmail(to: string, id: number): Email {
 			{ text: 'Someone sent a report that only admins can read.' },
 			{ button: 'Open the report', url: `${SITE_URL}/reports#${id}`, lead: 'Open the report:' }
 		]
+	});
+}
+
+/** Whether a report led to a decision (never whose), and how to have it looked at again. */
+const lookAgain = (reported: boolean): EmailBlock => ({
+	text: `${reported ? 'Someone reported this.' : 'We found this ourselves.'} A person decided this, not a program. If you think we got it wrong, write to us at ${BRAND.supportEmail} and we will look at it again.`
+});
+const ruleText = (rule: ReportRule) => reports[`reports.rule.${rule}`];
+
+/** An admin suspended the account; the app says the same (features/account/NoticeDialog.svelte). */
+export function suspendedEmail(
+	to: string,
+	{ until, rule, reason }: Pick<Suspension, 'until' | 'rule' | 'reason'>,
+	reported: boolean
+): Email {
+	return designed(to, {
+		subject: `Your ${APP_NAME} account is suspended`,
+		preview: 'What happened, how long it lasts, and how to ask us to look again.',
+		heading: 'Your account is suspended',
+		blocks: [
+			{
+				facts: [
+					['Until', until === null ? 'No end date' : new Date(until).toUTCString()],
+					['Rule broken', ruleText(rule)],
+					['What happened', reason]
+				]
+			},
+			{
+				text: "While it lasts you can't send messages to other accounts, join calls, list or join public games, write in a public game's chat, or post in the Workshop. You can still play on your own device, and download or delete your account."
+			},
+			lookAgain(reported)
+		]
+	});
+}
+
+/** An admin deleted the account, for a rule it broke or because its person asked. */
+export function deletedEmail(
+	to: string,
+	rule: ActReason | undefined,
+	reason: string,
+	reported: boolean
+): Email {
+	const broken = rule && rule !== 'asked' ? rule : undefined;
+	return designed(to, {
+		subject: `Your ${APP_NAME} account was deleted`,
+		preview: broken ? 'What happened, and how to ask us to look again.' : 'As you asked.',
+		heading: 'Your account was deleted',
+		blocks: broken
+			? [
+					{ text: `We deleted your ${APP_NAME} account, with everything saved to it.` },
+					{
+						facts: [
+							['Rule broken', ruleText(broken)],
+							['What happened', reason]
+						]
+					},
+					lookAgain(reported)
+				]
+			: [
+					{
+						text: `We deleted your ${APP_NAME} account, with everything saved to it, as you asked.`
+					},
+					{ text: `If you did not ask for this, write to us at ${BRAND.supportEmail}.` }
+				]
 	});
 }
 

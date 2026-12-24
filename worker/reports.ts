@@ -5,7 +5,6 @@ import {
 	parseReportDraft,
 	parseReportGamePath,
 	parseReportIdPath,
-	parseReportMessagePath,
 	parseReportScriptPath,
 	PRIVATE_REPORT_KINDS,
 	REPORT_OPTIONAL_FIELDS,
@@ -21,9 +20,9 @@ import { userStub } from './account/objects.ts';
 import { emailSender, reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
-import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
-import { endReportedStream, reportedStream } from './stream-report.ts';
-import { reportedRecording, takeDownRecording, type RecordingReportEnv } from './record/report.ts';
+import type { MessagesRoutesEnv } from './messages/routes.ts';
+import { reportedStream } from './stream-report.ts';
+import { reportedRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportAbout, type AboutEnv } from './report-about.ts';
 import {
 	reportBox,
@@ -221,27 +220,6 @@ export async function handleReports(
 			await reportList(env, box, { userId: auth.userId, admin: true, ownTrusted: true }),
 			{ headers: noStore }
 		);
-	}
-	const messageId = parseReportMessagePath(url.pathname);
-	if (messageId !== undefined && request.method === 'DELETE') {
-		const message = await box.message(messageId);
-		if (message && reportedThing(message) === 'recording') {
-			if (!(await takeDownRecording(env, message.line)))
-				return text('Recordings are kept only on test builds', 503);
-			await box.messageDeleted(messageId);
-			return new Response(null, { status: 204, headers: noStore });
-		}
-		if (message && reportedThing(message) === 'stream') {
-			if (!(await endReportedStream(env, message.line)))
-				return text('That stream is over, or on another site', 503);
-			await box.messageDeleted(messageId);
-			return new Response(null, { status: 204, headers: noStore });
-		}
-		if (!message || !env.DATA) return text('Not found', 404);
-		const told = await env.DATA.takeDownMessage(message.chat, message.line);
-		await box.messageDeleted(messageId);
-		await tellAll(env, told);
-		return new Response(null, { status: 204, headers: noStore });
 	}
 	const id = parseReportIdPath(url.pathname);
 	if (id === undefined) return text('Not found', 404);

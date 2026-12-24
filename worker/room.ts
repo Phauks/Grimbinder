@@ -128,14 +128,15 @@ import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
 import { dropNightGrimoires, giveNightInfo, sendNightGrimoire } from './room-night-grimoire.ts';
 import * as voice from './room-voice.ts';
-import { pageHello, pageMessage, streamMessage, tellPagesNow } from './room-stream-messages.ts';
+import * as stream from './room-stream-messages.ts';
+import { streamGone } from './stream-notes.ts';
 import { streamForReport, type ReportedStream } from './stream-report.ts';
 import type { TakenDown } from './room-record.ts';
 import { noteOrigin } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
-import { reportedRoom, roomLiveGame } from './room-admin.ts';
+import { actOnRoom, adminHello, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
@@ -191,6 +192,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private async forget(finish: 'closed' | 'expired', ended: number): Promise<void> {
 		const code = await this.ctx.storage.get<string>('code');
 		await voice.recordGone(this.ctx, this.env);
+		await streamGone(this.parts);
 		const last = await finishOnLeaving(
 			this.ctx.storage,
 			this.env,
@@ -226,9 +228,10 @@ export class Room extends DurableObject<RoomEnv> {
 		return linkGame(this.ctx.storage, await this.load());
 	}
 
-	/** An account deleted, or a recording an admin took down: this room records no more of it. */
+	/** An account deleted, or a recording an admin took down: this room records and streams no more of it. */
 	async recordTakenDown(what: TakenDown): Promise<void> {
 		const room = await this.load();
+		if (room && 'account' in what) await stream.accountGone(this.parts, room, what.account);
 		if (room) await voice.recordTakenDown(this.parts, room, what);
 	}
 
@@ -265,6 +268,11 @@ export class Room extends DurableObject<RoomEnv> {
 	/** The room's name on Public games, and the account a report of it is about (report-about.ts). */
 	async reported(requester?: string, person?: string) {
 		return reportedRoom(this.ctx, await this.load(), requester, person);
+	}
+
+	/** What an admin does to the room; false when it has nothing to do it to. */
+	async byAdmin(act: RoomAct) {
+		return actOnRoom(this.parts, await this.load(), act, () => this.close());
 	}
 
 	/** The room as its Storyteller's friends tools see it (plan F4-F6, room-friends.ts). */
@@ -311,17 +319,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (!message || !messageFits(raw.length, message.type, who?.role === 'host')) return;
 		let room = await this.load();
 		if (!room) return refuseNoRoom(ws);
-		if (who?.role === 'admin') {
-			if (message.type !== 'hello') return;
-			if (!supportsProtocol(message.protocol)) return refuse(ws, 'too-old', 4426, 'Update the app');
-			// What the room holds now; later changes follow as they come (save, script, grimoire).
-			const script = await this.ctx.storage.get<ScriptView>('script');
-			if (script) send(ws, script);
-			send(ws, townView(room));
-			// The Storyteller's device sends the whole grimoire from now on, if it isn't already.
-			tellAdminWatching(this.ctx);
-			return;
-		}
+		if (who?.role === 'admin') return adminHello(this.ctx, ws, message, room);
 		await this.touch();
 
 		if (message.type === 'hello') {
@@ -355,7 +353,7 @@ export class Room extends DurableObject<RoomEnv> {
 				} satisfies Attachment);
 				return;
 			}
-			if (message.role === 'stream') return pageHello(this.parts, ws, room, hash);
+			if (message.role === 'stream') return stream.pageHello(this.parts, ws, room, hash);
 			if (message.role === 'town') return welcomeTown(this.ctx, ws, room, hash, message.shape);
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
@@ -393,10 +391,11 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
-		if (who?.role === 'stream') return pageMessage(this.parts, ws, who.page, JSON.parse(raw), room);
+		if (who?.role === 'stream')
+			return stream.pageMessage(this.parts, ws, who.page, JSON.parse(raw), room);
 		if (!who) return;
 		if (message.type.startsWith('stream-'))
-			return streamMessage(this.parts, ws, who, JSON.parse(raw), room);
+			return stream.streamMessage(this.parts, ws, who, JSON.parse(raw), room);
 		if (message.type.startsWith('voice-'))
 			return voice.voiceMessage(this.parts, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host')
@@ -434,6 +433,8 @@ export class Room extends DurableObject<RoomEnv> {
 				if (next === room) return;
 				room = next;
 			} else if (message.type === 'message') {
+				if (await listing.writesSuspended(this.parts, ws))
+					return send(ws, { type: 'message-delivered', delivered: false });
 				const next = sendMessage(
 					room,
 					id,
@@ -684,9 +685,7 @@ export class Room extends DurableObject<RoomEnv> {
 				room = partyHostMessage(room, message, () => crypto.randomUUID(), cryptoRandom, Date.now());
 				break;
 			case 'close':
-				closeAll(this.ctx, 'Room closed');
-				await this.forget('closed', Date.now());
-				return;
+				return this.close();
 			default:
 				return;
 		}
@@ -773,7 +772,7 @@ export class Room extends DurableObject<RoomEnv> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
 		voice.followVoiceRoster(this.parts, room);
-		tellPagesNow(this.parts, room);
+		stream.tellPagesNow(this.parts, room);
 		this.followPro();
 		const present = presentMembers(this.ctx);
 		const host = JSON.stringify(hostView(room, present));
@@ -790,5 +789,10 @@ export class Room extends DurableObject<RoomEnv> {
 						: JSON.stringify(playerView(room, who.memberId, present))
 			);
 		}
+	}
+
+	private async close(): Promise<void> {
+		closeAll(this.ctx, 'Room closed');
+		await this.forget('closed', Date.now());
 	}
 }

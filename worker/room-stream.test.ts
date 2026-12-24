@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
-import { Device, newKey, openRoom, RoomPhone, signedIn } from './testing/client.ts';
+import { newKey, openRoom, RoomPhone, signedIn, testEnv, Device } from './testing/client.ts';
 
 /** A link's secret and its hash, as the streamer's device makes them. */
 async function link() {
@@ -150,6 +150,29 @@ describe('a game streamed through its page', () => {
 		await again(ann, 'stream-ann@example.com');
 		await page.until(() => page.closed, 'the stream ending');
 		expect(status(other)?.live).toBeUndefined();
+	});
+
+	it.each(['deleted', 'suspended'])('ends the stream of an account that is %s', async (how) => {
+		const { code, host, bob } = await game();
+		const { secret, hash } = await link();
+		say(host, { type: 'stream-allow', on: true });
+		const account = await signedIn(`stream-${how}@example.com`);
+		await account.put('/api/account/adult', { adult: true });
+		const gone = await RoomPhone.connect(code, 'player', newKey(), account);
+		await gone.until(() => gone.last('player-view'), 'joining');
+		say(gone, { type: 'voice-ready' });
+		await gone.until(() => status(gone)?.on, 'streaming allowed');
+		say(gone, start(hash));
+		await gone.until(() => status(gone)?.live, 'the stream');
+		const page = await RoomPhone.connect(code, 'stream', secret);
+		await page.until(() => view(page), 'the page');
+
+		// As account/delete.ts and admin-act.ts ask each room the account is in.
+		const object = testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code));
+		if (how === 'deleted') await object.recordTakenDown({ account: account.id });
+		else await object.byAdmin({ suspended: account.id });
+		await page.until(() => page.closed, 'the stream ending');
+		await bob.until(() => status(bob) && !status(bob)?.live, 'everyone hearing it');
 	});
 
 	it('names the streamer on the join screen, before anyone joins', async () => {

@@ -21,6 +21,7 @@ import {
 	pageJoins,
 	putAside,
 	savePages,
+	streamAccountGone,
 	streamAvailable,
 	tellPage,
 	tellPages
@@ -51,7 +52,7 @@ export async function streamMessage(
 			break;
 		case 'stream-start': {
 			const ask = await checkedChoice(host.ctx, host.env, ws, message);
-			await noteAccount(host, ws, speaker);
+			await noteAccount(host, ws, speaker, ask.agreed && ask.adult);
 			changed = await changeStream(host, room, (s) => startStream(s, speaker, ask, now));
 			break;
 		}
@@ -63,13 +64,22 @@ export async function streamMessage(
 			break;
 		case 'stream-me': {
 			const choice = await checkedChoice(host.ctx, host.env, ws, message);
-			await noteAccount(host, ws, speaker);
+			await noteAccount(host, ws, speaker, choice.adult && (choice.voice || choice.camera));
 			changed = await changeStream(host, room, (s) => chooseStreamed(s, speaker, choice, now));
 		}
 	}
-	if (!changed) return;
+	if (changed) await streamChanged(host, room);
+}
+
+/** Who or what the pages stream changed: they show it, and the call sends them no more than that. */
+async function streamChanged(host: VoiceHost, room: RoomState): Promise<void> {
 	await tellPages(host.ctx, room, await loadVoice(host.ctx));
 	await syncCall(host, room);
+}
+
+/** An account was deleted while this room may stream it. */
+export async function accountGone(host: VoiceHost, room: RoomState, account: string) {
+	if (await streamAccountGone(host, room, account)) await streamChanged(host, room);
 }
 
 /** The room was saved: the pages show it, in the background. */
