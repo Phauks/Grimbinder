@@ -59,7 +59,7 @@ describe('navigation', () => {
 	});
 
 	it('opens the menu on the section of the page (Trevor, 2026-12-23)', () => {
-		const closed = { plans: false, forum: false };
+		const closed = { plans: false, forum: false, discord: false };
 		const groups = menuGroups(false, closed);
 		expect(sectionOf(groups, '/')).toBe('games');
 		expect(sectionOf(groups, '/library')).toBe('workshop');
@@ -71,19 +71,22 @@ describe('navigation', () => {
 		expect(sectionOf(menuGroups(true, closed), '/reports')).toBe('admin');
 	});
 
-	it('shows Admin to admins alone, with Plans and Forum in it until they open to everyone', () => {
+	it('shows Admin to admins alone, with what isn’t open yet in it until it opens to everyone', () => {
 		const ids = (admin: boolean, open: boolean, section: string) =>
-			menuGroups(admin, { plans: open, forum: open })
+			menuGroups(admin, { plans: open, forum: open, discord: open })
 				.flat()
 				.find((s) => s.id === section)
 				?.items.map((item) => item.id);
 		expect(ids(false, false, 'admin')).toBeUndefined();
-		expect(ids(true, false, 'admin')).toEqual(expect.arrayContaining(['plans', 'forum']));
+		expect(ids(true, false, 'admin')).toEqual(
+			expect.arrayContaining(['plans', 'forum', 'discord'])
+		);
 		expect(ids(false, false, 'app')).not.toContain('plans');
 		expect(ids(false, false, 'games')).not.toContain('forum');
 		expect(ids(true, true, 'admin')).not.toContain('plans');
 		expect(ids(true, true, 'admin')).not.toContain('forum');
 		expect(ids(false, true, 'app')?.[0]).toBe('plans');
-		expect(ids(false, true, 'games')?.at(-1)).toBe('forum');
+		expect(ids(true, true, 'admin')).not.toContain('discord');
+		expect(ids(false, true, 'games')?.slice(-3)).toEqual(['groups', 'discord', 'forum']);
 	});
 });

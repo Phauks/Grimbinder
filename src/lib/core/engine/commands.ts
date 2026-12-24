@@ -11,6 +11,7 @@ import type { DayReminderOverride, NightStepOverride } from '#lib/core/model/ove
 import type { ExecutionOutcome } from '#lib/core/rules/day/execution-outcome.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
+import type { StatChange } from '#lib/core/model/player-stats.ts';
 import type {
 	AbnormalCause,
 	CharacterGuess,
@@ -361,6 +362,11 @@ export type Command =
 	 * Beggar): `from` spends their ghost vote and `to` holds one more token.
 	 */
 	| { type: 'GiveVoteToken'; from: SeatId; to: SeatId }
+	/**
+	 * Sets the numbers the game keeps for players (`playerStats`), one or many as one step. Each is
+	 * kept within what the stat may be; a player who runs out of one that ends them dies.
+	 */
+	| { type: 'SetStats'; changes: readonly StatChange[] }
 	/**
 	 * Marks one of today's yes-or-no facts (whether the Demon voted, for the Flowergirl), and
 	 * swaps the tokens of each character in play that shows it (`dayMark`); undefined clears it.

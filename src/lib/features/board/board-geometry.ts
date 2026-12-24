@@ -4,6 +4,7 @@
  * reminders and the corner's script name keep clear of. Pixels unless a name says %.
  */
 import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+import { statsBox, type StatsRoom } from '#lib/ui/seating/stats-room.ts';
 import { cornerRoom } from './corner-room.ts';
 import { nameBox, placeNames, type Box, type NamePlace } from './name-placement.ts';
 
@@ -88,14 +89,16 @@ export function nominationPill(centre: { x: number; y: number }, size: number, u
 
 /**
  * What the corner's script name keeps clear of: every token, with the name pill straddling
- * its lower rim (PlayerNameMark) lowered by the badge offset, and every name box.
+ * its lower rim (PlayerNameMark) lowered by the badge offset, every name box and the stats under
+ * them.
  */
 export function cornerObstacles(
 	seats: SeatPoint[],
 	names: ({ box: Box } | undefined)[],
 	size: number,
 	nameOffset: number,
-	board: BoardSize
+	board: BoardSize,
+	stats?: StatsRoom
 ): Box[] {
 	return seats.flatMap((p, i) => {
 		const c = toPx(p, board);
@@ -106,7 +109,8 @@ export function cornerObstacles(
 			w: size,
 			h: (1.1 + nameOffset) * size
 		};
-		return [token, ...(name ? [name] : [])];
+		const under = stats && statsBox(c, size, stats);
+		return [token, ...(name ? [name] : []), ...(under ? [under] : [])];
 	});
 }
 
@@ -128,6 +132,8 @@ export interface AvoidInput {
 	name: Box | undefined;
 	/** The badge offset (Board and tokens). */
 	nameOffset: number;
+	/** The player's stats under the name (statsBox), in a game that keeps some. */
+	stats?: Box;
 }
 
 /**
@@ -145,6 +151,7 @@ export function avoidBoxes(input: AvoidInput): Box[] {
 		// The badge pill straddles the token's lower rim (PlayerNameMark).
 		out.push({ x: c.x, y: c.y + (0.5 + input.nameOffset) * size, w: 0.9 * size, h: 0.18 * size });
 	}
+	if (input.stats) out.push(input.stats);
 	// The dead skull, lower left.
 	out.push({ x: c.x - 0.41 * size, y: c.y + 0.37 * size, w: 0.38 * size, h: 0.38 * size });
 	// The note mark, lower right.

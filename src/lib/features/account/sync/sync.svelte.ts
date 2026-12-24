@@ -27,6 +27,7 @@ import {
 	type OwnSaves
 } from './outbox.ts';
 import * as store from './sync-db.ts';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 /** Which kinds this device syncs (Settings > Data); a kind not listed is on. */
@@ -405,6 +406,8 @@ export const accountSync = {
 	},
 	/** Turning a kind back on fetches all of it again, since this device skipped its changes. */
 	async setEnabled(kind: DocKind, on: boolean): Promise<void> {
+		// The Features page's made-up account syncs nothing, and never changes what this device does.
+		if (inSampleFrame()) return;
 		switches = { ...switches, [kind]: on };
 		// No storage: the switch lasts until the page reloads.
 		writeStored(SWITCHES_KEY, switches);

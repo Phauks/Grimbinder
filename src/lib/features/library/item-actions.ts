@@ -1,4 +1,6 @@
 import { getContext, setContext } from 'svelte';
+import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
@@ -54,6 +56,7 @@ const ENTRIES = {
 	share: 'share',
 	download: 'download',
 	publish: 'publish',
+	languages: 'language',
 	changeKind: 'changeKind',
 	delete: 'remove'
 } as const satisfies Record<string, IconSlot>;
@@ -71,3 +74,14 @@ export function entry(
 		onSelect
 	};
 }
+
+/** Languages, on every kind that can be published: its page has the item's words side by side. */
+export const languagesEntry = (key: string, disabled = false): MenuEntry =>
+	entry(
+		'languages',
+		() => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved; only the hash is added
+			void goto(`${resolve('/library/languages')}#item=${encodeURIComponent(key)}`);
+		},
+		disabled
+	);

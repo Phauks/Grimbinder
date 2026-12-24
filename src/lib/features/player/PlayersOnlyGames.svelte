@@ -5,14 +5,9 @@
 	import ResumeGameRow from '#lib/features/room/ResumeGameRow.svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import type { LocalTownVisit } from './local-town.svelte.ts';
-	import { openPlayersOnly } from './open-players-only.ts';
+	import { localTownVisits, type LocalTownVisit } from './local-town-visits.svelte.ts';
 	import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
-	import {
-		playersOnlyGames,
-		playersOnlyLine as line,
-		type PlayersOnlyGame
-	} from './players-only-games.svelte.ts';
+	import type { PlayersOnlyGame } from './players-only-games.svelte.ts';
 
 	/**
 	 * Join game's Players only (plan M55, Trevor 2026-11-05: "they should also show up
@@ -26,8 +21,13 @@
 		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
 	);
 
+	/** Home shows this list too, so what reads the towns downloads only on a device with one. */
+	let towns = $state.raw<typeof import('./players-only-games.svelte.ts')>();
+	onMount(async () => {
+		if (localTownVisits().length) towns = await import('./players-only-games.svelte.ts');
+	});
 	/** Each town with seats whose script this phone can still load. */
-	const games = $derived(playersOnlyGames());
+	const games = $derived(towns?.playersOnlyGames() ?? []);
 	const key = (visit: LocalTownVisit) => visit.key;
 	type Play = TablePlay & { name?: string; href?: string };
 	/**
@@ -43,6 +43,10 @@
 			return row ? [{ ...play, ...row }] : [];
 		});
 	});
+	async function open(game: PlayersOnlyGame) {
+		const { openPlayersOnly } = await import('./open-players-only.ts');
+		await openPlayersOnly(game.script, game.source);
+	}
 	type Row = { at: number; town: PlayersOnlyGame } | { at: number; play: Play };
 	const rows = $derived<Row[]>(
 		[
@@ -70,9 +74,9 @@
 						<ResumeGameRow
 							name={game.script.name}
 							logo={scriptLogo(game.script)}
-							line={line(game.seats, game.dead)}
+							line={towns?.playersOnlyLine(game.seats, game.dead) ?? ''}
 							when={lastSeen.format(game.visit.at)}
-							onclick={() => void openPlayersOnly(game.script, game.source)}
+							onclick={() => void open(game)}
 						/>
 					{:else}
 						<ResumeGameRow

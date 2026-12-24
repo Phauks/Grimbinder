@@ -1,16 +1,18 @@
 <script lang="ts">
 	import type { Component, ComponentProps } from 'svelte';
 	import { MOVING_BACKGROUNDS, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import type MovingCanvasType from './MovingCanvas.svelte';
 	import { movingMotion } from './motion.svelte.ts';
-	import { overlayOpen, watchOverlays } from './overlay-open.svelte.ts';
+	import { overlayOpen, watchOverlays } from '#lib/ui/overlay-open.svelte.ts';
 
 	/**
 	 * A moving background (M43), on the board or in a preview. three.js is only loaded once
 	 * one is shown. Until it is, and on a device without WebGL, a still blend of the scene's
 	 * own colours stands in. It holds still while animations are off on this device, and stops
-	 * while the app is hidden or, behind the board, while a dialog covers it.
+	 * while the app is hidden or, behind the board, while a dialog covers it or others' cameras
+	 * show: the two together are the most a device is asked to draw (Trevor, 2026-12-24).
 	 */
 	interface Props {
 		choice: MovingChoice;
@@ -38,7 +40,8 @@
 	});
 	const behind = $derived(!contained && !cover);
 	$effect(() => (behind ? watchOverlays() : undefined));
-	const paused = $derived(hidden || (behind && overlayOpen()));
+	const gameCall = gameCallOf();
+	const paused = $derived(hidden || (behind && (overlayOpen() || !!gameCall?.showsCameras)));
 
 	let MovingCanvas = $state.raw<Component<ComponentProps<typeof MovingCanvasType>>>();
 	let failed = $state(false);

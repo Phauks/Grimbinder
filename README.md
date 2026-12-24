@@ -111,6 +111,19 @@ A sandbox's subscriptions are kept under another provider id, so they never coun
 
 A new provider is one adapter, one entry in `worker/payments/providers.ts` and one in the list in `adapters.test.ts`, which runs the interface's promises against every adapter. Subscriptions remember their provider, so after a switch the earlier one's go on renewing and cancelling there as long as its keys stay set.
 
+## Discord bot
+
+The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its three secrets are set. Its page and menu row are for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
+
+To turn it on:
+
+1. On [Discord's developer site](https://discord.com/developers/applications), make an application and give it a name and picture.
+2. Under OAuth2, add the redirect `https://<the app's address>/api/discord/added`.
+3. Under Bot, turn on Public Bot (so other people can add it) and Requires OAuth2 Code Grant (so it only joins a server through the app). Leave the privileged intents off.
+4. Set the secrets with `npx wrangler secret put`: `DISCORD_APP_ID` (Application ID), `DISCORD_CLIENT_SECRET` (OAuth2, Client Secret) and `DISCORD_BOT_TOKEN` (Bot, Token).
+
+Removing the secrets stops new posts and hides the settings.
+
 ## Build info and issue reports
 
 Every page footer shows the version, commit, branch, channel (`production`, `preview` or `local`) and build time, read at build time by `build-info.ts` from Workers Builds' `WORKERS_CI_*` variables (or git locally). **Submit feedback** opens the GitHub bug-report form with the build, page and device prefilled. Issue forms live in `.github/ISSUE_TEMPLATE/`.

@@ -69,7 +69,9 @@
 	/** The nearest box above `element` that scrolls up and down itself; none for the page. */
 	function scrollBoxOf(element: HTMLElement): HTMLElement | undefined {
 		for (let node = element.parentElement; node; node = node.parentElement) {
-			if (node === document.body || node === document.documentElement) return undefined;
+			// By the element's own document: a game's pane can be in another window (PaneWindow).
+			if (node === node.ownerDocument.body || node === node.ownerDocument.documentElement)
+				return undefined;
 			const { overflowY } = getComputedStyle(node);
 			if (overflowY === 'auto' || overflowY === 'scroll') return node;
 		}
@@ -86,11 +88,12 @@
 	}
 
 	function watchPinned(head: HTMLElement): () => void {
-		if (pinnedHeads.size === 0) {
-			// Capture: a dialog's or sheet's own scroll box scrolls without the page.
-			document.addEventListener('scroll', schedule, { capture: true, passive: true });
-			window.addEventListener('resize', schedule, { passive: true });
-		}
+		// Its own document's: a game's pane can be in another window (PaneWindow). Added again for
+		// each header there, which a browser takes as one.
+		const page = head.ownerDocument;
+		// Capture: a dialog's or sheet's own scroll box scrolls without the page.
+		page.addEventListener('scroll', schedule, { capture: true, passive: true });
+		page.defaultView?.addEventListener('resize', schedule, { passive: true });
 		pinnedHeads.add(head);
 		markStuck(head);
 		// Opening, closing or rows changing above it moves it without a scroll.
@@ -101,9 +104,9 @@
 			pinnedHeads.delete(head);
 			head.removeAttribute('data-stuck');
 			head.style.removeProperty('--pin-reach');
-			if (pinnedHeads.size === 0) {
-				document.removeEventListener('scroll', schedule, { capture: true });
-				window.removeEventListener('resize', schedule);
+			if (![...pinnedHeads].some((other) => other.ownerDocument === page)) {
+				page.removeEventListener('scroll', schedule, { capture: true });
+				page.defaultView?.removeEventListener('resize', schedule);
 			}
 		};
 	}

@@ -41,6 +41,8 @@ import { remote } from '../shared-data.ts';
 import type { FriendGroup, GroupInfo } from './group.ts';
 import { unlistFromGroup } from '../schedule-routes.ts';
 import { dropLicenses, holdLicense } from './licenses.ts';
+import { tellDiscord } from '../discord/group-posts.ts';
+import { groupDiscord, handleGroupDiscord, leaveDiscord } from '../discord/routes.ts';
 import { handlePolls } from './poll-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
@@ -97,11 +99,12 @@ async function memberView(
 ): Promise<GroupSummary> {
 	const group = friendGroup(env, code);
 	const owner = info.owner === accountId;
-	const [rules, notifies, licenses, games] = await Promise.all([
+	const [rules, notifies, licenses, games, discord] = await Promise.all([
 		group.rules(),
 		group.notifies(accountId),
 		group.licenses(now),
-		groupGames(env, code, now)
+		groupGames(env, code, now),
+		groupDiscord(env, code, accountId, owner)
 	]);
 	return {
 		code,
@@ -112,7 +115,8 @@ async function memberView(
 		...(owner && info.requests ? { requests: info.requests } : {}),
 		...(notifies ? { notify: true as const } : {}),
 		...(rules ? { rules } : {}),
-		...(licenses?.holders.includes(accountId) ? { pro: { until: licenses.until } } : {})
+		...(licenses?.holders.includes(accountId) ? { pro: { until: licenses.until } } : {}),
+		...(discord === undefined ? {} : { discord })
 	};
 }
 
@@ -225,6 +229,7 @@ async function erase(env: FriendsEnv, code: string): Promise<void> {
 	const group = friendGroup(env, code);
 	await dropLicenses(env, code, await group.members());
 	const members = await group.erase();
+	await leaveDiscord(env, code);
 	await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
 }
 
@@ -238,6 +243,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	await group.leave(accountId);
 	await env.DATA?.leaveGroupChat(code, accountId);
 	await unlistFromGroup(env, code, accountId);
+	await leaveDiscord(env, code, accountId);
 	await group.answer(accountId, false, Date.now());
 	await friendBook(env, accountId).dropGroup(code);
 }
@@ -273,6 +279,7 @@ async function room(
 		const shown = await target.showRoom(accountId, code, show, title, Date.now());
 		if (!shown) return undefined;
 		await stub.friendsRoom(accountId, { group, show });
+		await tellDiscord(env, [group]);
 		// A game new to the group is pushed to the members who turned that on (plan M119).
 		if (shown === 'new') {
 			const [info, members] = await Promise.all([target.info(), target.notified(accountId)]);
@@ -339,6 +346,8 @@ export async function handleGroups(
 	const body = await readBody(request);
 	const polls = await handlePolls(env, path, accountId, body);
 	if (polls) return polls;
+	const discord = await handleGroupDiscord(request, env, path, accountId, body);
+	if (discord) return discord;
 	switch (path) {
 		case GROUP_CREATE_API:
 			return json(await create(env, accountId, body));
@@ -389,6 +398,7 @@ export async function handleGroups(
 				await group.leave(other);
 				await env.DATA?.leaveGroupChat(code, other);
 				await unlistFromGroup(env, code, other);
+				await leaveDiscord(env, code, other);
 				await friendBook(env, other).dropGroup(code);
 			}
 			// The owner may hold one too.

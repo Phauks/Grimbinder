@@ -10,6 +10,7 @@ import { applyEvents, type GameEvent, type LogEntry } from '#lib/core/engine/ind
 import type { StageStarts } from '#lib/features/board/device-notes.ts';
 import type { DayMark } from '#lib/core/data/parts/day-mark.ts';
 import type { CharacterLookup, DeathCause, Game, SeatId } from '#lib/core/model/index.ts';
+import { playerStatsOf } from '#lib/core/model/player-stats.ts';
 import { describeEntry as describeDayEntry } from '#lib/features/day/day-port.ts';
 import { slot, splitSlots } from '#lib/features/characters/slots.ts';
 import { causeCharacter, causeLabel } from './board.ts';
@@ -208,6 +209,10 @@ function describeEvent(
 			return [seatPart(before, event.seatId), text(' used their ghost vote')];
 		case 'GhostVoteRestored':
 			return [seatPart(before, event.seatId), text(' has their ghost vote again')];
+		case 'StatSet': {
+			const stat = before && playerStatsOf(before).find((s) => s.id === event.stat);
+			return [seatPart(before, event.seatId), text(`: ${stat?.name ?? event.stat} ${event.value}`)];
+		}
 		case 'ReminderAdded':
 			return [
 				{ kind: 'reminder', label: event.reminder.label, characterId: event.reminder.characterId },
