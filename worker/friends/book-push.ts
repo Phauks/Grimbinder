@@ -12,6 +12,7 @@ const PUSH_TABLES: Record<PushKind, string> = {
 	groups: 'group_push_device',
 	messages: 'message_push_device',
 	scheduled: 'schedule_push_device',
+	alerts: 'alert_push_device',
 	rulings: 'ruling_push_device'
 };
 
@@ -49,6 +50,14 @@ export class BookPush {
 			);
 			-- Devices this account gets news of its scheduled games on (plan M171).
 			CREATE TABLE IF NOT EXISTS schedule_push_device (
+				endpoint TEXT PRIMARY KEY,
+				p256dh TEXT NOT NULL,
+				auth TEXT NOT NULL,
+				added_at INTEGER NOT NULL,
+				pushed_at INTEGER
+			);
+			-- Devices this account gets its game alerts on (plan M173).
+			CREATE TABLE IF NOT EXISTS alert_push_device (
 				endpoint TEXT PRIMARY KEY,
 				p256dh TEXT NOT NULL,
 				auth TEXT NOT NULL,

@@ -94,6 +94,12 @@
 				For each script you shared with a code, a random key kept for deleting it (localStorage).
 			</li>
 			<li>
+				Up to 200 finished games you joined as a player: who won and your character, which also go
+				to your account if you sign in (localStorage), and the game's history with the players'
+				names, and its grimoire if the Storyteller shared it, which stay on this device (IndexedDB).
+				You can delete each one in <a href={resolve('/history')}>History</a>.
+			</li>
+			<li>
 				For a live room, its code, your device's key for it and the name you joined with
 				(localStorage).
 			</li>
@@ -468,6 +474,12 @@
 				with the listing, until they are changed or taken off. Anyone joining reads and accepts them
 				first; the server checks that what they accepted is the current version and keeps no record
 				of who accepted.
+			</li>
+			<li>
+				If you turn on "Tell me when a game opens" in Game alerts, your account keeps the games,
+				languages, days and times you pick, your time zone, when you were last told of a game, and
+				that device's push address (up to 5 devices), until you turn it off. Nobody else sees them,
+				the hosts included.
 			</li>
 			<li>
 				If you turn on "Notify me of new games" on a group's page, the group keeps that choice and

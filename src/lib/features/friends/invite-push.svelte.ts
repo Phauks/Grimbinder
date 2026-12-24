@@ -120,6 +120,8 @@ export const rulingPush = new AccountPush('rulings');
 export const messagePush = new AccountPush('messages');
 /** This device for the scheduled games the account goes to (plan M171). */
 export const schedulePush = new AccountPush('scheduled');
+/** This device for public games that suit the account's game alerts (plan M173). */
+export const alertPush = new AccountPush('alerts');
 
 /**
  * Signed out, with no other account in use after it: the device's address stops working unless
