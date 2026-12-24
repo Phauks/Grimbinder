@@ -49,7 +49,7 @@ export const discord = {
 	'discord.disconnect': 'Disconnect',
 	'discord.confirmDisconnect': 'Disconnect from Discord?',
 	'discord.confirmDisconnect.text':
-		'Posts about games that are still on are deleted from the channel. You can connect again later.',
+		'This deletes the posts about games that are still on. You can connect again later.',
 	'discord.channel': 'Channel',
 	'discord.channelName': '#{name}',
 	'discord.chooseChannel': 'Choose a channel',
