@@ -6,7 +6,8 @@
 
 /**
  * Whether everyone sees the Plans page. Only admins do until everything it promises works
- * (HD in calls, the larger storage and the mark on a profile) and payments are switched on.
+ * (HD in calls, recording, the Helper, the larger storage and the mark on a profile) and payments
+ * are switched on.
  * Never false again once anyone has bought Pro: it also shows them where to cancel.
  */
 export const PLANS_OPEN: boolean = false;
