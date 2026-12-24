@@ -4,7 +4,6 @@
  * device's microphone and camera, and receives the tracks the room offers it. The room decides
  * what arrives; this side only answers its offers, so it can't pick who to hear.
  */
-import { moveOnto } from '#lib/ui/drag-reorder.ts';
 import type { ClientMessage, ServerMessage } from '#lib/core/sync/room.ts';
 import {
 	FULL_OFFER,
@@ -14,7 +13,7 @@ import {
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { discordLink } from '#lib/core/sync/call-link.ts';
 import { CALL } from '#lib/core/sync/room-chat.ts';
-import { CallChat } from './chat/call-chat.svelte.ts';
+import { FaceOrder } from './face-order.svelte.ts';
 import type {
 	ModerationAction,
 	ModerationClientMessage,
@@ -65,7 +64,7 @@ export interface RemoteMedia extends RemoteTrack {
 	stream: MediaStream;
 }
 
-export class VoiceCall extends CallChat implements KeptCall {
+export class VoiceCall extends FaceOrder implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
 	/** Why voice can't be used here, when `status` is `unavailable` or `failed`. */
 	problem = $state<string>();
@@ -121,18 +120,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	moderation = $state<ModerationView>({});
 	/** The one face this device shows big, by speaker id: its camera's large picture comes here. */
 	spotlit = $state<string>();
-	/**
-	 * Faces this device keeps first, in the order pinned (Trevor, 2026-12-17: "allow pinning
-	 * multiples"; "enlarging is not pinning"). This device's own choice: the room never hears it.
-	 */
-	pinned = $state<string[]>([]);
-
-	/**
-	 * The order this device dragged the other faces into (Trevor, 2026-12-17: "allow dragging to
-	 * rearrange players"), by speaker id; faces it never placed follow in the room's order.
-	 */
-	order = $state<string[]>([]);
-
 	/** This device can ask to speak: whoever runs the call has the floor already. */
 	get raisesHand(): boolean {
 		return this.#role === 'player';
@@ -171,26 +158,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 		return this.#tracks.shown;
 	}
 
-	/** Pins `speaker`'s face first, after any pinned before, or unpins it. */
-	pin(speaker: string, on: boolean): void {
-		const others = this.pinned.filter((id) => id !== speaker);
-		this.pinned = on ? [...others, speaker] : others;
-	}
-	/**
-	 * Moves `speaker`'s face to where `onto`'s is, among the faces `shown` now: among the pinned
-	 * when both are pinned, else among the rest.
-	 */
-	arrange(speaker: string, onto: string, shown: readonly string[]): void {
-		if (this.pinned.includes(speaker) && this.pinned.includes(onto)) {
-			this.pinned = moveOnto(this.pinned, speaker, onto);
-		} else {
-			this.order = moveOnto(
-				shown.filter((id) => !this.pinned.includes(id)),
-				speaker,
-				onto
-			);
-		}
-	}
 	/** Cameras this phone reported this session (room-voice-moderation.ts counts each once). */
 	reported = $state<string[]>([]);
 	/** Captions of what this device hears (call-captions.svelte.ts). */
