@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
+	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
-	import { entry } from './item-actions.ts';
+	import { entry, languagesEntry } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 
@@ -67,6 +68,7 @@
 				? [entry('download', () => downloadFile(fileNameFor(file.name, file.id), text()))]
 				: []),
 			entry('publish', () => (publishing = true)),
+			languagesEntry(itemKey),
 			...(remove ? [entry('delete', () => (deleting = true))] : [])
 		]
 	});
@@ -107,6 +109,7 @@
 		danger
 		onConfirm={() => {
 			remove.onConfirm();
+			forgetLanguages(itemKey);
 			open = false;
 		}}
 	>

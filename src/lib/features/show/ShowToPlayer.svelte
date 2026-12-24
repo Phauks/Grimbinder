@@ -7,6 +7,7 @@
 	import ShownCard from './ShownCard.svelte';
 	import type { ShownCharacter, ShownInfoCard } from './shown.ts';
 	import type { Snippet } from 'svelte';
+	import { coverPaneWindow } from '#lib/ui/layout/pane-window.svelte.ts';
 	import { setPortalTarget } from '#lib/ui/primitives/portal-target.ts';
 
 	interface Props {
@@ -70,6 +71,11 @@
 			dialog.showModal();
 		}
 		if (!open && dialog.open) dialog.close();
+	});
+
+	// The pane's own window goes blank with the board it belongs to.
+	$effect(() => {
+		if (open && dialog?.ownerDocument === document) return coverPaneWindow();
 	});
 
 	const label = $derived.by(() => {

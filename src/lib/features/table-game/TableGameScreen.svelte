@@ -47,6 +47,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
+	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -134,7 +135,7 @@
 
 	let width = $state(0);
 	let height = $state(0);
-	const placement = $derived(besidePlacement(width, height, rootRem()));
+	const placement = $derived(choice.placed(besidePlacement(width, height, rootRem())));
 	const wide = $derived(!!placement);
 	$effect.pre(() => {
 		choice.beside = placement;
@@ -289,6 +290,7 @@
 <main class="screen" data-testid={testid} data-phase={phase}>
 	<PaneScreen
 		{placement}
+		own={choice.own}
 		label={t('room.pane.game')}
 		room="calc(var(--screen-height) - env(safe-area-inset-bottom))"
 		tabs={[{ value: 'board', label: t('room.pane.table'), icon: 'grimoire' }, ...subjects]}
@@ -312,6 +314,7 @@
 				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
 				{#if !wide}<GameLogo end {night} />{/if}
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
+				{#if wide}<PaneWindowButton own={choice.own} />{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>

@@ -20,6 +20,7 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { removePads } from '#lib/ui/scratch/scratch-store.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { forgetGuesses } from './guesses.svelte.ts';
+import { forgetLocalVisit, localTownVisits } from './local-town-visits.svelte.ts';
 import { deleteNotebook } from './notebook-store.svelte.ts';
 import { scriptKey } from './notebook.ts';
 import { forgetPlayerReminders } from './player-reminders.ts';
@@ -106,55 +107,6 @@ export const keptLocalSeats = (notesKey: string): PublicSeat[] => {
 };
 
 /**
- * Where each players-only town came from, so Join game can list it and open it again (Trevor,
- * 2026-11-05: "they should also show up differently in the resume game area"): its script's
- * name, the edition or saved script to load, and when /play last showed it.
- */
-export interface LocalTownVisit {
-	key: string;
-	name: string;
-	edition?: string;
-	scriptId?: string;
-	at: number;
-}
-
-const VISITS_KEY = 'grim-games:play:towns';
-/** Plenty for a phone; the oldest drop off. */
-const MAX_VISITS = 30;
-
-function parseVisits(raw: unknown): LocalTownVisit[] {
-	if (!Array.isArray(raw)) return [];
-	return raw.flatMap((v): LocalTownVisit[] => {
-		if (typeof v !== 'object' || v === null) return [];
-		const { key, name, edition, scriptId, at } = v as Record<string, unknown>;
-		if (typeof key !== 'string' || typeof name !== 'string' || typeof at !== 'number') return [];
-		return [
-			{
-				key,
-				name,
-				at,
-				...(typeof edition === 'string' ? { edition } : {}),
-				...(typeof scriptId === 'string' ? { scriptId } : {})
-			}
-		];
-	});
-}
-
-let visits = $state<LocalTownVisit[] | undefined>();
-
-/** Every players-only town this phone has opened, newest first. */
-export function localTownVisits(): LocalTownVisit[] {
-	return visits ?? parseVisits(readStored(VISITS_KEY));
-}
-
-/** /play showed `visit.key`'s town: it moves to the top of Join game's list. */
-export function recordLocalVisit(visit: LocalTownVisit): void {
-	const rest = localTownVisits().filter((v) => v.key !== visit.key);
-	visits = [visit, ...rest].slice(0, MAX_VISITS);
-	writeStored(VISITS_KEY, visits);
-}
-
-/**
  * A new players-only game on `notesKey`'s script: a clear board of seven empty seats, with the
  * last game's guesses, reminders and seat notes taken off (Trevor, 2026-11-10: a new game on
  * the same script kept the old board). The Notes tab's notes and scratch pads go too ("they
@@ -205,6 +157,5 @@ export const openOnGrim = {
 export function forgetLocalTown(notesKey: string): void {
 	delete changed[notesKey];
 	writeStored(storeKey(notesKey), undefined);
-	visits = localTownVisits().filter((v) => v.key !== notesKey);
-	writeStored(VISITS_KEY, visits);
+	forgetLocalVisit(notesKey);
 }

@@ -2,8 +2,10 @@
 	import { onMount } from 'svelte';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { nameFlags } from '#lib/core/profile/flags.ts';
+	import { call } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
+	import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ProfileCard from '#lib/features/player/ProfileCard.svelte';
@@ -43,6 +45,11 @@
 		void friends.load();
 		void (async () => {
 			try {
+				// A made-up friend's name may be somebody's own.
+				if (inSampleFrame()) {
+					profile = await call<ProfileResponse>(profileApi(username));
+					return;
+				}
 				const { response, body } = await fetchJson(profileApi(username), {
 					credentials: 'omit'
 				});

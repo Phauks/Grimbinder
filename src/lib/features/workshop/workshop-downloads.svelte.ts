@@ -3,6 +3,7 @@
  * apart from the code that downloads and publishes (`workshop-library.svelte.ts`,
  * `workshop-publish.svelte.ts`) so the app can ask, and account sync can follow, without it.
  */
+import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -10,6 +11,7 @@ export const DOWNLOADS_KEY = 'grim-games:workshop:downloads:v1';
 /** The beta code entered for an item, by its id: sent with every request about it. */
 export const CODES_KEY = 'grim-games:workshop:codes:v1';
 export const PUBLISHED_KEY = 'grim-games:workshop:published:v1';
+export const LANGUAGES_KEY = 'grim-games:workshop:languages:v1';
 
 /** One downloaded item: its version and where it went. */
 export interface Downloaded {
@@ -75,8 +77,36 @@ export const downloads = new StoredRecord<Downloaded>(DOWNLOADS_KEY);
 /** The Workshop item each Library item was published as, by the Library item's key. */
 export const published = new StoredRecord<string>(PUBLISHED_KEY);
 
+/**
+ * The languages of each Library item, by the item's key, as its tests are kept beside a game's
+ * file: a download brings its version's, the Languages page changes them and Publish sends them.
+ */
+export const itemLanguages = new StoredRecord<ItemLanguages>(LANGUAGES_KEY);
+
 /** The beta codes this device entered, by Workshop item id. */
 export const betaCodes = new StoredRecord<string>(CODES_KEY);
 
 /** Whether the Library ever took a Workshop item. */
 export const hasWorkshopDownloads = (): boolean => Object.keys(downloads.all).length > 0;
+
+/** A Library item that was deleted: its words in other languages go with it. */
+export function forgetLanguages(key: string): void {
+	if (itemLanguages.get(key)) itemLanguages.delete(key);
+}
+
+/**
+ * An item's edit is kept under another key (a script's is made from its content): its languages
+ * go along, each word standing until its original changes. `replaced`: the old item is gone, so
+ * the edit is also what Publish makes the next version of.
+ */
+export function keptUnder(from: string, to: string, replaced: boolean): void {
+	if (from === to) return;
+	const languages = itemLanguages.get(from);
+	if (languages && !itemLanguages.get(to)) itemLanguages.set(to, languages);
+	if (!replaced) return;
+	forgetLanguages(from);
+	const item = published.get(from);
+	if (item === undefined) return;
+	if (!published.get(to)) published.set(to, item);
+	published.delete(from);
+}
