@@ -3,13 +3,15 @@ import type {
 	AccountKey,
 	CreateKeyResponse,
 	KeyRequest,
-	KeyScope
+	KeyScope,
+	KeysResponse
 } from '../src/lib/features/account/account-keys.ts';
 import type { AdminLog } from '../src/lib/features/admin/act-protocol.ts';
 import type { CreatedReport, ReportList } from '../src/lib/features/reports/reports-protocol.ts';
 import { adminKeyEmail } from './account/email.ts';
 import { userStub } from './account/objects.ts';
 import { handleAdminKey } from './admin-keys.ts';
+import { ReportBox } from './report-box.ts';
 import { ADMIN_EMAIL, Device, openRoom, SITE, signedIn, testEnv } from './testing/client.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -225,6 +227,20 @@ describe('an admin key', () => {
 			{ action: 'key-changed', key: 'Numbers', scopes: ['admin.games:read'] },
 			{ action: 'key-made', key: 'Numbers', scopes: ['admin.server:read'] }
 		]);
+	});
+
+	it('does nothing the log could not take: no new key, and an old one stays as it was', async () => {
+		const { key, info } = await make({ name: 'Unlogged', scopes: ['admin.server:read'] });
+		const noLog = vi.spyOn(ReportBox.prototype, 'addLog').mockRejectedValue(new Error('no log'));
+		const wider = request({ name: 'Unlogged', scopes: EVERY });
+		expect((await admin.post(KEYS, wider)).status).toBe(503);
+		expect((await admin.put(`${KEYS}/${info.id}`, wider)).status).toBe(503);
+		noLog.mockRestore();
+		const { keys } = (await (await admin.get(KEYS)).json()) as KeysResponse;
+		expect(keys.filter(({ name }) => name === 'Unlogged')).toHaveLength(1);
+		expect((await ask(key, '/api/admin/status')).status).toBe(200);
+		expect((await ask(key, '/api/admin/games')).status).toBe(401);
+		await revoke(info.id);
 	});
 
 	it('ends when the account is signed out everywhere, and its other keys go on', async () => {

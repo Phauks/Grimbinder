@@ -32,7 +32,8 @@ permission covers is `KeyScope` in `src/lib/features/account/account-keys.ts`.
 
 An admin makes these under Admin keys on the same page. They reach the calls below and no others,
 and other keys reach none of these. What limits them is in `docs/security.md`, under Admins; the
-code is `worker/admin-keys.ts`.
+code is `worker/admin-keys.ts`. An admin key ends at most 90 days after it was made or last
+changed.
 
 | Call                                                                                                            | Needs                  |
 | --------------------------------------------------------------------------------------------------------------- | ---------------------- |

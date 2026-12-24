@@ -48,30 +48,43 @@ const BAD_KEY =
 const BAD_ADMIN_KEY =
 	'An admin key can only have admin permissions, and must expire within 90 days.';
 
-/** An admin key was made, changed or revoked: writes it down, and emails the admins of the first two. */
-async function noteAdminKey(
+/** Writes in the admin log that an admin key was made, changed or revoked. */
+async function logAdminKey(
+	env: Env,
+	admin: string,
+	action: Exclude<KeyAction, 'key-status'>,
+	{ name, scopes }: Pick<AccountKey, 'name' | 'scopes'>
+): Promise<void> {
+	await reportBox(env).addLog({
+		at: Date.now(),
+		admin,
+		action,
+		key: name,
+		...(action !== 'key-revoked' && { scopes })
+	});
+}
+
+/** Emails every admin about a new or changed admin key. It is in the admin log all the same. */
+async function emailAdmins(
 	env: Env,
 	url: URL,
-	auth: Authenticated & { userId: string },
-	action: Exclude<KeyAction, 'key-status'>,
-	key: AccountKey
+	by: Authenticated,
+	key: AccountKey,
+	isNew: boolean
 ): Promise<void> {
-	const box = reportBox(env);
-	await box.addLog({
-		at: Date.now(),
-		admin: auth.userId,
-		action,
-		key: key.name,
-		...(action !== 'key-revoked' && { scopes: key.scopes })
-	});
-	if (action === 'key-revoked') return;
 	try {
 		const sender = emailSender(env, url);
-		for (const to of await box.adminEmails()) {
-			await sender.send(adminKeyEmail(to, key, auth.user.username, action === 'key-made'));
+		const sent = await Promise.allSettled(
+			(await reportBox(env).adminEmails()).map((to) =>
+				sender.send(adminKeyEmail(to, key, by.user.username, isNew))
+			)
+		);
+		for (const one of sent) {
+			if (one.status === 'rejected') {
+				console.error('Admin key: an admin was not emailed', String(one.reason));
+			}
 		}
 	} catch (error) {
-		// It is in the admin log all the same.
 		console.error('Admin key: the admins were not emailed', String(error));
 	}
 }
@@ -103,13 +116,14 @@ export async function handleKeys(
 		logSecurity('key-made', { account, key: made.info.id });
 		if (forAdmin) {
 			try {
-				await noteAdminKey(env, url, auth, 'key-made', made.info);
+				await logAdminKey(env, account, 'key-made', made.info);
 			} catch (error) {
 				// No admin key works that the log doesn't have.
 				console.error('Admin key: not written down', String(error));
 				await user.revokeKey(made.info.id);
 				return fail(503, 'The key couldn’t be made. Try again.');
 			}
+			await emailAdmins(env, url, auth, made.info, true);
 		}
 		return json(made satisfies CreateKeyResponse);
 	}
@@ -121,7 +135,7 @@ export async function handleKeys(
 	if (one[2]) {
 		await user.revokeKey(one[1]);
 		logSecurity('key-revoked', { account, key: one[1] });
-		if (wasAdmin) await noteAdminKey(env, url, auth, 'key-revoked', before);
+		if (wasAdmin) await logAdminKey(env, account, 'key-revoked', before);
 		return json({ ok: true });
 	}
 	const asked = readKeyRequest(await readBody(request, 10_000), now);
@@ -131,9 +145,18 @@ export async function handleKeys(
 		// A key already in use for something else never turns into an admin's.
 		if (!wasAdmin || !adminKeyAllowed(asked, now)) return fail(400, BAD_ADMIN_KEY);
 	}
+	// Written down first: no admin key does more than the log says.
+	if (wasAdmin) {
+		try {
+			await logAdminKey(env, account, 'key-changed', asked);
+		} catch (error) {
+			console.error('Admin key: not written down', String(error));
+			return fail(503, 'The key couldn’t be changed. Try again.');
+		}
+	}
 	const changed = await user.updateKey(one[1], asked, now);
 	if (!changed) return fail(404, 'No such key.');
 	logSecurity('key-changed', { account, key: one[1] });
-	if (wasAdmin) await noteAdminKey(env, url, auth, 'key-changed', changed);
+	if (wasAdmin) await emailAdmins(env, url, auth, changed, false);
 	return json({ info: changed });
 }
