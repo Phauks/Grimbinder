@@ -42,7 +42,9 @@ async function startAndDeal(page: Page) {
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page
-			.getByRole('button', { name: seat === 4 ? 'Seen, on to the questions' : 'Seen, pass it on' })
+			.getByRole('button', {
+				name: seat === 4 ? 'I’ve seen it, start the questions' : 'I’ve seen it, pass it on'
+			})
 			.tap();
 	}
 	await expect(page.getByTestId('insider')).toHaveAttribute('data-phase', 'ask');

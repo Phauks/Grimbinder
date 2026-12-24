@@ -1449,7 +1449,7 @@ test('a scanned code shows its game on a device that last used Public', async ({
 test('a phone can type a code, and wrong codes say so', async ({ page }) => {
 	await page.goto('/join/12345');
 	await expect(page.getByRole('alert')).toHaveText(
-		'That is not a room code. Codes are six digits.'
+		'That isn’t a room code. Room codes have six digits.'
 	);
 	await page.goto('/join');
 	const join = page.getByRole('button', { name: 'Join as player' });
@@ -3296,12 +3296,9 @@ test('Scan a code says so when the code is not a room', async ({ browser }, test
 	await phone.goto('/join');
 	await phone.getByRole('button', { name: 'Scan a code' }).tap();
 	const scanner = phone.getByRole('dialog', { name: 'Scan a code' });
-	await expect(scanner.getByRole('alert')).toHaveText(
-		"That code is not a game's room code or a script.",
-		{
-			timeout: 15_000
-		}
-	);
+	await expect(scanner.getByRole('alert')).toHaveText('That code isn’t for a room or a script.', {
+		timeout: 15_000
+	});
 	await expect(phone).toHaveURL(/\/join$/);
 	await scanner.getByRole('button', { name: 'Close' }).tap();
 	await expect(scanner).toBeHidden();
