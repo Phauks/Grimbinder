@@ -14,6 +14,7 @@
 	import { aiUse, answeredParts, type AiPart, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import {
 		currentLanguages,
+		helperTranslated,
 		DEFAULT_LANGUAGE,
 		progress
 	} from '#lib/core/workshop/languages/item-languages.ts';
@@ -137,6 +138,10 @@
 					made = last.ai.parts;
 				}
 			}
+			if (helped && !last?.ai?.admin) {
+				use = 'used';
+				if (!made.includes('words')) made = [...made, 'words'];
+			}
 			ready = true;
 		});
 	});
@@ -167,6 +172,8 @@
 			})
 		])
 	);
+
+	const helped = $derived(helperTranslated(languages));
 
 	const signedIn = $derived(account.status === 'signed-in');
 	const named = $derived(Boolean(account.user?.username));
@@ -286,7 +293,7 @@
 			</div>
 		</fieldset>
 		<!-- An admin's correction stays through new versions. -->
-		<AiUseField bind:use bind:made disabled={earlier?.ai?.admin} />
+		<AiUseField bind:use bind:made disabled={earlier?.ai?.admin} {helped} />
 		<TextField
 			label={t('workshop.publish.notes')}
 			bind:value={notes}
