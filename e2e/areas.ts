@@ -70,6 +70,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'note-lists.e2e.ts',
 			'notes-by-day.e2e.ts',
 			'number-token.e2e.ts',
+			'pane-window.e2e.ts',
 			'reminder-tray-parity.e2e.ts',
 			'side-scrollbar.e2e.ts',
 			'room-map.e2e.ts',
