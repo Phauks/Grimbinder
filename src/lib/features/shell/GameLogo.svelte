@@ -16,15 +16,17 @@
 		fixed?: boolean;
 		/** At the far end of its stretch, for a phone's bar with the game's name first. */
 		end?: boolean;
+		/** It is night in the game: the moons stand full (moons/moves.ts). */
+		night?: boolean;
 	}
 
-	let { fixed = false, end = false }: Props = $props();
+	let { fixed = false, end = false, night = false }: Props = $props();
 </script>
 
 <span class="game-logo" class:fixed class:end data-testid="game-logo" aria-hidden="true">
 	{#if BRAND.logoSays === APP_NAME}
-		<span class="whole" data-on-board><LogoArt /></span>
-		<span class="moons" data-on-board><LogoArt moons /></span>
+		<span class="whole" data-on-board><LogoArt {night} /></span>
+		<span class="moons" data-on-board><LogoArt moons {night} /></span>
 	{/if}
 </span>
 

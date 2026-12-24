@@ -33,7 +33,7 @@
 <nav class="nav" aria-label={t('modes.designer.nav')} data-testid="designer-nav">
 	<div class="list" data-column-scroll {@attach moreGlow}>
 		{#each groups as group (group.id)}
-			{#if group.heading}<h3>{group.heading}</h3>{/if}
+			{#if group.heading}<h2>{group.heading}</h2>{/if}
 			{#each group.sections as section (section.id)}
 				<button
 					type="button"
@@ -93,7 +93,7 @@
 		min-height: 0;
 		overflow-y: auto;
 	}
-	h3 {
+	h2 {
 		margin: var(--space-2) 0 0;
 		padding: 0 var(--space-2);
 		color: var(--on-surface-muted);

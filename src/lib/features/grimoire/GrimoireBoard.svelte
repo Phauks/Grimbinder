@@ -393,8 +393,9 @@
 			member && messages ? playersDialog.showChat(member.memberId) : playersDialog.showSeat(seatId)
 		);
 	}
-	/** A tap on a seat: its avatar opens the profile, its note and gavel their own asks. */
+	/** A tap on a seat: its parts open their own asks. A key puts the token in hand there. */
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {
+		if (gestures.dropOnSeat(seatId)) return;
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
 		else if (part === 'nominate') nominations.ask(seatId);
@@ -712,7 +713,8 @@
 		hideTitle: !showTitle,
 		author: showTitle ? game.script.meta?.author : undefined,
 		storyteller: game.storytellerName?.trim() || undefined,
-		phase
+		phase,
+		night: atNight
 	});
 	// A script that hides its name has no line under the bank (BoardInfoLine): Game info is then
 	// in Session, so a mode's actions stay in reach; otherwise only the line has it (Trevor,
@@ -743,7 +745,7 @@
 		{chip}
 		disabled={seatArr.arranging}
 		lifted={remDrag.drag?.reminderId}
-		onShow={(id, kind) => (id ? rules?.show(id) : rules?.showAll(kind))}
+		onShow={(id, kind) => (id ? gestures.dropOnRule(id) || rules?.show(id) : rules?.showAll(kind))}
 		onShowAbility={(via) => rules?.showAbility(via)}
 		onHeldTap={(id) => holdReminder(id)}
 		onHeldDrag={watching ? undefined : (id, x, y, end) => remDrag.move(id, undefined, x, y, end)}
@@ -777,6 +779,7 @@
 		<GameBackdrop {game} logo={boardLogo || undefined} {watched} onlook={lookNow.share} />
 		{#if toolbar}<BoardToolbar
 				{grimoire}
+				night={atNight}
 				{watching}
 				{seatArr}
 				placing={placing.active}

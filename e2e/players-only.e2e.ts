@@ -117,6 +117,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// Join game: its own section, between the rooms and the Storyteller's games.
 	await page.goto('/join');
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+		'Coming up',
 		'As player',
 		'Players only',
 		'As Storyteller'
