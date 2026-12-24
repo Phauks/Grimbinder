@@ -223,16 +223,28 @@ export async function micPermission(
 /** How long to wait for ICE candidates before sending an offer or answer anyway. */
 const GATHER_MS = 1500;
 
-/** Once `pc` knows its network addresses, or has looked for long enough. */
+/** The offer or answer says where this device is reached from outside, itself or by a relay. */
+const REACHABLE = /typ (srflx|relay)/;
+
+/**
+ * Once `pc` knows an address others reach it at, or has looked for long enough. Not every
+ * address: the call server learns the rest from what this device sends, and on a slow network
+ * waiting for all of them took most of GATHER_MS each time (tried on Cloudflare, 2026-12-24).
+ */
 export function gathered(pc: RTCPeerConnection): Promise<void> {
-	if (pc.iceGatheringState === 'complete') return Promise.resolve();
+	const enough = () =>
+		pc.iceGatheringState === 'complete' || REACHABLE.test(pc.localDescription?.sdp ?? '');
+	if (enough()) return Promise.resolve();
 	return new Promise((resolve) => {
 		const done = () => {
+			clearTimeout(timer);
 			pc.removeEventListener('icegatheringstatechange', check);
+			pc.removeEventListener('icecandidate', check);
 			resolve();
 		};
-		const check = () => pc.iceGatheringState === 'complete' && done();
+		const check = () => enough() && done();
 		pc.addEventListener('icegatheringstatechange', check);
-		setTimeout(done, GATHER_MS);
+		pc.addEventListener('icecandidate', check);
+		const timer = setTimeout(done, GATHER_MS);
 	});
 }

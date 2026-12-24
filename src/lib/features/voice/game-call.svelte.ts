@@ -1,7 +1,7 @@
 /**
  * This device's call in the game on its screen (online play, Trevor 2026-12-17: "i meant actual
  * in-game"): the Storyteller's in the room they host, a player's in the room they joined. It
- * rides that room's own socket (VoiceCall), so it opens and closes with the screen.
+ * rides that room's own socket (VoiceCall), and goes on from one screen to the next (held-call.ts).
  */
 import { getContext, setContext, untrack } from 'svelte';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
@@ -21,7 +21,8 @@ import { heardLines } from './heard-lines.svelte.ts';
 import { PushToTalk } from './push-to-talk.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { RoomConduct } from './chat/conversations.ts';
-import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
+import type { VoiceCall, VoiceSocket } from './voice-call.svelte.ts';
+import { holdCall, letGoOfCall } from './held-call.ts';
 import { talkNow } from './talks/talk-now.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 
@@ -145,7 +146,7 @@ export function followGameCall(
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
-		const call = new VoiceCall(current.socket, role, current.code, current.switches);
+		const call = untrack(() => holdCall(current.socket, role, current.code, current.switches));
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
 		call.noStoryteller = !!current.noStoryteller;
@@ -154,7 +155,7 @@ export function followGameCall(
 		held.holdsSwitches = !!current.switches;
 		held.volumes = new CallVolumes(current.code);
 		return () => {
-			call.stop();
+			letGoOfCall(call);
 			if (held.call === call) held.call = undefined;
 		};
 	});
