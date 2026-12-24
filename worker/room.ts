@@ -145,7 +145,7 @@ import {
 	waitAtDoor
 } from './room-waiting.ts';
 import { welcomePlayers } from './room-welcome.ts';
-import { reportedRoom, roomLiveGame } from './room-admin.ts';
+import { actOnRoom, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
@@ -269,6 +269,11 @@ export class Room extends DurableObject<RoomEnv> {
 	/** The room's name on Public games, and the account a report of it is about (report-about.ts). */
 	async reported(requester?: string, person?: string) {
 		return reportedRoom(this.ctx, await this.load(), requester, person);
+	}
+
+	/** What an admin does to the room; false when it has nothing to do it to. */
+	async byAdmin(act: RoomAct) {
+		return actOnRoom(this.parts, await this.load(), act, () => this.close());
 	}
 
 	/** The room as its Storyteller's friends tools see it (plan F4-F6, room-friends.ts). */
@@ -434,6 +439,8 @@ export class Room extends DurableObject<RoomEnv> {
 				if (next === room) return;
 				room = next;
 			} else if (message.type === 'message') {
+				if (await listing.writesSuspended(this.parts, ws))
+					return send(ws, { type: 'message-delivered', delivered: false });
 				const next = sendMessage(
 					room,
 					id,
@@ -673,9 +680,7 @@ export class Room extends DurableObject<RoomEnv> {
 				room = partyHostMessage(room, message, () => crypto.randomUUID(), cryptoRandom, Date.now());
 				break;
 			case 'close':
-				closeAll(this.ctx, 'Room closed');
-				await this.forget('closed', Date.now());
-				return;
+				return this.close();
 			default:
 				return;
 		}
@@ -782,5 +787,10 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		// After the views: the Storyteller's device acts on what it hears first.
 		this.ctx.waitUntil(tellWaiting(this.parts, room));
+	}
+
+	private async close(): Promise<void> {
+		closeAll(this.ctx, 'Room closed');
+		await this.forget('closed', Date.now());
 	}
 }

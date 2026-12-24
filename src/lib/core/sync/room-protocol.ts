@@ -582,7 +582,11 @@ export type ServerMessage =
 	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in; `age`: the account hasn't
 	 * said it is 18 or over).
 	 */
-	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'age' | 'invalid' }
+	| {
+			type: 'listing';
+			listing: PublicListing | null;
+			refused?: 'sign-in' | 'age' | 'suspended' | 'invalid';
+	  }
 	| { type: 'closed' };
 
 /**
@@ -603,6 +607,7 @@ export type RefusedReason =
 	| 'removed'
 	| 'sign-in'
 	| 'age'
+	| 'suspended'
 	| 'rules'
 	| 'turned-away'
 	| 'waiting-room';

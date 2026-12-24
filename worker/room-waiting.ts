@@ -40,6 +40,7 @@ import {
 	sendText,
 	type Attachment
 } from './room-sockets.ts';
+import { LISTING_KEY } from './room-listing.ts';
 import type { TransferRoom } from './room-transfer.ts';
 import * as voice from './room-voice.ts';
 import { welcomePlayers } from './room-welcome.ts';
@@ -251,6 +252,17 @@ function leaveCall(host: Parts, ws: WebSocket, room: RoomState): void {
 	host.ctx.waitUntil(gone.catch((error: unknown) => console.error('waiting', String(error))));
 }
 
+/** An admin suspended the account on these sockets: they leave this call too. */
+export function endWaitingCallOf(
+	host: Parts,
+	room: RoomState,
+	sockets: readonly WebSocket[]
+): Promise<void> {
+	const call = callOf(host);
+	const wrapped = sockets.map((ws) => call.sockets.wrap(ws));
+	return voice.endCallOf(call, waitingAsRoom(room), wrapped);
+}
+
 /** The storage keys of the waiting room's call, apart from the room's own. */
 const PREFIX = 'waiting:';
 
@@ -266,7 +278,8 @@ function callOf(host: Parts): Parts & { sockets: CallSockets } {
 	const key = (keys: string | string[]) =>
 		typeof keys === 'string' ? PREFIX + keys : keys.map((k) => PREFIX + k);
 	const storage = {
-		get: (name: string) => ctx.storage.get(PREFIX + name),
+		// Whether the room is in Public games is the one thing its call asks of the room itself.
+		get: (name: string) => ctx.storage.get(name === LISTING_KEY ? name : PREFIX + name),
 		put: (name: string, value: unknown) => ctx.storage.put(PREFIX + name, value),
 		delete: (names: string | string[]) => ctx.storage.delete(key(names) as string[])
 	};
@@ -276,6 +289,7 @@ function callOf(host: Parts): Parts & { sockets: CallSockets } {
 			id: ctx.id,
 			storage,
 			getWebSockets: () => sockets.all(),
+			getTags: (ws: WebSocket) => ctx.getTags(sockets.unwrap(ws)),
 			waitUntil: (work: Promise<unknown>) => ctx.waitUntil(work)
 		} as unknown as DurableObjectState,
 		// Nothing said here is captioned or recorded.
@@ -292,6 +306,7 @@ function callOf(host: Parts): Parts & { sockets: CallSockets } {
  */
 class CallSockets {
 	#wrapped = new WeakMap<WebSocket, WebSocket>();
+	#real = new WeakMap<WebSocket, WebSocket>();
 	#ctx: DurableObjectState;
 
 	constructor(ctx: DurableObjectState) {
@@ -325,7 +340,13 @@ class CallSockets {
 			}
 		} as unknown as WebSocket;
 		this.#wrapped.set(ws, wrapped);
+		this.#real.set(wrapped, ws);
 		return wrapped;
+	}
+
+	/** The room's own socket behind one of these. */
+	unwrap(ws: WebSocket): WebSocket {
+		return this.#real.get(ws) ?? ws;
 	}
 }
 
