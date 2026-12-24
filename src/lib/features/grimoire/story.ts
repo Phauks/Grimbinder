@@ -5,7 +5,7 @@
  */
 import type { GameEvent, GameLog } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, DayEntry, DayLog, Game } from '#lib/core/model/index.ts';
-import type { GamePhase } from '#lib/core/rules/game-phase.ts';
+import { samePhase, type GamePhase } from '#lib/core/rules/game-phase.ts';
 import { nominationLog } from '#lib/core/rules/day/nomination-log.ts';
 import type { StageStarts } from '#lib/features/board/device-notes.ts';
 import { historyItems, historyStage, type HistoryItem } from './history.ts';
@@ -65,8 +65,7 @@ export function gameStory(
 		const phase = historyStage(item, starts);
 		// With no word of when the first night began, its lines can't be told from setting up.
 		if (phase.kind === 'setup' && starts.game !== undefined) return undefined;
-		const at = (p: GamePhase) => JSON.stringify(p);
-		const known = stages.find((s) => at(s.phase) === at(phase));
+		const known = stages.find((s) => samePhase(s.phase, phase));
 		if (known) return known;
 		const stage: StoryStage = { phase, lines: [] };
 		// A night comes before the day of its number, the setup before them all.

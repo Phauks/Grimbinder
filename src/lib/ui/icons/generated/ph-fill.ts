@@ -51,6 +51,8 @@ import ph_camera_plus_fill from '~icons/ph/camera-plus-fill';
 import ph_campfire_fill from '~icons/ph/campfire-fill';
 import ph_cards_fill from '~icons/ph/cards-fill';
 import ph_caret_circle_down_fill from '~icons/ph/caret-circle-down-fill';
+import ph_caret_double_left_fill from '~icons/ph/caret-double-left-fill';
+import ph_caret_double_right_fill from '~icons/ph/caret-double-right-fill';
 import ph_caret_down_fill from '~icons/ph/caret-down-fill';
 import ph_caret_left_fill from '~icons/ph/caret-left-fill';
 import ph_caret_right_fill from '~icons/ph/caret-right-fill';
@@ -364,6 +366,8 @@ const icons: IconMap = {
 	'ph:campfire-fill': ph_campfire_fill,
 	'ph:cards-fill': ph_cards_fill,
 	'ph:caret-circle-down-fill': ph_caret_circle_down_fill,
+	'ph:caret-double-left-fill': ph_caret_double_left_fill,
+	'ph:caret-double-right-fill': ph_caret_double_right_fill,
 	'ph:caret-down-fill': ph_caret_down_fill,
 	'ph:caret-left-fill': ph_caret_left_fill,
 	'ph:caret-right-fill': ph_caret_right_fill,

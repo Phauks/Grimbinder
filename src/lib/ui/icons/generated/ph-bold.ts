@@ -51,6 +51,8 @@ import ph_camera_plus_bold from '~icons/ph/camera-plus-bold';
 import ph_campfire_bold from '~icons/ph/campfire-bold';
 import ph_cards_bold from '~icons/ph/cards-bold';
 import ph_caret_circle_down_bold from '~icons/ph/caret-circle-down-bold';
+import ph_caret_double_left_bold from '~icons/ph/caret-double-left-bold';
+import ph_caret_double_right_bold from '~icons/ph/caret-double-right-bold';
 import ph_caret_down_bold from '~icons/ph/caret-down-bold';
 import ph_caret_left_bold from '~icons/ph/caret-left-bold';
 import ph_caret_right_bold from '~icons/ph/caret-right-bold';
@@ -364,6 +366,8 @@ const icons: IconMap = {
 	'ph:campfire-bold': ph_campfire_bold,
 	'ph:cards-bold': ph_cards_bold,
 	'ph:caret-circle-down-bold': ph_caret_circle_down_bold,
+	'ph:caret-double-left-bold': ph_caret_double_left_bold,
+	'ph:caret-double-right-bold': ph_caret_double_right_bold,
 	'ph:caret-down-bold': ph_caret_down_bold,
 	'ph:caret-left-bold': ph_caret_left_bold,
 	'ph:caret-right-bold': ph_caret_right_bold,
