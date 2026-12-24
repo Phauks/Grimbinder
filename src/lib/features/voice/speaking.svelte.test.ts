@@ -25,7 +25,8 @@ async function voiceOverCall() {
 	await here.setLocalDescription();
 	await there.setRemoteDescription(here.localDescription!);
 	const stream = await arrived;
-	const audio = Object.assign(new Audio(), { srcObject: stream });
+	const audio = new Audio();
+	audio.srcObject = stream;
 	await audio.play();
 	undo.push(() => {
 		for (const pc of [here, there]) pc.close();
