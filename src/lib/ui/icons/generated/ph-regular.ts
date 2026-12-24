@@ -19,6 +19,7 @@ import ph_arrows_out_cardinal from '~icons/ph/arrows-out-cardinal';
 import ph_arrows_out_line_horizontal from '~icons/ph/arrows-out-line-horizontal';
 import ph_arrows_split from '~icons/ph/arrows-split';
 import ph_beer_stein from '~icons/ph/beer-stein';
+import ph_bell from '~icons/ph/bell';
 import ph_bell_simple_ringing from '~icons/ph/bell-simple-ringing';
 import ph_book_open_text from '~icons/ph/book-open-text';
 import ph_bookmark_simple from '~icons/ph/bookmark-simple';
@@ -200,6 +201,7 @@ const icons: IconMap = {
 	'ph:arrows-out-line-horizontal': ph_arrows_out_line_horizontal,
 	'ph:arrows-split': ph_arrows_split,
 	'ph:beer-stein': ph_beer_stein,
+	'ph:bell': ph_bell,
 	'ph:bell-simple-ringing': ph_bell_simple_ringing,
 	'ph:book-open-text': ph_book_open_text,
 	'ph:bookmark-simple': ph_bookmark_simple,
