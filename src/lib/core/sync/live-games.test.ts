@@ -13,7 +13,6 @@ import { gameOver, join, newRoom, publish, seat, setName } from './room.ts';
 const table: PublicGameState = {
 	storytellerName: 'Sam',
 	seats: ['a', 'b', 'c'].map((id, i) => ({ seatId: id as SeatId, seatNumber: i + 1, dead: false })),
-	today: { nominations: [], executions: [] },
 	corner: { modes: [], phase: { kind: 'night', number: 2 } }
 };
 

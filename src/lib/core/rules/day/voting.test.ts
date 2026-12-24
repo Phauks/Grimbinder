@@ -173,7 +173,7 @@ describe('townCounts', () => {
 	// included; the Voudon page's example has 5 of 12 supporting fail.
 	it('shows the players needed to exile while a living Traveller is in play', () => {
 		const cast = ['beggar', 'chef', 'empath', 'monk', 'imp', 'poisoner', 'saint'];
-		const isTraveller = (id: string) => id === 'beggar';
+		const isTraveller = (seat: { characterId?: string }) => seat.characterId === 'beggar';
 		const { session, ctx, seats } = castGame(cast, (s) => ({
 			type: 'SetDead',
 			seatId: s[1],

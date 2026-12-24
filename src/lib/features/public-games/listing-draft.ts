@@ -9,6 +9,7 @@ import { readParsed, writeStored } from '#lib/ui/stored.ts';
 /**
  * The Storyteller's listing as last written on this device, so New game and the next game
  * start from it. Kept as "starts in", not a time, so an old draft never names a past time.
+ * With it, the Visibility card's other choice: whether spectators may join, public or private.
  */
 const KEY = 'grimbinder-public-listing';
 const FORMAT = 1;
@@ -20,6 +21,8 @@ export type StartsIn = (typeof STARTS_IN)[number];
 export interface ListingDraft {
 	listing: Omit<PublicListing, 'startsAt' | 'seats'>;
 	startsIn: StartsIn;
+	/** People may join without a seat (core/sync/room-spectators.ts). */
+	spectators: boolean;
 }
 
 /** The device's language when it is one listings use, else English. */
@@ -29,21 +32,43 @@ function deviceLanguage(): PublicLanguage {
 }
 
 export const emptyDraft = (): ListingDraft => ({
-	listing: { name: '', description: '', tags: [], language: deviceLanguage(), talk: 'voice' },
-	startsIn: 'now'
+	listing: {
+		name: '',
+		description: '',
+		tags: [],
+		players: 'everyone',
+		language: deviceLanguage(),
+		talk: 'voice'
+	},
+	startsIn: 'now',
+	spectators: true
 });
 
 export function readListingDraft(): ListingDraft {
 	return readParsed(KEY, (raw) => {
-		const r = raw as { v?: unknown; listing?: unknown; startsIn?: unknown } | null;
+		const r = raw as {
+			v?: unknown;
+			listing?: unknown;
+			startsIn?: unknown;
+			spectators?: unknown;
+		} | null;
 		if (r?.v !== FORMAT) return emptyDraft();
 		const listing = parseListing(r.listing, Date.now());
 		const startsIn = STARTS_IN.find((s) => s === r.startsIn);
 		if (!listing || startsIn === undefined) return emptyDraft();
-		const { name, description, tags, language, talk, rules } = listing;
+		const { name, description, tags, players, language, talk, rules } = listing;
 		return {
-			listing: { name, description, tags, language, talk, ...(rules ? { rules } : {}) },
-			startsIn
+			listing: {
+				name,
+				description,
+				tags,
+				players,
+				language,
+				talk,
+				...(rules ? { rules } : {})
+			},
+			startsIn,
+			spectators: r.spectators !== false
 		};
 	});
 }

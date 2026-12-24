@@ -27,9 +27,11 @@ describe('character type names in the engine’s sentences', () => {
 		expect(inTypeWords(line, RENAMED)).toBe('An Ogre and a Misfit: Ogres, one Misfit');
 	});
 
-	it('names a type the game has none of as the main game does', () => {
-		const few: Ruleset = { ...BOTC, types: BOTC.types.filter((t) => t.id !== 'traveller') };
-		expect(inTypeWords('{traveller_many}', few)).toBe('Travellers');
+	it('names a type the game has none of as the main game does, and late players generically', () => {
+		const few: Ruleset = { ...BOTC, types: BOTC.types.filter((t) => t.role !== 'joins') };
+		expect(inTypeWords('{traveller_many}', few)).toBe('Late players');
+		const none: Ruleset = { ...BOTC, types: [] };
+		expect(inTypeWords('{demon_many}', none)).toBe('Demons');
 	});
 
 	it('leaves other braces alone', () => {

@@ -1,15 +1,23 @@
 import {
 	PUBLIC_LANGUAGES,
+	PUBLIC_PLAYERS,
 	seatedCount,
 	type PublicGame,
 	type PublicLanguage,
-	type PublicTag
+	type ShownTag
 } from '#lib/core/sync/public-games.ts';
 import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 
-/** Words for the host's tags, the same on every listing. */
-export const tagText = (tag: PublicTag) => t(`public-games.tag.${tag}`);
+/** Words for a game's tags, the same on every listing. */
+export const tagText = (tag: ShownTag) => t(`public-games.tag.${tag}`);
+
+/** Who a game is for, in words, for the listing's drop-down. */
+export const playersOptions = () =>
+	PUBLIC_PLAYERS.map((p) => ({
+		value: p,
+		label: p === 'everyone' ? t('public-games.playersEveryone') : tagText(p)
+	}));
 
 /** A language in its own words ("Deutsch"), so a reader finds theirs whatever the app's. */
 export function languageName(language: PublicLanguage): string {
@@ -60,6 +68,14 @@ export const startsText = (game: PublicGame, now: number) =>
 
 export const talkText = (game: PublicGame) =>
 	t(game.listing.talk === 'video' ? 'public-games.talkVideo' : 'public-games.talkVoice');
+
+/** Whether people may watch without a seat, short for the list's column. */
+export const spectatorsText = (game: PublicGame) =>
+	t(game.noSpectators ? 'public-games.spectatorsNo' : 'public-games.spectatorsAllowed');
+
+/** The same, in full for the game's page. */
+export const spectatorsAllowedText = (game: PublicGame) =>
+	t(game.noSpectators ? 'public-games.spectatorsNotAllowed' : 'public-games.spectatorsAllowed');
 
 export const dataText = (game: PublicGame) =>
 	t(game.listing.talk === 'video' ? 'public-games.dataVideo' : 'public-games.dataVoice');

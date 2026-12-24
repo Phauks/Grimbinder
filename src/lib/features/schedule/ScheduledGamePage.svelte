@@ -19,6 +19,7 @@
 	import { schedulePush } from '#lib/features/friends/invite-push.svelte.ts';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
 	import ListingTags from '#lib/features/public-games/ListingTags.svelte';
+	import { shownTags } from '#lib/core/sync/public-games.ts';
 	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
@@ -50,6 +51,7 @@
 	let { id }: { id: string } = $props();
 
 	let game = $state<ScheduleView>();
+	const tags = $derived(game ? shownTags({ listing: game }) : []);
 	let missing = $state<'gone' | 'failed'>();
 	let now = $state(Date.now());
 	let busy = $state(false);
@@ -365,8 +367,8 @@
 		{/if}
 		<PageSection title={t('schedule.about')}>
 			{#if game.about}<p class="about">{game.about}</p>{/if}
-			{#if game.tags.length}<ListingTags tags={game.tags} />{/if}
-			{#if !game.about && !game.tags.length}<NoneState icon="info" text={t('none.about')} />{/if}
+			{#if tags.length}<ListingTags {tags} />{/if}
+			{#if !game.about && !tags.length}<NoneState icon="info" text={t('none.about')} />{/if}
 		</PageSection>
 	{/if}
 </Page>

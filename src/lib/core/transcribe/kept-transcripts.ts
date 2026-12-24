@@ -6,7 +6,7 @@
  *
  * Stored records carry a format version and are never migrated: another version reads as none.
  */
-import type { TranscriptLine } from './transcriber.ts';
+import type { TranscriptLine } from './transcript.ts';
 
 export const KEPT_TRANSCRIPTS_VERSION = 1;
 /** The most games a device keeps lines for; the oldest goes first. */
@@ -37,11 +37,10 @@ const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 function lineOf(raw: unknown): TranscriptLine | undefined {
 	if (!raw || typeof raw !== 'object') return undefined;
 	const l = raw as Record<string, unknown>;
-	if (!isText(l.id, 64) || !isText(l.speaker, 64) || !isText(l.text) || !isText(l.model, 64))
-		return undefined;
+	if (!isText(l.id, 64) || !isText(l.speaker, 64) || !isText(l.text)) return undefined;
 	if (!isTime(l.startedAt) || !isTime(l.endedAt) || !isTime(l.heardAt)) return undefined;
-	const { id, speaker, text, model, startedAt, endedAt, heardAt } = l;
-	return { id, speaker, text, model, startedAt, endedAt, heardAt };
+	const { id, speaker, text, startedAt, endedAt, heardAt } = l;
+	return { id, speaker, text, startedAt, endedAt, heardAt };
 }
 
 function namesOf(raw: unknown): Record<string, string> {

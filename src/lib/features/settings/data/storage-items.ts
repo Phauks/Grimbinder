@@ -8,6 +8,8 @@
  */
 import { BUILD_CACHE_PREFIX, RUNTIME_CACHE } from '#lib/features/offline/cache-rules.ts';
 import { emptyCache } from '#lib/features/offline/empty-cache.ts';
+import { captionsModel } from '#lib/features/voice/captions/captions-model.svelte.ts';
+import { MODEL_CACHE } from '#lib/features/voice/captions/model-files.ts';
 import {
 	clearDatabases,
 	GAMES_DB,
@@ -18,7 +20,7 @@ import {
 } from './device-data.ts';
 
 export type StorageItemId =
-	'games' | 'notes' | 'scripts' | 'other-databases' | 'settings' | 'icons' | 'app';
+	'games' | 'notes' | 'scripts' | 'other-databases' | 'settings' | 'icons' | 'captions' | 'app';
 
 export interface StorageItem {
 	id: StorageItemId;
@@ -38,6 +40,7 @@ export const STORAGE_ITEM_IDS: readonly StorageItemId[] = [
 	'settings',
 	'other-databases',
 	'icons',
+	'captions',
 	'app'
 ];
 
@@ -169,6 +172,7 @@ export async function measureStorage(): Promise<StorageItem[]> {
 		'other-databases': await sizeOf(others),
 		settings: keyBytes(localStorage, isAppKey) + keyBytes(sessionStorage, isAppKey),
 		icons: await cacheBytes((name) => name === RUNTIME_CACHE),
+		captions: await cacheBytes((name) => name === MODEL_CACHE),
 		app: await cacheBytes(isBuildCache)
 	};
 	return STORAGE_ITEM_IDS.map((id) => ({
@@ -200,6 +204,7 @@ export async function clearItems(ids: ReadonlySet<StorageItemId>): Promise<void>
 			// No Cache Storage: nothing stored there.
 		}
 	}
+	if (ids.has('captions')) await captionsModel.remove().catch(() => undefined);
 }
 
 /** The sum of the measured items. */

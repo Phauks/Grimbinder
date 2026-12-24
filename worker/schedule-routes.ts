@@ -26,6 +26,7 @@ import {
 	type ScheduleView
 } from '../src/lib/core/schedule/schedule.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
+import { knownTags } from '../src/lib/core/sync/public-games.ts';
 import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import { publicPlayRefusal, userStub } from './account/objects.ts';
@@ -169,7 +170,9 @@ async function view(
 			viewer
 		),
 		about: record.draft.about,
-		tags: record.draft.tags,
+		// Kept before the tags changed (2026-12-23): tags this build doesn't know read as none.
+		tags: knownTags(record.draft.tags),
+		players: record.draft.players ?? 'everyone',
 		repeats: record.draft.repeats,
 		location: record.draft.location,
 		place: record.draft.place,

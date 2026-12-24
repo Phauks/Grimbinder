@@ -5,6 +5,7 @@ import {
 	type GameNote,
 	type SeatId
 } from '#lib/core/model/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { neighbourFollows } from '#lib/core/rules/reminders/reminder-movement.ts';
 import type { EngineContext } from '../context.ts';
 import type { NoteOwner } from '../commands.ts';
@@ -142,7 +143,7 @@ export const SEATS_DECIDERS: Deciders<
 		return [{ type: 'ScriptChanged', script: command.script }];
 	},
 
-	AddSeat(game, command, ctx) {
+	AddSeat(game, command, ctx, warn) {
 		const position = command.position ?? game.seating.length;
 		if (!Number.isInteger(position) || position < 0 || position > game.seating.length) {
 			refuse('invalid-position', `position must be from 0 to ${game.seating.length}`);
@@ -154,6 +155,11 @@ export const SEATS_DECIDERS: Deciders<
 		const event: GameEvent = { type: 'SeatAdded', seatId: ctx.newId(), position };
 		if (playerName !== undefined) event.playerName = playerName;
 		if (command.notInPlay) event.notInPlay = true;
+		if (command.notInPlay || game.pastDays.length > 0) {
+			event.late = true;
+			if (rulesetOf(game.script).latePlayers.join !== 'any-time')
+				warn('late-player-in-play', 'this game takes no new players once it has started');
+		}
 		return [event];
 	},
 

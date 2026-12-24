@@ -31,7 +31,7 @@ const options = [
 	{ id: 'recent:x', name: '  Whale   Buffet ', author: 'Someone' }
 ];
 
-const table: PublicGameState = { seats: [], today: { nominations: [], executions: [] } };
+const table: PublicGameState = { seats: [] };
 
 function room() {
 	let r = publish(newRoom('hash'), 'g1', table);

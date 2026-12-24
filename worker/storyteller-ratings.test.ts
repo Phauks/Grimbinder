@@ -29,6 +29,7 @@ const listing = {
 	name: 'Lantern night',
 	description: '',
 	tags: [],
+	players: 'everyone' as const,
 	language: 'en' as const,
 	talk: 'voice' as const
 };
