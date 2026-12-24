@@ -84,6 +84,20 @@ describe('one chat', () => {
 		await expect.element(screen.getByTestId('pinned-lines')).not.toBeInTheDocument();
 	});
 
+	it('gives back what could not be sent while cut off', async () => {
+		const chat = chatWith('room');
+		let connected = false;
+		const cutOff = { ...call, say: () => connected } as unknown as VoiceCall;
+		const screen = await render(ChatThreadTest, { call: cutOff, chat });
+		const field = screen.getByRole('textbox');
+		await field.fill('Who claims Chef?');
+		await screen.getByRole('button', { name: 'Send' }).click();
+		await expect.element(field).toHaveValue('Who claims Chef?');
+		connected = true;
+		await screen.getByRole('button', { name: 'Send' }).click();
+		await expect.element(field).toHaveValue('');
+	});
+
 	it('starts another chat with an empty field', async () => {
 		const screen = await render(ChatThreadTest, { call, chat: chatWith('room') });
 		await screen.getByRole('textbox').fill('For Town');

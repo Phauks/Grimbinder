@@ -411,7 +411,7 @@ export async function handleFriends(
 	const invites = await handleInvites(request, env, path, accountId);
 	if (invites) return invites;
 
-	const push = await handleInvitePush(request, env, path, accountId);
+	const push = await handleInvitePush(request, env, path, accountId, auth.sessionId);
 	if (push) return push;
 
 	if (path === FRIEND_PRESENCE_API && method === 'PUT') {

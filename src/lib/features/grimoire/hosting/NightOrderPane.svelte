@@ -53,7 +53,7 @@
 
 <header><NightListButton {box} /></header>
 <div class="night-pane" {@attach moreGlow} bind:this={box}>
-	<PlayerNightOrder {nights} storageKey="board:night" names={nightList.current === 'script'} />
+	<PlayerNightOrder {nights} storageKey="board:night" />
 </div>
 
 <style>

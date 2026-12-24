@@ -111,7 +111,8 @@ function withoutUser(doc: store.StoredDoc): ProfileDoc {
 }
 
 function load(userId: string): Promise<void> {
-	if (loadedFor === userId) return Promise.resolve();
+	// Another account's things are still on this page until it reloads.
+	if (loadedFor === userId || !account.placed) return Promise.resolve();
 	loading ??= (async () => {
 		const [docs, waiting, cursor] = await Promise.all([
 			store.readDocs(userId),
@@ -154,7 +155,7 @@ function schedulePush(): void {
  */
 async function queue(kind: DocKind, id: string, body: unknown, baseRev?: number): Promise<void> {
 	const user = account.user;
-	if (!user || !isOn(kind)) return;
+	if (!user || !isOn(kind) || !account.placed) return;
 	await load(user.id);
 	if (loadedFor !== user.id) return;
 	const k = key(kind, id);
@@ -306,7 +307,7 @@ function allKinds(): Promise<unknown> {
 
 async function run(): Promise<void> {
 	const user = account.user;
-	if (!user) return;
+	if (!user || !account.placed) return;
 	await load(user.id);
 	status = 'syncing';
 	lastError = undefined;

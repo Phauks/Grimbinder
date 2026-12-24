@@ -65,7 +65,7 @@ export const showcase = {
 		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.scriptNight': "The whole script's night order",
 	'showcase.scriptNightLine':
-		'An icon in the Night view steps from who wakes to every character on the script, by name or with their night text.',
+		'An icon in the Night view swaps who wakes for every character on the script, with their night text.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
 	'showcase.dayTimer': 'Day timer',
@@ -80,6 +80,9 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
+	'showcase.characterFullScreen': 'A character, full screen',
+	'showcase.characterFullScreenLine':
+		"Open any character's details, then press the eye to fill the screen with it.",
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the devices in the room.',
 	'showcase.chat': 'Chat',
@@ -303,6 +306,9 @@ export const showcase = {
 		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.switchAccounts': 'Several accounts',
+	'showcase.switchAccountsLine':
+		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',
 	'showcase.storytellerRating': 'Storyteller rating',
 	'showcase.storytellerRatingLine':
 		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',
