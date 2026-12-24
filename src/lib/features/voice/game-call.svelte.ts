@@ -17,6 +17,7 @@ import { callAge } from './call-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { CallVolumes } from './call-volumes.svelte.ts';
 import { facesOf } from './faces-of.ts';
+import { setupClosed } from './setup-closed.svelte.ts';
 import { heardLines } from './heard-lines.svelte.ts';
 import { PushToTalk } from './push-to-talk.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
@@ -39,6 +40,18 @@ export class GameCall {
 	holdsSwitches = $state(false);
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
+	/**
+	 * This device stays out of the call until its set-up is done: its first call, which also asks
+	 * someone with no account their age. Not for a spectator who only listens, with nothing to set up.
+	 */
+	readonly needsSetup = $derived(
+		!!this.call?.on &&
+			this.call.status === 'ready' &&
+			!this.call.moderation.removed &&
+			this.call.maySend &&
+			!callAge.checking &&
+			(!callSettings.current.ready || callAge.needed)
+	);
 	/** How loud each person is on this device; none without a call. */
 	volumes = $state.raw<CallVolumes>();
 	/** Push to talk on this device, whether or not it is on. */
@@ -172,15 +185,14 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
-		// This device's first call: its set-up first, which also asks someone with no account their
-		// age, and closing that joins. Not for a spectator who only listens, with nothing to set up.
 		if (call.maySend && callAge.checking) return;
-		if ((!callSettings.current.ready || callAge.needed) && call.maySend) {
-			held.setupOpen = true;
-			return;
-		}
+		if (held.needsSetup) return;
 		const { mic, camera } = untrack(() => callSettings.current);
 		void call.join({ mic: mic || untrack(() => held.talk.on), camera });
+	});
+	// The set-up opens by itself once in each room; closed unanswered, it waits to be opened.
+	$effect(() => {
+		if (held.needsSetup && !setupClosed.in(held.call?.code)) held.setupOpen = true;
 	});
 	// Going into a private chat, by day or called by the Storyteller, and out of it, has the
 	// player's own sounds (a sound designer's list, 2026-12-22).

@@ -41,14 +41,16 @@ async function openCall(page: Page): Promise<Locator> {
 	return setupOf(page);
 }
 
-/** The same with Video on too; closed unanswered, the set-up opens again as Video comes on. */
+/** The same with Video on too; closed unanswered, the set-up waits to be opened (a player's report, 2026-12-24). */
 async function openVideoCall(page: Page): Promise<Locator> {
 	const setup = await openCall(page);
 	await setup.getByRole('button', { name: 'Close' }).tap();
 	await expect(setup).toHaveCount(0);
 	const session = await openPane(page, 'Call');
 	await session.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
-	return setupOf(page);
+	await page.waitForTimeout(500);
+	await expect(setup).toHaveCount(0);
+	return openSetup(page);
 }
 
 /** Opens the set-up from the Call view. */

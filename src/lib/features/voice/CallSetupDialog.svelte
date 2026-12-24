@@ -11,6 +11,7 @@
 	import VolumeList from './VolumeList.svelte';
 	import { callAge } from './call-age.svelte.ts';
 	import { callSettings } from './call-settings.svelte.ts';
+	import { setupClosed } from './setup-closed.svelte.ts';
 	import type { GameCall } from './game-call.svelte.ts';
 
 	/**
@@ -19,7 +20,8 @@
 	 * it. It opens by itself once, before this device's first call, so the browser's question
 	 * about the microphone never comes out of nowhere; closing it any way joins the call. Someone
 	 * with no account says here, once per device, that they are old enough for a call (Trevor,
-	 * 2026-12-22: "13 for calls"), and until they do this device stays out of it. After
+	 * 2026-12-22: "13 for calls"), and until they do this device stays out of it; closed
+	 * without that, it doesn't open by itself again in this room (setup-closed.svelte.ts). After
 	 * that the Call view opens it (CallView), with how loud everyone else is here. `CallSetup`
 	 * mounts it, so its code downloads the first time it opens.
 	 *
@@ -46,6 +48,7 @@
 
 	function close(): void {
 		if (!callSettings.current.ready && !callAge.needed) callSettings.update({ ready: true });
+		if (callAge.needed) setupClosed.close(call?.code);
 		open = false;
 		oldEnough = false;
 	}
