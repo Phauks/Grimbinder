@@ -126,7 +126,8 @@ export const admin = {
 	'act.what.remove-username': 'Anyone can take it. The account keeps everything else.',
 	'act.what.delete-message': 'Gone for everyone who can see it.',
 	'act.what.delete-recording': 'The whole recording goes, for everyone in it.',
-	'act.what.end-stream': 'It stops for everyone who watches, and the room’s Streaming switch goes off. The game goes on.',
+	'act.what.end-stream':
+		'It stops for everyone who watches, and the room’s Streaming switch goes off. The game goes on.',
 	'act.what.end-listing': 'The game goes on, off Public games.',
 	'act.what.close-room': 'Ends the game for everyone in it.',
 	'act.what.delete-account':
