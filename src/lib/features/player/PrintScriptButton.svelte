@@ -21,7 +21,6 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type ScriptPrintSheetType from './ScriptPrintSheet.svelte';
-	import PrintSettingsFields from './PrintSettingsFields.svelte';
 	import { PAPER_MM, playerSettings } from './player-settings.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
@@ -69,6 +68,8 @@
 
 	/** The sheet itself, downloaded the first time a script is printed. */
 	const loadSheet = () => import('./ScriptPrintSheet.svelte');
+	/** And its settings, so a game opens without either. */
+	const loadSettings = () => import('./PrintSettingsFields.svelte');
 
 	/** Moves the printed sheet to the end of <body>, so print CSS can hide everything else. */
 	function toBody(node: HTMLElement) {
@@ -281,11 +282,11 @@
 	asideColumn="minmax(min(50%, calc(26 * var(--u))), 1fr)"
 >
 	{#snippet aside()}
-		<PrintSettingsFields
-			hasLogo={!!script && !!scriptLogo(script)}
-			hasRules={rules.length > 0}
-			hasQr={qrLink !== null}
-		/>
+		{#await loadSettings() then { default: PrintSettingsFields }}<PrintSettingsFields
+				hasLogo={!!script && !!scriptLogo(script)}
+				hasRules={rules.length > 0}
+				hasQr={qrLink !== null}
+			/>{/await}
 	{/snippet}
 	<section class="preview" aria-label={t('player.printPreview')} bind:clientWidth={previewWidth}>
 		{#if !laidOut}
