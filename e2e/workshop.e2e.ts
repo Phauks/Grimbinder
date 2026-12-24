@@ -1821,7 +1821,7 @@ test('a private item opens for the people added, and its beta only for testers',
 
 	const { page } = tester;
 	await page.goto(`/workshop/${id}`);
-	await expect(page.getByText('its author hasn’t shared it with you')).toBeVisible();
+	await expect(page.getByText('its author has not shared it with you')).toBeVisible();
 
 	await owner.page.goto(`/workshop/${id}`);
 	await expect(owner.page.getByTestId('workshop-access')).toHaveText('Only people I add');
@@ -1932,7 +1932,7 @@ test('a beta code opens a private item and its beta, typed or by its link', asyn
 		.tap();
 	await expect(share.getByRole('button', { name: 'Stop code' })).toBeDisabled();
 	await linked.reload();
-	await expect(linked.getByText('its author hasn’t shared it with you')).toBeVisible();
+	await expect(linked.getByText('its author has not shared it with you')).toBeVisible();
 });
 
 /** Picks an option that has a line under its name, which `pickOption` can't match. */
