@@ -186,7 +186,7 @@ Every key a character's rules block may have. Each is one file in
 **Day ability use.** Who marking its day ability used asks for, and what follows.
 
 - Part: `src/lib/core/data/parts/day-use.ts`
-- Read by: `core/engine/decide/day.ts`, `core/rules/day/day-claims.ts`, `core/rules/day/execution-outcome.ts`, `core/rules/day/nominations.ts`, `core/rules/game-end/contest.ts`, `core/rules/game-end/game-end.ts`, `core/rules/night/info/held-info.ts`
+- Read by: `core/engine/decide/anyone-use.ts`, `core/engine/decide/day.ts`, `core/rules/day/day-claims.ts`, `core/rules/day/execution-outcome.ts`, `core/rules/day/nominations.ts`, `core/rules/game-end/contest.ts`, `core/rules/game-end/game-end.ts`, `core/rules/night/info/held-info.ts`
 
 ### deadKeepAbilities
 
@@ -256,7 +256,7 @@ Every key a character's rules block may have. Each is one file in
 **False information.** These character types’ information must be false.
 
 - Part: `src/lib/core/data/parts/false-info.ts`
-- Read by: `core/engine/decide/day.ts`, `core/rules/night/info/reliability.ts`
+- Read by: `core/engine/decide/false-info.ts`, `core/rules/night/info/reliability.ts`
 
 ### gainedFrom
 
