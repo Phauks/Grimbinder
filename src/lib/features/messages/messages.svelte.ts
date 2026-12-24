@@ -8,6 +8,7 @@ import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { Typists } from '#lib/features/voice/chat/typists.svelte.ts';
 import { withoutBlocked } from './blocked.ts';
 import type { NewCard, OpenedCard } from './cards-protocol.ts';
@@ -67,7 +68,8 @@ const visible = () => typeof document !== 'undefined' && document.visibilityStat
 
 /** Someone with nobody to write to has no line open. */
 function listenOrNot(): void {
-	const someone = !!chats?.length || !!friends.data?.friends.length;
+	// The Features page's made-up friends never write.
+	const someone = !inSampleFrame() && (!!chats?.length || !!friends.data?.friends.length);
 	if (account.status === 'signed-in' && visible() && someone) live.start();
 	else live.stop();
 }
