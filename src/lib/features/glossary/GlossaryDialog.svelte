@@ -5,6 +5,7 @@
 	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import ReadAloudButton from '#lib/ui/primitives/ReadAloudButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import { glossaryDialog } from './glossary-dialog.svelte.ts';
@@ -20,6 +21,7 @@
 	// Terms in an entry open their popup over it, as anywhere else (Trevor, 2026-10-16).
 	clearTermHandler();
 	let search = $state('');
+	let entryEl = $state<HTMLElement>();
 	$effect(() => {
 		if (!glossaryDialog.open) search = '';
 	});
@@ -68,13 +70,19 @@
 			/>
 		{/snippet}
 		{#if entry}
-			<section class="entry" aria-label={entry.term} data-testid="glossary-entry">
+			<section
+				class="entry"
+				bind:this={entryEl}
+				aria-label={entry.term}
+				data-testid="glossary-entry"
+			>
 				<h3>{entry.term}</h3>
 				<RulebookEntry term={entry} />
 			</section>
 		{/if}
 	</ContentsLayout>
 	{#snippet headActions()}
+		<ReadAloudButton target={entry && entryEl} subject={key} />
 		<IconButton
 			icon="script"
 			label={almanacHost

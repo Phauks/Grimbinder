@@ -60,6 +60,7 @@
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
 	import { moveTo } from '#lib/ui/storage-slot.ts';
+	import { applyZoom } from '#lib/ui/page-zoom.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
 	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { whenIdle } from '#lib/ui/when-idle.ts';
@@ -78,6 +79,14 @@
 			madeFonts.current
 		);
 	});
+
+	// Two fingers zoom any page but a game's own screens (page-zoom.ts). Drawing up a room's map
+	// is all dragging, so it counts as one.
+	const zooms = $derived(
+		(showsAppShell(page.data) && !page.url.pathname.startsWith('/room-map/')) ||
+			preferences.current.allowZoom
+	);
+	$effect.pre(() => applyZoom(zooms));
 
 	// Animations off (the Animations setting, or the device's Reduce motion), before the first
 	// render so nothing starts moving first.
