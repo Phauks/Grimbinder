@@ -181,10 +181,10 @@ export function followGameCall(
 		// The Features page's call, which has no room behind it.
 		if ('sample' in current) {
 			const call = untrack(current.sample);
-			held.call = call;
+			held.main = call;
 			return () => {
 				call.stop();
-				if (held.call === call) held.call = undefined;
+				if (held.main === call) held.main = undefined;
 			};
 		}
 		const call = untrack(() =>
