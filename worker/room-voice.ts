@@ -462,6 +462,39 @@ export function voiceMessage(
 	return serial(host.ctx, () => voiceStep(host, ws, speaker, message, room));
 }
 
+/** The call goes from `voice` to `next`: its voice, video or chat turned on or off. */
+async function switchedCall(
+	host: VoiceHost,
+	voice: VoiceState | undefined,
+	next: VoiceState | undefined,
+	room: RoomState
+): Promise<void> {
+	const { ctx } = host;
+	const sfu = sfuOf(host.env);
+	// No voice or video left: recording's streams stop with the call.
+	if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
+	if (next) await ctx.storage.put(VOICE_KEY, next);
+	else if (voice) {
+		await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
+		await forgetModeration(ctx);
+	}
+	// Only chat left on: phones close their connections, and the room forgets them.
+	if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
+	await tellViews(ctx, next, room);
+	await tellModeration(ctx, room, voiceSockets(ctx));
+	// Voice or video turned off stops reaching anyone at once; on again, it comes back.
+	if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
+}
+
+/** Sets the call to `next` where the room decides it, not its Storyteller (room-waiting.ts). */
+export function setVoice(host: VoiceHost, room: RoomState, next: VoiceState): Promise<void> {
+	return serial(host.ctx, async () => {
+		const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+		if (voice && hasMedia(voice) === hasMedia(next)) return;
+		await switchedCall(host, voice, next, room);
+	});
+}
+
 /** A deleted account or a recording taken down is no longer recorded here (room-record.ts). */
 export async function recordTakenDown(host: VoiceHost, room: RoomState, what: TakenDown) {
 	if (await recordStopped(host.ctx, host.env, what)) await transcribeStep(host, room);
@@ -508,20 +541,7 @@ async function voiceStep(
 					message.type === 'voice-on'
 						? switchCall(voice, message.on, message.kind)
 						: callOnDiscord(voice, message.link);
-				// No voice or video left: recording's streams stop with the call.
-				if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
-				if (next) await ctx.storage.put(VOICE_KEY, next);
-				else if (voice) {
-					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
-					await forgetModeration(ctx);
-				}
-				// Only chat left on: phones close their connections, and the room forgets them.
-				if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
-				await tellViews(ctx, next, room);
-				await tellModeration(ctx, room, voiceSockets(ctx));
-				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
-				if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
-				return;
+				return await switchedCall(host, voice, next, room);
 			}
 			if (message.type === 'voice-hand') return await putHand(ctx, room, speaker, message.on);
 			if (message.type === 'voice-lower-hand')

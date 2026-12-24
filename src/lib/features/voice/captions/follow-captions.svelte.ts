@@ -32,7 +32,10 @@ export function followCaptions(
 	names: () => readonly string[]
 ): void {
 	const call = $derived(current());
-	const reads = $derived(callSettings.current.captions || callSettings.current.transcript);
+	// A waiting room is no part of the game, so nothing said there goes in the Transcript.
+	const reads = $derived(
+		callSettings.current.captions || (callSettings.current.transcript && !call?.waitingRoom)
+	);
 	const on = $derived(!!call?.on && call.status === 'in' && reads);
 	$effect(() => {
 		if (on) void captionsModel.look();

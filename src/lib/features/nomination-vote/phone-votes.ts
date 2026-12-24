@@ -9,7 +9,7 @@ import { roomHost } from '#lib/features/room/host.svelte.ts';
 import type { GameCall } from '#lib/features/voice/game-call.svelte.ts';
 
 export function phoneVotesOn(gameId: string | undefined, call: GameCall | undefined): boolean {
-	return !!roomHost().code && (gameSettings.of(gameId).phoneVotes ?? !!call?.call?.on);
+	return !!roomHost().code && (gameSettings.of(gameId).phoneVotes ?? !!call?.main?.on);
 }
 
 export function nominationsTracked(gameId: string | undefined, call: GameCall | undefined) {

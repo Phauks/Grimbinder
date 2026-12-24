@@ -27,7 +27,8 @@
 	 * the right nav"), in two parts that each open and close (Trevor, 2026-12-23). Room Settings
 	 * is what is on for everyone: every device shows it, and the one that runs the room changes it
 	 * (the Storyteller's, or whoever opened the room of a game with none). Only for you is this
-	 * device's own: its voice and video set-up (CallSetup), and how it shows the faces.
+	 * device's own: its voice and video set-up (CallSetup), and how it shows the faces. The waiting
+	 * room has no Room Settings: its call is on while the Storyteller is there (room-waiting.ts).
 	 *
 	 * Those are where they show ("options, alternative views, so that it could be on the board,
 	 * or on the side", 2026-12-17), how big on a seat ("takes up the space of the token, and the
@@ -54,9 +55,11 @@
 </script>
 
 <div data-testid="call-view">
-	<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
-		<CallSwitch {call} {offline} readOnly={!runs} {nominations} {night} />
-	</Collapsible>
+	{#if !call?.waitingRoom}
+		<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
+			<CallSwitch {call} {offline} readOnly={!runs} {nominations} {night} />
+		</Collapsible>
+	{/if}
 	<Collapsible title={t('voice.call.yours')} storageKey="call.yours" level={3}>
 		<div class="yours">
 			<!-- In place, off, until the call is on. -->
