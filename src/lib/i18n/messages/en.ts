@@ -59,6 +59,7 @@ import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
+import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
@@ -111,6 +112,7 @@ export const en = {
 	...friends,
 	...groups,
 	...messages,
+	...discord,
 	...forum,
 	...joinRules,
 	...scriptBuilder,

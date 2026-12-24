@@ -115,6 +115,7 @@ import {
 	type SeatTarget
 } from './room-accounts.ts';
 import type { FriendBook } from './friends/book.ts';
+import { tellDiscord, type DiscordEnv } from './discord/group-posts.ts';
 import { recordGame } from './friends/routes.ts';
 import type { DataBinding } from './shared-data.ts';
 import {
@@ -153,7 +154,7 @@ import { DeviceSockets } from './device-sockets.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
-export interface RoomEnv extends PushEnv, RoomLedgerEnv, voice.VoiceEnv {
+export interface RoomEnv extends PushEnv, RoomLedgerEnv, voice.VoiceEnv, DiscordEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
@@ -215,9 +216,11 @@ export class Room extends DurableObject<RoomEnv> {
 			finish,
 			ended
 		);
+		const { groups } = await roomFriendsView(this.ctx);
 		await this.ctx.storage.deleteAll();
 		if (code) await liveGameIndex(this.env).remove(code);
 		if (last) await sendFinished(this.env, last);
+		await tellDiscord(this.env, groups);
 	}
 
 	/**

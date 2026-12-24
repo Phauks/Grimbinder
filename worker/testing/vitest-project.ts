@@ -70,7 +70,11 @@ export const workerTests: TestProjectConfiguration = {
 					// Streaming a game, which only test builds have so far (room-stream.ts).
 					STREAM_VIEW: 'on',
 					// The pretend one, which takes no money (payments/adapters/practice.ts).
-					PAYMENT_PROVIDER: 'practice-test'
+					PAYMENT_PROVIDER: 'practice-test',
+					// The Discord bot; the tests that use it answer for Discord (discord/discord.test.ts).
+					DISCORD_APP_ID: '1000',
+					DISCORD_CLIENT_SECRET: 'test-only',
+					DISCORD_BOT_TOKEN: 'test-only'
 				}
 			}
 		})
