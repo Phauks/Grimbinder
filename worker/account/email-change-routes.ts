@@ -23,24 +23,24 @@ export async function startEmailChange(
 ): Promise<Response> {
 	const sender = emailSender(env, url);
 	if (sender.delivery === 'unavailable') {
-		return fail(503, 'Email is not available yet on this site.');
+		return fail(503, 'Email isn’t available on this site yet.');
 	}
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
-		return fail(429, 'Too many codes asked for. Wait a minute and try again.');
+		return fail(429, 'You’ve asked for too many codes. Wait a minute, then try again.');
 	}
 	const email = cleanEmail((await readBody(request))?.email);
 	if (!email) return fail(400, 'Enter a valid email address.');
-	if (email === auth.user.email) return fail(400, 'That is already your email address.');
+	if (email === auth.user.email) return fail(400, 'That’s already your email address.');
 	const result = await emailStub(env, email).startChange(auth.userId, Date.now());
 	if (!result.ok) {
-		return fail(429, 'Too many codes for this address. Wait an hour and try again.');
+		return fail(429, 'We’ve sent too many codes to this address. Wait an hour, then try again.');
 	}
 	try {
 		await sender.send(changeEmailCode(email, result.code));
 	} catch (e) {
 		console.error('Change-email code failed', e);
-		return fail(502, 'The email could not be sent. Try again later.');
+		return fail(502, 'We couldn’t send the email. Try again later.');
 	}
 	const response: StartResponse =
 		sender.delivery === 'preview'
