@@ -116,6 +116,10 @@ export const voice = {
 	'voice.call.unpin': 'Unpin {name}',
 	'voice.call.joining': 'Joining the call',
 	// Private talks (Trevor, 2026-12-22): players invite each other to talk apart.
+	'voice.float.open': 'Open the small window',
+	'voice.float.close': 'Close the small window',
+	'voice.float.onLeave': 'Small window when you leave',
+	'voice.float.onLeaveHint': 'Your call stays on screen over your other tabs.',
 	'voice.call.talkLook': 'In a private talk',
 	'voice.call.talkLook.grim': 'On the grim',
 	'voice.call.talkLook.big': 'Big faces',
@@ -183,6 +187,7 @@ export const voice = {
 	'voice.transcript.search': 'Search names and words',
 	'voice.transcript.people': '{agreed} of {people} people have captions on for their voice.',
 	'voice.transcript.note': 'Captions can be wrong. They’re deleted when you leave the game.',
+	'voice.transcript.model': 'Captions are written by {name}, version {version}.',
 	// Push to talk, and how loud each person is here (Trevor, 2026-12-22).
 	'voice.talk.mode': 'Talk',
 	'voice.talk.open': 'Open microphone',

@@ -29,15 +29,19 @@ function onePicture(tracks: PublishedTrack[], big: boolean): PublishedTrack[] {
 	return picture ? [picture] : [];
 }
 
-/** Faces a phone can't see now, so gets no camera of: `all` while the app is in the background. */
+/**
+ * Faces a phone can't see now, so gets no camera of: `all` while the app is in the background,
+ * `but` the one its small call window shows over the other tabs.
+ */
 export interface Unseen {
 	all?: true;
+	but?: string;
 	speakers?: string[];
 }
 
 function hidden(unseen: Unseen | undefined, speaker: string, spotlight?: string): boolean {
 	if (!unseen) return false;
-	if (unseen.all) return true;
+	if (unseen.all) return speaker !== unseen.but;
 	return speaker !== spotlight && (unseen.speakers?.includes(speaker) ?? false);
 }
 
@@ -222,7 +226,8 @@ export function wantedTracks(
 			let tracks = publication.tracks.filter((track) => track.kind === kind);
 			if (kind === 'video') {
 				if (publication.cameraOff || hidden(unseen, speaker, spotlight)) continue;
-				tracks = onePicture(tracks, speaker === spotlight);
+				// The small window never needs the large picture.
+				tracks = onePicture(tracks, speaker === spotlight && !unseen?.all);
 			}
 			for (const track of tracks)
 				wanted.push({ speaker, track: track.name, sessionId: publication.sessionId });

@@ -29,6 +29,8 @@
 		waiting?: string;
 		/** The picture alone in a circle, for a place that names it itself (the clock of a vote). */
 		bare?: boolean;
+		/** It fills the box it is in, whatever frame this device picked (the small call window). */
+		fill?: boolean;
 	}
 	let {
 		face,
@@ -37,7 +39,8 @@
 		cameraOff = false,
 		onRename,
 		waiting,
-		bare = false
+		bare = false,
+		fill = false
 	}: Props = $props();
 
 	// Their name in the room, yours too as the others see it (Trevor, 2026-12-17: "Instead of
@@ -50,7 +53,7 @@
 
 	// The frame this device picked (CallView): a circle or square, or the camera's own
 	// rectangle, as its picture arrives (4:3, as cameras are asked for, until it does).
-	const shape = $derived(bare ? 'circle' : callSettings.current.shape);
+	const shape = $derived(bare ? 'circle' : fill ? 'fill' : callSettings.current.shape);
 	let ratio = $state(4 / 3);
 	function measure(event: Event) {
 		const video = event.currentTarget as HTMLVideoElement;
@@ -70,7 +73,7 @@
 <span
 	class="face"
 	data-shape={shape}
-	style:aspect-ratio={shape === 'video' ? ratio : 1}
+	style:aspect-ratio={fill ? undefined : shape === 'video' ? ratio : 1}
 	data-storyteller={face.id === STORYTELLER || undefined}
 	data-speaking={speaking || undefined}
 	data-waiting={waiting ? true : undefined}
@@ -153,6 +156,12 @@
 	}
 	.waiting:empty {
 		display: none;
+	}
+	.face[data-shape='fill'] {
+		block-size: 100%;
+		min-block-size: 0;
+		border-radius: inherit;
+		scale: none;
 	}
 	.face[data-shape='circle'] {
 		border-radius: 50%;
