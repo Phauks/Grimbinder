@@ -84,7 +84,7 @@
 {#if rules && table}
 	<ElectionScreen {rules} {table} {turn} own={mine?.seat} />
 {:else if rules}
-	<Page title={rules.name} gameMenu>
+	<Page title={rules.name}>
 		<Panel first>
 			{#if room.hosting}{@render playOn?.()}{/if}
 			<PartyLobby {room} testid="election" />
@@ -97,7 +97,7 @@
 	</Page>
 {:else}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
-	<Page title={t('modes.game.electionGames')} gameMenu>
+	<Page title={t('modes.game.electionGames')}>
 		<p class="line" data-testid="election-missing">
 			{joined ? t('elections.lobbyWait') : t('elections.missing')}
 		</p>

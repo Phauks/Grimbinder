@@ -43,7 +43,7 @@
 {#if room.table}
 	{@render play(room, room.table)}
 {:else}
-	<Page title={room.file?.name ?? title} gameMenu>
+	<Page title={room.file?.name ?? title}>
 		{#if room.hosting}
 			{@render setup({
 				players: seatNames(room.lobby.map((m) => m.name)),

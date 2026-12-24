@@ -481,7 +481,6 @@
 		titleBelow
 		actionSlots={5}
 		wide
-		gameMenu
 	>
 		<!-- A script's own page, as the Storyteller's board is (Trevor, 2026-12-16): no sidebar, the
 		     whole window's width, and the hamburger before the title opens the drawer. -->

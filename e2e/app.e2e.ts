@@ -249,11 +249,27 @@ test('a game in progress hides the sidebar, so a stray tap cannot leave it', asy
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
 
-	// Character setup is part of the game too (Trevor, 2026-10-23): no sidebar or menu there.
-	await page.goto(`${new URL(page.url()).pathname}/setup`);
-	await expect(page.getByRole('heading', { name: 'Build the bag', level: 1 })).toBeVisible();
-	await expect(page.locator('.app-body.bare')).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+	// Every step of setting a game up is the same: no sidebar at any width (Trevor, 2026-10-23),
+	// and the menu button at the top left (Trevor, 2026-12-24: "A: Menu button on every step").
+	const board = new URL(page.url()).pathname;
+	for (const [step, title] of [
+		['setup', 'Build the bag'],
+		['draw', 'Draw'],
+		['extras', 'Special rules']
+	] as const) {
+		await page.goto(`${board}/${step}`);
+		await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+		await expect(page.locator('.app-body.bare')).toHaveCount(1);
+		// Asked again until the step itself is up in place of its loading screen.
+		await expect
+			.poll(async () => {
+				const menu = await menuButton(page).boundingBox();
+				return menu && [menu.x, menu.y];
+			})
+			.toEqual([8, 8]);
+		await theMenu(page);
+		await page.keyboard.press('Escape');
+	}
 });
 
 // Join game's code form is an app page, with the sidebar (Trevor, 2026-10-24: "join game page

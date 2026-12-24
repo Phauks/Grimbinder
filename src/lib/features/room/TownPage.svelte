@@ -198,7 +198,7 @@
 {#if !(showBoard && boardReady)}
 	<!-- The player screen's title line: the script's logo and name, its byline, Print and Share,
 	     with the title under the app's buttons as on /play, so a phone has room for the name. -->
-	<Page title={script?.name ?? t('room.town.title')} titleBelow gameMenu>
+	<Page title={script?.name ?? t('room.town.title')} titleBelow>
 		{#snippet lead()}
 			<ScriptName name={script?.name} {logo} size="lead" />
 		{/snippet}

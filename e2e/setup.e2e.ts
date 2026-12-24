@@ -1831,8 +1831,8 @@ test('a locked draw asks for the PIN to unlock and shows tokens only while held'
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(page.getByRole('heading', { name: 'Build the bag', level: 1 })).toBeVisible();
-	// Unlocked, setup still has the game's screen: no menu (Trevor, 2026-10-23).
-	await expect(menuButton(page)).toHaveCount(0);
+	// Unlocked, the menu button is back, as on every step of setup (Trevor, 2026-12-24).
+	await expect(menuButton(page)).toBeVisible();
 	await noSidewaysScroll(page);
 });
 

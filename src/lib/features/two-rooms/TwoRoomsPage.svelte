@@ -57,7 +57,7 @@
 
 {#if !rules}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
-	<Page title={t('modes.game.partyGames')} gameMenu>
+	<Page title={t('modes.game.partyGames')}>
 		<p class="missing" data-testid="two-rooms-missing">
 			{fromLink ? t('two-rooms.waitingStart') : t('elections.missing')}
 		</p>
@@ -75,7 +75,7 @@
 			onnewgame={() => room.newGame()}
 		/>
 	{:else}
-		<Page title={rules.name} gameMenu>
+		<Page title={rules.name}>
 			<Panel first second={room.hosting && setup ? choices : undefined}>
 				<PartyLobby {room} testid="two-rooms" />
 			</Panel>

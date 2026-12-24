@@ -7,7 +7,7 @@ import { openTab } from './tabs.ts';
 // "Top left". It takes only the room a game's top bar has left: whole, or its two moons, or none.
 
 /** What the bar shows of the logo, checked against every button and word beside it. */
-async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none'> {
+async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none' | 'over'> {
 	const bar = page.locator('.game-toolbar').filter({ visible: true }).first();
 	const art = bar.getByTestId('game-logo').locator('svg').filter({ visible: true });
 	const controls = bar.locator('button, a, h1').filter({ visible: true });
@@ -20,7 +20,8 @@ async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none'> {
 	const room = (await bar.boundingBox())!;
 	expect(logo.y).toBeGreaterThanOrEqual(room.y);
 	expect(logo.y + logo.height).toBeLessThanOrEqual(room.y + room.height);
-	for (const box of beside) expect(overlaps(logo, box!)).toBe(false);
+	// Said rather than failed, as the bar may still have been moving while it was measured.
+	if (beside.some((box) => !box || overlaps(logo, box))) return 'over';
 	return logo.width / logo.height > 2.5 ? 'whole' : 'moons';
 }
 
@@ -84,4 +85,27 @@ test('the logo is the same size and in the same place in a game as in the sideba
 	const here = (await bar.boundingBox())!;
 	for (const side of ['x', 'y', 'width', 'height'] as const)
 		expect(Math.abs(here[side] - there[side]), side).toBeLessThanOrEqual(1);
+
+	// And on every page with no sidebar, on laptops and tablets (Trevor, 2026-12-24, picked "A:
+	// Laptops and tablets"), clear of the title; a phone's titles keep the room.
+	const own = page.getByTestId('page-logo').locator('svg');
+	for (const [path, width] of [
+		['/fake-artist', 1440],
+		['/library', 820]
+	] as const) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto(path);
+		await expect(own).toBeVisible();
+		const logo = (await own.boundingBox())!;
+		for (const side of ['x', 'y', 'width', 'height'] as const)
+			expect(Math.abs(logo[side] - there[side]), `${path} ${side}`).toBeLessThanOrEqual(1);
+		const title = (await page.locator('.title-text').boundingBox())!;
+		expect(title.x).toBeGreaterThanOrEqual(logo.x + logo.width + 4);
+	}
+	await page.setViewportSize({ width: 390, height: 800 });
+	await expect(own).toBeHidden();
+	// Home's title is the logo itself, so it is there once.
+	await page.setViewportSize({ width: 820, height: 900 });
+	await page.goto('/');
+	await expect(page.locator('main .logo svg').filter({ visible: true })).toHaveCount(1);
 });
