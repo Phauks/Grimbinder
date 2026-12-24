@@ -9,8 +9,7 @@
  * avatar and frame (plan R6) go on their seat as they change them, also as ordinary commands.
  */
 import { untrack } from 'svelte';
-import type { Alignment } from '#lib/core/data/types.ts';
-import type { Script } from '#lib/core/data/index.ts';
+import type { Alignment, Script } from '#lib/core/data/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import {
 	DEFAULT_SHARE_CHOICES as GRIM_CHOICES,
@@ -279,7 +278,8 @@ export class RoomHost {
 						...spotsPlaced(layout, game.game.seating),
 						...(aspect !== undefined ? { aspect } : {})
 					},
-					corner
+					corner,
+					game.session.log
 				);
 				this.#publish(publishedTable(game, state));
 			});

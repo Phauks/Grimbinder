@@ -31,6 +31,7 @@
 	let {
 		open = $bindable(),
 		game,
+		log,
 		script,
 		logo,
 		room,
@@ -86,6 +87,7 @@
 			     parity"): the town as the table knows it, and the Storyteller's own notes. -->
 			<BoardPlayerView
 				{game}
+				{log}
 				{script}
 				{characters}
 				{layout}

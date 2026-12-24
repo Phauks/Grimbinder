@@ -33,6 +33,7 @@ export const nominationVote = {
 	'nomination-vote.log.votes': { one: 'vote', other: 'votes' },
 	'nomination-vote.log.needed': '{needed} needed',
 	'nomination-vote.log.notSet': 'Votes not set',
+	'nomination-vote.log.secret': 'Secret vote',
 	'nomination-vote.log.for': 'Votes for',
 	'nomination-vote.log.result.on-the-block': 'On the block',
 	'nomination-vote.log.result.tied': 'Tied',

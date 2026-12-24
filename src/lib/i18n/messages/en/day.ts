@@ -202,8 +202,9 @@ export const day = {
 	'day.quiet.veterans': 'Veterans quiet {clock}',
 	'day.quietLabel.veterans': 'Veterans may not talk for {clock} more',
 	'day.setupForPlayers': 'Picture before the game starts',
-	'day.dayForPlayers': 'Show today’s nominations and executions',
-	'day.dayForPlayersHelp': 'In each player’s own Day tab.',
+	'day.dayForPlayers': 'Show History to players',
+	'day.dayForPlayersHelp':
+		'Nominations, votes, executions and deaths, as the town saw them, in each player’s own History tab.',
 	'day.setupForPlayers.candles': 'Candles',
 	'day.setupForPlayers.town': 'Town',
 	'day.setupForPlayers.dusk': 'Dusk',
