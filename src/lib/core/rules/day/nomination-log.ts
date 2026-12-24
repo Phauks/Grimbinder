@@ -29,6 +29,15 @@ export interface LoggedNomination {
 	result?: NominationResult;
 }
 
+/** Whether one of `seats` made the nomination, was nominated or voted; with none named, always. */
+export function nominationBy(
+	{ nominator, nominee, votes }: LoggedNomination,
+	seats: readonly SeatId[]
+): boolean {
+	const names: (SeatId | undefined)[] = [nominator, nominee, ...(votes?.voters ?? [])];
+	return seats.length === 0 || seats.some((id) => names.includes(id));
+}
+
 export function nominationLog(day: DayLog): LoggedNomination[] {
 	const log: LoggedNomination[] = [];
 	/** The nominee on the block so far, and the most votes any has had. */

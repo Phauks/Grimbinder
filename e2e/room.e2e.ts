@@ -762,6 +762,14 @@ test('Share grim after End game lets each phone step through the History in the 
 	await expect(count).not.toHaveText(last!);
 	// Only on that phone: the Storyteller's board stays at the end.
 	await expect(page.getByTestId('history-strip').locator('.count')).toHaveText(last!);
+
+	// Closed, the player's History tells the whole game, won by whom (Trevor, 2026-12-23).
+	await phone.keyboard.press('Escape');
+	await expect(final).toBeHidden();
+	await openTab(phone, 'History');
+	await expect(phone.getByTestId('game-story').getByTestId('history-ended')).toContainText(
+		'Good won'
+	);
 	await phoneContext.close();
 });
 
