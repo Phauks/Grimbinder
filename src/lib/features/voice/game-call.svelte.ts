@@ -176,6 +176,12 @@ export function followGameCall(
 			if (held.call === call) held.call = undefined;
 		};
 	});
+	// With voice in the call, people are apart: a player's device plays the night sound too.
+	$effect(() => {
+		const { call, player } = held;
+		const apart = !!call && (call.room.voice || !!call.discord);
+		untrack(() => player?.sounds.hearApart(apart));
+	});
 	// Push to talk: silent from before it joins, and each time it comes on, until held.
 	$effect(() => held.talk.follow());
 	$effect(() => {
