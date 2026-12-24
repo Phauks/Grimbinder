@@ -9,7 +9,7 @@ import { stopSound, unlockSound } from '#lib/features/sound/sound.ts';
 import { fetchNightLines, nightReady } from './night-lines.ts';
 import { Narrator } from './narrator.svelte.ts';
 import { recordedVoice } from './recorded-voice.ts';
-import { phoneVoice } from './speech.ts';
+import { phoneVoice } from '#lib/ui/speech.ts';
 
 export class Rehearsal {
 	/** What is playing, or being fetched to play. */

@@ -7,33 +7,6 @@ import type { CssVariable, Theme } from './types.ts';
 
 let written: CssVariable[] = [];
 
-const VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
-let gesturesBlocked = false;
-
-/**
- * Pinch to zoom (Settings > Text, off by default). Android honours the viewport's
- * user-scalable=no; iOS ignores it, so base.css limits touches to panning
- * (`html:not([data-zoom='on'])`) and Safari's own gesture events are cancelled here.
- */
-function applyZoom(allow: boolean, root: HTMLElement) {
-	root.dataset.zoom = allow ? 'on' : 'off';
-	const doc = root.ownerDocument;
-	doc
-		.querySelector('meta[name="viewport"]')
-		?.setAttribute('content', allow ? VIEWPORT : `${VIEWPORT}, maximum-scale=1, user-scalable=no`);
-	if (gesturesBlocked) return;
-	gesturesBlocked = true;
-	for (const type of ['gesturestart', 'gesturechange']) {
-		doc.addEventListener(
-			type,
-			(event) => {
-				if (root.dataset.zoom !== 'on') event.preventDefault();
-			},
-			{ passive: false }
-		);
-	}
-}
-
 /**
  * Applies a theme and the user's overrides to `<html>` without a reload: sets `data-theme`,
  * writes the theme's palette, semantic and component tokens, then the user's font and text
@@ -73,7 +46,6 @@ export function applyAppearance(
 	root.dataset.textAlign = prefs.textAlign;
 	root.toggleAttribute('data-letter-spacing', prefs.letterSpacing > 0);
 	root.style.colorScheme = theme.colorScheme;
-	applyZoom(prefs.allowZoom, root);
 	// The phone's status bar (and an installed app's title bar) takes the surface colour.
 	const themeColor = root.ownerDocument.querySelector('meta[name="theme-color"]');
 	themeColor?.setAttribute('content', colorFor(theme, prefs.colors, '--surface'));

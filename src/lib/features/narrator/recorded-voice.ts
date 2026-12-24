@@ -7,7 +7,7 @@ import { phrasesOf, type Cadence } from '#lib/core/voice/narrator-voice.ts';
 import { audio, claimSpeaker } from '#lib/features/sound/sound.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { phraseSound } from './night-lines.ts';
-import { phoneVoice, type LineVoice } from './speech.ts';
+import { phoneVoice, type LineVoice } from '#lib/ui/speech.ts';
 
 /** The line being read. */
 interface Reading {

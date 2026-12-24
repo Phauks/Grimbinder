@@ -29,6 +29,7 @@ export const wordGames = {
 	'word-games.round': 'Round {round} of {rounds}',
 	'word-games.passTo': 'Pass the device to',
 	'word-games.holdToSee': '{name}, hold to see your card',
+	'word-games.tapToSee': '{name}, press to see your card',
 	'word-games.yourWord': 'Your secret word',
 	'word-games.youAre': 'You are the',
 	// A role may be a name, as Fool’s Gold is.
@@ -188,6 +189,7 @@ export const wordGames = {
 	'word-games.wins': '{names} won the game.',
 	'word-games.yourCard': 'Your card',
 	'word-games.holdYourCard': 'Hold to see your card',
+	'word-games.tapYourCard': 'Press to see your card',
 	'word-games.seenMine': 'Seen it',
 	'word-games.haveLooked': '{ready} of {count} have looked.',
 	'word-games.writing': '{name} is writing the word.',

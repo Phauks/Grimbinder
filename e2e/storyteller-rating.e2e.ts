@@ -10,7 +10,14 @@ import { sayAdult, signedIn } from './friends.ts';
 const HOST = 'lanternjo';
 const game = (code: string, more: Partial<PublicGame>): PublicGame => ({
 	code,
-	listing: { name: `Town ${code}`, description: '', tags: [], language: 'en', talk: 'voice' },
+	listing: {
+		name: `Town ${code}`,
+		description: '',
+		tags: [],
+		players: 'everyone',
+		language: 'en',
+		talk: 'voice'
+	},
 	game: { id: 'botc', name: 'Blood on the Clocktower', host: 'Storyteller' },
 	script: 'Trouble Brewing',
 	seats: ['Ana', null, null],
