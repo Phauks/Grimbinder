@@ -20,6 +20,7 @@ export const none = {
 	'none.copies': 'No records',
 	'none.credits': 'No credits',
 	'none.days': 'No days',
+	'none.discord': 'Not connected',
 	'none.entries': 'No entries',
 	'none.executions': 'No executions',
 	'none.feedback': 'No feedback',
