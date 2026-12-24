@@ -37,7 +37,7 @@
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
 	import { openPlayersOnly } from '#lib/features/player/open-players-only.ts';
-	import SearchField from '#lib/ui/primitives/SearchField.svelte';
+	import GamePicker from '#lib/features/modes/GamePicker.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { holdChoosing } from '#lib/features/room/choosing.ts';
 	import { takeVotePick, type VotePick } from '#lib/features/room/vote-pick.ts';
@@ -60,7 +60,6 @@
 	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { rooms } from '#lib/features/board/device-notes.ts';
@@ -70,14 +69,10 @@
 	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
-		ALL_GAMES,
 		firstChoiceOf,
-		categoryOfGame,
-		categoryOptions,
 		gameOfChoice,
 		playedAs,
 		gameOptions,
-		needsNoStoryteller,
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
@@ -213,25 +208,6 @@
 	let game = $state(MAIN_GAME.id);
 	/** The game played on its own screen that is picked; none for a game with a board. */
 	const table = $derived(tableGame(game));
-	/** The category picked in New game, kept while it lists the game (a room vote can change it). */
-	let pickedCategory = $state<string | undefined>();
-	const category = $derived(
-		pickedCategory !== undefined && gameOptions(pickedCategory).some((o) => o.value === game)
-			? pickedCategory
-			: categoryOfGame(game)
-	);
-	/** What is typed over the list of games (Trevor, 2026-12-24: "add search bar for new game"). */
-	let gameSearch = $state('');
-	/** A search starts from every game, not the category showing; one picked after narrows it. */
-	function searchGames(words: string) {
-		if (words && !gameSearch) pickedCategory = ALL_GAMES;
-		gameSearch = words;
-	}
-	/** Enter picks the first game found. */
-	function pickFound() {
-		const [found] = gameSearch.trim() ? gameOptions(category, gameSearch) : [];
-		if (found) chooseGame(found.value);
-	}
 	const starred = $derived(favouriteGames.has(game));
 	const gameName = $derived(gameOptions().find((o) => o.value === game)?.label ?? game);
 	/** A game downloaded from the Workshop: its item and the version this device holds. */
@@ -266,12 +242,6 @@
 		} catch (e) {
 			toast(t('workshop.downloadFailed'), errorMessage(e));
 		}
-	}
-	function chooseCategory(next: string) {
-		pickedCategory = next;
-		const list = gameOptions(next);
-		const first = gameOptions(next, gameSearch)[0] ?? list[0];
-		if (!list.some((o) => o.value === game) && first) chooseGame(first.value);
 	}
 	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));
@@ -553,44 +523,7 @@
 	     lines (Trevor, 2026-12-18): the category, which loads the list of its games, then the
 	     game's version. -->
 	<div class="game-pick">
-		<SearchField
-			label={t('modes.game.search')}
-			placeholder={t('modes.game.search')}
-			value={gameSearch}
-			oninput={searchGames}
-			oncommit={pickFound}
-			testid="new-game-search"
-		/>
-		<Select
-			label={t('modes.game.category')}
-			hideLabel
-			value={category}
-			options={categoryOptions()}
-			onChange={chooseCategory}
-			testid="new-game-category"
-		/>
-		<div class="game-list">
-			<ChoiceGroup
-				label={t('modes.game')}
-				hideLabel
-				layout="list"
-				value={game}
-				options={gameOptions(category, gameSearch)}
-				none={{ icon: 'search', text: t('none.games') }}
-				onChange={chooseGame}
-				testid="new-game-games"
-			>
-				{#snippet item(option)}
-					<!-- The chosen line names the chosen game, as the drop-down did. -->
-					<span data-game-name data-testid={option.value === game ? 'new-game-game' : undefined}
-						>{option.label}</span
-					>
-					{#if needsNoStoryteller(option.value)}<span class="no-storyteller"
-							>{t('modes.game.noStoryteller')}</span
-						>{/if}
-				{/snippet}
-			</ChoiceGroup>
-		</div>
+		<GamePicker {game} onChoose={chooseGame} />
 		<!-- A Workshop game offers Latest and each version it keeps; any other game has the one
 		     version it carries, so the drop-down is shown but not choosable. -->
 		<Select
@@ -771,22 +704,11 @@
 	.kept-more {
 		flex: none;
 	}
-	.no-storyteller {
-		margin-inline-start: var(--space-1);
-		color: var(--on-surface-muted);
-		font-size: 0.85rem;
-	}
 	/* Category and Game side by side, one above the other where both would be cut short
 	   (Trevor, 2026-12-18). */
 	.game-pick {
 		display: grid;
 		gap: var(--space-2);
-	}
-	/* Room for a few games; a longer list scrolls in its box, so nothing below moves. */
-	.game-list {
-		--choice-list-height: calc(
-			4.5 * (var(--tap-target) + 1px)
-		); /* px-ok: the list's 1px rules between lines */
 	}
 	.host {
 		display: grid;
