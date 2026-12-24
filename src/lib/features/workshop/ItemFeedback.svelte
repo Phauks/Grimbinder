@@ -7,8 +7,8 @@
 
 	/**
 	 * What people think of an item, and saying so yourself, apart from Download and Play
-	 * (Trevor, 2026-12-18): its reviews and favourites, then Review, Favourite, Collect
-	 * and New issue.
+	 * (Trevor, 2026-12-18): its reviews and favourites, then Review, Favourite, Add to
+	 * Collection and New issue.
 	 */
 	interface Props {
 		page: WorkshopPage;
@@ -58,7 +58,8 @@
 	}
 	.buttons {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		/* The longer label's column is wider on a phone, so it stays on one line. */
+		grid-template-columns: auto auto;
 		gap: var(--space-2);
 	}
 </style>
