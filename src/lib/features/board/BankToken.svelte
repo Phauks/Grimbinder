@@ -19,6 +19,8 @@
 		disabled: boolean;
 		/** "+ New token" glows while a reminder is dragged (`over` while above it). */
 		glow?: 'ready' | 'over';
+		/** It is in hand, waiting for the seat it goes on. */
+		inHand?: boolean;
 		onNew: () => void;
 		onTap: () => void;
 		onMenu?: () => void;
@@ -34,6 +36,7 @@
 		size,
 		disabled,
 		glow,
+		inHand = false,
 		onNew,
 		onTap,
 		onMenu,
@@ -52,6 +55,7 @@
 		{...placing}
 		{size}
 		{disabled}
+		pressed={inHand}
 		{onTap}
 		{onMenu}
 		{onDrag}

@@ -74,12 +74,15 @@
 	}
 	.dot[data-team='good'] {
 		background: var(--good);
+		forced-color-adjust: none;
 	}
 	.dot[data-team='evil'] {
 		background: var(--evil);
+		forced-color-adjust: none;
 	}
 	.dot[data-team^='team-'] {
 		background: var(--team);
+		forced-color-adjust: none;
 	}
 	.dot[data-team='neutral'] {
 		background: var(--on-surface-muted);

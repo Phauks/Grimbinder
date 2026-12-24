@@ -207,6 +207,7 @@
 		flex: 1;
 		height: 0.8rem;
 		background: var(--team);
+		forced-color-adjust: none;
 	}
 	i:first-child {
 		border-start-start-radius: 0.4rem;

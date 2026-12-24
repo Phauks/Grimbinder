@@ -52,6 +52,7 @@
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
+	import Announcer from '#lib/ui/primitives/Announcer.svelte';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
@@ -297,6 +298,7 @@
 		fill={badge ?? characterBadge}
 	/>{/snippet}
 <Toaster describe={toastText} />
+<Announcer />
 <LazyDialog
 	load={() => import('#lib/features/settings/InstallDialog.svelte')}
 	bind:open={installApp.dialog}

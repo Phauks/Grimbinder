@@ -140,7 +140,8 @@
 			add and what they may do are kept with the item, as are its beta code and how often it was
 			entered, but not who entered it. Each version names who published it. People you invite to
 			work on an item, or to publish as your account, are kept with it, and an item's page names
-			those who accepted. Your favourites are kept on your account and only their count is shown. A
+			those who accepted. Your favourites are kept on your account and only their count is shown.
+			The creators you follow are kept too, and nobody else sees them, the creators included. A
 			review, issue or reply you write there is public too, with your username and its date; you can
 			delete what you wrote at any time. Taking an item down, or deleting your account, removes it
 			and every version of it from the Workshop straight away, and its files within 30 days.
