@@ -94,7 +94,7 @@
 		height: 100%;
 		padding: 0;
 		overflow: hidden;
-		border: 1px solid var(--border);
+		border: var(--control-border);
 		border-radius: var(--radius-md);
 		background: var(--surface-raised);
 		color: var(--on-surface);
