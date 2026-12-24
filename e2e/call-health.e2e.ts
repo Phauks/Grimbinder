@@ -41,14 +41,16 @@ async function openCall(page: Page): Promise<Locator> {
 	return setupOf(page);
 }
 
-/** The same with Video on too; closed unanswered, the set-up opens again as Video comes on. */
+/** The same with Video on too; closed unanswered, the set-up waits to be opened (a player's report, 2026-12-24). */
 async function openVideoCall(page: Page): Promise<Locator> {
 	const setup = await openCall(page);
 	await setup.getByRole('button', { name: 'Close' }).tap();
 	await expect(setup).toHaveCount(0);
 	const session = await openPane(page, 'Call');
 	await session.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
-	return setupOf(page);
+	await page.waitForTimeout(500);
+	await expect(setup).toHaveCount(0);
+	return openSetup(page);
 }
 
 /** Opens the set-up from the Call view. */
@@ -277,4 +279,32 @@ test('a browser without VP9 joins with its voice, and says why it has no cameras
 	expect(videoFormats(joins[0].sdp)).toEqual([]);
 	await openSetup(page);
 	await expect(setup.getByTestId('call-problem')).toContainText('can only use voice in calls');
+});
+
+// Trevor's test on a slow network (2026-12-23): every change of screen ended the call and joined
+// it again, seconds of silence each time.
+test('the call goes on from one screen to the next, joined once @data-check', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(90_000);
+	await context.grantPermissions(['microphone', 'camera']);
+	const joins: CallJoin[] = [];
+	await withCallService(page, (join) => joins.push(join));
+	await openCall(page);
+	await joinCall(page);
+	await expect.poll(() => joins.length).toBe(1);
+	// The app opened again on the first setup step joins anew; from there on it stays in.
+	await page.goto(`${new URL(page.url()).pathname}/setup`);
+	const microphone = page.getByTestId('call-mic').filter({ visible: true });
+	await expect(microphone).toBeEnabled();
+	await expect.poll(() => joins.length).toBe(2);
+	await toBoard(page);
+	await expect(microphone).toBeEnabled();
+	// Longer than a call waits for its next screen.
+	await page.waitForTimeout(1500);
+	expect(joins).toHaveLength(2);
+	expect(
+		await page.evaluate(() => (window as unknown as { mic?: MediaStreamTrack }).mic?.readyState)
+	).toBe('live');
 });
