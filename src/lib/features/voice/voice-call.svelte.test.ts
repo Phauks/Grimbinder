@@ -213,3 +213,24 @@ describe('a camera the system stops', () => {
 		expect(cameras).toHaveLength(4);
 	});
 });
+
+describe('a player who also hosts the room (a party game)', () => {
+	it('says their own Record yes as their seat, and turns the call on as the host', () => {
+		const hosted: { type: string }[] = [];
+		const switches = {
+			send: (message: { type: string }) => hosted.push(message),
+			listenForVoice: () => () => {}
+		} as unknown as VoiceSocket;
+		const seat = {
+			send: (message: { type: string }) => sent.push(message),
+			listenForVoice: () => () => {}
+		} as unknown as VoiceSocket;
+		const both = new VoiceCall(seat, 'player', undefined, switches);
+		sent = [];
+		both.chooseRecording(true, false, true);
+		both.control({ type: 'voice-record', on: true });
+		expect(sent.map((message) => message.type)).toEqual(['voice-record-me']);
+		expect(hosted.map((message) => message.type)).toEqual(['voice-record']);
+		both.stop();
+	});
+});
