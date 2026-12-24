@@ -32,6 +32,9 @@
 	--glow-line: var(--heading);
 	--glow-light: color-mix(in srgb, var(--glow-line) 45%, transparent);
 
+	/* The light from below behind a game's pictures (Home's game tiles). */
+	--stage-light: color-mix(in srgb, var(--heading) 22%, transparent);
+
 	--button-background: var(--button);
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */

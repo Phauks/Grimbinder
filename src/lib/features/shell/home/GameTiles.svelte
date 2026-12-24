@@ -116,12 +116,7 @@
 		justify-content: center;
 		height: calc(5.5 * var(--u));
 		background:
-			radial-gradient(
-				ellipse at 50% 110%,
-				color-mix(in srgb, var(--heading) 22%, transparent),
-				transparent 70%
-			),
-			var(--surface);
+			radial-gradient(ellipse at 50% 110%, var(--stage-light), transparent 70%), var(--surface);
 	}
 	img {
 		width: calc(2.6 * var(--u));
@@ -130,7 +125,7 @@
 		object-fit: contain;
 	}
 	img.middle {
-		z-index: 1;
+		z-index: var(--z-above);
 		width: calc(3.8 * var(--u));
 		height: calc(3.8 * var(--u));
 	}
