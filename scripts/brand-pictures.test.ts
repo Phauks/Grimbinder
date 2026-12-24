@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SALOON_PNG } from '../worker/account/email-picture.ts';
-import { emailPictureFile } from './lib/brand-pictures.ts';
+import { appIcon, emailPictureFile, ICON_FILES, iconsMark } from './lib/brand-pictures.ts';
 
 describe('the pictures that carry the logo', () => {
 	// Run `npm run brand:pictures` when this fails after a change to the logo or a picture.
@@ -11,7 +11,13 @@ describe('the pictures that carry the logo', () => {
 		);
 	});
 
-	it('is small enough to travel inside every email', () => {
+	it('are the app icons, in every size', () => {
+		expect(readFileSync('scripts/lib/app-icons.mark', 'utf8')).toBe(iconsMark());
+		expect(readFileSync('src/lib/assets/favicon.svg', 'utf8')).toBe(`${appIcon('tab')}\n`);
+		for (const { path } of ICON_FILES) expect(existsSync(`static${path}`)).toBe(true);
+	});
+
+	it('at the top of an email is small enough to travel inside it', () => {
 		expect(SALOON_PNG.length).toBeLessThan(100_000);
 	});
 });

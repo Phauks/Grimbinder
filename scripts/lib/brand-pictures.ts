@@ -1,7 +1,7 @@
 /**
- * The pictures that carry the logo outside the app, drawn from its own shapes (`logo-art.ts` and
+ * The app's icons and the emails' picture, drawn from the logo's own shapes (`logo-art.ts` and
  * `moons/draw.ts`), so they never say or show anything the app's logo doesn't. Each is an SVG
- * here; `npm run brand:pictures` turns them into the PNGs that mail apps need.
+ * here; `npm run brand:pictures` turns them into the PNGs that phones and mail apps need.
  */
 import { createHash } from 'node:crypto';
 import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
@@ -17,6 +17,9 @@ const WALL = '#2c223a';
 const TRIM = '#6b4a4c';
 const LAMP = '#e6be64';
 const DIM = '#a8782f';
+
+/** A short mark of a drawing, so a test can tell that the picture made from it is out of date. */
+const markOf = (drawing: string) => createHash('sha256').update(drawing).digest('hex').slice(0, 16);
 
 const box = (x: number, y: number, width: number, height: number, fill: string) =>
 	`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${fill}"/>`;
@@ -39,8 +42,73 @@ function logo(mid: number, y: number, height: number, colour: string): string {
 	return `<g fill="${colour}" transform="translate(${(mid - middle * scale).toFixed(2)} ${y}) scale(${scale.toFixed(4)})">${moons.join('')}${letters}</g>`;
 }
 
+/** Stars, each its middle and its size. */
+type Star = [x: number, y: number, size: number];
+const stars = (all: Star[]) =>
+	all.map(([x, y, size]) => `<circle cx="${x}" cy="${y}" r="${size}" fill="#fff8e4"/>`).join('');
+
+/** The dark side of a moon on the app icon: a solid colour, as small sizes blur a faint one. */
+const DARK_SIDE = '#2f3150';
+const ICON_SIDE = 512;
+
+/** The logo's two moons side by side across the app icon, each `radius` large. */
+function iconMoons(radius: number, gap: number, y: number): string {
+	const { moonsY, moonRadius } = LOGO_ART;
+	const mid = ICON_SIDE / 2;
+	return LOGO_ART.moons
+		.map((moon, index) => {
+			const x = mid + (index === 0 ? -1 : 1) * (radius + gap / 2);
+			const scale = (radius / moonRadius).toFixed(4);
+			return (
+				`<g transform="translate(${x} ${y}) scale(${scale}) translate(${-moon.x} ${-moonsY})">` +
+				`<circle cx="${moon.x}" cy="${moonsY}" r="${moonRadius}" fill="${DARK_SIDE}"/>` +
+				`<path fill="${GOLD}" d="${litPath(moon, standing(false, moon))}"/></g>`
+			);
+		})
+		.join('');
+}
+
+/**
+ * The app icon: the logo's two moons in the night sky (Trevor, 2026-12-24, who picked it over a
+ * moon above the saloon and a clock of moons: "revise app logo to incorporate moons from logo").
+ * - `rounded` has its own corners, for where nothing else rounds it;
+ * - `square` fills the whole square, for iPhones, which round it themselves;
+ * - `maskable` also keeps the moons inside the middle circle that Android never cuts into
+ *   (https://web.dev/articles/maskable-icon);
+ * - `tab` is for a browser tab: larger moons and no stars, which 16 pixels only blur.
+ */
+export function appIcon(kind: 'rounded' | 'square' | 'maskable' | 'tab'): string {
+	const corner = kind === 'rounded' || kind === 'tab' ? ` rx="${ICON_SIDE * 0.22}"` : '';
+	const inside =
+		kind === 'tab'
+			? iconMoons(114, 8, 256)
+			: `<g${kind === 'maskable' ? ' transform="translate(23 23) scale(0.91)"' : ''}>${stars(ICON_STARS)}${iconMoons(101, 8, 262)}</g>`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ICON_SIDE} ${ICON_SIDE}"><rect width="${ICON_SIDE}" height="${ICON_SIDE}"${corner} fill="${SKY}"/>${inside}</svg>`;
+}
+
+const ICON_STARS: Star[] = [
+	[256, 104, 10],
+	[110, 96, 5],
+	[402, 96, 5],
+	[256, 412, 5],
+	[96, 420, 5],
+	[416, 420, 5]
+];
+
+/** The app icon's files: each PNG's place under `static`, its size and which icon it is. */
+export const ICON_FILES = [
+	{ path: BRAND.icons.small, size: 192, kind: 'rounded' },
+	{ path: BRAND.icons.large, size: 512, kind: 'rounded' },
+	{ path: BRAND.icons.maskable, size: 512, kind: 'maskable' },
+	{ path: BRAND.icons.appleTouch, size: 180, kind: 'square' }
+] as const;
+
+/** A mark of the drawings the icon PNGs were made from, kept beside them. */
+export const iconsMark = (): string =>
+	`${markOf(ICON_FILES.map(({ size, kind }) => `${size} ${appIcon(kind)}`).join('\n'))}\n`;
+
 /** Where the emails' stars are, and how large. */
-const STARS: [x: number, y: number, size: number][] = [
+const EMAIL_STARS: Star[] = [
 	[34, 26, 1.6],
 	[78, 62, 1.1],
 	[52, 104, 1.3],
@@ -113,7 +181,7 @@ export function emailPicture(): string {
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">`,
 		box(0, 0, WIDTH, HEIGHT, SKY),
 		box(0, 152, WIDTH, HEIGHT - 152, SKY_LOW),
-		...STARS.map(([x, y, size]) => `<circle cx="${x}" cy="${y}" r="${size}" fill="#fff8e4"/>`),
+		stars(EMAIL_STARS),
 		...far.map(([x, wide, tall]) => box(x, STREET - tall, wide, tall, FAR)),
 		house(26, 66, 42, 14, [true, false]),
 		house(104, 50, 32, 0, [true]),
@@ -131,11 +199,10 @@ export function emailPicture(): string {
 
 /** The Worker's copy of the email picture: the PNG, and a mark of the drawing it was made from. */
 export function emailPictureFile(png: string): string {
-	const drawing = createHash('sha256').update(emailPicture()).digest('hex').slice(0, 16);
 	return `/**
  * The picture at the top of every email: the app's logo in the night sky over the saloon's
  * street. A PNG in base64, as Email Service takes attachments. Written by \`npm run
- * brand:pictures\` from scripts/lib/brand-pictures.ts, never by hand (drawing ${drawing}).
+ * brand:pictures\` from scripts/lib/brand-pictures.ts, never by hand (drawing ${markOf(emailPicture())}).
  */
 export const SALOON_PNG =
 	'${png}';
