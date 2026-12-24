@@ -215,7 +215,7 @@ test('the browser is asked to keep the data, and Data offers Add to Home Screen 
 	const install = dialog.getByTestId('home-screen-install');
 	// The phone project is an iPhone 13 (Safari's user agent); the tablet is Android.
 	if (testInfo.project.name === 'phone') {
-		await expect(dialog.getByText(/after 7 days/)).toBeVisible();
+		await expect(dialog.getByText(/for 7 days/)).toBeVisible();
 		// The same Install app dialog as Settings' and the menu's buttons.
 		await install.tap();
 		await expect(

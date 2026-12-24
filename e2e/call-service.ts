@@ -52,7 +52,7 @@ export async function joinCall(page: Page): Promise<void> {
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
 	const join = setup.getByRole('button', { name: 'Join the call' });
 	await expect(join).toBeDisabled();
-	await setup.getByText('I am 13 or over', { exact: true }).tap();
+	await setup.getByText('I’m 13 or over', { exact: true }).tap();
 	await join.tap();
 	await expect(setup).toHaveCount(0);
 }

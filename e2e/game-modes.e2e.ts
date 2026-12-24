@@ -251,7 +251,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 	await expect(settings.getByRole('checkbox', { name: 'Role Recycling' })).toBeVisible();
 	// A setting is on or off, so its description says what it does (Trevor, 2026-10-19).
 	await expect(settings).toContainText(
-		'Declined characters return to character pool for future players.'
+		'Characters a player turns down go back in the pool for later players.'
 	);
 	await expect(settings.getByRole('button', { name: /^Restricted characters/ })).toBeVisible();
 	await expect(settings).toContainText('Characters kept out of this game.');
@@ -1264,7 +1264,7 @@ test(
 		await expect(page.getByTestId('town')).toHaveCount(2);
 		await expect(page.getByTestId('town').first()).toContainText('Zombuul town');
 		await expect(page.getByTestId('town').nth(1)).toContainText('Leviathan town');
-		await expect(page.getByTestId('town-moves')).toHaveText('None before the end of day 1');
+		await expect(page.getByTestId('town-moves')).toHaveText('None until the end of day 1');
 		await expect(page.getByRole('button', { name: 'Move a player' })).toBeDisabled();
 		await noSidewaysScroll(page);
 	}

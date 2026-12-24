@@ -273,10 +273,10 @@ test('a game address opens with no stored app page and no network', async ({ pag
 	});
 	await context.setOffline(true);
 	await page.goto('/game/no-such-game/setup');
-	await expect(page.getByText('This page could not open.')).toBeVisible();
+	await expect(page.getByText("Couldn't open this page.")).toBeVisible();
 	const retry = page.getByRole('button', { name: 'Try again' });
 	await retry.tap();
-	await expect(page.getByText('This page could not open.')).toBeVisible();
+	await expect(page.getByText("Couldn't open this page.")).toBeVisible();
 	await context.setOffline(false);
 	// Coming back online also reloads by itself, which can land before the network is up
 	// (CI, phone project); Try again is what a person taps then.

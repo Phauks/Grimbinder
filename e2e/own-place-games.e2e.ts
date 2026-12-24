@@ -80,7 +80,9 @@ test('a game added to the Library is played on one phone', async ({ page }) => {
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		const last = seat === PLAYERS.length - 1;
 		await page
-			.getByRole('button', { name: last ? 'Seen, on to the questions' : 'Seen, pass it on' })
+			.getByRole('button', {
+				name: last ? 'I’ve seen it, start the questions' : 'I’ve seen it, pass it on'
+			})
 			.tap();
 	}
 	await page.getByRole('button', { name: 'Stranger’s guess' }).tap();

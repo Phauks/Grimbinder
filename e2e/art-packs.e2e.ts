@@ -48,7 +48,7 @@ async function addPack(page: Page, name: string) {
 		.getByTestId('art-pack-files')
 		.setInputFiles([picture('imp.png'), picture('Fortune Teller_g.png'), picture('holiday.png')]);
 	await expect(add.getByText('2 characters')).toBeVisible();
-	await expect(add.getByText('Not matched: holiday.png')).toBeVisible();
+	await expect(add.getByText("Couldn't match: holiday.png")).toBeVisible();
 	await add.getByRole('textbox', { name: 'Name' }).fill(name);
 	await add.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(add).toBeHidden();
@@ -180,7 +180,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	await own.getByRole('button', { name: 'Inspect Inked Own' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Inked Own' });
 	await expect(inspect.getByTestId('own-file-check')).toHaveText(
-		'Unchanged since the Storyteller offered it'
+		'The same as when the Storyteller offered it'
 	);
 	await expect(inspect.getByTestId('own-file-text')).toContainText('"name": "Inked Own"');
 	await page.keyboard.press('Escape');

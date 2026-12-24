@@ -112,7 +112,7 @@ export type Env = AccountEnv &
 	};
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */
-const WRONG_PASSWORD = 'That email and password do not match. Check them, or sign in with a code.';
+const WRONG_PASSWORD = 'That email and password don’t match. Check them, or sign in with a code.';
 const USERNAME_RULE = `A username is ${USERNAME_MIN} to ${USERNAME_MAX} letters A-Z, digits, dots, dashes or underscores.`;
 const USERNAME_TAKEN = 'That username is taken.';
 const PASSWORD_RULE = `A password is ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`;
@@ -128,10 +128,10 @@ async function passwordProblem(
 	username?: string | null
 ): Promise<string | undefined> {
 	if (isPersonal(password, [email, email.split('@')[0], username])) {
-		return 'That password is too close to your name, your email or the name of the app. Pick another.';
+		return 'That password is too similar to your name, your email or the name of the app. Pick another one.';
 	}
 	if (env.OTHER_SITES !== 'off' && (await isLeaked(password))) {
-		return 'That password has leaked from another site, so it is easy to guess. Pick another.';
+		return 'That password has leaked from another site, so it’s easy to guess. Pick another one.';
 	}
 	return undefined;
 }
@@ -346,7 +346,7 @@ async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 		if (request.method !== 'GET') return fail(405, 'Method not allowed');
 		const keyed = await keyRequester(request, env);
 		const key = keyed && (await keyed.stub.keyInfo(keyed.keyId, Date.now()));
-		if (!keyed || !key) return fail(401, 'This key is not valid.');
+		if (!keyed || !key) return fail(401, 'This key isn’t valid.');
 		return json({
 			account: { id: keyed.requester.userId, username: keyed.requester.user.username },
 			key
@@ -355,7 +355,7 @@ async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(url.pathname);
 	const kind = docs?.[1] ?? '';
 	const part = isDocKind(kind) ? LIBRARY_PARTS[kind] : undefined;
-	if (!docs || !part || !isDocKind(kind)) return fail(403, 'An API key cannot do this.');
+	if (!docs || !part || !isDocKind(kind)) return fail(403, 'An API key can’t do this.');
 	const writing = request.method !== 'GET';
 	const need = partScope('library', part, writing ? 'write' : 'read');
 	const requester = await getRequester(request, env, need);
@@ -363,8 +363,8 @@ async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 		return fail(
 			401,
 			writing
-				? 'This key is not valid, or cannot change this part of the Library.'
-				: 'This key is not valid, or cannot read this part of the Library.'
+				? 'This key isn’t valid, or can’t change this part of the Library.'
+				: 'This key isn’t valid, or can’t read this part of the Library.'
 		);
 	}
 	// Write includes read, so a writer may have the server's copy back after a clash.
@@ -424,7 +424,7 @@ function readKeyRequest(
 }
 
 const BAD_KEY =
-	'An API key needs a name, at least one permission, an end after its start, and addresses written as ranges.';
+	'An API key needs a name, at least one permission, an end date after its start date, and any addresses written as ranges.';
 
 /** `/api/account/keys`: a signed-in session only, never a key. */
 async function handleKeys(
@@ -442,7 +442,7 @@ async function handleKeys(
 		const asked = readKeyRequest(await readBody(request, 10_000), now);
 		if (!asked) return fail(400, BAD_KEY);
 		const made = await user.createKey(asked, now);
-		if (!made) return fail(409, 'You have as many API keys as you can. Revoke one first.');
+		if (!made) return fail(409, 'You can’t have any more API keys. Revoke one first.');
 		logSecurity('key-made', { account, key: made.info.id });
 		return json(made satisfies CreateKeyResponse);
 	}
@@ -489,12 +489,12 @@ export async function readBody(
 async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	const sender = emailSender(env, url);
 	if (sender.delivery === 'unavailable') {
-		return fail(503, 'Signing in is not available yet on this site.');
+		return fail(503, 'Signing in isn’t available on this site yet.');
 	}
 	// Per network address, on top of the per-email limit in AccountEmail.
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
-		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
+		return fail(429, 'Too many sign-in attempts. Wait a minute, then try again.');
 	}
 	const body = await readBody(request);
 	const email = cleanEmail(body?.email);
@@ -517,7 +517,7 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	const known = (await address.ownerId()) !== undefined;
 	const result = await address.start(Date.now(), username);
 	if (!result.ok) {
-		return fail(429, 'Too many codes for this address. Wait an hour and try again.');
+		return fail(429, 'We’ve sent too many codes to this address. Wait an hour, then try again.');
 	}
 	const link = `${url.origin}/account${signInHash(email, result.token)}`;
 	try {
@@ -526,7 +526,7 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 		);
 	} catch (e) {
 		console.error('Sign-in email failed', e);
-		return fail(502, 'The sign-in email could not be sent. Try again later.');
+		return fail(502, 'We couldn’t send the sign-in email. Try again later.');
 	}
 	const response: StartResponse =
 		sender.delivery === 'preview'
@@ -541,11 +541,11 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
  */
 async function lookup(request: Request, env: Env, url: URL): Promise<Response> {
 	if (emailSender(env, url).delivery === 'unavailable') {
-		return fail(503, 'Signing in is not available yet on this site.');
+		return fail(503, 'Signing in isn’t available on this site yet.');
 	}
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
-		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
+		return fail(429, 'Too many sign-in attempts. Wait a minute, then try again.');
 	}
 	const email = cleanEmail((await readBody(request))?.email);
 	if (!email) return fail(400, 'Enter a valid email address.');
@@ -556,7 +556,7 @@ async function lookup(request: Request, env: Env, url: URL): Promise<Response> {
 
 async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	if (emailSender(env, url).delivery === 'unavailable') {
-		return fail(503, 'Signing in is not available yet on this site.');
+		return fail(503, 'Signing in isn’t available on this site yet.');
 	}
 	const body = await readBody(request);
 	const email = cleanEmail(body?.email);
@@ -607,11 +607,11 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
  */
 async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Response> {
 	if (emailSender(env, url).delivery === 'unavailable') {
-		return fail(503, 'Signing in is not available yet on this site.');
+		return fail(503, 'Signing in isn’t available on this site yet.');
 	}
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (env.AUTH_PASSWORDS && !(await allowed(env, env.AUTH_PASSWORDS, caller))) {
-		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
+		return fail(429, 'Too many sign-in attempts. Wait a minute, then try again.');
 	}
 	const body = await readBody(request);
 	const email = normaliseEmail(body?.email);
@@ -624,7 +624,10 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 	const { limited, userId } = await record.passwordOwner(now);
 	if (limited) {
 		logSecurity('sign-in-refused', { by: 'password', reason: 'limited' });
-		return fail(429, 'Too many wrong passwords for this address. Sign in with a code instead.');
+		return fail(
+			429,
+			'There have been too many wrong passwords for this address. Sign in with a code instead.'
+		);
 	}
 	const matches = userId
 		? await userStub(env, userId).checkPassword(password)
