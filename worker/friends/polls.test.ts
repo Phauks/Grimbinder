@@ -6,10 +6,8 @@ import {
 	type GroupChangeResponse,
 	type GroupPollsResponse
 } from '../../src/lib/features/groups/groups-protocol.ts';
-import {
-	reportMessagePath,
-	type ReportList
-} from '../../src/lib/features/reports/reports-protocol.ts';
+import type { ReportList } from '../../src/lib/features/reports/reports-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
 import { signedIn, testEnv, type Device } from '../testing/client.ts';
 
 /** Polls in a group (Trevor, 2026-12-22), through the real routes and objects. */
@@ -174,7 +172,17 @@ describe('a poll in a group', () => {
 		// So does who posted it.
 		expect(cats.about).toBeUndefined();
 		expect(bobs.about?.account).toMatchObject({ id: ann.id });
-		expect((await admin.delete(reportMessagePath(bobs.id))).status).toBe(204);
+		const broke = { rule: 'harassment', reason: 'Rude snacks.' };
+		const deleted = { action: 'delete-message', report: bobs.id, ...broke };
+		expect((await admin.post(ADMIN_ACT_API, deleted)).status).toBe(200);
 		expect(await seen(bob, code)).toEqual([]);
+		expect((await ann.session()).user?.notices).toMatchObject([
+			{ action: 'delete-message', ...broke, reported: true }
+		]);
+
+		// Suspended, they post no more.
+		await admin.post(ADMIN_ACT_API, { action: 'suspend', account: ann.id, days: 1, ...broke });
+		const again = await post(ann, 'polls/post', { code, draft: QUESTION });
+		expect(again.status).toBe(403);
 	});
 });

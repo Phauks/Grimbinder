@@ -450,10 +450,10 @@ export class FriendBook extends DurableObject {
 		this.sql.exec('INSERT OR REPLACE INTO presence (id, shown) VALUES (1, ?)', shown ? 1 : 0);
 	}
 
-	/** The rooms this account is in, latest first; none while it hides its presence. */
-	async rooms(now: number): Promise<string[]> {
+	/** The rooms it is in, latest first; none while it hides its presence, but for an admin (`all`). */
+	async rooms(now: number, all = false): Promise<string[]> {
 		this.sql.exec('DELETE FROM playing WHERE at < ?', now - PRESENCE_TTL_MS);
-		if (!(await this.showsPresence())) return [];
+		if (!all && !(await this.showsPresence())) return [];
 		return this.sql
 			.exec<{ code: string }>('SELECT code FROM playing ORDER BY at DESC')
 			.toArray()
