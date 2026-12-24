@@ -30,7 +30,11 @@ export const resets = {
 				'lineSpacing',
 				'boldText',
 				'textAlign',
-				'allowZoom'
+				'allowZoom',
+				'tapToSee',
+				'keepMessages',
+				'readAloud',
+				'readingSpeed'
 			),
 			assistance: assistanceWith(['explainTerms'])
 		}),

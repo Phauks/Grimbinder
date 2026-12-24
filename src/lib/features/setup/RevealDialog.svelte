@@ -245,6 +245,7 @@
 						{#if holdToReveal}
 							<HoldToSee
 								label={t('setup.reveal.hold')}
+								tapLabel={t('setup.reveal.tap')}
 								testid="reveal-hold"
 								bind:held
 								preload={[iconUrl(face.character)]}

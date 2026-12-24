@@ -79,7 +79,7 @@
 			muted
 			autoplay
 			playsinline
-			class:mirror={face.you}
+			class:mirror={face.mirrored}
 			onloadedmetadata={measure}
 			onresize={measure}
 			{@attach show(face.video)}
@@ -171,7 +171,8 @@
 		object-fit: cover;
 		display: block;
 	}
-	/* Your own camera as a mirror, as every video call shows it; others see you the right way. */
+	/* Your own camera as a mirror, as every video call shows it; the others' when they chose
+	   Mirror my camera (Trevor, 2026-12-17: everyone sees it mirrored). */
 	video.mirror {
 		transform: scaleX(-1);
 	}

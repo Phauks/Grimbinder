@@ -83,7 +83,7 @@
 				muted
 				autoplay
 				playsinline
-				class:mirror={face.you}
+				class:mirror={face.mirrored}
 				onloadedmetadata={measure}
 				onresize={measure}
 				{@attach show(face.video)}

@@ -194,6 +194,7 @@ export const voice = {
 	'voice.health.mic': 'Microphone',
 	'voice.health.camera': 'Camera',
 	'voice.health.mirror': 'Mirror my camera',
+	'voice.health.mirrorHint': 'Others see you as you see yourself, left and right swapped.',
 	'voice.health.check': 'Check microphone',
 	'voice.health.level': 'Microphone level',
 	'voice.sensitivity.title': 'Sensitivity',

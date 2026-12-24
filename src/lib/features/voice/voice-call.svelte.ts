@@ -130,6 +130,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	order = $state<string[]>([]);
 
+	/**
+	 * This device's own yes to being recorded, on its own socket: a player who also hosts the room
+	 * (a party game) says it as their seat, never as the host's switches (record-rules.ts chooseOwn).
+	 */
+	chooseRecording(voice: boolean, camera: boolean, adult: boolean): void {
+		this.#send({ type: 'voice-record-me', voice, camera, adult });
+	}
+
 	/** There is something to press for the call: this device's microphone and camera, or Discord. */
 	get reachable(): boolean {
 		return this.on || !!this.discord;
@@ -182,7 +190,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly #picture = new SentCamera(
 		this,
 		() => this.#senders.video,
-		() => this.#send({ type: 'voice-large' })
+		() => this.#send({ type: 'voice-large' }),
+		(on) => this.status === 'in' && this.#send({ type: 'voice-camera', on })
 	);
 
 	readonly #socket: VoiceSocket;
@@ -724,6 +733,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 						});
 					this.status = 'in';
 					this.keeper.joined();
+					this.#picture.joined();
 					// After a rejoin: the face this phone showed big stays big, and unseen ones unsent.
 					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
 					this.unseen.joined();

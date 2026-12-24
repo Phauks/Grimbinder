@@ -21,7 +21,7 @@
 	import { fetchNightLines, nightReady } from './night-lines.ts';
 	import { Narrator } from './narrator.svelte.ts';
 	import { recordedVoice } from './recorded-voice.ts';
-	import { phoneVoice } from './speech.ts';
+	import { phoneVoice } from '#lib/ui/speech.ts';
 
 	/**
 	 * The board of a game the app runs (Host: The app, Trevor 2026-12-17, mockup B): a screen
