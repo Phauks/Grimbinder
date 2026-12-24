@@ -13,12 +13,17 @@
 		media: readonly RemoteMedia[];
 		/** Who is talking now, by speaker id. */
 		speaking: readonly string[];
+		/** The browser's counts of the page's connection, which say how loud each voice is. */
+		stats: () => Promise<RTCStatsReport> | undefined;
 	}
 	// eslint-disable-next-line no-useless-assignment -- bindable: the page rings whoever talks
-	let { media, speaking = $bindable() }: Props = $props();
+	let { media, speaking = $bindable(), stats }: Props = $props();
 	const voices = $derived(media.filter((one) => one.kind === 'audio'));
 
-	const meter = new SpeakingMeter((ids) => (speaking = ids));
+	const meter = new SpeakingMeter(
+		(ids) => (speaking = ids),
+		() => stats()
+	);
 	$effect(() => meter.watch(voices.map(({ speaker, stream }) => ({ id: speaker, stream }))));
 	onDestroy(() => meter.stop());
 
@@ -43,8 +48,6 @@
 			onclick={() => {
 				held = false;
 				pressed++;
-				meter.watch([]);
-				meter.watch(voices.map(({ speaker, stream }) => ({ id: speaker, stream })));
 			}}>{t('stream.page.sound')}</Button
 		>
 	</div>{/if}

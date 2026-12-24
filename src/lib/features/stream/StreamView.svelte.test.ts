@@ -64,7 +64,8 @@ describe('what viewers of a stream see', () => {
 		const screen = render(StreamView, {
 			view: game(),
 			code: '482913',
-			media: [camera('m1', 'teal'), camera('stranger', 'red')]
+			media: [camera('m1', 'teal'), camera('stranger', 'red')],
+			stats: () => undefined
 		});
 		const seats = screen.getByTestId('stream-seat');
 		await expect.poll(() => seats.elements().length).toBe(8);
@@ -79,7 +80,12 @@ describe('what viewers of a stream see', () => {
 
 	it('shows a vote in either layout, and the night', async () => {
 		await page.viewport(1280, 720);
-		const screen = render(StreamView, { view: game({ vote }), code: '482913', media: [] });
+		const screen = render(StreamView, {
+			view: game({ vote }),
+			code: '482913',
+			media: [],
+			stats: () => undefined
+		});
 		await expect.element(screen.getByTestId('nomination-vote')).toBeVisible();
 		await screen.rerender({ view: game({ vote, layout: 'rows' }) });
 		const now = screen.getByTestId('stream-now');
@@ -111,7 +117,7 @@ describe('what viewers of a stream see', () => {
 				discard: 5
 			}
 		});
-		const screen = render(StreamView, { view, code: '482913', media: [] });
+		const screen = render(StreamView, { view, code: '482913', media: [], stats: () => undefined });
 		await expect.element(screen.getByTestId('election-tracks')).toBeVisible();
 		await expect.element(screen.getByTestId('stream-title')).toHaveTextContent('Crooked Council');
 		await expect.element(screen.getByText('8 players')).toBeVisible();

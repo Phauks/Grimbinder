@@ -26,8 +26,10 @@
 		view: ShownStream;
 		code: string;
 		media: readonly RemoteMedia[];
+		/** The browser's counts of the page's connection, while there is one. */
+		stats: () => Promise<RTCStatsReport> | undefined;
 	}
-	let { view, code, media }: Props = $props();
+	let { view, code, media, stats }: Props = $props();
 
 	let speaking = $state<readonly string[]>([]);
 	const seats = $derived(seatedFaces(view, code, media));
@@ -81,7 +83,7 @@
 			<span class="name">{storyteller.name}</span>
 			{#if storyteller.speaker}<span class="sub">{t('voice.call.storyteller')}</span>{/if}
 		</div>{/if}
-	<StreamSound {media} bind:speaking />
+	<StreamSound {media} bind:speaking {stats} />
 </main>
 
 <style>

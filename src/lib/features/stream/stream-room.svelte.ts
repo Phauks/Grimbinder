@@ -60,6 +60,11 @@ export class StreamRoom {
 		return this.#tracks.shown;
 	}
 
+	/** The browser's counts of the page's connection, while there is one. */
+	stats(): Promise<RTCStatsReport> | undefined {
+		return this.#pc?.getStats();
+	}
+
 	/** The connection to the room is lost and being made again. */
 	get offline(): boolean {
 		return this.#socket.status === 'offline';
