@@ -12,6 +12,7 @@ import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
 import { misdealt, MOST_PLAYERS, playerCounts } from './deal-counts.ts';
 import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
 import type { GamePart } from './parts/part.ts';
+import { MOST_STAT, MOST_STATS, STAT_ICON_LENGTH, STAT_NAME_LENGTH } from './parts/playerStats.ts';
 import type { GameParts, Ruleset } from './types.ts';
 
 const PART_KEYS = Object.keys(GAME_PARTS) as GamePartKey[];
@@ -113,6 +114,7 @@ export function partsOfGame(game: Ruleset): GameParts {
 function checkGame(game: GameParts, path: string, issues: Issues): void {
 	const add = (key: string, message: string) => issues.add(at(path, key), message);
 	checkDealing(game, add);
+	checkPlayerStats(game.playerStats, add);
 	const types = new Set<string>(game.types.map((t) => t.id));
 	game.types.forEach((type, i) => {
 		if (type.shownWith !== undefined && !types.has(type.shownWith)) {
@@ -131,6 +133,26 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 	if (runs !== 'night,day' && runs !== 'day,night' && runs !== 'day') {
 		add('rounds.phases', 'must be one phase run as a day, with one run as a night or none');
 	}
+}
+
+/** Each stat has an id of its own, a name and icon that fit, and starts within its limits. */
+function checkPlayerStats(
+	stats: GameParts['playerStats'],
+	add: (key: string, message: string) => void
+): void {
+	if (stats.length > MOST_STATS) add('playerStats', `no more than ${MOST_STATS}`);
+	if (new Set(stats.map((s) => s.id)).size !== stats.length) add('playerStats', 'two share an id');
+	stats.forEach((stat, i) => {
+		const at = (field: string) => `playerStats[${i}].${field}`;
+		if (!TYPE_ID.test(stat.id)) add(at('id'), 'lower-case letters, digits and hyphens');
+		if (!stat.name.trim()) add(at('name'), 'missing');
+		else if (stat.name.length > STAT_NAME_LENGTH)
+			add(at('name'), `no longer than ${STAT_NAME_LENGTH} letters`);
+		if (!stat.icon.trim()) add(at('icon'), 'missing');
+		else if (stat.icon.length > STAT_ICON_LENGTH) add(at('icon'), 'expected one emoji');
+		if (stat.most < 1 || stat.most > MOST_STAT) add(at('most'), `must be 1 to ${MOST_STAT}`);
+		if (stat.start > stat.most) add(at('start'), 'more than most');
+	});
 }
 
 /** The parts every game deals from, whichever way it is played. */

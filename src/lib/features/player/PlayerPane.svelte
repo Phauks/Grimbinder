@@ -26,6 +26,7 @@
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
+	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
@@ -129,7 +130,7 @@
 	// A dialog's room under its header is too short to share between the grim and a pane under
 	// it, so there the grim keeps the whole room, with the bar along the bottom.
 	const placement = $derived.by(() => {
-		const at = besidePlacement(width, height, rootRem());
+		const at = choice.placed(besidePlacement(width, height, rootRem()));
 		return inDialog && at === 'under' ? undefined : at;
 	});
 	$effect(() => {
@@ -141,7 +142,7 @@
 	 * already fills the screen.
 	 */
 	let wide = $state(false);
-	const widened = $derived(wide && !!placement);
+	const widened = $derived(wide && !!placement && !choice.own.out);
 	$effect(() => {
 		if (screen) return fillToBottom(screen);
 	});
@@ -244,6 +245,7 @@
 >
 	<PaneScreen
 		{placement}
+		own={choice.own}
 		label={t('room.players.pane')}
 		room={inDialog
 			? 'var(--fill-room, var(--screen-height))'
@@ -281,8 +283,9 @@
 							label={t('player.pane.fullWidth')}
 							aria-pressed={widened}
 							data-testid="pane-full-width"
+							disabled={choice.own.out}
 							onclick={widen}
-						/>{/if}
+						/>{#if !inDialog}<PaneWindowButton own={choice.own} />{/if}{/if}
 				</GameToolbar>
 			{/if}
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use (overTop). -->
@@ -297,7 +300,10 @@
 {#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
 {#snippet pane()}
-	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>
+	<div
+		class="side-pane"
+		data-at={choice.own.out ? 'window' : widened ? 'over' : (placement ?? 'over')}
+	>
 		<SubjectPane
 			{choice}
 			label={t('room.players.pane')}

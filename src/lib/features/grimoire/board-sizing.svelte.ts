@@ -7,6 +7,8 @@
 import { untrack } from 'svelte';
 import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 import { heldAbilitiesOf } from '#lib/core/rules/abilities/gained-abilities.ts';
+import { playerStatsOf } from '#lib/core/model/player-stats.ts';
+import { reachBelow, statsBox, type StatsRoom } from '#lib/ui/seating/stats-room.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import {
@@ -87,6 +89,13 @@ export class BoardSizing {
 
 	readonly board = $derived.by(() => ({ width: this.width, height: this.height }));
 
+	/** What each seat's stats take under its name, in a game that keeps some. */
+	readonly #stats = $derived.by((): StatsRoom => {
+		const { game, rootFont } = this.#context();
+		const { nameSize, nameOffset } = boardLooks.current;
+		return { count: playerStatsOf(game).length, nameSize, nameOffset, rootFont };
+	});
+
 	/**
 	 * Tokens are sized as if the walk-through strip weren't there, so starting the night only
 	 * draws the seats closer together and never shrinks them (Trevor, 2026-10-23).
@@ -105,7 +114,8 @@ export class BoardSizing {
 			game.seating,
 			layout,
 			{ width: this.width, height: this.sizingHeight },
-			preferences.current.tokenAppearance.tokenScale
+			preferences.current.tokenAppearance.tokenScale,
+			this.#stats
 		);
 	});
 
@@ -125,8 +135,10 @@ export class BoardSizing {
 		// (Trevor, 2026-12-23). The same room on the right keeps the ring in the middle.
 		const pill = nominationPill({ x: 0, y: 0 }, this.size, UNIT);
 		const across = nominations ? Math.max(edge, pill.w / 2 - pill.x) : edge;
+		// The stats under the lowest seat stay clear of the bank and its handle.
+		const below = Math.max(edge, reachBelow(this.size, this.#stats) + UNIT);
 		const onBoard = (l: SeatLayout) =>
-			keepInside(seatPoints(game.seating, l, board, spacedFor), board, edge, across);
+			keepInside(seatPoints(game.seating, l, board, spacedFor), board, edge, across, below);
 		return clearOfCorner(
 			onBoard(layout),
 			game.seating.map((id, i) => onRing(layout, id, i)),
@@ -161,12 +173,14 @@ export class BoardSizing {
 		const { game } = this.#context();
 		const shown = this.#context().shown();
 		const seat = game.seats[game.seating[i]];
+		const centre = toPx(shown[i], this.board);
 		return avoidBoxes({
-			centre: toPx(shown[i], this.board),
+			centre,
 			size: this.size,
 			hasFace: seat?.characterId !== undefined,
 			name: this.nameBoxes[i]?.box,
-			nameOffset: boardLooks.current.nameOffset
+			nameOffset: boardLooks.current.nameOffset,
+			stats: statsBox(centre, this.size, this.#stats)
 		});
 	}
 

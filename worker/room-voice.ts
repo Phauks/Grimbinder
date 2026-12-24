@@ -27,7 +27,6 @@ import {
 	type VoiceMember,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
-import { handsSeenBy, setHand } from '../src/lib/core/sync/room-voice-hands.ts';
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
 import { CAMERA, SPARE, type Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
@@ -169,7 +168,6 @@ async function tellViews(
 		const everyone = [...new Set(voiceSockets(ctx).map((s) => s.speaker))];
 		const privateTo = messageable(voice, roster, speaker, everyone);
 		const unsent = cantSend(voice, roster, speaker);
-		const hands = handsSeenBy(voice, roster, speaker);
 		send(ws, {
 			type: 'voice-view',
 			on: true,
@@ -179,7 +177,6 @@ async function tellViews(
 			seats,
 			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
-			...(hands.length > 0 && { hands }),
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),
 			...(voice.noChat && { noChat: true as const }),
@@ -342,22 +339,6 @@ async function drop(
 	if (sfu) await syncAll(host, sfu, room);
 }
 
-/** `speaker`'s hand goes up or down, and everyone who sees it is told. The call itself carries on. */
-async function putHand(
-	ctx: DurableObjectState,
-	room: RoomState,
-	speaker: string,
-	up: boolean
-): Promise<void> {
-	const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
-	// Taken out of the call by the Storyteller: no asking to speak in it.
-	if (!voice || (up && isRemoved(await loadModeration(ctx), speaker))) return;
-	const next = setHand(voice, rosterOf(room), speaker, up);
-	if (next === voice) return;
-	await ctx.storage.put(VOICE_KEY, next);
-	tellViews(ctx, next, room);
-}
-
 /** Changes the voice room (the Storyteller's controls and moves); `undefined` when not allowed. */
 function changed(
 	voice: VoiceState,
@@ -420,10 +401,7 @@ export function voiceMessage(
 		return serial(host.ctx, async () => {
 			const sfu = sfuOf(host.env);
 			await moderationMessage(host.ctx, room, voiceSockets(host.ctx), speaker, moderation, {
-				drop: async (member) => {
-					await putHand(host.ctx, room, member, false);
-					await drop(host, sfu, room, member);
-				},
+				drop: (member) => drop(host, sfu, room, member),
 				resync: async () => {
 					const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 					if (voice?.talks)
@@ -543,9 +521,6 @@ async function voiceStep(
 						: callOnDiscord(voice, message.link);
 				return await switchedCall(host, voice, next, room);
 			}
-			if (message.type === 'voice-hand') return await putHand(ctx, room, speaker, message.on);
-			if (message.type === 'voice-lower-hand')
-				return await putHand(ctx, room, message.member, false);
 			// Night, the Storyteller's talks and moves are the room's own to keep: they hold with no
 			// call service, and while only chat is on (its night rule needs the night too).
 			const change = voice && changed(voice, rosterOf(room), speaker, message);
@@ -664,7 +639,7 @@ async function voiceStep(
 				const state = await loadSfu(ctx);
 				if (!state.pubs[speaker]) return;
 				const unseen = { ...state.unseen };
-				if (message.all) unseen[speaker] = { all: true };
+				if (message.all) unseen[speaker] = { all: true, ...(message.but && { but: message.but }) };
 				else if (message.speakers?.length) unseen[speaker] = { speakers: message.speakers };
 				else delete unseen[speaker];
 				state.unseen = unseen;

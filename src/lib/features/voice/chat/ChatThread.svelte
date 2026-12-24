@@ -324,7 +324,7 @@
 	}
 	/** Goes to the line a reply answers ("clicking a replied to message to go to the original"). */
 	function toOriginal(id: string): void {
-		const line = document.getElementById(`chat-line-${id}`);
+		const line = list?.ownerDocument.getElementById(`chat-line-${id}`);
 		if (!line) return;
 		line.scrollIntoView({ block: 'center' });
 		found = id;
