@@ -1,21 +1,23 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ScriptMeta } from '#lib/core/data/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { STANDARD } from '#lib/core/modes/index.ts';
 	import * as gameClock from '#lib/core/rules/game-clock.ts';
 	import type { PublicCorner, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import StorytellerProfile from '#lib/features/player/StorytellerProfile.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import GameInfoSheet, { type GameInfoRow } from './GameInfoSheet.svelte';
+	import { dealtSeats, standardPlayerCounts } from './players-line.ts';
+	import GameInfoSheet, { type GameInfo } from './GameInfoSheet.svelte';
 
 	/**
 	 * Game info on a player's grim, from its corner's script name (Trevor, 2026-10-30): what the
-	 * Storyteller's board sends the town, a row each, as the Storyteller's own Game info shows
-	 * it. The Storyteller's name opens their profile, so a player can add them as a friend.
+	 * Storyteller's board sends the town, laid out as the Storyteller's own Game info. The Storyteller's name opens their profile, so a player can add them as a friend.
 	 */
 	interface Props {
-		/** The corner name, which opens it; without it, a dialog opened by `open` (the grim's ⓘ). */
+		/** The corner name, which opens it; without it, a sheet opened by `open` (the grim's ⓘ). */
 		children?: Snippet;
 		open?: boolean;
 		meta: ScriptMeta;
@@ -23,6 +25,8 @@
 		/** The Storyteller's avatar, laurel and picture, for their profile as a player's shows. */
 		storyteller?: PublicStoryteller;
 		corner?: PublicCorner;
+		/** The town's seats, to count the players and the Travellers it knows of. */
+		seats: readonly { traveller?: string }[];
 		/** The live room this phone is in; without it the Storyteller's name opens nothing. */
 		roomCode?: string;
 	}
@@ -34,6 +38,7 @@
 		storytellerName,
 		storyteller,
 		corner,
+		seats,
 		roomCode
 	}: Props = $props();
 	let profileOpen = $state(false);
@@ -64,34 +69,43 @@
 						)
 	);
 
-	const rows = $derived<GameInfoRow[]>([
-		{ key: 'game', label: t('modes.info.game'), value: corner?.game },
-		{ key: 'script', label: t('modes.info.script'), value: meta.name },
-		{ key: 'author', label: t('modes.info.author'), value: meta.author },
-		{ key: 'version', label: t('modes.info.version'), value: corner?.version },
-		{
-			key: 'storyteller',
-			label: t('modes.info.storyteller'),
-			value: storytellerName,
-			...(roomCode ? { action: () => (profileOpen = true), actionTestId: 'info-storyteller' } : {})
-		},
-		{ key: 'players', label: t('modes.info.players'), value: corner?.players },
-		{ key: 'rules', label: t('modes.info.rules'), value: corner?.modes.join(', ') },
-		{
-			key: 'join-code',
-			label: t('room.joinCode'),
-			value: roomCode ? shownRoomCode(roomCode) : undefined
-		},
-		{
-			key: 'phase',
-			label: t('modes.info.phase'),
-			value: corner?.phase ? phaseText(corner.phase) : undefined
-		},
-		{ key: 'game-time', label: t('history.gameLength'), value: gameTime }
-	]);
+	/**
+	 * The table's standard split, worked out here from the seats everyone can count: a setup
+	 * change such as the Baron's is the Storyteller's to know
+	 * (https://wiki.bloodontheclocktower.com/Baron).
+	 */
+	const players = $derived.by(() => {
+		if (seats.length === 0) return undefined;
+		const { travellers } = dealtSeats(seats);
+		return standardPlayerCounts(seats.length, travellers || undefined, rulesetOf({ meta }));
+	});
+	const info = $derived<GameInfo>({
+		script: meta.name,
+		author: meta.author,
+		version: corner?.version,
+		game: corner?.game,
+		storyteller: storytellerName,
+		phase: corner?.phase && phaseText(corner.phase),
+		gameTime,
+		joinCode: roomCode ? shownRoomCode(roomCode) : null,
+		players,
+		rules: [
+			{
+				key: 'mode',
+				label: t('modes.label'),
+				value: corner && (corner.mode ?? STANDARD.name)
+			},
+			{ key: 'rules', label: t('modes.info.rules'), value: corner?.rules.join(', ') }
+		]
+	});
 </script>
 
-<GameInfoSheet bind:open {rows} {children} />
+<GameInfoSheet
+	bind:open
+	{info}
+	{children}
+	onStoryteller={roomCode ? () => (profileOpen = true) : undefined}
+/>
 {#if roomCode}<StorytellerProfile
 		bind:open={profileOpen}
 		name={storytellerName}

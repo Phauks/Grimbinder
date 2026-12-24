@@ -15,6 +15,7 @@ import {
 	openCustomSheet,
 	openModesAndRules,
 	pickModes,
+	GAME_INFO,
 	openGameInfo,
 	pickScript,
 	toBoard,
@@ -1148,7 +1149,7 @@ test(
 		await expect(page.getByText('Ana', { exact: true }).first()).toBeVisible();
 		const board = page.url();
 		await page.getByTestId('mode-menu').tap();
-		const menu = page.getByRole('dialog', { name: 'Game info', exact: true });
+		const menu = page.getByRole('dialog', { name: GAME_INFO });
 		await expect(menu.getByRole('button', { name: 'Town 1 · Trouble Brewing' })).toHaveAttribute(
 			'aria-current',
 			'page'
@@ -1163,7 +1164,7 @@ test(
 		await expect(page.getByText('Ana', { exact: true }).first()).toBeVisible();
 		await page.getByTestId('mode-menu').tap();
 		await page
-			.getByRole('dialog', { name: 'Game info', exact: true })
+			.getByRole('dialog', { name: GAME_INFO })
 			.getByRole('button', { name: 'Towns' })
 			.tap();
 		await expect(page).toHaveURL(towns);
@@ -1627,7 +1628,7 @@ test(
 		await page.goto(`/game/${gameId}`);
 		await openGameInfo(page);
 		await page
-			.getByRole('dialog', { name: 'Game info', exact: true })
+			.getByRole('dialog', { name: GAME_INFO })
 			.getByRole('button', { name: 'Specters vote and ability' })
 			.tap();
 		const sheet = page.getByRole('dialog', { name: 'Specters vote and ability' });
@@ -1790,17 +1791,15 @@ test('a BotC Scripts script offers every version it has, and Game info links its
 	await toBoard(page);
 
 	await openGameInfo(page);
-	const info = page.getByTestId('game-info');
+	const info = page.getByRole('dialog', { name: GAME_INFO });
 	await expect(info.getByRole('link', { name: 'Many Versions' })).toHaveAttribute(
 		'href',
 		/\/script\/7\/2\.2/
 	);
-	await expect(info.locator('[data-field="version"] td:last-child')).toHaveText('2.2');
+	await expect(info.locator('[data-field="byline"]')).toHaveText(/Version 2\.2$/);
 	// Its file is saved from beside its name (Trevor, 2026-10-22, plan G3; 2026-10-27).
 	await expect(page.getByTestId('share-source')).toHaveCount(0);
-	await expect(
-		info.locator('[data-field="script"]').getByTestId('game-info-download')
-	).toBeVisible();
+	await expect(info.getByTestId('game-info-download')).toBeVisible();
 	const download = page.waitForEvent('download');
 	await page.getByTestId('game-info-download').tap();
 	const file = await download;
@@ -1821,9 +1820,9 @@ test('Game info opens a special rule in full when tapped, and a base script link
 	await chooseRulesOnSetup(page, 'Stowed Away');
 	await toBoard(page);
 	await openGameInfo(page);
-	const info = page.getByTestId('game-info');
+	const info = page.getByRole('dialog', { name: GAME_INFO });
 	// Standard is no mode to open; the rule's name opens its About, parts and rule file.
-	await expect(info.locator('[data-field="mode"] td:last-child button')).toHaveCount(0);
+	await expect(info.locator('[data-field="mode"] button')).toHaveCount(0);
 	// A base script has no source page: the wiki is never linked (Trevor, 2026-12-17).
 	await expect(info.getByText('Trouble Brewing').first()).toBeVisible();
 	await expect(info.getByRole('link', { name: 'Trouble Brewing' })).toHaveCount(0);
@@ -2416,7 +2415,7 @@ test('Game info’s Special rules opens the screen once the game is set up', asy
 	await expect(page.getByTestId('issue-mark')).toHaveCount(0);
 	await page.getByTestId('mode-menu').tap();
 	await page
-		.getByRole('dialog', { name: 'Game info', exact: true })
+		.getByRole('dialog', { name: GAME_INFO })
 		.getByRole('button', { name: 'Special rules', exact: true })
 		.tap();
 	// It stays on the screen rather than going straight back to the board.

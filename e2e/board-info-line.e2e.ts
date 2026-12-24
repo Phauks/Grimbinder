@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseScript, nameStoryteller, toBoard } from './new-game.ts';
+import { GAME_INFO, chooseScript, nameStoryteller, toBoard } from './new-game.ts';
 
 // The game's info on one line under the reminder bank (Trevor, 2026-12-23: "should we consider
 // better placement of game info stuff? For example, it could go next to reminder bank?", then
@@ -57,7 +57,7 @@ test('the game info is one line under the reminder bank, its join code whole', a
 
 	// The name opens Game info, as it did in the corner.
 	await line(page).getByTestId('mode-menu').tap();
-	await expect(page.getByRole('dialog', { name: 'Game info', exact: true })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: GAME_INFO })).toBeVisible();
 });
 
 test('on a laptop the line shows everything', async ({ page }, testInfo) => {
