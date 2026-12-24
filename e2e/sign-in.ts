@@ -57,7 +57,7 @@ export async function signInWithCode(
 		await scope.getByLabel('Username', { exact: true }).fill(username);
 		await scope.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
 		await scope
-			.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+			.getByText('I’m 13 or over and accept the Terms and Privacy policy', { exact: true })
 			.tap();
 		await create.tap();
 	} else {

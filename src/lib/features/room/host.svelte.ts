@@ -72,6 +72,7 @@ import { applyTravellerPicks } from './host-traveller-pick.ts';
 import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { HostLinked } from './host-linked.ts';
 import { HostNightInfo } from './host-night-info.svelte.ts';
+import { HostWaiting } from './host-waiting.svelte.ts';
 import { followOffers } from './host-offers.svelte.ts';
 import { RolesShown, rolesMessage, type SentRoles } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
@@ -121,6 +122,7 @@ export class RoomHost {
 	/** Players' messages and reported pictures, for the Storyteller's Messages. */
 	readonly inbox = new RoomInbox((m) => this.#socket?.send(m) ?? false);
 	readonly nightInfo = new HostNightInfo((m) => this.#socket?.send(m) ?? false);
+	readonly waiting = new HostWaiting((m) => this.#socket?.send(m) ?? false);
 	/** The room's place in Public games. */
 	readonly listing = new HostListing((m) => this.#socket?.send(m) ?? false);
 	readonly scriptVotes = new HostScriptVote((m) => this.#socket?.send(m) ?? false);
@@ -326,10 +328,7 @@ export class RoomHost {
 		});
 	}
 
-	/**
-	 * The lines the board's corner shows now (corner-lines.ts), so each phone's grim shows the
-	 * same corner (Trevor, 2026-10-24). Sent with the game's public state.
-	 */
+	/** The board's corner now (corner-lines.ts), for each phone's grim too (Trevor, 2026-10-24). */
 	showCorner(gameId: string, corner: PublicCorner): void {
 		const shown = { gameId, corner: $state.snapshot(corner) as PublicCorner };
 		if (JSON.stringify(shown) !== JSON.stringify(this.#corner)) this.#corner = shown;
@@ -424,10 +423,7 @@ export class RoomHost {
 		this.#socket?.send({ type: 'close-vote' });
 	}
 
-	/**
-	 * Calls every player back to town (plan U2): each phone sounds `sound`, the Storyteller's
-	 * pick, and vibrates. False when the room can't be reached.
-	 */
+	/** Calls every player back to town (plan U2) with `sound`; false when the room can't be reached. */
 	callTown(sound?: string): boolean {
 		const sent = this.#socket?.send({ type: 'call-town', ...(sound ? { sound } : {}) }) ?? false;
 		// The rest of the day is Town on players' phones (Trevor, 2026-10-26).
@@ -551,7 +547,7 @@ export class RoomHost {
 				inbox: true
 			},
 			(m) => this.#receive(m),
-			() => this.#resend()
+			() => (this.#resend(), this.waiting.opened())
 		);
 	}
 
@@ -617,6 +613,7 @@ export class RoomHost {
 
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
+		if (this.waiting.receive(message)) return;
 		if (message.type === 'host-view') {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
@@ -737,6 +734,7 @@ export class RoomHost {
 		this.inbox.clear();
 		this.nightInfo.clear();
 		this.listing.clear();
+		this.waiting.clear();
 		this.spectators.clear();
 		this.#roles = undefined;
 		this.seatLooks.clear();

@@ -65,7 +65,7 @@ export async function playElectionShared(page: Page): Promise<void> {
 	const on = page.getByTestId('election-play-on');
 	await expect(on).toContainText("Each player's own device");
 	await on.tap();
-	await page.getByRole('option', { name: 'This device, passed round' }).tap();
+	await page.getByRole('option', { name: 'This device, passed around' }).tap();
 }
 
 /** Back to the table: a phone's own tab, or the pane's Room or Turn beside a wide one. */

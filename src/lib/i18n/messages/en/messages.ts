@@ -7,8 +7,8 @@ export const messages = {
 	'messages.new.name': 'Chat name (optional)',
 	'messages.new.start': 'Start chat',
 	'messages.new.with': 'Add {name}',
-	'messages.failed': 'That didn’t work',
-	'messages.pair': 'Only the two of you',
+	'messages.failed': 'Something went wrong',
+	'messages.pair': 'Just the two of you',
 	'messages.several': '{names} and you',
 	'messages.group': { one: 'Group chat, {count} person', other: 'Group chat, {count} people' },
 	'messages.groupNotJoined': 'Group chat, not joined',
@@ -16,12 +16,12 @@ export const messages = {
 	'messages.askedYou': 'Asked by {name}',
 	'messages.asked': '{name} asked you to join',
 	'messages.ask.about':
-		'This covers every channel in it, and any added later. New members can read earlier messages. You can leave the chat and stay in the group.',
+		'This includes every channel in the chat, and any added later. New members can read earlier messages. You can leave the chat and stay in the group.',
 	'messages.asked.about': 'You can read messages after you join, and leave at any time.',
 	'messages.join': 'Join',
 	'messages.decline': 'No thanks',
-	'messages.closed.not-friends': 'You aren’t friends now',
-	'messages.closed.same-room': 'Paused in the same room',
+	'messages.closed.not-friends': "You're no longer friends",
+	'messages.closed.same-room': "Paused while you're in the same room",
 	'messages.closed.off': 'This chat is turned off',
 	'messages.details': 'Chat details',
 	'messages.people': 'People',
@@ -31,9 +31,9 @@ export const messages = {
 	'messages.add.confirm': 'Add',
 	'messages.leave': 'Leave chat',
 	'messages.leave.title': 'Leave {name}?',
-	'messages.leave.text': 'Your messages stay. A friend in the chat can ask you back.',
+	'messages.leave.text': 'Your messages will stay. A friend in the chat can add you again.',
 	'messages.leave.groupText':
-		'Your messages stay, and so do you in the group. You can join its chat again.',
+		"Your messages will stay, and you'll still be in the group. You can join its chat again.",
 	'messages.card.invite': 'Invite to your game',
 	'messages.card.script': 'A script',
 	'messages.card.workshop': 'A Workshop item',
@@ -46,7 +46,7 @@ export const messages = {
 	// The service worker words the notification with these.
 	'messages.push.title': 'New message',
 	'messages.push.body': '{name} sent a message',
-	'messages.push.streaming': 'Something new. Open the app to see it.',
+	'messages.push.streaming': 'You have a new notification. Open the app to see it.',
 	'messages.push.someone': 'Someone',
 	'messages.groupOn': 'Members can chat here',
 	'messages.openGroup': 'Open group',
@@ -54,9 +54,9 @@ export const messages = {
 	'messages.kept': 'Messages are deleted after a year.',
 	'messages.channels': 'Channels',
 	'messages.channels.in': 'Channels in {name}',
-	'messages.channels.new': '{name} has channels now',
+	'messages.channels.new': '{name} now has channels',
 	'messages.channels.newText':
-		'You joined its chat before it had channels. Joining covers all of them, and any added later. You can mute any channel, or leave the chat and stay in the group.',
+		"You joined this chat before it had channels. You're now in all of them, and any added later. You can mute any channel, or leave the chat and stay in the group.",
 	'messages.channels.gotIt': 'Got it',
 	'messages.channel.first': 'general',
 	'messages.channel.unnamed': 'unnamed',
@@ -72,9 +72,9 @@ export const messages = {
 	'messages.channel.report': 'Report the name {name}',
 	'messages.channel.delete': 'Delete {name}',
 	'messages.channel.delete.title': 'Delete {name}?',
-	'messages.channel.delete.text': 'Its messages are deleted for everyone.',
+	'messages.channel.delete.text': 'This deletes its messages for everyone.',
 	'messages.delete.title': 'Delete this message?',
-	'messages.delete.text': 'It is deleted for everyone.',
+	'messages.delete.text': 'This deletes it for everyone.',
 	'messages.block.text':
-		'You won’t see each other’s chats of two, and you won’t see their messages in shared chats. They won’t be told, and they stop being your friend.'
+		"You won't see each other's private chats, and you won't see their messages in shared chats. They won't be told, and you'll stop being friends."
 } as const;

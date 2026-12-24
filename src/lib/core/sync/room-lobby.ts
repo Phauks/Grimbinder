@@ -93,6 +93,7 @@ function cleared(room: RoomState, present?: ReadonlySet<string>): RoomState {
 		...(newestBuiltAt ? { newestBuiltAt } : {}),
 		...(inbox ? { inbox } : {}),
 		...(room.removed ? { removed: room.removed } : {}),
+		...(room.waiting ? { waiting: room.waiting } : {}),
 		members: room.members.map(({ seatId: _seat, ...member }) => {
 			void _seat;
 			return !present || present.has(member.memberId) ? betweenGames(member) : member;
