@@ -3,6 +3,7 @@ export const none = {
 	'none.about': 'No description',
 	'none.accolades': 'No accolades',
 	'none.accounts': 'No accounts',
+	'none.givenPro': 'Nobody has been given Pro',
 	'none.achievements': 'No achievements',
 	'none.actions': 'No actions',
 	'none.announcements': 'No announcements',

@@ -24,7 +24,9 @@ export const TOLD_ACTIONS = [
 	'delete-message',
 	'delete-recording',
 	'end-listing',
-	'close-room'
+	'close-room',
+	'give-pro',
+	'take-pro'
 ] as const;
 export type ToldAction = (typeof TOLD_ACTIONS)[number];
 
@@ -34,6 +36,7 @@ export type NewNotice =
 			action: ToldAction;
 			rule?: ReportRule;
 			reason?: string;
+			/** With `suspend` and `give-pro`; null for no end. */
 			until?: number | null;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
 			reported?: true;

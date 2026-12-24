@@ -33,6 +33,9 @@ export const plans = {
 	'plans.small':
 		'Cancel any time. Any payment can be refunded in full for 14 days. Tax may be added.',
 	'plans.have': 'You have Pro',
+	'plans.given.until': 'Free until {date}',
+	'plans.given.always': 'Free for good',
+	'plans.given.type': '{type}. {howLong}',
 	'plans.monthly': 'Monthly plan',
 	'plans.yearly': 'Yearly plan',
 	'plans.eachMonth': 'Each month, before tax',

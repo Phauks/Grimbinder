@@ -115,6 +115,7 @@ export const admin = {
 	'act.title.close-room': 'Close this room?',
 	'act.title.delete-account': 'Delete the account of {name}?',
 	'act.title.nothing': 'Close this report?',
+	'act.title.take-pro': 'Take Pro back from {name}?',
 
 	'act.what.suspend':
 		'No messages to other accounts, calls, public games or Workshop posts. They get a notice and an email.',
@@ -131,6 +132,8 @@ export const admin = {
 		'With everything saved to it, for good. They get an email that says why.',
 	'act.what.nothing':
 		'It broke no rule. The person who sent it is told so, if they were signed in.',
+	'act.what.take-pro':
+		'Their files stay. A plan they pay for themselves goes on. They get a notice.',
 
 	// The same under each row, short enough for a phone.
 	'act.line.suspend': 'No messages, calls, public games or posts',
@@ -142,6 +145,7 @@ export const admin = {
 	'act.line.close-room': 'Ends the game for everyone',
 	'act.line.delete-account': 'With everything saved to it',
 	'act.line.nothing': 'Closes it, no rule broken',
+	'act.line.give-pro': 'Free, for a time or for good',
 
 	'act.row.suspend': 'Suspend {name}',
 	'act.row.clear-profile': 'Clear the profile of {name}',
@@ -152,6 +156,8 @@ export const admin = {
 	'act.row.close-room': 'Close the room',
 	'act.row.delete-account': 'Delete the account',
 	'act.row.nothing': 'Nothing to do',
+	'act.row.give-pro': 'Give Pro',
+	'act.row.take-pro': 'Take Pro back',
 
 	'act.button.suspend': 'Suspend',
 	'act.button.lift': 'Lift',
@@ -163,6 +169,7 @@ export const admin = {
 	'act.button.close-room': 'Close room',
 	'act.button.delete-account': 'Delete',
 	'act.button.nothing': 'Close',
+	'act.button.take-pro': 'Take back',
 
 	'act.done.suspend': 'Account suspended',
 	'act.done.suspendFor': 'Suspended: {time}',
@@ -174,5 +181,8 @@ export const admin = {
 	'act.done.end-listing': 'Listing ended',
 	'act.done.close-room': 'Room closed',
 	'act.done.delete-account': 'Account deleted',
+	'act.done.give-pro': 'Pro given',
+	'act.done.giveProFor': 'Pro given: {time}',
+	'act.done.take-pro': 'Pro taken back',
 	'act.done.nothing': 'Report closed, no rule broken'
 } as const;

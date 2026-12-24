@@ -126,6 +126,7 @@ import ph_gavel_bold from '~icons/ph/gavel-bold';
 import ph_gear_bold from '~icons/ph/gear-bold';
 import ph_gear_six_bold from '~icons/ph/gear-six-bold';
 import ph_ghost_bold from '~icons/ph/ghost-bold';
+import ph_gift_bold from '~icons/ph/gift-bold';
 import ph_git_diff_bold from '~icons/ph/git-diff-bold';
 import ph_github_logo_bold from '~icons/ph/github-logo-bold';
 import ph_globe_bold from '~icons/ph/globe-bold';
@@ -440,6 +441,7 @@ const icons: IconMap = {
 	'ph:gear-bold': ph_gear_bold,
 	'ph:gear-six-bold': ph_gear_six_bold,
 	'ph:ghost-bold': ph_ghost_bold,
+	'ph:gift-bold': ph_gift_bold,
 	'ph:git-diff-bold': ph_git_diff_bold,
 	'ph:github-logo-bold': ph_github_logo_bold,
 	'ph:globe-bold': ph_globe_bold,

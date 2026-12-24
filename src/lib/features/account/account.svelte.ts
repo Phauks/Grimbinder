@@ -2,6 +2,7 @@
  * Who is signed in on this device. Signing in is optional: everything else in the app works
  * signed out and offline, so a failed check only leaves the state `offline`.
  */
+import { givenNow } from '#lib/core/payments/given-plan.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { readStored, writeStoredText } from '#lib/ui/stored.ts';
 import { AccountApiError, accountApi } from './account-api.ts';
@@ -110,7 +111,7 @@ export const account = {
 	},
 	/** After its plan changed, or was asked for again. */
 	planIs(paid: boolean): void {
-		pro = user !== undefined && paid;
+		pro = user !== undefined && (paid || givenNow(user.given, Date.now()));
 	},
 	/** After the account was deleted. */
 	forget(): void {

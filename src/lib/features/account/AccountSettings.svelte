@@ -14,7 +14,9 @@
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import { shownEmail } from '#lib/ui/streamer-mode.ts';
+	import type { GivenPlan } from '#lib/core/payments/given-plan.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
+	import { givenWords } from '#lib/features/admin/act-words.ts';
 	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import SubscriptionCard from '#lib/features/plans/SubscriptionCard.svelte';
 	import HandOverList from '#lib/features/workshop/HandOverList.svelte';
@@ -236,6 +238,15 @@
 			account.forget();
 			toast(t('account.data.deleted'));
 		});
+
+	/** Its plan, and until when if that was given to it free. */
+	function typeOf(given: GivenPlan | undefined): string {
+		const type = accountType({
+			admin: account.admin || account.secondStep !== undefined,
+			pro: account.pro
+		});
+		return given ? t('plans.given.type', { type, howLong: givenWords(given) }) : type;
+	}
 </script>
 
 <!-- In the Profile's Account sheet (Trevor, 2026-12-18: Profile and Account on one page, A). -->
@@ -317,10 +328,7 @@
 						     here (Trevor, 2026-10-19); admins also have them in the menu. -->
 						<SettingRow
 							label={t('account.you.type')}
-							description={accountType({
-								admin: account.admin || account.secondStep !== undefined,
-								pro: account.pro
-							})}
+							description={typeOf(account.user?.given)}
 							descriptionTestid="account-type"
 						>
 							{#snippet control()}<IconButton

@@ -17,7 +17,7 @@ import { userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { noStore } from '../http.ts';
-import { paysNow, type PaymentEnv } from '../payments/providers.ts';
+import { hasPlan, type PaymentEnv } from '../payments/providers.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
 import { helperModel, type HelperModelEnv } from './adapters/index.ts';
 
@@ -51,7 +51,7 @@ export async function handleHelper(
 
 	const account = userStub(env, auth.userId);
 	const month = helperMonth(Date.now());
-	const pro = admin || (await paysNow(env, url, account));
+	const pro = admin || (await hasPlan(env, url, account));
 	const left = async () => Math.max(0, HELPER_ASKS - (await account.helperAsked(month)));
 
 	if (request.method === 'GET') return answer({ allowed: pro, left: await left() });

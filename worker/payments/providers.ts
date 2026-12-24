@@ -4,6 +4,7 @@
  * 404 and nobody can buy anything.
  */
 import { readFees } from '../../src/lib/core/payments/covered-fees.ts';
+import { givenNow, type GivenPlan } from '../../src/lib/core/payments/given-plan.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
 import {
@@ -79,12 +80,19 @@ export function onSale(
 	return providers.find(({ id }) => id === env.PAYMENT_PROVIDER);
 }
 
+/** An account's subscriptions, and the Pro an admin gave it. */
+export interface PlanStore extends SubscriptionStore {
+	profile(): Promise<{ given?: GivenPlan } | undefined>;
+}
+
+/** Whether the account has Pro now: given free, whether or not payments are on, or paid for. */
+export async function hasPlan(env: PaymentEnv, url: URL, account: PlanStore): Promise<boolean> {
+	if (givenNow((await account.profile())?.given, Date.now())) return true;
+	return paysNow(env, url, account);
+}
+
 /** Whether the account pays now; no while payments are switched off. */
-export async function paysNow(
-	env: PaymentEnv,
-	url: URL,
-	account: SubscriptionStore
-): Promise<boolean> {
+async function paysNow(env: PaymentEnv, url: URL, account: SubscriptionStore): Promise<boolean> {
 	const providers = paymentProviders(env, url);
 	if (!providers.length) return false;
 	const now = Date.now();
@@ -96,12 +104,8 @@ export async function paysNow(
 }
 
 /** How many bytes of pictures and sounds the account may keep, by the plan it has now. */
-export async function fileRoom(
-	env: PaymentEnv,
-	url: URL,
-	account: SubscriptionStore
-): Promise<number> {
-	return (await paysNow(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
+export async function fileRoom(env: PaymentEnv, url: URL, account: PlanStore): Promise<number> {
+	return (await hasPlan(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
 }
 
 /**
