@@ -150,6 +150,9 @@
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
 	"r2_buckets": [{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" }],
+	// The site's own state: whether it is closed for maintenance (worker/maintenance.ts). Previews
+	// have none, so a fix can be tried on one meanwhile.
+	"kv_namespaces": [{ "binding": "SITE", "id": "157322c9732f44ce8a1fd9bb1ff519f8" }],
 	// Worker Previews, made by hand with `npx wrangler preview` (see README): each Preview gets
 	// its own URL on this same Worker and its own Durable Object namespaces (the account allows
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.

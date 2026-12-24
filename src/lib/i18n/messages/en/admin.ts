@@ -174,5 +174,8 @@ export const admin = {
 	'act.done.end-listing': 'Listing ended',
 	'act.done.close-room': 'Room closed',
 	'act.done.delete-account': 'Account deleted',
-	'act.done.nothing': 'Report closed, no rule broken'
+	'act.done.nothing': 'Report closed, no rule broken',
+	'act.done.maintenance-on': 'Maintenance turned on',
+	'act.done.maintenance-change': 'Maintenance changed',
+	'act.done.maintenance-off': 'Maintenance turned off'
 } as const;

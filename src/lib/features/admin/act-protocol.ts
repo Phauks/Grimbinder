@@ -3,12 +3,16 @@
  * for them (the Dec 22 admin review: "suspend, giving a reason, and an admin log"). Every route
  * answers 404 unless an admin account asks.
  *
- *   POST /api/admin/act  ActRequest -> ActDone, or what went wrong in words
+ *   POST /api/admin/act  ActRequest or SiteActRequest -> ActDone, or what went wrong in words
  *   POST /api/admin/log  {}         -> AdminLog
  */
 import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
+import {
+	parseMaintenanceRequest,
+	type MaintenanceRequest
+} from '../../core/maintenance/maintenance.ts';
 import { normaliseRoomCode } from '../../core/sync/room-code.ts';
 
 export const ADMIN_ACT_API = '/api/admin/act';
@@ -17,6 +21,16 @@ export const ADMIN_LOG_API = '/api/admin/log';
 /** `nothing` closes a report that broke no rule. */
 export const ADMIN_ACTIONS = [...TOLD_ACTIONS, 'delete-account', 'nothing'] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
+
+/** What is done to the whole site; `maintenance-change` changes what is planned or on. */
+const SITE_ACTIONS = ['maintenance-on', 'maintenance-change', 'maintenance-off'] as const;
+export type SiteAction = (typeof SITE_ACTIONS)[number];
+
+export interface SiteActRequest {
+	action: SiteAction;
+	/** With all but `maintenance-off`. */
+	maintenance?: MaintenanceRequest;
+}
 
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'report'> = {
@@ -72,7 +86,7 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction;
+	action: AdminAction | SiteAction;
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
@@ -94,6 +108,16 @@ export interface AdminLog {
 
 const isAccountId = (id: unknown): id is string =>
 	typeof id === 'string' && id.length <= 80 && (isWordAccountId(id) || isLegacyAccountId(id));
+
+/** A request about the whole site, or undefined. */
+export function parseSiteAct(raw: unknown): SiteActRequest | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const input = raw as Record<string, unknown>;
+	const action = SITE_ACTIONS.find((each) => each === input.action);
+	if (!action || action === 'maintenance-off') return action && { action };
+	const maintenance = parseMaintenanceRequest(input.maintenance);
+	return maintenance && { action, maintenance };
+}
 
 /** A request as its action needs it, or undefined. */
 export function parseAct(raw: unknown): ActRequest | undefined {

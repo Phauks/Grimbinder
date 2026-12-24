@@ -25,6 +25,7 @@ import { history } from '#lib/i18n/messages/en/history.ts';
 import { scriptBuilder } from '#lib/i18n/messages/en/script-builder.ts';
 import { characterBuilder } from '#lib/i18n/messages/en/character-builder.ts';
 import { modes } from '#lib/i18n/messages/en/modes.ts';
+import { maintenance } from '#lib/i18n/messages/en/maintenance.ts';
 import { savant } from '#lib/i18n/messages/en/savant.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
@@ -112,6 +113,7 @@ export const en = {
 	...scriptBuilder,
 	...characterBuilder,
 	...modes,
+	...maintenance,
 	...savant,
 	...storytellers,
 	...lab,

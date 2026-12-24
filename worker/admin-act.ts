@@ -2,11 +2,13 @@ import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
 	parseAct,
+	parseSiteAct,
 	type ActDone,
 	type ActRequest,
 	type AdminAction,
 	type AdminLog,
-	type LogLine
+	type LogLine,
+	type SiteActRequest
 } from '../src/lib/features/admin/act-protocol.ts';
 import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { type NewNotice, type ToldAction } from '../src/lib/features/account/notices.ts';
@@ -19,6 +21,12 @@ import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
+import { endMaintenance, planMaintenance, tellRooms } from './maintenance.ts';
+import {
+	MAINTENANCE_HEADER,
+	MAINTENANCE_OVER,
+	toHeader
+} from '../src/lib/core/maintenance/maintenance.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
 import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
@@ -218,6 +226,31 @@ async function perform(acting: Acting, admin: string): Promise<ActDone> {
 	return { emailed };
 }
 
+/** Closes the site or opens it again. The answer says how it now is, as others will a little later. */
+async function onSite(env: ActEnv, asked: SiteActRequest, admin: string): Promise<Response> {
+	const { action, maintenance: request } = asked;
+	const planned = request && (await planMaintenance(env, request));
+	if (request ? !planned : !(await endMaintenance(env))) {
+		return text('Only the live site can be closed for maintenance.', 503);
+	}
+	// Done, whether or not the rooms or the log can be reached: they may be what is broken.
+	const after = await Promise.allSettled([
+		tellRooms(env, planned),
+		reportBox(env).addLog({
+			at: Date.now(),
+			admin,
+			action,
+			...(planned?.message && { reason: planned.message })
+		})
+	]);
+	for (const each of after) {
+		if (each.status === 'rejected') console.error('maintenance:', String(each.reason));
+	}
+	return Response.json({ emailed: true } satisfies ActDone, {
+		headers: { ...noStore, [MAINTENANCE_HEADER]: planned ? toHeader(planned) : MAINTENANCE_OVER }
+	});
+}
+
 /** The log with today's usernames, each account looked up once. */
 async function log(env: ActEnv): Promise<AdminLog> {
 	const lines = await reportBox(env).log();
@@ -254,7 +287,10 @@ export async function handleAdminAct(
 	if (!sameOriginJson(request, url)) return text('This request must come from the app', 403);
 	if (url.pathname === ADMIN_LOG_API) return Response.json(await log(env), { headers: noStore });
 
-	const act = parseAct(await request.json().catch(() => undefined));
+	const raw: unknown = await request.json().catch(() => undefined);
+	const site = parseSiteAct(raw);
+	if (site) return onSite(env, site, auth.userId);
+	const act = parseAct(raw);
 	if (!act) return text('Bad request', 400);
 	try {
 		const done = await perform({ env, url, now: Date.now(), act }, auth.userId);

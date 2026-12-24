@@ -1,9 +1,12 @@
+import { MAINTENANCE_HEADER, readMaintenance } from '#lib/core/maintenance/maintenance.ts';
+import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
 	type ActDone,
 	type ActRequest,
+	type SiteActRequest,
 	type AdminLog
 } from './act-protocol.ts';
 
@@ -19,6 +22,13 @@ export async function act(request: ActRequest): Promise<ActDone> {
 	const response = await post(ADMIN_ACT_API, request);
 	if (!response.ok) throw new Error(await response.text());
 	return (await response.json()) as ActDone;
+}
+
+/** Closes the site for maintenance, changes that or opens it again; throws as `act` does. */
+export async function actOnSite(request: SiteActRequest): Promise<void> {
+	const response = await post(ADMIN_ACT_API, request);
+	if (!response.ok) throw new Error(await response.text());
+	maintenance.changed(readMaintenance(response.headers.get(MAINTENANCE_HEADER)));
 }
 
 export async function loadLog(): Promise<AdminLog> {

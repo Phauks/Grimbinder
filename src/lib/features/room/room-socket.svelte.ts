@@ -14,6 +14,7 @@ import {
 } from '#lib/core/sync/room-ping.ts';
 import type { ClientMessage, RefusedReason, ServerMessage } from '#lib/core/sync/room.ts';
 import { setDiagnostic } from '#lib/features/errors/diagnostics.ts';
+import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { setAdminWatching } from './admin-watching.svelte.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 
@@ -85,6 +86,7 @@ export class RoomSocket {
 				? undefined
 				: `${role} ${this.status}${this.refusedReason ? ` (${this.refusedReason})` : ''}`
 		);
+		maintenance.inRoom(this, true);
 		this.#connect();
 		addEventListener('online', this.#reconnectNow);
 		document.addEventListener('visibilitychange', this.#reconnectNow);
@@ -112,6 +114,7 @@ export class RoomSocket {
 		this.#voice?.stopping?.();
 		this.#stopped = true;
 		setAdminWatching(this, this.#code, false);
+		maintenance.inRoom(this, false);
 		this.#unregister();
 		clearTimeout(this.#retry);
 		clearInterval(this.#pulse);
@@ -167,6 +170,7 @@ export class RoomSocket {
 			} else {
 				this.status = 'open';
 			}
+			if (message.type === 'maintenance') maintenance.hear(message.maintenance);
 			if (message.type === 'admin-watching') setAdminWatching(this, this.#code, message.on);
 			// The room's own protocol doesn't list the call's messages.
 			if ((message.type as string).startsWith('voice-')) this.#voice?.receive(message);

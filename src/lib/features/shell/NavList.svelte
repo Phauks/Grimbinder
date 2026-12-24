@@ -5,6 +5,7 @@
 	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { messagesWaiting } from '#lib/features/messages/waiting.svelte.ts';
@@ -63,7 +64,11 @@
 		[FRIENDS_ITEM.id]: { count: friends.waiting, testid: 'friend-requests-count' },
 		[MESSAGES_ITEM.id]: { count: messagesWaiting.count, warn: true, testid: 'messages-count' },
 		[REPORTS_ITEM.id]: { count: adminStatus.reportCount, warn: true, testid: 'reports-count' },
-		[SERVER_ITEM.id]: { count: adminStatus.serverCount, warn: true, testid: 'server-count' },
+		[SERVER_ITEM.id]: {
+			count: adminStatus.serverCount + (maintenance.plan ? 1 : 0),
+			warn: true,
+			testid: 'server-count'
+		},
 		[GROUPS_ITEM.id]: { count: friends.groupRequests, testid: 'group-requests-count' }
 	});
 

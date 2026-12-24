@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/ui/base.css';
+	import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 	import LaunchScreen from '#lib/features/about/LaunchScreen.svelte';
 	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
@@ -263,6 +264,18 @@
 	const shell = $derived(
 		showsAppShell(page.data) && !lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
 	);
+
+	// The site is closed for maintenance: a message over every page of the menu's, never over a
+	// game, until the person goes on offline. Admins use the site as ever (M190).
+	const closed = $derived(
+		maintenance.on &&
+			!maintenance.playing &&
+			!maintenance.hasSeen('screen') &&
+			showsAppShell(page.data) &&
+			account.status !== 'checking' &&
+			!account.admin &&
+			window.parent === window
+	);
 </script>
 
 <svelte:head>
@@ -277,7 +290,7 @@
      pseudo-element as its parent (WebKit LocalFrameView::fixedContainerEdges, HitTestResult::
      setInnerNonSharedNode). Seen as a blurry app name on an iPad, 2026-11-13. -->
 <div class="status-edge" aria-hidden="true"></div>
-<div class="app-body" class:bare={!shell} inert={launchUpdate.showing}>
+<div class="app-body" class:bare={!shell} inert={launchUpdate.showing || closed}>
 	{#if shell}<AppNav />{/if}
 	<div class="app-main">{@render children()}</div>
 </div>
@@ -329,6 +342,12 @@
 	}
 />
 <UpdateBanner gamePage={!showsAppShell(page.data)} />
+{#if maintenance.plan}
+	{#await import('#lib/features/maintenance/Maintenance.svelte') then { default: Maintenance }}<Maintenance
+			{closed}
+			gamePage={!showsAppShell(page.data)}
+		/>{/await}
+{/if}
 <!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
 <LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />
 
