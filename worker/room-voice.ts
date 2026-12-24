@@ -454,7 +454,12 @@ export function voiceMessage(
 		if (message.type !== 'voice-record-me') return step(message);
 		return checkedChoice(host.ctx, host.env, ws, message).then(step);
 	}
-	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
+	// In at once, so chat reaches this device while its call waits its turn behind the SFU's calls.
+	if (message.type === 'voice-ready') {
+		const now = (ws.deserializeAttachment() as Speaking | null) ?? who;
+		ws.serializeAttachment({ ...now, voice: true } satisfies Attachment);
+	}
+	return serial(host.ctx, () => voiceStep(host, ws, speaker, message, room));
 }
 
 /** A deleted account or a recording taken down is no longer recorded here (room-record.ts). */
@@ -478,9 +483,8 @@ async function transcribeStep(
 async function voiceStep(
 	host: VoiceHost,
 	ws: WebSocket,
-	who: Speaking,
-	message: VoiceClientMessage,
 	speaker: string,
+	message: VoiceClientMessage,
 	room: RoomState
 ): Promise<void> {
 	{
@@ -489,8 +493,6 @@ async function voiceStep(
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 		try {
 			if (message.type === 'voice-ready') {
-				const now = (ws.deserializeAttachment() as Speaking | null) ?? who;
-				ws.serializeAttachment({ ...now, voice: true } satisfies Attachment);
 				if (!sfu) {
 					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
