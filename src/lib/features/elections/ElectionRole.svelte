@@ -14,15 +14,19 @@
 		rules: ElectionRules;
 		names: readonly string[];
 		mine: SeatView;
-		/** The button's name while it is not held. */
-		label?: string;
+		/** Whose role, named on the button when one device goes round. */
+		who?: string;
 	}
 
-	let { rules, names, mine, label }: Props = $props();
+	let { rules, names, mine, who }: Props = $props();
 </script>
 
 <div class="hold">
-	<HoldToSee label={label ?? t('elections.holdRole')} testid="election-role">
+	<HoldToSee
+		label={who ? t('elections.holdOwnRole', { name: who }) : t('elections.holdRole')}
+		tapLabel={who ? t('elections.tapOwnRole', { name: who }) : t('elections.tapRole')}
+		testid="election-role"
+	>
 		<div class="role" data-side={sideOfRole(rules, mine.role)} data-testid="election-role-card">
 			<span class="kind">{t('elections.youAre')}</span>
 			<strong>{roleName(rules, mine.role)}</strong>

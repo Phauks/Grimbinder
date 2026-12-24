@@ -87,7 +87,7 @@
 						{rules}
 						names={shared.game.names}
 						mine={seatView(shared.game, seeing)}
-						label={t('elections.holdOwnRole', { name: name(seeing) })}
+						who={name(seeing)}
 					/>
 				{/key}
 				<div class="actions">

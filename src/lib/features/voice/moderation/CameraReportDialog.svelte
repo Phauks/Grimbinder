@@ -59,6 +59,7 @@
 						autoplay
 						playsinline
 						muted
+						class:mirror={call.mirrored.includes(report.memberId)}
 						aria-label={t('voice.report.camera', { name: nameOf(report.memberId) })}
 						{@attach attach(live)}
 					></video>
@@ -113,7 +114,11 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	} /* As everyone else sees it: they chose Mirror my camera. */
+	video.mirror {
+		transform: scaleX(-1);
 	}
+
 	.count {
 		margin: 0;
 	}
