@@ -51,7 +51,8 @@ describe('votes heard', () => {
 		expect(votesHeard(at(1), at(2)).enough).toBe(true);
 		expect(votesHeard(at(2), at(3))).toEqual({ raised: [], counted: true, enough: false });
 		// A hand worth two votes gets there sooner; with no number to reach, none is enough.
-		expect(votesHeard(at(0), at(1), () => 2).enough).toBe(true);
+		const worth = { [a]: 2 };
+		expect(votesHeard({ ...at(0), worth }, { ...at(1), worth }).enough).toBe(true);
 		expect(
 			votesHeard({ ...at(1), needed: undefined }, { ...at(2), needed: undefined }).enough
 		).toBe(false);

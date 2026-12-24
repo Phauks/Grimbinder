@@ -340,9 +340,9 @@ export type Command =
 	  }
 	// ── The day log (`Game.today`). Every entry can be removed or edited: an override. ──
 	/** Logs a nomination: who nominated whom. Votes are recorded with `RecordVotes`. */
-	| { type: 'Nominate'; nominator: SeatId; nominee: SeatId }
+	| { type: 'Nominate'; nominator?: SeatId; nominee: SeatId }
 	/** Changes who nominated whom in a logged nomination. */
-	| { type: 'EditNomination'; entryId: DayEntryId; nominator: SeatId; nominee: SeatId }
+	| { type: 'EditNomination'; entryId: DayEntryId; nominator?: SeatId; nominee: SeatId }
 	/**
 	 * Records the player a nominee chose in a logged nomination (the Big Wig's speaker);
 	 * undefined clears it.
