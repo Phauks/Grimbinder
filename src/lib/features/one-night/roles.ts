@@ -22,6 +22,8 @@ export function roleCharacter(
 	const { id, one, alignment, ability, image, imageColour } = roleOf(rules, role);
 	const game = iconGame({ id, one });
 	const tone = teamTone(alignment, rules);
+	// Its side's colour is found here, as the token only knows the type below.
+	const colour = image && imageColour && imageColourFor(imageColour, alignment, tone);
 	return {
 		id,
 		name: one,
@@ -29,10 +31,7 @@ export function roleCharacter(
 		type: tone === 'evil' ? 'demon' : 'townsfolk',
 		// Its file's picture first; a role of someone's own with none shows the generic icon.
 		...(image ? { image } : game ? { game } : {}),
-		// Its side's colour is found here, as the token only knows the type above.
-		...(image && imageColour
-			? { imageColour: { ...imageColour, colour: imageColourFor(imageColour, alignment, tone) } }
-			: {}),
+		...(colour ? { imageColour: { colour, strength: imageColour?.strength } } : {}),
 		ability,
 		setup: false,
 		reminders: [],

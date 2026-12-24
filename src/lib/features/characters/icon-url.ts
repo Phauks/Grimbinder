@@ -35,11 +35,8 @@ export function iconUrl(character: Character, alignment?: Alignment): string | u
 		if (own && character.imageColour) {
 			const { imageColour } = character;
 			const team = alignment ?? defaultAlignment(character.type, gameRuleset()) ?? usual;
-			return colouredIcon(
-				own,
-				imageColourFor(imageColour, team, gameTeamTone(team)),
-				imageColour.strength
-			);
+			const colour = imageColourFor(imageColour, team, gameTeamTone(team));
+			return colour ? colouredIcon(own, colour, imageColour.strength) : own;
 		}
 		if (own) return own;
 	}

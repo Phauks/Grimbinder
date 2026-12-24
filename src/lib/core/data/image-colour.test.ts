@@ -18,6 +18,12 @@ describe('parseImageColour', () => {
 			strength: 0.5
 		});
 		expect(read({ colour: BLUE, strength: 1 }).value).toEqual({ colour: BLUE });
+		expect(read({ colour: 'team', noTeam: 'original' }).value).toEqual({
+			colour: 'team',
+			noTeam: 'original'
+		});
+		// It says nothing about one colour for everyone.
+		expect(read({ colour: BLUE, noTeam: 'original' }).value).toEqual({ colour: BLUE });
 	});
 	it('refuses anything else', () => {
 		for (const raw of [
@@ -30,6 +36,7 @@ describe('parseImageColour', () => {
 			expect(read(raw)).toEqual({ value: undefined, problems: 1 });
 		for (const strength of [0, 2, '1', NaN])
 			expect(read({ colour: 'team', strength })).toEqual({ value: undefined, problems: 1 });
+		expect(read({ colour: 'team', noTeam: 'grey' })).toEqual({ value: undefined, problems: 1 });
 	});
 });
 
@@ -42,6 +49,12 @@ describe('imageColourFor', () => {
 		expect(imageColourFor(team, undefined, undefined)).toBe(ICON_COLOURS.purple);
 		expect(imageColourFor(team, 'other', undefined)).toBe(ICON_COLOURS.grey);
 		expect(imageColourFor({ colour: BLUE }, 'evil', 'evil')).toBe(BLUE);
+	});
+	it('is the picture’s own with no team, or a team with no colour, when it asks for that', () => {
+		const team = { colour: 'team', noTeam: 'original' } as const;
+		expect(imageColourFor(team, undefined, undefined)).toBeUndefined();
+		expect(imageColourFor(team, 'other', undefined)).toBeUndefined();
+		expect(imageColourFor(team, 'evil', 'evil')).toBe(ICON_COLOURS.red);
 	});
 });
 

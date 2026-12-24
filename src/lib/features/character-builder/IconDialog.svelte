@@ -2,7 +2,12 @@
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import EMOJI from '#lib/core/data/icon-emoji.json';
-	import { FIRST_OWN_COLOUR, imageColourFor, MIN_STRENGTH } from '#lib/core/data/image-colour.ts';
+	import {
+		FIRST_OWN_COLOUR,
+		imageColourFor,
+		MIN_STRENGTH,
+		TEAM_COLOUR
+	} from '#lib/core/data/image-colour.ts';
 	import {
 		defaultAlignment,
 		emojiIcon,
@@ -33,6 +38,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import SettingColor from '#lib/ui/settings/SettingColor.svelte';
 	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
+	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import {
 		colourOf,
 		ICON_LOOKS,
@@ -76,6 +82,7 @@
 	let look = $state<IconLook>('none');
 	let own = $state<string>(FIRST_OWN_COLOUR);
 	let strength = $state(1);
+	let plainNoTeam = $state(false);
 	let find = $state('');
 	let failed = $state(false);
 	let input = $state<HTMLInputElement>();
@@ -95,6 +102,7 @@
 			look = lookOf(icon.imageColour);
 			own = look === 'own' ? icon.imageColour!.colour : FIRST_OWN_COLOUR;
 			strength = icon.imageColour?.strength ?? 1;
+			plainNoTeam = !!icon.imageColour?.noTeam;
 			source = isLink(image) ? 'link' : image.startsWith('data:') ? 'upload' : 'emoji';
 			find = '';
 			built = 0;
@@ -127,11 +135,12 @@
 	const colourable = $derived(!!image && !unreadable);
 	/** The colour in effect: none while the picture can't be coloured, the choice kept. */
 	const shownLook = $derived(colourable ? look : 'none');
-	const imageColour = $derived(colourOf(shownLook, own, strength));
+	const imageColour = $derived(colourOf(shownLook, own, strength, plainNoTeam));
 
-	const teams = $derived(iconTeams(character.type, ruleset));
-	const shownTeams = $derived(teams.length ? teams : [undefined]);
+	const shownTeams = $derived(iconTeams(character.type, ruleset));
 	const toneOf = (team: (typeof shownTeams)[number]) => teamTone(team?.id, ruleset);
+	/** One of them has no colour, so what an icon with no team shows can be chosen. */
+	const teamless = $derived(shownTeams.some((team) => !toneOf(team)));
 
 	/** Its other teams' pictures stay until it gets another icon or a colour. */
 	const others = $derived(
@@ -145,6 +154,7 @@
 		// The last picture stays until the next is read, so the token never blinks.
 		if (!read?.pixels) return { ...plain, image };
 		const colour = imageColourFor(imageColour, team?.id, toneOf(team));
+		if (!colour) return { ...plain, image };
 		return { ...plain, image: colouredPicture(read.pixels, colour, imageColour.strength) };
 	}
 	const tokens = $derived(shownTeams.map((team) => ({ team, character: shownFor(team) })));
@@ -159,10 +169,12 @@
 	const discs = $derived.by(() => {
 		const small = colourable ? read?.small : undefined;
 		const painted = (value: IconLook) => {
-			const colour = colourOf(value, own, 1);
+			const colour = colourOf(value, own, 1, plainNoTeam);
 			if (!colour || !small) return image ? [image] : [];
-			const shades = shownTeams.map((team) => imageColourFor(colour, team?.id, toneOf(team)));
-			return [...new Set(shades)].map((shade) => colouredPicture(small, shade));
+			const shades = shownTeams
+				.slice(-2)
+				.map((team) => imageColourFor(colour, team?.id, toneOf(team)));
+			return [...new Set(shades)].map((shade) => (shade ? colouredPicture(small, shade) : image));
 		};
 		return new Map(ICON_LOOKS.map((value) => [value, painted(value)]));
 	});
@@ -226,9 +238,13 @@
 	<div class="tokens" data-testid="icon-tokens">
 		{#each tokens as { team, character: shown }, i (i)}
 			<figure>
-				<CharacterToken character={shown} alignment={team?.id} size={wide.current ? 92 : 64} />
-				{#if team}<figcaption>
-						{alignmentLabel(team.id, ruleset)}
+				<CharacterToken
+					character={shown}
+					alignment={team?.id}
+					size={wide.current && tokens.length < 3 ? 92 : 64}
+				/>
+				{#if team || tokens.length > 1}<figcaption>
+						{team ? alignmentLabel(team.id, ruleset) : t('character-builder.icon.noTeam')}
 					</figcaption>{/if}
 			</figure>
 		{/each}
@@ -335,6 +351,12 @@
 			</ChoiceGroup>
 		</div>
 		<div>
+			<SettingToggle
+				label={t('character-builder.icon.plainNoTeam')}
+				checked={plainNoTeam}
+				disabled={shownLook !== TEAM_COLOUR || !teamless}
+				onChange={(on) => (plainNoTeam = on)}
+			/>
 			<SettingSlider
 				label={t('character-builder.icon.strength')}
 				value={strength}

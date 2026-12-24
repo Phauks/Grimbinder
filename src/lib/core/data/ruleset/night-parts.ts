@@ -184,7 +184,13 @@ export const NIGHT_PARTS = {
 									'“team” for its side’s colour, or one written as # and six digits.',
 									STR
 								),
-								strength: opt(about('From 0.1 to 1: how strong. Left out, all of it.', NUM))
+								strength: opt(about('From 0.1 to 1: how strong. Left out, all of it.', NUM)),
+								noTeam: opt(
+									about(
+										'“original” keeps its own colours when its side has none. Left out, it is grey.',
+										oneOf(['original'])
+									)
+								)
 							})
 						)
 					),
