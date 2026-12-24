@@ -364,6 +364,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-contents.e2e.ts',
 			'glossary.e2e.ts',
 			'import.e2e.ts',
+			'languages.e2e.ts',
 			'library.e2e.ts',
 			'library-kinds.e2e.ts',
 			'library-sync.e2e.ts',

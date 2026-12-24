@@ -200,6 +200,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-ai"]'
 			},
 			{
+				id: 'languages',
+				icon: 'language',
+				title: 'showcase.languages',
+				line: 'showcase.languagesLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'file-guide',
 				icon: 'fileGuide',
 				title: 'showcase.fileGuide',

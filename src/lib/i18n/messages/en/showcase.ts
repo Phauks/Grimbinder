@@ -232,6 +232,9 @@ export const showcase = {
 	'showcase.fileGuide': 'File guide',
 	'showcase.fileGuideLine':
 		'Every field in every kind of file you can publish in the Workshop, each with an example.',
+	'showcase.languages': 'Items in several languages',
+	'showcase.languagesLine':
+		'Choose Languages on something in your Library, translate its words side by side, and publish them all as one item.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',
