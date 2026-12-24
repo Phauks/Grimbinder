@@ -193,20 +193,20 @@ export const settings = {
 		'Changes the size of text only. Buttons, icons and spacing stay the same.',
 	'settings.textAlign': 'Justify text',
 	'settings.textAlignHelp':
-		'How paragraphs line up: ability text, night steps, notes and help text. Justified spreads each line to both edges. Headings, labels and buttons stay as they are.',
+		'How paragraphs line up in ability text, night steps, notes and help text. Justified text reaches both edges. Headings, labels and buttons don’t change.',
 	'settings.allowZoom': 'Pinch to zoom in games',
 	'settings.allowZoomHelp':
-		'Two fingers always zoom pages such as rules and scripts. Leave this off so a pinch never zooms a game by accident; Text size makes text larger without zooming.',
+		'You can always zoom pages such as rules and scripts with two fingers. Leave this off so you don’t zoom a game by accident. To make text larger without zooming, use Text size.',
 	'settings.tapToSee': 'Press instead of hold',
 	'settings.tapToSeeHelp':
-		'Where you hold your card or character to see it, one press shows it and another hides it.',
+		'Where you’d hold your card or character to see it, press once to show it and again to hide it.',
 	'settings.readAloud': 'Read aloud',
 	'settings.readAloudHelp':
-		'A speaker button beside Close reads character details, rules and what the {Host} sends you, in your device’s voice. People near you or in your call may hear it.',
+		'Adds a speaker button beside Close. It reads character details, rules and what the {Host} sends you, in your device’s voice. People near you or in your call may hear it.',
 	'settings.readingSpeed': 'Reading speed',
 	'settings.keepMessages': 'Keep messages until closed',
 	'settings.keepMessagesHelp':
-		'Short messages at the bottom of the screen stay until you close them, instead of going after a few seconds.',
+		'Short messages at the bottom of the screen stay until you close them, instead of disappearing after a few seconds.',
 	// Named by the setting's label through aria-describedby, so it never matches the setting's name.
 	'settings.resetToDefault': 'Reset to default',
 	'settings.iconSize': 'Interface icon size',
@@ -382,9 +382,10 @@ export const settings = {
 	'settings.storage.other-databasesHelp': 'Data saved by other or newer parts of the app.',
 	'settings.storage.icons': 'Stored character icons',
 	'settings.storage.iconsHelp':
-		"They download again when needed; the current script's straight away.",
+		'They’ll download again when they’re needed. The current script’s icons will download straight away.',
 	'settings.storage.captions': 'Captions download',
-	'settings.storage.captionsHelp': 'Writes captions on this device. Get it again in a call.',
+	'settings.storage.captionsHelp':
+		'This lets your device write captions. You can download it again in a call.',
 	'settings.storage.app': 'Offline copy of the app',
 	'settings.storage.appHelp': 'Lets you open the app offline. Each update replaces it.'
 } as const;

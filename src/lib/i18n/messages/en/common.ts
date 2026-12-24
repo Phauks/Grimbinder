@@ -7,7 +7,7 @@ export const common = {
 	'common.close': 'Close',
 	'common.readAloud': 'Read aloud',
 	'common.stopReading': 'Stop reading',
-	'common.noVoice': 'Read aloud: this device has no voice of its own',
+	'common.noVoice': 'This device doesn’t have a voice for reading aloud',
 	'common.moreTabs': 'More tabs',
 	'common.searchShortcut': 'Search (press /)',
 	'common.searchReminders': 'Search reminders',

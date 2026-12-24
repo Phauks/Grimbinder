@@ -32,7 +32,7 @@ export const account = {
 	'account.signIn.usernameGone':
 		'Someone just took that username. Choose another in Account settings.',
 	'account.signIn.passwordKept':
-		'This email already has an account, so you are signed in to it. Its password has not changed.',
+		"This email already has an account, so we've signed you in to it. Its password hasn't changed.",
 	'account.signIn.codeTitle': 'Check your email',
 	'account.signIn.passwordTitle': 'Enter your password',
 	'account.signIn.usePassword': 'Use my password',
@@ -76,17 +76,18 @@ export const account = {
 	'account.switch.accounts': 'Accounts',
 	'account.switch.admin': 'Admin',
 	'account.switch.signIn': 'Sign in',
-	'account.switch.signInReason': 'Your games, scripts and settings follow you to every device.',
+	'account.switch.signInReason':
+		'Your games, scripts and settings will follow you to every device.',
 	'account.switch.add': 'Add another account',
-	'account.switch.addReason': 'You stay signed in to {name} too.',
+	'account.switch.addReason': "You'll stay signed in to {name} too.",
 	'account.switch.addTitle': 'Add another account?',
 	'account.switch.title': 'Switch to {name}?',
 	'account.switch.signOutOf': 'Sign out of {name}',
 	'account.switch.signOutTitle': 'Sign out of {name}?',
 	'account.switch.signOutOfAll': 'Sign out of all',
-	'account.switch.next': 'You then use {name}, which stays signed in here.',
+	'account.switch.next': "You'll switch to {name}, which is still signed in here.",
 	'account.switch.leavesGame':
-		'{name} leaves this game and its call first. You can rejoin after switching back.',
+		'{name} will leave this game and its call first. You can rejoin after you switch back.',
 	'account.signOut': 'Sign out',
 	'account.signedOut': 'Signed out on this device',
 	'account.failed': 'Something went wrong',
@@ -143,11 +144,11 @@ export const account = {
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
 	'account.adult.forum':
-		'In the forum you read and write with people you don’t know, so it is for adults.',
-	'account.adult.pro': 'Paying is a contract, so it is for adults.',
-	'account.adult.accountKeeps': 'We ask once, and your account keeps your answer.',
-	'account.adult.deviceKeeps': 'We ask once, and this device keeps your answer.',
-	'account.adult.confirm': 'I am {age} or over',
+		'You’ll be reading and writing with people you don’t know, so the forum is for adults only.',
+	'account.adult.pro': "Paying for Pro is a contract, so it's for adults only.",
+	'account.adult.accountKeeps': "We'll only ask once. Your answer is saved to your account.",
+	'account.adult.deviceKeeps': "We'll only ask once. Your answer is saved on this device.",
+	'account.adult.confirm': 'I’m {age} or over',
 	'account.adult.row': '{age} or over',
 	'account.adult.said': 'Confirmed on {date}',
 	'account.adult.notSaid': 'Not confirmed yet',
@@ -296,7 +297,7 @@ export const account = {
 	'account.notice.reported': 'Someone reported this.',
 	'account.notice.found': 'We found this ourselves.',
 	'account.notice.person':
-		'A person decided this. If you think we got it wrong, write to us and we will look at it again.',
+		"A person made this decision. If you think we got it wrong, write to us and we'll look at it again.",
 	'account.notice.again': 'Write to us',
 	'account.notice.ok': 'Done',
 	'account.notice.suspend': 'Your account is suspended',
@@ -311,7 +312,7 @@ export const account = {
 	'account.notice.remove-username': 'We removed your username',
 	'account.notice.remove-usernameText': 'You can choose another one on your Account page.',
 	'account.notice.delete-message': 'We deleted something you wrote',
-	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
+	'account.notice.delete-messageText': 'Nobody can see it any more.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
 	'account.notice.delete-post': 'We deleted something you wrote in the forum',
 	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
@@ -322,9 +323,9 @@ export const account = {
 	'account.notice.hiddenText':
 		'{count} people reported it, so only you and the admins see it for now. An admin will look at it and decide whether it comes back, and you will hear what they decide. Write to us if there is something they should know.',
 	'account.notice.delete-recordingText':
-		"It is gone from the app for everyone who was in it. If you downloaded a copy, please delete it and don't share it.",
+		"Nobody who was in it can play it in the app any more. If you downloaded a copy, please delete it and don't share it.",
 	'account.notice.end-listing': 'We took your game off Public games',
-	'account.notice.end-listingText': 'The game itself goes on.',
+	'account.notice.end-listingText': 'The game itself will continue.',
 	'account.notice.close-room': 'We closed your room',
 	'account.notice.close-roomText': 'Its game is over for everyone who was in it.',
 	'account.notice.reportActed': 'We acted on your report',
@@ -332,5 +333,5 @@ export const account = {
 		'What you told us about in report #{id} broke our rules, and we dealt with it on {date}. We don’t say what we did about someone else’s account. Thank you for telling us.',
 	'account.notice.reportNothing': 'We looked at your report',
 	'account.notice.reportNothingText':
-		'We looked at report #{id} on {date} and found nothing that breaks our rules. Write to us if there is more we should know.'
+		'We looked at report #{id} on {date} and didn’t find anything that breaks our rules. Write to us if there’s more we should know.'
 } as const;

@@ -18,7 +18,7 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 	const join = main.getByRole('button', { name: 'Join as player' });
 	await expect(join).toBeDisabled();
 	await main.getByRole('textbox', { name: 'Room Code' }).fill('000 001');
-	await expect(main.getByTestId('room-preview')).toHaveText('No open game has this code.');
+	await expect(main.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 	await expect(join).toBeDisabled();
 
 	// Every place in the menu's Workshop and Create groups, each a big enough tap target.

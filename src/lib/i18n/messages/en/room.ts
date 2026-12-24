@@ -66,7 +66,7 @@ export const room = {
 	'room.waiting.settingHelp': 'New people wait until you let them in.',
 	'room.waiting.view': 'Waiting',
 	'room.waiting.people': { one: '{count} person waiting', other: '{count} people waiting' },
-	'room.waiting.nobody': 'Nobody waiting',
+	'room.waiting.nobody': 'Nobody is waiting',
 	'room.waiting.withRoom': '{people}, {count} waiting',
 	'room.waiting.letIn': 'Let in',
 	'room.waiting.letAllIn': 'Let everyone in',
@@ -86,7 +86,7 @@ export const room = {
 	'room.waiting.here': 'The {Host} is here',
 	'room.waiting.talk': 'You can talk together now',
 	'room.waiting.chatWho': 'Everyone waiting and the {Host}',
-	'room.waiting.turnedAway': 'The {Host} did not let you in this time.',
+	'room.waiting.turnedAway': 'The {Host} didn’t let you in this time.',
 	'room.waiting.askAgain': 'Ask again',
 	'room.waiting.noTown':
 		'This room has its waiting room on, so no new display can join. Turn it off to add this one.',
@@ -262,10 +262,10 @@ export const room = {
 	'room.adultPublic':
 		'This game is in Public games, which are for people {age} or over. Confirm your age to join.',
 	'room.suspendedPublic':
-		'This game is in Public games, which your account can’t join while it is suspended.',
-	'room.rulesToAccept': 'This game has rules to accept before you join.',
+		'This game is in Public games, which you can’t join while your account is suspended.',
+	'room.rulesToAccept': 'You need to accept this game’s rules before you join.',
 	'room.noSpectators':
-		'This game has no spectators, and every seat is taken or the game has begun.',
+		'This game doesn’t allow spectators, and either every seat is taken or the game has started.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',
 	'room.closeRoom': 'Close room',
@@ -289,7 +289,7 @@ export const room = {
 	'room.scanNotRoom': 'That code isn’t for a room or a script.',
 	'room.gameToJoin': 'Game to join',
 	'room.lookingUp': 'Looking for the game…',
-	'room.noGame': 'No open game has this code.',
+	'room.noGame': 'There’s no open game with this code.',
 	'room.lookupFailed': 'Couldn’t look up this code.',
 	'room.noScriptYet': 'No script yet',
 	'room.tableSize': '{seats} seats, {seated} taken',

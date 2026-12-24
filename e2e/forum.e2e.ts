@@ -37,8 +37,8 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 		await expect(page.getByText('The forum is for people 18 or over')).toBeVisible();
 		await age.tap();
 		const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
-		await expect(adult).toContainText('In the forum you read and write with people you don’t know');
-		await adult.getByText('I am 18 or over').tap();
+		await expect(adult).toContainText('You’ll be reading and writing with people you don’t know');
+		await adult.getByText('I’m 18 or over').tap();
 		await adult.getByRole('button', { name: 'Confirm' }).tap();
 	}
 	const title = `Two votes tie ${Date.now()}`;
@@ -80,8 +80,8 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 		.first()
 		.getByRole('button', { name: /^More for / })
 		.tap();
-	await page.getByRole('menuitem', { name: 'This settled it' }).tap();
-	await expect(replies(page).first()).toContainText('Settled it');
+	await page.getByRole('menuitem', { name: 'Mark as the answer' }).tap();
+	await expect(replies(page).first()).toContainText('Answer');
 	await expectNothingCovered(page);
 
 	// Back in the list: settled, with both replies counted, and found by its words.
@@ -89,7 +89,7 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 	await page.getByRole('searchbox', { name: 'Search posts' }).fill(title);
 	await expect(posts(page)).toHaveCount(1);
 	await expect(posts(page)).toContainText('Rulings');
-	await expect(posts(page)).toContainText('Settled');
+	await expect(posts(page)).toContainText('Answered');
 	await expect(posts(page)).toContainText('2 replies');
 	await expectNothingCovered(page);
 
@@ -171,7 +171,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 		});
 	}
 	await writer.page.goto(`/forum/${n}`);
-	await expect(writer.page.getByText('Hidden, because 3 people reported it.')).toBeVisible();
+	await expect(writer.page.getByText('Hidden because 3 people reported it.')).toBeVisible();
 	await expect(writer.page.getByText('Nobody can reply until an admin')).toBeVisible();
 	await expectNothingCovered(writer.page);
 
@@ -187,7 +187,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	if (await age.isVisible()) {
 		await age.tap();
 		const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
-		await adult.getByText('I am 18 or over').tap();
+		await adult.getByText('I’m 18 or over').tap();
 		await adult.getByRole('button', { name: 'Confirm' }).tap();
 	}
 	await board.tap();
@@ -201,7 +201,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	await page.getByRole('button', { name: /^More for / }).tap();
 	await page.getByRole('menuitem', { name: 'Put back' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByText('Hidden, because 3 people reported it.')).toHaveCount(0);
+	await expect(page.getByText('Hidden because 3 people reported it.')).toHaveCount(0);
 	await writer.page.reload();
 	const told = writer.page.getByRole('dialog', {
 		name: 'Something you wrote in the forum is hidden'

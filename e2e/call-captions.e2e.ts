@@ -141,7 +141,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	await joinCall(phone);
 
 	const strip = phone.getByTestId('call-captions');
-	await expect(strip).toHaveText('Nobody else captions their voice yet');
+	await expect(strip).toHaveText('Nobody else has turned on captions for their voice yet');
 	player.agreed('Storyteller');
 	await expect(strip).toHaveText('Captions on for Storyteller');
 	const before = { strip: await strip.boundingBox(), seat: await seat.boundingBox() };
@@ -171,7 +171,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	// Turned on with nothing downloaded: the strip itself offers it.
 	await download(page.getByTestId('call-captions'));
 	await expect(page.getByTestId('call-captions')).toHaveText(
-		'Nobody else captions their voice yet'
+		'Nobody else has turned on captions for their voice yet'
 	);
 	// The board gives up the strip's height: nothing of it is under the strip.
 	const top = (await page.getByTestId('call-captions').boundingBox())!.y;
@@ -197,7 +197,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	await joinCall(page);
 	const strip = page.getByTestId('call-captions');
 	await expect(strip).toBeInViewport({ ratio: 0.99 });
-	await expect(strip).toHaveText('Nobody else captions their voice yet');
+	await expect(strip).toHaveText('Nobody else has turned on captions for their voice yet');
 	const box = async (of: Locator) => (await of.boundingBox())!;
 	// The table gives up the strip's height, so nobody's seat is under it.
 	const seat = await box(page.getByTestId('table-seat-0'));
@@ -365,7 +365,7 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	await joinCall(page);
 	page.on('request', (request) => sent.push(request.url()));
 	const strip = page.getByTestId('call-captions');
-	await expect(strip).toHaveText('Nobody else captions their voice yet');
+	await expect(strip).toHaveText('Nobody else has turned on captions for their voice yet');
 
 	const sdp = await other.evaluate(talks, voice);
 	toPage!({

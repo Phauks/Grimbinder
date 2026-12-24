@@ -647,7 +647,7 @@ test('a password typed for an address that got an account since is said not to b
 		{ times: 1 }
 	);
 	await signInWith(page, email);
-	await expect(page.getByText('Its password has not changed.')).toBeVisible();
+	await expect(page.getByText("Its password hasn't changed.")).toBeVisible();
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 });
 
