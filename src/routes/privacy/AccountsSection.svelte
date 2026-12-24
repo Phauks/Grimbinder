@@ -11,8 +11,8 @@
 <PageSection title="Accounts (optional)">
 	<p>
 		Signing in is optional. Without an account you can still run games and join a room by its code;
-		public games, friends, groups and publishing need one. When you sign in, we store, in Cloudflare
-		Durable Object storage (pictures and sounds in Cloudflare R2, under your account):
+		public games, friends, groups, the forum and publishing need one. When you sign in, we store, in
+		Cloudflare Durable Object storage (pictures and sounds in Cloudflare R2, under your account):
 	</p>
 	<ul>
 		<li>Your email address.</li>
@@ -164,10 +164,10 @@
 		and expire after 10 minutes, and one email address can be sent at most 5 codes an hour. Sign-in
 		requests are limited per network address using Cloudflare's rate limiter; we do not store the
 		address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of everything
-		your account holds, or delete the account. Deleting it also removes your friends, messages, group
-		memberships, scheduled games, Workshop items and the reports you sent. All of it is gone from the
-		app immediately and from our copies within 30 days (below). A report about a Workshop item or harmful
-		content stays until we have dealt with it, with nothing left in it that says who sent it.
+		your account holds, or delete the account. Deleting it also removes your friends, messages, forum
+		posts, group memberships, scheduled games, Workshop items and the reports you sent. All of it is gone
+		from the app immediately and from our copies within 30 days (below). A report about a Workshop item
+		or harmful content stays until we have dealt with it, with nothing left in it that says who sent it.
 	</p>
 	<p>
 		An account nobody has used for two years is deleted, with everything in it. We email you 30 days
@@ -182,8 +182,10 @@
 	</p>
 	<p>
 		When you sign in, we email a one-time sign-in code and link to the address you entered, sent
-		from {BRAND.signInEmail} through Cloudflare Email Service. We also email you when your account's address
-		changes, and before we delete an account nobody uses. Nothing else is emailed.
+		from {BRAND.signInEmail} through Cloudflare Email Service. We also email a code when you change your
+		email address or confirm a big change to your account, a notice when your address changes, a warning
+		before we delete an account nobody uses, and the reason if an admin suspends or deletes your account.
+		Admins also get an email when a private report arrives. We send no other email.
 	</p>
 </PageSection>
 

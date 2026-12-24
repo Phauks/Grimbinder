@@ -70,9 +70,9 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/cheese-thief'
 ];
 
-/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game. */
-export type SubPage = '/account' | '/account/api-keys' | '/new';
-const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new'];
+/** A page that isn't one of the menu's fixed rows: Profile's Account and its API keys, the Room's New game, the forum. */
+export type SubPage = '/account' | '/account/api-keys' | '/new' | '/forum';
+const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new', '/forum'];
 
 /** A frame page's address. */
 export function pagePath(to: FramePage): string {
@@ -81,6 +81,8 @@ export function pagePath(to: FramePage): string {
 			return resolve('/account/api-keys');
 		case '/new':
 			return resolve('/new');
+		case '/forum':
+			return resolve('/forum');
 		case '/imposter':
 			return resolve('/imposter');
 		case '/crossed-wires':

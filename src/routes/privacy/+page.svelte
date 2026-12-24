@@ -11,6 +11,7 @@
 	import ReportsSection from './ReportsSection.svelte';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
+	import ForumSection from './ForumSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
 
@@ -37,12 +38,12 @@
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
-			in, with the messages you write to friends and groups. Voice, video and room chat in online play
-			are passed on, never recorded or stored. If you turn on Caption my voice, the devices of people
-			who hear you can write what you say as text, and neither the sound nor the text goes to our server
-			for it (below). On test copies of the app, if you agree to be recorded, what you say is kept for
-			30 days for the people who heard you (below). The app also counts games and errors without saying
-			who or which device they came from (below).
+			in, with the messages you write to friends and groups and what you write in the forum. Voice, video
+			and room chat in online play are passed on, never recorded or stored. If you turn on Caption my
+			voice, the devices of people who hear you can write what you say as text, and neither the sound
+			nor the text goes to our server for it (below). On test copies of the app, if you agree to be recorded,
+			what you say is kept for 30 days for the people who heard you (below). The app also counts games
+			and errors without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -358,8 +359,9 @@
 		<p>
 			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
 			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
-			over. So is showing your Storyteller rating. We take your word for it and ask for no proof. Without
-			an account, what you say before a call stays on your device. If we learn that a child under {AGES.account}
+			over. So are reading and writing in the forum, and showing your Storyteller rating. We take your
+			word for it and ask for no proof. Without an account, what you say before a call stays on your device.
+			If we learn that a child under {AGES.account}
 			made an account, we delete it; if you know of one, tell us through Submit feedback.
 			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>
@@ -542,6 +544,7 @@
 			your account deletes everything you wrote, in every chat, and your chats with one friend.
 		</p>
 	</PageSection>
+	<ForumSection />
 	<ReportsSection />
 	<PageSection title="Counts of games and errors">
 		<p>
@@ -581,7 +584,7 @@
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version, any
 				suspension and synced data, but not its pictures and sounds. It never holds passwords,
-				sign-in sessions, API keys, friends, groups or messages.
+				sign-in sessions, API keys, friends, groups, messages or what you wrote in the forum.
 			</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it

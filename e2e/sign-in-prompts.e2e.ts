@@ -13,6 +13,7 @@ const PAGES = {
 	'/friends': 'Sign in to add friends.',
 	'/groups': 'Sign in to start or join groups.',
 	'/messages': 'Sign in to message friends and groups.',
+	'/forum': 'Sign in to read and write in the forum.',
 	'/workshop/mine': 'Sign in to see what you’ve published.',
 	'/account/api-keys': 'Sign in to make API keys for apps, scripts and AI agents.',
 	'/reports': 'Sign in to read reports.',
