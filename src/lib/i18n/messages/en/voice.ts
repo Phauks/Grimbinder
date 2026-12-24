@@ -85,7 +85,6 @@ export const voice = {
 	'voice.call.you': '{name} (You)',
 	'voice.call.youAlone': 'You',
 	'voice.call.roomSettings': 'Room Settings',
-	'voice.call.roomSettingsWhose': 'Only whoever runs the room can change these.',
 	'voice.private.title': 'Private messages',
 	'voice.private.none': 'Nobody',
 	'voice.private.neighbours': 'Neighbours only',
