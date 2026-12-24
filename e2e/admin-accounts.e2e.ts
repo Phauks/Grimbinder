@@ -1,41 +1,47 @@
-import { expect, test } from '@playwright/test';
-import { listedAdmin, signIn } from './admin.ts';
-import { menuAt, goTo } from './shell.ts';
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import type { AdminStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
+import { listedAdmin, sayWhy, signIn } from './admin.ts';
+import { goTo, menuAt } from './shell.ts';
 import { totpCode, totpStep } from '../worker/account/totp.ts';
 import { crampedTables, openFilter } from './tables.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
 // and clicking into an account opens a modal for the details"): an admin sees every account in a
-// table like Live games (Trevor, 2026-11-12), opens one, then clears its Profile, signs it out
-// everywhere, removes its username or deletes it.
+// table like Live games (Trevor, 2026-11-12), opens one, then clears its Profile, suspends it, signs
+// it out everywhere, removes its username or deletes it, each with a reason its person reads.
+
+/** Someone's account with a username, on `page`. */
+async function someone(page: Page, testInfo: TestInfo) {
+	const id = crypto.randomUUID().replaceAll('-', '').slice(0, 10);
+	const [email, name] = [`${testInfo.project.name}-accounts-${id}@example.com`, `acc${id}`];
+	await signIn(page, email, name);
+	return { email, name };
+}
+
+/** An admin's own browser, with nobody signed in yet. */
+async function adminPage(browser: Browser, testInfo: TestInfo): Promise<Page> {
+	return (await browser.newContext({ ...testInfo.project.use })).newPage();
+}
+
+/** Finds the account by part of its username in the Accounts table, and opens it. */
+async function openAccount(admin: Page, { email, name }: { email: string; name: string }) {
+	const list = admin.getByTestId('admin-accounts');
+	const popover = await openFilter(list, 'Username');
+	await popover.getByLabel('Search Username', { exact: true }).fill(name.slice(1).toUpperCase());
+	await popover.getByRole('button', { name: 'Close' }).tap();
+	await expect(list.getByRole('rowheader')).toHaveCount(1);
+	await list.getByRole('button', { name: email }).tap();
+	const details = admin.getByRole('dialog', { name: email });
+	await expect(details.getByTestId('admin-account-username')).toHaveText(name);
+	return { list, details, row: (label: RegExp) => details.getByRole('button', { name: label }) };
+}
 
 test('an admin sees every account, opens one and signs it out, removes its username and deletes it', async ({
 	page,
 	browser
 }, testInfo) => {
-	// Someone's account, with a username.
-	const email = `${testInfo.project.name}-accounts-${Date.now().toString(36)}@example.com`;
-	const name = `acc${Date.now().toString(36)}`;
-	await signIn(page, email);
-	await page.getByRole('button', { name: 'Change username' }).tap();
-	const naming = page.getByRole('dialog', { name: 'Change username' });
-	await naming.getByLabel('Username').fill(name);
-	await naming.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('account-username')).toHaveText(name);
-
-	// And a tag-line on their Profile, which their device sends to the account.
-	await page.goto('/profile');
-	await page.getByRole('button', { name: 'Edit tag-line' }).tap();
-	const tagline = page.getByRole('dialog', { name: 'Tag-line', exact: true });
-	await tagline.getByRole('textbox').fill('Something cruel');
-	const kept = page.waitForResponse(
-		(answer) => answer.url().endsWith('/api/account/sync') && answer.ok()
-	);
-	await tagline.getByRole('button', { name: 'Save' }).tap();
-	await kept;
-
-	const adminContext = await browser.newContext({ ...testInfo.project.use });
-	const admin = await adminContext.newPage();
+	const { email, name } = await someone(page, testInfo);
+	const admin = await adminPage(browser, testInfo);
 	// Signed out, the routes are not there at all, and the page says who it is for.
 	expect((await admin.request.post('/api/admin/accounts/list', { data: {} })).status()).toBe(404);
 	await admin.goto('/accounts');
@@ -47,60 +53,34 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 	await expect(admin).toHaveURL(/\/accounts$/);
 	// Every account is listed with no filter on, the most recently used first: the admin's own,
 	// just signed in, is on the first page whatever else the server holds.
-	const list = admin.getByTestId('admin-accounts');
-	await expect(list.getByRole('button', { name: adminEmail })).toBeVisible();
+	await expect(
+		admin.getByTestId('admin-accounts').getByRole('button', { name: adminEmail })
+	).toBeVisible();
 	expect(await crampedTables(admin)).toEqual([]);
 
-	// A column's filter narrows the list by any part of a username.
-	const filterBy = async (column: string, text: string) => {
-		const popover = await openFilter(list, column);
-		await popover.getByLabel(`Search ${column}`, { exact: true }).fill(text);
-		await popover.getByRole('button', { name: 'Close' }).tap();
-	};
-	await filterBy('Username', name.slice(1).toUpperCase());
-	await expect(list.getByRole('rowheader')).toHaveCount(1);
-	await list.getByRole('button', { name: email }).tap();
-	const details = admin.getByRole('dialog', { name: email });
-	await expect(details.getByTestId('admin-account-username')).toHaveText(name);
-	await expect(details.getByTestId('admin-account-devices')).toHaveText('1');
-
-	// Clear a reported profile: the words leave the account, and the person's own device.
-	await expect(details.getByTestId('admin-account-profile')).toHaveText('Set');
-	await details.getByRole('button', { name: 'Clear profile' }).tap();
-	await admin
-		.getByRole('alertdialog', { name: 'Clear this profile?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(details.getByTestId('admin-account-profile')).toHaveText('None');
-	await page.reload();
-	await expect(page.getByTestId('flavour-text')).toHaveText('None');
+	const { list, details, row } = await openAccount(admin, { email, name });
+	await expect(details).toContainText('On 1 device now');
 
 	// Sign out everywhere: the person's device is signed out.
-	await details.getByRole('button', { name: 'Sign out everywhere' }).tap();
+	await row(/^Sign out everywhere/).tap();
 	await admin
 		.getByRole('alertdialog', { name: 'Sign out every device?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(details.getByTestId('admin-account-devices')).toHaveText('0');
+	await expect(details).toContainText('On 0 devices now');
 	const session = await page.evaluate(
 		async () => (await (await fetch('/api/auth/session')).json()).user as unknown
 	);
 	expect(session).toBeNull();
 
-	// Remove the username.
-	await details.getByRole('button', { name: 'Remove username' }).tap();
-	await admin
-		.getByRole('alertdialog', { name: 'Remove this username?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	// Remove the username, as its person asked.
+	await row(/^Remove the username/).tap();
+	await sayWhy(admin, `Remove the username ${name}?`, 'Remove', 'None, they asked for it');
 	await expect(details.getByTestId('admin-account-username')).toHaveText('None');
 
 	// Delete it: it leaves the list.
-	await details.getByRole('button', { name: 'Delete account' }).tap();
-	await admin
-		.getByRole('alertdialog', { name: 'Delete this account?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	await row(/^Delete the account/).tap();
+	await sayWhy(admin, `Delete the account of ${email}?`, 'Delete');
 	await expect(details).toBeHidden();
 	await expect(list.getByRole('rowheader')).toHaveCount(0);
 	await expect(list.getByRole('cell', { name: 'No accounts' })).toBeVisible();
@@ -110,7 +90,79 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 	).toBeVisible();
 	await expect(admin.getByRole('button', { name: email })).toHaveCount(0);
 
-	await adminContext.close();
+	await admin.context().close();
+});
+
+test('an admin clears a profile and suspends its account, and the person is told why', async ({
+	page,
+	browser
+}, testInfo) => {
+	const { email, name } = await someone(page, testInfo);
+
+	// A tag-line on their Profile, which their device sends to the account.
+	await page.goto('/profile');
+	await page.getByRole('button', { name: 'Edit tag-line' }).tap();
+	const tagline = page.getByRole('dialog', { name: 'Tag-line', exact: true });
+	await tagline.getByRole('textbox').fill('Something cruel');
+	const kept = page.waitForResponse(
+		(answer) => answer.url().endsWith('/api/account/sync') && answer.ok()
+	);
+	await tagline.getByRole('button', { name: 'Save' }).tap();
+	await kept;
+
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 5));
+	await admin.goto('/accounts');
+	const { details, row } = await openAccount(admin, { email, name });
+
+	// Clear a reported profile: the words leave the account, and the person's own device.
+	await row(/^Clear the profile/).tap();
+	await sayWhy(admin, `Clear the profile of ${name}?`, 'Clear');
+	await expect(row(/^Clear the profile/)).toHaveCount(0);
+
+	// Suspend it: the account says so, and so does the person's own app, until they press Done.
+	await row(/^Suspend/).tap();
+	await sayWhy(admin, `Suspend ${name}?`, 'Suspend');
+	await expect(details.getByTestId('admin-account-suspended')).toContainText('Suspended until');
+	await page.reload();
+	const told = page.getByRole('dialog', { name: 'We cleared your profile' });
+	await expect(told).toContainText('You sent adverts to strangers.');
+	await told.getByRole('button', { name: 'Done' }).tap();
+	const suspended = page.getByRole('dialog', { name: 'Your account is suspended' });
+	await expect(suspended).toContainText('Spam, or attacks on the app');
+	await suspended.getByRole('button', { name: 'Done' }).tap();
+	await expect(suspended).toBeHidden();
+	await expect(page.getByTestId('flavour-text')).toHaveText('None');
+	await page.reload();
+	await expect(page.getByTestId('flavour-text')).toHaveText('None');
+	await expect(suspended).toBeHidden();
+
+	// What was done is on the account, and in the admin log.
+	await row(/^What admins did/).tap();
+	const acts = admin.getByRole('dialog', { name: 'What admins did' });
+	await expect(acts.getByRole('listitem')).toHaveCount(2);
+	await acts.getByRole('button', { name: 'Close' }).tap();
+	await details.getByRole('button', { name: 'Lift' }).tap();
+	await admin
+		.getByRole('alertdialog', { name: `Lift the suspension of ${name}?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(details.getByTestId('admin-account-suspended')).toHaveCount(0);
+
+	// A nightly copy that failed: its warning beside Copies leaves all four tabs on the row.
+	await admin.route('**/api/admin/status', async (route) => {
+		const answer = await route.fetch();
+		const status = (await answer.json()) as AdminStatus;
+		await route.fulfill({ json: { ...status, copies: { health: 'late' } } satisfies AdminStatus });
+	});
+	await admin.goto('/server');
+	await expect(admin.getByRole('tab', { name: 'Copies 1' })).toBeVisible();
+	await admin.getByRole('tab', { name: 'Admin log' }).tap();
+	const log = admin.getByTestId('admin-log');
+	await expect(log.locator('tr', { hasText: name }).first()).toBeVisible();
+	expect(await crampedTables(admin)).toEqual([]);
+
+	await admin.context().close();
 });
 
 test('an account that is not an admin gets no Accounts', async ({ page }, testInfo) => {

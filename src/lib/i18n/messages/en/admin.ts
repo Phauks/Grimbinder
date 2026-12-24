@@ -1,10 +1,11 @@
-/** The admins' Server page: error counts and copies of the server's data. */
+/** The admins' Server page, and what admins do about someone (features/admin). */
 export const admin = {
 	'server.title': 'Server',
 	'server.adminsOnly': 'Only admin accounts see this page.',
 	'server.usage': 'Usage',
 	'server.activity': 'Activity',
 	'server.copies': 'Copies',
+	'server.log': 'Admin log',
 
 	'server.usage.loadFailed': 'Could not load the usage',
 	'server.usage.title': 'Call data',
@@ -23,6 +24,12 @@ export const admin = {
 	'server.usage.camerasOffHelp': 'Voice carries on',
 	'server.usage.callsStop': 'Calls stop',
 	'server.usage.callsStopHelp': 'Until {date}',
+
+	'server.log.loadFailed': 'Could not load the admin log',
+	'server.log.what': 'What was done',
+	'server.log.why': 'Reason',
+	'server.log.admin': 'Admin',
+	'server.log.when': 'When',
 
 	'server.counts.loadFailed': 'Could not load the counts',
 	'server.counts.started': 'Games started',
@@ -82,5 +89,90 @@ export const admin = {
 	'server.copies.emailTaken': 'Another account uses its email now',
 	'server.copies.noAuthor': 'Its author has no account now',
 	'server.copies.notInCopy': 'The copy could not be read',
-	'server.copies.withoutUsername': 'Back without its username, which someone else has now'
+	'server.copies.withoutUsername': 'Back without its username, which someone else has now',
+
+	'act.for': 'For',
+	'act.days': { one: '{count} day', other: '{count} days' },
+	'act.noEnd': 'No end',
+	'act.rule': 'Rule broken',
+	'act.asked': 'None, they asked for it',
+	'act.reason': 'What happened, for them to read',
+	'act.reasonHelp':
+		'Keep it short and factual, with no names and no words from a message. It stays in the admin log for a year.',
+	'act.deleteMessage': 'Delete what they wrote too',
+	'act.failed': 'That was not done',
+	'act.notEmailed':
+		'The email that tells {name} did not go out. Write to them yourself if you can.',
+	'act.report': 'Report #{id}',
+
+	'act.title.suspend': 'Suspend {name}?',
+	'act.title.lift': 'Lift the suspension of {name}?',
+	'act.title.clear-profile': 'Clear the profile of {name}?',
+	'act.title.remove-username': 'Remove the username {name}?',
+	'act.title.delete-message': 'Delete what they wrote?',
+	'act.title.delete-recording': 'Delete this recording?',
+	'act.title.end-listing': 'End the listing of {name}?',
+	'act.title.close-room': 'Close this room?',
+	'act.title.delete-account': 'Delete the account of {name}?',
+	'act.title.nothing': 'Close this report?',
+
+	'act.what.suspend':
+		'No messages to other accounts, calls, public games or Workshop posts. They get a notice and an email.',
+	'act.what.lift':
+		'They can send messages, join calls, use Public games and post in the Workshop again.',
+	'act.what.clear-profile':
+		'Their picture, pronouns, tag-line, details, links and flags go for good.',
+	'act.what.remove-username': 'Anyone can take it. The account keeps everything else.',
+	'act.what.delete-message': 'Gone for everyone who can see it.',
+	'act.what.delete-recording': 'The whole recording goes, for everyone in it.',
+	'act.what.end-listing': 'The game goes on, off Public games.',
+	'act.what.close-room': 'Ends the game for everyone in it.',
+	'act.what.delete-account':
+		'With everything saved to it, for good. They get an email that says why.',
+	'act.what.nothing':
+		'It broke no rule. The person who sent it is told so, if they were signed in.',
+
+	// The same under each row, short enough for a phone.
+	'act.line.suspend': 'No messages, calls, public games or posts',
+	'act.line.clear-profile': 'Picture, tag-line and details',
+	'act.line.remove-username': 'Anyone can take it',
+	'act.line.delete-message': 'Gone for everyone who can see it',
+	'act.line.delete-recording': 'All of it, for everyone in it',
+	'act.line.end-listing': 'The game goes on, off Public games',
+	'act.line.close-room': 'Ends the game for everyone',
+	'act.line.delete-account': 'With everything saved to it',
+	'act.line.nothing': 'Closes it, no rule broken',
+
+	'act.row.suspend': 'Suspend {name}',
+	'act.row.clear-profile': 'Clear the profile of {name}',
+	'act.row.remove-username': 'Remove the username',
+	'act.row.delete-message': 'Delete what they wrote',
+	'act.row.delete-recording': 'Delete the recording',
+	'act.row.end-listing': 'End the listing',
+	'act.row.close-room': 'Close the room',
+	'act.row.delete-account': 'Delete the account',
+	'act.row.nothing': 'Nothing to do',
+
+	'act.button.suspend': 'Suspend',
+	'act.button.lift': 'Lift',
+	'act.button.clear-profile': 'Clear',
+	'act.button.remove-username': 'Remove',
+	'act.button.delete-message': 'Delete',
+	'act.button.delete-recording': 'Delete',
+	'act.button.end-listing': 'End',
+	'act.button.close-room': 'Close room',
+	'act.button.delete-account': 'Delete',
+	'act.button.nothing': 'Close',
+
+	'act.done.suspend': 'Account suspended',
+	'act.done.suspendFor': 'Suspended: {time}',
+	'act.done.lift': 'Suspension lifted',
+	'act.done.clear-profile': 'Profile cleared',
+	'act.done.remove-username': 'Username removed',
+	'act.done.delete-message': 'Deleted what they wrote',
+	'act.done.delete-recording': 'Deleted a recording',
+	'act.done.end-listing': 'Listing ended',
+	'act.done.close-room': 'Room closed',
+	'act.done.delete-account': 'Account deleted',
+	'act.done.nothing': 'Report closed, no rule broken'
 } as const;
