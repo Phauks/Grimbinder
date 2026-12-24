@@ -22,12 +22,15 @@ async function withoutOfficialData(page: Page): Promise<string[]> {
 	return errors;
 }
 
-// Spread over a few tests, so they run side by side.
-const PARTS = 4;
-for (let part = 0; part < PARTS; part++) {
-	test(`every page opens (${part + 1} of ${PARTS})`, async ({ page }) => {
+// A few pages a test, so they run side by side and a new page adds a test rather than making one
+// run out of time.
+const PAGES_A_TEST = 5;
+const paths = plainRoutes();
+const parts = Math.ceil(paths.length / PAGES_A_TEST);
+for (let part = 0; part < parts; part++) {
+	test(`every page opens (${part + 1} of ${parts})`, async ({ page }) => {
 		const errors = await withoutOfficialData(page);
-		for (const path of plainRoutes().filter((_, i) => i % PARTS === part)) {
+		for (const path of paths.filter((_, i) => i % parts === part)) {
 			await page.goto(path);
 			await expect(page.locator('main').first(), path).toBeVisible();
 		}
