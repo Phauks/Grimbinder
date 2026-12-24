@@ -5,6 +5,7 @@ import { chooseScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { adult, liveRoom, signedIn } from './friends.ts';
 import { sessionSection } from './players.ts';
+import { letIn } from './waiting.ts';
 
 // Trevor (2026-12-17): "allow loading art packs separate from games, so that players can use
 // different art for characters. Allow this to be loaded from a storytellers device." He picked
@@ -194,8 +195,9 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	await expect(ask.getByRole('button', { name: 'Report this room' })).toBeVisible();
 	await ask.getByText('I trust these files from the Storyteller').tap();
 	await ask.getByRole('button', { name: 'Add to Library' }).tap();
-	await expect(page).toHaveURL(new RegExp(`/join/${code}`));
 	await expect(page.getByText('Added to your Library')).toBeVisible();
+	await letIn(host.page, page, 'Looker');
+	await expect(page).toHaveURL(new RegExp(`/join/${code}`));
 
 	// Kept on this device, and offered by the room too.
 	await openIcons(page);

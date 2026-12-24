@@ -15,6 +15,7 @@ import { parseTownSound } from '#lib/core/sync/room-sound.ts';
 import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
+import { ownHostKey } from './host-storage.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 
 const KEY_STORE = 'grim-games-room-town';
@@ -54,7 +55,8 @@ export class RoomTown {
 			role: 'town',
 			key: admin ? randomKey() : townKey(),
 			protocol: ROOM_PROTOCOL,
-			shape
+			shape,
+			...(admin ? {} : ownHostKey(code))
 		};
 		this.#socket = new RoomSocket(
 			code,

@@ -24,16 +24,20 @@ const calls = new Map<VoiceSocket, Held>();
 export function holdCall(
 	socket: VoiceSocket,
 	role: 'host' | 'player',
-	code: string,
-	switches?: VoiceSocket
+	code: string | undefined,
+	switches?: VoiceSocket,
+	/** The waiting room's call: not the room's own, though someone let in keeps their socket. */
+	waitingRoom = false
 ): VoiceCall {
 	let held = calls.get(socket);
-	if (held && (held.role !== role || held.call.code !== code)) {
+	const same = held?.role === role && held.call.code === code;
+	if (held && !(same && held.call.waitingRoom === waitingRoom)) {
 		end(socket, held);
 		held = undefined;
 	}
 	if (!held) {
 		const call = new VoiceCall(socket, role, code, switches);
+		call.waitingRoom = waitingRoom;
 		held = { call, role, users: 0 };
 		calls.set(socket, held);
 		call.onStop = () => forget(socket, call);
@@ -44,14 +48,15 @@ export function holdCall(
 	return held.call;
 }
 
-/** A screen is done with `call`. */
-export function letGoOfCall(call: VoiceCall): void {
+/** A screen is done with `call`; whether no other screen has it now. */
+export function letGoOfCall(call: VoiceCall): boolean {
 	const found = [...calls].find(([, held]) => held.call === call);
-	if (!found) return;
+	if (!found) return true;
 	const [socket, held] = found;
-	if (--held.users > 0) return;
+	if (--held.users > 0) return false;
 	call.pause();
 	held.timer = setTimeout(() => end(socket, held), LINGER_MS);
+	return true;
 }
 
 function end(socket: VoiceSocket, held: Held): void {
