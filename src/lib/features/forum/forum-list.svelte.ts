@@ -12,6 +12,8 @@ const SEARCH_WAIT_MS = 300;
 class ForumListState {
 	board = $state<ForumBoard>();
 	game = $state<string>();
+	/** Only what reports hid, for admins. */
+	hidden = $state(false);
 	search = $state('');
 	page = $state(1);
 	data = $state.raw<ForumList>();
@@ -28,6 +30,7 @@ class ForumListState {
 				board: this.board,
 				game: this.game,
 				search: this.search,
+				hidden: this.hidden,
 				page: this.page
 			});
 			// A slower answer to an earlier question never replaces a newer one.
@@ -42,8 +45,8 @@ class ForumListState {
 	}
 
 	/** Narrows the list, from its first page. */
-	narrow(to: { board?: ForumBoard } | { game?: string }): void {
-		if ('board' in to) this.board = to.board;
+	narrow(to: { board?: ForumBoard; hidden: boolean } | { game?: string }): void {
+		if ('hidden' in to) [this.board, this.hidden] = [to.board, to.hidden];
 		if ('game' in to) this.game = to.game;
 		this.page = 1;
 		void this.load();
@@ -65,6 +68,7 @@ class ForumListState {
 	/** Shows every post again, newest first: after writing one, so it is there. */
 	reset(): void {
 		this.board = this.game = undefined;
+		this.hidden = false;
 		this.search = '';
 		this.page = 1;
 	}

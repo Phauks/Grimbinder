@@ -17,7 +17,7 @@ import type { CharacterId, CharacterName, CharacterType } from '#lib/core/data/t
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
-import { nominatedEffectHolds } from '#lib/core/rules/day/nominations.ts';
+import { nominatedEffectHolds, type NominationPair } from '#lib/core/rules/day/nominations.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
 /** One rule source in a game: a Fabled or Loric in play, or a mode or special rule file. */
@@ -168,13 +168,16 @@ export interface NominationPrompt {
  * - The Djinn's Bargain (https://beardytas.com/garden-of-djinn/the-djinns-bargain/):
  *   `nominator-may-die`.
  * A rule source has no player of its own, so only these effects, about any nomination, apply.
+ * They act on the nominator, so the Storyteller's own nomination sets none off.
  */
 export function nominationPrompts(
 	game: Game,
-	nomination: { nominator: SeatId; nominee: SeatId },
+	{ nominator, nominee }: NominationPair,
 	sources: readonly RuleSource[],
 	characters: CharacterLookup
 ): NominationPrompt[] {
+	if (nominator === undefined) return [];
+	const nomination = { nominator, nominee };
 	return sources.flatMap((source): NominationPrompt[] => {
 		const rule = source.rules.onNominated;
 		if (!rule || !(ANY_NOMINATION as readonly string[]).includes(rule.effect)) return [];

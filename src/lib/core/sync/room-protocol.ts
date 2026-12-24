@@ -40,7 +40,8 @@ import type {
 	NominationOffer,
 	NominationVote,
 	NominationVoteView,
-	VoteCounting
+	VoteCounting,
+	VoteWorths
 } from './room-nomination-vote.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
 import type { LobbyHostMessage, LobbyPlayerMessage, LobbyView } from './room-lobby.ts';
@@ -225,13 +226,14 @@ export type ClientMessage =
 	| {
 			type: 'open-nomination-vote';
 			voteId: string;
-			nominator: SeatId;
+			nominator?: SeatId;
 			nominee: SeatId;
 			counting: VoteCounting;
 			order: SeatId[];
 			barred?: SeatId[];
 			needed?: number;
 			secret?: boolean;
+			worth?: VoteWorths;
 	  }
 	/** On from the accusation to the defence, when they are heard apart (nomination-talk.ts). */
 	| { type: 'nomination-defence'; voteId: string }

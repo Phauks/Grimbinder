@@ -11,10 +11,12 @@ import {
 	POSTS_A_DAY,
 	POSTS_A_PAGE,
 	REPLIES_A_DAY,
+	REPORTS_TO_HIDE,
 	FORUM_RULES_AT,
 	type ForumBoard,
 	type ForumList,
 	type ForumListRequest,
+	type ForumPlace,
 	type ForumPost,
 	type ForumPostRequest,
 	type ForumReply,
@@ -61,6 +63,13 @@ const TABLES = `
 	CREATE INDEX IF NOT EXISTS reply_account ON reply (account, at);
 	-- Which version of the rules each account accepted, by its time.
 	CREATE TABLE IF NOT EXISTS accepted (account TEXT PRIMARY KEY, rules INTEGER NOT NULL);
+	-- Who reported what since an admin last looked at it; an empty reply is the post itself.
+	CREATE TABLE IF NOT EXISTS flagged (
+		post INTEGER NOT NULL,
+		reply TEXT NOT NULL,
+		account TEXT NOT NULL,
+		PRIMARY KEY (post, reply, account)
+	);
 `;
 
 /** Someone writing: their account, how they are shown, and whether their addresses are links. */
@@ -74,10 +83,12 @@ export interface ForumReader {
 	account: string;
 	/** The accounts they blocked, and those that blocked them: neither sees the other. */
 	blocked: string[];
+	/** Sees what reports hid, whoever wrote it. */
+	admin: boolean;
 }
 
 /** Why something wasn't written. */
-export type ForumRefusal = 'gone' | 'closed' | 'full' | 'limit' | 'rules';
+export type ForumRefusal = 'gone' | 'hidden' | 'closed' | 'full' | 'limit' | 'rules';
 
 /** What an account wrote, for its own copy of its data (account/export.ts). */
 export interface ForumWritten {
@@ -103,6 +114,11 @@ interface WordsRow extends Row {
 	links: number;
 	at: number;
 	edited_at: number | null;
+	/**
+	 * `hidden` once `REPORTS_TO_HIDE` people reported it, `kept` once an admin put it back, which
+	 * more reports of the same words don't undo.
+	 */
+	review: 'hidden' | 'kept' | null;
 }
 
 interface PostRow extends WordsRow {
@@ -124,7 +140,7 @@ interface ReplyRow extends WordsRow {
 }
 
 const COUNT_REPLIES =
-	'(SELECT COUNT(*) FROM reply WHERE reply.post = post.n AND reply.account IS NOT NULL)';
+	"(SELECT COUNT(*) FROM reply WHERE reply.post = post.n AND reply.account IS NOT NULL AND reply.review IS NOT 'hidden')";
 
 const writerOf = (row: WordsRow): ForumWriter | undefined =>
 	row.username === null ? undefined : { username: row.username, icon: row.icon };
@@ -142,22 +158,32 @@ function toPost(row: PostRow): ForumPost {
 		replies: row.replies,
 		pinned: row.pinned === 1,
 		closed: row.closed === 1,
-		settled: row.settled !== null
+		settled: row.settled !== null,
+		...(row.review === 'hidden' && { hidden: true })
 	};
 }
 
+/** Whether `reader` may see someone's words: not one side of a block, and not what is hidden. */
+function shows(row: WordsRow, reader: ForumReader): boolean {
+	if (row.review === 'hidden') return reader.admin || row.account === reader.account;
+	return !reader.blocked.includes(row.account ?? '');
+}
+
 function toWords(row: WordsRow, reader: ForumReader): ForumWords {
-	const writer = writerOf(row);
-	const hidden = !writer || reader.blocked.includes(row.account ?? '');
+	const writer = shows(row, reader) ? writerOf(row) : undefined;
 	return {
-		...(!hidden && { writer }),
-		text: hidden ? '' : row.text,
+		...(writer && { writer }),
+		text: writer ? row.text : '',
 		at: row.at,
-		...(row.edited_at !== null && !hidden && { editedAt: row.edited_at }),
+		...(row.edited_at !== null && writer && { editedAt: row.edited_at }),
 		links: row.links === 1,
-		mine: row.account === reader.account
+		mine: row.account === reader.account,
+		...(row.review === 'hidden' && { hidden: true })
 	};
 }
+
+/** Hidden words stay hidden once edited; ones an admin put back can be reported again. */
+const REVIEW_OF_NEW_WORDS = "CASE review WHEN 'kept' THEN NULL ELSE review END";
 
 /** `%` and `_` in what someone looks for mean themselves. */
 const like = (words: string) => `%${words.replace(/[\\%_]/g, '\\$&')}%`;
@@ -169,18 +195,29 @@ export class Forum extends DurableObject {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
 		this.sql.exec(TABLES);
+		for (const table of ['post', 'reply']) {
+			const columns = this.sql.exec<{ name: string }>(`PRAGMA table_info(${table})`).toArray();
+			if (columns.some(({ name }) => name === 'review')) continue;
+			this.sql.exec(`ALTER TABLE ${table} ADD COLUMN review TEXT`);
+		}
 	}
 
 	async list(asked: ForumListRequest, reader: ForumReader): Promise<ForumList> {
 		const words = asked.search?.split(/\s+/).map(like) ?? [];
+		const onlyHidden = reader.admin && asked.hidden;
 		const where = [
-			'(account IS NULL OR account NOT IN (SELECT value FROM json_each(?)))',
+			// Hidden words reach every admin, whoever they blocked.
+			onlyHidden
+				? `(review = 'hidden' OR EXISTS
+					(SELECT 1 FROM reply WHERE reply.post = post.n AND reply.review = 'hidden'))`
+				: `(account IS NULL OR account NOT IN (SELECT value FROM json_each(?)))
+					AND (review IS NOT 'hidden' OR account = ? OR ?)`,
 			...(asked.board ? ['board = ?'] : []),
 			...(asked.game ? ['game = ?'] : []),
 			...words.map(() => `(title LIKE ? ESCAPE '\\' OR text LIKE ? ESCAPE '\\')`)
 		].join(' AND ');
 		const values = [
-			JSON.stringify(reader.blocked),
+			...(onlyHidden ? [] : [JSON.stringify(reader.blocked), reader.account, reader.admin ? 1 : 0]),
 			...(asked.board ? [asked.board] : []),
 			...(asked.game ? [asked.game] : []),
 			...words.flatMap((word) => [word, word])
@@ -206,7 +243,7 @@ export class Forum extends DurableObject {
 	/** A post with its replies; undefined when it is gone, or by someone kept apart from the reader. */
 	async thread(n: number, reader: ForumReader): Promise<ForumThread | undefined> {
 		const row = this.post(n);
-		if (!row || (row.account !== null && reader.blocked.includes(row.account))) return undefined;
+		if (!row || !(shows(row, reader) || (reader.admin && this.hides(n)))) return undefined;
 		const replies = this.sql
 			.exec<ReplyRow>('SELECT * FROM reply WHERE post = ? ORDER BY at, rowid', n)
 			.toArray()
@@ -266,6 +303,7 @@ export class Forum extends DurableObject {
 	): Promise<ForumRefusal | undefined> {
 		const row = this.post(n);
 		if (!row || blocked.includes(row.account ?? '')) return 'gone';
+		if (row.review === 'hidden') return 'hidden';
 		if (row.closed === 1) return 'closed';
 		if (!this.hasAccepted(by.account)) return 'rules';
 		const { count } = this.sql
@@ -297,7 +335,8 @@ export class Forum extends DurableObject {
 	async editPost(by: Writing, n: number, post: ForumPostRequest, now: number): Promise<boolean> {
 		return (
 			this.sql.exec(
-				`UPDATE post SET board = ?, game = ?, title = ?, text = ?, links = ?, edited_at = ?
+				`UPDATE post SET board = ?, game = ?, title = ?, text = ?, links = ?, edited_at = ?,
+					review = ${REVIEW_OF_NEW_WORDS}
 					WHERE n = ? AND account = ?`,
 				post.board,
 				post.game ?? null,
@@ -314,7 +353,7 @@ export class Forum extends DurableObject {
 	async editReply(by: Writing, n: number, id: string, text: string, now: number): Promise<boolean> {
 		return (
 			this.sql.exec(
-				`UPDATE reply SET text = ?, links = ?, edited_at = ?
+				`UPDATE reply SET text = ?, links = ?, edited_at = ?, review = ${REVIEW_OF_NEW_WORDS}
 					WHERE post = ? AND id = ? AND account = ?`,
 				text,
 				by.links ? 1 : 0,
@@ -331,7 +370,7 @@ export class Forum extends DurableObject {
 	 * wrote under it stays, and with nothing under it nothing of it is left.
 	 */
 	async remove(n: number, reply: string | undefined, by?: string): Promise<boolean> {
-		const row = reply === undefined ? this.post(n) : this.replyRow(n, reply);
+		const row = this.rowOf({ n, reply });
 		if (!row || row.account === null || (by !== undefined && row.account !== by)) return false;
 		if (reply === undefined) this.clearPost(n);
 		else this.clearReply(n, reply);
@@ -364,7 +403,68 @@ export class Forum extends DurableObject {
 
 	/** Whose words a post or reply are, for the server alone: whom to block. */
 	async accountOf(n: number, reply?: string): Promise<string | undefined> {
-		return (reply === undefined ? this.post(n) : this.replyRow(n, reply))?.account ?? undefined;
+		return this.rowOf({ n, reply })?.account ?? undefined;
+	}
+
+	/** The words of a post or reply `reader` sees, for a report of it. */
+	async wordsSeenBy(place: ForumPlace, reader: ForumReader): Promise<string | undefined> {
+		const post = this.post(place.n);
+		const row = this.rowOf(place);
+		if (!post || !row || row.account === null) return undefined;
+		if (!shows(post, reader) || !shows(row, reader)) return undefined;
+		return place.reply === undefined ? `${post.title}\n\n${post.text}` : row.text;
+	}
+
+	/** The post a report is about, and who wrote the words it names. */
+	async reported(place: ForumPlace): Promise<{ title: string; account?: string } | undefined> {
+		const post = this.post(place.n);
+		const account = this.rowOf(place)?.account;
+		return post && { title: post.title, ...(account && { account }) };
+	}
+
+	/**
+	 * Someone reported a post or reply. The one that makes it `REPORTS_TO_HIDE` people hides it;
+	 * then the account whose words they are, to tell.
+	 */
+	async flag(place: ForumPlace, by: string): Promise<string | undefined> {
+		const row = this.rowOf(place);
+		if (!row?.account || row.account === by || row.review !== null) return undefined;
+		const at = [place.n, place.reply ?? ''] as const;
+		this.sql.exec(
+			'INSERT OR IGNORE INTO flagged (post, reply, account) VALUES (?, ?, ?)',
+			...at,
+			by
+		);
+		const { count } = this.sql
+			.exec<{ count: number }>(
+				'SELECT COUNT(*) AS count FROM flagged WHERE post = ? AND reply = ?',
+				...at
+			)
+			.one();
+		if (count < REPORTS_TO_HIDE) return undefined;
+		this.review(place, 'hidden');
+		return row.account;
+	}
+
+	/**
+	 * An admin found nothing wrong: it shows again, and more reports of the same words don't hide
+	 * it. The account to tell when it was hidden; `onlyHidden` leaves anything else as it is.
+	 */
+	async keep(place: ForumPlace, onlyHidden = false): Promise<string | undefined> {
+		const row = this.rowOf(place);
+		if (!row?.account || (onlyHidden && row.review !== 'hidden')) return undefined;
+		this.review(place, 'kept');
+		return row.review === 'hidden' ? row.account : undefined;
+	}
+
+	/** How many posts and replies wait for an admin, hidden. */
+	async waiting(): Promise<number> {
+		return this.sql
+			.exec<{ n: number }>(
+				`SELECT (SELECT COUNT(*) FROM post WHERE review = 'hidden')
+					+ (SELECT COUNT(*) FROM reply WHERE review = 'hidden') AS n`
+			)
+			.one().n;
 	}
 
 	/** Everything an account wrote. */
@@ -399,12 +499,39 @@ export class Forum extends DurableObject {
 			this.tidy(n);
 		}
 		this.sql.exec('DELETE FROM accepted WHERE account = ?', account);
+		this.sql.exec('DELETE FROM flagged WHERE account = ?', account);
 	}
 
 	/** Every night: posts nobody wrote in since `before` go, with their replies. */
 	async dropBefore(before: number): Promise<void> {
 		this.sql.exec('DELETE FROM reply WHERE post IN (SELECT n FROM post WHERE last_at < ?)', before);
 		this.sql.exec('DELETE FROM post WHERE last_at < ?', before);
+		this.sql.exec('DELETE FROM flagged WHERE post NOT IN (SELECT n FROM post)');
+	}
+
+	private rowOf({ n, reply }: ForumPlace): PostRow | ReplyRow | undefined {
+		return reply === undefined ? this.post(n) : this.replyRow(n, reply);
+	}
+
+	/** Whether a post, or a reply in it, is hidden. */
+	private hides(n: number): boolean {
+		return (
+			this.sql
+				.exec(
+					`SELECT 1 FROM post WHERE n = ? AND review = 'hidden'
+						UNION ALL SELECT 1 FROM reply WHERE post = ? AND review = 'hidden'`,
+					n,
+					n
+				)
+				.toArray().length > 0
+		);
+	}
+
+	/** Settles how a post or reply stands; the reports counted so far are spent. */
+	private review({ n, reply }: ForumPlace, state: 'hidden' | 'kept' | null): void {
+		if (reply === undefined) this.sql.exec('UPDATE post SET review = ? WHERE n = ?', state, n);
+		else this.sql.exec('UPDATE reply SET review = ? WHERE post = ? AND id = ?', state, n, reply);
+		this.sql.exec('DELETE FROM flagged WHERE post = ? AND reply = ?', n, reply ?? '');
 	}
 
 	private post(n: number): PostRow | undefined {
@@ -443,6 +570,7 @@ export class Forum extends DurableObject {
 				text = '', edited_at = NULL, settled = NULL WHERE n = ?`,
 			n
 		);
+		this.review({ n }, null);
 	}
 
 	private clearReply(n: number, id: string): void {
@@ -452,6 +580,7 @@ export class Forum extends DurableObject {
 			n,
 			id
 		);
+		this.review({ n, reply: id }, null);
 		this.sql.exec('UPDATE post SET settled = NULL WHERE n = ? AND settled = ?', n, id);
 	}
 
