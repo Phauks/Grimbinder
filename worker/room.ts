@@ -137,6 +137,7 @@ import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
 import { actOnRoom, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
+import { DeviceSockets } from './device-sockets.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
@@ -171,6 +172,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** What this file's split-off modules act on. */
 	private readonly parts = { ctx: this.ctx, env: this.env };
 	private readonly messageLimit = new MessageLimit();
+	private readonly sockets = new DeviceSockets(this.ctx);
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -304,6 +306,10 @@ export class Room extends DurableObject<RoomEnv> {
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		if (!this.messageLimit.allows(ws, Date.now()))
 			return closeSocket(ws, 4429, 'Too many messages');
+		return this.sockets.take(ws, () => this.receive(ws, raw));
+	}
+
+	private async receive(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
 		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_SCRIPT_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;
