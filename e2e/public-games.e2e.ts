@@ -236,20 +236,20 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Show your links to everyone' })).toContainText('18');
 	await expect(rules.filter({ hasText: 'Show your flags to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
-	await expect(answer).toHaveText('Not said yet');
+	await expect(answer).toHaveText('Not confirmed yet');
 	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
-	await expect(answer).toContainText('You said so on');
+	await expect(answer).toContainText('Confirmed on');
 
 	await page.goto('/account');
-	await expect(answer).toContainText('You said so on');
-	await page.getByRole('button', { name: 'Take back your answer?' }).tap();
+	await expect(answer).toContainText('Confirmed on');
+	await page.getByRole('button', { name: 'Withdraw your answer?' }).tap();
 	await page
-		.getByRole('alertdialog', { name: 'Take back your answer?' })
+		.getByRole('alertdialog', { name: 'Withdraw your answer?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(answer).toHaveText('Not said yet');
+	await expect(answer).toHaveText('Not confirmed yet');
 	await page.reload();
-	await expect(answer).toHaveText('Not said yet');
+	await expect(answer).toHaveText('Not confirmed yet');
 	await page.context().close();
 });
 

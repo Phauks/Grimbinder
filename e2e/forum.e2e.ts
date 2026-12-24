@@ -62,9 +62,7 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 	// Its own page, where a new account's address is only words.
 	await expect(page).toHaveURL(/\/forum\/\d+$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-	await expect(page.getByRole('navigation', { name: 'Where this page is' })).toContainText(
-		'Rulings'
-	);
+	await expect(page.getByRole('navigation', { name: 'Breadcrumbs' })).toContainText('Rulings');
 	await expect(page.getByRole('link', { name: 'https://example.com/tie' })).toHaveCount(0);
 
 	await page.getByRole('textbox', { name: 'Your reply' }).fill('Nobody.');
