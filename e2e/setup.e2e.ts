@@ -1396,7 +1396,7 @@ test('the Bluffs step fills the Demon’s set from the good characters not in pl
 	// A fourth is refused; one of the three can come out, from its place or the list.
 	await choice(page, 'Monk').tap();
 	await expect(choice(page, 'Monk')).toHaveAttribute('aria-pressed', 'false');
-	await demon.getByRole('button', { name: 'Take out Soldier' }).tap();
+	await demon.getByRole('button', { name: 'Remove Soldier' }).tap();
 	await expect(choice(page, 'Soldier')).toHaveAttribute('aria-pressed', 'false');
 	await choice(page, 'Soldier').tap();
 	await noSidewaysScroll(page);
