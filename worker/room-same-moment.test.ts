@@ -23,7 +23,14 @@ describe('messages arriving at the same moment', () => {
 		const { code, host } = await openRoom(await adult('listed-host@example.com'));
 		host.send({
 			type: 'listing',
-			listing: { name: 'Game', description: '', tags: [], language: 'en', talk: 'voice' }
+			listing: {
+				name: 'Game',
+				description: '',
+				tags: [],
+				players: 'everyone',
+				language: 'en',
+				talk: 'voice'
+			}
 		});
 		await host.until(() => host.last('listing')?.listing, 'the listing');
 		const people = await Promise.all(

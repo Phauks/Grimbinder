@@ -479,9 +479,11 @@
 									? t('room.suspendedPublic')
 									: player?.refusedReason === 'rules'
 										? t('room.rulesToAccept')
-										: status === 'closed'
-											? t('room.closedByStoryteller')
-											: t('room.closedOrWrong')}
+										: player?.refusedReason === 'spectators'
+											? t('room.noSpectators')
+											: status === 'closed'
+												? t('room.closedByStoryteller')
+												: t('room.closedOrWrong')}
 		</p>
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the
