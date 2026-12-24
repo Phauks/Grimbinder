@@ -504,7 +504,7 @@ describe('an item in several languages', () => {
 		const said = async () =>
 			((await (await new Device().get(itemPath(id))).json()) as WorkshopPage).item.languages;
 		expect(await said()).toBeUndefined();
-		await author.post(itemPath(id, 'release'), { version: 2 });
+		await author.post(itemPath(id, 'release'), { version: V(2) });
 		expect((await said())?.others.es).toEqual({ name: 'Mi guion' });
 	});
 
