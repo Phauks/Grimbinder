@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import dryCounty from '../src/lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
+import { playElectionShared } from './table-rooms.ts';
 
 /**
  * A game of elections someone made (Trevor, 2026-12-22: "Election games first" of every game in
@@ -53,7 +54,7 @@ test('a game of elections added to the Library is picked in New game and played'
 }) => {
 	await addToLibrary(page);
 	await pickInNewGame(page);
-	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
+	await playElectionShared(page);
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page.getByTestId('election-quests')).toBeVisible();
@@ -88,14 +89,13 @@ test('phones with no copy of the file play it in a room', async ({ page, browser
 	test.slow();
 	await addToLibrary(page);
 	await pickInNewGame(page);
-	await page.getByTestId('election-play-on').getByText("Each player's own device").tap();
-	await expect(page.getByTestId('election-code')).toHaveText(/^\d{3} \d{3}$/);
-	const code = (await page.getByTestId('election-code').textContent())!.replace(/\s/g, '');
+	await expect(page.getByTestId('room-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('room-code').textContent())!.replace(/\s/g, '');
 	await joinAs(page, 'Ana');
 	const phones = [page];
 	for (const name of PLAYERS.slice(1)) phones.push(await phoneJoins(browser, testInfo, code, name));
 	for (const name of PLAYERS) await expect(page.getByTestId('election-lobby')).toContainText(name);
-	await page.getByRole('button', { name: 'Create game' }).tap();
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 
 	for (const phone of phones) {
 		await expect(phone.getByTestId('election-quests')).toBeVisible();

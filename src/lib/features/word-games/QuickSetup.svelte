@@ -50,7 +50,7 @@
 <WordGameSetup
 	bind:players
 	game={rules.id}
-	seats={room?.seats}
+	atTable={!!room}
 	problem={room?.problem ?? problem}
 	onstart={start}
 >

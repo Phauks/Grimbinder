@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
 import { openChat } from './storyteller-chat.ts';
-import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
+import { hostRoom, lookAtCards, phoneJoins, toCall, toTable } from './table-rooms.ts';
 
 /**
  * Imposter, the secret word game (Trevor, 2026-12-17: "Let's start with easy games like the
@@ -175,11 +175,12 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 		phones.push(await phoneJoins(browser, testInfo, 'imposter', code, name));
 	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"). CI has no
 	// call service, so the microphone and camera stay off.
-	const calls = page.getByTestId('call-switch');
+	const calls = await toCall(page);
 	await calls.getByText('Voice', { exact: true }).tap();
 	await calls.getByText('Video', { exact: true }).tap();
 	await calls.getByText('Chat', { exact: true }).tap();
-	await expect(phones[1].getByTestId('call-own-face')).toBeVisible();
+	await expect(phones[1].getByTestId('call-mic')).toBeVisible();
+	await toTable(page);
 	await page.getByText('Word grid', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	// Everyone has their microphone and camera in reach while the game is played.

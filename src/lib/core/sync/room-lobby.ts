@@ -202,8 +202,8 @@ export function withoutLobbyMember(room: RoomState): RoomState {
 	});
 }
 
-/** The people in an open lobby: named, and with their phone connected now. */
-function lobbyPeople(room: RoomState, present?: ReadonlySet<string>): LobbyPerson[] {
+/** The people in a lobby, the Room's or a party game's: named, and with their phone here now. */
+export function lobbyPeople(room: RoomState, present?: ReadonlySet<string>): LobbyPerson[] {
 	const numbered = numberedNames(room, present);
 	return room.members.flatMap(({ memberId: id, name, avatar, picture }) =>
 		name && (!present || present.has(id))

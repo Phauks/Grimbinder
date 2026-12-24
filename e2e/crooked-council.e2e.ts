@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
+import { playElectionShared, toCall, toTable } from './table-rooms.ts';
 import { expectSeatsApart } from './seats-apart.ts';
 
 /**
@@ -37,7 +38,7 @@ test('New game picks Crooked Council, then a council is elected and enacts a car
 	await page.getByTestId('table-game-create').tap();
 	await expect(page).toHaveURL(/\/crooked-council$/);
 	// Each player's own device is the first choice; this table passes one round.
-	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
+	await playElectionShared(page);
 
 	const create = page.getByRole('button', { name: 'Create game' });
 	await expect(create).toBeDisabled();
@@ -120,9 +121,8 @@ test('each player plays on their own phone: the room deals and runs a council', 
 }, testInfo) => {
 	test.slow();
 	await page.goto('/crooked-council');
-	await page.getByTestId('election-play-on').getByText("Each player's own device").tap();
-	await expect(page.getByTestId('election-code')).toHaveText(/^\d{3} \d{3}$/);
-	const code = (await page.getByTestId('election-code').textContent())!.replace(/\s/g, '');
+	await expect(page.getByTestId('room-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('room-code').textContent())!.replace(/\s/g, '');
 	await joinAs(page, 'Ana');
 	const phones = [page];
 	for (const name of PLAYERS.slice(1)) phones.push(await phoneJoins(browser, testInfo, code, name));
@@ -132,34 +132,18 @@ test('each player plays on their own phone: the room deals and runs a council', 
 	// the room holds its switches, and everyone in the room is in it. CI has no call service, so
 	// the microphone and camera stay off.
 	const other = phones[1]!;
-	await expect(other.getByTestId('table-call')).toHaveCount(0);
-	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
-	await page.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
-	await expect(other.getByTestId('table-call').getByTestId('call-own-face')).toBeVisible();
-	await expect(other.getByTestId('table-call').getByTestId('call-mic')).toBeVisible();
-	await expect(other.getByTestId('call-switch')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Create game' }).tap();
+	const phoneBar = testInfo.project.name === 'phone' ? 1 : 0;
+	await expect(other.getByTestId('call-mic')).toHaveCount(0);
+	const everyones = await toCall(page);
+	await everyones.getByText('Voice', { exact: true }).tap();
+	await everyones.getByText('Video', { exact: true }).tap();
+	await expect(other.getByTestId('call-mic')).toBeVisible();
+	await toTable(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 
 	// The call goes on in the game: your microphone and camera are one place, the bottom bar on a
 	// phone and the top bar beside the pane, and the opener's switches in the pane's Call view.
-	const phoneBar = testInfo.project.name === 'phone' ? 1 : 0;
 	// The people in the room are beside the game, with nothing for the game to pass.
-	/** Back to the table: a phone's own tab, or the pane's Turn beside a wide one. */
-	const toTable = (device: Page) =>
-		device
-			.getByRole('tab', { name: /^(Table|Turn)$/ })
-			.first()
-			.tap();
-	/** The pane's Call view, under Players in a phone's bar. */
-	const toCall = async (device: Page) => {
-		if (phoneBar)
-			await device
-				.getByRole('tab', { name: /^Players/ })
-				.first()
-				.tap();
-		await device.getByRole('tab', { name: /^Call/ }).tap();
-		return device.getByTestId('call-view');
-	};
 	for (const device of [page, other]) {
 		await device
 			.getByRole('tab', { name: /^Players/ })
@@ -226,4 +210,38 @@ test('each player plays on their own phone: the room deals and runs a council', 
 	// Every phone's tracks show the card enacted.
 	for (const phone of phones)
 		await expect(phone.getByTestId('election-tracks').locator('[data-filled]')).toHaveCount(1);
+});
+
+// Trevor (2026-12-24): "Allow creating a game room, even with only one player. For example, I
+// wanted to open crooked council, but it wouldn't let me open the room without enough players".
+test('the room is open with one player in it, and only Start waits for more', async ({
+	page,
+	browser
+}, testInfo) => {
+	await page.goto('/crooked-council');
+	const table = page.getByTestId('election-lobby');
+	await expect(table.getByTestId('room-code')).toHaveText(/^\d{3} \d{3}$/);
+	// Your name is clear of the foot that holds Start, on a phone too.
+	const join = await page.getByRole('button', { name: 'Join', exact: true }).boundingBox();
+	const foot = await table.getByTestId('word-game-problem').boundingBox();
+	expect(join!.y + join!.height).toBeLessThanOrEqual(foot!.y);
+	await joinAs(page, 'Ana');
+	await expect(table.getByTestId('table-seat-0')).toContainText('Ana');
+	await expect(table.getByTestId('election-lobby-status')).toHaveText('1 person');
+	await expect(table.getByText('Crooked Council needs 5 to 10 players.')).toBeInViewport();
+	await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+
+	// Share is one press on the code to scan, and others sit down as they join.
+	await table.getByTestId('room-qr').tap();
+	const share = page.getByRole('dialog', { name: 'Share' });
+	await expect(share.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await share.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.keyboard.press('Escape');
+	const bea = await phoneJoins(browser, testInfo, code, 'Bea');
+	for (const device of [page, bea]) {
+		await expect(device.getByTestId('election-lobby-status')).toHaveText('2 people');
+		await expect(device.getByTestId('table-seat-1')).toContainText('Bea');
+	}
+	await expect(bea.getByText('Waiting for the game to start.')).toBeVisible();
+	await expect(bea.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
 });
