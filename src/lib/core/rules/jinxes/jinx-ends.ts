@@ -67,6 +67,7 @@ function executedAmong(
 		if (!end.nominatedBySelf) return executed.map((seatId) => ({ seatId, day }));
 		return log.entries.flatMap((entry) =>
 			entry.kind === 'nomination' &&
+			entry.nominator !== undefined &&
 			nominators.includes(entry.nominator) &&
 			executed.includes(entry.nominee)
 				? [{ seatId: entry.nominee, day, nominator: entry.nominator }]

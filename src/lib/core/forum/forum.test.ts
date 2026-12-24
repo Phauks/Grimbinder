@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+	FORUM_CHAT,
+	forumLine,
 	inReadingOrder,
 	MAX_POST_TEXT,
 	parsePostPath,
 	postPath,
 	readListRequest,
-	readPost
+	readPost,
+	reportedPost
 } from './forum.ts';
 
 describe('a post as sent', () => {
@@ -41,6 +44,15 @@ it('reads back the paths it writes, and no others', () => {
 	expect(parsePostPath(postPath(58, 'settle'))).toEqual({ n: 58, action: 'settle' });
 	expect(parsePostPath('/api/forum/posts/58/destroy')).toBeUndefined();
 	expect(parsePostPath('/api/forum/posts/0')).toBeUndefined();
+});
+
+it('names a post or a reply in a report, and reads nothing else for one', () => {
+	const reply = crypto.randomUUID();
+	for (const place of [{ n: 58 }, { n: 58, reply }]) {
+		expect(reportedPost(FORUM_CHAT, forumLine(place))).toEqual(place);
+	}
+	expect(reportedPost(FORUM_CHAT, '58/nonsense')).toBeUndefined();
+	expect(reportedPost('g-ABCD2345', '58')).toBeUndefined();
 });
 
 it('puts each reply before those under it', () => {

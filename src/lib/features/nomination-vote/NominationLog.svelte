@@ -34,7 +34,7 @@
 		{@const { entryId, nominator, nominee, votes, result } = nomination}
 		<li data-result={result} data-entry={entryId}>
 			<NominationRow
-				by={seatName(game, nominator)}
+				by={nominator && seatName(game, nominator)}
 				votes={votes && {
 					...votes,
 					voters: votes.voters.map((id) => ({

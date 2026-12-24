@@ -30,6 +30,13 @@ describe('the log of a day’s nominations', () => {
 		]);
 	});
 
+	it('leaves out who nominated when the Storyteller did', () => {
+		const s = scenario(CAST).do((g) => ({ type: 'Nominate', nominee: g.seat('imp') }));
+		const [entry] = nominationLog(s.game.today);
+		expect(entry.nominee).toBe(s.seat('imp'));
+		expect(entry).not.toHaveProperty('nominator');
+	});
+
 	it('follows the block: too few, on it, passed by more, and tied', () => {
 		// https://wiki.bloodontheclocktower.com/Rules_Explanation: a later nominee needs more votes
 		// than the one on the block; a tie leaves nobody there.

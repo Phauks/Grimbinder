@@ -263,6 +263,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/build-character' }
 			},
 			{
+				id: 'character-icon',
+				icon: 'appearance',
+				title: 'showcase.characterIcon',
+				line: 'showcase.characterIconLine',
+				target: { page: '/build-character' },
+				spot: '[data-testid="character-icon"]'
+			},
+			{
 				id: 'build-mode',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
@@ -286,6 +294,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.dealDesignerLine',
 				target: { page: '/build-mode' },
 				spot: '[data-testid="designer-nav"] [data-section="game.setup"]'
+			},
+			{
+				// Lives, money and other numbers a game keeps for each player (M177).
+				id: 'player-stats',
+				icon: 'favourite',
+				title: 'showcase.playerStats',
+				line: 'showcase.playerStatsLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="game.playerStats"]'
 			},
 			{
 				// A game of elections, changed on its own board in the Game designer.

@@ -6,5 +6,6 @@ it.skipIf(FORUM_OPEN)('answers only admins until it opens', async () => {
 	const ann = await signedIn('ann@example.com', 'ann');
 	expect((await ann.post(FORUM_LIST_API, { page: 1 })).status).toBe(404);
 	const admin = await signedIn(ADMIN_EMAIL, 'boss');
+	await admin.put('/api/account/adult', { adult: true });
 	expect((await admin.post(FORUM_LIST_API, { page: 1 })).status).toBe(200);
 });

@@ -93,6 +93,23 @@ describe('the game so far as the town saw it', () => {
 		const open = of(scenario(CAST).newDay().nominate('chef', 'saint')).stages.at(-1);
 		expect(open).toMatchObject({ nominations: [{ by: 0, of: 3 }] });
 	});
+
+	// https://wiki.bloodontheclocktower.com/Bureaucrat: the three votes are counted "out loud".
+	it('counts a hand for what the table heard it was worth', () => {
+		const s = scenario(['bureaucrat', ...CAST])
+			.newDay()
+			.reminder('empath', 'bureaucrat', '3 Votes');
+		const day = of(vote(s, 'chef', 'saint', ['chef', 'empath'])).stages.at(-1);
+		expect(day).toMatchObject({ nominations: [{ votes: { hands: [1, 2], count: 4 } }] });
+	});
+
+	// https://wiki.bloodontheclocktower.com/Bishop: "Only the Storyteller can nominate."
+	it('names nobody for the Storyteller’s own nomination', () => {
+		const s = scenario(['bishop', ...CAST]).newDay();
+		const day = of(s.do((g) => ({ type: 'Nominate', nominee: g.seat('saint') }))).stages.at(-1);
+		expect(day).toMatchObject({ nominations: [{ of: 4 }] });
+		expect(JSON.stringify(day)).not.toContain('"by"');
+	});
 });
 
 describe('what the town is never told', () => {

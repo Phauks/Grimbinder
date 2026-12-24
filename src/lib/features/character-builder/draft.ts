@@ -4,6 +4,8 @@
  */
 import type { Character, CharacterType } from '#lib/core/data/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { parseImageColour } from '#lib/core/data/image-colour.ts';
+import { Issues } from '#lib/core/data/validate.ts';
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { emptyCharacterFields, type CharacterFields } from '#lib/core/rules/character-builder.ts';
 import { isGivenName, randomCharacterName } from '#lib/core/rules/new-character-name.ts';
@@ -74,6 +76,13 @@ export function parseCharacterDraft(raw: unknown): CharacterDraft {
 		firstNightReminder: text(f.firstNightReminder),
 		otherNightReminder: text(f.otherNightReminder)
 	};
+	const otherImages = texts(f.otherImages);
+	if (otherImages.length) fields.otherImages = otherImages;
+	const imageColour =
+		f.imageColour === undefined
+			? undefined
+			: parseImageColour(f.imageColour, 'imageColour', new Issues());
+	if (imageColour) fields.imageColour = imageColour;
 	const firstNight = position(f.firstNight);
 	if (firstNight !== undefined) fields.firstNight = firstNight;
 	const otherNight = position(f.otherNight);

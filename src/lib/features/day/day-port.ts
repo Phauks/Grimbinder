@@ -53,7 +53,11 @@ export function describeEntry(
 	switch (entry.kind) {
 		case 'nomination': {
 			const votes = votesText(game, entry.entryId);
-			const names = { nominator: seatName(entry.nominator), nominee: seatName(entry.nominee) };
+			const names = {
+				nominator:
+					entry.nominator === undefined ? t('nomination-vote.log.host') : seatName(entry.nominator),
+				nominee: seatName(entry.nominee)
+			};
 			return votes === undefined
 				? t('day.logNomination', names)
 				: t('day.logNominationVoted', { ...names, votes });

@@ -45,7 +45,7 @@
 	import OfflineGame from './OfflineGame.svelte';
 	import { markOfflineScript, offlineScript } from './offline-script.svelte.ts';
 	import { startingTown } from '#lib/core/town/local-town.ts';
-	import { dealtSeats } from '#lib/features/modes/players-line.ts';
+	import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 	import { travellersInPlay } from './travellers-in-play.ts';
 	import {
 		keptLocalSeats,
