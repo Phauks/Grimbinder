@@ -1,9 +1,13 @@
-/** What deploying the shared data Worker rests on (scripts/deploy-data-server.ts). */
+/** What deploying the Workers beside the app rests on (scripts/deploy-beside.ts). */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const DATA_CONFIG = 'wrangler.data.jsonc';
+/** The config of each. `needed`: the app asks it things, so the app waits until it is live. */
+export const BESIDE = [
+	{ config: 'wrangler.data.jsonc', needed: true },
+	{ config: 'wrangler.closed.jsonc', needed: false }
+] as const;
 
 /**
  * A mark of everything a deploy would send: the bundled code and the config. Wrangler's
@@ -21,11 +25,11 @@ export function bundleMark(folder: string, config: string): string {
 }
 
 /**
- * The environment for Wrangler to deploy the data Worker from the app's own Workers Build.
+ * The environment for Wrangler to deploy another Worker from the app's own Workers Build.
  * Cloudflare sets WRANGLER_CI_OVERRIDE_NAME to the Worker the build belongs to and Wrangler
- * obeys it over the config's name, which would put the data Worker's code on the app's Worker.
+ * obeys it over the config's name, which would put the other Worker's code on the app's.
  */
-export function dataEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+export function besideEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 	return Object.fromEntries(
 		Object.entries(env).filter(([name]) => !name.startsWith('WRANGLER_CI_'))
 	);
