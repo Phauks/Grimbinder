@@ -238,7 +238,7 @@ export function warningText(warning: EngineWarning): string | undefined {
 		case 'empty-day':
 			return undefined;
 		case 'not-on-script':
-			return 'That character is not on the script.';
+			return 'That character isn’t on the script.';
 		case 'already-in-play':
 			return 'That character is already on another seat.';
 		case 'kept-alignment':
@@ -270,7 +270,7 @@ export function warningText(warning: EngineWarning): string | undefined {
 		case 'dead-nominator':
 			return 'Dead players may not nominate.';
 		case 'not-in-play':
-			return 'That player is not in play yet.';
+			return 'That player isn’t in play yet.';
 		default:
 			return warning.message;
 	}

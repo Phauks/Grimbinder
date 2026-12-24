@@ -40,7 +40,9 @@ async function startAndDeal(page: Page): Promise<Saved['round']> {
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page
-			.getByRole('button', { name: seat === 3 ? 'Seen, on to the questions' : 'Seen, pass it on' })
+			.getByRole('button', {
+				name: seat === 3 ? 'I’ve seen it, start the questions' : 'I’ve seen it, pass it on'
+			})
 			.tap();
 	}
 	await expect(page.getByTestId('spyfall')).toHaveAttribute('data-phase', 'ask');

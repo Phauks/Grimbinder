@@ -337,7 +337,7 @@ async function start(
 	const book = friendBook(env, me);
 	const pair = ids.length === 1;
 	if (!pair && (await book.chats()).length >= MAX_CHATS) {
-		return { ok: false, status: 409, error: 'You are in too many chats. Leave one first.' };
+		return { ok: false, status: 409, error: 'You’re in too many chats. Leave one first.' };
 	}
 	const id = pair ? await pairChatId(me, ids[0]) : `s-${crypto.randomUUID()}`;
 	const since = pair ? 0 : now;
@@ -593,11 +593,11 @@ async function changeChannels(
 		const adding = action === 'add-channel';
 		const same = (other: Channel) => other.name.toLowerCase() === name.toLowerCase();
 		if (channels.some((other) => same(other) && (adding || other.id !== channel))) {
-			return { ok: false, status: 409, error: 'There is a channel with this name.' };
+			return { ok: false, status: 409, error: 'There’s already a channel with this name.' };
 		}
 		if (!adding) await chat.nameChannel(channel, name);
 		else if ((await chat.addChannel(name, MAX_CHANNELS)) === undefined) {
-			return { ok: false, status: 409, error: 'This chat has as many channels as it can.' };
+			return { ok: false, status: 409, error: 'This chat can’t have any more channels.' };
 		}
 	}
 	return {
@@ -652,7 +652,7 @@ async function comeOrGo(
 		} else await place.chat.leave(me);
 	} else if (join) {
 		if ((await book.chats()).length > MAX_CHATS) {
-			return { ok: false, status: 409, error: 'You are in too many chats. Leave one first.' };
+			return { ok: false, status: 409, error: 'You’re in too many chats. Leave one first.' };
 		}
 		await place.chat.join(me);
 	} else {

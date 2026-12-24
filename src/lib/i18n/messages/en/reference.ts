@@ -5,7 +5,7 @@ export const reference = {
 	'reference.pageTitle': `Character Analyzer · ${APP_NAME}`,
 	'reference.title': 'Character Analyzer',
 	'reference.aboutCharacter': 'About the {name}',
-	'reference.loadError': 'Could not load the character data: {error}',
+	'reference.loadError': 'Couldn’t load the character data: {error}',
 	'reference.loading': 'Loading characters…',
 	'reference.searchLabel': 'Search characters',
 	'reference.searchPlaceholder': 'Search name, ability or reminder',

@@ -13,7 +13,7 @@ import type { Env } from './routes.ts';
 
 /** Why an account with a paid subscription wasn't deleted. */
 export const SUBSCRIPTION_KEPT =
-	'Your subscription could not be cancelled, so your account is still here. Try again in a minute.';
+	'We couldn’t cancel your subscription, so we haven’t deleted your account. Try again in a minute.';
 
 /**
  * Deletes an account and everything stored for it, and frees its email and username: from

@@ -37,7 +37,7 @@ test('New game picks Crooked Council, then a council is elected and enacts a car
 	await page.getByTestId('table-game-create').tap();
 	await expect(page).toHaveURL(/\/crooked-council$/);
 	// Each player's own device is the first choice; this table passes one round.
-	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
+	await page.getByTestId('election-play-on').getByText('This device, passed around').tap();
 
 	const create = page.getByRole('button', { name: 'Create game' });
 	await expect(create).toBeDisabled();

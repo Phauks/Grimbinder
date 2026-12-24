@@ -181,7 +181,7 @@ test('starting the timer at night asks to start the day', async ({ page }) => {
 	await firstNight(page);
 
 	const board = page.locator('.toolbar-timer').getByTestId('day-timer');
-	await board.getByRole('button', { name: /open its controls$/ }).tap();
+	await board.getByRole('button', { name: /Open controls$/ }).tap();
 	await page
 		.getByRole('dialog', { name: 'Day timer' })
 		.getByRole('button', { name: 'Start timer' })

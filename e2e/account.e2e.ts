@@ -65,7 +65,7 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	// A new account accepts the Privacy policy before it is made (Trevor, 2026-10-18).
 	const create = page.getByRole('button', { name: 'Create account' });
 	await page
-		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.getByText('I’m 13 or over and accept the Terms and Privacy policy', { exact: true })
 		.tap();
 	await expect(create).toBeDisabled();
 	// And picks a username (Trevor, 2026-12-22), by the same rules as changing one.
@@ -82,7 +82,7 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	await choosing.fill(`${username}-1`);
 	await create.tap();
 	await expect(
-		page.getByRole('status').filter({ hasText: 'too close to your name' })
+		page.getByRole('status').filter({ hasText: 'too similar to your name' })
 	).toBeVisible();
 	await choosing.fill(NEW_PASSWORD);
 	await create.tap();
@@ -91,7 +91,7 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	await expect(field).toHaveAttribute('autocomplete', 'one-time-code');
 	await expect(page.getByRole('button', { name: /^New code in 0:\d\d$/ })).toBeDisabled();
 	await field.fill('000000');
-	await expect(page.getByRole('status').filter({ hasText: 'not right' })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'isn’t right' })).toBeVisible();
 	await page.getByRole('button', { name: 'Clear code' }).tap();
 	await field.fill(await previewCode(page));
 	await expect(page.getByTestId('account-email')).toHaveText(email);
@@ -548,7 +548,7 @@ test('the account id is a chain of words that stays when the username and email 
 	await page.getByLabel('Username', { exact: true }).fill(name.toUpperCase());
 	await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
 	await page
-		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.getByText('I’m 13 or over and accept the Terms and Privacy policy', { exact: true })
 		.tap();
 	await page.getByRole('button', { name: 'Create account' }).tap();
 	await expect(
@@ -669,7 +669,7 @@ test('the password picked at sign-up signs in from Welcome back', async ({ page 
 	await page.getByRole('button', { name: 'Sign in', exact: true }).tap();
 	const wrong = [(await response).status(), (await (await response).json()).error];
 	expect(wrong[0]).toBe(401);
-	await expect(page.getByRole('status').filter({ hasText: 'do not match' })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'don’t match' })).toBeVisible();
 	// Signing in with a password still never says whether an address has an account.
 	const unknown = await page.evaluate(async (address) => {
 		const answer = await fetch('/api/auth/password', {
@@ -793,7 +793,7 @@ test('a big change asks to confirm it is you, by code and by password', async ({
 		page.route(
 			path,
 			(route) =>
-				route.fulfill({ status: 403, json: { error: 'Confirm it is you.', confirm: true } }),
+				route.fulfill({ status: 403, json: { error: 'Confirm it’s you.', confirm: true } }),
 			{ times: 1 }
 		);
 	const asks = page.getByRole('dialog', { name: 'Confirm it’s you' });
@@ -833,7 +833,7 @@ test('a big change asks to confirm it is you, by code and by password', async ({
 	const typed = asks.getByLabel('Password', { exact: true });
 	await typed.fill('not the password');
 	await asks.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(note).toHaveText('That is not your password.');
+	await expect(note).toHaveText('That isn’t your password.');
 	await typed.fill(password);
 	await asks.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('sign-in')).toBeVisible();
