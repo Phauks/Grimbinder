@@ -25,7 +25,7 @@
 	 */
 	interface Props {
 		vote: ShownVote;
-		seats: readonly { seatId: SeatId; name: string; votes?: number }[];
+		seats: readonly { seatId: SeatId; name: string }[];
 		/** Each seat's direction from the middle, in degrees clockwise from straight right. */
 		angles: ReadonlyMap<SeatId, number>;
 		/** This device's own part in it, on the clock's foot. */
@@ -53,7 +53,7 @@
 		foot = $bindable({ w: 0, h: 0 })
 	}: Props = $props();
 
-	const votes = $derived(votesShown(vote, seats));
+	const votes = $derived(votesShown(vote));
 	const nominee = $derived(seats.find((s) => s.seatId === vote.nominee)?.name as PlayerName);
 	const passed = $derived(new Set(vote.order.slice(0, vote.counted)));
 	const enough = $derived(!vote.hidden && vote.needed !== undefined && votes >= vote.needed);

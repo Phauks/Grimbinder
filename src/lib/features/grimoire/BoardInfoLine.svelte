@@ -20,7 +20,7 @@
 		game: Game;
 		/** A spectator's board: nothing to share or edit. */
 		watching?: boolean;
-		/** The lines to show, as the eyes in Game info have them (corner-lines.ts). */
+		/** The lines to show, as Theme > Board has them (corner-lines.ts). */
 		corner: PublicCorner;
 		/** When the game started and ended, for the Game info sheet. */
 		startedAt?: number;
@@ -69,7 +69,6 @@
 		<span class="name"
 			><ModeMenu
 				{game}
-				editable={!watching}
 				{startedAt}
 				{endedAt}
 				phase={gamePhase}

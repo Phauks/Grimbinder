@@ -1,16 +1,23 @@
 /**
  * What the Storyteller's device tells the room to open a vote on a nomination from players'
  * phones (`room-nomination-vote.ts`): the order the count goes round, who has no vote to
- * give and the votes needed. All of it is worked out from the seats as the town sees them, never
+ * give and the votes needed. That is worked out from the seats as the town sees them, never
  * from the game itself, so a phone learns nothing the table doesn't know: a player who only
- * seems dead counts as dead, and a drunk character's voting rule still seems to work.
+ * seems dead counts as dead, and a drunk character's voting rule still seems to work. What each
+ * hand is worth (`worth`) is the game's own, and the room tells it only as a hand is counted.
  */
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
-import { voteOrder, type NominationOffer, type VoteCounting } from './room-nomination-vote.ts';
+import {
+	voteOrder,
+	type NominationOffer,
+	type VoteCounting,
+	type VoteWorths
+} from './room-nomination-vote.ts';
 import { keptFrom } from '#lib/core/rules/day/kept-from.ts';
 import { storytellerNominators, todaysNominations } from '#lib/core/rules/day/nominations.ts';
+import { voteWorth } from '#lib/core/rules/day/vote-weights.ts';
 import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
 import { townVoting, votesSecret } from '#lib/core/rules/day/voting-table.ts';
 
@@ -24,6 +31,7 @@ interface TableVote {
 	barred: SeatId[];
 	needed?: number;
 	secret: boolean;
+	worth?: VoteWorths;
 }
 
 export type PhoneVote = Omit<TableVote, 'seats'> & { order: SeatId[] };
@@ -68,21 +76,24 @@ function tableVote(
 	let { needed } = townCounts(seats, table, ruleset);
 	// A later nominee needs more votes than the most any had today, once that reached the block.
 	if (ruleset.day.kind === 'block' && needed !== undefined && !secret) {
-		const worth = new Map(seats.map((s) => [s.seatId, s.votes ?? 1]));
 		const most = Math.max(
 			0,
-			...todaysNominations(game).map((n) =>
-				(n.votes?.voters ?? []).reduce((sum, s) => sum + (worth.get(s) ?? 1), 0)
-			)
+			...todaysNominations(game).map((n) => n.votes?.count ?? n.votes?.voters.length ?? 0)
 		);
 		if (most >= needed) needed = most + 1;
 	}
+	const worth: VoteWorths = Object.fromEntries(
+		seats
+			.map((s) => [s.seatId, voteWorth(game, s.seatId, characters)] as const)
+			.filter(([, votes]) => votes !== 1)
+	);
 	return {
 		counting: ruleset.day.votes,
 		seats: seats.map((s) => s.seatId),
 		barred: seats.filter((s) => !mayVote(s)).map((s) => s.seatId),
 		...(needed === undefined ? {} : { needed }),
-		secret
+		secret,
+		...(Object.keys(worth).length ? { worth } : {})
 	};
 }
 

@@ -19,7 +19,10 @@ export function iconUrls(characters: readonly Character[]): string[] {
 			continue;
 		}
 		const images = typeof character.image === 'string' ? [character.image] : character.image;
-		for (const image of images ?? []) if (/^https?:\/\//i.test(image)) urls.add(image);
+		for (const image of images ?? []) {
+			// The app's own emoji (the Character builder's) are stored on use too.
+			if (/^https?:\/\//i.test(image) || image.startsWith(`${ICONS_PATH}/`)) urls.add(image);
+		}
 	}
 	return [...urls];
 }

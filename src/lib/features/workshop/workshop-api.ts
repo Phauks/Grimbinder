@@ -69,11 +69,12 @@ export async function fetchItemPage(id: string): Promise<WorkshopPage | undefine
 }
 
 /**
- * `download` once its file and tests match the checksum taken when it was published (Trevor,
+ * `download` once its file, tests and languages match the checksum taken when it was published (Trevor,
  * 2026-12-18: "all downloads should have a checksum"); nothing that fails reaches the app.
  */
 async function checked(download: WorkshopDownload): Promise<WorkshopDownload> {
-	if ((await workshopChecksum(download.file, download.tests)) !== download.checksum) {
+	const { file, tests, languages } = download;
+	if ((await workshopChecksum(file, tests, languages)) !== download.checksum) {
 		throw new Error(t('workshop.checksumFailed'));
 	}
 	return download;

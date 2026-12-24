@@ -170,14 +170,15 @@
 					"is": ["bishop"]
 				},
 				{
-					"nominate": ["chef", "imp"]
+					"do": { "type": "Nominate", "nominee": "@imp" }
 				},
 				{
 					"probe": "game.at",
 					"path": "today.entries",
 					"matches": [
 						{
-							"kind": "nomination"
+							"kind": "nomination",
+							"nominee": "@imp"
 						}
 					]
 				},
@@ -207,7 +208,7 @@
 					"reminder": ["bishop", "bishop", "Nominate Evil"]
 				},
 				{
-					"nominate": ["chef", "empath"]
+					"do": { "type": "Nominate", "nominee": "@empath" }
 				},
 				{
 					"probe": "game.at",
@@ -226,7 +227,7 @@
 					"contains": "nominations-unfinished"
 				},
 				{
-					"nominate": ["minstrel", "imp"]
+					"do": { "type": "Nominate", "nominee": "@imp" }
 				},
 				{
 					"probe": "game.at",

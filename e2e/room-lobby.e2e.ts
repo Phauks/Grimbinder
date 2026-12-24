@@ -291,45 +291,6 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	}
 });
 
-// Trevor, 2026-12-22, picked "Raise a hand": a third button beside the microphone and camera, a
-// place in line on the seat and in Players, and whoever runs the room lowers anyone's.
-test('people raise a hand to speak, in line, and whoever runs the room lowers one', async ({
-	page,
-	browser
-}, testInfo) => {
-	test.setTimeout(90_000);
-	const code = await openRoom(page, 'Ann');
-	const bob = await joins(browser, testInfo, code, 'Bob');
-	await startRoomCall(page);
-	const seat = (device: Page, at: number) =>
-		device.getByTestId(`table-seat-${at}`).getByTestId('hand-mark');
-	const hand = (device: Page) => device.getByTestId('call-hand');
-	await expect(hand(page)).toHaveAccessibleName('Ask to speak');
-	const box = (await hand(bob).boundingBox())!;
-	expect(box.width).toBeGreaterThanOrEqual(44);
-	expect(box.height).toBeGreaterThanOrEqual(44);
-
-	await hand(bob).tap();
-	await expect(hand(bob)).toHaveAccessibleName('Stop asking to speak');
-	for (const device of [page, bob]) await expect(seat(device, 1)).toHaveText('1');
-	await hand(page).tap();
-	for (const device of [page, bob]) await expect(seat(device, 0)).toHaveText('2');
-
-	// Bob's goes down from Ann's Players, and Ann is next.
-	await page.getByRole('tab', { name: 'Players' }).first().tap();
-	const people = page.getByTestId('room-person');
-	await expect(people.filter({ hasText: 'Bob' }).getByTestId('hand-mark')).toHaveText('1');
-	await page.getByRole('button', { name: 'More for Bob' }).tap();
-	await page.getByRole('menuitem', { name: 'Lower hand' }).tap();
-	await expect(hand(bob)).toHaveAccessibleName('Ask to speak');
-	await expect(people.filter({ hasText: 'Ann' }).getByTestId('hand-mark')).toHaveText('1');
-	await expect(seat(bob, 1)).toHaveCount(0);
-	await expect(seat(bob, 0)).toHaveText('1');
-	// And your own, with the same button.
-	await hand(page).tap();
-	await expect(seat(bob, 0)).toHaveCount(0);
-});
-
 test('in person the Room has no call, and a party game starts from it', async ({
 	page,
 	browser

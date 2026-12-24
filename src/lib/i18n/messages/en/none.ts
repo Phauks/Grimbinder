@@ -80,6 +80,7 @@ export const none = {
 	'none.towns': 'No towns',
 	'none.travellers': 'No Travellers',
 	'none.updates': 'No updates',
+	'none.toCheck': 'Nothing left to check',
 	'none.votes': 'No votes',
 	'none.waiting': 'Nothing waiting',
 	'none.warnings': 'No warnings',
