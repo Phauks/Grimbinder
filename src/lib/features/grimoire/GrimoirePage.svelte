@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
-	import { attachRoom } from '#lib/features/room/host.svelte.ts';
+	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
 	import { followHostCall } from '#lib/features/room/host-call.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
@@ -19,6 +19,7 @@
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import NavMenuButton from '#lib/features/shell/NavMenuButton.svelte';
 	import { Grimoire } from './grimoire.svelte.ts';
+	import HostWaitingRoom from '#lib/features/waiting-room/HostWaitingRoom.svelte';
 	import GrimoireBoard from './GrimoireBoard.svelte';
 	import PlayersDialog from '#lib/features/grimoire/hosting/PlayersDialog.svelte';
 
@@ -85,6 +86,7 @@
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
 				{#if gameCall.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} />{/if}
 				<CallSetup {gameCall} />
+				{#if roomHost().waiting.inside}<HostWaitingRoom />{/if}
 			</ErrorBoundary>
 		{/if}
 	{/snippet}

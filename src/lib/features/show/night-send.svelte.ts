@@ -75,7 +75,7 @@ export class NightSend {
 
 	/** An online game's step tonight (as StepTalk): nothing to send with round a table. */
 	readonly on = $derived.by(() => {
-		const call = this.#call?.call;
+		const call = this.#call?.main;
 		const { step, tonight } = this.#step();
 		return !!step && tonight && !!this.#host.code && !!call && (call.on || call.chatOn);
 	});

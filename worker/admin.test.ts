@@ -414,6 +414,7 @@ describe('what an admin does about someone', () => {
 		]);
 		const { code, teller } = await publicRoom(host);
 		teller.sendRaw(JSON.stringify({ type: 'voice-on', on: true, kind: 'chat' }));
+		teller.sendRaw(JSON.stringify({ type: 'waiting-room', on: false }));
 		await guest.put('/api/account/adult', { adult: true });
 		const phone = await RoomPhone.connect(code, 'player', undefined, guest);
 		await phone.until(() => phone.last('player-view'));
@@ -432,6 +433,37 @@ describe('what an admin does about someone', () => {
 		await act(admin, { action: 'end-listing', room: code, ...broke });
 		say();
 		await phone.until(() => phone.messages.filter(({ type }) => type === 'voice-chat')[1]);
+	});
+
+	it('keeps someone suspended out of its waiting room’s chat, and lets nobody in', async () => {
+		const [admin, host, guest] = await Promise.all([
+			theAdmin(),
+			signedIn('door-host@example.com', 'DoorHost'),
+			signedIn('door-guest@example.com', 'DoorGuest')
+		]);
+		const { code } = await publicRoom(host);
+		await guest.put('/api/account/adult', { adult: true });
+		const phone = await RoomPhone.connect(code, 'player', undefined, guest);
+		await phone.until(() => phone.last('waiting-view'));
+		phone.sendRaw(JSON.stringify({ type: 'request', name: 'Dora' }));
+		phone.sendRaw(JSON.stringify({ type: 'voice-ready' }));
+		await phone.until(() => phone.last('voice-view'));
+		const say = () => phone.sendRaw(JSON.stringify({ type: 'voice-chat', text: 'Hi' }));
+		say();
+		await phone.until(() => phone.last('voice-chat'));
+
+		await act(admin, suspend(guest.id));
+		say();
+		await phone.until(() => phone.last('voice-error'));
+		expect(phone.messages.filter(({ type }) => type === 'voice-chat')).toHaveLength(1);
+
+		await act(admin, { action: 'end-listing', room: code, ...broke });
+		say();
+		await phone.until(() => phone.messages.filter(({ type }) => type === 'voice-chat')[1]);
+		expect(phone.last('player-view')).toBeUndefined();
+		await act(admin, { action: 'close-room', room: code, ...broke });
+		await phone.until(() => phone.closed);
+		expect(phone.last('closed')).toBeDefined();
 	});
 
 	it('ends a suspension by itself, and never suspends or deletes an admin', async () => {

@@ -9,6 +9,7 @@
 	} from '#lib/features/groups/groups-protocol.ts';
 	import { MAX_REASON } from '#lib/features/admin/act-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Combobox from '#lib/ui/primitives/Combobox.svelte';
@@ -187,7 +188,7 @@
 				/>
 			</div>
 		{/if}
-		<div class="people">
+		<div class="people" {@attach moreGlow}>
 			{#if to === 'group'}
 				{#if group}
 					<div class="group" data-testid="give-pro-group">
