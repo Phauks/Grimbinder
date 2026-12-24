@@ -259,6 +259,9 @@ export const showcase = {
 	'showcase.dealDesigner': 'Say how many of each are dealt',
 	'showcase.dealDesignerLine':
 		'Give each character type a rule, such as everyone else, always 1, or 1 for every 4 players, and see what it deals at every table size.',
+	'showcase.playerStats': 'Player stats',
+	'showcase.playerStatsLine':
+		'Give a game lives, money or other numbers for each player, shown under their name, and choose who sees them.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from a plain game of laws or of quests, then change the roles, cards, tracks and quests on the board itself.',

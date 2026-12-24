@@ -15,6 +15,7 @@ import {
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
+import { statValues, type StatValues } from '#lib/core/model/player-stats.ts';
 import { deadVote, publicVotesWithoutToken } from '#lib/core/rules/day/voting.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
@@ -74,6 +75,12 @@ export interface PublicSeat {
 	late?: true;
 	/** At the table but not in play yet (`Seat.notInPlay`): everyone sees it. */
 	notInPlay?: true;
+	/**
+	 * The numbers the game keeps for this player that everyone may see, by the stat's id (the
+	 * ruleset's `playerStats` with `seen: 'everyone'`). One that only its player may see goes to
+	 * that player's device alone (room-stats.ts); one kept from players goes nowhere.
+	 */
+	stats?: StatValues;
 	/** The avatar and frame the seat's player picked on their phone (plan R6): theirs to show. */
 	avatar?: AvatarId;
 	frame?: FrameId;
@@ -362,6 +369,8 @@ export function publicProjection(
 			};
 			if (seat.playerName !== undefined) view.playerName = seat.playerName;
 			if (seat.notInPlay) view.notInPlay = true;
+			const stats = statValues(game, seat, 'everyone');
+			if (stats) view.stats = stats;
 			if (seat.avatar !== undefined) view.avatar = seat.avatar;
 			if (seat.frame !== undefined) view.frame = seat.frame;
 			// Every seat that looks dead shows a vote the same way, so a Zombuul looks no different.

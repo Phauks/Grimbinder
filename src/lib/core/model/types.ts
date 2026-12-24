@@ -280,6 +280,11 @@ export interface Seat {
 	 * that needs one to vote: the Beggar). Absent while none.
 	 */
 	voteTokens?: number;
+	/**
+	 * The game's own numbers for this player (its `playerStats` part: lives, money), by the stat's
+	 * id. Holds only those changed since the start; read them with `statOf` (player-stats.ts).
+	 */
+	stats?: Readonly<Record<string, number>>;
 	/** At most one override per field. */
 	overrides: SeatOverride[];
 	/**

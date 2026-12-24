@@ -26,6 +26,7 @@ import {
 } from '#lib/core/rules/day/day-marks.ts';
 import { dayUseOpen, dayUseUsers, isDayUseAlly } from '#lib/core/rules/day/day-claims.ts';
 import { isExiled } from '#lib/core/model/late-players.ts';
+import { statsGained } from '#lib/core/model/player-stats.ts';
 import { executionSavers, exileSavers, protection } from '#lib/core/rules/abilities/protection.ts';
 import { executionsAllowed, executionsToday } from '#lib/core/rules/day/execution-limit.ts';
 import { extraExecutionOpen } from '#lib/core/rules/day/nominations.ts';
@@ -580,13 +581,14 @@ export const DAY_DECIDERS: Deciders<
 		// unset until the Storyteller marks it (wiki How to Run:
 		// https://wiki.bloodontheclocktower.com/Flowergirl, /Town_Crier).
 		// All of a dawn's automatic token changes, which the Storyteller can turn off together.
-		if (command.keepReminders) return [{ type: 'DayStarted', at: ctx.now() }];
+		const gained = statsGained(game, 'eachDay').map((c): GameEvent => ({ type: 'StatSet', ...c }));
+		if (command.keepReminders) return [{ type: 'DayStarted', at: ctx.now() }, ...gained];
 		const tokens = marksInPlay(game, ctx.characters).flatMap((mark) =>
 			tokenEvents(game, mark, false, ctx)
 		);
 		// Asking: the Storyteller picks which run-out reminders come off (`remindersRunOutByDawn`).
 		const ended = command.askReminders ? [] : endingAt(game, 'dawn', ctx);
-		return [{ type: 'DayStarted', at: ctx.now() }, ...tokens, ...ended];
+		return [{ type: 'DayStarted', at: ctx.now() }, ...gained, ...tokens, ...ended];
 	},
 
 	Dusk(game, command, ctx, warn) {
@@ -598,7 +600,11 @@ export const DAY_DECIDERS: Deciders<
 				`the ${name}'s "${r.label}" is still on, so nominations may not end yet`
 			);
 		}
-		return command.keepReminders ? [] : endingAt(game, 'dusk', ctx);
+		const gained = statsGained(game, 'eachNight').map((c): GameEvent => ({
+			type: 'StatSet',
+			...c
+		}));
+		return [...gained, ...(command.keepReminders ? [] : endingAt(game, 'dusk', ctx))];
 	}
 };
 
