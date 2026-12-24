@@ -45,6 +45,7 @@
 <BottomSheet bind:open title={t('plans.buy.title')}>
 	<div class="buy" data-testid="buy">
 		{#if forOne.length && forFour.length}
+			<!-- eslint-disable-next-line grim/dropdown-choice -- as in the mockup Trevor picked the shared plan from (2026-12-24) -->
 			<ChoiceGroup
 				label={t('plans.buy.who')}
 				hideLabel

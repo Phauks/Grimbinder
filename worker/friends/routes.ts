@@ -6,7 +6,6 @@
  * already on this account's book, so an id alone can't be used to reach anyone. Block also takes
  * a username, whose profile anyone can open.
  */
-import { endSharing } from './shared-plan.ts';
 import {
 	friendActionApi,
 	FRIEND_REQUESTS_API,
@@ -46,6 +45,7 @@ import { friendInvites, handleInvites } from './invites.ts';
 import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
 import { handleFriendScripts } from './scripts.ts';
+import { endSharing } from './shared-plan.ts';
 
 export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
@@ -302,8 +302,16 @@ async function friendState(
 	return { state: answer.outcome === 'friends' ? 'friends' : 'requested' };
 }
 
-/** Blocks another account, whoever checked that this one may: the friendship and requests end. */
-export async function blockAccount(env: BookEnv, me: string, other: string): Promise<void> {
+/**
+ * Blocks another account, whoever checked that this one may: the friendship and requests end, and
+ * neither shares the other's Pro plan any more.
+ */
+export async function blockAccount(
+	env: AccountEnv & BookEnv,
+	me: string,
+	other: string
+): Promise<void> {
+	await endSharing(env, me, other);
 	await friendBook(env, me).block(other, Date.now());
 	const theirs = friendBook(env, other);
 	await theirs.drop(me);
@@ -329,7 +337,6 @@ async function act(env: FriendsEnv, accountId: string, action: string, other: st
 			if (action === 'remove') await endSharing(env, accountId, other);
 			return theirs().drop(accountId);
 		case 'block':
-			await endSharing(env, accountId, other);
 			return blockAccount(env, accountId, other);
 		case 'unblock':
 			await mine.unblock(other);

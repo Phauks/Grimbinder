@@ -190,6 +190,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'groups.e2e.ts',
 			'gift-pro.e2e.ts',
 			'pro-trial.e2e.ts',
+			'shared-plan.e2e.ts',
 			'invite-push.e2e.ts',
 			'live-games.e2e.ts',
 			'offline-share.e2e.ts',
