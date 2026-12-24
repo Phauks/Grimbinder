@@ -2,7 +2,7 @@ import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { renderSVG } from 'uqr';
 import { aimCamera, qrSrc } from './camera.ts';
-import { toBoard } from './new-game.ts';
+import { GAME_INFO, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import {
 	befriend,
@@ -35,7 +35,8 @@ async function openFriends(page: Page) {
 
 test('signed out, Friends asks to sign in', async ({ page }) => {
 	await page.goto('/');
-	await openFriends(page);
+	await goTo(page, 'You', 'Friends');
+	await expect(page).toHaveURL(/\/sign-in#\/friends$/);
 	await expect(page.getByText('Sign in to add friends.')).toBeVisible();
 	await expect(page.getByLabel('Email address')).toBeVisible();
 });
@@ -388,8 +389,8 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 	await openTab(bob.page, 'Grim');
 	// From the grim's top right: a phone's corner often has no room for the script's name.
 	await bob.page.getByTestId('grim-game-info').tap();
-	const info = bob.page.getByRole('dialog', { name: 'Game info', exact: true });
-	await expect(info.getByTestId('game-info')).toContainText('Trouble Brewing');
+	const info = bob.page.getByRole('dialog', { name: GAME_INFO });
+	await expect(info).toContainText('Trouble Brewing');
 	await info.getByTestId('info-storyteller').tap();
 	await expect(info).toBeHidden();
 	const profile = bob.page.getByRole('dialog', { name: 'Ann the Storyteller', exact: true });

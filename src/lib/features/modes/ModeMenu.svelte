@@ -21,7 +21,6 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import { campaignOf } from './campaigns.ts';
@@ -31,22 +30,20 @@
 	import { seedInPlay } from './in-play.ts';
 	import { scriptCharacters } from './script-characters.ts';
 	import TokenNumbersDialog from './TokenNumbersDialog.svelte';
-	import GameInfoSheet, { type GameInfoRow } from './GameInfoSheet.svelte';
+	import GameInfoSheet, { type GameInfo } from './GameInfoSheet.svelte';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import { hasSpectatorVote } from './specters.ts';
 	import SpectersSheet from './SpectersSheet.svelte';
 	import { townGroupOf } from './town-groups.ts';
 	import { scriptVersion } from '#lib/features/player/player-script.ts';
 	import { contextCharacters } from '#lib/features/characters/character-context.ts';
-	import { playersLine, ruleCharactersLine } from './players-line.ts';
+	import { playerCounts, ruleCharactersLine } from './players-line.ts';
 	import { savedChoiceFor } from './script-choices.svelte.ts';
-	import { cornerLineLabel } from './corner-line-labels.ts';
-	import { CORNER_LINES, type CornerLine } from '#lib/ui/corner-lines.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { sourcePage } from '#lib/features/scripts/saved-scripts.ts';
 
 	/**
-	 * The game's info and a game mode's own actions, on the board's corner script name (Trevor,
+	 * The game's info and a game mode's own actions, on the board's script name (Trevor,
 	 * 2026-10-18: one "Game modes" place for any special actions, not in the toolbar). Every
 	 * game, Standard too, shows its script, author, version, Storyteller, mode and special
 	 * rules (Trevor, 2026-10-19: "even in normal mode, to get the various info on the game").
@@ -55,16 +52,11 @@
 	 */
 	interface Props {
 		game: Game;
-		/** The corner name, which opens the menu; without it the menu is a dialog opened by `open` (the board's ⋯, while the corner name is hidden). */
+		/** The script's name, which opens the menu; without it the menu is a sheet opened by `open` (the board's ⋯). */
 		children?: Snippet;
 		open?: boolean;
 		/**
-		 * The Storyteller's own board: each row has an eye for the corner. The Storyteller's name
-		 * is the Profile's, renamed only there (Trevor, 2026-10-30).
-		 */
-		editable?: boolean;
-		/**
-		 * The board corner's other lines, so Game info has all of them where the corner can't
+		 * The board's other lines, so Game info has all of them where the board can't
 		 * show them (Trevor, 2026-10-23: "on mobile I can't see the join code or game time").
 		 * When the game started and ended, for Game time.
 		 */
@@ -74,7 +66,7 @@
 		phase?: string;
 		/** Spectators on the view-only link. */
 		watcherCount?: number;
-		/** The join code opens Share; without it (a spectator's board) there is no join code row. */
+		/** Share, beside the join code; without it (a spectator's board) there is no join code. */
 		onShare?: () => void;
 	}
 
@@ -82,7 +74,6 @@
 		game,
 		children,
 		open = $bindable(false),
-		editable = false,
 		startedAt,
 		endedAt,
 		phase,
@@ -138,101 +129,55 @@
 	});
 	const tokenLook = $derived(preferences.current.tokenAppearance);
 	let numbersOpen = $state(false);
-	const info = $derived<GameInfoRow[]>([
-		// The game being played, now that there is more than one (Trevor, 2026-12-17).
-		{ key: 'game', label: t('modes.info.game'), value: rulesetOf(game.script).name },
-		{
-			key: 'script',
-			label: t('modes.info.script'),
-			value: game.script.meta?.name,
-			href: scriptPage
-		},
-		{ key: 'author', label: t('modes.info.author'), value: game.script.meta?.author },
-		{
-			key: 'version',
-			label: t('modes.info.version'),
-			value: scriptVersion(undefined, game.script.meta) ?? savedChoice?.version
-		},
-		{ key: 'storyteller', label: t('modes.info.storyteller'), value: game.storytellerName },
-		{
-			key: 'players',
-			label: t('modes.info.players'),
-			value: playersLine(game, characters?.()),
-			// Not players, so on a line of their own (Trevor, 2026-10-20).
-			extra: ruleCharactersLine(game, characters?.())
-		},
-		{
-			key: 'mode',
-			label: t('modes.label'),
-			value: (base ?? STANDARD).name,
-			links: base ? [inspectLink(base)] : undefined
-		},
-		{
-			key: 'rules',
-			label: t('modes.info.rules'),
-			value: rules.map((r) => r.name).join(', '),
-			links: rules.map(inspectLink)
-		},
-		{
-			key: 'optional-rules',
-			label: t('modes.optionalRules'),
-			value: optional.on.join(', ') || undefined,
-			extra:
-				optional.off.length > 0
-					? t('modes.optionalRulesOff', { names: optional.off.join(', ') })
-					: undefined
-		},
-		...(onShare
-			? [
-					{
-						key: 'join-code',
-						label: t('room.joinCode'),
-						value: roomCode ? shownRoomCode(roomCode) : undefined,
-						// Opens Share, as the corner's does; before a room opens it is None and
-						// opens Share to start one.
-						action: onShare,
-						actionTestId: 'info-join-code'
-					}
-				]
-			: []),
-		// The game phase and the length, each a line with its own eye (Trevor, 2026-10-26).
-		{ key: 'phase', label: t('modes.info.phase'), value: phase },
-		{
-			key: 'game-time',
-			label: t('history.gameLength'),
-			// 0:00 until the first night, as on the corner: Game phase says Setup (Trevor,
-			// 2026-10-26: "game time should no longer say setup").
-			value: gameLength ?? (phase === t('day.setup') ? gameClock.formatGameLength(0) : undefined)
-		},
-		{
-			key: 'watchers',
-			label: t('modes.info.watchers'),
-			value: watcherCount > 0 ? String(watcherCount) : undefined
-		},
-		// What the numbers on the tokens mean, while Theme shows any (Trevor, 2026-12-22).
-		...(tokenLook.nightBadges
-			? [
-					{
-						key: 'tokens',
-						label: t('modes.info.tokens'),
-						value: t('modes.info.tokensAction'),
-						action: () => (numbersOpen = true),
-						actionTestId: 'info-tokens'
-					}
-				]
-			: [])
-	]);
-	/** A row's eye, when it has one: every row but the script's name, which opens Game info. */
-	const lineOf = (key: string) =>
-		editable ? CORNER_LINES.find((line): line is CornerLine => line === key) : undefined;
-	function toggleLine(line: CornerLine) {
-		const lines = preferences.current.cornerLines;
-		preferences.update({ cornerLines: { ...lines, [line]: !lines[line] } });
-	}
+	const info = $derived<GameInfo>({
+		script: game.script.meta?.name,
+		scriptPage,
+		author: game.script.meta?.author,
+		version: scriptVersion(undefined, game.script.meta) ?? savedChoice?.version,
+		game: rulesetOf(game.script).name,
+		storyteller: game.storytellerName,
+		phase,
+		// 0:00 until the first night, as on the board: Game phase says Setup (Trevor,
+		// 2026-10-26: "game time should no longer say setup").
+		gameTime: gameLength ?? (phase === t('day.setup') ? gameClock.formatGameLength(0) : undefined),
+		watching: watcherCount,
+		// Before a room opens it is None, and Share starts one; a spectator's board has none.
+		joinCode: onShare ? (roomCode ? shownRoomCode(roomCode) : null) : undefined,
+		players: playerCounts(game, characters?.()),
+		// Not players, so on a line of their own (Trevor, 2026-10-20).
+		ruleCharacters: ruleCharactersLine(game, characters?.()),
+		rules: [
+			{
+				key: 'mode',
+				label: t('modes.label'),
+				value: (base ?? STANDARD).name,
+				links: base ? [inspectLink(base)] : undefined
+			},
+			{ key: 'rules', label: t('modes.info.rules'), links: rules.map(inspectLink) },
+			{
+				key: 'optional-rules',
+				label: t('modes.optionalRules'),
+				value: optional.on.join(', ') || undefined,
+				extra:
+					optional.off.length > 0
+						? t('modes.optionalRulesOff', { names: optional.off.join(', ') })
+						: undefined
+			}
+		]
+	});
 	const campaign = $derived(campaignOf(gameId));
 	const specters = $derived(hasSpectatorVote(game));
 	const assignment = $derived(mode?.setup.assignment?.kind);
 	const hidden = $derived(mode?.setup.pool?.kind === 'script-plus-hidden');
+	/** The mode has buttons of its own at the foot. */
+	const hasActions = $derived(
+		!!group ||
+			!!campaign ||
+			specters ||
+			hidden ||
+			assignment === 'draft' ||
+			assignment === 'choose-own'
+	);
 	let inspecting = $state(false);
 	let spectating = $state(false);
 	let towns = $state.raw<(OpenGame | undefined)[]>([]);
@@ -301,29 +246,6 @@
 	}
 </script>
 
-<!-- Whether the board's corner shows this line (Trevor, 2026-10-24: "an eye toggle on each
-     line in game info"); a tap target over the row's height. -->
-{#snippet eye(row: GameInfoRow)}
-	{@const line = lineOf(row.key)}
-	{#if line}{@const shown = preferences.current.cornerLines[line]}<button
-			type="button"
-			class="inline-icon eye"
-			aria-pressed={shown}
-			aria-label={t('modes.info.onBoard', { line: cornerLineLabel(line) })}
-			data-testid="corner-eye"
-			onclick={() => toggleLine(line)}><Icon name={shown ? 'show' : 'hide'} /></button
-		>{/if}
-{/snippet}
-{#snippet after(row: GameInfoRow)}
-	{#if row.key === 'script'}<!-- The file beside the script's name, whose link is its source
-		(Trevor, 2026-10-27: no buttons atop Game info). --><button
-			type="button"
-			class="inline-icon after"
-			aria-label={t('modes.info.download')}
-			data-testid="game-info-download"
-			onclick={() => void downloadScript()}><Icon name="download" /></button
-		>{/if}
-{/snippet}
 {#snippet actions()}
 	{#if group}
 		{#each group.gameIds as id, i (id)}
@@ -390,13 +312,15 @@
 		</Button>
 	{/if}
 {/snippet}
+<!-- What the numbers on the tokens mean, while Theme shows any (Trevor, 2026-12-22). -->
 <GameInfoSheet
 	bind:open
-	rows={info}
+	{info}
 	{children}
-	lead={editable ? eye : undefined}
-	{after}
-	footer={actions}
+	onDownload={() => void downloadScript()}
+	{onShare}
+	onTokens={tokenLook.nightBadges ? () => (numbersOpen = true) : undefined}
+	footer={hasActions ? actions : undefined}
 />
 <TokenNumbersDialog
 	bind:open={numbersOpen}
@@ -404,48 +328,3 @@
 />
 {#if inspected}<ModeInspectDialog bind:open={inspecting} mode={inspected} />{/if}
 {#if specters && mode}<SpectersSheet bind:open={spectating} {game} {mode} />{/if}
-
-<style>
-	/* Icon-sized in the row, so Game info keeps its height; the ::before is its tap target.
-	   The eyes, the script's download and the Storyteller's pencil. */
-	.inline-icon {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		min-height: 0;
-		height: 1lh;
-		padding: 0;
-		vertical-align: top;
-		border: 0;
-		background: none;
-		color: inherit;
-		/* The row's own text size, so its line (1lh) is the row's and the eye sits level with
-		   its label (Trevor, 2026-10-26: "slightly higher than the thing they identify with"). */
-		font: inherit;
-		cursor: pointer;
-	}
-	/* Within the text's line, so the row keeps its height; the icon's own box with it, so the
-	   eye is centred in the line rather than spilling above it. */
-	.inline-icon :global(.icon),
-	.inline-icon :global(svg) {
-		width: 1.1em;
-		height: 1.1em;
-	}
-	.eye {
-		color: var(--on-surface-muted);
-	}
-	.inline-icon.after {
-		margin-left: var(--space-2);
-	}
-	.eye[aria-pressed='true'] {
-		color: var(--heading);
-	}
-	.inline-icon::before {
-		content: '';
-		position: absolute;
-		inset: 50% auto auto 50%;
-		min-width: var(--tap-target);
-		min-height: var(--tap-target);
-		transform: translate(-50%, -50%);
-	}
-</style>

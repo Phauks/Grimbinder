@@ -12,6 +12,7 @@ import { LATE_PLAYERS } from './latePlayers.ts';
 import { NARRATOR } from './narrator.ts';
 import { NIGHT } from './night.ts';
 import { NOMINATIONS } from './nominations.ts';
+import { PLAYER_STATS } from './playerStats.ts';
 import { ROUNDS } from './rounds.ts';
 import { RULEBOOK } from './rulebook.ts';
 import { SCRIPTS } from './scripts.ts';
@@ -27,6 +28,7 @@ export const GAME_PARTS = {
 	alignments: ALIGNMENTS,
 	setup: SETUP,
 	latePlayers: LATE_PLAYERS,
+	playerStats: PLAYER_STATS,
 	scripts: SCRIPTS,
 	day: DAY,
 	nominations: NOMINATIONS,

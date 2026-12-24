@@ -297,6 +297,11 @@
 	/** The count on the menu's Reports row, after one is closed or deleted here. */
 	const recount = () => void adminStatus.refresh().catch(() => undefined);
 
+	function acted() {
+		recount();
+		void load();
+	}
+
 	async function load() {
 		try {
 			const list = await listReports();
@@ -590,7 +595,7 @@
 	/>
 {/if}
 
-<ActSheet bind:this={sheet} onDone={() => void load()} />
+<ActSheet bind:this={sheet} onDone={acted} />
 <ConfirmDialog
 	bind:open={confirmDelete}
 	title={current ? t('reports.deleteTitle', { id: current.id }) : ''}

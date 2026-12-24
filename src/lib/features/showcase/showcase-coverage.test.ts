@@ -72,6 +72,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/scheduled/[id]': "a scheduled game's page; Join game's Coming up is shown",
 	'/groups/[code]': "one group's page, opened from Groups; Groups is shown",
 	'/u/[username]': "someone's profile; Account is shown",
+	'/library/languages': 'one Library item’s words, opened from it; its row opens the Library',
 	'/workshop/[id]': 'one Workshop item, opened from its link; Search is shown',
 	'/workshop/guide/[kind]': 'one kind in the File guide, which is shown',
 	'/workshop/categories/[game]': 'one game in Categories, which is shown',

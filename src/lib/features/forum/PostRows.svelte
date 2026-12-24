@@ -28,6 +28,9 @@
 				{#if post.pinned}<Icon name="pinFace" /><span class="visually-hidden"
 						>{t('forum.pinned')}</span
 					>{/if}
+				{#if post.hidden}<Icon name="hide" /><span class="visually-hidden"
+						>{t('forum.isHidden')}</span
+					>{/if}
 				{#if post.settled}<span class="settled"><Icon name="check" /></span><span
 						class="visually-hidden">{t('forum.isSettled')}</span
 					>{/if}

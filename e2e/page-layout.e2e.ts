@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { listedAdmin, signIn } from './admin.ts';
 
 // Trevor (2026-10-17): every page reached from the sidebar uses the same page structure
 // (src/lib/ui/layout/Page.svelte). The preview route renders every slot.
@@ -40,7 +41,12 @@ test('the band is as tall on Join and the Library as on a page with only a title
 // Trevor (2026-12-18, "A: icons on the title row"): a page's header holds icon buttons only,
 // three at most and ⋯ for the rest, on the title's row at every width. A drop-down, a search
 // or a text button belongs in the page, so the band is one row everywhere.
-test('every header keeps three icon buttons at most, on the title row', async ({ page }) => {
+test('every header keeps three icon buttons at most, on the title row', async ({
+	page
+}, testInfo) => {
+	test.slow();
+	// An admin's pages too, which send anyone signed out to the sign-in page.
+	await signIn(page, listedAdmin(testInfo, 15));
 	const pages: [string, string][] = [
 		['/library', 'Library'],
 		['/build-script', 'Script builder'],
