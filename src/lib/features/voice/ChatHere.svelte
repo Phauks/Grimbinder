@@ -3,13 +3,17 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ChatPanel from './chat/ChatPanel.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
-	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 
 	/**
 	 * The game's chat wherever it is put (Trevor, 2026-12-17: video and messages are
 	 * foundational): a phone's Chat tab and the Storyteller's pane. The list beside the open chat
 	 * where the place is wide enough, else one then the other. None outside a room.
 	 */
+	interface Props {
+		/** A chat to open, by id, from elsewhere; cleared once opened. */
+		open?: string;
+	}
+	let { open = $bindable() }: Props = $props();
 	const gameCall = gameCallOf();
 	let width = $state(0);
 	/** Wide enough for the list and a chat side by side, in rem. */
@@ -27,7 +31,7 @@
 			call={gameCall.call}
 			{layout}
 			conduct={gameCall.conduct}
-			bind:open={playersDialog.chatWith}
+			bind:open
 		/>{:else}<NoneState as="div" icon="messages" text={t('none.chats')} fill />{/if}
 </div>
 
