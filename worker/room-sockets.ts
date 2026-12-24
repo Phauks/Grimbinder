@@ -1,4 +1,5 @@
 /** Sending to and closing a room's WebSockets, shared by the room and its transfers. */
+import { ROOM_PING, ROOM_PONG } from '../src/lib/core/sync/room-ping.ts';
 import type { RefusedReason } from '../src/lib/core/sync/room-protocol.ts';
 import type { ServerMessage } from '../src/lib/core/sync/room.ts';
 
@@ -131,4 +132,9 @@ export function presentMembers(ctx: DurableObjectState, going?: WebSocket): Set<
 			ids.add(who.memberId);
 	}
 	return ids;
+}
+
+/** Answers devices asking whether they are still connected, without waking a sleeping room. */
+export function answerPings(ctx: DurableObjectState): void {
+	ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(ROOM_PING, ROOM_PONG));
 }
