@@ -4,8 +4,8 @@
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 </script>
 
-<!-- Pinch to zoom: it zooms every screen (back in Text once the board's settings moved into the
-     game pane, Trevor 2026-11-18). Per device, never synced. -->
+<!-- Pinch to zoom in games: every other page always zooms (page-zoom.ts). Per device, never
+     synced. -->
 <SettingToggle
 	label={t('settings.allowZoom')}
 	description={t('settings.allowZoomHelp')}

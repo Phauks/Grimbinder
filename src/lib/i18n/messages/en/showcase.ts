@@ -118,6 +118,9 @@ export const showcase = {
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
 	'showcase.themeLine': 'Themes, backgrounds, token frames and sizes for the board.',
+	'showcase.readAloud': 'Read aloud',
+	'showcase.readAloudLine':
+		'Turn it on and a speaker button on character details, rules and the {Host}’s messages reads them in your device’s voice.',
 	'showcase.reading': 'Fonts and spacing',
 	'showcase.readingLine':
 		'One font for the whole app, with size, spacing and bolder text, under Text.',

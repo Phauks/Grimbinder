@@ -9,6 +9,7 @@
 	import { jinxesFor } from '#lib/core/data/jinxes.ts';
 	import CharacterPiece from './CharacterPiece.svelte';
 	import { officialData } from './game-data.svelte.ts';
+	import ReadAloudButton from '#lib/ui/primitives/ReadAloudButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
 	import CharacterSummary from './CharacterSummary.svelte';
@@ -34,6 +35,7 @@
 	clearTermHandler();
 	// Its own badge in the text draws the eye back to the summary at the top (Trevor, 2026-10-20).
 	let summaryEl = $state<HTMLElement>();
+	let jinxesEl = $state<HTMLElement>();
 	let pulse = $state(false);
 	provideShownCharacter({
 		id: () => character.id,
@@ -94,7 +96,12 @@
 		hideNav={!officialData.current}
 	>
 		{#if selected === 'jinxes'}
-			<section class="jinx-page" data-testid="jinx-section" aria-label={t('characters.jinxes')}>
+			<section
+				class="jinx-page"
+				bind:this={jinxesEl}
+				data-testid="jinx-section"
+				aria-label={t('characters.jinxes')}
+			>
 				<h3>{t('characters.jinxes')}</h3>
 				{#each jinxes as jinx (jinx.characters.join())}
 					<!-- The other character as a text-size badge across the section, the jinx indented
@@ -118,6 +125,10 @@
 		characters={[{ character, alignment: seat?.alignment ?? alignment }]}
 	/>
 	{#snippet headActions()}
+		<ReadAloudButton
+			target={selected === 'jinxes' ? jinxesEl : summaryEl}
+			subject="{character.id} {current}"
+		/>
 		<IconButton
 			icon="showToPlayer"
 			label={t('characters.fullScreen')}

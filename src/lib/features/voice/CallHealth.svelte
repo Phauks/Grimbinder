@@ -72,6 +72,7 @@
 	</div>
 	<Toggle
 		label={t('voice.health.mirror')}
+		description={t('voice.health.mirrorHint')}
 		checked={keeper.picked.mirror === true}
 		onChange={(mirrored) => keeper.setMirror(mirrored)}
 	/>

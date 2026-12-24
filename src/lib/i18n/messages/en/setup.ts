@@ -287,6 +287,7 @@ export const setup = {
 	'setup.reveal.alignment': 'Alignment',
 	'setup.reveal.reveal': 'Reveal',
 	'setup.reveal.hold': 'Hold to see your character',
+	'setup.reveal.tap': 'Press to see your character',
 
 	'setup.lock.lock': 'Lock the draw',
 	'setup.lock.unlock': 'Unlock the draw',
