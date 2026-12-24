@@ -379,7 +379,7 @@ export async function handleFriends(
 
 	if (path === FRIEND_REQUESTS_API && method === 'POST') {
 		if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
-			return fail(429, 'Too many tries. Wait a minute and try again.');
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
 		}
 		const username = normaliseUsername((await readBody(request))?.username);
 		if (!username) return json({ ok: false, reason: 'not-found' } satisfies RequestResponse);
@@ -393,7 +393,7 @@ export async function handleFriends(
 			env.FRIEND_LOOKUPS &&
 			!(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success
 		) {
-			return fail(429, 'Too many tries. Wait a minute and try again.');
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
 		}
 		const answer = path === FRIEND_SEAT_API ? seatFriend : recentFriend;
 		return json(await answer(env, accountId, auth.user.username !== null, body));
@@ -436,7 +436,7 @@ export async function handleFriends(
 		const body = await readBody(request);
 		if (action === 'block' && body?.username !== undefined) {
 			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
-				return fail(429, 'Too many tries. Wait a minute and try again.');
+				return fail(429, 'Too many attempts. Wait a minute, then try again.');
 			}
 			const username = normaliseUsername(body.username);
 			const named = username && (await nameStub(env, usernameKey(username)).holder());

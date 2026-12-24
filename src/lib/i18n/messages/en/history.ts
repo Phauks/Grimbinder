@@ -50,7 +50,7 @@ export const history = {
 	'history.filter': 'Filter',
 	'history.filterLabel': 'Filter {column}',
 	'history.allTypes': 'All types',
-	'history.noMatch': 'None match.',
+	'history.noMatch': 'No matches.',
 	'history.byAuthor': 'by {author}',
 	'history.exportTitle': 'Export game',
 	'history.exportLog': 'History',
@@ -64,10 +64,10 @@ export const history = {
 	'history.shareQr': 'QR code for the game recap',
 	'history.notShared': 'Not shared',
 	'history.sharing': 'Sharing…',
-	'history.shareFailed': "Couldn't share. Try again when online.",
+	'history.shareFailed': "Couldn't share. Try again when you're online.",
 	'history.stopSharing': 'Stop sharing',
 	'history.stopSharingTitle': 'Stop sharing this game?',
-	'history.stopSharingText': 'The link stops working for everyone.',
+	'history.stopSharingText': 'The link will stop working for everyone.',
 	'history.recapTitle': 'Game recap',
 	'history.recapSave': 'Save',
 	'history.recapShare': 'Share',
@@ -75,5 +75,5 @@ export const history = {
 	'history.recapGone': 'This recap is no longer shared.',
 	'history.recapBusy': 'Too many requests. Try again in a minute.',
 	'history.recapOffline': "Couldn't reach the server. Check your connection.",
-	'history.recapDamaged': "This recap couldn't be read. It may need a newer version of the app."
+	'history.recapDamaged': "Couldn't read this recap. It may need a newer version of the app."
 } as const;

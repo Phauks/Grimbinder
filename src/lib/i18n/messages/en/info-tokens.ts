@@ -15,7 +15,7 @@ export const infoTokens = {
 	'info-tokens.setCards': { one: '{count} card', other: '{count} cards' },
 	'info-tokens.quick': 'Quick card',
 	'info-tokens.quickAbout': 'Used once, never saved',
-	'info-tokens.asks.text': 'Asks for words',
+	'info-tokens.asks.text': 'Asks for text',
 	'info-tokens.asks.number': 'Asks for a number',
 	'info-tokens.asks.numberFrom': 'Asks for a number from {min}',
 	'info-tokens.asks.numberTo': 'Asks for a number up to {max}',
@@ -28,7 +28,7 @@ export const infoTokens = {
 	'info-tokens.asks.charactersRange': 'Asks for {from} to {count} characters',
 	'info-tokens.input': 'Fill in',
 	'info-tokens.inputs.none': 'Nothing',
-	'info-tokens.inputs.text': 'Words',
+	'info-tokens.inputs.text': 'Text',
 	'info-tokens.inputs.number': 'Number',
 	'info-tokens.inputs.choices': 'Choices',
 	'info-tokens.min': 'Lowest',
@@ -95,16 +95,16 @@ export const infoTokens = {
 	'info-tokens.fill.goal': 'Goal',
 	'info-tokens.fill.answer': 'Fill in',
 	'info-tokens.cardFor': '{card} ({name})',
-	'info-tokens.problem.not-a-set': 'This file is not an info token set.',
+	'info-tokens.problem.not-a-set': "This file isn't an info token set.",
 	'info-tokens.problem.other-format':
 		'This info token set was made for another version of the app.',
 	'info-tokens.problem.no-id':
-		'This info token set has no id of lower-case letters, digits and hyphens.',
+		'This info token set needs an ID made of lower-case letters, digits and hyphens.',
 	'info-tokens.problem.no-name': 'This info token set has no name.',
-	'info-tokens.problem.no-game': 'This info token set does not say which game it is for.',
+	'info-tokens.problem.no-game': "This info token set doesn't say which game it's for.",
 	'info-tokens.problem.too-long': 'The {where} of this info token set is too long.',
 	'info-tokens.problem.no-cards': 'This info token set has no cards.',
 	'info-tokens.problem.too-many': 'This info token set has more than 100 cards.',
 	'info-tokens.problem.bad-card':
-		'Card {where} of this info token set has no words, no section or a repeated id.'
+		'Card {where} of this info token set has no text, no section or a repeated ID.'
 } as const;

@@ -324,7 +324,7 @@ async function act(
 	waitUntil: (promise: Promise<unknown>) => void
 ): Promise<Response> {
 	const stub = scheduledGame(env, id);
-	if (!stub) return fail(503, 'Scheduled games are not available on this site.');
+	if (!stub) return fail(503, 'Scheduled games aren’t available on this site.');
 	const now = Date.now();
 	// Going to a public game, or hosting it, is playing with strangers: for 18 or over.
 	if ((action === 'going' && body?.going === true) || (action === 'host' && body?.host === true)) {
@@ -458,7 +458,7 @@ export async function handleSchedule(
 	if (method !== 'GET' && !sameOriginJson(request, url)) {
 		return fail(403, 'This request must come from the app.');
 	}
-	if (!env.DATA) return fail(503, 'Scheduled games are not available on this site.');
+	if (!env.DATA) return fail(503, 'Scheduled games aren’t available on this site.');
 	const auth = await getUser(request, env);
 	const viewer = auth?.userId;
 

@@ -341,7 +341,7 @@ export async function handleGroups(
 		case GROUP_JOIN_API:
 			// Codes can't be tried one after another.
 			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
-				return fail(429, 'Too many tries. Wait a minute and try again.');
+				return fail(429, 'Too many attempts. Wait a minute, then try again.');
 			}
 			return json(await join(env, accountId, body));
 		case GROUP_SET_RULES_API:
