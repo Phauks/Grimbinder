@@ -23,7 +23,7 @@ const FILE_REFUSED: Record<FileRefusal, [status: number, error: string]> = {
 	'too-large': [413, 'This file is too large to save.'],
 	full: [507, 'Your account is full.'],
 	'wrong-hash': [400, 'Bad file.'],
-	unavailable: [503, 'Pictures and sounds cannot be saved on this site.']
+	unavailable: [503, 'Pictures and sounds can’t be saved on this site.']
 };
 
 /** `GET` and `PUT /api/account/files/<hash>`: the account's own pictures and sounds. */

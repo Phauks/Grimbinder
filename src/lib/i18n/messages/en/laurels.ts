@@ -7,11 +7,11 @@ export const laurels = {
 	'laurels.preview': 'Preview',
 	'laurels.delete': 'Delete {name}',
 	'laurels.deleteConfirm': 'Delete {name}?',
-	'laurels.problem.not-laurel': 'This file is not a laurel.',
+	'laurels.problem.not-laurel': "This file isn't a laurel.",
 	'laurels.problem.other-format': 'This laurel was made for another version of the app.',
-	'laurels.problem.no-id': 'This laurel has no id.',
+	'laurels.problem.no-id': 'This laurel has no ID.',
 	'laurels.problem.no-name': 'Give the laurel a name.',
-	'laurels.problem.too-long': "The laurel's name, author or about is too long.",
+	'laurels.problem.too-long': "The laurel's name, author or description is too long.",
 	'laurels.problem.bad-wreath': "This laurel's wreath has a setting this app can't draw.",
 	'laurels.problem.outside': "This laurel's wreath reaches past the token or into the face."
 } as const;

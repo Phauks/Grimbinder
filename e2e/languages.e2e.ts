@@ -106,7 +106,7 @@ test('an original that changed asks for its translation again', async ({ page })
 	await keepCharacter(page, 'Each day, light one lantern.');
 	await openLanguages(page);
 	const changed = line(page, 'Each day, light one lantern.');
-	await expect(changed).toContainText('The original has changed since');
+	await expect(changed).toContainText('The original has changed since you translated it');
 	await expect(changed.getByRole('textbox')).toHaveValue('Jede Nacht.');
 	const tick = changed.getByRole('checkbox', { name: 'Checked' });
 	await expect(tick).not.toBeChecked();

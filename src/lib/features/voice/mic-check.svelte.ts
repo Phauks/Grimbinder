@@ -38,7 +38,7 @@ export class MicCheck {
 			this.problem =
 				error instanceof MediaOpenError
 					? problemText(error.problem, ['audio'], thisPlatform())
-					: 'The microphone could not be opened.';
+					: 'Couldn’t open the microphone.';
 			return;
 		}
 		const cleaner = new VoiceCleaner(() => {}, false);

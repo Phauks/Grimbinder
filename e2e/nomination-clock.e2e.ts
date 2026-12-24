@@ -246,7 +246,9 @@ test(
 		await expect(page.getByTestId('clock-preview')).toBeVisible();
 		await expect.poll(() => styleOf(dial(page), 'backgroundImage')).toContain('data:image/');
 		await page.getByRole('button', { name: 'Use on the board' }).tap();
-		await expect(page.getByText('Now the clock for every nomination vote you run')).toBeVisible();
+		await expect(
+			page.getByText('This is now the clock for every nomination vote you run')
+		).toBeVisible();
 		const looks = () => page.evaluate(() => localStorage.getItem('grim.boardLooks'));
 		expect(await looks()).toContain('"clock":"full-moon"');
 		// Kept in the Library, where deleting it gives the board the app's own again.

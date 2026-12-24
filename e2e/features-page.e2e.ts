@@ -46,7 +46,7 @@ test('a feature opens in a sheet, in the demo game under way', async ({ page }) 
 	await expect(frameOf(page).getByText('Hal', { exact: true }).first()).toBeAttached();
 	// The timer is ringed, and the arrows and the way on are on screen under the app.
 	await expect(ring(page)).toBeVisible();
-	await expect(sheet.getByTestId('showcase-place')).toHaveText('5 of 19');
+	await expect(sheet.getByTestId('showcase-place')).toHaveText('5 of 20');
 	await expect(sheet.getByTestId('showcase-open')).toBeInViewport({ ratio: 1 });
 
 	// Using the app in the sheet keeps the sheet.
@@ -58,7 +58,7 @@ test('a feature opens in a sheet, in the demo game under way', async ({ page }) 
 
 	await sheet.getByRole('button', { name: 'Next feature' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Votes' })).toBeVisible();
-	await expect(page.getByTestId('showcase-place')).toHaveText('6 of 19');
+	await expect(page.getByTestId('showcase-place')).toHaveText('6 of 20');
 });
 
 test('groups and the search list what there is', async ({ page }) => {
