@@ -50,7 +50,7 @@ async function tellAndPush(env: MessagesRoutesEnv, tell: Tell, line: NewLine): P
 	const all = to.flatMap(([account, devices]) => devices.map((device) => ({ account, device })));
 	const gone = await pushToPhones(
 		env,
-		all.map(({ device }, i) => [String(i), device]),
+		all.map(({ account, device }, i) => [String(i), device, account]),
 		line.message,
 		MESSAGE_PUSH_TTL_SECONDS
 	);

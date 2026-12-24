@@ -2,13 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
+import { captionsModel } from './captions/captions-model.svelte.ts';
+import { FakeListener } from './captions/fake-listener.test-support.ts';
 import CaptionsStripTest from './CaptionsStrip.test-support.svelte';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
+vi.mock('./captions/voice-listener.ts', () => ({ VoiceListener: FakeListener }));
+
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
 
-/** A room with a call that can make captions, or not; what this device sends is kept. */
-function room(available = true) {
+/** A room with a call; what this device sends is kept. */
+function room() {
 	const sent: { type: string; on?: boolean }[] = [];
 	let listener: Listener | undefined;
 	const socket = {
@@ -16,10 +20,14 @@ function room(available = true) {
 			listener = given;
 			return () => {};
 		},
-		send: (message: { type: string }) => sent.push(message)
+		send(message: { type: string }) {
+			sent.push(message);
+			// Nobody to send sound to: joining is the room's word alone.
+			if (message.type === 'voice-join') receive({ type: 'voice-joined' });
+		}
 	} as unknown as VoiceSocket;
 	const receive = (message: object) => listener?.receive(message as never);
-	const state = { type: 'voice-transcribing', available, kept: false, reading: false, me: false };
+	const state = { type: 'voice-transcribing', kept: false, me: false };
 	return {
 		sent,
 		socket,
@@ -34,15 +42,12 @@ function room(available = true) {
 				names: { me: 'Dana', ann: 'Ann', bob: 'Bob' }
 			});
 			receive({ ...state, speakers });
-		},
-		say(id: string, speaker: string, text: string) {
-			const line = { id, speaker, text, model: 'm', startedAt: 0, endedAt: 1, heardAt: 2 };
-			receive({ type: 'voice-transcript', line });
 		}
 	};
 }
-const choices = (sent: { type: string }[]) =>
-	sent.filter((m) => m.type === 'voice-captions' || m.type === 'voice-transcribe-me');
+const choices = (sent: { type: string }[]) => sent.filter((m) => m.type === 'voice-transcribe-me');
+const listening = () => expect.poll(() => !!FakeListener.now).toBe(true);
+const say = (speaker: string, text?: string) => FakeListener.now!.say(speaker, text);
 
 describe('captions, each person for themselves', () => {
 	beforeEach(() => {
@@ -54,6 +59,8 @@ describe('captions, each person for themselves', () => {
 		// Old enough for a call. Never said for real: the browser keeps it for every test file, so
 		// it would answer the question CallSetup's test asks.
 		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
+		vi.spyOn(captionsModel, 'look').mockResolvedValue();
+		captionsModel.state = 'ready';
 	});
 
 	it('shows no strip, and tells the room nothing, until this device turns them on', async () => {
@@ -67,13 +74,59 @@ describe('captions, each person for themselves', () => {
 
 	it('says whose voices are captioned, then shows what they say by name', async () => {
 		callSettings.update({ captions: true });
-		const { socket, start, say } = room();
+		const { socket, start } = room();
 		const screen = render(CaptionsStripTest, { socket });
 		start(['ann', 'me', 'gone']);
 		const strip = screen.getByTestId('call-captions');
 		await expect.element(strip).toHaveTextContent('Captions on for Ann');
-		say('1', 'ann', 'I am the Chef.');
+		await listening();
+		expect(FakeListener.now!.spelled).toEqual(['Dana', 'Ann', 'Bob']);
+		say('ann', 'I am the Chef.');
 		await expect.element(strip).toHaveTextContent('Ann I am the Chef.');
+	});
+
+	it('never shows what someone who did not agree says, and says when a line was missed', async () => {
+		callSettings.update({ captions: true });
+		const { socket, start } = room();
+		const screen = render(CaptionsStripTest, { socket });
+		start(['ann']);
+		await listening();
+		say('bob', 'Not for you.');
+		say('ann');
+		const strip = screen.getByTestId('call-captions');
+		await expect.element(strip).toHaveTextContent('Ann (missed, this device is too slow)');
+		await expect.element(strip).not.toHaveTextContent('Not for you.');
+	});
+
+	it('offers the download in the strip first, and listens only once it is here', async () => {
+		captionsModel.state = 'missing';
+		const download = vi.spyOn(captionsModel, 'download').mockImplementation(async () => {
+			captionsModel.state = 'ready';
+			return true;
+		});
+		callSettings.update({ captions: true });
+		const { socket, start } = room();
+		const screen = render(CaptionsStripTest, { socket });
+		start(['ann']);
+		const strip = screen.getByTestId('call-captions');
+		await expect.element(strip).toHaveTextContent('24 MB, once');
+		expect(FakeListener.now).toBeUndefined();
+		const height = strip.element().clientHeight;
+		await strip.getByRole('button', { name: 'Download what captions need' }).click();
+		await expect.poll(() => download.mock.calls.length).toBe(1);
+		await expect.element(strip).toHaveTextContent('Captions on for Ann');
+		expect(strip.element().clientHeight).toBe(height);
+		await listening();
+	});
+
+	it('stops listening when the captions are turned off', async () => {
+		callSettings.update({ captions: true });
+		const { socket, start } = room();
+		render(CaptionsStripTest, { socket });
+		start(['ann']);
+		await listening();
+		callSettings.update({ captions: false });
+		await expect.poll(() => FakeListener.now).toBeUndefined();
 	});
 
 	it('says so when nobody else captions their voice', async () => {
@@ -88,10 +141,11 @@ describe('captions, each person for themselves', () => {
 
 	it('keeps to the newest line, unless scrolled back to read', async () => {
 		callSettings.update({ captions: true });
-		const { socket, start, say } = room();
+		const { socket, start } = room();
 		const screen = render(CaptionsStripTest, { socket });
 		start(['ann']);
-		for (let i = 0; i < 12; i++) say(`a${i}`, 'ann', `Line ${i}`);
+		await listening();
+		for (let i = 0; i < 12; i++) say('ann', `Line ${i}`);
 		await expect.element(screen.getByText('Line 11')).toBeVisible();
 		const box = screen.getByRole('log', { name: 'Captions' }).element() as HTMLElement;
 		const fromEnd = () => box.scrollHeight - box.scrollTop - box.clientHeight;
@@ -99,20 +153,9 @@ describe('captions, each person for themselves', () => {
 		const height = box.offsetHeight;
 		box.scrollTop = 0;
 		await new Promise((done) => box.addEventListener('scroll', done, { once: true }));
-		say('b', 'ann', 'One more');
+		say('ann', 'One more');
 		await expect.element(screen.getByText('One more')).toBeInTheDocument();
 		expect(box.scrollTop).toBe(0);
 		expect(box.offsetHeight).toBe(height);
-	});
-
-	it('offers no captions, but I sign, on a server that cannot make them', async () => {
-		callSettings.update({ ready: false, captions: true });
-		const { sent, socket, start } = room(false);
-		const screen = render(CaptionsStripTest, { socket });
-		start();
-		await expect.element(screen.getByText('I sign')).toBeVisible();
-		await expect.element(screen.getByText('Show captions')).not.toBeInTheDocument();
-		await expect.element(screen.getByTestId('call-captions')).not.toBeInTheDocument();
-		expect(choices(sent)).toEqual([]);
 	});
 });

@@ -70,6 +70,23 @@ function designed(to: string, content: EmailContent): Email {
 	return { to, subject: content.subject, text: emailText(content), html: emailHtml(content) };
 }
 
+/**
+ * The code that makes an account. No link: the account needs the password typed on the device
+ * that asked for the code (Trevor, 2026-12-23).
+ */
+export function signUpEmail(to: string, code: string): Email {
+	return designed(to, {
+		subject: `${APP_NAME} code to create your account: ${code}`,
+		preview: 'Works for 10 minutes.',
+		heading: 'Create your account',
+		blocks: [
+			{ text: `Type this code in to finish making your account at ${APP_NAME}.` },
+			{ code },
+			{ note: 'The code works for 10 minutes. If you did not ask for this, ignore this email.' }
+		]
+	});
+}
+
 /** The sign-in code and link. */
 export function signInEmail(to: string, code: string, link: string): Email {
 	return designed(to, {

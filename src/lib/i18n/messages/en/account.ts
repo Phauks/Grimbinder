@@ -16,7 +16,7 @@ export const account = {
 	'account.signIn.remember': 'Keep me signed in',
 	'account.signIn.emailCode': 'Email me a code',
 	'account.signIn.create': 'Create account',
-	'account.signIn.badPassword': 'Your password must be {min} to {max} characters long.',
+	'account.signIn.passwordRules': '{min} to {max} characters.',
 	'account.signIn.sendCode': 'Send code',
 	'account.signIn.codeSentTo': 'Code sent to {email}',
 	'account.signIn.previewCode': 'Preview build: no email is sent. Your code is {code}.',
@@ -31,6 +31,8 @@ export const account = {
 	'account.signIn.noAccount': "There's no account with this email yet.",
 	'account.signIn.usernameGone':
 		'Someone just took that username. Choose another in Account settings.',
+	'account.signIn.passwordKept':
+		'This email already has an account, so you are signed in to it. Its password has not changed.',
 	'account.signIn.codeTitle': 'Check your email',
 	'account.signIn.passwordTitle': 'Enter your password',
 	'account.signIn.usePassword': 'Use my password',
@@ -71,6 +73,20 @@ export const account = {
 	'account.changeEmail.howItWorks':
 		"We'll email a code to your new address. Once it changes, we'll let your old address know.",
 	'account.changeEmail.done': 'Your email is now {email}',
+	'account.switch.accounts': 'Accounts',
+	'account.switch.admin': 'Admin',
+	'account.switch.signIn': 'Sign in',
+	'account.switch.signInReason': 'Your games, scripts and settings follow you to every device.',
+	'account.switch.add': 'Add another account',
+	'account.switch.addReason': 'You stay signed in to {name} too.',
+	'account.switch.addTitle': 'Add another account?',
+	'account.switch.title': 'Switch to {name}?',
+	'account.switch.signOutOf': 'Sign out of {name}',
+	'account.switch.signOutTitle': 'Sign out of {name}?',
+	'account.switch.signOutOfAll': 'Sign out of all',
+	'account.switch.next': 'You then use {name}, which stays signed in here.',
+	'account.switch.leavesGame':
+		'{name} leaves this game and its call first. You can rejoin after switching back.',
 	'account.signOut': 'Sign out',
 	'account.signedOut': 'Signed out on this device',
 	'account.failed': 'Something went wrong',

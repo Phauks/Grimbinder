@@ -1,39 +1,32 @@
 /**
- * One room's Transcriber (spike, design: https://claude.ai/artifact/KeqpeeMEXyex3uJ39H2LgW).
- * The Realtime SFU streams each opted-in speaker's microphone here over a WebSocket, 50 frames
- * a second, so the Room itself never carries the audio. A speech gate cuts each stream into
- * spoken lines, each line goes to every model in `TRANSCRIBERS`, and the text goes back to the
- * Room, which sends it to the people who heard it. No audio or text is stored here.
+ * One room's Transcriber, which records a game's call (test builds only, room-record.ts). The
+ * Realtime SFU streams each opted-in speaker's microphone here over a WebSocket, 50 frames a
+ * second, so the Room itself never carries the audio. A speech gate cuts each stream into spoken
+ * lines, each stored with who heard it. It once made the call's captions too, hence its name,
+ * which a deployed object can't change without losing its place; devices write their own now
+ * (features/voice/captions).
  */
 import { DurableObject } from 'cloudflare:workers';
 import { decodePacket, MODEL_RATE, toModelRate } from '../../src/lib/core/transcribe/pcm.ts';
 import { SpeechGate, type GateEvent } from '../../src/lib/core/transcribe/speech-gate.ts';
-import type { Hints, TranscriptLine } from '../../src/lib/core/transcribe/transcriber.ts';
 import type { Room } from '../room.ts';
-import { transcribersOf, type TranscribeEnv } from './adapters/index.ts';
 import { readersOfLine } from '../../src/lib/core/transcribe/transcribe-rules.ts';
 import { lineKey, lineMetadata } from '../../src/lib/core/record/recording.ts';
 import { encodeVoice } from '../../src/lib/core/record/opus.ts';
 import { WEBM_TYPE, webmOf } from '../../src/lib/core/record/webm.ts';
 import opusWasm from '@evan/opus/wasm/opus.wasm';
 
-export interface TranscriberEnv extends TranscribeEnv {
+export interface TranscriberEnv {
 	ROOMS: DurableObjectNamespace<Room>;
-	/** Recording (test builds only, room-record.ts). */
+	/** On test builds only. */
 	RECORDINGS?: R2Bucket;
 }
 
-/** What a stream is for: transcribing, recording to the recording `record`, or both. */
-export interface StreamPurpose {
-	transcribe: boolean;
-	record?: string;
-}
-
-/** A stream the Room asked for: whose microphone, which room, the room's hints, and what for. */
-interface Expected extends StreamPurpose {
+/** A stream the Room asked for: whose microphone, which room, and for which recording. */
+interface Expected {
 	speaker: string;
 	room: string;
-	hints: Hints;
+	record: string;
 }
 
 /** What is known of a stream while it runs; lost if the object sleeps, which only cuts a line. */
@@ -42,8 +35,8 @@ interface Live {
 	/** 16 kHz samples heard so far, and when the last frame came. */
 	samples: number;
 	at: number;
-	/** The current line's readers when it started (transcript, recording), and its first sample. */
-	line?: { start: number; readers: Promise<string[]>; listeners: Promise<string[]> };
+	/** Who heard the current line start. */
+	listeners?: Promise<string[]>;
 }
 
 const PATH = /^\/api\/transcribe\/([0-9a-f]{64})\/([0-9a-f]{64})$/;
@@ -51,15 +44,9 @@ const PATH = /^\/api\/transcribe\/([0-9a-f]{64})\/([0-9a-f]{64})$/;
 export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 	readonly #live = new Map<string, Live>();
 
-	/** The Room expects the SFU to stream `speaker`'s microphone to `key`, for `purpose`. */
-	async expect(
-		key: string,
-		speaker: string,
-		room: string,
-		hints: Hints,
-		purpose: StreamPurpose
-	): Promise<void> {
-		await this.ctx.storage.put<Expected>(key, { speaker, room, hints, ...purpose });
+	/** The Room expects the SFU to stream `speaker`'s microphone to `key`, for `record`. */
+	async expect(key: string, speaker: string, room: string, record: string): Promise<void> {
+		await this.ctx.storage.put<Expected>(key, { speaker, room, record });
 	}
 
 	/** The Room stopped that stream: close its socket and forget it. */
@@ -112,33 +99,25 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 	#handle(key: string, live: Live, events: GateEvent[]): void {
 		for (const event of events) {
 			if (event.kind === 'start') {
-				live.line = {
-					start: event.start,
-					readers: this.#readers(key, false),
-					listeners: this.#readers(key, true)
-				};
+				live.listeners = this.#listeners(key);
 				continue;
 			}
-			const line = live.line;
-			live.line = undefined;
-			// A click or a cough: nothing to send.
-			if (!event.pcm.length || !line) continue;
+			const { listeners } = live;
+			live.listeners = undefined;
+			// A click or a cough: nothing to keep.
+			if (!event.pcm.length || !listeners) continue;
 			// Wall-clock times from the stream's own sample clock.
 			const msAgo = (sample: number) => ((live.samples - sample) * 1000) / MODEL_RATE;
 			const startedAt = Math.round(live.at - msAgo(event.start));
 			const endedAt = Math.round(live.at - msAgo(event.start + event.pcm.length));
-			this.ctx.waitUntil(
-				this.#transcribe(key, event.start, event.pcm, startedAt, endedAt, line.readers)
-			);
-			this.ctx.waitUntil(this.#record(key, event.pcm, startedAt, endedAt, line.listeners));
+			this.ctx.waitUntil(this.#record(key, event.pcm, startedAt, endedAt, listeners));
 		}
 	}
 
-	/** Who hears the speaker now: for the transcript, or (`record`) for the recording. */
-	async #readers(key: string, record: boolean): Promise<string[]> {
+	/** Who hears the speaker now. */
+	async #listeners(key: string): Promise<string[]> {
 		const expected = await this.ctx.storage.get<Expected>(key);
-		if (!expected || (record ? !expected.record : expected.transcribe === false)) return [];
-		return this.#room(expected.room).transcript({ speaker: expected.speaker, record });
+		return expected ? this.#room(expected.room).listeners(expected.speaker) : [];
 	}
 
 	/**
@@ -153,11 +132,11 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 		listeners: Promise<string[]>
 	): Promise<void> {
 		const expected = await this.ctx.storage.get<Expected>(key);
-		if (!expected?.record || !this.env.RECORDINGS) return;
+		if (!expected || !this.env.RECORDINGS) return;
 		try {
 			const atStart = await listeners;
 			if (!atStart.length) return;
-			const atEnd = await this.#readers(key, true);
+			const atEnd = await this.#listeners(key);
 			const readers = readersOfLine(atStart, atEnd);
 			if (!readers.length) return;
 			const line = {
@@ -171,7 +150,7 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 			const file = webmOf(await encodeVoice(opusWasm, pcm), pcm.length);
 			// Asked again after encoding: a yes taken back, or an account deleted, meanwhile keeps
 			// nothing (room-record.ts recordAccountGone).
-			if (!(await this.#readers(key, true)).length) return;
+			if (!(await this.#listeners(key)).length) return;
 			await this.env.RECORDINGS.put(lineKey(expected.record, line.id), file, {
 				httpMetadata: { contentType: WEBM_TYPE },
 				customMetadata: lineMetadata(line)
@@ -183,39 +162,5 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 
 	#room(hex: string) {
 		return this.env.ROOMS.get(this.env.ROOMS.idFromString(hex));
-	}
-
-	async #transcribe(
-		key: string,
-		start: number,
-		pcm: Int16Array,
-		startedAt: number,
-		endedAt: number,
-		readers: Promise<string[]>
-	): Promise<void> {
-		const expected = await this.ctx.storage.get<Expected>(key);
-		const atStart = await readers.catch(() => []);
-		if (!expected || !atStart.length) return;
-		const clip = { speaker: expected.speaker, start, pcm };
-		await Promise.all(
-			transcribersOf(this.env).map(async (model) => {
-				try {
-					const heard = await model.transcribe(clip, expected.hints);
-					if (!heard.text) return;
-					const line: TranscriptLine = {
-						id: crypto.randomUUID(),
-						speaker: expected.speaker,
-						text: heard.text,
-						model: model.model,
-						startedAt,
-						endedAt,
-						heardAt: Date.now()
-					};
-					await this.#room(expected.room).transcript({ line, atStart });
-				} catch (error) {
-					console.error('transcribe', model.model, String(error));
-				}
-			})
-		);
 	}
 }

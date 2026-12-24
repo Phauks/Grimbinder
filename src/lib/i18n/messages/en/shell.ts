@@ -81,6 +81,8 @@ export const shell = {
 		'The narrator is the voice Bella of Kokoro-82M by hexgrad, under the Apache License 2.0.',
 	'shell.noiseCredit':
 		'Strong noise removal in calls is GTCRN by Rong Xiaobin, through web-noise-suppressor by sapphi-red, under the MIT License.',
+	'shell.captionsCredit':
+		'Captions in calls are written by Moonshine Tiny by Moonshine AI, on ONNX Runtime by Microsoft, both under the MIT License.',
 	'shell.soundCredits': 'Sound credits',
 	'shell.fontCredits': 'Font credits',
 	'shell.checkUpdates': 'Check for updates',

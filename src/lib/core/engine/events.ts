@@ -44,6 +44,7 @@ export type GameEvent =
 			position: number;
 			playerName?: PlayerName;
 			notInPlay?: true;
+			late?: true;
 	  }
 	| { type: 'SeatInPlaySet'; seatId: SeatId; inPlay: boolean }
 	| { type: 'NoPlayerSet'; seatId: SeatId; noPlayer: boolean }
