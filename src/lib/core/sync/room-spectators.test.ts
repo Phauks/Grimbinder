@@ -15,7 +15,6 @@ function table(begun: boolean): PublicGameState {
 			{ seatId: a, seatNumber: 1, dead: false },
 			{ seatId: b, seatNumber: 2, dead: false }
 		],
-		today: { nominations: [], executions: [] },
 		corner: { modes: [], ...(begun ? { phase: { kind: 'night', number: 1 } as const } : {}) }
 	};
 }

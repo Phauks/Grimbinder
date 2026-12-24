@@ -114,7 +114,7 @@ async function expectOneGame(page: Page, board: string, name: string) {
 			sentGame(r.request().postData()) &&
 			(await r.text()).includes('"status":"saved"')
 	);
-	await expect(page.getByText('A game changed on two devices')).toHaveCount(0);
+	await expect(page.getByText('A game was changed on two devices')).toHaveCount(0);
 	await page.goto('/join');
 	const saved = page.getByRole('region', { name: 'Saved games' }).getByRole('link');
 	await expect(saved).toHaveCount(1);

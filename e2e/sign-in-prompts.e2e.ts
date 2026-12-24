@@ -13,13 +13,13 @@ const PAGES = {
 	'/friends': 'Sign in to add friends.',
 	'/groups': 'Sign in to start or join groups.',
 	'/messages': 'Sign in to message friends and groups.',
-	'/workshop/mine': 'Sign in to see what you published.',
+	'/workshop/mine': 'Sign in to see what you’ve published.',
 	'/account/api-keys': 'Sign in to make API keys for apps, scripts and AI agents.',
 	'/reports': 'Sign in to read reports.',
-	'/accounts': 'Only admin accounts see accounts.',
-	'/live-games': 'Only admin accounts see live games.',
-	'/game-history': 'Only admin accounts see game history.',
-	'/server': 'Only admin accounts see this page.'
+	'/accounts': 'Only admins can see accounts.',
+	'/live-games': 'Only admins can see live games.',
+	'/game-history': 'Only admins can see the game history.',
+	'/server': 'Only admins can see this page.'
 };
 
 const ownNetwork = (page: Page) => {
@@ -82,7 +82,7 @@ test('changed Terms are accepted wherever someone signs in', async ({ page }) =>
 	const signingIn = signInWithCode(page, address);
 	const asks = page.getByRole('alertdialog');
 	await asks
-		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.getByText('I’m 13 or over and accept the Terms and Privacy policy', { exact: true })
 		.tap();
 	await asks.getByRole('button', { name: 'Confirm' }).tap();
 	await signingIn;
@@ -114,7 +114,7 @@ test(
 		const signingIn = signInWithCode(page, email());
 		const asks = page.getByRole('alertdialog');
 		await asks
-			.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+			.getByText('I’m 13 or over and accept the Terms and Privacy policy', { exact: true })
 			.tap();
 		await asks.getByRole('button', { name: 'Confirm' }).tap();
 		expect(await signingIn).toBe('created');
