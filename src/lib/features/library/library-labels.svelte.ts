@@ -1,3 +1,4 @@
+import { inPlace } from '#lib/ui/storage-slot.ts';
 import { untrack } from 'svelte';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
@@ -52,7 +53,7 @@ accountSync.register(KIND, {
 /** What was stored, and whether it may be written (not when a newer build wrote it). */
 function read(): { state: LibraryLabels; writable: boolean } {
 	try {
-		const raw = globalThis.localStorage?.getItem(LIBRARY_STORAGE_KEY);
+		const raw = globalThis.localStorage?.getItem(inPlace(LIBRARY_STORAGE_KEY));
 		const state = parseLabels(raw ? JSON.parse(raw) : null);
 		return state ? { state, writable: true } : { state: emptyLabels(), writable: false };
 	} catch (error) {
@@ -164,7 +165,7 @@ class Labels {
 		}
 		if (!this.#stored.writable) return;
 		try {
-			globalThis.localStorage?.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(next));
+			globalThis.localStorage?.setItem(inPlace(LIBRARY_STORAGE_KEY), JSON.stringify(next));
 		} catch (error) {
 			// Storage full or blocked: works until the page reloads, so say it wasn't saved.
 			reportError(error, { area: 'library' });

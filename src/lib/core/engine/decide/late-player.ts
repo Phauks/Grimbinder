@@ -22,7 +22,13 @@ import {
 export const LATE_PLAYER_DECIDERS: Deciders<'AddLatePlayer'> = {
 	AddLatePlayer(game, command, ctx, warn) {
 		if (!game.bag) refuse('no-bag', 'there is no bag');
-		if (game.pastDays.length > 0) {
+		const ruleset = rulesetOf(game.script);
+		const { join, character: plays } = ruleset.latePlayers;
+		if (join === 'never') {
+			warn('late-player-in-play', 'this game takes no new players once characters are dealt');
+		} else if (game.pastDays.length > 0 && join !== 'any-time') {
+			warn('late-player-in-play', 'this game takes no new players once it has started');
+		} else if (game.pastDays.length > 0 && plays === 'own-type') {
 			warn(
 				'late-player-in-play',
 				'the game is under way: a late player usually joins as {traveller_a}'
@@ -44,6 +50,7 @@ export const LATE_PLAYER_DECIDERS: Deciders<'AddLatePlayer'> = {
 				const event: GameEvent = { type: 'SeatAdded', seatId: ctx.newId(), position };
 				const playerName = player.playerName?.trim();
 				if (playerName) event.playerName = playerName;
+				if (game.pastDays.length > 0) event.late = true;
 				return event;
 			});
 		const tiles = Object.values(game.bag.tiles);
@@ -76,7 +83,7 @@ export const LATE_PLAYER_DECIDERS: Deciders<'AddLatePlayer'> = {
 				seatId: seat.seatId,
 				characterId: character.id
 			};
-			const alignment = defaultAlignment(character.type, rulesetOf(game.script));
+			const alignment = defaultAlignment(character.type, ruleset);
 			if (alignment !== undefined) assigned.alignment = alignment;
 			events.push(assigned);
 			// First thing on the first night, before Minion and Demon info: a changed player

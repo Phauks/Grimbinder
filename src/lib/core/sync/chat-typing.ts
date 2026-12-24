@@ -2,8 +2,8 @@
  * Who is typing (Trevor, 2026-12-23: "Like in iMessage and discord. Show when ppl are typing"),
  * in every chat: a game's (room-voice.ts) and those between accounts (worker/messages/). While
  * someone writes, their app says so every few seconds; it is passed on to exactly the people
- * their message would reach, and never what is written. Nothing is stored. An emptied field or
- * a closed chat says `stop`, and the message itself ends it too.
+ * their message would reach, and never what is written. Nothing is stored. Hands off the keys, an
+ * emptied field or a closed chat says `stop`, and the message itself ends it too.
  */
 import { chatReaches, type ChatChannel } from './room-chat.ts';
 import { mayMessage } from './room-messages.ts';
@@ -11,9 +11,14 @@ import { STORYTELLER, type VoiceMember, type VoiceState } from './room-voice.ts'
 import type { RoomState } from './room.ts';
 
 /** An app says its person is still typing this often. */
-export const TYPING_EVERY_MS = 4_000;
-/** Someone shows as typing for this long after their app last said so. */
-export const TYPING_SHOWN_MS = 6_500;
+export const TYPING_EVERY_MS = 3_000;
+/**
+ * Hands off the keys for this long is no longer typing, whatever stands in the field (Trevor,
+ * 2026-12-24: it "lasted longer than the actual person was typing").
+ */
+export const TYPING_IDLE_MS = 2_000;
+/** Someone shows as typing for this long after their app last said so, if its `stop` is lost. */
+export const TYPING_SHOWN_MS = 4_500;
 /** A server passes on at most one of these from one person in this long; the rest are dropped. */
 export const TYPING_GAP_MS = 1_000;
 

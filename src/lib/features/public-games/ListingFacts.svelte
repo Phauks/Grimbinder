@@ -12,6 +12,7 @@
 		languageName,
 		regionName,
 		seatsText,
+		spectatorsAllowedText,
 		startsText,
 		talkText
 	} from './public-game-text.ts';
@@ -45,6 +46,8 @@
 	<dd>{talkText(game)}</dd>
 	<dt>{t('public-games.language')}</dt>
 	<dd>{languageName(game.listing.language)}</dd>
+	<dt>{t('public-games.spectators')}</dt>
+	<dd>{spectatorsAllowedText(game)}</dd>
 	<dt>{t('public-games.connection')}</dt>
 	<dd class="row">
 		<PingBars ms={ping} />{#if game.country}<span class="muted">{regionName(game.country)}</span

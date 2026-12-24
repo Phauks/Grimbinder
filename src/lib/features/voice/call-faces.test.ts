@@ -60,8 +60,14 @@ describe('callFaces', () => {
 	it('shows your own face only once you join, by your name in the room, not "You"', () => {
 		expect(callFaces(call([]), false)).toEqual([]);
 		expect(callFaces(call([], { you: 'c', local: stream(false) }), true)).toEqual([
-			{ id: YOU, name: 'Cy', picture: '/api/room/ABC/image/c', you: true }
+			{ id: YOU, name: 'Cy', picture: '/api/room/ABC/image/c', you: true, mirrored: true }
 		]);
+	});
+
+	it('mirrors the cameras of those who chose Mirror my camera, and always your own', () => {
+		const remote = [media('a', 'video'), media('b', 'video')];
+		const faces = callFaces(call(remote, { you: 'c', local: stream(), mirrored: ['a'] }), true);
+		expect(faces.filter((face) => face.mirrored).map((face) => face.id)).toEqual(['a', YOU]);
 	});
 
 	it('shows your picture, not your camera, while your camera is off', () => {

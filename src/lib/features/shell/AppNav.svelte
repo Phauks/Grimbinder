@@ -3,6 +3,7 @@
 	import { navDrawer } from './nav-drawer.svelte.ts';
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import NavAccount from '#lib/features/account/NavAccount.svelte';
 	import AppName from './AppName.svelte';
 	import NavList from './NavList.svelte';
 	import NavMenuButton from './NavMenuButton.svelte';
@@ -20,7 +21,7 @@
 </script>
 
 <!-- The left sidebar on wide screens. There is no app header (2026-10-22): the app's
-     name and the hamburger that closes it head the sidebar, and Account and Settings end it. -->
+     name and the hamburger that closes it head the sidebar, and Settings and the account end it. -->
 {#if !navDrawer.hidden}
 	<nav class="app-nav" aria-label={t('shell.navLabel')}>
 		<div class="column">
@@ -31,6 +32,7 @@
 				>
 			</div>
 			<NavList />
+			<NavAccount />
 		</div>
 	</nav>
 {/if}

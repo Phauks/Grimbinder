@@ -195,9 +195,19 @@ export const settings = {
 	'settings.textAlign': 'Justify text',
 	'settings.textAlignHelp':
 		'How paragraphs line up: ability text, night steps, notes and help text. Justified spreads each line to both edges. Headings, labels and buttons stay as they are.',
-	'settings.allowZoom': 'Pinch to zoom',
+	'settings.allowZoom': 'Pinch to zoom in games',
 	'settings.allowZoomHelp':
-		'Lets two fingers zoom in on the page. Leave it off so a pinch never zooms the app by accident; Text size makes text larger without zooming.',
+		'Two fingers always zoom pages such as rules and scripts. Leave this off so a pinch never zooms a game by accident; Text size makes text larger without zooming.',
+	'settings.tapToSee': 'Press instead of hold',
+	'settings.tapToSeeHelp':
+		'Where you hold your card or character to see it, one press shows it and another hides it.',
+	'settings.readAloud': 'Read aloud',
+	'settings.readAloudHelp':
+		'A speaker button beside Close reads character details, rules and what the {Host} sends you, in your device’s voice. People near you or in your call may hear it.',
+	'settings.readingSpeed': 'Reading speed',
+	'settings.keepMessages': 'Keep messages until closed',
+	'settings.keepMessagesHelp':
+		'Short messages at the bottom of the screen stay until you close them, instead of going after a few seconds.',
 	// Named by the setting's label through aria-describedby, so it never matches the setting's name.
 	'settings.resetToDefault': 'Reset to default',
 	'settings.iconSize': 'Interface icon size',
@@ -373,6 +383,8 @@ export const settings = {
 	'settings.storage.icons': 'Stored character icons',
 	'settings.storage.iconsHelp':
 		"They download again when needed; the current script's straight away.",
+	'settings.storage.captions': 'Captions download',
+	'settings.storage.captionsHelp': 'Writes captions on this device. Get it again in a call.',
 	'settings.storage.app': 'Offline copy of the app',
 	'settings.storage.appHelp': 'Needed to open the app offline; replaced with each update.'
 } as const;

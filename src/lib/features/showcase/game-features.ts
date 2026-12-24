@@ -24,7 +24,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 			},
 			{
 				id: 'script-night',
-				icon: 'asList',
+				icon: 'script',
 				title: 'showcase.scriptNight',
 				line: 'showcase.scriptNightLine',
 				target: { demo: 'day', view: 'night' },
@@ -67,6 +67,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'script' }
 			},
 			{
+				id: 'character-full-screen',
+				icon: 'showToPlayer',
+				title: 'showcase.characterFullScreen',
+				line: 'showcase.characterFullScreenLine',
+				target: { demo: 'day', view: 'script' }
+			},
+			{
 				id: 'players',
 				icon: 'players',
 				title: 'showcase.players',
@@ -86,6 +93,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.history',
 				line: 'showcase.historyLine',
 				target: { demo: 'day', view: 'history' }
+			},
+			{
+				id: 'player-history',
+				icon: 'history',
+				title: 'showcase.playerHistory',
+				line: 'showcase.playerHistoryLine',
+				target: { demo: 'day', view: 'board' }
 			},
 			{
 				id: 'seats',

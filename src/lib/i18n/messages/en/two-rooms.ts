@@ -30,6 +30,7 @@ export const twoRooms = {
 	'two-rooms.waitingRoom': 'Waiting for Room {number}.',
 	'two-rooms.pointing': 'Pointing: {count}',
 	'two-rooms.holdCard': 'Hold to see your card',
+	'two-rooms.tapCard': 'Press to see your card',
 	'two-rooms.showColour': 'Show colour',
 	'two-rooms.showCard': 'Show card',
 	'two-rooms.hide': 'Hide',

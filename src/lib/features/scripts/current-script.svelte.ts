@@ -3,6 +3,7 @@
  * list. Other features read `currentScript.current`; core's `toScript` turns it into the
  * engine's `Script` for CreateGame.
  */
+import { inPlace } from '#lib/ui/storage-slot.ts';
 import { scriptToJson, type GameData, type LoadedScript } from '#lib/core/data/index.ts';
 import { timestampName } from '#lib/core/timestamp-name.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -156,7 +157,9 @@ export const QUICK_PLAY_ID = 'quick-play';
 /** Read once when this module loads in the browser (never inside a derived value). */
 function storedQuick(): SavedScript | undefined {
 	try {
-		return readSavedScript(JSON.parse(globalThis.localStorage?.getItem(QUICK_PLAY_KEY) ?? 'null'));
+		return readSavedScript(
+			JSON.parse(globalThis.localStorage?.getItem(inPlace(QUICK_PLAY_KEY)) ?? 'null')
+		);
 	} catch {
 		// No storage, or an unreadable copy: nothing to offer.
 		return undefined;
@@ -185,7 +188,7 @@ export function playScript(chosen: LoadedScript, source: ScriptSource): void {
 	quick = { ...unsaved(recordFor(script, source)), scriptId: QUICK_PLAY_ID };
 	quickRequested = true;
 	try {
-		localStorage.setItem(QUICK_PLAY_KEY, JSON.stringify(quick));
+		localStorage.setItem(inPlace(QUICK_PLAY_KEY), JSON.stringify(quick));
 	} catch {
 		// No storage: still offered for this visit.
 	}

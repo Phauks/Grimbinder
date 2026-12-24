@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import CaptionsDownload from './captions/CaptionsDownload.svelte';
+	import { captionsModel } from './captions/captions-model.svelte.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
@@ -45,11 +47,13 @@
 		{#each call.captions.lines as line (line.id)}
 			<p><strong>{call.names[line.speaker] ?? ''}</strong> {line.text}</p>
 		{:else}
-			<p class="hint">
-				{from.length
-					? t('voice.captions.from', { names: from.join(', ') })
-					: t('voice.captions.none')}
-			</p>
+			{#if captionsModel.state === 'ready'}
+				<p class="hint">
+					{from.length
+						? t('voice.captions.from', { names: from.join(', ') })
+						: t('voice.captions.none')}
+				</p>
+			{:else}<CaptionsDownload turnsOn="captions" />{/if}
 		{/each}
 	</div>
 </div>

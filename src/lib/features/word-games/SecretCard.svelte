@@ -23,6 +23,7 @@
 {#key name}
 	<HoldToSee
 		label={name ? t('word-games.holdToSee', { name }) : t('word-games.holdYourCard')}
+		tapLabel={name ? t('word-games.tapToSee', { name }) : t('word-games.tapYourCard')}
 		onhold={(on) => on && onseen?.()}
 		testid="word-game-card"
 	>

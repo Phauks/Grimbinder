@@ -397,30 +397,36 @@ test(
 	}
 );
 
-test("players' Day lists today's nominations and executions, as the town saw them", async ({
+test("players' History tells each day's nominations and executions, as the town saw them", async ({
 	page
 }) => {
-	// The one game screen's plan (Dec 17 2026): a player's Game has a Day, "what the town was
-	// told". The board's Script is the players' screen, so it shows what a phone shows.
+	// Trevor, 2026-12-23, picked "One History tab": a player's pane tells the game so far, "what
+	// the town was told". The board's Script is the players' screen, so it shows what a phone shows.
 	await startGame(page);
 	await trackNominations(page);
 	await nominate(page, 1, 3);
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const screen = page.getByRole('dialog', { name: 'Trouble Brewing' });
-	await openTab(screen, 'Day');
-	const day = screen.getByTestId('player-day');
-	await expect(day.getByTestId('player-day-nominations').getByRole('listitem')).toHaveText([
-		'Seat 1 nominated Seat 3'
-	]);
-	await expect(day.getByTestId('player-day-executions')).toHaveText('No executions');
+	await openTab(screen, 'History');
+	const history = screen.getByTestId('player-history');
+	await expect(history.getByRole('listitem').first()).toContainText(
+		/Seat 3.*Nominated by\s*Seat 1.*Votes not set/
+	);
+	await expect(history.getByRole('button', { name: /^Night 1/ })).toBeVisible();
 
-	// A Storyteller who keeps the day off phones (Trevor, 2026-12-18: "some storytellers don't
-	// want this shown"): phones are sent neither, so players have no Day.
+	// Picking a player leaves only what they were part of.
+	await history.getByRole('combobox').tap();
+	await page.getByRole('option', { name: 'Seat 5' }).tap();
+	await page.keyboard.press('Escape');
+	await expect(history.getByRole('listitem').first()).toHaveText('No changes');
+
+	// A Storyteller who keeps it off phones (Trevor, 2026-12-18: "some storytellers don't
+	// want this shown"): phones are not sent it, so players have no History.
 	await page.keyboard.press('Escape');
 	await expect(screen).toBeHidden();
-	await storytellerSetting(page, 'Show today’s nominations and executions');
+	await storytellerSetting(page, 'Show History to players');
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	await openTab(screen, 'Night');
-	await expect(screen.getByRole('tab', { name: 'Day', exact: true })).toHaveCount(0);
-	await expect(screen.getByTestId('player-day')).toHaveCount(0);
+	await expect(screen.getByRole('tab', { name: 'History', exact: true })).toHaveCount(0);
+	await expect(screen.getByTestId('player-history')).toHaveCount(0);
 });

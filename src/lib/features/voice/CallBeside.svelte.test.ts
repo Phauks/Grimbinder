@@ -22,7 +22,10 @@ function room() {
 		const view = { here: 'town', rooms: [], communication: {} };
 		listener?.receive({ type: 'voice-view', on, you: 'me', view, names: {} } as never);
 	};
-	return { socket, call };
+	/** The room says whose cameras to show mirrored. */
+	const mirror = (speakers: string[]) =>
+		listener?.receive({ type: 'voice-mirrors', speakers } as never);
+	return { socket, call, mirror };
 }
 
 describe('the faces beside the board', () => {
@@ -56,5 +59,26 @@ describe('the faces beside the board', () => {
 		call(true);
 		await expect.element(faces).toHaveClass('narrow');
 		expect(board()).toBe(roomy);
+	});
+
+	it('show the camera of someone who chose Mirror my camera left-right swapped', async () => {
+		const { socket, call, mirror } = room();
+		const screen = render(CallBesideTest, {
+			socket,
+			people: { here: ['ann', 'bob'], kind: 'video' }
+		});
+		call(true);
+		const swapped = () =>
+			screen
+				.getByTestId('call-tile')
+				.elements()
+				.filter((tile) => getComputedStyle(tile.querySelector('video')!).transform !== 'none')
+				.map((tile) => (tile as HTMLElement).dataset.reorderId);
+		await expect.poll(() => screen.getByTestId('call-tile').elements().length).toBe(2);
+		expect(swapped()).toEqual([]);
+		mirror(['ann']);
+		await expect.poll(swapped).toEqual(['ann']);
+		mirror([]);
+		await expect.poll(swapped).toEqual([]);
 	});
 });

@@ -57,6 +57,9 @@ export async function handlePushKey(
 	return Response.json({ key }, { headers: noStore });
 }
 
+/** Whom to forget when the address is gone, the address, and the account it is for. */
+export type PushTarget = [id: string, address: PushAddress, account?: string];
+
 /**
  * Pushes `message` to each phone, and returns the members whose address the push service says
  * is gone, for the room (or account) to forget. A push that fails otherwise is only missed.
@@ -64,16 +67,16 @@ export async function handlePushKey(
  */
 export async function pushToPhones(
 	env: PushEnv,
-	to: [string, PushAddress][],
+	to: PushTarget[],
 	message: PushMessage,
 	ttl = CALL_TOWN_PUSH_TTL_SECONDS
 ): Promise<string[]> {
 	if (!to.length || env.OTHER_SITES === 'off') return [];
 	const keys = await keyStore(env).keys();
-	const body = JSON.stringify(message);
 	const gone = await Promise.all(
-		to.map(async ([id, address]) => {
+		to.map(async ([id, address, account]) => {
 			try {
+				const body = JSON.stringify({ ...message, ...(account && { to: account }) });
 				const { url, init } = await pushRequest(address, body, keys, Date.now(), ttl);
 				const response = await fetch(url, init);
 				return pushAddressGone(response.status) ? id : undefined;

@@ -1,7 +1,7 @@
 /**
  * This device's call in the game on its screen (online play, Trevor 2026-12-17: "i meant actual
  * in-game"): the Storyteller's in the room they host, a player's in the room they joined. It
- * rides that room's own socket (VoiceCall), so it opens and closes with the screen.
+ * rides that room's own socket (VoiceCall), and goes on from one screen to the next (held-call.ts).
  */
 import { getContext, setContext, untrack } from 'svelte';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
@@ -16,12 +16,16 @@ import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callAge } from './call-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { CallVolumes } from './call-volumes.svelte.ts';
+import { captionsHere } from './captions/captions-model.svelte.ts';
+import { followCaptions } from './captions/follow-captions.svelte.ts';
 import { facesOf } from './faces-of.ts';
+import { setupClosed } from './setup-closed.svelte.ts';
 import { heardLines } from './heard-lines.svelte.ts';
 import { PushToTalk } from './push-to-talk.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { RoomConduct } from './chat/conversations.ts';
-import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
+import type { VoiceCall, VoiceSocket } from './voice-call.svelte.ts';
+import { holdCall, letGoOfCall } from './held-call.ts';
 import { talkNow } from './talks/talk-now.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 
@@ -38,6 +42,18 @@ export class GameCall {
 	holdsSwitches = $state(false);
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
+	/**
+	 * This device stays out of the call until its set-up is done: its first call, which also asks
+	 * someone with no account their age. Not for a spectator who only listens, with nothing to set up.
+	 */
+	readonly needsSetup = $derived(
+		!!this.call?.on &&
+			this.call.status === 'ready' &&
+			!this.call.moderation.removed &&
+			this.call.maySend &&
+			!callAge.checking &&
+			(!callSettings.current.ready || callAge.needed)
+	);
 	/** How loud each person is on this device; none without a call. */
 	volumes = $state.raw<CallVolumes>();
 	/** Push to talk on this device, whether or not it is on. */
@@ -54,8 +70,10 @@ export class GameCall {
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
 	);
-	/** This call can be captioned: it is on, and the server can. */
-	readonly captionable = $derived(!!this.call?.on && this.call.captions.state.available);
+	/** This call can be captioned: it is on, and this browser can. */
+	readonly captionable = $derived(!!this.call?.on && captionsHere());
+	/** The game's own names for captions to spell right, such as its script's characters. */
+	spelling = $state.raw<readonly string[]>([]);
 	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
 	readonly captioned = $derived(this.captionable && callSettings.current.captions);
 	/** The seats the Storyteller talks with privately, as this device was told (`voice-call`). */
@@ -111,7 +129,7 @@ function writeTranscript(held: GameCall, table: () => TableNow): void {
 		});
 		call.captions.onLine = (line) => {
 			if (!callSettings.current.transcript) return;
-			heardLines.add(code, heardLine(line, call.names[line.speaker] ?? '', moments, Date.now()));
+			heardLines.add(code, heardLine(line, call.names[line.speaker] ?? '', moments));
 		};
 	});
 }
@@ -145,7 +163,7 @@ export function followGameCall(
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
-		const call = new VoiceCall(current.socket, role, current.code, current.switches);
+		const call = untrack(() => holdCall(current.socket, role, current.code, current.switches));
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
 		call.noStoryteller = !!current.noStoryteller;
@@ -154,7 +172,7 @@ export function followGameCall(
 		held.holdsSwitches = !!current.switches;
 		held.volumes = new CallVolumes(current.code);
 		return () => {
-			call.stop();
+			letGoOfCall(call);
 			if (held.call === call) held.call = undefined;
 		};
 	});
@@ -171,15 +189,14 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
-		// This device's first call: its set-up first, which also asks someone with no account their
-		// age, and closing that joins. Not for a spectator who only listens, with nothing to set up.
 		if (call.maySend && callAge.checking) return;
-		if ((!callSettings.current.ready || callAge.needed) && call.maySend) {
-			held.setupOpen = true;
-			return;
-		}
+		if (held.needsSetup) return;
 		const { mic, camera } = untrack(() => callSettings.current);
 		void call.join({ mic: mic || untrack(() => held.talk.on), camera });
+	});
+	// The set-up opens by itself once in each room; closed unanswered, it waits to be opened.
+	$effect(() => {
+		if (held.needsSetup && !setupClosed.in(held.call?.code)) held.setupOpen = true;
 	});
 	// Going into a private chat, by day or called by the Storyteller, and out of it, has the
 	// player's own sounds (a sound designer's list, 2026-12-22).
@@ -194,14 +211,16 @@ export function followGameCall(
 	});
 	writeTranscript(held, table ?? (() => tableOf(held.player)));
 	// Captions, read and of your own voice, are each person's choice on this device, for every
-	// room it joins (Trevor, 2026-12-22: "enabled per user"). The Transcript is made of the same
-	// lines, so either one asks for them.
+	// room it joins (Trevor, 2026-12-22: "enabled per user"). Its owner may agree to theirs on a
+	// device that can't write any itself.
 	$effect(() => {
 		const call = held.call;
-		if (!held.captionable || call?.status !== 'in') return;
-		const { captions, transcript, captionMe } = callSettings.current;
-		call.captions.follow({ read: captions || transcript, me: captionMe });
+		if (call?.on && call.status === 'in') call.captions.captionMe(callSettings.current.captionMe);
 	});
+	followCaptions(
+		() => held.call,
+		() => held.spelling
+	);
 	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
 	$effect(() => {
 		const call = held.call;

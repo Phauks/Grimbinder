@@ -252,7 +252,8 @@ export const setup = {
 	'setup.dealCheck': 'Check the deal',
 	'setup.dealCheck.swap': 'Swap',
 	'setup.dealCheck.again': 'Deal again',
-	'setup.dealCheck.done': 'Done',
+	'setup.dealCheck.leave': 'Close without showing characters?',
+	'setup.dealCheck.leaveBody': "The characters you've just dealt haven't been shown to anyone yet.",
 	'setup.deal.title': 'Deal at random?',
 	'setup.deal.body': {
 		one: 'The tile left in the bag goes to an empty seat at random, whether or not that player has a device.',
@@ -286,6 +287,7 @@ export const setup = {
 	'setup.reveal.alignment': 'Alignment',
 	'setup.reveal.reveal': 'Reveal',
 	'setup.reveal.hold': 'Hold to see your character',
+	'setup.reveal.tap': 'Press to see your character',
 
 	'setup.lock.lock': 'Lock the draw',
 	'setup.lock.unlock': 'Unlock the draw',
