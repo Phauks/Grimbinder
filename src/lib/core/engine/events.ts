@@ -90,6 +90,8 @@ export type GameEvent =
 	| { type: 'GhostVoteRestored'; seatId: SeatId }
 	/** The vote tokens a player holds (`Seat.voteTokens`); 0 clears it. */
 	| { type: 'VoteTokensSet'; seatId: SeatId; count: number }
+	/** One of the numbers the game keeps for a player (`Seat.stats`). */
+	| { type: 'StatSet'; seatId: SeatId; stat: string; value: number }
 	| { type: 'ReminderAdded'; seatId: SeatId; reminder: ReminderInstance }
 	| { type: 'ReminderMoved'; reminderId: ReminderId; toSeatId: SeatId }
 	| { type: 'ReminderRemoved'; reminderId: ReminderId }
