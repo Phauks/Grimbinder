@@ -2,6 +2,8 @@
  * Saved scripts in IndexedDB. A database of its own (not the saved-games one), so its
  * versions and upgrades never touch saved games.
  */
+import { inPlace } from '#lib/ui/storage-slot.ts';
+import { SCRIPTS_DB_NAME } from './db-name.ts';
 import {
 	MAX_SAVED_SCRIPTS,
 	readSavedScript,
@@ -11,7 +13,6 @@ import {
 	type ScriptSource
 } from './saved-scripts.ts';
 
-export const SCRIPTS_DB_NAME = 'grim-games-scripts';
 const DB_VERSION = 1;
 const SCRIPTS = 'scripts';
 
@@ -54,7 +55,7 @@ export class IdbScriptLibrary {
 	}
 
 	constructor(
-		private readonly name: string = SCRIPTS_DB_NAME,
+		private readonly name: string = inPlace(SCRIPTS_DB_NAME),
 		private readonly factory: IDBFactory = globalThis.indexedDB,
 		private readonly now: () => number = Date.now
 	) {}

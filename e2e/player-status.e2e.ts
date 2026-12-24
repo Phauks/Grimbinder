@@ -39,6 +39,8 @@ test('a phone that drops mid-game says Offline in the game status box, which kee
 	// Measured once the script has opened: until then the page has Join game's shorter header,
 	// and the box moves when the script's title and byline come.
 	await expect(phone.getByRole('heading', { level: 1, name: 'Trouble Brewing' })).toBeVisible();
+	// The script's screen draws the row anew, so it may be gone for the moment it is measured.
+	await expect.poll(() => row.boundingBox()).not.toBeNull();
 	const before = (await row.boundingBox())!;
 
 	cut = true;

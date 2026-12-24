@@ -65,7 +65,7 @@ export const showcase = {
 		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.scriptNight': "The whole script's night order",
 	'showcase.scriptNightLine':
-		'An icon in the Night view steps from who wakes to every character on the script, by name or with their night text.',
+		'An icon in the Night view swaps who wakes for every character on the script, with their night text.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
 	'showcase.dayTimer': 'Day timer',
@@ -80,6 +80,9 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
+	'showcase.characterFullScreen': 'A character, full screen',
+	'showcase.characterFullScreenLine':
+		"Open any character's details, then press the eye to fill the screen with it.",
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the devices in the room.',
 	'showcase.chat': 'Chat',
@@ -92,7 +95,7 @@ export const showcase = {
 		"Players talk apart in an online game's call: choose a seat, then Private talk.",
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
-		'Read what people say in the call as text. Each person chooses to read captions, and whether their own voice is captioned.',
+		'Read what people say in the call as text, written on your own device after one download. Each person chooses to read captions, and whether their own voice is captioned.',
 	'showcase.transcript': 'Transcript',
 	'showcase.transcriptLine':
 		'Lists what people said in the call, by night and day, with a search. Only people who chose Caption my voice are in it, and it clears when you leave the game.',
@@ -106,6 +109,9 @@ export const showcase = {
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
+	'showcase.playerHistory': 'Players’ History',
+	'showcase.playerHistoryLine':
+		'Players look back at every day’s votes and deaths, as the town saw them. Open Script to see their screen.',
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Rooms',
@@ -300,6 +306,9 @@ export const showcase = {
 		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.switchAccounts': 'Several accounts',
+	'showcase.switchAccountsLine':
+		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',
 	'showcase.storytellerRating': 'Storyteller rating',
 	'showcase.storytellerRatingLine':
 		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',

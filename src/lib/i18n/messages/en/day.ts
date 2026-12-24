@@ -202,8 +202,9 @@ export const day = {
 	'day.quiet.veterans': 'Veterans quiet {clock}',
 	'day.quietLabel.veterans': 'Veterans may not talk for {clock} more',
 	'day.setupForPlayers': 'Picture before the game starts',
-	'day.dayForPlayers': 'Show today’s nominations and executions',
-	'day.dayForPlayersHelp': 'In each player’s own Day tab.',
+	'day.dayForPlayers': 'Show History to players',
+	'day.dayForPlayersHelp':
+		'Nominations, votes, executions and deaths, as the town saw them, in each player’s own History tab.',
 	'day.setupForPlayers.candles': 'Candles',
 	'day.setupForPlayers.town': 'Town',
 	'day.setupForPlayers.dusk': 'Dusk',
@@ -351,10 +352,9 @@ export const day = {
 	'day.wishAgain': 'A wish of theirs was already granted.',
 	// Tonight's checklist, the pane's Night tab.
 	'day.nightChecklist': 'All steps',
-	// The icon that steps the Night tab through its lists: which one shows.
+	// The icon that swaps the Night tab's lists: which one shows.
 	'day.nightList.tonight': 'Showing who wakes',
 	'day.nightList.script': 'Showing the whole script',
-	'day.nightList.text': 'Showing the whole script with night text',
 	// Why a character on the script has no part in the night.
 	'day.nightOut.dead': 'Dead',
 	'day.nightOut.asleep': 'Not tonight',

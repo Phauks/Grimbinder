@@ -20,7 +20,7 @@ if (typeof window !== 'undefined') {
 			const user = account.user;
 			const changed = chosen !== previous;
 			previous = chosen;
-			if (!user || (chosen ?? null) === (user.icon ?? null)) return;
+			if (!user || !account.placed || (chosen ?? null) === (user.icon ?? null)) return;
 			if (!chosen && !changed) return;
 			untrack(() => {
 				void accountApi

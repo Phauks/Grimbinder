@@ -22,8 +22,7 @@ const ALEX = { ids: ['trans', 'bi'], place: 'name' } as const;
 const HOST = { ids: ['pride'], place: 'ring' as const };
 
 const state: PublicGameState = {
-	seats: ['a', 'b'].map((id, i) => ({ seatId: id as SeatId, seatNumber: i + 1, dead: false })),
-	today: { nominations: [], executions: [] }
+	seats: ['a', 'b'].map((id, i) => ({ seatId: id as SeatId, seatNumber: i + 1, dead: false }))
 };
 
 /** Alex, who shows flags, in seat a; Sam in seat b; Jo watching, who shows one too. */

@@ -8,6 +8,7 @@ import {
 } from '@playwright/test';
 import jsQR from 'jsqr';
 import { closesForEveryone } from './table-rooms.ts';
+import { expectAccessible } from './accessible.ts';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -62,6 +63,9 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	// Online to start with, so the call is on: this device's microphone and camera are here.
 	await expect(page.getByTestId('call-controls')).toBeVisible();
 	await expect(page.getByTestId('room-place')).toContainText('Online');
+	// Share works once the room has its code, and has a name where only its icon shows.
+	await expect(page.getByRole('button', { name: 'Share', exact: true }).first()).toBeEnabled();
+	await expectAccessible(page);
 
 	const bob = await joins(browser, testInfo, code, 'Bob');
 	const cat = await joins(browser, testInfo, code, 'Cat');

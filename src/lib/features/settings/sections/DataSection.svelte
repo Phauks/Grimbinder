@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { deviceAccounts } from '#lib/features/account/device-accounts.ts';
 	import { DOC_KINDS, type DocKind } from '#lib/features/account/account-protocol.ts';
 	import { accountSync } from '#lib/features/account/sync/sync.svelte.ts';
 	import { countsSwitch } from '#lib/features/errors/counts-switch.svelte.ts';
@@ -121,9 +122,11 @@
 	async function confirm() {
 		if (working || chosen.length === 0) return;
 		working = true;
-		// Everything the user can clear: sign out too, as a clean start (Trevor, 2026-10-16).
-		if (allSelected && account.status === 'signed-in') await account.signOut().catch(() => {});
-		await clearItems(new Set(selected));
+		// Everything the user can clear: sign out too, as a clean start (Trevor, 2026-10-16), of
+		// every account on the device, whose things all go.
+		if (allSelected && account.status === 'signed-in')
+			await deviceAccounts.signOutOfAll().catch(() => {});
+		await clearItems(new Set(selected), { everyone: allSelected });
 		reloadApp();
 	}
 </script>

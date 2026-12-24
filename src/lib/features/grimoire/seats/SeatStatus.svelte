@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isExiled } from '#lib/core/model/late-players.ts';
 	import { typeJoins } from '#lib/core/model/selectors.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { DeathCause, SeatId } from '#lib/core/model/index.ts';
@@ -49,6 +50,8 @@
 	const seat = $derived(seatId === undefined ? undefined : game.seats[seatId]);
 	const character = $derived(seat?.characterId ? characters.get(seat.characterId) : undefined);
 	const traveller = $derived(typeJoins(game, character?.type));
+	/** Exiled rather than executed, as the game treats its late players. */
+	const exiled = $derived(seatId !== undefined && isExiled(game, seatId, characters));
 	const title = $derived(seat && seatId ? seatName(game, seatId) : '');
 
 	let reviveOpen = $state(false);
@@ -79,14 +82,14 @@
 			? [
 					{
 						value: seat.deathCause,
-						label: causeLabel(seat.deathCause, characters, traveller),
+						label: causeLabel(seat.deathCause, characters, exiled),
 						group: 'Dead'
 					}
 				]
 			: []),
 		...causes.map(({ cause }) => ({
 			value: cause,
-			label: causeLabel(cause, characters, traveller),
+			label: causeLabel(cause, characters, exiled),
 			group: 'Dead'
 		}))
 	]);
@@ -192,7 +195,7 @@
 	{#if currentFlagged}
 		<IconButton
 			icon="warning"
-			label={`Why ${causeLabel(currentFlagged.cause, characters, traveller)} is marked`}
+			label={`Why ${causeLabel(currentFlagged.cause, characters, exiled)} is marked`}
 			onclick={() => {
 				flagged = currentFlagged;
 				flagOpen = true;
@@ -237,7 +240,7 @@
 					>{#if option.group}Dead: <CauseName
 							cause={seat?.deathCause}
 							{characters}
-							{traveller}
+							traveller={exiled}
 							interactive={false}
 						/>{:else}{option.label}{/if}</span
 				>
@@ -256,7 +259,7 @@
 				><Icon name="dead" />Dead: <CauseName
 					cause={seat?.deathCause}
 					{characters}
-					{traveller}
+					traveller={exiled}
 				/></span
 			>
 		</dd>
@@ -287,7 +290,7 @@
 
 <Dialog
 	bind:open={flagOpen}
-	title={flagged ? causeLabel(flagged.cause, characters, traveller) : ''}
+	title={flagged ? causeLabel(flagged.cause, characters, exiled) : ''}
 	description="Offered with a caution"
 >
 	{#if flagged}

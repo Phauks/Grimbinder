@@ -29,7 +29,6 @@ import {
 function table(now?: PublicGameState['now']): PublicGameState {
 	return {
 		seats: [{ seatId: 'a' as SeatId, seatNumber: 1, dead: false }],
-		today: { nominations: [], executions: [] },
 		...(now ? { now } : {})
 	};
 }
