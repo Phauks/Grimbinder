@@ -46,6 +46,8 @@ it('reaches people who join a listed game, whose accounts are asked first', asyn
 	const listing = { name: 'Game', description: '', tags: [], language: 'en', talk: 'voice' };
 	say(host, { type: 'listing', listing });
 	await host.until(() => host.last('listing')?.listing, 'the listing');
+	// They join the game itself, not its waiting room.
+	say(host, { type: 'waiting-room', on: false });
 	say(host, { type: 'voice-ready' });
 	say(host, { type: 'voice-on', on: true, kind: 'chat' });
 	await host.until(() => host.last('voice-view')?.on, 'chat on');
