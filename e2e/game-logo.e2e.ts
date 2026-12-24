@@ -68,3 +68,20 @@ test("a game round the table has the logo beside its name, which isn't cut for i
 	await logoAt(page, { 390: 'whole', 1280: 'whole' });
 	expect(await name.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
 });
+
+// Trevor, 2026-12-24: the sidebar, logo and hamburger alike on every screen.
+test('the logo is the same size and in the same place in a game as in the sidebar', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/library');
+	const sidebar = page.locator('.app-nav .logo svg');
+	await expect(sidebar).toBeVisible();
+	const there = (await sidebar.boundingBox())!;
+	await page.goto('/room');
+	const bar = page.getByTestId('game-logo').locator('svg').filter({ visible: true });
+	await expect(bar).toBeVisible();
+	const here = (await bar.boundingBox())!;
+	for (const side of ['x', 'y', 'width', 'height'] as const)
+		expect(Math.abs(here[side] - there[side]), side).toBeLessThanOrEqual(1);
+});

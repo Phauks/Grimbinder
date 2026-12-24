@@ -158,4 +158,25 @@
 			display: none;
 		}
 	}
+	/* A tablet held upright: where the row would run past its end, what the pane beside it also
+	   opens gives way, Script (its own view) and then Share (Session's Room). */
+	@container beside (max-width: 479.98px) {
+		.toolbar > :global([data-in-pane='script']) {
+			display: none;
+		}
+		.toolbar:has(> :global([data-in-toolbar])) {
+			gap: calc(0.25 * var(--menu-gap));
+		}
+	}
+	@container beside (max-width: 639.98px) {
+		.toolbar:has(> :global([data-in-toolbar])) > :global([data-in-pane='script']) {
+			display: none;
+		}
+	}
+	@container beside (max-width: 579.98px) {
+		.toolbar:has(> :global([data-in-toolbar])) > :global([data-in-pane='share']),
+		.toolbar:has(> :global([data-in-toolbar])) > :global([data-pane-window='beside']) {
+			display: none;
+		}
+	}
 </style>
