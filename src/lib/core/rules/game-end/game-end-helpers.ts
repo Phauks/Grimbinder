@@ -12,13 +12,8 @@ import type {
 import type { Alignment, CharacterId, CharacterType } from '#lib/core/data/types.ts';
 import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import {
-	alignmentOf,
-	isAliveForWin,
-	isTraveller,
-	trueCharacter,
-	typeOf
-} from '#lib/core/model/selectors.ts';
+import { alignmentOf, isAliveForWin, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
+import { countsWhenFewLive } from '#lib/core/model/late-players.ts';
 import type { DayLog, Game, SeatId } from '#lib/core/model/types.ts';
 import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { carriesDemonToken } from '#lib/core/rules/abilities/death-causes.ts';
@@ -188,10 +183,10 @@ export function seatsOfType(game: Game, characters: CharacterLookup, type: strin
 	);
 }
 
-/** Players alive for the "just 2 alive" rule: Travellers don't count. */
+/** Players alive for the "just 2 alive" rule: late players count only where the game says so. */
 export function aliveNonTravellers(game: Game, characters: CharacterLookup): SeatId[] {
 	return game.seating.filter(
-		(id) => aliveForEnd(game, id, characters) && !isTraveller(game, id, characters)
+		(id) => aliveForEnd(game, id, characters) && countsWhenFewLive(game, id, characters)
 	);
 }
 

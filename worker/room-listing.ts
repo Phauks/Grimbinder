@@ -11,6 +11,7 @@ import {
 	type PublicListing
 } from '../src/lib/core/sync/public-games.ts';
 import type { RoomPreview, RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import { refusesSpectator } from '../src/lib/core/sync/room-spectators.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
 import { isSuspended, publicPlayRefusal, userStub, type AccountEnv } from './account/objects.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
@@ -31,8 +32,10 @@ export interface ListingRoom {
 }
 
 /**
- * Turns away a phone new to a listed room that isn't signed in (`sign-in`), whose account
- * hasn't said it is 18 or over (`age`) or is suspended (`suspended`), or that didn't
+ * Turns away a phone new to a room that keeps spectators out once it could only watch
+ * (`spectators`, core/sync/room-spectators.ts), and one new to a listed room that isn't
+ * signed in (`sign-in`), whose account hasn't said it is 18 or over (`age`) or is suspended
+ * (`suspended`), or that didn't
  * accept the listing's rules as they are now (`rules`, core/join-rules: `accepted` is the time
  * of the rules it accepted); true when it did. Members already in the room keep coming back.
  */
@@ -44,6 +47,11 @@ export async function refusesNewcomer(
 	accepted: unknown
 ): Promise<boolean> {
 	if (room.members.some((m) => m.memberId === memberId)) return false;
+	if (refusesSpectator(room, memberId)) {
+		send(ws, { type: 'refused', reason: 'spectators' });
+		closeSocket(ws, 4403, 'No spectators');
+		return true;
+	}
 	const listing = await ctx.storage.get<PublicListing>(LISTING_KEY);
 	if (!listing) return false;
 	const account = socketAccount(ctx, ws);

@@ -16,6 +16,7 @@
 		type GameData
 	} from '#lib/core/data/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { scriptCharacters } from '#lib/features/modes/script-characters.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import {
@@ -320,6 +321,12 @@
 			return kept && { rules: kept.rules, acceptedAt: kept.acceptedAt };
 		}
 	);
+	// Captions here spell the script's characters right.
+	$effect(() => {
+		const script = callRoom?.script;
+		const known = officialData.current?.byId;
+		gameCall.spelling = script ? scriptCharacters(script, known).map((c) => c.name) : [];
+	});
 	watchModeration(
 		() => gameCall.call,
 		(seatId) => {
