@@ -91,11 +91,8 @@
 		{/each}
 	</ul>
 	{#snippet actions()}
-		<Button
-			variant="quiet"
-			icon="undo"
-			disabled={busy}
-			onclick={() => askTake(group?.people ?? [])}>{t('account.admin.takeAll')}</Button
+		<Button variant="quiet" icon="undo" disabled={busy} onclick={() => askTake(group?.people ?? [])}
+			>{t('account.admin.takeAll')}</Button
 		>
 		<Button icon="add" disabled={busy} onclick={() => sheet?.ask({ reason: group?.reason })}
 			>{t('account.admin.addPeople')}</Button
