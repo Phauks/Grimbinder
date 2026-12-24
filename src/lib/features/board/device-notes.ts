@@ -5,6 +5,7 @@
  *
  * All live in localStorage with a version in the key, and anything unreadable is ignored.
  */
+import { inPlace } from '#lib/ui/storage-slot.ts';
 import { isAlignmentId, type Alignment } from '#lib/core/data/types.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
 import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
@@ -44,7 +45,7 @@ const END_DISMISSED_KEY = (gameId: GameId) => `grim-games:game-end-dismissed:v1:
 
 function readList(key: string): string[] {
 	try {
-		const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(key) ?? '[]');
+		const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(inPlace(key)) ?? '[]');
 		return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : [];
 	} catch {
 		return [];
@@ -53,8 +54,8 @@ function readList(key: string): string[] {
 
 function writeList(key: string, list: readonly string[]): void {
 	try {
-		if (list.length === 0) globalThis.localStorage?.removeItem(key);
-		else globalThis.localStorage?.setItem(key, JSON.stringify(list));
+		if (list.length === 0) globalThis.localStorage?.removeItem(inPlace(key));
+		else globalThis.localStorage?.setItem(inPlace(key), JSON.stringify(list));
 	} catch {
 		// Storage full or blocked: suggestions are a convenience.
 	}
@@ -99,7 +100,7 @@ export function forgetUpsideDownMarks(): void {
 		const storage = globalThis.localStorage;
 		if (!storage) return;
 		const old = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(
-			(key): key is string => key?.startsWith(FLIPPED_PREFIX) ?? false
+			(key): key is string => key?.startsWith(inPlace(FLIPPED_PREFIX)) ?? false
 		);
 		for (const key of old) storage.removeItem(key);
 	} catch {
@@ -111,7 +112,7 @@ export function forgetUpsideDownMarks(): void {
 export const seatLayouts = {
 	read(gameId: GameId): SeatLayout {
 		try {
-			const raw = globalThis.localStorage?.getItem(LAYOUT_KEY(gameId));
+			const raw = globalThis.localStorage?.getItem(inPlace(LAYOUT_KEY(gameId)));
 			return raw ? parseSeatLayout(JSON.parse(raw)) : DEFAULT_SEAT_LAYOUT;
 		} catch {
 			return DEFAULT_SEAT_LAYOUT;
@@ -119,8 +120,8 @@ export const seatLayouts = {
 	},
 	write(gameId: GameId, layout: SeatLayout): void {
 		try {
-			if (isDefaultLayout(layout)) globalThis.localStorage?.removeItem(LAYOUT_KEY(gameId));
-			else globalThis.localStorage?.setItem(LAYOUT_KEY(gameId), JSON.stringify(layout));
+			if (isDefaultLayout(layout)) globalThis.localStorage?.removeItem(inPlace(LAYOUT_KEY(gameId)));
+			else globalThis.localStorage?.setItem(inPlace(LAYOUT_KEY(gameId)), JSON.stringify(layout));
 		} catch {
 			// Storage full or blocked: the layout lasts until the page is closed.
 		}
@@ -191,7 +192,7 @@ export const rooms = {
 	/** The room the game `gameId` started in on this device, if it is still kept. */
 	ofGame(gameId: GameId): Room | undefined {
 		try {
-			const id = globalThis.localStorage?.getItem(GAME_ROOM_KEY(gameId));
+			const id = globalThis.localStorage?.getItem(inPlace(GAME_ROOM_KEY(gameId)));
 			return id ? this.get(id) : undefined;
 		} catch {
 			return undefined;
@@ -207,7 +208,7 @@ export const rooms = {
 	/** The game `gameId` is played in the room `id` from now on. */
 	setGame(gameId: GameId, id: string): void {
 		try {
-			globalThis.localStorage?.setItem(GAME_ROOM_KEY(gameId), id);
+			globalThis.localStorage?.setItem(inPlace(GAME_ROOM_KEY(gameId)), id);
 		} catch {
 			// Storage blocked: changes made in the game stay with the game.
 		}
@@ -229,7 +230,7 @@ export const rooms = {
 	},
 	forgetGame(gameId: GameId): void {
 		try {
-			globalThis.localStorage?.removeItem(GAME_ROOM_KEY(gameId));
+			globalThis.localStorage?.removeItem(inPlace(GAME_ROOM_KEY(gameId)));
 		} catch {
 			// Storage blocked: nothing was kept.
 		}
@@ -246,7 +247,7 @@ export const reminderSpots = {
 	read(gameId: GameId): Record<string, SeatPoint> {
 		try {
 			return parseReminderSpots(
-				JSON.parse(globalThis.localStorage?.getItem(SPOTS_KEY(gameId)) ?? '{}')
+				JSON.parse(globalThis.localStorage?.getItem(inPlace(SPOTS_KEY(gameId))) ?? '{}')
 			);
 		} catch {
 			return {};
@@ -254,8 +255,9 @@ export const reminderSpots = {
 	},
 	write(gameId: GameId, spots: Readonly<Record<string, SeatPoint>>): void {
 		try {
-			if (Object.keys(spots).length === 0) globalThis.localStorage?.removeItem(SPOTS_KEY(gameId));
-			else globalThis.localStorage?.setItem(SPOTS_KEY(gameId), JSON.stringify(spots));
+			if (Object.keys(spots).length === 0)
+				globalThis.localStorage?.removeItem(inPlace(SPOTS_KEY(gameId)));
+			else globalThis.localStorage?.setItem(inPlace(SPOTS_KEY(gameId)), JSON.stringify(spots));
 		} catch {
 			// Storage full or blocked: the spots last until the page is closed.
 		}
@@ -289,7 +291,7 @@ export const reminderCopyIds = {
 	read(gameId: GameId): Set<string> {
 		try {
 			return parseReminderCopyIds(
-				JSON.parse(globalThis.localStorage?.getItem(COPIES_KEY(gameId)) ?? '[]')
+				JSON.parse(globalThis.localStorage?.getItem(inPlace(COPIES_KEY(gameId))) ?? '[]')
 			);
 		} catch {
 			return new Set();
@@ -297,8 +299,8 @@ export const reminderCopyIds = {
 	},
 	write(gameId: GameId, ids: ReadonlySet<string>): void {
 		try {
-			if (ids.size === 0) globalThis.localStorage?.removeItem(COPIES_KEY(gameId));
-			else globalThis.localStorage?.setItem(COPIES_KEY(gameId), JSON.stringify([...ids]));
+			if (ids.size === 0) globalThis.localStorage?.removeItem(inPlace(COPIES_KEY(gameId)));
+			else globalThis.localStorage?.setItem(inPlace(COPIES_KEY(gameId)), JSON.stringify([...ids]));
 		} catch {
 			// Storage full or blocked: the marks last until the page is closed.
 		}
@@ -324,7 +326,7 @@ export const bankCopies = {
 	read(gameId: GameId): Map<string, number> {
 		try {
 			return parseBankCopies(
-				JSON.parse(globalThis.localStorage?.getItem(BANK_COPIES_KEY(gameId)) ?? '{}')
+				JSON.parse(globalThis.localStorage?.getItem(inPlace(BANK_COPIES_KEY(gameId))) ?? '{}')
 			);
 		} catch {
 			return new Map();
@@ -332,10 +334,10 @@ export const bankCopies = {
 	},
 	write(gameId: GameId, counts: ReadonlyMap<string, number>): void {
 		try {
-			if (counts.size === 0) globalThis.localStorage?.removeItem(BANK_COPIES_KEY(gameId));
+			if (counts.size === 0) globalThis.localStorage?.removeItem(inPlace(BANK_COPIES_KEY(gameId)));
 			else
 				globalThis.localStorage?.setItem(
-					BANK_COPIES_KEY(gameId),
+					inPlace(BANK_COPIES_KEY(gameId)),
 					JSON.stringify(Object.fromEntries(counts))
 				);
 		} catch {
@@ -353,7 +355,7 @@ const START_KEY = (gameId: GameId) => `grim-games:game-start:v1:${gameId}`;
 export const gameStarts = {
 	read(gameId: GameId): number | undefined {
 		try {
-			const at = Number(globalThis.localStorage?.getItem(START_KEY(gameId)) ?? NaN);
+			const at = Number(globalThis.localStorage?.getItem(inPlace(START_KEY(gameId))) ?? NaN);
 			return Number.isFinite(at) && at > 0 ? at : undefined;
 		} catch {
 			return undefined;
@@ -363,7 +365,7 @@ export const gameStarts = {
 	start(gameId: GameId, now = Date.now()): void {
 		if (gameStarts.read(gameId) !== undefined) return;
 		try {
-			globalThis.localStorage?.setItem(START_KEY(gameId), String(now));
+			globalThis.localStorage?.setItem(inPlace(START_KEY(gameId)), String(now));
 		} catch {
 			// Storage blocked: the length shows only while this page stays open.
 		}
@@ -389,7 +391,7 @@ export const nightStarts = {
 	read(gameId: GameId): Record<number, number> {
 		try {
 			const raw: unknown = JSON.parse(
-				globalThis.localStorage?.getItem(NIGHT_STARTS_KEY(gameId)) ?? '{}'
+				globalThis.localStorage?.getItem(inPlace(NIGHT_STARTS_KEY(gameId))) ?? '{}'
 			);
 			return raw && typeof raw === 'object' ? parseNightStarts(raw) : {};
 		} catch {
@@ -402,7 +404,7 @@ export const nightStarts = {
 		if (night < 2 || starts[night] !== undefined) return;
 		try {
 			globalThis.localStorage?.setItem(
-				NIGHT_STARTS_KEY(gameId),
+				inPlace(NIGHT_STARTS_KEY(gameId)),
 				JSON.stringify({ ...starts, [night]: now })
 			);
 		} catch {
@@ -498,7 +500,7 @@ export const nightViews = {
 	read(gameId: GameId): NightView {
 		try {
 			return parseNightView(
-				JSON.parse(globalThis.localStorage?.getItem(NIGHT_KEY(gameId)) ?? '{}')
+				JSON.parse(globalThis.localStorage?.getItem(inPlace(NIGHT_KEY(gameId))) ?? '{}')
 			);
 		} catch {
 			return { done: [] };
@@ -507,8 +509,8 @@ export const nightViews = {
 	write(gameId: GameId, view: NightView): void {
 		try {
 			const empty = view.done.length === 0 && !view.sheet && !view.walk && !view.guided;
-			if (empty) globalThis.localStorage?.removeItem(NIGHT_KEY(gameId));
-			else globalThis.localStorage?.setItem(NIGHT_KEY(gameId), JSON.stringify(view));
+			if (empty) globalThis.localStorage?.removeItem(inPlace(NIGHT_KEY(gameId)));
+			else globalThis.localStorage?.setItem(inPlace(NIGHT_KEY(gameId)), JSON.stringify(view));
 		} catch {
 			// Storage full or blocked: the night lasts until the page is closed.
 		}
@@ -550,7 +552,7 @@ export function parseEndedGame(raw: unknown): EndedGame | undefined {
 
 function readEnded(): Record<string, EndedGame> {
 	try {
-		const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(ENDED_KEY) ?? '{}');
+		const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(inPlace(ENDED_KEY)) ?? '{}');
 		if (typeof raw !== 'object' || raw === null) return {};
 		const out: Record<string, EndedGame> = {};
 		for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
@@ -565,7 +567,7 @@ function readEnded(): Record<string, EndedGame> {
 
 function writeEnded(all: Record<string, EndedGame>): void {
 	try {
-		globalThis.localStorage?.setItem(ENDED_KEY, JSON.stringify(all));
+		globalThis.localStorage?.setItem(inPlace(ENDED_KEY), JSON.stringify(all));
 	} catch {
 		// Storage blocked: the game stays in the active list.
 	}

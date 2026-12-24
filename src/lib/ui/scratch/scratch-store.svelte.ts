@@ -4,6 +4,7 @@
  * as `player:<script>`, so player pads and any later Storyteller pads never mix; each pad is
  * `<base>:<id>`.
  */
+import { inPlace } from '../storage-slot.ts';
 import {
 	commitStroke,
 	emptyPad,
@@ -26,7 +27,7 @@ let db: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
 	db ??= new Promise<IDBDatabase>((resolve, reject) => {
-		const request = indexedDB.open(DB_NAME, DB_VERSION);
+		const request = indexedDB.open(inPlace(DB_NAME), DB_VERSION);
 		request.onupgradeneeded = () => {
 			if (!request.result.objectStoreNames.contains(PADS))
 				request.result.createObjectStore(PADS, { keyPath: 'key' });

@@ -217,6 +217,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "how a collection's items show on this screen"
 	},
+	'grim-games:slots:v1': {
+		home: 'device',
+		why: 'which account is in use here, and whose things have the plain names (storage-slot)'
+	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:day-timer:v1': { home: 'device', why: 'the day timer being run on this device' },
