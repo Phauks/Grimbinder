@@ -483,4 +483,19 @@
 	.line.marked .tools {
 		visibility: visible;
 	}
+	/* A thread too narrow for them beside a line has them above it: they take none of its words'
+	   room while hidden, and never cover its words, or the button on a card, while shown. */
+	@container chat-lines (max-width: 28rem) {
+		.tools {
+			position: absolute;
+			inset-block-end: calc(100% - 0.4rem);
+			inset-inline-end: 0;
+		}
+		.line.first .tools {
+			inset-block-end: calc(100% - 1.6rem);
+		}
+		.line.first.own .tools {
+			inset-block-end: calc(100% - 0.4rem);
+		}
+	}
 </style>
