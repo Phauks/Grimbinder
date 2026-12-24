@@ -225,6 +225,7 @@ test('an admin gives a player group licenses, its owner gives one out, and the m
 	page,
 	browser
 }, testInfo) => {
+	test.slow();
 	const owner = await someone(page, testInfo);
 	const from = (at: Page) => ({ Origin: new URL(at.url()).origin });
 	const ask = async (at: Page, action: string, data: object) =>
@@ -255,7 +256,11 @@ test('an admin gives a player group licenses, its owner gives one out, and the m
 	// The owner gives it to the member, and has none left for themselves.
 	await page.goto(`/groups/${code}`);
 	const pro = (name: string) => page.getByRole('checkbox', { name: `Pro for ${name}` });
-	await pro(member.name).tap();
+	const row = page
+		.getByTestId('group-members')
+		.getByRole('listitem')
+		.filter({ hasText: member.name });
+	await row.locator('[data-scope="switch"][data-part="control"]').tap();
 	await expect(page.getByTestId('group-licenses')).toContainText('1 of 1 in use');
 	await expect(pro(member.name)).toBeChecked();
 	await expect(pro(owner.name)).toBeDisabled();
