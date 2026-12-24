@@ -38,7 +38,10 @@
 			/>{/if}</span
 	>
 	<span class="by"
-		>{t('nomination-vote.log.by')} <PlayerBadge name={seatName(game, nominator)} /></span
+		>{t('nomination-vote.log.by')}
+		{#if nominator}<PlayerBadge name={seatName(game, nominator)} />{:else}{t(
+				'nomination-vote.log.host'
+			)}{/if}</span
 	>
 	<span class="end"
 		>{#if votes?.needed !== undefined}{t('nomination-vote.log.needed', {

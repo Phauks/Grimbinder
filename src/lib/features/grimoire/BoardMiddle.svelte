@@ -26,8 +26,7 @@
 	const seats = $derived(
 		votes.seats.map((s) => ({
 			seatId: s.seatId,
-			name: seatName(game, s.seatId),
-			votes: s.votes
+			name: seatName(game, s.seatId)
 		}))
 	);
 </script>

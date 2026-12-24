@@ -7,7 +7,8 @@ import type { CharacterLookup, SeatId } from '#lib/core/model/index.ts';
 import {
 	characterNominationPrompts,
 	nominationMarks,
-	type CharacterNominationPrompt
+	type CharacterNominationPrompt,
+	type NominationPair
 } from '#lib/core/rules/day/nominations.ts';
 import {
 	nominationPrompts,
@@ -74,14 +75,14 @@ export class BoardNominations {
 	});
 
 	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
-	nominated = (pair: { nominator: SeatId; nominee: SeatId }): void => {
+	nominated = (pair: NominationPair): void => {
 		const { grimoire, day } = this.#context();
 		// A nomination put right at night opens no vote.
 		if (day && phoneVotesOn(grimoire.game.gameId, this.#call)) this.votes.open(pair);
 		this.#setOff(pair);
 	};
 
-	#setOff(pair: { nominator: SeatId; nominee: SeatId }): void {
+	#setOff(pair: NominationPair): void {
 		const { grimoire, characters, gameRules } = this.#context();
 		const { game } = grimoire;
 		this.asks = [
@@ -92,7 +93,7 @@ export class BoardNominations {
 
 	/**
 	 * The seat whose nomination marks were tapped: who did they nominate? A player who may
-	 * not nominate (the dead) is asked who nominated them instead.
+	 * not nominate (the dead, anyone under the Bishop) is asked who nominated them instead.
 	 */
 	ask(seatId: SeatId): void {
 		const made = this.marks(seatId)?.made;

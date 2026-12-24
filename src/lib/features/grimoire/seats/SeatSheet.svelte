@@ -19,7 +19,11 @@
 	import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 	import { borrowedAbilitiesOf } from '#lib/core/rules/abilities/borrowed-abilities.ts';
 	import { madAsOf } from '#lib/core/rules/abilities/mad-as.ts';
-	import { mayNominate, seatNominations } from '#lib/core/rules/day/nominations.ts';
+	import {
+		mayNominate,
+		seatNominations,
+		type NominationPair
+	} from '#lib/core/rules/day/nominations.ts';
 	import { deadVote, votesWithoutToken } from '#lib/core/rules/day/voting.ts';
 	import { type ImpairmentReason } from '#lib/core/data/parts/impairs.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -76,7 +80,7 @@
 		/** One of the seat's reminders tapped: its own dialog (ReminderDialog, the board's). */
 		onReminder?: (reminderId: ReminderId) => void;
 		/** A nomination was recorded or changed: special rules may act on it (NominationAsk). */
-		onNominated?: (nomination: { nominator: SeatId; nominee: SeatId }) => void;
+		onNominated?: (nomination: NominationPair) => void;
 		/**
 		 * Executed from a living seat's status during the day: the same as the day's Execution
 		 * (Trevor, 2026-10-23), so the board asks and ends the day. False when it isn't the day
@@ -519,11 +523,13 @@
 					>
 						<Icon name="nominated" />
 						<span
-							>{#if nominations.received}<SeatBadge
+							>{#if nominations.received?.nominator}<SeatBadge
 									interactive={false}
 									{game}
 									seatId={nominations.received.nominator}
-								/>{:else}<NoneState inline />{/if}</span
+								/>{:else if nominations.received}{t('nomination-vote.log.host')}{:else}<NoneState
+									inline
+								/>{/if}</span
 						>
 					</button>
 				</div>

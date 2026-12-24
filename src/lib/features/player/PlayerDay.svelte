@@ -39,7 +39,7 @@
 		<ol class="rows" data-testid="player-day-nominations">
 			{#each today.nominations as n, i (i)}
 				<li>
-					{@render who(n.nominator)}
+					{#if n.nominator}{@render who(n.nominator)}{:else}{t('nomination-vote.log.host')}{/if}
 					{t('player.day.nominated')}
 					{@render who(n.nominee)}
 				</li>

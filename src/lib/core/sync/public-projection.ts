@@ -82,7 +82,8 @@ export interface PublicSeat {
  */
 export interface PublicDay {
 	/** In the order they were made. */
-	nominations: { nominator: SeatId; nominee: SeatId }[];
+	/** No nominator when the Storyteller nominated (the Bishop). */
+	nominations: { nominator?: SeatId; nominee: SeatId }[];
 	executions: SeatId[];
 }
 
@@ -383,7 +384,9 @@ export function publicProjection(
 		}),
 		today: {
 			nominations: game.today.entries.flatMap((e) =>
-				e.kind === 'nomination' ? [{ nominator: e.nominator, nominee: e.nominee }] : []
+				e.kind === 'nomination'
+					? [{ ...(e.nominator && { nominator: e.nominator }), nominee: e.nominee }]
+					: []
 			),
 			executions: game.today.entries.flatMap((e) => (e.kind === 'execution' ? [e.seatId] : []))
 		}

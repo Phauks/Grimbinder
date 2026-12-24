@@ -361,7 +361,9 @@ test(
 			.getByRole('button', { name: 'Decide later' })
 			.tap();
 		await closeSheet(page);
-		await nominate(page, 2, 3);
+		await page.getByTestId('seat').nth(2).getByTestId('nomination-marks').tap();
+		const chooser = page.getByRole('dialog', { name: /^Who nominated Seat 3\s?\?$/ });
+		await chooser.getByText('Seat 2', { exact: true }).tap();
 		await expect(page.getByText('Only the Storyteller may nominate now.')).toBeVisible();
 		const nominator = await openSeat(page, 2);
 		await expect(nominator.getByTestId('sheet-nominated')).toHaveText('Seat 3');

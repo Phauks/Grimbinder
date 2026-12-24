@@ -356,12 +356,6 @@ export class RoomHost {
 		this.#board.showAspect(gameId, aspect);
 	}
 
-	/** How many votes the room was told a seat's hand is worth, as every phone counts it. */
-	votesOf(gameId: string, seatId: SeatId): number {
-		const state = this.#table?.gameId === gameId ? this.#table.state : undefined;
-		return state?.seats.find((seat) => seat.seatId === seatId)?.votes ?? 1;
-	}
-
 	/** A grimoire drawn on another device: the game, its notes, look and shape, and watchedParts. */
 	#drawn(gameId: string, saved: SavedGame, notes: BoardNotes): SharedGrimoire {
 		const table = this.#table?.gameId === gameId ? this.#table.state : undefined;

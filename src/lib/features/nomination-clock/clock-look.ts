@@ -19,8 +19,10 @@ export type ClockLook = Pick<ClockFile, 'face' | 'hand' | 'colors' | 'ticks'> &
  */
 export function scenePicture(
 	scene: Partial<ClockScene>,
-	{ votes, needed }: { votes: number; needed: number | undefined }
+	{ votes: tally, needed }: { votes: number; needed: number | undefined }
 ): string | undefined {
+	// Hands that count against (the Thief's) can take a tally below none.
+	const votes = Math.max(tally, 0);
 	const last = SCENE_STAGES.length - 1;
 	// A vote that is only counted never has enough: it stops a stage short.
 	const reached =
