@@ -175,6 +175,6 @@ describe('the Transcript', () => {
 			typeof account.signedIn
 		>[0]);
 		await expect.element(list()).toHaveTextContent('No captions');
-		account.forget();
+		account.changed({ user: null, delivery: 'unavailable' });
 	});
 });

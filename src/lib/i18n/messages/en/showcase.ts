@@ -106,6 +106,9 @@ export const showcase = {
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
+	'showcase.playerHistory': 'Players’ History',
+	'showcase.playerHistoryLine':
+		'Players look back at every day’s votes and deaths, as the town saw them. Open Script to see their screen.',
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Rooms',
@@ -300,6 +303,9 @@ export const showcase = {
 		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.switchAccounts': 'Several accounts',
+	'showcase.switchAccountsLine':
+		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',
 	'showcase.storytellerRating': 'Storyteller rating',
 	'showcase.storytellerRatingLine':
 		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',

@@ -88,6 +88,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'history' }
 			},
 			{
+				id: 'player-history',
+				icon: 'history',
+				title: 'showcase.playerHistory',
+				line: 'showcase.playerHistoryLine',
+				target: { demo: 'day', view: 'board' }
+			},
+			{
 				id: 'seats',
 				icon: 'arrange',
 				title: 'showcase.seats',
