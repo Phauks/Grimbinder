@@ -218,7 +218,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	await expect(sheet.getByRole('button', { name: 'Delete' })).toBeDisabled();
 	await sheet.getByRole('combobox', { name: 'Rule broken' }).tap();
 	await page.getByRole('option', { name: 'Harassment, threats or hate' }).tap();
-	await sheet.getByRole('textbox', { name: 'What happened, for them to read' }).fill('An insult.');
+	await sheet.getByRole('textbox', { name: 'What happened' }).fill('An insult.');
 	await sheet.getByRole('button', { name: 'Delete' }).tap();
 	await expect(page).toHaveURL(/\/forum$/);
 });
