@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		MAX_LISTING_DESCRIPTION,
@@ -46,10 +47,12 @@
 	let draft = $state<ListingDraft>(readListingDraft());
 	let listed = $state(false);
 
-	// Each time it opens. Worked out first, then set once: reading `draft` back here would run
-	// this again and again until Svelte stops it (tester report, 2026-12-20).
+	// Each time it opens, and only then: the room sends its listing again when it reconnects, as it
+	// does once someone signs in, and what they had typed must stay.
 	$effect(() => {
-		if (!open) return;
+		if (open) untrack(fill);
+	});
+	function fill(): void {
 		const next = readListingDraft();
 		const current = host.listing.current;
 		// In a game, the room's own listing is what is shown.
@@ -72,7 +75,7 @@
 			text: rules?.text ?? '',
 			...(rules?.template ? { template: rules.template } : {})
 		};
-	});
+	}
 
 	/**
 	 * The rules a newcomer accepts before joining (core/join-rules; Trevor, 2026-12-18: "Also allow

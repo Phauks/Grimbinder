@@ -2,6 +2,7 @@ import { goto, pushState, replaceState } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import type { ResolvedPathname } from '$app/types';
+import { overlaysAside } from '#lib/ui/primitives/steps-aside.svelte.ts';
 import { account } from './account.svelte.ts';
 
 /**
@@ -126,8 +127,10 @@ export function signInBack(ask: SignInAsk | undefined): void {
 }
 
 /** The sign-in page has gone, whichever way. */
-export function signInLeft(signedIn: boolean): void {
+export async function signInLeft(signedIn: boolean): Promise<void> {
 	uncover();
-	answer?.(signedIn);
+	const tell = answer;
 	answer = undefined;
+	await overlaysAside.back();
+	tell?.(signedIn);
 }

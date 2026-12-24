@@ -5,11 +5,14 @@ let covered = $state(false);
 export const overlaysAside = {
 	set current(on: boolean) {
 		covered = on;
-	}
+	},
+	/** Once all of them are back, so what opens next opens over them. */
+	back: (): Promise<void> => comingBack
 };
 
 /** Those waiting to come back, each with the layer it was on (layers.ts). */
 const returning: { layer: number; back: () => void }[] = [];
+let comingBack = Promise.resolve();
 const frame = () => new Promise((done) => requestAnimationFrame(done));
 
 /**
@@ -40,7 +43,7 @@ export function stepsAside(isOpen: () => boolean, layer: () => number): { readon
 			if (now) away = !first && isOpen();
 			else if (away) {
 				returning.push({ layer: layer(), back: () => (away = false) });
-				if (returning.length === 1) void comeBack();
+				if (returning.length === 1) comingBack = comeBack();
 			}
 		});
 		first = false;

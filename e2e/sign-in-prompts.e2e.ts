@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
+import { liveRoom, sayAdult } from './friends.ts';
 import { itemAction, libraryItem } from './library-actions.ts';
+import { sessionSection } from './players.ts';
 import { goTo } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 
@@ -118,6 +120,42 @@ test('signing in from a dialog comes back to it with what was typed', async ({ p
 	await expect(publish.getByLabel('Name', { exact: true })).toHaveValue('A Quieter Night');
 	await expect(publish.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/library/);
+});
+
+test('signing in during a game keeps the board, and what was open on it goes on', async ({
+	page
+}) => {
+	test.slow();
+	await ownNetwork(page);
+	const { board } = await liveRoom(page);
+	await page.goto(board);
+	const seat = page.getByTestId('seat').first();
+	await expect(seat).toBeVisible();
+	const place = await seat.boundingBox();
+	const listing = (await sessionSection(page, 'Online room')).getByRole('button', {
+		name: 'Public listing'
+	});
+	await listing.tap();
+	const dialog = page.getByRole('dialog', { name: 'Public listing' });
+	await dialog.getByText('Listed in Public games', { exact: true }).tap();
+	await dialog.getByLabel('Name').fill('Quiet Town');
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expectSignIn(page, board);
+	// Never asked over a game what to add to the account, so nothing says the device has joined.
+	await signInWithCode(page, email(), page, undefined, { joins: false });
+
+	// Saving goes on by itself, first with the question public games ask everyone.
+	await sayAdult(page);
+	await expect(dialog).toBeHidden();
+	await expect(page).toHaveURL(new RegExp(`${board}$`));
+	expect(await seat.boundingBox()).toEqual(place);
+	await (
+		await sessionSection(page, 'Online room')
+	)
+		.getByRole('button', { name: 'Public listing' })
+		.tap();
+	await expect(dialog.getByLabel('Name')).toHaveValue('Quiet Town');
+	await expect(dialog.getByLabel('Name')).toBeEnabled();
 });
 
 test('the sign-in page loaded again still goes back to where it was asked for', async ({
