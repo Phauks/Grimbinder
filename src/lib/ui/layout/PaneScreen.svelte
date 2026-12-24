@@ -4,6 +4,9 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import BesidePane from './BesidePane.svelte';
+	import PaneWindowView from './PaneWindowView.svelte';
+	import type { PaneWindow } from './pane-window.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { BesidePlacement } from './beside.ts';
 
 	/**
@@ -54,6 +57,11 @@
 		 * host's own switch puts it back beside.
 		 */
 		wide?: boolean;
+		/**
+		 * The pane's own window: while it is out the pane is drawn there, and the board has the
+		 * whole screen.
+		 */
+		own?: PaneWindow;
 		/** On a phone, two buttons in the middle of the bar, on every tab (the call's own). */
 		barMiddle?: Snippet;
 		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
@@ -85,6 +93,7 @@
 		scroll = false,
 		overTop,
 		wide = false,
+		own,
 		barMiddle,
 		testid = 'pane',
 		foot,
@@ -95,6 +104,7 @@
 
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(placement ? wide : value !== board);
+	const out = $derived(!!own?.out);
 	let barHeight = $state(0);
 	let footHeight = $state(0);
 	const low = $derived(!placement || foot ? `${barHeight}px` : undefined);
@@ -115,6 +125,8 @@
 
 <svelte:window {onkeydown} />
 
+{#if own?.out}<PaneWindowView {own} title={t('room.pane.window')} {pane} />{/if}
+
 <!-- One structure whatever the screen, so turning a tablet never mounts the board again. On a
      phone the board gets the room above the bar (--panel-room), and a backdrop fixed to the
      screen stops at the bar too (--beside-bottom). -->
@@ -124,6 +136,7 @@
 	data-phone={!placement || undefined}
 	data-foot={!!foot || undefined}
 	data-over={over || undefined}
+	data-out={out || undefined}
 	data-edge={edge || undefined}
 	style:--screen-room={room}
 	style:--bar-height={low}
@@ -142,7 +155,7 @@
 			{label}
 			room={placement && foot ? 'var(--room-above)' : room}
 			solid
-			pane={placement && !wide ? pane : undefined}>{@render children()}</BesidePane
+			pane={placement && !wide && !out ? pane : undefined}>{@render children()}</BesidePane
 		>
 	</div>
 	{#if over}
@@ -187,6 +200,9 @@
 			0rem,
 			calc(var(--screen-room) + var(--edge-inset, 0rem) - var(--bar-height, 0rem))
 		);
+	}
+	.pane-screen[data-out] {
+		--pane-width: 0rem;
 	}
 	/* A strip at the foot takes its height from a board beside the pane too. */
 	:is(.pane-screen[data-phone], .pane-screen[data-foot]) > .content {

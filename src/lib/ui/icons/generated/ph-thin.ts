@@ -139,7 +139,6 @@ import ph_hand_grabbing_thin from '~icons/ph/hand-grabbing-thin';
 import ph_hand_heart_thin from '~icons/ph/hand-heart-thin';
 import ph_hand_palm_thin from '~icons/ph/hand-palm-thin';
 import ph_hand_pointing_thin from '~icons/ph/hand-pointing-thin';
-import ph_hand_waving_thin from '~icons/ph/hand-waving-thin';
 import ph_handbag_thin from '~icons/ph/handbag-thin';
 import ph_handshake_thin from '~icons/ph/handshake-thin';
 import ph_hard_drives_thin from '~icons/ph/hard-drives-thin';
@@ -453,7 +452,6 @@ const icons: IconMap = {
 	'ph:hand-heart-thin': ph_hand_heart_thin,
 	'ph:hand-palm-thin': ph_hand_palm_thin,
 	'ph:hand-pointing-thin': ph_hand_pointing_thin,
-	'ph:hand-waving-thin': ph_hand_waving_thin,
 	'ph:handbag-thin': ph_handbag_thin,
 	'ph:handshake-thin': ph_handshake_thin,
 	'ph:hard-drives-thin': ph_hard_drives_thin,
