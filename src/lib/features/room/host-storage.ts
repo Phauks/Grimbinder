@@ -1,4 +1,5 @@
 import type { ShareChoices } from '#lib/core/engine/index.ts';
+import { readStored } from '#lib/ui/stored.ts';
 
 /**
  * The window name of the app inside a frame on another of its pages: the Character Analyzer's
@@ -44,4 +45,13 @@ export interface StoredRoom {
 	rolesShown?: string;
 	/** When rolesShown turns itself off, in Date.now() ms (roles-shown.svelte.ts). */
 	rolesShownUntil?: number;
+}
+
+/**
+ * The room's host key as a hello carries it, on the device that runs room `code`: it plays or
+ * shows the game there too, and never waits to be let in (core/sync/room-waiting.ts).
+ */
+export function ownHostKey(code: string): { host?: string } {
+	const stored = readStored<StoredRoom>(STORAGE_KEY);
+	return stored?.code === code && stored.key ? { host: stored.key } : {};
 }

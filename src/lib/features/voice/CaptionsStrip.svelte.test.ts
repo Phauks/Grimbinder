@@ -55,6 +55,7 @@ describe('captions, each person for themselves', () => {
 		vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockRejectedValue(
 			new DOMException('Permission denied', 'NotAllowedError')
 		);
+		// The Transcript too: another test file may have left it on, and it listens as captions do.
 		callSettings.update({
 			ready: true,
 			captions: false,

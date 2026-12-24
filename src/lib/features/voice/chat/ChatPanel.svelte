@@ -39,6 +39,8 @@
 			? undefined
 			: (chats.find((chat) => chat.id === call.openChat) ?? (wide ? chats[0] : undefined))
 	);
+	/** The call the open chat is in: the waiting room's has its own beside the room's chats. */
+	const shownCall = $derived(shown?.call ?? call);
 	const back = $derived(
 		wide
 			? undefined
@@ -94,7 +96,7 @@
 		/>
 	{/if}
 	{#if shown}
-		<ChatThread {call} chat={shown} {wide} {back} />
+		<ChatThread call={shownCall} chat={shown} {wide} {back} />
 	{:else if reading}
 		<ChatConduct rules={reading.rules} subtitle={conductAbout ?? ''} {back} />
 	{:else if wide}

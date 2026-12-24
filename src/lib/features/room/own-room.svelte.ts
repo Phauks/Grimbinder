@@ -43,13 +43,16 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 
 	// The room's call, over this phone's own place in the room; the device that opened the room
 	// also holds its Voice, Video and Chat switches, as a Storyteller does.
+	/** Let in, this device gets the room's call in place of the waiting room's. */
+	const waits = $derived(!!player?.waiting);
 	const gameCall = followGameCall(
 		() =>
 			player && {
 				socket: player.voiceSocket,
 				code: player.code,
 				player,
-				noStoryteller: true,
+				noStoryteller: !waits,
+				waitingRoom: waits,
 				...(hosting && host.voiceSocket && { switches: host.voiceSocket })
 			},
 		'player',
@@ -57,15 +60,18 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 			if (hosting) return host.listing.current?.rules && { rules: host.listing.current.rules };
 			const kept = current && acceptedRoomRules(current);
 			return kept ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
-		}
+		},
+		// The device is told what is on the table, as every player's is.
+		undefined,
+		() => (hosting ? host.waiting : undefined)
 	);
 	watchModeration(() => gameCall.call);
 	// The call talks as one table does, whatever a game in this room before it left behind
 	// (a night, a private word, rooms to go to).
-	const tuned = $derived(hosting && !!gameCall.call?.on && gameCall.call.status !== 'connecting');
+	const tuned = $derived(hosting && !!gameCall.main?.on && gameCall.main.status !== 'connecting');
 	$effect(() => {
 		if (!tuned) return;
-		const call = untrack(() => gameCall.call);
+		const call = untrack(() => gameCall.main);
 		call?.control({ type: 'voice-communication', rules: PARTY_COMMUNICATION, deadSpeak: true });
 		call?.control({ type: 'voice-phase', phase: 'day' });
 		call?.control({ type: 'voice-call', members: [] });
