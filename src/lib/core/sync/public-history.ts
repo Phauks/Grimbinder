@@ -85,7 +85,7 @@ export interface HistorySource {
 	characters: CharacterLookup;
 	/** When this device saw each night begin, by its number. */
 	nights?: Readonly<Record<number, number>>;
-	/** Whether the town knows a character is a Traveller in play (`publicProjection`). */
+	/** Whether the seat holds a late player whose character the town knows (`publicProjection`). */
 	publicTraveller?: (seat: Seat) => boolean;
 }
 
