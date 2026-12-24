@@ -9,6 +9,7 @@ import {
 	type PackSound,
 	type SoundPack
 } from './sound-pack.ts';
+import type { SoundTag } from './sound-tags.ts';
 import { isSoundMoment, type SoundMoment } from './soundboard.ts';
 
 /** The editor's rows for music: under the day, under the night, or either. */
@@ -68,4 +69,16 @@ export function withRecordings(
 /** The pack with none of a slot's recordings. */
 export function withoutSounds(pack: SoundPack, slot: PackSlot): SoundPack {
 	return { ...pack, sounds: pack.sounds.filter((sound) => slotOf(sound) !== slot) };
+}
+
+/** The pack with these recordings tagged so, by their id; none leaves a sound untagged. */
+export function withTags(pack: SoundPack, tags: ReadonlyMap<string, SoundTag[]>): SoundPack {
+	const sounds = pack.sounds.map((sound) => {
+		const chosen = tags.get(sound.id);
+		if (!chosen) return sound;
+		const { tags: _tags, ...rest } = sound;
+		void _tags;
+		return chosen.length ? { ...rest, tags: chosen } : rest;
+	});
+	return { ...pack, sounds };
 }
