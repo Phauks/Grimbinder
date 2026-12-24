@@ -30,7 +30,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import GameAlertsDialog from './GameAlertsDialog.svelte';
 	import ListingTags from './ListingTags.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
@@ -69,12 +69,10 @@
 	let tags = $state<ShownTag[]>([]);
 	let filters = $state(false);
 	let alerts = $state(false);
-	let signIn = $state(false);
 
 	/** Alerts are the account's, so they ask for one first. */
-	function openAlerts() {
-		if (account.status === 'signed-out') signIn = true;
-		else alerts = true;
+	async function openAlerts() {
+		if (await ensureSignedIn(t('public-games.alerts.signIn'))) alerts = true;
 	}
 
 	const shown = $derived(
@@ -341,11 +339,6 @@
 </div>
 
 <GameAlertsDialog bind:open={alerts} />
-<SignInSheet
-	bind:open={signIn}
-	reason={t('public-games.alerts.signIn')}
-	onSignedIn={() => (alerts = true)}
-/>
 <BottomSheet bind:open={filters} title={t('public-games.filters')}>
 	<div class="sheet-filters">
 		<Select
