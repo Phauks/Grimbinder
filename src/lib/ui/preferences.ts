@@ -183,6 +183,8 @@ export interface Preferences {
 	 * 2026-12-23: "Time showing should be a storyteller toggle"); off, the sun alone.
 	 */
 	timerShowTime: boolean;
+	/** Calling the town opens the day's nominations on players' devices too (Trevor, 2026-12-24). */
+	nominationsWithTown: boolean;
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
 	setupForPlayers: SetupLook;
 	/**
@@ -440,6 +442,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	timerPerPlayer: DAY_SECONDS_PER_ALIVE,
 	timerMinutes: 0,
 	timerShowTime: false,
+	nominationsWithTown: false,
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
 	coverPin: false,
@@ -575,7 +578,8 @@ export function parsePreferences(raw: unknown): Preferences {
 				? (input.timerPerPlayer as number)
 				: DEFAULT_PREFERENCES.timerPerPlayer,
 		timerMinutes: timerMinutesOf(input.timerMinutes),
-		timerShowTime: input.timerShowTime === true
+		timerShowTime: input.timerShowTime === true,
+		nominationsWithTown: input.nominationsWithTown === true
 	};
 }
 

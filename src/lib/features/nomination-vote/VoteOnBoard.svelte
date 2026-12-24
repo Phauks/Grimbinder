@@ -6,19 +6,30 @@
 		handStyle,
 		type ClockLook
 	} from '#lib/features/nomination-clock/clock-look.ts';
+	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import RimPill from '#lib/ui/seating/RimPill.svelte';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
-	import { clockHand, ringMiddle, type DialPress, type ShownVote } from './vote-clock.ts';
+	import {
+		clockHand,
+		nominationArrow,
+		onBoard,
+		ringMiddle,
+		type DialPress,
+		type ShownVote
+	} from './vote-clock.ts';
+	import { Countdown } from './countdown.svelte.ts';
 	import VoteDial from './VoteDial.svelte';
+	import VoteOutcome from './VoteOutcome.svelte';
 
 	/**
 	 * A vote on a nomination, over a board's seats (Trevor's pick, 2026-12-17: B, on the board):
-	 * a hand on every seat that has one up, solid once it is counted, the clock hand on the seat
-	 * the count has reached, and in the middle a clock face (VoteDial) with who is nominated, the
-	 * votes so far and this device's own `controls`. The same on players' phones, Public Town and the
+	 * an arrow from who nominated to who was nominated, a hand on every seat that has one up, solid
+	 * once it is counted, the clock hand turned to the seat the count has reached, which glows, and
+	 * in the middle a clock face (VoteDial) with the votes so far and this device's own `controls`.
+	 * Once the votes are recorded it says what came of them. The same on players' phones, Public Town and the
 	 * Storyteller's board. It lies over the board and moves nothing; only its controls take taps.
 	 */
 	interface Props {
@@ -73,18 +84,23 @@
 			])
 		)
 	);
-	/** No clock hand when everyone is counted at once. */
+	/** The count is going round: nothing to point at when everyone is counted at once. */
+	const counting = $derived(vote.counting === 'sequence' && vote.counted > 0 && !vote.outcome);
+	/** A scene has no hand of its own to turn. */
 	const hand = $derived(
-		vote.counting === 'sequence' && !clock?.scene
-			? clockHand({ vote, places, board, size })
-			: undefined
+		counting && !clock?.scene ? clockHand({ vote, places, board, size }) : undefined
 	);
-	/** With a scene, a glow on the seat the count has reached does the clock hand's work. */
-	const reachedAt = $derived(
-		clock?.scene && vote.counting === 'sequence' && vote.counted < vote.order.length
-			? places.get(vote.order[vote.counted - 1])
-			: undefined
-	);
+	const reachedAt = $derived(counting ? places.get(vote.order[vote.counted - 1]) : undefined);
+	const arrow = $derived.by(() => {
+		const from = vote.nominator && places.get(vote.nominator);
+		const to = places.get(vote.nominee);
+		if (!from || !to || from === to || !dial || vote.outcome) return undefined;
+		const middle = onBoard(centre, board);
+		return nominationArrow(onBoard(from, board), onBoard(to, board), { middle, dial, size });
+	});
+	const countdown = new Countdown(() => vote);
+	const nameOf = (seatId: SeatId) =>
+		seats.find((s) => s.seatId === seatId)?.name as PlayerName | undefined;
 	const counted = $derived(new Set(vote.order.slice(0, vote.counted)));
 	/** What a counted hand added when it wasn't one vote, in place of its icon: +3 (the Bureaucrat), -1 (the Thief). */
 	const signed = (votes: number) => intl.number(votes, { signDisplay: 'exceptZero' });
@@ -121,6 +137,21 @@
 		style:width="{dial * BEHIND_SCALE}px"
 		style:background-image="url({clock.behind})"
 	></span>
+{/if}
+{#if arrow}
+	<svg
+		class="arrow"
+		data-dim={vote.counted > 0 || undefined}
+		viewBox="0 0 {board.width} {board.height}"
+		aria-hidden="true"
+		data-testid="nomination-arrow"
+	>
+		{#each [true, false] as edge (edge)}
+			<g class:edge stroke-width={arrow.width + (edge ? 4 : 0)}
+				><path d={arrow.line} /><polygon points={arrow.head} stroke-width={edge ? 4 : 0} /></g
+			>
+		{/each}
+	</svg>
 {/if}
 {#if hand}
 	<span
@@ -197,9 +228,13 @@
 		{press}
 		{onCancel}
 		{clock}
+		countdown={countdown.left}
 		bind:width={dial}
 		bind:foot
 	/>
+	{#if vote.outcome}<div class="outcome">
+			<VoteOutcome outcome={vote.outcome} nominee={vote.nominee} {nameOf} />
+		</div>{/if}
 </div>
 
 <style>
@@ -210,6 +245,37 @@
 		translate: -50% -50%;
 		background: center / contain no-repeat;
 		pointer-events: none;
+	}
+	/* On the board's floor too: a seat it passes stays on top. */
+	.arrow {
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+		pointer-events: none;
+		fill: none;
+		stroke: var(--on-surface);
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: opacity var(--duration-slow);
+	}
+	.arrow polygon {
+		fill: var(--on-surface);
+	}
+	/* Its outline, so it shows on any background. */
+	.arrow .edge {
+		stroke: var(--surface);
+	}
+	/* While the count goes round, the hand leads. */
+	.arrow[data-dim] {
+		opacity: 0.55;
+	}
+	.outcome {
+		position: absolute;
+		z-index: var(--z-above);
+		inset-block-start: 0;
+		inset-inline-start: 50%;
+		translate: -50% -65%;
 	}
 	/* Over the board's floor and under its seats' marks; it turns about the ring's middle. */
 	.clock-hand {
@@ -222,9 +288,7 @@
 		background: var(--accent);
 		box-shadow: 0 0 0 calc(0.06 * var(--u)) var(--surface);
 		pointer-events: none;
-		transition:
-			rotate var(--duration-slow) var(--ease-out),
-			width var(--duration-slow) var(--ease-out);
+		transition: rotate var(--duration-slow) var(--ease-out);
 	}
 	.clock-hand.pictured {
 		border: 0 solid transparent;

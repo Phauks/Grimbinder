@@ -1,7 +1,11 @@
 <script lang="ts">
 	import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
+	import type { SeatId } from '#lib/core/model/index.ts';
+	import { spendsGhostVote } from '#lib/core/sync/phone-vote.ts';
+	import { watchNominationsOpen } from '#lib/features/nomination-vote/open-notice.svelte.ts';
 	import { roomClock } from '#lib/features/nomination-clock/room-clock.svelte.ts';
 	import RaiseHand from '#lib/features/nomination-vote/RaiseHand.svelte';
+	import OnTheBlock from '#lib/features/nomination-vote/OnTheBlock.svelte';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
@@ -14,7 +18,8 @@
 	/**
 	 * What the middle of the players' grim holds: the vote on a nomination while the
 	 * Storyteller has one open, with this player's own hand to raise, what the Storyteller gave
-	 * this player for their night step (NightInfo), or else the call's faces. A
+	 * this player for their night step (NightInfo), or else the call's faces. Who is on the block
+	 * is marked on their seat all day. A
 	 * Public Town or a spectator only watches the vote.
 	 */
 	interface Props {
@@ -48,14 +53,21 @@
 	}: Props = $props();
 
 	const vote = $derived(town ? town.vote : player?.view?.nominationVote);
+	const block = $derived(town ? town.block : player?.view?.public?.block);
 	/** Loaded before a vote opens, so its clock is there at once. */
 	const look = $derived(roomClock.of(clock.room, clock.hash));
 	/** This phone's own seat. */
 	const mine = $derived(player?.view?.me.seatId);
 
+	/** A hand up spends their ghost vote. */
+	const ghost = (seatId: SeatId) => spendsGhostVote(ring.seats, seatId, { get: characterOf });
+
+	watchNominationsOpen(() => (display ? undefined : player?.view));
+
 	const seats = $derived(ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s) })));
 </script>
 
+<OnTheBlock {block} seats={ring.seats} points={ring.points} size={ring.size} width={board.width} />
 {#if vote}
 	<VoteOnBoard
 		{vote}
@@ -68,7 +80,12 @@
 		bind:box
 	>
 		{#snippet controls()}
-			{#if player && mine}<RaiseHand {vote} {mine} onHand={(up) => player.raiseHand(up)} />{/if}
+			{#if player && mine && !vote.outcome}<RaiseHand
+					{vote}
+					{mine}
+					ghost={ghost(mine)}
+					onHand={(up) => player.raiseHand(up)}
+				/>{/if}
 		{/snippet}
 	</VoteOnBoard>
 {:else if player?.view?.nightInfo && player.view.nightInfo.kind !== 'grimoire'}

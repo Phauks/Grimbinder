@@ -5,7 +5,12 @@
  */
 import type { PublicGameState } from '#lib/core/sync/public-projection.ts';
 import type { ClientMessage } from '#lib/core/sync/room.ts';
-import { nominationOffer } from '#lib/core/sync/phone-vote.ts';
+import { nominationOffer, type NominationStage } from '#lib/core/sync/phone-vote.ts';
+import type { Game } from '#lib/core/model/index.ts';
+import { todaysNominations } from '#lib/core/rules/day/nominations.ts';
+import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
+import { keepNominations, keptNominations } from '#lib/features/day/timer-store.ts';
+import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { shownFlags } from '#lib/core/profile/flags.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -16,6 +21,28 @@ export type Published = Omit<Extract<ClientMessage, { type: 'publish' }>, 'type'
 class PlayerNominations {
 	/** The game whose open board takes players' nominations. */
 	gameId = $state.raw<string>();
+	/** The day whose nominations the Storyteller opened, a reload included. */
+	#opened = $state.raw(keptNominations());
+
+	open(gameId: string, number: number): void {
+		this.#opened = keepNominations({ gameId, number });
+	}
+
+	/**
+	 * Whether today's nominations are open (Trevor, 2026-12-24: "Do not allow nominations until
+	 * storyteller has opened nominations (may be tied to a timer, day timer, etc.)"): once the
+	 * Storyteller opens them or records one, or calls the town in a game set to open them with it,
+	 * which the day timer does as it ends.
+	 */
+	stage(game: Game, phase: PlayersPhase | undefined): NominationStage {
+		if (phase?.kind !== 'day' && phase?.kind !== 'town') return 'not-day';
+		const { gameId } = game;
+		const opened =
+			(this.#opened?.gameId === gameId && this.#opened.number === phase.number) ||
+			(phase.kind === 'town' && gameSettings.of(gameId).nominationsWithTown) ||
+			todaysNominations(game).length > 0;
+		return opened ? 'open' : 'closed';
+	}
 }
 
 export const playerNominations = new PlayerNominations();
@@ -23,10 +50,9 @@ export const playerNominations = new PlayerNominations();
 /** The table as it is published, with whom players may nominate now. */
 export function publishedTable({ game, characters }: OpenGame, state: PublicGameState): Published {
 	const { gameId } = game;
-	const day = state.now?.kind === 'day' || state.now?.kind === 'town';
 	const nominating =
 		playerNominations.gameId === gameId
-			? nominationOffer(game, state.seats, day, characters)
+			? nominationOffer(game, state.seats, playerNominations.stage(game, state.now), characters)
 			: undefined;
 	// The Storyteller's own flags go beside the table, not in it: everyone is sent the table.
 	const flags = shownFlags(playerSettings.current.flags);

@@ -120,6 +120,7 @@
 	town={{
 		seats: town.seats,
 		history: town.history,
+		block: town.block,
 		now: town.now,
 		layout: town.layout,
 		storytellerName: town.storytellerName,

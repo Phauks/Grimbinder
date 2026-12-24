@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
-import { publicHistory, type PublicStage } from './public-history.ts';
+import { publicBlock, publicHistory, publicOutcome, type PublicStage } from './public-history.ts';
 
 const CAST = ['chef', 'empath', 'monk', 'saint', 'slayer', 'poisoner', 'imp'];
 const of = (s: Scenario, nights?: Record<number, number>) =>
@@ -73,6 +73,17 @@ describe('the game so far as the town saw it', () => {
 		const undone = { entries, cursor: cursor - 1 };
 		const day = publicHistory({ log: undone, characters: s.characters }).stages.at(-1);
 		expect(day).toMatchObject({ executed: [] });
+	});
+
+	it('says who is on the block today, and what the latest vote came to', () => {
+		const four: SeatRef[] = ['chef', 'empath', 'monk', 'saint'];
+		const s = vote(scenario(CAST).newDay(), 'chef', 'imp', four);
+		expect(publicBlock(of(s))).toEqual({ seatId: s.seat('imp'), votes: 4 });
+		expect(publicOutcome(of(s), 0)).toEqual({ result: 'on-the-block' });
+		const later = vote(s, 'empath', 'monk', ['chef']);
+		expect(publicBlock(of(later))).toEqual({ seatId: s.seat('imp'), votes: 4 });
+		expect(publicOutcome(of(later), 1)).toEqual({ result: 'short', before: s.seat('imp') });
+		expect(publicBlock(of(later.newDay()))).toBeUndefined();
 	});
 
 	it('shows the hands, the votes the table needed and what came of it', () => {

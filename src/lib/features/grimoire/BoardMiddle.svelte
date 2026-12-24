@@ -1,8 +1,10 @@
 <script lang="ts">
 	import type { Game } from '#lib/core/model/index.ts';
+	import { nominationLog, onTheBlock } from '#lib/core/rules/day/nomination-log.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import type { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
+	import OnTheBlock from '#lib/features/nomination-vote/OnTheBlock.svelte';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
@@ -11,6 +13,7 @@
 	 * What the middle of the Storyteller's board holds, as the players' grim does
 	 * (PlayerGrimMiddle): the open vote on a nomination, whose clock runs the count when it is
 	 * tapped (Trevor's pick, 2026-12-22: F), on the clock picked in Theme > Board, or else the call's faces.
+	 * Who is on the block today is marked on their seat, with a vote open or not.
 	 */
 	interface Props {
 		game: Game;
@@ -29,7 +32,19 @@
 			name: seatName(game, s.seatId)
 		}))
 	);
+	const block = $derived.by(() => {
+		const led = votes.day ? onTheBlock(nominationLog(game.today)) : undefined;
+		return led?.nominee && led.votes ? { seatId: led.nominee, votes: led.votes.count } : undefined;
+	});
 </script>
+
+<OnTheBlock
+	{block}
+	seats={game.seating.map((seatId) => ({ seatId }))}
+	{points}
+	{size}
+	width={board.width}
+/>
 
 {#if votes.vote}<VoteOnBoard
 		vote={votes.vote}
@@ -38,6 +53,6 @@
 		{size}
 		{board}
 		press={votes.step}
-		onCancel={() => votes.close()}
+		onCancel={votes.open ? () => votes.close() : undefined}
 		{clock}
 	/>{:else}<BoardCentreCall />{/if}
