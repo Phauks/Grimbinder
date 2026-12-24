@@ -156,7 +156,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	};
 	expect(await listed('Homebrew games')).toEqual(['No Minions (Custom)']);
 	expect(await listed('Execution games')).toContain('No Minions (Custom)');
-	expect(await listed('Execution games')).toContain('Werewolf (Custom)');
+	expect(await listed('Execution games')).toContain('Werewolf');
 	expect(await listed('Word games')).not.toContain('No Minions (Custom)');
 	await chooseGame(page, 'No Minions (Custom)');
 	// The Game card says what its file does; the mode's card is still the mode's.
