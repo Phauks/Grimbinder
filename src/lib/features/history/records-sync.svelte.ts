@@ -1,7 +1,7 @@
 /**
- * Campaigns, sets of towns and the records of games played without a board follow the
- * signed-in account (Trevor, 2026-12-18: "account sync should sync everything"), so History
- * is the same on every device. Saved games are their own kind (`game/sync/`).
+ * Campaigns, sets of towns, the records of games played without a board and the games someone
+ * played in follow the signed-in account (Trevor, 2026-12-18: "account sync should sync
+ * everything"), so History is the same on every device. Saved games are their own kind (`game/sync/`).
  *
  * Both devices changing one: the later save wins. A record never changes once written, and a
  * campaign only grows.
@@ -17,12 +17,14 @@ import {
 	type HistoryItem,
 	type HistoryLists
 } from './record-docs.ts';
+import { playedGameList } from './played-game-list.ts';
 import { tableRecordList } from './table-record-list.ts';
 
 const lists = (): HistoryLists => ({
 	campaigns: campaignList.read(),
 	towns: townGroupList.read(),
-	tables: tableRecordList.read()
+	tables: tableRecordList.read(),
+	played: playedGameList.read()
 });
 
 const sync = syncedList<HistoryItem>({
@@ -38,6 +40,7 @@ const sync = syncedList<HistoryItem>({
 		campaignList.show(next.flatMap((h) => (h.type === 'campaign' ? [h.item] : [])));
 		townGroupList.show(next.flatMap((h) => (h.type === 'towns' ? [h.item] : [])));
 		tableRecordList.show(next.flatMap((h) => (h.type === 'table' ? [h.item] : [])));
+		playedGameList.show(next.flatMap((h) => (h.type === 'played' ? [h.item] : [])));
 		arrivedGames.add([]);
 	}
 });
@@ -53,4 +56,7 @@ townGroupList.onChange((before, towns) =>
 );
 tableRecordList.onChange((before, tables) =>
 	sync.changed(historyItems({ ...lists(), tables: before }), historyItems({ ...lists(), tables }))
+);
+playedGameList.onChange((before, played) =>
+	sync.changed(historyItems({ ...lists(), played: before }), historyItems({ ...lists(), played }))
 );
