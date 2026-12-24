@@ -81,6 +81,7 @@ export const library = {
 	'library.action.share': 'Share',
 	'library.action.download': 'Download',
 	'library.action.publish': 'Publish to the Workshop',
+	'library.action.languages': 'Languages',
 	'library.action.changeKind': 'Change kind',
 	'library.action.delete': 'Delete',
 	'library.moreFor': 'More for {name}',

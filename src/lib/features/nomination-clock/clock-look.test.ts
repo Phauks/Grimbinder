@@ -20,6 +20,11 @@ describe('scenePicture', () => {
 		expect(shown(1, 1)).toEqual(['none', 'enough']);
 	});
 
+	it('shows no votes when hands that count against take the tally below none', () => {
+		expect(scenePicture(scene, { votes: -1, needed: 3 })).toBe('none');
+		expect(scenePicture(scene, { votes: -1, needed: undefined })).toBe('none');
+	});
+
 	it('shows the stage before one that has no picture', () => {
 		expect(shown(3, 3, { none: 'none', enough: 'enough' })).toEqual([
 			'none',

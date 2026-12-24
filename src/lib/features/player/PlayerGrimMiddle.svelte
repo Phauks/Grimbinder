@@ -53,9 +53,7 @@
 	/** This phone's own seat. */
 	const mine = $derived(player?.view?.me.seatId);
 
-	const seats = $derived(
-		ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s), votes: s.votes }))
-	);
+	const seats = $derived(ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s) })));
 </script>
 
 {#if vote}

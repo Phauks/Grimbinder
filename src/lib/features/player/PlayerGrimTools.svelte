@@ -28,7 +28,9 @@
 		/** Game info for this town, read only (TownGameInfo). */
 		info?: {
 			meta: ScriptMeta;
-			table?: Pick<PublicGameState, 'storytellerName' | 'storyteller' | 'corner'>;
+			table?: Pick<PublicGameState, 'storytellerName' | 'storyteller' | 'corner'> & {
+				seats: readonly { traveller?: string }[];
+			};
 			roomCode?: string;
 		};
 		/** A players-only game's seat count (plan M55), first in the row. */
@@ -95,6 +97,7 @@
 		storytellerName={info.table?.storytellerName}
 		storyteller={info.table?.storyteller}
 		corner={info.table?.corner}
+		seats={info.table?.seats ?? []}
 		roomCode={info.roomCode}
 	/>{/if}
 

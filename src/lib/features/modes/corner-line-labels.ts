@@ -1,7 +1,7 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { CornerLine } from '#lib/ui/corner-lines.ts';
+import type { CornerLine } from '#lib/core/sync/corner-lines.ts';
 
-/** Each corner line by its Game info row's name, for its eye there and in Theme > Board. */
+/** Each line of the game's info on the board by its name in Game info, for Theme > Board. */
 export function cornerLineLabel(line: CornerLine): string {
 	switch (line) {
 		case 'game':

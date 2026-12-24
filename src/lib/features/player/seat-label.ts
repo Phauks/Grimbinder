@@ -5,6 +5,7 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { ShownFlags } from '#lib/core/profile/flags.ts';
 import { flagLabels } from '#lib/ui/flags/flag-label.ts';
+import type { SeatStat } from '#lib/core/model/player-stats.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 
 export interface SeatLabelParts {
@@ -21,6 +22,8 @@ export interface SeatLabelParts {
 	/** The player's reminders on the seat, in words. */
 	reminders: readonly string[];
 	note: boolean;
+	/** The player's stats, as this device may show them. */
+	stats?: readonly SeatStat[];
 	/** The flags the player shows, where this phone is sent them. */
 	flags?: ShownFlags;
 }
@@ -34,6 +37,7 @@ export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
 	if (seat.ghostVote === 'used') words.push(t('player.grim.voteUsed'));
 	// No ghost vote to spend (the Banshee killed by the Demon), as the board says.
 	if (seat.votes !== undefined) words.push(t('player.grim.votes', { count: seat.votes }));
+	words.push(...(parts.stats ?? []).map((stat) => `${stat.name} ${stat.value}`));
 	if (parts.traveller) words.push(t('player.grim.traveller', { name: parts.traveller }));
 	if (parts.revealed) words.push(t('player.grim.revealed', { name: parts.revealed }));
 	if (parts.guesses.length) words.push(t('player.grim.guess', { name: parts.guesses.join(', ') }));
