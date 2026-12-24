@@ -45,6 +45,7 @@ const pushedAt = async (who: Person) =>
 const LISTING: PublicListing = {
 	name: 'Late town',
 	description: '',
+	players: 'everyone',
 	tags: [],
 	language: 'en',
 	talk: 'voice'
