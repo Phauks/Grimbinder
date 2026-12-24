@@ -5,6 +5,7 @@
  * in the model, below the modes that write such files (`core/modes/types.ts`).
  */
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
+import type { ImageColour } from '#lib/core/data/image-colour.ts';
 import type { Character, CharacterName } from '#lib/core/data/types.ts';
 
 /**
@@ -21,6 +22,8 @@ export interface RuleToken {
 	remindersGlobal?: string[];
 	/** Its picture's link, or links. An official one uses the app's own icon. */
 	image?: string | string[];
+	/** The colour its picture is shown in. */
+	imageColour?: ImageColour;
 	/** Its place in the first night's order, and the Storyteller's text there. */
 	firstNight?: number;
 	firstNightReminder?: string;
@@ -54,6 +57,7 @@ export function tokenOf(character: Character): RuleToken {
 	if (character.reminders.length) token.reminders = [...character.reminders];
 	if (character.remindersGlobal.length) token.remindersGlobal = [...character.remindersGlobal];
 	if (character.image !== undefined) token.image = character.image;
+	if (character.imageColour !== undefined) token.imageColour = { ...character.imageColour };
 	if (character.firstNight !== undefined) token.firstNight = character.firstNight;
 	if (character.firstNightReminder !== undefined)
 		token.firstNightReminder = character.firstNightReminder;

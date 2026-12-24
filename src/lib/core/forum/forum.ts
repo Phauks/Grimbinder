@@ -27,6 +27,11 @@ export const MAX_FORUM_SEARCH = 100;
 /** The most posts and replies one account writes in 24 hours, against floods and spam. */
 export const POSTS_A_DAY = 5;
 export const REPLIES_A_DAY = 60;
+/**
+ * This many people reporting a post or reply hide it from everyone but its writer and the admins,
+ * until an admin has looked at it (the forum's risk papers, 2026-12-23).
+ */
+export const REPORTS_TO_HIDE = 3;
 /** Links an account wrote in its first week stay plain text, so spam gains nothing. */
 export const NEW_ACCOUNT_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -59,11 +64,13 @@ export interface ForumPost {
 	closed: boolean;
 	/** Whoever asked marked a reply as the answer. */
 	settled: boolean;
+	/** Only its writer and the admins see it, until an admin looked at the reports of it. */
+	hidden?: true;
 }
 
 /** What anyone wrote: a post's own words, or a reply. */
 export interface ForumWords {
-	/** Undefined once deleted, or by someone the reader blocks or is blocked by. */
+	/** Undefined once deleted, by someone the reader blocks or is blocked by, or hidden from them. */
 	writer?: ForumWriter;
 	text: string;
 	at: number;
@@ -72,6 +79,8 @@ export interface ForumWords {
 	links: boolean;
 	/** The signed-in account wrote it. */
 	mine: boolean;
+	/** Reports hid it (`REPORTS_TO_HIDE`): its writer and the admins still see its words. */
+	hidden?: true;
 }
 
 export interface ForumReply extends ForumWords {
@@ -97,6 +106,8 @@ export interface ForumListRequest {
 	board?: ForumBoard;
 	game?: string;
 	search?: string;
+	/** Only posts that reports hid, or with such a reply in them: for admins. */
+	hidden?: boolean;
 	/** From 1. */
 	page: number;
 }
@@ -127,7 +138,7 @@ export const FORUM_RULES_API = `${FORUM_API}/rules`;
  * What a post's page does, each a POST that answers with the thread after it:
  * - `reply` `{ text, under? }`
  * - `edit` a `ForumPostRequest`, or `{ reply, text }`: its writer
- * - `remove` `{ reply? }`: its writer or an admin
+ * - `remove` `{ reply? }`: its writer; an admin's says why (worker/admin-act.ts `delete-post`)
  * - `settle` `{ reply }`, or null for none: the post's writer
  * - `block` `{ reply? }`: blocks who wrote it, as Friends does
  * - `pin` and `close` `{ on }`: admins
@@ -168,6 +179,7 @@ export function readListRequest(body: unknown): ForumListRequest {
 		board: readBoard(v.board),
 		game: readGame(v.game),
 		search: plainText(v.search, MAX_FORUM_SEARCH) || undefined,
+		hidden: v.hidden === true || undefined,
 		page: Math.max(1, page)
 	};
 }
@@ -191,6 +203,20 @@ export function readPostText(body: unknown): string | undefined {
 /** The reply an action is about, by id; undefined when it is about the post. */
 export function readReplyId(value: unknown): string | undefined {
 	return typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value) ? value : undefined;
+}
+
+/** What a post or reply has for its chat in a report (`MessageRef`), `forumLine` its line. */
+export const FORUM_CHAT = 'forum';
+/** A post, or one of its replies, as a report names it. */
+export interface ForumPlace {
+	n: number;
+	reply?: string;
+}
+export const forumLine = ({ n, reply }: ForumPlace): string => (reply ? `${n}/${reply}` : `${n}`);
+/** What a report is about; undefined when it is about nothing in the forum. */
+export function reportedPost(chat: string, line: string): ForumPlace | undefined {
+	const match = chat === FORUM_CHAT && /^([1-9]\d{0,8})(?:\/([0-9a-f-]{36}))?$/.exec(line);
+	return match ? { n: Number(match[1]), ...(match[2] && { reply: match[2] }) } : undefined;
 }
 
 /** `replies`, oldest first, put in reading order: each followed by those under it. */

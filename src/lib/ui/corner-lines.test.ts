@@ -9,7 +9,7 @@ describe('board corner lines', () => {
 		expect(DEFAULT_CORNER_LINES['join-code']).toBe(true);
 	});
 
-	it('keep saved eyes and ignore anything else', () => {
+	it('keep saved choices and ignore anything else', () => {
 		const lines = parseCornerLines({ author: false, version: true, other: true, rules: 'no' });
 		expect(lines.author).toBe(false);
 		expect(lines.version).toBe(true);
@@ -17,7 +17,7 @@ describe('board corner lines', () => {
 		expect(lines).not.toHaveProperty('other');
 	});
 
-	it('give the day or night its own eye (Trevor, 2026-10-26)', () => {
+	it('give the day or night its own choice (Trevor, 2026-10-26)', () => {
 		expect(DEFAULT_CORNER_LINES.phase).toBe(true);
 		expect(parseCornerLines({ 'game-time': false }).phase).toBe(true);
 		expect(parseCornerLines({ 'game-time': false, phase: false })).toMatchObject({
