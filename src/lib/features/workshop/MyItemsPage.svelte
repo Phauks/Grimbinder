@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -29,7 +29,7 @@
 		/>
 	{/snippet}
 	{#if account.status === 'signed-out'}
-		<SignInPanel reason={t('workshop.mine.signedOut')} />
+		<SignInNeeded reason={t('workshop.mine.signedOut')} />
 	{:else}
 		{#if myItems.invitations.length}<Invitations invitations={myItems.invitations} />{/if}
 		<WorkshopTable filter={{ term: '', tags: [] }} source={myItems} />

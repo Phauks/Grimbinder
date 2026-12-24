@@ -7,7 +7,7 @@
 	} from '#lib/core/sync/public-games.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { AGES } from '#lib/core/ages.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -74,7 +74,6 @@
 		};
 	});
 
-	let signIn = $state(false);
 	/**
 	 * The rules a newcomer accepts before joining (core/join-rules; Trevor, 2026-12-18: "Also allow
 	 * rules to be set for lobbies and public rooms"); none when left empty.
@@ -102,11 +101,10 @@
 	);
 
 	async function save() {
-		if (inGame && listed && account.status !== 'signed-in') {
-			signIn = true;
-			return;
+		if (inGame && listed) {
+			if (!(await ensureSignedIn(t('public-games.signInBody')))) return;
+			if (!(await ensureAdult('public-games'))) return;
 		}
-		if (inGame && listed && !(await ensureAdult('public-games'))) return;
 		const kept: ListingDraft = $state.snapshot(draft);
 		kept.listing.name = kept.listing.name.trim();
 		kept.listing.description = kept.listing.description.trim();
@@ -196,7 +194,6 @@
 		/>
 	{/snippet}
 </Dialog>
-<SignInSheet bind:open={signIn} reason={t('public-games.signInBody')} onSignedIn={save} />
 
 <style>
 	.listed {

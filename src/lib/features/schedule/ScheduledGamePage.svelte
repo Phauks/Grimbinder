@@ -20,7 +20,7 @@
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
 	import ListingTags from '#lib/features/public-games/ListingTags.svelte';
 	import { shownTags } from '#lib/core/sync/public-games.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -55,9 +55,6 @@
 	let missing = $state<'gone' | 'failed'>();
 	let now = $state(Date.now());
 	let busy = $state(false);
-	let signIn = $state(false);
-	/** What was tapped before signing in, done once they have. */
-	let afterSignIn: (() => void) | undefined;
 	/** Still finding out whether this device is signed in: a tap now would wrongly ask to sign in. */
 	const checking = $derived(account.status === 'checking');
 	let sharing = $state(false);
@@ -98,11 +95,7 @@
 
 	/** Runs a change, then reads the game again; says why when it is turned down. */
 	async function change(run: () => Promise<ScheduleChange>, after?: () => void) {
-		if (account.status !== 'signed-in') {
-			afterSignIn = () => void change(run, after);
-			signIn = true;
-			return;
-		}
+		if (!(await ensureSignedIn(t('schedule.signInBody')))) return;
 		busy = true;
 		try {
 			const answer = await run();
@@ -373,11 +366,6 @@
 	{/if}
 </Page>
 
-<SignInSheet
-	bind:open={signIn}
-	reason={t('schedule.signInBody')}
-	onSignedIn={() => afterSignIn?.()}
-/>
 <Dialog bind:open={sharing} title={t('schedule.share')}>
 	<SharePanel
 		{url}

@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -16,7 +16,7 @@
 	{:else if account.status === 'signed-in'}
 		{@render children()}
 	{:else}
-		<SignInPanel reason={t('forum.signedOut')} />
+		<SignInNeeded reason={t('forum.signedOut')} />
 	{/if}
 </ErrorBoundary>
 

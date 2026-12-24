@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
@@ -309,7 +310,9 @@
 					{/if}
 				</PageSection>
 			{/if}
-		{:else if groups.data || account.status !== 'signed-in'}
+		{:else if account.status !== 'signed-in'}
+			<SignInNeeded reason={t('groups.signedOut')} />
+		{:else if groups.data}
 			<NoneState text={t('groups.notIn')} testid="group-not-in" />
 			<Button icon="groups" href={resolve('/groups')}>{t('groups.backToList')}</Button>
 		{/if}

@@ -8,7 +8,7 @@
 	<title>{t('account.pageTitle')}</title>
 </svelte:head>
 
-<!-- The account's settings, or signing in, on a page of their own for links from other screens
+<!-- The account's settings on a page of their own for links from other screens
      (Friends, Publish); the Profile opens the same settings over itself (Trevor, 2026-12-18, A). -->
 <Page title={t('account.title')}>
 	<AccountSettings />

@@ -7,7 +7,7 @@
 	import { withIssue } from '#lib/core/workshop/workshop-issues.ts';
 	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -282,13 +282,13 @@
 		await goto(resolve('/new'));
 	}
 
-	let signIn = $state(false);
+	/** One that isn't public shows to the people added to it. */
+	async function signInToSee() {
+		if (await ensureSignedIn(t('workshop.sharedSignIn'))) void load();
+	}
 	async function toggleFavourite() {
 		if (!page) return;
-		if (account.status !== 'signed-in') {
-			signIn = true;
-			return;
-		}
+		if (!(await ensureSignedIn(t('workshop.favouriteSignIn'))) || !page) return;
 		const on = !page.favourite;
 		try {
 			const { favourites } = await setFavourite(page.item.id, on);
@@ -560,6 +560,9 @@
 		{#if !page}
 			<!-- A private one opens with its beta code. -->
 			<Button onclick={() => (entering = true)}>{t('workshop.beta.enter')}</Button>
+			{#if account.status === 'signed-out'}
+				<Button icon="account" onclick={signInToSee}>{t('account.signIn.title')}</Button>
+			{/if}
 		{/if}
 	{:else if page}
 		{#if page.hidden}
@@ -664,11 +667,6 @@
 	onConfirm={() => void confirmTakeDown()}
 />
 
-<SignInSheet
-	bind:open={signIn}
-	reason={t('workshop.favouriteSignIn')}
-	onSignedIn={() => void toggleFavourite()}
-/>
 <Dialog bind:open={showLink} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
 		url={shareUrl}

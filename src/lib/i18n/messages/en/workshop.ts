@@ -85,6 +85,7 @@ export const workshop = {
 	'workshop.gone': 'Not available',
 	'workshop.notHere':
 		'This is not in the Workshop, or its author has not shared it with you. If you were added to it, sign in.',
+	'workshop.sharedSignIn': 'Sign in to see items shared with you.',
 	'workshop.download': 'Download',
 	'workshop.inLibrary': 'In your Library',
 	'workshop.update': 'Update to version {version}',
