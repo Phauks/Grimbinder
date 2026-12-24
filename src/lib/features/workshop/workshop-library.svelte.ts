@@ -45,6 +45,7 @@ import {
 	connectorKey,
 	gameKey,
 	laurelKey,
+	motionKey,
 	modeKey,
 	ruleKey,
 	soundKey,
@@ -300,6 +301,7 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	'laurel-motion': {
 		has: (ref) => libraryMotions.get(ref) !== undefined,
+		key: motionKey,
 		save: (file) => saveMotion(file)
 	},
 	theme: {
