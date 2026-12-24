@@ -91,6 +91,9 @@ export const showcase = {
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, choose what players can do at night, and set where faces show on your own screen.',
+	'showcase.callFloat': 'Call over your other tabs',
+	'showcase.callFloatLine':
+		'A small window keeps whoever is talking on screen while you use another tab, in Chrome, Edge or Firefox on a computer.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		'Players can talk privately in an online game’s call. Choose a seat, then Private talk.',
@@ -324,6 +327,7 @@ export const showcase = {
 		'Give the voting clock your own face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.sampleOnly': 'These are made-up people, so this does nothing here.',
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':
 		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',

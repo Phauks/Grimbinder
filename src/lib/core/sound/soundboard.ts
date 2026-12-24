@@ -345,11 +345,17 @@ export function hearsSound(output: SoundOutput, listener: SoundListener): boolea
 /**
  * Whether a listener plays the day or night recording. Every phone playing the same recording
  * a moment apart from the others smears it into an echo across the table (audio audit,
- * 2026-11-12), so it plays on the Town Square when Play on includes it, and on phones only
- * when Play on is phones alone.
+ * 2026-11-12), so it plays on the Town Square when Play on includes it, and on phones when
+ * Play on is phones alone. Players who are `apart`, as online, hear neither the Town Square
+ * nor each other's devices, so theirs play it whenever Play on includes them.
  */
-export function hearsAmbience(output: SoundOutput, listener: SoundListener): boolean {
-	return output === 'phones' ? listener === 'phones' : listener === 'town';
+export function hearsAmbience(
+	output: SoundOutput,
+	listener: SoundListener,
+	apart = false
+): boolean {
+	const together = listener === 'phones' && output === 'all' && !apart;
+	return !together && hearsSound(output, listener);
 }
 
 /**

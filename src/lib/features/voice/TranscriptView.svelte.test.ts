@@ -6,6 +6,7 @@ import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { captionsModel } from './captions/captions-model.svelte.ts';
 import { FakeListener } from './captions/fake-listener.test-support.ts';
+import { MODEL } from './captions/model-files.ts';
 import type { TableNow } from './game-call.svelte.ts';
 import { heardLines } from './heard-lines.svelte.ts';
 import TranscriptViewTest from './TranscriptView.test-support.svelte';
@@ -117,6 +118,14 @@ describe('the Transcript', () => {
 		await expect
 			.element(page.getByTestId('transcript'))
 			.toHaveTextContent('2 of 3 people have captions on for their voice. Captions can be wrong.');
+	});
+
+	it('says which speech model writes the lines, before the first one too', async () => {
+		callSettings.update({ transcript: false });
+		await opened();
+		await expect
+			.element(page.getByText(`Captions are written by ${MODEL.name}, version ${MODEL.version}.`))
+			.toBeVisible();
 	});
 
 	it('finds lines by a name or a word', async () => {
