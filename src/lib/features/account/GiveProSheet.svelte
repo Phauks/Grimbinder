@@ -173,10 +173,19 @@
 		{#if to === 'people'}
 			<SearchField label={t('account.admin.findPeople')} bind:value={search} />
 		{:else}
-			<TextField
-				label={t('account.admin.groupCode')}
-				bind:value={() => codeText, (text) => void find(text)}
-			/>
+			<div class="pair">
+				<TextField
+					label={t('account.admin.groupCode')}
+					bind:value={() => codeText, (text) => void find(text)}
+				/>
+				<NumberSelect
+					label={t('account.admin.licenses')}
+					bind:value={count}
+					min={Math.max(1, held?.holders.length ?? 0)}
+					max={MAX_GROUP_LICENSES}
+					disabled={!group}
+				/>
+			</div>
 		{/if}
 		<div class="people">
 			{#if to === 'group'}
@@ -191,12 +200,6 @@
 								})}</span
 							>
 						</p>
-						<NumberSelect
-							label={t('account.admin.licenses')}
-							bind:value={count}
-							min={Math.max(1, held?.holders.length ?? 0)}
-							max={MAX_GROUP_LICENSES}
-						/>
 						<p class="muted">{t('account.admin.licensesHow')} {t('groups.proHow')}</p>
 					</div>
 				{:else}
@@ -239,6 +242,12 @@
 	.people {
 		height: 32dvh;
 		overflow-y: auto;
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: 2fr 1fr;
+		align-items: end;
+		gap: var(--space-3);
 	}
 	.group {
 		display: grid;
