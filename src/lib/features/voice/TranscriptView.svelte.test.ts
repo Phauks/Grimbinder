@@ -124,7 +124,7 @@ describe('the Transcript', () => {
 		callSettings.update({ transcript: false });
 		await opened();
 		await expect
-			.element(page.getByText(`Written by ${MODEL.name}, version ${MODEL.version}`))
+			.element(page.getByText(`Captions are written by ${MODEL.name}, version ${MODEL.version}.`))
 			.toBeVisible();
 	});
 

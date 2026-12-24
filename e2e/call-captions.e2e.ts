@@ -280,7 +280,9 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	await expect(mine.getByRole('checkbox', { name: 'Transcript' })).toBeDisabled();
 	await expect(mine).toContainText('Needs voice turned on');
 	// Which model writes it shows from the start, with nothing to scroll.
-	await expect(mine.getByText('Written by Moonshine Tiny, version 1')).toBeInViewport({ ratio: 1 });
+	await expect(mine.getByText('Captions are written by Moonshine Tiny, version 1.')).toBeInViewport(
+		{ ratio: 1 }
+	);
 	await (await openPane(page, 'Call')).getByText('Voice', { exact: true }).tap();
 	await joinCall(page);
 	await joinCall(phone);
@@ -293,7 +295,9 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	await expect(theirs).toContainText('2 of 2 people have captions on for their voice.');
 	const foot = theirs.getByText('They’re deleted when you leave the game.');
 	const before = await foot.boundingBox();
-	await expect(theirs.getByText('Written by Moonshine Tiny, version 1')).toBeInViewport({
+	await expect(
+		theirs.getByText('Captions are written by Moonshine Tiny, version 1.')
+	).toBeInViewport({
 		ratio: 1
 	});
 	await download(theirs);
