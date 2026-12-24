@@ -32,7 +32,6 @@ import {
 	sitWish,
 	MAX_GRIMOIRE_BYTES,
 	MAX_SCRIPT_BYTES,
-	relayedScript,
 	messageFits,
 	openScriptVote,
 	showScriptVoteTally,
@@ -68,7 +67,7 @@ import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
-import { roomFile, roomScriptFile } from './room-files.ts';
+import { roomFile, roomScriptView } from './room-files.ts';
 import { offeredMessage } from './room-pack-store.ts';
 import { linkGame, previewResponse } from './room-preview.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
@@ -530,11 +529,7 @@ export class Room extends DurableObject<RoomEnv> {
 			case 'script': {
 				// Kept apart from the room, so the table's frequent changes don't resend it.
 				if (!isScript(message.script)) return;
-				const view: ScriptView = {
-					type: 'script',
-					script: relayedScript(message.script),
-					file: await roomScriptFile(message.script)
-				};
+				const view = await roomScriptView(message.script);
 				await this.ctx.storage.put('script', view);
 				sendToRoles(this.ctx, ['player', 'town', 'admin'], view);
 				return;
