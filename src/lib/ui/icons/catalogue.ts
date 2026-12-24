@@ -69,7 +69,6 @@ export const ICON_SLOTS = {
 	timerStart: { label: 'Start timer', choices: ['ph:play', 'ph:play-circle'] },
 	timerPause: { label: 'Pause timer', choices: ['ph:pause', 'ph:pause-circle'] },
 	timer: { label: 'Timer', choices: ['ph:timer', 'ph:hourglass'] },
-	loading: { label: 'Loading', choices: ['ph:circle-notch', 'ph:spinner'] },
 	sound: { label: 'Sound', choices: ['ph:speaker-high', 'ph:bell'] },
 	/** Someone in the call muted on this device alone (Trevor, 2026-12-22). */
 	soundOff: { label: 'Muted for me', choices: ['ph:speaker-slash'] },

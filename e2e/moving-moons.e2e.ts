@@ -16,10 +16,10 @@ async function openSlowly(page: Page) {
 	await expect(page.getByRole('status', { name: 'Loading' }).locator('svg').first()).toBeVisible();
 }
 
-/** Where the left moon's shadow and the moon itself are drawn, now. */
+/** Where the left moon is and how much of it is dark, now. */
 const bootMoon = (page: Page) =>
 	page.evaluate(() =>
-		['boot-moon-0', 'boot-shadow-0'].map(
+		['boot-moon-0', 'boot-dark-0'].map(
 			(id) => getComputedStyle(document.getElementById(id)!).transform
 		)
 	);
@@ -62,15 +62,19 @@ test("the app's own logo finishes the opening, once", async ({ page }) => {
 });
 
 test('with animations off the logo stands still while the app loads', async ({ page }) => {
+	const moving = () =>
+		page.evaluate(
+			() => document.querySelector('#boot-loading > svg')!.getAnimations({ subtree: true }).length
+		);
 	await openSlowly(page);
-	expect(await bootMoon(page)).toEqual(['none', 'none']);
+	expect(await moving()).toBe(0);
 	// Off in the app's own settings counts too, whatever the device says.
 	await withMotion(page);
 	await page.evaluate(() =>
 		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ animations: 'off' }))
 	);
 	await openSlowly(page);
-	expect(await bootMoon(page)).toEqual(['none', 'none']);
+	expect(await moving()).toBe(0);
 });
 
 test("the menu's moons swing as it opens, then hang still", async ({ page }) => {

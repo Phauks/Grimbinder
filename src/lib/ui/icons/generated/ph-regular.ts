@@ -38,7 +38,6 @@ import ph_chats from '~icons/ph/chats';
 import ph_check from '~icons/ph/check';
 import ph_check_circle from '~icons/ph/check-circle';
 import ph_circle_dashed from '~icons/ph/circle-dashed';
-import ph_circle_notch from '~icons/ph/circle-notch';
 import ph_clipboard_text from '~icons/ph/clipboard-text';
 import ph_clock_clockwise from '~icons/ph/clock-clockwise';
 import ph_clock_counter_clockwise from '~icons/ph/clock-counter-clockwise';
@@ -220,7 +219,6 @@ const icons: IconMap = {
 	'ph:check': ph_check,
 	'ph:check-circle': ph_check_circle,
 	'ph:circle-dashed': ph_circle_dashed,
-	'ph:circle-notch': ph_circle_notch,
 	'ph:clipboard-text': ph_clipboard_text,
 	'ph:clock-clockwise': ph_clock_clockwise,
 	'ph:clock-counter-clockwise': ph_clock_counter_clockwise,
