@@ -3,15 +3,23 @@
  * nominations with the hands raised, who was executed or exiled, and who was dead at dawn.
  *
  * Built field by field from what happens in front of everyone, like the public projection. A
- * death never says its cause, and a vote is only the hands and the votes needed as the table
- * counts them: what a hand was really worth, or that someone who looks dead is not, stays with
- * the Storyteller. Votes cast with eyes closed are left out. A night is told once it is over.
+ * death never says its cause, and a vote is only the hands, the count as it was said out loud
+ * (a hand worth three, or that counts against, is heard as it is counted) and the votes the table
+ * needed: that someone who looks dead is not stays with the Storyteller. Votes cast with eyes
+ * closed are left out. A night is told once it is over.
  */
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { appliedEntries } from '#lib/core/engine/applied-entries.ts';
 import { applyEvents, type GameLog, type LogEntry } from '#lib/core/engine/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import type { DayEntryId, DayLog, Game, Seat, SeatId } from '#lib/core/model/types.ts';
+import type {
+	DayEntryId,
+	DayLog,
+	Game,
+	NominationVotes,
+	Seat,
+	SeatId
+} from '#lib/core/model/types.ts';
 import { nominationLog, type NominationResult } from '#lib/core/rules/day/nomination-log.ts';
 import { townCounts } from '#lib/core/rules/day/voting.ts';
 import { townVoting, votesSecret } from '#lib/core/rules/day/voting-table.ts';
@@ -22,7 +30,8 @@ import { appearsDead, publicProjection } from './public-projection.ts';
 type SeatIndex = number;
 
 export interface PublicNomination {
-	by: SeatIndex;
+	/** Left out when the Storyteller nominated (the Bishop). */
+	by?: SeatIndex;
 	of: SeatIndex;
 	/** Left out until the votes are counted, and when they were `secret`. */
 	votes?: { hands: SeatIndex[]; count: number; needed?: number };
@@ -135,17 +144,15 @@ function markDusk(
 		day.dusk = { dead: deadIn(after, characters), sure: false };
 }
 
-/** A vote as the table counted it: the hands, each worth what the town knows it to be. */
+/** A vote as the table heard it counted. */
 function townVote(
 	game: Game,
-	{ voters, secret }: { voters: SeatId[]; secret?: true },
+	{ voters, secret, count = voters.length }: NominationVotes,
 	old: TownVote | undefined,
 	{ characters, publicTraveller }: HistorySource
 ): TownVote {
 	if (secret || votesSecret(game, characters)) return { secret: true };
 	const { seats } = publicProjection(game, publicTraveller, undefined, undefined, characters);
-	const worth = new Map(seats.map((s) => [s.seatId, s.votes ?? 1]));
-	const count = voters.reduce((sum, id) => sum + (worth.get(id) ?? 1), 0);
 	// Corrected later, a vote keeps what it needed then, as the Storyteller's record does.
 	const needed =
 		old && 'hands' in old
@@ -228,7 +235,7 @@ function nominations(
 		const vote = counted ? votes.get(logged.entryId) : undefined;
 		return [
 			{
-				by: at(logged.nominator),
+				...(logged.nominator === undefined ? {} : { by: at(logged.nominator) }),
 				of: at(logged.nominee),
 				...(vote && 'secret' in vote ? { secret: true as const } : {}),
 				...(vote && 'hands' in vote

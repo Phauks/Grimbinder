@@ -1,3 +1,4 @@
+import type { CornerLine } from './corner-lines.ts';
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
 import { castGame, newGame, run } from '#lib/core/model/fixtures.test-support.ts';
@@ -107,37 +108,35 @@ describe('publicProjection', () => {
 		expect(publicProjection(game, undefined, layout).layout).toEqual(layout);
 	});
 
-	it("carries the board corner's lines, and nothing else (Trevor, 2026-10-24)", () => {
+	it("carries the game's info and what the board hides of it, and nothing else (Trevor, 2026-10-24)", () => {
 		const { game } = busyGame();
 		expect(publicProjection(game)).not.toHaveProperty('corner');
 		const corner = {
 			game: 'Werewolf',
-			modes: ['World Cup', 'Djinn limit'],
-			joinCode: true,
+			mode: 'World Cup',
+			rules: ['Djinn limit'],
 			phase: { kind: 'night', number: 2, secret: 'x' } as { kind: 'night'; number: number },
 			gameTime: { begun: true, startedAt: 1000 },
 			watchers: 3,
-			author: false as const,
-			storyteller: false as const,
 			version: '2.0',
 			players: '8 (5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon)',
+			hidden: ['players', 'author', 'secret'] as CornerLine[],
 			grimoire: 'secret'
 		};
 		expect(publicProjection(game, undefined, undefined, corner).corner).toEqual({
 			game: 'Werewolf',
-			modes: ['World Cup', 'Djinn limit'],
-			joinCode: true,
+			mode: 'World Cup',
+			rules: ['Djinn limit'],
 			phase: { kind: 'night', number: 2 },
 			gameTime: { begun: true, startedAt: 1000 },
 			watchers: 3,
-			author: false,
-			storyteller: false,
 			version: '2.0',
-			players: '8 (5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon)'
+			players: '8 (5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon)',
+			hidden: ['author', 'players']
 		});
-		// Lines the board hides are left out.
-		expect(publicProjection(game, undefined, undefined, { modes: [] }).corner).toEqual({
-			modes: []
+		// A board that hides nothing says so by leaving `hidden` out.
+		expect(publicProjection(game, undefined, undefined, { rules: [] }).corner).toEqual({
+			rules: []
 		});
 	});
 

@@ -5,7 +5,11 @@
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { gamePhase, opensWithDay } from '#lib/core/rules/game-phase.ts';
-import { playersLine, standardPlayersLine } from '#lib/features/modes/players-line.ts';
+import {
+	playerCounts,
+	playersLine,
+	standardPlayerCounts
+} from '#lib/features/modes/players-line.ts';
 import { savedChoiceFor } from '#lib/features/modes/script-choices.svelte.ts';
 import { scriptVersion } from '#lib/features/player/player-script.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -45,7 +49,9 @@ export class BoardStatus {
 					...corner,
 					...(corner.players
 						? {
-								players: standardPlayersLine(game.seating.length, undefined, rulesetOf(game.script))
+								players: playersLine(
+									standardPlayerCounts(game.seating.length, undefined, rulesetOf(game.script))
+								)
 							}
 						: {})
 				});
@@ -104,7 +110,7 @@ export class BoardStatus {
 			watching,
 			game: rulesetOf(game.script).name,
 			version: scriptVersion(undefined, game.script.meta) ?? savedChoiceFor(game.script)?.version,
-			players: playersLine(game, characters)
+			players: playersLine(playerCounts(game, characters))
 		});
 	});
 }

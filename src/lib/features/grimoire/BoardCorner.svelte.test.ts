@@ -9,10 +9,9 @@ import BoardCorner from './BoardCorner.svelte';
 const FRAMES = 12;
 const frame = () => new Promise((done) => requestAnimationFrame(done));
 
-const corner = (modes: string[]): PublicCorner => ({
+const corner = (rules: string[]): PublicCorner => ({
 	game: 'Blood on the Clocktower',
-	modes,
-	joinCode: true,
+	rules,
 	phase: { kind: 'setup' },
 	gameTime: { begun: false }
 });

@@ -600,7 +600,9 @@
 				corner={table?.corner}
 				roomCode={town ? (town.roomCode ?? roomHost().code) : code}
 				logo={logo && !logoFailed ? logo : undefined}
-				townInfo={display ? undefined : { roomCode: friendRoom, storyteller: table?.storyteller }}
+				townInfo={display
+					? undefined
+					: { roomCode: friendRoom, storyteller: table?.storyteller, seats }}
 				fitRoom={fitCorner}
 				bind:titleW
 				bind:titleH

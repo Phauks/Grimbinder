@@ -93,9 +93,14 @@ function executedToday(game: Game, characters: CharacterLookup): boolean {
  * A Minion's recorded nomination marks it for the Town Crier, tokens and all (Trevor,
  * 2026-10-24: use the nominations recorded; https://wiki.bloodontheclocktower.com/Town_Crier).
  */
-function minionNominated(game: Game, nominator: SeatId, ctx: EngineContext): GameEvent[] {
+function minionNominated(
+	game: Game,
+	nominator: SeatId | undefined,
+	ctx: EngineContext
+): GameEvent[] {
 	const mark = 'minion-nominated';
 	if (
+		nominator !== undefined &&
 		dayMarkValue(game, mark) !== true &&
 		dayMarkSeats(game, ctx.characters, mark).length > 0 &&
 		typeOf(game, nominator, ctx.characters) === 'minion'
@@ -103,6 +108,11 @@ function minionNominated(game: Game, nominator: SeatId, ctx: EngineContext): Gam
 		return markEvents(game, mark, true, ctx);
 	}
 	return [];
+}
+
+/** Who a nomination is logged as made by: nobody at the table when the Storyteller made it. */
+function nominatorOf(game: Game, nominator: SeatId | undefined): { nominator?: SeatId } {
+	return nominator === undefined ? {} : { nominator: seatOf(game, nominator).seatId };
 }
 
 /** The day log: nominations, executions, exiles, abilities, notes and night information. */
@@ -128,15 +138,15 @@ export const DAY_DECIDERS: Deciders<
 	| 'Dusk'
 > = {
 	Nominate(game, command, ctx, warn) {
-		const nominator = seatOf(game, command.nominator).seatId;
+		const nominator = nominatorOf(game, command.nominator);
 		const nominee = seatOf(game, command.nominee).seatId;
-		checkNomination(game, ctx.characters, nominator, nominee, warn);
+		checkNomination(game, ctx.characters, nominator.nominator, nominee, warn);
 		return [
 			{
 				type: 'DayEntryAdded',
-				entry: { kind: 'nomination', entryId: ctx.newId(), nominator, nominee }
+				entry: { kind: 'nomination', entryId: ctx.newId(), ...nominator, nominee }
 			},
-			...minionNominated(game, nominator, ctx),
+			...minionNominated(game, nominator.nominator, ctx),
 			...endingOnNomination(game, nominee, ctx)
 		];
 	},
@@ -155,15 +165,17 @@ export const DAY_DECIDERS: Deciders<
 
 	EditNomination(game, command, ctx, warn) {
 		const entry = entryOfKind(game, command.entryId, 'nomination');
-		const nominator = seatOf(game, command.nominator).seatId;
+		const nominator = nominatorOf(game, command.nominator);
 		const nominee = seatOf(game, command.nominee).seatId;
-		if (entry.nominator === nominator && entry.nominee === nominee) {
+		if (entry.nominator === nominator.nominator && entry.nominee === nominee) {
 			warn('no-change', 'the nomination is unchanged');
 			return [];
 		}
-		checkNomination(game, ctx.characters, nominator, nominee, warn, entry.entryId);
+		checkNomination(game, ctx.characters, nominator.nominator, nominee, warn, entry.entryId);
 		// Whom the nominee chose was the old nominee's choice: a new nominee chooses again.
-		const next: typeof entry = { ...entry, nominator, nominee };
+		const { nominator: _was, ...kept } = entry;
+		void _was;
+		const next: typeof entry = { ...kept, ...nominator, nominee };
 		if (nominee !== entry.nominee) delete next.chosen;
 		return [
 			{ type: 'DayEntryReplaced', entry: next },
