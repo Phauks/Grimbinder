@@ -78,6 +78,9 @@ export const showcase = {
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
+	'showcase.paneWindow': 'Sidebar in its own window',
+	'showcase.paneWindowLine':
+		'On a computer, put the sidebar on a second screen and give the board the whole window.',
 	'showcase.characterFullScreen': 'A character, full screen',
 	'showcase.characterFullScreenLine':
 		"Open any character's details, then press the eye to fill the screen with it.",
@@ -88,6 +91,9 @@ export const showcase = {
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, choose what players can do at night, and set where faces show on your own screen.',
+	'showcase.callFloat': 'Call over your other tabs',
+	'showcase.callFloatLine':
+		'A small window keeps whoever is talking on screen while you use another tab, in Chrome, Edge or Firefox on a computer.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		'Players can talk privately in an online game’s call. Choose a seat, then Private talk.',
@@ -100,9 +106,6 @@ export const showcase = {
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
-	'showcase.raiseHand': 'Raise hand',
-	'showcase.raiseHandLine':
-		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
@@ -197,6 +200,9 @@ export const showcase = {
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a game for a day and time and see who is going. A full one has a waiting list, and it can remind you before it starts.',
+	'showcase.gameAlerts': 'Game alerts',
+	'showcase.gameAlertsLine':
+		'Pick games, languages, days and times, and hear when a public game that suits you opens.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine':
 		'Find games, game modes, rules, scripts and characters that people have published.',
@@ -238,6 +244,9 @@ export const showcase = {
 	'showcase.fileGuide': 'File guide',
 	'showcase.fileGuideLine':
 		'Every field in every kind of file you can publish in the Workshop, each with an example.',
+	'showcase.languages': 'Items in several languages',
+	'showcase.languagesLine':
+		'Choose Languages on something in your Library, translate its words side by side, and publish them all as one item.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',
@@ -253,6 +262,9 @@ export const showcase = {
 	'showcase.scriptFontsLine':
 		'A style for its titles, character names and rules text, shown to everyone who opens it.',
 	'showcase.buildCharacter': 'Character builder',
+	'showcase.characterIcon': 'Character icons',
+	'showcase.characterIconLine':
+		'Choose an emoji or your own picture, and colour it blue, red or anything else.',
 	'showcase.buildCharacterLine': 'Make a character with rules the app can run.',
 	'showcase.cardSets': 'Card sets',
 	'showcase.cardSetsLine': 'Sets of info token cards for any game. You can use several at once.',
@@ -268,6 +280,9 @@ export const showcase = {
 	'showcase.dealDesigner': 'Say how many of each are dealt',
 	'showcase.dealDesignerLine':
 		'Give each character type a rule, such as everyone else, always 1, or 1 for every 4 players, and see what it deals at every table size.',
+	'showcase.playerStats': 'Player stats',
+	'showcase.playerStatsLine':
+		'Give a game lives, money or other numbers for each player, shown under their name, and choose who sees them.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from a plain game of laws or of quests, then change the roles, cards, tracks and quests on the board itself.',
@@ -290,7 +305,7 @@ export const showcase = {
 	'showcase.analyzerLine':
 		'Look up any character, and choose a game to check it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',
-	'showcase.gamesHistoryLine': 'The games you’ve played on this device, with totals.',
+	'showcase.gamesHistoryLine': 'The games you ran and the games you played in, with totals.',
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
@@ -318,6 +333,7 @@ export const showcase = {
 		'Give the voting clock your own face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.sampleOnly': 'These are made-up people, so this does nothing here.',
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':
 		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',

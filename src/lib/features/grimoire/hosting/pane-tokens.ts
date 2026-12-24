@@ -39,7 +39,7 @@ export function paneTokenDrag(
 export interface PaneTokens {
 	/** Place or Move: the token in hand, to tap a seat with. */
 	place(token: PaneToken, at?: PaneTokenAt): void;
-	/** A drag onto the board; none on a phone, whose sheet covers it. */
+	/** A drag onto the board; none on a phone, whose sheet covers it, or from another window. */
 	readonly drag: PaneTokenDrag | undefined;
 }
 
@@ -65,7 +65,7 @@ export function paneTokens(gestures: TrayGestures, bank: () => PaneBank | undefi
 			if (gestures.hand.held && !sidePane.beside) sidePane.hide();
 		},
 		get drag() {
-			return sidePane.beside ? drag : undefined;
+			return sidePane.beside && !sidePane.own.out ? drag : undefined;
 		}
 	};
 }

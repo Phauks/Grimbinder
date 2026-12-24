@@ -19,6 +19,7 @@ const TOKEN_FIELDS = [
 	'reminders',
 	'remindersGlobal',
 	'image',
+	'imageColour',
 	'firstNight',
 	'firstNightReminder',
 	'otherNight',

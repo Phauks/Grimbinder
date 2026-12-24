@@ -9,6 +9,8 @@ import {
 	type ShareChange,
 	type ShareResult
 } from '../src/lib/core/workshop/workshop-share.ts';
+import { itemFacets, type WorkshopPublish } from '../src/lib/core/workshop/workshop.ts';
+import { listedLanguages } from '../src/lib/core/workshop/languages/item-languages.ts';
 import type { AiPart, AiStatement } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { WorkshopRole } from '../src/lib/core/workshop/workshop-people.ts';
 import { accessColumns, accessOf, type ItemRow } from './workshop-item.ts';
@@ -98,12 +100,27 @@ const DETAILS = [
 	'needs',
 	'facets',
 	'ai',
+	'languages',
 	'pictures'
 ] as const;
 
 /** One of a version's details; null when it has none. */
 export const detailOf = (details: Details, name: (typeof DETAILS)[number]): string | null =>
 	details[DETAILS.indexOf(name)] ?? null;
+
+/** The details `item` is published with and its `pictures`, in the order of `DETAILS`. */
+export const detailsOf = (item: WorkshopPublish, pictures: string | null): Details => [
+	item.name,
+	item.about,
+	item.game ?? null,
+	item.players ? JSON.stringify(item.players) : null,
+	JSON.stringify(item.tags),
+	JSON.stringify(item.needs),
+	JSON.stringify(itemFacets(item.kind, item.file)),
+	JSON.stringify({ parts: item.ai } satisfies AiStatement),
+	item.languages ? JSON.stringify(listedLanguages(item.languages, item)) : null,
+	pictures
+];
 
 /** An admin's correction of what an item says about AI stays until an admin changes it. */
 const ADMINS_AI = `COALESCE(json_extract(ai, '$.admin'), 0)`;

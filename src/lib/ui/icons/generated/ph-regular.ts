@@ -19,6 +19,7 @@ import ph_arrows_out_cardinal from '~icons/ph/arrows-out-cardinal';
 import ph_arrows_out_line_horizontal from '~icons/ph/arrows-out-line-horizontal';
 import ph_arrows_split from '~icons/ph/arrows-split';
 import ph_beer_stein from '~icons/ph/beer-stein';
+import ph_bell from '~icons/ph/bell';
 import ph_bell_simple_ringing from '~icons/ph/bell-simple-ringing';
 import ph_book_open_text from '~icons/ph/book-open-text';
 import ph_bookmark_simple from '~icons/ph/bookmark-simple';
@@ -75,7 +76,6 @@ import ph_hammer from '~icons/ph/hammer';
 import ph_hand_arrow_up from '~icons/ph/hand-arrow-up';
 import ph_hand_palm from '~icons/ph/hand-palm';
 import ph_hand_pointing from '~icons/ph/hand-pointing';
-import ph_hand_waving from '~icons/ph/hand-waving';
 import ph_handbag from '~icons/ph/handbag';
 import ph_handshake from '~icons/ph/handshake';
 import ph_hash from '~icons/ph/hash';
@@ -201,6 +201,7 @@ const icons: IconMap = {
 	'ph:arrows-out-line-horizontal': ph_arrows_out_line_horizontal,
 	'ph:arrows-split': ph_arrows_split,
 	'ph:beer-stein': ph_beer_stein,
+	'ph:bell': ph_bell,
 	'ph:bell-simple-ringing': ph_bell_simple_ringing,
 	'ph:book-open-text': ph_book_open_text,
 	'ph:bookmark-simple': ph_bookmark_simple,
@@ -257,7 +258,6 @@ const icons: IconMap = {
 	'ph:hand-arrow-up': ph_hand_arrow_up,
 	'ph:hand-palm': ph_hand_palm,
 	'ph:hand-pointing': ph_hand_pointing,
-	'ph:hand-waving': ph_hand_waving,
 	'ph:handbag': ph_handbag,
 	'ph:handshake': ph_handshake,
 	'ph:hash': ph_hash,

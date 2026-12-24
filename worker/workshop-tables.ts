@@ -29,6 +29,8 @@ const ADDED: Readonly<Record<string, readonly (readonly [name: string, type: str
 		['code_uses', 'INTEGER NOT NULL DEFAULT 0'],
 		// Whether AI was used (Trevor, 2026-12-22, workshop-ai.ts); unknown for those before it.
 		['ai', 'TEXT'],
+		// The languages it is in (Trevor, 2026-12-23); unknown for those before it.
+		['languages', 'TEXT'],
 		// Its logo and pictures, `ItemPictures` as JSON (Trevor, 2026-12-24).
 		['pictures', 'TEXT']
 	],
@@ -71,6 +73,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			needs TEXT NOT NULL,
 			facets TEXT NOT NULL DEFAULT '{}',
 			ai TEXT,
+			languages TEXT,
 			pictures TEXT,
 			hidden INTEGER NOT NULL DEFAULT 0
 		);

@@ -9,7 +9,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	allNeeds,
-	itemFacets,
 	MAX_ITEMS_PER_AUTHOR,
 	type WorkshopDownload,
 	type WorkshopItem,
@@ -75,7 +74,7 @@ import {
 import {
 	betaCodeOf,
 	betasOf,
-	type Details,
+	detailsOf,
 	needsPrivate,
 	opened,
 	type Opened,
@@ -87,7 +86,11 @@ import {
 } from './workshop-share.ts';
 import { fileKey } from './workshop-tables.ts';
 import { FIRST_VERSION, nextVersion } from '../src/lib/core/workshop/workshop-version.ts';
-import type { AiPart, AiStatement } from '../src/lib/core/workshop/workshop-ai.ts';
+import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
+import {
+	type ItemLanguages,
+	withWords
+} from '../src/lib/core/workshop/languages/item-languages.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import {
 	answerAt,
@@ -263,12 +266,17 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (!found) return undefined;
 		const stored = await this.files.get(fileKey(id, found.version));
 		if (!stored) return undefined;
-		const { file, tests } = (await stored.json()) as { file: unknown; tests?: unknown };
+		const { file, tests, languages } = (await stored.json()) as {
+			file: unknown;
+			tests?: unknown;
+			languages?: ItemLanguages;
+		};
 		return {
 			id,
 			version: found.version,
 			file,
 			...(tests === undefined ? {} : { tests }),
+			...(languages ? { languages } : {}),
 			...(found.limited ? { limited: true as const } : {}),
 			checksum: found.checksum
 		};
@@ -337,25 +345,18 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const owner = row?.author ?? team?.account ?? author;
 		const ownerName =
 			owner === author ? authorName : (row?.author_name ?? team?.name ?? authorName);
-		const body = JSON.stringify(
-			item.tests === undefined ? { file: item.file } : { file: item.file, tests: item.tests }
-		);
+		const { file, tests, languages } = item;
+		// A part the item doesn't have is left out.
+		const body = JSON.stringify({ file, tests, languages: withWords(languages) });
 		const added = sent && bytesAdded(this.sql, row?.id, sent);
 		if (!sent || added === undefined) return { ok: false, reason: 'picture' };
 		if (bytesHeld(this.sql, owner) + body.length + added > room) {
 			return { ok: false, reason: 'no-room' };
 		}
-		const details: Details = [
-			item.name,
-			item.about,
-			item.game ?? null,
-			item.players ? JSON.stringify(item.players) : null,
-			JSON.stringify(item.tags),
-			JSON.stringify(item.needs),
-			JSON.stringify(itemFacets(item.kind, item.file)),
-			JSON.stringify({ parts: item.ai } satisfies AiStatement),
+		const details = detailsOf(
+			item,
 			sent.names ? JSON.stringify(sent.names) : (row?.pictures ?? null)
-		];
+		);
 
 		let id = item.id;
 		let version = FIRST_VERSION;
@@ -366,8 +367,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			while (this.row(id));
 			this.sql.exec(
 				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets, ai,
-					pictures, author_name, listed, people_only, author, version, published, updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					languages, pictures, author_name, listed, people_only, author, version, published,
+					updated)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				id,
 				item.kind,
 				...details,

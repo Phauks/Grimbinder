@@ -4,12 +4,17 @@
  * that runs it. Each device downloads them once, from our own site, and only if its owner asks.
  */
 
-export const MODEL_FOLDER = 'moonshine-tiny-en';
+/**
+ * The speech model that writes the captions, as the Transcript names it (Trevor, 2026-12-24: "we
+ * may end up allowing different models"). Its makers call their next generation "v2"
+ * (arxiv.org/abs/2602.12241), so this first one is version 1.
+ */
+export const MODEL = { folder: 'moonshine-tiny-en', name: 'Moonshine Tiny', version: 1 } as const;
 
 /** Where a device keeps them: apart from each build's files, so an update leaves them alone. */
 export const MODEL_CACHE = 'captions-model';
 
-const at = (name: string) => `/captions/${MODEL_FOLDER}/${name}.gz`;
+const at = (name: string) => `/captions/${MODEL.folder}/${name}.gz`;
 
 export const ENCODER = at('encoder.onnx');
 export const DECODER = at('decoder.onnx');

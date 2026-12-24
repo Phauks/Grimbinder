@@ -51,8 +51,9 @@ export function talkingNow(
 	if (!choice) return undefined;
 	const { nominator, nominee } = vote;
 	const seats = {
-		pair: [...new Set([nominator, nominee])],
-		nominator: [nominator],
+		// The Storyteller, who can always talk, may have nominated (the Bishop).
+		pair: [...new Set([nominator ?? nominee, nominee])],
+		nominator: nominator === undefined ? [] : [nominator],
 		nominee: [nominee],
 		host: []
 	}[choice];
