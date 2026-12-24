@@ -40,7 +40,7 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Make key' }).tap();
 
 	const made = page.getByRole('dialog', { name: 'Agent' });
-	await expect(made).toContainText('This is the only time the key is shown.');
+	await expect(made).toContainText("Copy the key now. You won't be able to see it again.");
 	const key = (await made.getByTestId('made-key').textContent()) ?? '';
 	expect(key).toMatch(/^key\.[^.]+\.[\w-]{12}\.[\w-]{43}$/);
 	await made.getByRole('button', { name: 'Done' }).tap();
@@ -69,16 +69,16 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await flip(edit, 'From any address');
 	const addresses = edit.getByRole('textbox', { name: 'Only from these addresses' });
 	await addresses.fill('not an address');
-	await expect(edit.getByRole('button', { name: 'Save' })).toBeDisabled();
+	await expect(edit.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	await addresses.fill('10.0.0.0/8');
 	// No end.
 	await flip(edit, 'Expires');
 	await expect(edit.getByTestId('key-end')).toBeDisabled();
-	await edit.getByRole('button', { name: 'Save' }).tap();
+	await edit.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(edit).toBeHidden();
 	await expect(card.getByRole('row', { name: 'Workshop Items Items' })).toBeVisible();
 	await expect(card.getByText('10.0.0.0/8', { exact: true })).toBeVisible();
-	await expect(card.getByText('Now, never ends', { exact: true })).toBeVisible();
+	await expect(card.getByText('Now, never expires', { exact: true })).toBeVisible();
 
 	// Revoked: gone from the list.
 	await page.getByRole('button', { name: 'Revoke Agent' }).tap();

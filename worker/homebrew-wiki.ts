@@ -33,7 +33,7 @@ async function getJson(path: string): Promise<unknown> {
 	try {
 		return JSON.parse(body);
 	} catch {
-		throw new UpstreamError('The Homebrew Wiki did not return JSON.');
+		throw new UpstreamError('The Homebrew Wiki didn’t return JSON.');
 	}
 }
 
@@ -53,11 +53,11 @@ export async function handleHomebrewWiki(url: URL): Promise<Response> {
 			getJson(`/api/page-json?type=collection&slug=${encodeURIComponent(id)}`),
 			getJson('/characters.json?fields=grid')
 		]);
-		if (!Array.isArray(script)) throw new UpstreamError('The collection is not a script.');
+		if (!Array.isArray(script)) throw new UpstreamError('The collection isn’t a script.');
 		const answer: HomebrewCollectionAnswer = { script, credits: readCredits(grid, script, id) };
 		return cached(answer);
 	} catch (e) {
-		const message = e instanceof UpstreamError ? e.message : 'Could not reach the Homebrew Wiki.';
+		const message = e instanceof UpstreamError ? e.message : 'Couldn’t reach the Homebrew Wiki.';
 		return Response.json({ error: message }, { status: 502 });
 	}
 }
