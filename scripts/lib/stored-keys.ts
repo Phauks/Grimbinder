@@ -60,6 +60,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'themes saved or added (kind library-item)'
 	},
 	'grim-games:laurels:v1': { home: 'synced', why: 'laurels added (kind library-item)' },
+	'grim-games:laurel-motions:v1': {
+		home: 'synced',
+		why: 'laurel motions added (kind library-item)'
+	},
 	'grim-games:backgrounds:library:v1': { home: 'synced', why: 'backgrounds added (library-item)' },
 	'grim-games-art': { home: 'synced', why: 'art packs (kind media)' },
 	'grim-games-clocks': { home: 'synced', why: 'nomination clocks (kind media)' },

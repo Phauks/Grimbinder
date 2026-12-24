@@ -15,6 +15,7 @@ const GROUP_OF: Readonly<Record<SharedKind, 'play' | 'looks' | 'extras'>> = {
 	background: 'looks',
 	theme: 'looks',
 	laurel: 'looks',
+	'laurel-motion': 'looks',
 	'nomination-clock': 'looks',
 	'sound-pack': 'looks',
 	'info-tokens': 'extras',

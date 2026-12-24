@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { shownFlags } from '#lib/core/profile/flags.ts';
-	import { DEFAULT_FRAME, FRAME_REACH, seatFrame } from '#lib/core/frames/index.ts';
+	import { DEFAULT_FRAME, FRAME_REACH, PULSE_ROOM, seatFrame } from '#lib/core/frames/index.ts';
 	import { HistorySummary } from '#lib/features/history/history-summary.svelte.ts';
 	import PlayerNameRow from '#lib/features/room/PlayerNameRow.svelte';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
@@ -30,6 +30,7 @@
 	import ProfileAchievements from '#lib/features/achievements/ProfileAchievements.svelte';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+	import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
 	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -73,13 +74,13 @@
 		...(achievementSets.profile.length ? { achievements: achievementSets.profile } : {})
 	});
 
-	/** Search, open on the Workshop's laurels (Trevor, 2026-12-18: laurels moved there). */
+	/** Search, open on the Workshop's laurels or their motions (Trevor, 2026-12-18, 2026-12-24). */
 	const findLaurels = {
 		get label() {
 			return t('player.frameFind');
 		},
-		onclick: () => {
-			keepSearchKind('laurel');
+		onclick: (kind: 'laurel' | 'laurel-motion') => {
+			keepSearchKind(kind);
 			profileDialog.open = false;
 			void goto(resolve('/scripts'));
 		}
@@ -90,7 +91,7 @@
 	 * laurel at the height of a pulse and the name never run into the text below (Trevor,
 	 * 2026-11-03). The same for every frame, so picking one moves nothing.
 	 */
-	const PULSE = 1.05; // FrameDrawing's largest motion scale
+	const PULSE = 1 + PULSE_ROOM;
 	const ROOM = (0.5 + FRAME_REACH) * PULSE - 0.5;
 	const room = (size: number) => `${ROOM * size}px`;
 
@@ -163,6 +164,7 @@
 				playerSettings.update({ frame: next === DEFAULT_FRAME ? undefined : next })}
 			{face}
 			laurels={libraryLaurels.list}
+			motions={libraryMotions.list}
 			find={findLaurels}
 			testid="player-frame-setting"
 		/>

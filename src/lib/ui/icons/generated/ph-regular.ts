@@ -178,6 +178,7 @@ import ph_users_three from '~icons/ph/users-three';
 import ph_video_camera from '~icons/ph/video-camera';
 import ph_video_camera_slash from '~icons/ph/video-camera-slash';
 import ph_warning from '~icons/ph/warning';
+import ph_wind from '~icons/ph/wind';
 import ph_x from '~icons/ph/x';
 import ph_yin_yang from '~icons/ph/yin-yang';
 
@@ -360,6 +361,7 @@ const icons: IconMap = {
 	'ph:video-camera': ph_video_camera,
 	'ph:video-camera-slash': ph_video_camera_slash,
 	'ph:warning': ph_warning,
+	'ph:wind': ph_wind,
 	'ph:x': ph_x,
 	'ph:yin-yang': ph_yin_yang
 };

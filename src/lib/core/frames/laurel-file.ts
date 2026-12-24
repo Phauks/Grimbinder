@@ -13,6 +13,7 @@
  * (`wreathCode`), so a laurel shows at the table on devices that never downloaded it.
  */
 import { isObject } from '#lib/core/data/validate.ts';
+import { isKindOfFile, readFileHead, type FileHead, type HeadProblem } from './file-head.ts';
 import {
 	drawWreath,
 	LAUREL_FACE_RADIUS,
@@ -25,22 +26,13 @@ import {
 export const LAUREL_KIND = 'laurel';
 /** Bumped when the format changes incompatibly; a file in another format doesn't load. */
 export const LAUREL_FORMAT = 1;
-export const MAX_LAUREL_NAME = 60;
-export const MAX_LAUREL_AUTHOR = 60;
-export const MAX_LAUREL_ABOUT = 2000;
-const LAUREL_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 /** A laurel as the Library keeps it. */
-export interface LaurelFile {
-	id: string;
-	name: string;
-	author?: string;
-	about?: string;
+export interface LaurelFile extends FileHead {
 	wreath: Wreath;
 }
 
-export type LaurelProblem =
-	'not-laurel' | 'other-format' | 'no-id' | 'no-name' | 'too-long' | 'bad-wreath' | 'outside';
+export type LaurelProblem = 'not-laurel' | HeadProblem | 'bad-wreath' | 'outside';
 
 export type LaurelRead =
 	{ ok: true; laurel: LaurelFile } | { ok: false; problem: LaurelProblem; where?: string };
@@ -188,45 +180,17 @@ function readCode(code: string): Wreath | undefined {
 }
 
 /** Whether parsed JSON says it is a laurel file (of any format). */
-export function isLaurelFile(json: unknown): boolean {
-	return isObject(json) && json.kind === LAUREL_KIND;
-}
-
-function text(raw: unknown, max: number): string | undefined | false {
-	if (raw === undefined) return undefined;
-	if (typeof raw !== 'string') return false;
-	const trimmed = raw.trim();
-	if (trimmed.length > max) return false;
-	return trimmed || undefined;
-}
+export const isLaurelFile = (json: unknown): boolean => isKindOfFile(json, LAUREL_KIND);
 
 /** Reads a laurel file; anything but its own fields is left out. */
 export function readLaurelFile(json: unknown): LaurelRead {
-	if (!isLaurelFile(json) || !isObject(json)) return { ok: false, problem: 'not-laurel' };
-	if (json.format !== LAUREL_FORMAT) return { ok: false, problem: 'other-format' };
-	if (typeof json.id !== 'string' || !LAUREL_ID.test(json.id)) {
-		return { ok: false, problem: 'no-id' };
-	}
-	const name = text(json.name, MAX_LAUREL_NAME);
-	if (name === false) return { ok: false, problem: 'too-long', where: 'name' };
-	if (!name) return { ok: false, problem: 'no-name' };
-	const author = text(json.author, MAX_LAUREL_AUTHOR);
-	if (author === false) return { ok: false, problem: 'too-long', where: 'author' };
-	const about = text(json.about, MAX_LAUREL_ABOUT);
-	if (about === false) return { ok: false, problem: 'too-long', where: 'about' };
+	if (!isKindOfFile(json, LAUREL_KIND)) return { ok: false, problem: 'not-laurel' };
+	const read = readFileHead(json, LAUREL_FORMAT);
+	if (!read.ok) return read;
 	const wreath = readWreath(json.wreath);
 	if (!wreath) return { ok: false, problem: 'bad-wreath' };
 	if (!wreathFits(wreath)) return { ok: false, problem: 'outside' };
-	return {
-		ok: true,
-		laurel: {
-			id: json.id,
-			name,
-			...(author ? { author } : {}),
-			...(about ? { about } : {}),
-			wreath
-		}
-	};
+	return { ok: true, laurel: { ...read.head, wreath } };
 }
 
 /** The file Download saves and Publish sends: the laurel as Add takes it back. */
