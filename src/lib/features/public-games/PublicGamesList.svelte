@@ -23,6 +23,7 @@
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Meter from '#lib/ui/primitives/Meter.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -117,7 +118,6 @@
 	const hostHref = `${resolve('/new')}#public` as ResolvedPathname;
 	const gameHref = (g: PublicGame) => resolve('/public-games/[code]', { code: g.code });
 	const subline = (g: PublicGame) => [g.script, g.game.name].filter(Boolean).join(' · ');
-	const fill = (g: PublicGame) => (g.seats.length ? seatedCount(g) / g.seats.length : 0);
 
 	type Column =
 		'name' | 'language' | 'spectators' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
@@ -297,7 +297,7 @@
 							{:else if column.id === 'code'}<span class="num">{formatRoomCode(g.code)}</span>
 							{:else if column.id === 'seats'}<span class="stack"
 									><span class="num">{seatsText(g)}</span><span class="meter"
-										><span style:inline-size="{fill(g) * 100}%"></span></span
+										><Meter have={seatedCount(g)} of={g.seats.length} /></span
 									></span
 								>
 							{:else if column.id === 'starts'}
@@ -495,15 +495,6 @@
 	.meter {
 		display: block;
 		inline-size: 4rem;
-		block-size: 0.25rem;
-		border-radius: var(--radius-full);
-		background: var(--surface-hover);
-		overflow: hidden;
-	}
-	.meter > span {
-		display: block;
-		block-size: 100%;
-		background: var(--heading);
 	}
 	.sheet-filters {
 		display: grid;

@@ -16,7 +16,8 @@ export type TypeForm = 'one' | 'many' | 'a' | 'A';
 const FORM = /\{([a-z][a-z0-9-]*)_(one|many|a|A)\}/g;
 
 /** "a Demon", "an Outsider". */
-const withArticle = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
+export const withArticle = (word: string): string =>
+	`${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 
 /**
  * A type's name in the game's words, or the main game's for a type this game has none of. Text
