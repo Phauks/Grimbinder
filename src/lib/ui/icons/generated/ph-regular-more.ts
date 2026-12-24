@@ -12,7 +12,6 @@ import ph_arrow_u_up_left from '~icons/ph/arrow-u-up-left';
 import ph_arrow_u_up_right from '~icons/ph/arrow-u-up-right';
 import ph_bag_simple from '~icons/ph/bag-simple';
 import ph_beer_bottle from '~icons/ph/beer-bottle';
-import ph_bell from '~icons/ph/bell';
 import ph_binoculars from '~icons/ph/binoculars';
 import ph_bird from '~icons/ph/bird';
 import ph_book_bookmark from '~icons/ph/book-bookmark';
@@ -105,7 +104,6 @@ import ph_snowflake from '~icons/ph/snowflake';
 import ph_sort_ascending from '~icons/ph/sort-ascending';
 import ph_sort_descending from '~icons/ph/sort-descending';
 import ph_spade from '~icons/ph/spade';
-import ph_spinner from '~icons/ph/spinner';
 import ph_square_split_horizontal from '~icons/ph/square-split-horizontal';
 import ph_stop from '~icons/ph/stop';
 import ph_subtitles from '~icons/ph/subtitles';
@@ -146,7 +144,6 @@ const icons: IconMap = {
 	'ph:arrow-u-up-right': ph_arrow_u_up_right,
 	'ph:bag-simple': ph_bag_simple,
 	'ph:beer-bottle': ph_beer_bottle,
-	'ph:bell': ph_bell,
 	'ph:binoculars': ph_binoculars,
 	'ph:bird': ph_bird,
 	'ph:book-bookmark': ph_book_bookmark,
@@ -239,7 +236,6 @@ const icons: IconMap = {
 	'ph:sort-ascending': ph_sort_ascending,
 	'ph:sort-descending': ph_sort_descending,
 	'ph:spade': ph_spade,
-	'ph:spinner': ph_spinner,
 	'ph:square-split-horizontal': ph_square_split_horizontal,
 	'ph:stop': ph_stop,
 	'ph:subtitles': ph_subtitles,
