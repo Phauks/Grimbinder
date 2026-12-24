@@ -27,6 +27,8 @@ export interface ItemRow extends Record<string, SqlStorageValue> {
 	facets: string;
 	/** `AiStatement` as JSON; null when it was published before Publish asked. */
 	ai: string | null;
+	/** `ListedLanguages` as JSON; null when its author never said. */
+	languages: string | null;
 	/** 1 when an admin hid it after a report. */
 	hidden: number;
 }
@@ -52,6 +54,7 @@ export function toItem(row: ItemRow): WorkshopItem {
 		...(row.players === null ? {} : { players: JSON.parse(row.players) }),
 		tags: JSON.parse(row.tags),
 		...(row.ai === null ? {} : { ai: JSON.parse(row.ai) }),
+		...(row.languages === null ? {} : { languages: JSON.parse(row.languages) }),
 		author: row.author_name,
 		version: row.version,
 		published: row.published,
@@ -62,6 +65,18 @@ export function toItem(row: ItemRow): WorkshopItem {
 		needs: JSON.parse(row.needs),
 		...JSON.parse(row.facets)
 	};
+}
+
+/** The item as Search's list has it: its description in other languages is left to its page. */
+export function toListed(row: ItemRow): WorkshopItem {
+	const item = toItem(row);
+	if (!item.languages) return item;
+	const { original, others } = item.languages;
+	const names = Object.entries(others).map(([language, { name }]) => [
+		language,
+		name === undefined ? {} : { name }
+	]);
+	return { ...item, languages: { original, others: Object.fromEntries(names) } };
 }
 
 /**

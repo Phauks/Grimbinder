@@ -3,10 +3,10 @@ import {
 	PUBLIC_PLAYERS,
 	seatedCount,
 	type PublicGame,
-	type PublicLanguage,
 	type ShownTag
 } from '#lib/core/sync/public-games.ts';
 import { phaseText } from '#lib/features/reference/phase-text.ts';
+import { languageChoices } from '#lib/i18n/language-name.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 
 /** Words for a game's tags, the same on every listing. */
@@ -19,17 +19,8 @@ export const playersOptions = () =>
 		label: p === 'everyone' ? t('public-games.playersEveryone') : tagText(p)
 	}));
 
-/** A language in its own words ("Deutsch"), so a reader finds theirs whatever the app's. */
-export function languageName(language: PublicLanguage): string {
-	const name = new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language;
-	return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
-}
-
 /** Every listing language, by its own name in alphabetical order, for a drop-down. */
-export const languageOptions = () =>
-	PUBLIC_LANGUAGES.map((l) => ({ value: l, label: languageName(l) })).sort((a, b) =>
-		a.label.localeCompare(b.label)
-	);
+export const languageOptions = () => languageChoices(PUBLIC_LANGUAGES);
 
 /** The country a room was opened from, in the app's language. */
 export function regionName(country: string): string {

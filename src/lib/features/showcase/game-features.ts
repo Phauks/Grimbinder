@@ -206,13 +206,6 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
 			},
 			{
-				id: 'raise-hand',
-				icon: 'callHand',
-				title: 'showcase.raiseHand',
-				line: 'showcase.raiseHandLine',
-				target: { demo: 'day', view: 'players' }
-			},
-			{
 				// Public Town needs a room too.
 				id: 'town',
 				icon: 'publicTown',
