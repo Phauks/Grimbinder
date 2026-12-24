@@ -297,8 +297,8 @@ export class Room extends DurableObject<RoomEnv> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	async transcript(ask: voice.TranscriptAsk): Promise<string[]> {
-		return voice.transcriptCall(this.ctx, await this.load(), ask);
+	async listeners(speaker: string): Promise<string[]> {
+		return voice.recordedListeners(this.ctx, await this.load(), speaker);
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {

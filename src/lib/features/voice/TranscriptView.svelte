@@ -16,6 +16,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { callSettings } from './call-settings.svelte.ts';
+	import CaptionsDownload from './captions/CaptionsDownload.svelte';
+	import { captionsModel } from './captions/captions-model.svelte.ts';
 	import { chatTime } from './chat/conversations.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import { heardLines } from './heard-lines.svelte.ts';
@@ -106,7 +108,10 @@
 					{@render said(part)}
 				</Collapsible>
 			{:else}{@render said(part)}{/if}
-		{:else}<NoneState as="div" icon="transcript" text={t('none.captions')} fill />{/each}
+		{:else}
+			{#if can && captionsModel.state !== 'ready'}<CaptionsDownload turnsOn="transcript" />{/if}
+			<NoneState as="div" icon="transcript" text={t('none.captions')} fill />
+		{/each}
 	</div>
 	<p class="foot">
 		{#if can}{t('voice.transcript.people', { agreed, people })}{/if}
