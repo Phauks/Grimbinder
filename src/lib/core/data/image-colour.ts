@@ -5,6 +5,7 @@
  * taken off later, and an app that doesn't know the field shows the plain picture.
  */
 import type { TeamTone } from './character-type.ts';
+import type { Alignment } from './types.ts';
 import { isObject, type Issues } from './validate.ts';
 
 export interface ImageColour {
@@ -41,12 +42,18 @@ const TONE_COLOUR: Readonly<Record<TeamTone, string>> = {
 };
 
 /**
- * The colour to show, for a player whose team wears `tone`. A team with no colour of its own, or
- * no team yet (a Traveller before one is chosen), is purple, as Travellers are.
+ * The colour to show, for a player on `team`, which wears `tone`. A team with no colour of its own
+ * (Bar the Doors' Loners) is grey; no team yet (a Traveller before one is chosen) is purple, as
+ * Travellers are.
  */
-export function imageColourFor({ colour }: ImageColour, tone: TeamTone | undefined): string {
+export function imageColourFor(
+	{ colour }: ImageColour,
+	team: Alignment | undefined,
+	tone: TeamTone | undefined
+): string {
 	if (colour !== TEAM_COLOUR) return colour;
-	return tone ? TONE_COLOUR[tone] : ICON_COLOURS.purple;
+	if (tone) return TONE_COLOUR[tone];
+	return team === undefined ? ICON_COLOURS.purple : ICON_COLOURS.grey;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;

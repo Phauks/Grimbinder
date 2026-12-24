@@ -144,7 +144,7 @@
 		if (!imageColour) return { ...plain, image: others.length ? [image, ...others] : image };
 		// The last picture stays until the next is read, so the token never blinks.
 		if (!read?.pixels) return { ...plain, image };
-		const colour = imageColourFor(imageColour, toneOf(team));
+		const colour = imageColourFor(imageColour, team?.id, toneOf(team));
 		return { ...plain, image: colouredPicture(read.pixels, colour, imageColour.strength) };
 	}
 	const tokens = $derived(shownTeams.map((team) => ({ team, character: shownFor(team) })));
@@ -161,7 +161,7 @@
 		const painted = (value: IconLook) => {
 			const colour = colourOf(value, own, 1);
 			if (!colour || !small) return image ? [image] : [];
-			const shades = shownTeams.map((team) => imageColourFor(colour, toneOf(team)));
+			const shades = shownTeams.map((team) => imageColourFor(colour, team?.id, toneOf(team)));
 			return [...new Set(shades)].map((shade) => colouredPicture(small, shade));
 		};
 		return new Map(ICON_LOOKS.map((value) => [value, painted(value)]));

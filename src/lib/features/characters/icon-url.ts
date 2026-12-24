@@ -37,7 +37,7 @@ export function iconUrl(character: Character, alignment?: Alignment): string | u
 			const team = alignment ?? defaultAlignment(character.type, gameRuleset()) ?? usual;
 			return colouredIcon(
 				own,
-				imageColourFor(imageColour, gameTeamTone(team)),
+				imageColourFor(imageColour, team, gameTeamTone(team)),
 				imageColour.strength
 			);
 		}

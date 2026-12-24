@@ -34,13 +34,14 @@ describe('parseImageColour', () => {
 });
 
 describe('imageColourFor', () => {
-	it('is the team’s colour, purple with no team, or the one colour for everyone', () => {
+	it('is the team’s colour, grey with no colour, purple with no team, or the one colour for everyone', () => {
 		const team = { colour: 'team' };
-		expect(imageColourFor(team, 'good')).toBe(ICON_COLOURS.blue);
-		expect(imageColourFor(team, 'evil')).toBe(ICON_COLOURS.red);
-		expect(imageColourFor(team, 'team-green')).toBe(ICON_COLOURS.green);
-		expect(imageColourFor(team, undefined)).toBe(ICON_COLOURS.purple);
-		expect(imageColourFor({ colour: BLUE }, 'evil')).toBe(BLUE);
+		expect(imageColourFor(team, 'good', 'good')).toBe(ICON_COLOURS.blue);
+		expect(imageColourFor(team, 'evil', 'evil')).toBe(ICON_COLOURS.red);
+		expect(imageColourFor(team, 'elves', 'team-green')).toBe(ICON_COLOURS.green);
+		expect(imageColourFor(team, undefined, undefined)).toBe(ICON_COLOURS.purple);
+		expect(imageColourFor(team, 'other', undefined)).toBe(ICON_COLOURS.grey);
+		expect(imageColourFor({ colour: BLUE }, 'evil', 'evil')).toBe(BLUE);
 	});
 });
 
