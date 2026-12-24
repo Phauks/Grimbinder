@@ -1,6 +1,7 @@
 import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
 import { handleAdminAct } from './admin-act.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
+import { handleAdminGroups } from './admin-groups.ts';
 import { handleAdminCopies } from './admin-copies.ts';
 import { handleAdminStatus } from './admin-status.ts';
 import { handleCallDays, keepCallDays } from './call-days.ts';
@@ -127,6 +128,8 @@ async function route(
 	if (publicGames) return publicGames;
 	const adminAccounts = await handleAdminAccounts(request, env, url);
 	if (adminAccounts) return adminAccounts;
+	const adminGroups = await handleAdminGroups(request, env, url);
+	if (adminGroups) return adminGroups;
 	const adminCopies = await handleAdminCopies(request, env, url);
 	if (adminCopies) return adminCopies;
 	const adminAct = await handleAdminAct(request, env, url);

@@ -15,6 +15,7 @@ import {
 	GROUP_NOTIFY_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
+	GROUP_LICENSE_API,
 	GROUP_MEMBERS_API,
 	GROUP_OWNER_API,
 	GROUP_REMOVE_API,
@@ -37,6 +38,7 @@ import { readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup, GroupInfo } from './group.ts';
 import { unlistFromGroup } from '../schedule-routes.ts';
+import { dropLicenses, holdLicense } from './licenses.ts';
 import { handlePolls } from './poll-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
@@ -216,7 +218,9 @@ async function join(
 async function erase(env: FriendsEnv, code: string): Promise<void> {
 	await unlistFromGroup(env, code);
 	await env.DATA?.endGroupChat(code);
-	const members = await friendGroup(env, code).erase();
+	const group = friendGroup(env, code);
+	await dropLicenses(env, code, await group.members());
+	const members = await group.erase();
 	await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
 }
 
@@ -226,6 +230,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	const info = await group.info();
 	if (info?.owner === accountId && !(await group.handOver(accountId))) return erase(env, code);
 	// Leaving, or cancelling a request to join.
+	await dropLicenses(env, code, [accountId]);
 	await group.leave(accountId);
 	await env.DATA?.leaveGroupChat(code, accountId);
 	await unlistFromGroup(env, code, accountId);
@@ -300,7 +305,11 @@ async function membersOf(
 	env: FriendsEnv,
 	group: DurableObjectStub<FriendGroup>
 ): Promise<GroupMembersResponse> {
-	const [ids, asked] = await Promise.all([group.members(), group.requests()]);
+	const [ids, asked, licenses] = await Promise.all([
+		group.members(),
+		group.requests(),
+		group.licenses(Date.now())
+	]);
 	const [members, requests] = await Promise.all([
 		describe(
 			env,
@@ -308,7 +317,7 @@ async function membersOf(
 		),
 		describe(env, asked)
 	]);
-	return { members, requests };
+	return { members, requests, ...(licenses && { licenses }) };
 }
 
 /** Handles the group paths for `accountId`; undefined for any other path. */
@@ -362,6 +371,7 @@ export async function handleGroups(
 		}
 		case GROUP_MEMBERS_API:
 		case GROUP_REMOVE_API:
+		case GROUP_LICENSE_API:
 		case GROUP_APPROVE_API:
 		case GROUP_DECLINE_API: {
 			const code = normaliseGroupCode(body?.code);
@@ -371,10 +381,17 @@ export async function handleGroups(
 			}
 			const other = typeof body?.id === 'string' && body.id !== accountId ? body.id : undefined;
 			if (path === GROUP_REMOVE_API && other) {
+				await dropLicenses(env, code, [other]);
 				await group.leave(other);
 				await env.DATA?.leaveGroupChat(code, other);
 				await unlistFromGroup(env, code, other);
 				await friendBook(env, other).dropGroup(code);
+			}
+			// The owner may hold one too.
+			if (path === GROUP_LICENSE_API && typeof body?.id === 'string') {
+				const held = await holdLicense(env, code, body.id, body.on === true);
+				if (held === 'full') return fail(409, 'All the licenses are given out.');
+				if (!held) return fail(404, 'Not found');
 			}
 			// The asker's own list moves the group over when it next loads (accountGroups).
 			if (path === GROUP_APPROVE_API && other) {

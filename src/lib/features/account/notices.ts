@@ -38,6 +38,8 @@ export type NewNotice =
 			reason?: string;
 			/** With `suspend` and `give-pro`; null for no end. */
 			until?: number | null;
+			/** With `give-pro` and `take-pro`: the player group whose license it is. */
+			group?: string;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
 			reported?: true;
 	  }

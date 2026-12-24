@@ -191,8 +191,10 @@
 		}
 	}
 
+	/** A player group's license is taken back from the group, in Given Pro. */
+	const ownGiven = $derived(shown?.given?.group ? undefined : shown?.given);
 	const givenAct = () =>
-		shown?.given ? ask('take-pro') : shown && giveSheet?.ask({ people: [shown.id] });
+		ownGiven ? ask('take-pro') : shown && giveSheet?.ask({ people: [shown.id] });
 
 	/** What can be done about the open account; `off`: there is nothing to do it to. */
 	const actions = $derived<
@@ -314,9 +316,9 @@
 				</ItemRow>
 				<ItemRow
 					icon="gift"
-					name={t(shown.given ? 'act.row.take-pro' : 'act.row.give-pro')}
-					line={shown.given
-						? t('account.admin.givenFor', { reason: shown.given.reason })
+					name={t(ownGiven ? 'act.row.take-pro' : 'act.row.give-pro')}
+					line={ownGiven
+						? t('account.admin.givenFor', { reason: ownGiven.reason })
 						: t('act.line.give-pro')}
 					onclick={busy ? undefined : givenAct}
 				>

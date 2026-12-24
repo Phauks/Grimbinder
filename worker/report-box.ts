@@ -147,6 +147,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				line TEXT NOT NULL
 			);
 		`);
+		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
+		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
 		// before it, and those sent signed out, have none.
 		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(reports)').toArray();
@@ -430,6 +432,23 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return this.#rows("WHERE json_extract(about, '$.account') = ?", [account], false, false).map(
 			({ id, title, status, createdAt }) => ({ id, title, status, createdAt })
 		);
+	}
+
+	/** Lists a group as given Pro licenses, or no longer. */
+	async groupLicensed(code: string, on: boolean): Promise<void> {
+		this.sql.exec(
+			on
+				? 'INSERT OR IGNORE INTO licensed_group (code) VALUES (?)'
+				: 'DELETE FROM licensed_group WHERE code = ?',
+			code
+		);
+	}
+
+	async licensedGroups(): Promise<string[]> {
+		return this.sql
+			.exec<{ code: string }>('SELECT code FROM licensed_group')
+			.toArray()
+			.map(({ code }) => code);
 	}
 
 	async addLog(line: StoredLogLine): Promise<void> {

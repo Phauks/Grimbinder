@@ -13,6 +13,7 @@
  * URL hash and a group page's path, never a query.
  */
 import type { JoinRules, JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
+import type { HeldLicenses } from '#lib/core/payments/given-plan.ts';
 import type { Poll } from '#lib/core/polls/polls.ts';
 import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
 import { POLL_CHAT } from '../reports/reports-protocol.ts';
@@ -129,12 +130,14 @@ export type GroupChangeResponse =
 	| { ok: false; reason: GroupRefusal; group?: { name: string; rules: JoinRules } };
 
 /**
- * `POST /api/friends/groups/members`, `/remove`, `/approve` and `/decline`: the group's
- * members and the requests to join it, oldest first, for its owner.
+ * `POST /api/friends/groups/members`, `/remove`, `/approve`, `/decline` and `/license`: the
+ * group's members and the requests to join it, oldest first, for its owner.
  */
 export interface GroupMembersResponse {
 	members: FriendAccount[];
 	requests: FriendAccount[];
+	/** The free Pro licenses an admin gave the group; absent with none. */
+	licenses?: HeldLicenses;
 }
 
 /** `POST /api/friends/groups/room`: which of the Storyteller's groups show this room. */
@@ -176,6 +179,8 @@ export const GROUP_REMOVE_API = `${GROUPS_API}/remove`;
 export const GROUP_ROOM_API = `${GROUPS_API}/room`;
 export const GROUP_APPROVE_API = `${GROUPS_API}/approve`;
 export const GROUP_DECLINE_API = `${GROUPS_API}/decline`;
+/** `{ code, id, on }`: its owner gives a member one of its Pro licenses, or takes it back. */
+export const GROUP_LICENSE_API = `${GROUPS_API}/license`;
 export const GROUP_SET_RULES_API = `${GROUPS_API}/set-rules`;
 /** `{ code, notify }`: this account's notifications for one group, answered with its groups. */
 export const GROUP_NOTIFY_API = `${GROUPS_API}/notify`;

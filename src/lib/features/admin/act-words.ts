@@ -7,7 +7,12 @@ import type { ActReason, ActRequest, LogLine, StoredLogLine } from './act-protoc
 export const daysWords = (days: NonNullable<ActRequest['days']> | null): string =>
 	days === null ? t('act.noEnd') : t('act.days', { count: days });
 
-export function doneWords({ action, days }: Pick<StoredLogLine, 'action' | 'days'>): string {
+export function doneWords({
+	action,
+	days,
+	count = 1
+}: Pick<StoredLogLine, 'action' | 'days' | 'count'>): string {
+	if (action === 'give-group') return t('act.done.give-group', { count });
 	if (days === undefined) return t(`act.done.${action}`);
 	const time = daysWords(days);
 	return action === 'give-pro'
@@ -21,11 +26,12 @@ export function reasonWords(rule: ActReason | undefined): string {
 }
 
 /** Who or what a line of the log is about: a username of today, a room or a report. */
-export function aboutWords({ accountName, room, report }: LogLine): string {
+export function aboutWords({ accountName, groupName, room, report }: LogLine): string {
 	if (accountName) return accountName;
 	if (accountName !== undefined) {
 		return t(accountName === null ? 'reports.about.gone' : 'reports.noUsername');
 	}
+	if (groupName !== undefined) return groupName ?? t('reports.about.goneGroup');
 	if (room) return t('reports.about.unlisted', { code: formatRoomCode(room) });
 	return report === undefined ? t('common.none') : t('act.report', { id: report });
 }
@@ -36,5 +42,8 @@ export const untilWords = (until: number | null): string =>
 		: t('account.suspended.until', { date: intl.date(until) });
 
 /** How long Pro was given for, to the person it was given to. */
-export const givenWords = ({ until }: Pick<GivenPlan, 'until'>): string =>
-	until === null ? t('plans.given.always') : t('plans.given.until', { date: intl.date(until) });
+export function givenWords({ until, group }: Pick<GivenPlan, 'until' | 'group'>): string {
+	const howLong =
+		until === null ? t('plans.given.always') : t('plans.given.until', { date: intl.date(until) });
+	return group === undefined ? howLong : t('plans.given.fromGroup', { howLong, group });
+}

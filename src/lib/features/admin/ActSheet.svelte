@@ -3,8 +3,9 @@
 
 	/** What to ask about: the action on its target, and what to call who it is about. */
 	export interface Asked extends Pick<ActRequest, 'account' | 'room' | 'report'> {
-		/** Pro is given in a sheet of its own (features/account/GiveProSheet.svelte). */
-		action: Exclude<AdminAction, 'give-pro'>;
+		/** Pro is given in a sheet of its own (features/account/GiveProSheet.svelte), and a group's
+		 * licenses taken back beside it. */
+		action: Exclude<AdminAction, 'give-pro' | 'give-group' | 'take-group'>;
 		/** The account's or game's name; '' when there is none. */
 		name: string;
 		/** The report is about a message that is still there, so it can go too. */

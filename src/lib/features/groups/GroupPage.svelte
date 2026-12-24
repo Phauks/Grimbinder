@@ -7,6 +7,7 @@
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
 	import { roomJoinPath } from '#lib/features/room/join-link.ts';
+	import { givenWords } from '#lib/features/admin/act-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -14,6 +15,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -108,6 +110,8 @@
 
 	const nameOf = (other: FriendAccount) => other.username ?? t('friends.noUsername');
 	const ownerId = $derived(people?.members[0]?.id);
+	const licenses = $derived(people?.licenses);
+	const licensesLeft = $derived((licenses?.count ?? 0) > (licenses?.holders.length ?? 0));
 
 	function ask(next: typeof choice): void {
 		choice = next;
@@ -178,6 +182,20 @@
 {/snippet}
 
 {#snippet memberActions(person: FriendAccount)}
+	{#if code && licenses}
+		{@const from = code}
+		{@const holds = licenses.holders.includes(person.id)}
+		<span class="pro">
+			<span aria-hidden="true">{t('groups.pro')}</span>
+			<Toggle
+				label={t('groups.proFor', { name: nameOf(person) })}
+				hideLabel
+				checked={holds}
+				disabled={busy || (!holds && !licensesLeft)}
+				onChange={(on) => answer(() => groups.license(from, person.id, on))}
+			/>
+		</span>
+	{/if}
 	{#if code && person.id !== ownerId}
 		{@const from = code}
 		<Menu
@@ -294,6 +312,16 @@
 					{/if}
 				</PageSection>
 				<PageSection title={t('groups.membersTitle')}>
+					{#if licenses}
+						<p class="from" data-testid="group-licenses">
+							{t('groups.proLicenses', {
+								held: licenses.holders.length,
+								count: licenses.count,
+								howLong: givenWords(licenses)
+							})}
+							{t('groups.proHow')}
+						</p>
+					{/if}
 					{#if people}
 						<FriendRows
 							items={people.members}
@@ -353,6 +381,12 @@
 <style>
 	.title {
 		display: block;
+	}
+	.pro {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		color: var(--on-surface-muted);
 	}
 	.from {
 		display: block;

@@ -39,6 +39,7 @@ export const reports = {
 	'reports.about.groupNamed': 'Group: {name}',
 	'reports.about.item': 'Workshop: {name}',
 	'reports.about.gone': 'Account deleted',
+	'reports.about.goneGroup': 'Group deleted',
 	'reports.about.unlisted': 'Room {code}',
 	'reports.about.owner': 'Owner {name}',
 	'reports.about.host': 'Storyteller {name}',
