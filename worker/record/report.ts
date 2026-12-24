@@ -36,8 +36,9 @@ export async function reportedRecording(
 
 /**
  * Takes a reported recording down: a game still recording it drops it first (room-record.ts
- * recordTakenDown), then every file of it goes, as when its owner deletes it. Answers whose it
- * was; none when this build keeps no recordings.
+ * recordTakenDown), then every file of it goes, as when its owner deletes it. Fails with nothing
+ * deleted when that room doesn't answer, since it could still store more of the recording. Answers
+ * whose it was; none when this build keeps no recordings.
  */
 export async function takeDownRecording(
 	env: RecordingReportEnv,
@@ -47,9 +48,7 @@ export async function takeDownRecording(
 	if (!bucket) return undefined;
 	const people = await peopleOf(bucket, id);
 	if (people?.room)
-		await env.ROOMS.get(env.ROOMS.idFromString(people.room))
-			.recordTakenDown({ recording: id })
-			.catch((error: unknown) => console.error('recording room', String(error)));
+		await env.ROOMS.get(env.ROOMS.idFromString(people.room)).recordTakenDown({ recording: id });
 	if (isRandomId(id)) await forgetRecording(bucket, id, people?.ownerAccount);
 	return { owner: people?.ownerAccount };
 }
