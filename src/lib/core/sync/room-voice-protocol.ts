@@ -57,8 +57,6 @@ export type VoiceClientMessage =
 	| { type: 'voice-mic'; on: boolean }
 	/** This device sends its large picture now, as the room asked (`voice-large`). */
 	| { type: 'voice-large' }
-	/** Raise this device's own hand to speak, or lower it (room-voice-hands.ts). */
-	| { type: 'voice-hand'; on: boolean }
 	/**
 	 * Mirror this device's camera picture (left and right swapped) for everyone in the call: a
 	 * camera that sends it the wrong way round. Each device flips it on screen; nothing is
@@ -109,8 +107,6 @@ export type VoiceClientMessage =
 	/** Players may move themselves (`free`), or only the Storyteller moves them. */
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
-	/** Lower `member`'s raised hand. */
-	| { type: 'voice-lower-hand'; member: string }
 	/**
 	 * How the game lets people talk: its communication part, and whether its dead may speak (its
 	 * death part's `speak`; left out, they may), and the seats that may not speak by day.
@@ -197,8 +193,6 @@ export type VoiceServerMessage =
 			you?: string;
 			/** This device may type in room chat now. */
 			chat?: true;
-			/** Whose hands are up to speak, as this device sees them, first in line first. */
-			hands?: string[];
 			/** The Storyteller turned the call's voice off, its video, or typed chat (VoiceState). */
 			noVoice?: true;
 			noVideo?: true;
@@ -263,8 +257,6 @@ const CLIENT_TYPES = new Set([
 	'voice-camera',
 	'voice-mic',
 	'voice-large',
-	'voice-hand',
-	'voice-lower-hand',
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
@@ -460,11 +452,8 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return typeof m.speaker === 'string' && m.speaker.length <= 64
 				? { type: 'voice-spotlight', speaker: m.speaker }
 				: null;
-		case 'voice-lower-hand':
-			return isId(m.member) ? { type: 'voice-lower-hand', member: m.member } : null;
 		case 'voice-camera':
 		case 'voice-mic':
-		case 'voice-hand':
 			return typeof m.on === 'boolean' ? { type: m.type, on: m.on } : null;
 		case 'voice-unseen': {
 			if (m.all === true) return { type: 'voice-unseen', all: true };
@@ -554,7 +543,6 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-camera',
 		'voice-mic',
 		'voice-large',
-		'voice-hand',
 		'voice-captions',
 		'voice-transcribe-me',
 		'voice-record-me',

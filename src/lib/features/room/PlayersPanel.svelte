@@ -29,7 +29,6 @@
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
 	import ShowRolesButton from './ShowRolesButton.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import HandMark from '#lib/features/voice/HandMark.svelte';
 	import TalksSection from '#lib/features/voice/talks/TalksSection.svelte';
 	import CallModerationMenu from '#lib/features/voice/moderation/CallModerationMenu.svelte';
 	import CallOutList from '#lib/features/voice/moderation/CallOutList.svelte';
@@ -184,7 +183,6 @@
 						{@render nameAndCharacter(entry)}
 						{#if !entry.seatId}<span class="muted">{t('room.noSeat')}</span>{/if}
 					</span>
-					{#if entry.member}<HandMark who={entry.member.memberId} />{/if}
 					<!-- A fixed slot, so rows line up and never shift as messages come and go. -->
 					<span class="slot waiting">
 						{#if wait.count}<CountBadge

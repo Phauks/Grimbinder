@@ -139,7 +139,6 @@ import ph_hand_grabbing_fill from '~icons/ph/hand-grabbing-fill';
 import ph_hand_heart_fill from '~icons/ph/hand-heart-fill';
 import ph_hand_palm_fill from '~icons/ph/hand-palm-fill';
 import ph_hand_pointing_fill from '~icons/ph/hand-pointing-fill';
-import ph_hand_waving_fill from '~icons/ph/hand-waving-fill';
 import ph_handbag_fill from '~icons/ph/handbag-fill';
 import ph_handshake_fill from '~icons/ph/handshake-fill';
 import ph_hard_drives_fill from '~icons/ph/hard-drives-fill';
@@ -453,7 +452,6 @@ const icons: IconMap = {
 	'ph:hand-heart-fill': ph_hand_heart_fill,
 	'ph:hand-palm-fill': ph_hand_palm_fill,
 	'ph:hand-pointing-fill': ph_hand_pointing_fill,
-	'ph:hand-waving-fill': ph_hand_waving_fill,
 	'ph:handbag-fill': ph_handbag_fill,
 	'ph:handshake-fill': ph_handshake_fill,
 	'ph:hard-drives-fill': ph_hard_drives_fill,

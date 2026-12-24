@@ -220,16 +220,6 @@ describe('voice protocol: your own camera and microphone', () => {
 			expect(parseVoiceMessage({ type })).toBeNull();
 		}
 	});
-
-	it("lets any device raise its own hand, and only the Storyteller lower another's", () => {
-		const raise = parseVoiceMessage({ type: 'voice-hand', on: true, member: 'bob' });
-		expect(raise).toEqual({ type: 'voice-hand', on: true });
-		expect(storytellerOnly(raise!)).toBe(false);
-		const lower = parseVoiceMessage({ type: 'voice-lower-hand', member: 'bob' });
-		expect(lower).toEqual({ type: 'voice-lower-hand', member: 'bob' });
-		expect(storytellerOnly(lower!)).toBe(true);
-		expect(parseVoiceMessage({ type: 'voice-lower-hand' })).toBeNull();
-	});
 });
 
 describe('how long a call description may be', () => {

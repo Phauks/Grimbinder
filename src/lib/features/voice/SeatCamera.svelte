@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
-	import HandMark from './HandMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import TalkMark from './talks/TalkMark.svelte';
 	import { talkOfOther } from './talks/talk-now.ts';
@@ -94,7 +93,6 @@
 		{/if}
 		{#if muted || cameraOff}<span class="marks"><CallMarks {muted} {cameraOff} /></span>{/if}
 	</span>{/if}
-{#if who}<span class="hand"><HandMark {who} /></span>{/if}
 {#if outside}<span class="outside" data-testid="talk-outside"></span>{/if}
 {#if apart?.length && gameCall?.call}<TalkMark call={gameCall.call} others={apart} />{/if}
 
@@ -105,14 +103,6 @@
 		border-radius: 50%;
 		background: var(--call-outside);
 		pointer-events: none;
-	}
-	/* A hand up to speak, at the seat's top right, over the face. */
-	.hand {
-		position: absolute;
-		z-index: var(--z-above);
-		inset-block-start: -12%;
-		inset-inline-end: -16%;
-		display: flex;
 	}
 	.seat-camera {
 		position: absolute;

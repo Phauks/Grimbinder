@@ -96,8 +96,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	pictures = $state<Record<string, string>>({});
 	/** Each seated speaker's seat, as the room last said. */
 	seats = $state<Record<string, string>>({});
-	/** Whose hands are up to speak, by speaker id, first in line first (room-voice-hands.ts). */
-	hands = $state<readonly string[]>([]);
 	/** This device's own speaker id, from the room: its face shows its own name and picture. */
 	you = $state<string>();
 	/** The room has no Storyteller in its call, so none of its lists or chats name one. */
@@ -131,26 +129,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 * rearrange players"), by speaker id; faces it never placed follow in the room's order.
 	 */
 	order = $state<string[]>([]);
-
-	/** This device can ask to speak: whoever runs the call has the floor already. */
-	get raisesHand(): boolean {
-		return this.#role === 'player';
-	}
-
-	/** This device's own hand is up. */
-	get handUp(): boolean {
-		return !!this.you && this.hands.includes(this.you);
-	}
-
-	/** Raises this device's own hand to speak, or lowers it. */
-	raiseHand(on: boolean): void {
-		this.#send({ type: 'voice-hand', on });
-	}
-
-	/** Whoever runs the call lowers `member`'s hand. */
-	lowerHand(member: string): void {
-		this.control({ type: 'voice-lower-hand', member });
-	}
 
 	/** There is something to press for the call: this device's microphone and camera, or Discord. */
 	get reachable(): boolean {
@@ -724,7 +702,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
 				this.seats = message.seats ?? {};
-				this.hands = message.hands ?? [];
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
 				if (gained && this.status === 'in') void this.#enlargeCamera();
