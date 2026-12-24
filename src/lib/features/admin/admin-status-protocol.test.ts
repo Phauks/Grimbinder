@@ -15,7 +15,12 @@ const copy = (at: number, failed = 0): ServerCopy => ({
 	failed
 });
 const problems = (status: ReturnType<typeof copyStatus>) =>
-	serverProblems({ safetyReports: 0, calls: { audioOnlyGb: 800, stopGb: 950 }, copies: status });
+	serverProblems({
+		safetyReports: 0,
+		hiddenPosts: 0,
+		calls: { audioOnlyGb: 800, stopGb: 950 },
+		copies: status
+	});
 
 describe('how the nightly copies stand', () => {
 	it('is fine while the newest is recent and whole', () => {
@@ -41,5 +46,7 @@ describe('how the nightly copies stand', () => {
 
 it('counts nothing before the status is in, or where there are no copies', () => {
 	expect(serverProblems(undefined)).toBe(0);
-	expect(serverProblems({ safetyReports: 0, calls: { audioOnlyGb: 800, stopGb: 950 } })).toBe(0);
+	expect(
+		serverProblems({ safetyReports: 0, hiddenPosts: 0, calls: { audioOnlyGb: 800, stopGb: 950 } })
+	).toBe(0);
 });
