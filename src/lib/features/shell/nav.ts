@@ -251,11 +251,12 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Server, Plans or Forum page's place in the menu. Their own path type, since `resolve` checks a path against at
- * most 25 routes and NavItem's paths are at that limit.
+ * The Server, Plans, Forum, Achievements or Discord bot page's place in the menu. Their own path
+ * type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
+ * limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/server' | '/plans' | '/forum' | '/achievements';
+	path: '/server' | '/plans' | '/forum' | '/achievements' | '/discord';
 }
 
 /** Any place in the menu. */
@@ -291,6 +292,17 @@ export const ACHIEVEMENTS_ITEM: MoreNavItem = {
 	icon: 'achievement'
 };
 
+/**
+ * Where people add the bot that posts a group's games on Discord (Trevor, 2026-12-24, option A:
+ * its own row): in the Admin group until it opens (core/discord/open.ts), then after Groups.
+ */
+export const DISCORD_ITEM: MoreNavItem = {
+	id: 'discord',
+	path: '/discord',
+	label: 'discord.title',
+	icon: 'siteDiscord'
+};
+
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */
 export const SERVER_ITEM: MoreNavItem = {
 	id: 'server',
@@ -324,16 +336,23 @@ export const APP_ITEMS: readonly NavItem[] = [
 /**
  * The menu's rail, a line between its groups: where you play and make things, then you, the app
  * and, for admins, Admin. A page not `open` to everyone yet is under Admin: Plans moves to App
- * once it opens, and Forum to Play, after Groups.
+ * once it opens, and Discord bot and Forum to Play, after Groups.
  */
 export function menuGroups(
 	admin: boolean,
-	open: { plans: boolean; forum: boolean }
+	open: { plans: boolean; forum: boolean; discord: boolean }
 ): NavSection[][] {
 	return [
 		NAV_SECTIONS.map((section) =>
-			open.forum && section.id === 'games'
-				? { ...section, items: [...section.items, FORUM_ITEM] }
+			section.id === 'games'
+				? {
+						...section,
+						items: [
+							...section.items,
+							...(open.discord ? [DISCORD_ITEM] : []),
+							...(open.forum ? [FORUM_ITEM] : [])
+						]
+					}
 				: section
 		),
 		[
@@ -363,7 +382,8 @@ export function menuGroups(
 								ACCOUNTS_ITEM,
 								SERVER_ITEM,
 								...(open.plans ? [] : [PLANS_ITEM]),
-								...(open.forum ? [] : [FORUM_ITEM])
+								...(open.forum ? [] : [FORUM_ITEM]),
+								...(open.discord ? [] : [DISCORD_ITEM])
 							]
 						}
 					]

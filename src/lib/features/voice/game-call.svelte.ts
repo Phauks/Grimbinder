@@ -168,6 +168,7 @@ export function followGameCall(
 				/** This phone waits to be let in: the call is the waiting room's. */
 				waitingRoom?: boolean;
 		  }
+		| { sample: () => VoiceCall }
 		| undefined,
 	role: 'host' | 'player',
 	conduct: () => RoomConduct | undefined,
@@ -180,6 +181,15 @@ export function followGameCall(
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
+		// The Features page's call, which has no room behind it.
+		if ('sample' in current) {
+			const call = untrack(current.sample);
+			held.main = call;
+			return () => {
+				call.stop();
+				if (held.main === call) held.main = undefined;
+			};
+		}
 		const call = untrack(() =>
 			holdCall(current.socket, role, current.code, current.switches, current.waitingRoom)
 		);
@@ -223,6 +233,12 @@ export function followGameCall(
 			if (talkedIn && talkedIn !== call && talkedIn.wanted) talkedIn.leave();
 		});
 		talkedIn = call;
+	});
+	// With voice in the room's call, people are apart: a player's device plays the night sound too.
+	$effect(() => {
+		const { main, player } = held;
+		const apart = !!main && (main.room.voice || !!main.discord);
+		untrack(() => player?.sounds.hearApart(apart));
 	});
 	// Push to talk: silent from before it joins, and each time it comes on, until held.
 	$effect(() => held.talk.follow());

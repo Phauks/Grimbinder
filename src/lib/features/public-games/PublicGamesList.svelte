@@ -30,6 +30,9 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import GameAlertsDialog from './GameAlertsDialog.svelte';
 	import ListingTags from './ListingTags.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
 	import PingBars from './PingBars.svelte';
@@ -66,6 +69,14 @@
 	let freeSeat = $state(false);
 	let tags = $state<ShownTag[]>([]);
 	let filters = $state(false);
+	let alerts = $state(false);
+	let signIn = $state(false);
+
+	/** Alerts are the account's, so they ask for one first. */
+	function openAlerts() {
+		if (account.status === 'signed-out') signIn = true;
+		else alerts = true;
+	}
 
 	const shown = $derived(
 		filterPublicGames(
@@ -223,12 +234,21 @@
 				checked={freeSeat}
 				onChange={(v) => (freeSeat = v)}
 			/>
+			<Button icon="alerts" disabled={account.status === 'checking'} onclick={openAlerts}
+				>{t('public-games.alerts')}</Button
+			>
 			<Button icon="add" href={hostHref}>{t('public-games.host')}</Button>
 		{:else}
 			<IconButton
 				icon="filter"
 				label={t('public-games.filters')}
 				onclick={() => (filters = true)}
+			/>
+			<IconButton
+				icon="alerts"
+				label={t('public-games.alerts')}
+				disabled={account.status === 'checking'}
+				onclick={openAlerts}
 			/>
 			<IconButton icon="add" label={t('public-games.host')} href={hostHref} />
 		{/if}
@@ -320,6 +340,12 @@
 	{/if}
 </div>
 
+<GameAlertsDialog bind:open={alerts} />
+<SignInSheet
+	bind:open={signIn}
+	reason={t('public-games.alerts.signIn')}
+	onSignedIn={() => (alerts = true)}
+/>
 <BottomSheet bind:open={filters} title={t('public-games.filters')}>
 	<div class="sheet-filters">
 		<Select
@@ -361,13 +387,13 @@
 	}
 	.filters {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto auto auto;
 		align-items: center;
 		gap: var(--space-2);
 		inline-size: 100%;
 	}
 	.filters.wide {
-		grid-template-columns: minmax(14rem, 1fr) auto auto;
+		grid-template-columns: minmax(14rem, 1fr) auto auto auto;
 		gap: var(--space-3);
 	}
 	.cell {

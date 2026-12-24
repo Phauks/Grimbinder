@@ -569,6 +569,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="schedule-game"]'
 			},
 			{
+				// On Join game's Public tab (plan M173).
+				id: 'game-alerts',
+				icon: 'alerts',
+				title: 'showcase.gameAlerts',
+				line: 'showcase.gameAlertsLine',
+				target: { page: '/join' },
+				spot: '[role="tab"][data-value="public"]'
+			},
+			{
 				id: 'games-history',
 				icon: 'history',
 				title: 'showcase.gamesHistory',
