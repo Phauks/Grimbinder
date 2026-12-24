@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
+	import ReactionMark from './ReactionMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import TalkMark from './talks/TalkMark.svelte';
 	import { talkOfOther } from './talks/talk-now.ts';
@@ -93,6 +94,7 @@
 		{/if}
 		{#if muted || cameraOff}<span class="marks"><CallMarks {muted} {cameraOff} /></span>{/if}
 	</span>{/if}
+{#if who}<span class="reaction"><ReactionMark {who} /></span>{/if}
 {#if outside}<span class="outside" data-testid="talk-outside"></span>{/if}
 {#if apart?.length && gameCall?.call}<TalkMark call={gameCall.call} others={apart} />{/if}
 
@@ -102,6 +104,15 @@
 		inset: 0;
 		border-radius: 50%;
 		background: var(--call-outside);
+		pointer-events: none;
+	}
+	/* A quick emoji, at the seat's top right, over the face. */
+	.reaction {
+		position: absolute;
+		z-index: var(--z-above);
+		inset-block-start: -14%;
+		inset-inline-end: -14%;
+		display: flex;
 		pointer-events: none;
 	}
 	.seat-camera {
