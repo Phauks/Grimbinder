@@ -14,7 +14,7 @@ import {
 } from '#lib/core/word-games/ask.ts';
 import { sourceWords } from '#lib/core/word-games/table.ts';
 import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
-import { askResult } from '#lib/features/history/table-games.ts';
+import { askResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 import { askGame } from '#lib/features/modes/table-games.ts';
 

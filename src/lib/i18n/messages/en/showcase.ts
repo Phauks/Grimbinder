@@ -196,7 +196,8 @@ export const showcase = {
 	'showcase.scriptRulesLine':
 		'Put rules on a script in Script builder. A game with that script has them on.',
 	'showcase.updates': 'Updates',
-	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
+	'showcase.updatesLine':
+		'Newer versions of your Workshop items, and what the creators you follow publish.',
 	'showcase.categories': 'Categories',
 	'showcase.categoriesLine': 'The Workshop by game, then by kind of item.',
 	'showcase.charts': 'Charts',
@@ -286,6 +287,9 @@ export const showcase = {
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
 	'showcase.sharedThemes': 'Themes to share',
+	'showcase.streamerMode': 'Streamer mode',
+	'showcase.streamerModeLine':
+		'Join codes, share links, your email address and notifications covered while your screen is on a stream. Settings > Streaming turns it on.',
 	'showcase.sharedThemesLine':
 		'Save your colors and styles as a theme, or use one from the Workshop.',
 	'showcase.nominationClocks': 'Nomination clocks',

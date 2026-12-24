@@ -43,6 +43,8 @@ export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
 export interface WorkshopWritten {
 	reviews: ReturnType<typeof reviewsBy>;
 	issues: WrittenIssue[];
+	/** The creators it follows, by username. */
+	following: string[];
 }
 
 /** What the app Worker calls; each call goes over the service binding as plain data. */
@@ -114,6 +116,12 @@ export interface WorkshopApi {
 	hide(id: string, hidden: boolean): Promise<boolean>;
 	mine(account: string, name: string | null): Promise<WorkshopMine>;
 	written(account: string): Promise<WorkshopWritten>;
+	/** Whether `account` follows the creator (worker/workshop-follows.ts). */
+	follows(account: string, creator: string): Promise<boolean>;
+	/** Follows a creator or stops; false when the account follows as many as it may. */
+	follow(account: string, creator: Named, on: boolean): Promise<boolean>;
+	/** New items by the creators the account follows, newest first. */
+	newFromFollowed(account: string, now: number): Promise<WorkshopItem[]>;
 	/** `invitee` is who an invitation names, looked up; undefined when there is nobody to ask. */
 	changePeople(
 		by: Named,

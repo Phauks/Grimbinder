@@ -55,6 +55,9 @@ export const adminStatus = {
 	get serverCount(): number {
 		return serverProblems(status);
 	},
+	get reportCount(): number {
+		return status?.safetyReports ?? 0;
+	},
 	/** Asks again now; throws when there is no answer. */
 	refresh: load
 };

@@ -119,6 +119,8 @@
 		{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } },
 		// Purchases started per account (worker/payments/routes.ts).
 		{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
+		// Asks of the Helper per account (worker/helper/routes.ts).
+		{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
 		// Phrases of the narrator's voice (worker/voice/routes.ts): a night of Ultimate Werewolf is
 		// about 60, asked for together before it starts.
 		{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } }
@@ -192,6 +194,7 @@
 			{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } },
 			{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
+			{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
 			{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } }
 		]
 	}

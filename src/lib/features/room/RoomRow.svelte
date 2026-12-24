@@ -2,6 +2,7 @@
 	import { parseSeatPresence } from '#lib/core/sync/seat-presence.ts';
 	import PlayerStatusRow from '#lib/features/player/PlayerStatusRow.svelte';
 	import type { ComponentProps } from 'svelte';
+	import PlayerNews from './PlayerNews.svelte';
 	import PlayerCountOff from './PlayerCountOff.svelte';
 	import PlayerTravellerPick from './PlayerTravellerPick.svelte';
 	import ScriptBallot from './ScriptBallot.svelte';
@@ -42,6 +43,7 @@
 	characterUntil={view?.roleUntil}
 	presence={parseSeatPresence(view?.presence)}
 />
+<PlayerNews table={view?.public} gameId={view?.gameId} mySeat={row.mySeat} />
 <YourCharacter
 	bind:this={yourCharacter}
 	role={view?.role}

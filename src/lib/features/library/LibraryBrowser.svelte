@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -466,7 +467,9 @@
 		class:framed
 	>
 		{#if sided.current}
-			<div class="side" data-own-scroll>{@render sidebar()}</div>
+			<div class="side">
+				<div class="side-scroll" {@attach moreGlow} data-own-scroll>{@render sidebar()}</div>
+			</div>
 		{/if}
 
 		<!-- One toolbar over the list (Trevor, 2026-10-18: the parts should feel connected). -->
@@ -501,7 +504,7 @@
 			{/if}
 		</div>
 
-		<div class="files" data-own-scroll={framed ? '' : undefined}>
+		<div class="files" {@attach moreGlow} data-own-scroll={framed ? '' : undefined}>
 			{#if place === 'campaigns'}
 				<CampaignScripts {data} {term} framed={sided.current} />
 			{:else}
@@ -702,6 +705,8 @@
 	}
 	.sided .side {
 		grid-row: 1 / -1;
+	}
+	.sided .side-scroll {
 		padding: var(--space-3);
 	}
 	/* The sidebar's dividing line runs the window's full height on the list's side. */
@@ -742,6 +747,12 @@
 		min-width: 0;
 	}
 	.side {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+	}
+	/* Inside the column that stays in view, so its glowing lines stay with it. */
+	.side-scroll {
 		overflow-y: auto;
 	}
 	.pane {

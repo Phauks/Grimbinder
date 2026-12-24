@@ -177,6 +177,10 @@ test('the menu links the Terms, whose button opens a report to ask for a removal
 	await form.getByRole('textbox', { name: 'Description' }).fill('In the public game Moon.');
 	await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	await form.getByRole('textbox', { name: 'Contact' }).fill('me on Discord');
+	// What is wrong decides how soon it has to be gone, so it is asked too.
+	await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
+	await page.getByRole('option', { name: 'Intimate pictures without consent' }).tap();
 	await expect(form.getByRole('button', { name: 'Confirm' })).toBeEnabled();
 });
 
@@ -214,7 +218,7 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
-	const advanced = main.getByRole('button', { name: 'Advanced' });
+	const advanced = main.getByRole('button', { name: 'Details for a problem report' });
 	await expect(advanced).toHaveAttribute('aria-expanded', 'false');
 	await expect(main.getByTestId('diagnostics')).toBeHidden();
 	await advanced.tap();
@@ -229,7 +233,7 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 			.getByRole('button', { name: 'About' })
 	).toHaveCount(0);
 
-	// The old page address opens About with Advanced open.
+	// The old page address opens About with the diagnostics open.
 	await page.goto('/diagnostics');
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(main.getByTestId('diagnostics')).toBeVisible();

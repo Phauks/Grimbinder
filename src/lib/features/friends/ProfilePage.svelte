@@ -9,6 +9,7 @@
 	import ProfileCard from '#lib/features/player/ProfileCard.svelte';
 	import ProfileLinks from '#lib/features/player/ProfileLinks.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import FollowButton from '#lib/features/workshop/FollowButton.svelte';
 	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import { flagsReported } from '#lib/ui/flags/flag-label.ts';
 	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
@@ -112,6 +113,7 @@
 				reportDialog.show({
 					kind: 'removal',
 					title: t('reports.about.profile', { name: profile?.username ?? username }),
+					about: { kind: 'account', id: profile?.username ?? username },
 					// An admin can't see links and flags that only friends do, so the ones on screen go along.
 					...(look?.links?.length || look?.flags
 						? {
@@ -152,6 +154,9 @@
 			/>
 			<MessageButton to={friend?.id} name={profile?.username ?? username} />
 		{/if}
+	{/snippet}
+	{#snippet toolbar()}
+		<FollowButton username={profile?.username} {own} />
 	{/snippet}
 	<ErrorBoundary area="friends">
 		<div class="columns" class:look>

@@ -31,6 +31,7 @@ import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.
 import { handlePublicGames } from './public-games.ts';
 import { logRefusal } from './security-log.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
+import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import {
@@ -74,6 +75,7 @@ export interface Env
 		CountsEnv,
 		MirrorEnv,
 		PaymentRoutesEnv,
+		HelperEnv,
 		RecordEnv,
 		MessagesRoutesEnv,
 		VoiceRoutesEnv {
@@ -185,7 +187,7 @@ async function route(
 	}
 	const rating = await handleScriptRating(request, env, url);
 	if (rating) return rating;
-	const reports = await handleReports(request, env, url);
+	const reports = await handleReports(request, env, url, (p) => ctx.waitUntil(p));
 	if (reports) return reports;
 	const shop = await handleWorkshop(request, env, url);
 	if (shop) return shop;
@@ -201,6 +203,8 @@ async function route(
 	if (messages) return messages;
 	const payments = await handlePayments(request, env, url);
 	if (payments) return payments;
+	const helper = await handleHelper(request, env, url);
+	if (helper) return helper;
 	const account = await handleAccount(request, env, url);
 	if (account) return account;
 	if (url.pathname.startsWith('/api/')) {

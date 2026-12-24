@@ -26,6 +26,18 @@
 		'This browser blocks site storage here, and your games and settings are kept on this device. ' +
 		'Allow cookies and site data for this site, then reload. In Brave, tap the lion in the address bar, ' +
 		'open Advanced controls and stop blocking cookies.';
+	// Marks the page while animations are off, before the app can (ui/animations.svelte.ts), so the
+	// loading screen's moons stand still too.
+	try {
+		var choice = JSON.parse(
+			window.localStorage.getItem('grim-games:preferences:v1') || '{}'
+		).animations;
+		var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (choice === 'off' || (choice !== 'on' && reduce))
+			document.documentElement.setAttribute('data-motion-off', '');
+	} catch {
+		// Unreadable settings: the app sorts it out once it is there.
+	}
 	// Query strings and hashes can carry share links or room secrets: never copy them.
 	function scrub(text) {
 		return String(text).replace(/(\b(?:https?|wss?|blob):\/\/[^\s)'"?#]+)[?#][^\s)'"]*/g, '$1');

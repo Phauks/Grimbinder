@@ -129,10 +129,12 @@
 	}
 	.count[data-side='good'] {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.count[data-side='evil'] {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 </style>

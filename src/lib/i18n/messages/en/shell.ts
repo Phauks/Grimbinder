@@ -1,4 +1,4 @@
-import { APP_NAME, BRAND } from '#lib/core/brand.ts';
+import { APP_NAME } from '#lib/core/brand.ts';
 
 /** App shell: sidebar, menu, About, update prompt and the Changelog page. */
 export const shell = {
@@ -74,9 +74,6 @@ export const shell = {
 	'shell.submitFeedback': 'Submit feedback',
 	'shell.feedback': 'Feedback',
 	'shell.fullScreen': 'Full screen',
-	'shell.aboutIntro': BRAND.tagline,
-	'shell.aboutVersion': 'Version',
-	'shell.aboutCommit': 'Commit',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
 	'shell.flagCredit':
 		'Country flags are flag-icons by Panayiotis Lipiridis, under the MIT License.',
@@ -88,7 +85,6 @@ export const shell = {
 		'Captions in calls are written by Moonshine Tiny by Moonshine AI, on ONNX Runtime by Microsoft, both under the MIT License.',
 	'shell.soundCredits': 'Sound credits',
 	'shell.fontCredits': 'Font credits',
-	'shell.aboutAdvanced': 'Advanced',
 	'shell.checkUpdates': 'Check for updates',
 	'shell.appUpdates': 'Updates',
 	'shell.updateCheckedAt': 'Checked {time}',

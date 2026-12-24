@@ -1,7 +1,6 @@
-import type { ResolvedPathname } from '$app/types';
 import { resolve } from '$app/paths';
 import { AGES } from '#lib/core/ages.ts';
-import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+import type { Fact } from '#lib/ui/layout/FactList.svelte';
 
 /**
  * What the Security and rules page says (Trevor, 2026-12-22: option A, "everything on the
@@ -10,14 +9,6 @@ import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
  * never says "compliant" or "certified", and known open problems are never described here.
  */
 export const CHECKED = '2026-12-23';
-
-export interface Fact {
-	icon: IconSlot;
-	name: string;
-	text: string;
-	/** Where the rest of it is written, as words and an address. */
-	link?: { text: string; href: ResolvedPathname };
-}
 
 export const PROTECTS: readonly Fact[] = [
 	{

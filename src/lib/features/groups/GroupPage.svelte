@@ -210,7 +210,8 @@
 			onSelect: () =>
 				reportDialog.show({
 					kind: 'removal',
-					title: t('reports.about.group', { name: group?.name ?? '' })
+					title: t('reports.about.group', { name: group?.name ?? '' }),
+					about: code ? { kind: 'group', id: code } : undefined
 				})
 		},
 		{
@@ -257,7 +258,7 @@
 				<GroupNotifyToggle {group} />
 			</PageSection>
 			<!-- Games scheduled ahead in this group (plan M117), under Games now. -->
-			<ComingUp list={{ group: group.code }} level={2} />
+			<ComingUp list={{ group: group.code }} />
 			<GroupPolls {group} />
 			<!-- What members accepted to join, and what the next asker reads (Trevor, 2026-12-18). -->
 			<PageSection title={t('join-rules.title')} collapsible storageKey="groups.rules">

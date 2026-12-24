@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -615,7 +616,7 @@
 			{/if}
 		</div>
 	</div>
-	<div class="errors" role="status">
+	<div class="errors" {@attach moreGlow} role="status">
 		{#if errors.length === 1}
 			{errors[0]}
 		{:else if errors.length > 1}

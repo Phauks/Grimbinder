@@ -23,6 +23,10 @@ export const settings = {
 	'settings.reset': 'Reset settings',
 	'settings.data': 'Data',
 	'settings.sectionLanguage': 'Language',
+	'settings.sectionStreaming': 'Streaming',
+	'settings.streamerMode': 'Streamer mode',
+	'settings.streamerModeHelp':
+		"Hides join codes, share links and their QR codes, your email address and what notifications say, on this device. Copy and Share still work. Your browser's address bar can still show a join code, so keep it out of your stream.",
 	'settings.sectionSound': 'Sound',
 	'settings.sectionPrint': 'Print',
 	'settings.soundVolume': 'Volume',

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import { parseEndReason } from '#lib/core/rules/game-end/end-reason.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
@@ -14,7 +13,8 @@
 	} from '#lib/core/sync/game-ledger.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
-	import AdminsOnly from '#lib/features/account/AdminsOnly.svelte';
+	import { adminAccess } from '#lib/features/account/admin-access.svelte.ts';
+	import AdminGate from '#lib/features/account/AdminGate.svelte';
 	import { intl, locale, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -32,7 +32,10 @@
 	const DAY = 24 * 60 * 60 * 1000;
 	type Period = '7' | '30' | '90' | 'all';
 
-	let access = $state<'checking' | 'none' | 'admin'>('checking');
+	const access = $derived(adminAccess.current);
+	/** The list didn't come, and there is none to show. */
+	let failed = $state(false);
+	let loaded = $state(false);
 	let period = $state<Period>('30');
 	let history = $state.raw<GameHistory>({ games: [], rooms: [] });
 	let since = $state(0);
@@ -265,24 +268,23 @@
 		}
 	]);
 
-	onMount(() => {
-		void loadOfficialData().catch(() => {});
-	});
-	// Read again once someone signs in here, or into another account.
+	onMount(() => void loadOfficialData().catch(() => {}));
 	$effect(() => {
-		void account.user?.id;
-		if (account.status !== 'checking') untrack(() => void load());
+		if (access === 'open') untrack(() => void load());
 	});
 
 	async function load() {
 		since = period === 'all' ? 0 : Date.now() - Number(period) * DAY;
 		try {
 			const list = await loadGameHistory(since || undefined);
-			if (list) history = list;
-			access = list === undefined ? 'none' : 'admin';
+			if (!list) throw new Error('refused');
+			history = list;
+			loaded = true;
+			failed = false;
 		} catch {
-			if (access === 'checking') access = 'none';
-			toast(t('room.gameHistory.loadFailed'), t('reports.sendFailedDetail'));
+			if (!(await adminAccess.stillAdmin())) return;
+			if (loaded) toast(t('room.gameHistory.loadFailed'), t('reports.sendFailedDetail'));
+			else failed = true;
 		}
 	}
 
@@ -298,7 +300,7 @@
 		<IconButton
 			icon="refresh"
 			label={t('errors.diag.refresh')}
-			disabled={access !== 'admin'}
+			disabled={access !== 'open' || !loaded}
 			onclick={load}
 		/>
 	{/snippet}
@@ -307,17 +309,18 @@
 			label={t('room.gameHistory.period')}
 			value={period}
 			options={periods}
-			disabled={access !== 'admin'}
+			disabled={access !== 'open' || !loaded}
 			onChange={choose}
 		/>
 	{/snippet}
-	{#if access === 'checking'}
-		<p class="none" aria-busy="true">{t('reports.checking')}</p>
-	{:else if access === 'none'}
-		<AdminsOnly text={t('room.gameHistory.adminsOnly')} onPassed={() => void load()} />
-	{:else}
+	<AdminGate text={t('room.gameHistory.adminsOnly')} {failed} onRetry={() => void load()}>
 		<PageSection title={t('room.gameHistory.summary')}>
-			<StatCards stats={summaryCards} testid="game-history-summary" />
+			<StatCards
+				stats={loaded
+					? summaryCards
+					: summaryCards.map(({ label }) => ({ label, value: t('room.gameHistory.loading') }))}
+				testid="game-history-summary"
+			/>
 		</PageSection>
 		<PageSection
 			title={t('room.gameHistory.scripts')}
@@ -332,7 +335,7 @@
 				narrow="hide"
 				fit="container"
 				hideKey="game-history-scripts"
-				none={{ icon: 'script', text: t('none.scripts') }}
+				none={loaded ? { icon: 'script', text: t('none.scripts') } : { text: t('account.loading') }}
 				testid="game-history-scripts"
 			>
 				{#snippet cell(s, column)}
@@ -355,7 +358,7 @@
 				narrow="hide"
 				fit="container"
 				hideKey="game-history-days"
-				none={{ icon: 'day', text: t('none.days') }}
+				none={loaded ? { icon: 'day', text: t('none.days') } : { text: t('account.loading') }}
 				testid="game-history-days"
 			>
 				{#snippet cell(d, column)}
@@ -377,7 +380,7 @@
 				fit="container"
 				hideKey="game-history-games"
 				pageSize={50}
-				none={{ icon: 'history', text: t('none.games') }}
+				none={loaded ? { icon: 'history', text: t('none.games') } : { text: t('account.loading') }}
 				testid="game-history-games"
 			>
 				{#snippet cell(g, column)}
@@ -403,15 +406,5 @@
 				{/snippet}
 			</DataTable>
 		</PageSection>
-	{/if}
+	</AdminGate>
 </Page>
-
-<style>
-	.none {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-2);
-		padding: var(--space-2);
-		color: var(--on-surface-muted);
-	}
-</style>

@@ -5,6 +5,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { CODE_LENGTH, normaliseCode } from './account-protocol.ts';
@@ -86,7 +87,7 @@
 				/>
 			{:else}
 				<label for="{id}-code">
-					{t('account.signIn.codeSentTo', { email: account.user?.email ?? '' })}
+					{t('account.signIn.codeSentTo', { email: shownEmail(account.user?.email ?? '') })}
 				</label>
 				<CodeField
 					id="{id}-code"

@@ -39,10 +39,17 @@ function ask(creating: boolean): Promise<boolean> {
 	return new Promise((resolve) => (question = { creating, answer: resolve }));
 }
 
-/** Runs a sign-in, asking for the privacy policy first when the server says it is needed. */
-export async function withPrivacyConsent<T>(signIn: (accepted?: string) => Promise<T>): Promise<T> {
+/**
+ * Runs a sign-in, asking for the privacy policy first when the server says it is needed.
+ * `already` is the version the form itself had accepted, when making an account; the server may
+ * have a newer one, as it updates before the app does, and then asks for that.
+ */
+export async function withPrivacyConsent<T>(
+	signIn: (accepted?: string) => Promise<T>,
+	already?: string
+): Promise<T> {
 	try {
-		return await signIn();
+		return await signIn(already);
 	} catch (e) {
 		if (!(e instanceof AccountApiError && e.status === 403 && isPrivacyRequired(e.body))) throw e;
 		const { version, creating } = e.body.privacy;

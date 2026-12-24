@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { buildBag, setPlayers } from './bag-steps.ts';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { addGameFiles } from './game-files.ts';
 import { join } from './demo-room.ts';
 import { openChat } from './storyteller-chat.ts';
 
@@ -23,8 +24,9 @@ test('phones follow a game the app runs, and its device turns their chat and cal
 	browser
 }, info) => {
 	const phone = info.project.name === 'phone';
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
-	await chooseGame(page, 'Werewolf');
+	await chooseGame(page, 'Werewolf (Custom)');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await page.getByRole('combobox', { name: 'Host' }).tap();
@@ -49,7 +51,7 @@ test('phones follow a game the app runs, and its device turns their chat and cal
 	await page.goto(`${board}/setup`);
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
-	const ann = await join(browser, info.project.use, code, 'Ann');
+	const ann = await join(browser, info.project.use, code, 'Ann', { trust: true });
 	await page.getByRole('button', { name: 'Deal to everyone' }).tap();
 	await expect(ann.getByTestId('player-status-row')).toContainText('Setup');
 

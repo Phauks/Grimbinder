@@ -112,6 +112,7 @@ describe('parsePreferences', () => {
 			setupForPlayers: 'town',
 			dayForPlayers: false,
 			coverPin: true,
+			streamerMode: true,
 			qrCentre: 'picture',
 			qrPictureWhole: true,
 			qrPictureZoom: 1.5,

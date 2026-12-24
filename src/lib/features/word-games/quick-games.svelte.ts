@@ -14,8 +14,9 @@ import {
 } from '#lib/core/word-games/quick.ts';
 import { sourceWords } from '#lib/core/word-games/table.ts';
 import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
-import { quickResult } from '#lib/features/history/table-games.ts';
+import { quickResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 import { quickGame } from '#lib/features/modes/table-games.ts';
 
 export type QuickStore = TableStore<QuickGame, QuickSetup>;
@@ -50,7 +51,7 @@ function quickStore(id: string): QuickStore {
 		read: (raw) => readQuickGame(raw, id),
 		readSetup: (raw) => readSetup(quickGame(id), raw),
 		start: (setup) => startQuick(rulesFor(id, store.game), setup),
-		result: quickResult
+		result: (game) => quickResult(game, t('history.role.player'))
 	});
 	return store;
 }

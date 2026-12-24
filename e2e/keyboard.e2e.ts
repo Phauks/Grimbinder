@@ -20,6 +20,8 @@ const topLayer = (page: Page) =>
 
 /** Opens what `button` opens with Enter, checks it, and closes it with Escape. */
 async function openAndClose(page: Page, button: Locator) {
+	// A button waiting for the account to load can't take the focus yet.
+	await expect(button).toBeEnabled();
 	await button.focus();
 	await page.keyboard.press('Enter');
 	const layer = topLayer(page);

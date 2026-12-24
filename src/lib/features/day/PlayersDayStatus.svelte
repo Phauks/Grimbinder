@@ -331,11 +331,14 @@
 	/* The day on the left, the sky across 80% of the row (Trevor, 2026-10-27). */
 	.players-status[data-wide] {
 		justify-content: space-between;
-		padding-block: var(--space-1);
+		gap: var(--space-1);
+		padding: var(--space-1) var(--space-2);
 	}
+	/* Never narrower than its words: at a large text size the sky gives way, not the day's name,
+	   which ran out over the menu button. */
 	.players-status[data-wide] .words {
 		flex: 1;
-		min-width: 0;
+		min-width: max-content;
 	}
 	.sky-slot {
 		display: flex;
