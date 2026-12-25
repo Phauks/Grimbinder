@@ -12,7 +12,6 @@
  * disk are stale.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
@@ -81,7 +80,7 @@ function emojiSvg(set: IconSet, name: string, sized = false): string {
 	return `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="0 0 ${width} ${height}">${icon.body}</svg>\n`;
 }
 
-/** Every icon file, by path under `static/data/icons/`, plus `index.json` naming their hash. */
+/** Every icon file, by path under `static/data/icons/`. */
 export function generatedIcons(): Map<string, string> {
 	const set = notoSet();
 	const emoji = characterEmoji();
@@ -110,11 +109,6 @@ export function generatedIcons(): Map<string, string> {
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));
 	for (const name of Object.values(ICON_EMOJI).flat())
 		files.set(emojiIcon(name).slice(ICONS_PATH.length + 1), emojiSvg(set, name, true));
-	const hash = createHash('sha256');
-	for (const [file, content] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
-		hash.update(file).update(content);
-	}
-	files.set('index.json', `${JSON.stringify({ hash: hash.digest('hex').slice(0, 16) })}\n`);
 	return files;
 }
 
