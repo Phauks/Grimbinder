@@ -47,7 +47,8 @@ export const CHARACTER_FIELDS: ReadonlySet<string> = new Set([
 	'ruleCharacters',
 	'characters',
 	'together',
-	'grants'
+	'grants',
+	'except'
 ]);
 
 /** Number lists read as a sequence. */

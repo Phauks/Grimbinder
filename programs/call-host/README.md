@@ -18,13 +18,14 @@ connection, the room moves the call to our servers.
 ## How a call gets there
 
 1. In Change call the Storyteller chooses Your computer (`src/lib/features/voice/HostHere.svelte`),
-   on a computer and, for now, as an admin. Download gives them the installer from
+   on a computer. Download gives them the installer from
    `/api/call-host/program/{windows,mac,linux}`, which reads `call-host/{exe,dmg,deb}` in the
    `BUILD_FILES` bucket.
 2. Open it makes a key and follows the link above. The program connects and tests its upload. The
    call hasn't moved yet. `grim-games-host://show` brings an open window to the front.
 3. Save sends the room `voice-program`, and the call moves. Each player is asked first whether the
-   computer may see their internet address (`CallOnHost.svelte`); hiding it goes through our relay.
+   computer may see their internet address (`CallOnHost.svelte`); hiding it goes through our relay,
+   whose data counts in the monthly limit.
 
 ## Running it
 

@@ -17,6 +17,10 @@ export const faq = {
 	'faq.online': 'Can we play online?',
 	'faq.online.answer':
 		"Yes. Press {createRoom} and share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead. It stays on Discord and doesn't come into the app.",
+		"Yes. {newGame} opens a room. Share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead. It stays on Discord and doesn't come into the app.",
+	'faq.ownCall': 'Can I run the call from my own computer?',
+	'faq.ownCall.answer':
+		"Yes, on Windows, Mac or Linux. In your room, open {change}, choose {mine} and download the program. Everyone gets HD for free and players install nothing, but it needs a fast upload and your computer has to stay awake. You and your players can see each other's internet addresses unless they hide theirs, so it's best with people you know.",
 	'faq.otherSites': 'Can another site or app show your public games?',
 	'faq.otherSites.answer':
 		"Yes. {address} lists every public game with what anyone can see on {join}'s {public} tab, but not players' names. It's a list of schema.org Events, so calendars, bots and other apps can read it, and it updates once a minute.",

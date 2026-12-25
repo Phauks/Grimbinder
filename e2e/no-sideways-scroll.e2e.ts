@@ -20,6 +20,7 @@ const STATIC_ROUTES = [
 	'/ages',
 	'/security',
 	'/faq',
+	'/stream-setup',
 	'/plans',
 	'/sponsor',
 	'/achievements',

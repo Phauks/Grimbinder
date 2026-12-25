@@ -6,7 +6,8 @@ import { join } from 'node:path';
 /** The config of each. `needed`: the app asks it things, so the app waits until it is live. */
 export const BESIDE = [
 	{ config: 'wrangler.data.jsonc', needed: true },
-	{ config: 'wrangler.closed.jsonc', needed: false }
+	{ config: 'wrangler.closed.jsonc', needed: false },
+	{ config: 'wrangler.pictures.jsonc', needed: false }
 ] as const;
 
 /**

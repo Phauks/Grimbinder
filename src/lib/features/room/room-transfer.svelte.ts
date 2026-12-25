@@ -18,9 +18,11 @@ import {
 	transferCheck,
 	TRANSFER_CODE_LENGTH
 } from '#lib/core/sync/room-transfer.ts';
+import { parseSlowGame } from '#lib/core/sync/slow-game.ts';
 import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
+import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import { keepGrimoire } from './board-notes.ts';
 import { roomHost } from './host.svelte.ts';
@@ -250,7 +252,9 @@ export class RoomClaim {
 		} else if (message.type === 'transferred') {
 			this.#socket.stop();
 			const gameId = message.grimoire ? await keepGrimoire(message.grimoire) : undefined;
-			roomHost().adopt(this.#roomCode, this.#key);
+			const slow = gameId && parseSlowGame(message.slow);
+			if (slow) gameSettings.set(gameId, { slow });
+			roomHost().adopt(this.#roomCode, this.#key, slow ? gameId : undefined);
 			this.#taken?.(gameId);
 		}
 	}

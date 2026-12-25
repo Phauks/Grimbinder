@@ -15,6 +15,7 @@ import {
 	type ClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
+import { agreeStandIn, offerStandIn } from '../src/lib/core/sync/room-stand-in.ts';
 import { setRoomPushAddress } from './push.ts';
 import { cryptoRandom } from './random.ts';
 import { keepFeedback } from './room-accounts.ts';
@@ -53,6 +54,10 @@ export async function playerSays(
 			return playerMessage(live, ws, room, id, message);
 		case 'guess':
 			return guessMessage(ctx, room, id, message);
+		case 'stand-in':
+			return change(offerStandIn(room, id, message.on, Date.now()));
+		case 'stand-in-agree':
+			return change(agreeStandIn(room, id, message.to, message.on, Date.now()));
 		case 'vote':
 			return live.save(castVote(room, id, message.voteId, message.choice));
 		case 'feedback': {

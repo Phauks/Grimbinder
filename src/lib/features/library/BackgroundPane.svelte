@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+	import { drawnScene } from '#lib/features/board/backgrounds.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { useBackground } from '#lib/features/board/use-background.ts';
@@ -19,7 +20,6 @@
 	}
 
 	let { open = $bindable(false), background, inline }: Props = $props();
-	const scene = $derived(background.scene);
 </script>
 
 <FilePane
@@ -34,21 +34,17 @@
 		value: 'use',
 		label: t('workshop.useOnBoard'),
 		icon: 'boardSettings',
-		onSelect: () => void useBackground(scene)
+		onSelect: () => void useBackground(background)
 	}}
 	publish={{ kind: 'background', file: background }}
 	remove={{
 		confirm: t('library.deleteItemConfirm', { name: background.name }),
 		body: t('library.deleteBackgroundBody'),
-		onConfirm: () => libraryBackgrounds.remove(background.id)
+		onConfirm: () => void libraryBackgrounds.remove(background.id)
 	}}
 >
 	<div class="backdrop" data-testid="library-background-preview">
-		<BoardBackdrop
-			contained
-			preset={scene.kind === 'preset' ? scene : undefined}
-			moving={scene.kind === 'moving' ? scene : undefined}
-		/>
+		<BoardBackdrop contained {...drawnScene(background.scene)} />
 	</div>
 </FilePane>
 

@@ -3,6 +3,7 @@
 	import BoardBackgroundRow from '#lib/features/board/BoardBackgroundRow.svelte';
 	import { boardBackground } from '#lib/features/board/board-background.svelte.ts';
 	import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
+	import { layersMove } from '#lib/core/backgrounds/layers.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import MovingMotionRows from '#lib/features/board/moving/MovingMotionRows.svelte';
 
@@ -12,9 +13,12 @@
 	 * 2026-10-18); otherwise the default for new games.
 	 */
 	const shown = $derived(boardBackground.context?.current ?? defaultBackground.current);
+	const moves = $derived(
+		shown?.kind === 'moving' || (shown?.kind === 'layers' && layersMove(shown.layers))
+	);
 </script>
 
 {#if boardBackground.context}<BoardBackgroundRow
 		board={boardBackground.context}
 	/>{:else}<DefaultBackgroundRow />{/if}
-<MovingMotionRows enabled={shown?.kind === 'moving' && animationsOn()} />
+<MovingMotionRows enabled={moves && animationsOn()} />

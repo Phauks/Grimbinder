@@ -1,5 +1,5 @@
 # Tests the call host program (programs/call-host) and builds its installers for Windows, Mac and
-# Linux. No company has signed them, so they are for trying out: Windows and Mac warn about them.
+# Linux. No company has signed them, so Windows and Mac warn about them.
 # The Mac one carries a signature without a name, as newer Macs call a program with none broken. Those
 # built on `main` go to where Change call's Download finds them.
 name: Call host program

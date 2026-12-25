@@ -17,6 +17,7 @@
 	import AvatarPictureRow from './AvatarPictureRow.svelte';
 	import FlavourTextRow from './FlavourTextRow.svelte';
 	import FlagsRow from './FlagsRow.svelte';
+	import NameColourRow from './NameColourRow.svelte';
 	import LinksRow from './LinksRow.svelte';
 	import PronounsRow from './PronounsRow.svelte';
 	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
@@ -180,6 +181,7 @@
 		<PronounsRow />
 		<!-- Flags beside their name or round their picture (2026-12-23), as each person picks. -->
 		<FlagsRow />
+		<NameColourRow />
 		<FlavourTextRow />
 		<!-- Their pages on other sites (2026-12-23), over the switch that decides who sees them. -->
 		<LinksRow />

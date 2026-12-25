@@ -3,24 +3,29 @@
 	// trading the smoky layer's sharpness (never the sparks'). fps 'screen' draws once per
 	// screen refresh; '30' caps it. Held still or paused, it draws only when a setting changes.
 	import { useTask, useThrelte } from '@threlte/core';
-	import type { MovingId, MovingMotion, MovingParams } from '#lib/core/backgrounds/moving.ts';
+	import type { Layer } from '#lib/core/backgrounds/layers.ts';
+	import type { MovingChoice, MovingMotion } from '#lib/core/backgrounds/moving.ts';
 	import { provideClock } from './gl/clock.ts';
+	import SceneShot from './SceneShot.svelte';
 	import Vortex from './scenes/Vortex.svelte';
 	import Fire from './scenes/Fire.svelte';
 	import Rain from './scenes/Rain.svelte';
+	import Layers from './scenes/Layers.svelte';
 	import Stars from './scenes/Stars.svelte';
 	import YinYang from './scenes/YinYang.svelte';
 
 	interface Props {
-		id: MovingId;
-		params: MovingParams;
+		/** One of the app's own scenes with its settings, or someone's own layers. */
+		choice?: MovingChoice;
+		layers?: readonly Layer[];
 		fps: MovingMotion['fps'];
 		still: boolean;
 		paused: boolean;
+		onshot?: (url: string) => void;
 	}
-	let { id, params, fps, still, paused }: Props = $props();
+	let { choice, layers, fps, still, paused, onshot }: Props = $props();
 	const SCENES = { vortex: Vortex, fire: Fire, rain: Rain, stars: Stars, yinyang: YinYang };
-	const Scene = $derived(SCENES[id]);
+	const Scene = $derived(choice && SCENES[choice.id]);
 
 	const clock = provideClock();
 	const { invalidate } = useThrelte();
@@ -107,13 +112,18 @@
 		{ autoInvalidate: false }
 	);
 	$effect(() => {
-		JSON.stringify(params);
+		JSON.stringify(choice?.params ?? layers);
 		void still;
 		void paused;
 		invalidate();
 	});
 </script>
 
-{#key id}
-	<Scene {params} />
-{/key}
+{#if onshot}<SceneShot {onshot} />{/if}
+{#if layers}
+	<Layers {layers} />
+{:else if choice}
+	{#key choice.id}
+		<Scene params={choice.params} />
+	{/key}
+{/if}

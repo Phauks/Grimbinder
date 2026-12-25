@@ -86,3 +86,62 @@ test(
 		await context.close();
 	}
 );
+
+// The Storyteller has to be away for three days, so the test tells the phone they were; the
+// room's own part is in worker/room-stand-in.test.ts.
+test('someone watching offers to run a slow game whose Storyteller is away, and takes it over', async ({
+	page,
+	browser
+}, testInfo) => {
+	const board = await newGame(page);
+	const code = await roomCode(page, board);
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	const since = Date.UTC(2026, 11, 21, 12);
+	const said: { type: string }[] = [];
+	let tell: (standIn: object) => void = () => {};
+	await phone.routeWebSocket(/\/api\/room\//, (ws) => {
+		const server = ws.connectToServer();
+		let view: object | undefined;
+		let standIn: object = { since, mayOffer: true };
+		const send = () => view && ws.send(JSON.stringify({ ...view, standIn }));
+		tell = (next) => {
+			standIn = next;
+			send();
+		};
+		ws.onMessage((data) => {
+			const message = JSON.parse(String(data)) as { type: string };
+			if (message.type.startsWith('stand-in')) said.push(message);
+			else server.send(data);
+		});
+		server.onMessage((data) => {
+			const message = JSON.parse(String(data)) as { type: string };
+			if (message.type !== 'player-view') return ws.send(data);
+			view = message;
+			send();
+		});
+	});
+	await phone.goto(`/join/${code}`);
+	const card = phone.getByTestId('stand-in-card');
+	await expect(card).toContainText('They haven’t opened this game since Dec 21, 2026.');
+	await card.getByRole('button', { name: 'Offer to run it' }).tap();
+	expect(said).toEqual([{ type: 'stand-in', on: true }]);
+
+	// A seated player is asked about someone else's offer.
+	tell({ since, offer: { name: 'Dan', agreed: 1, needed: 3 }, asked: { agreed: false } });
+	await expect(card).toContainText(
+		'Dan offers to run it. Players who agree so far: 1 of the 3 needed.'
+	);
+	await card.getByRole('button', { name: 'Agree' }).tap();
+	expect(said.at(-1)).toEqual({ type: 'stand-in-agree', to: 'Dan', on: true });
+	// Closed, it stays closed until there is something new to say.
+	await card.getByRole('button', { name: 'Close' }).tap();
+	await expect(card).toHaveCount(0);
+
+	tell({ since, offer: { name: 'Me', agreed: 3, needed: 3, mine: true }, take: true });
+	await card.getByRole('button', { name: 'Take over' }).tap();
+	await expect(phone.getByRole('dialog', { name: 'Room transfer' })).toContainText(
+		'Most players agreed.'
+	);
+	await context.close();
+});
