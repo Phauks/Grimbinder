@@ -282,6 +282,36 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	}
 });
 
+// Trevor, 2026-12-23: "we could add emoji reactions", in the place of the raised hand.
+test('a quick emoji shows on its sender for everyone, then goes', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	const button = bob.getByTestId('call-react');
+	await expect(button).toBeEnabled();
+	const box = (await button.boundingBox())!;
+	expect(box.width).toBeGreaterThanOrEqual(44);
+	expect(box.height).toBeGreaterThanOrEqual(44);
+
+	await button.tap();
+	const picker = dialog(bob, 'React');
+	// All in one line, each big enough to press.
+	const emoji = picker.getByTestId('chat-reactions').getByRole('button');
+	await expect(emoji).toHaveCount(7);
+	const tops = await emoji.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top));
+	expect(new Set(tops).size).toBe(1);
+	await picker.getByRole('button', { name: 'React with 😂' }).tap();
+	await expect(picker).toHaveCount(0);
+	const marks = [page, bob].map((device) =>
+		device.getByTestId('table-seat-1').getByTestId('reaction-mark')
+	);
+	for (const mark of marks) await expect(mark).toHaveText('😂');
+	for (const mark of marks) await expect(mark).toHaveCount(0, { timeout: 8_000 });
+});
+
 test('in person the Room has no call, and a party game starts from it', async ({
 	page,
 	browser

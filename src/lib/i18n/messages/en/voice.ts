@@ -202,6 +202,9 @@ export const voice = {
 	'voice.bar.camera': 'Camera',
 	'voice.bar.cameraOff': 'Off',
 	'voice.bar.joining': 'Joining',
+	// A quick emoji on your face in the call (CallControls, ReactionMark).
+	'voice.react': 'React',
+	'voice.react.sent': 'Reacts with {emoji}',
 	'voice.volume.title': 'Volume',
 	'voice.volume.of': "{name}'s volume",
 	'voice.volume.mute': 'Mute {name} for me',
