@@ -77,6 +77,7 @@
 				violence in a game's story is fine.
 			</li>
 			<li>Share someone's private details, or record a call without telling everyone in it.</li>
+			<li>Post a recording of someone who asked you not to.</li>
 			<li>
 				Stream or post the app's own screen, sound or video of people who haven't agreed to it.
 			</li>
@@ -146,8 +147,9 @@
 			<li>Anything else: a person reads each report and decides.</li>
 		</ul>
 		<p>
-			If someone is in danger, contact the emergency services first. Calls are not stored, and room
-			chat only until the game ends, so a report about them needs to say what happened.
+			If someone is in danger, contact the emergency services first. Calls are not stored unless
+			someone chose to be recorded, and room chat only until the game ends, so a report about them
+			needs to say what happened.
 		</p>
 	</PageSection>
 	<PageSection title="What we may do">
