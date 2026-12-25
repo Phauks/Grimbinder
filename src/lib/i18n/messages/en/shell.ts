@@ -85,6 +85,7 @@ export const shell = {
 	'shell.security': 'Security and rules',
 	'shell.ages': 'Age requirements',
 	'shell.navFeatures': 'Features',
+	'shell.navDownloads': 'Downloads',
 	'shell.faq': 'FAQ',
 	'shell.first.title': 'Your first game',
 	'shell.first.start': 'One person starts it.',

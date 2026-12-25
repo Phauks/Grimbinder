@@ -247,12 +247,12 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
+ * The Downloads, Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
  * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
  * limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/server' | '/plans' | '/sponsor' | '/forum' | '/achievements' | '/discord';
+	path: '/downloads' | '/server' | '/plans' | '/sponsor' | '/forum' | '/achievements' | '/discord';
 }
 
 /** Any place in the menu. */
@@ -322,9 +322,12 @@ export const SERVER_ITEM: MoreNavItem = {
  * The app's own pages, under "App" after You: what the footer held before it went (2026-10-23).
  * Install app and the build line follow them (NavList).
  */
-export const APP_ITEMS: readonly NavItem[] = [
+export const APP_ITEMS: readonly MenuItem[] = [
 	// Every part of the app, shown in a demo game (plan M95, Trevor 2026-12-16).
 	{ id: 'features', path: '/features', label: 'shell.navFeatures', icon: 'preview' },
+	// The app on each device and the program that hosts calls (Trevor, 2026-12-25: "call it
+	// Downloads").
+	{ id: 'downloads', path: '/downloads', label: 'shell.navDownloads', icon: 'download' },
 	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
 	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },

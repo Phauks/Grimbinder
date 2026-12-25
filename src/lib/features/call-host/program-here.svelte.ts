@@ -78,6 +78,14 @@ export async function downloadProgram(system: ProgramSystem): Promise<boolean> {
 	return true;
 }
 
+/** How big `system`'s installer is, in bytes; undefined when our server can't say. */
+export async function programSize(system: ProgramSystem): Promise<number | undefined> {
+	const there = await fetchWithTimeout(programPath(system), { method: 'HEAD' }).catch(
+		() => undefined
+	);
+	return (there?.ok && Number(there.headers.get('Content-Length'))) || undefined;
+}
+
 /** This computer's system, from its browser. */
 export function thisSystem(userAgent = navigator.userAgent): ProgramSystem {
 	if (/Windows/.test(userAgent)) return 'windows';
