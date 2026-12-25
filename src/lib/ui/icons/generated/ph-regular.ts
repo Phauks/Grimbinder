@@ -73,6 +73,7 @@ import ph_git_diff from '~icons/ph/git-diff';
 import ph_grid_four from '~icons/ph/grid-four';
 import ph_hammer from '~icons/ph/hammer';
 import ph_hand_arrow_up from '~icons/ph/hand-arrow-up';
+import ph_hand_heart from '~icons/ph/hand-heart';
 import ph_hand_palm from '~icons/ph/hand-palm';
 import ph_hand_pointing from '~icons/ph/hand-pointing';
 import ph_handbag from '~icons/ph/handbag';
@@ -178,6 +179,7 @@ import ph_users_three from '~icons/ph/users-three';
 import ph_video_camera from '~icons/ph/video-camera';
 import ph_video_camera_slash from '~icons/ph/video-camera-slash';
 import ph_warning from '~icons/ph/warning';
+import ph_wind from '~icons/ph/wind';
 import ph_x from '~icons/ph/x';
 import ph_yin_yang from '~icons/ph/yin-yang';
 
@@ -255,6 +257,7 @@ const icons: IconMap = {
 	'ph:grid-four': ph_grid_four,
 	'ph:hammer': ph_hammer,
 	'ph:hand-arrow-up': ph_hand_arrow_up,
+	'ph:hand-heart': ph_hand_heart,
 	'ph:hand-palm': ph_hand_palm,
 	'ph:hand-pointing': ph_hand_pointing,
 	'ph:handbag': ph_handbag,
@@ -360,6 +363,7 @@ const icons: IconMap = {
 	'ph:video-camera': ph_video_camera,
 	'ph:video-camera-slash': ph_video_camera_slash,
 	'ph:warning': ph_warning,
+	'ph:wind': ph_wind,
 	'ph:x': ph_x,
 	'ph:yin-yang': ph_yin_yang
 };

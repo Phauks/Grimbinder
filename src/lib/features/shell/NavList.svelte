@@ -5,6 +5,7 @@
 	import { DISCORD_BOT_OPEN } from '#lib/core/discord/open.ts';
 	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
+	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
@@ -46,6 +47,7 @@
 	const groups = $derived(
 		menuGroups(account.admin || !!account.secondStep, {
 			plans: PLANS_OPEN,
+			support: SUPPORT_OPEN,
 			forum: FORUM_OPEN,
 			discord: DISCORD_BOT_OPEN
 		})

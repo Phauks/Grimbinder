@@ -13,5 +13,11 @@ export const laurels = {
 	'laurels.problem.no-name': 'Give the laurel a name.',
 	'laurels.problem.too-long': "The laurel's name, author or description is too long.",
 	'laurels.problem.bad-wreath': "This laurel's wreath has a setting this app can't draw.",
-	'laurels.problem.outside': "This laurel's wreath reaches past the token or into the face."
+	'laurels.problem.outside': "This laurel's wreath reaches past the token or into the face.",
+	'motions.problem.not-motion': "This file isn't a laurel motion.",
+	'motions.problem.other-format': 'This motion was made for another version of the app.',
+	'motions.problem.no-id': 'This motion has no ID.',
+	'motions.problem.no-name': 'Give the motion a name.',
+	'motions.problem.too-long': "The motion's name, author or description is too long.",
+	'motions.problem.bad-motion': "This motion has a setting that's missing or out of range."
 } as const;

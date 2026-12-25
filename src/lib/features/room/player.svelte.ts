@@ -476,6 +476,13 @@ export class RoomPlayer {
 		return gameId ? this.#socket.send({ type: 'feedback', gameId, feedback }) : false;
 	}
 
+	/** Who this spectator thinks is evil now (plan M174); the room keeps it to itself. */
+	sendGuess(picks: SeatId[], lead?: SeatId): boolean {
+		const gameId = this.view?.gameId;
+		if (!gameId || !this.view?.guesses) return false;
+		return this.#socket.send({ type: 'guess', gameId, picks, ...(lead ? { lead } : {}) });
+	}
+
 	/**
 	 * A message to the Storyteller (Trevor, 2026-10-27), only while their app takes them.
 	 * One-way, it is not kept anywhere on this phone: once sent, the player can't see it again;
@@ -510,7 +517,10 @@ export class RoomPlayer {
 	}
 }
 
-function withAccepted(code: string): { rules?: number } {
-	const at = acceptedRoomRules(code)?.rules.at;
-	return at === undefined ? {} : { rules: at };
+function withAccepted(code: string): { rules?: number; recorded?: true } {
+	const kept = acceptedRoomRules(code);
+	return {
+		...(kept?.rules && { rules: kept.rules.at }),
+		...(kept?.recorded && { recorded: true })
+	};
 }

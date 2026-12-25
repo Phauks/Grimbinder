@@ -247,12 +247,12 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Server, Plans, Forum, Achievements or Discord bot page's place in the menu. Their own path
- * type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
+ * The Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
+ * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
  * limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/server' | '/plans' | '/forum' | '/achievements' | '/discord';
+	path: '/server' | '/plans' | '/sponsor' | '/forum' | '/achievements' | '/discord';
 }
 
 /** Any place in the menu. */
@@ -267,6 +267,17 @@ export const PLANS_ITEM: MoreNavItem = {
 	path: '/plans',
 	label: 'plans.title',
 	icon: 'support'
+};
+
+/**
+ * Giving more than Pro costs (Trevor, 2026-12-24): in the Admin group until it takes payments
+ * (core/payments/support.ts `SUPPORT_OPEN`), then in the App group after Plans.
+ */
+export const SUPPORT_ITEM: MoreNavItem = {
+	id: 'support',
+	path: '/sponsor',
+	label: 'support.title',
+	icon: 'sponsor'
 };
 
 /**
@@ -332,12 +343,12 @@ export const APP_ITEMS: readonly NavItem[] = [
 /**
  * The menu's rail, a line between its groups: where you play and make things, then other
  * people, you and the app, then, for admins, Admin by itself (Trevor, 2026-12-25). A page not
- * `open` to everyone yet is under Admin: once it opens, Plans moves to App, and Discord bot (after
- * Groups) and Forum to Social.
+ * `open` to everyone yet is under Admin: once it opens, Plans and Support move to App, and Discord
+ * bot (after Groups) and Forum to Social.
  */
 export function menuGroups(
 	admin: boolean,
-	open: { plans: boolean; forum: boolean; discord: boolean }
+	open: { plans: boolean; support: boolean; forum: boolean; discord: boolean }
 ): NavSection[][] {
 	return [
 		[...NAV_SECTIONS],
@@ -367,7 +378,11 @@ export function menuGroups(
 				id: 'app',
 				label: 'shell.navSectionApp',
 				icon: 'info',
-				items: open.plans ? [PLANS_ITEM, ...APP_ITEMS] : APP_ITEMS
+				items: [
+					...(open.plans ? [PLANS_ITEM] : []),
+					...(open.support ? [SUPPORT_ITEM] : []),
+					...APP_ITEMS
+				]
 			}
 		],
 		...(admin
@@ -384,6 +399,7 @@ export function menuGroups(
 								ACCOUNTS_ITEM,
 								SERVER_ITEM,
 								...(open.plans ? [] : [PLANS_ITEM]),
+								...(open.support ? [] : [SUPPORT_ITEM]),
 								...(open.forum ? [] : [FORUM_ITEM]),
 								...(open.discord ? [] : [DISCORD_ITEM])
 							]

@@ -1,12 +1,14 @@
 /**
- * The rules this phone accepted for each room it joined (core/join-rules). Their time goes with
- * the room's hello, so a listed room with rules lets the newcomer in; their words stay on the
- * device with the room, as accepted, so the room's chat always shows them (Trevor, 2026-12-22:
- * "I want users to always be able to see the rules of conduct they accepted for the individual
- * room"). A room this phone leaves, or finds closed, takes its rules with it.
+ * The rules this phone accepted for each room it joined (core/join-rules), and whether it agreed
+ * to the room being recorded or streamed (Trevor, 2026-12-24: "consent before joining"). Both go
+ * with the room's hello, so a listed room that asks for them lets the newcomer in; the rules'
+ * words stay on the device with the room, as accepted, so the room's chat always shows them
+ * (Trevor, 2026-12-22: "I want users to always be able to see the rules of conduct they accepted
+ * for the individual room"). A room this phone leaves, or finds closed, takes them with it.
  */
 import { untrack } from 'svelte';
 import { parseJoinRules, type JoinRules } from '#lib/core/join-rules/join-rules.ts';
+import type { JoinTerms } from '#lib/core/sync/room.ts';
 import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 import { MAX_RECENT_ROOMS } from '#lib/features/room/recent-rooms.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
@@ -15,20 +17,25 @@ const KEY = 'grim-games:room-rules:v1';
 
 interface Accepted {
 	code: string;
-	rules: JoinRules;
+	rules?: JoinRules;
+	/** It agreed to the room being recorded or streamed. */
+	recorded?: true;
 	/** When this phone accepted them, in ms since the epoch. */
 	acceptedAt: number;
 }
+
+/** What a newcomer agrees to, without the room's name. */
+export type AgreedTerms = Omit<JoinTerms, 'name'>;
 
 function parseAccepted(raw: unknown): Accepted[] {
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((item: Partial<Record<keyof Accepted, unknown>> | null) => {
 		const code = typeof item?.code === 'string' ? normaliseRoomCode(item.code) : null;
 		const rules = parseJoinRules(item?.rules);
+		const recorded = item?.recorded === true;
 		const at = item?.acceptedAt;
-		return code && rules && typeof at === 'number' && Number.isFinite(at)
-			? [{ code, rules, acceptedAt: at }]
-			: [];
+		if (!code || (!rules && !recorded) || typeof at !== 'number' || !Number.isFinite(at)) return [];
+		return [{ code, ...(rules && { rules }), ...(recorded && { recorded }), acceptedAt: at }];
 	});
 }
 
@@ -40,17 +47,33 @@ function keep(next: readonly Accepted[]): void {
 	writeStored(KEY, accepted.length ? accepted : undefined);
 }
 
-export function acceptRoomRules(code: string, rules: JoinRules): void {
+export function acceptRoomRules(code: string, { rules, recorded }: AgreedTerms): void {
 	untrack(() =>
-		keep([{ code, rules, acceptedAt: Date.now() }, ...accepted.filter((a) => a.code !== code)])
+		keep([
+			{ code, ...(rules && { rules }), ...(recorded && { recorded }), acceptedAt: Date.now() },
+			...accepted.filter((a) => a.code !== code)
+		])
 	);
 }
 
-/** The rules this phone accepted for room `code`, and when. */
+/** What this phone agreed to for room `code`, and when. */
 export function acceptedRoomRules(
 	code: string
-): { rules: JoinRules; acceptedAt: number } | undefined {
+): { rules?: JoinRules; recorded?: true; acceptedAt: number } | undefined {
 	return accepted.find((a) => a.code === code);
+}
+
+/**
+ * Whether joining room `code` asks first: rules this phone hasn't accepted as they are now, or
+ * being recorded that it hasn't agreed to.
+ */
+export function termsToAgree(code: string, terms: AgreedTerms | undefined): boolean {
+	if (!terms) return false;
+	const kept = acceptedRoomRules(code);
+	return (
+		(terms.rules !== undefined && kept?.rules?.at !== terms.rules.at) ||
+		(terms.recorded === true && !kept?.recorded)
+	);
 }
 
 /** Untracked: the screen that forgets a room isn't run again by its rules. */

@@ -139,6 +139,8 @@ export const ICON_SLOTS = {
 	credits: { label: 'Credits', choices: ['ph:scroll', 'ph:certificate'] },
 	/** The Plans page, Free Forever beside Pro (Trevor, 2026-12-22). */
 	support: { label: 'Support', choices: ['ph:coffee', 'ph:hand-coins'] },
+	/** The Support page, for giving more than Pro costs (Trevor, 2026-12-24). */
+	sponsor: { label: 'Sponsor', choices: ['ph:hand-heart', 'ph:heart'] },
 	back: { label: 'Back', choices: ['ph:caret-left', 'ph:arrow-left'] },
 	forward: { label: 'Forward', choices: ['ph:caret-right', 'ph:arrow-right'] },
 	check: { label: 'Selected', choices: ['ph:check'] },
@@ -197,6 +199,8 @@ export const ICON_SLOTS = {
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
 	/** A laurel round a seat, and the Workshop's and Library's laurels (2026-12-18). */
 	laurel: { label: 'Laurel', choices: ['ph:flower-lotus', 'ph:plant'] },
+	/** How a laurel moves, and the Workshop's and Library's laurel motions (2026-12-24). */
+	motion: { label: 'Laurel motion', choices: ['ph:wind', 'ph:waves'] },
 	/** A collection of Workshop items, and adding one to it (Trevor, 2026-12-18). */
 	bundle: { label: 'Collection', choices: ['ph:stack'] },
 	/** Showing the same things as cards with icons, or as a list. */

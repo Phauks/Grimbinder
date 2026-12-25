@@ -49,6 +49,7 @@ const KIND_TEXT: Readonly<Record<WorkshopKind, KindText>> = {
 		countText: (count) => t('workshop.achievementCount', { count })
 	},
 	laurel: { icon: 'laurel' },
+	'laurel-motion': { icon: 'motion' },
 	'info-tokens': { icon: 'info', ...CARDS },
 	theme: { icon: 'appearance' },
 	'nomination-clock': { icon: 'timer' },
