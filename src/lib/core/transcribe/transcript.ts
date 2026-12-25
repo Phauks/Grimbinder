@@ -4,7 +4,7 @@
  * first. Only what this device played is ever in it (features/voice/captions writes it down), so
  * two people's transcripts of one game can differ.
  */
-import type { GamePhase, PlayersPhase } from '../rules/game-phase.ts';
+import { samePhase, type GamePhase, type PlayersPhase } from '../rules/game-phase.ts';
 
 /** One line of someone's speech as text, by this device's clock (ms since 1970). */
 export interface TranscriptLine {
@@ -105,9 +105,6 @@ export function searchLines(
 	if (!words) return lines;
 	return lines.filter((line) => `${nameOf(line)}\n${line.text}`.toLowerCase().includes(words));
 }
-
-const samePhase = (a: GamePhase | undefined, b: GamePhase | undefined) =>
-	JSON.stringify(a) === JSON.stringify(b);
 
 /** `lines` by night and day, and in each by who spoke, where, without a long gap. */
 export function transcriptParts(lines: readonly HeardLine[]): TranscriptPart[] {

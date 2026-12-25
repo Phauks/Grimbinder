@@ -70,10 +70,10 @@ test('the update prompt lists the commits since the running build', async ({ pag
 	await toggle.tap();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	await expect(prompt.getByRole('listitem')).toHaveText([
-		/^bbbbbbb\s+Second new change$/,
-		/^aaaaaaa\s+First new change$/
+		/^Second new change\s+bbbbbbb$/,
+		/^First new change\s+aaaaaaa$/
 	]);
-	expect(await prompt.getByRole('link', { name: /^aaaaaaa/ }).getAttribute('href')).toMatch(
+	expect(await prompt.getByRole('link', { name: /aaaaaaa$/ }).getAttribute('href')).toMatch(
 		/\/commit\/a{40}$/
 	);
 	// The card grows upward from its corner; Update stays reachable on screen.
@@ -491,7 +491,7 @@ test('About shows what a ready build changed, in a dialog', async ({ page, reque
 	expect((await whatChanged.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await whatChanged.tap();
 	const dialog = page.getByRole('dialog', { name: 'What changed' });
-	await expect(dialog.getByRole('listitem')).toHaveText([/^ccccccc\s+A change worth seeing$/]);
+	await expect(dialog.getByRole('listitem')).toHaveText([/^A change worth seeing\s+ccccccc$/]);
 });
 
 // Trevor (2026-10-27): phones ran builds hours old, so a downloaded build takes over by itself

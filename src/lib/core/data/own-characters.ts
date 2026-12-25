@@ -7,7 +7,7 @@
  */
 import { isBundledGame } from './ruleset/index.ts';
 import { libraryGame, type LibraryGame } from './ruleset/moved-games.ts';
-import { canonical } from './script-collections.ts';
+import { canonical } from './canonical.ts';
 import type { Character, CharacterId, ScriptMeta } from './types.ts';
 import type { Json } from './validate.ts';
 

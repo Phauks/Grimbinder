@@ -17,6 +17,8 @@ import { quickFileValue } from '#lib/core/modes/quick-file.test-support.ts';
 import { placeFileValue } from '#lib/core/modes/place-file.test-support.ts';
 import { roomsFileValue } from '#lib/core/modes/rooms-file.test-support.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
+import { tableFileRules } from '#lib/core/modes/index.ts';
+import { rulesOfParty } from '#lib/core/party/registry.ts';
 import { partyHref } from '#lib/features/room/party-route.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { knownGameName } from './game-names.ts';
@@ -62,6 +64,9 @@ describe('a game the app once brought', () => {
 		expect(knownGameName(old)).toBe(game.name);
 		expect(customGames.add(game).ok).toBe(true);
 		expect(tableGame(old)).toMatchObject({ id: game.id, name: game.name });
+		// As many players as the room server lets it start with.
+		const rules = rulesOfParty({ file: tableFileRules(customGames.tables[0]) })!;
+		expect(tableGame(old)!.players).toMatchObject({ min: rules.minPlayers, max: rules.maxPlayers });
 		customGames.remove(game.id);
 	});
 });

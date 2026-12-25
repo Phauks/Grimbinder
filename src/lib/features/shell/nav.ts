@@ -23,7 +23,7 @@ export interface NavItem {
 		| '/workshop/guide'
 		| '/build-script'
 		| '/build-character'
-		| '/build-mode'
+		| '/build-game'
 		| '/character-analyzer'
 		| '/info-tokens'
 		| '/room-map'
@@ -36,7 +36,6 @@ export interface NavItem {
 		| '/reports'
 		| '/live-games'
 		| '/game-history'
-		| '/test-room'
 		| '/accounts'
 		| '/features'
 		| '/faq'
@@ -62,7 +61,7 @@ export function navHref(path: MenuItem['path']): ResolvedPathname {
 
 /** A labelled group of destinations (Trevor, 2026-10-16: games, then pre-game preparation). */
 export interface NavSection {
-	id: 'games' | 'workshop' | 'build' | 'you' | 'app' | 'admin';
+	id: 'games' | 'workshop' | 'build' | 'social' | 'you' | 'app' | 'admin';
 	label: MessageKey;
 	/** Its icon on the menu's rail. */
 	icon: IconSlot;
@@ -95,9 +94,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).
-			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' },
-			GROUPS_ITEM
-			// History is under "You", beside Friends (Trevor, 2026-10-29).
+			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' }
+			// Groups is under Social (Trevor, 2026-12-25), and History under You (2026-10-29).
 		]
 	},
 	{
@@ -144,8 +142,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 				icon: 'buildCharacter'
 			},
 			{
-				id: 'build-mode',
-				path: '/build-mode',
+				id: 'build-game',
+				path: '/build-game',
 				label: 'shell.navBuildMode',
 				icon: 'buildMode'
 			},
@@ -170,7 +168,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 	// gets there from a room's join code or a shared script link.
 ];
 
-/** The games played on this device, under "You" after Friends (Trevor, 2026-10-29). */
+/** The games played on this device, last under "You" (Trevor, 2026-10-29). */
 export const HISTORY_ITEM: NavItem = {
 	id: 'history',
 	path: '/history',
@@ -189,7 +187,7 @@ export const PROFILE_ITEM: NavItem = {
 	icon: 'profile'
 };
 
-/** Messages with friends and groups, over Friends (Trevor, 2026-12-22: "its own page"). */
+/** Messages with friends and groups, first under Social (Trevor, 2026-12-22: "its own page"). */
 export const MESSAGES_ITEM: NavItem = {
 	id: 'messages',
 	path: '/messages',
@@ -205,7 +203,7 @@ export const RULINGS_ITEM: NavItem = {
 	icon: 'faq'
 };
 
-/** Friends (plan F1), under Account in "You" (Trevor, 2026-10-29: "a new friends tab"). */
+/** Friends (plan F1), a page of its own (Trevor, 2026-10-29: "a new friends tab"). */
 export const FRIENDS_ITEM: NavItem = {
 	id: 'friends',
 	path: '/friends',
@@ -240,17 +238,6 @@ export const GAME_HISTORY_ITEM: NavItem = {
 	icon: 'history'
 };
 
-/**
- * Phone-sized frames of the app and bots in one live room, to try a game at every size (Trevor,
- * 2026-10-30); in the Admin group, for admins only.
- */
-export const TEST_ROOM_ITEM: NavItem = {
-	id: 'test-room',
-	path: '/test-room',
-	label: 'shell.navTestRoom',
-	icon: 'phoneHere'
-};
-
 /** Find one account and act on it (plan S27); in the Admin group, for admins only. */
 export const ACCOUNTS_ITEM: NavItem = {
 	id: 'accounts',
@@ -260,11 +247,12 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Server, Plans, Forum or Discord bot page's place in the menu. Their own path type, since `resolve` checks a path against at
- * most 25 routes and NavItem's paths are at that limit.
+ * The Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
+ * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
+ * limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/server' | '/plans' | '/forum' | '/discord';
+	path: '/server' | '/plans' | '/sponsor' | '/forum' | '/achievements' | '/discord';
 }
 
 /** Any place in the menu. */
@@ -282,14 +270,33 @@ export const PLANS_ITEM: MoreNavItem = {
 };
 
 /**
+ * Giving more than Pro costs (Trevor, 2026-12-24): in the Admin group until it takes payments
+ * (core/payments/support.ts `SUPPORT_OPEN`), then in the App group after Plans.
+ */
+export const SUPPORT_ITEM: MoreNavItem = {
+	id: 'support',
+	path: '/sponsor',
+	label: 'support.title',
+	icon: 'sponsor'
+};
+
+/**
  * Posts everyone signed in can answer (Trevor, 2026-12-23): in the Admin group until it opens
- * (core/forum/forum.ts `FORUM_OPEN`), then under Play after Groups.
+ * (core/forum/forum.ts `FORUM_OPEN`), then last under Social.
  */
 export const FORUM_ITEM: MoreNavItem = {
 	id: 'forum',
 	path: '/forum',
 	label: 'shell.navForum',
 	icon: 'forum'
+};
+
+/** What this person has earned, set by set (Trevor, 2026-12-24); in the You group, after Profile. */
+export const ACHIEVEMENTS_ITEM: MoreNavItem = {
+	id: 'achievements',
+	path: '/achievements',
+	label: 'achievements.title',
+	icon: 'achievement'
 };
 
 /**
@@ -334,42 +341,53 @@ export const APP_ITEMS: readonly NavItem[] = [
 ];
 
 /**
- * The menu's rail, a line between its groups: where you play and make things, then you, the app
- * and, for admins, Admin. A page not `open` to everyone yet is under Admin: Plans moves to App
- * once it opens, and Discord bot and Forum to Play, after Groups.
+ * The menu's rail, a line between its groups: where you play and make things, then other
+ * people, you and the app, then, for admins, Admin by itself (Trevor, 2026-12-25). A page not
+ * `open` to everyone yet is under Admin: once it opens, Plans and Support move to App, and Discord
+ * bot (after Groups) and Forum to Social.
  */
 export function menuGroups(
 	admin: boolean,
-	open: { plans: boolean; forum: boolean; discord: boolean }
+	open: { plans: boolean; support: boolean; forum: boolean; discord: boolean }
 ): NavSection[][] {
 	return [
-		NAV_SECTIONS.map((section) =>
-			section.id === 'games'
-				? {
-						...section,
-						items: [
-							...section.items,
-							...(open.discord ? [DISCORD_ITEM] : []),
-							...(open.forum ? [FORUM_ITEM] : [])
-						]
-					}
-				: section
-		),
+		[...NAV_SECTIONS],
 		[
+			{
+				// Everything about talking with other people (Trevor, 2026-12-25: "basically a
+				// communications area"), so one tile counts all that waits from them.
+				id: 'social',
+				label: 'shell.navSectionSocial',
+				icon: 'forum',
+				items: [
+					MESSAGES_ITEM,
+					FRIENDS_ITEM,
+					GROUPS_ITEM,
+					...(open.discord ? [DISCORD_ITEM] : []),
+					RULINGS_ITEM,
+					...(open.forum ? [FORUM_ITEM] : [])
+				]
+			},
 			{
 				id: 'you',
 				label: 'shell.navSectionYou',
 				icon: 'profile',
-				items: [PROFILE_ITEM, MESSAGES_ITEM, RULINGS_ITEM, FRIENDS_ITEM, HISTORY_ITEM]
+				items: [PROFILE_ITEM, ACHIEVEMENTS_ITEM, HISTORY_ITEM]
 			},
 			{
 				id: 'app',
 				label: 'shell.navSectionApp',
 				icon: 'info',
-				items: open.plans ? [PLANS_ITEM, ...APP_ITEMS] : APP_ITEMS
-			},
-			...(admin
-				? [
+				items: [
+					...(open.plans ? [PLANS_ITEM] : []),
+					...(open.support ? [SUPPORT_ITEM] : []),
+					...APP_ITEMS
+				]
+			}
+		],
+		...(admin
+			? [
+					[
 						{
 							id: 'admin' as const,
 							label: 'shell.navSectionAdmin' as const,
@@ -378,17 +396,17 @@ export function menuGroups(
 								REPORTS_ITEM,
 								LIVE_GAMES_ITEM,
 								GAME_HISTORY_ITEM,
-								TEST_ROOM_ITEM,
 								ACCOUNTS_ITEM,
 								SERVER_ITEM,
 								...(open.plans ? [] : [PLANS_ITEM]),
+								...(open.support ? [] : [SUPPORT_ITEM]),
 								...(open.forum ? [] : [FORUM_ITEM]),
 								...(open.discord ? [] : [DISCORD_ITEM])
 							]
 						}
 					]
-				: [])
-		]
+				]
+			: [])
 	];
 }
 

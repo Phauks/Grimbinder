@@ -64,6 +64,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'themes saved or added (kind library-item)'
 	},
 	'grim-games:laurels:v1': { home: 'synced', why: 'laurels added (kind library-item)' },
+	'grim-games:laurel-motions:v1': {
+		home: 'synced',
+		why: 'laurel motions added (kind library-item)'
+	},
 	'grim-games:backgrounds:library:v1': { home: 'synced', why: 'backgrounds added (library-item)' },
 	'grim-games-art': { home: 'synced', why: 'art packs (kind media)' },
 	'grim-games-clocks': { home: 'synced', why: 'nomination clocks (kind media)' },
@@ -112,6 +116,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'earned achievements shown on the Profile (kind profile)'
 	},
+	'grim-games:achievements-revealed:v1': {
+		home: 'synced',
+		why: 'hidden achievements this person chose to see (kind profile)'
+	},
 	'grim-games:storyteller-sounds:v1': {
 		home: 'synced',
 		why: "whether the Storyteller's sounds play (kind profile)"
@@ -143,6 +151,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:seat-layout:v1:*': { home: 'game', why: "a game's seat layout" },
 	'grim-games:game-room:v1:*': { home: 'game', why: 'the room a game started in' },
 	'grim-games:specters-ability:v1:*': { home: 'game', why: "a game's Specters state" },
+	'grim-games:spectator-guesses:v1:*': { home: 'game', why: 'what spectators of a game guessed' },
 	'grim-games:upside-down:v1:': { home: 'game', why: "a game's upside-down tokens" },
 	'grim-games:play:counted:*': { home: 'game', why: "a player's counted reminders in a game" },
 	'grim-games:play:guesses:*': { home: 'game', why: "a player's guesses in a game" },
@@ -174,9 +183,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games-room-player': { home: 'device', why: "this device's player key in a room" },
 	'grim-games-room-table': { home: 'device', why: "this device's table in a room" },
 	'grim-games-room-town': { home: 'device', why: "this device's Public Town" },
-	'grim-games.bloodstar-scripts': { home: 'device', why: 'a cache of an online script list' },
-	'grim-games.collection-carousel': { home: 'device', why: 'a cache of an online list' },
-	'grim-games.homebrew-scripts': { home: 'device', why: 'a cache of an online script list' },
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
@@ -189,6 +195,18 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:call-setup-closed:v1': {
 		home: 'device',
 		why: 'the room whose call this device stays out of for now'
+	},
+	'grim-games-host': {
+		home: 'device',
+		why: 'no key: how a link starts that opens the program carrying a call'
+	},
+	'grim-games:call-on-host:v1': {
+		home: 'device',
+		why: "whether a call through the Storyteller's computer may show it this device's address"
+	},
+	'grim-games:call-program:v1': {
+		home: 'device',
+		why: 'that this computer downloaded the program that carries a call'
 	},
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:call-volumes:v1': {
@@ -212,9 +230,17 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "this tab's answers about a room's Workshop items, for the session"
 	},
+	'grim-games:builds:v1': {
+		home: 'device',
+		why: 'the build this device runs and the one before, for what the Changelog marks New'
+	},
 	'grim-games:launched': {
 		home: 'device',
 		why: 'this tab has opened the app, so a reload is not a launch'
+	},
+	'grim-games:maintenance-seen': {
+		home: 'device',
+		why: 'the messages about maintenance this tab has been shown'
 	},
 	'grim-games:room-setup:v1': { home: 'device', why: 'where the Room was last, on this device' },
 	'grim-games:*-game:v1': {
@@ -239,6 +265,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },
+	'grim-games:day-nominations:v1': {
+		home: 'device',
+		why: 'the day this device opened nominations'
+	},
 	'grim-games:day-timer:v1': { home: 'device', why: 'the day timer being run on this device' },
 	'grim-games:day-town:v1': { home: 'device', why: 'the day this device called Back to town' },
 	'grim-games:draw-lock:': { home: 'device', why: "this device's draw PIN" },
@@ -289,10 +319,13 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'listen keys for call recordings heard on this device (test builds)'
 	},
+	'grim-games:stream-link:v1': {
+		home: 'device',
+		why: 'the private link of the stream this device started (test builds)'
+	},
 	'grim-games:scratch-pad-shape': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scratch-sizes': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scripts:quick-play': { home: 'device', why: 'the script last played here' },
-	'grim-games:scripts:source': { home: 'device', why: "Search's source on this screen" },
 	'grim-games:scripts:sources': { home: 'device', why: "Search's sources on this screen" },
 	'grim-games:search:kind:v1': { home: 'device', why: "Search's kind on this screen" },
 	'grim-games:info-tokens:game:v1': { home: 'device', why: "Info tokens' game on this screen" },
@@ -310,7 +343,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:sync-kinds:v1': { home: 'device', why: 'what this device syncs' },
 	'grim-games:table-hidden:': { home: 'device', why: 'table columns on this screen' },
 	'grim-games:table-widths:': { home: 'device', why: 'table columns on this screen' },
-	'grim-games:test-room:v2': { home: 'device', why: "an admin's test room" },
 	'grim-games:mode-builder:v1': {
 		home: 'device',
 		why: 'a game being built: one draft on two devices would overwrite itself'

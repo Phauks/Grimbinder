@@ -12,10 +12,15 @@
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
-	import type { AccountKey, CreateKeyResponse } from './account-keys.ts';
+	import {
+		isAdminKey,
+		scopesAllow,
+		type AccountKey,
+		type CreateKeyResponse
+	} from './account-keys.ts';
 	import KeyDialog from './KeyDialog.svelte';
 	import KeyCard from './KeyCard.svelte';
-	import SignInPanel from './SignInPanel.svelte';
+	import SignInNeeded from './SignInNeeded.svelte';
 
 	// API keys for apps, scripts and AI agents, on a page of their own (Trevor, 2026-12-19).
 
@@ -23,6 +28,7 @@
 	let loadError = $state('');
 	let dialogOpen = $state(false);
 	let editing = $state.raw<AccountKey | undefined>(undefined);
+	let forAdmin = $state(false);
 	let made = $state.raw<CreateKeyResponse | undefined>(undefined);
 	let revoking = $state.raw<AccountKey | undefined>(undefined);
 
@@ -40,11 +46,16 @@
 		else keys = undefined;
 	});
 
-	function openNew() {
+	const own = $derived(keys?.filter((key) => !isAdminKey(key.scopes)));
+	const adminKeys = $derived(keys?.filter((key) => isAdminKey(key.scopes)));
+
+	function openNew(admin: boolean) {
+		forAdmin = admin;
 		editing = undefined;
 		dialogOpen = true;
 	}
 	function openEdit(key: AccountKey) {
+		forAdmin = isAdminKey(key.scopes);
 		editing = key;
 		dialogOpen = true;
 	}
@@ -67,41 +78,62 @@
 			{t('api-keys.title')}</span
 		>
 	{/snippet}
-	{#snippet actions()}
-		<IconButton
-			icon="add"
-			label={t('api-keys.new')}
-			disabled={account.status !== 'signed-in' || !keys}
-			onclick={openNew}
-		/>
-	{/snippet}
-	{#if account.status === 'signed-out'}<SignInPanel reason={t('api-keys.signedOut')} />{/if}
+	{#snippet actions()}{#if !account.admin}{@render newKey()}{/if}{/snippet}
+	{#if account.status === 'signed-out'}<SignInNeeded reason={t('api-keys.signedOut')} />{/if}
 	<div class="page" hidden={account.status === 'signed-out'}>
 		<PageSection
 			title={account.user?.username
 				? t('api-keys.keysOn', { name: account.user.username })
 				: t('api-keys.keys')}
 		>
-			{#if loadError}
-				<p class="muted">{loadError}</p>
-			{:else if !keys}
-				<p class="muted">{t('api-keys.loading')}</p>
-			{:else if keys.length === 0}
-				<NoneState testid="no-keys" icon="lock" text={t('none.keys')} />
-			{:else}
-				<div class="cards">
-					{#each keys as key (key.id)}
-						<KeyCard {key} onEdit={() => openEdit(key)} onRevoke={() => (revoking = key)} />
-					{/each}
-				</div>
-			{/if}
+			{#snippet aside()}{#if account.admin}{@render newKey()}{/if}{/snippet}
+			{@render cards(own)}
 		</PageSection>
+		{#if account.admin || adminKeys?.length}
+			<PageSection title={t('api-keys.adminKeys')}>
+				{#snippet aside()}
+					<IconButton
+						icon="add"
+						label={t('api-keys.newAdmin')}
+						disabled={!keys || !account.admin}
+						onclick={() => openNew(true)}
+					/>
+				{/snippet}
+				{@render cards(adminKeys)}
+			</PageSection>
+		{/if}
 	</div>
 </Page>
+
+{#snippet newKey()}
+	<IconButton
+		icon="add"
+		label={t('api-keys.new')}
+		disabled={account.status !== 'signed-in' || !keys}
+		onclick={() => openNew(false)}
+	/>
+{/snippet}
+
+{#snippet cards(list: AccountKey[] | undefined)}
+	{#if loadError}
+		<p class="muted">{loadError}</p>
+	{:else if !list}
+		<p class="muted">{t('api-keys.loading')}</p>
+	{:else if list.length === 0}
+		<NoneState testid="no-keys" icon="lock" text={t('none.keys')} />
+	{:else}
+		<div class="cards">
+			{#each list as key (key.id)}
+				<KeyCard {key} onEdit={() => openEdit(key)} onRevoke={() => (revoking = key)} />
+			{/each}
+		</div>
+	{/if}
+{/snippet}
 
 <KeyDialog
 	bind:open={dialogOpen}
 	{editing}
+	admin={forAdmin}
 	onMade={(response) => {
 		keys = [...(keys ?? []), response.info];
 		made = response;
@@ -119,6 +151,12 @@
 	title={made?.info.name ?? ''}
 >
 	<p>{t('api-keys.shownOnce')}</p>
+	{#if made && isAdminKey(made.info.scopes)}
+		<p>{t('api-keys.noSecondStep')}</p>
+		{#if scopesAllow(made.info.scopes, 'admin.feedback:read')}
+			<p>{t('api-keys.feedbackWords')}</p>
+		{/if}
+	{/if}
 	<div class="key">
 		<code data-testid="made-key">{made?.key}</code>
 		<IconButton

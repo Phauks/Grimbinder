@@ -2,8 +2,7 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ActSheet, { type Asked } from '#lib/features/admin/ActSheet.svelte';
-	import type { AdminAction } from '#lib/features/admin/act-protocol.ts';
-	import { doneWords, reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
+	import { doneWords, givenWords, reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -11,6 +10,10 @@
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import { adminAccess } from './admin-access.svelte.ts';
 	import AdminGate from './AdminGate.svelte';
+	import Tabs from '#lib/ui/primitives/Tabs.svelte';
+	import GiveProSheet from './GiveProSheet.svelte';
+	import GivenProPanel from './GivenProPanel.svelte';
+	import { givenGroups } from '#lib/core/payments/given-plan.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -48,6 +51,10 @@
 	let listing = $state<'reports' | 'acts'>();
 	let sheet = $state<ReturnType<typeof ActSheet>>();
 	let confirmOpen = $state(false);
+
+	let tab = $state<'all' | 'given'>('all');
+	let giveSheet = $state<ReturnType<typeof GiveProSheet>>();
+	const reasons = $derived(givenGroups(accounts ?? []).map(({ reason }) => reason));
 
 	const none = t('common.none');
 	const date = (ms: number | undefined) => (ms === undefined ? none : intl.date(ms));
@@ -167,7 +174,7 @@
 		record = await loadRecord(id).catch(() => undefined);
 	}
 
-	const ask = (action: AdminAction) =>
+	const ask = (action: Asked['action']) =>
 		shown && sheet?.ask({ action, account: shown.id, name: shown.username ?? shown.email });
 
 	async function signOut() {
@@ -184,9 +191,16 @@
 		}
 	}
 
+	/** A player group's license is taken back from the group, in Given Pro. */
+	const ownGiven = $derived(
+		shown?.given?.group || shown?.given?.from !== undefined ? undefined : shown?.given
+	);
+	const givenAct = () =>
+		ownGiven ? ask('take-pro') : shown && giveSheet?.ask({ people: [shown.id] });
+
 	/** What can be done about the open account; `off`: there is nothing to do it to. */
 	const actions = $derived<
-		{ action: Exclude<AdminAction, 'lift'>; icon: IconSlot; off?: boolean }[]
+		{ action: Exclude<Asked['action'], 'lift' | 'take-pro'>; icon: IconSlot; off?: boolean }[]
 	>([
 		{ action: 'suspend', icon: 'block', off: shown?.admin },
 		{ action: 'clear-profile', icon: 'profile', off: !shown?.hasProfile },
@@ -196,6 +210,52 @@
 	const newest = (at: number | undefined) =>
 		at === undefined ? none : t('account.admin.newest', { date: intl.date(at) });
 </script>
+
+{#snippet everyone()}
+	<DataTable
+		label={t('account.admin.title')}
+		{columns}
+		{rows}
+		key={(account) => account.id}
+		{sort}
+		{onSort}
+		bind:columnFilters
+		narrow="hide"
+		fit="container"
+		hideKey="admin-accounts"
+		pageSize={50}
+		none={accounts
+			? { icon: 'accounts', text: t('none.accounts') }
+			: { text: t('account.loading') }}
+		testid="admin-accounts"
+	>
+		{#snippet cell(account, column)}
+			<!-- Every cell opens the same account, so a tap anywhere on the row does; only the
+				     email is in the tab order. -->
+			<button
+				type="button"
+				class="open"
+				class:end={column.align === 'end'}
+				tabindex={column.id === 'email' ? undefined : -1}
+				onclick={() => open(account)}
+			>
+				{#if column.id === 'email'}
+					<span class="email">{account.email}</span>
+				{:else if column.id === 'username'}
+					{account.username ?? none}
+				{:else if column.id === 'type'}
+					{accountType(account)}
+				{:else if column.id === 'devices'}
+					{account.devices}
+				{:else if column.id === 'lastUsed'}
+					{date(account.lastSeenAt)}
+				{:else}
+					{date(account.createdAt)}
+				{/if}
+			</button>
+		{/snippet}
+	</DataTable>
+{/snippet}
 
 <!-- Refresh is always there, disabled until it applies, so nothing moves when the list appears. -->
 <Page title={t('account.admin.title')}>
@@ -208,49 +268,20 @@
 		/>
 	{/snippet}
 	<AdminGate text={t('account.admin.adminsOnly')} {failed} onRetry={() => void load()}>
-		<DataTable
+		<Tabs
+			bind:value={tab}
 			label={t('account.admin.title')}
-			{columns}
-			{rows}
-			key={(account) => account.id}
-			{sort}
-			{onSort}
-			bind:columnFilters
-			narrow="hide"
-			fit="container"
-			hideKey="admin-accounts"
-			pageSize={50}
-			none={accounts
-				? { icon: 'accounts', text: t('none.accounts') }
-				: { text: t('account.loading') }}
-			testid="admin-accounts"
+			dense
+			tabs={[
+				{ value: 'all', label: t('account.admin.all') },
+				{ value: 'given', label: t('account.admin.givenPro') }
+			]}
 		>
-			{#snippet cell(account, column)}
-				<!-- Every cell opens the same account, so a tap anywhere on the row does; only the
-				     email is in the tab order. -->
-				<button
-					type="button"
-					class="open"
-					class:end={column.align === 'end'}
-					tabindex={column.id === 'email' ? undefined : -1}
-					onclick={() => open(account)}
-				>
-					{#if column.id === 'email'}
-						<span class="email">{account.email}</span>
-					{:else if column.id === 'username'}
-						{account.username ?? none}
-					{:else if column.id === 'type'}
-						{accountType(account)}
-					{:else if column.id === 'devices'}
-						{account.devices}
-					{:else if column.id === 'lastUsed'}
-						{date(account.lastSeenAt)}
-					{:else}
-						{date(account.createdAt)}
-					{/if}
-				</button>
+			{#snippet panel(shownTab: typeof tab)}
+				{#if shownTab === 'all'}{@render everyone()}
+				{:else}<GivenProPanel accounts={accounts ?? []} onDone={() => void refresh()} />{/if}
 			{/snippet}
-		</DataTable>
+		</Tabs>
 	</AdminGate>
 </Page>
 
@@ -284,6 +315,18 @@
 					onclick={record?.acts.length ? () => (listing = 'acts') : undefined}
 				>
 					{#snippet state()}{#if record}<CountBadge count={record.acts.length} />{/if}{/snippet}
+				</ItemRow>
+				<ItemRow
+					icon="gift"
+					name={t(ownGiven ? 'act.row.take-pro' : 'act.row.give-pro')}
+					line={ownGiven
+						? t('account.admin.givenFor', { reason: ownGiven.reason })
+						: t('act.line.give-pro')}
+					onclick={busy ? undefined : givenAct}
+				>
+					{#snippet state()}{#if shown?.given}{givenWords(shown.given)}{/if}<Icon
+							name="forward"
+						/>{/snippet}
 				</ItemRow>
 				{#each actions as { action, icon, off } (action)}
 					<ItemRow
@@ -350,6 +393,12 @@
 </Dialog>
 
 <ActSheet bind:this={sheet} onDone={done} />
+<GiveProSheet
+	bind:this={giveSheet}
+	accounts={accounts ?? []}
+	{reasons}
+	onDone={() => void refresh().then(() => shown && readRecord(shown.id))}
+/>
 <ConfirmDialog
 	bind:open={confirmOpen}
 	title={t('account.admin.signOutTitle')}

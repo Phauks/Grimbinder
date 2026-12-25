@@ -1,16 +1,29 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { discordLink } from '#lib/core/sync/call-link.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import {
+		downloadProgram,
+		programHere,
+		thisSystem
+	} from '#lib/features/call-host/program-here.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import HostHere from './HostHere.svelte';
+	import { thisPlatform } from './call-media.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
 	 * Where the room talks (Trevor, 2026-12-22, picked "Call on Discord"): in the app, or on
 	 * Discord with a link every phone gets as one button (CallControls). For whoever holds the
-	 * call's switches; it says what the app then has none of.
+	 * call's switches; it says what the app then has none of. In the app, our servers carry the
+	 * call, or a program on their own computer does (HostHere; only admins are offered it until
+	 * its installers are signed).
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -18,23 +31,48 @@
 	}
 	let { call, open = $bindable() }: Props = $props();
 
-	type Place = 'app' | 'discord';
-	let where = $state<Place>('app');
+	type Place = 'app' | 'mine' | 'discord';
+	/** What the person chose since this opened; until then, where the room has it. */
+	let picked = $state<Place>();
+	const where = $derived<Place>(
+		picked ?? (call.discord ? 'discord' : programHere.now.on ? 'mine' : 'app')
+	);
 	let typed = $state('');
 	$effect(() => {
 		if (!open) return;
-		// As the room has it each time this opens; the link typed last stays for a change of mind.
-		where = call.discord ? 'discord' : 'app';
+		picked = undefined;
+		// The link typed last stays for a change of mind.
 		if (call.discord) typed = call.discord;
+	});
+	/** The program runs on a computer; one that already carries the call is always there to leave. */
+	const offered = $derived(
+		(account.admin && thisPlatform() === 'desktop') || (open && programHere.now.on)
+	);
+	$effect(() => {
+		// The room's word on the program is asked for, as it may have opened before this page did.
+		if (open && offered) untrack(() => call.control({ type: 'voice-program' }));
 	});
 	const link = $derived(discordLink(typed));
 	const away = $derived(where === 'discord');
 
 	function save(): void {
 		call.control(away && link ? { type: 'voice-discord', link } : { type: 'voice-discord' });
+		const mine = where === 'mine';
+		if (mine !== programHere.now.on) call.control({ type: 'voice-program', on: mine });
 		open = false;
 	}
 </script>
+
+{#snippet again()}
+	<Button
+		variant="quiet"
+		icon="download"
+		disabled={!programHere.had}
+		onclick={() =>
+			void downloadProgram(thisSystem()).then((got) => got || toast(t('voice.mine.cantGet')))}
+		>{t('voice.mine.again')}</Button
+	>
+{/snippet}
 
 <Dialog bind:open title={t('voice.call.title')}>
 	<div class="form" data-testid="call-place">
@@ -42,30 +80,36 @@
 			label={t('voice.discord.where')}
 			value={where}
 			options={[
-				{ value: 'app', label: t('voice.discord.here') },
+				{ value: 'app', label: t(offered ? 'voice.discord.ours' : 'voice.discord.here') },
+				...(offered ? [{ value: 'mine', label: t('voice.mine') }] : []),
 				{ value: 'discord', label: t('voice.discord.there') }
 			]}
-			onChange={(value) => (where = value as Place)}
+			onChange={(value) => (picked = value as Place)}
 			testid="call-where"
 		/>
-		<TextField
-			label={t('voice.discord.link')}
-			type="url"
-			inputmode="url"
-			bind:value={typed}
-			disabled={!away}
-			invalid={away && !!typed.trim() && !link}
-			testid="call-link"
-		/>
-		<p class="note">
-			{away && typed.trim() && !link ? t('voice.discord.bad') : t('voice.discord.note')}
-		</p>
+		{#if where === 'mine'}
+			<HostHere {call} />
+		{:else}
+			<TextField
+				label={t('voice.discord.link')}
+				type="url"
+				inputmode="url"
+				bind:value={typed}
+				disabled={!away}
+				invalid={away && !!typed.trim() && !link}
+				testid="call-link"
+			/>
+			<p class="note">
+				{away && typed.trim() && !link ? t('voice.discord.bad') : t('voice.discord.note')}
+			</p>
+		{/if}
 	</div>
 	{#snippet actions()}
 		<ModalActions
+			start={where === 'mine' && thisPlatform() === 'desktop' ? again : undefined}
 			onCancel={() => (open = false)}
 			onConfirm={save}
-			disabled={away && !link}
+			disabled={(away && !link) || (where === 'mine' && !programHere.now.open)}
 			confirmLabel={t('common.save')}
 			confirmIcon="save"
 		/>

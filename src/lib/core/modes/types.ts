@@ -150,7 +150,13 @@ export const STACKING_SECTIONS = [
 export type StackingSection = (typeof STACKING_SECTIONS)[number];
 
 /** Parts only a special rule sets, in the order Inspect shows them. */
-export const RULE_ONLY_SECTIONS = ['text', 'travellers', 'seats', 'deaths'] as const;
+export const RULE_ONLY_SECTIONS = [
+	'text',
+	'travellers',
+	'seats',
+	'deaths',
+	'privateMessages'
+] as const;
 export type RuleOnlySection = (typeof RULE_ONLY_SECTIONS)[number];
 
 /** Every part a special rule can set. */
@@ -261,7 +267,7 @@ interface GameFileHeader {
 }
 
 /**
- * A whole game of one's own, made in the Mode builder (Trevor, 2026-12-17: games and modes "are
+ * A whole game of one's own, made in the Game designer (Trevor, 2026-12-17: games and modes "are
  * the same", one builder for both): the same header as a mode, its version, and every part of
  * the game (`data/ruleset/parts/`), and what it holds: its characters, scripts and info token
  * cards (`game-contents.ts`), its modes and rules (`held-files.ts`). It may also set setup sections and a rules block, as a mode does.

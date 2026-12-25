@@ -29,6 +29,8 @@ import ph_broadcast from '~icons/ph/broadcast';
 import ph_bug from '~icons/ph/bug';
 import ph_camera from '~icons/ph/camera';
 import ph_camera_plus from '~icons/ph/camera-plus';
+import ph_caret_double_left from '~icons/ph/caret-double-left';
+import ph_caret_double_right from '~icons/ph/caret-double-right';
 import ph_caret_down from '~icons/ph/caret-down';
 import ph_caret_left from '~icons/ph/caret-left';
 import ph_caret_right from '~icons/ph/caret-right';
@@ -73,6 +75,7 @@ import ph_git_diff from '~icons/ph/git-diff';
 import ph_grid_four from '~icons/ph/grid-four';
 import ph_hammer from '~icons/ph/hammer';
 import ph_hand_arrow_up from '~icons/ph/hand-arrow-up';
+import ph_hand_heart from '~icons/ph/hand-heart';
 import ph_hand_palm from '~icons/ph/hand-palm';
 import ph_hand_pointing from '~icons/ph/hand-pointing';
 import ph_handbag from '~icons/ph/handbag';
@@ -106,6 +109,7 @@ import ph_microphone from '~icons/ph/microphone';
 import ph_microphone_slash from '~icons/ph/microphone-slash';
 import ph_minus from '~icons/ph/minus';
 import ph_minus_circle from '~icons/ph/minus-circle';
+import ph_monitor_arrow_up from '~icons/ph/monitor-arrow-up';
 import ph_moon from '~icons/ph/moon';
 import ph_moon_stars from '~icons/ph/moon-stars';
 import ph_note_pencil from '~icons/ph/note-pencil';
@@ -177,6 +181,7 @@ import ph_users_three from '~icons/ph/users-three';
 import ph_video_camera from '~icons/ph/video-camera';
 import ph_video_camera_slash from '~icons/ph/video-camera-slash';
 import ph_warning from '~icons/ph/warning';
+import ph_wind from '~icons/ph/wind';
 import ph_x from '~icons/ph/x';
 import ph_yin_yang from '~icons/ph/yin-yang';
 
@@ -210,6 +215,8 @@ const icons: IconMap = {
 	'ph:bug': ph_bug,
 	'ph:camera': ph_camera,
 	'ph:camera-plus': ph_camera_plus,
+	'ph:caret-double-left': ph_caret_double_left,
+	'ph:caret-double-right': ph_caret_double_right,
 	'ph:caret-down': ph_caret_down,
 	'ph:caret-left': ph_caret_left,
 	'ph:caret-right': ph_caret_right,
@@ -254,6 +261,7 @@ const icons: IconMap = {
 	'ph:grid-four': ph_grid_four,
 	'ph:hammer': ph_hammer,
 	'ph:hand-arrow-up': ph_hand_arrow_up,
+	'ph:hand-heart': ph_hand_heart,
 	'ph:hand-palm': ph_hand_palm,
 	'ph:hand-pointing': ph_hand_pointing,
 	'ph:handbag': ph_handbag,
@@ -287,6 +295,7 @@ const icons: IconMap = {
 	'ph:microphone-slash': ph_microphone_slash,
 	'ph:minus': ph_minus,
 	'ph:minus-circle': ph_minus_circle,
+	'ph:monitor-arrow-up': ph_monitor_arrow_up,
 	'ph:moon': ph_moon,
 	'ph:moon-stars': ph_moon_stars,
 	'ph:note-pencil': ph_note_pencil,
@@ -358,6 +367,7 @@ const icons: IconMap = {
 	'ph:video-camera': ph_video_camera,
 	'ph:video-camera-slash': ph_video_camera_slash,
 	'ph:warning': ph_warning,
+	'ph:wind': ph_wind,
 	'ph:x': ph_x,
 	'ph:yin-yang': ph_yin_yang
 };

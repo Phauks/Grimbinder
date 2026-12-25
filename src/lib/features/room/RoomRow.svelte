@@ -5,10 +5,9 @@
 	import PlayerNews from './PlayerNews.svelte';
 	import PlayerCountOff from './PlayerCountOff.svelte';
 	import PlayerTravellerPick from './PlayerTravellerPick.svelte';
-	import ScriptBallot from './ScriptBallot.svelte';
 	import YourCharacter from './YourCharacter.svelte';
 	import type { RoomPlayer } from './player.svelte.ts';
-	import { roomScript } from './room-script.svelte.ts';
+	import { roomCharacters } from './room-script.svelte.ts';
 
 	/**
 	 * What JoinPanel shows once this phone is in a room: its one row over the page, and what the
@@ -47,9 +46,12 @@
 <YourCharacter
 	bind:this={yourCharacter}
 	role={view?.role}
-	characters={roomScript(player.code)?.characters}
+	characters={roomCharacters(player.code)}
 	onSeen={() => player.roleSeen()}
 />
 <PlayerCountOff {player} />
 <PlayerTravellerPick {player} />
-{#if balloting}<ScriptBallot {player} />{/if}
+<!-- Downloaded when a room vote opens. -->
+{#if balloting}{#await import('./ScriptBallot.svelte') then { default: ScriptBallot }}<ScriptBallot
+			{player}
+		/>{/await}{/if}

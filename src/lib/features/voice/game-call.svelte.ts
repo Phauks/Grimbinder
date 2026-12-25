@@ -53,15 +53,15 @@ export class GameCall {
 	setupOpen = $state(false);
 	/**
 	 * This device stays out of the call until its set-up is done: its first call, which also asks
-	 * someone with no account their age. Not for a spectator who only listens, with nothing to set up.
+	 * someone with no account their age (not a spectator who only listens, with nothing to set up),
+	 * or a player's yes to a call on the Storyteller's own computer (CallRoute).
 	 */
 	readonly needsSetup = $derived(
 		!!this.call?.on &&
 			this.call.status === 'ready' &&
 			!this.call.moderation.removed &&
-			this.call.maySend &&
-			!callAge.checking &&
-			(!callSettings.current.ready || callAge.needed)
+			(this.call.route.asks ||
+				(this.call.maySend && !callAge.checking && (!callSettings.current.ready || callAge.needed)))
 	);
 	/** How loud each person is on this device; none without a call. */
 	volumes = $state.raw<CallVolumes>();
@@ -75,11 +75,22 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);
+	/** The seats whose player's connection is slow, while the call is on (their name's mark). */
+	readonly slowSeats: readonly string[] = $derived(
+		this.call?.on ? this.call.slow.flatMap((id) => this.call?.seats[id] ?? []) : []
+	);
 	/** Somebody's camera is coming here now. */
 	readonly showsCameras = $derived(!!this.call?.remote.some((media) => media.kind === 'video'));
 	/** The private talk this device is in, while the call is on. */
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
+	);
+	/**
+	 * A shared screen shows in the middle of the board here, where the board has room for it. In a
+	 * private talk it is over the board, as the talk's own buttons are in the middle.
+	 */
+	readonly screenInMiddle = $derived(
+		!!this.call?.screen.shown && callSettings.current.screen === 'middle' && !this.privateTalk
 	);
 	/** This call can be captioned: it is on, and this browser can. */
 	readonly captionable = $derived(!!this.call?.on && captionsHere());

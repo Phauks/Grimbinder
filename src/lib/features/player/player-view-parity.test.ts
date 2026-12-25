@@ -21,8 +21,8 @@ describe("Storyteller's player view parity", () => {
 	it('renders the same row over the tabs and the same tabs as /play', () => {
 		expect(boardView).toContain('<PlayerStatusRow');
 		expect(roomRow).toContain('<PlayerStatusRow');
-		expect(playerRoom).toContain('Room={RoomRow}');
-		expect(joinPanel).toMatch(/<Room\b/);
+		expect(playerRoom).toContain('joining={joinRoom}');
+		expect(joinPanel).toMatch(/<joining\.RoomRow\b/);
 	});
 
 	it('draws the tabs through PlayerScreen on both sides, never set up by either host', () => {
@@ -76,11 +76,18 @@ describe("Storyteller's player view parity", () => {
 	it("opens the same players' screen from the board's Script and the grim cover", () => {
 		// Trevor, 2026-10-31: the cover's Player view looked different; its call passed the
 		// seats without the board's shape. Both ways in now take the board's one source.
-		const dialogs = [...board.matchAll(/<BoardScriptDialog\b[^>]*>/g)].map((m) => m[0]);
+		// The screen loads through LazyDialog; what follows its import is what it is given.
+		const given = (source: string) =>
+			[
+				...source.matchAll(
+					/<LazyDialog\s+load=\{\(\) => import\('[^']*\/BoardScriptDialog\.svelte'\)\}([^>]*)>/g
+				)
+			].map((m) => m[1] ?? '');
+		const dialogs = given(board);
 		expect(dialogs).toHaveLength(1);
 		expect(dialogs[0]).toContain('{...playerView}');
 		expect(board).toMatch(/<GrimCoverActions\b[^>]*\bview=\{playerView\}/);
-		const coverDialog = cover.match(/<BoardScriptDialog\b[^>]*>/)?.[0] ?? '';
+		const coverDialog = given(cover)[0] ?? '';
 		expect(coverDialog).toContain('{...view}');
 		// Only its own open state, where its notes go and its test id are the cover's own.
 		const own = [...coverDialog.matchAll(/\b([a-z]+)=/gi)].map((m) => m[1]).sort();

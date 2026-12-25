@@ -122,6 +122,7 @@
 		bind:this={clockButton}
 		type="button"
 		class="open"
+		data-timer-open=""
 		aria-label={t('day.timerOpen', { clock })}
 		aria-haspopup="dialog"
 		disabled={readOnly}
@@ -137,6 +138,7 @@
 	<IconButton
 		icon={timer.running ? 'timerPause' : 'timerStart'}
 		label={timer.running ? t('day.timerPause') : t('day.timerStart')}
+		data-timer-run=""
 		disabled={readOnly || (!timer.running && !timer.startable)}
 		onclick={toggle}
 	/>

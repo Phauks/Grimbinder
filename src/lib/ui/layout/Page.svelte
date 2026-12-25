@@ -3,7 +3,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
-	import { fitWords } from '#lib/ui/fit-words.ts';
+	import { fitTitle, fitWords } from '#lib/ui/fit-words.ts';
 	import { oneRow } from '#lib/ui/one-row.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
@@ -57,11 +57,8 @@
 		columns?: boolean;
 		/** Uses the whole window's width, with no page maximum (the Character Analyzer). */
 		wide?: boolean;
-		/**
-		 * A game's own screen built as a page, which no sidebar heads (the player view, Trevor
-		 * 2026-12-16): the hamburger stays before the title at every width and opens the drawer.
-		 */
-		gameMenu?: boolean;
+		/** No hamburger: a draw locked behind its PIN, the one screen the menu can't leave. */
+		locked?: boolean;
 		/**
 		 * The content fills the rest of the window and scrolls inside itself, so the window
 		 * never scrolls and no scrollbar runs down the screen's edge (Trevor, 2026-11-06: the
@@ -75,6 +72,13 @@
 		 * space"). A page people read or fill in keeps its margins and a `Panel`.
 		 */
 		full?: boolean;
+		/**
+		 * Legal text people read through (Terms, Privacy, Security, Ages): its paragraphs and
+		 * lists run to both edges (Trevor, 2026-12-25: "use justified text format"), whatever
+		 * Settings > Text says for the rest of the app. Left aligned for someone who gave letters
+		 * or lines more room there, as uneven gaps between words make that text harder to read.
+		 */
+		legal?: boolean;
 		children: Snippet;
 	}
 
@@ -93,15 +97,18 @@
 		sideFlow = false,
 		columns = false,
 		wide = false,
-		gameMenu = false,
+		locked = false,
 		fill = false,
 		full = false,
+		legal = false,
 		children
 	}: Props = $props();
 
 	// Before the title: the page's own `start`, else the hamburger while no sidebar shows
-	// (phones, tablets, a closed sidebar), since there is no app header (2026-10-22).
-	const showMenu = $derived(navDrawer.pageButton || (gameMenu && !navDrawer.sidebarMounted));
+	// (phones, tablets, a closed sidebar), since there is no app header (2026-10-22). A game's
+	// screens and every step of setting one up have no sidebar at any width, so theirs always
+	// shows and opens the drawer (Trevor, 2026-12-24, picked "A: Menu button on every step").
+	const showMenu = $derived(!locked && (navDrawer.pageButton || !navDrawer.sidebarMounted));
 	let row = $state<HTMLElement>();
 	// A byline with no words yet (the player screen's line kept free for the script's author)
 	// stays under the band's line, so every page's band ends after its title or its byline
@@ -127,12 +134,12 @@
 	<h1>
 		{#if lead}{@render lead()}{/if}{#if heading}{@render heading()}{:else}<span
 				class="title-text"
-				{@attach fitWords(title)}>{title}</span
+				{@attach titleBelow ? fitWords(title) : fitTitle(title)}>{title}</span
 			>{/if}
 	</h1>
 {/snippet}
-<main class="page" class:wide class:fill class:full>
-	<PageMenuButton show={showMenu} />
+<main class="page" class:wide class:fill class:full class:legal>
+	<PageMenuButton show={showMenu} noLogo={!!heading} />
 	<div class="head" class:visually-hidden={hideTitle}>
 		<header class="head-grid">
 			{#if !hideTitle}<span
@@ -152,13 +159,19 @@
 							title: () => row?.querySelector('h1'),
 							actions: () => row?.querySelector('.actions'),
 							others: () => [row?.querySelector('.menu-room')],
-							slots: actionSlots
+							slots: actionSlots,
+							// The logo beside the hamburger, whose room the title needs first.
+							spare: !heading
 						},
 						title,
 						showMenu
 					)}
 				>
-					{#if showMenu && !hideTitle}<span class="menu-room" aria-hidden="true"></span>{/if}
+					{#if showMenu && !hideTitle}<span
+							class="menu-room"
+							class:with-logo={!heading}
+							aria-hidden="true"
+						></span>{/if}
 					{@render headingRow()}
 					{#if actions || more?.length}<div class="actions" data-testid="page-actions">
 							{#if actions}{@render actions()}{/if}
@@ -169,7 +182,7 @@
 				<div class="title-row" data-icon-row="">
 					{#if showMenu && !hideTitle}
 						<div class="start">
-							<span class="menu-room" aria-hidden="true"></span>
+							<span class="menu-room" class:with-logo={!heading} aria-hidden="true"></span>
 							{@render headingRow()}
 						</div>
 					{:else}
@@ -287,6 +300,23 @@
 		flex: none;
 		width: max(0rem, calc(var(--menu-inset) + var(--tap-target) - var(--page-gutter)));
 	}
+	/* And of the logo beside it on laptops and tablets (PageMenuButton), as wide as it is at its
+	   usual height, one step wider before the title. */
+	@media (min-width: 40.01rem) {
+		.menu-room.with-logo {
+			width: calc(
+				var(--menu-inset) + var(--tap-target) + var(--menu-gap) + 7.9 * var(--u) + var(--space-3) -
+					var(--page-gutter)
+			);
+		}
+		/* A title that fits beside its buttons only without the logo has its room (oneRow). */
+		.title-row:global([data-no-spare]) .menu-room.with-logo {
+			width: max(0rem, calc(var(--menu-inset) + var(--tap-target) - var(--page-gutter)));
+		}
+		.page:has(> .head .title-row:global([data-no-spare])) > :global(.menu-spot [data-page-logo]) {
+			display: none;
+		}
+	}
 	.head {
 		container: page-head / inline-size;
 	}
@@ -346,8 +376,9 @@
 		margin: 0;
 		font-size: var(--page-title-size);
 	}
-	/* A word never breaks in the middle (2026-10-23): the title shrinks until its longest word
-	   fits (fitWords). Only below that, on the narrowest phone at the largest text, does a
+	/* Beside icon buttons the title shrinks a little to stay on one line (fitTitle). A word never
+	   breaks in the middle (2026-10-23): one that wraps shrinks until its longest word fits
+	   (fitWords). Only below that, on the narrowest phone at the largest text, does a
 	   word break, rather than push the page sideways. */
 	.title-text {
 		min-width: 0;
@@ -376,6 +407,12 @@
 		gap: 0;
 		flex-wrap: nowrap;
 		justify-content: flex-end;
+	}
+	/* On a phone the first icon's own tap target is the space after the title. */
+	@container page-head (max-width: 35.99rem) {
+		.title-row[data-icon-row] {
+			column-gap: 0;
+		}
 	}
 	/* Wider pages: the actions sit at the end of the title's row; the title keeps 20u at least. */
 	@container page-head (min-width: 36rem) {
@@ -447,6 +484,15 @@
 	}
 	.content > :global(*) {
 		min-width: 0;
+	}
+	/* Long words split, so a phone's short lines don't open wide gaps. */
+	:global(:root:not([data-roomy-text])) .legal > .content :global(:is(p, li)) {
+		text-align: justify;
+		hyphens: auto;
+	}
+	.legal > .content :global(li :is(h3, button)) {
+		text-align: start;
+		hyphens: manual;
 	}
 	/*
 	 * Two columns once the window has room for both beside an open sidebar (14u), so opening

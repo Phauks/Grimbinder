@@ -2,6 +2,8 @@
  * The messages devices and the live room exchange (room.ts): what each device sends, and the
  * views the room sends back. Shared by the Worker and the app so both sides agree.
  */
+import type { CallProgram } from './call-host.ts';
+import type { Maintenance } from '../maintenance/maintenance.ts';
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import type { RoomScriptFile } from './own-files.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
@@ -12,6 +14,7 @@ import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
+import type { Guess, GuessResult } from './room-guesses.ts';
 import type {
 	ScriptVoteKind,
 	ScriptVoteOption,
@@ -40,7 +43,8 @@ import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type {
 	NominationOffer,
-	NominationVote,
+	NominationOutcome,
+	NominationVoteHostView,
 	NominationVoteView,
 	VoteCounting,
 	VoteWorths
@@ -69,8 +73,9 @@ export type ClientMessage =
 			 * `town`: a Public Town display (`TownView`); its key names it in the Storyteller's
 			 * Players (room-towns.ts), and it sends nothing but how it draws the board.
 			 * `claim`: a device taking the room over (room-transfer.ts); its key is its new host key.
+			 * `stream`: the page a game is streamed through (core/stream); its key is its link's secret.
 			 */
-			role: 'host' | 'player' | 'town' | 'claim';
+			role: 'host' | 'player' | 'town' | 'claim' | 'stream';
 			key: string;
 			protocol?: number;
 			/**
@@ -87,6 +92,11 @@ export type ClientMessage =
 			 * (core/join-rules); turned away with `rules` when they aren't the rules now.
 			 */
 			rules?: number;
+			/**
+			 * From a player new to a listed room tagged Recorded or streamed: it agreed to being
+			 * recorded (public-games.ts `asksRecordingConsent`); turned away with `recorded` if not.
+			 */
+			recorded?: true;
 			/** From a phone in the room handed to it (`open-transfer`'s `to`): its key as a player. */
 			member?: string;
 			/**
@@ -134,6 +144,8 @@ export type ClientMessage =
 	| { type: 'vote'; voteId: string; choice: SeatId }
 	/** Feedback on the ended game `gameId`; a new one replaces the member's last. */
 	| { type: 'feedback'; gameId: string; feedback: GameFeedback }
+	/** A spectator's guess at who is evil, for the night or day it is now (room-guesses.ts). */
+	| { type: 'guess'; gameId: string; picks: SeatId[]; lead?: SeatId }
 	/**
 	 * A player's ballot in the script vote; a new one replaces the last, and an empty one
 	 * withdraws it (Trevor, 2026-10-26).
@@ -245,7 +257,10 @@ export type ClientMessage =
 	| { type: 'move-nomination-vote'; voteId: string; counted: number }
 	/** Raises or lowers a hand for a player, such as one with no phone. */
 	| { type: 'nomination-hand'; voteId: string; seatId: SeatId; up: boolean }
-	| { type: 'close-nomination-vote' }
+	/** What came of it, once the votes are recorded, for every device to say. */
+	| { type: 'nomination-outcome'; voteId: string; outcome: NominationOutcome }
+	/** Closes that vote, or whichever is open. */
+	| { type: 'close-nomination-vote'; voteId?: string }
 	/** Gives exactly these members Grim view (Trevor, 2026-11-16: a switch per person). */
 	| { type: 'grim-viewers'; members: string[] }
 	/** The whole grimoire, for admins watching from Live games and a transfer bringing it. */
@@ -365,6 +380,8 @@ export interface HostView {
 	feedback?: FeedbackView[];
 	/** The ended game that feedback is on, so the device saves it with that game. */
 	feedbackGameId?: string;
+	guessed?: GuessResult[]; // What spectators guessed, once the game is over (room-guesses.ts).
+	guessedGameId?: string; // The ended game those guesses are on.
 	/** The script vote's count, while one is open. */
 	scriptVote?: ScriptVoteTally;
 	/**
@@ -386,7 +403,7 @@ export interface HostView {
 	removed?: RemovedMember[]; // Phones removed from the room this game (plan J37).
 	seatingOpen?: true; // Phones may move their own seat (plan J38).
 	countOff?: CountOffView; // The count off, while one is open (plan J40).
-	nominationVote?: NominationVote; // The vote on a nomination, while one is open.
+	nominationVote?: NominationVoteHostView; // The vote on a nomination, while one is open.
 	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
 	lobby?: LobbyView; // The room before a game, and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
@@ -427,6 +444,8 @@ export interface PlayerView {
 	ended?: Omit<GameOver, 'gameId'>;
 	/** The feedback this phone sent on the ended game. */
 	feedback?: GameFeedback;
+	guesses?: Guess[]; // This spectator's own guesses, while it may guess (room-guesses.ts).
+	guessed?: GuessResult[]; // Every spectator's, once the game is over.
 	/**
 	 * The game that ended, for the feedback a phone sends on it. It stays while the Storyteller
 	 * chooses the next script (Trevor, 2026-12-03: "Storyteller ended game and was picking a new
@@ -470,6 +489,7 @@ export interface PlayerView {
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
 	nominationVote?: NominationVoteView; // The vote on a nomination, as this seat may see it.
 	nominate?: SeatId[]; // Whom this phone may nominate now, in a game whose players nominate.
+	nominationsClosed?: true; // The Storyteller hasn't opened today's nominations yet.
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
 	lobby?: LobbyView; // The room before a game: who is here and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
@@ -552,6 +572,10 @@ export type ServerMessage =
 	 * (Trevor, 2026-12-22). The board's corner says so; older apps ignore it.
 	 */
 	| { type: 'admin-watching'; on: boolean }
+	/** To the Storyteller's device: the program on their computer that carries the call (M197). */
+	| ({ type: 'call-program' } & CallProgram)
+	/** To every device in the room: maintenance is planned, changed or over; older apps ignore it. */
+	| { type: 'maintenance'; maintenance: Maintenance | null }
 	/**
 	 * To the Storyteller's device: send the whole grimoire while an admin watches from Live
 	 * games (plan J31), or stop; older apps ignore it.
@@ -608,6 +632,7 @@ export type ServerMessage =
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
  * `turned-away`: the Storyteller turned this phone away from the waiting room; it may ask again.
  * `waiting-room`: a new Public Town display can't join while the waiting room is on.
+ * `recorded`: a newcomer to a listed room tagged Recorded or streamed hasn't agreed to it.
  * `spectators`: the room keeps out spectators, and a newcomer could only watch now
  * (room-spectators.ts).
  */
@@ -621,6 +646,7 @@ export type RefusedReason =
 	| 'age'
 	| 'suspended'
 	| 'rules'
+	| 'recorded'
 	| 'turned-away'
 	| 'waiting-room'
 	| 'spectators';

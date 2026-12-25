@@ -3,7 +3,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import type { AccountKey, KeyArea, KeyPart } from './account-keys.ts';
+	import { isAdminKey, type AccountKey, type KeyArea, type KeyPart } from './account-keys.ts';
 	import { summarise } from './key-grants.ts';
 	import { areaName, partName } from './key-words.ts';
 
@@ -64,10 +64,14 @@
 		</tbody>
 	</table>
 	<dl>
-		<dt>{t('api-keys.workshopItems')}</dt>
-		<dd>
-			{key.items ? t('api-keys.summaryItems', { count: key.items.length }) : t('api-keys.allItems')}
-		</dd>
+		{#if !isAdminKey(key.scopes)}
+			<dt>{t('api-keys.workshopItems')}</dt>
+			<dd>
+				{key.items
+					? t('api-keys.summaryItems', { count: key.items.length })
+					: t('api-keys.allItems')}
+			</dd>
+		{/if}
 		<dt>{t('api-keys.addresses')}</dt>
 		<dd>{key.addresses ? intl.list(key.addresses) : t('api-keys.anyAddressShort')}</dd>
 		<dt>{t('api-keys.colActive')}</dt>

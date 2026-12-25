@@ -11,6 +11,6 @@ export const probe: Probe = {
 		const found = lookupOf(input).get(character as string);
 		if (!found) throw new Error(`no character "${String(character)}"`);
 		const text = night === 'first' ? found.firstNightReminder : found.otherNightReminder;
-		return stepNumberCard(stepInfoCards(found, text));
+		return stepNumberCard(stepInfoCards(found, text, { script: input.script }));
 	}
 };

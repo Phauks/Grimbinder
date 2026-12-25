@@ -51,6 +51,8 @@ import ph_camera_plus_duotone from '~icons/ph/camera-plus-duotone';
 import ph_campfire_duotone from '~icons/ph/campfire-duotone';
 import ph_cards_duotone from '~icons/ph/cards-duotone';
 import ph_caret_circle_down_duotone from '~icons/ph/caret-circle-down-duotone';
+import ph_caret_double_left_duotone from '~icons/ph/caret-double-left-duotone';
+import ph_caret_double_right_duotone from '~icons/ph/caret-double-right-duotone';
 import ph_caret_down_duotone from '~icons/ph/caret-down-duotone';
 import ph_caret_left_duotone from '~icons/ph/caret-left-duotone';
 import ph_caret_right_duotone from '~icons/ph/caret-right-duotone';
@@ -125,6 +127,7 @@ import ph_gavel_duotone from '~icons/ph/gavel-duotone';
 import ph_gear_duotone from '~icons/ph/gear-duotone';
 import ph_gear_six_duotone from '~icons/ph/gear-six-duotone';
 import ph_ghost_duotone from '~icons/ph/ghost-duotone';
+import ph_gift_duotone from '~icons/ph/gift-duotone';
 import ph_git_diff_duotone from '~icons/ph/git-diff-duotone';
 import ph_github_logo_duotone from '~icons/ph/github-logo-duotone';
 import ph_globe_duotone from '~icons/ph/globe-duotone';
@@ -186,6 +189,7 @@ import ph_microphone_slash_duotone from '~icons/ph/microphone-slash-duotone';
 import ph_minus_duotone from '~icons/ph/minus-duotone';
 import ph_minus_circle_duotone from '~icons/ph/minus-circle-duotone';
 import ph_monitor_duotone from '~icons/ph/monitor-duotone';
+import ph_monitor_arrow_up_duotone from '~icons/ph/monitor-arrow-up-duotone';
 import ph_moon_duotone from '~icons/ph/moon-duotone';
 import ph_moon_stars_duotone from '~icons/ph/moon-stars-duotone';
 import ph_note_pencil_duotone from '~icons/ph/note-pencil-duotone';
@@ -302,6 +306,8 @@ import ph_video_camera_duotone from '~icons/ph/video-camera-duotone';
 import ph_video_camera_slash_duotone from '~icons/ph/video-camera-slash-duotone';
 import ph_warning_duotone from '~icons/ph/warning-duotone';
 import ph_warning_circle_duotone from '~icons/ph/warning-circle-duotone';
+import ph_waves_duotone from '~icons/ph/waves-duotone';
+import ph_wind_duotone from '~icons/ph/wind-duotone';
 import ph_wine_duotone from '~icons/ph/wine-duotone';
 import ph_wrench_duotone from '~icons/ph/wrench-duotone';
 import ph_x_duotone from '~icons/ph/x-duotone';
@@ -362,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-duotone': ph_campfire_duotone,
 	'ph:cards-duotone': ph_cards_duotone,
 	'ph:caret-circle-down-duotone': ph_caret_circle_down_duotone,
+	'ph:caret-double-left-duotone': ph_caret_double_left_duotone,
+	'ph:caret-double-right-duotone': ph_caret_double_right_duotone,
 	'ph:caret-down-duotone': ph_caret_down_duotone,
 	'ph:caret-left-duotone': ph_caret_left_duotone,
 	'ph:caret-right-duotone': ph_caret_right_duotone,
@@ -436,6 +444,7 @@ const icons: IconMap = {
 	'ph:gear-duotone': ph_gear_duotone,
 	'ph:gear-six-duotone': ph_gear_six_duotone,
 	'ph:ghost-duotone': ph_ghost_duotone,
+	'ph:gift-duotone': ph_gift_duotone,
 	'ph:git-diff-duotone': ph_git_diff_duotone,
 	'ph:github-logo-duotone': ph_github_logo_duotone,
 	'ph:globe-duotone': ph_globe_duotone,
@@ -497,6 +506,7 @@ const icons: IconMap = {
 	'ph:minus-duotone': ph_minus_duotone,
 	'ph:minus-circle-duotone': ph_minus_circle_duotone,
 	'ph:monitor-duotone': ph_monitor_duotone,
+	'ph:monitor-arrow-up-duotone': ph_monitor_arrow_up_duotone,
 	'ph:moon-duotone': ph_moon_duotone,
 	'ph:moon-stars-duotone': ph_moon_stars_duotone,
 	'ph:note-pencil-duotone': ph_note_pencil_duotone,
@@ -613,6 +623,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-duotone': ph_video_camera_slash_duotone,
 	'ph:warning-duotone': ph_warning_duotone,
 	'ph:warning-circle-duotone': ph_warning_circle_duotone,
+	'ph:waves-duotone': ph_waves_duotone,
+	'ph:wind-duotone': ph_wind_duotone,
 	'ph:wine-duotone': ph_wine_duotone,
 	'ph:wrench-duotone': ph_wrench_duotone,
 	'ph:x-duotone': ph_x_duotone,

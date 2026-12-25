@@ -12,8 +12,8 @@
  * there is no way to write such a rule. A set is data read by these fixed checks, never code.
  */
 import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
-import type { SeatId } from '#lib/core/model/index.ts';
-import type { GameRecord } from '#lib/core/stats/index.ts';
+import type { GameId } from '#lib/core/model/index.ts';
+import type { RecordCharacter } from '#lib/core/stats/index.ts';
 
 /** Facts about a whole game; every one given must hold. */
 export interface GameFacts {
@@ -56,6 +56,11 @@ export interface Achievement {
 	about?: string;
 	/** A character of the set's game, drawn in its medallion. */
 	character?: CharacterId;
+	/**
+	 * Its name and how it is earned stay secret until it's earned, unless the player reveals it
+	 * (Trevor, 2026-12-24: "Allow achievements to be hidden (but players can choose to unhide)").
+	 */
+	hidden?: true;
 	check: Check;
 }
 
@@ -71,13 +76,37 @@ export interface AchievementSet {
 	achievements: Achievement[];
 }
 
-/**
- * One finished game as this person took part in it: the record, and their own seat when they
- * played (none when they were the Storyteller).
- */
-export interface TakenPart {
-	record: GameRecord;
-	seatId?: SeatId;
+/** What a set may ask of a game besides who won: the part a player's device keeps with it. */
+export interface GameTold {
+	/** Players, not counting Travellers. */
+	players: number;
+	finalThree: boolean;
+	/** Fabled and Loric in play at the end. */
+	ruleCharacters: CharacterId[];
+	/** Characters known to have been in play, at the first Dawn or at the end. */
+	inPlay: CharacterId[];
+	/** This person's own seat; none when they were the Storyteller. */
+	seat?: {
+		/** Every character and alignment the seat had, in order. */
+		held: RecordCharacter[];
+		/** The types of those characters. */
+		types: string[];
+		/** The team it was on at the end. */
+		team?: Alignment;
+	};
+}
+
+/** One finished game as this person took part in it (`takenPart`). */
+export interface TakenPart extends GameTold {
+	gameId: GameId;
+	/** The game's ruleset id. */
+	game: string;
+	/** Milliseconds since the epoch. */
+	endedAt: number;
+	winner?: Alignment;
+	endReason?: string;
+	/** The day it ended on (0 is the first night). */
+	days: number;
 }
 
 export interface Earned {

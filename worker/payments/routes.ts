@@ -8,6 +8,7 @@ import {
 	CANCEL_API,
 	CHECKOUT_API,
 	COVER_FEES_API,
+	GIFTS_API,
 	MANAGE_API,
 	NOTICES_API,
 	REFUND_API
@@ -32,10 +33,16 @@ import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { proveFirst } from '../account/confirm-routes.ts';
 import { isAdult, userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
+import { isAdmin, type AdminsEnv } from '../admins.ts';
+import type { BookEnv } from '../friends/routes.ts';
 import { noStore, text } from '../http.ts';
-import { onSale, paymentProviders, type PaymentEnv } from './providers.ts';
+import { handleGifts, takeGiftNotice } from './gifts.ts';
+import { adminsOnly, onSale, paymentProviders, type PaymentEnv } from './providers.ts';
 
-export type PaymentRoutesEnv = AccountEnv & PaymentEnv & { PAYMENT_STARTS?: RateLimit };
+export type PaymentRoutesEnv = AccountEnv &
+	AdminsEnv &
+	PaymentEnv &
+	BookEnv & { PAYMENT_STARTS?: RateLimit };
 
 /** More than any provider's notice; Stripe's are a few KB. */
 const MAX_NOTICE_BYTES = 256_000;
@@ -61,7 +68,7 @@ export async function handlePayments(
 		if (path.startsWith(NOTICES_API)) {
 			const provider = providers.find(({ id }) => id === path.slice(NOTICES_API.length));
 			if (!provider) return text('Not found', 404);
-			return await takeNotice(request, env, provider);
+			return await takeNotice(request, env, url, provider);
 		}
 		return await handleAccountPayments(request, env, url, providers);
 	} catch (error) {
@@ -71,10 +78,11 @@ export async function handlePayments(
 	}
 }
 
-/** A provider says a subscription changed. Only its signature says who sent it. */
+/** A provider says a subscription or a gift changed. Only its signature says who sent it. */
 async function takeNotice(
 	request: Request,
 	env: PaymentRoutesEnv,
+	url: URL,
 	provider: PaymentProvider
 ): Promise<Response> {
 	if (request.method !== 'POST') return text('Method not allowed', 405);
@@ -86,6 +94,7 @@ async function takeNotice(
 	if (notice.subscriptionId) {
 		await refresh(provider, notice.subscriptionId, (id) => userStub(env, id));
 	}
+	if (notice.giftId) await takeGiftNotice(env, url, provider, notice.giftId);
 	return new Response(null, { status: 204, headers: noStore });
 }
 
@@ -101,7 +110,9 @@ async function handleAccountPayments(
 	const user = userStub(env, auth.userId);
 	const now = Date.now();
 	const path = url.pathname;
-	const selling = onSale(env, providers);
+	const sold = onSale(env, providers);
+	const selling =
+		sold && adminsOnly(sold, url) && !(await isAdmin(env, url, auth)) ? undefined : sold;
 	// Fixed, so a link can't send anyone who has just paid to another site.
 	const returnTo = `${url.origin}/account`;
 	const mayAsk = mayAskToCover(request.cf?.country as string | undefined);
@@ -127,6 +138,12 @@ async function handleAccountPayments(
 		return subscription && provider ? { subscription, provider } : undefined;
 	};
 
+	if (path.startsWith(GIFTS_API)) {
+		if (request.method !== 'GET' && !sameOriginJson(request, url)) {
+			return text('This request must come from the app.', 403);
+		}
+		return handleGifts(request, env, url, { accountId: auth.userId, providers, selling, mayAsk });
+	}
 	if (request.method === 'GET') {
 		if (path === PAYMENTS_API) return status();
 		if (path !== REFUND_API) return text('Not found', 404);

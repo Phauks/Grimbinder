@@ -50,13 +50,18 @@
 	let opened = $state.raw<OpenGame>();
 	offerGameToReports(() => opened);
 	// The game's own words on every screen of it (a Werewolf game says Villagers, not Townsfolk).
-	useGameWords(() => opened && rulesetOf(opened.game.script));
+	useGameWords(
+		() => opened && rulesetOf(opened.game.script),
+		() => opened?.game.script.languages
+	);
 	useMadeFonts(() => opened && madeFontsOf(opened.game.script));
 
+	// Another device's play arrived for it: open that. Worked out first, so another game or the
+	// history arriving never opens this one again under whoever is playing it.
+	const arrived = $derived(arrivedGames.of(gameId));
 	$effect(() => {
 		const id = gameId;
-		// Another device's play arrived for it: open that.
-		arrivedGames.of(id);
+		void arrived;
 		// Untracked: the loading words name the game's host, and opening the game changes them,
 		// which would open it again.
 		view = untrack(loading);

@@ -1,5 +1,5 @@
 /**
- * Games people make themselves in the Mode builder (Trevor, 2026-12-17: one builder makes games
+ * Games people make themselves in the Game designer (Trevor, 2026-12-17: one builder makes games
  * and modes) or add from someone else, on the board or run by the app, kept on this device as custom modes and rules are (custom-rules.svelte.ts). A
  * stored game that no longer reads is dropped.
  */

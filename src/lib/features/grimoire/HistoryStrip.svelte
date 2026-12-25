@@ -3,13 +3,17 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { historyStageEnds } from './history-stages.ts';
 	import { historyItems } from './history.ts';
 	import HistoryLine from './HistoryLine.svelte';
 
 	/**
 	 * An ended game's board steps through its History (Trevor, 2026-10-18): Previous and Next
 	 * show the board just after each change, read-only. It takes the reminder bank's place,
-	 * which an ended game cannot use, so the board never moves.
+	 * which an ended game cannot use, so the board never moves. The double arrows go by whole
+	 * night or day (plan M187, Trevor, 2026-12-24), to the board as that one left it.
 	 */
 	interface Props {
 		grimoire: Grimoire;
@@ -27,11 +31,21 @@
 	const item = $derived(items.find((i) => i.cursor === cursor));
 	const previous = $derived(stops.findLast((c) => c < cursor));
 	const next = $derived(stops.find((c) => c > cursor));
+	const stages = $derived(historyStageEnds(items, grimoire.starts));
+	const stage = $derived(stages.find((s) => s.cursor >= cursor));
+	const stageBefore = $derived(stages.findLast((s) => s.cursor < cursor));
+	const stageAfter = $derived(stages.find((s) => s.cursor > cursor));
 	const position = $derived(stops.filter((c) => c <= cursor).length);
 </script>
 
 <!-- Left out of Export's picture, which is the board and its game info (Trevor, 2026-11-01). -->
 <section class="strip" aria-label="Game history" data-testid="history-strip" data-screenshot="skip">
+	<IconButton
+		icon="stageBack"
+		label={t('history.stageBefore')}
+		disabled={!stageBefore}
+		onclick={() => stageBefore && open.goTo(stageBefore.cursor)}
+	/>
 	<IconButton
 		icon="back"
 		label="Previous change"
@@ -39,6 +53,7 @@
 		onclick={() => previous !== undefined && open.goTo(previous)}
 	/>
 	<p class="line" {@attach moreGlow} aria-live="polite">
+		{#if stage}<strong class="stage">{phaseText(stage.phase)}</strong>{/if}
 		<span class="count"><CountBadge count={position} total={stops.length} /></span>
 		{#if item}<HistoryLine parts={item.parts} characters={open.characters} />{/if}
 	</p>
@@ -47,6 +62,12 @@
 		label="Next change"
 		disabled={next === undefined}
 		onclick={() => next !== undefined && open.goTo(next)}
+	/>
+	<IconButton
+		icon="stageForward"
+		label={t('history.stageAfter')}
+		disabled={!stageAfter}
+		onclick={() => stageAfter && open.goTo(stageAfter.cursor)}
 	/>
 </section>
 
@@ -79,6 +100,10 @@
 	}
 	.line::-webkit-scrollbar {
 		display: none;
+	}
+	.stage {
+		margin-inline-end: var(--space-2);
+		color: var(--accent);
 	}
 	.count {
 		margin-inline-end: var(--space-2);

@@ -15,24 +15,9 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import {
-	characterIcon,
-	emojiIcon,
-	collectionScripts,
-	GENERIC_ICON,
-	ICONS_PATH,
-	loadScript,
-	SCRIPT_COLLECTIONS,
-	type Character
-} from '../src/lib/core/data/index.ts';
+import { characterIcon, emojiIcon, GENERIC_ICON, ICONS_PATH } from '../src/lib/core/data/index.ts';
 import ICON_EMOJI from '../src/lib/core/data/icon-emoji.json' with { type: 'json' };
 import { loadGameData } from '../src/lib/core/data/game-data.ts';
-
-/**
- * Games of ours that are Workshop files, not in the app (Trevor, 2026-12-23: "All games are
- * workshop items"): their files name these pictures, so the app keeps them.
- */
-const WORKSHOP_GAMES: readonly string[] = ['before-sunup', 'pie-thief', 'bar-the-doors'];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'static', 'data');
@@ -82,24 +67,14 @@ export function generatedIcons(): Map<string, string> {
 	const emoji = characterEmoji();
 	const files = new Map<string, string>();
 	const data = gameData();
-	// Each game's own characters too, keyed `game/id` (Trevor, 2026-12-17: emoji for our games' roles).
-	const ownGame = SCRIPT_COLLECTIONS.flatMap(collectionScripts).flatMap((script) =>
-		(loadScript(script.json, data).script?.characters ?? []).filter((c) => c.game)
-	);
-	const key = (c: Character) => (c.game ? `${c.game}/${c.id}` : c.id);
-	for (const character of [...data.characters, ...ownGame]) {
-		const name = emoji[key(character)];
+	for (const character of data.characters) {
+		const name = emoji[character.id];
 		const file = characterIcon(character);
-		if (!name) throw new Error(`No emoji for ${key(character)} in character-emoji.json`);
+		if (!name) throw new Error(`No emoji for ${character.id} in character-emoji.json`);
 		if (file) files.set(file, emojiSvg(set, name));
 	}
-	// The roles of our Workshop's table games, keyed `game/role` too.
-	for (const role of Object.keys(emoji)) {
-		if (!WORKSHOP_GAMES.includes(role.split('/')[0])) continue;
-		const name = emoji[role];
-		files.set(`${role}.svg`, emojiSvg(set, name));
-	}
-	// Those of the games on the Workshop, whose files name the app's own pictures.
+	// The roles of our games on the Workshop, keyed `game/role`: their files name these pictures
+	// (Trevor, 2026-12-23: "All games are workshop items"), so the app keeps them.
 	for (const [role, name] of Object.entries(emoji))
 		if (role.includes('/')) files.set(`${role}.svg`, emojiSvg(set, name));
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));

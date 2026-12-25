@@ -8,9 +8,12 @@ import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import { startingRuleCharacters } from '#lib/core/data/script-rules.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
-import { madeFontsOf, readScriptGame } from '#lib/core/data/ruleset/index.ts';
-import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
+import { madeFontsOf, readScriptGame, rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { partsOfGame, readGame } from '#lib/core/data/ruleset/read.ts';
 import { freeId, gameScriptJson, gameScripts, scriptsWithout } from './game-contents.ts';
+import { nightOrder } from '#lib/core/rules/night/night-order.ts';
+import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
+import { stepInfoCards } from '#lib/core/rules/night/info-token-characters.ts';
 import { copiedEntry, gameSource, readSource, typeInGame } from './game-copy.ts';
 import { gameFileRuleset } from './games.ts';
 import { checkSharedFile } from './shared-file.ts';
@@ -179,6 +182,74 @@ it('carries its cards in a script and reads them back', () => {
 		throw new Error(m);
 	});
 	expect(read.game?.infoTokens).toEqual(gameFileRuleset(game(full)).infoTokens);
+});
+
+it('lets a character show one of the game’s own cards at night, and no other', () => {
+	const packed = (card: string) => ({
+		...full,
+		characters: [
+			seer,
+			{
+				...wolf,
+				otherNightReminder: 'Show the pack.',
+				rules: { infoTokenCharacters: { [card]: { characters: ['self'], offer: true } } }
+			}
+		]
+	});
+	expect(issues(packed('game:pack'))).toEqual([]);
+	expect(issues(packed('game:herd')).join()).toContain('not one of the game’s info tokens');
+	const file = game(packed('game:pack'));
+	const { script } = loadScript(gameScriptJson(file, gameScripts(file)[0]), data);
+	const shown = script!.characters.find((c) => c.id === 'wolf')!;
+	const cards = stepInfoCards(shown, shown.otherNightReminder, { script: toScript(script!) });
+	expect(cards.map((c) => [c.token.id, c.filled?.characterIds])).toEqual([['pack', ['wolf']]]);
+});
+
+describe('a game’s night order', () => {
+	const wakes = (id: string, after?: string) => ({
+		...seer,
+		id,
+		name: id,
+		otherNightReminder: 'Wakes.',
+		rules: { nightOrder: { other: { stage: 'learns', ...(after ? { after } : {}) } } }
+	});
+	// Written out of order, each after the one before it.
+	const file = game({
+		...header,
+		characters: [wakes('third', 'second'), wakes('second', 'first'), wakes('first')],
+		scripts: [{ id: 'two', name: 'Two', characters: ['third', 'first'] }]
+	});
+
+	it('is of every character it holds, and none when none says where it wakes', () => {
+		expect(gameFileRuleset(file).nightSheet?.otherNight).toEqual([
+			'dusk',
+			'first',
+			'second',
+			'third',
+			'dawn'
+		]);
+		expect(gameFileRuleset(game(full)).nightSheet).toBeUndefined();
+	});
+
+	it('stays right on a script that leaves out the character another follows', () => {
+		const { script } = loadScript(gameScriptJson(file, file.scripts![0]), data);
+		const { steps } = nightOrder({
+			night: 'other',
+			sheet: nightSheetOf(rulesetOf(toScript(script!)), data),
+			inPlay: script!.characters,
+			players: 7
+		});
+		expect(steps.map((s) => s.id)).toEqual(['dusk', 'first', 'third', 'dawn']);
+	});
+
+	it('is read back from a script, and refused when it isn’t two lists of ids', () => {
+		const carried = JSON.parse(JSON.stringify(gameFileRuleset(file)));
+		const read = readGame(carried);
+		expect(read.ok && read.ruleset.nightSheet).toEqual(gameFileRuleset(file).nightSheet);
+		expect(readGame({ ...carried, nightSheet: { firstNight: [1], otherNight: [] } }).ok).toBe(
+			false
+		);
+	});
 });
 
 describe('copying a character into a game', () => {

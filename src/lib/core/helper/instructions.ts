@@ -9,7 +9,7 @@ import { gameCharacterEntries } from '#lib/core/data/game-characters.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { canonical } from '#lib/core/data/script-collections.ts';
+import { canonical } from '#lib/core/data/canonical.ts';
 import { helperRules } from './draft-rules.ts';
 import { EXAMPLE_CHARACTERS, EXAMPLE_GAMES } from './examples.ts';
 import type { HelperKind } from './helper.ts';

@@ -60,7 +60,7 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 
 	// Bob sees it counted in the menu, then reads and answers it.
 	await bob.page.goto('/');
-	const menu = await menuAt(bob.page, 'You');
+	const menu = await menuAt(bob.page, 'Social');
 	await expect(menu.getByTestId('messages-count')).toHaveText('1');
 	await menu.getByRole('link', { name: /^Messages/ }).tap();
 	await expect(bob.page).toHaveURL(/\/messages$/);

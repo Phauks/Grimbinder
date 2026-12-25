@@ -4,6 +4,11 @@
  * 404 and nobody can buy anything.
  */
 import { readFees } from '../../src/lib/core/payments/covered-fees.ts';
+import {
+	givenNow,
+	type GivenPlan,
+	type WaitingGift
+} from '../../src/lib/core/payments/given-plan.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
 import {
@@ -33,6 +38,8 @@ export interface PaymentEnv {
 	STRIPE_PRICES?: string;
 	/** What Stripe takes from a payment, as `7.1%+30`: a share, and cents. */
 	STRIPE_FEES?: string;
+	/** The same for a gift, which is no subscription and costs less: `6.4%+30`. */
+	STRIPE_GIFT_FEES?: string;
 	/** `on` sells through Managed Payments, where Stripe is the seller and handles sales tax. */
 	STRIPE_MANAGED?: string;
 }
@@ -49,6 +56,9 @@ function pricesOf(setting = ''): Map<string, StripePrices> {
 	return prices;
 }
 
+/** By address, as the sign-in codes shown on screen are (account/email.ts). */
+const isLocal = (url: URL) => url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
 /** Every provider this Worker can talk to, on sale or not. */
 export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 	const providers: PaymentProvider[] = [];
@@ -59,13 +69,12 @@ export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 				noticeSecret: env.STRIPE_NOTICE_SECRET,
 				prices: pricesOf(env.STRIPE_PRICES),
 				fees: readFees(env.STRIPE_FEES ?? ''),
+				giftFees: readFees(env.STRIPE_GIFT_FEES ?? ''),
 				managed: env.STRIPE_MANAGED === 'on'
 			})
 		);
 	}
-	// By address, as the sign-in codes shown on screen are (account/email.ts).
-	const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-	if (local && env.PAYMENT_PROVIDER === 'practice-test') {
+	if (isLocal(url) && env.PAYMENT_PROVIDER === 'practice-test') {
 		providers.push((practice ??= new PracticePayments()));
 	}
 	return providers;
@@ -79,12 +88,32 @@ export function onSale(
 	return providers.find(({ id }) => id === env.PAYMENT_PROVIDER);
 }
 
+/**
+ * Whether what it sells is only for an admin to try: a sandbox takes card numbers anyone can look
+ * up, so on a real site they would buy Pro with no money.
+ */
+export const adminsOnly = ({ id }: Pick<PaymentProvider, 'id'>, url: URL): boolean =>
+	id.endsWith('-test') && !isLocal(url);
+
+/** An account's subscriptions, and the Pro it was given. */
+export interface PlanStore extends SubscriptionStore {
+	profile(): Promise<{ given?: GivenPlan; gift?: WaitingGift } | undefined>;
+	gift(change: { start: true; now: number }): Promise<boolean>;
+}
+
+/**
+ * Whether the account has Pro now: given to it, whether or not payments are on, or paid for. With
+ * neither, a friend's gift that waited for that starts (core/payments/gifts.ts).
+ */
+export async function hasPlan(env: PaymentEnv, url: URL, account: PlanStore): Promise<boolean> {
+	const now = Date.now();
+	const profile = await account.profile();
+	if (givenNow(profile?.given, now) || (await paysNow(env, url, account))) return true;
+	return profile?.gift !== undefined && account.gift({ start: true, now });
+}
+
 /** Whether the account pays now; no while payments are switched off. */
-export async function paysNow(
-	env: PaymentEnv,
-	url: URL,
-	account: SubscriptionStore
-): Promise<boolean> {
+async function paysNow(env: PaymentEnv, url: URL, account: SubscriptionStore): Promise<boolean> {
 	const providers = paymentProviders(env, url);
 	if (!providers.length) return false;
 	const now = Date.now();
@@ -96,12 +125,8 @@ export async function paysNow(
 }
 
 /** How many bytes of pictures and sounds the account may keep, by the plan it has now. */
-export async function fileRoom(
-	env: PaymentEnv,
-	url: URL,
-	account: SubscriptionStore
-): Promise<number> {
-	return (await paysNow(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
+export async function fileRoom(env: PaymentEnv, url: URL, account: PlanStore): Promise<number> {
+	return (await hasPlan(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
 }
 
 /**

@@ -25,6 +25,7 @@ describe("Join game's tab for an address", () => {
 	it('is Private for a room code or an animated code, so the code is on screen', () => {
 		expect(joinTabInHash(`#${CODE}`)).toBe('private');
 		expect(joinTabInHash('#q=GB2:a:9:1:AA')).toBe('private');
+		expect(joinTabInHash('#private')).toBe('private');
 		expect(joinTabInHash(`#r=${CODE}&q=GB2:a:9:1:AA`)).toBe('private');
 	});
 

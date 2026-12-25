@@ -18,7 +18,8 @@ import {
 	infoTokensNamedIn,
 	MAX_ASKED_CHARACTERS,
 	NUMBER_INFO_TOKEN,
-	standardInfoTokens,
+	infoTokenName,
+	infoTokenOf,
 	type InfoToken
 } from '#lib/core/data/info-tokens.ts';
 import {
@@ -61,6 +62,8 @@ export interface FillContext {
 	/** The game, for a `demon` or `marked` place. */
 	game?: Game;
 	characters?: CharacterLookup;
+	/** The script played, for its game's words and cards, when there is no game yet. */
+	script?: Game['script'];
 	/** The characters the step changed players into tonight, the latest last (`changed`). */
 	changed?: readonly CharacterId[];
 }
@@ -92,11 +95,11 @@ export function stepInfoTokens(
 	text: string | undefined,
 	context: FillContext = {}
 ): InfoToken[] {
-	const ruleset = rulesetOf(context.game?.script);
+	const ruleset = rulesetOf(context.game?.script ?? context.script);
 	const named = infoTokensNamedIn(text, ruleset);
 	const offered = Object.entries(infoTokenCharacterRulesOf(character, context) ?? {}).flatMap(
 		([id, rule]) => {
-			const token = standardInfoTokens(ruleset).find((t) => t.id === id);
+			const token = infoTokenOf(id, ruleset);
 			const offers = ruleEntries(rule).some((e) => e.offer);
 			return offers && token && !named.includes(token) ? [token] : [];
 		}
@@ -124,14 +127,14 @@ export function stepInfoCards(
 	const fill = (token: InfoToken, entry: InfoTokenCharacters) =>
 		token.asks?.characters ? fillCard(character, entry, token.asks.characters, context) : undefined;
 	return tokens.flatMap((token) => {
-		const entries = ruleEntries(rules[token.id]);
+		const entries = ruleEntries(rules[infoTokenName(token)]);
 		if (entries.length === 0) return [{ token }];
 		if (entries.every((e) => e.omit)) return [];
 		return entries.flatMap((entry): StepCard[] => {
 			if (entry.whileMarked && !marks(character.id, entry.whileMarked, context.game)) return [];
 			const filled = fill(token, entry);
 			const lead = entry.after
-				? standardInfoTokens(rulesetOf(context.game?.script)).find((t) => t.id === entry.after)
+				? infoTokenOf(entry.after, rulesetOf(context.game?.script ?? context.script))
 				: undefined;
 			if (!lead) return [filled ? { token, filled } : { token }];
 			const leadEntry = ruleEntries(rules[lead.id])[0];

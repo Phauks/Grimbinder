@@ -25,7 +25,7 @@ const weightVariables = FONT_ROLES.filter((r) => FONT_ROLE_INFO[r].length === 's
 const fontTokens = ['--button-font', '--seat-font'];
 /**
  * The coding font: the device's own monospace, the same in every theme and not a role anyone
- * picks (ui/base.css, the Mode builder's `code-font`; Trevor, 2026-11-01).
+ * picks (ui/base.css, the Game designer's `code-font`; Trevor, 2026-11-01).
  */
 const fixedFonts = ['--font-code'];
 const usesRole = (value: string) =>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import AppFrame from '#lib/features/shell/AppFrame.svelte';
-	import type { Device } from '#lib/features/test-room/devices.ts';
+	import type { Device } from '#lib/features/shell/devices.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { LabSession } from './lab-session.svelte.ts';
 

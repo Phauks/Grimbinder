@@ -19,6 +19,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { profileScripts } from '#lib/features/account/profile-scripts.svelte.ts';
+	import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
+	import { siteScript } from '#lib/features/scripts/site-versions.svelte.ts';
 	import { canBeOnline, type ProfileScript } from '#lib/features/account/profile-scripts.ts';
 	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -29,7 +31,7 @@
 	import { scriptGame } from '#lib/core/data/script-game.ts';
 	import { chooseScript, recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
-	import { relaxJson } from '#lib/features/scripts/relaxed-json.ts';
+	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
 	import { sameScript, type VariationOf } from '#lib/features/scripts/saved-scripts.ts';
 	import { findSaved } from '#lib/features/scripts/script-providers.ts';
 	import ScriptView from '#lib/features/scripts/ScriptView.svelte';
@@ -67,7 +69,7 @@
 	let publishing = $state(false);
 
 	/**
-	 * The version shown: the saved one, or another BotC Scripts version picked in the details
+	 * The version shown: the saved one, or another version on its site picked in the details
 	 * (Trevor, 2026-10-17: a saved script still offers all its versions). Another version stays
 	 * a preview until Save; the saved one stays in the Library either way.
 	 */
@@ -83,7 +85,7 @@
 	let saving = $state(false);
 	async function saveViewed() {
 		const listing = viewed;
-		if (!listing || listing.target.kind !== 'botcscripts') return;
+		if (!listing || listing.target.kind !== 'connector') return;
 		saving = true;
 		try {
 			const fetched = await fetchLinkTarget(listing.target, '');
@@ -127,7 +129,15 @@
 		const source = row.listing.saved?.source;
 		return source?.kind === 'workshop' ? source.id : undefined;
 	});
-	const online = $derived(!!profileEntry?.script.online && canBeOnline(profileEntry.script.source));
+	const online = $derived.by(() => {
+		if (!profileEntry?.script.online) return false;
+		const { source } = profileEntry.script;
+		// A connector's site says nothing of newer versions unless the connector knows where to ask.
+		if (source.kind !== 'connector') return canBeOnline(source);
+		return source.id !== undefined
+			? !!libraryConnectors.get(source.item)?.file.open
+			: !!siteScript(source);
+	});
 	let newer = $state.raw<ProfileScript>();
 	let busy = $state(false);
 	$effect.pre(() => {

@@ -40,12 +40,13 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Columns from '#lib/ui/layout/Columns.svelte';
+	import CreateGame from './CreateGame.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import CampaignChoice from './CampaignChoice.svelte';
-	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import ImportBoxLater from '#lib/features/scripts/ImportBoxLater.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
 	import DraftSettings from './DraftSettings.svelte';
@@ -115,7 +116,7 @@
 		 * screen"); a mode with no single script to open keeps Create game in place, but off.
 		 */
 		local?: (script: ScriptChoice) => void;
-		/** A game made in the Mode builder, picked in New game's Game drop-down: what is played. */
+		/** A game made in the Game designer, picked in New game's Game drop-down: what is played. */
 		ownGame?: Ruleset;
 		/**
 		 * Just before any game starts, given its player count: false holds the start (New game's
@@ -209,7 +210,7 @@
 	});
 
 	const storyteller = $derived(storytellerName.current);
-	let importer = $state<ImportBox>();
+	let importer = $state<ImportBoxLater>();
 	let picking = $state(false);
 	const mode = $derived<GameMode>(findMode(modeId) ?? STANDARD);
 	/** The game modes picked after the first, each stacked on it like a rule. */
@@ -643,14 +644,10 @@
 				</p>
 			{/if}
 
-			<Button
-				variant="accent"
-				icon="grimoire"
+			<CreateGame
 				disabled={starting || (!!local && scriptKind !== 'one')}
 				onclick={() => (local ? local(script) : startKeepingDraft(start))}
-			>
-				{t('modes.start')}
-			</Button>
+			/>
 		{/if}
 	</div>
 </Columns>
@@ -696,9 +693,8 @@
 	onSwitch={(c) => (picks.switches = c)}
 	onadd={() => importer?.open()}
 />
-<ImportBox
+<ImportBoxLater
 	bind:this={importer}
-	button={false}
 	guide
 	onsaved={() => {
 		const saved = currentScript.saved;

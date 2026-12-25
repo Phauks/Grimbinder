@@ -1,0 +1,435 @@
+/**
+ * Streaming a game (plan M175; rules in src/lib/core/stream): the room keeps who allowed it, who
+ * streams it and who said yes, and tells everyone. The page a streamer opens in OBS joins with
+ * the link's secret, gets the view stream-view.ts builds for it, and is sent sound and pictures
+ * on a call session of its own, kept apart from the call's people so nobody there sees it.
+ * Hidden until STREAM_VIEW is on, which only test builds have (wrangler.jsonc `previews`).
+ */
+import {
+	followRoom,
+	leaveStream,
+	newStreamState,
+	STREAM_SCREENS,
+	streamedSpeakers,
+	type StreamedRoom,
+	type StreamLink,
+	type StreamState
+} from '../src/lib/core/stream/stream-rules.ts';
+import type { StreamServerMessage, StreamStatus } from '../src/lib/core/stream/stream-protocol.ts';
+import { streamView, townAsleep } from '../src/lib/core/stream/stream-view.ts';
+import {
+	isCamera,
+	nextUnclosedRetry,
+	unclosedAgain
+} from '../src/lib/core/sync/room-voice-pulls.ts';
+import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import { hasMedia, STORYTELLER, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
+import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import { callHostId } from './call-host.ts';
+import type { Sfu } from './realtime-sfu.ts';
+import { accountOn, changedSeats, NO_ACCOUNT } from './record/seat-accounts.ts';
+import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
+import { stopSending, syncOne, type SfuState, type SyncFor } from './room-voice-sync.ts';
+import { namesOf } from './room-voice-roster.ts';
+import { copyNotes, forgetStreamed, noteConsents, noteStreamed } from './stream-notes.ts';
+
+export interface StreamEnv {
+	/** `on` where games can be streamed. */
+	STREAM_VIEW?: string;
+	/** Where each yes is kept for its 30 days, beside the recordings' (its lifecycle rule). */
+	RECORDINGS?: R2Bucket;
+}
+
+export interface StreamHost {
+	ctx: DurableObjectState;
+	env: StreamEnv;
+}
+
+const STATE_KEY = 'voice-stream';
+/** The file this game's yeses are kept in. */
+const FILE_KEY = 'voice-stream-file';
+/** The account each person said yes, or started the stream, as; by speaker. */
+const ACCOUNTS_KEY = 'voice-stream-accounts';
+/** The pages' own sessions on the SFU, by page. */
+const PAGES_KEY = 'voice-stream-pages';
+
+export const streamAvailable = (env: StreamEnv): boolean => env.STREAM_VIEW === 'on';
+
+/** What of the room its stream follows: a game with no Storyteller has an id of its own. */
+function streamedRoom(room: RoomState): StreamedRoom {
+	const gameId = room.party ? room.party.game?.gameId : room.gameId;
+	return {
+		...(gameId && { gameId }),
+		over: !!gameId && room.ended?.gameId === gameId,
+		host: room.hostKeyHash
+	};
+}
+
+/** The stream as it stands in the room now, with nothing kept from an earlier game or person. */
+function current(state: StreamState, room: RoomState, now: number): StreamState {
+	const here = new Set([STORYTELLER, ...room.members.map((m) => m.memberId)]);
+	let next = followRoom(state, streamedRoom(room));
+	const known = [next.link?.by, ...next.optedIn, ...next.cameras];
+	for (const speaker of new Set(known))
+		if (speaker !== undefined && !here.has(speaker)) next = leaveStream(next, speaker, now);
+	return next;
+}
+
+/** The room's stream now; `undefined` when nobody ever allowed one here. */
+async function loadStream(
+	storage: DurableObjectStorage,
+	room: RoomState
+): Promise<StreamState | undefined> {
+	const state = await storage.get<StreamState>(STATE_KEY);
+	return state && current(state, room, Date.now());
+}
+
+/** The link the game is streamed through now. */
+export async function linkOf(
+	storage: DurableObjectStorage,
+	room: RoomState
+): Promise<StreamLink | undefined> {
+	return (await loadStream(storage, room))?.link;
+}
+
+/** The name of whoever streams the game now, for the join screen; empty when they gave none. */
+export async function streamerOf(
+	storage: DurableObjectStorage,
+	room: RoomState
+): Promise<string | undefined> {
+	const by = (await linkOf(storage, room))?.by;
+	return by && (namesOf(room)[by] ?? '');
+}
+
+/** Applies `change` to the stream, keeps it and tells everyone; `true` when anything changed. */
+export async function changeStream(
+	host: StreamHost,
+	room: RoomState,
+	change: (state: StreamState) => StreamState = (state) => state
+): Promise<boolean> {
+	const { ctx } = host;
+	const saved = await ctx.storage.get<StreamState>(STATE_KEY);
+	const next = change(current(saved ?? newStreamState(), room, Date.now()));
+	if (next === saved) return false;
+	await ctx.storage.put(STATE_KEY, next);
+	if (saved?.link && saved.link.hash !== next.link?.hash) closePages(ctx);
+	tellStatus(ctx, room, next);
+	await keepConsents(host, saved, next);
+	return true;
+}
+
+/**
+ * The room's game, people or Storyteller changed: the stream follows. Before the call is synced,
+ * so nobody's voice from the last game is sent on.
+ */
+export async function followStream(host: StreamHost, room: RoomState): Promise<void> {
+	if (!(await host.ctx.storage.get(STATE_KEY))) return;
+	await changeStream(host, room);
+	copyNotes(host);
+}
+
+/** Each yes and each streamer's agreement, for 30 days: the room itself forgets the game. */
+async function keepConsents(
+	host: StreamHost,
+	saved: StreamState | undefined,
+	{ game, consents, agreements }: StreamState
+): Promise<void> {
+	const { storage } = host.ctx;
+	if (!host.env.RECORDINGS || !game || !(consents.length || agreements.length)) return;
+	if (saved?.consents === consents && saved.agreements === agreements) return;
+	let file = await storage.get<{ game: string; id: string }>(FILE_KEY);
+	if (file?.game !== game) {
+		file = { game, id: crypto.randomUUID() };
+		await storage.put(FILE_KEY, file);
+	}
+	await noteConsents(host, file.id, { consents, agreements });
+}
+
+/** Tells everyone in the room, or only `to`, whether the game streams, and their own choices. */
+function tellStatus(
+	ctx: DurableObjectState,
+	room: RoomState,
+	state: StreamState,
+	to?: WebSocket
+): void {
+	const { link } = state;
+	const names = namesOf(room);
+	for (const ws of to ? [to] : ctx.getWebSockets()) {
+		const who = ws.deserializeAttachment() as Attachment | null;
+		if (who?.role !== 'host' && who?.role !== 'player') continue;
+		const speaker = who.role === 'host' ? STORYTELLER : who.memberId;
+		const status: StreamStatus = {
+			type: 'stream-status',
+			on: state.on,
+			...(link && {
+				live: { by: link.by, name: names[link.by] ?? '', at: link.at, layout: link.layout }
+			}),
+			me: { voice: state.optedIn.includes(speaker), camera: state.cameras.includes(speaker) }
+		};
+		sendText(ws, JSON.stringify(status));
+	}
+}
+
+/**
+ * Someone's choice, or the stream they started, is for the account they gave it as (`ws`). With a
+ * `yes`, deleting that account finds this room.
+ */
+export async function noteAccount(
+	host: StreamHost,
+	ws: WebSocket,
+	speaker: string,
+	yes: boolean
+): Promise<void> {
+	const { ctx } = host;
+	const accounts = (await ctx.storage.get<Record<string, string>>(ACCOUNTS_KEY)) ?? {};
+	const now = accountOn(ctx, ws);
+	if (accounts[speaker] !== now)
+		await ctx.storage.put(ACCOUNTS_KEY, { ...accounts, [speaker]: now });
+	if (yes && now !== NO_ACCOUNT) await noteStreamed(host, now);
+}
+
+/**
+ * An account was deleted (account/delete.ts): its yes goes, and the stream it made. A new yes on
+ * its sockets can't count (checkedChoice). `true` when the call has to follow.
+ */
+export async function streamAccountGone(
+	host: StreamHost,
+	room: RoomState,
+	account: string
+): Promise<boolean> {
+	if (!streamAvailable(host.env) || account === NO_ACCOUNT) return false;
+	const accounts = (await host.ctx.storage.get<Record<string, string>>(ACCOUNTS_KEY)) ?? {};
+	const theirs = Object.keys(accounts).filter((speaker) => accounts[speaker] === account);
+	await forgetStreamed(host, account);
+	return (
+		theirs.length > 0 &&
+		changeStream(host, room, (state) =>
+			theirs.reduce((next, speaker) => leaveStream(next, speaker, Date.now()), state)
+		)
+	);
+}
+
+/**
+ * A device listens to the call (`voice-ready`): it is told, so a late joiner sees the mark too.
+ * Should its person have signed in to another account, or in or out, since they said yes, that
+ * yes and any stream of theirs go first. `true` when they did, so the call has to follow.
+ */
+export async function welcomeToStream(
+	host: StreamHost,
+	ws: WebSocket,
+	speaker: string,
+	room: RoomState
+): Promise<boolean> {
+	const { ctx, env } = host;
+	if (!streamAvailable(env)) return false;
+	const accounts = (await ctx.storage.get<Record<string, string>>(ACCOUNTS_KEY)) ?? {};
+	const left =
+		changedSeats(ctx, [speaker], accounts).length > 0 &&
+		(await changeStream(host, room, (state) => leaveStream(state, speaker, Date.now())));
+	tellStatus(ctx, room, (await loadStream(ctx.storage, room)) ?? newStreamState(), ws);
+	return left;
+}
+
+/** The pages open now, leaving out one that is closing. */
+function pageSockets(ctx: DurableObjectState): { ws: WebSocket; page: string }[] {
+	return ctx.getWebSockets().flatMap((ws) => {
+		const who = ws.deserializeAttachment() as Attachment | null;
+		return who?.role === 'stream' && ws.readyState === WebSocket.OPEN
+			? [{ ws, page: who.page }]
+			: [];
+	});
+}
+
+export function tellPage(ws: WebSocket, message: StreamServerMessage | VoiceServerMessage): void {
+	sendText(ws, JSON.stringify(message));
+}
+
+/** The link no longer holds. What the pages are still sent stops with the call's next sync. */
+function closePages(ctx: DurableObjectState): void {
+	for (const { ws } of pageSockets(ctx)) {
+		tellPage(ws, { type: 'stream-over' });
+		closeSocket(ws, 1000, 'Stream over');
+	}
+}
+
+/** What each page was last told, so it hears only of changes; forgotten when the room sleeps. */
+const told = new WeakMap<WebSocket, string>();
+
+/** Tells the pages what the game shows now. */
+export async function tellPages(
+	ctx: DurableObjectState,
+	room: RoomState,
+	voice: VoiceState | undefined
+): Promise<void> {
+	// Its phones have left a call that is off, and a new one sends everything afresh. A call that
+	// the Storyteller's program carries is none to the pages: it goes no further than the game.
+	const call = hasMedia(voice) && !callHostId(ctx);
+	if (!call) await ctx.storage.delete(PAGES_KEY);
+	const pages = pageSockets(ctx);
+	const state = pages.length ? await loadStream(ctx.storage, room) : undefined;
+	if (!state) return;
+	const script = (await ctx.storage.get<ScriptView>('script'))?.script.meta?.name;
+	const view = streamView(state, room, voice, Date.now(), script);
+	if (!view) return;
+	const text = JSON.stringify({ ...view, call });
+	for (const { ws } of pages) {
+		if (told.get(ws) === text) continue;
+		told.set(ws, text);
+		sendText(ws, text);
+	}
+}
+
+/**
+ * A page says hello with its link's secret, by its hash: let in while that is the link now and
+ * there is room for its screen. `false` when it is turned away.
+ */
+export async function pageJoins(
+	{ ctx, env }: StreamHost,
+	ws: WebSocket,
+	room: RoomState,
+	hash: string
+): Promise<boolean> {
+	const state = streamAvailable(env) ? await loadStream(ctx.storage, room) : undefined;
+	if (!state?.link || state.link.hash !== hash || pageSockets(ctx).length >= STREAM_SCREENS) {
+		tellPage(ws, { type: 'stream-over' });
+		closeSocket(ws, 4403, 'No such stream');
+		return false;
+	}
+	ws.serializeAttachment({
+		role: 'stream',
+		page: `stream-${crypto.randomUUID()}`
+	} satisfies Attachment);
+	return true;
+}
+
+type Pages = Pick<SfuState, 'pubs' | 'pulls' | 'pending' | 'dirty' | 'unclosed'>;
+
+export async function loadPages(ctx: DurableObjectState): Promise<Pages> {
+	return (
+		(await ctx.storage.get<Pages>(PAGES_KEY)) ?? { pubs: {}, pulls: {}, pending: {}, dirty: {} }
+	);
+}
+
+export const savePages = (ctx: DurableObjectState, pages: Pages): Promise<void> =>
+	ctx.storage.put(PAGES_KEY, pages);
+
+/**
+ * A page connects afresh: its last session goes on as that of a page that has gone, so the next
+ * sync stops what it still receives, even should the page keep the old connection open.
+ */
+export function putAside(pages: Pages, page: string): void {
+	const pub = pages.pubs[page];
+	if (pub && pages.pulls[page]?.length) {
+		const gone = `${page}-${pub.sessionId}`;
+		pages.pubs[gone] = pub;
+		pages.pulls[gone] = pages.pulls[page];
+	}
+	forgetPage(pages, page);
+}
+
+function forgetPage(pages: Pages, page: string): void {
+	for (const part of [pages.pubs, pages.pulls, pages.pending, pages.dirty, pages.unclosed])
+		delete part?.[page];
+}
+
+/**
+ * What a page may be sent now: only those who said yes, by day, in the open. It is night when
+ * the call or the Storyteller's board says so, whichever the room hears first. Of a picture, only
+ * the camera they said yes to: nothing else they send, such as a shared screen, is ever streamed.
+ */
+function streamed(
+	saved: StreamState | undefined,
+	room: RoomState,
+	{ voice, roster }: Pick<SyncFor, 'voice' | 'roster'>,
+	pubs: SfuState['pubs']
+): NonNullable<SyncFor['only']> {
+	const state = townAsleep(room, voice) ? undefined : saved;
+	const voices = new Set(state ? streamedSpeakers(state, voice, roster, 'audio') : []);
+	const cameras = new Set(state ? streamedSpeakers(state, voice, roster, 'video') : []);
+	return ({ speaker, track }) => {
+		const kind = pubs[speaker]?.tracks.find((t) => t.name === track)?.kind;
+		if (kind === 'audio') return voices.has(speaker);
+		return kind === 'video' && isCamera(track) && cameras.has(speaker);
+	};
+}
+
+/**
+ * Brings what each page is sent in line with who may be streamed now, as part of the call's own
+ * sync (room-voice.ts syncAll). What someone took back stops at the call server whatever the
+ * page does: also when it hasn't answered its last offer, or has gone. Returns when to look
+ * again, should the server not have stopped something.
+ */
+export async function syncStreamPages(
+	ctx: DurableObjectState,
+	sfu: Sfu,
+	call: SfuState,
+	rules: Omit<SyncFor, 'speaker' | 'only'>,
+	room: RoomState
+): Promise<number | undefined> {
+	const pages = await loadPages(ctx);
+	if (!Object.keys(pages.pubs).length) return undefined;
+	const only = streamed(await loadStream(ctx.storage, room), room, rules, call.pubs);
+	const open = new Map(pageSockets(ctx).map(({ page, ws }) => [page, ws]));
+	const state: SfuState = { ...pages, pubs: { ...call.pubs, ...pages.pubs } };
+	await Promise.all(
+		Object.keys(pages.pubs).map(async (page) => {
+			const ws = open.get(page);
+			try {
+				if (!ws || state.pending[page])
+					await stopStreamed(sfu, state, page, ws ? only : () => false);
+				if (!ws) {
+					if (!state.pulls[page]?.length) forgetPage(state, page);
+					return;
+				}
+				const roster = [...rules.roster, { memberId: page, seated: false }];
+				await syncOne(sfu, state, { ...rules, roster, speaker: page, only }, (m) =>
+					tellPage(ws, m)
+				);
+			} catch (error) {
+				console.error('stream sync', String(error));
+			}
+		})
+	);
+	const { pulls, pending, dirty, unclosed } = state;
+	const pubs = Object.fromEntries(
+		Object.entries(pages.pubs).filter(([page]) => page in state.pubs)
+	);
+	await savePages(ctx, { pubs, pulls, pending, dirty, ...(unclosed && { unclosed }) });
+	return nextUnclosedRetry(unclosed ?? {}, Date.now());
+}
+
+/** Stops at the call server what `page` receives and `only` no longer lets it. */
+async function stopStreamed(
+	sfu: Sfu,
+	state: SfuState,
+	page: string,
+	only: (pull: { speaker: string; track: string; sessionId: string }) => boolean
+): Promise<void> {
+	const pub = state.pubs[page];
+	const have = state.pulls[page] ?? [];
+	const stop = have.filter((pull) => !only({ ...pull, sessionId: pub.sessionId }));
+	if (!stop.length) return;
+	const { closed, failed } = await stopSending(
+		sfu,
+		pub.sessionId,
+		stop.map((pull) => pull.mid)
+	);
+	state.pulls[page] = have.filter((pull) => !closed.includes(pull.mid));
+	const unclosed = { ...state.unclosed };
+	if (failed.length) unclosed[page] = unclosedAgain(unclosed[page], Date.now());
+	else delete unclosed[page];
+	state.unclosed = unclosed;
+}
+
+/** Whether everything offered to `page` may still be sent to it. */
+export async function offerHolds(
+	ctx: DurableObjectState,
+	room: RoomState,
+	call: SfuState['pubs'],
+	rules: Pick<SyncFor, 'voice' | 'roster'>,
+	page: string
+): Promise<boolean> {
+	const only = streamed(await loadStream(ctx.storage, room), room, rules, call);
+	const offered = (await loadPages(ctx)).pending[page] ?? [];
+	return offered.every((pull) => only({ ...pull, sessionId: '' }));
+}

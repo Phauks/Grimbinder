@@ -13,6 +13,7 @@ interface Wrangler {
 	compatibility_date: string;
 	durable_objects: { bindings: { name: string; class_name: string }[] };
 	r2_buckets?: { binding: string }[];
+	kv_namespaces?: { binding: string }[];
 	ratelimits?: { name: string; namespace_id: string; simple: { limit: number; period: 10 | 60 } }[];
 }
 
@@ -46,6 +47,7 @@ export const workerTests: TestProjectConfiguration = {
 				r2Buckets: [app, data, voice]
 					.flatMap((worker) => worker.r2_buckets ?? [])
 					.map((b) => b.binding),
+				kvNamespaces: (app.kv_namespaces ?? []).map((b) => b.binding),
 				ratelimits: Object.fromEntries((app.ratelimits ?? []).map((r) => [r.name, r])),
 				serviceBindings: {
 					DATA: { name: SAME_WORKER, entrypoint: 'DataService' },
@@ -61,12 +63,14 @@ export const workerTests: TestProjectConfiguration = {
 				bindings: {
 					ENVIRONMENT: 'test',
 					// One for most tests, and more for those that sign in often (5 codes an hour each).
-					ADMIN_EMAILS: ['admin', ...Array.from({ length: 9 }, (_, n) => `admin-${n + 1}`)]
+					ADMIN_EMAILS: ['admin', ...Array.from({ length: 10 }, (_, n) => `admin-${n + 1}`)]
 						.map((name) => `${name}@example.com`)
 						.join(','),
 					// Local sign-in shows its code, so admins count only with this (admins.ts).
 					ADMINS_TRUST_PREVIEW_SIGN_IN: 'on',
 					OTHER_SITES: 'off',
+					// Streaming a game, which only test builds have so far (room-stream.ts).
+					STREAM_VIEW: 'on',
 					// The pretend one, which takes no money (payments/adapters/practice.ts).
 					PAYMENT_PROVIDER: 'practice-test',
 					// The Discord bot; the tests that use it answer for Discord (discord/discord.test.ts).

@@ -34,6 +34,39 @@ async function gameWithCall(page: Page) {
 	return { board, code };
 }
 
+// A tablet held upright has the narrowest bar beside the pane: with the room open and the call on,
+// the timer at its end was cut off (2026-12-24). What the pane also opens gives way instead.
+test("the Storyteller's top bar ends on the board with the call on", async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name === 'phone', 'the pane is beside the board on a tablet');
+	await gameWithCall(page);
+	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
+	await expect(bar.getByTestId('call-mic')).toBeVisible();
+	for (const width of [800, 820, 900, 1024, 1240, 1277, 1400]) {
+		await page.setViewportSize({ width, height: 1000 });
+		await expect
+			.poll(
+				() =>
+					bar.evaluate((row) => {
+						const shown = [...row.querySelectorAll('button')].filter((one) => one.offsetWidth);
+						const ends = shown.map((one) => one.getBoundingClientRect().right);
+						return Math.max(...ends) - row.getBoundingClientRect().right;
+					}),
+				`at ${width}`
+			)
+			.toBeLessThanOrEqual(0);
+		await expect(bar.getByRole('button', { name: 'Script', exact: true })).toHaveCount(
+			width < 1080 ? 0 : 1
+		);
+	}
+	// On the narrowest, the timer's Start is a press on its clock away, with the rest of it.
+	await page.setViewportSize({ width: 800, height: 1000 });
+	await expect(bar.getByRole('button', { name: 'Start timer' })).toBeHidden();
+	await bar.getByRole('button', { name: /^Day timer/ }).tap();
+	await expect(
+		page.getByRole('dialog', { name: 'Day timer' }).getByRole('button', { name: 'Start timer' })
+	).toBeVisible();
+});
+
 test('your microphone and camera are on every tab, and your face on your own seat', async ({
 	page,
 	browser
@@ -114,6 +147,71 @@ test('your microphone and camera are on every tab, and your face on your own sea
 		await phone.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-me.png` });
 		await page.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-st.png` });
 	}
+	await context.close();
+});
+
+/** Lets the test say, in the room's place, whose connection is slow: whoever sits in seat one, and the Storyteller. */
+async function slowSeatOne(page: Page): Promise<(slow: boolean) => void> {
+	let tell: ((slow: boolean) => void) | undefined;
+	await page.routeWebSocket(/\/api\/room/, (device) => {
+		const room = device.connectToServer();
+		let seats: Record<string, string> = {};
+		room.onMessage((data) => {
+			const message = JSON.parse(String(data)) as { type: string; seats?: typeof seats };
+			if (message.type === 'voice-view') seats = message.seats ?? {};
+			device.send(data);
+		});
+		device.onMessage((data) => room.send(data));
+		tell = (slow) =>
+			device.send(
+				JSON.stringify({
+					type: 'voice-slows',
+					speakers: slow ? [...Object.keys(seats).slice(0, 1), 'storyteller'] : []
+				})
+			);
+	});
+	return (slow) => tell?.(slow);
+}
+
+// Trevor (2026-12-24) picked "A: Small signal bars by the name".
+test('a slow connection puts signal bars by the name on the seat, for everyone', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const tellBoard = await slowSeatOne(page);
+	const { code } = await gameWithCall(page);
+	await closePane(page);
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	const tellPhone = await slowSeatOne(phone);
+	await phone.goto(`/join/${code}`);
+	await openTab(phone, 'Grim');
+	await takeFirstSeat(phone, 'Ann');
+
+	const seats = [page.getByTestId('seat').first(), phone.getByTestId('grim-seat').first()];
+	for (const seat of seats) {
+		await expect(seat.getByTestId('token-player-name')).toContainText('Ann');
+		await expect(seat.getByTestId('signal-bars')).toHaveCount(0);
+	}
+	// Said again until it shows: the call hears who took the seat a moment after the board does.
+	for (const [i, tell] of [tellBoard, tellPhone].entries())
+		await expect(async () => {
+			tell(true);
+			await expect(seats[i]!.getByTestId('signal-bars')).toBeVisible({ timeout: 500 });
+		}).toPass({ timeout: 10_000 });
+	// Faces have it too: the Storyteller's, in the middle.
+	const face = page.getByTestId('board-centre-call');
+	await expect(face.getByRole('img', { name: 'Slow connection' })).toBeVisible();
+	await expect(page.getByTestId('signal-bars')).toHaveCount(2);
+	await expect(page.getByRole('button', { name: /Ann.*slow connection/ })).toBeVisible();
+	await expect(phone.getByRole('button', { name: /Ann.*Slow connection/ })).toBeVisible();
+	if (process.env.SHOTS) {
+		await phone.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-slow-me.png` });
+		await page.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-slow-st.png` });
+	}
+	for (const tell of [tellBoard, tellPhone]) tell(false);
+	for (const seat of seats) await expect(seat.getByTestId('signal-bars')).toHaveCount(0);
 	await context.close();
 });
 

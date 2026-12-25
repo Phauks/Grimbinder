@@ -5,7 +5,7 @@
 	import NewGame from '#lib/features/grimoire/NewGame.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import NewGameDialog from '#lib/features/modes/NewGameDialog.svelte';
 	import RoomVoteSheet from '#lib/features/room/RoomVoteSheet.svelte';
 	import { pickFromVote, type VotePick } from '#lib/features/room/vote-pick.ts';
 	import type { RoomBefore } from './room-before.svelte.ts';
@@ -71,13 +71,13 @@
 	onDestroy(clearNextGame);
 </script>
 
-<Dialog bind:open title={t('room.lobby.choose')} size="max">
+<NewGameDialog bind:open title={t('room.lobby.choose')}>
 	{#if open}<NewGame
 			bind:this={newGame}
 			onRoomVote={() => (voting = true)}
-			gathered={{ names, devices, ready }}
+			gathered={{ names, devices, ready, people: devices ? room.people.length : 0 }}
 		/>{/if}
-</Dialog>
+</NewGameDialog>
 <RoomVoteSheet bind:open={voting} onPlay={play} />
 <ConfirmDialog
 	bind:open={asking}

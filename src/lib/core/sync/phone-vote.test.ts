@@ -4,7 +4,7 @@ import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import type { ReminderLabel } from '#lib/core/data/types.ts';
 import type { Game, ReminderId } from '#lib/core/model/types.ts';
-import { nominationOffer, phoneVote } from './phone-vote.ts';
+import { nominationOffer, phoneVote, spendsGhostVote, type NominationStage } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
 import { BAR_THE_DOORS_FILE, classicScript, WEREWOLF } from '#lib/core/testing/games/index.ts';
 
@@ -89,7 +89,7 @@ describe('opening a vote on players’ phones', () => {
 			undefined,
 			s.characters
 		);
-		expect(nominationOffer(marked.game, town, true, s.characters)?.worth).toEqual(worth);
+		expect(nominationOffer(marked.game, town, 'open', s.characters)?.worth).toEqual(worth);
 	});
 
 	it('asks a later nominee for more than the votes counted, not the hands', () => {
@@ -133,11 +133,11 @@ describe('opening a vote on players’ phones', () => {
 // Trevor, 2026-12-22: "Clocktower should allow nominations and view without storyteller".
 describe('whom players may nominate from their own devices', () => {
 	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
-	const offer = (s: Scenario, game = s.game, day = true) => {
+	const offer = (s: Scenario, game = s.game, stage: NominationStage = 'open') => {
 		const traveller = (seat: { characterId?: string }) =>
 			s.characters.get(seat.characterId ?? '')?.type === 'traveller';
 		const { seats } = publicProjection(game, traveller, undefined, undefined, s.characters);
-		return nominationOffer(game, seats, day, s.characters);
+		return nominationOffer(game, seats, stage, s.characters);
 	};
 
 	it('lets each living player nominate once a day, and each player be nominated once', () => {
@@ -155,13 +155,23 @@ describe('whom players may nominate from their own devices', () => {
 
 	it('lets nobody nominate out of the day', () => {
 		const s = scenario(cast);
-		expect(offer(s, s.game, false)?.by).toEqual([]);
+		expect(offer(s, s.game, 'not-day')?.by).toEqual([]);
+		expect(offer(s, s.game, 'not-day')).not.toHaveProperty('closed');
+	});
+
+	// Trevor, 2026-12-24: "Do not allow nominations until storyteller has opened nominations".
+	it('lets nobody nominate before the Storyteller opens nominations, and says so', () => {
+		const s = scenario(cast);
+		expect(offer(s, s.game, 'closed')).toMatchObject({ by: [], closed: true });
+		expect(offer(s)).not.toHaveProperty('closed');
 	});
 
 	it('leaves nominating to the Storyteller while a Bishop the town knows is alive', () => {
 		// https://wiki.bloodontheclocktower.com/Bishop: "Only the Storyteller can nominate."
 		const s = scenario(['bishop', ...cast]);
 		expect(offer(s)?.by).toEqual([]);
+		// They never open to players, so none is told to wait.
+		expect(offer(s, s.game, 'closed')).not.toHaveProperty('closed');
 		expect(offer(s.dies('bishop', 'imp'))?.by).toEqual(seats(s, ...cast));
 	});
 
@@ -184,7 +194,7 @@ describe('whom players may nominate from their own devices', () => {
 			characters
 		);
 		const others = seats(s, 'chef', 'monk', 'saint', 'imp');
-		expect(nominationOffer(byPlayers, town, true, characters)).toMatchObject({
+		expect(nominationOffer(byPlayers, town, 'open', characters)).toMatchObject({
 			by: others,
 			of: others
 		});
@@ -194,5 +204,34 @@ describe('whom players may nominate from their own devices', () => {
 		const s = scenario(cast);
 		const meta = { name: 'Classic', game: WEREWOLF };
 		expect(offer(s, { ...s.game, script: { ...s.game.script, meta } })).toBeUndefined();
+	});
+});
+
+// Trevor, 2026-12-24: "Show special / different vote button when a player is dead and using
+// their ghost vote".
+describe('spendsGhostVote', () => {
+	const town = (s: Scenario) =>
+		publicProjection(
+			s.game,
+			(seat) => s.characters.get(seat.characterId ?? '')?.type === 'traveller',
+			undefined,
+			undefined,
+			s.characters
+		).seats;
+
+	it('is a dead player with their ghost vote left', () => {
+		const s = scenario(['chef', 'empath', 'monk', 'saint', 'imp']).dies('chef', 'imp');
+		expect(spendsGhostVote(town(s), s.seat('chef'), s.characters)).toBe(true);
+		expect(spendsGhostVote(town(s), s.seat('monk'), s.characters)).toBe(false);
+		const used = town(s).map((seat) =>
+			seat.dead ? { ...seat, ghostVote: 'used' as const } : seat
+		);
+		expect(spendsGhostVote(used, s.seat('chef'), s.characters)).toBe(false);
+	});
+
+	it('is nobody while a Voudon lets the dead vote without one', () => {
+		// https://wiki.bloodontheclocktower.com/Voudon
+		const s = scenario(['voudon', 'chef', 'empath', 'monk', 'imp']).dies('chef', 'imp');
+		expect(spendsGhostVote(town(s), s.seat('chef'), s.characters)).toBe(false);
 	});
 });

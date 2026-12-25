@@ -1,8 +1,16 @@
 import { itemAction } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Browser,
+	type Locator,
+	type Page,
+	type TestInfo
+} from '@playwright/test';
 import { sayNoAi } from './publish-dialog.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
@@ -12,6 +20,10 @@ import { addGameFiles } from './game-files.ts';
 import { chooseGame, pickOption } from './new-game.ts';
 import { partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
+import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
+
+/** Version n.0's number: each publish here is for everyone unless it says otherwise. */
+const V = (n: number) => n * FIRST_VERSION;
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
@@ -98,7 +110,7 @@ test('an author publishes, others download and favourite, needs come along', asy
 	const player = await signedIn(browser, 'reader');
 
 	const published = await post(author.page, '/api/workshop/publish', game);
-	expect(published.body).toMatchObject({ ok: true, version: 1 });
+	expect(published.body).toMatchObject({ ok: true, version: V(1) });
 	const gameId: string = published.body.id;
 
 	const mode = await post(author.page, '/api/workshop/publish', rule([gameId], gameId));
@@ -114,7 +126,7 @@ test('an author publishes, others download and favourite, needs come along', asy
 		notes: 'Wolves may whisper at night.',
 		tests
 	});
-	expect(next.body).toEqual({ ok: true, id: ruleId, version: 2 });
+	expect(next.body).toEqual({ ok: true, id: ruleId, version: V(2) });
 
 	// What arrives must match the checksum it was sent with.
 	const altered = await post(author.page, '/api/workshop/publish', {
@@ -132,7 +144,7 @@ test('an author publishes, others download and favourite, needs come along', asy
 
 	const list = await get(player.page, '/api/workshop/items');
 	const listed = list.body.items.find((item: { id: string }) => item.id === ruleId);
-	expect(listed).toMatchObject({ name: 'Silent Wolves', author: author.username, version: 2 });
+	expect(listed).toMatchObject({ name: 'Silent Wolves', author: author.username, version: V(2) });
 
 	const page = await get(player.page, `/api/workshop/items/${ruleId}`);
 	expect(page.body.versions.map((v: { notes: string }) => v.notes)).toEqual([
@@ -144,7 +156,7 @@ test('an author publishes, others download and favourite, needs come along', asy
 	expect(page.body).not.toHaveProperty('role');
 
 	const download = await post(player.page, `/api/workshop/items/${ruleId}/download`);
-	expect(download.body).toMatchObject({ id: ruleId, version: 2, file: { id: 'silent-wolves' } });
+	expect(download.body).toMatchObject({ id: ruleId, version: V(2), file: { id: 'silent-wolves' } });
 	expect(download.body.tests).toEqual(tests);
 	// Every download carries the checksum taken when it was published.
 	expect(download.body.checksum).toBe(await workshopChecksum(download.body.file, tests));
@@ -223,7 +235,7 @@ test("an item's page downloads it with what it needs, and keeps favourites", asy
 	const { page } = await signedIn(browser, 'fan');
 	await page.goto(`/workshop/${top.body.id}`);
 	await expect(page.getByRole('heading', { name: 'Top Rule' })).toBeVisible();
-	await expect(page.getByTestId('workshop-version')).toHaveText('1');
+	await expect(page.getByTestId('workshop-version')).toHaveText('1.0');
 	const needs = page.getByTestId('workshop-needs');
 	await expect(needs.getByRole('link', { name: /^Base Rule/ })).toBeVisible();
 	await expect(needs).toContainText('Added with it');
@@ -268,7 +280,7 @@ test('a download that does not match its checksum is never added', async ({ brow
 		await route.fulfill({ response, json: { ...body, file: { ...body.file, name: 'Changed' } } });
 	});
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
-	await expect(page.getByText('did not match its checksum', { exact: false })).toBeVisible();
+	await expect(page.getByText('didn’t match its checksum', { exact: false })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 
 	await page.unroute('**/download');
@@ -299,7 +311,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = page.url();
 	await expect(page.getByRole('heading', { name: 'Quiet Night' })).toBeVisible();
-	await expect(page.getByTestId('workshop-version')).toHaveText('1');
+	await expect(page.getByTestId('workshop-version')).toHaveText('1.0');
 	await expect(page.getByRole('link', { name: username })).toBeVisible();
 
 	// Publish again from the same Library item: a new version of it, not a second item.
@@ -310,14 +322,21 @@ test('publishing from the Library, then a new version of the same item', async (
 		.tap();
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	publish = page.getByRole('dialog', { name: 'Publish a new version of Quiet Night' });
-	await expect(publish).toContainText('Version 2 (was 1)');
+	// Its number says who needs the update (Trevor, 2026-12-24), everyone until told otherwise.
+	await expect(publish).toContainText('Version 2.0 (was 1.0)');
+	const who = publish.getByTestId('publish-update');
+	await who.getByText('Nobody, it’s a fix').tap();
+	await expect(publish).toContainText('Version 1.0.1 (was 1.0)');
+	await who.getByText('Only the Storyteller').tap();
+	await expect(publish).toContainText('Version 1.1 (was 1.0)');
 	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('Whispers allowed.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(itemUrl);
-	await expect(page.getByTestId('workshop-version')).toHaveText('2');
+	await expect(page.getByTestId('workshop-version')).toHaveText('1.1');
 	await openTab(page, 'Versions');
 	await expect(page.getByTestId('workshop-versions')).toContainText('Whispers allowed.');
+	await expect(page.getByTestId('workshop-versions')).toContainText('Only the Storyteller updates');
 });
 
 // Search opens on the Workshop (Trevor, 2026-12-17, layout A), narrowed by Kind, Game and Tags;
@@ -341,6 +360,19 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 		game: wolves.body.id
 	});
 	expect(calm.body.ok).toBe(true);
+	// Kind Scripts lists it: with nothing to list, Search offers the script sites instead.
+	const script = await post(author.page, '/api/workshop/publish', {
+		kind: 'script',
+		name: `${mark} Harvest`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'lister' }, 'washerwoman', 'imp']
+	});
+	expect(script.body.ok).toBe(true);
 
 	const { page } = await signedIn(browser, 'browser');
 	await page.goto('/scripts');
@@ -636,6 +668,52 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 		.toBe(oliveFrame('demon'));
 });
 
+// Laurel motions are Workshop items (Trevor, 2026-12-24): added as a file, published, then used
+// on someone else's laurel.
+test('a laurel motion is published and used on another player’s laurel', async ({ browser }) => {
+	const author = await signedIn(browser, 'mover');
+	const stamp = Date.now().toString(36);
+	const name = `Slow turn ${stamp}`;
+	await author.page.goto('/library');
+	await author.page.getByLabel('Script file').setInputFiles({
+		name: 'slow-turn.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify({
+				kind: 'laurel-motion',
+				format: 1,
+				id: `slow-turn-${stamp}`,
+				name,
+				motion: { move: 'turn', seconds: 60, reverse: true }
+			})
+		)
+	});
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await expect(opened.getByTestId('laurel-seat').locator('[data-move="turn"]')).toBeAttached();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await sayNoAi(publish);
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+
+	const { page } = await signedIn(browser, 'wearer');
+	await page.goto(new URL(author.page.url()).pathname);
+	await expect(page.getByTestId('laurel-seat').locator('[data-move="turn"]')).toBeAttached();
+	await page.getByRole('button', { name: 'Use on your laurel' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	// They wore no laurel, so it moves the app's first ring.
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => JSON.parse(localStorage.getItem('grim-games:player-settings:v1') ?? '{}').frame
+			)
+		)
+		.toMatch(/^ring-\w+~m_turn_60_r___$/);
+});
+
 // Themes are Workshop items (Trevor, 2026-12-22, who picked "Themes first, styles later"): made
 // from a person's own colours in Settings, then anyone's to use.
 test('own colours are saved as a theme, published and used by someone else', async ({
@@ -701,7 +779,7 @@ test('Update shows what is new, then replaces the copy in the Library', async ({
 		notes: 'Whispers allowed at dawn.'
 	});
 	await page.reload();
-	await page.getByRole('button', { name: 'Update to version 2' }).tap();
+	await page.getByRole('button', { name: 'Update to version 2.0' }).tap();
 	const dialog = page.getByRole('alertdialog', { name: 'Update Steady Rule?' });
 	await expect(dialog.getByTestId('workshop-whats-new')).toContainText('Whispers allowed at dawn.');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
@@ -806,6 +884,7 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	const admin = await adminContext.newPage();
 	await signIn(admin, listedAdmin(testInfo, 6));
 	await admin.goto(itemPage);
+	await openTab(admin, 'Admin');
 	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Hide' }).tap();
 	await expect(admin.getByTestId('workshop-hidden')).toBeVisible();
 
@@ -823,7 +902,14 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	await expect(admin.getByTestId('workshop-hidden')).toHaveCount(0);
 	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(200);
 
+	// Taking it down is on the Admin tab, which nobody else has (Trevor, 2026-12-25).
+	await page.goto(itemPage);
+	await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	await author.page.reload();
+	await expect(author.page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(author.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
+	await openTab(author.page, 'Admin');
 	await author.page.getByRole('button', { name: `Take down ${name}` }).tap();
 	const confirm = author.page.getByRole('alertdialog', { name: `Take down ${name}?` });
 	await expect(confirm.getByTestId('confirm-phrase')).toHaveText(name);
@@ -901,18 +987,18 @@ test(
 			notes: 'Second version.',
 			file: { ...game.file, name: 'Hidden Wolves 2' }
 		});
-		expect(second.body).toEqual({ ok: true, id, version: 2 });
+		expect(second.body).toEqual({ ok: true, id, version: V(2) });
 
-		const older = await post(author.page, `/api/workshop/items/${id}/versions/1/download`);
-		expect(older.body).toMatchObject({ id, version: 1, file: game.file });
+		const older = await post(author.page, `/api/workshop/items/${id}/versions/${V(1)}/download`);
+		expect(older.body).toMatchObject({ id, version: V(1), file: game.file });
 		expect(older.body.checksum).toBe(await workshopChecksum(game.file));
-		const look = await get(author.page, `/api/workshop/items/${id}/versions/2/file`);
-		expect(look.body).toMatchObject({ version: 2, file: { name: 'Hidden Wolves 2' } });
+		const look = await get(author.page, `/api/workshop/items/${id}/versions/${V(2)}/file`);
+		expect(look.body).toMatchObject({ version: V(2), file: { name: 'Hidden Wolves 2' } });
 		// Only the download counted.
 		expect((await get(author.page, `/api/workshop/items/${id}`)).body.item.downloads).toBe(1);
-		expect((await post(author.page, `/api/workshop/items/${id}/versions/3/download`)).status).toBe(
-			404
-		);
+		expect(
+			(await post(author.page, `/api/workshop/items/${id}/versions/${V(3)}/download`)).status
+		).toBe(404);
 	}
 );
 
@@ -989,20 +1075,22 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	expect(refused.status).toBe(400);
 
 	const { page } = await signedIn(browser, 'fitter');
-	await page.route(`**/api/workshop/items/${published.body.id}/versions/1/connector`, (route) =>
-		route.fulfill({
-			json: {
-				version: 1,
-				scripts: [
-					{
-						name: `${mark} Harvest Moon`,
-						author: 'Ana',
-						json: [{ id: '_meta', name: `${mark} Harvest Moon` }, 'washerwoman', 'imp']
-					},
-					{ name: 'Not a script', author: '', json: [{ id: '_meta' }, 'no-such-character-x'] }
-				]
-			}
-		})
+	await page.route(
+		`**/api/workshop/items/${published.body.id}/versions/${V(1)}/connector`,
+		(route) =>
+			route.fulfill({
+				json: {
+					version: V(1),
+					scripts: [
+						{
+							name: `${mark} Harvest Moon`,
+							author: 'Ana',
+							json: [{ id: '_meta', name: `${mark} Harvest Moon` }, 'washerwoman', 'imp']
+						},
+						{ name: 'Not a script', author: '', json: [{ id: '_meta' }, 'no-such-character-x'] }
+					]
+				}
+			})
 	);
 	await page.goto(`/workshop/${published.body.id}`);
 	await expect(page.getByTestId('connector-reaches')).toContainText('example.org');
@@ -1015,8 +1103,6 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	});
 	await page.goto('/scripts');
 	await page.getByRole('button', { name: /^Sources/ }).tap();
-	const sources = page.getByTestId('search-sources');
-	await sources.getByRole('button', { name: 'Connectors', exact: true }).tap();
 	await expect(
 		page.getByTestId('search-connectors').getByRole('checkbox', { name: `${mark} Lists` })
 	).toBeChecked();
@@ -1034,7 +1120,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 
 // A connector that searches its site page by page (Trevor, 2026-12-24: BotC Scripts and the other
 // script sites become connectors): the words go to the site, the next page adds to the end, and
-// the site's likes, number and version show as BotC Scripts' own do.
+// the site's likes, number and version show.
 test('a connector that searches asks its site for the words and the next page', async ({
 	browser
 }) => {
@@ -1063,7 +1149,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	const { page } = await signedIn(browser, 'finder');
 	const asked: string[] = [];
 	await page.route(
-		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1/connector`,
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1000000/connector`,
 		(route) => {
 			const params = new URL(route.request().url()).searchParams;
 			asked.push(params.toString());
@@ -1090,7 +1176,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	);
 	await page.goto(`/workshop/${published.body.id}`);
 	await expect(page.getByTestId('connector-reaches')).toContainText('Sends what you search for');
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
@@ -1110,6 +1196,178 @@ test('a connector that searches asks its site for the words and the next page', 
 	expect(asked.at(-1)).toBe('page=1&q=harvest');
 	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
 	await expect(page.getByTestId('script-version')).toHaveText('2.1.0');
+});
+
+// A connector that says where its site keeps versions offers them, and opens a pasted link to a
+// script's page (Trevor, 2026-12-24: BotC Scripts keeps both once it is a connector).
+test('a connector offers a script’s other versions, and opens a link to its page', async ({
+	browser
+}) => {
+	// Two accounts sign in, and Search opens three times.
+	test.slow();
+	const author = await signedIn(browser, 'keeper');
+	const mark = `Qv${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Site`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Site`,
+			reads: 'scripts',
+			url: 'https://example.org/api/scripts',
+			fields: {
+				number: 'id',
+				version: 'version',
+				page: 'https://example.org/script/{id}/{version}'
+			},
+			search: { page: 'page', words: 'q' },
+			versions: {
+				url: 'https://example.org/api/versions/{number}',
+				list: 'versions',
+				script: 'https://example.org/api/version/{id}'
+			}
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'opener');
+	const script = (version: string) => ({
+		name: 'Storm Front',
+		author: 'Ana',
+		json: [
+			{ id: '_meta', name: 'Storm Front', author: 'Ana' },
+			'washerwoman',
+			'imp',
+			...(version === '1.1.0' ? ['mayor'] : [])
+		],
+		number: 19,
+		version,
+		page: `https://example.org/script/19/${version}`
+	});
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/${V(1)}/connector`,
+		(route) => {
+			const params = new URL(route.request().url()).searchParams;
+			const versions = ['1.1.0', '1.0.0'];
+			const want = params.get('version');
+			if (!params.has('script')) {
+				return route.fulfill({
+					json: { version: 1, scripts: [script('1.0.0')], count: 1, hasMore: false }
+				});
+			}
+			const chosen = want === 'latest' ? versions[0] : want;
+			return route.fulfill({
+				json: { version: 1, versions, ...(chosen ? { script: script(chosen) } : {}) }
+			});
+		}
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	const row = page
+		.getByRole('table', { name: 'Scripts' })
+		.getByRole('button', { name: /^Storm Front/ });
+	await row.tap();
+	const pane = page.getByTestId('script-pane');
+	await expect(pane).toContainText('Washerwoman');
+	await expect(pane).not.toContainText('Mayor');
+	await pane.getByTestId('newer-version').getByRole('button', { name: 'Newer: 1.1.0' }).tap();
+	await expect(pane.getByRole('combobox', { name: 'Version' })).toContainText('1.1.0');
+	await expect(pane).toContainText('Mayor');
+	await expect(pane.getByRole('link', { name: `${mark} Site 1.1.0` })).toHaveAttribute(
+		'href',
+		'https://example.org/script/19/1.1.0'
+	);
+
+	// A link without a version opens the latest.
+	await page.goto('/scripts');
+	await page.getByRole('searchbox').fill('https://example.org/script/19');
+	await row.tap();
+	await expect(pane).toContainText('Mayor');
+});
+
+// A connector's site may list scripts by name alone, each loaded when it is opened (Trevor,
+// 2026-12-24: the HomeBrew Wiki and Bloodstar become connectors).
+test('a connector that only names its scripts loads one when it is opened, then saves it', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'lister');
+	const mark = `Qn${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Wiki`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Wiki`,
+			reads: 'scripts',
+			url: 'https://example.org/all',
+			open: 'https://example.org/files/{id}.json',
+			fields: { id: 'slug', characters: 'characters' }
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'reader');
+	const opened: string[] = [];
+	const storm = { name: 'Storm Front', author: 'Ana' };
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/${V(1)}/connector`,
+		(route) => {
+			const id = new URL(route.request().url()).searchParams.get('id');
+			if (id === null) {
+				return route.fulfill({
+					json: {
+						version: 1,
+						scripts: [
+							{ ...storm, id: 'storm', characters: ['washerwoman', 'imp'] },
+							{ name: 'Rain Dance', author: '', id: 'rain' }
+						],
+						hasMore: false
+					}
+				});
+			}
+			opened.push(id);
+			const json = [{ id: '_meta', name: 'Storm Front' }, 'washerwoman', 'mayor', 'imp'];
+			return route.fulfill({ json: { version: 1, versions: [], script: { ...storm, json } } });
+		}
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	const table = page.getByRole('table', { name: 'Scripts' });
+	await expect(table.getByRole('button', { name: /^Rain Dance/ })).toBeVisible();
+	const row = table.getByRole('button', { name: /^Storm Front/ });
+	await expect(row).toBeVisible();
+	expect(opened).toEqual([]);
+	await row.tap();
+	const pane = page.getByTestId('script-pane');
+	await expect(pane).toContainText('Mayor');
+	expect(opened).toEqual(['storm']);
+	const save = pane.getByRole('button', { name: 'Save', exact: true });
+	await save.tap();
+	await expect(save).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a new connector needs an https link to another site, then goes to Publish', async ({
@@ -1170,8 +1428,8 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 	const list = page.getByTestId('workshop-updates');
 	const latest = list.getByRole('listitem').filter({ hasText: 'Latest Rule' });
 	const kept = list.getByRole('listitem').filter({ hasText: 'Kept Rule' });
-	await expect(latest).toContainText('Version 1 to 2 · Latest Rule two.');
-	await expect(kept).toContainText('Version 1 to 2');
+	await expect(latest).toContainText('Version 1.0 to 2.0 · Latest Rule two.');
+	await expect(kept).toContainText('Version 1.0 to 2.0');
 
 	await expect(kept.getByRole('button', { name: 'Update' })).toBeDisabled();
 	await pickOption(page, latest.getByRole('combobox', { name: 'Version' }), 'Latest');
@@ -1182,11 +1440,11 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 
 	// Kept after a reload, and the item's page has version 1 in the Library.
 	await page.reload();
-	await expect(kept.getByRole('combobox', { name: 'Version' })).toHaveText('Keep version 1');
+	await expect(kept.getByRole('combobox', { name: 'Version' })).toHaveText('Keep version 1.0');
 	await page.goto(`/workshop/${ids[0]}`);
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.goto(`/workshop/${ids[1]}`);
-	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Update to version 2.0' })).toBeVisible();
 });
 
 // Following a creator (M172, Trevor, 2026-12-23): Follow on their profile, then what they
@@ -1234,7 +1492,8 @@ test('someone follows a creator, and downloads their new item from Updates', asy
 	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
 	await stranger.goto(profile);
 	await stranger.getByRole('button', { name: 'Follow', exact: true }).tap();
-	await expect(stranger.getByRole('dialog')).toContainText('Sign in to follow creators.');
+	await expect(stranger).toHaveURL(new RegExp(`/sign-in#${profile}$`));
+	await expect(stranger.getByText('Sign in to follow creators.')).toBeVisible();
 });
 
 /** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
@@ -1284,13 +1543,13 @@ test('a downloaded game is in New game, and its Version drop-down keeps a versio
 	await expect(page.getByTestId('new-game-game')).toHaveText('Longer Nights');
 	const version = page.getByTestId('new-game-version');
 	await expect(version).toHaveText('Latest');
-	await pickOption(page, version, 'Version 1');
+	await pickOption(page, version, 'Version 1.0');
 	// The older version replaces the newer one, and stays until set back to Latest.
 	await expect(page.getByTestId('new-game-game')).toHaveText('Long Nights');
-	await expect(version).toHaveText('Version 1');
+	await expect(version).toHaveText('Version 1.0');
 	await page.reload();
 	await chooseGame(page, 'Long Nights');
-	await expect(version).toHaveText('Version 1');
+	await expect(version).toHaveText('Version 1.0');
 	await pickOption(page, version, 'Latest');
 	await expect(page.getByTestId('new-game-game')).toHaveText('Longer Nights');
 	await expect(version).toHaveText('Latest');
@@ -1362,7 +1621,7 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 	const mine = (await (await limited.get('/api/workshop/mine')).json()) as {
 		published: { id: string; version: number }[];
 	};
-	expect(mine.published).toEqual([expect.objectContaining({ id, version: 2 })]);
+	expect(mine.published).toEqual([expect.objectContaining({ id, version: V(2) })]);
 
 	// Favourites, people and taking down stay with the signed-in person.
 	expect(mine).toMatchObject({ teams: [], invitations: [], collaborators: {} });
@@ -1395,7 +1654,7 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 		(await limited.post(`/api/workshop/items/${id}/share`, { data: { code: 'off' } })).ok()
 	).toBe(true);
 	for (const action of ['release', 'ai', 'share']) {
-		const data = { version: 1, parts: [], code: 'off' };
+		const data = { version: V(1), parts: [], code: 'off' };
 		expect(
 			(await limited.post(`/api/workshop/items/${otherId}/${action}`, { data })).status()
 		).toBe(403);
@@ -1461,7 +1720,7 @@ test('when the app starts, items on Latest update and kept ones stay', async ({ 
 	await page.goto(`/workshop/${ids[0]}`);
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.goto(`/workshop/${ids[1]}`);
-	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Update to version 2.0' })).toBeVisible();
 });
 
 /** A name of this run's own, for finding its items among other runs'. */
@@ -1604,7 +1863,7 @@ test("an item's Files tab shows each kept version's file without downloading it"
 	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
 
 	await files.getByRole('combobox', { name: 'Version' }).tap();
-	await page.getByRole('option', { name: /^Version 1 / }).tap();
+	await page.getByRole('option', { name: /^Version 1\.0 / }).tap();
 	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
 	await expect(text).toContainText('No talking at night.');
 	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
@@ -1622,14 +1881,14 @@ test('people review an item, and change or delete their review', async ({ browse
 		quietRule('reviewed-rule', name, [])
 	);
 	const id = item.body.id as string;
-	const own = { recommend: true, text: 'Mine is best.', version: 1 };
+	const own = { recommend: true, text: 'Mine is best.', version: V(1) };
 	expect((await post(author.page, `/api/workshop/items/${id}/review`, own)).status).toBe(403);
 
 	const other = await signedIn(browser, 'critic');
 	await post(other.page, `/api/workshop/items/${id}/review`, {
 		recommend: false,
 		text: 'No count for 6 players yet.',
-		version: 1
+		version: V(1)
 	});
 
 	const { page } = await signedIn(browser, 'reader');
@@ -1793,6 +2052,121 @@ test('a collection is made, published and subscribed to, and brings what is adde
 	await expect(page.getByTestId('bundle-have')).toHaveText('2 of 2');
 });
 
+// Scripts on other sites (Trevor, 2026-12-24: "Link to each script"): a collection names them and
+// each loads from its own site, on the collection's page and in New game's Collection menu.
+/** A public collection that links to two scripts, and someone who has it open. */
+async function linkedCup(browser: Browser) {
+	const author = await signedIn(browser, 'linker');
+	const name = `Cup ${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'bundle',
+		name,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `cup-${name}`,
+			name,
+			items: [],
+			scripts: [
+				{
+					name: 'Boozling',
+					link: 'https://www.botcscripts.com/script/42',
+					author: 'Lau',
+					note: 'Winner'
+				},
+				{ name: 'Contempt', link: 'https://drive.google.com/file/d/contempt-file/view' }
+			]
+		}
+	});
+	expect(published.body.ok).toBe(true);
+	const id = published.body.id as string;
+
+	const { page } = await signedIn(browser, 'cupfan');
+	const script = (title: string, last: string) => [
+		{ id: '_meta', name: title, author: 'Lau' },
+		'washerwoman',
+		last,
+		'imp'
+	];
+	// BotC Scripts isn't in the Library: the app asks its public connector.
+	const versions = { '1.0.0': script('Boozling', 'mayor') };
+	await answerSite(page, BOTC, (asked) =>
+		botcAnswer(asked, [{ number: 42, name: 'Boozling', author: 'Lau', versions }])
+	);
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${id}/versions/${V(1)}/linked`,
+		(route) => {
+			expect(new URL(route.request().url()).searchParams.get('script')).toBe('1');
+			return route.fulfill({ json: script('Contempt', 'saint') });
+		}
+	);
+	await page.goto(`/workshop/${id}`);
+	return {
+		page,
+		id,
+		name,
+		contents: page.getByTestId('bundle-contents'),
+		opened: page.getByRole('dialog', { name: 'Boozling' })
+	};
+}
+
+test('a collection links to scripts that load from their own sites', async ({ browser }) => {
+	// Two accounts sign in.
+	test.slow();
+	const { page, name, contents, opened } = await linkedCup(browser);
+	await expect(contents.getByRole('button', { name: /Boozling/ })).toContainText('Lau · Winner');
+	await expect(contents.getByRole('button', { name: /Contempt/ })).toContainText('Unknown author');
+	await contents.getByRole('button', { name: /Boozling/ }).tap();
+	await expect(opened).toContainText('Mayor');
+	await opened.getByRole('button', { name: 'Close' }).tap();
+	await expect(opened).toBeHidden();
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
+	await page.goto('/library');
+	await expect(page.locator('[data-kind="bundle"]', { hasText: name })).toContainText('2 items');
+});
+
+test('New game offers the scripts a collection links to, without saving them', async ({
+	browser
+}) => {
+	// Two accounts sign in, and New game opens twice.
+	test.slow();
+	const { page, id, name, contents, opened } = await linkedCup(browser);
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
+
+	await page.goto('/new');
+	const menu = page.getByTestId('script-collection').filter({ visible: true });
+	const list = page.getByTestId('script-list');
+	const before = await list.boundingBox();
+	await menu.tap();
+	await page.getByRole('option', { name }).tap();
+	const chosen = page.getByTestId('script-choice').filter({ visible: true });
+	await expect(chosen).toHaveText('Boozling');
+	await expect(menu).toContainText(name);
+	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText('by Lau');
+	// The list keeps its height in every collection, so nothing under it moves.
+	expect((await list.boundingBox())?.height).toBe(before?.height);
+	await page.getByTestId('script-list').getByText('Contempt').tap();
+	await expect(chosen).toHaveText('Contempt');
+	await expect(menu).toContainText(name);
+	// Play on the collection's page opens New game on that script, in its collection.
+	await page.goto(`/workshop/${id}`);
+	await contents.getByRole('button', { name: /Boozling/ }).tap();
+	await opened.getByRole('button', { name: 'Play', exact: true }).tap();
+	await expect(page).toHaveURL(/\/new$/);
+	await expect(chosen).toHaveText('Boozling');
+	await expect(menu).toContainText(name);
+	// Looking through a collection leaves the Library alone.
+	await page.goto('/library');
+	await expect(page.locator('[data-kind="bundle"]', { hasText: name })).toBeVisible();
+	await expect(page.locator('[data-kind="script"]', { hasText: 'Contempt' })).toHaveCount(0);
+});
+
 /** Accepts or declines an invitation on My items. */
 async function answerInvitation(page: Page, name: string, answer: 'Accept' | 'Decline') {
 	await page.goto('/workshop/mine');
@@ -1852,7 +2226,7 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	await expect(helper.page.getByTestId('workshop-table')).toContainText(name);
 	expect((await post(helper.page, '/api/workshop/publish', version)).body).toMatchObject({
 		ok: true,
-		version: 2
+		version: V(2)
 	});
 
 	// Its page names both, and who published each version; taking it down stays the owner's.
@@ -1862,6 +2236,8 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	await openTab(helper.page, 'Versions');
 	const latest = helper.page.getByTestId('workshop-versions').getByRole('listitem').first();
 	await expect(latest).toContainText(helper.username);
+	await openTab(helper.page, 'Admin');
+	await expect(helper.page.getByRole('button', { name: 'Collaborators' })).toBeVisible();
 	await expect(helper.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
 	expect((await post(helper.page, `/api/workshop/items/${id}/remove`)).status).toBe(404);
 	expect(
@@ -1883,6 +2259,7 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(share).toHaveCount(0);
+	await openTab(owner.page, 'Admin');
 	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
 	const people = owner.page.getByRole('dialog', { name: 'Collaborators' });
 	const old = people.getByRole('listitem').filter({ hasText: owner.username });
@@ -1896,9 +2273,10 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(people).toHaveCount(0);
-	await expect(owner.page.getByRole('button', { name: 'Collaborators' })).toHaveCount(0);
+	await expect(owner.page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(owner.page.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	expect((await get(helper.page, `/api/workshop/items/${id}`)).body).toMatchObject({
-		item: { author: helper.username, version: 2 },
+		item: { author: helper.username, version: V(2) },
 		role: 'owner',
 		people: []
 	});
@@ -1917,7 +2295,7 @@ test('a private item opens for the people added, and its beta only for testers',
 
 	const { page } = tester;
 	await page.goto(`/workshop/${id}`);
-	await expect(page.getByText('its author has not shared it with you')).toBeVisible();
+	await expect(page.getByText('its author hasn’t shared it with you')).toBeVisible();
 
 	await owner.page.goto(`/workshop/${id}`);
 	await expect(owner.page.getByTestId('workshop-access')).toHaveText('Only people I add');
@@ -1937,23 +2315,23 @@ test('a private item opens for the people added, and its beta only for testers',
 	// A beta version stays with the testers until it is released.
 	const beta = { ...rule, id, beta: true, notes: 'Trying a new count.' };
 	expect((await post(owner.page, '/api/workshop/publish', beta)).body).toMatchObject({
-		version: 2
+		version: V(2)
 	});
 	await page.reload();
 	const channel = page.getByRole('combobox', { name: 'Version' });
-	await expect(channel).toHaveText('Latest, version 1');
+	await expect(channel).toHaveText('Latest, version 1.0');
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	// Not a tester, and the item has no code: nothing here speaks of a beta.
 	await channel.tap();
-	await expect(page.getByRole('option')).toHaveText(['Latest, version 1']);
+	await expect(page.getByRole('option')).toHaveText(['Latest, version 1.0']);
 	await expect(page.getByRole('button', { name: 'Enter a beta code' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await pickOption(owner.page, role, 'Beta tester');
 	await page.reload();
 	await channel.tap();
-	await page.getByRole('option', { name: /^Beta, version 2/ }).tap();
-	await expect(page.getByTestId('workshop-version')).toHaveText('2');
-	await page.getByRole('button', { name: 'Update to version 2' }).tap();
+	await page.getByRole('option', { name: /^Beta, version 2.0/ }).tap();
+	await expect(page.getByTestId('workshop-version')).toHaveText('2.0');
+	await page.getByRole('button', { name: 'Update to version 2.0' }).tap();
 	await page
 		.getByRole('alertdialog', { name: `Update ${name}?` })
 		.getByRole('button', { name: 'Confirm' })
@@ -1964,13 +2342,13 @@ test('a private item opens for the people added, and its beta only for testers',
 	await openTab(owner.page, 'Versions');
 	await owner.page.getByRole('button', { name: 'Release to everyone' }).tap();
 	await owner.page
-		.getByRole('alertdialog', { name: 'Release version 2 to everyone?' })
+		.getByRole('alertdialog', { name: 'Release version 2.0 to everyone?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(owner.page.getByTestId('workshop-channel')).toHaveText('Latest, version 2');
+	await expect(owner.page.getByTestId('workshop-channel')).toHaveText('Latest, version 2.0');
 	// Released, it is everyone's, so its owner has no beta to choose either.
 	await owner.page.getByTestId('workshop-channel').tap();
-	await expect(owner.page.getByRole('option')).toHaveText(['Latest, version 2']);
+	await expect(owner.page.getByRole('option')).toHaveText(['Latest, version 2.0']);
 	await owner.page.keyboard.press('Escape');
 
 	await page.goto('/workshop/mine');
@@ -2016,7 +2394,7 @@ test('a beta code opens a private item and its beta, typed or by its link', asyn
 	await page.keyboard.type(code);
 	await get.tap();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
-	await expect(page.getByTestId('workshop-channel')).toHaveText('Beta, version 2');
+	await expect(page.getByTestId('workshop-channel')).toHaveText('Beta, version 2.0');
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
@@ -2037,7 +2415,7 @@ test('a beta code opens a private item and its beta, typed or by its link', asyn
 		.tap();
 	await expect(share.getByRole('button', { name: 'Stop code' })).toBeDisabled();
 	await linked.reload();
-	await expect(linked.getByText('its author has not shared it with you')).toBeVisible();
+	await expect(linked.getByText('its author hasn’t shared it with you')).toBeVisible();
 });
 
 /** Picks an option that has a line under its name, which `pickOption` can't match. */
@@ -2089,9 +2467,9 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await openTab(page, 'Versions');
 	const newest = page.getByTestId('workshop-versions').getByRole('listitem').first();
-	await expect(newest).toContainText('Version 2');
+	await expect(newest).toContainText('Version 2.0');
 	await expect(newest).toContainText('Beta');
-	expect((await get(page, `/api/workshop/items/${id}`)).body.item.version).toBe(1);
+	expect((await get(page, `/api/workshop/items/${id}`)).body.item.version).toBe(V(1));
 });
 
 // Team accounts (Trevor, 2026-12-19: "Publish keys plus team accounts"; mockups-9 A).
@@ -2136,6 +2514,7 @@ test('a team member publishes as the team, and manages what it published', async
 
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await expect(page.getByRole('link', { name: team.username })).toBeVisible();
+	await openTab(page, 'Admin');
 	await expect(page.getByRole('button', { name: `Take down ${title}` })).toBeVisible();
 	const id = page.url().split('/').pop()!;
 	expect((await get(team.page, '/api/workshop/mine')).body.published).toMatchObject([
@@ -2301,8 +2680,9 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	// Only who works on it changes it, from its page.
 	await reader.goto(itemUrl);
 	await expect(reader.getByTestId('workshop-ai')).toContainText('AI helped create it');
-	await expect(reader.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
+	await expect(reader.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	const change = async (on: Page, use: string) => {
+		await openTab(on, 'Admin');
 		await on.getByRole('button', { name: 'Change AI use' }).tap();
 		const dialog = on.getByRole('dialog', { name: 'AI use' });
 		await pickOption(on, dialog.getByRole('combobox', { name: 'AI use' }), use);
@@ -2334,7 +2714,8 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await adminContext.close();
 	await page.reload();
 	await expect(said).toContainText('AI helped create it: rules');
-	await expect(page.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
+	await openTab(page, 'Admin');
+	await expect(page.getByRole('button', { name: 'Change AI use' })).toBeDisabled();
 	await page.goto('/library');
 	await page
 		.getByRole('button', { name: new RegExp(`^${name}`) })

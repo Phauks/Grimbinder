@@ -102,6 +102,43 @@ test('each row shows its place: a view of the game, the ended game, or a page', 
 	await expect(frame.getByRole('heading', { name: 'History', level: 1 })).toBeVisible({
 		timeout: DEMO_LOAD
 	});
+
+	// Made-up posts, not the real forum's.
+	await pick(page, 'Forum', 'forum');
+	await expect(frame.getByText('Welcome to the forum')).toBeVisible({ timeout: DEMO_LOAD });
+});
+
+// Plan M187 (Trevor, 2026-12-24, "Replay only").
+test('a finished game goes back and forward by whole nights and days', async ({ page }) => {
+	await openGrimoire(page);
+	await pick(page, 'Replay', 'replay');
+	const steps = frameOf(page).getByTestId('history-strip');
+	await expect(steps).toBeVisible({ timeout: DEMO_LOAD });
+	const stage = steps.locator('.stage');
+	const back = steps.getByRole('button', { name: 'Previous night or day' });
+	const forward = steps.getByRole('button', { name: 'Next night or day' });
+	await expect(forward).toBeDisabled();
+	const last = (await stage.textContent())!;
+	expect(last).toMatch(/^(Night|Day) \d+$/);
+
+	// Every press is another night or day, down to Setup, with its last change on the board.
+	const seen = [last];
+	while (await back.isEnabled()) {
+		await back.tap();
+		await expect(stage).not.toHaveText(seen.at(-1)!);
+		seen.push((await stage.textContent())!);
+	}
+	expect(new Set(seen).size).toBe(seen.length);
+	expect(seen.slice(-4)).toEqual(['Night 2', 'Day 1', 'Night 1', 'Setup']);
+
+	// From partway through a night, Next goes to that night's end first.
+	await forward.tap();
+	await expect(stage).toHaveText('Night 1');
+	const end = (await steps.locator('.count').textContent())!;
+	await steps.getByRole('button', { name: 'Previous change' }).tap();
+	await expect(stage).toHaveText('Night 1');
+	await forward.tap();
+	await expect(steps.locator('.count')).toHaveText(end);
 });
 
 test('a part of the game opens at its view after a page', async ({ page }) => {
@@ -147,6 +184,11 @@ test.describe('on a computer', () => {
 		await page.getByRole('tab', { name: 'Online' }).tap();
 		await row(page, 'captions').tap();
 		await expect(frame.getByTestId('call-setup-open')).toBeVisible();
+		await expect(ring(page)).toBeVisible();
+
+		// The sample call has someone on a slow connection, so the signal bars are there to see.
+		await row(page, 'slow-connection').tap();
+		await expect(frame.getByTestId('signal-bars').first()).toBeVisible();
 		await expect(ring(page)).toBeVisible();
 	});
 });

@@ -1,5 +1,6 @@
 /**
- * `/api/helper`: asks the Helper (src/lib/core/helper/) for a signed-in Pro member. The Worker
+ * `/api/helper`: asks the Helper (src/lib/core/helper/) for a signed-in Pro member, and
+ * `/api/helper/translate` has it translate a Library item's words. The Worker
  * writes the instructions itself, checks that the account pays and counts the ask, so nothing a
  * browser sends can turn it into anything else. What people type is in the body, never the
  * address or a log.
@@ -7,16 +8,23 @@
 import {
 	HELPER_API,
 	helperMonth,
+	type HelperModel,
 	type HelperResponse,
 	type HelperStatus
 } from '../../src/lib/core/helper/helper.ts';
 import { askHelper, gameOfAsk, readAsk } from '../../src/lib/core/helper/ask-helper.ts';
+import {
+	HELPER_TRANSLATE_API,
+	readTranslateAsk,
+	translateTexts,
+	type TranslateResponse
+} from '../../src/lib/core/helper/translate.ts';
 import { HELPER_ASKS, PLANS_OPEN } from '../../src/lib/core/payments/plans.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { noStore } from '../http.ts';
-import { paysNow, type PaymentEnv } from '../payments/providers.ts';
+import { hasPlan, type PaymentEnv } from '../payments/providers.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
 import { helperModel, type HelperModelEnv } from './adapters/index.ts';
 
@@ -29,11 +37,54 @@ export type HelperEnv = AccountEnv &
 /** A whole talk and the draft it changes. */
 const MAX_ASK = 60_000;
 
+type Answers = Pick<HelperResponse, 'answer'> & Pick<TranslateResponse, 'words'>;
+
 const refuse = (error: string, status: number) =>
 	Response.json({ error }, { status, headers: noStore });
-const answer = (body: HelperStatus | HelperResponse) => Response.json(body, { headers: noStore });
+const answer = (body: HelperStatus & Partial<Answers>) => Response.json(body, { headers: noStore });
 
 const NOT_ANSWERING = "The Helper isn't answering. Try again in a minute.";
+/** The most text a translation asks for (`TRANSLATE_LIMITS`) came back in about 7,000. */
+const TRANSLATION_TOKENS = 14_000;
+
+interface Job {
+	model: HelperModel | undefined;
+	/** What the answer adds to the account's status; undefined when the model gave nothing usable. */
+	run: (model: HelperModel) => Promise<Partial<Answers> | undefined>;
+	/** What to say then. */
+	failed: string;
+}
+
+/** What a request asks for; undefined when it isn't an ask. */
+function jobOf(env: HelperEnv, path: string, body: unknown): Job | undefined {
+	if (path === HELPER_TRANSLATE_API) {
+		const ask = readTranslateAsk(body);
+		return (
+			ask && {
+				model: helperModel(env, 'translate', TRANSLATION_TOKENS),
+				run: async (model) => {
+					const words = await translateTexts(model, ask);
+					return words && { words };
+				},
+				failed: "The Helper couldn't translate that. Try again in a minute."
+			}
+		);
+	}
+	const ask = readAsk(body);
+	const game = ask && gameOfAsk(ask);
+	if (!ask || !game) return undefined;
+	return {
+		model: helperModel(
+			env,
+			ask.kind === 'game' ? 'game' : typeof ask.game === 'object' ? 'own-game' : game.id
+		),
+		run: async (model) => {
+			const said = await askHelper(model, ask, game);
+			return said && { answer: said };
+		},
+		failed: "The Helper couldn't make a draft of that. Try saying it another way."
+	};
+}
 
 /** Undefined for any other path. */
 export async function handleHelper(
@@ -41,7 +92,7 @@ export async function handleHelper(
 	env: HelperEnv,
 	url: URL
 ): Promise<Response | undefined> {
-	if (url.pathname !== HELPER_API) return undefined;
+	if (url.pathname !== HELPER_API && url.pathname !== HELPER_TRANSLATE_API) return undefined;
 	const auth = isKeyRequest(request) ? undefined : await getUser(request, env);
 	if (!auth) return refuse('Sign in first.', 401);
 	const admin = await isAdmin(env, url, auth);
@@ -50,29 +101,25 @@ export async function handleHelper(
 
 	const account = userStub(env, auth.userId);
 	const month = helperMonth(Date.now());
-	const pro = admin || (await paysNow(env, url, account));
+	const pro = admin || (await hasPlan(env, url, account));
 	const left = async () => Math.max(0, HELPER_ASKS - (await account.helperAsked(month)));
 
 	if (request.method === 'GET') return answer({ allowed: pro, left: await left() });
 	if (request.method !== 'POST') return refuse('Method not allowed', 405);
 	if (!sameOriginJson(request, url)) return refuse('This request must come from the app.', 403);
 	if (!pro) return refuse('The Helper is part of Pro.', 403);
-	const ask = readAsk(await readBody(request, MAX_ASK));
-	const game = ask && gameOfAsk(ask);
-	if (!ask || !game) return refuse("The Helper couldn't read that.", 400);
+	const job = jobOf(env, url.pathname, await readBody(request, MAX_ASK));
+	if (!job) return refuse("The Helper couldn't read that.", 400);
 	if (env.HELPER_STARTS && !(await allowed(env, env.HELPER_STARTS, auth.userId)))
 		return refuse('Too many requests at once. Wait a minute, then try again.', 429);
 
-	const model = helperModel(
-		env,
-		ask.kind === 'game' ? 'game' : typeof ask.game === 'object' ? 'own-game' : game.id
-	);
+	const { model } = job;
 	if (!model) return refuse(NOT_ANSWERING, 503);
 	if (!(await account.takeHelperAsk(month, HELPER_ASKS)))
 		return refuse('You’ve used all your Helper requests this month.', 429);
 	try {
-		const said = await askHelper(model, ask, game);
-		if (said) return answer({ allowed: true, left: await left(), answer: said });
+		const said = await job.run(model);
+		if (said) return answer({ allowed: true, left: await left(), ...said });
 	} catch (error) {
 		// Never what was asked: only what the model's host says went wrong.
 		console.error('helper:', error instanceof Error ? error.message : 'failed');
@@ -80,5 +127,5 @@ export async function handleHelper(
 		return refuse(NOT_ANSWERING, 502);
 	}
 	await account.returnHelperAsk(month);
-	return refuse("The Helper couldn't make a draft of that. Try saying it another way.", 422);
+	return refuse(job.failed, 422);
 }

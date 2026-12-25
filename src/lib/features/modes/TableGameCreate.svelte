@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
+	import CreateGame from './CreateGame.svelte';
 	import type { TableGame } from './table-games.ts';
 
 	/**
@@ -31,9 +30,4 @@
 	}
 </script>
 
-<Button
-	variant="accent"
-	icon="grimoire"
-	onclick={() => void create()}
-	data-testid="table-game-create">{t('modes.start')}</Button
->
+<CreateGame onclick={() => void create()} />

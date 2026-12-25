@@ -58,6 +58,10 @@ export function movedGame(id: string): MovedGame | undefined {
 export const movedTo = (id: string): MovedGame | undefined =>
 	Object.values(MOVED_GAMES).find((game) => game.id === id);
 
+/** A game that moved, by its Workshop item. */
+export const movedItem = (item: string): MovedGame | undefined =>
+	Object.values(MOVED_GAMES).find((game) => game.item === item);
+
 /** A game's id today: its Workshop file's for one that moved, else the id itself. */
 export const currentGameId = (id: string): string => movedGame(id)?.id ?? id;
 

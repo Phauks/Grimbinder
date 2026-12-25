@@ -1,6 +1,6 @@
 /**
  * What the Game designer's pieces share for every kind of game the app runs itself
- * (src/lib/features/mode-builder/table): how a game is played, and its teams, roles and dealing.
+ * (src/lib/features/game-designer/table): how a game is played, and its teams, roles and dealing.
  */
 export const tableDesigner = {
 	'table-designer.played': 'How it’s played',

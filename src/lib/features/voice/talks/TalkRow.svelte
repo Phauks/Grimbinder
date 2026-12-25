@@ -4,30 +4,34 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { gameCallOf } from '../game-call.svelte.ts';
+	import TalkAskButton from './TalkAskButton.svelte';
 	import { talkNames } from './talk-names.ts';
 	import { talkOfOther } from './talk-now.ts';
 
 	/**
-	 * Private talk with the player in this seat, in the seat's sheet: ask them to talk, or, where
+	 * Private talk with the player in this seat, in the seat's sheet, or with the Storyteller, who
+	 * has none (`who`): ask them to talk, or, where
 	 * the game lets the table see who is talking, say with whom they are and ask to join. A
 	 * spectator watches their talk instead, a hidden one too. Nothing on your own seat, nor while the game has no private talks.
 	 */
 	interface Props {
-		seatId: string | undefined;
+		seatId?: string;
+		/** Whom it is, by speaker id, when they have no seat. */
+		who?: string;
 		/** Asked: the sheet closes, and the wait shows over the board (TalkAskCard). */
 		onsent: () => void;
 	}
-	let { seatId, onsent }: Props = $props();
+	let { seatId, who: named, onsent }: Props = $props();
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const who = $derived(
-		call && Object.keys(call.seats).find((id) => call.seats[id] === seatId && id !== call.you)
+		named ??
+			(call && Object.keys(call.seats).find((id) => call.seats[id] === seatId && id !== call.you))
 	);
-	const own = $derived(!!call?.you && call.seats[call.you] === seatId);
+	const own = $derived(!named && !!call?.you && call.seats[call.you] === seatId);
 	const talks = $derived(call?.view?.talks);
 	const other = $derived(talkOfOther(call?.view, who));
 	const here = $derived(!!who && !!talks?.mine?.since && talks.mine.people.includes(who));
-	const invited = $derived(!!who && !!talks?.mine?.invited.includes(who));
 	function send(action: TalkAction) {
 		call?.control({ type: 'voice-talk', ...action });
 		onsent();
@@ -62,15 +66,7 @@
 					>
 				{/if}
 			{:else if talks.mayWatch}<NoneState inline />
-			{:else}
-				<!-- Off with nobody in the room for this seat. -->
-				<Button
-					icon="messages"
-					disabled={!who || invited}
-					onclick={() => who && send({ do: 'invite', members: [who] })}
-					>{t(invited ? 'voice.talk.invited' : 'voice.talk.title')}</Button
-				>
-			{/if}
+			{:else}<TalkAskButton {call} {who} {onsent} />{/if}
 		</span>
 	</div>
 {/if}

@@ -15,9 +15,7 @@
 		type GameData,
 		type LoadedScript
 	} from '#lib/core/data/index.ts';
-	import PrintScriptButton, {
-		type SourcePrint
-	} from '#lib/features/player/PrintScriptButton.svelte';
+	import PrintScriptButton from '#lib/features/player/PrintScriptButton.svelte';
 	import ScriptCopy from '#lib/features/player/ScriptCopy.svelte';
 	import { STANDARD } from '#lib/core/modes/index.ts';
 	import { scriptSpecialRules } from '#lib/core/modes/script-files.ts';
@@ -28,9 +26,9 @@
 	import ScriptSourceButton from './ScriptSourceButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { rowSourceLabel } from './picker-columns.ts';
-	import { compareVersions, scriptPageUrl } from './botcscripts-api.ts';
+	import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
 	import { fetchRemote, isRemote, remotePreviews } from './remote-previews.svelte.ts';
-	import { botcVersions } from './botc-versions.svelte.ts';
+	import { siteScript, siteTarget, siteVersions } from './site-versions.svelte.ts';
 	import { playScript, recentScripts } from './current-script.svelte.ts';
 	import {
 		describeSource,
@@ -88,25 +86,26 @@
 		show = 'all'
 	}: Props = $props();
 
-	// ---- Versions: BotC Scripts publishes them (and the World Cups load from it) ----
+	// ---- Versions: a connector's site may keep them ----
 
-	/** The script's number and version on BotC Scripts, when it came from there. */
-	const baseBotc = $derived.by(() => {
-		// A connector's script has a number and version of its own site's.
-		if (!listing || listing.row.source === 'connector') return undefined;
-		if (listing.row.number !== undefined && listing.row.version !== undefined) {
-			return { scriptId: listing.row.number, version: listing.row.version };
+	/** The script on its own site, with its version, when it came from one that has versions. */
+	const base = $derived.by(() => {
+		const row = listing?.row;
+		if (!listing || !row) return undefined;
+		if (listing.target.kind === 'json') return siteScript(listing.target.source);
+		// Known once the script has loaded.
+		if (listing.target.kind === 'connector' || listing.target.kind === 'linked') {
+			return siteScript(remotePreviews.get(listing.target)?.source);
 		}
-		const source = findSaved(recentScripts.list, listing)?.source;
-		return source?.kind === 'botcscripts'
-			? { scriptId: source.scriptId, version: source.version }
-			: undefined;
+		return siteScript(findSaved(recentScripts.list, listing)?.source);
 	});
+	const baseKey = $derived(base && JSON.stringify(base.ref));
 	$effect(() => {
-		const id = baseBotc?.scriptId;
-		if (id !== undefined && show !== 'nothing') untrack(() => void botcVersions.load(id));
+		if (baseKey !== undefined && show !== 'nothing') {
+			untrack(() => base && void siteVersions.load(base.ref));
+		}
 	});
-	const versionList = $derived(baseBotc ? botcVersions.get(baseBotc.scriptId) : undefined);
+	const versionList = $derived(base && siteVersions.get(base.ref));
 	/** Another version chosen in the details, for the row it was chosen on. */
 	let picked = $state<{ key: string; version: string } | undefined>();
 	const pickedVersion = $derived(
@@ -114,25 +113,23 @@
 	);
 	/** The chosen version as a row of its own: previewed, saved and shared as that version. */
 	const versionListing = $derived.by((): ScriptListing | undefined => {
-		const base = listing;
-		const botcInfo = baseBotc;
-		if (!base || !botcInfo || !pickedVersion || pickedVersion === botcInfo.version) {
-			return undefined;
-		}
-		const { scriptId } = botcInfo;
+		if (!listing || !base || !pickedVersion || pickedVersion === base.version) return undefined;
+		const { ref } = base;
+		const target = siteTarget(ref, pickedVersion);
+		const source = remotePreviews.get(target)?.source;
 		return {
 			row: {
-				...base.row,
-				key: `botc-version:${scriptId}:${pickedVersion}`,
-				source: 'botc',
-				number: scriptId,
+				...listing.row,
+				key: `site-version:${baseKey}:${pickedVersion}`,
+				number: ref.number,
 				version: pickedVersion,
-				page: scriptPageUrl(scriptId, pickedVersion)
+				// Its site says where the version's page is once it is fetched.
+				page: source && sourcePage(source)
 			},
-			target: { kind: 'botcscripts', ref: { kind: 'script', scriptId, version: pickedVersion } }
+			target
 		};
 	});
-	const shownVersion = $derived(pickedVersion ?? baseBotc?.version ?? listing?.row.version);
+	const shownVersion = $derived(pickedVersion ?? base?.version ?? listing?.row.version);
 	const latestVersion = $derived(versionList?.latest);
 	/** A newer version than the one shown (e.g. a saved 1.2.0 when 1.3.0 is out). */
 	const newer = $derived(
@@ -163,7 +160,7 @@
 
 	/**
 	 * The shown script as players see it (Trevor, 2026-10-16): names and abilities by type,
-	 * with jinxes. A BotC Scripts row has it once its fetch arrives. Until then the space
+	 * with jinxes. A row that names its script has it once its fetch arrives. Until then the space
 	 * stays empty (Trevor, 2026-10-17: only the abilities, never a line of characters that
 	 * then changes); only a script that can't be loaded lists its characters as badges.
 	 */
@@ -179,10 +176,9 @@
 				return reloadSavedScript(target.saved, data);
 			case 'json':
 				return loadScript(target.json, data).script;
-			case 'botcscripts':
-			case 'homebrew':
-			case 'bloodstar':
-			case 'workshop': {
+			case 'connector':
+			case 'workshop':
+			case 'linked': {
 				const fetched = remotePreviews.get(target);
 				return fetched && loadScriptText(fetched.text, data).script;
 			}
@@ -209,21 +205,12 @@
 				return target.saved.source;
 			case 'json':
 				return target.source;
-			case 'botcscripts':
-			case 'homebrew':
-			case 'bloodstar':
+			case 'connector':
 			case 'workshop':
+			case 'linked':
 				return remotePreviews.get(target)?.source;
 		}
 		return undefined;
-	});
-
-	/** The PDF the shown script's source publishes, for Print (Trevor, 2026-10-19): linked only. */
-	const sourcePrints = $derived.by((): SourcePrint[] => {
-		const listing = shownListing;
-		const target = listing?.target;
-		const pdf = listing?.pdf ?? (isRemote(target) ? remotePreviews.get(target)?.pdf : undefined);
-		return pdf ? [{ label: t('scripts.print.sourcePdf'), url: pdf }] : [];
 	});
 
 	/** Whether the shown script has loaded, so Play, Print and Share work. */
@@ -235,17 +222,24 @@
 		await goto(resolve('/new'));
 	}
 
+	/** The shown row's source when a connector lists it, with its version. */
+	const connectorSource = $derived.by(() => {
+		const target = shownListing?.target;
+		const source =
+			target?.kind === 'json'
+				? target.source
+				: target?.kind === 'connector'
+					? remotePreviews.get(target)?.source
+					: undefined;
+		return source?.kind === 'connector' ? source : undefined;
+	});
 	/** Where the shown script came from, and its own page there (Trevor, 2026-10-16). */
 	const origin = $derived.by(() => {
 		const row = shownListing?.row;
-		const rowSource: ScriptSource | undefined =
-			row?.source === 'botc' && row.number !== undefined
-				? { kind: 'botcscripts', scriptId: row.number, version: row.version ?? '' }
-				: undefined;
 		// A Search row keeps its own Source, saved or not (Trevor, 2026-10-19: the Save toggle
 		// already shows it is saved); a Library row shows where its script came from.
 		const fromLibrary = !row || row.source === 'recent' || row.source === 'profile';
-		const source = fromLibrary ? (shownSaved?.source ?? rowSource) : rowSource;
+		const source = fromLibrary ? (shownSaved?.source ?? connectorSource) : connectorSource;
 		const page = (source && sourcePage(source)) ?? row?.page;
 		const label = source
 			? describeSource(source)
@@ -318,7 +312,7 @@
 					label:
 						v === latestVersion
 							? t('scripts.details.latestVersion', { version: v })
-							: v === baseBotc?.version && shownSaved
+							: v === base?.version && shownSaved
 								? t('scripts.details.savedVersion', { version: v })
 								: v
 				}))}
@@ -399,7 +393,6 @@
 		bind:this={printer}
 		script={preview}
 		version={shownVersion}
-		{sourcePrints}
 		share={printShare}
 		{button}
 	/>

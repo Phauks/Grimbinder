@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { newestFor, type WorkshopPage } from '#lib/core/workshop/workshop.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -24,14 +25,14 @@
 		{
 			value: 'latest',
 			label: page
-				? t('workshop.channel.latest', { version: page.item.version })
+				? t('workshop.channel.latest', { version: versionLabel(page.item.version) })
 				: t('workshop.latest')
 		},
 		...(hasBeta
 			? [
 					{
 						value: 'beta' as const,
-						label: t('workshop.channel.beta', { version: newestBeta ?? 0 }),
+						label: t('workshop.channel.beta', { version: versionLabel(newestBeta ?? 0) }),
 						description: t('workshop.channel.betaNote')
 					}
 				]

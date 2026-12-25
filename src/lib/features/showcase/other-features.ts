@@ -100,6 +100,22 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				// On the Publish dialog and an item's page (Trevor, 2026-12-24, mockups-15 B).
+				id: 'item-pictures',
+				icon: 'scanPictures',
+				title: 'showcase.itemPictures',
+				line: 'showcase.itemPicturesLine',
+				target: { page: '/scripts' }
+			},
+			{
+				// On the Publish dialog and the Versions tab (Trevor, 2026-12-24, mockups-15).
+				id: 'version-numbers',
+				icon: 'refresh',
+				title: 'showcase.versionNumbers',
+				line: 'showcase.versionNumbersLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
 				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
 				id: 'ai-use',
 				icon: 'info',
@@ -196,11 +212,11 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="character-icon"]'
 			},
 			{
-				id: 'build-mode',
+				id: 'build-game',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
 				line: 'showcase.buildModeLine',
-				target: { page: '/build-mode' }
+				target: { page: '/build-game' }
 			},
 			{
 				// What a game holds, in the Game designer (M136).
@@ -208,8 +224,8 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'players',
 				title: 'showcase.gameContents',
 				line: 'showcase.gameContentsLine',
-				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="setup.pool"]'
+				target: { page: '/build-game' },
+				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
 				// How many of each character type are dealt, a rule for each, in the Game designer.
@@ -217,8 +233,8 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'deal',
 				title: 'showcase.dealDesigner',
 				line: 'showcase.dealDesignerLine',
-				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="game.setup"]'
+				target: { page: '/build-game' },
+				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
 				// Lives, money and other numbers a game keeps for each player (M177).
@@ -226,8 +242,8 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'favourite',
 				title: 'showcase.playerStats',
 				line: 'showcase.playerStatsLine',
-				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="game.playerStats"]'
+				target: { page: '/build-game' },
+				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
 				// A game of elections, changed on its own board in the Game designer.
@@ -235,7 +251,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'nominator',
 				title: 'showcase.electionDesigner',
 				line: 'showcase.electionDesignerLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -244,8 +260,8 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'night',
 				title: 'showcase.nightDesigner',
 				line: 'showcase.nightDesignerLine',
-				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="game.night"]'
+				target: { page: '/build-game' },
+				spot: '[data-testid="designer-nav"] [data-section="step.night"]'
 			},
 			{
 				// How the app reads a game's night aloud, paced by its designer.
@@ -253,8 +269,8 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'sound',
 				title: 'showcase.narratorPauses',
 				line: 'showcase.narratorPausesLine',
-				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="game.narrator"]'
+				target: { page: '/build-game' },
+				spot: '[data-testid="designer-nav"] [data-section="step.night"]'
 			},
 			{
 				// A secret word game, made from the cards its players are dealt in the Game designer.
@@ -262,7 +278,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'glossary',
 				title: 'showcase.wordDesigner',
 				line: 'showcase.wordDesignerLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -272,7 +288,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'timer',
 				title: 'showcase.roundDesigner',
 				line: 'showcase.roundDesignerLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -281,7 +297,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'check',
 				title: 'showcase.gameTests',
 				line: 'showcase.gameTestsLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="tests"]'
 			},
 			{
@@ -373,6 +389,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
+				// Each listener's own choice, in Settings > Sound (Trevor, 2026-12-24).
+				id: 'skip-sounds',
+				icon: 'sound',
+				title: 'showcase.skipSounds',
+				line: 'showcase.skipSoundsLine',
+				target: { demo: 'day', view: 'sounds' }
+			},
+			{
 				// Saved from your own colours in Settings, or from the Workshop (Trevor, 2026-12-22).
 				id: 'shared-themes',
 				icon: 'appearance',
@@ -400,14 +424,21 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
-				// Sets from the Workshop, kept in the Library; earned ones show in the Profile
-				// (Trevor, 2026-12-18).
+				// How that laurel moves: the app's own motions and Workshop ones (Trevor, 2026-12-24).
+				id: 'laurel-motions',
+				icon: 'motion',
+				title: 'showcase.motions',
+				line: 'showcase.motionsLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
+				// Their own page (Trevor, 2026-12-24); sets come from the Workshop (2026-12-18).
 				id: 'achievements',
 				icon: 'achievement',
 				title: 'showcase.achievements',
 				line: 'showcase.achievementsLine',
-				target: { page: '/scripts' },
-				spot: '[data-testid="search-kind"]'
+				target: { page: '/achievements' }
 			}
 		]
 	},
@@ -439,6 +470,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.friends',
 				line: 'showcase.friendsLine',
 				target: { page: '/friends' }
+			},
+			{
+				// One list for everyone (Trevor, 2026-12-23).
+				id: 'forum',
+				icon: 'forum',
+				title: 'showcase.forum',
+				line: 'showcase.forumLine',
+				target: { page: '/forum' }
 			},
 			{
 				// Chats with friends and groups, outside a game (Trevor, 2026-12-22).

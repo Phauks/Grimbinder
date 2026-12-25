@@ -16,11 +16,15 @@ import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import type { CharacterDraft } from '#lib/features/character-builder/draft.ts';
-import type { ModeDraft } from '#lib/features/mode-builder/draft.svelte.ts';
+import type { ModeDraft } from '#lib/features/game-designer/draft.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** Shown to everyone once Pro is sold; to admins until then, as the Plans page is. */
 export const helperOn = (): boolean => PLANS_OPEN || account.admin;
+
+/** What this account may do with it; signed out, nothing. */
+export const helperStatus = async (): Promise<HelperStatus> =>
+	account.user ? await call<HelperStatus>(HELPER_API) : { allowed: false, left: 0 };
 
 type Draft = Record<string, unknown>;
 type Said = { by: 'person'; text: string } | ({ by: 'helper'; text: string } & HelperAnswer);
@@ -64,12 +68,8 @@ export class HelperTalk<Form> {
 			this.#status = undefined;
 			this.clear();
 		}
-		if (!owner) {
-			this.#status = { allowed: false, left: 0 };
-			return;
-		}
 		try {
-			this.#status = await call<HelperStatus>(HELPER_API);
+			this.#status = await helperStatus();
 			this.#problem = '';
 		} catch (error) {
 			this.#problem = problemOf(error);
@@ -140,7 +140,7 @@ export class HelperTalk<Form> {
 	}
 }
 
-const problemOf = (error: unknown): string =>
+export const problemOf = (error: unknown): string =>
 	error instanceof AccountApiError ? error.message : t('account.api.unreachable');
 
 export const characterTalk = new HelperTalk<CharacterDraft>('character');

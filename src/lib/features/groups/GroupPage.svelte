@@ -3,10 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
 	import { roomJoinPath } from '#lib/features/room/join-link.ts';
+	import { givenWords } from '#lib/features/admin/act-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -14,6 +16,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -52,7 +55,10 @@
 	let busy = $state(false);
 	/** Leaving, deleting, or making a member the owner, waiting for its confirmation. */
 	let choice = $state.raw<
-		{ kind: 'leave' } | { kind: 'delete' } | { kind: 'owner'; person: FriendAccount }
+		| { kind: 'leave' }
+		| { kind: 'delete' }
+		| { kind: 'handBack' }
+		| { kind: 'owner'; person: FriendAccount }
 	>({ kind: 'leave' });
 	let confirmOpen = $state(false);
 	let editingRules = $state(false);
@@ -111,6 +117,8 @@
 
 	const nameOf = (other: FriendAccount) => other.username ?? t('friends.noUsername');
 	const ownerId = $derived(people?.members[0]?.id);
+	const licenses = $derived(people?.licenses);
+	const licensesLeft = $derived((licenses?.count ?? 0) > (licenses?.holders.length ?? 0));
 
 	function ask(next: typeof choice): void {
 		choice = next;
@@ -123,6 +131,12 @@
 			return {
 				title: t('groups.confirmOwner.title', { name: nameOf(choice.person) }),
 				text: t('groups.confirmOwner.text')
+			};
+		}
+		if (choice.kind === 'handBack') {
+			return {
+				title: t('groups.confirmHandBack.title', { name }),
+				text: t('groups.confirmHandBack.text')
 			};
 		}
 		if (choice.kind === 'delete') {
@@ -144,6 +158,12 @@
 	});
 
 	async function confirmed(code: string): Promise<void> {
+		if (choice.kind === 'handBack') {
+			await groups.handBack(code);
+			confirmOpen = false;
+			// The account's plan follows.
+			return account.refresh();
+		}
 		if (choice.kind === 'owner') await groups.handOver(code, choice.person.id);
 		else await (choice.kind === 'delete' ? groups.delete(code) : groups.leave(code));
 		confirmOpen = false;
@@ -181,6 +201,20 @@
 {/snippet}
 
 {#snippet memberActions(person: FriendAccount)}
+	{#if code && licenses}
+		{@const from = code}
+		{@const holds = licenses.holders.includes(person.id)}
+		<span class="pro">
+			<span aria-hidden="true">{t('groups.pro')}</span>
+			<Toggle
+				label={t('groups.proFor', { name: nameOf(person) })}
+				hideLabel
+				checked={holds}
+				disabled={busy || (!holds && !licensesLeft)}
+				onChange={(on) => answer(() => groups.license(from, person.id, on))}
+			/>
+		</span>
+	{/if}
 	{#if code && person.id !== ownerId}
 		{@const from = code}
 		<Menu
@@ -286,6 +320,24 @@
 						text={t('none.rules')}
 					/>{/if}
 			</PageSection>
+			<!-- The owner has a switch beside their own name instead. -->
+			{#if group.pro && !owner}
+				<PageSection title={t('groups.pro')}>
+					<div class="mine" data-testid="group-pro">
+						<p class="from">
+							{t('groups.proMine', { howLong: givenWords(group.pro) })}
+							{t('groups.proHow')}
+							{t('groups.proSeen')}
+						</p>
+						<Button
+							variant="quiet"
+							icon="undo"
+							disabled={busy}
+							onclick={() => ask({ kind: 'handBack' })}>{t('groups.handBack')}</Button
+						>
+					</div>
+				</PageSection>
+			{/if}
 			{#if owner}
 				<PageSection title={t('groups.requestsTitle')}>
 					{#if people}
@@ -303,6 +355,16 @@
 					{/if}
 				</PageSection>
 				<PageSection title={t('groups.membersTitle')}>
+					{#if licenses}
+						<p class="from" data-testid="group-licenses">
+							{t('groups.proLicenses', {
+								held: licenses.holders.length,
+								count: licenses.count,
+								howLong: givenWords(licenses)
+							})}
+							{t('groups.proHow')}
+						</p>
+					{/if}
 					{#if people}
 						<FriendRows
 							items={people.members}
@@ -318,7 +380,9 @@
 					{/if}
 				</PageSection>
 			{/if}
-		{:else if groups.data || account.status !== 'signed-in'}
+		{:else if account.status !== 'signed-in'}
+			<SignInNeeded reason={t('groups.signedOut')} />
+		{:else if groups.data}
 			<NoneState text={t('groups.notIn')} testid="group-not-in" />
 			<Button icon="groups" href={resolve('/groups')}>{t('groups.backToList')}</Button>
 		{/if}
@@ -364,6 +428,17 @@
 <style>
 	.title {
 		display: block;
+	}
+	.pro {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		color: var(--on-surface-muted);
+	}
+	.mine {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-2);
 	}
 	.from {
 		display: block;

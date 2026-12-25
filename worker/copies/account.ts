@@ -1,6 +1,6 @@
 /**
  * One account in a nightly copy (copies.ts): its email, username, icon,
- * suspension and documents. Never its
+ * suspension, the Pro it was given and documents. Never its
  * password, sessions or API keys, so a copy opens nothing and an account put back is signed in
  * to by emailed code. The account's own object writes and reads its files, a few documents at a
  * time, because thousands of saved games would not fit in its memory at once.
@@ -10,7 +10,10 @@ import { moderate } from '../account/objects/moderation.ts';
 import { readFile, writeFile } from './files.ts';
 
 interface AccountCopy {
-	user: Pick<AccountUser, 'id' | 'email' | 'username' | 'icon' | 'createdAt' | 'suspended'>;
+	user: Pick<
+		AccountUser,
+		'id' | 'email' | 'username' | 'icon' | 'createdAt' | 'suspended' | 'given'
+	>;
 	privacy?: { version: string; acceptedAt: number };
 	/** The account's change counter (`sync_counter`). */
 	counter: number;
@@ -59,7 +62,7 @@ export async function saveAccount(
 	user: AccountUser,
 	privacy: AccountCopy['privacy']
 ): Promise<AccountSummary> {
-	const { id, email, username, icon, createdAt, suspended } = user;
+	const { id, email, username, icon, createdAt, suspended, given } = user;
 	let docs = 0;
 	let parts = 0;
 	for (let part = docsAfter(sql); part.length; part = docsAfter(sql, part.at(-1))) {
@@ -69,7 +72,16 @@ export async function saveAccount(
 	}
 	// After the documents, so its counter is past every one of them.
 	await writeFile(copies, accountFile(folder), {
-		user: { id, email, username, icon, createdAt, ...(suspended && { suspended }) },
+		user: {
+			id,
+			email,
+			username,
+			icon,
+			createdAt,
+			...(suspended && { suspended }),
+			// A group's license is the group's, and no copy holds groups.
+			...(given && !given.group && given.from === undefined && { given })
+		},
 		...(privacy ? { privacy } : {}),
 		counter: counterOf(sql),
 		parts
@@ -113,6 +125,7 @@ export function putBackProfile(sql: SqlStorage, { user, privacy }: AccountCopy):
 	);
 	if (user.icon) sql.exec('INSERT INTO icon (id, character_id) VALUES (1, ?)', user.icon);
 	if (user.suspended) moderate(sql, { suspend: user.suspended });
+	if (user.given) moderate(sql, { give: user.given });
 	if (privacy) {
 		sql.exec(
 			'INSERT INTO privacy (id, version, accepted_at) VALUES (1, ?, ?)',

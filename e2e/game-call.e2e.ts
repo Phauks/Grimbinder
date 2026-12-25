@@ -55,12 +55,13 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	// your microphone and camera in the bar, off here as there is no call service.
 	const centre = phone.getByTestId('board-centre-call');
 	await expect(centre).toBeVisible();
-	await expect(centre.getByTestId('call-own-face')).toBeVisible();
+	const ownFace = centre.getByTestId('call-own-face');
+	await expect(ownFace).toBeVisible();
 	await expect(phone.getByTestId('call-mic')).toBeDisabled();
 	await expect(phone.getByTestId('call-camera')).toBeDisabled();
 	await expect(centre.getByRole('button', { name: /microphone|camera/i })).toHaveCount(0);
 	// Joining is said on your face while it lasts, and not once the call says it can't start.
-	await expect(centre.getByTestId('call-waiting')).toBeEmpty();
+	await expect(ownFace.getByTestId('call-waiting')).toBeEmpty();
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
@@ -91,7 +92,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(own.getByRole('checkbox', { name: 'Record my camera' })).toBeDisabled();
 	// The Recordings page opens from here once this device has a recording to play.
 	await expect(own.getByRole('button', { name: 'Your recordings' })).toBeDisabled();
-	await expect(phone.getByTestId('recording-mark')).toHaveCount(0);
+	await expect(phone.getByTestId('live-mark')).toHaveCount(0);
 	await own.getByRole('button', { name: 'Microphone and camera, needs attention' }).tap();
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
@@ -119,7 +120,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 		own.getByRole('radio', { name: 'Big, token small', includeHidden: true })
 	).toBeEnabled();
 	await openTab(phone, 'Grim');
-	await expect(centre.getByTestId('call-face')).toHaveAttribute('data-shape', 'square');
+	await expect(ownFace.getByTestId('call-face')).toHaveAttribute('data-shape', 'square');
 
 	// Beside the board: the faces move to a column, which says why there is no call here, and
 	// the seats' size is off, as only the seats have a token to make room on.

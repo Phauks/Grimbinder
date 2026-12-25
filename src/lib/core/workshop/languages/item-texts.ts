@@ -89,6 +89,7 @@ const PATHS: Readonly<Record<SharedKind, readonly string[]>> = {
 	'sound-pack': ['sounds[].name'],
 	achievements: ['achievements[].name', 'achievements[].about'],
 	laurel: [],
+	'laurel-motion': [],
 	'info-tokens': CARDS.map((path) => `cards[].${path}`),
 	theme: [],
 	'nomination-clock': [],
@@ -98,8 +99,14 @@ const PATHS: Readonly<Record<SharedKind, readonly string[]>> = {
 /** A part's name, from whichever of these its entry has. */
 const NAMES = ['name', 'one', 'term', 'text'] as const;
 
+/** One text of a file, with the way to it: its keys, a list's entries by their number. */
+export interface FileText extends ItemText {
+	path: (string | number)[];
+}
+
 interface Found {
 	keys: string[];
+	path: (string | number)[];
 	/** How many of `keys` name the part the text is in. */
 	part: number;
 	partName?: string;
@@ -124,7 +131,12 @@ function find(at: Found, path: readonly string[]): Found[] {
 		if (!Array.isArray(value)) return [];
 		return value.flatMap((entry: unknown, index) => {
 			const own = isObject(entry) && typeof entry.id === 'string' ? entry.id : String(index);
-			const next: Found = { ...at, keys: [...at.keys, own], value: entry };
+			const next: Found = {
+				...at,
+				keys: [...at.keys, own],
+				path: [...at.path, index],
+				value: entry
+			};
 			// An entry with fields of its own is a part; one of a list of texts is a number of it.
 			if (isObject(entry)) {
 				next.part = next.keys.length;
@@ -137,7 +149,9 @@ function find(at: Found, path: readonly string[]): Found[] {
 	}
 	if (!isObject(value)) return [];
 	const keys = step === '*' ? Object.keys(value) : Object.hasOwn(value, step) ? [step] : [];
-	return keys.flatMap((key) => find({ ...at, keys: [...at.keys, key], value: value[key] }, rest));
+	return keys.flatMap((key) =>
+		find({ ...at, keys: [...at.keys, key], path: [...at.path, key], value: value[key] }, rest)
+	);
 }
 
 const steps = (path: string): string[] =>
@@ -147,11 +161,11 @@ const steps = (path: string): string[] =>
 		.filter((step) => step !== '');
 
 /** The words of a `kind` file, part by part in the order its parts come. */
-function fileTexts(kind: SharedKind, file: unknown): ItemText[] {
+export function fileTexts(kind: SharedKind, file: unknown): FileText[] {
 	const texts = PATHS[kind].flatMap((path) => {
 		const at = steps(path);
-		return find({ keys: [], part: 0, value: file }, at).flatMap((found): ItemText[] => {
-			const { keys, part, partName, number, value } = found;
+		return find({ keys: [], path: [], part: 0, value: file }, at).flatMap((found): FileText[] => {
+			const { keys, path: way, part, partName, number, value } = found;
 			// A script's own name is the item's.
 			if (typeof value !== 'string' || !value.trim() || keys.join('.') === '_meta.name') return [];
 			const listed = at.at(-1) === '[]';
@@ -163,7 +177,8 @@ function fileTexts(kind: SharedKind, file: unknown): ItemText[] {
 					...(part && keys[part - 1] !== '_meta' ? { partName } : {}),
 					field: keys.at(listed ? -2 : -1) as string,
 					...(number === undefined ? {} : { number }),
-					text: value
+					text: value,
+					path: way
 				}
 			];
 		});
@@ -175,14 +190,14 @@ function fileTexts(kind: SharedKind, file: unknown): ItemText[] {
  * The texts part by part, in the order the parts come. The entries of a list that have one text
  * each (a pack's sounds, a set's cards) are one part together, not a part each.
  */
-function byPart(texts: readonly ItemText[]): ItemText[] {
+function byPart(texts: readonly FileText[]): FileText[] {
 	const listOf = (part: string) => part.split('.').slice(0, -1).join('.');
 	const counts = new Map<string, number>();
 	for (const { part } of texts) counts.set(part, (counts.get(part) ?? 0) + 1);
 	const several = new Set(
 		texts.filter(({ part }) => (counts.get(part) ?? 0) > 1).map(({ part }) => listOf(part))
 	);
-	const joined = texts.map((text): ItemText => {
+	const joined = texts.map((text): FileText => {
 		if (!text.partName || several.has(listOf(text.part))) return text;
 		const one = { ...text, part: listOf(text.part) };
 		delete one.partName;
@@ -204,7 +219,11 @@ export function itemTexts(
 		.filter(({ text }) => text.trim())
 		.map(({ field, text }) => ({ place: field, part: '', field, text }));
 	const inFile = fileTexts(kind, file)
-		.map((text) => ({ ...text, place: `file.${text.place}` }))
+		.map((text): ItemText => {
+			const found: Partial<FileText> & ItemText = { ...text, place: `file.${text.place}` };
+			delete found.path;
+			return found;
+		})
 		// A character published alone under its own name is translated once (`translationOf`).
 		.filter((text) => !own.some((o) => text.place === `file.${o.place}` && text.text === o.text));
 	return [...own, ...inFile];

@@ -7,7 +7,6 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	addPlayers,
-	chooseCollection,
 	chooseGame,
 	chooseRulesOnSetup,
 	chooseScript,
@@ -30,6 +29,7 @@ import { pickNumber } from './number-select.ts';
 import { withMotion } from './motion.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 import { addSpecialRules } from './special-rules.ts';
+import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
 // The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
 test.beforeEach(({ page }) => addSpecialRules(page));
@@ -38,6 +38,17 @@ test.beforeEach(({ page }) => addSpecialRules(page));
  * Game modes on New game (Trevor, 2026-10-17): choose a mode, inspect every part of it, and
  * restrict characters. Whale Buffet's rules: https://whalebuffet.com/.
  */
+/** BotC Scripts holds Two Towns and a Boomdandy's two scripts. */
+async function twoTownsScripts(page: Page, json: (name: string, demon: string) => unknown[]) {
+	const town = (number: number, name: string, demon: string) => ({
+		number,
+		name,
+		author: 'Ekin',
+		versions: { '1.0.0': json(name, demon) }
+	});
+	const towns = [town(6382, 'Zombuul town', 'zombuul'), town(6383, 'Leviathan town', 'leviathan')];
+	await answerSite(page, BOTC, (asked) => botcAnswer(asked, towns));
+}
 const modesPanel = (page: Page) => page.getByRole('main');
 
 /**
@@ -133,20 +144,13 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await toBoard(page);
 });
 
-test('on a phone a swipe over the script preview scrolls the page, and every script has its name', async ({
-	page
-}) => {
-	// Trevor, 2026-12-18: "Couldn't scroll through page on the script preview", and
-	// "Collection was missing names for scripts".
+test('on a phone a swipe over the script preview scrolls the page', async ({ page }) => {
+	// Trevor, 2026-12-18: "Couldn't scroll through page on the script preview".
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/new');
-	await chooseCollection(page, 'First games');
-	const list = page.getByTestId('script-list');
-	await expect(list).toContainText('Trouble with Violets');
-	await expect(list).not.toContainText('136');
-	await chooseScript(page, 'Trouble with Violets');
+	await chooseScript(page, 'Bad Moon Rising');
 	const preview = page.getByTestId('script-preview');
-	await expect(preview.getByRole('heading', { name: 'Trouble with Violets' })).toBeVisible();
+	await expect(preview.getByRole('heading', { name: 'Bad Moon Rising' })).toBeVisible();
 	// Swipes up over the preview reach the foot of the page.
 	await preview.scrollIntoViewIfNeeded();
 	const bottom = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
@@ -263,7 +267,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 	expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y);
 });
 
-test('Inspect shows every part of a mode with its status and the mode file', async ({ page }) => {
+test('Inspect shows every part of a mode with its status and its file', async ({ page }) => {
 	await page.goto('/new');
 	await chooseMode(page, 'Whale Buffet');
 	const dialog = await inspectPick(page, 'Whale Buffet');
@@ -288,9 +292,9 @@ test('Inspect shows every part of a mode with its status and the mode file', asy
 	await expect(dialog.locator('[data-part="towns"]')).toHaveCount(0);
 	await dialog.getByText('Changed only', { exact: true }).tap();
 	await expect(dialog.locator('[data-part="towns"]')).toContainText('Standard');
-	// The mode file starts closed every time (Trevor, 2026-10-18).
+	// The file starts closed every time (Trevor, 2026-10-18).
 	await expect(dialog.locator('pre')).toBeHidden();
-	await dialog.getByRole('button', { name: 'Mode file', exact: true }).tap();
+	await dialog.getByRole('button', { name: 'File', exact: true }).tap();
 	await expect(dialog.locator('pre')).toContainText('"id": "whale-buffet"');
 	// JSON is coloured by kind of piece (Trevor, 2026-10-19).
 	// The mode's own id comes first; each of its games has an id too.
@@ -299,7 +303,7 @@ test('Inspect shows every part of a mode with its status and the mode file', asy
 	// Download sits beside Copy and saves the file under the mode's name.
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
-		dialog.getByRole('button', { name: 'Download mode file' }).tap()
+		dialog.getByRole('button', { name: 'Download file' }).tap()
 	]);
 	expect(download.suggestedFilename()).toBe('whale-buffet.json');
 	// Our own wording is off by default (no authored content, Trevor 2026-10-15); this
@@ -1015,7 +1019,7 @@ test('with our own wording on, each mode shows its About description', async ({ 
 	);
 	// So do the Storyteller instructions, first in each part the Storyteller runs.
 	await expect(dialog.locator('[data-part="assignment"] tr').first()).toContainText(
-		'Storyteller instructions'
+		'What the Storyteller does'
 	);
 	await expect(dialog.locator('[data-part="assignment"] tr').first()).toContainText(
 		'On the first night each player chooses a character of that type.'
@@ -1179,30 +1183,12 @@ test(
 	async ({ page }) => {
 		// https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/
 		// The two scripts come from BotC Scripts through our Worker.
-		await page.route('**/api/botcscripts/**', async (route) => {
-			const zombuul = /6382/.test(route.request().url());
-			await route.fulfill({
-				json: {
-					scriptId: zombuul ? 6382 : 6383,
-					versionId: zombuul ? 1 : 2,
-					name: zombuul ? 'Zombuul town' : 'Leviathan town',
-					version: '1.0.0',
-					author: 'Ekin',
-					content: [
-						{ id: '_meta', name: zombuul ? 'Zombuul town' : 'Leviathan town', author: 'Ekin' },
-						'washerwoman',
-						'librarian',
-						'investigator',
-						'chef',
-						'mayor',
-						'saint',
-						'boomdandy',
-						'poisoner',
-						zombuul ? 'zombuul' : 'leviathan'
-					]
-				}
-			});
-		});
+		const town = (name: string, demon: string) => [
+			{ id: '_meta', name, author: 'Ekin' },
+			...['washerwoman', 'librarian', 'investigator', 'chef', 'mayor', 'saint'],
+			...['boomdandy', 'poisoner', demon]
+		];
+		await twoTownsScripts(page, town);
 		await page.goto('/new');
 		await chooseMode(page, 'Two Towns and a Boomdandy');
 		const panel = modesPanel(page);
@@ -1272,7 +1258,7 @@ test(
 	}
 );
 
-test('a mode file someone wrote can be added, inspected and deleted', async ({ page }) => {
+test('a mode someone wrote can be added, inspected and deleted', async ({ page }) => {
 	// Trevor, 2026-10-17: modes are inspectable so people can add their own.
 	await page.goto('/new');
 	const panel = modesPanel(page);
@@ -1282,8 +1268,8 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	// How to write one (Trevor, 2026-10-18): every part, with the rolling revision.
-	await dialog.getByRole('button', { name: 'How to write a mode file' }).tap();
-	const guide = page.getByRole('dialog', { name: 'Writing a mode file' });
+	await dialog.getByRole('button', { name: 'File guide' }).tap();
+	const guide = page.getByRole('dialog', { name: 'File guide' });
 	await expect(guide.getByTestId('mode-guide-version')).toContainText(/Format 2, revision \d+/);
 	// Two panes: the sections listed, the chosen one beside them (Trevor, 2026-10-18); a phone
 	// lists them behind Back.
@@ -1293,12 +1279,12 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	// Every part of the one format for game modes and special rules (2026-11-01), less the five
 	// that moved into the file's rules block (M61e), then each kind of game played its own way.
 	const kinds = Object.keys(TABLE_READERS).length;
-	await expect(sections.getByRole('button')).toHaveCount(23 + kinds);
+	await expect(sections.getByRole('button')).toHaveCount(24 + kinds);
 	await sections.getByRole('button', { name: 'Character pool', exact: true }).tap();
 	await expect(guide.locator('section[data-part="pool"]')).toBeVisible();
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
-	await sections.getByRole('button', { name: 'Deaths', exact: true }).tap();
+	await sections.getByRole('button', { name: 'Announcing deaths', exact: true }).tap();
 	await expect(guide.locator('section[data-part="deaths"]')).toBeVisible();
 	// A Fabled as a rule file (M103): the Angel, with its rule type and token.
 	if (!(await sections.isVisible()))
@@ -1323,7 +1309,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		page.waitForEvent('download'),
 		page.getByRole('button', { name: 'Markdown (.md)' }).tap()
 	]);
-	expect(download.suggestedFilename()).toBe('writing-a-mode-file.md');
+	expect(download.suggestedFilename()).toBe('file-guide.md');
 	await guide.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(guide).toBeHidden();
 	await dialog.getByTestId('import-text').fill('{"format": 2, "id": "Bad Id"}');
@@ -1365,7 +1351,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await picks.getByRole('button', { name: 'Inspect Tiny Buffet' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Tiny Buffet' });
 	await expect(inspect.locator('[data-part="assignment"] tr').first()).toHaveText(
-		`Storyteller instructions${instructions}`
+		`What the Storyteller does${instructions}`
 	);
 	await inspect.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(inspect).toHaveCount(0);
@@ -1693,7 +1679,13 @@ test('New game shows each script’s author under its name, and its versions in 
 				scriptId: 'quick-play',
 				name: 'Byline Test',
 				json: [{ id: '_meta', name: 'Byline Test', author: 'Test Author' }, 'washerwoman', 'imp'],
-				source: { kind: 'botcscripts', scriptId: 1, version: '2.1' },
+				source: {
+					kind: 'connector',
+					item: 'gw8w3q5n24',
+					name: 'BotC Scripts',
+					number: 1,
+					version: '2.1'
+				},
 				addedAt: 1,
 				lastUsedAt: 1,
 				revision: 1
@@ -1740,33 +1732,28 @@ test('a BotC Scripts script offers every version it has, and Game info links its
 				scriptId: 'quick-play',
 				name: 'Many Versions',
 				json: [{ id: '_meta', name: 'Many Versions', author: 'Test Author' }, 'washerwoman', 'imp'],
-				source: { kind: 'botcscripts', scriptId: 7, version: '2.1' },
+				source: {
+					kind: 'connector',
+					item: 'gw8w3q5n24',
+					name: 'BotC Scripts',
+					number: 7,
+					version: '2.1'
+				},
 				addedAt: 1,
 				lastUsedAt: 1,
 				revision: 1
 			})
 		);
 	});
-	await page.route('**/api/botcscripts/versions/7', (route) =>
-		route.fulfill({ json: { scriptId: 7, latest: '2.2', versions: ['2.2', '2.1', '2.0'] } })
-	);
 	// The version arrives only when the test says, so its loading state can be seen.
 	let release = () => {};
 	const held = new Promise<void>((done) => (release = done));
-	await page.route('**/api/botcscripts/script/7/2.2', async (route) =>
-		held.then(() =>
-			route.fulfill({
-				json: {
-					scriptId: 7,
-					versionId: 70,
-					name: 'Many Versions',
-					version: '2.2',
-					author: 'Test Author',
-					content: [{ id: '_meta', name: 'Many Versions', author: 'Test Author' }, 'chef', 'imp']
-				}
-			})
-		)
-	);
+	const script = [{ id: '_meta', name: 'Many Versions', author: 'Test Author' }, 'chef', 'imp'];
+	const versions = { '2.2': script, '2.1': script, '2.0': script };
+	await answerSite(page, BOTC, async (asked) => {
+		if (asked.has('version')) await held;
+		return botcAnswer(asked, [{ number: 7, name: 'Many Versions', versions }]);
+	});
 	await page.goto('/new');
 	await chooseCustom(page);
 	const version = page.getByRole('combobox', { name: 'Script version' });
@@ -1886,24 +1873,14 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	await expect(collection).toHaveText('Starter');
 	await expect(script).toHaveText('Trouble Brewing');
 	await collection.tap();
-	await expect(page.getByRole('option')).toHaveText([
-		'Starter',
-		'First games',
-		'Crowd favourites',
-		'Teensy',
-		'Bloodbath',
-		'Find more scripts'
-	]);
+	// Community scripts are collections from the Workshop, none of them built in (2026-12-24).
+	await expect(page.getByRole('option')).toHaveText(['Starter', 'Find more scripts']);
 	await page.keyboard.press('Escape');
-	// Another collection chooses its first script; nothing below moves.
+	// Another script; nothing below moves.
 	const create = page.getByRole('button', { name: 'Create game' });
 	await collection.scrollIntoViewIfNeeded();
 	const before = await create.boundingBox();
-	await chooseCollection(page, 'Crowd favourites');
-	await expect(script).toHaveText('Catfishing');
-	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText(
-		'by Emily'
-	);
+	await chooseScript(page, 'Sects & Violets');
 	expect(await create.boundingBox()).toEqual(before);
 	// Custom with nothing saved: its list says None, and nothing below moves.
 	await chooseCustom(page);
@@ -1944,10 +1921,6 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	await expect(
 		page.getByTestId('script-preview').getByRole('heading', { name: 'Bad Moon Rising' })
 	).toBeVisible();
-	// The list keeps its height in every collection, so nothing under it moves.
-	const before = await list.boundingBox();
-	await chooseCollection(page, 'Crowd favourites');
-	expect((await list.boundingBox())?.height).toBe(before?.height);
 });
 
 test('every game gets the same New game cards, off where the game cannot use them yet', async ({
@@ -2027,7 +2000,7 @@ test('Keep seats offers a word game its last players, or none when it is off', a
 test('the Game card says what the chosen game is, as the Game mode card does for the mode', async ({
 	page
 }) => {
-	// Trevor, 2026-12-18, option A: Description, Authors and Additional resources under the Game
+	// Trevor, 2026-12-18, option A: Description, Authors and Sources under the Game
 	// drop-down.
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
@@ -2063,20 +2036,11 @@ test('How to win opens the Script preview: each team, the game mode and the scri
 	await expect(win.getByTestId('how-to-win-mode')).toHaveCount(0);
 	// A game mode with its own way to win adds its line, in every town's preview. Its two
 	// scripts come from BotC Scripts through our Worker.
-	await page.route('**/api/botcscripts/**', async (route) => {
-		const zombuul = /6382/.test(route.request().url());
-		const name = zombuul ? 'Zombuul town' : 'Leviathan town';
-		await route.fulfill({
-			json: {
-				scriptId: zombuul ? 6382 : 6383,
-				versionId: 1,
-				name,
-				version: '1.0.0',
-				author: 'Ekin',
-				content: [{ id: '_meta', name, author: 'Ekin' }, 'mayor', zombuul ? 'zombuul' : 'leviathan']
-			}
-		});
-	});
+	await twoTownsScripts(page, (name, demon) => [
+		{ id: '_meta', name, author: 'Ekin' },
+		'mayor',
+		demon
+	]);
 	await chooseMode(page, 'Two Towns and a Boomdandy');
 	const modeLines = page.getByTestId('script-preview').getByTestId('how-to-win-mode');
 	await expect(modeLines).toHaveCount(2);

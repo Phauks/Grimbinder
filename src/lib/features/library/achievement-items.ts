@@ -7,6 +7,7 @@ import { achievementSetFile, type AchievementSet } from '#lib/core/achievements/
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { knownGameName } from '#lib/features/modes/game-names.ts';
+import { gameHere } from '#lib/features/workshop/game-item.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { achievementsKey, type LibraryItem } from './library-items.ts';
 
@@ -22,7 +23,7 @@ const PREFIX = 'achievements:';
 /** Every set added on this device. */
 export function achievementsItems(): AchievementsItem[] {
 	return achievementSets.list.map((set) => {
-		const game = knownGameName(set.game) ?? set.game;
+		const game = knownGameName(gameHere(set.game)) ?? set.game;
 		return {
 			key: achievementsKey(set.id),
 			kind: 'achievements',

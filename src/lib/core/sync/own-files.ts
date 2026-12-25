@@ -8,7 +8,6 @@
  */
 import { isSafeDataPicture } from '#lib/core/art/picture-size.ts';
 import { homebrewJson } from '#lib/core/data/script.ts';
-import { isBundledPicture } from '#lib/core/data/script-collections.ts';
 import type { Script } from '#lib/core/data/types.ts';
 import type { Json } from '#lib/core/data/validate.ts';
 import { outsideLink } from '#lib/core/text/outside-link.ts';
@@ -77,8 +76,7 @@ function scriptPictures(script: Script): string[] {
  * the Storyteller's own: only official characters and no pictures.
  */
 export function ownScriptFacts(script: Script, bytes: number): OwnFileFacts | undefined {
-	// A bundled script's logo comes with the app, like its characters.
-	const pictures = scriptPictures(script).filter((p) => !isBundledPicture(p));
+	const pictures = scriptPictures(script);
 	// A game from a file is the Storyteller's own, so its characters are too.
 	const ownCharacters = script.entries.some((e) => e.kind === 'custom');
 	if (!ownCharacters && pictures.length === 0) return undefined;

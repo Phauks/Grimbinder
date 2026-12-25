@@ -84,8 +84,17 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 	const question = phone.getByRole('alertdialog', {
 		name: 'Allow the Storyteller to play sounds on this device?'
 	});
-	await expect(question).toBeVisible();
-	await question.getByRole('button', { name: 'Cancel', exact: true }).tap();
+	// Its name first, with the sounds in the same dialog (Trevor, 2026-12-23).
+	const name = phone.getByRole('dialog', { name: 'Your name' });
+	await expect(name.getByRole('textbox', { name: 'Your name' })).toBeFocused();
+	await expect(question).toBeHidden();
+	await name.getByRole('textbox').fill('Dana');
+	const sounds = name.getByRole('checkbox', { name: 'Play the Storyteller’s sounds' });
+	await expect(sounds).toBeChecked();
+	await name.getByText('Play the Storyteller’s sounds').tap();
+	await expect(sounds).not.toBeChecked();
+	await name.getByRole('button', { name: 'Save' }).tap();
+	await expect(name).toBeHidden();
 	await expect(question).toBeHidden();
 
 	// No: the night's recording never reaches this phone.
@@ -131,13 +140,36 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 		if (path.startsWith('/sounds/ambience/')) fetched.push(path);
 	});
 	await phone.goto(`/join/${code}`);
+	const name = phone.getByRole('dialog', { name: 'Your name' });
+	await name.getByRole('textbox').fill('Dana');
+	await name.getByRole('button', { name: 'Save' }).tap();
+	await expect(name).toBeHidden();
+	await startNight(page);
+	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
+	await phoneContext.close();
+});
+
+test('a player who has a name is asked about the sounds alone', async ({
+	page,
+	browser
+}, testInfo) => {
+	const { code } = await roomGame(page);
+	await soundOnPhones(page);
+	const phoneContext = await browser.newContext({
+		...testInfo.project.use,
+		storageState: { cookies: [], origins: [] }
+	});
+	const phone = await phoneContext.newPage();
+	await phone.addInitScript(() =>
+		localStorage.setItem('grim-games-room-name', JSON.stringify('Dana'))
+	);
+	await phone.goto(`/join/${code}`);
 	const question = phone.getByRole('alertdialog', {
 		name: 'Allow the Storyteller to play sounds on this device?'
 	});
 	await question.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(question).toBeHidden();
-	await startNight(page);
-	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
+	await expect(phone.getByRole('dialog', { name: 'Your name' })).toBeHidden();
 	await phoneContext.close();
 });
 
@@ -313,5 +345,70 @@ test(
 		expect(sam.heard).not.toContain('train-bell');
 		await alex.context.close();
 		await sam.context.close();
+	}
+);
+
+// "The audio may trigger some people ... make it so songs can be tagged and you can choose not to
+// have those tags" (Trevor, 2026-12-24): tagged in the pack's editor, skipped by each device.
+test(
+	'a phone doesn’t play a recording tagged with what it skips, and does once it stops skipping',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		test.setTimeout(60_000);
+		const { code } = await roomGame(page);
+		const settings = await addHarbour(page);
+		const packs = settings.getByTestId('sound-packs');
+		await packs.getByRole('button', { name: 'Edit Harbour' }).tap();
+		const editor = page.getByRole('dialog', { name: 'Harbour' });
+		await editor.getByRole('button', { name: 'Tags for Night music' }).tap();
+		const tags = page.getByRole('dialog', { name: 'Tags' });
+		await tags.getByRole('button', { name: 'Voices', exact: true }).tap();
+		await tags.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(tags).toBeHidden();
+		await editor.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(editor).toBeHidden();
+		await packs.getByRole('button', { name: 'Use Harbour for game moments' }).tap();
+		await settings.getByRole('button', { name: 'Close' }).first().tap();
+		await expect(settings).toBeHidden();
+		await soundOnPhones(page);
+
+		const context = await browser.newContext({ ...testInfo.project.use });
+		const phone = await context.newPage();
+		await phone.goto(`/join/${code}`);
+		const ask = phone.getByRole('dialog', { name: 'This game uses' });
+		await ask.getByText('I trust these files from the Storyteller').tap();
+		await ask.getByRole('button', { name: 'Add for this Session' }).tap();
+		await expect(ask).toBeHidden();
+		await expectInRoom(phone);
+
+		const sounds = async () => {
+			const theirs = await openCogSettings(phone);
+			await theirs
+				.getByRole('navigation', { name: 'Settings sections' })
+				.getByRole('button', { name: 'Sound' })
+				.tap();
+			return theirs;
+		};
+		const skipVoices = async () => {
+			const theirs = await sounds();
+			await theirs.locator('[data-search-label="Sounds to skip"]').getByRole('button').tap();
+			const skip = phone.getByRole('dialog', { name: 'Sounds to skip' });
+			await skip.getByRole('button', { name: 'Voices', exact: true }).tap();
+			await skip.getByRole('button', { name: 'Close' }).tap();
+			await expect(skip).toBeHidden();
+			await theirs.getByRole('button', { name: 'Close' }).first().tap();
+			await expect(theirs).toBeHidden();
+		};
+		await skipVoices();
+		await noteRecordings(phone);
+		await startNight(page);
+		// The bell has no tag, so it plays; the night's music, tagged Voices, doesn't.
+		await expect(phone.locator('html')).toHaveAttribute('data-decoded', played(BELL));
+		await phone.waitForTimeout(500);
+		await expect(phone.locator('html')).not.toHaveAttribute('data-decoded', played(MUSIC));
+
+		await skipVoices();
+		await expect(phone.locator('html')).toHaveAttribute('data-decoded', played(MUSIC));
+		await context.close();
 	}
 );

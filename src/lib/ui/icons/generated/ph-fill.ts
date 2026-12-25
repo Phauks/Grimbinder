@@ -51,6 +51,8 @@ import ph_camera_plus_fill from '~icons/ph/camera-plus-fill';
 import ph_campfire_fill from '~icons/ph/campfire-fill';
 import ph_cards_fill from '~icons/ph/cards-fill';
 import ph_caret_circle_down_fill from '~icons/ph/caret-circle-down-fill';
+import ph_caret_double_left_fill from '~icons/ph/caret-double-left-fill';
+import ph_caret_double_right_fill from '~icons/ph/caret-double-right-fill';
 import ph_caret_down_fill from '~icons/ph/caret-down-fill';
 import ph_caret_left_fill from '~icons/ph/caret-left-fill';
 import ph_caret_right_fill from '~icons/ph/caret-right-fill';
@@ -125,6 +127,7 @@ import ph_gavel_fill from '~icons/ph/gavel-fill';
 import ph_gear_fill from '~icons/ph/gear-fill';
 import ph_gear_six_fill from '~icons/ph/gear-six-fill';
 import ph_ghost_fill from '~icons/ph/ghost-fill';
+import ph_gift_fill from '~icons/ph/gift-fill';
 import ph_git_diff_fill from '~icons/ph/git-diff-fill';
 import ph_github_logo_fill from '~icons/ph/github-logo-fill';
 import ph_globe_fill from '~icons/ph/globe-fill';
@@ -186,6 +189,7 @@ import ph_microphone_slash_fill from '~icons/ph/microphone-slash-fill';
 import ph_minus_fill from '~icons/ph/minus-fill';
 import ph_minus_circle_fill from '~icons/ph/minus-circle-fill';
 import ph_monitor_fill from '~icons/ph/monitor-fill';
+import ph_monitor_arrow_up_fill from '~icons/ph/monitor-arrow-up-fill';
 import ph_moon_fill from '~icons/ph/moon-fill';
 import ph_moon_stars_fill from '~icons/ph/moon-stars-fill';
 import ph_note_pencil_fill from '~icons/ph/note-pencil-fill';
@@ -302,6 +306,8 @@ import ph_video_camera_fill from '~icons/ph/video-camera-fill';
 import ph_video_camera_slash_fill from '~icons/ph/video-camera-slash-fill';
 import ph_warning_fill from '~icons/ph/warning-fill';
 import ph_warning_circle_fill from '~icons/ph/warning-circle-fill';
+import ph_waves_fill from '~icons/ph/waves-fill';
+import ph_wind_fill from '~icons/ph/wind-fill';
 import ph_wine_fill from '~icons/ph/wine-fill';
 import ph_wrench_fill from '~icons/ph/wrench-fill';
 import ph_x_fill from '~icons/ph/x-fill';
@@ -362,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-fill': ph_campfire_fill,
 	'ph:cards-fill': ph_cards_fill,
 	'ph:caret-circle-down-fill': ph_caret_circle_down_fill,
+	'ph:caret-double-left-fill': ph_caret_double_left_fill,
+	'ph:caret-double-right-fill': ph_caret_double_right_fill,
 	'ph:caret-down-fill': ph_caret_down_fill,
 	'ph:caret-left-fill': ph_caret_left_fill,
 	'ph:caret-right-fill': ph_caret_right_fill,
@@ -436,6 +444,7 @@ const icons: IconMap = {
 	'ph:gear-fill': ph_gear_fill,
 	'ph:gear-six-fill': ph_gear_six_fill,
 	'ph:ghost-fill': ph_ghost_fill,
+	'ph:gift-fill': ph_gift_fill,
 	'ph:git-diff-fill': ph_git_diff_fill,
 	'ph:github-logo-fill': ph_github_logo_fill,
 	'ph:globe-fill': ph_globe_fill,
@@ -497,6 +506,7 @@ const icons: IconMap = {
 	'ph:minus-fill': ph_minus_fill,
 	'ph:minus-circle-fill': ph_minus_circle_fill,
 	'ph:monitor-fill': ph_monitor_fill,
+	'ph:monitor-arrow-up-fill': ph_monitor_arrow_up_fill,
 	'ph:moon-fill': ph_moon_fill,
 	'ph:moon-stars-fill': ph_moon_stars_fill,
 	'ph:note-pencil-fill': ph_note_pencil_fill,
@@ -613,6 +623,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-fill': ph_video_camera_slash_fill,
 	'ph:warning-fill': ph_warning_fill,
 	'ph:warning-circle-fill': ph_warning_circle_fill,
+	'ph:waves-fill': ph_waves_fill,
+	'ph:wind-fill': ph_wind_fill,
 	'ph:wine-fill': ph_wine_fill,
 	'ph:wrench-fill': ph_wrench_fill,
 	'ph:x-fill': ph_x_fill,

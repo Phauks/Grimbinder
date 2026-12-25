@@ -38,7 +38,8 @@ for (let part = 0; part < PARTS; part++) {
 		const errors = await withoutOfficialData(page);
 		for (const path of plainRoutes().filter((_, i) => i % PARTS === part)) {
 			await page.goto(path);
-			await expect(page.locator('main').first(), path).toBeVisible();
+			// The sign-in page covers one that needs an account, which stays loaded behind it.
+			await expect(page.locator('main:visible').first(), path).toBeVisible();
 		}
 		expect(errors).toEqual([]);
 	});

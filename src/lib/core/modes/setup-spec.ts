@@ -1,7 +1,7 @@
 /**
  * Every setup section a game mode or special rule file can set, as one field spec each
  * (`data/field-spec.ts`, refactor review A3): the reader checks a file against it
- * (`validate.ts`), the format guide and the Mode builder are drawn from it (`guideSection`),
+ * (`validate.ts`), the format guide and the Game designer are drawn from it (`guideSection`),
  * and each section's type is the value it reads (`types.ts`). A section or field added here
  * is read, typed and documented with no further work.
  *
@@ -372,6 +372,15 @@ const DEATHS = about(
 	)
 );
 
+const PRIVATE_MESSAGES = about(
+	'Whom players may message privately in an online game, by day and on any night the game has private messages. The Storyteller can always be messaged, and can choose otherwise for a game.',
+	variants(
+		kind('none', 'Nobody.', {}),
+		kind('neighbours', 'The players seated either side.', {}),
+		kind('anyone', 'Anyone.', {})
+	)
+);
+
 /**
  * Every section a file can set, in the order Inspect and the guide show them: the game mode
  * sections, then those that began as a special rule's own (any file may set them since
@@ -396,7 +405,8 @@ export const SETUP_SPECS = {
 	text: TEXT,
 	travellers: TRAVELLERS,
 	seats: SEATS,
-	deaths: DEATHS
+	deaths: DEATHS,
+	privateMessages: PRIVATE_MESSAGES
 } as const satisfies Record<string, FieldSpec>;
 
 /** The value a section reads. */

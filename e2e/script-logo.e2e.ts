@@ -1,5 +1,6 @@
 import { libraryItem, openImport } from './library-actions.ts';
 import { openTab } from './tabs.ts';
+import { botcHas } from './script-sites.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard, chooseScript } from './new-game.ts';
 import { openBoardTheme } from './theme.ts';
@@ -65,33 +66,13 @@ test('the board shows the script logo faintly, with its switch and opacity', asy
 
 test("Search shows a script's own logo beside its name, and in its details", async ({ page }) => {
 	// Our Worker's slimmed rows (`readSearchPage`), the logo read from each script's _meta.
-	const result = (scriptId: number, name: string, logo?: string) => ({
-		scriptId,
-		versionId: scriptId,
+	const result = (number: number, name: string, logo?: string) => ({
+		number,
 		name,
-		version: '1.0.0',
-		author: 'Trevor',
-		type: 'Full',
-		score: 1,
-		characters: [{ id: 'chef' }, { id: 'imp' }],
-		...(logo ? { logo } : {})
+		versions: { '1.0.0': [{ id: '_meta', name, ...(logo ? { logo } : {}) }, 'chef', 'imp'] }
 	});
-	await page.route(/\/api\/botcscripts\/search\?/, (route) =>
-		route.fulfill({
-			json: {
-				page: 1,
-				count: 2,
-				hasMore: false,
-				results: [result(1, 'Storm Front', LOGO), result(2, 'No Logo Town')]
-			}
-		})
-	);
+	await botcHas(page, result(1, 'Storm Front', LOGO), result(2, 'No Logo Town'));
 	await page.route(LOGO, (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
-	// BotC Scripts alone: the other sources aren't routed, and Search waits for every source.
-	await page.addInitScript(() => {
-		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']));
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
-	});
 	await page.goto('/scripts');
 
 	const row = (name: string) =>

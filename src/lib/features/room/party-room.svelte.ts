@@ -17,7 +17,7 @@ import { roomHost } from './host.svelte.ts';
 import { roomSetup } from './room-setup.svelte.ts';
 import { ownRoom } from './own-room.svelte.ts';
 import { roomHref } from './party-route.ts';
-import { playerName } from './player.svelte.ts';
+import { playerName } from './room-memory.svelte.ts';
 
 export interface PartyRoom<Table, Mine> {
 	/** This device opened the room, so it starts the game. */

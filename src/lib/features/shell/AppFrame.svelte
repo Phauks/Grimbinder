@@ -2,8 +2,8 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { LAB_FRAME_NAME, SAMPLE_FRAME_NAME } from '#lib/features/room/host-storage.ts';
-	import DeviceFrame from '#lib/features/test-room/DeviceFrame.svelte';
-	import type { Device } from '#lib/features/test-room/devices.ts';
+	import DeviceFrame from '#lib/features/shell/DeviceFrame.svelte';
+	import type { Device } from '#lib/features/shell/devices.ts';
 	import { onLabFrameReady, openInLabFrame, pagePath, type FrameTarget } from './app-frame.ts';
 
 	/**
@@ -91,9 +91,7 @@
 	{title}
 	name={samples ? SAMPLE_FRAME_NAME : LAB_FRAME_NAME}
 	{src}
-	zoom={1}
 	{room}
 	{roomHeight}
-	square
 	{testid}
 />

@@ -90,7 +90,7 @@
 	</PartyTable>
 {:else}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
-	<Page title={t('modes.game.electionGames')} gameMenu>
+	<Page title={t('modes.game.electionGames')}>
 		<p class="line" data-testid="election-missing">
 			{joined ? t('elections.lobbyWait') : t('elections.missing')}
 		</p>

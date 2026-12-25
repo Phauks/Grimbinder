@@ -26,6 +26,8 @@ export interface GuideField {
 	about: string;
 	/** The values it may take, when it is one of a few. */
 	values?: readonly string[];
+	/** What each object holds, for an object or a list of them. */
+	fields?: readonly GuideField[];
 }
 
 export interface GuideKind {

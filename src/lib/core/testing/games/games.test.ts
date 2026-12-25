@@ -20,6 +20,8 @@ const all = import.meta.glob<object>('./*.game.json', { eager: true, import: 'de
 /** Games on a board; the ones the app runs itself are checked in `workshop/published-games.test.ts`. */
 const files = Object.fromEntries(Object.entries(all).filter(([, file]) => !isTableFile(file)));
 const tests = import.meta.glob('./*.tests.json', { eager: true, import: 'default' });
+/** A game may carry well over a thousand tests of its own, which run as one here. */
+const OWN_TESTS_MS = 60_000;
 const icons = import.meta.glob('/static/data/icons/*/*.svg');
 
 describe.each(Object.entries(files))('%s', (path, file) => {
@@ -33,7 +35,7 @@ describe.each(Object.entries(files))('%s', (path, file) => {
 		expect(checkSharedFile('game', file, data).ok).toBe(true);
 	});
 
-	it('passes its own tests', () => {
+	it('passes its own tests', { timeout: OWN_TESTS_MS }, () => {
 		const { file: own, problems } = parseItemTests(tests[path.replace('.game.', '.tests.')]);
 		expect(problems).toEqual([]);
 		const results = runFileTests(testedFile(game), own!, data);

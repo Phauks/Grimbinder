@@ -4,8 +4,7 @@ import {
 	buildParts,
 	closestPath,
 	jsonChunks,
-	ownPartFields,
-	PART_NOTES,
+	cardFields,
 	setPartAt,
 	emptyFile,
 	fieldControl,
@@ -19,17 +18,21 @@ import {
 } from './builder.ts';
 import { electionFileValue } from './election-file.test-support.ts';
 import { fileKind } from './file-kind.ts';
+import { GAME_GUIDE_SECTIONS } from './game-guide.ts';
 import { GUIDE_SECTIONS, GUIDE_TOP } from './mode-guide.ts';
 import { FILE_GUIDE_SECTIONS } from './rule-guide.ts';
 import { parseModeOrRule } from './validate.ts';
 import { FILE_SECTIONS, WHOLE_GAME_SECTIONS } from './types.ts';
+
+const sectionOf = (part: string) =>
+	[...FILE_GUIDE_SECTIONS, ...GAME_GUIDE_SECTIONS].find((p) => p.part === part)!;
 
 const allFields = () => [
 	...GUIDE_TOP,
 	...FILE_GUIDE_SECTIONS.flatMap((p) => [...p.fields, ...p.kinds.flatMap((k) => k.fields)])
 ];
 
-describe('the Mode builder form, drawn from the format guide', () => {
+describe('the Game designer form, drawn from the format guide', () => {
 	it('has a control for every type the guide uses, or edits it as JSON on purpose', () => {
 		const unknown = [...new Set(allFields().map((f) => f.type))].filter((t) => !knownType(t));
 		expect(unknown).toEqual([]);
@@ -133,11 +136,20 @@ describe('telling a mode file from a script', () => {
 describe('the redesigned builder (Trevor, 2026-11-01)', () => {
 	const pool = GUIDE_SECTIONS.find((p) => p.part === 'pool')!;
 
-	it('adds Source and Storyteller instructions per part, not as a row on every part', () => {
-		const own = ownPartFields(pool, pool.kinds[0].kind).map((f) => f.name);
+	it('keeps a source, the host’s instructions and file text off a part’s settings', () => {
+		const own = cardFields(pool, pool.kinds[0].kind).shown.map((f) => f.name);
 		expect(own).not.toContain('cite');
 		expect(own).not.toContain('instructions');
-		expect(PART_NOTES.map((f) => f.name)).toEqual(['cite', 'instructions']);
+		const { shown, asText } = cardFields(sectionOf('restricted'), undefined);
+		expect(shown.map((f) => f.name)).toEqual(['banned', 'notChoosable']);
+		expect(asText.map((f) => f.name)).toEqual(['onlyFor']);
+	});
+
+	it('gives an object of plain settings, or a list of them, a control for each', () => {
+		const rounds = cardFields(sectionOf('rounds'), undefined).shown.map((f) => fieldControl(f));
+		expect(rounds.map((c) => c.kind)).toEqual(['objects', 'object']);
+		const talking = cardFields(sectionOf('communication'), undefined);
+		expect(talking.asText).toEqual([]);
 	});
 
 	it('turns a part on when one of its settings is changed while it is off', () => {

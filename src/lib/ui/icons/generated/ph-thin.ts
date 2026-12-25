@@ -51,6 +51,8 @@ import ph_camera_plus_thin from '~icons/ph/camera-plus-thin';
 import ph_campfire_thin from '~icons/ph/campfire-thin';
 import ph_cards_thin from '~icons/ph/cards-thin';
 import ph_caret_circle_down_thin from '~icons/ph/caret-circle-down-thin';
+import ph_caret_double_left_thin from '~icons/ph/caret-double-left-thin';
+import ph_caret_double_right_thin from '~icons/ph/caret-double-right-thin';
 import ph_caret_down_thin from '~icons/ph/caret-down-thin';
 import ph_caret_left_thin from '~icons/ph/caret-left-thin';
 import ph_caret_right_thin from '~icons/ph/caret-right-thin';
@@ -125,6 +127,7 @@ import ph_gavel_thin from '~icons/ph/gavel-thin';
 import ph_gear_thin from '~icons/ph/gear-thin';
 import ph_gear_six_thin from '~icons/ph/gear-six-thin';
 import ph_ghost_thin from '~icons/ph/ghost-thin';
+import ph_gift_thin from '~icons/ph/gift-thin';
 import ph_git_diff_thin from '~icons/ph/git-diff-thin';
 import ph_github_logo_thin from '~icons/ph/github-logo-thin';
 import ph_globe_thin from '~icons/ph/globe-thin';
@@ -186,6 +189,7 @@ import ph_microphone_slash_thin from '~icons/ph/microphone-slash-thin';
 import ph_minus_thin from '~icons/ph/minus-thin';
 import ph_minus_circle_thin from '~icons/ph/minus-circle-thin';
 import ph_monitor_thin from '~icons/ph/monitor-thin';
+import ph_monitor_arrow_up_thin from '~icons/ph/monitor-arrow-up-thin';
 import ph_moon_thin from '~icons/ph/moon-thin';
 import ph_moon_stars_thin from '~icons/ph/moon-stars-thin';
 import ph_note_pencil_thin from '~icons/ph/note-pencil-thin';
@@ -302,6 +306,8 @@ import ph_video_camera_thin from '~icons/ph/video-camera-thin';
 import ph_video_camera_slash_thin from '~icons/ph/video-camera-slash-thin';
 import ph_warning_thin from '~icons/ph/warning-thin';
 import ph_warning_circle_thin from '~icons/ph/warning-circle-thin';
+import ph_waves_thin from '~icons/ph/waves-thin';
+import ph_wind_thin from '~icons/ph/wind-thin';
 import ph_wine_thin from '~icons/ph/wine-thin';
 import ph_wrench_thin from '~icons/ph/wrench-thin';
 import ph_x_thin from '~icons/ph/x-thin';
@@ -362,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-thin': ph_campfire_thin,
 	'ph:cards-thin': ph_cards_thin,
 	'ph:caret-circle-down-thin': ph_caret_circle_down_thin,
+	'ph:caret-double-left-thin': ph_caret_double_left_thin,
+	'ph:caret-double-right-thin': ph_caret_double_right_thin,
 	'ph:caret-down-thin': ph_caret_down_thin,
 	'ph:caret-left-thin': ph_caret_left_thin,
 	'ph:caret-right-thin': ph_caret_right_thin,
@@ -436,6 +444,7 @@ const icons: IconMap = {
 	'ph:gear-thin': ph_gear_thin,
 	'ph:gear-six-thin': ph_gear_six_thin,
 	'ph:ghost-thin': ph_ghost_thin,
+	'ph:gift-thin': ph_gift_thin,
 	'ph:git-diff-thin': ph_git_diff_thin,
 	'ph:github-logo-thin': ph_github_logo_thin,
 	'ph:globe-thin': ph_globe_thin,
@@ -497,6 +506,7 @@ const icons: IconMap = {
 	'ph:minus-thin': ph_minus_thin,
 	'ph:minus-circle-thin': ph_minus_circle_thin,
 	'ph:monitor-thin': ph_monitor_thin,
+	'ph:monitor-arrow-up-thin': ph_monitor_arrow_up_thin,
 	'ph:moon-thin': ph_moon_thin,
 	'ph:moon-stars-thin': ph_moon_stars_thin,
 	'ph:note-pencil-thin': ph_note_pencil_thin,
@@ -613,6 +623,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-thin': ph_video_camera_slash_thin,
 	'ph:warning-thin': ph_warning_thin,
 	'ph:warning-circle-thin': ph_warning_circle_thin,
+	'ph:waves-thin': ph_waves_thin,
+	'ph:wind-thin': ph_wind_thin,
 	'ph:wine-thin': ph_wine_thin,
 	'ph:wrench-thin': ph_wrench_thin,
 	'ph:x-thin': ph_x_thin,

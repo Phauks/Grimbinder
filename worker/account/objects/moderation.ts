@@ -1,10 +1,13 @@
 /** What admins decided about an account, in its own storage (features/account/notices.ts). */
+import type { GivenPlan } from '../../../src/lib/core/payments/given-plan.ts';
 import type { AccountUser } from '../../../src/lib/features/account/account-protocol.ts';
 import type {
 	AccountNotice,
 	NewNotice,
 	Suspension
 } from '../../../src/lib/features/account/notices.ts';
+
+import { giftsOf } from './gifts.ts';
 
 export const MODERATION_TABLES = `
 	CREATE TABLE IF NOT EXISTS suspension (
@@ -14,29 +17,70 @@ export const MODERATION_TABLES = `
 		reason TEXT NOT NULL,
 		at INTEGER NOT NULL
 	);
+	-- Pro given free (core/payments/given-plan.ts).
+	CREATE TABLE IF NOT EXISTS given_plan (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		until INTEGER,
+		reason TEXT NOT NULL,
+		at INTEGER NOT NULL
+	);
+	-- A player group's license the account holds (friends/licenses.ts), by the group's code.
+	CREATE TABLE IF NOT EXISTS group_license (
+		code TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		until INTEGER,
+		reason TEXT NOT NULL,
+		at INTEGER NOT NULL
+	);
 	-- Each a NewNotice as JSON, until the person has read it.
 	CREATE TABLE IF NOT EXISTS notice (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL);
 `;
 
 export type Moderation =
-	{ suspend: Suspension } | { lift: true } | { tell: NewNotice } | { seen: number };
+	| { suspend: Suspension }
+	| { lift: true }
+	| { give: GivenPlan }
+	| { takeBack: true }
+	| { license: GivenPlan & { code: string; group: string } }
+	/** The code of the group whose license it no longer holds. */
+	| { unlicense: string }
+	| { tell: NewNotice }
+	| { seen: number };
 
-/** The account's suspension, unless it is over, and what it wasn't told yet. */
+/** The account's suspension and the Pro it was given, unless over, and what it wasn't told yet. */
 export function moderationOf(
 	sql: SqlStorage,
 	now: number
-): Pick<AccountUser, 'suspended' | 'notices'> {
+): Pick<AccountUser, 'suspended' | 'given' | 'gift' | 'notices'> {
 	const suspended = sql
 		.exec<Suspension & Record<string, SqlStorageValue>>(
 			'SELECT until, rule, reason, at FROM suspension WHERE until IS NULL OR until > ?',
 			now
 		)
 		.toArray()[0];
+	for (const table of ['given_plan', 'group_license'])
+		sql.exec(`DELETE FROM ${table} WHERE until <= ?`, now);
+	const { running, waiting } = giftsOf(sql, now);
+	// Its own first, then a friend's gift, then a group's, which goes on after them; of two
+	// groups', the one that lasts longer.
+	const [own, license] = [
+		'SELECT until, reason, at FROM given_plan',
+		'SELECT until, reason, at, name AS "group" FROM group_license ORDER BY until IS NULL DESC, until DESC'
+	].map(
+		(query): GivenPlan | undefined =>
+			sql.exec<GivenPlan & Record<string, SqlStorageValue>>(query).toArray()[0]
+	);
+	const given = own ?? running ?? license;
 	const notices = sql
 		.exec<{ id: number; body: string }>('SELECT id, body FROM notice ORDER BY id')
 		.toArray()
 		.map(({ id, body }): AccountNotice => ({ ...(JSON.parse(body) as NewNotice), id }));
-	return { ...(suspended && { suspended }), ...(notices.length && { notices }) };
+	return {
+		...(suspended && { suspended }),
+		...(given && { given }),
+		...(waiting && { gift: waiting }),
+		...(notices.length && { notices })
+	};
 }
 
 export function moderate(sql: SqlStorage, change: Moderation): void {
@@ -50,6 +94,27 @@ export function moderate(sql: SqlStorage, change: Moderation): void {
 			at
 		);
 	} else if ('lift' in change) sql.exec('DELETE FROM suspension');
+	else if ('give' in change) {
+		const { until, reason, at } = change.give;
+		sql.exec(
+			'INSERT OR REPLACE INTO given_plan (id, until, reason, at) VALUES (1, ?, ?, ?)',
+			until,
+			reason,
+			at
+		);
+	} else if ('takeBack' in change) sql.exec('DELETE FROM given_plan');
+	else if ('license' in change) {
+		const { code, group, until, reason, at } = change.license;
+		sql.exec(
+			'INSERT OR REPLACE INTO group_license (code, name, until, reason, at) VALUES (?, ?, ?, ?, ?)',
+			code,
+			group,
+			until,
+			reason,
+			at
+		);
+	} else if ('unlicense' in change)
+		sql.exec('DELETE FROM group_license WHERE code = ?', change.unlicense);
 	else if ('tell' in change)
 		sql.exec('INSERT INTO notice (body) VALUES (?)', JSON.stringify(change.tell));
 	else sql.exec('DELETE FROM notice WHERE id = ?', change.seen);

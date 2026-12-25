@@ -35,14 +35,14 @@
 		<li>
 			When you report a chat message, its words and who sent it, and the room's code, only if you
 			leave them in. A report of a message between accounts always goes with that message's words,
-			one of a channel's name with that name, and one of a group's poll with its question and
-			answers, so an admin can check it and delete it.
+			one of a forum post or reply with its words, one of a channel's name with that name, and one
+			of a group's poll with its question and answers, so an admin can check it and delete it.
 		</li>
 		<li>
-			When you report a message, a poll, a profile, a player, a group, a public game or a Workshop
-			item, which one it is, what you say is wrong, and the account behind it, found by our server,
-			so an admin can open it. You don't see that account, and the report stops naming it when the
-			account is deleted.
+			When you report a message, a forum post, a poll, a profile, a player, a group, a public game
+			or a Workshop item, which one it is, what you say is wrong, and the account behind it, found
+			by our server, so an admin can open it. You don't see that account, and the report stops
+			naming it when the account is deleted.
 		</li>
 		<li>
 			When you report someone's profile, the names of the flags and a copy of the links to other
@@ -69,8 +69,8 @@
 <PageSection title="When an admin acts on an account">
 	<p>
 		When something breaks the terms, an admin may suspend or delete an account, clear a profile,
-		take away a username, rename or delete a group, delete a reported message, take a game off
-		Public games or close a room. A person decides each one.
+		take away a username, rename or delete a group, delete a reported message, delete a forum post,
+		take a game off Public games or close a room. A person decides each one.
 	</p>
 	<ul>
 		<li>
@@ -82,7 +82,7 @@
 		<li>
 			While an account is suspended it can't send messages to other accounts, ask for or answer
 			rulings, join calls, list or join public games, write in a public game's chat, or post in the
-			Workshop. You can still download your data and delete the account.
+			forum or the Workshop. You can still download your data and delete the account.
 		</li>
 		<li>
 			We keep a log of what admins did: the id of the account, the room's code or the report's

@@ -45,13 +45,13 @@
 {:else if dice}
 	<DicePlay game={dice} />
 {:else if rules}
-	<Page title={rules.name} gameMenu>
+	<Page title={rules.name}>
 		<NightSetup {rules} players={names}>
 			{#snippet seats()}<PlayersSection bind:players={names} />{/snippet}
 		</NightSetup>
 	</Page>
 {:else}
-	<Page title={t('modes.game.oneNightGames')} gameMenu>
+	<Page title={t('modes.game.oneNightGames')}>
 		<p class="line" data-testid="night-missing">{t('elections.missing')}</p>
 	</Page>
 {/if}

@@ -3,9 +3,12 @@ import {
 	CANCEL_API,
 	CHECKOUT_API,
 	COVER_FEES_API,
+	GIFT_REFUND_API,
+	GIFTS_API,
 	MANAGE_API,
 	PAYMENTS_API,
 	REFUND_API,
+	type GiftsStatus,
 	type PaymentsPage,
 	type PaymentsRefund,
 	type PaymentsStatus
@@ -35,9 +38,23 @@ export const payments = {
 	refund: () => call<PaymentsRefund>(REFUND_API),
 	/** Undefined when `back` is no longer what comes back, with nothing done. */
 	refundAndEnd: (back: number) => unless(409, call<PaymentsStatus>(REFUND_API, 'POST', { back })),
+	/** Undefined while payments are off. */
+	gifts: () => unless(404, call<GiftsStatus>(GIFTS_API)),
+	/** Starts the payment for a friend's gift. */
+	give: (to: string, plan: string, coversFees: boolean) =>
+		call<PaymentsPage>(GIFTS_API, 'POST', { to, plan, coversFees }),
+	refundGift: (id: string) => call<GiftsStatus>(GIFT_REFUND_API, 'POST', { id }),
 	/** Asks first who is there, since the page shows cards and receipts. */
 	manage: () => withIdentity(() => call<PaymentsPage>(MANAGE_API, 'POST'))
 };
+
+/** The same, with no cents on a whole amount, such as "$25". */
+export const wholeMoney = (cents: number, currency: string): string =>
+	intl.number(cents / 100, {
+		style: 'currency',
+		currency,
+		minimumFractionDigits: cents % 100 ? 2 : 0
+	});
 
 /** What `offer` costs each time, before any tax. */
 export const priceOf = ({ amount, covering }: PlanOffer, coversFees: boolean): number =>

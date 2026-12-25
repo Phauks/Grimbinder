@@ -4,14 +4,13 @@
 	 * Storyteller here to tap where that late player sits, and the modal opens again over the
 	 * board with everything kept. Once the draw is done, the ⋯ menu starts it here (`start`).
 	 */
-	import { fromScript } from '#lib/core/data/index.ts';
+	import { shownGameScript } from '#lib/features/scripts/shown-script.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import { resolve } from '$app/paths';
 	import { replaceState } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import LateSeatDialog from './LateSeatDialog.svelte';
 	import { LATE_PLAYER_HASH } from './late-player.ts';
 	import { lateDraft } from './late-draft.svelte.ts';
 
@@ -30,10 +29,15 @@
 	let { grimoire, place }: Props = $props();
 
 	let open = $state(false);
+	/** Opened once: its code downloads then, not with the board. */
+	let used = $state(false);
+	$effect(() => {
+		if (open) used = true;
+	});
 
 	const game = $derived(grimoire.game);
 	const script = $derived(
-		officialData.current ? fromScript(game.script, officialData.current).script : undefined
+		officialData.current ? shownGameScript(game.script, officialData.current) : undefined
 	);
 	const lookup = (id: string) =>
 		grimoire.open.characters.get(id) ?? officialData.current?.byId.get(id);
@@ -68,16 +72,16 @@
 	});
 </script>
 
-{#if script && officialData.current}
-	<LateSeatDialog
-		bind:open
-		bind:players={lateDraft.players}
-		{game}
-		onAddAnother={() => lateDraft.add()}
-		onPlace={choose}
-		scriptCharacters={script.characters}
-		official={officialData.current.characters}
-		{lookup}
-		send={(command) => grimoire.run(command)}
-	/>
+{#if used && script && officialData.current}
+	{#await import('./LateSeatDialog.svelte') then { default: LateSeatDialog }}<LateSeatDialog
+			bind:open
+			bind:players={lateDraft.players}
+			{game}
+			onAddAnother={() => lateDraft.add()}
+			onPlace={choose}
+			scriptCharacters={script.characters}
+			official={officialData.current.characters}
+			{lookup}
+			send={(command) => grimoire.run(command)}
+		/>{/await}
 {/if}

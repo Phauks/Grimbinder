@@ -147,6 +147,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				line TEXT NOT NULL
 			);
 		`);
+		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
+		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
 		// before it, and those sent signed out, have none.
 		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(reports)').toArray();
@@ -313,7 +315,11 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			)
 			.toArray();
 		const isNew = recent.some((row) => row.id === id && row.created_at === now);
-		if (!isNew || recent.length > ALERTS_PER_HOUR) return [];
+		return !isNew || recent.length > ALERTS_PER_HOUR ? [] : this.adminEmails();
+	}
+
+	/** Every admin's address, to tell them of an admin key. */
+	async adminEmails(): Promise<string[]> {
 		const listed = (this.env.ADMIN_EMAILS ?? '').split(',').map(normaliseEmail);
 		return listed.filter((email): email is string => !!email);
 	}
@@ -457,6 +463,23 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		);
 	}
 
+	/** Lists a group as given Pro licenses, or no longer. */
+	async groupLicensed(code: string, on: boolean): Promise<void> {
+		this.sql.exec(
+			on
+				? 'INSERT OR IGNORE INTO licensed_group (code) VALUES (?)'
+				: 'DELETE FROM licensed_group WHERE code = ?',
+			code
+		);
+	}
+
+	async licensedGroups(): Promise<string[]> {
+		return this.sql
+			.exec<{ code: string }>('SELECT code FROM licensed_group')
+			.toArray()
+			.map(({ code }) => code);
+	}
+
 	async addLog(line: StoredLogLine): Promise<void> {
 		this.sql.exec('INSERT INTO admin_log (at, line) VALUES (?, ?)', line.at, JSON.stringify(line));
 	}
@@ -476,6 +499,12 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	/** Deletes what admins did before `before` (worker/time-limits.ts). */
 	async dropLog(before: number): Promise<void> {
 		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
+	}
+
+	/** `setStatus` for an admin key, which reaches no report only the admins read. */
+	async setFeedbackStatus(id: number, status: ReportStatus): Promise<boolean> {
+		const open = this.#rows(`WHERE id = ? AND kind NOT IN (${PRIVATE_KINDS})`, [id], false, false);
+		return open.length > 0 && this.setStatus(id, status);
 	}
 
 	async setStatus(id: number, status: ReportStatus): Promise<boolean> {

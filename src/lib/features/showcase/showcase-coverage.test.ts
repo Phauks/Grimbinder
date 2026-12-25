@@ -31,10 +31,12 @@ const NOT_FEATURES: Record<string, string> = {
 	'/faq': 'about the app, not a feature of it',
 	'/credits': 'about the app, not a feature of it',
 	'/plans': 'about the app, not a feature of it',
+	'/sponsor': 'about the app, not a feature of it',
 	'/changelog': 'about the app, not a feature of it',
 	'/roadmap': 'about the app, not a feature of it',
 	'/privacy': 'about the app, not a feature of it',
 	'/terms': 'about the app, not a feature of it',
+	'/sign-in': 'opened by whatever needs an account',
 	'/ages': 'about the app, not a feature of it',
 	'/security': 'about the app, not a feature of it',
 	'/character-lab': 'opens the Character Analyzer, which is shown',
@@ -45,12 +47,11 @@ const NOT_FEATURES: Record<string, string> = {
 	'/live-games': 'admins only',
 	'/live-games/[code]': 'admins only',
 	'/game-history': 'admins only',
-	'/test-room': 'admins only',
+	'/stream': 'what viewers of a stream see, on test builds only until streaming opens',
 	'/accounts': 'admins only',
 	'/server': 'admins only',
-	'/forum': 'admins only until it opens (FORUM_OPEN), then a row',
 	'/discord': 'admins only until it opens (DISCORD_BOT_OPEN), then a row',
-	'/forum/[n]': 'one post, opened from the Forum',
+	'/forum/[n]': 'one post, opened from the Forum, which is shown',
 	'/join/[code]': "a room's link; Join game is shown",
 	'/public-games/[code]': "a listed game's page; Join game's Public tab is shown",
 	'/one-night/[game]': 'a one night game from the Workshop, which is shown',
@@ -92,8 +93,7 @@ const NOT_SHOWN_TODO: Record<string, string> = {
 	'/game/[gameId]/deal': 'the start flow (the demo game is past it)',
 	'/game/[gameId]/draw': 'the start flow (the demo game is past it)',
 	'/game/[gameId]/extras': 'the start flow (the demo game is past it)',
-	'/game/[gameId]/room': 'the start flow (the demo game is past it)',
-	'pane:session': "the pane's Session view (late players before the game starts)"
+	'/game/[gameId]/room': 'the start flow (the demo game is past it)'
 };
 
 const items = SHOWCASE_GROUPS.flatMap((g) => g.items);

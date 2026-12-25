@@ -5,6 +5,7 @@
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import { allowedTracks, type VoiceModeration } from '../src/lib/core/sync/room-voice-moderation.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import type { CallLocks } from '../src/lib/core/sync/call-locks.ts';
 import {
 	CAMERA,
 	canReceive,
@@ -46,6 +47,10 @@ export interface SfuState {
 	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
+	/** The Storyteller's program that holds these sessions (call-host.ts); none on our servers. */
+	onHost?: string;
+	/** Who can open whose voice and camera there (room-voice-locks.ts). */
+	locks?: CallLocks;
 }
 
 /** Who is synced, and what decides what they may receive. */
@@ -56,6 +61,8 @@ export interface SyncFor {
 	/** The Storyteller's moderation (room-voice-moderation.ts), on top of who would hear whom. */
 	mod: VoiceModeration | undefined;
 	level: BudgetLevel;
+	/** Of what they would receive, only this: what a page may stream (room-stream.ts). */
+	only?: (track: WantedTrack) => boolean;
 }
 
 /**
@@ -88,7 +95,11 @@ export function nextRetry(state: SfuState, now: number): number | undefined {
  * Asks the SFU to stop sending `mids`. An answer that never came, or a refusal, stopped none;
  * a session the SFU has ended (410) sends nothing any more.
  */
-async function stopSending(sfu: Sfu, sessionId: string, mids: string[]): Promise<CloseResult> {
+export async function stopSending(
+	sfu: Sfu,
+	sessionId: string,
+	mids: string[]
+): Promise<CloseResult> {
 	try {
 		return await sfu.close(sessionId, mids);
 	} catch (error) {
@@ -153,7 +164,10 @@ export function facesShownBig(state: SfuState, rules: Omit<SyncFor, 'speaker'>):
 }
 
 /** Every track `speaker`'s device should receive now. */
-function wantedBy(state: SfuState, { speaker, voice, roster, mod, level }: SyncFor): WantedTrack[] {
+function wantedBy(
+	state: SfuState,
+	{ speaker, voice, roster, mod, level, only = () => true }: SyncFor
+): WantedTrack[] {
 	const wanted = wantedTracks(
 		voice,
 		roster,
@@ -162,7 +176,7 @@ function wantedBy(state: SfuState, { speaker, voice, roster, mod, level }: SyncF
 		state.spotlight?.[speaker],
 		state.unseen?.[speaker]
 	);
-	return allowedTracks(mod, state.pubs, speaker, affordable(wanted, state, level));
+	return allowedTracks(mod, state.pubs, speaker, affordable(wanted, state, level)).filter(only);
 }
 
 /**

@@ -8,6 +8,7 @@
  * with the phone's name (an ordinary command, in History). After that, a seated player's name,
  * avatar and frame (plan R6) go on their seat as they change them, also as ordinary commands.
  */
+import { programHere } from '#lib/features/call-host/program-here.svelte.ts';
 import { untrack } from 'svelte';
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
@@ -26,9 +27,10 @@ import { seatPictures } from '#lib/core/sync/room-pictures.ts';
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
 import {
 	MAX_GRIMOIRE_BYTES,
+	scriptToSend,
 	type ClientMessage,
 	type CountOffView,
-	type NominationVote,
+	type NominationVoteHostView,
 	type RemovedMember,
 	type RoomMember,
 	type ServerMessage,
@@ -53,10 +55,11 @@ import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
-import { parseSeatLayout, spotsPlaced } from '#lib/ui/seating/seat-layout.ts';
+import { drawnLayout, parseSeatLayout, spotsPlaced } from '#lib/ui/seating/seat-layout.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameFeedback } from './game-feedback.svelte.ts';
+import { spectatorGuesses } from './spectator-guesses.svelte.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { BoardLook } from './board-look.svelte.ts';
@@ -111,7 +114,7 @@ export class RoomHost {
 	rolesSeen = $state.raw<readonly SeatId[]>([]); // Their player held the character to see it.
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
 	countOff = $state.raw<CountOffView>(); // The count off, while one is open (plan J40).
-	nominationVote = $state.raw<NominationVote>(); // The open vote on a nomination.
+	nominationVote = $state.raw<NominationVoteHostView>(); // The open vote on a nomination.
 	party = $state.raw<PartyHostView>(); // A party game's lobby or table (core/party).
 	lobby = $state.raw<LobbyView>(); // The room before a game (room-lobby.ts).
 	passed = $state<string>(); // The room someone in it became the Storyteller of.
@@ -270,12 +273,16 @@ export class RoomHost {
 				const corner = this.#corner?.gameId === game.game.gameId ? this.#corner.corner : undefined;
 				// Phones draw no room map yet: a seat with a spot goes where its spot is.
 				const { aspect } = this.#board.aspectOf(game.game.gameId);
+				const { seating } = game.game;
 				const state = tableState(
 					this,
 					game.game,
 					game.characters,
 					{
-						...spotsPlaced(layout, game.game.seating),
+						...spotsPlaced(
+							drawnLayout(layout, seating, { width: aspect ?? 0, height: 1 }),
+							seating
+						),
 						...(aspect !== undefined ? { aspect } : {})
 					},
 					corner,
@@ -313,7 +320,7 @@ export class RoomHost {
 				}
 			});
 			$effect(() => {
-				const script = $state.snapshot(game.game.script) as Script;
+				const script = scriptToSend($state.snapshot(game.game.script) as Script);
 				if (JSON.stringify(script) === JSON.stringify(this.#script)) return;
 				this.#script = script;
 				this.#socket?.send({ type: 'script', script });
@@ -607,7 +614,7 @@ export class RoomHost {
 
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
-		if (this.waiting.receive(message)) return;
+		if (this.waiting.receive(message) || programHere.receive(message)) return;
 		if (message.type === 'host-view') {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
@@ -635,9 +642,8 @@ export class RoomHost {
 			this.#linked.viewed = true;
 			this.#linked.run(this.code, this.#game);
 			// Saved with the ended game, as the room forgets it once a game runs again.
-			if (message.feedback && message.feedbackGameId) {
-				gameFeedback.save(message.feedbackGameId, message.feedback);
-			}
+			gameFeedback.receive(message);
+			spectatorGuesses.receive(message);
 		} else if (message.type === 'sit') {
 			if (this.#game) grantSit(this.#game, this.members, message, boardPlaces(this.#game));
 		} else if (message.type === 'watchers') {

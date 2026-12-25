@@ -36,6 +36,12 @@ import {
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 
+/** How many people a game can start with. */
+export interface PlayerRange {
+	readonly min: number;
+	readonly max: number;
+}
+
 /** A team in its game's words, in its colour when it has one. */
 export interface TableTeam {
 	id: string;
@@ -47,6 +53,8 @@ export interface TableGame {
 	id: string;
 	/** Its name, in the app's language. */
 	readonly name: string;
+	/** How many can play it. */
+	readonly players: PlayerRange;
 	/** Its teams as History counts them; none for a game History doesn't keep. */
 	readonly teams: readonly TableTeam[];
 	/** It counts rounds (clue rounds, elections), so History gives their average. */
@@ -88,6 +96,16 @@ export const bluffGame = (id: string): BluffRules | undefined => ownRules(id, is
 export const quickGame = (id: string): QuickRules | undefined => ownRules(id, isQuickFile);
 export const roomsGame = (id: string): RoomsRules | undefined => ownRules(id, isRoomsFile);
 
+/** A role's name in a game played without a board ("Kingpin"); none for a role it doesn't have. */
+export const tableRoleName = (game: string, role: string): string | undefined =>
+	(
+		electionGame(game) ??
+		nightGame(game) ??
+		wordGame(game) ??
+		askGame(game) ??
+		placeGame(game)
+	)?.types.find((type) => type.id === role)?.one;
+
 /** By its file's id, or the one it had while the app still brought it. */
 const ownTable = (id: string) => customGames.tables.find((game) => game.id === currentGameId(id));
 
@@ -109,6 +127,7 @@ function election(rules: ElectionRules): TableGame {
 	return {
 		id,
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		rounds: true,
 		deaths: true,
@@ -135,6 +154,7 @@ function oneNight(rules: NightRules): TableGame {
 	return {
 		id,
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		// With cards, no one can win, and anyone can be voted out; dice always leave a winner.
 		deaths: cards,
@@ -156,6 +176,7 @@ function secretWord(rules: WordRules): TableGame {
 	return {
 		id,
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		rounds: goesOn,
 		deaths: goesOn,
@@ -174,6 +195,7 @@ function questions(rules: AskRules): TableGame {
 	return {
 		id,
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		// Where no one is looked for once the word is missed, everyone loses.
 		nobody: !rules.ending.missed,
@@ -192,6 +214,7 @@ function places(rules: PlaceRules): TableGame {
 	return {
 		id,
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		screen: () => OWN_PAGES.place(id),
 		clear: async () => (await store()).set(undefined),
@@ -205,12 +228,13 @@ const forThemselves = (): TableTeam[] => [{ id: 'players', name: t('history.team
 
 /** The entry of a game everyone plays for themselves, whose points say who won. */
 const forPoints = (
-	{ id, name }: Pick<BluffRules, 'id' | 'name'>,
+	{ id, name, setup }: Pick<BluffRules, 'id' | 'name' | 'setup'>,
 	store: () => Promise<KeptSeats & { set(game: undefined): void }>,
 	screen: () => string
 ): TableGame => ({
 	id,
 	name,
+	players: setup,
 	get teams() {
 		return forThemselves();
 	},
@@ -242,9 +266,10 @@ const quick = (rules: QuickRules): TableGame =>
  * The entry of a game of two rooms, its name read from its file. It keeps no game on this device
  * (the room server holds it), so there is none to clear, and History keeps none.
  */
-const twoRooms = ({ id, name }: RoomsRules): TableGame => ({
+const twoRooms = ({ id, name, setup }: RoomsRules): TableGame => ({
 	id,
 	name,
+	players: setup,
 	teams: [],
 	screen: () => OWN_PAGES.rooms(id)
 });

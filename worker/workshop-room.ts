@@ -11,23 +11,26 @@ export type TakesRoom =
 	| ({ to: 'publish'; account: string } & Pick<WorkshopPublishRequest, 'id' | 'as'>)
 	| { to: 'hand-over'; id: string; name: string };
 
-/** The bytes of kept files an account's items hold. */
+/** The bytes of kept files and pictures an account's items hold. */
 export function bytesHeld(sql: SqlStorage, author: string): number {
 	return sql
 		.exec<{ n: number }>(
-			`SELECT COALESCE(SUM(version.bytes), 0) AS n FROM version
-				JOIN item ON item.id = version.item
-				WHERE item.author = ? AND version.kept = 1`,
+			`SELECT
+				(SELECT COALESCE(SUM(version.bytes), 0) FROM version JOIN item ON item.id = version.item
+					WHERE item.author = ?1 AND version.kept = 1) +
+				(SELECT COALESCE(SUM(picture.bytes), 0) FROM picture JOIN item ON item.id = picture.item
+					WHERE item.author = ?1) AS n`,
 			author
 		)
 		.one().n;
 }
 
-/** The bytes of kept files one item holds. */
+/** The bytes of kept files and pictures one item holds. */
 export function itemBytes(sql: SqlStorage, id: string): number {
 	return sql
 		.exec<{ n: number }>(
-			'SELECT COALESCE(SUM(bytes), 0) AS n FROM version WHERE item = ? AND kept = 1',
+			`SELECT (SELECT COALESCE(SUM(bytes), 0) FROM version WHERE item = ?1 AND kept = 1) +
+				(SELECT COALESCE(SUM(bytes), 0) FROM picture WHERE item = ?1) AS n`,
 			id
 		)
 		.one().n;

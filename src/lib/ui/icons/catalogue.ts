@@ -45,7 +45,7 @@ export const ICON_SLOTS = {
 	script: { label: 'Script', choices: ['ph:scroll', 'ph:book-open'] },
 	buildScript: { label: 'Script builder', choices: ['ph:hammer', 'ph:wrench'] },
 	buildCharacter: { label: 'Character builder', choices: ['ph:user-gear', 'ph:user-plus'] },
-	buildMode: { label: 'Mode builder', choices: ['ph:puzzle-piece', 'ph:sliders-horizontal'] },
+	buildMode: { label: 'Game designer', choices: ['ph:puzzle-piece', 'ph:sliders-horizontal'] },
 	/** A special rule someone added, in the Library (a game mode uses buildMode, as a character does buildCharacter). */
 	specialRule: { label: 'Special rule', choices: ['ph:stamp', 'ph:seal-check'] },
 	installApp: { label: 'Install app', choices: ['ph:device-mobile', 'ph:download-simple'] },
@@ -121,6 +121,8 @@ export const ICON_SLOTS = {
 	groups: { label: 'Groups', choices: ['ph:users-four', 'ph:campfire'] },
 	/** Admins' Accounts page (plan S27): every account, not your own. */
 	accounts: { label: 'Accounts', choices: ['ph:user-list', 'ph:users'] },
+	/** Pro given free, on admins' Accounts page. */
+	gift: { label: 'Given free', choices: ['ph:gift', 'ph:hand-heart'], later: true },
 	appearance: { label: 'Appearance', choices: ['ph:palette', 'ph:paint-brush'] },
 	language: { label: 'Language', choices: ['ph:translate', 'ph:globe'] },
 	fonts: { label: 'Fonts', choices: ['ph:text-aa', 'ph:text-t'] },
@@ -137,6 +139,8 @@ export const ICON_SLOTS = {
 	credits: { label: 'Credits', choices: ['ph:scroll', 'ph:certificate'] },
 	/** The Plans page, Free Forever beside Pro (Trevor, 2026-12-22). */
 	support: { label: 'Support', choices: ['ph:coffee', 'ph:hand-coins'] },
+	/** The Support page, for giving more than Pro costs (Trevor, 2026-12-24). */
+	sponsor: { label: 'Sponsor', choices: ['ph:hand-heart', 'ph:heart'] },
 	back: { label: 'Back', choices: ['ph:caret-left', 'ph:arrow-left'] },
 	forward: { label: 'Forward', choices: ['ph:caret-right', 'ph:arrow-right'] },
 	check: { label: 'Selected', choices: ['ph:check'] },
@@ -172,6 +176,9 @@ export const ICON_SLOTS = {
 	reference: { label: 'Character reference', choices: ['ph:books', 'ph:book-bookmark'] },
 	/** The File guide: how to write each kind of Workshop file (Trevor, 2026-12-22). */
 	fileGuide: { label: 'File guide', choices: ['ph:file-text', 'ph:file-code'] },
+	/** An ended game's board, by whole night or day (plan M187). */
+	stageBack: { label: 'Previous night or day', choices: ['ph:caret-double-left'] },
+	stageForward: { label: 'Next night or day', choices: ['ph:caret-double-right'] },
 	glossary: { label: 'Glossary', choices: ['ph:book-open-text', 'ph:list-magnifying-glass'] },
 	warning: { label: 'Warning', choices: ['ph:warning', 'ph:warning-circle'] },
 	sort: { label: 'Sort', choices: ['ph:arrows-down-up'] },
@@ -195,6 +202,8 @@ export const ICON_SLOTS = {
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
 	/** A laurel round a seat, and the Workshop's and Library's laurels (2026-12-18). */
 	laurel: { label: 'Laurel', choices: ['ph:flower-lotus', 'ph:plant'] },
+	/** How a laurel moves, and the Workshop's and Library's laurel motions (2026-12-24). */
+	motion: { label: 'Laurel motion', choices: ['ph:wind', 'ph:waves'] },
 	/** A collection of Workshop items, and adding one to it (Trevor, 2026-12-18). */
 	bundle: { label: 'Collection', choices: ['ph:stack'] },
 	/** Showing the same things as cards with icons, or as a list. */
@@ -269,6 +278,9 @@ export const ICON_SLOTS = {
 	 * pulled down over the board (Trevor, 2026-10-27: "I do like projector screen. Feels like a
 	 * cover"). */
 	cover: { label: 'Cover the screen', choices: ['ph:projector-screen', 'ph:monitor'] },
+	/** Sharing this device's screen in the call (Trevor, 2026-12-23). */
+	shareScreen: { label: 'Share your screen', choices: ['ph:monitor-arrow-up', 'ph:monitor'] },
+	stopShare: { label: 'Stop sharing', choices: ['ph:stop-circle', 'ph:stop'] },
 	/** A Public Town display, the screen in the middle of the table (Trevor, 2026-12-18). */
 	publicTown: { label: 'Public Town', choices: ['ph:device-tablet', 'ph:monitor'] },
 	/** A shared grim drawn in the Storyteller's board's shape (Trevor, 2026-10-27). */

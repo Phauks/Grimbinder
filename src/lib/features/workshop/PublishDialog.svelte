@@ -1,4 +1,12 @@
 <script lang="ts">
+	import {
+		FIRST_VERSION,
+		nextVersion,
+		VERSION_UPDATES,
+		versionLabel,
+		type VersionUpdate
+	} from '#lib/core/workshop/workshop-version.ts';
+	import { needsNoStoryteller } from '#lib/features/modes/game-choice.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -14,6 +22,7 @@
 	import { aiUse, answeredParts, type AiPart, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import {
 		currentLanguages,
+		helperTranslated,
 		DEFAULT_LANGUAGE,
 		progress
 	} from '#lib/core/workshop/languages/item-languages.ts';
@@ -24,6 +33,7 @@
 	import { languageName } from '#lib/i18n/language-name.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -35,7 +45,9 @@
 	import { accessOptions } from './access-text.ts';
 	import { itemOfGame } from './game-item.ts';
 	import AiUseField from './AiUseField.svelte';
+	import { type ChosenPictures, picturesOf, scriptsLogo } from './item-pictures.ts';
 	import NeedsUsername from './NeedsUsername.svelte';
+	import PublishPictures from './PublishPictures.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { itemLanguages } from './workshop-downloads.svelte.ts';
 	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
@@ -98,7 +110,19 @@
 	let made = $state<AiPart[]>([]);
 	/** A new version may go to the item's beta testers alone until it is released. */
 	let beta = $state(false);
+	/** Who needs the new version, which its number says (Trevor, 2026-12-24, mockups-15). */
+	let picked = $state<VersionUpdate>('everyone');
+	/** A game with no Storyteller has nobody to update alone. */
+	const noStoryteller = $derived(
+		kind === 'game'
+			? tags.includes('No Storyteller')
+			: forGame !== undefined && needsNoStoryteller(forGame)
+	);
+	const update = $derived(picked === 'storyteller' && noStoryteller ? 'everyone' : picked);
 	let busy = $state(false);
+	/** Its logo and pictures (Trevor, 2026-12-24); a script's own logo comes along until taken out. */
+	let chosen = $state.raw<ChosenPictures>({ pictures: [] });
+	let reading = $state(false);
 
 	/** A copy downloaded from the Workshop is a new version of it, for whoever works on it. */
 	const from = $derived(downloadedAs ?? workshopItemAt(kind, itemKey));
@@ -137,9 +161,22 @@
 					made = last.ai.parts;
 				}
 			}
+			if (helped && !last?.ai?.admin) {
+				use = 'used';
+				if (!made.includes('words')) made = [...made, 'words'];
+			}
+			if (last?.pictures) chosen = picturesOf(last);
+			else if (kind === 'script') void bringLogo();
 			ready = true;
 		});
 	});
+
+	async function bringLogo() {
+		reading = true;
+		const logo = await scriptsLogo(file);
+		if (logo && !chosen.logo) chosen = { ...chosen, logo };
+		reading = false;
+	}
 
 	/** Who sees an item is for whoever manages it; a collaborator's version leaves it. */
 	const setsAccess = $derived(
@@ -168,6 +205,8 @@
 		])
 	);
 
+	const helped = $derived(helperTranslated(languages));
+
 	const signedIn = $derived(account.status === 'signed-in');
 	const named = $derived(Boolean(account.user?.username));
 	const ai = $derived(answeredParts(use, made));
@@ -176,6 +215,7 @@
 			signedIn &&
 			named &&
 			!busy &&
+			!reading &&
 			title.trim().length > 0 &&
 			notes.trim().length > 0 &&
 			ai !== undefined
@@ -215,10 +255,15 @@
 					notes: notes.trim(),
 					access,
 					...(earlier && beta ? { beta } : {}),
+					update,
 					needs,
 					file: signedFile(file),
 					languages,
-					...(checked?.state === 'sent' ? { tests: checked.tests } : {})
+					...(checked?.state === 'sent' ? { tests: checked.tests } : {}),
+					pictures: {
+						...(chosen.logo ? { logo: chosen.logo.sent } : {}),
+						pictures: chosen.pictures.map((picture) => picture.sent)
+					}
 				},
 				earlier ? undefined : as
 			);
@@ -275,6 +320,7 @@
 			rows={3}
 			maxlength={MAX_ABOUT}
 		/>
+		<PublishPictures bind:chosen bind:reading />
 		<fieldset class="tags">
 			<legend>{t('workshop.fact.tags')}</legend>
 			<div class="chips">
@@ -286,7 +332,7 @@
 			</div>
 		</fieldset>
 		<!-- An admin's correction stays through new versions. -->
-		<AiUseField bind:use bind:made disabled={earlier?.ai?.admin} />
+		<AiUseField bind:use bind:made disabled={earlier?.ai?.admin} {helped} />
 		<TextField
 			label={t('workshop.publish.notes')}
 			bind:value={notes}
@@ -339,13 +385,38 @@
 				onChange={(value) => (beta = value === 'beta')}
 			/>
 		</div>
+		{#if earlier}
+			<fieldset class="tags" data-testid="publish-update">
+				<legend>{t('workshop.publish.who')}</legend>
+				<ChoiceGroup
+					label={t('workshop.publish.who')}
+					hideLabel
+					layout="list"
+					value={update}
+					options={VERSION_UPDATES.map((value) => ({
+						value,
+						label: t(`workshop.publish.who.${value}`),
+						disabled: value === 'storyteller' && noStoryteller
+					}))}
+					onChange={(value) => (picked = value)}
+				>
+					{#snippet item({ value, label })}
+						<span class="who"
+							><span>{label}</span><span class="next">{versionLabel(nextVersion(was, value))}</span
+							></span
+						>
+					{/snippet}
+				</ChoiceGroup>
+				<p class="version">{t(`workshop.publish.whoNote.${update}`)}</p>
+			</fieldset>
+		{/if}
 		<p class="version">
 			{earlier
 				? t('workshop.publish.versionNext', {
-						version: was + 1,
-						was
+						version: versionLabel(nextVersion(was, update)),
+						was: versionLabel(was)
 					})
-				: t('workshop.versionName', { version: 1 })}
+				: t('workshop.versionName', { version: versionLabel(FIRST_VERSION) })}
 		</p>
 	</div>
 	{#snippet actions()}
@@ -397,6 +468,16 @@
 		margin: 0;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	.who {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		width: 100%;
+	}
+	.next {
+		font-variant-numeric: tabular-nums;
+		color: var(--on-surface-muted);
 	}
 	.version {
 		margin: 0;

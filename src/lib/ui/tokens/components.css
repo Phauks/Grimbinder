@@ -32,6 +32,9 @@
 	--glow-line: var(--heading);
 	--glow-light: color-mix(in srgb, var(--glow-line) 45%, transparent);
 
+	/* The light from below behind a game's pictures (Home's game tiles). */
+	--stage-light: color-mix(in srgb, var(--heading) 22%, transparent);
+
 	/* The dark side of a moon in the colour of the text round it (Spinner), solid. */
 	--moon-dark-side: color-mix(in srgb, currentColor 28%, var(--surface));
 
@@ -188,12 +191,16 @@
 	--picture-ink: var(--on-surface);
 	--picture-ink-muted: var(--on-surface-muted);
 	--picture-halo: var(--surface);
+	/* Behind someone's own picture or logo (Workshop items), whose edges may be see-through: dark
+	   in every theme, as most are drawn for a dark board. */
+	--artwork-ground: color-mix(in srgb, black 95%, var(--accent));
+	--on-artwork-ground: color-mix(in srgb, white 92%, var(--accent));
 	/* The board's bars over the background (reminder bank, history strip, toolbar). */
 	--board-bar-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The room map's blockers under the seats (RoomMapLayer): faint, so seats stay in front. */
 	--blocker-fill: color-mix(in srgb, var(--on-surface) 6%, transparent);
 	--blocker-edge: color-mix(in srgb, var(--on-surface) 18%, transparent);
-	/* A bordered block over the page background (the Mode builder's tables and output). */
+	/* A bordered block over the page background (the Game designer's tables and output). */
 	--panel-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The glow round a seat token being picked or dragged. */
 	--focus-glow: color-mix(in srgb, var(--focus) 55%, transparent);
@@ -226,6 +233,9 @@
 	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame
 	   it", no glow): one bright green frame, the same on every theme. */
 	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */
+	--call-slow: rgb(
+		255 176 46
+	); /* colour-ok: the slow connection mark looks the same on every theme */
 	/* The microphone's level (Sensitivity): a bar at rest, one loud enough to be sent, one lit. */
 	--level-bar: color-mix(in srgb, var(--on-surface) 14%, var(--dialog-background));
 	--level-bar-loud: color-mix(in srgb, var(--call-speaking) 26%, var(--dialog-background));

@@ -11,6 +11,7 @@ import { chooseScript, toBoard } from './new-game.ts';
 import { nightChecklist } from './night-step.ts';
 import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane, openPlayers } from './players.ts';
+import { phoneChat } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
 
 // Private talks between players in the call (Trevor, 2026-12-22: "Yes on private talks"; "by game
@@ -163,6 +164,65 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 		await expect(phone.getByTestId('talk-outside')).toHaveCount(0);
 	}
 	await Promise.all([ann, bea, cal, dot].map(({ context }) => context.close()));
+});
+
+test('a player asks the Storyteller for a private talk, from the board and from their chat', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-24: "Need to be able to select storyteller for players so they can request a
+	// private chat"; his pick "Both places".
+	test.setTimeout(120_000);
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const code = await hostCall(page);
+	const session = await openPane(page, 'Call');
+	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await closePane(page);
+	const { phone, context } = await sit(browser, testInfo, code, 'Ann', 1);
+	const card = (device: Page) => device.getByTestId('talk-ask');
+	const centre = phone.getByTestId('talk-centre');
+	const face = phone.getByTestId('storyteller-face');
+
+	// From the board: the Storyteller's face, then Private talk. Declined, then joined.
+	await face.tap();
+	const row = phone.getByTestId('talk-row');
+	const ask = row.getByRole('button', { name: 'Private talk', exact: true });
+	expect((await ask.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+	await ask.tap();
+	await expect(row).toHaveCount(0);
+	await expect(card(phone)).toContainText('Waiting for');
+	await expect(card(page)).toContainText('Ann');
+	await card(page).getByRole('button', { name: 'Decline' }).tap();
+	await expect(card(phone)).toHaveCount(0);
+	await face.tap();
+	await ask.tap();
+	await card(page).getByRole('button', { name: 'Join' }).tap();
+	await expect(centre).toContainText('Private talk');
+	await centre.getByRole('button', { name: 'Leave' }).tap();
+	await expect(face).toBeVisible();
+
+	// Message opens the chat with the Storyteller, where Private talk asks too.
+	await face.tap();
+	await phone.getByTestId('storyteller-write').getByRole('button', { name: 'Message' }).tap();
+	const chat = phone.getByTestId('chat-thread');
+	await expect(chat).toContainText('Storyteller');
+	await chat.getByRole('button', { name: 'Private talk', exact: true }).tap();
+	await expect(card(page)).toContainText('Ann');
+	await card(page).getByRole('button', { name: 'Join' }).tap();
+	await openTab(phone, 'Grim');
+	await expect(centre).toContainText('Private talk');
+
+	// A second message straight after the first arrives too.
+	const thread = await phoneChat(phone);
+	for (const text of ['One', 'Two']) {
+		await thread.getByRole('textbox').fill(text);
+		await thread.getByRole('button', { name: 'Send', exact: true }).tap();
+	}
+	await expect(thread.getByTestId('chat-line-text')).toHaveText(['One', 'Two']);
+	await context.close();
 });
 
 test(

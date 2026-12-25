@@ -24,6 +24,7 @@ import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
 import { forum } from './forum/api.ts';
 import { mayReadForum } from './forum/routes.ts';
 import type { MessagesRoutesEnv } from './messages/routes.ts';
+import { reportedStream } from './stream-report.ts';
 import { reportedRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportAbout, type AboutEnv } from './report-about.ts';
 import {
@@ -157,6 +158,10 @@ export async function handleReports(
 			const { chat, line } = draft.message;
 			const started = await reportedRecording(env.RECORDINGS, line);
 			if (started) message = { chat, line, text: started };
+		} else if (draft.message && reportedThing(draft.message) === 'stream') {
+			// A live stream, by its room: what the admins see is that and when it started.
+			const stream = await reportedStream(env, draft.message.line);
+			if (stream) message = { chat: draft.message.chat, ...stream };
 		} else if (
 			draft.message &&
 			sender &&
