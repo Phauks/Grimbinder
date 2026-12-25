@@ -3,6 +3,8 @@ import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
 // These tests need the app's service worker, which the config blocks for every other test.
 test.use({ serviceWorkers: 'allow' });
+// Each waits for the whole build to be stored first, which took 25 s on a busy CI computer.
+test.describe.configure({ timeout: 90_000 });
 
 /** Paths stored in every cache, by cache name. */
 function cachedPaths(page: Page) {
