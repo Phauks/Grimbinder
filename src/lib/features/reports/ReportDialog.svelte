@@ -212,6 +212,9 @@
 						{:else if thing === 'recording'}
 							<dt>{t('reports.recording')}</dt>
 							<dd>{t('reports.recordingSent')}</dd>
+						{:else if thing === 'stream'}
+							<dt>{t('stream.mark')}</dt>
+							<dd>{t('reports.streamSent')}</dd>
 						{:else if thing === 'post'}
 							<dt>{t('reports.post')}</dt>
 							<dd>{t('reports.postSent')}</dd>

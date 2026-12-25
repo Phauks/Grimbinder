@@ -143,6 +143,8 @@ export const account = {
 		"A flag can tell people you don't know something personal about you, so only adults can show flags to everyone. You can show them to friends at any age.",
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
+	'account.adult.streaming':
+		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
 		'In the forum you read and write with people you don’t know, so it is for adults.',
 	'account.adult.pro': 'Paying is a contract, so it is for adults.',
@@ -337,6 +339,8 @@ export const account = {
 	'account.notice.delete-message': 'We deleted something you wrote',
 	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
+	'account.notice.end-stream': 'We ended your stream',
+	'account.notice.end-streamText': 'The game itself goes on.',
 	'account.notice.delete-post': 'We deleted something you wrote in the forum',
 	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
 	'account.notice.put-back': 'What you wrote in the forum is back',

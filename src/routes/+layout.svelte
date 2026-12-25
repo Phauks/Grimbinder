@@ -39,6 +39,7 @@
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
 	import {
+		isBroadcast,
 		guardBlocksReload,
 		leaveTo,
 		lockedDrawHidesShell,
@@ -300,60 +301,68 @@
 	</div>
 </div>
 
-<SettingsModal />
-<ProfileDialog />
-<NavDrawer />
-<!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
-{#if glossaryPopover.term || glossaryDialog.used}
-	{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
-		/>{/await}
+<!-- None of the app's own dialogs, messages and prompts over what viewers of a stream see. -->
+{#if !isBroadcast(page.data)}
+	<SettingsModal />
+	<ProfileDialog />
+	<NavDrawer />
+	<!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
+	{#if glossaryPopover.term || glossaryDialog.used}
+		{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
+			/>{/await}
+	{/if}
+	<!-- What a game that just ended unlocked, over whichever screen it ended on. -->
+	{#if unlocks.cue}
+		{#await import('#lib/features/achievements/UnlockShow.svelte') then { default: UnlockShow }}<UnlockShow
+			/>{/await}
+	{/if}
+	<!-- Accepting the Terms and Privacy policy, wherever someone is signing in. -->
+	{#if privacyConsent.wanted}
+		{#await import('#lib/features/account/PrivacyConsent.svelte') then { default: PrivacyConsent }}<PrivacyConsent
+			/>{/await}
+	{/if}
+	<!-- The first sign-in's question, wherever the person is by the time it is ready; never over a game. -->
+	{#if shell && firstSignIn.wanted}
+		{#await import('#lib/features/account/FirstSignIn.svelte') then { default: FirstSignIn }}<FirstSignIn
+			/>{/await}
+	{/if}
+	<!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->
+	{#snippet characterBadge(id: string)}<CharacterPiece
+			template="badge"
+			characterId={id}
+		/>{/snippet}
+	{#snippet toastText(text: string, badge?: Snippet<[string]>)}<Sentence
+			{text}
+			fill={badge ?? characterBadge}
+		/>{/snippet}
+	<Toaster describe={toastText} />
+	<Announcer />
+	<LazyDialog
+		load={() => import('#lib/features/settings/InstallDialog.svelte')}
+		bind:open={installApp.dialog}
+	/>
+	<AdultDialog />
+	<LazyDialog
+		load={() => import('#lib/features/account/NoticeDialog.svelte')}
+		open={!!account.user?.notices?.length}
+	/>
+	<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
+	<LazyDialog
+		load={() => import('#lib/features/account/IdentityDialog.svelte')}
+		bind:open={
+			() => identity.asking, (open) => open || queueMicrotask(() => identity.answer(false))
+		}
+	/>
+	<LazyDialog
+		load={() => import('#lib/features/account/SecondStepDialog.svelte')}
+		bind:open={
+			() => secondStep.asking, (open) => open || queueMicrotask(() => secondStep.answer(false))
+		}
+	/>
+	<UpdateBanner gamePage={!showsAppShell(page.data)} />
+	<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
+	<LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />
 {/if}
-<!-- What a game that just ended unlocked, over whichever screen it ended on. -->
-{#if unlocks.cue}
-	{#await import('#lib/features/achievements/UnlockShow.svelte') then { default: UnlockShow }}<UnlockShow
-		/>{/await}
-{/if}
-<!-- Accepting the Terms and Privacy policy, wherever someone is signing in. -->
-{#if privacyConsent.wanted}
-	{#await import('#lib/features/account/PrivacyConsent.svelte') then { default: PrivacyConsent }}<PrivacyConsent
-		/>{/await}
-{/if}
-<!-- The first sign-in's question, wherever the person is by the time it is ready; never over a game. -->
-{#if shell && firstSignIn.wanted}
-	{#await import('#lib/features/account/FirstSignIn.svelte') then { default: FirstSignIn }}<FirstSignIn
-		/>{/await}
-{/if}
-<!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->
-{#snippet characterBadge(id: string)}<CharacterPiece template="badge" characterId={id} />{/snippet}
-{#snippet toastText(text: string, badge?: Snippet<[string]>)}<Sentence
-		{text}
-		fill={badge ?? characterBadge}
-	/>{/snippet}
-<Toaster describe={toastText} />
-<Announcer />
-<LazyDialog
-	load={() => import('#lib/features/settings/InstallDialog.svelte')}
-	bind:open={installApp.dialog}
-/>
-<AdultDialog />
-<LazyDialog
-	load={() => import('#lib/features/account/NoticeDialog.svelte')}
-	open={!!account.user?.notices?.length}
-/>
-<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
-<LazyDialog
-	load={() => import('#lib/features/account/IdentityDialog.svelte')}
-	bind:open={() => identity.asking, (open) => open || queueMicrotask(() => identity.answer(false))}
-/>
-<LazyDialog
-	load={() => import('#lib/features/account/SecondStepDialog.svelte')}
-	bind:open={
-		() => secondStep.asking, (open) => open || queueMicrotask(() => secondStep.answer(false))
-	}
-/>
-<UpdateBanner gamePage={!showsAppShell(page.data)} />
-<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
-<LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />
 
 <style>
 	/* The sidebar (wide screens only) beside the page. */
