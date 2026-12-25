@@ -19,6 +19,7 @@ export const ITEM_KINDS = [
 	'art',
 	'achievements',
 	'laurel',
+	'motion',
 	'info-tokens',
 	'theme',
 	'clock',
@@ -49,6 +50,8 @@ export const artKey = (id: string) => `art:${id}`;
 export const achievementsKey = (id: string) => `achievements:${id}`;
 /** A laurel added on this device (Trevor, 2026-12-18), by its id. */
 export const laurelKey = (id: string) => `laurel:${id}`;
+/** A laurel motion added on this device (Trevor, 2026-12-24), by its id. */
+export const motionKey = (id: string) => `motion:${id}`;
 /** An info token set added on this device (Trevor, 2026-12-18), by its id. */
 export const cardSetKey = (id: string) => `cards:${id}`;
 /** A theme made or added on this device (Trevor, 2026-12-22), by its id. */

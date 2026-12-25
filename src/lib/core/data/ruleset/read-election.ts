@@ -58,13 +58,6 @@ export function readElectionParts(
 	return parts;
 }
 
-/** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */
-export function bundledElection(raw: unknown): ElectionRules {
-	const read = readElection(raw);
-	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
-	return read.rules;
-}
-
 /** Counts within `MOST`, checked first so no later check loops over a huge one. */
 function checkSize({ setup, election }: ElectionParts, add: Add): void {
 	const most = (key: string, count: number, limit: number) => {

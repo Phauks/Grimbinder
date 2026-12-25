@@ -11,6 +11,10 @@ import { hasNights, startsWithDay } from '#lib/core/data/ruleset/round-names.ts'
  */
 export type GamePhase = { kind: 'setup' } | { kind: 'night' | 'day'; number: number };
 
+/** Whether two are the same stage of the game; two unknown ones are. */
+export const samePhase = (a: GamePhase | undefined, b: GamePhase | undefined): boolean =>
+	JSON.stringify(a) === JSON.stringify(b);
+
 export function gamePhase(
 	days: number,
 	{

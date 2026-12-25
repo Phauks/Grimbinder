@@ -15,7 +15,7 @@ import {
 	type ItemLanguages
 } from '#lib/core/workshop/languages/item-languages.ts';
 import { readBetaCode } from '#lib/core/workshop/workshop-share.ts';
-import { laurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
+import { laurelFile, motionFile, readLaurelFile, readMotionFile } from '#lib/core/frames/index.ts';
 import { store, syncedStores } from '#lib/features/account/sync/synced-stores.svelte.ts';
 import { achievementSets, SETS_KEY } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { ROOMS_KEY, rooms } from '#lib/features/board/device-notes.ts';
@@ -42,6 +42,7 @@ import {
 } from '#lib/features/info-tokens/custom-tokens.ts';
 import { CARD_SETS_KEY, infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { LAURELS_KEY, libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+import { libraryMotions, MOTIONS_KEY } from '#lib/features/laurels/library-motions.svelte.ts';
 import {
 	CONNECTORS_KEY,
 	libraryConnectors,
@@ -155,6 +156,18 @@ export const libraryItemsSync = syncedStores({
 				return read.ok ? read.laurel : undefined;
 			},
 			show: (list) => libraryLaurels.show(list)
+		}),
+		motion: store({
+			key: MOTIONS_KEY,
+			asked: true,
+			id: (motion) => motion.id,
+			read: () => libraryMotions.list,
+			toBody: motionFile,
+			fromBody(raw) {
+				const read = readMotionFile(raw);
+				return read.ok ? read.motion : undefined;
+			},
+			show: (list) => libraryMotions.show(list)
 		}),
 		// Settings' choice of one follows the account too (synced-values.ts), so its colours must.
 		theme: store({

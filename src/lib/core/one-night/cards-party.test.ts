@@ -1,9 +1,10 @@
 /**
- * One Night on each player's own device: every move checked, each phone seeing only its own
+ * Before Sunup on each player's own device: every move checked, each phone seeing only its own
  * seat. Rules as https://rulespal.com/one-night-ultimate-werewolf/rulebook and its FAQ give
  * them; no one votes for themselves ("Voting means pointing at another player",
  * https://rulespal.com/one-night-ultimate-werewolf/faq/vote-for-yourself-tanner).
  */
+import { nightRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import { startParty, partyAct, partyPlayerView } from '../sync/room-party.ts';
@@ -16,17 +17,17 @@ import {
 	parseCardSetup,
 	type CardAction
 } from './cards-party.ts';
-import { nightRules } from './rules.ts';
 import { nightWaitingOn } from './table-day.ts';
 import { mostVoted, seatNames } from './table-votes.ts';
 
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
 const NOW = 1_000_000;
 
-function dealt(seats: string[], centre: string[] = ['villager', 'villager', 'villager']): CardGame {
+function dealt(seats: string[], centre: string[] = ['settler', 'settler', 'settler']): CardGame {
 	return {
 		format: CARDS_FORMAT,
-		game: 'one-night',
+		game: 'before-sunup',
+		rules: nightRules('before-sunup'),
 		players: NAMES.slice(0, seats.length),
 		dealt: [...seats, ...centre].map((role) => ({ role })),
 		choices: seats.map(() => ({})),
@@ -46,54 +47,54 @@ function play(game: CardGame, moves: [Actor, CardAction][]): CardGame {
 }
 
 describe('the night, each on their own device', () => {
-	const seer = dealt(['werewolf', 'seer', 'robber', 'villager']);
+	const tracker = dealt(['outlaw', 'tracker', 'pickpocket', 'settler']);
 
 	it('a phone sees its own card and its own swap, nothing of anyone else', () => {
-		const view = cardSeatView(seer, 2);
+		const view = cardSeatView(tracker, 2);
 		expect(view).toEqual({
 			seat: 2,
-			card: 'robber',
-			role: 'robber',
+			card: 'pickpocket',
+			role: 'pickpocket',
 			done: false,
 			move: { places: [0, 1, 3], count: 1, optional: true, with: 'player' }
 		});
-		expect(JSON.stringify(cardSeatView(seer, 1))).not.toContain('werewolf');
+		expect(JSON.stringify(cardSeatView(tracker, 1))).not.toContain('outlaw');
 	});
 
 	it('the table sees the cards in the game, never where they lie, and how many are ready', () => {
-		const table = cardTableView(play(seer, [[3, { type: 'done' }]]), NOW);
+		const table = cardTableView(play(tracker, [[3, { type: 'done' }]]), NOW);
 		expect(table.deck).toEqual([
-			'werewolf',
-			'seer',
-			'robber',
-			'villager',
-			'villager',
-			'villager',
-			'villager'
+			'outlaw',
+			'tracker',
+			'pickpocket',
+			'settler',
+			'settler',
+			'settler',
+			'settler'
 		]);
 		expect(table.ready).toBe(1);
 		expect(table.end).toBeUndefined();
-		expect(nightWaitingOn(seer)).toEqual([]);
+		expect(nightWaitingOn(tracker)).toEqual([]);
 	});
 
 	it('refuses a move the card does not allow, or one made twice', () => {
-		expect(cardAct(seer, 0, { type: 'move', places: [1] }, NOW)).toBe('card');
-		expect(cardAct(seer, 2, { type: 'move', places: [2] }, NOW)).toBe('target');
-		expect(cardAct(seer, 2, { type: 'move', places: [4] }, NOW)).toBe('target');
-		expect(cardAct(seer, 2, { type: 'done' }, NOW)).toBe('choice');
-		const robbed = play(seer, [[2, { type: 'move', places: [0] }]]);
+		expect(cardAct(tracker, 0, { type: 'move', places: [1] }, NOW)).toBe('card');
+		expect(cardAct(tracker, 2, { type: 'move', places: [2] }, NOW)).toBe('target');
+		expect(cardAct(tracker, 2, { type: 'move', places: [4] }, NOW)).toBe('target');
+		expect(cardAct(tracker, 2, { type: 'done' }, NOW)).toBe('choice');
+		const robbed = play(tracker, [[2, { type: 'move', places: [0] }]]);
 		expect(cardAct(robbed, 2, { type: 'move', places: [1] }, NOW)).toBe('phase');
-		expect(cardAct(seer, 1, { type: 'look', places: [0] }, NOW)).toBe('phase');
+		expect(cardAct(tracker, 1, { type: 'look', places: [0] }, NOW)).toBe('phase');
 	});
 
-	it('the Doppelgänger copies first, then acts as what it copied', () => {
-		const game = dealt(['doppelganger', 'troublemaker', 'seer', 'villager']);
+	it('the Copycat copies first, then acts as what it copied', () => {
+		const game = dealt(['copycat', 'card-sharp', 'tracker', 'settler']);
 		expect(cardSeatView(game, 0).copy).toEqual([1, 2, 3]);
 		expect(cardAct(game, 0, { type: 'move', places: [1, 2] }, NOW)).toBe('card');
 		expect(cardAct(game, 0, { type: 'copy', seat: 0 }, NOW)).toBe('target');
 		const copied = play(game, [[0, { type: 'copy', seat: 1 }]]);
 		expect(cardSeatView(copied, 0)).toMatchObject({
-			role: 'troublemaker',
+			role: 'card-sharp',
 			copied: 1,
 			move: { count: 2 }
 		});
@@ -101,26 +102,26 @@ describe('the night, each on their own device', () => {
 	});
 
 	it('everyone acts at once; the swaps are made in wake order and each learns what they saw', () => {
-		const game = play(seer, [
+		const game = play(tracker, [
 			[3, { type: 'done' }],
 			[2, { type: 'move', places: [0] }],
 			[0, { type: 'done' }],
 			[1, { type: 'done' }]
 		]);
 		expect(game.phase).toBe('learn');
-		expect(cardSeatView(game, 2).learned).toEqual([{ kind: 'took', place: 0, role: 'werewolf' }]);
+		expect(cardSeatView(game, 2).learned).toEqual([{ kind: 'took', place: 0, role: 'outlaw' }]);
 		expect(cardSeatView(game, 1).look).toEqual({ seats: [0, 2, 3], centre: 2, optional: false });
 		expect(cardAct(game, 1, { type: 'done' }, NOW)).toBe('choice');
 		expect(cardAct(game, 1, { type: 'look', places: [4] }, NOW)).toBe('target');
 		const looked = play(game, [[1, { type: 'look', places: [2] }]]);
-		// The Seer looks before the Robber's swap.
+		// The Tracker looks before the Pickpocket's swap.
 		expect(cardSeatView(looked, 1).learned).toEqual([
-			{ kind: 'looked', cards: [{ place: 2, role: 'robber' }] }
+			{ kind: 'looked', cards: [{ place: 2, role: 'pickpocket' }] }
 		]);
 	});
 
-	it('a lone Werewolf may look at one centre card, or none', () => {
-		const game = play(seer, [
+	it('a lone Outlaw may look at one centre card, or none', () => {
+		const game = play(tracker, [
 			[0, { type: 'done' }],
 			[1, { type: 'done' }],
 			[2, { type: 'move', places: [] }],
@@ -134,11 +135,11 @@ describe('the night, each on their own device', () => {
 	});
 });
 
-/** Every seat through both rounds with nothing to choose, a lone Werewolf not looking. */
+/** Every seat through both rounds with nothing to choose, a lone Outlaw not looking. */
 function toDay(game: CardGame): CardGame {
 	const night: [Actor, CardAction][] = game.players.map((_, s) => [s, { type: 'done' }]);
 	const learn = game.players.flatMap((_, s): [Actor, CardAction][] => [
-		...(game.dealt[s].role === 'werewolf'
+		...(game.dealt[s].role === 'outlaw'
 			? [[s, { type: 'look', places: [] }] as [Actor, CardAction]]
 			: []),
 		[s, { type: 'done' }]
@@ -147,7 +148,7 @@ function toDay(game: CardGame): CardGame {
 }
 
 describe('the day', () => {
-	const villagers = dealt(['werewolf', 'villager', 'villager', 'villager']);
+	const villagers = dealt(['outlaw', 'settler', 'settler', 'settler']);
 
 	it('starts the clock when the night ends, which only the host stops', () => {
 		const day = toDay(villagers);
@@ -178,7 +179,7 @@ describe('the day', () => {
 		expect(end.phase).toBe('done');
 		expect(end.out).toEqual([0, 1]);
 		const table = cardTableView(end, NOW);
-		expect(table.end?.result.sides).toEqual(['village']);
+		expect(table.end?.result.sides).toEqual(['town']);
 		expect(table.end?.votes).toEqual([1, 0, 0, 1]);
 		expect(table.clock?.running).toBe(false);
 	});
@@ -195,8 +196,8 @@ describe('the day', () => {
 		expect(cardAct(toDay(villagers), 0, { type: 'most', seats: [0] }, NOW)).toBe('host');
 	});
 
-	it('a dead Hunter takes someone with them, on their own device', () => {
-		const day = toDay(dealt(['hunter', 'werewolf', 'villager']));
+	it('a dead Quick Draw takes someone with them, on their own device', () => {
+		const day = toDay(dealt(['quick-draw', 'outlaw', 'settler']));
 		const shot = play(day, [
 			[0, { type: 'vote', seat: 1 }],
 			[1, { type: 'vote', seat: 0 }],
@@ -214,16 +215,16 @@ describe('the day', () => {
 
 describe('in the room', () => {
 	it('checks the host’s setup for the players who joined', () => {
-		const cards = { werewolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 };
-		expect(parseCardSetup(nightRules('one-night'), { cards, clockSeconds: 300 }, 3)).toEqual({
+		const cards = { outlaw: 2, tracker: 1, pickpocket: 1, 'card-sharp': 1, settler: 1 };
+		expect(parseCardSetup(nightRules('before-sunup'), { cards, clockSeconds: 300 }, 3)).toEqual({
 			cards,
 			clockSeconds: 300
 		});
-		expect(parseCardSetup(nightRules('one-night'), { cards }, 4)).toBeNull();
+		expect(parseCardSetup(nightRules('before-sunup'), { cards }, 4)).toBeNull();
 		expect(
-			parseCardSetup(nightRules('one-night'), { cards: { ...cards, villager: -1 } }, 3)
+			parseCardSetup(nightRules('before-sunup'), { cards: { ...cards, settler: -1 } }, 3)
 		).toBeNull();
-		expect(parseCardSetup(nightRules('one-night'), { cards: { werewolf: 9 } }, 6)).toBeNull();
+		expect(parseCardSetup(nightRules('before-sunup'), { cards: { outlaw: 9 } }, 6)).toBeNull();
 	});
 
 	it('names every seat once', () => {
@@ -234,9 +235,9 @@ describe('in the room', () => {
 		const members = ['m0', 'm1', 'm2'];
 		const room = {
 			members: members.map((memberId, i) => ({ memberId, name: NAMES[i] })),
-			party: { kind: 'one-night' }
+			party: { kind: 'before-sunup', file: nightRules('before-sunup') }
 		} as unknown as RoomState;
-		const cards = { werewolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 };
+		const cards = { outlaw: 2, tracker: 1, pickpocket: 1, 'card-sharp': 1, settler: 1 };
 		let i = 0;
 		const random = () => [0.1, 0.7, 0.3, 0.9, 0.5, 0.2][i++ % 6];
 		const started = startParty(room, { setup: { cards }, members }, 'g1', random, NOW);

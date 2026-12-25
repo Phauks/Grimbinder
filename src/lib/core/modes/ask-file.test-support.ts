@@ -1,14 +1,13 @@
 /**
- * Whole secret word games of questions someone made: the parts of one the app brings under
+ * Whole secret word games of questions someone made: the parts of one of ours under
  * another name, as the tests of the readers, the Library and New game add them.
  */
-import insider from '#lib/core/data/ruleset/insider.json' with { type: 'json' };
-import werewords from '#lib/core/data/ruleset/werewords.json' with { type: 'json' };
+import { LEADING_QUESTION, MOONWORD } from '#lib/core/testing/games/game-files.test-support.ts';
 import { GAME_MODE_FORMAT } from './types.ts';
 
-const GAMES = { insider, werewords };
+const GAMES = { 'leading-question': LEADING_QUESTION, moonword: MOONWORD };
 
-export function askFileValue(like: keyof typeof GAMES = 'insider', id = 'who-knew') {
+export function askFileValue(like: keyof typeof GAMES = 'leading-question', id = 'who-knew') {
 	const { alignments, types, setup, word, questions, ending } = GAMES[like];
 	return {
 		kind: 'game',

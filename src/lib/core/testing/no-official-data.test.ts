@@ -11,7 +11,7 @@ import { NIGHT_MARKERS } from '#lib/core/data/types.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
 import { parseItemTests } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import { BOARD_TESTS } from './item-tests/bundled.ts';
+import { BUNDLED_TESTS } from './item-tests/bundled.ts';
 
 const nothing = loadGameData({
 	roles: [],
@@ -53,7 +53,7 @@ describe('with no official characters', () => {
 		}
 	);
 
-	for (const [path, json] of Object.entries(BOARD_TESTS)) {
+	for (const [path, json] of Object.entries(BUNDLED_TESTS)) {
 		if (!path.includes('/data/ruleset/')) continue;
 		const { file } = parseItemTests(json);
 		it.each(file!.tests.filter((t) => !t.waits).map((t) => [t.name, t] as const))(

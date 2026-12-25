@@ -55,13 +55,6 @@ export function readRoomsParts(raw: unknown, path: string, issues: Issues): Room
 	return issues.list.length > before ? undefined : parts;
 }
 
-/** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */
-export function bundledRooms(raw: unknown): RoomsRules {
-	const read = readRooms(raw);
-	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
-	return read.rules;
-}
-
 /** Enough players for the two who decide the game and one more on each side. */
 function checkTable({ alignments, types, setup }: RoomsParts, add: Add): void {
 	if (setup.max > MOST_PLAYERS) add('setup.max', `no more than ${MOST_PLAYERS}`);

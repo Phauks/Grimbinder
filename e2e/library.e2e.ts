@@ -626,6 +626,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the list starts near
 		'Art packs',
 		'Achievements',
 		'Laurels',
+		'Laurel motions',
 		'Info token sets',
 		'Themes',
 		'Nomination clocks',

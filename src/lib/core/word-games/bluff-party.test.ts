@@ -2,6 +2,7 @@
  * A game of made-up answers on each player's own device: who may make each move, and that the Prospector is sent
  * neither the real answer nor who has it.
  */
+import { goldRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import {
@@ -12,10 +13,9 @@ import {
 	bluffTableView,
 	type BluffAction
 } from './bluff-party.ts';
-import { bluffRules } from './bluff-rules.ts';
 import type { BluffGame } from './bluff.ts';
 
-const GOLD = bluffRules('fools-gold');
+const GOLD = goldRules();
 const PARTY = bluffParty(GOLD);
 
 const none = () => 0;

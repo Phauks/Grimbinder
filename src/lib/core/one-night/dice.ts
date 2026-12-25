@@ -1,5 +1,5 @@
 /**
- * A one night game of dice (Trevor, 2026-12-18, Cheese Thief beside One Night): one taker and the
+ * A one night game of dice (Trevor, 2026-12-18, The Pie Thief beside Before Sunup): one taker and the
  * rest asleep. Each player's die is the hour they wake; the taker acts at theirs, whoever else is
  * awake. Anyone else awake alone may peek at another player's die; awake with others, they see
  * who is up, the taker too. At most tables the taker gains followers. Then everyone points at
@@ -14,12 +14,10 @@ import { pick, playersProblem, type Random } from '../word-games/table.ts';
 import { dayClock } from './day-clock.ts';
 import {
 	endSeat,
-	gameOf,
 	nightResult,
 	otherSeats,
 	readShared,
 	roundFinished,
-	rulesOf,
 	seatsOf,
 	tookOut,
 	votedOut,
@@ -107,7 +105,8 @@ export function startDice(
 	const deck = rules.types.flatMap(({ id }) => Array.from({ length: counts[id] ?? 0 }, () => id));
 	const roll = () => 1 + pick(diceOf(rules).sides, random);
 	return {
-		...gameOf(rules),
+		game: rules.id,
+		rules,
 		format: DICE_FORMAT,
 		players: setup.players.map((n) => n.trim()),
 		roles: setup.players.map(() => deck.splice(pick(deck.length, random), 1)[0]),
@@ -119,8 +118,8 @@ export function startDice(
 	};
 }
 
-const nightOf = (game: DiceGame) => diceOf(rulesOf(game));
-const joining = (game: DiceGame) => followersAt(rulesOf(game), game.players.length);
+const nightOf = (game: DiceGame) => diceOf(game.rules);
+const joining = (game: DiceGame) => followersAt(game.rules, game.players.length);
 
 export const takerSeat = (game: DiceGame): number => game.roles.indexOf(nightOf(game).taker);
 
@@ -258,10 +257,10 @@ export const took = (game: DiceGame, target: number): DiceGame =>
 
 /**
  * Each seat as the vote finds it. A follower is on the taker's side, unless their own side wins
- * only by its roles' ways (the Fall Mouse plays alone whoever they follow).
+ * only by its roles' ways (the Patsy plays alone whoever they follow).
  */
 export function endSeats(game: DiceGame): EndSeat[] {
-	const rules = rulesOf(game);
+	const rules = game.rules;
 	const out = new Set(game.out ?? []);
 	const team = followers(game);
 	const takers = teamOf(rules, nightOf(game).taker);
@@ -272,7 +271,7 @@ export function endSeats(game: DiceGame): EndSeat[] {
 	});
 }
 
-export const result = (game: DiceGame): NightResult => nightResult(rulesOf(game), endSeats(game));
+export const result = (game: DiceGame): NightResult => nightResult(game.rules, endSeats(game));
 
 /** A saved game, or none when it is not one this build plays (another format). */
 export const readDice = (raw: unknown): DiceGame | undefined =>

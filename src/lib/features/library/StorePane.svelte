@@ -19,18 +19,21 @@
 		converterAt,
 		laurelAt,
 		modeAt,
+		motionAt,
 		soundAt,
 		themeAt
 	} from './item-files.ts';
 	import LaurelPane from './LaurelPane.svelte';
 	import ModePane from './ModePane.svelte';
+	import MotionPane from './MotionPane.svelte';
 	import SoundPane from './SoundPane.svelte';
 	import ThemePane from './ThemePane.svelte';
 
 	/**
 	 * The pane for a Library item kept in its own store: a game, game mode or special rule, an art
-	 * pack, an achievements set, a laurel, an info token set, a theme, a nomination clock, a
-	 * sound pack, a background, a connector, a converter or a collection, whichever `itemKey` names.
+	 * pack, an achievements set, a laurel, a laurel motion, an info token set, a theme, a nomination
+	 * clock, a sound pack, a background, a connector, a converter or a collection, whichever
+	 * `itemKey` names.
 	 */
 	interface Props {
 		open?: boolean;
@@ -44,6 +47,7 @@
 	const pack = $derived(artAt(itemKey));
 	const set = $derived(achievementsAt(itemKey));
 	const laurel = $derived(laurelAt(itemKey));
+	const motion = $derived(motionAt(itemKey));
 	const cards = $derived(cardSetAt(itemKey));
 	const bundle = $derived(bundleAt(itemKey));
 	const theme = $derived(themeAt(itemKey));
@@ -62,6 +66,8 @@
 	<AchievementsPane bind:open {set} {inline} />
 {:else if laurel}
 	<LaurelPane bind:open {laurel} {inline} />
+{:else if motion}
+	<MotionPane bind:open {motion} {inline} />
 {:else if cards}
 	<CardsPane bind:open item={cards} {inline} />
 {:else if bundle}

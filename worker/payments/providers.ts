@@ -4,7 +4,11 @@
  * 404 and nobody can buy anything.
  */
 import { readFees } from '../../src/lib/core/payments/covered-fees.ts';
-import { givenNow, type GivenPlan } from '../../src/lib/core/payments/given-plan.ts';
+import {
+	givenNow,
+	type GivenPlan,
+	type WaitingGift
+} from '../../src/lib/core/payments/given-plan.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
 import {
@@ -34,6 +38,8 @@ export interface PaymentEnv {
 	STRIPE_PRICES?: string;
 	/** What Stripe takes from a payment, as `7.1%+30`: a share, and cents. */
 	STRIPE_FEES?: string;
+	/** The same for a gift, which is no subscription and costs less: `6.4%+30`. */
+	STRIPE_GIFT_FEES?: string;
 	/** `on` sells through Managed Payments, where Stripe is the seller and handles sales tax. */
 	STRIPE_MANAGED?: string;
 }
@@ -63,6 +69,7 @@ export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 				noticeSecret: env.STRIPE_NOTICE_SECRET,
 				prices: pricesOf(env.STRIPE_PRICES),
 				fees: readFees(env.STRIPE_FEES ?? ''),
+				giftFees: readFees(env.STRIPE_GIFT_FEES ?? ''),
 				managed: env.STRIPE_MANAGED === 'on'
 			})
 		);
@@ -88,15 +95,21 @@ export function onSale(
 export const adminsOnly = ({ id }: Pick<PaymentProvider, 'id'>, url: URL): boolean =>
 	id.endsWith('-test') && !isLocal(url);
 
-/** An account's subscriptions, and the Pro an admin gave it. */
+/** An account's subscriptions, and the Pro it was given. */
 export interface PlanStore extends SubscriptionStore {
-	profile(): Promise<{ given?: GivenPlan } | undefined>;
+	profile(): Promise<{ given?: GivenPlan; gift?: WaitingGift } | undefined>;
+	gift(change: { start: true; now: number }): Promise<boolean>;
 }
 
-/** Whether the account has Pro now: given free, whether or not payments are on, or paid for. */
+/**
+ * Whether the account has Pro now: given to it, whether or not payments are on, or paid for. With
+ * neither, a friend's gift that waited for that starts (core/payments/gifts.ts).
+ */
 export async function hasPlan(env: PaymentEnv, url: URL, account: PlanStore): Promise<boolean> {
-	if (givenNow((await account.profile())?.given, Date.now())) return true;
-	return paysNow(env, url, account);
+	const now = Date.now();
+	const profile = await account.profile();
+	if (givenNow(profile?.given, now) || (await paysNow(env, url, account))) return true;
+	return profile?.gift !== undefined && account.gift({ start: true, now });
 }
 
 /** Whether the account pays now; no while payments are switched off. */

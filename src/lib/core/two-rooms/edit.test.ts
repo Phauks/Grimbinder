@@ -1,3 +1,4 @@
+import { roomsRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { readRoomsParts, type RoomsParts } from '#lib/core/data/ruleset/read-rooms.ts';
 import { Issues } from '#lib/core/data/validate.ts';
@@ -34,9 +35,8 @@ import {
 	withRowFrom,
 	withWins
 } from './edit.ts';
-import { roomsRules } from './rules.ts';
 
-const game = roomsDraft(roomsRules('two-rooms'));
+const game = roomsDraft(roomsRules());
 function problems(parts: RoomsParts): readonly string[] {
 	const issues = new Issues();
 	readRoomsParts(parts, '', issues);
@@ -155,59 +155,61 @@ describe('its cards', () => {
 	});
 
 	it('keep the ones every table needs', () => {
-		for (const id of ['president', 'bomber', 'blue', 'red', 'gambler'])
+		for (const id of ['mayor', 'dynamiter', 'blue', 'red', 'bookmaker'])
 			expect(canRemoveCard(game, id)).toBe(false);
-		expect(withoutCard(game, 'president')).toBe(game);
-		expect(canRemoveCard(game, 'rival')).toBe(true);
+		expect(withoutCard(game, 'mayor')).toBe(game);
+		expect(canRemoveCard(game, 'challenger')).toBe(true);
 	});
 
 	it('win with their side on it, and by themselves off it', () => {
-		expect(canChangeTeam(game, 'bomber')).toBe(false);
+		expect(canChangeTeam(game, 'dynamiter')).toBe(false);
 		expect(canChangeTeam(game, 'red')).toBe(false);
-		const red = withCardTeam(game, 'rival', 'red');
-		expect(card(red, 'rival')).not.toHaveProperty('wins');
+		const red = withCardTeam(game, 'challenger', 'red');
+		expect(card(red, 'challenger')).not.toHaveProperty('wins');
 		expect(problems(red)).toEqual([]);
-		expect(card(withCardTeam(red, 'rival', 'grey'), 'rival')!.wins).toEqual({ predicts: true });
+		expect(card(withCardTeam(red, 'challenger', 'grey'), 'challenger')!.wins).toEqual({
+			predicts: true
+		});
 	});
 
 	it('take over how another is dealt', () => {
-		const odd = withDealt(game, 'rival', 'odd');
-		expect(card(odd, 'rival')!.dealt).toBe('odd');
-		expect(card(odd, 'gambler')).not.toHaveProperty('dealt');
+		const odd = withDealt(game, 'challenger', 'odd');
+		expect(card(odd, 'challenger')!.dealt).toBe('odd');
+		expect(card(odd, 'bookmaker')).not.toHaveProperty('dealt');
 		expect(problems(odd)).toEqual([]);
-		const rest = withDealt(withCardTeam(game, 'rival', 'red'), 'rival', 'rest');
+		const rest = withDealt(withCardTeam(game, 'challenger', 'red'), 'challenger', 'rest');
 		expect(card(rest, 'red')).not.toHaveProperty('dealt');
 		expect(problems(rest)).toEqual([]);
-		expect(canDeal(game, 'rival', 'rest')).toBe(false);
-		expect(canDeal(game, 'gambler', undefined)).toBe(false);
-		expect(canDeal(game, 'bomber', 'odd')).toBe(false);
-		expect(withDealt(game, 'gambler', undefined)).toBe(game);
+		expect(canDeal(game, 'challenger', 'rest')).toBe(false);
+		expect(canDeal(game, 'bookmaker', undefined)).toBe(false);
+		expect(canDeal(game, 'dynamiter', 'odd')).toBe(false);
+		expect(withDealt(game, 'bookmaker', undefined)).toBe(game);
 	});
 
 	it('win as set', () => {
-		expect(problems(withWins(game, 'rival', { with: 'bomber' }))).toEqual([]);
+		expect(problems(withWins(game, 'challenger', { with: 'dynamiter' }))).toEqual([]);
 	});
 });
 
 describe('who decides the game', () => {
 	it('is one card of each side, or the two swapped', () => {
-		expect(deciderChoices(game, 'seek').map(({ id }) => id)).toEqual(['president', 'bomber']);
-		const swapped = withDecider(game, 'seek', 'president');
-		expect(swapped.rooms.meet).toEqual({ seek: 'president', hide: 'bomber' });
+		expect(deciderChoices(game, 'seek').map(({ id }) => id)).toEqual(['mayor', 'dynamiter']);
+		const swapped = withDecider(game, 'seek', 'mayor');
+		expect(swapped.rooms.meet).toEqual({ seek: 'mayor', hide: 'dynamiter' });
 		expect(swapped.types).toEqual(game.types);
 		expect(problems(swapped)).toEqual([]);
 	});
 
 	it('hands its place on, and whoever won by it follows', () => {
-		const red = withCardTeam(game, 'rival', 'red');
-		expect(deciderChoices(red, 'seek').map(({ id }) => id)).toContain('rival');
-		const next = withDecider(red, 'seek', 'rival');
-		expect(next.rooms.meet).toEqual({ seek: 'rival', hide: 'president' });
-		expect(card(next, 'survivor')!.wins).toEqual({ away: 'rival' });
-		expect(card(next, 'victim')!.wins).toEqual({ with: 'rival' });
-		expect(card(next, 'intern')!.wins).toEqual({ with: 'president' });
+		const red = withCardTeam(game, 'challenger', 'red');
+		expect(deciderChoices(red, 'seek').map(({ id }) => id)).toContain('challenger');
+		const next = withDecider(red, 'seek', 'challenger');
+		expect(next.rooms.meet).toEqual({ seek: 'challenger', hide: 'mayor' });
+		expect(card(next, 'drifter')!.wins).toEqual({ away: 'challenger' });
+		expect(card(next, 'daredevil')!.wins).toEqual({ with: 'challenger' });
+		expect(card(next, 'deputy')!.wins).toEqual({ with: 'mayor' });
 		expect(problems(next)).toEqual([]);
-		expect(withDecider(game, 'hide', 'president')).toBe(game);
+		expect(withDecider(game, 'hide', 'mayor')).toBe(game);
 	});
 
 	it('says when a colour is enough to show', () => {

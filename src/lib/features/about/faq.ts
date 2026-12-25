@@ -24,7 +24,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 				{ question: t('faq.account'), answer: t('faq.account.answer') },
 				{
 					question: t('faq.phones'),
-					answer: t('faq.phones.answer', { game: t('two-rooms.name') })
+					answer: t('faq.phones.answer')
 				},
 				{
 					question: t('faq.host'),

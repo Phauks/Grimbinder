@@ -7,6 +7,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { giftLength } from '#lib/features/plans/plan-names.ts';
 	import { account } from './account.svelte.ts';
 	import { accountApi } from './account-api.ts';
 	import type { AccountNotice } from './notices.ts';
@@ -39,7 +40,12 @@
 		}
 		if ('hidden' in notice) return t('account.notice.hidden');
 		if ('closedGroup' in notice) return t('account.notice.groupClosed');
-		return t(`account.notice.${notice.action}`);
+		const { action, group, from } = notice;
+		if (from !== undefined && (action === 'give-pro' || action === 'take-pro'))
+			return t(`account.notice.${action}Gift`, { name: from || t('plans.gifts.friend') });
+		if (group && (action === 'give-pro' || action === 'take-pro'))
+			return t(`account.notice.${action}Group`, { group });
+		return t(`account.notice.${action}`);
 	});
 
 	function isOpen(): boolean {
@@ -86,6 +92,18 @@
 						{t(notice.reported ? 'account.notice.reported' : 'account.notice.found')}
 						{t('account.notice.person')}
 					</p>
+				{:else if notice.months}
+					<dl>
+						<dt>{t('account.notice.howLong')}</dt>
+						<dd>
+							{notice.until
+								? t('account.notice.giftUntil', {
+										length: giftLength(notice.months),
+										date: intl.date(notice.until)
+									})
+								: t('account.notice.giftWaits', { length: giftLength(notice.months) })}
+						</dd>
+					</dl>
 				{:else if notice.reason}
 					<dl>
 						<dt>{t('account.notice.thanks')}</dt>
@@ -93,6 +111,7 @@
 						<dt>{t('account.notice.howLong')}</dt>
 						<dd>{givenWords({ until: notice.until ?? null })}</dd>
 					</dl>
+					{#if notice.group}<p class="muted">{t('account.notice.give-proGroupHow')}</p>{/if}
 				{/if}
 			{/if}
 		</div>

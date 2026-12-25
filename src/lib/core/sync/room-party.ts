@@ -6,12 +6,7 @@
  * `room.ts` so each stays a readable size.
  */
 import type { AnyPartyRules, Actor, Random } from '#lib/core/party/types.ts';
-import {
-	partyRules,
-	readPartyFile,
-	rulesOfParty,
-	type PartyFile
-} from '#lib/core/party/registry.ts';
+import { readPartyFile, rulesOfParty, type PartyFile } from '#lib/core/party/registry.ts';
 import { closeLobby, lobbyPeople, type LobbyPerson } from './room-lobby.ts';
 import type { RoomState } from './room.ts';
 import type { Communication } from './room-voice.ts';
@@ -31,10 +26,10 @@ export const PARTY_COMMUNICATION: Communication = {
 };
 
 export interface RoomParty {
-	/** The game, by its kind in the registry, or its file's id. */
+	/** The game, by its file's id. */
 	kind: string;
-	/** The file the game is played from, when it isn't one the app brings. */
-	file?: PartyFile;
+	/** The file the game is played from. */
+	file: PartyFile;
 	/** The game being played; none while the lobby gathers players. */
 	game?: {
 		gameId: string;
@@ -46,8 +41,8 @@ export interface RoomParty {
 
 /** A party message as it arrives, every field unchecked. */
 export type PartyMessage =
-	/** From the host: open the lobby for a game of `kind`, or for the game in `file`. */
-	| { type: 'party'; kind?: unknown; file?: unknown }
+	/** From the host: open the lobby for the game in `file`. */
+	| { type: 'party'; file: unknown }
 	/** From the host: start (or start again) with these members in seat order. */
 	| { type: 'party-start'; setup: unknown; members: unknown }
 	/** From the host or a player: one move in the game. */
@@ -58,8 +53,8 @@ export type PartyMessage =
 /** What a phone sees of the party. */
 export interface PartyPlayerView {
 	kind: string;
-	/** The game's file, when the app doesn't bring the game, so a phone without it can show it. */
-	file?: PartyFile;
+	/** The game's file, so a phone without it can show it. */
+	file: PartyFile;
 	/** In the lobby: the players who joined so far, by name. */
 	lobby?: string[];
 	/** In the lobby: the same players as everyone at its table sees them. */
@@ -76,7 +71,7 @@ export interface PartyPlayerView {
 /** What the host's device sees: the lobby's members with their ids, so it can start. */
 export interface PartyHostView {
 	kind: string;
-	file?: PartyFile;
+	file: PartyFile;
 	lobby?: { memberId: string; name: string }[];
 	gameId?: string;
 	table?: unknown;
@@ -115,22 +110,17 @@ export function partySeats(
 	);
 }
 
-/** What a party's views always say: which game it is, with its file when it has its own. */
-const gameOf = ({ kind, file }: RoomParty) => ({ kind, ...(file ? { file } : {}) });
+/** What a party's views always say: which game it is, with its file. */
+const gameOf = ({ kind, file }: RoomParty) => ({ kind, file });
 
 /**
- * The host opens a lobby for `kind`, or for the game in `file` once it reads; a game already
- * running of another kind, or from another file, ends.
+ * The host opens a lobby for the game in the file sent, once it reads; a game already running
+ * from another file ends.
  */
-export function openParty(room: RoomState, kind: unknown, sent?: unknown): RoomState {
-	if (sent !== undefined) {
-		const file = readPartyFile(sent);
-		if (!file || JSON.stringify(room.party?.file) === JSON.stringify(file)) return room;
-		return { ...closeLobby(room), party: { kind: file.id, file } };
-	}
-	const rules = partyRules(kind);
-	if (!rules || room.party?.kind === rules.kind) return room;
-	return { ...closeLobby(room), party: { kind: rules.kind } };
+export function openParty(room: RoomState, sent: unknown): RoomState {
+	const file = readPartyFile(sent);
+	if (!file || JSON.stringify(room.party?.file) === JSON.stringify(file)) return room;
+	return { ...closeLobby(room), party: { kind: file.id, file } };
 }
 
 /** The host starts a game with `members` in seat order; anything wrong changes nothing. */
@@ -248,7 +238,7 @@ export function partyHostMessage(
 ): RoomState {
 	switch (message.type) {
 		case 'party':
-			return openParty(room, message.kind, message.file);
+			return openParty(room, message.file);
 		case 'party-start':
 			return startParty(room, message, gameId(), random, now);
 		case 'party-act':

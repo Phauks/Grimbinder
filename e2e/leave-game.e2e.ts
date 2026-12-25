@@ -129,6 +129,8 @@ test('a phone leaves the room from Leave the game, and the Storyteller no longer
 	const spectators = players.getByTestId('room-spectators');
 	await expect(spectators.getByTestId('room-player')).toHaveText([/Alex/]);
 
+	// The Storyteller lists it before the game reaches it, and leaving asks only once it has.
+	await expect(phone.getByRole('toolbar', { name: 'Your grim' })).toBeVisible();
 	// Going elsewhere keeps the phone in the room unless it says otherwise.
 	await goTo(phone, 'Workshop', 'Library');
 	const leave = phone.getByRole('alertdialog', { name: 'Leave the game?' });

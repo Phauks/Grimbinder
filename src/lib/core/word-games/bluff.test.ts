@@ -1,5 +1,6 @@
+import { goldRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import { bluffRules, usualTurns } from './bluff-rules.ts';
+import { usualTurns } from './bluff-rules.ts';
 import { QUESTION_KINDS } from './questions.ts';
 import {
 	answered,
@@ -18,7 +19,7 @@ import {
 	type BluffGame
 } from './bluff.ts';
 
-const GOLD = bluffRules('fools-gold');
+const GOLD = goldRules();
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dev', 'Eve'];
 const setup = { players: PLAYERS, turns: 1, kind: 'all' };
 

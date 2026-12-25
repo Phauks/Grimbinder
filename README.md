@@ -78,7 +78,8 @@ Cloudflare [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/buil
 - `main` is the one branch (Trevor, 2026-12-18): every change lands on it through a pull request, and every push to it deploys production. The `grim-games` Worker's build command is `if [ "$WORKERS_CI_BRANCH" = main ]; then npm run build; else echo "Skipped: only main builds"; fi` and its deploy command `npx wrangler deploy`;
 - each of those builds starts with the core's tests (`scripts/test-before-deploy.ts`) and stops there when one fails, so a `main` with broken rules isn't deployed. The version before stays live until `main` is fixed;
 - the end of each of those builds puts its app files in the `grim-games-build-files` bucket (`scripts/keep-build-files.ts`), so the old version and the new can hand out each other's while the deploy arrives (`worker/kept-build-files.ts`);
-- the shared data Worker `grim-games-data` deploys at the end of the same build, before the app, and only when its bundled code or its config differs from what is live (`scripts/deploy-data-server.ts`); it has no Workers Build of its own. To deploy it by hand: `npx wrangler deploy -c wrangler.data.jsonc`;
+- the shared data Worker `grim-games-data` deploys at the end of the same build, before the app, and only when its bundled code or its config differs from what is live (`scripts/deploy-beside.ts`); it has no Workers Build of its own. To deploy it by hand: `npx wrangler deploy -c wrangler.data.jsonc`;
+- the backup maintenance page `grim-games-closed` (`wrangler.closed.jsonc`, `worker/closed/`) deploys the same way and has no address until it is needed (Maintenance, below);
 - the voice Worker `grim-games-voice` (`wrangler.voice.jsonc`, `worker/voice/`) makes the narrator's lines in Bella's voice in a [Container](https://developers.cloudflare.com/containers/) and keeps each in the `grim-games-voice` bucket, which deletes them after 90 days. It deploys from `main` with `npx wrangler deploy -c wrangler.voice.jsonc`, only when `worker/voice/`, `src/lib/core/voice/` or its config changes, because that build also builds the container's image. The app's own deploy names it in a service binding, so it has to exist first. `npm run preview` runs without it, and the narrator uses the device's own voice. To try the container alone: `docker build -t voice worker/voice/container && docker run -p 8080:8080 voice`, then POST `{"voice":"af_bella","speed":0.95,"text":"Night falls."}` to `/line`;
 - other branches build and deploy nothing. The `previews` block in `wrangler.jsonc` is kept for a [Worker Preview](https://developers.cloudflare.com/workers/previews/) made by hand (`npx wrangler preview`), which gets its own URL and its own Durable Object storage on the same Worker.
 
@@ -93,17 +94,31 @@ Undo a broken deploy with a new commit that reverts the change, merged like any 
 - Phones keep the build they have for hours, and saved games are never converted. An older build refuses a game a newer one saved, and its Refresh finds nothing newer, so `SAVED_GAME_VERSION` (`src/lib/core/engine/saved-game-version.ts`), `ROOM_PROTOCOL` and `MIN_ROOM_PROTOCOL` (`src/lib/core/sync/room-version.ts`) never go down. A revert keeps them as they are; CI fails a pull request that lowers one (`scripts/check-versions.ts`).
 - Cloudflare refuses a rollback to a version before a Durable Object migration ([Rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)), and `wrangler.jsonc` has several.
 
+### Maintenance
+
+An admin closes the site for a while in the app: Server, then Maintenance. Everyone else gets a message over the whole app instead, with Continue offline for what works without the server, and games on one device are never interrupted. The Worker refuses `/api/` with a 503, except for signing in, admins, payment notices and, unless they are paused, online games already going (`worker/maintenance.ts`).
+
+The plan is the `maintenance` entry of the KV namespace `grim-games-site`. When the app's own admin page is what broke, add that entry in Cloudflare's dashboard (Storage & Databases, Workers KV) with any value, such as `on`, and delete it to open again. A change takes up to a minute to reach everywhere ([How KV works](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency)). Previews have no such namespace, so a fix can be tried on one meanwhile.
+
+When the whole server is broken, so that even that does nothing, put the backup page in front of it. It is a Worker of its own that uses nothing of the app's, and a route goes before the app's Custom Domain ([Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)):
+
+1. In Cloudflare's dashboard, open Workers & Pages, then `grim-games-closed`, Settings, Domains & Routes, Add, Route.
+2. Choose the zone `themidnightsaloon.com`, type the route `themidnightsaloon.com/*` and add it. Everyone gets the page, admins too, and an app already on a device opens with its own message.
+3. Delete that route to open the site again.
+
 ## Payments
 
 Paid subscriptions sit behind one interface, `PaymentProvider` (`src/lib/core/payments/payment-provider.ts`), and each payment company is an adapter in `worker/payments/adapters/`. They are off, and `/api/payments` answers 404, until a provider's settings are on the `grim-games` Worker. No card number reaches the app: people pay on the provider's own page.
 
 To turn Stripe on, with a [sandbox](https://docs.stripe.com/sandboxes)'s keys first:
 
-1. In Stripe, make a product with a price per plan, and an event destination (webhook) with the **Snapshot** payload at `https://<the app's address>/api/payments/notices/stripe-test` (`/stripe` with live keys) for the `customer.subscription.*` events.
+1. In Stripe, make a product with a price per plan, and an event destination (webhook) with the **Snapshot** payload at `https://<the app's address>/api/payments/notices/stripe-test` (`/stripe` with live keys) for the `customer.subscription.*` events, and `payment_intent.succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` for gifts.
 2. Set the secrets with `npx wrangler secret put`: `STRIPE_KEY` (Checkout Sessions, Customer portal, Subscriptions and Refunds: write; Prices, Invoices, Payment Intents and Charges: read) and `STRIPE_NOTICE_SECRET` (the destination's signing secret).
-3. Set the vars in `wrangler.jsonc`: `STRIPE_PRICES` (`monthly=price_...,yearly=price_...`), `STRIPE_FEES` (below), `STRIPE_MANAGED` (`on` makes Stripe the seller, which handles sales tax: Trevor's choice, 2026-12-24) and, last, `PAYMENT_PROVIDER` (`stripe-test`, or `stripe` with live keys). Removing `PAYMENT_PROVIDER` stops new purchases and leaves the ones made running.
+3. Set the vars in `wrangler.jsonc`: `STRIPE_PRICES` (`monthly=price_...,yearly=price_...`), `STRIPE_FEES` and `STRIPE_GIFT_FEES` (below), `STRIPE_MANAGED` (`on` makes Stripe the seller, which handles sales tax: Trevor's choice, 2026-12-24) and, last, `PAYMENT_PROVIDER` (`stripe-test`, or `stripe` with live keys). Removing `PAYMENT_PROVIDER` stops new purchases and leaves the ones made running.
 
 People can choose to cover the payment fees, which is a second, higher price for the same plan rather than a card surcharge: the same whatever they pay with, and off unless they turn it on. Set `STRIPE_FEES` to what Stripe takes (`7.1%+30` is 2.9% + 30 cents for the card, 3.5% for Managed Payments and 0.7% for subscriptions), make a second price in Stripe that leaves the plan's price after them ($5.70 for $5.00, $54.14 for $50.00), and add it after a slash: `monthly=price_.../price_...`. A second price that isn't exactly the sum people see is never offered, and the Worker's log says what it should be. It isn't offered in the UK or the European Economic Area, which ban charging for paying by card (`src/lib/core/payments/covered-fees.ts`).
+
+Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts.
 
 Ending a plan early gives back what `src/lib/core/payments/refunds.ts` says: all of a payment for 14 days, a renewal's too, and after that the whole months left of a yearly one, with sales tax and covered fees included. It goes back to the card it came from, and Stripe emails the receipt.
 

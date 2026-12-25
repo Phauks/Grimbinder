@@ -22,6 +22,7 @@
 		clockKey,
 		converterKey,
 		laurelKey,
+		motionKey,
 		themeKey,
 		cardSetKey,
 		gameKey,
@@ -46,8 +47,14 @@
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { isSoundPackFile, readSoundPack } from '#lib/core/sound/sound-pack.ts';
 	import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
-	import { isLaurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
+	import {
+		isLaurelFile,
+		isMotionFile,
+		readLaurelFile,
+		readMotionFile
+	} from '#lib/core/frames/index.ts';
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+	import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type FileKind } from '#lib/core/modes/file-kind.ts';
@@ -194,6 +201,7 @@
 			if (isArtPackFile(json)) return addArt(json);
 			if (isAchievementsFile(json)) return addAchievements(json);
 			if (isLaurelFile(json)) return addLaurel(json);
+			if (isMotionFile(json)) return addMotion(json);
 			if (isBundleFile(json)) return addBundle(json);
 			if (isInfoTokenSetFile(json)) return addCards(json);
 			if (isThemeFile(json)) return addTheme(json);
@@ -287,6 +295,18 @@
 		libraryLaurels.add(read.laurel);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: laurelKey(read.laurel.id) });
+	}
+
+	/** A laurel motion goes into this device's motions and opens in the Library (2026-12-24). */
+	function addMotion(json: unknown) {
+		const read = readMotionFile(json);
+		if (!read.ok) {
+			fail([t(`motions.problem.${read.problem}`)]);
+			return;
+		}
+		libraryMotions.add(read.motion);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: motionKey(read.motion.id) });
 	}
 
 	/** A theme goes into this device's themes and opens in the Library (2026-12-22). */

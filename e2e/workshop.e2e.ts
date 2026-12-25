@@ -279,7 +279,7 @@ test('a download that does not match its checksum is never added', async ({ brow
 		await route.fulfill({ response, json: { ...body, file: { ...body.file, name: 'Changed' } } });
 	});
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
-	await expect(page.getByText('did not match its checksum', { exact: false })).toBeVisible();
+	await expect(page.getByText('didn’t match its checksum', { exact: false })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 
 	await page.unroute('**/download');
@@ -667,6 +667,52 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 		.toBe(oliveFrame('demon'));
 });
 
+// Laurel motions are Workshop items (Trevor, 2026-12-24): added as a file, published, then used
+// on someone else's laurel.
+test('a laurel motion is published and used on another player’s laurel', async ({ browser }) => {
+	const author = await signedIn(browser, 'mover');
+	const stamp = Date.now().toString(36);
+	const name = `Slow turn ${stamp}`;
+	await author.page.goto('/library');
+	await author.page.getByLabel('Script file').setInputFiles({
+		name: 'slow-turn.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify({
+				kind: 'laurel-motion',
+				format: 1,
+				id: `slow-turn-${stamp}`,
+				name,
+				motion: { move: 'turn', seconds: 60, reverse: true }
+			})
+		)
+	});
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await expect(opened.getByTestId('laurel-seat').locator('[data-move="turn"]')).toBeAttached();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await sayNoAi(publish);
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+
+	const { page } = await signedIn(browser, 'wearer');
+	await page.goto(new URL(author.page.url()).pathname);
+	await expect(page.getByTestId('laurel-seat').locator('[data-move="turn"]')).toBeAttached();
+	await page.getByRole('button', { name: 'Use on your laurel' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	// They wore no laurel, so it moves the app's first ring.
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => JSON.parse(localStorage.getItem('grim-games:player-settings:v1') ?? '{}').frame
+			)
+		)
+		.toMatch(/^ring-\w+~m_turn_60_r___$/);
+});
+
 // Themes are Workshop items (Trevor, 2026-12-22, who picked "Themes first, styles later"): made
 // from a person's own colours in Settings, then anyone's to use.
 test('own colours are saved as a theme, published and used by someone else', async ({
@@ -837,6 +883,7 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	const admin = await adminContext.newPage();
 	await signIn(admin, listedAdmin(testInfo, 6));
 	await admin.goto(itemPage);
+	await openTab(admin, 'Admin');
 	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Hide' }).tap();
 	await expect(admin.getByTestId('workshop-hidden')).toBeVisible();
 
@@ -854,7 +901,14 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	await expect(admin.getByTestId('workshop-hidden')).toHaveCount(0);
 	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(200);
 
+	// Taking it down is on the Admin tab, which nobody else has (Trevor, 2026-12-25).
+	await page.goto(itemPage);
+	await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	await author.page.reload();
+	await expect(author.page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(author.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
+	await openTab(author.page, 'Admin');
 	await author.page.getByRole('button', { name: `Take down ${name}` }).tap();
 	const confirm = author.page.getByRole('alertdialog', { name: `Take down ${name}?` });
 	await expect(confirm.getByTestId('confirm-phrase')).toHaveText(name);
@@ -2175,6 +2229,8 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	await openTab(helper.page, 'Versions');
 	const latest = helper.page.getByTestId('workshop-versions').getByRole('listitem').first();
 	await expect(latest).toContainText(helper.username);
+	await openTab(helper.page, 'Admin');
+	await expect(helper.page.getByRole('button', { name: 'Collaborators' })).toBeVisible();
 	await expect(helper.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
 	expect((await post(helper.page, `/api/workshop/items/${id}/remove`)).status).toBe(404);
 	expect(
@@ -2196,6 +2252,7 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(share).toHaveCount(0);
+	await openTab(owner.page, 'Admin');
 	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
 	const people = owner.page.getByRole('dialog', { name: 'Collaborators' });
 	const old = people.getByRole('listitem').filter({ hasText: owner.username });
@@ -2209,7 +2266,8 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(people).toHaveCount(0);
-	await expect(owner.page.getByRole('button', { name: 'Collaborators' })).toHaveCount(0);
+	await expect(owner.page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(owner.page.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	expect((await get(helper.page, `/api/workshop/items/${id}`)).body).toMatchObject({
 		item: { author: helper.username, version: V(2) },
 		role: 'owner',
@@ -2230,7 +2288,7 @@ test('a private item opens for the people added, and its beta only for testers',
 
 	const { page } = tester;
 	await page.goto(`/workshop/${id}`);
-	await expect(page.getByText('its author has not shared it with you')).toBeVisible();
+	await expect(page.getByText('its author hasn’t shared it with you')).toBeVisible();
 
 	await owner.page.goto(`/workshop/${id}`);
 	await expect(owner.page.getByTestId('workshop-access')).toHaveText('Only people I add');
@@ -2350,7 +2408,7 @@ test('a beta code opens a private item and its beta, typed or by its link', asyn
 		.tap();
 	await expect(share.getByRole('button', { name: 'Stop code' })).toBeDisabled();
 	await linked.reload();
-	await expect(linked.getByText('its author has not shared it with you')).toBeVisible();
+	await expect(linked.getByText('its author hasn’t shared it with you')).toBeVisible();
 });
 
 /** Picks an option that has a line under its name, which `pickOption` can't match. */
@@ -2449,6 +2507,7 @@ test('a team member publishes as the team, and manages what it published', async
 
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await expect(page.getByRole('link', { name: team.username })).toBeVisible();
+	await openTab(page, 'Admin');
 	await expect(page.getByRole('button', { name: `Take down ${title}` })).toBeVisible();
 	const id = page.url().split('/').pop()!;
 	expect((await get(team.page, '/api/workshop/mine')).body.published).toMatchObject([
@@ -2611,8 +2670,9 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	// Only who works on it changes it, from its page.
 	await reader.goto(itemUrl);
 	await expect(reader.getByTestId('workshop-ai')).toContainText('AI helped create it');
-	await expect(reader.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
+	await expect(reader.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	const change = async (on: Page, use: string) => {
+		await openTab(on, 'Admin');
 		await on.getByRole('button', { name: 'Change AI use' }).tap();
 		const dialog = on.getByRole('dialog', { name: 'AI use' });
 		await pickOption(on, dialog.getByRole('combobox', { name: 'AI use' }), use);
@@ -2644,7 +2704,8 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await adminContext.close();
 	await page.reload();
 	await expect(said).toContainText('AI helped create it: rules');
-	await expect(page.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
+	await openTab(page, 'Admin');
+	await expect(page.getByRole('button', { name: 'Change AI use' })).toBeDisabled();
 	await page.goto('/library');
 	await page
 		.getByRole('button', { name: new RegExp(`^${name}`) })

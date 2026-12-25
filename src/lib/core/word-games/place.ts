@@ -8,15 +8,7 @@
  *
  * One game is a run of rounds, each at a new place, the points kept.
  */
-import {
-	insideRole,
-	isPlaceGame,
-	outsideRole,
-	PLACE_GAMES,
-	placeRules,
-	type PlaceRole,
-	type PlaceRules
-} from './place-rules.ts';
+import { insideRole, outsideRole, type PlaceRole, type PlaceRules } from './place-rules.ts';
 import {
 	pick,
 	playersProblem,
@@ -66,8 +58,8 @@ export interface PlaceGame {
 	format: typeof PLACE_FORMAT;
 	/** The game, by its file's id. */
 	game: string;
-	/** The file it is played from, when the app doesn't bring the game: it keeps the one it began with. */
-	rules?: PlaceRules;
+	/** The file it is played from: a game keeps the one it began with. */
+	rules: PlaceRules;
 	players: string[];
 	/** The clock, in seconds: any length the host likes (Trevor, 2026-12-18). */
 	seconds: number;
@@ -83,9 +75,6 @@ export interface PlaceSetup {
 	seconds: number;
 }
 
-export const placeRulesOf = (game: Pick<PlaceGame, 'game' | 'rules'>): PlaceRules =>
-	game.rules ?? placeRules(game.game);
-
 export type PlaceProblem = 'players' | 'names' | 'clock';
 
 /** What keeps the setup from starting, or none. */
@@ -97,7 +86,7 @@ export function placeProblem(rules: PlaceRules, setup: PlaceSetup): PlaceProblem
 }
 
 function newRound(game: Omit<PlaceGame, 'round'>, random: Random): PlaceGame {
-	const { places } = placeRulesOf(game);
+	const { places } = game.rules;
 	const fresh = places.filter((p) => !game.used.includes(p.name));
 	const pool = fresh.length ? fresh : places;
 	const place = pool[pick(pool.length, random)];
@@ -139,8 +128,7 @@ export function startPlaces(
 		{
 			format: PLACE_FORMAT,
 			game: rules.id,
-			// Its file is kept with it only when the app doesn't bring the game.
-			...(PLACE_GAMES.includes(rules) ? {} : { rules }),
+			rules,
 			players,
 			seconds: setup.seconds,
 			used: [],
@@ -166,7 +154,7 @@ export function placeCard({ round }: PlaceGame, seat: number): PlaceCard {
 
 /** The role in the game a seat was dealt. */
 export const placeRoleAt = (game: PlaceGame, seat: number): PlaceRole =>
-	(seat === game.round.odd ? outsideRole : insideRole)(placeRulesOf(game));
+	(seat === game.round.odd ? outsideRole : insideRole)(game.rules);
 
 /** Pass one phone round: the next player to see their card, or none once all have. */
 export function nextToSee(game: PlaceGame): number | undefined {
@@ -196,7 +184,7 @@ export function stopClock(game: PlaceGame, now: number): PlaceGame {
 /** Who the player asking now may ask: anyone else, but not straight back unless the file says so. */
 export function canAsk(game: PlaceGame): number[] {
 	const { asking, askedBy } = game.round;
-	const { straightBack } = placeRulesOf(game).questions;
+	const { straightBack } = game.rules.questions;
 	return game.players.flatMap((_, seat) =>
 		seat === asking || (seat === askedBy && !straightBack) ? [] : [seat]
 	);
@@ -209,7 +197,7 @@ export function answered(game: PlaceGame, seat: number): PlaceGame {
 
 /** Who may still stop the clock to accuse this round. */
 export function canAccuse(game: PlaceGame): number[] {
-	const { each } = placeRulesOf(game).accusations;
+	const { each } = game.rules.accusations;
 	const made = (seat: number) => game.round.accusers.filter((by) => by === seat).length;
 	return game.players.flatMap((_, seat) => (made(seat) < each ? [seat] : []));
 }
@@ -266,7 +254,7 @@ const escaped = (game: PlaceGame): PlaceGame =>
 export function timeUp(game: PlaceGame): PlaceGame {
 	const { asking } = game.round;
 	const stopped = withRound(game, { clock: { left: 0 } });
-	if (!placeRulesOf(game).accusations.last) return escaped(stopped);
+	if (!game.rules.accusations.last) return escaped(stopped);
 	return withRound(stopped, { finalTurn: asking, finalFrom: asking, phase: 'final' });
 }
 
@@ -286,7 +274,7 @@ export function finalAccusation(game: PlaceGame, accused: number | null, yes: bo
 /** The points each seat's round was worth, as the file gives them. */
 export function placePoints(game: PlaceGame): number[] {
 	const { odd, outcome, accuser } = game.round;
-	const { points } = placeRulesOf(game);
+	const { points } = game.rules;
 	return game.players.map((_, seat) => {
 		if (!outcome || outcome === 'missed') return 0;
 		if (outcome !== 'caught') return seat === odd ? points[outcome] : 0;
@@ -300,7 +288,7 @@ export function placeWinner(game: PlaceGame): string | undefined {
 	const { outcome } = game.round;
 	if (!outcome) return undefined;
 	const found = outcome === 'caught' || outcome === 'missed';
-	return (found ? insideRole : outsideRole)(placeRulesOf(game)).alignment;
+	return (found ? insideRole : outsideRole)(game.rules).alignment;
 }
 
 function score(game: PlaceGame): PlaceGame {
@@ -320,7 +308,7 @@ export function readPlaceGame(raw: unknown, id: string): PlaceGame | undefined {
 	const reads =
 		game.format === PLACE_FORMAT &&
 		game.game === id &&
-		(isPlaceGame(id) || !!game.rules) &&
+		!!game.rules &&
 		Array.isArray(game.players) &&
 		!!game.round;
 	return reads ? (game as PlaceGame) : undefined;

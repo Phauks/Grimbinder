@@ -87,6 +87,8 @@ describe('sharing a screen in the call', () => {
 		expect(pulled(allowed, 'bob')).toEqual(['ann/cam']);
 		expect(pulled(annShares, 'bob', { screen: true })).toEqual(['ann/cam']);
 		expect(pulled(annShares, 'bob', { all: true })).toEqual([]);
+		// Too slow for anyone's face: the screen still comes.
+		expect(pulled(annShares, 'bob', { faces: true })).toEqual(['ann/screen']);
 	});
 
 	it('is told to the call server the first time it sends', () => {

@@ -89,6 +89,7 @@ const PATHS: Readonly<Record<SharedKind, readonly string[]>> = {
 	'sound-pack': ['sounds[].name'],
 	achievements: ['achievements[].name', 'achievements[].about'],
 	laurel: [],
+	'laurel-motion': [],
 	'info-tokens': CARDS.map((path) => `cards[].${path}`),
 	theme: [],
 	'nomination-clock': [],

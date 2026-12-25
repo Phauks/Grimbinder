@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ScheduleDraft } from '../src/lib/core/schedule/schedule.ts';
+import { OUT_OF_PLACE } from '../src/lib/core/testing/games/game-files.test-support.ts';
 import { appPage } from './app-page.ts';
 import { gameName } from './link-preview.ts';
 import { openRoom, signedIn, testEnv } from './testing/client.ts';
@@ -25,9 +26,9 @@ describe("a room link's preview", () => {
 		const html = await before.text();
 		expect(title(html)).toBe('Join a game');
 		expect(html).toContain(`Room ${code.slice(0, 3)} ${code.slice(3)}`);
-		host.send({ type: 'party', kind: 'spyfall' });
+		host.send({ type: 'party', file: OUT_OF_PLACE });
 		await vi.waitFor(async () =>
-			expect(title(await (await ask(`/join/${code}`)).text())).toBe('Join a game of Spyfall')
+			expect(title(await (await ask(`/join/${code}`)).text())).toBe('Join a game of Out of Place')
 		);
 	});
 
@@ -44,7 +45,7 @@ describe("a scheduled game's preview", () => {
 		const poster = await signedIn('poster@example.com', 'Poster');
 		const draft: ScheduleDraft = {
 			name: 'Thursday & friends',
-			games: ['mafia', 'insider'],
+			games: ['mafia', 'werewolf'],
 			host: 'me',
 			about: '',
 			tags: [],
@@ -62,18 +63,12 @@ describe("a scheduled game's preview", () => {
 		};
 		const html = await (await ask(`/scheduled/${id}`)).text();
 		expect(title(html)).toBe('Thursday &amp; friends');
-		expect(html).toMatch(/ ET\nMafia, Insider, in person, 9 seats"/);
+		expect(html).toMatch(/ ET\nMafia, Werewolf, in person, 9 seats"/);
 		expect(html).not.toContain('Secret');
 		expect(await (await ask('/scheduled/aaaaaaaaaa')).text()).toBe(PAGE);
 	});
 });
 
-it('names the games the app brings, of every kind', () => {
-	expect(['mafia', 'dry-county', 'two-rooms', 'one-night', 'nothing'].map(gameName)).toEqual([
-		'Mafia',
-		'Dry County',
-		'Two Rooms and a Boom',
-		'One Night',
-		undefined
-	]);
+it('names the games the app brings', () => {
+	expect(['mafia', 'nothing'].map(gameName)).toEqual(['Mafia', undefined]);
 });

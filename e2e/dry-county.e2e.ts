@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseGame } from './new-game.ts';
 import { playElectionShared } from './table-rooms.ts';
 
@@ -14,7 +15,9 @@ interface Saved {
 	game: { roles: string[]; leader: number };
 }
 const saved = (page: Page): Promise<Saved> =>
-	page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:dry-county-shared:v1')!));
+	page.evaluate(() =>
+		JSON.parse(localStorage.getItem('grim-games:wildheart-dry-county-shared:v1')!)
+	);
 
 /** The device goes to whoever must act, who says it is them, unless they hold it already. */
 async function takeTurn(page: Page, then: string): Promise<void> {
@@ -23,13 +26,15 @@ async function takeTurn(page: Page, then: string): Promise<void> {
 	if (await ready.isVisible()) await ready.tap();
 }
 
+test.beforeEach(({ page }) => addGameFiles(page, 'dry-county'));
+
 test('Dry County: a truck is voted for and plays its cards, a Bootlegger only Delivered', async ({
 	page
 }) => {
 	await page.goto('/new');
-	await chooseGame(page, 'Dry County (Beta)');
+	await chooseGame(page, 'Dry County');
 	await page.getByTestId('create-game').tap();
-	await expect(page).toHaveURL(/\/dry-county$/);
+	await expect(page).toHaveURL(/\/elections\/wildheart-dry-county$/);
 	await playElectionShared(page);
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Create game' }).tap();

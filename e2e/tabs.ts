@@ -9,6 +9,7 @@ const PANE_SUBJECT: Record<string, string> = {
 	Script: 'Game',
 	Night: 'Game',
 	History: 'Game',
+	Guesses: 'Game',
 	Chat: 'Players',
 	Transcript: 'Players',
 	Call: 'Players',
@@ -43,11 +44,14 @@ export async function openTab(page: Page | Locator, name: string) {
 		await tab.tap();
 		return;
 	}
-	if (!(await tab.count())) {
-		await page.getByRole('button', { name: 'More tabs' }).tap();
-		await page.getByRole('dialog', { name: 'More tabs' }).getByRole('button', { name }).tap();
-	}
-	await tab.tap();
+	// Every tab is on the row until it has been measured: one that then left it is looked for again.
+	await expect(async () => {
+		if (!(await tab.count())) {
+			await page.getByRole('button', { name: 'More tabs' }).tap({ timeout: 5000 });
+			await page.getByRole('dialog', { name: 'More tabs' }).getByRole('button', { name }).tap();
+		}
+		await tab.tap({ timeout: 5000 });
+	}).toPass();
 }
 
 /**

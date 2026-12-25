@@ -53,15 +53,15 @@ export class GameCall {
 	setupOpen = $state(false);
 	/**
 	 * This device stays out of the call until its set-up is done: its first call, which also asks
-	 * someone with no account their age. Not for a spectator who only listens, with nothing to set up.
+	 * someone with no account their age (not a spectator who only listens, with nothing to set up),
+	 * or a player's yes to a call on the Storyteller's own computer (CallRoute).
 	 */
 	readonly needsSetup = $derived(
 		!!this.call?.on &&
 			this.call.status === 'ready' &&
 			!this.call.moderation.removed &&
-			this.call.maySend &&
-			!callAge.checking &&
-			(!callSettings.current.ready || callAge.needed)
+			(this.call.route.asks ||
+				(this.call.maySend && !callAge.checking && (!callSettings.current.ready || callAge.needed)))
 	);
 	/** How loud each person is on this device; none without a call. */
 	volumes = $state.raw<CallVolumes>();
@@ -74,6 +74,10 @@ export class GameCall {
 		this.call?.on && callSettings.current.view === 'seats'
 			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
+	);
+	/** The seats whose player's connection is slow, while the call is on (their name's mark). */
+	readonly slowSeats: readonly string[] = $derived(
+		this.call?.on ? this.call.slow.flatMap((id) => this.call?.seats[id] ?? []) : []
 	);
 	/** Somebody's camera is coming here now. */
 	readonly showsCameras = $derived(!!this.call?.remote.some((media) => media.kind === 'video'));

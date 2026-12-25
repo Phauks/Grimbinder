@@ -17,6 +17,14 @@ import type { RoomState } from './room.ts';
 /** `GET` the list; `GET /<code>` one listed game; `GET /<code>/ping` times the trip to it. */
 export const PUBLIC_GAMES_API = '/api/public-games';
 
+/**
+ * `GET` the few games there is room in now, for Home: an answer up to a minute old, as reading the
+ * list asks every listed room.
+ */
+export const PUBLIC_GAMES_NOW_API = `${PUBLIC_GAMES_API}/now`;
+/** How many of them there are at most. */
+export const GAMES_NOW = 3;
+
 /** Where one listed game is, and the round trip to time. */
 export const publicGamePath = (code: string) => `${PUBLIC_GAMES_API}/${code}`;
 export const publicGamePingPath = (code: string) => `${PUBLIC_GAMES_API}/${code}/ping`;
@@ -32,7 +40,13 @@ export function parsePublicGamePath(pathname: string): { code: string; ping: boo
  * every listing and in every language (Trevor, 2026-12-23: "Follow recommendations", the tags
  * review). Who it is for is `players`, one choice; homebrew characters the room tells itself.
  */
-export const PUBLIC_TAGS = ['teaching', 'casual', 'recorded', 'new-storyteller'] as const;
+export const PUBLIC_TAGS = [
+	'teaching',
+	'casual',
+	'recorded',
+	'new-storyteller',
+	'lgbtq-friendly'
+] as const;
 export type PublicTag = (typeof PUBLIC_TAGS)[number];
 
 /** Who a game is for: one choice, so a listing can't say both. */
@@ -54,6 +68,13 @@ export function parsePlayers(value: unknown): PublicPlayers | undefined {
 	if (value === undefined) return 'everyone';
 	return PUBLIC_PLAYERS.find((p) => p === value);
 }
+
+/**
+ * Whether a newcomer agrees to being recorded or streamed before joining (Trevor, 2026-12-24:
+ * "consent before joining"): the listing carries the Recorded or streamed tag.
+ */
+export const asksRecordingConsent = (listing: { readonly tags: readonly PublicTag[] }): boolean =>
+	listing.tags.includes('recorded');
 
 /** A kept record's tags that this build knows, in order; others read as none. */
 export const knownTags = (tags: readonly unknown[]): PublicTag[] =>
@@ -278,6 +299,16 @@ export const seatedCount = (game: PublicGame) => game.seats.filter((s) => s !== 
 /** A free seat to take: one is open and the game hasn't begun. */
 export const hasFreeSeat = (game: PublicGame) =>
 	game.playing === undefined && seatedCount(game) < game.seats.length;
+
+/** How far ahead a game may start and still be on now. */
+const SOON_MS = 60 * 60_000;
+
+/** The first of the listed games with a seat to take that start within the hour, for Home. */
+export const gamesNow = (games: readonly PublicGame[], now: number): PublicGame[] =>
+	sortPublicGames(
+		games.filter((g) => hasFreeSeat(g) && (g.listing.startsAt ?? now) <= now + SOON_MS),
+		now
+	).slice(0, GAMES_NOW);
 
 export interface PublicGameFilter {
 	search?: string;

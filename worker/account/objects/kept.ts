@@ -1,10 +1,12 @@
 /** Everything an account keeps but its documents and files, for "Download my data". */
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
+import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
 import type { AccountKey } from '../../../src/lib/features/account/account-keys.ts';
 import type {
 	AccountUser,
 	DeviceSession
 } from '../../../src/lib/features/account/account-protocol.ts';
+import type { giftsReceived } from './gifts.ts';
 import type { OldName } from './old-names.ts';
 import type { exportedVotes } from './votes.ts';
 
@@ -13,6 +15,7 @@ export interface AccountKept {
 	privacy: { version: string; acceptedAt: number } | undefined;
 	sessions: Omit<DeviceSession, 'current'>[];
 	subscriptions: KeptSubscription[];
+	gifts: { given: KeptGift[]; received: ReturnType<typeof giftsReceived> };
 	adultConfirmedAt: number | undefined;
 	apiKeys: AccountKey[];
 	oldUsernames: OldName[];

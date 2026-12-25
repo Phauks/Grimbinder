@@ -6,7 +6,7 @@
  */
 import { readCards, startCards, type CardGame, type CardSetup } from '#lib/core/one-night/cards.ts';
 import { readDice, startDice, type DiceGame, type DiceSetup } from '#lib/core/one-night/dice.ts';
-import { rulesOf, type NightGame } from '#lib/core/one-night/night.ts';
+import { type NightGame } from '#lib/core/one-night/night.ts';
 import type { NightRules } from '#lib/core/one-night/rules.ts';
 import { cardNightResult, diceNightResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
@@ -23,7 +23,7 @@ type Rules = NightRules | undefined;
 
 /** The file the next game plays: as it is now, or the game in play's once it is gone. */
 function rulesFor(id: string, inPlay: NightGame | undefined): NightRules {
-	const rules = nightGame(id) ?? (inPlay && rulesOf(inPlay));
+	const rules = nightGame(id) ?? inPlay?.rules;
 	if (!rules) throw new Error(`no one night game ${id}`);
 	return rules;
 }

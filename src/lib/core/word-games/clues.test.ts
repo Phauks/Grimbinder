@@ -1,9 +1,10 @@
 /**
  * The secret word games played from their files (`rules.ts`), each by its own rules:
  * Imposter (https://play.gameonfamily.com/imposter/how-to-play/; the points are the app's own),
- * Crossed Wires and A Fake Artist Goes to New
+ * Crossed Wires and A Phony Goes to New
  * York (https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook).
  */
+import { wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	cardOf,
@@ -29,7 +30,6 @@ import {
 	type ClueGame,
 	type ClueSetup
 } from './clues.ts';
-import { wordRules } from './rules.ts';
 import { OWN_WORDS } from './table.ts';
 import { WORD_LISTS } from './word-lists.ts';
 
@@ -265,24 +265,24 @@ describe('Crossed Wires', () => {
 	});
 });
 
-describe('A Fake Artist Goes to New York', () => {
-	const RULES = wordRules('fake-artist');
+describe('Sketchy Character', () => {
+	const RULES = wordRules('sketchy-character');
 	const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
 	const SETUP: ClueSetup = { players: PLAYERS, rounds: 2, counts: {}, list: 'animals' };
 
-	/** Animals: Fake Artist Cal (seat 2), Bea (seat 1) draws first. */
+	/** Animals: Phony Cal (seat 2), Bea (seat 1) draws first. */
 	const game = () => startClues(RULES, SETUP, sequence(0, 0.5, 0.25));
-	/** Question Master Alex (seat 0), Fake Artist Dee (seat 3). */
+	/** Patron Alex (seat 0), Phony Dee (seat 3). */
 	const masterGame = () => startClues(RULES, { ...SETUP, list: MASTER }, sequence(0, 0.5));
 	const written = () => wordWritten(masterGame(), ' Food ', ' Pizza ');
 
-	it('deals the word to every artist but the Fake Artist, who learns only the category', () => {
+	it('deals the word to every artist but the Phony, who learns only the category', () => {
 		const g = game();
-		expect(cardOf(g, 2)).toEqual({ role: 'fake', category: 'Animals' });
+		expect(cardOf(g, 2)).toEqual({ role: 'phony', category: 'Animals' });
 		expect(cardOf(g, 0)).toEqual({ category: 'Animals', word: g.round.word });
 	});
 
-	it('the Question Master writes the word, and neither draws nor holds a card', () => {
+	it('the Patron writes the word, and neither draws nor holds a card', () => {
 		// Rulebook: "Cannot participate in drawing."
 		expect(masterGame().round).toMatchObject({ master: 0, phase: 'word' });
 		const g = written();
@@ -312,29 +312,29 @@ describe('A Fake Artist Goes to New York', () => {
 		expect(draw(after).round.strokes).toEqual([{ seat: 1, points: [0.25, 0.5, 0.5, 8, 0, 1] }]);
 	});
 
-	it('a tie for the most pointing lets the Fake Artist go, and they score with the Question Master', () => {
+	it('a tie for the most pointing lets the Phony go, and they score with the Patron', () => {
 		// Rulebook: "(Not pointed to the most or has received the same number of votes as other artists.)"
-		// Rulebook: "Fake artist and QM win. The fake artist and QM earn 2 points each."
+		// Rulebook: "Fake artist and QM win. The phony artist and QM earn 2 points each."
 		const g = voted(toVote(written()), null);
 		expect(g.round.outcome).toBe('escaped');
 		expect(roundPoints(g)).toEqual([2, 0, 0, 2, 0]);
 	});
 
-	it('a caught Fake Artist names the drawing once; right still wins', () => {
-		// Rulebook: "The fake artist can only answer once."
+	it('a caught Phony names the drawing once; right still wins', () => {
+		// Rulebook: "The phony artist can only answer once."
 		const g = voted(toVote(game()), 2);
 		expect(g.round.phase).toBe('guess');
 		expect(guessed(g, true).points).toEqual([0, 0, 2, 0, 0]);
 		expect(guessed(voted(toVote(written()), 3), true).points).toEqual([2, 0, 0, 2, 0]);
 	});
 
-	it('a caught Fake Artist who names it wrong gives every artist a point', () => {
+	it('a caught Phony who names it wrong gives every artist a point', () => {
 		// Rulebook: "Artists win. Only the artists earn 1 point each."
 		const g = guessed(voted(toVote(written()), 3), false);
 		expect(g.points).toEqual([0, 1, 1, 0, 1]);
 	});
 
-	it('the first to 5 points wins, and the Question Master passes to the left', () => {
+	it('the first to 5 points wins, and the Patron passes to the left', () => {
 		// Rulebook: "The first player to earn 5 points is the winner."
 		// Rulebook: "the person to the left of the QM becomes the next QM."
 		const g = masterGame();
@@ -343,7 +343,7 @@ describe('A Fake Artist Goes to New York', () => {
 		expect(gameWinners({ ...g, points: [5, 3, 5, 0, 0] })).toEqual([0, 2]);
 	});
 
-	it('needs three artists besides a Question Master', () => {
+	it('needs three artists besides a Patron', () => {
 		expect(setupProblem(RULES, { ...SETUP, players: ['A', 'B', 'C'], list: MASTER })).toBe(
 			'players'
 		);

@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
 	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
+	import SignalBars from '#lib/ui/icons/SignalBars.svelte';
 
 	/**
 	 * A player's name inside a line of text: the same neutral pill as the name under a seat's
@@ -14,14 +16,18 @@
 		name: PlayerName;
 		/** Their flags beside their name, where a profile shows them (never on a shared screen). */
 		flags?: ShownFlags;
+		/** Their connection is slow in the call: signal bars before their name. */
+		slow?: boolean;
 	}
 
-	let { name, flags }: Props = $props();
+	let { name, flags, slow = false }: Props = $props();
 </script>
 
 <!-- eslint-disable grim/names-as-badges -- this is the badge -->
 <span class="player-badge" data-testid="player-badge"
-	><span class="trim">{name}</span><NameFlags {flags} /></span
+	>{#if slow}<SignalBars slow label={t('common.slowConnection')} />{/if}<span class="trim"
+		>{name}</span
+	><NameFlags {flags} /></span
 >
 
 <style>

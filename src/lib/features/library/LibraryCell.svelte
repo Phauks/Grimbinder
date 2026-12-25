@@ -63,6 +63,7 @@
 		'mode',
 		'rule',
 		'laurel',
+		'motion',
 		'theme',
 		'clock',
 		'sound'
@@ -87,6 +88,7 @@
 		art: 'appearance',
 		achievements: 'achievement',
 		laurel: 'laurel',
+		motion: 'motion',
 		'info-tokens': 'info',
 		theme: 'appearance',
 		clock: 'timer',

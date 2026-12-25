@@ -191,7 +191,7 @@ test('a player shares their screen, and it takes the place of the board', async 
 	await expect(share).toHaveText('Share your screen');
 	await share.tap();
 	await expect(share).toHaveText('Stop sharing');
-	await expect(ann.getByRole('heading', { name: 'You are sharing your screen' })).toBeVisible();
+	await expect(ann.getByRole('heading', { name: "You're sharing your screen" })).toBeVisible();
 
 	const shown = page.getByTestId('shared-screen');
 	await expect(shown.getByRole('heading', { name: "Ann's screen" })).toBeVisible();

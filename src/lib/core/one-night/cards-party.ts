@@ -33,7 +33,7 @@ import {
 	type Look,
 	type Move
 } from './cards.ts';
-import { otherSeats, roundFinished, rulesOf, type NightResult } from './night.ts';
+import { otherSeats, roundFinished, type NightResult } from './night.ts';
 import { cardsOf, type NightRules } from './rules.ts';
 import {
 	daySeatView,
@@ -193,7 +193,7 @@ export interface CardTableView extends NightTableView {
 }
 
 export function cardTableView(game: CardGame, now: number): CardTableView {
-	const roles = rulesOf(game).types.map((type) => type.id);
+	const roles = game.rules.types.map((type) => type.id);
 	const view: CardTableView = {
 		...nightTableView(game, now, (seat) => roleAtDawn(game)(seat)),
 		deck: game.dealt.map((c) => c.role).sort((a, b) => roles.indexOf(a) - roles.indexOf(b)),

@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { seatList, winLines } from './learned-lines.ts';
 
-	/** Who died and who wins One Night, in the middle of the table at the end. */
+	/** Who died and who wins Before Sunup, in the middle of the table at the end. */
 	interface Props {
 		rules: NightRules;
 		end: NonNullable<CardTableView['end']>;

@@ -9,6 +9,7 @@ import {
 	type AdminAccountList,
 	type AdminAccountResponse
 } from '../src/lib/features/account/admin-accounts-protocol.ts';
+import { withGiverNames } from './account/gift-names.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
@@ -35,8 +36,9 @@ async function listAccounts(env: Env, url: URL): Promise<AdminAccount[]> {
 
 async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccount | null> {
 	const user = userStub(env, id);
-	const profile = await user.profile();
-	if (!profile) return null;
+	const found = await user.profile();
+	if (!found) return null;
+	const profile = await withGiverNames(env, found);
 	const [sessions, hasLook, admin, pro] = await Promise.all([
 		user.sessions(''),
 		user.hasLook(),

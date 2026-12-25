@@ -10,6 +10,7 @@ import { parseStreamMessage } from '../src/lib/core/stream/stream-protocol.ts';
 import { parseVoiceMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { hasMedia, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { callHostId } from './call-host.ts';
 import { iceServers, sfuOf } from './realtime-sfu.ts';
 import { checkedChoice } from './room-record.ts';
 import type { Attachment } from './room-sockets.ts';
@@ -117,7 +118,7 @@ export async function pageMessage(
 			const pages = await loadPages(ctx);
 			const pub = pages.pubs[page];
 			if (message.type === 'voice-join' && !message.sdp) {
-				if (!hasMedia(await loadVoice(ctx)))
+				if (!hasMedia(await loadVoice(ctx)) || callHostId(ctx))
 					return tellPage(ws, { type: 'voice-unavailable', reason: 'off' });
 				if ((await voiceBudget(host.env)).level === 'stop')
 					return tellPage(ws, { type: 'voice-unavailable', reason: 'budget' });

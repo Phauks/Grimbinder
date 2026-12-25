@@ -51,6 +51,8 @@ import ph_camera_plus_duotone from '~icons/ph/camera-plus-duotone';
 import ph_campfire_duotone from '~icons/ph/campfire-duotone';
 import ph_cards_duotone from '~icons/ph/cards-duotone';
 import ph_caret_circle_down_duotone from '~icons/ph/caret-circle-down-duotone';
+import ph_caret_double_left_duotone from '~icons/ph/caret-double-left-duotone';
+import ph_caret_double_right_duotone from '~icons/ph/caret-double-right-duotone';
 import ph_caret_down_duotone from '~icons/ph/caret-down-duotone';
 import ph_caret_left_duotone from '~icons/ph/caret-left-duotone';
 import ph_caret_right_duotone from '~icons/ph/caret-right-duotone';
@@ -304,6 +306,8 @@ import ph_video_camera_duotone from '~icons/ph/video-camera-duotone';
 import ph_video_camera_slash_duotone from '~icons/ph/video-camera-slash-duotone';
 import ph_warning_duotone from '~icons/ph/warning-duotone';
 import ph_warning_circle_duotone from '~icons/ph/warning-circle-duotone';
+import ph_waves_duotone from '~icons/ph/waves-duotone';
+import ph_wind_duotone from '~icons/ph/wind-duotone';
 import ph_wine_duotone from '~icons/ph/wine-duotone';
 import ph_wrench_duotone from '~icons/ph/wrench-duotone';
 import ph_x_duotone from '~icons/ph/x-duotone';
@@ -364,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-duotone': ph_campfire_duotone,
 	'ph:cards-duotone': ph_cards_duotone,
 	'ph:caret-circle-down-duotone': ph_caret_circle_down_duotone,
+	'ph:caret-double-left-duotone': ph_caret_double_left_duotone,
+	'ph:caret-double-right-duotone': ph_caret_double_right_duotone,
 	'ph:caret-down-duotone': ph_caret_down_duotone,
 	'ph:caret-left-duotone': ph_caret_left_duotone,
 	'ph:caret-right-duotone': ph_caret_right_duotone,
@@ -617,6 +623,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-duotone': ph_video_camera_slash_duotone,
 	'ph:warning-duotone': ph_warning_duotone,
 	'ph:warning-circle-duotone': ph_warning_circle_duotone,
+	'ph:waves-duotone': ph_waves_duotone,
+	'ph:wind-duotone': ph_wind_duotone,
 	'ph:wine-duotone': ph_wine_duotone,
 	'ph:wrench-duotone': ph_wrench_duotone,
 	'ph:x-duotone': ph_x_duotone,

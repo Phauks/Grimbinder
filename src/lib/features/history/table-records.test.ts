@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clueResult } from '#lib/core/stats/table-results.ts';
 import { startClues, voted } from '#lib/core/word-games/clues.ts';
-import { wordRules } from '#lib/core/word-games/rules.ts';
-import { tableGame } from '#lib/features/modes/table-games.ts';
+import { placeFileValue } from '#lib/core/modes/place-file.test-support.ts';
+import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
+import { wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
+import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { gameName, teamName, teamSide, winningTeams } from './history-games.ts';
 import { keepOnEnd, tableRecords } from './table-records.ts';
 
@@ -10,16 +12,15 @@ const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
 const places = { players, rounds: 1, counts: {}, list: 'places' };
 
 describe('the games played without a board, as History counts them', () => {
-	it('names every game and its teams in its own words', () => {
-		const ids = ['imposter', 'crossed-wires', 'spyfall', 'insider', 'werewords', 'fake-artist'];
-		for (const id of [...ids, 'one-night', 'cheese-thief', 'crooked-council']) {
-			expect(gameName(id)).not.toBe(id);
-			expect(tableGame(id)?.teams.length).toBeGreaterThan(1);
-		}
-		expect(teamName('spyfall', 'spy')).toBe('Spy');
-		expect(teamName('crooked-council', 'outlaw')).toBe('Outlaws');
-		expect(teamSide('imposter', 'imposter')).toBe('evil');
-		expect(teamSide('crossed-wires', 'dead-line')).toBeUndefined();
+	it('names a game from the Library and its teams in its own words', () => {
+		customGames.add(placeFileValue());
+		customGames.add(wordFileValue('sketchy-character'));
+		expect(gameName('where-are-we')).toBe('Where Are We');
+		expect(teamName('where-are-we', 'stranger')).toBe('Stranger');
+		expect(teamSide('odd-one', 'phony')).toBe('evil');
+		expect(teamSide('odd-one', 'dead-line')).toBeUndefined();
+		customGames.remove('where-are-we');
+		customGames.remove('odd-one');
 	});
 });
 

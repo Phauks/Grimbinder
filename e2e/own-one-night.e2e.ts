@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
-import cheeseThief from '../src/lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
-import oneNight from '../src/lib/core/data/ruleset/one-night.json' with { type: 'json' };
+import pieThief from '../src/lib/core/testing/games/pie-thief.game.json' with { type: 'json' };
+import beforeSunup from '../src/lib/core/testing/games/before-sunup.game.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
@@ -11,7 +11,7 @@ import { addPlayers, chooseGame } from './new-game.ts';
 const PLAYERS = ['Ana', 'Ben', 'Cara'];
 
 /** `game` as a file of someone's own, its roles under names of their own. */
-function fileOf(game: typeof oneNight | typeof cheeseThief, id: string, name: string) {
+function fileOf({ game }: typeof beforeSunup | typeof pieThief, id: string, name: string) {
 	const { alignments, types, setup, night, vote } = game;
 	return {
 		kind: 'game',
@@ -50,7 +50,7 @@ async function pickInNewGame(page: Page, id: string, name: string): Promise<void
 }
 
 test('a game of cards added to the Library is played on one phone', async ({ page }) => {
-	await addToLibrary(page, fileOf(oneNight, 'long-night', 'Long Night'));
+	await addToLibrary(page, fileOf(beforeSunup, 'long-night', 'Long Night'));
 	await pickInNewGame(page, 'long-night', 'Long Night');
 	await addPlayers(page, PLAYERS);
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
@@ -76,7 +76,7 @@ async function phoneJoins(browser: Browser, testInfo: TestInfo, code: string, na
 async function joinAs(phone: Page, name: string): Promise<void> {
 	await phone.getByRole('textbox', { name: 'Your name' }).fill(name);
 	await phone.getByRole('button', { name: 'Join', exact: true }).tap();
-	await expect(phone.getByTestId('cheese-thief-lobby')).toContainText(name);
+	await expect(phone.getByTestId('crumbs-lobby')).toContainText(name);
 }
 
 test('phones with no copy of a game of dice play it in a room', async ({
@@ -84,7 +84,7 @@ test('phones with no copy of a game of dice play it in a room', async ({
 	browser
 }, testInfo) => {
 	test.slow();
-	await addToLibrary(page, fileOf(cheeseThief, 'crumbs', 'Crumbs'));
+	await addToLibrary(page, fileOf(pieThief, 'crumbs', 'Crumbs'));
 	await pickInNewGame(page, 'crumbs', 'Crumbs');
 	await page.getByTestId('played-on').tap();
 	await page.getByRole('option', { name: /own device/ }).tap();
@@ -95,11 +95,10 @@ test('phones with no copy of a game of dice play it in a room', async ({
 	await joinAs(page, players[0]!);
 	const phones = [page];
 	for (const name of players.slice(1)) phones.push(await phoneJoins(browser, testInfo, code, name));
-	for (const name of players)
-		await expect(page.getByTestId('cheese-thief-lobby')).toContainText(name);
+	for (const name of players) await expect(page.getByTestId('crumbs-lobby')).toContainText(name);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	for (const phone of phones) {
-		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'night');
+		await expect(phone.getByTestId('crumbs')).toHaveAttribute('data-phase', 'night');
 		await expect(phone.getByTestId('role-card')).toContainText('Harbour ');
 	}
 });

@@ -3,10 +3,10 @@
  * for them (the Dec 22 admin review: "suspend, giving a reason, and an admin log"). Every route
  * answers 404 unless an admin account asks.
  *
- *   POST /api/admin/act  ActRequest -> ActDone, or what went wrong in words
+ *   POST /api/admin/act  ActRequest or SiteActRequest -> ActDone, or what went wrong in words
  *   POST /api/admin/log  {}         -> AdminLog
  */
-import { GIVEN_DAYS, type GivenDays } from '../../core/payments/given-plan.ts';
+import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '../../core/payments/given-plan.ts';
 import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
 import type { KeyScope } from '../account/account-keys.ts';
@@ -14,14 +14,35 @@ import { normaliseGroupCode, normaliseGroupName } from '../groups/groups-protoco
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
 import type { ReportStatus } from '../reports/reports-protocol.ts';
 import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
+import {
+	parseMaintenanceRequest,
+	type MaintenanceRequest
+} from '../../core/maintenance/maintenance.ts';
 import { normaliseRoomCode } from '../../core/sync/room-code.ts';
 
 export const ADMIN_ACT_API = '/api/admin/act';
 export const ADMIN_LOG_API = '/api/admin/log';
 
 /** `nothing` closes a report that broke no rule. */
-export const ADMIN_ACTIONS = [...TOLD_ACTIONS, 'delete-account', 'nothing'] as const;
+export const ADMIN_ACTIONS = [
+	...TOLD_ACTIONS,
+	'delete-account',
+	// A player group's free Pro licenses; those who hold one are told (worker/friends/licenses.ts).
+	'give-group',
+	'take-group',
+	'nothing'
+] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
+
+/** What is done to the whole site; `maintenance-change` changes what is planned or on. */
+const SITE_ACTIONS = ['maintenance-on', 'maintenance-change', 'maintenance-off'] as const;
+export type SiteAction = (typeof SITE_ACTIONS)[number];
+
+export interface SiteActRequest {
+	action: SiteAction;
+	/** With all but `maintenance-off`. */
+	maintenance?: MaintenanceRequest;
+}
 
 /**
  * What the log also holds: an admin key made, changed or revoked (worker/account/key-routes.ts),
@@ -44,6 +65,8 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'pos
 	'delete-group': 'group',
 	'delete-message': 'report',
 	'delete-recording': 'report',
+	'give-group': 'group',
+	'take-group': 'group',
 	'end-stream': 'report',
 	'delete-post': 'post',
 	'put-back': 'post',
@@ -51,7 +74,7 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'pos
 };
 /** Done with no rule broken. */
 export const needsNoReason = (action: AdminAction): boolean =>
-	action === 'lift' || action === 'take-pro' || action === 'put-back' || action === 'nothing';
+	['lift', 'take-pro', 'take-group', 'put-back', 'nothing'].includes(action);
 /** What a person may also ask an admin to do for them, with no rule broken. */
 export const maybeAsked = (action: AdminAction): boolean =>
 	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
@@ -69,6 +92,8 @@ export interface ActRequest {
 	/** The account's id, room's code or group's code, as `action` needs. */
 	account?: string;
 	room?: string;
+	/** With `give-group`: how many licenses it has from now on. */
+	count?: number;
 	/** What in the forum it is about, as a report names it (core/forum/forum.ts `forumLine`). */
 	post?: string;
 	group?: string;
@@ -79,7 +104,7 @@ export interface ActRequest {
 	rule?: ActReason;
 	/** What happened, for the person to read. */
 	reason?: string;
-	/** With `suspend` and `give-pro`. */
+	/** With `suspend`, `give-pro` and `give-group`. */
 	days?: SuspendDays | GivenDays;
 	/** With an action on an account, from a report of a message: the message goes too. */
 	deleteMessage?: boolean;
@@ -95,10 +120,12 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction | KeyAction;
+	action: AdminAction | SiteAction | KeyAction;
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
+	group?: string;
+	count?: number;
 	report?: number;
 	rule?: ActReason;
 	reason?: string;
@@ -114,6 +141,8 @@ export interface LogLine extends StoredLogLine {
 	adminName: string | null;
 	/** Undefined when the line is about no account. */
 	accountName?: string | null;
+	/** The group's name now; `null` once it is gone. */
+	groupName?: string | null;
 }
 export interface AdminLog {
 	lines: LogLine[];
@@ -121,6 +150,16 @@ export interface AdminLog {
 
 const isAccountId = (id: unknown): id is string =>
 	typeof id === 'string' && id.length <= 80 && (isWordAccountId(id) || isLegacyAccountId(id));
+
+/** A request about the whole site, or undefined. */
+export function parseSiteAct(raw: unknown): SiteActRequest | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const input = raw as Record<string, unknown>;
+	const action = SITE_ACTIONS.find((each) => each === input.action);
+	if (!action || action === 'maintenance-off') return action && { action };
+	const maintenance = parseMaintenanceRequest(input.maintenance);
+	return maintenance && { action, maintenance };
+}
 
 /** A request as its action needs it, or undefined. */
 export function parseAct(raw: unknown): ActRequest | undefined {
@@ -145,14 +184,14 @@ export function parseAct(raw: unknown): ActRequest | undefined {
 		if (!room) return undefined;
 		act.room = room;
 	}
-	if (target === 'post') {
-		if (typeof input.post !== 'string' || !reportedPost(FORUM_CHAT, input.post)) return undefined;
-		act.post = input.post;
-	}
 	if (target === 'group') {
 		const group = normaliseGroupCode(input.group);
 		if (!group) return undefined;
 		act.group = group;
+	}
+	if (target === 'post') {
+		if (typeof input.post !== 'string' || !reportedPost(FORUM_CHAT, input.post)) return undefined;
+		act.post = input.post;
 	}
 	if (action === 'rename-group') {
 		const name = normaliseGroupName(input.name);
@@ -164,9 +203,14 @@ export function parseAct(raw: unknown): ActRequest | undefined {
 	if (input.rule === 'asked' && maybeAsked(action)) return { ...act, rule: 'asked' };
 	const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
 	if (!reason || reason.length > MAX_REASON) return undefined;
-	if (action === 'give-pro') {
+	if (action === 'give-pro' || action === 'give-group') {
 		const days = GIVEN_DAYS.find((each) => each === input.days);
-		return days === undefined ? undefined : { ...act, reason, days };
+		// A group's licenses may keep the end they have.
+		if (days === undefined && (action === 'give-pro' || input.days !== undefined)) return undefined;
+		if (action === 'give-pro') return { ...act, reason, days };
+		const count = input.count as number;
+		if (!Number.isInteger(count) || count < 1 || count > MAX_GROUP_LICENSES) return undefined;
+		return { ...act, reason, count, ...(days !== undefined && { days }) };
 	}
 	if (!isReportRule(input.rule)) return undefined;
 	Object.assign(act, { rule: input.rule, reason });

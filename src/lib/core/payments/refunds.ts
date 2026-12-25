@@ -44,7 +44,8 @@ function monthsBegun(from: number, now: number): number {
 	return months;
 }
 
-function monthsAfter(from: number, months: number): number {
+/** The same day of the month, `months` later. */
+export function monthsAfter(from: number, months: number): number {
 	const date = new Date(from);
 	const day = date.getUTCDate();
 	date.setUTCDate(1);

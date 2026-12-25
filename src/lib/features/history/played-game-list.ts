@@ -4,6 +4,7 @@
  * (`records-sync.svelte.ts`); the story it opens stays on the device that was at the table
  * (`played-games.ts`). On its own so account sync, which every page loads, stays light.
  */
+import type { GameTold, TakenPart } from '#lib/core/achievements/types.ts';
 import type { Alignment, CharacterId, CharacterName } from '#lib/core/data/index.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
 import { StoredList } from '#lib/ui/stored-list.ts';
@@ -33,7 +34,24 @@ export interface PlayedGame {
 		character?: CharacterName;
 		alignment?: Alignment;
 	};
+	/**
+	 * What achievements ask of the game (Trevor, 2026-12-24): as the town knew it, or the whole
+	 * of it once the grimoire was shared. Characters and counts, never anyone's name.
+	 */
+	told?: GameTold;
 }
+
+/** The game as achievements read it; undefined for one that kept nothing for them. */
+export const playedPart = (played: PlayedGame): TakenPart | undefined =>
+	played.told && {
+		...played.told,
+		gameId: played.gameId,
+		game: played.game,
+		endedAt: played.endedAt,
+		winner: played.winner,
+		endReason: played.reason,
+		days: played.day ?? 0
+	};
 
 export function isPlayedGame(raw: unknown): raw is PlayedGame {
 	if (typeof raw !== 'object' || raw === null) return false;
