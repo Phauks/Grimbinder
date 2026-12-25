@@ -461,6 +461,11 @@
 				12 hours, and its members can see them and join the game.
 			</li>
 			<li>
+				A group can have Pro licenses to give its members. The group keeps who holds one, and its
+				owner and admins see that. It forgets when the license ends. Your account keeps the license
+				you hold like other Pro an admin gave you.
+			</li>
+			<li>
 				A group's polls: the question, its answers, who posted it, when it ends, and which answers
 				you picked. Other members see how many picked each answer, not who. In a small group, the
 				counts can still show who picked what. Who posted a poll, or the group's owner, can delete

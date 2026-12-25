@@ -80,18 +80,21 @@
 	}
 	.head {
 		display: flex;
+		/* A button too wide to stand beside the title goes under it (large text on a small phone). */
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2);
 		min-height: var(--tap-target);
 	}
 	.title {
 		flex: 1;
-		min-width: 0;
+		min-width: min-content;
 		margin: 0;
 		font-size: var(--section-title-size);
 	}
 	.aside {
 		flex: none;
+		max-width: 100%;
 	}
 	.body {
 		display: grid;
