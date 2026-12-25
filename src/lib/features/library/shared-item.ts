@@ -26,7 +26,8 @@ const WORKSHOP_KIND: Readonly<Record<ItemKind, SharedKind>> = {
 	clock: 'nomination-clock',
 	sound: 'sound-pack',
 	background: 'background',
-	connector: 'connector'
+	connector: 'connector',
+	converter: 'converter'
 };
 
 /**

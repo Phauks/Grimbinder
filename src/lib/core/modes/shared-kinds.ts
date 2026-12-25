@@ -15,6 +15,7 @@ export const SHARED_KINDS = [
 	'info-tokens',
 	'theme',
 	'nomination-clock',
-	'connector'
+	'connector',
+	'converter'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];

@@ -20,6 +20,7 @@ const GROUP_OF: Readonly<Record<SharedKind, 'play' | 'looks' | 'extras'>> = {
 	'info-tokens': 'extras',
 	achievements: 'extras',
 	connector: 'extras',
+	converter: 'extras',
 	bundle: 'extras'
 };
 

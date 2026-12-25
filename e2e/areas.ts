@@ -357,6 +357,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Scripts and builders',
 		jobs: 2,
 		files: [
+			'converters.e2e.ts',
 			'achievements.e2e.ts',
 			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
@@ -400,6 +401,7 @@ export const E2E_AREAS: E2eArea[] = [
 		features: [
 			'scripts',
 			'library',
+			'converters',
 			'art',
 			'achievements',
 			'script-builder',

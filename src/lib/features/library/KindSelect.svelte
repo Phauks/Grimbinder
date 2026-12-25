@@ -46,6 +46,7 @@
 		{ value: 'sound', label: t('library.kind.sounds') },
 		{ value: 'background', label: t('library.kind.backgrounds') },
 		{ value: 'connector', label: t('library.kind.connectors') },
+		{ value: 'converter', label: t('library.kind.converters') },
 		// Each version of a living script (Trevor, 2026-10-18).
 		{ value: 'campaigns', label: t('library.campaigns') }
 	]);

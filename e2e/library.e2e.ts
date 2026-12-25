@@ -631,6 +631,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the list starts near
 		'Sound packs',
 		'Backgrounds',
 		'Connectors',
+		'Converters',
 		'Campaigns'
 	]);
 	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();

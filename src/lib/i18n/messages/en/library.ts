@@ -40,6 +40,7 @@ export const library = {
 	'library.kind.sounds': 'Sound packs',
 	'library.kind.backgrounds': 'Backgrounds',
 	'library.kind.connectors': 'Connectors',
+	'library.kind.converters': 'Converters',
 	'library.kindName.folder': 'Folder',
 	'library.kindName.script': 'Script',
 	'library.kindName.character': 'Character',
@@ -60,6 +61,7 @@ export const library = {
 	'library.kindName.sound': 'Sound pack',
 	'library.kindName.background': 'Background',
 	'library.kindName.connector': 'Connector',
+	'library.kindName.converter': 'Converter',
 	'library.deleteItemConfirm': 'Delete {name}?',
 	'library.deleteBackgroundBody':
 		'This deletes it from your Library. Boards that already use it will keep it.',

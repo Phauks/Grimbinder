@@ -48,6 +48,9 @@
 	import { libraryLabels } from './library-labels.svelte.ts';
 	import VariationChanges from './VariationChanges.svelte';
 	import ChangeKind from './ChangeKind.svelte';
+	import ConvertScript from './ConvertScript.svelte';
+	import { converts } from '#lib/core/converters/convert-script.ts';
+	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import { removeScript } from './remove-script.ts';
 
 	/**
@@ -67,6 +70,9 @@
 	let { open = $bindable(false), row, data, inline, onchanged }: Props = $props();
 	let changingKind = $state(false);
 	let publishing = $state(false);
+	let converting = $state(false);
+	/** A converter in the Library knows its characters (Trevor, 2026-12-24). */
+	const convertible = $derived(libraryConverters.list.some((c) => converts(c, row.shareable.json)));
 
 	/**
 	 * The version shown: the saved one, or another BotC Scripts version picked in the details
@@ -74,9 +80,11 @@
 	 * a preview until Save; the saved one stays in the Library either way.
 	 */
 	let viewed = $state.raw<ScriptListing>();
+	/** Which script is open: the same one's row is made anew when the list is. */
+	const openedKey = $derived(row.key);
 	// Another script opened: what was shown for the last one no longer applies.
 	$effect.pre(() => {
-		void row.key;
+		void openedKey;
 		viewed = undefined;
 	});
 	const viewingUnsaved = $derived(
@@ -141,7 +149,7 @@
 	let newer = $state.raw<ProfileScript>();
 	let busy = $state(false);
 	$effect.pre(() => {
-		void row.key;
+		void openedKey;
 		newer = undefined;
 	});
 
@@ -268,6 +276,16 @@
 				entry('publish', () => (publishing = true), !editable || Boolean(editable.edition)),
 				languagesEntry(row.key, !editable || Boolean(editable.edition)),
 				entry('changeKind', () => (changingKind = true)),
+				...(convertible
+					? [
+							{
+								value: 'convert',
+								label: t('converters.action'),
+								icon: 'convert' as const,
+								onSelect: () => (converting = true)
+							}
+						]
+					: []),
 				...following,
 				{
 					value: 'report',
@@ -341,6 +359,17 @@
 {/snippet}
 
 <ChangeKind bind:open={changingKind} item={{ kind: 'script', row }} {data} {onchanged} />
+
+{#if converting}
+	<ConvertScript
+		bind:open={converting}
+		name={row.listing.row.name}
+		json={row.shareable.json}
+		source={row.shareable.source}
+		{data}
+		onconverted={onchanged}
+	/>
+{/if}
 
 <NameDialog
 	bind:open={renaming}

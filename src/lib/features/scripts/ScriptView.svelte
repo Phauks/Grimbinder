@@ -27,6 +27,9 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ScriptSourceButton from './ScriptSourceButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { rowSourceLabel } from './picker-columns.ts';
 	import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
 	import { scriptPageUrl } from './botcscripts-address.ts';
@@ -199,6 +202,14 @@
 			}
 		}
 	});
+	// Its types in its own game's words: a Werewolf script has Villagers, not Townsfolk.
+	// The main game's words are there already. Followed by which script and game are open: the words change what a script loads as, so
+	// following the loaded script itself would never end.
+	const shownGame = $derived.by(() => {
+		const id = show === 'nothing' || !preview ? MAIN_GAME.id : rulesetOf(preview).id;
+		return id === MAIN_GAME.id ? undefined : `${id} ${shownListing?.row.key ?? ''}`;
+	});
+	useGameWords(() => (shownGame === undefined ? undefined : untrack(() => rulesetOf(preview))));
 	// A report sent from here carries the script shown (Trevor, 2026-10-22).
 	offerScriptToReports(() => preview);
 

@@ -186,6 +186,7 @@ export const ICON_SLOTS = {
 	assistance: { label: 'Storyteller', choices: ['ph:lifebuoy', 'ph:hand-heart'] },
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
+	convert: { label: 'Convert a script', choices: ['ph:user-switch', 'ph:swap'], later: true },
 	connector: { label: 'Connector', choices: ['ph:plugs-connected'] },
 	/** Reporting a Workshop item, review or issue to the admins; `report` is a problem to fix. */
 	flag: { label: 'Report to the admins', choices: ['ph:flag', 'ph:warning'] },

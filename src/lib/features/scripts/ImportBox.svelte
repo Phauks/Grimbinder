@@ -20,6 +20,7 @@
 		backgroundKey,
 		bundleKey,
 		clockKey,
+		converterKey,
 		laurelKey,
 		themeKey,
 		cardSetKey,
@@ -38,6 +39,8 @@
 	import { themeProblem } from '#lib/features/themes/theme-text.ts';
 	import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
 	import { isClockFile, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
+	import { isConverterFile, readConverterFile } from '#lib/core/converters/converter-file.ts';
+	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { isBackgroundFile, readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
@@ -196,6 +199,7 @@
 			if (isInfoTokenSetFile(json)) return addCards(json);
 			if (isThemeFile(json)) return addTheme(json);
 			if (isClockFile(json)) return addClock(json);
+			if (isConverterFile(json)) return addConverter(json);
 			if (isSoundPackFile(json)) return addSounds(json, fetched.text.length);
 			if (isBackgroundFile(json)) return addBackground(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
@@ -308,6 +312,18 @@
 		await nominationClocks.add(read.clock);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: clockKey(read.clock.id) });
+	}
+
+	/** A converter goes into this device's converters and opens in the Library (2026-12-24). */
+	function addConverter(json: unknown) {
+		const read = readConverterFile(json);
+		if (!read.ok) {
+			fail([t(`converters.problem.${read.problem}`, { where: read.where ?? '' })]);
+			return;
+		}
+		libraryConverters.add(read.converter);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: converterKey(read.converter.id) });
 	}
 
 	/** A sound pack goes into this device's packs and opens in the Library, as Settings' Add does. */
