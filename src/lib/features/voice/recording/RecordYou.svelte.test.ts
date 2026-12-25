@@ -100,7 +100,7 @@ describe('being recorded, each person for themselves', () => {
 		// A no to 18 or over leaves it off, and the room is told nothing.
 		await ask.getByText('Record my voice').click();
 		const adult = screen.getByRole('alertdialog', { name: 'Are you 18 or over?' });
-		await expect.element(adult).toHaveTextContent('only adults can be recorded');
+		await expect.element(adult).toHaveTextContent('Being recorded is for adults');
 		await adult.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(adult).not.toBeInTheDocument();
 		expect(choices(sent)).toEqual([]);

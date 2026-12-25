@@ -143,7 +143,7 @@ export const account = {
 	'account.adult.profileFlags':
 		"A flag can tell people you don't know something personal about you, so only adults can show flags to everyone. You can show them to friends at any age.",
 	'account.adult.recording':
-		'Recordings can be downloaded and shared, so only adults can be recorded.',
+		'Being recorded is for adults, because a recording can be downloaded and shared.',
 	'account.adult.streaming':
 		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
