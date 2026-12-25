@@ -163,7 +163,7 @@
 						disabled={busy}
 						onclick={() => choose(one)}
 					>
-						<span class="face"><PersonAvatar person={one} /></span>
+						<span class="face"><PersonAvatar person={one} look={one.look} /></span>
 						<span class="who">
 							<span class="line"
 								><span class="name">{nameOf(one)}</span><AccountPill
@@ -191,12 +191,12 @@
 		<Button icon="add" disabled={busy || rows.length >= MAX_DEVICE_ACCOUNTS} onclick={add}
 			>{t('account.switch.add')}</Button
 		>
-		<Button
-			variant="quiet"
-			icon="signOut"
-			disabled={busy || rows.length < 2}
-			onclick={() => void signOutOfAll()}>{t('account.switch.signOutOfAll')}</Button
-		>
+		<!-- Only for more than one (Trevor, 2026-12-25). Last, so nothing moves as it comes and goes. -->
+		{#if rows.length > 1}
+			<Button variant="quiet" icon="signOut" disabled={busy} onclick={() => void signOutOfAll()}
+				>{t('account.switch.signOutOfAll')}</Button
+			>
+		{/if}
 	</div>
 {/snippet}
 

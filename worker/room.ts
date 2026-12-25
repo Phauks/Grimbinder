@@ -56,8 +56,7 @@ import {
 	townView,
 	unseat,
 	type GrimoireView,
-	type RoomState,
-	type ScriptView
+	type RoomState
 } from '../src/lib/core/sync/room.ts';
 import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
@@ -117,6 +116,7 @@ import { tellDiscord } from './discord/group-posts.ts';
 import { recordGame } from './friends/routes.ts';
 import {
 	claimGone,
+	claimHello,
 	claimMessage,
 	hostTransfer,
 	keepsTransferGame,
@@ -128,6 +128,9 @@ import { guessMessage } from './room-guesses.ts';
 import { playerMessage } from './room-message.ts';
 import { dropNightGrimoires, giveNightInfo } from './room-night-grimoire.ts';
 import * as voice from './room-voice.ts';
+import * as stream from './room-stream-messages.ts';
+import { streamGone } from './stream-notes.ts';
+import { streamForReport, type ReportedStream } from './stream-report.ts';
 import type { TakenDown } from './room-record.ts';
 import { noteOrigin } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
@@ -144,7 +147,7 @@ import {
 	waitAtDoor
 } from './room-waiting.ts';
 import { welcomePlayers } from './room-welcome.ts';
-import { actOnRoom, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
+import { actOnRoom, adminHello, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
 import { DeviceSockets } from './device-sockets.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
@@ -192,6 +195,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private async forget(finish: 'closed' | 'expired', ended: number): Promise<void> {
 		const code = await this.ctx.storage.get<string>('code');
 		await voice.recordGone(this.ctx, this.env);
+		await streamGone(this.parts);
 		const last = await finishOnLeaving(
 			this.ctx.storage,
 			this.env,
@@ -229,10 +233,13 @@ export class Room extends DurableObject<RoomEnv> {
 		return linkGame(this.ctx.storage, await this.load());
 	}
 
-	/** An account deleted, or a recording an admin took down: this room records no more of it. */
+	/** An account deleted, or a recording an admin took down: this room records and streams no more of it. */
 	async recordTakenDown(what: TakenDown): Promise<void> {
 		const room = await this.load();
-		if (room) await voice.recordTakenDown(this.parts, room, what);
+		if (!room) return;
+		const cut = 'account' in what ? stream.accountGone(this.parts, room, what.account) : undefined;
+		// The recording stops even when the stream's side fails.
+		await Promise.resolve(cut).finally(() => voice.recordTakenDown(this.parts, room, what));
 	}
 
 	/** What Public games shows of this room (also its ping); undefined unless listed. */
@@ -247,6 +254,12 @@ export class Room extends DurableObject<RoomEnv> {
 	 */
 	async liveGame(code: string, opened?: number): Promise<LiveGame | undefined> {
 		return roomLiveGame(this.ctx, await this.load(), code, ROOM_IDLE_MS, opened);
+	}
+
+	/** The stream of this game, for someone's report; with `end`, an admin ends that one. */
+	async reportedStream(end?: string): Promise<ReportedStream | undefined> {
+		const room = await this.load();
+		return room && streamForReport(this.parts, room, end);
 	}
 
 	/** A finished game to the admins' history, after this message is answered. */
@@ -322,17 +335,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (!message || !messageFits(raw.length, message.type, who?.role === 'host')) return;
 		let room = await this.load();
 		if (!room) return refuseNoRoom(ws);
-		if (who?.role === 'admin') {
-			if (message.type !== 'hello') return;
-			if (!supportsProtocol(message.protocol)) return refuse(ws, 'too-old', 4426, 'Update the app');
-			// What the room holds now; later changes follow as they come (save, script, grimoire).
-			const script = await this.ctx.storage.get<ScriptView>('script');
-			if (script) send(ws, script);
-			send(ws, townView(room));
-			// The Storyteller's device sends the whole grimoire from now on, if it isn't already.
-			tellAdminWatching(this.ctx);
-			return;
-		}
+		if (who?.role === 'admin') return adminHello(this.ctx, ws, message, room);
 		await this.touch();
 
 		if (message.type === 'hello') {
@@ -357,16 +360,8 @@ export class Room extends DurableObject<RoomEnv> {
 				await listing.sendListing(this.ctx.storage, ws);
 				return;
 			}
-			if (message.role === 'claim') {
-				// A device taking the room over (room-transfer.ts): nothing until its code is right.
-				const own = typeof message.member === 'string' && (await sha256(message.member));
-				ws.serializeAttachment({
-					role: 'claim',
-					keyHash: hash,
-					...(own ? { memberId: own.slice(0, 24) } : {})
-				} satisfies Attachment);
-				return;
-			}
+			if (message.role === 'claim') return claimHello(ws, hash, message.member);
+			if (message.role === 'stream') return stream.pageHello(this.parts, ws, room, hash);
 			if (message.role === 'town') return welcomeTown(this.ctx, ws, room, hash, message);
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
@@ -390,9 +385,13 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
+		if (who?.role === 'stream')
+			return stream.pageMessage(this.parts, ws, who.page, JSON.parse(raw), room);
 		if (!who) return;
 		if (who.role === 'waiting')
 			return waitingMessage(this.transferRoom(), ws, who, message, raw, room);
+		if (message.type.startsWith('stream-'))
+			return stream.streamMessage(this.parts, ws, who, JSON.parse(raw), room);
 		if (who.role === 'host' && isWaitingHostMessage(message))
 			return waitingHostMessage(this.transferRoom(), ws, message, room);
 		if (message.type.startsWith('voice-'))
@@ -748,13 +747,14 @@ export class Room extends DurableObject<RoomEnv> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
 		voice.followVoiceRoster(this.parts, room);
+		stream.tellPagesNow(this.parts, room);
 		this.followPro();
 		const present = presentMembers(this.ctx);
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));
 		for (const socket of this.ctx.getWebSockets()) {
 			const who = socket.deserializeAttachment() as Attachment | null;
-			if (!who || who.role === 'claim' || who.role === 'waiting') continue;
+			if (!who || who.role === 'claim' || who.role === 'stream' || who.role === 'waiting') continue;
 			sendText(
 				socket,
 				who.role === 'host'

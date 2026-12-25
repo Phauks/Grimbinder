@@ -4,7 +4,8 @@
 	import ClearableField from '#lib/ui/primitives/ClearableField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import { playerName, type RoomPlayer } from './player.svelte.ts';
+	import type { RoomPlayer } from './player.svelte.ts';
+	import { playerName } from './room-memory.svelte.ts';
 
 	/**
 	 * The small modal that sets this phone's name, with Save (Trevor, 2026-10-27: "It should

@@ -6,7 +6,7 @@
 	} from '#lib/core/achievements/index.ts';
 	import { knownGameName } from '#lib/features/modes/game-names.ts';
 	import AchievementList from '#lib/features/achievements/AchievementList.svelte';
-	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
+	import { removeSet } from '#lib/features/achievements/share-counts.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import FilePane from './FilePane.svelte';
 	import { achievementsKey } from './library-items.ts';
@@ -37,7 +37,7 @@
 	publish={{ kind: 'achievements', file: achievementSetFile(set), game: set.game }}
 	remove={{
 		confirm: t('achievements.deleteConfirm', { name: set.name }),
-		onConfirm: () => achievementSets.remove(set.id)
+		onConfirm: () => void removeSet(set.id)
 	}}
 >
 	{#snippet facts()}

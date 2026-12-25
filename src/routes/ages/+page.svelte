@@ -1,13 +1,10 @@
 <script lang="ts">
 	import { AGES } from '#lib/core/ages.ts';
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import AdultRow from '#lib/features/account/AdultRow.svelte';
-	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 
 	// Every age rule in one place (Trevor, 2026-12-22: "a consolidated space to identify age
 	// requirements", its own page, option A). A part of the app that isn't live yet gets its row
@@ -49,8 +46,6 @@
 			text: 'The flags on your profile. Your friends can see them at any age, if you like.'
 		}
 	];
-
-	const SIGN_IN = 'Sign in to see or change your answer.';
 </script>
 
 <svelte:head>
@@ -73,15 +68,8 @@
 			</ul>
 		</PageSection>
 		{#snippet second()}
-			<PageSection title="Your account" card>
-				{#if account.user}
-					<AdultRow user={account.user} />
-				{:else}
-					<p>{SIGN_IN}</p>
-					<Button variant="quiet" icon="account" onclick={() => void ensureSignedIn(SIGN_IN)}
-						>Sign in</Button
-					>
-				{/if}
+			<PageSection title="Your answer" card>
+				<AdultRow />
 			</PageSection>
 			<PageSection title="If you're younger" card>
 				<ul class="younger">
