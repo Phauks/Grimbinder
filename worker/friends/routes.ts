@@ -47,6 +47,7 @@ import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
 import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
+import { endSharing } from './shared-plan.ts';
 
 export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
@@ -303,12 +304,21 @@ async function friendState(
 	return { state: answer.outcome === 'friends' ? 'friends' : 'requested' };
 }
 
-/** Blocks another account, whoever checked that this one may: the friendship and requests end. */
-export async function blockAccount(env: BookEnv, me: string, other: string): Promise<void> {
+/**
+ * Blocks another account, whoever checked that this one may: the friendship and requests end, and
+ * neither shares the other's Pro plan any more.
+ */
+export async function blockAccount(
+	env: AccountEnv & BookEnv,
+	me: string,
+	other: string
+): Promise<void> {
 	await friendBook(env, me).block(other, Date.now());
 	const theirs = friendBook(env, other);
 	await theirs.drop(me);
 	await theirs.blockedBy(me, true);
+	// Last, so a plan that can't be reached never stops a block.
+	await endSharing(env, me, other);
 }
 
 /** Runs one action on another account already on this account's book. */
@@ -327,7 +337,9 @@ export async function act(env: FriendsEnv, accountId: string, action: string, ot
 		case 'cancel':
 		case 'remove':
 			await (action === 'cancel' ? mine.cancel(other) : mine.unfriend(other));
-			return theirs().drop(accountId);
+			await theirs().drop(accountId);
+			if (action === 'remove') await endSharing(env, accountId, other);
+			return;
 		case 'block':
 			return blockAccount(env, accountId, other);
 		case 'unblock':

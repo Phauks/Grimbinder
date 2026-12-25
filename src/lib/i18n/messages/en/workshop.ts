@@ -196,8 +196,12 @@ export const workshop = {
 	'workshop.review.no': 'Not for me',
 	'workshop.review.text': 'Your review',
 	'workshop.review.note':
-		'Everyone can see your review and your username. You can write one review, and it’s about version {version}.',
+		'Write a few words to post your review. Everyone can see it and your username. You can write one review, and it’s about version {version}.',
 	'workshop.review.post': 'Post review',
+	'workshop.review.cantTitle': 'You can’t review this item',
+	'workshop.review.cant.owner': 'You made it, and reviews come from other people.',
+	'workshop.review.cant.worker': 'You work on it, and reviews come from other people.',
+	'workshop.review.cant.hidden': 'It’s hidden from the Workshop.',
 	'workshop.review.needsAccount': 'Sign in to write a review.',
 	'workshop.review.needsUsername':
 		'Choose a username to write a review, so people can see who wrote it.',

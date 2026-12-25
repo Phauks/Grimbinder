@@ -1,7 +1,7 @@
 /**
  * Captions and recording in a room's call. Captions are written on the device of each person who
  * reads them (Trevor, 2026-12-23, picked "24 MB model, no server"), so the room only tells every
- * device who agreed to theirs being. For a recording (test builds) it asks the Realtime SFU to
+ * device who agreed to theirs being. For a recording it asks the Realtime SFU to
  * stream each opted-in speaker's microphone to the room's Transcriber
  * (transcribe/room-transcriber.ts), which cuts it into spoken lines and stores them.
  */
@@ -30,6 +30,8 @@ import {
 } from './room-record.ts';
 
 export interface TranscribeRoomEnv extends RealtimeEnv, RecordEnv {
+	/** 'preview' on test builds, where kept transcripts are tried out. */
+	ENVIRONMENT?: string;
 	ROOM_TRANSCRIBERS?: DurableObjectNamespace<RoomTranscriber>;
 }
 

@@ -8,7 +8,9 @@ vi.mock('./account/objects.ts', () => ({
 		return adults.has(account);
 	}
 }));
-vi.mock('./room-pro.ts', () => ({ proPayer: async () => 'acct-pro' }));
+/** The account whose plan the game has; undefined for a game without Pro. */
+let payer: string | undefined = 'acct-pro';
+vi.mock('./room-pro.ts', () => ({ proPayer: async () => payer }));
 const {
 	checkedChoice,
 	followRecordGame,
@@ -87,12 +89,27 @@ function roomWithBucket() {
 	} as unknown as R2Bucket;
 	/** A file's size where it stands for one too big to hold here. */
 	const sizes = new Map<string, number>();
-	const env = { ENVIRONMENT: 'preview', RECORDINGS: bucket, ROOM_TRANSCRIBERS: {} };
+	const env = { RECORDINGS: bucket, ROOM_TRANSCRIBERS: {} };
 	return { ctx, env, files, sizes, open, meta };
 }
 
 describe("a Pro member's recording space", () => {
 	const on = { type: 'voice-record' as const, on: true };
+
+	it('starts only in a game with Pro', async () => {
+		const { ctx, env, files } = roomWithBucket();
+		payer = undefined;
+		try {
+			expect(await recordMessage(ctx, env, 'storyteller', on)).toBe(false);
+		} finally {
+			payer = 'acct-pro';
+		}
+		expect((await loadRecord(ctx)).on).toBe(false);
+		expect(files.size).toBe(0);
+		// Once the game has Pro, the same switch starts it.
+		await recordMessage(ctx, env, 'storyteller', on);
+		expect((await loadRecord(ctx)).recording?.owner).toBe('acct-pro');
+	});
 
 	it('lists each recording its owner starts, so their space adds up', async () => {
 		const { ctx, env, files, meta } = roomWithBucket();

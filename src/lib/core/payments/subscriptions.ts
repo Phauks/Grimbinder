@@ -32,9 +32,13 @@ export const RENEWAL_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** Whether this subscription pays for the account now. A late one counts while the card is retried. */
 export function pays(subscription: KeptSubscription, now: number): boolean {
-	const { state, paidUntil, cancels } = subscription;
-	if (state !== 'active' && state !== 'late') return false;
-	return now < paidUntil + (cancels ? 0 : RENEWAL_GRACE_MS);
+	return now < paysUntil(subscription);
+}
+
+/** When it stops paying unless it is paid for again; 0 when it doesn't pay at all. */
+export function paysUntil({ state, paidUntil, cancels }: KeptSubscription): number {
+	if (state !== 'active' && state !== 'late') return 0;
+	return paidUntil + (cancels ? 0 : RENEWAL_GRACE_MS);
 }
 
 /** Those bought through a provider this server runs: a sandbox's never count on the live site. */

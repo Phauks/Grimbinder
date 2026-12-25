@@ -1,5 +1,5 @@
 /**
- * A call's recording on this device (test builds only; worker/record/routes.ts). The device
+ * A call's recording on this device (worker/record/routes.ts). The device
  * remembers each recording's listen key it was given in the call, for playing back only the
  * lines it heard live, and sends it in a header, never in the address.
  */

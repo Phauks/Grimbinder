@@ -1,5 +1,5 @@
 /**
- * Playing back a recording (hidden: test builds only, room-record.ts). Every call carries the
+ * Playing back a recording (room-record.ts). Every call carries the
  * person's listen key in a header, never the address; the key opens only the lines that person
  * heard live, and the camera clips, filmed only in Town by day. The Storyteller's key also adds
  * the game's timeline. Once the game ends, the owner's key (the Pro member's) opens everything,
@@ -70,7 +70,7 @@ export async function handleRecordings(
 	if (url.pathname === MINE_PATH) return mine(request, env);
 	const match = PATH.exec(url.pathname);
 	if (!match) return undefined;
-	const bucket = env.ENVIRONMENT === 'preview' ? env.RECORDINGS : undefined;
+	const bucket = env.RECORDINGS;
 	const [, id, part, lineId, clipStart, clipOf, clipAt] = match;
 	if (!bucket || !isRandomId(id)) return text('Not found', 404);
 	const who = await listener(bucket, env, id, request);
@@ -100,7 +100,7 @@ export async function handleRecordings(
  * never naming an account.
  */
 async function mine(request: Request, env: RecordEnv & AccountEnv): Promise<Response> {
-	const bucket = env.ENVIRONMENT === 'preview' ? env.RECORDINGS : undefined;
+	const bucket = env.RECORDINGS;
 	if (request.method !== 'GET') return text('Method not allowed', 405);
 	const account = bucket && request.headers.has('Cookie') ? await getUser(request, env) : null;
 	if (!bucket || !account) return text('Not found', 404);

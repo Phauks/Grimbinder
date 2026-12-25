@@ -96,7 +96,7 @@ async function recordingWith(filmed: string[], people: Partial<RecordingPeople> 
 		body: JSON.stringify({ keys, names: {}, startedAt: Date.now() - 60_000, ...people })
 	});
 	files.set(camerasKey(ID), { body: JSON.stringify(filmed) });
-	const env = { ENVIRONMENT: 'preview', RECORDINGS: r2 } as unknown as RecordEnv & AccountEnv;
+	const env = { RECORDINGS: r2 } as unknown as RecordEnv & AccountEnv;
 	const put = (key: string, start: number, end: number, body: BodyInit, type = 'video/webm') => {
 		const url = new URL(`https://x/api/recordings/${ID}/cameras/${start}`);
 		const request = new Request(url, {
