@@ -38,9 +38,9 @@ export const PASSWORD_MAX = 200;
 /** Wrong passwords allowed for one address per hour before it must wait or use a code. */
 export const MAX_PASSWORD_FAILURES = 10;
 /**
- * The privacy policy's version: the date on the privacy page ("Last updated"), which shows
- * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
- * every account to accept again at its next sign-in.
+ * Which Terms and privacy policy people accept (Trevor, 2026-10-18). Only a label: any new value
+ * asks every account to accept again at its next sign-in, and no page shows it. The day a page
+ * shows is `POLICY_CHANGED` (policy-dates.ts), set with every change to its words.
  */
 export const PRIVACY_VERSION = '2027-01-13';
 /**
