@@ -1233,7 +1233,8 @@ test('someone follows a creator, and downloads their new item from Updates', asy
 	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
 	await stranger.goto(profile);
 	await stranger.getByRole('button', { name: 'Follow', exact: true }).tap();
-	await expect(stranger.getByRole('dialog')).toContainText('Sign in to follow creators.');
+	await expect(stranger).toHaveURL(new RegExp(`/sign-in#${profile}$`));
+	await expect(stranger.getByText('Sign in to follow creators.')).toBeVisible();
 });
 
 /** A whole game of one's own, Blood on the Clocktower's parts under its own name. */

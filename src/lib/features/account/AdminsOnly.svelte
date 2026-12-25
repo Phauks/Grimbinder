@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import SignInPanel from './SignInPanel.svelte';
+	import SignInNeeded from './SignInNeeded.svelte';
 	import { account } from './account.svelte.ts';
 	import { secondStep } from './identity.svelte.ts';
 
@@ -26,7 +26,7 @@
 		>
 	</div>
 {:else}
-	<SignInPanel reason={text} />
+	<SignInNeeded reason={text} />
 {/if}
 
 <style>

@@ -39,6 +39,8 @@ export interface GameSettings extends TalkChoices {
 	 * follows the game's call, so it has no default in Settings.
 	 */
 	phoneVotes?: boolean;
+	/** Calling the town opens the day's nominations on players' devices too. */
+	nominationsWithTown: boolean;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
 	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
@@ -68,6 +70,7 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 		trackNominations: prefs.assistance.trackNominations,
 		setupForPlayers: prefs.setupForPlayers,
 		dayForPlayers: prefs.dayForPlayers,
+		nominationsWithTown: prefs.nominationsWithTown,
 		timerPerPlayer: prefs.timerPerPlayer,
 		timerMinutes: prefs.timerMinutes,
 		timerShowTime: prefs.timerShowTime,
@@ -111,6 +114,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
 		...(atNight ? { atNight } : {}),
 		...(privateWith ? { privateWith } : {}),
+		nominationsWithTown: bool(r.nominationsWithTown, fallback.nominationsWithTown),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&
 			(seconds as number) >= DAY_SECONDS_PER_ALIVE_MIN &&

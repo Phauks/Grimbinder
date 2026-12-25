@@ -8,6 +8,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
  */
 const TIMER_KEY = 'grim-games:day-timer:v1';
 const TOWN_KEY = 'grim-games:day-town:v1';
+const NOMINATIONS_KEY = 'grim-games:day-nominations:v1';
 
 /** A timer last touched longer ago than this is from another sitting, so the day starts afresh. */
 const KEPT_FOR_MS = 12 * 60 * 60 * 1000;
@@ -35,7 +36,7 @@ export function keptTimer(day: string, now: number): KeptTimer | undefined {
 	return { day, timer, adjusted: raw.adjusted === true, at: raw.at };
 }
 
-/** The game's day that was called Back to town. */
+/** A day of a game: the one called Back to town, or whose nominations are open. */
 export interface TownDay {
 	gameId: string;
 	number: number;
@@ -46,8 +47,18 @@ export function keepTown(town: TownDay): TownDay {
 	return town;
 }
 
-export function keptTown(): TownDay | undefined {
-	const raw = readStored<Partial<TownDay>>(TOWN_KEY);
+export const keptTown = () => keptDay(TOWN_KEY);
+
+/** The day whose nominations the Storyteller opened, kept as Back to town is. */
+export function keepNominations(day: TownDay): TownDay {
+	writeStored(NOMINATIONS_KEY, day);
+	return day;
+}
+
+export const keptNominations = () => keptDay(NOMINATIONS_KEY);
+
+function keptDay(key: string): TownDay | undefined {
+	const raw = readStored<Partial<TownDay>>(key);
 	return typeof raw?.gameId === 'string' && typeof raw.number === 'number'
 		? { gameId: raw.gameId, number: raw.number }
 		: undefined;

@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { hasTalks } from '#lib/core/sync/room-voice-talks.ts';
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
-	import { callFaces, facesFor, ownFace } from './call-faces.ts';
+	import { facesFor, ownFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
@@ -11,6 +10,7 @@
 	import TalkCentre from './talks/TalkCentre.svelte';
 	import TalkStage from './talks/TalkStage.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
+	import { facesOnBoard, storytellerToPress } from './storyteller-face.ts';
 
 	/**
 	 * The middle of the board in the On the seats view (Trevor's pick, 2026-12-17: "A"): the
@@ -23,15 +23,9 @@
 	 */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
-	const shown = $derived(call?.on === true && callSettings.current.view === 'seats');
+	const shown = $derived(facesOnBoard(call));
 	const runs = $derived(call?.you === STORYTELLER);
-	const always = $derived(!runs && !call?.noStoryteller && hasTalks(call?.view?.communication));
-	const storyteller = $derived(
-		call &&
-			(always
-				? facesFor(facesOf(call), [STORYTELLER])[0]
-				: callFaces(facesOf(call), false).find((face) => face.id === STORYTELLER))
-	);
+	const storyteller = $derived(storytellerToPress(call));
 	let asking = $state(false);
 	const talk = $derived(gameCall?.privateTalk);
 	/** Who in the talk has no seat to be on: the Storyteller. */
