@@ -393,7 +393,9 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	await expect(strip).toContainText(/Quilter .*apostle of the middle classes.*his gospel/i, {
 		timeout: 40_000
 	});
-	expect(sent.filter((url) => !/\/(captions-model\.worker|listen\.worklet)/.test(url))).toEqual([]);
+	// The app's own files carry nothing out: the captions' code, or a font first drawn just now.
+	const own = /\/(_app\/immutable\/|captions-model\.worker|listen\.worklet)/;
+	expect(sent.filter((url) => !own.test(url))).toEqual([]);
 });
 
 /** In the page that talks: plays the recording into a call connection, and gives its offer. */
