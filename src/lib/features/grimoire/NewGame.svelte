@@ -257,12 +257,18 @@
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 		// Another game's own script is no script of this one.
-		else if (ownGameFile(edition)) edition = firstChoiceOf(MAIN_GAME.id) ?? 'tb';
+		else if (gameOfChoice(edition) !== MAIN_GAME.id) edition = mainScript();
+	}
+	/** Chooses a script; one made for a game in the Library brings that game with it. */
+	function pickScript(next: ScriptChoice) {
+		edition = next;
+		const made = gameOfChoice(next);
+		if (made !== MAIN_GAME.id) game = made;
 	}
 	/** Plays what was imported here: a game, or a script on Standard's own picker. */
 	function imported(added: ImportedForGame) {
 		if (added.kind === 'game') chooseGame(ownGameValue(added.id));
-		else if (added.kind === 'script') edition = added.choice;
+		else if (added.kind === 'script') pickScript(added.choice);
 	}
 	/** The seats the game starts with: the game it replaces, or 8 until Character selection. */
 	let players = $state<number | undefined>();
@@ -682,7 +688,7 @@
 					<ScriptPicker
 						label="Script"
 						value={edition}
-						onChange={(v) => (edition = v)}
+						onChange={pickScript}
 						{game}
 						onimported={use}
 						list
