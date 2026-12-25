@@ -19,7 +19,7 @@ import type { FriendsEnv } from './friends/routes.ts';
 import { forgetListed, keepAlert, keptAlert, noteListed, tellOfGames } from './game-alerts.ts';
 import { getUser } from './account/routes.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 
 export interface LiveGamesEnv extends RoomEnv, AccountEnv, AdminsEnv {
 	LIVE_GAMES: DurableObjectNamespace<LiveGameIndex>;

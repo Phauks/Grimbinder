@@ -25,6 +25,7 @@ export const scripts = {
 	'scripts.from.built': 'Script builder',
 	'scripts.from.scriptTool': 'Script Tool',
 	'scripts.from.botcscripts': 'BotC Scripts {version}',
+	'scripts.from.connector': '{name} {version}',
 	'scripts.from.share': 'Shared link',
 	'scripts.from.campaign': 'Campaign, game {number}',
 	'scripts.from.workshop': 'Workshop, version {version}',
@@ -196,8 +197,8 @@ export const scripts = {
 	'scripts.botc.sort.match': 'Best match',
 	'scripts.botc.searching': 'Searching…',
 	'scripts.botc.count': {
-		one: '{count} on BotC Scripts · {sort}',
-		other: '{count} on BotC Scripts · {sort}'
+		one: '{count} on {name} · {sort}',
+		other: '{count} on {name} · {sort}'
 	},
 	'scripts.botc.scriptType': 'Script type',
 	'scripts.botc.type.any': 'Any',
@@ -255,6 +256,8 @@ export const scripts = {
 	'scripts.error.codeHttp': 'Couldn’t read the code (HTTP {status}).',
 	'scripts.error.sharedTooLarge': 'The shared script is too large.',
 	'scripts.error.shareNewer': 'This share link is from a newer version.',
+	'scripts.error.shareMoved':
+		'This script no longer comes with the app. Look for its game in the Workshop.',
 	'scripts.error.shareDamaged': 'This share link is damaged.',
 	'scripts.error.noKnownCharacters':
 		'This app doesn’t recognise any of the characters in the shared script.'

@@ -6,6 +6,7 @@
  * would leave a table stuck.
  */
 import type { SpecValue } from '#lib/core/data/field-spec.ts';
+import { parseImageColour } from '#lib/core/data/image-colour.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import { NIGHT_PARTS } from './night-parts.ts';
 import { playerCounts, rowAt, typeSpan } from './deal-counts.ts';
@@ -48,6 +49,11 @@ export function readNightParts(raw: unknown, path: string, issues: Issues): Nigh
 	const parts = readParts(NIGHT_PARTS, raw, path, issues, true) as NightParts | undefined;
 	if (!parts) return undefined;
 	const before = issues.list.length;
+	parts.types.forEach(({ imageColour }, i) => {
+		const at = `${path ? `${path}.` : ''}types[${i}].imageColour`;
+		if (imageColour) parseImageColour(imageColour, at, issues);
+	});
+	if (issues.list.length > before) return undefined;
 	const add: Add = (key, message) => issues.add(path ? `${path}.${key}` : key, message);
 	for (const check of [checkSize, checkDealing, checkNight]) {
 		check(parts, add);

@@ -76,8 +76,8 @@ describe('saved games', () => {
 		const copy = structuredClone(saved);
 		const created = copy.log.entries[0].events.find((e) => e.type === 'GameCreated');
 		if (created?.type !== 'GameCreated') throw new Error('no GameCreated');
-		created.script = { ...created.script, meta: { name: 'Classic', ruleset: 'werewolf' } };
-		expect(summariseSavedGame(copy).game).toBe('werewolf');
+		created.script = { ...created.script, meta: { name: 'Classic', ruleset: 'ultimate-werewolf' } };
+		expect(summariseSavedGame(copy).game).toBe('ultimate-werewolf');
 	});
 
 	it("reads the script's logo for the list: an edition's own, else the author's link", () => {

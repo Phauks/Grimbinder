@@ -10,8 +10,8 @@
 	<ul>
 		<li>
 			<strong>To give you what you asked for</strong> (a contract with you): your account and what it
-			syncs, live rooms, calls and chat, friends, messages, groups, scheduled and public games, and what
-			you publish or share.
+			syncs, live rooms, calls and chat, friends, messages, rulings, groups, scheduled and public games,
+			and what you publish or share.
 		</li>
 		<li>
 			<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions

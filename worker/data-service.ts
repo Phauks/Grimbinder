@@ -2,7 +2,7 @@
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
  * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts), messages between
- * accounts (worker/messages/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
+ * accounts (worker/messages/), questions about rulings (worker/rulings/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
  * the script mirror stay in each build: a room only lasts one game and its protocol can
  * differ between builds, and the mirror is a cache.
  *
@@ -40,7 +40,11 @@ import { AccountChatRoom } from './messages/chat.ts';
 import * as messages from './messages/messages.ts';
 import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
+import { RulingDesk } from './rulings/desk.ts';
+import { RulingQuestionBox } from './rulings/question.ts';
+import * as rulings from './rulings/rulings.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
+import { reportedRuling, type RulingAction } from '../src/lib/features/rulings/rulings-protocol.ts';
 
 export {
 	AccountChatRoom,
@@ -53,6 +57,8 @@ export {
 	FriendGroup,
 	GameLedger,
 	ReportBox,
+	RulingDesk,
+	RulingQuestionBox,
 	ScheduledGame,
 	ScheduleList,
 	SharedScript,
@@ -69,6 +75,8 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		SCHEDULED_GAMES: DurableObjectNamespace<ScheduledGame>;
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
 		ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
+		RULING_DESKS: DurableObjectNamespace<RulingDesk>;
+		RULING_QUESTIONS: DurableObjectNamespace<RulingQuestionBox>;
 		FORUMS: DurableObjectNamespace<Forum>;
 		WORKSHOP_FILES: R2Bucket;
 		COPIES: R2Bucket;
@@ -177,8 +185,13 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.forgetMessages(this.env, account);
 	}
 
-	/** The words of a message, a group's poll or something in the forum, for a report of it. */
+	/**
+	 * The words of a message, a group's poll, a question about a ruling or something in the forum,
+	 * for a report of it.
+	 */
 	async messageSeenBy(account: string, chat: string, line: string) {
+		const ruling = reportedRuling(chat);
+		if (ruling) return rulings.rulingSeenBy(this.env, account, ruling, line);
 		const post = reportedPost(chat, line);
 		if (post) {
 			const { FORUMS, FRIEND_BOOKS } = this.env;
@@ -195,8 +208,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 			: reported.messageSeenBy(this.env, account, chat, line);
 	}
 
-	/** Who wrote a message, or posted a group's poll. */
+	/** Who wrote a message or a ruling, or posted a group's poll. */
 	async messageAuthor(chat: string, line: string) {
+		const ruling = reportedRuling(chat);
+		if (ruling) return rulings.rulingAuthor(this.env, ruling, line);
 		const poll = reportedPoll(chat, line);
 		return poll
 			? friendGroup(this.env, poll.code).pollAuthor(poll.poll)
@@ -205,6 +220,8 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	/** Nobody is told of a poll or a forum post that goes: its page reads them when it opens. */
 	async takeDownMessage(chat: string, line: string): Promise<messages.Tell> {
+		const ruling = reportedRuling(chat);
+		if (ruling) return rulings.takeDownRuling(this.env, ruling, line);
 		const post = reportedPost(chat, line);
 		const poll = reportedPoll(chat, line);
 		if (post) {
@@ -225,6 +242,27 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	exportMessages(account: string) {
 		return messages.exportMessages(this.env, account);
+	}
+
+	listRulings(account: string) {
+		return rulings.listRulings(this.env, account);
+	}
+
+	runRulings(
+		account: string,
+		action: RulingAction,
+		body: Record<string, unknown>,
+		room?: rulings.RulingRoom
+	) {
+		return rulings.runRulings(this.env, account, action, body, room);
+	}
+
+	forgetRulings(account: string) {
+		return rulings.forgetRulings(this.env, account);
+	}
+
+	exportRulings(account: string) {
+		return rulings.exportRulings(this.env, account);
 	}
 
 	/** Every night (`triggers` in wrangler.data.jsonc). */

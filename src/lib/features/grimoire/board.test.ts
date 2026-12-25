@@ -62,7 +62,7 @@ describe('isOrphan', () => {
 	it('flags a Traveller in a game with no type that joins beyond the table (Werewolf)', () => {
 		const werewolf = {
 			...tb,
-			meta: { ...tb.meta, id: '_meta' as const, name: 'TB', ruleset: 'werewolf' }
+			meta: { ...tb.meta, id: '_meta' as const, name: 'TB', ruleset: 'ultimate-werewolf' }
 		};
 		expect(isOrphan(seat('gunslinger'), werewolf, characters)).toBe(true);
 		expect(recommendedTravellers(werewolf, characters)).toEqual([]);

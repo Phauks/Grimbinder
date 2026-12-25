@@ -96,6 +96,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'notes' }
 			},
 			{
+				// Asking friends and groups how to rule (plan M159, Trevor 2026-12-23).
+				id: 'rulings',
+				icon: 'faq',
+				title: 'showcase.rulings',
+				line: 'showcase.rulingsLine',
+				target: { demo: 'day', view: 'rulings' }
+			},
+			{
 				id: 'history',
 				icon: 'history',
 				title: 'showcase.history',
