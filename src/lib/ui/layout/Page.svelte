@@ -151,7 +151,9 @@
 							title: () => row?.querySelector('h1'),
 							actions: () => row?.querySelector('.actions'),
 							others: () => [row?.querySelector('.menu-room')],
-							slots: actionSlots
+							slots: actionSlots,
+							// The logo beside the hamburger, whose room the title needs first.
+							spare: !heading
 						},
 						title,
 						showMenu
@@ -298,6 +300,13 @@
 				var(--menu-inset) + var(--tap-target) + var(--menu-gap) + 7.9 * var(--u) + var(--space-3) -
 					var(--page-gutter)
 			);
+		}
+		/* A title that fits beside its buttons only without the logo has its room (oneRow). */
+		.title-row:global([data-no-spare]) .menu-room.with-logo {
+			width: max(0rem, calc(var(--menu-inset) + var(--tap-target) - var(--page-gutter)));
+		}
+		.page:has(> .head .title-row:global([data-no-spare])) > :global(.menu-spot [data-page-logo]) {
+			display: none;
 		}
 	}
 	.head {

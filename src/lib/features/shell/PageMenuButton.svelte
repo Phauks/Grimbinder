@@ -25,9 +25,13 @@
 		<NavMenuButton />
 		{#if !noLogo}
 			<!-- The way Home on the app's pages, as in the sidebar; only decoration on a game's screens. -->
-			{#if navDrawer.sidebarMounted}<a class="logo" href={resolve('/')} data-testid="page-logo"
-					><AppName /></a
-				>{:else}<span class="logo" aria-hidden="true" data-testid="page-logo"><AppName /></span
+			{#if navDrawer.sidebarMounted}<a
+					class="logo"
+					href={resolve('/')}
+					data-page-logo
+					data-testid="page-logo"><AppName /></a
+				>{:else}<span class="logo" aria-hidden="true" data-page-logo data-testid="page-logo"
+					><AppName /></span
 				>{/if}
 		{/if}
 	</div>

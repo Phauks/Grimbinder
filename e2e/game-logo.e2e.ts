@@ -109,3 +109,25 @@ test('the logo is the same size and in the same place in a game as in the sideba
 	await page.goto('/');
 	await expect(page.locator('main .logo svg').filter({ visible: true })).toHaveCount(1);
 });
+
+// A script's own page has the most buttons beside its title: on a small tablet the logo leaves
+// before the title goes under them, and nothing moves when a button appears later.
+test("the player view's title keeps its line, and the logo goes first", async ({ page }) => {
+	for (const [width, shown] of [
+		[712, false],
+		[900, true]
+	] as const) {
+		await page.setViewportSize({ width, height: 1000 });
+		await page.goto('/');
+		await page.goto('/play#e=tb');
+		const name = page.getByRole('heading', { name: 'Trouble Brewing', level: 1 });
+		await expect(name).toBeVisible();
+		await expect(page.getByTestId('page-logo')).toBeVisible({ visible: shown });
+		const print = page.getByRole('button', { name: 'Print script' });
+		const middle = async (one: typeof name) => {
+			const box = (await one.boundingBox())!;
+			return box.y + box.height / 2;
+		};
+		expect(Math.abs((await middle(name)) - (await middle(print)))).toBeLessThan(8);
+	}
+});
