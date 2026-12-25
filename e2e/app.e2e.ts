@@ -60,6 +60,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	const menu = await menuAt(page, 'App');
 	await expect(menu.getByRole('list', { name: 'App', exact: true }).getByRole('link')).toHaveText([
 		'Features',
+		'Downloads',
 		'FAQ',
 		'About',
 		'Credits',
