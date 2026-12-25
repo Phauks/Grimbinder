@@ -361,7 +361,7 @@ test('a stored app page in place of a build file is dropped, and the app starts'
 	const launch = await context.newPage();
 	await launch.goto('/');
 	await expect(launch.locator('#boot-failure')).toHaveCount(0);
-	await expect(launch.getByRole('link', { name: 'New game' }).first()).toBeVisible();
+	await expect(launch.getByRole('link', { name: 'Create room' }).first()).toBeVisible();
 	const stored = await launch.evaluate(
 		async (path) => (await caches.match(path))?.headers.get('Content-Type') ?? '',
 		root

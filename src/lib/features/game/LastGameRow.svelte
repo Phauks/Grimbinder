@@ -79,10 +79,10 @@
 {#if game && card}<div class="last-game">
 		<ResumeGameRow
 			{...card}
-			empty={t('room.noScriptYet')}
+			empty={t('room.noGameYet')}
 			{href}
 			{current}
-			label={t('shell.lastGame', { name: card.name || t('room.noScriptYet') })}
+			label={t('shell.lastGame', { name: card.name || t('room.noGameYet') })}
 			testid="last-game"
 			onclick={() => {
 				onChoose?.();

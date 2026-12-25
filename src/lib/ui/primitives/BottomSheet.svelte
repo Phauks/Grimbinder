@@ -44,6 +44,8 @@
 		focusFirstField?: boolean;
 		/** Room for two columns on a computer, where the sheet opens as a centred panel. */
 		wide?: boolean;
+		/** What is behind it stays bright: a preview its settings change (Background builder). */
+		behindShown?: boolean;
 	}
 
 	let {
@@ -61,7 +63,8 @@
 		subtitle,
 		children,
 		focusFirstField = false,
-		wide = false
+		wide = false,
+		behindShown = false
 	}: Props = $props();
 	/**
 	 * A tap in a page framed in the sheet (the Features page's app) is a tap in the sheet: Zag
@@ -124,7 +127,10 @@
 	onInteractOutside={frameInSheet}
 >
 	<Portal container={portalTarget()}>
-		<Drawer.Backdrop style={layerStyle(layer, 'backdrop')} />
+		<Drawer.Backdrop
+			style={layerStyle(layer, 'backdrop')}
+			data-behind-shown={behindShown || undefined}
+		/>
 		<Drawer.Positioner style={layerStyle(layer, 'content')}>
 			<Drawer.Content
 				bind:ref={content}
@@ -179,6 +185,9 @@
 		background: var(--backdrop);
 		opacity: calc(1 - var(--drawer-swipe-progress, 0));
 		transition: opacity var(--duration-normal) var(--ease-out);
+	}
+	:global([data-scope='drawer'][data-part='backdrop'][data-behind-shown]) {
+		background: none;
 	}
 	:global([data-scope='drawer'][data-part='backdrop'][data-swiping]) {
 		transition: none;

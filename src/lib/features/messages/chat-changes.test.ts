@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
-import { withoutBlocked } from './blocked.ts';
+import { withoutBlocked } from '#lib/core/protocol/messages/blocked.ts';
 import {
 	caughtUp,
 	chatOf,
@@ -10,7 +10,11 @@ import {
 	putEarlier,
 	putLine
 } from './chat-changes.ts';
-import type { AccountChat, ChatPerson, OpenedChat } from './messages-protocol.ts';
+import type {
+	AccountChat,
+	ChatPerson,
+	OpenedChat
+} from '#lib/core/protocol/messages/messages-protocol.ts';
 
 const person = (id: string): ChatPerson => ({ id, username: id, icon: null });
 const line = (id: number, from = 'ann', extra: Partial<ChatLine> = {}): ChatLine => ({

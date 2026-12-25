@@ -16,8 +16,7 @@
 		"./**/*.ts",
 		"../src/lib/core/**/*.ts",
 		"../src/lib/features/scripts/share-codes-api.ts",
-		"../src/lib/features/account/account-protocol.ts",
-		"../src/lib/features/reports/reports-protocol.ts"
+		"../src/lib/features/account/account-protocol.ts"
 	],
 	"exclude": [
 		// Runs in Node, as part of vite.config.ts, and is checked with it.

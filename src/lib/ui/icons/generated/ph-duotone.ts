@@ -74,6 +74,8 @@ import ph_clock_duotone from '~icons/ph/clock-duotone';
 import ph_clock_clockwise_duotone from '~icons/ph/clock-clockwise-duotone';
 import ph_clock_counter_clockwise_duotone from '~icons/ph/clock-counter-clockwise-duotone';
 import ph_closed_captioning_duotone from '~icons/ph/closed-captioning-duotone';
+import ph_cloud_duotone from '~icons/ph/cloud-duotone';
+import ph_cloud_fog_duotone from '~icons/ph/cloud-fog-duotone';
 import ph_club_duotone from '~icons/ph/club-duotone';
 import ph_coffee_duotone from '~icons/ph/coffee-duotone';
 import ph_coin_duotone from '~icons/ph/coin-duotone';
@@ -93,6 +95,7 @@ import ph_dice_five_duotone from '~icons/ph/dice-five-duotone';
 import ph_discord_logo_duotone from '~icons/ph/discord-logo-duotone';
 import ph_door_duotone from '~icons/ph/door-duotone';
 import ph_door_open_duotone from '~icons/ph/door-open-duotone';
+import ph_dots_nine_duotone from '~icons/ph/dots-nine-duotone';
 import ph_dots_three_duotone from '~icons/ph/dots-three-duotone';
 import ph_dots_three_circle_duotone from '~icons/ph/dots-three-circle-duotone';
 import ph_dots_three_vertical_duotone from '~icons/ph/dots-three-vertical-duotone';
@@ -132,6 +135,8 @@ import ph_git_diff_duotone from '~icons/ph/git-diff-duotone';
 import ph_github_logo_duotone from '~icons/ph/github-logo-duotone';
 import ph_globe_duotone from '~icons/ph/globe-duotone';
 import ph_globe_simple_duotone from '~icons/ph/globe-simple-duotone';
+import ph_gradient_duotone from '~icons/ph/gradient-duotone';
+import ph_grains_duotone from '~icons/ph/grains-duotone';
 import ph_grid_four_duotone from '~icons/ph/grid-four-duotone';
 import ph_hammer_duotone from '~icons/ph/hammer-duotone';
 import ph_hand_arrow_up_duotone from '~icons/ph/hand-arrow-up-duotone';
@@ -159,6 +164,7 @@ import ph_images_duotone from '~icons/ph/images-duotone';
 import ph_info_duotone from '~icons/ph/info-duotone';
 import ph_instagram_logo_duotone from '~icons/ph/instagram-logo-duotone';
 import ph_key_duotone from '~icons/ph/key-duotone';
+import ph_lamp_duotone from '~icons/ph/lamp-duotone';
 import ph_leaf_duotone from '~icons/ph/leaf-duotone';
 import ph_lifebuoy_duotone from '~icons/ph/lifebuoy-duotone';
 import ph_lightning_duotone from '~icons/ph/lightning-duotone';
@@ -192,6 +198,7 @@ import ph_monitor_duotone from '~icons/ph/monitor-duotone';
 import ph_monitor_arrow_up_duotone from '~icons/ph/monitor-arrow-up-duotone';
 import ph_moon_duotone from '~icons/ph/moon-duotone';
 import ph_moon_stars_duotone from '~icons/ph/moon-stars-duotone';
+import ph_mountains_duotone from '~icons/ph/mountains-duotone';
 import ph_note_pencil_duotone from '~icons/ph/note-pencil-duotone';
 import ph_notebook_duotone from '~icons/ph/notebook-duotone';
 import ph_notepad_duotone from '~icons/ph/notepad-duotone';
@@ -240,6 +247,7 @@ import ph_share_network_duotone from '~icons/ph/share-network-duotone';
 import ph_shield_duotone from '~icons/ph/shield-duotone';
 import ph_shield_check_duotone from '~icons/ph/shield-check-duotone';
 import ph_shield_star_duotone from '~icons/ph/shield-star-duotone';
+import ph_shooting_star_duotone from '~icons/ph/shooting-star-duotone';
 import ph_shuffle_duotone from '~icons/ph/shuffle-duotone';
 import ph_sidebar_simple_duotone from '~icons/ph/sidebar-simple-duotone';
 import ph_sign_in_duotone from '~icons/ph/sign-in-duotone';
@@ -268,6 +276,7 @@ import ph_stop_circle_duotone from '~icons/ph/stop-circle-duotone';
 import ph_storefront_duotone from '~icons/ph/storefront-duotone';
 import ph_subtitles_duotone from '~icons/ph/subtitles-duotone';
 import ph_sun_duotone from '~icons/ph/sun-duotone';
+import ph_sun_dim_duotone from '~icons/ph/sun-dim-duotone';
 import ph_sun_horizon_duotone from '~icons/ph/sun-horizon-duotone';
 import ph_swap_duotone from '~icons/ph/swap-duotone';
 import ph_tag_duotone from '~icons/ph/tag-duotone';
@@ -391,6 +400,8 @@ const icons: IconMap = {
 	'ph:clock-clockwise-duotone': ph_clock_clockwise_duotone,
 	'ph:clock-counter-clockwise-duotone': ph_clock_counter_clockwise_duotone,
 	'ph:closed-captioning-duotone': ph_closed_captioning_duotone,
+	'ph:cloud-duotone': ph_cloud_duotone,
+	'ph:cloud-fog-duotone': ph_cloud_fog_duotone,
 	'ph:club-duotone': ph_club_duotone,
 	'ph:coffee-duotone': ph_coffee_duotone,
 	'ph:coin-duotone': ph_coin_duotone,
@@ -410,6 +421,7 @@ const icons: IconMap = {
 	'ph:discord-logo-duotone': ph_discord_logo_duotone,
 	'ph:door-duotone': ph_door_duotone,
 	'ph:door-open-duotone': ph_door_open_duotone,
+	'ph:dots-nine-duotone': ph_dots_nine_duotone,
 	'ph:dots-three-duotone': ph_dots_three_duotone,
 	'ph:dots-three-circle-duotone': ph_dots_three_circle_duotone,
 	'ph:dots-three-vertical-duotone': ph_dots_three_vertical_duotone,
@@ -449,6 +461,8 @@ const icons: IconMap = {
 	'ph:github-logo-duotone': ph_github_logo_duotone,
 	'ph:globe-duotone': ph_globe_duotone,
 	'ph:globe-simple-duotone': ph_globe_simple_duotone,
+	'ph:gradient-duotone': ph_gradient_duotone,
+	'ph:grains-duotone': ph_grains_duotone,
 	'ph:grid-four-duotone': ph_grid_four_duotone,
 	'ph:hammer-duotone': ph_hammer_duotone,
 	'ph:hand-arrow-up-duotone': ph_hand_arrow_up_duotone,
@@ -476,6 +490,7 @@ const icons: IconMap = {
 	'ph:info-duotone': ph_info_duotone,
 	'ph:instagram-logo-duotone': ph_instagram_logo_duotone,
 	'ph:key-duotone': ph_key_duotone,
+	'ph:lamp-duotone': ph_lamp_duotone,
 	'ph:leaf-duotone': ph_leaf_duotone,
 	'ph:lifebuoy-duotone': ph_lifebuoy_duotone,
 	'ph:lightning-duotone': ph_lightning_duotone,
@@ -509,6 +524,7 @@ const icons: IconMap = {
 	'ph:monitor-arrow-up-duotone': ph_monitor_arrow_up_duotone,
 	'ph:moon-duotone': ph_moon_duotone,
 	'ph:moon-stars-duotone': ph_moon_stars_duotone,
+	'ph:mountains-duotone': ph_mountains_duotone,
 	'ph:note-pencil-duotone': ph_note_pencil_duotone,
 	'ph:notebook-duotone': ph_notebook_duotone,
 	'ph:notepad-duotone': ph_notepad_duotone,
@@ -557,6 +573,7 @@ const icons: IconMap = {
 	'ph:shield-duotone': ph_shield_duotone,
 	'ph:shield-check-duotone': ph_shield_check_duotone,
 	'ph:shield-star-duotone': ph_shield_star_duotone,
+	'ph:shooting-star-duotone': ph_shooting_star_duotone,
 	'ph:shuffle-duotone': ph_shuffle_duotone,
 	'ph:sidebar-simple-duotone': ph_sidebar_simple_duotone,
 	'ph:sign-in-duotone': ph_sign_in_duotone,
@@ -585,6 +602,7 @@ const icons: IconMap = {
 	'ph:storefront-duotone': ph_storefront_duotone,
 	'ph:subtitles-duotone': ph_subtitles_duotone,
 	'ph:sun-duotone': ph_sun_duotone,
+	'ph:sun-dim-duotone': ph_sun_dim_duotone,
 	'ph:sun-horizon-duotone': ph_sun_horizon_duotone,
 	'ph:swap-duotone': ph_swap_duotone,
 	'ph:tag-duotone': ph_tag_duotone,

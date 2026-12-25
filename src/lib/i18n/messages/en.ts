@@ -71,6 +71,7 @@ import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
 import { converters } from '#lib/i18n/messages/en/converters.ts';
+import { backgroundBuilder } from '#lib/i18n/messages/en/background-builder.ts';
 import { nominationClock } from '#lib/i18n/messages/en/nomination-clock.ts';
 import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { languages } from '#lib/i18n/messages/en/languages.ts';
@@ -166,6 +167,7 @@ export const en = {
 	...laurels,
 	...themes,
 	...converters,
+	...backgroundBuilder,
 	...nominationClock,
 	...apiKeys,
 	...twoRooms,

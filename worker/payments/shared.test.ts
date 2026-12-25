@@ -9,7 +9,7 @@ import {
 	type PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
 import { PLACES_GIVEN_MS } from '../../src/lib/core/payments/shared-plan.ts';
-import { friendActionApi } from '../../src/lib/features/friends/friends-protocol.ts';
+import { friendActionApi } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import { userStub } from '../account/objects.ts';
 import { blockAccount, friendBook } from '../friends/routes.ts';
 import type { DataCall } from '../shared-data.ts';

@@ -9,7 +9,10 @@
 	 * (first-visit.svelte.ts; Trevor, 2026-12-23).
 	 */
 	const steps = $derived([
-		{ what: t('shell.first.start'), how: t('shell.first.startHow') },
+		{
+			what: t('shell.first.start'),
+			how: t('shell.first.startHow', { createRoom: t('shell.navCreateRoom') })
+		},
 		{ what: t('shell.first.join'), how: t('shell.first.joinHow') },
 		{ what: t('shell.first.pick'), how: t('shell.first.pickHow') }
 	]);
