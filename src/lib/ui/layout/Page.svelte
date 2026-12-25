@@ -75,6 +75,13 @@
 		 * space"). A page people read or fill in keeps its margins and a `Panel`.
 		 */
 		full?: boolean;
+		/**
+		 * Legal text people read through (Terms, Privacy, Security, Ages): its paragraphs and
+		 * lists run to both edges (Trevor, 2026-12-25: "use justified text format"), whatever
+		 * Settings > Text says for the rest of the app. Left aligned for someone who gave letters
+		 * or lines more room there, as uneven gaps between words make that text harder to read.
+		 */
+		legal?: boolean;
 		children: Snippet;
 	}
 
@@ -96,6 +103,7 @@
 		gameMenu = false,
 		fill = false,
 		full = false,
+		legal = false,
 		children
 	}: Props = $props();
 
@@ -131,7 +139,7 @@
 			>{/if}
 	</h1>
 {/snippet}
-<main class="page" class:wide class:fill class:full>
+<main class="page" class:wide class:fill class:full class:legal>
 	<PageMenuButton show={showMenu} />
 	<div class="head" class:visually-hidden={hideTitle}>
 		<header class="head-grid">
@@ -447,6 +455,15 @@
 	}
 	.content > :global(*) {
 		min-width: 0;
+	}
+	/* Long words split, so a phone's short lines don't open wide gaps. */
+	:global(:root:not([data-roomy-text])) .legal > .content :global(:is(p, li)) {
+		text-align: justify;
+		hyphens: auto;
+	}
+	.legal > .content :global(li :is(h3, button)) {
+		text-align: start;
+		hyphens: manual;
 	}
 	/*
 	 * Two columns once the window has room for both beside an open sidebar (14u), so opening
