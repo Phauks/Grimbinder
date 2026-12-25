@@ -133,6 +133,11 @@ export interface AccountUser {
 	suspended?: Suspension;
 	/** The Pro an admin, a group or a friend gave it, while it lasts. */
 	given?: GivenPlan;
+	/**
+	 * The friend whose plan it is on, named as in `given`. Also there while its own Pro or a gift
+	 * comes first, so it can always leave.
+	 */
+	onPlan?: { from: string };
 	/** A friend's gift of Pro that starts when its other Pro ends. */
 	gift?: WaitingGift;
 	/** What admins decided that the person hasn't read yet. */

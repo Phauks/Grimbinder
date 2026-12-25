@@ -10,6 +10,7 @@ import type {
 } from '../../../src/lib/features/account/account-protocol.ts';
 import type { giftsReceived } from './gifts.ts';
 import type { OldName } from './old-names.ts';
+import type { OnPlan } from './plan-people.ts';
 import type { exportedVotes } from './votes.ts';
 
 export interface AccountKept {
@@ -20,6 +21,8 @@ export interface AccountKept {
 	trialAgreed: TrialYes | undefined;
 	gifts: { given: KeptGift[]; received: ReturnType<typeof giftsReceived> };
 	planPeople: PlanPerson[];
+	/** The friends' plans it is on, by the account that pays. */
+	onPlans: OnPlan[];
 	adultConfirmedAt: number | undefined;
 	apiKeys: AccountKey[];
 	oldUsernames: OldName[];

@@ -301,7 +301,7 @@
 					>
 				</div>
 				<!-- Someone on a friend's plan can always leave it. -->
-				{#if PLANS_OPEN || account.admin || account.user?.given?.shared}
+				{#if PLANS_OPEN || account.admin || account.user?.onPlan}
 					<SubscriptionCard />
 				{/if}
 				<PageSection title={t('account.you.signingIn')} card>

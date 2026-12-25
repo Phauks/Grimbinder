@@ -20,6 +20,25 @@ export const PLAN_PEOPLE_TABLES = `
 	CREATE TABLE IF NOT EXISTS plan_place (at INTEGER NOT NULL);
 `;
 
+/** A place this account has on the plan `from` pays for. */
+export interface OnPlan {
+	from: string;
+	at: number;
+	until: number;
+}
+
+/** The longest first, as moderation.ts shows. */
+export const onPlans = (sql: SqlStorage): OnPlan[] =>
+	sql
+		.exec<OnPlan & Record<string, SqlStorageValue>>(
+			'SELECT payer_id AS "from", at, until FROM shared_plan ORDER BY until DESC'
+		)
+		.toArray();
+
+/** Forgets the places given too long ago to count: with each new one, and nightly. */
+export const dropOldPlaces = (sql: SqlStorage, now: number): void =>
+	void sql.exec('DELETE FROM plan_place WHERE at <= ?', now - PLACES_GIVEN_MS);
+
 export type PeopleChange =
 	{ add: string; to: { id: string; plan: string }; now: number } | { drop: string };
 
@@ -36,10 +55,7 @@ export function planPeople(sql: SqlStorage, change?: PeopleChange): PlanPeople {
 	const refused = change && changePeople(sql, change);
 	return {
 		people: readPeople(sql),
-		payers: sql
-			.exec<{ id: string }>('SELECT payer_id AS id FROM shared_plan')
-			.toArray()
-			.map(({ id }) => id),
+		payers: onPlans(sql).map(({ from }) => from),
 		...(refused && { refused })
 	};
 }
@@ -60,7 +76,7 @@ function changePeople(sql: SqlStorage, change: PeopleChange): PlanPeople['refuse
 	const on = readPeople(sql).filter(({ subscription }) => subscription === to.id);
 	if (on.some(({ id }) => id === add)) return undefined;
 	if (on.length >= peopleOn(to.plan) - 1) return 'full';
-	sql.exec('DELETE FROM plan_place WHERE at <= ?', now - PLACES_GIVEN_MS);
+	dropOldPlaces(sql, now);
 	const { given } = sql.exec<{ given: number }>('SELECT count(*) AS given FROM plan_place').one();
 	if (given >= MAX_PLACES_GIVEN) return 'often';
 	sql.exec('INSERT INTO plan_place (at) VALUES (?)', now);

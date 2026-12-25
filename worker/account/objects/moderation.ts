@@ -8,6 +8,7 @@ import type {
 } from '../../../src/lib/features/account/notices.ts';
 
 import { giftsOf } from './gifts.ts';
+import { onPlans } from './plan-people.ts';
 
 export const MODERATION_TABLES = `
 	CREATE TABLE IF NOT EXISTS suspension (
@@ -60,7 +61,7 @@ export type Moderation =
 export function moderationOf(
 	sql: SqlStorage,
 	now: number
-): Pick<AccountUser, 'suspended' | 'given' | 'gift' | 'notices'> {
+): Pick<AccountUser, 'suspended' | 'given' | 'onPlan' | 'gift' | 'notices'> {
 	const suspended = sql
 		.exec<Suspension & Record<string, SqlStorageValue>>(
 			'SELECT until, rule, reason, at FROM suspension WHERE until IS NULL OR until > ?',
@@ -72,15 +73,16 @@ export function moderationOf(
 	const { running, waiting } = giftsOf(sql, now);
 	// Its own first, then a friend's gift, a place on a friend's plan and a group's, which go on
 	// after them; of two alike, the one that lasts longer.
-	const [own, shared, license] = [
+	const [shared] = onPlans(sql);
+	const [own, license] = [
 		'SELECT until, reason, at FROM given_plan',
-		`SELECT until, '' AS reason, at, payer_id AS "from" FROM shared_plan ORDER BY until DESC`,
 		'SELECT until, reason, at, name AS "group" FROM group_license ORDER BY until IS NULL DESC, until DESC'
 	].map(
 		(query): GivenPlan | undefined =>
 			sql.exec<GivenPlan & Record<string, SqlStorageValue>>(query).toArray()[0]
 	);
-	const given = own ?? running ?? (shared && { ...shared, shared: true as const }) ?? license;
+	const given =
+		own ?? running ?? (shared && { ...shared, reason: '', shared: true as const }) ?? license;
 	const notices = sql
 		.exec<{ id: number; body: string }>('SELECT id, body FROM notice ORDER BY id')
 		.toArray()
@@ -88,6 +90,7 @@ export function moderationOf(
 	return {
 		...(suspended && { suspended }),
 		...(given && { given }),
+		...(shared && { onPlan: { from: shared.from } }),
 		...(waiting && { gift: waiting }),
 		...(notices.length && { notices })
 	};

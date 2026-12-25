@@ -45,8 +45,10 @@
 	const mine = $derived(status?.subscribed ? status.subscription : undefined);
 	/** Pro an admin gave it, which nothing is paid for. */
 	const given = $derived(account.user?.given);
-	/** A friend's plan it is on. */
-	const onPlanOf = $derived(!mine && given?.shared ? given : undefined);
+	/** A friend's plan it is on, which it can leave whatever other Pro it has. */
+	const onPlan = $derived(account.user?.onPlan);
+	/** That plan is the Pro it has now, so the first row is about it; otherwise the second is. */
+	const leaveFirst = $derived(!mine && given?.shared === true);
 	const offer = $derived(status?.plans.find(({ plan }) => plan === mine?.plan));
 	const every = $derived(offer?.every ?? (mine?.plan.startsWith('yearly') ? 'year' : 'month'));
 	const day = (at: number) => intl.date(at, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -70,7 +72,10 @@
 	/** Everyone on the plan it shares, itself first. */
 	const sharedLine = $derived.by(() => {
 		const shared = status?.shared;
-		if (!shared) return t('common.none');
+		if (!shared) {
+			if (!onPlan || leaveFirst) return t('common.none');
+			return t('plans.given.shared', { name: onPlan.from || t('plans.gifts.friend') });
+		}
 		const names = shared.people.map(({ username }) => username || t('friends.noUsername'));
 		return t('plans.share.line', {
 			names: intl.list([t('plans.share.you'), ...names]),
@@ -170,6 +175,12 @@
 		});
 </script>
 
+{#snippet leaveButton()}
+	<Button variant="quiet" onclick={() => (leaving = true)} disabled={busy}
+		>{t('plans.share.leave')}</Button
+	>
+{/snippet}
+
 <PageSection title={t('plans.mine.title')} card>
 	<div class="rows">
 		<SettingRow
@@ -189,10 +200,8 @@
 						disabled={busy || (mine.trial && mine.cancels)}
 						>{mine.trial ? t('plans.trial.cancel') : t('plans.end.title')}</Button
 					>
-				{:else if onPlanOf}
-					<Button variant="quiet" onclick={() => (leaving = true)} disabled={busy}
-						>{t('plans.share.leave')}</Button
-					>
+				{:else if leaveFirst}
+					{@render leaveButton()}
 				{:else}
 					<Button variant="quiet" href={resolve('/plans')}>{t('plans.mine.see')}</Button>
 				{/if}
@@ -204,12 +213,15 @@
 			descriptionTestid="account-shared"
 		>
 			{#snippet control()}
-				<Button
-					variant="quiet"
-					aria-label={t('plans.share.title')}
-					onclick={() => (sharing = true)}
-					disabled={!status?.shared}>{t('plans.share.choose')}</Button
-				>
+				{#if onPlan && !leaveFirst}{@render leaveButton()}{/if}
+				{#if status?.shared || !onPlan || leaveFirst}
+					<Button
+						variant="quiet"
+						aria-label={t('plans.share.title')}
+						onclick={() => (sharing = true)}
+						disabled={!status?.shared}>{t('plans.share.choose')}</Button
+					>
+				{/if}
 			{/snippet}
 		</SettingRow>
 		<SettingRow
@@ -263,11 +275,11 @@
 {#if status?.shared}
 	<SharePlanSheet bind:open={sharing} shared={status.shared} onDone={take} />
 {/if}
-{#if onPlanOf}
+{#if onPlan}
 	<ConfirmDialog
 		bind:open={leaving}
 		title={t('plans.share.ask')}
-		description={t('plans.share.askText', { name: onPlanOf.from || t('plans.gifts.friend') })}
+		description={t('plans.share.askText', { name: onPlan.from || t('plans.gifts.friend') })}
 		danger
 		onConfirm={leave}
 	/>

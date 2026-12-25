@@ -2,6 +2,7 @@
 import { peopleOn, sharedNow } from '../../src/lib/core/payments/shared-plan.ts';
 import { SHARED_LEAVE_API, type PaymentsStatus } from '../../src/lib/core/payments/payments-api.ts';
 import type { KeptSubscription } from '../../src/lib/core/payments/subscriptions.ts';
+import { giftNames } from '../account/gift-names.ts';
 import { userStub } from '../account/objects.ts';
 import { readBody } from '../account/routes.ts';
 import { friendBook } from '../friends/routes.ts';
@@ -21,13 +22,12 @@ export async function sharedOf(
 	const on = await followShared(env, accountId, mine, now);
 	const paying = sharedNow(mine, now);
 	if (!paying) return undefined;
-	const people = await Promise.all(
-		on.map(async ({ id }) => ({
-			id,
-			username: (await userStub(env, id).profile())?.username ?? ''
-		}))
-	);
-	return { places: peopleOn(paying.plan) - 1, people };
+	const ids = on.map(({ id }) => id);
+	const names = await giftNames(env, accountId, ids);
+	return {
+		places: peopleOn(paying.plan) - 1,
+		people: ids.map((id) => ({ id, username: names.get(id)! }))
+	};
 }
 
 /** Undefined once it is done; otherwise why it wasn't. */

@@ -354,6 +354,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	async use(now: number): Promise<AccountUse> {
 		votes.dropOldVotes(this.sql, now);
 		gifts.changeGift(this.sql, { over: now }, () => {});
+		plan.dropOldPlaces(this.sql, now);
 		return readUse(this.sql, now);
 	}
 
@@ -655,6 +656,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			trialAgreed: subscriptions.readTrialYes(this.sql),
 			gifts: { given: gifts.giftsGiven(this.sql), received: gifts.giftsReceived(this.sql) },
 			planPeople: plan.planPeople(this.sql).people,
+			onPlans: plan.onPlans(this.sql),
 			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
 			oldUsernames: oldNames(this.sql, Date.now()),

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { NOTICES_API } from '../src/lib/core/payments/payments-api.ts';
+import { ADMIN_ACT_API } from '../src/lib/features/admin/act-protocol.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { sayAdult, sendRequest, signedIn, unique, waiting } from './friends.ts';
 
@@ -73,12 +74,31 @@ test('someone buys a plan for 4 people, puts a friend on it, and the friend leav
 	await expect(told).toBeHidden();
 	const type = bob.page.getByTestId('account-type');
 	await expect(type).toHaveText(`Pro. On ${payer}’s plan`);
-	await bob.page.getByRole('button', { name: 'Leave plan' }).tap();
+	const leave = bob.page.getByRole('button', { name: 'Leave plan' });
+	await expect(leave).toBeVisible();
+
+	// Pro an admin gives them comes first, and they can still leave.
+	const { user } = (await (await bob.page.request.get('/api/auth/session')).json()) as {
+		user: { id: string };
+	};
+	const given = await page.request.post(ADMIN_ACT_API, {
+		headers: { Origin: new URL(page.url()).origin },
+		data: { action: 'give-pro', account: user.id, reason: 'Testing', days: null }
+	});
+	expect(given.ok()).toBe(true);
+	await bob.page.reload();
+	await bob.page.getByRole('dialog').getByRole('button', { name: 'Done' }).tap();
+	await expect(type).not.toContainText('plan');
+	const place = bob.page.getByTestId('account-shared');
+	await expect(place).toHaveText(`On ${payer}’s plan`);
+	await leave.tap();
 	await bob.page
 		.getByRole('alertdialog', { name: 'Leave this plan?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(type).not.toContainText('Pro');
+	// The card is there only for the plan until Plans opens.
+	await expect(place).toBeHidden();
+	await expect(type).toContainText('Pro');
 	await page.reload();
 	await expect(page.getByTestId('account-shared')).toHaveText('You. 3 places left');
 	await bob.page.context().close();
