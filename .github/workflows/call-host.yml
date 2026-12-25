@@ -1,5 +1,6 @@
 # Tests the call host program (programs/call-host) and builds its installers for Windows, Mac and
-# Linux. They are not signed, so they are for trying out: Windows and Mac warn about them. Those
+# Linux. No company has signed them, so they are for trying out: Windows and Mac warn about them.
+# The Mac one carries a signature without a name, as newer Macs call a program with none broken. Those
 # built on `main` go to where Change call's Download finds them.
 name: Call host program
 
@@ -75,6 +76,32 @@ jobs:
       - name: Build the installers
         working-directory: programs/call-host/app
         run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      # What a host does with the download, short of the system's own warning: that one is only
+      # shown for a file a browser saved.
+      - name: Install it and open it on Mac
+        if: runner.os == 'macOS'
+        working-directory: programs/call-host/app/target/${{ matrix.target }}/release/bundle
+        run: |
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" dmg/*.dmg
+          mkdir "$RUNNER_TEMP/apps"
+          cp -R "$RUNNER_TEMP"/dmg/*.app "$RUNNER_TEMP/apps/"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP"/apps/*.app
+          open "$RUNNER_TEMP"/apps/*.app
+          sleep 15
+          pgrep -fl "$RUNNER_TEMP/apps/.*/Contents/MacOS/call-host"
+          pgrep -fl call-engine
+      - name: Install it and open it on Windows
+        if: runner.os == 'Windows'
+        working-directory: programs/call-host/app/target/${{ matrix.target }}/release/bundle
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath (Get-Item nsis/*-setup.exe).FullName -ArgumentList '/S'
+          $app = Get-ChildItem "$env:LOCALAPPDATA/*/call-host.exe"
+          $app.FullName
+          $opened = Start-Process -PassThru -FilePath $app.FullName
+          Start-Sleep 15
+          if ($opened.HasExited) { throw "It closed by itself with code $($opened.ExitCode)" }
+          Get-Process call-engine
       - uses: actions/upload-artifact@v6
         with:
           name: call-host-${{ matrix.name }}
