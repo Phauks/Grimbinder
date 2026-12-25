@@ -227,5 +227,7 @@ export const admin = {
 	'act.done.give-pro': 'Pro given',
 	'act.done.giveProFor': 'Pro given: {time}',
 	'act.done.take-pro': 'Pro taken back',
+	'act.done.give-group': { one: '{count} Pro license given', other: '{count} Pro licenses given' },
+	'act.done.take-group': 'Pro licenses taken back',
 	'act.done.nothing': 'Report closed, no rule broken'
 } as const;
