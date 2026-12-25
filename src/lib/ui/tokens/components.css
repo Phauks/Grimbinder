@@ -226,6 +226,9 @@
 	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame
 	   it", no glow): one bright green frame, the same on every theme. */
 	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */
+	--call-slow: rgb(
+		255 176 46
+	); /* colour-ok: the slow connection mark looks the same on every theme */
 	/* The microphone's level (Sensitivity): a bar at rest, one loud enough to be sent, one lit. */
 	--level-bar: color-mix(in srgb, var(--on-surface) 14%, var(--dialog-background));
 	--level-bar-loud: color-mix(in srgb, var(--call-speaking) 26%, var(--dialog-background));

@@ -8,6 +8,7 @@
 		"src",
 		"e2e",
 		"scripts",
+		"programs/call-host/window/*",
 		"build-info.ts",
 		"svelte-nested-flush.ts",
 		"wording-by-module.ts",

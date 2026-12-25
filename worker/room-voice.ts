@@ -50,7 +50,7 @@ import {
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { chatMessage, isChatMessage } from './room-voice-chat.ts';
-import { budgetOf, callHostId, callReady, callSfu } from './call-host.ts';
+import { budgetOf, callHostId, callReady, callSfu, tellCallHost } from './call-host.ts';
 import { syncLocks } from './room-voice-locks.ts';
 import { sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
@@ -267,6 +267,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		syncLarge(state, big, pro, (speaker, message) => toSpeaker(host.ctx, speaker, message));
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
+	await tellCallHost(host.ctx, room, state.pubs);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
 	retryLater(host, room, nextRetry(state, Date.now()));
 }

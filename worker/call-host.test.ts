@@ -121,10 +121,17 @@ describe('the call on the Storyteller’s own computer', () => {
 		expect(own?.audio.key).toMatch(/^[0-9a-f]{32}$/);
 		expect(JSON.stringify(program.heard)).not.toContain(own!.audio.key);
 
-		// Nothing of the room or its game: only what our call service would be asked.
+		// Nothing of the room or its game but who is in the call, for the program's window.
 		say(host, { type: 'voice-phase', phase: 'night' });
 		await player.until(() => since(player, from, 'voice-view'));
-		expect(new Set(program.heard.map((message) => message.type))).toEqual(new Set(['ask']));
+		expect(new Set(program.heard.map((message) => message.type))).toEqual(
+			new Set(['ask', 'people'])
+		);
+		const told = program.heard.findLast((message) => message.type === 'people');
+		expect(told).toEqual({
+			type: 'people',
+			people: { 'on-host-1': expect.any(String) }
+		});
 
 		from = player.messages.length;
 		program.close();

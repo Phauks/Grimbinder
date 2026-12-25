@@ -1,0 +1,83 @@
+# Tests the call host program (programs/call-host) and builds its installers for Windows, Mac and
+# Linux. They are not signed, so they are for trying out: Windows and Mac warn about them.
+name: Call host program
+
+on:
+  pull_request:
+    paths: ['programs/call-host/**', '.github/workflows/call-host.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: call-host-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu with webkit2gtk 4.1: what it builds runs on newer ones too.
+          - {
+              name: Linux,
+              os: ubuntu-22.04,
+              target: x86_64-unknown-linux-gnu,
+              bundles: 'appimage,deb'
+            }
+          - { name: Windows, os: windows-latest, target: x86_64-pc-windows-msvc, bundles: nsis }
+          - { name: Mac, os: macos-latest, target: universal-apple-darwin, bundles: dmg }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: programs/call-host/engine/go.mod
+          cache-dependency-path: programs/call-host/engine/go.sum
+      - name: What the window needs on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils
+      - name: Both kinds of Mac
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            programs/call-host/app/target
+          key: call-host-${{ matrix.target }}-${{ hashFiles('programs/call-host/app/Cargo.lock') }}
+      - name: Test the engine
+        working-directory: programs/call-host/engine
+        run: go vet . && go test ./...
+      - run: npm ci
+      - name: Build the page and the engine
+        run: npm run host:window && programs/call-host/engine.sh ${{ matrix.target }}
+      - name: Test the window
+        working-directory: programs/call-host/app
+        run: cargo test
+      - name: Build the installers
+        working-directory: programs/call-host/app
+        run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: call-host-${{ matrix.name }}
+          path: |
+            programs/call-host/app/target/${{ matrix.target }}/release/bundle/**/*.exe
+            programs/call-host/app/target/${{ matrix.target }}/release/bundle/**/*.dmg
+            programs/call-host/app/target/${{ matrix.target }}/release/bundle/**/*.deb
+            programs/call-host/app/target/${{ matrix.target }}/release/bundle/**/*.AppImage
+          if-no-files-found: error
+          retention-days: 14

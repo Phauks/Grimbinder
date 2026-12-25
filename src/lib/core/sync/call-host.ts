@@ -1,8 +1,8 @@
 /**
  * What a room and the program on the Storyteller's own computer say to each other (plan M197).
  * The program carries the call's voices and pictures in place of our call service; the room, the
- * game, chat and votes stay here, and the program is told nothing of them, not even whose voice is
- * whose. It dials out to `/api/room/<code>/call-host`, so nothing on a home network has to accept
+ * game, chat and votes stay here, and the program is told nothing of them but what its window
+ * shows the Storyteller: the game's name and who is in the call. It dials out to `/api/room/<code>/call-host`, so nothing on a home network has to accept
  * a connection from us, and people's devices need no change to use it.
  */
 
@@ -18,6 +18,13 @@ export interface CallHostAsk {
 	method: string;
 	path: string;
 	body: unknown;
+}
+
+/** Who is in the call, for the program's window: their names by their sessions' ids. */
+export interface CallHostPeople {
+	type: 'people';
+	game?: string;
+	people: Record<string, string>;
 }
 
 /** What the program says: that it is still there, every `BEAT_MS`, or the answer to an ask. */

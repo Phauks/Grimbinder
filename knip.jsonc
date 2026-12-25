@@ -7,6 +7,8 @@
 		"worker/voice/service.ts!",
 		"worker/testing/worker.ts",
 		"scripts/*.ts",
+		"programs/call-host/window/main.ts!",
+		"programs/call-host/window/vite.config.ts",
 		"scripts/lint/*.js",
 		"e2e/**/*.ts"
 	],
@@ -17,7 +19,8 @@
 		"worker/**/*.ts!",
 		"!worker/testing/**!",
 		"scripts/**/*.{ts,js}",
-		"e2e/**/*.ts"
+		"e2e/**/*.ts",
+		"programs/call-host/window/*.{ts,svelte}!"
 	],
 	// Written by `npm run cf-typegen` when the Worker is checked.
 	"ignoreUnresolved": ["./worker-configuration.d.ts"],

@@ -16,7 +16,8 @@ import {
 	parseCallHostSays,
 	SILENT_MS,
 	STEADY_MS,
-	type CallHostAsk
+	type CallHostAsk,
+	type CallHostPeople
 } from '../src/lib/core/sync/call-host.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
@@ -29,7 +30,12 @@ import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protoco
 import { iceServers, Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
 import { voiceBudget } from './voice-budget.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
+import type { ScriptView } from '../src/lib/core/sync/room-protocol.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
 import type { RoomEnv } from './room.ts';
+import { linkGame } from './room-preview.ts';
+import { namesOf } from './room-voice-roster.ts';
+import { gameName } from './link-preview.ts';
 
 const ROUTE = /^\/api\/room\/([^/]+)\/call-host$/;
 const TAG = 'call-host';
@@ -87,6 +93,8 @@ interface Connected {
 	/** The room was told that the call moved to it. */
 	told?: true;
 	silent?: ReturnType<typeof setTimeout>;
+	/** Who it was last told is in the call. */
+	people?: string;
 }
 
 const programs = new WeakMap<DurableObjectState, Connected>();
@@ -140,6 +148,31 @@ export function callHostId(ctx: DurableObjectState): string | undefined {
 /** What carries the call now: the Storyteller's program, or our call service where there is one. */
 export function callSfu({ ctx, env }: CallParts) {
 	return callHostId(ctx) ? connected(ctx)?.sfu : sfuOf(env);
+}
+
+/** Tells the program's window who is in the call, when that changed. */
+export async function tellCallHost(
+	ctx: DurableObjectState,
+	room: RoomState,
+	pubs: Record<string, { sessionId: string }>
+): Promise<void> {
+	const program = callHostId(ctx) && connected(ctx);
+	if (!program) return;
+	// The script's name says more than the game's, where there is one.
+	const script = room.party ? undefined : await ctx.storage.get<ScriptView>('script');
+	const link = await linkGame(ctx.storage, room);
+	const names = namesOf(room);
+	const people: CallHostPeople = {
+		type: 'people',
+		game: script?.script.meta?.name || link?.name || (link?.id && gameName(link.id)),
+		people: Object.fromEntries(
+			Object.entries(pubs).map(([speaker, { sessionId }]) => [sessionId, names[speaker] ?? ''])
+		)
+	};
+	const said = JSON.stringify(people);
+	if (said === program.people) return;
+	program.people = said;
+	sendText(program.ws, said);
 }
 
 /** What a device that wants the call hears first: where to connect, or that there is no call here. */

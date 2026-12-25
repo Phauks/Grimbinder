@@ -58,6 +58,7 @@ import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
+import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
@@ -111,6 +112,7 @@ export const en = {
 	...friends,
 	...groups,
 	...messages,
+	...callHost,
 	...discord,
 	...forum,
 	...joinRules,
