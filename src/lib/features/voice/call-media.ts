@@ -69,12 +69,23 @@ async function audioConstraints(mic: string | undefined): Promise<MediaTrackCons
 	};
 }
 
-function videoConstraints(camera: string | undefined, pro = false): MediaTrackConstraints {
+function sizeConstraints(pro: boolean): MediaTrackConstraints {
 	const { width, height, fps } = cameraSize(pro);
 	return {
 		width: { ideal: width },
 		height: { ideal: height },
-		frameRate: { ideal: fps, max: fps },
+		frameRate: { ideal: fps, max: fps }
+	};
+}
+
+/** Changes an open camera to the size for `pro`; one that can't change stays as it is. */
+export async function resizeCamera(camera: MediaStreamTrack, pro: boolean): Promise<void> {
+	await camera.applyConstraints(sizeConstraints(pro)).catch(() => {});
+}
+
+function videoConstraints(camera: string | undefined, pro = false): MediaTrackConstraints {
+	return {
+		...sizeConstraints(pro),
 		...(camera ? { deviceId: { exact: camera } } : { facingMode: 'user' })
 	};
 }

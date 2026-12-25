@@ -6,25 +6,14 @@
  * answer before the next change (developers.cloudflare.com/realtime/sfu/api/).
  */
 import {
-	allToTown,
 	communicationOf,
 	hasCall,
 	hasMedia,
-	setMovementLocked,
 	STORYTELLER,
 	callOnDiscord,
 	switchCall,
 	cantSend,
-	closeRoom,
-	lockRoom,
-	moveTo,
-	openRoom,
-	setCall,
-	setPhase,
-	setRoomCap,
-	setRoomCount,
 	voiceView,
-	type VoiceMember,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
 import { canReact } from '../src/lib/core/sync/room-reactions.ts';
@@ -50,7 +39,15 @@ import {
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { chatMessage, isChatMessage } from './room-voice-chat.ts';
-import { budgetOf, callHostId, callReady, callSfu, programAsked, tellCallHost } from './call-host.ts';
+import {
+	budgetOf,
+	callHostId,
+	callReady,
+	callSfu,
+	programAsked,
+	tellCallHost
+} from './call-host.ts';
+import { changed } from './room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
 import { sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
@@ -355,53 +352,6 @@ async function drop(
 	await host.ctx.storage.put(SFU_KEY, state);
 	if (wasMirrored) tellMirrors(host.ctx, state);
 	if (sfu) await syncAll(host, sfu, room);
-}
-
-/** Changes the voice room (the Storyteller's controls and moves); `undefined` when not allowed. */
-function changed(
-	voice: VoiceState,
-	roster: VoiceMember[],
-	speaker: string,
-	message: VoiceClientMessage
-): VoiceState | undefined {
-	switch (message.type) {
-		case 'voice-move': {
-			const st = speaker === STORYTELLER;
-			const who = st && message.member ? message.member : speaker;
-			return moveTo(voice, roster, who, message.room, st);
-		}
-		case 'voice-phase':
-			return setPhase(voice, message.phase);
-		case 'voice-open-room':
-			return openRoom(voice, crypto.randomUUID().slice(0, 8), message.name, message.cap);
-		case 'voice-close-room':
-			return closeRoom(voice, message.room);
-		case 'voice-rooms':
-			return setRoomCount(
-				voice,
-				message.count,
-				() => crypto.randomUUID().slice(0, 8),
-				(n) => `Room ${n}`
-			);
-		case 'voice-room-cap':
-			return setRoomCap(voice, message.room, message.cap);
-		case 'voice-lock-room':
-			return lockRoom(voice, message.room, message.locked);
-		case 'voice-all-to-town':
-			return allToTown(voice);
-		case 'voice-movement':
-			return setMovementLocked(voice, !message.free);
-		case 'voice-call':
-			return setCall(voice, roster, message.members);
-		case 'voice-listen':
-			return { ...voice, storytellerListens: message.on ? true : undefined };
-		case 'voice-communication': {
-			const { rules: communication, deadSpeak, silentSeats } = message;
-			return { ...voice, communication, deadSilent: deadSpeak === false || undefined, silentSeats };
-		}
-		default:
-			return undefined;
-	}
 }
 
 /** A voice message from a device in the room. */

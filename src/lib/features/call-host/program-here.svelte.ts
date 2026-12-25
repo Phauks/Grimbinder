@@ -2,6 +2,7 @@
  * The program that carries a room's call on this computer (plan M197), as Change call knows it:
  * whether it is open for the room this device runs, and what the computer can send.
  */
+import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { programPath, type CallProgram, type ProgramSystem } from '#lib/core/sync/call-host.ts';
 import type { ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import { ownHostKey } from '#lib/features/room/host-storage.ts';
@@ -51,7 +52,7 @@ function follow(href: string, download = false): void {
 export async function openProgram(code: string): Promise<boolean> {
 	const { host } = ownHostKey(code);
 	if (!host) return false;
-	const answer = await fetch(`/api/room/${code}/call-host`, {
+	const answer = await fetchWithTimeout(`/api/room/${code}/call-host`, {
 		method: 'POST',
 		headers: { Authorization: `Bearer ${host}` }
 	}).catch(() => undefined);
@@ -70,7 +71,7 @@ export function showProgram(): void {
 export async function downloadProgram(system: ProgramSystem): Promise<boolean> {
 	const file = programPath(system);
 	// Asked first, as a download that fails says so nowhere but in the browser's own list.
-	const there = await fetch(file, { method: 'HEAD' }).catch(() => undefined);
+	const there = await fetchWithTimeout(file, { method: 'HEAD' }).catch(() => undefined);
 	if (!there?.ok) return false;
 	follow(file, true);
 	programHere.got();

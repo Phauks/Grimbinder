@@ -42,6 +42,7 @@ import {
 	openMedia,
 	openTrack,
 	problemText,
+	resizeCamera,
 	thisPlatform,
 	UNAVAILABLE
 } from './call-media.ts';
@@ -526,15 +527,16 @@ export class VoiceCall extends CallChat implements KeptCall {
 	}
 
 	/**
-	 * The game gained Pro with this camera on: opens it again, large enough for HD. It is let go
-	 * first, as a browser gives one camera one size however often it is opened.
+	 * The game gained Pro with this camera on: it grows to HD's size while open. Closing it and
+	 * opening it again raced a call that moved at the same moment. Its copies go first, as one
+	 * holds the camera to its old size.
 	 */
 	async #enlargeCamera(): Promise<void> {
 		const [camera] = this.local?.getVideoTracks() ?? [];
 		if (!camera || this.muted.video) return;
 		await sendFrom(this.#senders.video, null);
-		camera.stop();
-		await this.keeper.reopen('video');
+		await resizeCamera(camera, this.pro);
+		await this.#picture.send();
 	}
 
 	/** Push to talk: the microphone stays on but `hushed`, sending silence, until it is held. */
@@ -724,7 +726,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
-				if (gained && this.status === 'in') void this.#enlargeCamera();
+				if (gained && this.status === 'in') this.#queue(() => this.#enlargeCamera());
 				const before = this.maySend;
 				const may = (kind: MediaKind) => media && !message.cantSend?.includes(kind);
 				this.#carry('audio', () => (this.voiceOn = may('audio') && !message.noVoice));

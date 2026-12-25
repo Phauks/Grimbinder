@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FULL_OFFER, type VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
+import { cameraSize } from './call-pictures.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 
 /** Every camera track opened, to see which are still on. */
@@ -220,18 +221,20 @@ describe('the camera in a game with Pro', () => {
 		call.stop();
 	});
 
-	it('opens again when the game gains Pro, letting go of the smaller one first', async () => {
+	it('grows while open when the game gains Pro', async () => {
 		view();
 		await call.join({ mic: true, camera: true });
 		say({ type: 'voice-joined' });
 		await expect.poll(() => call.status).toBe('in');
+		const grow = vi.spyOn(cameras[0], 'applyConstraints');
+		const grown = () => grow.mock.calls.map(([to]) => (to?.height as ConstrainULongRange).ideal);
 		view({ pro: true });
-		await expect.poll(heights).toEqual([480, 720]);
-		await expect.poll(live).toBe(1);
+		await expect.poll(grown).toEqual([720]);
 		// Losing Pro leaves the camera as it is: only what it sends goes back.
 		view();
 		expect(live()).toBe(1);
-		expect(heights()).toEqual([480, 720]);
+		expect(heights()).toEqual([480]);
+		expect(grown()).toEqual([720]);
 	});
 });
 
@@ -399,6 +402,28 @@ describe('a call on the Storyteller’s own computer', () => {
 		expect(call.route.asks).toBe(false);
 		await call.join({ mic: false, camera: false });
 		expect(made.at(-1)?.iceTransportPolicy).toBeUndefined();
+	});
+
+	it('grows the camera for HD without closing it, as the call moves', async () => {
+		call.route.agree(false);
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		const grow = vi.spyOn(cameras[0], 'applyConstraints');
+		const view = { here: 'town', rooms: [], communication: {} } as never;
+		say({ type: 'voice-view', on: true, view, names: {}, pro: true, onHost: true });
+		moves();
+		await expect.poll(joins).toBe(2);
+		await expect.poll(() => grow.mock.calls.length).toBe(1);
+		const { width, height } = cameraSize(true);
+		expect(grow.mock.calls[0][0]).toMatchObject({
+			width: { ideal: width },
+			height: { ideal: height }
+		});
+		// What joined again is the camera from before, never closed.
+		expect(cameras).toHaveLength(1);
+		expect(cameras[0].readyState).toBe('live');
+		expect(call.local?.getVideoTracks()[0]).toBe(cameras[0]);
 	});
 
 	it('is not asked about on the device that runs the room', () => {

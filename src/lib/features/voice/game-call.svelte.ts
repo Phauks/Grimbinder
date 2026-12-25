@@ -61,9 +61,7 @@ export class GameCall {
 			this.call.status === 'ready' &&
 			!this.call.moderation.removed &&
 			(this.call.route.asks ||
-				(this.call.maySend &&
-					!callAge.checking &&
-					(!callSettings.current.ready || callAge.needed)))
+				(this.call.maySend && !callAge.checking && (!callSettings.current.ready || callAge.needed)))
 	);
 	/** How loud each person is on this device; none without a call. */
 	volumes = $state.raw<CallVolumes>();
