@@ -35,7 +35,6 @@ export interface NavItem {
 		| '/reports'
 		| '/live-games'
 		| '/game-history'
-		| '/test-room'
 		| '/accounts'
 		| '/features'
 		| '/faq'
@@ -231,17 +230,6 @@ export const GAME_HISTORY_ITEM: NavItem = {
 	icon: 'history'
 };
 
-/**
- * Phone-sized frames of the app and bots in one live room, to try a game at every size (Trevor,
- * 2026-10-30); in the Admin group, for admins only.
- */
-export const TEST_ROOM_ITEM: NavItem = {
-	id: 'test-room',
-	path: '/test-room',
-	label: 'shell.navTestRoom',
-	icon: 'phoneHere'
-};
-
 /** Find one account and act on it (plan S27); in the Admin group, for admins only. */
 export const ACCOUNTS_ITEM: NavItem = {
 	id: 'accounts',
@@ -369,7 +357,6 @@ export function menuGroups(
 								REPORTS_ITEM,
 								LIVE_GAMES_ITEM,
 								GAME_HISTORY_ITEM,
-								TEST_ROOM_ITEM,
 								ACCOUNTS_ITEM,
 								SERVER_ITEM,
 								...(open.plans ? [] : [PLANS_ITEM]),

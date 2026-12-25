@@ -1,11 +1,11 @@
 /**
- * The game a test room's fake Storyteller plays (scripts/room-bots.ts `--storyteller`, the Test
- * room page): every live-room feature a table uses, in the
- * order a table uses them, each a step that passes once every phone shows it.
+ * The game the fake Storyteller plays (scripts/room-bots.ts `--storyteller`): every live-room
+ * feature a table uses, in the order a table uses them, each a step that passes once every phone
+ * shows it.
  */
 import type { Script } from '#lib/core/data/index.ts';
-import { viewProblems } from '#lib/core/sync/room-bots/checks.ts';
-import { deal } from '#lib/core/sync/room-bots/deal.ts';
+import { viewProblems } from './checks.ts';
+import { deal } from './deal.ts';
 import type { PhoneBot } from './phone-bot.ts';
 import type { FakeStoryteller } from './storyteller.ts';
 
@@ -37,22 +37,20 @@ const TROUBLE_BREWING = [
 const views = (bots: readonly PhoneBot[]) =>
 	new Map(bots.flatMap((b) => (b.view ? [[b.name, b.view] as const] : [])));
 
-/** What is wrong across the bots' views together now (room-bots/checks.ts). */
+/** What is wrong across the bots' views together now (checks.ts). */
 export const botProblems = (bots: readonly PhoneBot[]) => viewProblems(views(bots));
 
 const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)];
 
 /**
  * Plays one game; resolves with whether every step passed. Steps wait for the bots only: seats
- * past theirs are for people in the Test room's phone frames, who may play along or not.
- * `pauseMs` waits after each step, so a person watching the frames sees each one.
+ * past theirs are for people who join the room themselves, who may play along or not.
  */
 export async function playGame(
 	st: FakeStoryteller,
 	bots: readonly PhoneBot[],
 	seatCount: number,
-	log: (line: string) => void,
-	pauseMs = 0
+	log: (line: string) => void
 ): Promise<boolean> {
 	let ok = true;
 	const botSeats = Math.min(seatCount, bots.length);
@@ -61,7 +59,6 @@ export async function playGame(
 		const problems = botProblems(bots);
 		for (const p of problems) log(`  ! ${p}`);
 		ok &&= passed && problems.length === 0;
-		if (pauseMs) await new Promise((r) => setTimeout(r, pauseMs));
 		return passed;
 	};
 	const named = () => st.members().filter((m) => m.name);

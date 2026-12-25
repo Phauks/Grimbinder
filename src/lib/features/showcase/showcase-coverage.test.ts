@@ -45,7 +45,6 @@ const NOT_FEATURES: Record<string, string> = {
 	'/live-games': 'admins only',
 	'/live-games/[code]': 'admins only',
 	'/game-history': 'admins only',
-	'/test-room': 'admins only',
 	'/accounts': 'admins only',
 	'/server': 'admins only',
 	'/forum': 'admins only until it opens (FORUM_OPEN), then a row',
