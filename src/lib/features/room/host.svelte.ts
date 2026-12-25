@@ -8,6 +8,7 @@
  * with the phone's name (an ordinary command, in History). After that, a seated player's name,
  * avatar and frame (plan R6) go on their seat as they change them, also as ordinary commands.
  */
+import { programHere } from '#lib/features/call-host/program-here.svelte.ts';
 import { untrack } from 'svelte';
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
@@ -607,7 +608,7 @@ export class RoomHost {
 
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
-		if (this.waiting.receive(message)) return;
+		if (this.waiting.receive(message) || programHere.receive(message)) return;
 		if (message.type === 'host-view') {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();

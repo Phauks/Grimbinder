@@ -50,7 +50,7 @@ import {
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { chatMessage, isChatMessage } from './room-voice-chat.ts';
-import { budgetOf, callHostId, callReady, callSfu, tellCallHost } from './call-host.ts';
+import { budgetOf, callHostId, callReady, callSfu, programAsked, tellCallHost } from './call-host.ts';
 import { syncLocks } from './room-voice-locks.ts';
 import { sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
@@ -450,6 +450,8 @@ export function voiceMessage(
 		if (message.type !== 'voice-record-me') return step(message);
 		return checkedChoice(host.ctx, host.env, ws, message).then(step);
 	}
+	if (message.type === 'voice-program')
+		return programAsked(host.ctx, message, () => host.ctx.waitUntil(callMoved(host, room)));
 	// In at once, so chat reaches this device while its call waits its turn behind the SFU's calls.
 	if (message.type === 'voice-ready') {
 		const now = (ws.deserializeAttachment() as Speaking | null) ?? who;

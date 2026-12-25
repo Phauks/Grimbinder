@@ -29,6 +29,10 @@ type room struct {
 func newRoom(t *testing.T) *room {
 	r := &room{t: t, program: make(chan *websocket.Conn, 4), refuse: make(chan int, 4)}
 	r.site = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		if q.URL.Path == "/api/speed" {
+			_, _ = io.Copy(io.Discard, q.Body)
+			return
+		}
 		if q.URL.Path != "/api/room/670214/call-host" || q.Header.Get("Authorization") != "Bearer the-key" || q.Header.Get("Call-Host-Format") != format {
 			w.WriteHeader(403)
 			return
@@ -149,7 +153,7 @@ func (p *program) status(want string) {
 func (p *program) hosts(r *room) *websocket.Conn {
 	p.t.Helper()
 	p.tell(command{Do: "host", Site: r.site.URL, Code: "670214", Key: "the-key"})
-	p.status(hosting)
+	p.status(connected)
 	return r.comes()
 }
 
@@ -296,6 +300,38 @@ func TestAnswersForWhatIsNotThere(t *testing.T) {
 	}
 }
 
+func TestTellsTheRoomItsUploadBeforeItHasTheCall(t *testing.T) {
+	r, p := newRoom(t), newProgram(t)
+	c := p.hosts(r)
+	says := func() float64 {
+		t.Helper()
+		ctx, stop := context.WithTimeout(context.Background(), 8*time.Second)
+		defer stop()
+		for {
+			_, raw, err := c.Read(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var u upload
+			if _ = json.Unmarshal(raw, &u); u.Type == "speed" {
+				return u.Up
+			}
+		}
+	}
+	_ = c.Write(context.Background(), websocket.MessageText, []byte(`{"type":"speed"}`))
+	if up := says(); up <= 0 {
+		t.Errorf("%v Mbps", up)
+	}
+	p.hears("the test", func(e event) bool { return e.Type == "speed" && e.Up > 0 })
+	_ = c.Close(4408, "Silent")
+	c = r.comes()
+	if up := says(); up <= 0 { // known already
+		t.Errorf("%v Mbps after coming back", up)
+	}
+	r.ask(c, "/sessions/new", nil)
+	p.status(hosting)
+}
+
 func TestComesBackAfterADropAndStopsWhenLetGo(t *testing.T) {
 	r, p := newRoom(t), newProgram(t)
 	c := p.hosts(r)
@@ -303,7 +339,7 @@ func TestComesBackAfterADropAndStopsWhenLetGo(t *testing.T) {
 	_ = c.Close(4408, "Silent")
 	p.status(connecting)
 	p.status(connecting)
-	p.status(hosting)
+	p.status(connected)
 	_ = r.comes().Close(4403, "Another key was made")
 	p.status(ended)
 }

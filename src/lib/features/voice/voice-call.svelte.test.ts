@@ -355,3 +355,57 @@ describe('a player who also hosts the room (a party game)', () => {
 		both.stop();
 	});
 });
+
+describe('a call on the Storyteller’s own computer', () => {
+	const TURN = { urls: ['turn:relay.example:3478'], username: 'a', credential: 'b' };
+	const joins = () => sent.filter((message) => message.type === 'voice-join').length;
+	let made: RTCConfiguration[];
+	beforeEach(() => {
+		made = [];
+		const Real = RTCPeerConnection;
+		vi.stubGlobal(
+			'RTCPeerConnection',
+			class extends Real {
+				constructor(config?: RTCConfiguration) {
+					super(config);
+					made.push(config ?? {});
+				}
+			}
+		);
+	});
+	afterEach(() => void vi.unstubAllGlobals());
+	const moves = (iceServers = [TURN]) => say({ type: 'voice-ice', iceServers, locked: true });
+
+	it('lets go of the call until this person agrees, then hides their address if they want', async () => {
+		await call.join({ mic: false, camera: false });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		const before = joins();
+		moves();
+		expect(call.route.asks).toBe(true);
+		expect(call.status).toBe('ready');
+		await call.join({ mic: false, camera: false });
+		expect(joins()).toBe(before);
+
+		call.route.agree(true);
+		await call.join({ mic: false, camera: false });
+		expect(made.at(-1)?.iceTransportPolicy).toBe('relay');
+
+		// The relay is gone: they said their address stays hidden, so it is asked again.
+		moves([]);
+		expect(call.route.asks).toBe(true);
+		// On our servers nothing needs hiding.
+		say({ type: 'voice-ice', iceServers: [TURN] });
+		expect(call.route.asks).toBe(false);
+		await call.join({ mic: false, camera: false });
+		expect(made.at(-1)?.iceTransportPolicy).toBeUndefined();
+	});
+
+	it('is not asked about on the device that runs the room', () => {
+		const socket = { send: () => true, listenForVoice: () => () => {} } as unknown as VoiceSocket;
+		const theirs = new VoiceCall(socket, 'host', 'ANOTHER');
+		theirs.route.take({ type: 'voice-ice', iceServers: [], locked: true });
+		expect(theirs.route.onHost).toBe(true);
+		expect(theirs.route.asks).toBe(false);
+	});
+});

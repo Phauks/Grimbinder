@@ -19,7 +19,7 @@ import (
 const format = "1"
 const beatEvery = 2 * time.Second
 
-// What the room says: an ask, or who is in the call.
+// What the room says: an ask, who is in the call, or that it wants the upload tested again.
 type roomSays struct {
 	Type   string            `json:"type"`
 	ID     int               `json:"id"`
@@ -34,6 +34,12 @@ type said struct {
 	ID     int    `json:"id"`
 	Status int    `json:"status"`
 	Body   answer `json:"body"`
+}
+
+// How much this computer can send, in Mbps; 0 when it can't be told.
+type upload struct {
+	Type string  `json:"type"`
+	Up   float64 `json:"up"`
 }
 
 var roomCode = regexp.MustCompile(`^[0-9A-Za-z]{4,12}$`)
@@ -61,8 +67,8 @@ func (h *host) follow(ctx context.Context, link, code, key string) string {
 			"Authorization": {"Bearer " + key}, "Call-Host-Format": {format}}})
 		if err == nil {
 			tries = 0
-			h.w.tell(event{Type: "status", Status: hosting, Code: code})
-			err = h.serve(ctx, c)
+			h.w.tell(event{Type: "status", Status: connected, Code: code})
+			err = h.serve(ctx, c, code)
 			if websocket.CloseStatus(err) == 4403 {
 				return ended
 			}
@@ -93,8 +99,10 @@ func (h *host) follow(ctx context.Context, link, code, key string) string {
 var errSlept = errors.New("this computer slept")
 
 // Answers the room on `c` until it closes.
-func (h *host) serve(ctx context.Context, c *websocket.Conn) error {
+func (h *host) serve(ctx context.Context, c *websocket.Conn, code string) error {
 	defer c.CloseNow()
+	h.setRoom(c)
+	defer h.setRoom(nil)
 	c.SetReadLimit(4 << 20)
 	here, drop := context.WithCancelCause(context.Background())
 	defer drop(nil)
@@ -128,6 +136,7 @@ func (h *host) serve(ctx context.Context, c *websocket.Conn) error {
 			}
 		}
 	}()
+	carries := false
 	for {
 		_, raw, err := c.Read(here)
 		if err != nil {
@@ -137,7 +146,14 @@ func (h *host) serve(ctx context.Context, c *websocket.Conn) error {
 		if json.Unmarshal(raw, &q) != nil {
 			continue
 		}
+		// It asks nothing of a program that doesn't have the call yet.
+		if !carries && (q.Type == "ask" || q.Type == "people") {
+			carries = true
+			h.w.tell(event{Type: "status", Status: hosting, Code: code})
+		}
 		switch q.Type {
+		case "speed":
+			go h.testUpload("")
 		case "people":
 			h.mu.Lock()
 			h.game = q

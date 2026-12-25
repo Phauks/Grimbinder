@@ -53,15 +53,17 @@ export class GameCall {
 	setupOpen = $state(false);
 	/**
 	 * This device stays out of the call until its set-up is done: its first call, which also asks
-	 * someone with no account their age. Not for a spectator who only listens, with nothing to set up.
+	 * someone with no account their age (not a spectator who only listens, with nothing to set up),
+	 * or a player's yes to a call on the Storyteller's own computer (CallRoute).
 	 */
 	readonly needsSetup = $derived(
 		!!this.call?.on &&
 			this.call.status === 'ready' &&
 			!this.call.moderation.removed &&
-			this.call.maySend &&
-			!callAge.checking &&
-			(!callSettings.current.ready || callAge.needed)
+			(this.call.route.asks ||
+				(this.call.maySend &&
+					!callAge.checking &&
+					(!callSettings.current.ready || callAge.needed)))
 	);
 	/** How loud each person is on this device; none without a call. */
 	volumes = $state.raw<CallVolumes>();

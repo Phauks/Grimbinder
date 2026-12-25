@@ -22,8 +22,11 @@ export type Attachment =
 	/** `townId`: its id in the room's list (room-towns.ts); `shape`: it draws the Storyteller's shape. */
 	| { role: 'town'; townId: string; shape?: boolean }
 	| { role: 'admin' }
-	/** The Storyteller's program that carries the call (call-host.ts), from the time `from` on. */
-	| { role: 'call-host'; id: string; from: number }
+	/**
+	 * The Storyteller's program (call-host.ts): it carries the call from the time `from` on, once
+	 * they chose it, and its computer can send `up` Mbps.
+	 */
+	| { role: 'call-host'; id: string; from?: number; up?: number }
 	/** A device taking the room over (room-transfer.ts), by its new host key's hash; `memberId`: its place in the room, when it showed it. */
 	| { role: 'claim'; keyHash: string; memberId?: string };
 

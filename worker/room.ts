@@ -299,11 +299,11 @@ export class Room extends DurableObject<RoomEnv> {
 	private callMoved = () =>
 		this.ctx.waitUntil(this.load().then((room) => room && voice.callMoved(this.parts, room)));
 
-	/** A key for the program that carries the call, or none (`on`), for who holds the room's key. */
-	async callHostKey(hostKeyHash: string, on: boolean): Promise<{ key?: string } | undefined> {
+	/** A key for the program that carries the call, for who holds the room's own key. */
+	async callHostKey(hostKeyHash: string): Promise<{ key: string } | undefined> {
 		const room = await this.load();
 		if (room?.hostKeyHash !== hostKeyHash) return undefined;
-		return newCallHostKey(this.ctx, on, this.callMoved);
+		return newCallHostKey(this.ctx, this.callMoved);
 	}
 
 	async fetch(request: Request): Promise<Response> {

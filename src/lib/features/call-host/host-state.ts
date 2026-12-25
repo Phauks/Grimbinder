@@ -2,7 +2,7 @@
  * What the window of the call host program shows (plan M197), from what its engine says
  * (`programs/call-host/engine/main.go`).
  */
-export type HostStatus = 'idle' | 'connecting' | 'hosting' | 'ended' | 'outdated';
+export type HostStatus = 'idle' | 'connecting' | 'connected' | 'hosting' | 'ended' | 'outdated';
 
 export interface HostPerson {
 	name: string;

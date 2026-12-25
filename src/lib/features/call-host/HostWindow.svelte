@@ -32,6 +32,8 @@
 				return host.game
 					? t('call-host.hosting.game', { game: host.game, code })
 					: t('call-host.hosting.what', { code });
+			case 'connected':
+				return t('call-host.connected.what');
 			case 'ended':
 				return t('call-host.ended.what');
 			case 'outdated':

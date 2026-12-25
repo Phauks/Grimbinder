@@ -2,8 +2,11 @@
  * What a room and the program on the Storyteller's own computer say to each other (plan M197).
  * The program carries the call's voices and pictures in place of our call service; the room, the
  * game, chat and votes stay here, and the program is told nothing of them but what its window
- * shows the Storyteller: the game's name and who is in the call. It dials out to `/api/room/<code>/call-host`, so nothing on a home network has to accept
- * a connection from us, and people's devices need no change to use it.
+ * shows the Storyteller: the game's name and who is in the call. It dials out to
+ * `/api/room/<code>/call-host`, so nothing on a home network has to accept a connection from us.
+ *
+ * Connecting moves nothing: the call goes there when the Storyteller saves that choice in Change
+ * call (`voice-program`), which shows them first whether this computer's upload is enough.
  */
 
 /** Goes up when a program of the older format can no longer carry a call. */
@@ -27,9 +30,35 @@ export interface CallHostPeople {
 	people: Record<string, string>;
 }
 
-/** What the program says: that it is still there, every `BEAT_MS`, or the answer to an ask. */
+export const PROGRAM_SYSTEMS = ['windows', 'mac', 'linux'] as const;
+export type ProgramSystem = (typeof PROGRAM_SYSTEMS)[number];
+
+/** Where the program's installer for `system` downloads from. */
+export const programPath = (system: ProgramSystem): string => `/api/call-host/program/${system}`;
+
+/** The room wants the upload tested again; the program answers with its own `speed`. */
+export interface CallHostTest {
+	type: 'speed';
+}
+
+/**
+ * What the program says: that it is still there, every `BEAT_MS`, the answer to an ask, or how
+ * much its computer can send, in Mbps (0: the test failed).
+ */
 export type CallHostSays =
-	{ type: 'beat' } | { type: 'answer'; id: number; status: number; body: unknown };
+	| { type: 'beat' }
+	| { type: 'speed'; up: number }
+	| { type: 'answer'; id: number; status: number; body: unknown };
+
+/** What the Storyteller's own device hears of the program, for Change call. */
+export interface CallProgram {
+	/** It is open and connected to this room. */
+	open: boolean;
+	/** The call runs on it, or goes back to it once it is there. */
+	on: boolean;
+	/** What its computer can send, in Mbps: 0 when the test failed, left out until it has run. */
+	up?: number;
+}
 
 export const BEAT_MS = 2000;
 /** This long without a word and the program is gone: its computer sleeps or lost its internet. */
@@ -52,6 +81,10 @@ export function parseCallHostSays(raw: string): CallHostSays | null {
 	}
 	if (typeof said !== 'object' || said === null) return null;
 	if (said.type === 'beat') return { type: 'beat' };
+	if (said.type === 'speed') {
+		const up = said.up;
+		return typeof up === 'number' && up >= 0 && up < 1e6 ? { type: 'speed', up } : null;
+	}
 	if (said.type !== 'answer' || !Number.isInteger(said.id)) return null;
 	const { status } = said;
 	// Anything a web answer with a body can't have counts as the program failing.

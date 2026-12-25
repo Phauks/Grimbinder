@@ -14,11 +14,16 @@ import {
 	CALL_HOST_FORMAT,
 	CALL_HOST_FORMAT_HEADER,
 	parseCallHostSays,
+	PROGRAM_SYSTEMS,
+	programPath,
 	SILENT_MS,
 	STEADY_MS,
 	type CallHostAsk,
-	type CallHostPeople
+	type CallHostPeople,
+	type CallHostTest,
+	type ProgramSystem
 } from '../src/lib/core/sync/call-host.ts';
+import { BRAND } from '../src/lib/core/brand.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import type { AccountEnv } from './account/objects.ts';
@@ -26,25 +31,57 @@ import { getUser } from './account/routes.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { clientAddress, noStore, text } from './http.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
-import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import type {
+	VoiceClientMessage,
+	VoiceServerMessage
+} from '../src/lib/core/sync/room-voice-protocol.ts';
 import { iceServers, Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
 import { voiceBudget } from './voice-budget.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
-import type { ScriptView } from '../src/lib/core/sync/room-protocol.ts';
+import type { ScriptView, ServerMessage } from '../src/lib/core/sync/room-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import type { RoomEnv } from './room.ts';
 import { linkGame } from './room-preview.ts';
 import { namesOf } from './room-voice-roster.ts';
 import { gameName } from './link-preview.ts';
 
+/** The installers, one for each system, in the BUILD_FILES bucket under `call-host/`. */
+const INSTALLERS: Record<ProgramSystem, string> = { windows: 'exe', mac: 'dmg', linux: 'deb' };
+
+/** `/api/call-host/program/<system>`: the program's installer, for admins until it is signed. */
+export async function handleCallProgram(
+	request: Request,
+	env: AccountEnv & AdminsEnv & { BUILD_FILES?: R2Bucket },
+	url: URL
+): Promise<Response | undefined> {
+	const system = PROGRAM_SYSTEMS.find((one) => programPath(one) === url.pathname);
+	if (!system) return undefined;
+	if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
+	const auth = await getUser(request, env);
+	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
+	const name = `${BRAND.fileSlug}-host.${INSTALLERS[system]}`;
+	const file = await env.BUILD_FILES?.get(`call-host/${INSTALLERS[system]}`);
+	if (!file) return text('Not found', 404);
+	return new Response(file.body, {
+		headers: {
+			...noStore,
+			'Content-Type': 'application/octet-stream',
+			'Content-Disposition': `attachment; filename="${name}"`
+		}
+	});
+}
+
 const ROUTE = /^\/api\/room\/([^/]+)\/call-host$/;
 const TAG = 'call-host';
-/** Where a room keeps the hash of its program's key, and whether a program has used it yet. */
+/** Where a room keeps the hash of its program's key. */
 const KEY = 'call-host';
 
 interface StoredKey {
 	hash: string;
+	/** A program has connected with it. */
 	used?: true;
+	/** The Storyteller chose the program for the call, so it goes there whenever one is open. */
+	on?: true;
 }
 
 type Program = Extract<Attachment, { role: 'call-host' }>;
@@ -53,9 +90,9 @@ const bearer = (request: Request) =>
 	request.headers.get('Authorization')?.match(/^Bearer (\S{16,200})$/)?.[1];
 
 /**
- * `/api/room/<code>/call-host`. With the room's host key: POST makes the key the Storyteller's
- * program connects with (an older one stops working), DELETE moves the call back to our servers.
- * With the program's key: the program's own socket. Undefined for other paths.
+ * `/api/room/<code>/call-host`. With the room's host key, POST makes the key the Storyteller's
+ * program connects with (an older one stops working); with that key, GET is the program's own
+ * socket. Undefined for other paths.
  */
 export async function handleCallHost(
 	request: Request,
@@ -71,11 +108,10 @@ export async function handleCallHost(
 		return text('Too many tries', 429);
 	const room = env.ROOMS.get(env.ROOMS.idFromName(code));
 	if (request.method === 'GET') return room.fetch(request);
-	if (request.method !== 'POST' && request.method !== 'DELETE')
-		return text('Method not allowed', 405);
+	if (request.method !== 'POST') return text('Method not allowed', 405);
 	const auth = await getUser(request, env);
 	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
-	const made = await room.callHostKey(await sha256Hex(key), request.method === 'POST');
+	const made = await room.callHostKey(await sha256Hex(key));
 	return made === undefined ? text('Not found', 404) : Response.json(made, { headers: noStore });
 }
 
@@ -142,7 +178,7 @@ function connected(ctx: DurableObjectState): Connected | undefined {
 export function callHostId(ctx: DurableObjectState): string | undefined {
 	const program = connected(ctx);
 	const who = program && programOn(program.ws);
-	return who && Date.now() >= who.from ? who.id : undefined;
+	return who?.from !== undefined && Date.now() >= who.from ? who.id : undefined;
 }
 
 /** What carries the call now: the Storyteller's program, or our call service where there is one. */
@@ -189,17 +225,64 @@ export async function budgetOf({ ctx, env }: CallParts): ReturnType<typeof voice
 	return callHostId(ctx) ? { ...budget, level: 'ok' } : budget;
 }
 
-/** A new key for the program, or with `on` off, none: a program here is let go either way. */
+/** A new key for the program; one connected with the old key is let go. */
 export async function newCallHostKey(
 	ctx: DurableObjectState,
-	on: boolean,
 	moved: () => void
-): Promise<{ key?: string }> {
+): Promise<{ key: string }> {
 	const key = crypto.randomUUID() + crypto.randomUUID();
-	if (on) await ctx.storage.put<StoredKey>(KEY, { hash: await sha256Hex(key) });
-	else await ctx.storage.delete(KEY);
+	const kept = await ctx.storage.get<StoredKey>(KEY);
+	const hash = await sha256Hex(key);
+	await ctx.storage.put<StoredKey>(KEY, { hash, ...(kept?.on && { on: true }) });
 	letGo(ctx, 'Another key was made', moved);
-	return on ? { key } : {};
+	return { key };
+}
+
+/** The Storyteller moves the call to their program or back, or wants its upload tested again. */
+export async function programAsked(
+	ctx: DurableObjectState,
+	{ on, test }: Extract<VoiceClientMessage, { type: 'voice-program' }>,
+	moved: () => void
+): Promise<void> {
+	if (on === false) {
+		await ctx.storage.delete(KEY);
+		letGo(ctx, 'Moved to our servers', moved);
+	}
+	const kept = await ctx.storage.get<StoredKey>(KEY);
+	const program = connected(ctx);
+	if (on && kept && !kept.on) {
+		await ctx.storage.put<StoredKey>(KEY, { ...kept, on: true });
+		if (program) {
+			noteProgram(program.ws, { from: Date.now() });
+			heard(ctx, moved);
+		}
+	}
+	if (test && program)
+		sendText(program.ws, JSON.stringify({ type: 'speed' } satisfies CallHostTest));
+	await tellStoryteller(ctx);
+}
+
+/** Keeps `more` with the program's socket, through the room's sleep. */
+function noteProgram(ws: WebSocket, more: Partial<Program>): void {
+	const who = programOn(ws);
+	if (who) ws.serializeAttachment({ ...who, ...more } satisfies Attachment);
+}
+
+/** Tells the device that runs the room about its program, for Change call. */
+async function tellStoryteller(ctx: DurableObjectState): Promise<void> {
+	const kept = await ctx.storage.get<StoredKey>(KEY);
+	const ws = connected(ctx)?.ws;
+	const up = ws && programOn(ws)?.up;
+	const message: ServerMessage = {
+		type: 'call-program',
+		open: ws !== undefined,
+		on: kept?.on === true,
+		...(up !== undefined && { up })
+	};
+	for (const socket of ctx.getWebSockets()) {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		if (who?.role === 'host') sendText(socket, JSON.stringify(message));
+	}
 }
 
 /** Closes the program's socket for good: 4403 tells it not to come back. */
@@ -227,11 +310,12 @@ export async function callHostConnects(
 	const [client, server] = Object.values(new WebSocketPair());
 	ctx.acceptWebSocket(server, [TAG]);
 	// Back after a drop, it waits: a connection that comes and goes would move everyone each time.
-	const from = Date.now() + (kept.used ? STEADY_MS : 0);
-	const who: Program = { role: 'call-host', id: crypto.randomUUID(), from };
+	const from = kept.on && { from: Date.now() + (kept.used ? STEADY_MS : 0) };
+	const who: Program = { role: 'call-host', id: crypto.randomUUID(), ...from };
 	server.serializeAttachment(who satisfies Attachment);
 	if (!kept.used) await ctx.storage.put<StoredKey>(KEY, { ...kept, used: true });
 	heard(ctx, moved);
+	await tellStoryteller(ctx);
 	return new Response(null, { status: 101, webSocket: client });
 }
 
@@ -262,6 +346,10 @@ export function callHostSays(
 	if (!said || connected(ctx)?.ws !== ws) return true;
 	heard(ctx, moved);
 	if (said.type === 'answer') programs.get(ctx)?.waiting.get(said.id)?.(said);
+	if (said.type === 'speed') {
+		noteProgram(ws, { up: said.up });
+		ctx.waitUntil(tellStoryteller(ctx));
+	}
 	return true;
 }
 
@@ -276,5 +364,6 @@ export function callHostGone(ctx: DurableObjectState, ws: WebSocket, moved: () =
 	// 410, as our call service answers for a session that has ended.
 	for (const answer of [...program.waiting.values()]) answer({ status: 410, body: {} });
 	if (program.told) moved();
+	ctx.waitUntil(tellStoryteller(ctx));
 	return true;
 }

@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"net"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/pion/ice/v4"
 	"github.com/pion/webrtc/v4"
 )
@@ -28,6 +30,9 @@ type host struct {
 	awake  bool   // the person wants the computer kept awake during a call
 	asleep func() // lets it sleep again; nil while it may
 	game   roomSays
+	room   *websocket.Conn // the room's socket while there is one
+	site   string          // whose servers the upload is tested to
+	up     *float64        // Mbps this computer can send, once tested
 }
 
 // Counts what goes out of the one UDP socket, with 28 bytes of IP and UDP header a packet.
@@ -78,6 +83,7 @@ func (h *host) start(site, code, key string) {
 	h.mu.Lock()
 	h.leave = func() { cancel(); <-gone }
 	h.game = roomSays{}
+	h.site = site
 	h.stayAwake()
 	h.mu.Unlock()
 	if !h.alone {
@@ -106,6 +112,46 @@ func (h *host) stop() {
 	if leave != nil {
 		leave()
 	}
+}
+
+// The room's socket came (`c`) or went (nil); a new one hears of the upload at once.
+func (h *host) setRoom(c *websocket.Conn) {
+	h.mu.Lock()
+	h.room = c
+	h.mu.Unlock()
+	if c != nil {
+		h.sayUpload()
+	}
+}
+
+// Measures how much this computer can send to `site`, or to the site of the last time, and tells
+// the window and the room.
+func (h *host) testUpload(site string) {
+	h.mu.Lock()
+	if site != "" {
+		h.site = site
+	}
+	site = h.site
+	h.mu.Unlock()
+	up := uploadSpeed(site)
+	h.w.tell(event{Type: "speed", Up: up})
+	h.mu.Lock()
+	h.up = &up
+	h.mu.Unlock()
+	h.sayUpload()
+}
+
+func (h *host) sayUpload() {
+	h.mu.Lock()
+	c, up := h.room, h.up
+	h.mu.Unlock()
+	if c == nil || up == nil {
+		return
+	}
+	soon, stop := context.WithTimeout(context.Background(), beatEvery)
+	defer stop()
+	out, _ := json.Marshal(upload{"speed", *up})
+	_ = c.Write(soon, websocket.MessageText, out)
 }
 
 func (h *host) setAwake(on bool) {

@@ -101,6 +101,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
 	/** The call is on Discord, at `link` (call-link.ts), or back in the app with none. */
 	| { type: 'voice-discord'; link?: string }
+	/**
+	 * The program on their own computer (call-host.ts): with `on`, it carries the call from now on,
+	 * or is let go; with `test`, it tests its upload again. Answered with `call-program` either way.
+	 */
+	| { type: 'voice-program'; on?: boolean; test?: true }
 	| { type: 'voice-phase'; phase: VoicePhase }
 	| { type: 'voice-open-room'; name: string; cap?: number }
 	| { type: 'voice-close-room'; room: string }
@@ -283,6 +288,7 @@ const CLIENT_TYPES = new Set([
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
+	'voice-program',
 	'voice-phase',
 	'voice-open-room',
 	'voice-close-room',
@@ -531,6 +537,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const link = discordLink(m.link);
 			return link ? { type: 'voice-discord', link } : null;
 		}
+		case 'voice-program':
+			return {
+				type: 'voice-program',
+				...(typeof m.on === 'boolean' && { on: m.on }),
+				...(m.test === true && { test: true as const })
+			};
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
 		case 'voice-record-me':

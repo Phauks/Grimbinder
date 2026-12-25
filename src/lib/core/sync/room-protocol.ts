@@ -2,6 +2,7 @@
  * The messages devices and the live room exchange (room.ts): what each device sends, and the
  * views the room sends back. Shared by the Worker and the app so both sides agree.
  */
+import type { CallProgram } from './call-host.ts';
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import type { RoomScriptFile } from './own-files.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
@@ -552,6 +553,8 @@ export type ServerMessage =
 	 * (Trevor, 2026-12-22). The board's corner says so; older apps ignore it.
 	 */
 	| { type: 'admin-watching'; on: boolean }
+	/** To the Storyteller's device: the program on their computer that carries the call (M197). */
+	| ({ type: 'call-program' } & CallProgram)
 	/**
 	 * To the Storyteller's device: send the whole grimoire while an admin watches from Live
 	 * games (plan J31), or stop; older apps ignore it.

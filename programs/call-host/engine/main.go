@@ -42,7 +42,8 @@ type event struct {
 const (
 	idle       = "idle"       // no game asked for a call here
 	connecting = "connecting" // to the room, for the first time or again
-	hosting    = "hosting"    // the room has this computer for its call
+	connected  = "connected"  // to the room, whose call is still on our servers
+	hosting    = "hosting"    // the room's call runs here
 	ended      = "ended"      // the room let it go
 	outdated   = "outdated"   // the room needs a newer program
 )
@@ -95,7 +96,7 @@ func run(in io.Reader, h *host) {
 		case "awake":
 			h.setAwake(c.On)
 		case "speed":
-			go func() { h.w.tell(event{Type: "speed", Up: uploadSpeed(c.Site)}) }()
+			go h.testUpload(c.Site)
 		}
 	}
 }

@@ -13,7 +13,8 @@ import {
 	callHostId,
 	callHostSays,
 	callSfu,
-	newCallHostKey
+	newCallHostKey,
+	programAsked
 } from './call-host.ts';
 import {
 	ADMIN_EMAIL,
@@ -70,7 +71,7 @@ const asProgram = (key: string, format = CALL_HOST_FORMAT) => ({
 	[CALL_HOST_FORMAT_HEADER]: String(format)
 });
 
-/** A room told by an admin, with a call on, a player in it, and a key for the program. */
+/** A room run by an admin, with a call on, a player in it, and a key for the program. */
 async function call() {
 	const admin = await signedIn(ADMIN_EMAIL);
 	const { code, host } = await openRoom(admin);
@@ -89,7 +90,13 @@ async function call() {
 		expect(answer.status).toBe(101);
 		return new Program(answer.webSocket!);
 	};
-	return { admin, code, host, player, key, say, connect };
+	/** Connects the program, and moves the call to it as Save in Change call does. */
+	const move = async () => {
+		const program = await connect();
+		say(host, { type: 'voice-program', on: true });
+		return program;
+	};
+	return { admin, code, host, player, key, say, connect, move };
 }
 
 const since = (phone: RoomPhone, from: number, type: string): FromRoom | undefined =>
@@ -97,9 +104,9 @@ const since = (phone: RoomPhone, from: number, type: string): FromRoom | undefin
 
 describe('the call on the Storyteller’s own computer', () => {
 	it('moves to the program while it is there, and every device is told to join again', async () => {
-		const { host, player, say, connect } = await call();
+		const { host, player, say, move } = await call();
 		let from = player.messages.length;
-		const program = await connect();
+		const program = await move();
 		await player.until(() => since(player, from, 'voice-ice'), 'the call moving');
 		expect(since(player, from, 'voice-view')).toMatchObject({ onHost: true, pro: true });
 
@@ -141,14 +148,47 @@ describe('the call on the Storyteller’s own computer', () => {
 	});
 
 	it('goes back to our servers when the Storyteller says so, and the key stops working', async () => {
-		const { admin, code, host, player, key, connect } = await call();
-		const program = await connect();
+		const { code, host, player, key, say, move } = await call();
+		const program = await move();
 		await player.until(() => player.last('voice-view')?.onHost, 'the call moving');
-		const ended = await admin.fetch(path(code), { method: 'DELETE', headers: withKey(host.key) });
-		expect(ended.status).toBe(200);
+		say(host, { type: 'voice-program', on: false });
 		await player.until(() => !player.last('voice-view')?.onHost, 'the call moving back');
-		expect(program.closed).toBe(4403);
+		await vi.waitFor(() => expect(program.closed).toBe(4403));
 		expect((await new Device().get(path(code), asProgram(key))).status).toBe(403);
+	});
+
+	it('moves nothing by opening the program, and tells only the Storyteller about it', async () => {
+		const { host, player, say, connect } = await call();
+		const program = await connect();
+		await host.until(() => host.last('call-program')?.open, 'the program');
+		expect(host.last('call-program')).toEqual({ type: 'call-program', open: true, on: false });
+
+		say(host, { type: 'voice-program', test: true });
+		await host.until(() => program.heard.some((m) => m.type === 'speed'), 'the test');
+		program.say({ type: 'speed', up: 22.5 });
+		await host.until(() => host.last('call-program')?.up, 'its upload');
+		expect(host.last('call-program')).toMatchObject({ on: false, up: 22.5 });
+
+		// A player can't move the call.
+		const from = player.messages.length;
+		say(player, { type: 'voice-program', on: true });
+		say(player, { type: 'voice-ready' });
+		await player.until(() => since(player, from, 'voice-view'), 'the room hearing them');
+		expect(player.last('voice-view')?.onHost).toBeUndefined();
+		expect(player.last('call-program')).toBeUndefined();
+		expect(program.asked).toEqual([]);
+	});
+
+	it('goes to a program opened again, once the Storyteller chose one', async () => {
+		const { admin, code, host, player, move } = await call();
+		await move();
+		await player.until(() => player.last('voice-view')?.onHost, 'the call moving');
+		const again = await admin.post(path(code), {}, withKey(host.key));
+		await player.until(() => !player.last('voice-view')?.onHost, 'the old key letting go');
+		expect(host.last('call-program')).toMatchObject({ open: false, on: true });
+		const { key } = (await again.json()) as { key: string };
+		await new Device().get(path(code), asProgram(key)).then((a) => a.webSocket!.accept());
+		await player.until(() => player.last('voice-view')?.onHost, 'the call moving there again');
 	});
 
 	it('is for admins who tell the room, and a program of this format with its key', async () => {
@@ -178,6 +218,7 @@ describe('a program that drops', () => {
 				put: async (key: string, value: unknown) => void stored.set(key, value),
 				delete: async (key: string) => stored.delete(key)
 			},
+			waitUntil: () => {},
 			getWebSockets: () => sockets,
 			acceptWebSocket: (ws: WebSocket) => {
 				ws.accept();
@@ -186,9 +227,10 @@ describe('a program that drops', () => {
 		} as unknown as DurableObjectState;
 		const moves: ('program' | 'ours')[] = [];
 		const moved = () => void moves.push(callHostId(ctx) ? 'program' : 'ours');
-		const { key } = await newCallHostKey(ctx, true, moved);
+		const { key } = await newCallHostKey(ctx, moved);
+		await programAsked(ctx, { type: 'voice-program', on: true }, moved);
 		const connect = async () => {
-			const request = new Request(`https://room${path('123456')}`, { headers: asProgram(key!) });
+			const request = new Request(`https://room${path('123456')}`, { headers: asProgram(key) });
 			const answer = await callHostConnects(ctx, request, moved);
 			expect(answer?.status).toBe(101);
 			return sockets[0];

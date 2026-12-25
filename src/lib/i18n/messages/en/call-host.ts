@@ -4,6 +4,8 @@ export const callHost = {
 	'call-host.idle': 'Ready',
 	'call-host.idle.what': 'Waiting for your game',
 	'call-host.connecting': 'Connecting to your game',
+	'call-host.connected': 'Connected to your game',
+	'call-host.connected.what': 'Choose Save there to move the call here',
 	'call-host.hosting': 'Your call is running here',
 	'call-host.hosting.what': 'Join code {code}',
 	'call-host.hosting.game': '{game}, join code {code}',

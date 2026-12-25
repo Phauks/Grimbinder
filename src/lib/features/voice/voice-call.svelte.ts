@@ -46,7 +46,7 @@ import {
 	UNAVAILABLE
 } from './call-media.ts';
 import { withoutStoryteller, withStoryteller } from './call-faces.ts';
-import { CallLock } from './call-lock.ts';
+import { CallRoute } from './call-route.svelte.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { CallReactions } from './call-reactions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -179,14 +179,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 		(on) => this.status === 'in' && this.#send({ type: 'voice-camera', on })
 	);
 
+	/** What carries the call, and how this device connects to it. */
+	readonly route: CallRoute;
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
 	#pc: RTCPeerConnection | undefined;
 	/** What sends this device's microphone and camera, to take their tracks away when off. */
 	#senders: Senders = { audio: [], video: [] };
-	#ice: RTCIceServer[] = [];
-	/** Locks what this device sends while the Storyteller's own computer carries the call. */
-	#lock: CallLock | undefined;
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
@@ -213,6 +212,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#role = role;
 		this.keeper = new CallKeeper(this);
 		this.code = code;
+		this.route = new CallRoute(code, () => role === 'host' || this.#switches !== socket);
 		this.captions = new CallCaptions(
 			(message) => this.#send(message),
 			code,
@@ -233,7 +233,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
 	#send(message: VoiceClientMessage | ModerationClientMessage): boolean {
-		const locked = message.type === 'voice-join' && this.#lock && { locked: true };
+		const locked = message.type === 'voice-join' && this.route.lock && { locked: true };
 		return this.#socket.send({ ...message, ...locked } as unknown as ClientMessage);
 	}
 
@@ -296,7 +296,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 * (refused, or none) it listens only and says why, rather than asking again.
 	 */
 	async join({ mic, camera }: { mic: boolean; camera: boolean }): Promise<void> {
-		if (this.status !== 'ready' || this.moderation.removed) return;
+		if (this.status !== 'ready' || this.moderation.removed || this.route.asks) return;
 		this.status = 'joining';
 		this.problem = undefined;
 		// What the call doesn't carry starts off, and comes on with it.
@@ -436,7 +436,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.hush();
 		const sending = sendMedia(pc, audio, sentVideo);
 		this.#senders = sending.senders;
-		this.#lock?.lock(sending.senders);
+		this.route.lock?.lock(sending.senders);
 		await this.voice.send();
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
@@ -618,7 +618,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#connection(keep?: MediaStream): RTCPeerConnection {
 		this.#closeConnection(keep);
-		const pc = new RTCPeerConnection({ iceServers: this.#ice, bundlePolicy: 'max-bundle' });
+		const pc = new RTCPeerConnection(this.route.connection);
 		pc.addEventListener('track', (event) => {
 			if (pc !== this.#pc) return;
 			const mid = event.transceiver.mid;
@@ -630,7 +630,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				kind: event.track.kind as MediaKind,
 				stream: new MediaStream([event.track])
 			};
-			this.#lock?.open(event.receiver, media.speaker, media.kind);
+			this.route.lock?.open(event.receiver, media.speaker, media.kind);
 			this.#tracks = arrived(this.#tracks, media, !event.track.muted);
 			event.track.addEventListener('unmute', () => {
 				if (pc === this.#pc) this.#tracks = playing(this.#tracks, mid);
@@ -685,15 +685,17 @@ export class VoiceCall extends CallChat implements KeptCall {
 					.catch((error) => console.warn('large picture', error));
 				return;
 			case 'voice-ice':
-				this.#ice = message.iceServers;
-				this.#lock?.stop();
-				this.#lock = message.locked && CallLock.here ? new CallLock() : undefined;
-				if (this.status === 'connecting') this.status = 'ready';
+				this.route.take(message);
+				// Turned down where the call was (no data left, no way to lock), it may be let in here.
+				if (this.status === 'unavailable') this.problem = undefined;
+				if (['connecting', 'unavailable'].includes(this.status)) this.status = 'ready';
+				// Moved to the Storyteller's computer: out of it until this person says yes.
+				if (this.route.asks) return this.#want && this.leave();
 				// Sent after every (re)connect of the room socket: the room forgot this device's session.
 				this.keeper.signal({ type: 'socket-back' });
 				return;
 			case 'voice-keys':
-				this.#lock?.keys(message);
+				this.route.lock?.keys(message);
 				return;
 			case 'voice-view': {
 				// The call is voice or video: with only chat on, phones don't connect.
@@ -707,7 +709,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.status = 'ready';
 				}
 				// Started again after the room turned this device down while it was off: in again.
-				if (media && this.status === 'unavailable' && this.#ice.length) {
+				if (media && this.status === 'unavailable' && this.route.known) {
 					this.status = 'ready';
 					this.problem = undefined;
 				}
