@@ -34,20 +34,6 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		13: '1c36746d1f0f458e',
 		14: '119fa793ca16298a',
 		15: '2e31b4fd26539b60'
-	},
-	'ultimate-werewolf': {
-		1: 'db12839613788bd6',
-		2: '5a6e1702810ecdb1',
-		3: 'f00b4932b5c71494',
-		4: 'babb9361875802a7',
-		5: '1477edbe0cdfc29a',
-		6: '08aa483959b19787',
-		7: 'c38abb121eb598b2',
-		8: '0e07372225c01a68',
-		9: 'd062977b492abd3e',
-		10: '8a04334ac91944e3',
-		11: 'cba4ddaeddb4d5b2',
-		12: '296d07d9bd30ed08'
 	}
 };
 

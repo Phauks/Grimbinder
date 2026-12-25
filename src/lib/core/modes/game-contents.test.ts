@@ -19,7 +19,9 @@ import { gameFileRuleset } from './games.ts';
 import { checkSharedFile } from './shared-file.ts';
 import type { GameFile } from './types.ts';
 import { parseGame, parseModeOrRule } from './validate.ts';
-import { WEREWOLF } from '#lib/core/testing/games/index.ts';
+import { WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const data = committedGameData();
 const seer = { id: 'seer', name: 'Seer', team: 'villager', ability: 'Each night, check a player.' };
@@ -259,19 +261,19 @@ describe('copying a character into a game', () => {
 	});
 
 	it('writes it out whole, with its rules and its icon', () => {
-		const seer = gameSource('ultimate-werewolf', data).find((s) => s.character.id === 'seer');
+		const seer = gameSource(BAR_THE_DOORS.id, data).find((s) => s.character.id === 'seer');
 		if (!seer) throw new Error('no Seer');
 		const entry = copiedEntry(seer, types);
 		expect(entry).toMatchObject({
 			id: 'seer',
 			team: 'villager',
-			image: '/data/icons/ultimate-werewolf/seer.svg'
+			image: '/data/icons/bar-the-doors/seer.svg'
 		});
 		expect(entry.rules).toBeDefined();
 	});
 
 	it('reads cleanly for every character of every game', () => {
-		for (const id of ['botc', 'ultimate-werewolf']) {
+		for (const id of ['botc', BAR_THE_DOORS.id]) {
 			const characters = gameSource(id, data).map((c) => copiedEntry(c, types));
 			expect(characters.length, id).toBeGreaterThan(2);
 			expect(issues({ ...header, characters }), id).toEqual([]);

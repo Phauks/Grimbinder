@@ -48,11 +48,6 @@ export const PICTURES: Readonly<Record<string, readonly string[]>> = {
 	botc: ['tb/fortuneteller', 'tb/imp', 'tb/mayor'],
 	werewolf: ['werewolf/seer', 'werewolf/werewolf', 'werewolf/villager'],
 	mafia: ['mafia/detective', 'mafia/mafioso', 'mafia/doctor'],
-	'ultimate-werewolf': [
-		'ultimate-werewolf/seer',
-		'ultimate-werewolf/werewolf',
-		'ultimate-werewolf/bodyguard'
-	],
 	'one-night': ['before-sunup/tracker', 'before-sunup/outlaw', 'before-sunup/pickpocket'],
 	'cheese-thief': ['pie-thief/farmhand', 'pie-thief/thief', 'pie-thief/patsy']
 };

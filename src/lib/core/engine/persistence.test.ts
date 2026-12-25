@@ -12,6 +12,9 @@ import {
 	toSavedGame,
 	withGameId
 } from './persistence.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
 
@@ -76,8 +79,8 @@ describe('saved games', () => {
 		const copy = structuredClone(saved);
 		const created = copy.log.entries[0].events.find((e) => e.type === 'GameCreated');
 		if (created?.type !== 'GameCreated') throw new Error('no GameCreated');
-		created.script = { ...created.script, meta: { name: 'Classic', ruleset: 'ultimate-werewolf' } };
-		expect(summariseSavedGame(copy).game).toBe('ultimate-werewolf');
+		created.script = { ...created.script, meta: { name: 'Classic', ruleset: BAR_THE_DOORS.id } };
+		expect(summariseSavedGame(copy).game).toBe(BAR_THE_DOORS.id);
 	});
 
 	it("reads the script's logo for the list: an edition's own, else the author's link", () => {
