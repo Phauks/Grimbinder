@@ -14,7 +14,7 @@ test('an admin picks an amount on the Support page, and nobody else sees it yet'
 		0
 	);
 
-	await signIn(page, listedAdmin(testInfo, 9));
+	await signIn(page, listedAdmin(testInfo, 15));
 	await goTo(page, 'Admin', 'Support us');
 	await expect(page).toHaveURL(/\/sponsor$/);
 	const other = page.getByRole('textbox', { name: 'Another amount, one time only' });
@@ -32,7 +32,7 @@ test('an admin picks an amount on the Support page, and nobody else sees it yet'
 
 test('Plans points an admin on to the Support page', async ({ page }, testInfo) => {
 	await page.goto('/plans');
-	await signIn(page, listedAdmin(testInfo, 8));
+	await signIn(page, listedAdmin(testInfo, 16));
 	await goTo(page, 'Admin', 'Plans');
 	await page.getByRole('link', { name: 'Want to give more?' }).click();
 	await expect(page).toHaveURL(/\/sponsor$/);
