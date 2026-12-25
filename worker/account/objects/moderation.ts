@@ -22,6 +22,14 @@ export const MODERATION_TABLES = `
 		reason TEXT NOT NULL,
 		at INTEGER NOT NULL
 	);
+	-- A player group's license the account holds (friends/licenses.ts), by the group's code.
+	CREATE TABLE IF NOT EXISTS group_license (
+		code TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		until INTEGER,
+		reason TEXT NOT NULL,
+		at INTEGER NOT NULL
+	);
 	-- Each a NewNotice as JSON, until the person has read it.
 	CREATE TABLE IF NOT EXISTS notice (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL);
 `;
@@ -31,6 +39,9 @@ export type Moderation =
 	| { lift: true }
 	| { give: GivenPlan }
 	| { takeBack: true }
+	| { license: GivenPlan & { code: string; group: string } }
+	/** The code of the group whose license it no longer holds. */
+	| { unlicense: string }
 	| { tell: NewNotice }
 	| { seen: number };
 
@@ -45,10 +56,15 @@ export function moderationOf(
 			now
 		)
 		.toArray()[0];
-	sql.exec('DELETE FROM given_plan WHERE until <= ?', now);
-	const given = sql
-		.exec<GivenPlan & Record<string, SqlStorageValue>>('SELECT until, reason, at FROM given_plan')
-		.toArray()[0];
+	for (const table of ['given_plan', 'group_license'])
+		sql.exec(`DELETE FROM ${table} WHERE until <= ?`, now);
+	// Its own before a group's, which goes on after it; of two groups', the one that lasts longer.
+	const given = [
+		'SELECT until, reason, at FROM given_plan',
+		'SELECT until, reason, at, name AS "group" FROM group_license ORDER BY until IS NULL DESC, until DESC'
+	]
+		.flatMap((query) => sql.exec<GivenPlan & Record<string, SqlStorageValue>>(query).toArray())
+		.at(0);
 	const notices = sql
 		.exec<{ id: number; body: string }>('SELECT id, body FROM notice ORDER BY id')
 		.toArray()
@@ -80,6 +96,18 @@ export function moderate(sql: SqlStorage, change: Moderation): void {
 			at
 		);
 	} else if ('takeBack' in change) sql.exec('DELETE FROM given_plan');
+	else if ('license' in change) {
+		const { code, group, until, reason, at } = change.license;
+		sql.exec(
+			'INSERT OR REPLACE INTO group_license (code, name, until, reason, at) VALUES (?, ?, ?, ?, ?)',
+			code,
+			group,
+			until,
+			reason,
+			at
+		);
+	} else if ('unlicense' in change)
+		sql.exec('DELETE FROM group_license WHERE code = ?', change.unlicense);
 	else if ('tell' in change)
 		sql.exec('INSERT INTO notice (body) VALUES (?)', JSON.stringify(change.tell));
 	else sql.exec('DELETE FROM notice WHERE id = ?', change.seen);

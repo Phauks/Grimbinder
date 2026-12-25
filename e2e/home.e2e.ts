@@ -1,13 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseScript, createGame } from './new-game.ts';
 import { openMenu } from './shell.ts';
 
 // Home (plan M69, Trevor 2026-11-06: option A, with the room code typed on Home itself).
-test('Home starts a game, takes a room code and links the Workshop and Create pages', async ({
-	page
-}) => {
+test('Home starts a game and takes a room code', async ({ page }) => {
 	await page.goto('/');
 	const main = page.getByRole('main');
 
@@ -22,28 +20,8 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 	await expect(main.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 	await expect(join).toBeDisabled();
 
-	// Every place in the menu's Workshop and Create groups, each a big enough tap target.
-	const places = main.getByTestId('home-places').getByRole('link');
-	await expect(places).toHaveText([
-		'Search',
-		'Categories',
-		'Charts',
-		'Updates',
-		'My items',
-		'File guide',
-		'Library',
-		'Script builder',
-		'Character builder',
-		'Game designer',
-		'Info tokens',
-		'Rooms',
-		'Character Analyzer'
-	]);
-	for (const box of await Promise.all((await places.all()).map((l) => l.boundingBox()))) {
-		expect(box!.height).toBeGreaterThanOrEqual(44);
-	}
-	await places.filter({ hasText: 'Library' }).tap();
-	await expect(page).toHaveURL(/\/library$/);
+	// The menu's own places are in the menu alone (Trevor, 2026-12-24, picked "B: Games lead").
+	await expect(main.getByRole('link', { name: 'Script builder' })).toHaveCount(0);
 });
 
 // The app's logo is Home's title on a phone; beside the sidebar, whose top is the logo, the title
@@ -117,13 +95,148 @@ test('a word game still going is the last game, and in Join game', async ({ page
 	await expect(page.getByTestId('word-game-add-player')).toBeVisible();
 });
 
-test('Home shows your Profile and History counts, and opens the Profile', async ({ page }) => {
+/** Home with a signed-in account's invite and group game, and a public game. */
+async function gamesOn(page: Page) {
+	const account = (id: string, username: string) => ({ id, username, icon: null, at: 0 });
+	const answers: Record<string, unknown> = {
+		'/api/auth/session': {
+			user: {
+				id: 'me',
+				email: 'me@example.com',
+				username: 'Alex',
+				icon: null,
+				hasPassword: true,
+				createdAt: 0
+			},
+			delivery: 'email',
+			others: 0
+		},
+		'/api/friends': {
+			friends: [account('m', 'Maya')],
+			incoming: [],
+			outgoing: [],
+			blocked: [],
+			findable: true,
+			invites: [{ id: 1, from: account('m', 'Maya'), code: '222222', title: 'Saturday', at: 0 }]
+		},
+		'/api/friends/groups': {
+			groups: [
+				{
+					code: 'ABCDEFGH',
+					name: 'Tuesday Table',
+					owner: false,
+					members: 4,
+					games: [{ room: '333333', title: 'Weekly', storyteller: account('j', 'Jonas'), at: 0 }]
+				}
+			]
+		},
+		'/api/public-games/now': {
+			games: [
+				{
+					code: '444444',
+					listing: {
+						name: 'New players welcome',
+						description: '',
+						tags: [],
+						players: 'everyone',
+						language: 'en',
+						talk: 'video'
+					},
+					game: { id: 'imposter', name: 'Imposter', host: 'Host' },
+					host: 'Ines',
+					seats: ['Ines', null, null]
+				}
+			]
+		}
+	};
+	for (const [path, json] of Object.entries(answers))
+		await page.route(`**${path}`, (route) => route.fulfill({ json }));
+}
+
+// Plan M191 (Trevor, 2026-12-24, picked "B: Games lead").
+test("Home's games open New game with that game chosen", async ({ page }) => {
 	await page.goto('/');
-	const card = page.getByRole('main').getByTestId('home-profile');
-	await expect(card.getByTestId('profile-avatar')).toBeVisible();
-	await expect(card.getByRole('definition')).toHaveText(['0', '0', '0']);
-	await card.tap();
-	// The Profile's own page (Trevor, 2026-12-18: Profile and Account on one page).
-	await expect(page).toHaveURL(/\/profile$/);
-	await expect(page.getByTestId('profile')).toBeVisible();
+	const games = page.getByTestId('home-games');
+	await expect(games.getByRole('button').first()).toBeVisible();
+	// Two columns of two on a narrow screen, three of three with room for them.
+	expect([4, 9]).toContain(await games.locator('.tile').filter({ visible: true }).count());
+	// One the app no longer brings opens its Workshop page.
+	await expect(games.getByRole('link', { name: 'Werewolf' })).toHaveAttribute(
+		'href',
+		/\/workshop\/\w+$/
+	);
+	const tile = games.getByRole('button').filter({ visible: true }).last();
+	const name = (await tile.locator('.name').textContent())!;
+	await expect(tile).toContainText(/\d+ to \d+ players/);
+	await tile.tap();
+	await expect(page).toHaveURL(/\/new/);
+	await expect(page.getByTestId('new-game-game')).toContainText(name);
+});
+
+test('On now lists an invite, a group game and a public game, each one press from joining', async ({
+	page
+}) => {
+	await gamesOn(page);
+	await page.goto('/');
+	const rows = page.getByTestId('on-now').getByRole('listitem');
+	await expect(rows).toHaveText([/Saturday.*Maya invited you/, /Weekly/, /New players welcome/]);
+	await expect(rows.nth(1)).toContainText('Tuesday Table · Jonas');
+	await expect(rows.nth(2)).toContainText('Public · Imposter · 1 of 3');
+	await expect(rows.nth(1).getByRole('link')).toHaveAttribute('href', /\/join\/333333$/);
+	await expect(rows.nth(2).getByRole('link')).toHaveAttribute('href', /\/public-games\/444444$/);
+	await rows.first().getByRole('link', { name: 'Join Saturday' }).tap();
+	await expect(page).toHaveURL(/\/join#222222$/);
+});
+
+// No layout reflow (Trevor): what is under On now stays where it was as the lists arrive.
+test('nothing on Home moves as its games and lists arrive', async ({ page }) => {
+	let answer = () => {};
+	const held = new Promise<void>((resolve) => (answer = resolve));
+	await gamesOn(page);
+	await page.route('**/api/public-games/now', async (route) => {
+		await held;
+		await route.fallback();
+	});
+	await page.goto('/');
+	const heading = page.getByRole('heading', { name: 'Coming up' });
+	await expect(page.getByTestId('home-games').getByRole('button').first()).toBeVisible();
+	const before = (await heading.boundingBox())!.y;
+	answer();
+	await expect(page.getByTestId('on-now').getByRole('listitem')).toHaveCount(3);
+	expect((await heading.boundingBox())!.y).toBeCloseTo(before, 0);
+});
+
+test('Your games is one list of every game but the last, and All opens Join game', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const now = Date.now();
+		localStorage.setItem(
+			'grim-games:table-plays:v1',
+			JSON.stringify({
+				imposter: { at: now, players: 6 },
+				spyfall: { at: now - 60_000, players: 5 }
+			})
+		);
+		localStorage.setItem(
+			'grim-games:room-recent',
+			JSON.stringify([
+				{ code: '222111', script: 'Bad Moon Rising', at: now - 30_000 },
+				{ code: '222112', script: 'Closed town', at: now - 90_000 }
+			])
+		);
+	});
+	await page.route('**/api/room/222111', (route) =>
+		route.fulfill({
+			json: { open: true, script: { name: 'Bad Moon Rising' }, storyteller: 'Jonas' }
+		})
+	);
+	await page.route('**/api/room/222112', (route) => route.fulfill({ json: { open: false } }));
+	await page.goto('/');
+	await expect(page.getByRole('main').getByTestId('last-game')).toContainText('Imposter');
+	const rows = page.getByTestId('home-your-games').getByRole('listitem');
+	await expect(rows).toHaveText([/Bad Moon Rising.*Player · Storyteller: Jonas/s, /Spyfall/]);
+	await page.getByRole('link', { name: 'All your games' }).tap();
+	await expect(page).toHaveURL(/\/join#private$/);
+	await expect(page.getByTestId('players-only-games').getByRole('link')).toHaveCount(2);
 });

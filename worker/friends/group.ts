@@ -9,6 +9,7 @@ import {
 	MAX_GROUP_MEMBERS,
 	MAX_GROUP_REQUESTS
 } from '../../src/lib/features/groups/groups-protocol.ts';
+import type { GroupLicenses, HeldLicenses } from '../../src/lib/core/payments/given-plan.ts';
 import type { PollDraft } from '../../src/lib/core/polls/polls.ts';
 import { GroupPolls, type PostedPoll } from './polls.ts';
 
@@ -70,6 +71,15 @@ export class FriendGroup extends DurableObject {
 				template TEXT,
 				at INTEGER NOT NULL
 			);
+			-- Free Pro licenses an admin gave the group, and the members who hold one.
+			CREATE TABLE IF NOT EXISTS license (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				count INTEGER NOT NULL,
+				until INTEGER,
+				reason TEXT NOT NULL,
+				at INTEGER NOT NULL
+			);
+			CREATE TABLE IF NOT EXISTS licensed (id TEXT PRIMARY KEY);
 			CREATE TABLE IF NOT EXISTS room (
 				room TEXT PRIMARY KEY,
 				storyteller TEXT NOT NULL,
@@ -201,7 +211,8 @@ export class FriendGroup extends DurableObject {
 	 */
 	async leave(id: string): Promise<void> {
 		this.sql.exec('DELETE FROM member WHERE id = ? AND id != (SELECT owner FROM info)', id);
-		this.sql.exec('DELETE FROM notify WHERE id NOT IN (SELECT id FROM member)');
+		for (const table of ['notify', 'licensed'])
+			this.sql.exec(`DELETE FROM ${table} WHERE id NOT IN (SELECT id FROM member)`);
 		this.sql.exec('DELETE FROM room WHERE storyteller = ?', id);
 		this.groupPolls.forget(id);
 	}
@@ -283,6 +294,59 @@ export class FriendGroup extends DurableObject {
 			)
 			.toArray()
 			.map((row) => row.id);
+	}
+
+	/** The group's Pro licenses and who holds one; undefined with none. Ended, both are forgotten. */
+	async licenses(now: number): Promise<HeldLicenses | undefined> {
+		this.sql.exec('DELETE FROM license WHERE until <= ?', now);
+		const given = this.sql
+			.exec<GroupLicenses & Record<string, SqlStorageValue>>(
+				'SELECT count, until, reason, at FROM license'
+			)
+			.toArray()[0];
+		if (!given) {
+			this.sql.exec('DELETE FROM licensed');
+			return undefined;
+		}
+		const holders = this.sql.exec<{ id: string }>('SELECT id FROM licensed ORDER BY rowid');
+		return { ...given, holders: holders.toArray().map(({ id }) => id) };
+	}
+
+	/**
+	 * Gives the group licenses, changes them, or takes them all back: answers with who holds one
+	 * now, or undefined when more are held than `next` has.
+	 */
+	async setLicenses(next: GroupLicenses | undefined): Promise<string[] | undefined> {
+		const holders = (await this.licenses(Date.now()))?.holders ?? [];
+		if (next && holders.length > next.count) return undefined;
+		this.sql.exec('DELETE FROM license');
+		if (!next) {
+			this.sql.exec('DELETE FROM licensed');
+			return [];
+		}
+		const { count, until, reason, at } = next;
+		this.sql.exec(
+			'INSERT INTO license (id, count, until, reason, at) VALUES (1, ?, ?, ?, ?)',
+			count,
+			until,
+			reason,
+			at
+		);
+		return holders;
+	}
+
+	/** Gives a member a license, or frees theirs: 'full' with none left, false for no member. */
+	async holdLicense(id: string, on: boolean): Promise<boolean | 'full'> {
+		if (!on) {
+			this.sql.exec('DELETE FROM licensed WHERE id = ?', id);
+			return true;
+		}
+		const given = await this.licenses(Date.now());
+		if (!given || !(await this.isMember(id))) return false;
+		if (given.holders.includes(id)) return true;
+		if (given.holders.length >= given.count) return 'full';
+		this.sql.exec('INSERT INTO licensed (id) VALUES (?)', id);
+		return true;
 	}
 
 	/** Members' ids, the owner first, then oldest first. */

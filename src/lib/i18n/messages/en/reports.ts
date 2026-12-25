@@ -41,6 +41,7 @@ export const reports = {
 	'reports.about.inForum': 'Forum: {name}',
 	'reports.about.by': 'Written by {name}',
 	'reports.about.gone': 'Account deleted',
+	'reports.about.goneGroup': 'Group deleted',
 	'reports.about.unlisted': 'Room {code}',
 	'reports.about.owner': 'Owner {name}',
 	'reports.about.host': 'Storyteller {name}',
