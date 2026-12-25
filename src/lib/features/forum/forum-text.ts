@@ -1,4 +1,14 @@
-import { FORUM_BOARDS, type ForumBoard, type ForumPost } from '#lib/core/forum/forum.ts';
+import { resolve } from '$app/paths';
+import {
+	FORUM_BOARDS,
+	REQUEST_ASKS,
+	REQUEST_STATUSES,
+	type ForumBoard,
+	type ForumPost,
+	type ForumRequest,
+	type ForumWriter,
+	type RequestStatus
+} from '#lib/core/forum/forum.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { sinceText } from '#lib/features/workshop/workshop-text.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -10,6 +20,25 @@ export const boardOptions = (boards: readonly ForumBoard[] = FORUM_BOARDS) =>
 
 /** The games a post can be about: those the app has, which everyone knows by the same id. */
 export const gameOptions = () => ALL_RULESETS.map(({ id, name }) => ({ value: id, label: name }));
+
+export const askOptions = () =>
+	REQUEST_ASKS.map((value) => ({ value, label: t(`forum.ask.${value}`) }));
+
+/** How far a request is: said as a report's status is, but for one that won't be built. */
+export const statusName = (status: RequestStatus): string =>
+	status === 'declined' ? t('forum.notPlanned') : t(`reports.status.${status}`);
+export const statusOptions = () =>
+	REQUEST_STATUSES.map((value) => ({ value, label: statusName(value) }));
+
+export const postHref = (n: number): string => resolve('/forum/[n]', { n: String(n) });
+export const requestHref = (id: number): string =>
+	resolve('/forum/request/[id]', { id: String(id) });
+export const hrefOf = ({ n, request }: ForumPost): string =>
+	request?.private ? requestHref(n) : postHref(n);
+
+/** Who wrote it; a request can come from someone with no account, or no username yet. */
+export const writerName = (writer?: ForumWriter, request?: ForumRequest): string =>
+	writer?.username || t(request?.signedOut ? 'reports.signedOut' : 'reports.noUsername');
 
 /** A post's game by name; undefined for none, or one a newer build has. */
 export const gameOf = (post: ForumPost): string | undefined =>

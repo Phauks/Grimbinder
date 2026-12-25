@@ -72,14 +72,14 @@ test('Friend settings open and close by keyboard', async ({ page }) => {
 	await openAndClose(page, named(page, 'Friend settings'));
 });
 
-test('the Report dialog opens from the menu, with its buttons over what scrolls', async ({
+test('the Feedback window opens from the menu, with its buttons over what scrolls', async ({
 	page
 }) => {
 	await page.goto('/library');
 	await openAndClose(page, menuButton(page));
 	await menuButton(page).tap();
 	await page.getByRole('button', { name: 'Submit feedback' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Report' });
+	const dialog = page.getByRole('dialog', { name: 'Feedback' });
 	await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
 	await expectAccessible(page);
 	await expectNothingCovered(page, dialog.locator('.modal-actions'));

@@ -336,6 +336,9 @@ export const showcase = {
 		'Slurs and sexual words are stopped before anyone else sees them. The Terms say which kinds.',
 	'showcase.forum': 'Forum',
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
+	'showcase.requests': 'Ask for a fix or a new feature',
+	'showcase.requestsLine':
+		'Feedback goes to the forum, or only to the admins, and shows how far it is.',
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat so that everyone can find it at the top.',
 	'showcase.nameColour': 'Name colours',

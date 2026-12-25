@@ -212,6 +212,12 @@ export const day = {
 	'day.slow.hourMore': '1 hour more',
 	'day.slow.dayMore': '1 day more',
 	'day.slow.endNow': 'End it now',
+	'day.slow.endDay': 'End the day’s time now?',
+	'day.slow.endDayHelp':
+		'Votes close for everyone, including players who haven’t voted yet. You can give the day more time later.',
+	'day.slow.endNight': 'End the night’s time now?',
+	'day.slow.endNightHelp':
+		'Players who haven’t answered yet see that the time is up. You can give the night more time later.',
 	'day.quiet.veterans': 'Veterans quiet {clock}',
 	'day.quietLabel.veterans': 'Veterans may not talk for {clock} more',
 	'day.setupForPlayers': 'Picture before the game starts',

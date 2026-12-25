@@ -1,18 +1,15 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { ForumThread } from '../src/lib/core/forum/forum.ts';
-import { FORUM_RULES_AT } from '../src/lib/core/forum/forum.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { expectNothingCovered } from './occlusion.ts';
+import { forumEmail, member, sayAdult } from './forum-people.ts';
 import { goTo, menuAt } from './shell.ts';
-import { newUsername, signInQuietly } from './sign-in.ts';
 
 // The forum (Trevor, 2026-12-23: "A: In the app, one list"), for everyone signed in and old
 // enough. Who may do what is in worker/forum/forum.test.ts; these are the screens.
 
 const posts = (page: Page) => page.getByTestId('forum-posts').getByRole('listitem');
 const replies = (page: Page) => page.getByTestId('forum-replies').getByRole('listitem');
-
-const newEmail = () => `forum-${crypto.randomUUID().slice(0, 12)}@example.com`;
 
 test('the forum is in the menu, and asks someone signed out to sign in', async ({ page }) => {
 	await page.goto('/');
@@ -27,7 +24,7 @@ test('the forum is in the menu, and asks someone signed out to sign in', async (
 
 test('someone starts a post, answers in it and marks what settled it', async ({ page }) => {
 	test.slow();
-	await signIn(page, newEmail());
+	await signIn(page, forumEmail());
 	await goTo(page, 'Social', 'Forum');
 	await expect(page).toHaveURL(/\/forum$/);
 
@@ -111,23 +108,6 @@ test('someone starts a post, answers in it and marks what settled it', async ({ 
 	await expect(page.getByTestId('forum-posts')).toHaveCount(0);
 });
 
-/** Someone who may write in the forum, on a device of their own, asking the server directly. */
-async function member(browser: Browser) {
-	const page = await (await browser.newContext()).newPage();
-	await page.goto('/account');
-	await signInQuietly(page, newEmail(), newUsername());
-	const headers = { Origin: new URL(page.url()).origin, 'Content-Type': 'application/json' };
-	const send = async (path: string, data: object) => {
-		const answer = await page.request.post(path, { headers, data });
-		expect(answer.ok(), await answer.text()).toBe(true);
-		return answer;
-	};
-	const adult = await page.request.put('/api/account/adult', { headers, data: { adult: true } });
-	expect(adult.ok()).toBe(true);
-	await send('/api/forum/rules', { at: FORUM_RULES_AT });
-	return { page, send };
-}
-
 test('three people report a post, and it is hidden until an admin looks', async ({
 	browser,
 	page
@@ -183,9 +163,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	await expect(age.or(board).first()).toBeVisible();
 	if (await age.isVisible()) {
 		await age.tap();
-		const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
-		await adult.getByText('I’m 18 or over').tap();
-		await adult.getByRole('button', { name: 'Confirm' }).tap();
+		await sayAdult(page);
 	}
 	await board.tap();
 	await page.getByRole('option', { name: 'Hidden by reports' }).tap();
