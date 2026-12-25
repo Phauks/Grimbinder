@@ -117,7 +117,7 @@ export const groups = {
 	},
 	async setDiscord(
 		code: string,
-		change: { channel?: string; open?: boolean; scheduled?: boolean }
+		change: { channel?: string; open?: boolean; scheduled?: boolean; events?: boolean }
 	): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_DISCORD_SET_API, 'POST', { code, ...change }));
 	},
