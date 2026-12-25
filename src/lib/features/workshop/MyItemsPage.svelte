@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -21,6 +23,12 @@
 
 <Page title={t('workshop.mine.title')}>
 	{#snippet actions()}
+		<IconButton
+			icon="charts"
+			label={t('workshop.numbers.title')}
+			disabled={account.status !== 'signed-in'}
+			onclick={() => void goto(resolve('/workshop/mine/numbers'))}
+		/>
 		<IconButton
 			icon="refresh"
 			label={t('workshop.updates.check')}

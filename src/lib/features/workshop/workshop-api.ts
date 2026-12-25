@@ -52,7 +52,8 @@ import {
 } from '#lib/core/connectors/script-ask.ts';
 import { scriptQueryParams, type ScriptQuery } from '#lib/core/connectors/script-query.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { betaCodes } from './workshop-downloads.svelte.ts';
+import { WORKSHOP_NUMBERS_API, type WorkshopNumbers } from '#lib/core/workshop/workshop-numbers.ts';
+import { betaCodes, downloads } from './workshop-downloads.svelte.ts';
 import { forgetItem, rememberItems } from './known-items.ts';
 
 /** A call about item `id`, with the beta code entered for it here, which may be what opens it. */
@@ -98,10 +99,20 @@ export async function fetchItemFile(id: string, version?: number): Promise<Works
 
 /**
  * The newest version's file, or a kept older one's (`WorkshopVersion.kept`), for version
- * locking and a room's own version; counted as one download.
+ * locking and a room's own version; counted as one download, and as an update when this device
+ * already had the item.
  */
 export async function downloadItem(id: string, version?: number): Promise<WorkshopDownload> {
-	return checked(await callItem<WorkshopDownload>(id, itemPath(id, 'download', version), 'POST'));
+	const held = downloads.get(id) !== undefined;
+	const path = itemPath(id, 'download', version);
+	return checked(await callItem<WorkshopDownload>(id, path, 'POST', { held }));
+}
+
+/** A creator's numbers: of one item they work on, else of all of them. */
+export function fetchNumbers(id?: string): Promise<WorkshopNumbers> {
+	return id === undefined
+		? call<WorkshopNumbers>(WORKSHOP_NUMBERS_API)
+		: callItem<WorkshopNumbers>(id, itemPath(id, 'numbers'));
 }
 
 /** Adds the item to the account's favourites, or takes it off; its new count. */

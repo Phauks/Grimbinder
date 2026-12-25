@@ -7,9 +7,15 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { adminStatus } from './admin-status.svelte.ts';
-	import BarChart from './BarChart.svelte';
+	import BarChart from '#lib/ui/charts/BarChart.svelte';
 	import { loadCallDays } from './call-days-api.ts';
-	import { daysOfMonth, monthBars, monthOf, utcDay, type DayValue } from './chart-bars.ts';
+	import {
+		daysOfMonth,
+		monthBars,
+		monthOf,
+		utcDay,
+		type DayValue
+	} from '#lib/core/stats/chart-bars.ts';
 
 	/**
 	 * The call data every room sent in a month, against the free allowance and the two limits

@@ -32,6 +32,10 @@ import {
 	fingerprint,
 	type ItemLanguages
 } from '../src/lib/core/workshop/languages/item-languages.ts';
+import {
+	WORKSHOP_NUMBERS_API,
+	type WorkshopNumbers
+} from '../src/lib/core/workshop/workshop-numbers.ts';
 import { FIRST_VERSION, versionLabel } from '../src/lib/core/workshop/workshop-version.ts';
 import {
 	type BlockedWork,
@@ -618,6 +622,45 @@ describe('what an item gained lately', () => {
 		expect(await lately(id)).toEqual({ downloads: 1, favourites: 0 });
 		vi.setSystemTime(Date.now() + 5 * 24 * 60 * 60 * 1000);
 		expect(await lately(id)).toBeUndefined();
+	});
+});
+
+// A creator's numbers: counts by day and version, and only for who works on the item (2026-12-25).
+describe('a creator’s numbers', () => {
+	const numbers = async (device: Device, path = WORKSHOP_NUMBERS_API) =>
+		(await (await device.get(path)).json()) as WorkshopNumbers;
+
+	it('counts new downloads apart from updates, by version, with favourites', async () => {
+		const author = await signedIn('day-counts@example.com', 'DayCounts');
+		const { id } = await published(author);
+		expect(await numbers(author)).toMatchObject({ items: [{ id, downloads: 0, days: [] }] });
+
+		await download(id);
+		await new Device().post(itemPath(id, 'download'), { held: true });
+		const reader = await signedIn('fan@example.com', 'Fan');
+		await reader.post(itemPath(id, 'favourite'), { on: true });
+
+		const mine = await numbers(author);
+		const today = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+		expect(mine.since).toBe(new Date().toISOString().slice(0, 10));
+		expect(mine.items[0]).toMatchObject({ id, downloads: 2 });
+		expect(mine.items[0].days).toEqual([
+			[today, 0, 0, 0, 1],
+			[today, V(1), 1, 1, 0]
+		]);
+		expect(await numbers(author, itemPath(id, 'numbers'))).toMatchObject({ items: [{ id }] });
+	});
+
+	it('keeps them from everyone else but admins', async () => {
+		const author = await signedIn('kept-numbers@example.com', 'KeptNumbers');
+		const { id } = await published(author);
+		const other = await signedIn('nosy@example.com', 'Nosy');
+		expect((await new Device().get(itemPath(id, 'numbers'))).status).toBe(401);
+		expect((await new Device().get(WORKSHOP_NUMBERS_API)).status).toBe(401);
+		expect((await other.get(itemPath(id, 'numbers'))).status).toBe(404);
+		expect((await numbers(other)).items).toEqual([]);
+		const admin = await signedIn(ADMIN_EMAIL, 'Admin');
+		expect((await admin.get(itemPath(id, 'numbers'))).status).toBe(200);
 	});
 });
 
