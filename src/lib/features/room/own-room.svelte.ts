@@ -67,8 +67,8 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 		'player',
 		() => {
 			if (hosting) return host.listing.current?.rules && { rules: host.listing.current.rules };
-			const kept = current && acceptedRoomRules(current);
-			return kept ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
+			const kept = current ? acceptedRoomRules(current) : undefined;
+			return kept?.rules ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
 		},
 		// The device is told what is on the table, as every player's is.
 		undefined,

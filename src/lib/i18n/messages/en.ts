@@ -29,6 +29,7 @@ import { maintenance } from '#lib/i18n/messages/en/maintenance.ts';
 import { savant } from '#lib/i18n/messages/en/savant.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { guesses } from '#lib/i18n/messages/en/guesses.ts';
 import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { playerStats } from '#lib/i18n/messages/en/player-stats.ts';
@@ -114,6 +115,7 @@ export const en = {
 	...history,
 	...friends,
 	...groups,
+	...guesses,
 	...messages,
 	...rulings,
 	...discord,
