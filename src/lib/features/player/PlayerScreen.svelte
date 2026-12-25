@@ -139,7 +139,7 @@
 
 {#snippet grim()}
 	<!-- The call's faces (online play) are on the seats, or in a column beside the board. -->
-	<CallBeside
+	<CallBeside middle
 		>{#if looking?.nightGrimoire}{#await import('./NightGrimoire.svelte') then { default: NightGrimoire }}<NightGrimoire
 					player={looking}
 					given={looking.nightGrimoire}

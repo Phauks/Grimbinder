@@ -6,7 +6,10 @@
 	import { callSettings } from './call-settings.svelte.ts';
 	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
+	import { clearMiddle } from './clear-middle.ts';
 	import OwnFace from './OwnFace.svelte';
+	import ScreenMiddle from './ScreenMiddle.svelte';
+	import type { BoardSize, SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 	import TalkCentre from './talks/TalkCentre.svelte';
 	import TalkStage from './talks/TalkStage.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
@@ -19,8 +22,15 @@
 	 * private talks they are there with nothing arriving too (Trevor, 2026-12-24). On the Storyteller's
 	 * own board, only theirs. Everyone seated is on their seat, you too (SeatCamera). Its
 	 * parent is the board's own box, positioned; it moves nothing beneath it. In a private talk, in
-	 * any view, the talk instead. Nothing without a call (a game with no room).
+	 * any view, the talk instead; or a screen someone shares, for those who have it here (ScreenMiddle). Nothing without a call (a game with no room).
 	 */
+	interface Props {
+		/** The board's seats, which a shared screen keeps clear of. */
+		points: readonly SeatPoint[];
+		size: number;
+		board: BoardSize;
+	}
+	let { points, size, board }: Props = $props();
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const shown = $derived(facesOnBoard(call));
@@ -31,9 +41,15 @@
 	/** Who in the talk has no seat to be on: the Storyteller. */
 	const seatless = $derived(talk?.others.filter((id) => !call?.seats[id]) ?? []);
 	const own = $derived(call && ownFace(facesOf(call)));
+	let bar = $state(0);
+	const clear = $derived(clearMiddle(points, size, board, bar));
 </script>
 
-{#if call && own && talk && callSettings.current.talkLook === 'big'}<TalkStage {call} {talk} />
+{#if call && own && gameCall?.screenInMiddle}
+	<div class="centre screen" style:inline-size="{clear}px">
+		<ScreenMiddle {call} faces={shown && storyteller ? [storyteller] : []} bind:bar />
+	</div>
+{:else if call && own && talk && callSettings.current.talkLook === 'big'}<TalkStage {call} {talk} />
 {:else if call && own && talk}<TalkCentre
 		{call}
 		{talk}
