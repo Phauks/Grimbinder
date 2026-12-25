@@ -58,7 +58,13 @@
 	<header>
 		{#if onBack}<IconButton icon="back" label={t('rulings.back')} onclick={onBack} />{/if}
 		<span class="face"><PersonAvatar person={ruling.by} /></span>
-		<span class="by"><b>{nameOf(ruling.by)}</b><small>{aboutGame(ruling)}</small></span>
+		<span class="by"
+			><b>{nameOf(ruling.by)}</b><small
+				>{[ruling.stranger && t('rulings.public'), aboutGame(ruling)]
+					.filter(Boolean)
+					.join(' · ')}</small
+			></span
+		>
 		<RulingMenu id={ruling.id} line={QUESTION_LINE} by={ruling.by} text={ruling.text} />
 	</header>
 	<p class="question">{ruling.text}</p>
