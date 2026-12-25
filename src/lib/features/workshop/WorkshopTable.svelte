@@ -22,7 +22,8 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
-	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { gameName } from './workshop-names.ts';
 	import { countText, kindIcon, playersText, sinceText } from './workshop-text.ts';
