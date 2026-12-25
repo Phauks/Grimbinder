@@ -4,7 +4,6 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import BesidePane from './BesidePane.svelte';
-	import PaneWindowView from './PaneWindowView.svelte';
 	import type { PaneWindow } from './pane-window.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { BesidePlacement } from './beside.ts';
@@ -105,6 +104,17 @@
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(placement ? wide : value !== board);
 	const out = $derived(!!own?.out);
+
+	/** What draws the pane's own window, downloaded when it is first opened. */
+	async function windowView() {
+		try {
+			return (await import('./PaneWindowView.svelte')).default;
+		} catch (error) {
+			// The pane goes back beside the board, and the app's own handler reports it.
+			own?.close();
+			throw error;
+		}
+	}
 	let barHeight = $state(0);
 	let footHeight = $state(0);
 	const low = $derived(!placement || foot ? `${barHeight}px` : undefined);
@@ -125,7 +135,11 @@
 
 <svelte:window {onkeydown} />
 
-{#if own?.out}<PaneWindowView {own} title={t('room.pane.window')} {pane} />{/if}
+{#if own?.out}{#await windowView() then View}<View
+			{own}
+			title={t('room.pane.window')}
+			{pane}
+		/>{/await}{/if}
 
 <!-- One structure whatever the screen, so turning a tablet never mounts the board again. On a
      phone the board gets the room above the bar (--panel-room), and a backdrop fixed to the

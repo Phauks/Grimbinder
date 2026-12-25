@@ -6,8 +6,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { untrack } from 'svelte';
-	import SavantSheet from './SavantSheet.svelte';
 
 	/**
 	 * The board's Savant sheet (L5) and the question that offers it before Dawn (Trevor,
@@ -55,7 +55,13 @@
 </script>
 
 <!-- During a night, the information is for the day Dawn begins. -->
-<SavantSheet bind:open {grimoire} {seatId} ahead={ahead || grimoire.nightUnderway} />
+<LazyDialog
+	load={() => import('./SavantSheet.svelte')}
+	bind:open
+	{grimoire}
+	{seatId}
+	ahead={ahead || grimoire.nightUnderway}
+/>
 <ConfirmDialog
 	bind:open={askOpen}
 	title={t('day.savantAsk')}

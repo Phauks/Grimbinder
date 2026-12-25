@@ -35,7 +35,7 @@ import {
 	type WorkshopPerson,
 	type WorkshopRole
 } from '../src/lib/core/workshop/workshop-people.ts';
-import { dropOldFiles, putBackItems, saveWorkshop, type ItemSummary } from './copies/workshop.ts';
+import { dropOldFiles, saveWorkshop, type ItemSummary } from './copies/workshop.ts';
 import type { WorkshopApi, WorkshopWritten } from './workshop-api.ts';
 import {
 	followedBy,
@@ -61,6 +61,8 @@ import {
 	bytesAdded,
 	dropItem,
 	keepPictures,
+	openStores,
+	putBackCopied,
 	readPicture,
 	readSent,
 	retireOldVersions,
@@ -81,7 +83,8 @@ import {
 	share,
 	stateAi
 } from './workshop-share.ts';
-import { fileKey, openTables, pictureKey } from './workshop-tables.ts';
+import { fileKey } from './workshop-tables.ts';
+import { FIRST_VERSION, nextVersion } from '../src/lib/core/workshop/workshop-version.ts';
 import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
 import {
 	type ItemLanguages,
@@ -142,8 +145,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		this.sql = ctx.storage.sql;
 		this.files = env.WORKSHOP_FILES;
 		this.copies = env.COPIES;
-		const moving = openTables(this.sql, this.files);
-		if (moving) void ctx.blockConcurrencyWhile(moving);
+		void ctx.blockConcurrencyWhile(() => openStores(this.stores));
 	}
 
 	private get stores(): Stores {
@@ -339,7 +341,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		);
 
 		let id = item.id;
-		let version = 1;
+		let version = FIRST_VERSION;
 		const beta = row !== undefined && item.beta === true;
 		if (id === undefined || !row) {
 			if (this.itemsOf(owner) >= MAX_ITEMS_PER_AUTHOR) return { ok: false, reason: 'full' };
@@ -349,18 +351,19 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets, ai,
 					languages, pictures, author_name, listed, people_only, author, version, published,
 					updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				id,
 				item.kind,
 				...details,
 				ownerName,
 				...accessColumns(access),
 				owner,
+				version,
 				now,
 				now
 			);
 		} else {
-			version = this.newest(id) + 1;
+			version = nextVersion(this.newest(id), item.update);
 			this.sql.exec(
 				'UPDATE item SET author_name = ?, listed = ?, people_only = ? WHERE id = ?',
 				ownerName,
@@ -387,7 +390,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			beta ? JSON.stringify(details) : null
 		);
 		const kept = this.row(id);
-		await retireOldVersions(this.stores, id, owner, version, kept?.version ?? version, now);
+		await retireOldVersions(this.stores, id, owner, kept?.version ?? version, now);
 		if (kept) await retirePictures(this.stores, kept, now);
 		return { ok: true, id, version };
 	}
@@ -785,8 +788,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	/** Puts back these items from a copy, where they are gone; the ones put back. */
 	async putBack(path: string, ids: string[], accounts: string[]): Promise<string[]> {
-		const keys = { fileKey, pictureKey };
-		return putBackItems(this.copies, path, this.sql, this.files, keys, ids, accounts);
+		return putBackCopied(this.stores, this.copies, path, ids, accounts);
 	}
 
 	private async drop(id: string): Promise<void> {

@@ -54,7 +54,7 @@ export function normaliseGroupName(value: unknown): string | undefined {
 	return name || undefined;
 }
 
-/** Groups, in the menu under Play (plan M119). */
+/** Groups, in the menu under Social (plan M119). */
 export const GROUPS_PATH = '/groups';
 
 /** A link that opens Join a group with the code filled in, for a group's QR code. */
