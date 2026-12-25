@@ -30,7 +30,8 @@
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import ListingTags from './ListingTags.svelte';

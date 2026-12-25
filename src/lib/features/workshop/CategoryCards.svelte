@@ -3,6 +3,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { sinceText } from './workshop-text.ts';
 
@@ -17,25 +18,30 @@
 	}
 	let { label, cards }: Props = $props();
 
+	const waiting = $derived(workshopList.status !== 'ready' && workshopList.status !== 'failed');
+
 	function line(total: CategoryTotal): string {
 		if (workshopList.status === 'failed') return workshopList.error;
-		if (workshopList.status !== 'ready') return t('workshop.loading');
 		return total.updated === undefined
 			? t('common.none')
 			: t('workshop.categories.updated', { when: sinceText(total.updated) });
 	}
 </script>
 
-<ul class="cards" aria-label={label} data-testid="workshop-categories">
+<ul class="cards" aria-label={label} aria-busy={waiting} data-testid="workshop-categories">
 	{#each cards as card (card.href)}
 		<li>
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves href -->
 			<a class="card" href={card.href}>
 				<span class="icon"><Icon name={card.icon} /></span>
 				<span class="name">{card.name}</span>
-				<span class="line">{line(card.total)}</span>
+				<span class="line"
+					>{#if waiting}<Placeholder width="9rem" />{:else}{line(card.total)}{/if}</span
+				>
 				<span class="count">
-					{workshopList.status === 'ready' ? intl.number(card.total.count) : ''}
+					{#if waiting}<Placeholder
+							width="1.2rem"
+						/>{:else if workshopList.status === 'ready'}{intl.number(card.total.count)}{/if}
 				</span>
 			</a>
 		</li>

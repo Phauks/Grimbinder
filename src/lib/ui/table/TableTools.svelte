@@ -12,7 +12,8 @@
 	import { EMPTY, isActive, type ColumnFilter } from '#lib/ui/table/column-filter.ts';
 	import BuiltFilter from '#lib/ui/table/BuiltFilter.svelte';
 	import FilterOptions from '#lib/ui/table/FilterOptions.svelte';
-	import type { DataColumn, DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 
 	interface Props {
 		/** Every column, hidden ones too. */

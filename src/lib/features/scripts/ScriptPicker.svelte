@@ -22,7 +22,8 @@
 	import BackButton from '#lib/ui/primitives/BackButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ScriptName from './ScriptName.svelte';
-	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { MAX_FILTER_CHARACTERS } from '#lib/core/connectors/script-query.ts';
 	import ScriptFilter from './ScriptFilter.svelte';
 	import {
