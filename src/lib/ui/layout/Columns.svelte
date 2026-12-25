@@ -40,6 +40,8 @@
 		 * `data-column-scroll`.
 		 */
 		startCard?: boolean;
+		/** The main column fills its height and never scrolls (a picture, a board). */
+		mainCard?: boolean;
 		endCard?: boolean;
 		/** Stacked, the start's pieces join the page's flow (Page's `sideFlow`). */
 		flow?: boolean;
@@ -59,6 +61,7 @@
 		endLabel,
 		endTestid,
 		startCard = false,
+		mainCard = false,
 		endCard = false,
 		flow = false,
 		joined = false,
@@ -84,7 +87,13 @@
 			{@render start()}
 		</div>
 	{/if}
-	<div class="column" data-main data-column-scroll={on ? '' : undefined} {@attach moreGlow}>
+	<div
+		class="column"
+		class:card={mainCard}
+		data-main
+		data-column-scroll={on && !mainCard ? '' : undefined}
+		{@attach moreGlow}
+	>
 		{@render children()}
 	</div>
 	{#if end}

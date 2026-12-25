@@ -3,7 +3,7 @@
  * and Two games at once (Trevor, 2026-10-17).
  */
 import { describe, expect, it } from 'vitest';
-import { gameModeById } from './registry.ts';
+import { modeById } from '#lib/core/testing/game-modes/index.ts';
 import type { CharacterId, ReminderLabel } from '#lib/core/data/types.ts';
 import type { Bag, Game, ReminderId, Seat, SeatId, Tile } from '#lib/core/model/types.ts';
 import {
@@ -25,14 +25,14 @@ describe('townSizes', () => {
 
 describe('movesOnDay', () => {
 	it('moves 3 after day 1, 2 after days 2 and 3, 1 after days 4 and 5, then none', () => {
-		const two = gameModeById('two-towns-and-a-boomdandy')!;
+		const two = modeById('two-towns-and-a-boomdandy')!;
 		expect([1, 2, 3, 4, 5, 6].map((d) => movesOnDay(two, d))).toEqual([3, 2, 2, 1, 1, 0]);
-		expect(movesOnDay(gameModeById('standard')!, 1)).toBe(0);
+		expect(movesOnDay(modeById('standard')!, 1)).toBe(0);
 	});
 });
 
 describe('inEveryTown', () => {
-	const mode = gameModeById('two-games-at-once')!;
+	const mode = modeById('two-games-at-once')!;
 	it('finds a player who is the Demon in both games', () => {
 		expect(
 			inEveryTown(mode, [
@@ -94,7 +94,7 @@ describe('moving a player to the other town', () => {
 
 describe('pairTiles', () => {
 	// One token for both games (Trevor, 2026-10-18).
-	const mode = gameModeById('two-games-at-once')!;
+	const mode = modeById('two-games-at-once')!;
 	const TYPES: Record<string, 'townsfolk' | 'demon'> = {
 		outlaw: 'demon',
 		bonerancher: 'demon',

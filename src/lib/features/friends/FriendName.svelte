@@ -3,7 +3,7 @@
 	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { profileHref } from './friend-links.ts';
-	import type { FriendAccount } from './friends-protocol.ts';
+	import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { friends } from './friends.svelte.ts';
 
 	/**

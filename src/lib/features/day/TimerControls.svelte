@@ -5,7 +5,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
-	import DaySun from './DaySun.svelte';
+	import TimerFace from './TimerFace.svelte';
 	import { liveDayTimer as live } from './day-timer.svelte.ts';
 
 	/**
@@ -58,10 +58,7 @@
 		]}
 		onChange={(timerMode) => preferences.update({ timerMode })}
 	/>
-	<div class="face">
-		<DaySun wide tall left={dayLeft(live.shared, live.now)} />
-		<span class="clock" role="timer" aria-live={live.done ? 'assertive' : 'off'}>{clock}</span>
-	</div>
+	<TimerFace {clock} left={dayLeft(live.shared, live.now)} done={live.done} />
 	{#if quiet}<p class="quiet" data-testid="timer-quiet" aria-hidden="true">
 			{quiet.shown ?? '\u00a0'}
 		</p>{/if}
@@ -121,27 +118,6 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
-	}
-	/* The clock stands on the horizon, under the sun's path. */
-	.face {
-		position: relative;
-		display: grid;
-		justify-items: center;
-		aspect-ratio: 270 / 72;
-	}
-	.clock {
-		position: absolute;
-		bottom: 17%;
-		font-size: 2.7rem;
-		font-variant-numeric: tabular-nums;
-		font-weight: 700;
-		line-height: 1;
-		/* Reads over the sky the sun has crossed. */
-		text-shadow: 0 0 0.3em var(--dialog-background, var(--surface));
-	}
-	/* Time's up shows in red, held still: no flashing (Trevor, 2026-11-15: "annoying"). */
-	.controls[data-done] .clock {
-		color: var(--evil-text);
 	}
 	.quiet {
 		margin: 0;

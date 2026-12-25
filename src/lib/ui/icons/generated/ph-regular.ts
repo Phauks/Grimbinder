@@ -45,6 +45,7 @@ import ph_clipboard_text from '~icons/ph/clipboard-text';
 import ph_clock_clockwise from '~icons/ph/clock-clockwise';
 import ph_clock_counter_clockwise from '~icons/ph/clock-counter-clockwise';
 import ph_closed_captioning from '~icons/ph/closed-captioning';
+import ph_cloud from '~icons/ph/cloud';
 import ph_coffee from '~icons/ph/coffee';
 import ph_compass from '~icons/ph/compass';
 import ph_copy from '~icons/ph/copy';
@@ -54,6 +55,7 @@ import ph_device_mobile from '~icons/ph/device-mobile';
 import ph_device_tablet from '~icons/ph/device-tablet';
 import ph_door from '~icons/ph/door';
 import ph_door_open from '~icons/ph/door-open';
+import ph_dots_nine from '~icons/ph/dots-nine';
 import ph_dots_three from '~icons/ph/dots-three';
 import ph_dots_three_vertical from '~icons/ph/dots-three-vertical';
 import ph_download_simple from '~icons/ph/download-simple';
@@ -72,6 +74,7 @@ import ph_gavel from '~icons/ph/gavel';
 import ph_gear from '~icons/ph/gear';
 import ph_ghost from '~icons/ph/ghost';
 import ph_git_diff from '~icons/ph/git-diff';
+import ph_gradient from '~icons/ph/gradient';
 import ph_grid_four from '~icons/ph/grid-four';
 import ph_hammer from '~icons/ph/hammer';
 import ph_hand_arrow_up from '~icons/ph/hand-arrow-up';
@@ -112,6 +115,7 @@ import ph_minus_circle from '~icons/ph/minus-circle';
 import ph_monitor_arrow_up from '~icons/ph/monitor-arrow-up';
 import ph_moon from '~icons/ph/moon';
 import ph_moon_stars from '~icons/ph/moon-stars';
+import ph_mountains from '~icons/ph/mountains';
 import ph_note_pencil from '~icons/ph/note-pencil';
 import ph_paint_bucket from '~icons/ph/paint-bucket';
 import ph_palette from '~icons/ph/palette';
@@ -142,6 +146,7 @@ import ph_shapes from '~icons/ph/shapes';
 import ph_share_network from '~icons/ph/share-network';
 import ph_shield from '~icons/ph/shield';
 import ph_shield_check from '~icons/ph/shield-check';
+import ph_shooting_star from '~icons/ph/shooting-star';
 import ph_shuffle from '~icons/ph/shuffle';
 import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
@@ -161,6 +166,7 @@ import ph_star_half from '~icons/ph/star-half';
 import ph_stop_circle from '~icons/ph/stop-circle';
 import ph_storefront from '~icons/ph/storefront';
 import ph_sun from '~icons/ph/sun';
+import ph_sun_dim from '~icons/ph/sun-dim';
 import ph_swap from '~icons/ph/swap';
 import ph_tag from '~icons/ph/tag';
 import ph_text_aa from '~icons/ph/text-aa';
@@ -231,6 +237,7 @@ const icons: IconMap = {
 	'ph:clock-clockwise': ph_clock_clockwise,
 	'ph:clock-counter-clockwise': ph_clock_counter_clockwise,
 	'ph:closed-captioning': ph_closed_captioning,
+	'ph:cloud': ph_cloud,
 	'ph:coffee': ph_coffee,
 	'ph:compass': ph_compass,
 	'ph:copy': ph_copy,
@@ -240,6 +247,7 @@ const icons: IconMap = {
 	'ph:device-tablet': ph_device_tablet,
 	'ph:door': ph_door,
 	'ph:door-open': ph_door_open,
+	'ph:dots-nine': ph_dots_nine,
 	'ph:dots-three': ph_dots_three,
 	'ph:dots-three-vertical': ph_dots_three_vertical,
 	'ph:download-simple': ph_download_simple,
@@ -258,6 +266,7 @@ const icons: IconMap = {
 	'ph:gear': ph_gear,
 	'ph:ghost': ph_ghost,
 	'ph:git-diff': ph_git_diff,
+	'ph:gradient': ph_gradient,
 	'ph:grid-four': ph_grid_four,
 	'ph:hammer': ph_hammer,
 	'ph:hand-arrow-up': ph_hand_arrow_up,
@@ -298,6 +307,7 @@ const icons: IconMap = {
 	'ph:monitor-arrow-up': ph_monitor_arrow_up,
 	'ph:moon': ph_moon,
 	'ph:moon-stars': ph_moon_stars,
+	'ph:mountains': ph_mountains,
 	'ph:note-pencil': ph_note_pencil,
 	'ph:paint-bucket': ph_paint_bucket,
 	'ph:palette': ph_palette,
@@ -328,6 +338,7 @@ const icons: IconMap = {
 	'ph:share-network': ph_share_network,
 	'ph:shield': ph_shield,
 	'ph:shield-check': ph_shield_check,
+	'ph:shooting-star': ph_shooting_star,
 	'ph:shuffle': ph_shuffle,
 	'ph:sidebar-simple': ph_sidebar_simple,
 	'ph:sign-in': ph_sign_in,
@@ -347,6 +358,7 @@ const icons: IconMap = {
 	'ph:stop-circle': ph_stop_circle,
 	'ph:storefront': ph_storefront,
 	'ph:sun': ph_sun,
+	'ph:sun-dim': ph_sun_dim,
 	'ph:swap': ph_swap,
 	'ph:tag': ph_tag,
 	'ph:text-aa': ph_text_aa,

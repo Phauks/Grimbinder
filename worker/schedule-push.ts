@@ -13,7 +13,7 @@ import {
 } from '../src/lib/core/schedule/schedule-push.ts';
 import type { PushMessage } from '../src/lib/core/sync/room-push.ts';
 import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
-import type { PushKind } from '../src/lib/features/friends/friends-protocol.ts';
+import type { PushKind } from '../src/lib/core/protocol/friends/friends-protocol.ts';
 import { devicesToPush } from './friends/push-devices.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';
 import { pushToPhones } from './push.ts';

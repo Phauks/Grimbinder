@@ -8,7 +8,7 @@ import { hostRoom } from '#lib/features/room/host-storage.ts';
 import { roomJoinPath } from '#lib/features/room/join-link.ts';
 import { lastingHash } from '#lib/features/scripts/share-codes.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { NewCard, OpenedCard } from './cards-protocol.ts';
+import type { NewCard, OpenedCard } from '#lib/core/protocol/messages/cards-protocol.ts';
 
 /** An invite to the game this device is storytelling; undefined when it has no room. */
 export async function inviteCard(): Promise<NewCard | undefined> {

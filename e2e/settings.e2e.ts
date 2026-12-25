@@ -362,9 +362,8 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	await nav.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
 	await expect(dialog).not.toContainText('Applies to');
 	await expect(dialog.getByRole('heading', { level: 3 })).toHaveText([
-		// Setup and Reminders have their own headings (Trevor, 2026-11-06).
+		// Reminders has its own heading (Trevor, 2026-11-06).
 		'Night',
-		'Setup',
 		'Bag draw',
 		'Day',
 		// What only changes players' screens (Trevor, 2026-12-22).

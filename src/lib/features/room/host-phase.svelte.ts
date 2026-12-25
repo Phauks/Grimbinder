@@ -1,5 +1,6 @@
 import type { GamePhase, PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type { ClientMessage } from '#lib/core/sync/room.ts';
+import type { SlowStage } from '#lib/core/sync/slow-stage.ts';
 import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
 
 /** Where the open board's game is up to, as players see it: the phase, and Back to town. */
@@ -7,6 +8,8 @@ export class HostPhase {
 	/** Where the open board's game is up to (show): players see it, and the day's timer. */
 	#phase = $state.raw<{ gameId: string; phase: GamePhase }>();
 	#town = $state.raw(keptTown()); // Back to town's day, Town till over, a reload included.
+	/** A slow game's day or night, on the room's clock (plan M198); none in any other game. */
+	stage = $state.raw<SlowStage>();
 	#send: (message: ClientMessage) => boolean;
 
 	constructor(send: (message: ClientMessage) => boolean) {
@@ -24,6 +27,11 @@ export class HostPhase {
 		}
 		const next = { gameId, phase: $state.snapshot(phase) as GamePhase };
 		if (JSON.stringify(next) !== JSON.stringify(this.#phase)) this.#phase = next;
+	}
+
+	/** Ends the slow game's day or night at `endsAt` instead; false when the room can't be reached. */
+	endStageAt(endsAt: number): boolean {
+		return this.#send({ type: 'stage-ends', endsAt });
 	}
 
 	/** The board's phase, with a day called Back to town shown as Town (plan J29). */

@@ -37,6 +37,7 @@ import { cryptoRandom } from './random.ts';
 import { restartStorytellers, roomPlayers } from './room-accounts.ts';
 import { roomScriptView } from './room-files.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
+import { followStage, moveStageEnd } from '../src/lib/core/sync/slow-stage.ts';
 import { noteGameOver, notePublished, sendFinished } from './room-ledger.ts';
 import type { LiveRoom } from './room-live.ts';
 import { dropNightGrimoires } from './room-night-grimoire.ts';
@@ -162,6 +163,8 @@ export async function storytellerSays(
 			const id = () => crypto.randomUUID();
 			return save(partyHostMessage(room, message, id, cryptoRandom, Date.now()));
 		}
+		case 'stage-ends':
+			return save(moveStageEnd(room, message.endsAt, Date.now()));
 		case 'close':
 			return live.close();
 	}
@@ -176,7 +179,7 @@ async function publish(
 	const { ctx, env } = live;
 	if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
 	if (room.gameId !== message.gameId) await restartStorytellers(ctx);
-	const next = publishTable(room, message, presentMembers(ctx));
+	const next = followStage(publishTable(room, message, presentMembers(ctx)), Date.now());
 	await dropReveal(ctx, next);
 	await dropNightGrimoires(ctx, next);
 	const code = await ctx.storage.get<string>('code');
@@ -193,7 +196,7 @@ async function endGame(
 	const { ctx, env } = live;
 	const { gameId, winner, reason, result } = message;
 	const wasOver = room.ended?.gameId === gameId;
-	const next = gameOver(room, gameId, winner, reason, result);
+	const next = followStage(gameOver(room, gameId, winner, reason, result), Date.now());
 	await dropNightGrimoires(ctx, next);
 	const code = await ctx.storage.get<string>('code');
 	sendToHistory(live, await noteGameOver(ctx.storage, env, code, next, Date.now()));

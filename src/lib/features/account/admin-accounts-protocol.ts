@@ -13,7 +13,7 @@
  */
 import type { GivenPlan } from '../../core/payments/given-plan.ts';
 import type { StoredLogLine } from '../admin/act-protocol.ts';
-import type { ReportStatus } from '../reports/reports-protocol.ts';
+import type { ReportStatus } from '#lib/core/protocol/reports/reports-protocol.ts';
 import { isLegacyAccountId, isWordAccountId } from './account-id.ts';
 import type { Suspension } from './notices.ts';
 

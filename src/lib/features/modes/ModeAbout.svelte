@@ -3,13 +3,13 @@
 	import type { AnyGameFile, GameMode, GameVersion, SpecialRule } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { knownGameName } from './game-names.ts';
-	import { shownAbout } from './own-wording.svelte.ts';
+	import { shownAbout } from './shown-about.ts';
 	import AboutRows from './AboutRows.svelte';
 
 	/**
 	 * A mode's About (Trevor, 2026-10-18: "an about section that describes each game mode ...
 	 * information about authorship"): its description, authors and sources. One component for
-	 * New game and the inspector. A built-in description waits for Trevor's approval (approved-about.ts); authors show
+	 * New game and the inspector. Authors show
 	 * only where a source names them. `compact` keeps each row but the description to one line.
 	 */
 	interface Props {

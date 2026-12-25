@@ -3,7 +3,7 @@ import {
 	type AdminGroup,
 	type AdminGroups
 } from '../src/lib/features/admin/admin-groups-protocol.ts';
-import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
+import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-protocol.ts';
 import { getUser, readBody, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin } from './admins.ts';
 import { friendGroup } from './friends/groups.ts';

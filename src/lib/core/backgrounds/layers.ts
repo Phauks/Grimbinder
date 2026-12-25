@@ -69,8 +69,8 @@ const SPIRAL = [
 ];
 const strength = range('strength', 'Strength', 1, [0, 1.5, 0.05], 'percent');
 const PLACE = [
-	range('x', 'Across', 0, [-1, 1, 0.01], 'times'),
-	range('y', 'Up', 0, [-1, 1, 0.01], 'times')
+	range('x', 'Across', 0, [-1, 1, 0.01], 'percent'),
+	range('y', 'Up', 0, [-1, 1, 0.01], 'percent')
 ];
 
 export const LAYERS: Readonly<Record<LayerKind, LayerSet>> = {
@@ -224,6 +224,23 @@ export function particleCover({ params }: Layer): number {
 	return num(params, 'count') * size * size * mean * shape;
 }
 
+/** What stops layers from being kept together: too many particles, or too much of them. */
+export type LayersLimit = 'particles' | 'cover';
+
+export function layersLimit(layers: readonly Layer[]): LayersLimit | undefined {
+	const particles = layers.filter((l) => l.kind === 'particles');
+	if (particles.reduce((sum, l) => sum + num(l.params, 'count'), 0) > MAX_PARTICLES)
+		return 'particles';
+	return particles.reduce((sum, l) => sum + particleCover(l), 0) > MAX_PARTICLE_COVER
+		? 'cover'
+		: undefined;
+}
+
+const LIMIT_PROBLEMS: Readonly<Record<LayersLimit, string>> = {
+	particles: `may have ${MAX_PARTICLES} particles in all at most`,
+	cover: 'has particles too big for how many there are'
+};
+
 /** What is wrong with a background's layers together, or undefined. */
 export function layersProblem(layers: readonly Layer[]): string | undefined {
 	if (layers.length === 0) return 'needs at least one layer';
@@ -233,13 +250,17 @@ export function layersProblem(layers: readonly Layer[]): string | undefined {
 		if (most && layers.filter((l) => l.kind === kind).length > most)
 			return `may have ${most} of ${LAYERS[kind].label} at most`;
 	}
-	const particles = layers.filter((l) => l.kind === 'particles');
-	if (particles.reduce((sum, l) => sum + num(l.params, 'count'), 0) > MAX_PARTICLES)
-		return `may have ${MAX_PARTICLES} particles in all at most`;
-	if (particles.reduce((sum, l) => sum + particleCover(l), 0) > MAX_PARTICLE_COVER)
-		return 'has particles too big for how many there are';
-	return undefined;
+	const limit = layersLimit(layers);
+	return limit && LIMIT_PROBLEMS[limit];
 }
+
+/** A new layer of `kind` with every setting as it starts; a picture layer's needs its picture. */
+export const layerFrom = (kind: LayerKind, picture?: string): Layer => ({
+	kind,
+	name: LAYERS[kind].label,
+	params: cleanParams(LAYERS[kind], undefined),
+	...(picture ? { picture } : {})
+});
 
 const isLayerKind = (kind: unknown): kind is LayerKind =>
 	typeof kind === 'string' && (LAYER_KINDS as readonly string[]).includes(kind);

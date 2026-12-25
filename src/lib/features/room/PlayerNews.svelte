@@ -6,6 +6,7 @@
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
 	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { timeText } from '#lib/features/day/time-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { announce } from '#lib/ui/announce.svelte.ts';
 
@@ -33,7 +34,7 @@
 		}
 		if (news.kind === 'timer')
 			return timer?.showTime
-				? t('room.news.timerTime', { time: dayTimers.shown(timer, Date.now(), 'down') })
+				? t('room.news.timerTime', { time: timeText(timer, Date.now()) })
 				: t('room.news.timer');
 		if (news.seatId === mySeat) return t(`room.news.${news.kind}.you`);
 		const who = news.playerName ?? t('common.seat', { number: news.seatNumber });

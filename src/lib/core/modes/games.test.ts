@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { checkGames, currentGame, gameFit } from './games.ts';
-import { GAME_MODES, STANDARD } from './registry.ts';
+import { STANDARD } from './registry.ts';
+import { ALL_MODES } from '#lib/core/testing/game-modes/index.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
 import { parseGameMode } from './validate.ts';
@@ -93,7 +94,7 @@ describe('checkGames', () => {
 
 describe('the app’s own modes and rules', () => {
 	it('are written for a version of Blood on the Clocktower that still fits', () => {
-		for (const file of [...GAME_MODES, ...SPECIAL_RULES])
+		for (const file of [...ALL_MODES, ...SPECIAL_RULES])
 			expect(gameFit(file, BOTC), file.id).toBe('fits');
 	});
 
@@ -102,7 +103,7 @@ describe('the app’s own modes and rules', () => {
 	});
 
 	it('none is offered for a game they aren’t written for', () => {
-		const offered = [...GAME_MODES, ...SPECIAL_RULES].filter(
+		const offered = [...ALL_MODES, ...SPECIAL_RULES].filter(
 			(f) => gameFit(f, BAR_THE_DOORS) !== 'other-game'
 		);
 		expect(offered.map((f) => f.id)).toEqual([]);

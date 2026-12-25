@@ -2,9 +2,14 @@ import { expect, test } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import { addChoice, setChoice } from './vote-choice.ts';
 import { addSpecialRules } from './special-rules.ts';
+import { addGameModes } from './game-mode-files.ts';
 
-// The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
-test.beforeEach(({ page }) => addSpecialRules(page));
+// The app's special rules and game modes are in the Workshop (Trevor, 2026-12-23 and
+// 2026-12-25); these play them.
+test.beforeEach(async ({ page }) => {
+	await addSpecialRules(page);
+	await addGameModes(page);
+});
 
 /**
  * The room vote chooses the game too (Trevor, 2026-12-17: "allow room vote to also vote on the
