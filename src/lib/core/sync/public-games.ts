@@ -40,7 +40,13 @@ export function parsePublicGamePath(pathname: string): { code: string; ping: boo
  * every listing and in every language (Trevor, 2026-12-23: "Follow recommendations", the tags
  * review). Who it is for is `players`, one choice; homebrew characters the room tells itself.
  */
-export const PUBLIC_TAGS = ['teaching', 'casual', 'recorded', 'new-storyteller'] as const;
+export const PUBLIC_TAGS = [
+	'teaching',
+	'casual',
+	'recorded',
+	'new-storyteller',
+	'lgbtq-friendly'
+] as const;
 export type PublicTag = (typeof PUBLIC_TAGS)[number];
 
 /** Who a game is for: one choice, so a listing can't say both. */
@@ -62,6 +68,13 @@ export function parsePlayers(value: unknown): PublicPlayers | undefined {
 	if (value === undefined) return 'everyone';
 	return PUBLIC_PLAYERS.find((p) => p === value);
 }
+
+/**
+ * Whether a newcomer agrees to being recorded or streamed before joining (Trevor, 2026-12-24:
+ * "consent before joining"): the listing carries the Recorded or streamed tag.
+ */
+export const asksRecordingConsent = (listing: { readonly tags: readonly PublicTag[] }): boolean =>
+	listing.tags.includes('recorded');
 
 /** A kept record's tags that this build knows, in order; others read as none. */
 export const knownTags = (tags: readonly unknown[]): PublicTag[] =>

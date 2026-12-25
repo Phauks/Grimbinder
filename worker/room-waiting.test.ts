@@ -3,6 +3,7 @@ import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts'
 import type { SeatId } from '../src/lib/core/model/index.ts';
 import type { WaitingHostView, WaitingView } from '../src/lib/core/sync/room-waiting.ts';
 import type { PlayerView } from '../src/lib/core/sync/room-protocol.ts';
+import type { RoomPreview } from '../src/lib/core/sync/room.ts';
 import {
 	Device,
 	memberId,
@@ -189,6 +190,27 @@ describe('a game in Public games', () => {
 		host.send({ type: 'listing', listing: { ...listing, name: 'Still open' } as never });
 		await host.until(() => heard(host).includes('Still open'), 'the new name');
 		expect(waiting(host).on).toBe(false);
+	});
+
+	// Trevor, 2026-12-24: "consent before joining" a game tagged Recorded or streamed.
+	it('lets in someone new to a recorded game only once they agreed to it', async () => {
+		const storyteller = await signedIn('recorded-host@example.com');
+		expect((await storyteller.put('/api/account/adult', { adult: true })).status).toBe(200);
+		const { code, host } = await openRoom(storyteller);
+		const listing = { name: 'On air', description: '', tags: ['recorded'], language: 'en' };
+		host.send({ type: 'listing', listing: { ...listing, talk: 'voice' } as never });
+		await host.until(() => waiting(host)?.on, 'the listing');
+		const guest = await signedIn('recorded-guest@example.com');
+		expect((await guest.put('/api/account/adult', { adult: true })).status).toBe(200);
+		// The join screen learns what to agree to before it says hello.
+		const preview = (await (await guest.get(`/api/room/${code}`)).json()) as RoomPreview;
+		expect(preview.joinRules).toEqual({ name: 'On air', recorded: true });
+
+		const asked = await RoomPhone.connect(code, 'player', undefined, guest);
+		await asked.until(() => asked.closed, 'being refused');
+		expect(asked.last('refused')?.reason).toBe('recorded');
+		const agreed = await RoomPhone.connect(code, 'player', undefined, guest, { recorded: true });
+		await agreed.until(() => view(agreed), 'the waiting room');
 	});
 });
 
