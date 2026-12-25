@@ -6,7 +6,7 @@
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -34,17 +34,9 @@
 
 	let games = $state<ScheduleSummary[]>();
 	let scheduling = $state(false);
-	let signIn = $state(false);
-	/** What was tapped before signing in, done once they have. */
-	let afterSignIn: (() => void) | undefined;
-	function askSignIn(then: () => void) {
-		afterSignIn = then;
-		signIn = true;
-	}
 	/** Rows whose Going is being changed. */
 	let busy = $state<Record<string, boolean>>({});
 
-	const signedIn = $derived(account.status === 'signed-in');
 	/** Still finding out whether this device is signed in: a tap now would wrongly ask to sign in. */
 	const checking = $derived(account.status === 'checking');
 
@@ -66,16 +58,12 @@
 		untrack(() => void load());
 	});
 
-	function schedule() {
-		if (!signedIn) askSignIn(schedule);
-		else scheduling = true;
+	async function schedule() {
+		if (await ensureSignedIn(t('schedule.signInBody'))) scheduling = true;
 	}
 
 	async function going(game: ScheduleSummary, on: boolean) {
-		if (!signedIn) {
-			askSignIn(() => void going(game, on));
-			return;
-		}
+		if (!(await ensureSignedIn(t('schedule.signInBody')))) return;
 		busy[game.id] = true;
 		try {
 			const answer = await scheduleApi.going(game.id, on);
@@ -145,11 +133,6 @@
 	bind:open={scheduling}
 	{shownIn}
 	onSaved={(id) => void goto(page(id))}
-/>
-<SignInSheet
-	bind:open={signIn}
-	reason={t('schedule.signInBody')}
-	onSignedIn={() => afterSignIn?.()}
 />
 
 <style>

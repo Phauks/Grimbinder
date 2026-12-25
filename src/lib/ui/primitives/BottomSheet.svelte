@@ -7,6 +7,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { layerStyle, openLayer } from './layers.ts';
+	import { stepsAside } from './steps-aside.svelte.ts';
 
 	/** A snap point: a fraction of the viewport (0-1), or a size like `'20rem'` / `'300px'`. */
 	type SnapPoint = number | string;
@@ -77,8 +78,14 @@
 	// Drawn above every overlay opened before it (layers.ts); kept after closing so the exit
 	// animation stays where it was.
 	let layer = $state(1);
+	/** Away while the sign-in page is up over it, though still open to its opener. */
+	const asideNow = stepsAside(
+		() => open,
+		() => layer
+	);
+	const shown = $derived(open && !asideNow.away);
 	$effect(() => {
-		if (!open) return;
+		if (!shown) return;
 		const taken = openLayer();
 		layer = taken.layer;
 		return () => {
@@ -106,7 +113,7 @@
 	Closing only hides the sheet; callers keep their own state.
 -->
 <Drawer.Root
-	bind:open
+	bind:open={() => shown, (next) => asideNow.away || (open = next)}
 	{snapPoints}
 	defaultSnapPoint={initialSnapPoint ?? snapPoints[snapPoints.length - 1]}
 	onSnapPointChange={(details) => onSnap?.(details.snapPoint)}

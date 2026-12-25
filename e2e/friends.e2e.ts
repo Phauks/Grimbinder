@@ -35,7 +35,8 @@ async function openFriends(page: Page) {
 
 test('signed out, Friends asks to sign in', async ({ page }) => {
 	await page.goto('/');
-	await openFriends(page);
+	await goTo(page, 'You', 'Friends');
+	await expect(page).toHaveURL(/\/sign-in#\/friends$/);
 	await expect(page.getByText('Sign in to add friends.')).toBeVisible();
 	await expect(page.getByLabel('Email address')).toBeVisible();
 });

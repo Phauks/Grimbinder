@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
+import { liveRoom, sayAdult } from './friends.ts';
+import { itemAction, libraryItem } from './library-actions.ts';
+import { sessionSection } from './players.ts';
+import { goTo } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 
-// Every place that asks someone to sign in looks the same (Trevor, 2026-12-23: "Make sure
-// signing page is standard, eg friends sign in looks different from others").
+// Everything that needs an account goes to the one sign-in page and comes back (Trevor,
+// 2026-12-24: "Whenever there is a requirement for a login page, make sure we route to the same
+// page"; 2026-12-23: "eg friends sign in looks different from others").
 
 const TITLE = 'Sign in or sign up';
 
@@ -13,6 +18,7 @@ const PAGES = {
 	'/friends': 'Sign in to add friends.',
 	'/groups': 'Sign in to start or join groups.',
 	'/messages': 'Sign in to message friends and groups.',
+	'/rulings': 'Sign in to ask friends and groups how they would rule, and to answer them.',
 	'/workshop/mine': 'Sign in to see what you’ve published.',
 	'/account/api-keys': 'Sign in to make API keys for apps, scripts and AI agents.',
 	'/reports': 'Sign in to read reports.',
@@ -28,32 +34,142 @@ const ownNetwork = (page: Page) => {
 };
 const email = () => `prompt-${crypto.randomUUID().slice(0, 12)}@example.com`;
 
-test('every page that needs an account shows the same sign-in card', async ({ page }) => {
+/** The sign-in page, asked for by `from`. */
+async function expectSignIn(page: Page, from: string) {
+	await expect(page).toHaveURL((url) => url.pathname === '/sign-in' && url.hash === `#${from}`);
+	await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+	await expect(page.getByTestId('sign-in').getByLabel('Email address')).toBeVisible();
+}
+
+test('every page that needs an account goes to the same sign-in page', async ({ page }) => {
 	test.slow();
-	const widths = new Set<number>();
+	const places = new Set<string>();
 	for (const [path, reason] of Object.entries(PAGES)) {
 		await page.goto(path);
+		await expectSignIn(page, path);
 		const card = page.getByTestId('sign-in');
 		await expect(card.getByRole('heading', { name: TITLE }), path).toBeVisible();
-		await expect(card.getByLabel('Email address'), path).toBeVisible();
 		await expect(card.getByRole('button', { name: 'Next' }), path).toBeVisible();
-		await expect(page.getByText('Loading…'), path).toBeHidden();
 		if (reason) await expect(card.getByText(reason), path).toBeVisible();
-		widths.add(Math.round((await card.boundingBox())!.width));
+		const { x, y, width } = (await card.boundingBox())!;
+		places.add([x, y, width].map(Math.round).join(' '));
 	}
-	expect([...widths]).toHaveLength(1);
+	expect([...places]).toHaveLength(1);
 });
 
-test('an action that needs an account asks in a sheet, then goes on with it', async ({ page }) => {
+test('a page that needs an account opens once signed in, and Back leaves it', async ({ page }) => {
+	await ownNetwork(page);
+	await page.goto('/about');
+	await goTo(page, 'You', 'Friends');
+	await expectSignIn(page, '/friends');
+	await page.getByRole('button', { name: 'Back', exact: true }).tap();
+	await expect(page).toHaveURL(/\/about$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
+
+	await goTo(page, 'You', 'Friends');
+	await expectSignIn(page, '/friends');
+	await signInWithCode(page, email());
+	await expect(page).toHaveURL(/\/friends$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Friends' })).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/about$/);
+});
+
+test('an action that needs an account goes on once signed in', async ({ page }) => {
 	await ownNetwork(page);
 	await page.goto('/join#public');
-	await page.getByRole('tabpanel', { name: 'Public' }).getByTestId('schedule-game').tap();
-	const sheet = page.getByRole('dialog', { name: TITLE });
-	await expect(sheet.getByLabel('Email address')).toBeVisible();
-	await signInWithCode(page, email(), sheet);
-	await expect(sheet).toBeHidden();
+	const schedule = page.getByRole('tabpanel', { name: 'Public' }).getByTestId('schedule-game');
+	await expect(page).toHaveTitle(/^Join game/);
+	await schedule.tap();
+	await expectSignIn(page, '/join#public');
+	await expect(page).toHaveTitle(/^Sign in/);
+	// Without signing in, back where they were with nothing opened.
+	await page.getByRole('button', { name: 'Back', exact: true }).tap();
+	await expect(page).toHaveURL(/\/join#public$/);
+	await expect(schedule).toBeFocused();
+	await expect(page).toHaveTitle(/^Join game/);
+	await expect(page.getByTestId('schedule-form')).toHaveCount(0);
+
+	await schedule.tap();
+	await expectSignIn(page, '/join#public');
+	await signInWithCode(page, email());
 	await expect(page.getByTestId('schedule-form')).toBeVisible();
 	await expect(page).toHaveURL(/\/join#public$/);
+});
+
+test('signing in from a dialog comes back to it with what was typed', async ({ page }) => {
+	await ownNetwork(page);
+	await page.goto('/library');
+	const script = [{ id: '_meta', name: 'Quiet Night' }, 'washerwoman', 'chef', 'saint', 'imp'];
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'quiet-night.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(script))
+	});
+	await (await itemAction(libraryItem(page, 'Quiet Night'), 'Publish to the Workshop')).tap();
+	const publish = page.getByRole('dialog', { name: 'Publish Quiet Night' });
+	await publish.getByLabel('Name', { exact: true }).fill('A Quieter Night');
+	await publish.getByRole('button', { name: 'Sign in' }).tap();
+	await expect(page).toHaveURL(/\/sign-in#\/library/);
+	await expect(publish).toBeHidden();
+
+	await signInWithCode(page, email());
+	// What the device had is offered to the account first.
+	const asks = page.getByRole('alertdialog', { name: "Add this device's data to your account?" });
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(asks).toBeHidden();
+	await expect(publish.getByLabel('Name', { exact: true })).toHaveValue('A Quieter Night');
+	await expect(publish.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
+	await expect(page).toHaveURL(/\/library/);
+});
+
+test('signing in during a game keeps the board, and what was open on it goes on', async ({
+	page
+}) => {
+	test.slow();
+	await ownNetwork(page);
+	const { board } = await liveRoom(page);
+	await page.goto(board);
+	const seat = page.getByTestId('seat').first();
+	await expect(seat).toBeVisible();
+	const place = await seat.boundingBox();
+	const listing = (await sessionSection(page, 'Online room')).getByRole('button', {
+		name: 'Public listing'
+	});
+	await listing.tap();
+	const dialog = page.getByRole('dialog', { name: 'Public listing' });
+	await dialog.getByText('Listed in Public games', { exact: true }).tap();
+	await dialog.getByLabel('Name').fill('Quiet Town');
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expectSignIn(page, board);
+	// Never asked over a game what to add to the account, so nothing says the device has joined.
+	await signInWithCode(page, email(), page, undefined, { joins: false });
+
+	// Saving goes on by itself, first with the question public games ask everyone.
+	await sayAdult(page);
+	await expect(dialog).toBeHidden();
+	await expect(page).toHaveURL(new RegExp(`${board}$`));
+	expect(await seat.boundingBox()).toEqual(place);
+	await (
+		await sessionSection(page, 'Online room')
+	)
+		.getByRole('button', { name: 'Public listing' })
+		.tap();
+	await expect(dialog.getByLabel('Name')).toHaveValue('Quiet Town');
+	await expect(dialog.getByLabel('Name')).toBeEnabled();
+});
+
+test('the sign-in page loaded again still goes back to where it was asked for', async ({
+	page
+}) => {
+	await ownNetwork(page);
+	await page.goto('/groups');
+	await expectSignIn(page, '/groups');
+	await page.reload();
+	await expectSignIn(page, '/groups');
+	await signInWithCode(page, email());
+	await expect(page).toHaveURL(/\/groups$/);
+	await expect(page.getByRole('button', { name: 'Add a group' })).toBeEnabled();
 });
 
 test('changed Terms are accepted wherever someone signs in', async ({ page }) => {
