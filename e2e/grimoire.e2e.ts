@@ -77,6 +77,7 @@ import { savedGame } from './saved-game.ts';
 import { buildBag, openStep as openBagStep, setPlayers } from './bag-steps.ts';
 import { openFilter } from './tables.ts';
 import { addSpecialRules } from './special-rules.ts';
+import { addGameModes } from './game-mode-files.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -5516,6 +5517,7 @@ test(
 	'a mode without Demon bluffs offers none to choose',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addGameModes(page);
 		await startGame(page);
 		const gameId = page.url().split('/').pop()!;
 		await page.evaluate(
@@ -6093,6 +6095,7 @@ test(
 );
 
 test("a game mode is named where the script's name is, apart from it", async ({ page }) => {
+	await addGameModes(page);
 	await startGame(page);
 	await expect(page.getByTestId('game-mode')).toHaveCount(0);
 	// Started in Sushi Buffet (the game modes thread keeps the mode beside the game).
@@ -6392,6 +6395,7 @@ test("the Investigator's own seat fits its Wrong; its Minion is marked and warns
 });
 
 test('Join game names a game’s alternative mode beside its script', async ({ page }) => {
+	await addGameModes(page);
 	await startGame(page);
 	const plain = new URL(page.url()).pathname;
 	await startGame(page, 'Sects & Violets');

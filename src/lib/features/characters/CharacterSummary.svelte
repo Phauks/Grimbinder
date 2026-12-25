@@ -2,6 +2,7 @@
 	import { knownGameName } from '#lib/features/modes/game-names.ts';
 	import {
 		alignmentLabel,
+		gameRuleset,
 		typeLabel as gameTypeLabel
 	} from '#lib/features/reference/game-words.svelte.ts';
 	import AbilityText from './AbilityText.svelte';
@@ -44,7 +45,8 @@
 		character.edition
 			? (EDITION_LABELS[character.edition] ?? character.edition)
 			: character.game
-				? (knownGameName(character.game) ?? character.game)
+				? (knownGameName(character.game) ??
+					(gameRuleset().id === character.game ? gameRuleset().name : character.game))
 				: t('characters.homebrew')
 	);
 	/**
