@@ -34,6 +34,7 @@ export const KEPT_BESIDE = [
 	'reminder-copies:v1:',
 	'reminder-spots:v1:',
 	'seat-layout:v1:',
+	'slow-room:v1:',
 	'specters-ability:v1:',
 	'spectator-guesses:v1:'
 ] as const;

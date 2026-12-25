@@ -4,7 +4,11 @@
  * source as the Fabled or Loric in play is today.
  */
 import { describe, expect, it } from 'vitest';
-import { castGame, gameData, inPlayRules } from '#lib/core/model/fixtures.test-support.ts';
+import {
+	castGame,
+	gameData,
+	inPlayRules
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import { ruleSources } from '#lib/core/rules/rule-sources.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import type { Character } from '#lib/core/data/types.ts';

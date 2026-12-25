@@ -6,7 +6,7 @@ describe('parseLab', () => {
 	it('reads an M37 save: its first locked character is the core one, the rest is dropped', () => {
 		const old = {
 			playerCount: 9,
-			locked: ['philosopher', 'tealady'],
+			locked: ['jackofalltrades', 'schoolteacher'],
 			source: { kind: 'jinxes' },
 			place: 'bluff',
 			filler: 'tb',
@@ -17,7 +17,7 @@ describe('parseLab', () => {
 		expect(parseLab(old)).toEqual({
 			...DEFAULT_LAB,
 			playerCount: 9,
-			core: 'philosopher',
+			core: 'jackofalltrades',
 			filler: 'tb',
 			index: 2,
 			gameId: 'g1'
@@ -26,7 +26,7 @@ describe('parseLab', () => {
 
 	it('starts with no core character, and reads a saved one', () => {
 		expect(parseLab({ locked: [] }).core).toBeUndefined();
-		expect(parseLab({ core: 'summoner' }).core).toBe('summoner');
+		expect(parseLab({ core: 'rainmaker' }).core).toBe('rainmaker');
 	});
 
 	it('keeps the switches, and falls back to the defaults for anything unreadable', () => {

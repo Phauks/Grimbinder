@@ -2,11 +2,10 @@
  * One connection per room on this phone, shared by everything that shows it: /play's Room
  * and Grim tabs, and the Join game page. The socket closes when the last of them lets go.
  */
-import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { ownHostKey } from './host-storage.ts';
+import { sayToRoom } from './say-to-room.ts';
 import { RoomPlayer } from './player.svelte.ts';
 import { deviceKey, forgetRoom } from './room-memory.svelte.ts';
-import { RoomSocket } from './room-socket.svelte.ts';
 
 const open = new Map<string, { player: RoomPlayer; users: number }>();
 
@@ -41,9 +40,6 @@ export function dropRoom(player: RoomPlayer): void {
 	player.stop();
 }
 
-/** How long leaving waits for a room this phone isn't connected to before giving up. */
-const LEAVE_WAIT_MS = 8000;
-
 /**
  * Leaves room `code` for good (Trevor, 2026-11-16: "a way to leave the game if they don't want
  * to be in it", so they don't stay on as a spectator): the room drops this phone, its seat
@@ -64,28 +60,9 @@ export async function leaveRoom(code: string): Promise<boolean> {
 
 /** Says hello to the room only to leave it, from a screen with no connection to it. */
 function leaveFromAfar(code: string): Promise<boolean> {
-	return new Promise((resolve) => {
-		let socket: RoomSocket | undefined = undefined;
-		const done = (left: boolean) => {
-			clearTimeout(timer);
-			socket?.stop();
-			resolve(left);
-		};
-		const timer = setTimeout(() => done(false), LEAVE_WAIT_MS);
-		socket = new RoomSocket(
-			code,
-			{
-				type: 'hello',
-				role: 'player',
-				key: deviceKey(),
-				protocol: ROOM_PROTOCOL,
-				...ownHostKey(code)
-			},
-			// Turned away (the room closed, or removed this phone): nothing to leave.
-			(message) => {
-				if (message.type === 'refused' || message.type === 'closed') done(true);
-			},
-			() => done(!!socket?.send({ type: 'leave' }))
-		);
-	});
+	return sayToRoom(
+		code,
+		{ role: 'player', key: deviceKey(), ...ownHostKey(code) },
+		{ type: 'leave' }
+	);
 }

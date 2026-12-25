@@ -21,9 +21,11 @@ function voicesOf(call: VoiceCall): Voice[] {
 		({ kind, speaker }) => kind === 'audio' && speakers.includes(speaker)
 	);
 	const own = call.muted.audio ? undefined : (call.voice.stream ?? call.local);
+	// None of its own while the microphone is still opening.
+	const mine = own?.getAudioTracks().length ? own : undefined;
 	return [
 		...heard.map(({ speaker, stream }) => ({ speaker, stream })),
-		...(own && call.you ? [{ speaker: call.you, stream: own }] : [])
+		...(mine && call.you ? [{ speaker: call.you, stream: mine }] : [])
 	];
 }
 

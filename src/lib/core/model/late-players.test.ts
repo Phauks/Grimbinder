@@ -14,7 +14,7 @@ import { isLatePlayer } from './late-players.ts';
 // Trevor, 2026-12-24: "Travelers needs a generic name for late arriving players, and how they are
 // treated".
 type Late = Partial<Ruleset['latePlayers']>;
-const dealt = ['chef', 'empath', 'monk', 'saint', 'imp'];
+const dealt = ['cardcounter', 'pianoplayer', 'deputy', 'folkhero', 'outlaw'];
 
 /** Clocktower treating its late players this way, in play on day 1 with one more seat added. */
 function lateGame(late: Late) {
@@ -40,27 +40,27 @@ function lateGame(late: Late) {
 describe('late players', () => {
 	it('are Clocktower’s Travellers there, and never a player with an ordinary character', () => {
 		const { as, id } = lateGame({});
-		expect(isLatePlayer(as('beggar').game, id, testCharacters)).toBe(true);
-		expect(isLatePlayer(as('butler').game, id, testCharacters)).toBe(false);
+		expect(isLatePlayer(as('panhandler').game, id, testCharacters)).toBe(true);
+		expect(isLatePlayer(as('hiredhand').game, id, testCharacters)).toBe(false);
 	});
 
 	it('are known by when they sat down where they play ordinary characters', () => {
 		const { as, id, seats } = lateGame({ character: 'as-dealt' });
-		const { game } = as('butler');
+		const { game } = as('hiredhand');
 		expect(isLatePlayer(game, id, testCharacters)).toBe(true);
 		expect(isLatePlayer(game, seats[0], testCharacters)).toBe(false);
 	});
 
 	it('are exiled, or voted on as anyone is', () => {
-		const exiled = lateGame({}).as('beggar').game;
+		const exiled = lateGame({}).as('panhandler').game;
 		expect(exileThreshold(exiled, testCharacters)).toBe(3);
-		const voted = lateGame({ removed: 'same-vote' }).as('beggar').game;
+		const voted = lateGame({ removed: 'same-vote' }).as('panhandler').game;
 		expect(exileThreshold(voted, testCharacters)).toBeUndefined();
 	});
 
 	it('count when few players live only where the game says so', () => {
 		const count = (late: Late) =>
-			aliveNonTravellers(lateGame(late).as('beggar').game, testCharacters).length;
+			aliveNonTravellers(lateGame(late).as('panhandler').game, testCharacters).length;
 		expect(count({})).toBe(5);
 		expect(count({ counted: true })).toBe(6);
 	});
@@ -68,27 +68,27 @@ describe('late players', () => {
 	it('wait for the host to pick their team, unless their character says it', () => {
 		const unset = (late: Late) => {
 			const { as, id } = lateGame({ character: 'as-dealt', ...late });
-			return travellersWithoutAlignment(as('butler').game, testCharacters).includes(id);
+			return travellersWithoutAlignment(as('hiredhand').game, testCharacters).includes(id);
 		};
 		expect(unset({ team: 'host' })).toBe(true);
 		expect(unset({ team: 'character' })).toBe(false);
 	});
 
 	it('show their character to the town, or only to their player', () => {
-		const shown = lateGame({}).as('beggar', 'evil');
+		const shown = lateGame({}).as('panhandler', 'evil');
 		const hidden = lateGame({ known: false });
-		const game = hidden.as('beggar', 'evil').game;
+		const game = hidden.as('panhandler', 'evil').game;
 		expect(seatRoles(shown.game, testCharacters)[shown.game.seating.at(-1)!]).toEqual({
 			alignment: 'evil'
 		});
 		expect(seatRoles(game, testCharacters)[hidden.id]).toEqual({
 			alignment: 'evil',
-			characterId: 'beggar'
+			characterId: 'panhandler'
 		});
 		// The town still counts the exile, and never learns the character.
 		const seats = publicProjection(game, () => false).seats;
 		expect(seats.at(-1)).toMatchObject({ late: true });
-		expect(JSON.stringify(seats)).not.toContain('beggar');
+		expect(JSON.stringify(seats)).not.toContain('panhandler');
 		expect(townCounts(seats, {}, game.script.meta!.game!)).toMatchObject({ exile: 3 });
 	});
 

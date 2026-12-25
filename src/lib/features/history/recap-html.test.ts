@@ -8,14 +8,14 @@ const recap: GameRecap = {
 	storyteller: 'Sam <ST>',
 	played: '19 Oct 2026',
 	result: 'Evil won',
-	howEnded: 'Saint',
+	howEnded: 'Folk Hero',
 	days: 2,
 	seats: [
 		{
 			seatId: 'a',
 			number: 1,
 			name: 'Ana',
-			end: { name: 'Saint', alignment: 'good' },
+			end: { name: 'Folk Hero', alignment: 'good' },
 			dead: true,
 			death: 'Executed'
 		},
@@ -23,13 +23,13 @@ const recap: GameRecap = {
 			seatId: 'b',
 			number: 2,
 			name: 'Ben "B"',
-			start: { name: 'Scarlet Woman', alignment: 'evil' },
-			end: { name: 'Imp', alignment: 'evil' },
+			start: { name: 'Right Hand', alignment: 'evil' },
+			end: { name: 'Outlaw', alignment: 'evil' },
 			dead: false
 		}
 	],
-	log: [{ time: '8:42 PM', text: 'Ana (Saint) was executed' }],
-	notes: [{ about: 'Ben "B"', text: 'Bluffed <Chef>' }]
+	log: [{ time: '8:42 PM', text: 'Ana (Folk Hero) was executed' }],
+	notes: [{ about: 'Ben "B"', text: 'Bluffed <Card Counter>' }]
 };
 
 describe('recapHtml', () => {
@@ -37,24 +37,24 @@ describe('recapHtml', () => {
 		const html = recapHtml(recap, ALL_RECAP_PARTS);
 		expect(html).toContain('<title>Trouble &lt;Brewing&gt;</title>');
 		expect(html).toContain('Ben &quot;B&quot;');
-		expect(html).toContain('Bluffed &lt;Chef&gt;');
-		expect(html).not.toContain('<Chef>');
+		expect(html).toContain('Bluffed &lt;Card Counter&gt;');
+		expect(html).not.toContain('<Card Counter>');
 		expect(escapeHtml(`'&`)).toBe('&#39;&amp;');
 	});
 
 	it('lists the result, the players, history and notes', () => {
 		const html = recapHtml(recap, ALL_RECAP_PARTS);
-		expect(html).toContain('Evil won · How it ended: Saint');
+		expect(html).toContain('Evil won · How it ended: Folk Hero');
 		expect(html).toContain('<p>Storyteller: Sam &lt;ST&gt;</p>');
 		expect(recapHtml({ ...recap, storyteller: undefined }, ALL_RECAP_PARTS)).toContain(
 			'<p>Storyteller: None</p>'
 		);
-		expect(html).toContain('<span class="character" data-team="evil">Imp</span>');
+		expect(html).toContain('<span class="character" data-team="evil">Outlaw</span>');
 		expect(html).toContain(
-			'(started as <span class="character" data-team="evil">Scarlet Woman</span>)'
+			'(started as <span class="character" data-team="evil">Right Hand</span>)'
 		);
 		expect(html).toContain('<tr class="dead">');
-		expect(html).toContain('Ana (Saint) was executed');
+		expect(html).toContain('Ana (Folk Hero) was executed');
 		expect(html).toContain('<h2>Storyteller notes</h2>');
 	});
 

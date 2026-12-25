@@ -13,10 +13,10 @@ describe('readPhrases', () => {
 
 	it('ends a phrase at a block and at a sentence, not inside a word or a number', () => {
 		const phrases = shown(
-			'<h3>Monk</h3><p>Each night*, choose a <b>player</b>. They are safe! Version 1.5</p>'
+			'<h3>Deputy</h3><p>Each night*, choose a <b>player</b>. They are safe! Version 1.5</p>'
 		);
 		expect(phrases.map((p) => p.text)).toEqual([
-			'Monk',
+			'Deputy',
 			'Each night*, choose a player.',
 			'They are safe!',
 			'Version 1.5'

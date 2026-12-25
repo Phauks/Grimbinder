@@ -118,8 +118,15 @@ describe('fetchConnectorScript', () => {
 		'https://www.example.org/api/script_ids/5/': {
 			versions: { '1.0.0': 'https://evil.example/8/', '2.0.0': 9 }
 		},
-		'https://www.example.org/api/scripts/8/': { content: ['imp'], version: '1.0.0', script_id: 5 },
-		'https://www.example.org/api/scripts/9/': { content: ['imp', 'chef'], version: '2.0.0' }
+		'https://www.example.org/api/scripts/8/': {
+			content: ['outlaw'],
+			version: '1.0.0',
+			script_id: 5
+		},
+		'https://www.example.org/api/scripts/9/': {
+			content: ['outlaw', 'cardcounter'],
+			version: '2.0.0'
+		}
 	};
 	const site = vi.fn(async (url: string) =>
 		url in answers ? Response.json(answers[url]) : new Response('', { status: 404 })
@@ -131,7 +138,7 @@ describe('fetchConnectorScript', () => {
 		expect(await ask(5)).toEqual({ ok: true, found: { versions: ['2.0.0', '1.0.0'] } });
 		expect(await ask(5, 'latest')).toMatchObject({
 			ok: true,
-			found: { script: { json: ['imp', 'chef'] } }
+			found: { script: { json: ['outlaw', 'cardcounter'] } }
 		});
 	});
 

@@ -122,7 +122,7 @@ describe('filterItems', () => {
 
 describe('filterItems by type', () => {
 	it("keeps characters of the type picked, in that type's game", () => {
-		const imp = item({ id: 'imp0000000', name: 'Imp', kind: 'character', type: 'demon' });
+		const outlaw = item({ id: 'imp0000000', name: 'Outlaw', kind: 'character', type: 'demon' });
 		const wolf = item({
 			id: 'wolf000000',
 			name: 'Wolf',
@@ -131,7 +131,7 @@ describe('filterItems by type', () => {
 			type: 'demon'
 		});
 		const found = filterItems(
-			[imp, wolf, lantern],
+			[outlaw, wolf, lantern],
 			{ term: '', tags: [], type: { game: 'werewolf', type: 'demon' } },
 			gameName
 		);

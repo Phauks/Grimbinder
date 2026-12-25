@@ -13,6 +13,7 @@
 import { programHere } from '#lib/features/call-host/program-here.svelte.ts';
 import { untrack } from 'svelte';
 import { buildInfo } from '#lib/build-info.ts';
+import { DEFAULT_SHARE_CHOICES } from '#lib/core/engine/index.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
 import {
 	type ClientMessage,
@@ -36,10 +37,10 @@ import type { ScriptVoteTally } from '#lib/core/sync/script-vote.ts';
 import { HostScriptVote } from './host-script-vote.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import type { BoardNotes } from './board-notes.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameFeedback } from './game-feedback.svelte.ts';
 import { spectatorGuesses } from './spectator-guesses.svelte.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
@@ -50,7 +51,7 @@ import { RoomInbox } from './inbox.svelte.ts';
 import { HostSpectators } from './host-spectators.svelte.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
 import { applyTravellerPicks } from './host-traveller-pick.ts';
-import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { hostRoom, inAppFrame, type StoredRoom } from './host-storage.ts';
 import { HostGrimoire } from './host-grimoire.svelte.ts';
 import { HostPhase } from './host-phase.svelte.ts';
 import { HostTable } from './host-table.svelte.ts';
@@ -112,12 +113,32 @@ export class RoomHost {
 	readonly #linked = new HostLinked(); // Waiting for the account and the game (onceLinked).
 
 	constructor() {
-		const stored = readStored<StoredRoom>(STORAGE_KEY);
-		if (stored?.code && stored.key) {
-			this.rolesShown.restore(stored);
-			if (stored.grimChoices) this.grimoire.choices = stored.grimChoices;
-			this.#connect(stored);
-		}
+		this.#restore();
+	}
+
+	/** Comes back to the room this device keeps, if there is one. */
+	#restore(): void {
+		const stored = hostRoom.read();
+		if (!stored?.code || !stored.key) return;
+		this.rolesShown.restore(stored);
+		this.grimoire.choices = stored.grimChoices ?? DEFAULT_SHARE_CHOICES;
+		this.#connect(stored);
+	}
+
+	/**
+	 * Goes to the room of the game whose screens are open: a slow game's own (plan M198), or this
+	 * device's usual one, as for no game at all. So the next game never lands on a slow one's
+	 * table. Called before those screens, which open the room they need.
+	 */
+	useRoomOf(gameId: GameId | undefined): void {
+		const slowGame = gameId && gameSettings.of(gameId).slow ? gameId : undefined;
+		if (this.framed || slowGame === hostRoom.slowGame) return;
+		// Neither room is told of the other's game.
+		this.clearGame();
+		this.#leave();
+		this.#openingRoom = undefined;
+		hostRoom.use(slowGame);
+		this.#restore();
 	}
 
 	get status() {
@@ -136,11 +157,13 @@ export class RoomHost {
 	/** Opens a new room for this device; never in a frame (host-storage.ts). */
 	open(): Promise<void> {
 		if (this.framed) return Promise.resolve();
-		this.#openingRoom ??= this.#open().finally(() => {
+		if (this.#openingRoom) return this.#openingRoom;
+		const opening = this.#open().finally(() => {
+			if (this.#openingRoom !== opening) return;
 			this.#openingRoom = undefined;
 			this.opening = false;
 		});
-		return this.#openingRoom;
+		return (this.#openingRoom = opening);
 	}
 
 	/**
@@ -156,6 +179,7 @@ export class RoomHost {
 		this.opening = true;
 		this.problem = false;
 		const key = randomKey();
+		const { slowGame } = hostRoom;
 		try {
 			const response = await fetchWithTimeout('/api/rooms', {
 				method: 'POST',
@@ -165,10 +189,11 @@ export class RoomHost {
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			const { code } = (await response.json()) as { code: string };
 			const room = { code, key };
-			writeStored(STORAGE_KEY, room);
-			this.#connect(room);
+			hostRoom.write(room, slowGame);
+			// Its game's screens may have closed meanwhile: the room is there when they open again.
+			if (slowGame === hostRoom.slowGame) this.#connect(room);
 		} catch {
-			this.problem = true;
+			if (slowGame === hostRoom.slowGame) this.problem = true;
 		}
 	}
 
@@ -302,7 +327,7 @@ export class RoomHost {
 	/** Makes the room `code` this device's, with its new host key (Room transfer). */
 	adopt(code: string, key: string): void {
 		this.clearGame();
-		writeStored(STORAGE_KEY, { code, key });
+		hostRoom.write({ code, key });
 		this.#connect({ code, key });
 	}
 
@@ -375,6 +400,12 @@ export class RoomHost {
 
 	#forget(): void {
 		heardLines.leave(this.code);
+		this.#leave();
+		hostRoom.write(undefined);
+	}
+
+	/** Lets go of the room, which stays open and kept on this device. */
+	#leave(): void {
 		this.#socket?.stop();
 		this.#linked.viewed = false;
 		this.#socket = undefined;
@@ -396,7 +427,6 @@ export class RoomHost {
 		this.table.forgetRoles();
 		this.seatLooks.clear();
 		this.grimoire.clear();
-		writeStored(STORAGE_KEY, undefined);
 	}
 }
 

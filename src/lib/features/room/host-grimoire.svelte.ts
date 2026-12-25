@@ -11,9 +11,8 @@ import { MAX_GRIMOIRE_BYTES, type SharedGrimoire } from '#lib/core/sync/room.ts'
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
-import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { hostRoom } from './host-storage.ts';
 import type { RoomHost } from './host.svelte.ts';
 
 /** Changes are gathered for this long before the grimoire is sent to Grim view again. */
@@ -103,8 +102,8 @@ export class HostGrimoire {
 	/** Changes what goes to everyone with Grim view, sent at once, and remembers it. */
 	setChoices(choices: ShareChoices): void {
 		this.choices = choices;
-		const stored = readStored<StoredRoom>(STORAGE_KEY);
-		if (stored) writeStored(STORAGE_KEY, { ...stored, grimChoices: choices });
+		const stored = hostRoom.read();
+		if (stored) hostRoom.write({ ...stored, grimChoices: choices });
 	}
 
 	/** A grimoire drawn on another device: the game, its notes, look and shape, and watchedParts. */

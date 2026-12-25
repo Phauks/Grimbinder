@@ -2,7 +2,7 @@
  * The `count` answer (M77): how many players of a group match, with the official one-off
  * questions kept as presets that expand to it.
  */
-import { committedCharacters } from '#lib/core/testing/committed-data.ts';
+import { testGameCharacters } from '#lib/core/testing/game-data.ts';
 import { describe, expect, it } from 'vitest';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
 import { rulesOf } from '#lib/core/data/rules-of.ts';
@@ -47,8 +47,8 @@ describe('count answers', () => {
 		expect(read({ question: 'evil-dead', among: 'dead' }).issues).not.toEqual([]);
 	});
 
-	it("writes the Mathematician's answer as a count of the abnormal", () => {
-		expect(rulesOf('mathematician', committedCharacters())?.answers).toEqual({
+	it("writes the Auditor's answer as a count of the abnormal", () => {
+		expect(rulesOf('auditor', testGameCharacters())?.answers).toEqual({
 			question: 'count',
 			among: 'abnormal',
 			token: 'Abnormal'

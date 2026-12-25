@@ -82,17 +82,17 @@ describe('builderRules', () => {
 describe('ruleRows and withRule', () => {
 	it('lists the rules as written, leaving out the night position', () => {
 		const f = fields({
-			rules: { nightOrder: { other: { after: 'monk' } }, wish: true, protects: { who: 'self' } }
+			rules: { nightOrder: { other: { after: 'deputy' } }, wish: true, protects: { who: 'self' } }
 		});
 		expect(ruleRows(f).map((r) => r.rule.key)).toEqual(['wish', 'protects']);
 	});
 
 	it('sets and removes one rule, keeping the others', () => {
-		const f = fields({ rules: { nightOrder: { other: { after: 'monk' } } } });
+		const f = fields({ rules: { nightOrder: { other: { after: 'deputy' } } } });
 		const added = withRule(f, 'wish', true);
-		expect(added).toEqual({ nightOrder: { other: { after: 'monk' } }, wish: true });
+		expect(added).toEqual({ nightOrder: { other: { after: 'deputy' } }, wish: true });
 		expect(withRule(fields({ rules: added }), 'wish', undefined)).toEqual({
-			nightOrder: { other: { after: 'monk' } }
+			nightOrder: { other: { after: 'deputy' } }
 		});
 		expect(withRule(fields({ rules: { wish: true } }), 'wish', undefined)).toBeUndefined();
 	});

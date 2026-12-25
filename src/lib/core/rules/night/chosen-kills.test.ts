@@ -1,7 +1,7 @@
 /**
  * Night kills that choose something other than a player (`kills.chooses`): a named character
- * (https://wiki.bloodontheclocktower.com/Ojo) or players who each choose to live or die
- * (https://wiki.bloodontheclocktower.com/Al-Hadikhia).
+ * (Wanted Poster) or players who each choose to live or die
+ * (Deal Maker).
  */
 import { plainGame, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
 import { describe, expect, it } from 'vitest';
@@ -17,9 +17,9 @@ import {
 
 describe('killChoice', () => {
 	it('reads what the kill chooses from the rules block', () => {
-		expect(killChoice(plainGame(), 'ojo', testCharacters)).toBe('character');
-		expect(killChoice(plainGame(), 'alhadikhia', testCharacters)).toBe('live-or-die');
-		expect(killChoice(plainGame(), 'imp', testCharacters)).toBeUndefined();
+		expect(killChoice(plainGame(), 'wantedposter', testCharacters)).toBe('character');
+		expect(killChoice(plainGame(), 'dealmaker', testCharacters)).toBe('live-or-die');
+		expect(killChoice(plainGame(), 'outlaw', testCharacters)).toBeUndefined();
 	});
 
 	it('refuses an unknown choice', () => {
@@ -31,35 +31,38 @@ describe('killChoice', () => {
 });
 
 describe('namedCharacterKill', () => {
-	const s = scenario(['ojo', 'chef', 'empath', 'monk', 'poisoner']);
+	const s = scenario(['wantedposter', 'cardcounter', 'pianoplayer', 'deputy', 'apothecary']);
 
 	it('finds the player whose true character it is, dead or alive', () => {
-		expect(namedCharacterKill(s.game, 'chef', s.characters)).toEqual({
+		expect(namedCharacterKill(s.game, 'cardcounter', s.characters)).toEqual({
 			storytellerChooses: false,
-			seats: [s.seat('chef')]
+			seats: [s.seat('cardcounter')]
 		});
-		const dead = s.dies('empath', 'ojo');
-		expect(namedCharacterKill(dead.game, 'empath', dead.characters).seats).toEqual([
-			dead.seat('empath')
+		const dead = s.dies('pianoplayer', 'wantedposter');
+		expect(namedCharacterKill(dead.game, 'pianoplayer', dead.characters).seats).toEqual([
+			dead.seat('pianoplayer')
 		]);
 	});
 
 	it('goes by the true character, not the token the player sees', () => {
-		// The Drunk's player sees the Mayor's token.
-		const placed = scenario(['ojo', 'chef', 'empath', 'monk', 'poisoner', 'mayor']).reminder(
-			'mayor',
-			'drunk',
-			'Is The Drunk'
-		);
-		const real = placed.seat('mayor');
-		expect(namedCharacterKill(placed.game, 'drunk', placed.characters).seats).toEqual([real]);
-		expect(namedCharacterKill(placed.game, 'mayor', placed.characters).storytellerChooses).toBe(
-			true
-		);
+		// The Drunk's player sees the Saloon Owner's token.
+		const placed = scenario([
+			'wantedposter',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'apothecary',
+			'saloonowner'
+		]).reminder('saloonowner', 'impostor', 'Is The Impostor');
+		const real = placed.seat('saloonowner');
+		expect(namedCharacterKill(placed.game, 'impostor', placed.characters).seats).toEqual([real]);
+		expect(
+			namedCharacterKill(placed.game, 'saloonowner', placed.characters).storytellerChooses
+		).toBe(true);
 	});
 
 	it('lets the Storyteller choose anyone when the character is not in play', () => {
-		expect(namedCharacterKill(s.game, 'virgin', s.characters)).toEqual({
+		expect(namedCharacterKill(s.game, 'newlywed', s.characters)).toEqual({
 			storytellerChooses: true,
 			seats: s.game.seating
 		});
@@ -68,21 +71,21 @@ describe('namedCharacterKill', () => {
 
 describe('liveOrDieChosen', () => {
 	it('lists the marked players in the order of the reminders', () => {
-		const s = scenario(['alhadikhia', 'chef', 'empath', 'monk', 'poisoner'])
-			.reminder('monk', 'alhadikhia', '1')
-			.reminder('chef', 'alhadikhia', '3')
-			.reminder('empath', 'alhadikhia', '2');
-		expect(liveOrDieChosen(s.game, 'alhadikhia', s.characters)).toEqual([
-			s.seat('monk'),
-			s.seat('empath'),
-			s.seat('chef')
+		const s = scenario(['dealmaker', 'cardcounter', 'pianoplayer', 'deputy', 'apothecary'])
+			.reminder('deputy', 'dealmaker', '1')
+			.reminder('cardcounter', 'dealmaker', '3')
+			.reminder('pianoplayer', 'dealmaker', '2');
+		expect(liveOrDieChosen(s.game, 'dealmaker', s.characters)).toEqual([
+			s.seat('deputy'),
+			s.seat('pianoplayer'),
+			s.seat('cardcounter')
 		]);
 	});
 });
 
 describe('resolveLiveOrDie', () => {
-	const s = scenario(['alhadikhia', 'chef', 'empath', 'monk', 'poisoner']);
-	const [chef, empath, monk] = [s.seat('chef'), s.seat('empath'), s.seat('monk')];
+	const s = scenario(['dealmaker', 'cardcounter', 'pianoplayer', 'deputy', 'apothecary']);
+	const [chef, empath, monk] = [s.seat('cardcounter'), s.seat('pianoplayer'), s.seat('deputy')];
 
 	it('kills those who choose death, when someone chooses it', () => {
 		const out = resolveLiveOrDie(s.game, [
@@ -119,7 +122,7 @@ describe('resolveLiveOrDie', () => {
 	});
 
 	it('brings back a dead player who chooses life, and leaves one who chooses death dead', () => {
-		const dead = s.dies('chef', 'alhadikhia').dies('empath', 'alhadikhia');
+		const dead = s.dies('cardcounter', 'dealmaker').dies('pianoplayer', 'dealmaker');
 		const out = resolveLiveOrDie(dead.game, [
 			{ seatId: chef, lives: true },
 			{ seatId: empath, lives: false },

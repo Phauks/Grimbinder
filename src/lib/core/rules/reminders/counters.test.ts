@@ -39,53 +39,49 @@ describe('counter rules', () => {
 });
 
 describe('counterMoves', () => {
-	it('swaps the Leviathan day token for the next at each dawn', () => {
-		// https://wiki.bloodontheclocktower.com/Leviathan
-		// Wiki: "Mark the Leviathan with the '''DAY 1''' reminder. At the beginning of each following day, mark the Leviathan with '''DAY 2''', then '''DAY 3''', then '''DAY 4''', then '''DAY 5''' reminders."
-		const s = scenario(['leviathan', 'chef', 'empath', 'monk', 'soldier'], {
-			script: script(['leviathan', 'chef', 'empath', 'monk', 'soldier'])
+	it('swaps the Doomsday Train day token for the next at each dawn', () => {
+		// Doomsday Train
+		const s = scenario(['doomsdaytrain', 'cardcounter', 'pianoplayer', 'deputy', 'sheriff'], {
+			script: script(['doomsdaytrain', 'cardcounter', 'pianoplayer', 'deputy', 'sheriff'])
 		});
 		const day1 = dawn(s);
-		expect(labelsOf(day1, 'leviathan')).toEqual(['Day 1']);
-		// Nothing moves for the Leviathan at dusk.
+		expect(labelsOf(day1, 'doomsdaytrain')).toEqual(['Day 1']);
+		// Nothing moves for the Doomsday Train at dusk.
 		expect(counterMoves(day1.dusk().game, s.characters, 'dusk')).toEqual([]);
 		const day2 = dawn(day1.dusk());
-		expect(labelsOf(day2, 'leviathan')).toEqual(['Day 2']);
-		expect(day2.game.seats[day2.seat('leviathan')].reminders).toHaveLength(1);
+		expect(labelsOf(day2, 'doomsdaytrain')).toEqual(['Day 2']);
+		expect(day2.game.seats[day2.seat('doomsdaytrain')].reminders).toHaveLength(1);
 		// Past day 5 there is no next token.
 		let day5 = day2;
 		for (let i = 0; i < 3; i++) day5 = dawn(day5.dusk());
-		expect(labelsOf(day5, 'leviathan')).toEqual(['Day 5']);
+		expect(labelsOf(day5, 'doomsdaytrain')).toEqual(['Day 5']);
 		expect(counterMoves(day5.dusk().newDay().game, s.characters, 'dawn')).toEqual([]);
 	});
 
-	it('adds the Riot next day token beside the last', () => {
-		// https://wiki.bloodontheclocktower.com/Riot
-		// Wiki: "On the 1st day, add the '''DAY 1''' reminder to the Grimoire. On the 2nd day, add the '''DAY 2''' reminder to the Grimoire. On the 3rd day, add the '''DAY 3''' reminder to the Grimoire."
-		const cast = ['riot', 'chef', 'empath', 'monk', 'soldier'];
+	it('adds the Stampede next day token beside the last', () => {
+		// Stampede
+		const cast = ['stampede', 'cardcounter', 'pianoplayer', 'deputy', 'sheriff'];
 		const s = scenario(cast, { script: script(cast) });
 		const day2 = dawn(dawn(s).dusk());
-		expect(labelsOf(day2, 'riot')).toEqual(['Day 1', 'Day 2']);
+		expect(labelsOf(day2, 'stampede')).toEqual(['Day 1', 'Day 2']);
 		// A token the Storyteller already placed is not placed again.
-		const placed = s.newDay().reminder('riot', 'riot', 'Day 1');
+		const placed = s.newDay().reminder('stampede', 'stampede', 'Day 1');
 		expect(counterMoves(placed.game, s.characters, 'dawn')).toEqual([]);
 	});
 
-	it('adds the Summoner and Xaan next night token at dusk', () => {
-		// https://wiki.bloodontheclocktower.com/Summoner
-		// Wiki: "When preparing the second night, put the Summoner’s '''NIGHT 2''' reminder by the Summoner."
-		// https://wiki.bloodontheclocktower.com/Xaan
-		// Wiki: "On the 2nd night, add the '''NIGHT 2''' Xaan reminder to the Grimoire."
-		const cast = ['summoner', 'xaan', 'chef', 'empath', 'monk'];
+	it('adds the Rainmaker and Bad Batch next night token at dusk', () => {
+		// Rainmaker
+		// Bad Batch
+		const cast = ['rainmaker', 'badbatch', 'cardcounter', 'pianoplayer', 'deputy'];
 		const s = scenario(cast, { script: script(cast) });
 		const night2 = dusk(s.newDay());
-		expect(labelsOf(night2, 'summoner')).toEqual(['Night 2']);
-		expect(labelsOf(night2, 'xaan')).toEqual(['Night 2']);
+		expect(labelsOf(night2, 'rainmaker')).toEqual(['Night 2']);
+		expect(labelsOf(night2, 'badbatch')).toEqual(['Night 2']);
 		expect(counterMoves(night2.newDay().game, s.characters, 'dawn')).toEqual([]);
 	});
 
 	it('leaves the board alone when no counter is in play', () => {
-		const s = scenario(['chef', 'empath', 'monk', 'imp', 'poisoner']).newDay();
+		const s = scenario(['cardcounter', 'pianoplayer', 'deputy', 'outlaw', 'apothecary']).newDay();
 		expect(warned(s.session, s.ctx, { type: 'AdvanceCounters', at: 'dawn' })).toEqual([
 			'no-change'
 		]);
@@ -94,13 +90,13 @@ describe('counterMoves', () => {
 
 describe('number tokens that count up', () => {
 	const numbered = (n: number) =>
-		scenario(['chef', 'empath', 'monk', 'imp', 'poisoner']).do((s) => ({
+		scenario(['cardcounter', 'pianoplayer', 'deputy', 'outlaw', 'apothecary']).do((s) => ({
 			type: 'AddReminder',
-			seatId: s.seat('chef'),
+			seatId: s.seat('cardcounter'),
 			reminder: { characterId: GENERIC_REMINDER_ID, label: '' },
 			look: { symbol: numberSymbol(n) }
 		}));
-	const tokenOf = (s: Scenario) => s.game.seats[s.seat('chef')].reminders[0];
+	const tokenOf = (s: Scenario) => s.game.seats[s.seat('cardcounter')].reminders[0];
 
 	it('goes up by one at the dusk or dawn the Storyteller picked', () => {
 		const s = numbered(3);
@@ -118,16 +114,16 @@ describe('number tokens that count up', () => {
 	});
 
 	it('moves only the number tokens when asked to', () => {
-		const cast = ['riot', 'chef', 'empath', 'monk', 'soldier'];
+		const cast = ['stampede', 'cardcounter', 'pianoplayer', 'deputy', 'sheriff'];
 		const s = scenario(cast, { script: script(cast) }).do((at) => ({
 			type: 'AddReminder',
-			seatId: at.seat('chef'),
+			seatId: at.seat('cardcounter'),
 			reminder: { characterId: GENERIC_REMINDER_ID, label: '' },
 			look: { symbol: numberSymbol(1), countsUp: 'dawn' }
 		}));
 		const day = s.newDay().do({ type: 'AdvanceCounters', at: 'dawn', numbersOnly: true });
 		expect(labelsOf(day, 'riot')).toEqual([]);
-		expect(day.game.seats[day.seat('chef')].reminders[0].symbol).toBe('#2');
+		expect(day.game.seats[day.seat('cardcounter')].reminders[0].symbol).toBe('#2');
 	});
 
 	it('stops at the highest number', () => {
@@ -141,12 +137,14 @@ describe('number tokens that count up', () => {
 	});
 
 	it('only a number token counts up', () => {
-		const s = scenario(['chef', 'empath', 'monk', 'imp', 'poisoner']).do((at) => ({
-			type: 'AddReminder',
-			seatId: at.seat('chef'),
-			reminder: { characterId: GENERIC_REMINDER_ID, label: '' },
-			look: { symbol: '★' }
-		}));
+		const s = scenario(['cardcounter', 'pianoplayer', 'deputy', 'outlaw', 'apothecary']).do(
+			(at) => ({
+				type: 'AddReminder',
+				seatId: at.seat('cardcounter'),
+				reminder: { characterId: GENERIC_REMINDER_ID, label: '' },
+				look: { symbol: '★' }
+			})
+		);
 		expect(
 			refused(s.session, s.ctx, {
 				type: 'SetReminderCountsUp',

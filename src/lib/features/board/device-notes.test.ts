@@ -33,7 +33,7 @@ describe('nightUnderway', () => {
 	});
 	it('leaves an ended game on its day when only Dusk is ticked (Trevor, 2026-10-24)', () => {
 		expect(nightUnderway({ done: ['2:other:dusk'], day: 2 }, 2, true)).toBe(false);
-		expect(nightUnderway({ done: ['2:other:dusk', '2:other:imp'], day: 2 }, 2, true)).toBe(true);
+		expect(nightUnderway({ done: ['2:other:dusk', '2:other:outlaw'], day: 2 }, 2, true)).toBe(true);
 	});
 });
 

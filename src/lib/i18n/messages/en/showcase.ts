@@ -188,6 +188,9 @@ export const showcase = {
 	'showcase.import': 'Import',
 	'showcase.importLine':
 		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
+	'showcase.almanacs': 'Character almanacs',
+	'showcase.almanacsLine':
+		'A script from Bloodstar Clocktica brings how to run each character, and who made it.',
 	'showcase.scriptRules': 'Rules in a script',
 	'showcase.scriptRulesLine':
 		'Add rules to a script in Script builder. They’ll be on in every game that uses the script.',
@@ -307,6 +310,9 @@ export const showcase = {
 	'showcase.blocking': 'Block someone',
 	'showcase.blockingLine':
 		'Someone you block can’t message you, what they write in a game is covered, and their Workshop items leave your lists.',
+	'showcase.stoppedWords': 'Words we stop',
+	'showcase.stoppedWordsLine':
+		'Slurs and sexual words are stopped before anyone else sees them. The Terms say which kinds.',
 	'showcase.forum': 'Forum',
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',

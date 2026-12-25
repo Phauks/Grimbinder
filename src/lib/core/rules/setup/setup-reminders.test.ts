@@ -8,7 +8,7 @@ import {
 	run,
 	testCharacters,
 	testContext
-} from '#lib/core/model/fixtures.test-support.ts';
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import type { Command } from '#lib/core/engine/commands.ts';
 import { dispatch, redo, undo, type GameSession } from '#lib/core/engine/log.ts';
 import type { EngineContext } from '#lib/core/engine/context.ts';

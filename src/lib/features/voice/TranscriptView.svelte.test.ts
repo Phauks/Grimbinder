@@ -70,7 +70,7 @@ async function opened(now = day(1)) {
 	const table = $state({ now });
 	const screen = await render(TranscriptViewTest, { socket: at.socket, table });
 	at.start();
-	if (callSettings.current.transcript) await say('ann', 'I am the Chef.');
+	if (callSettings.current.transcript) await say('ann', 'I am the Card Counter.');
 	return { ...at, screen, table };
 }
 
@@ -95,14 +95,14 @@ describe('the Transcript', () => {
 		expect(FakeListener.now).toBeUndefined();
 		await page.getByText('Writes down what you hear and say').click();
 		expect(callSettings.current).toMatchObject({ transcript: true, captions: false });
-		await say('ann', 'I am the Chef, still.');
-		await expect.element(list()).toHaveTextContent('I am the Chef, still.');
+		await say('ann', 'I am the Card Counter, still.');
+		await expect.element(list()).toHaveTextContent('I am the Card Counter, still.');
 		await expect.element(page.getByTestId('call-captions')).not.toBeInTheDocument();
 	});
 
 	it('lists lines by night and day, under who said them, and marks a private talk', async () => {
 		const { view, table } = await opened({ game: 'g1', phase: { kind: 'night', number: 1 } });
-		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(list()).toHaveTextContent('I am the Card Counter.');
 		table.now = day(1);
 		view({ called: true });
 		await expect.element(page.getByTestId('transcript')).toBeVisible();
@@ -139,7 +139,7 @@ describe('the Transcript', () => {
 		await opened();
 		await say('bob', 'I nominate Ann.');
 		const search = page.getByRole('searchbox', { name: 'Search names and words' });
-		await search.fill('chef');
+		await search.fill('cardcounter');
 		await expect.element(list()).not.toHaveTextContent('I nominate');
 		await search.fill('ann');
 		await expect.element(list().getByRole('listitem').nth(1)).toBeVisible();
@@ -149,26 +149,26 @@ describe('the Transcript', () => {
 		callSettings.update({ captions: true });
 		const { table } = await opened();
 		const strip = page.getByTestId('call-captions');
-		await expect.element(list()).toHaveTextContent('I am the Chef.');
-		await expect.element(strip).toHaveTextContent('I am the Chef.');
+		await expect.element(list()).toHaveTextContent('I am the Card Counter.');
+		await expect.element(strip).toHaveTextContent('I am the Card Counter.');
 		table.now = day(2);
 		await expect.element(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible();
-		await expect.element(strip).toHaveTextContent('I am the Chef.');
+		await expect.element(strip).toHaveTextContent('I am the Card Counter.');
 		table.now = { game: 'g2' };
 		await expect.element(list()).toHaveTextContent('No captions');
-		await expect.element(strip).not.toHaveTextContent('I am the Chef.');
+		await expect.element(strip).not.toHaveTextContent('I am the Card Counter.');
 	});
 
 	it('stays from one game screen to the next, and goes on leaving the room', async () => {
 		const { screen } = await opened();
-		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(list()).toHaveTextContent('I am the Card Counter.');
 		await screen.unmount();
 		const next = room();
 		await render(TranscriptViewTest, { socket: next.socket, table: { now: day(1) } });
 		next.start();
-		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(list()).toHaveTextContent('I am the Card Counter.');
 		heardLines.leave('ANOTHERONE');
-		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(list()).toHaveTextContent('I am the Card Counter.');
 		heardLines.leave('ABCDEFGHI');
 		await expect.element(list()).toHaveTextContent('No captions');
 		// A line on its way as they left is not kept either.
@@ -178,14 +178,14 @@ describe('the Transcript', () => {
 
 	it('goes in another room', async () => {
 		const { screen } = await opened();
-		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(list()).toHaveTextContent('I am the Card Counter.');
 		await screen.rerender({ code: 'ANOTHERONE' });
 		await expect.poll(() => heardLines.lines.length).toBe(0);
 	});
 
 	it('goes when someone signs in or out', async () => {
 		await opened();
-		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(list()).toHaveTextContent('I am the Card Counter.');
 		const user = { id: 'u1', email: 'a@example.com', username: 'a' };
 		account.signedIn({ user, delivery: 'email' } as unknown as Parameters<
 			typeof account.signedIn

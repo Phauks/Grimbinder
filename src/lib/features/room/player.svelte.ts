@@ -19,7 +19,7 @@ import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
-import { recentRooms, rememberRoom } from './recent-rooms.ts';
+import { noteSlowRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import {
 	deviceKey,
@@ -43,6 +43,7 @@ import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { mayLoad, trusted } from './room-answers.svelte.ts';
 import {
 	ownFilesOf,
@@ -200,6 +201,7 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
+					noteSlowRoom(code, !!m.public?.slow);
 					if (joining && m.me?.name) {
 						joining = false;
 						countGame('game-joined');
@@ -395,6 +397,7 @@ export class RoomPlayer {
 
 	/** Sets this phone's name in the room; the Storyteller seats it (no approval, 2026-10-26). */
 	setName(name: string): boolean {
+		if (!stoppedWords.allow(name)) return false;
 		playerName.set(name);
 		return this.#socket.send({ type: 'request', name });
 	}

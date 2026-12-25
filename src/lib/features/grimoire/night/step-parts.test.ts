@@ -18,7 +18,7 @@ const ONE_KIND_ONLY: Record<string, Record<string, string>> = {
 		'{#if evilStep}':
 			"Minion info's and Demon info's cards, numbered on from their text's lines as a character's info lines are.",
 		'{#if step.character && onShowGrimoire && seesGrimoire(step.character)}':
-			'The Grimoire is shown only to a character whose ability sees it (the Spy, the Widow).',
+			'The Grimoire is shown only to a character whose ability sees it (the Peeping Tom, the Black Lace).',
 		'{#if step.id === TRAVELLER_JOINS_STEP}': "The Storyteller's own step for Travellers joining.",
 		'{#if step.id === TRAVELLER_ALIGNMENT_STEP}':
 			"The Storyteller's own step for Traveller alignments.",

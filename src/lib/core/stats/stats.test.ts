@@ -1,13 +1,13 @@
 /**
  * Game records and History stats. Rules sources:
- * - https://wiki.bloodontheclocktower.com/Drunk (the Drunk thinks they are a Townsfolk, so the
+ * - Drunk (the Drunk thinks they are a Townsfolk, so the
  *   record counts their true character)
- * - https://wiki.bloodontheclocktower.com/Scarlet_Woman (becomes the Demon mid-game, so starting
+ * - Right Hand (becomes the Demon mid-game, so starting
  *   and final characters differ)
- * - https://wiki.bloodontheclocktower.com/Traveller (Travellers are not counted as players)
- * - https://wiki.bloodontheclocktower.com/Saint (executing the Saint loses the game for good,
+ * - Traveller (Travellers are not counted as players)
+ * - Folk Hero (executing the Folk Hero loses the game for good,
  *   an alternate win condition)
- * - https://wiki.bloodontheclocktower.com/Glossary, "Demon" and "Evil" (the usual ends: good
+ * - Glossary, "Demon" and "Evil" (the usual ends: good
  *   wins when the Demon dies, evil when just 2 players live)
  */
 import { describe, expect, it } from 'vitest';
@@ -27,21 +27,25 @@ function playedGame() {
 	const s = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: ana, characterId: 'imp' },
-		{ type: 'AssignCharacter', seatId: ben, characterId: 'scarletwoman' },
-		{ type: 'AssignCharacter', seatId: cat, characterId: 'chef' },
-		{ type: 'AddReminder', seatId: cat, reminder: { characterId: 'drunk', label: 'Is The Drunk' } },
-		{ type: 'AssignCharacter', seatId: dev, characterId: 'slayer' },
-		{ type: 'AssignCharacter', seatId: eve, characterId: 'empath' },
-		{ type: 'AssignCharacter', seatId: fay, characterId: 'washerwoman' },
+		{ type: 'AssignCharacter', seatId: ana, characterId: 'outlaw' },
+		{ type: 'AssignCharacter', seatId: ben, characterId: 'righthand' },
+		{ type: 'AssignCharacter', seatId: cat, characterId: 'cardcounter' },
+		{
+			type: 'AddReminder',
+			seatId: cat,
+			reminder: { characterId: 'impostor', label: 'Is The Impostor' }
+		},
+		{ type: 'AssignCharacter', seatId: dev, characterId: 'gunfighter' },
+		{ type: 'AssignCharacter', seatId: eve, characterId: 'pianoplayer' },
+		{ type: 'AssignCharacter', seatId: fay, characterId: 'barkeep' },
 		// Dawn of the first night.
 		{ type: 'NewDay' },
 		{ type: 'Nominate', nominator: dev, nominee: ana },
 		{ type: 'Nominate', nominator: eve, nominee: ben },
 		{ type: 'Execute', seatId: ana },
 		{ type: 'NewDay' },
-		// The Scarlet Woman becomes the Imp; the Imp kills the Empath at night.
-		{ type: 'AssignCharacter', seatId: ben, characterId: 'imp' },
+		// The Right Hand becomes the Outlaw; the Outlaw kills the Piano Player at night.
+		{ type: 'AssignCharacter', seatId: ben, characterId: 'outlaw' },
 		{ type: 'SetDead', seatId: eve, dead: true, cause: 'demon' },
 		{ type: 'NewDay' }
 	);
@@ -71,15 +75,15 @@ describe('deriveGameRecord', () => {
 		const record = deriveGameRecord(saved, { endedAt: 5 }, gameData);
 		const ben = record.seats[1];
 		expect(ben.playerName).toBe('Ben');
-		expect(ben.start).toEqual({ characterId: 'scarletwoman', alignment: 'evil' });
-		expect(ben.end).toEqual({ characterId: 'imp', alignment: 'evil' });
+		expect(ben.start).toEqual({ characterId: 'righthand', alignment: 'evil' });
+		expect(ben.end).toEqual({ characterId: 'outlaw', alignment: 'evil' });
 	});
 
 	it('counts the Drunk as the Drunk, not the Townsfolk they were shown', () => {
 		const { saved } = playedGame();
 		const record = deriveGameRecord(saved, { endedAt: 5 }, gameData);
-		expect(record.seats[2].start?.characterId).toBe('drunk');
-		expect(record.characters.drunk).toEqual({ name: 'Drunk', type: 'outsider' });
+		expect(record.seats[2].start?.characterId).toBe('impostor');
+		expect(record.characters.impostor).toEqual({ name: 'Impostor', type: 'outsider' });
 	});
 
 	it('records deaths with their cause and day', () => {
@@ -103,10 +107,14 @@ describe('deriveGameRecord', () => {
 
 	it('uses the final characters as starting ones when the first night never ended', () => {
 		const { session, ctx, seats } = newGame(['Ana']);
-		const s = run(session, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' });
+		const s = run(session, ctx, {
+			type: 'AssignCharacter',
+			seatId: seats[0],
+			characterId: 'outlaw'
+		});
 		const record = deriveGameRecord(toSavedGame(s, 1), { endedAt: 2 }, gameData);
 		expect(record.days).toBe(0);
-		expect(record.seats[0].start).toEqual({ characterId: 'imp', alignment: 'evil' });
+		expect(record.seats[0].start).toEqual({ characterId: 'outlaw', alignment: 'evil' });
 		expect(record.winner).toBeUndefined();
 	});
 });
@@ -117,11 +125,11 @@ function fiveGame(...steps: ((seats: SeatId[]) => Command)[]) {
 	const s = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: ana, characterId: 'imp' },
-		{ type: 'AssignCharacter', seatId: ben, characterId: 'saint' },
-		{ type: 'AssignCharacter', seatId: cat, characterId: 'chef' },
-		{ type: 'AssignCharacter', seatId: dev, characterId: 'empath' },
-		{ type: 'AssignCharacter', seatId: eve, characterId: 'washerwoman' },
+		{ type: 'AssignCharacter', seatId: ana, characterId: 'outlaw' },
+		{ type: 'AssignCharacter', seatId: ben, characterId: 'folkhero' },
+		{ type: 'AssignCharacter', seatId: cat, characterId: 'cardcounter' },
+		{ type: 'AssignCharacter', seatId: dev, characterId: 'pianoplayer' },
+		{ type: 'AssignCharacter', seatId: eve, characterId: 'barkeep' },
 		{ type: 'NewDay' },
 		...steps.map((step) => step(seats))
 	);
@@ -135,10 +143,10 @@ describe('deriveGameRecord: how the game was won', () => {
 		expect(r.endReason).toBe('demon-dead');
 	});
 
-	it('records the Saint as an alternate win condition', () => {
+	it('records the Folk Hero as an alternate win condition', () => {
 		const saved = fiveGame((seats) => ({ type: 'Execute', seatId: seats[1] }));
 		const r = deriveGameRecord(saved, { endedAt: 2, winner: 'evil' }, gameData);
-		expect(r.endReason).toBe('character:saint');
+		expect(r.endReason).toBe('character:folkhero');
 	});
 
 	it('records the Storyteller’s call when no checked rule gave the winner', () => {
@@ -148,8 +156,8 @@ describe('deriveGameRecord: how the game was won', () => {
 	});
 
 	it('keeps the reason End game saved over what the grimoire shows', () => {
-		const ending = { endedAt: 2, winner: 'evil', reason: 'character:klutz' } as const;
-		expect(deriveGameRecord(fiveGame(), ending, gameData).endReason).toBe('character:klutz');
+		const ending = { endedAt: 2, winner: 'evil', reason: 'character:bungler' } as const;
+		expect(deriveGameRecord(fiveGame(), ending, gameData).endReason).toBe('character:bungler');
 	});
 
 	it('notes when exactly 3 players were alive', () => {
@@ -183,9 +191,9 @@ function record(overrides: Partial<GameRecord>): GameRecord {
 		ruleCharacters: [],
 		dayLog: [],
 		characters: {
-			imp: { name: 'Imp' as CharacterName, type: 'demon' },
-			chef: { name: 'Chef' as CharacterName, type: 'townsfolk' },
-			gunslinger: { name: 'Gunslinger' as CharacterName, type: 'traveller' }
+			outlaw: { name: 'Outlaw' as CharacterName, type: 'demon' },
+			cardcounter: { name: 'Card Counter' as CharacterName, type: 'townsfolk' },
+			quickdraw: { name: 'Quick Draw' as CharacterName, type: 'traveller' }
 		},
 		...overrides
 	};
@@ -203,19 +211,19 @@ describe('historyStats', () => {
 			{
 				seatId: '1',
 				playerName: 'Ana',
-				start: { characterId: 'imp', alignment: 'evil' },
+				start: { characterId: 'outlaw', alignment: 'evil' },
 				dead: false
 			},
 			{
 				seatId: '2',
 				playerName: 'Ben',
-				start: { characterId: 'chef', alignment: 'good' },
+				start: { characterId: 'cardcounter', alignment: 'good' },
 				dead: true
 			},
 			{
 				seatId: '3',
 				playerName: 'Cat',
-				start: { characterId: 'gunslinger', alignment: 'good' },
+				start: { characterId: 'quickdraw', alignment: 'good' },
 				dead: false
 			}
 		]
@@ -224,20 +232,20 @@ describe('historyStats', () => {
 		gameId: 'b',
 		endedAt: 1,
 		winner: 'good',
-		endReason: 'character:mayor',
+		endReason: 'character:saloonowner',
 		days: 2,
 		script: { name: 'Sects & Violets', author: 'TPI' },
 		seats: [
 			{
 				seatId: '1',
 				playerName: ' ana ',
-				start: { characterId: 'chef', alignment: 'good' },
+				start: { characterId: 'cardcounter', alignment: 'good' },
 				dead: false
 			},
 			{
 				seatId: '2',
 				playerName: 'Ben',
-				start: { characterId: 'imp', alignment: 'evil' },
+				start: { characterId: 'outlaw', alignment: 'evil' },
 				dead: true
 			}
 		]
@@ -250,7 +258,9 @@ describe('historyStats', () => {
 			game: 'werewolf',
 			endedAt: 4,
 			winner: 'good',
-			seats: [{ seatId: '1', playerName: 'Ben', start: { characterId: 'chef' }, dead: false }]
+			seats: [
+				{ seatId: '1', playerName: 'Ben', start: { characterId: 'cardcounter' }, dead: false }
+			]
 		});
 		const w2 = record({ ...w, gameId: 'w2', endedAt: 5, winner: undefined });
 		const { games, players } = historyStats([a, b, c, w, w2]);
@@ -298,10 +308,10 @@ describe('historyStats', () => {
 
 	it('counts wins per starting character over decided games', () => {
 		const { characters } = historyStats([a, b, c]);
-		const imp = characters.find((x) => x.characterId === 'imp');
-		const chef = characters.find((x) => x.characterId === 'chef');
-		expect(imp).toMatchObject({ name: 'Imp', type: 'demon', games: 2, decided: 2, wins: 1 });
-		expect(chef).toMatchObject({ games: 2, decided: 2, wins: 1 });
+		const outlaw = characters.find((x) => x.characterId === 'outlaw');
+		const cardcounter = characters.find((x) => x.characterId === 'cardcounter');
+		expect(outlaw).toMatchObject({ name: 'Outlaw', type: 'demon', games: 2, decided: 2, wins: 1 });
+		expect(cardcounter).toMatchObject({ games: 2, decided: 2, wins: 1 });
 	});
 
 	it('matches players by name, ignoring case and spaces', () => {
