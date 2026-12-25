@@ -69,9 +69,11 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	await expect(tablet.getByRole('button', { name: 'Print script' })).toBeVisible();
 	await expect(tablet.getByRole('button', { name: 'Share script' })).toBeVisible();
 	await expect(tablet.getByRole('button', { name: 'Menu' }).first()).toBeVisible();
-	// The name has the width of the screen, as on /play, not a column beside the buttons.
+	// The name has the width the logo and the buttons leave (Trevor, 2026-12-24: the logo on
+	// tablets), as on /play, so it stays on one line.
 	const heading = (await tablet.getByRole('heading', { level: 1 }).boundingBox())!;
-	expect(heading.width).toBeGreaterThan(tablet.viewportSize()!.width * 0.4);
+	expect(heading.width).toBeGreaterThan(tablet.viewportSize()!.width * 0.35);
+	expect(heading.height).toBeLessThan(60);
 	// The title line's buttons all look alike (Trevor, 2026-10-26).
 	await expectMatchingIconRow(tablet.getByRole('banner').or(tablet.locator('header')).first(), [
 		'Sheet background',

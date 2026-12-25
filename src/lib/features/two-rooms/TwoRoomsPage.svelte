@@ -54,7 +54,7 @@
 
 {#if !rules}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
-	<Page title={t('modes.game.partyGames')} gameMenu>
+	<Page title={t('modes.game.partyGames')}>
 		<p class="missing" data-testid="two-rooms-missing">
 			{fromLink ? t('two-rooms.waitingStart') : t('elections.missing')}
 		</p>

@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { readBundleFile } from '#lib/core/workshop/bundle-file.ts';
 	import { WORKSHOP_KINDS, type WorkshopItem } from '#lib/core/workshop/workshop.ts';
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import {
 		linkedLine,
 		linkedScripts,
@@ -130,7 +131,9 @@
 							<ItemRow
 								icon={kindIcon(need.kind)}
 								name={need.name}
-								line="{need.author} · {t('workshop.versionName', { version: need.version })}"
+								line="{need.author} · {t('workshop.versionName', {
+									version: versionLabel(need.version)
+								})}"
 								href={resolve('/workshop/[id]', { id: need.id })}
 								have={there(need)}
 							>
