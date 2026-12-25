@@ -306,13 +306,13 @@ export const modes = {
 	'modes.share.qr': 'QR code for {name}',
 	'modes.share.making': 'Making the link',
 	'modes.share.failed': 'This mode link could not be read',
-	// The Mode builder (Trevor, 2026-10-31): a form drawn from the format guide.
+	// The Game designer (Trevor, 2026-10-31): a form drawn from the format guide.
 	'modes.builder.pageTitle': 'Game designer',
 	'modes.builder.heading': 'Game designer',
 	'modes.builder.makes.game-mode': 'Game mode',
 	'modes.builder.makes.special-rule': 'Special rule',
 	'modes.builder.makes.game': 'Game',
-	/** A game made in the Mode builder, in New game's Game drop-down (Trevor, 2026-12-17). */
+	/** A game made in the Game designer, in New game's Game drop-down (Trevor, 2026-12-17). */
 	'modes.game.own': '{name} (Custom)',
 	'modes.game.find': 'Find in Workshop',
 	'modes.game.otherGames': 'Other games',

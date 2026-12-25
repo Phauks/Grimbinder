@@ -32,7 +32,7 @@ const allFields = () => [
 	...FILE_GUIDE_SECTIONS.flatMap((p) => [...p.fields, ...p.kinds.flatMap((k) => k.fields)])
 ];
 
-describe('the Mode builder form, drawn from the format guide', () => {
+describe('the Game designer form, drawn from the format guide', () => {
 	it('has a control for every type the guide uses, or edits it as JSON on purpose', () => {
 		const unknown = [...new Set(allFields().map((f) => f.type))].filter((t) => !knownType(t));
 		expect(unknown).toEqual([]);

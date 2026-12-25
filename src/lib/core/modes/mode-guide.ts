@@ -1,6 +1,6 @@
 /**
  * How to write a game mode or special rule file, part by part: the guide on New game's Add
- * mode dialog and the Mode builder (format-guide.ts). One format for both since 2026-11-01
+ * mode dialog and the Game designer (format-guide.ts). One format for both since 2026-11-01
  * (Trevor: "One format, auto-labelled").
  */
 import { MAX_SWITCHES } from './switches.ts';

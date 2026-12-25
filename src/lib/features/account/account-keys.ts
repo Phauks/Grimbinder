@@ -22,7 +22,8 @@ export const KEY_AREAS = {
 	settings: ['display', 'sounds', 'game'],
 	scheduled: ['posted', 'going'],
 	friends: ['friends', 'requests', 'groups'],
-	history: ['games', 'feedback']
+	history: ['games', 'feedback'],
+	admin: ['server', 'games', 'feedback']
 } as const;
 export type KeyArea = keyof typeof KEY_AREAS;
 export type KeyPart<A extends KeyArea = KeyArea> = (typeof KEY_AREAS)[A][number];
@@ -36,14 +37,15 @@ export type KeyAccess = 'read' | 'write';
  *   (write);
  * - workshop.favourites: your favourites (read); adding and removing them stays with a session
  *   (`UNSERVED_SCOPES`);
- * - library.*: the Library documents kept with the account (`LIBRARY_PARTS`).
+ * - library.*: the Library documents kept with the account (`LIBRARY_PARTS`);
+ * - admin.*: what an admin key reaches (`isAdminKey`, worker/admin-keys.ts).
  */
 export type KeyScope = {
 	[A in KeyArea]: `${A}:${KeyAccess}` | `${A}.${KeyPart<A>}:${KeyAccess}`;
 }[KeyArea];
 
 /** Categories the server serves today; the dialog shows the others switched off. */
-export const SERVED_AREAS: readonly KeyArea[] = ['workshop', 'library'];
+export const SERVED_AREAS: readonly KeyArea[] = ['workshop', 'library', 'admin'];
 /** Categories that can only be read. */
 export const READ_ONLY_AREAS: readonly KeyArea[] = ['history'];
 
@@ -166,18 +168,47 @@ export function partScope<A extends KeyArea>(
 	return `${area}.${part}:${access}` as KeyScope;
 }
 
-/** Parts of a served category the server doesn't serve to a key yet; shown switched off. */
-export const UNSERVED_SCOPES: readonly KeyScope[] = ['workshop.favourites:write'];
+/** Scopes of a served category that no key may have; their switches show off. */
+export const UNSERVED_SCOPES: readonly KeyScope[] = [
+	'workshop.favourites:write',
+	// Each part is granted by name, so a part added later never opens to a key made before it.
+	'admin:read',
+	'admin:write',
+	'admin.server:write',
+	'admin.games:write'
+];
+
+/** Days an admin key works unless its end is changed, and the most it may. */
+export const ADMIN_KEY_DAYS = 30;
+export const MAX_ADMIN_KEY_DAYS = 90;
+
+/** Whether any of a key's scopes is the admin category's. */
+export const isAdminKey = (scopes: readonly KeyScope[]): boolean =>
+	scopes.some((scope) => scope.startsWith('admin'));
+
+/**
+ * Whether an admin key may be made as asked (Trevor, 2026-12-24): it reaches nothing but the
+ * admin category, and always ends. The dialog's end is the close of its last day, so a day more
+ * (and an hour, where the clocks go back).
+ */
+export function adminKeyAllowed({ scopes, items, expiresAt }: KeyRequest, now: number): boolean {
+	return (
+		scopes.every((scope) => scope.startsWith('admin.')) &&
+		items === null &&
+		expiresAt !== null &&
+		expiresAt <= now + ((MAX_ADMIN_KEY_DAYS + 1) * 24 + 1) * 60 * 60 * 1000
+	);
+}
 
 /** Every scope a key may be given today, in dialog order. */
 export const GRANTABLE_SCOPES: readonly KeyScope[] = SERVED_AREAS.flatMap((area) => {
 	const accesses: KeyAccess[] = READ_ONLY_AREAS.includes(area) ? ['read'] : ['read', 'write'];
-	return accesses.flatMap((access) => [
-		areaScope(area, access),
-		...KEY_AREAS[area]
-			.map((part) => partScope(area, part as KeyPart, access))
-			.filter((scope) => !UNSERVED_SCOPES.includes(scope))
-	]);
+	return accesses
+		.flatMap((access) => [
+			areaScope(area, access),
+			...KEY_AREAS[area].map((part) => partScope(area, part as KeyPart, access))
+		])
+		.filter((scope) => !UNSERVED_SCOPES.includes(scope));
 });
 
 /**

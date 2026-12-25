@@ -1,0 +1,129 @@
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { listedAdmin, sayWhy, signIn } from './admin.ts';
+import { chooseScript, toBoard } from './new-game.ts';
+import { openPane } from './players.ts';
+import { openTab } from './tabs.ts';
+
+// Streaming a game (plan M175): the Storyteller allows it, a player agrees and gets the link for
+// OBS, and everyone else is asked and sees the mark. Which voices the page is sent is tested in
+// worker/room-stream*.test.ts; there is no call service here.
+
+/** A game the Storyteller, on `page`, lets be streamed, and the player's phone about to. */
+async function allowedGame(page: Page, browser: Browser, testInfo: TestInfo) {
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.goto(board);
+
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	await phone.goto(`/join/${code}`);
+
+	const session = await openPane(page, 'Call');
+	await openTab(phone, 'Call');
+	const stream = phone.getByTestId('stream-this');
+	await expect(stream).toBeDisabled();
+	await session.getByText('Voice', { exact: true }).tap();
+	await session.getByText('Streaming', { exact: true }).tap();
+	await expect(stream).toBeEnabled();
+	return { context, phone, code, session };
+}
+
+/** The player on `phone` agrees, and has their link. */
+async function startStream(phone: Page) {
+	await phone.getByTestId('stream-this').tap();
+	const agree = phone.getByRole('dialog', { name: 'Stream this game' });
+	await expect(agree).toContainText('Stream that page only');
+	await agree.getByRole('button', { name: 'I agree, make the link' }).tap();
+	const adult = phone.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+	await adult.getByText('I am 18 or over').tap();
+	await adult.getByRole('button', { name: 'Confirm' }).tap();
+}
+
+test('a player streams the game: agreement, link, the question and the mark for all', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const { context, phone, code } = await allowedGame(page, browser, testInfo);
+	await startStream(phone);
+	const yours = phone.getByRole('dialog', { name: 'Your stream' });
+	await yours.getByRole('button', { name: 'Show link' }).tap();
+	await expect(yours.getByTestId('stream-link')).toHaveText(
+		new RegExp(`/stream#${code}\\.[0-9a-f]{64}$`)
+	);
+	await expect(yours.getByRole('button', { name: 'End stream' })).toBeInViewport({ ratio: 1 });
+
+	// The Storyteller is asked for their own voice and camera, both off, and sees the mark.
+	const ask = page.getByTestId('streamed-you');
+	await expect(ask.getByRole('checkbox', { name: 'Stream my voice' })).not.toBeChecked();
+	await expect(ask.getByRole('checkbox', { name: 'Stream my camera' })).not.toBeChecked();
+	await page.getByRole('button', { name: 'Done' }).tap();
+	await expect(page.getByTestId('stream-mark')).toBeVisible();
+
+	// Someone about to join is told first.
+	const newcomer = await context.newPage();
+	await newcomer.goto('/join');
+	await newcomer.getByRole('textbox', { name: 'Room Code' }).fill(code);
+	await expect(newcomer.getByTestId('game-streamed')).toHaveText('Streamed live');
+
+	await yours.getByRole('button', { name: 'End stream' }).tap();
+	await expect(phone.getByTestId('live-mark')).toHaveCount(0);
+	await expect(page.getByTestId('live-mark')).toHaveCount(0);
+	await context.close();
+});
+
+test('someone reports a stream, and an admin ends it from the report', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const { context, phone, code, session } = await allowedGame(page, browser, testInfo);
+	await startStream(phone);
+	await page.getByTestId('streamed-you').waitFor();
+	await page.getByRole('button', { name: 'Done' }).tap();
+	// Your own stream is ended, not reported.
+	await phone
+		.getByRole('dialog', { name: 'Your stream' })
+		.getByRole('button', { name: 'Done' })
+		.tap();
+	await expect(phone.getByTestId('stream-report')).toBeDisabled();
+
+	await session.getByTestId('stream-report').tap();
+	const form = page.getByRole('dialog', { name: 'Report' });
+	const title = `Live stream ${Date.now()}`;
+	await form.getByRole('textbox', { name: 'Title' }).fill(title);
+	await form.getByRole('textbox', { name: 'Description' }).fill('They show my name.');
+	await form.getByRole('textbox', { name: 'Contact' }).fill('sender on Discord');
+	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
+	await page.getByRole('option', { name: 'Private details or a secret recording' }).tap();
+	await form.getByRole('button', { name: 'Metadata' }).tap();
+	await expect(form).toContainText('Which game it is and when its stream started.');
+	await form.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(form.getByTestId('report-sent')).toBeVisible();
+
+	const desk = await browser.newContext({ ...testInfo.project.use });
+	const admin = await desk.newPage();
+	await signIn(admin, listedAdmin(testInfo, 6));
+	await admin.goto('/reports');
+	await admin.getByTestId('reports').getByRole('button', { name: title }).tap();
+	const about = admin.getByTestId('report-message');
+	await expect(about).toContainText(`${code.slice(0, 3)} ${code.slice(3)}, `);
+	await admin
+		.getByTestId('report-actions')
+		.getByRole('button', { name: /^End the stream/ })
+		.tap();
+	await sayWhy(admin, 'End this stream?', 'End');
+	await expect(about).toContainText('Ended: ');
+
+	await expect(page.getByTestId('live-mark')).toHaveCount(0);
+	await expect(phone.getByTestId('live-mark')).toHaveCount(0);
+	await expect(phone.getByTestId('stream-this')).toBeDisabled();
+	await desk.close();
+	await context.close();
+});

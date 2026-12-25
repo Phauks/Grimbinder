@@ -1,7 +1,7 @@
 /**
  * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
  * the first row, above Host): the bundled games, then the games played on their own screen with
- * no script (`table-games.ts`), then the games made on this device in the Mode builder (Trevor,
+ * no script (`table-games.ts`), then the games made on this device in the Game designer (Trevor,
  * 2026-12-17: one builder makes games and modes). A game's scripts are the collections whose scripts play it
  * (`collectionGame`); a game of one's own has those in its file, and plays a saved script too.
  */

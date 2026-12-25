@@ -60,7 +60,7 @@ export interface PieceProps {
 }
 
 export interface DesignerPiece {
-	/** `data-testid="mode-builder-group-<id>"` on its heading. */
+	/** `data-testid="game-designer-group-<id>"` on its heading. */
 	id: string;
 	/** Its heading in the nav and the editor; none for a piece of one section. */
 	heading?: (designer: Designer) => string | undefined;
