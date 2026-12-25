@@ -5,6 +5,7 @@
  * tried on the page reaches the server or the account signed in on this device.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { FORUM_LIST_API, FORUM_POSTS_API, FORUM_RULES_API } from '#lib/core/forum/forum.ts';
 import {
 	SCHEDULE_API,
 	SCHEDULE_GROUP_API,
@@ -46,6 +47,7 @@ import {
 	sampleFriends,
 	setFriendsSetting
 } from './sample-friends.ts';
+import { acceptSampleRules, sampleForumList, samplePost, startSamplePost } from './sample-forum.ts';
 import {
 	notifySampleGroup,
 	pickSample,
@@ -96,7 +98,10 @@ const ANSWERS: Record<string, (body: Body) => unknown> = {
 	[`POST ${GROUP_NOTIFY_API}`]: ({ notify }) => notifySampleGroup(!!notify),
 	[`POST ${GROUP_POLLS_API}`]: samplePolls,
 	[`POST ${GROUP_POLL_PICK_API}`]: ({ answer, on }) => pickSample(Number(answer), !!on),
-	[`GET ${MESSAGES_API}`]: sampleChats
+	[`GET ${MESSAGES_API}`]: sampleChats,
+	[`POST ${FORUM_LIST_API}`]: sampleForumList,
+	[`POST ${FORUM_RULES_API}`]: acceptSampleRules,
+	[`POST ${FORUM_POSTS_API}`]: startSamplePost
 };
 
 const lastPart = (path: string, under: string): string | undefined =>
@@ -104,6 +109,7 @@ const lastPart = (path: string, under: string): string | undefined =>
 
 /** A path that names an action or a person. */
 function byName(path: string, method: string, body: Body): unknown {
+	if (lastPart(path, FORUM_POSTS_API)) return samplePost(path, method, body);
 	if (method === 'GET') {
 		const username = lastPart(path, PROFILES_API);
 		return (
