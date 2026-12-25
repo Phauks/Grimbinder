@@ -403,7 +403,7 @@
 				hideLabel
 				value={versionValue}
 				options={versionOptions}
-				onChange={(v) => void chooseVersion(v)}
+				onChange={chooseVersion}
 				disabled={!custom || versions.length < 2 || loading}
 			/>
 			<!-- Over the drop-down's own caret, so nothing moves while it loads. -->

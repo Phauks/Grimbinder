@@ -169,7 +169,7 @@
 		{options}
 		disabled={busy || copies.length === 0}
 		placeholder={t('common.none')}
-		onChange={(id) => void choose(id)}
+		onChange={choose}
 	/>
 	<Button
 		variant="accent"

@@ -7,6 +7,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import IconButton from './IconButton.svelte';
+	import { afterAnswer } from './after-answer.ts';
 	import { onLayerOpen } from './layers.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -32,7 +33,10 @@
 		labelledBy?: string;
 		value?: T;
 		options: Option[];
-		onChange?: (value: T) => void;
+		/** A handler that saves or asks first returns that promise, which the choice waits for. */
+		onChange?: (value: T) => unknown;
+		/** `value` is the room's, a moment after a pick: the choice stays as picked until it is. */
+		fromRoom?: boolean;
 		/** Any number of options at once, each ticked in the list (a character's collections). */
 		multiple?: boolean;
 		/** The chosen options, with `multiple`. */
@@ -87,6 +91,7 @@
 		value,
 		options,
 		onChange,
+		fromRoom = false,
 		multiple = false,
 		values,
 		onValuesChange,
@@ -147,7 +152,7 @@
 		}
 		if (multiple) onValuesChange?.(next);
 		// An option may be '' (a "None" row), so only an empty pick is skipped.
-		else if (next[0] !== undefined) onChange?.(next[0]);
+		else if (next[0] !== undefined) return onChange?.(next[0]);
 	}
 	const items = $derived([
 		...(onClear && !multiple ? [{ value: NONE, label: t('common.none') }] : []),
@@ -163,6 +168,14 @@
 	);
 	const chosen = $derived(multiple ? (values ?? []) : value === undefined ? [] : [value]);
 	const current = $derived(options.find((option) => option.value === chosen[0]));
+	// Ark moves the value it was given on a pick, so one the host turns down (a sign-in or a
+	// confirmation backed out of) is put back once the host has had its say. Else the list kept
+	// it ticked, and picking it again did nothing.
+	let arkValue = $derived(chosen);
+	function picked(next: T[]) {
+		const answer = change(next);
+		if (!fromRoom) afterAnswer(answer, () => (arkValue = chosen));
+	}
 	/** What the closed control says: the chosen option, or every chosen one with `multiple`. */
 	const shown = $derived(
 		multiple
@@ -203,10 +216,10 @@
 	{collection}
 	{multiple}
 	closeOnSelect={!multiple}
-	value={chosen}
+	bind:value={arkValue}
 	{open}
 	onOpenChange={(details) => (open = details.open)}
-	onValueChange={(details) => change(details.value as T[])}
+	onValueChange={(details) => picked(details.value as T[])}
 	ids={labelledBy ? { label: labelledBy } : undefined}
 	{disabled}
 	positioning={{

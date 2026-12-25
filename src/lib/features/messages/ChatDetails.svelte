@@ -31,7 +31,7 @@
 		busy: boolean;
 		onAdd: () => void;
 		onLeave: () => void;
-		onSwitch: (off: boolean) => void;
+		onSwitch: (off: boolean) => Promise<void>;
 		run: (task: () => Promise<void>) => Promise<void>;
 		/** Asks for a channel's new name, or a new channel's. */
 		onName: (channel?: ChatChannel) => void;

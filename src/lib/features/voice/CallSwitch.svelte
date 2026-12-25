@@ -68,18 +68,21 @@
 <span class="switches" data-testid="call-switch">
 	{#if readOnly}<span class="why">{t('voice.call.roomSettingsWhose')}</span>{/if}
 	<Toggle
+		fromRoom
 		label={t('voice.call.voice')}
 		checked={!!call?.room.voice}
 		disabled={off || !!call?.discord}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'audio' })}
 	/>
 	<Toggle
+		fromRoom
 		label={t('voice.call.video')}
 		checked={!!call?.room.video}
 		disabled={off || !!call?.discord}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'video' })}
 	/>
 	<Toggle
+		fromRoom
 		label={t('voice.call.chat')}
 		checked={!!call?.chatOn}
 		disabled={off}
@@ -87,6 +90,7 @@
 	/>
 	<!-- Off until chosen: it is more to send, and a screen can show more than its owner meant. -->
 	<Toggle
+		fromRoom
 		label={t('voice.screen.switch')}
 		checked={!!call?.screen.allowed}
 		disabled={off || !call?.on}
@@ -95,6 +99,7 @@
 	<!-- Recording (Trevor, 2026-12-22: "should be pro"): where the room can record, in a game
 	with Pro; the server refuses a start without it too (room-record.ts). -->
 	<Toggle
+		fromRoom
 		label={t('voice.record.switch')}
 		checked={!!call?.recording.on}
 		disabled={off || !call?.recording.available || (!call.pro && !call.recording.on)}
@@ -110,6 +115,7 @@
 		room's call has no stream, so stepping into it takes this one's away.
 	-->
 	{#if call?.stream}<Toggle
+			fromRoom
 			label={t('stream.switch')}
 			checked={!!call?.stream?.on}
 			disabled={off}
