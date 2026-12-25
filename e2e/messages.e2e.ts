@@ -1,3 +1,4 @@
+import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { befriend, liveRoom, signedIn } from './friends.ts';
@@ -319,13 +320,14 @@ test('a script, a Workshop item and a game invite go as cards that open', async 
 	await expect(ann.page.getByText('Open Share in your game first')).toBeVisible();
 
 	const { code } = await liveRoom(ann.page);
-	await ann.page.goto('/play#k=42');
-	await expect(ann.page.getByText('Extension Cord').first()).toBeVisible();
+	const script = [{ id: '_meta', name: 'Friday night' }, 'washerwoman', 'imp'];
+	await ann.page.goto(`/play#s=${await encodeSharedScript(script)}`);
+	await expect(ann.page.getByText('Friday night').first()).toBeVisible();
 	await ann.page.goto('/messages');
 	await chatRow(ann.page, new RegExp(bob.username)).first().tap();
 	await attach('A script');
-	await ann.page.getByTestId('script-sheet').getByRole('button', { name: 'Extension Cord' }).tap();
-	await expect(card(ann.page, 'Extension Cord')).toBeVisible();
+	await ann.page.getByTestId('script-sheet').getByRole('button', { name: 'Friday night' }).tap();
+	await expect(card(ann.page, 'Friday night')).toBeVisible();
 	await attach('A Workshop item');
 	await ann.page.getByTestId('pick-workshop').getByRole('button', { name: 'Fishbowl' }).tap();
 	await expect(card(ann.page, 'Fishbowl')).toBeVisible();
@@ -339,9 +341,9 @@ test('a script, a Workshop item and a game invite go as cards that open', async 
 		await chatRow(bob.page, new RegExp(ann.username)).first().tap();
 	};
 	await openChat();
-	await card(bob.page, 'Extension Cord').getByRole('button', { name: 'Open' }).tap();
+	await card(bob.page, 'Friday night').getByRole('button', { name: 'Open' }).tap();
 	await expect(bob.page).toHaveURL(/\/scripts/);
-	await expect(bob.page.getByText('Extension Cord').first()).toBeVisible();
+	await expect(bob.page.getByText('Friday night').first()).toBeVisible();
 	await openChat();
 	await card(bob.page, 'Fishbowl').getByRole('button', { name: 'Open' }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/workshop/${item.id}$`));

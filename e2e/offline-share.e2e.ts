@@ -102,7 +102,7 @@ test('a script built into the app goes across as its short name', async ({
 	await page.getByRole('button', { name: 'Share script' }).tap();
 	const share = page.getByRole('dialog', { name: 'Share', exact: true });
 	// Its link needs no share code either.
-	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#k=42$/);
+	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#bs=42\/[\d.]+$/);
 	await share.getByText('Offline code', { exact: true }).tap();
 	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#k=42&o=1$/);
 	const url = await share.getByTestId('share-url').inputValue();
