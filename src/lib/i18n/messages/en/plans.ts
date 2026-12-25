@@ -118,7 +118,7 @@ export const plans = {
 	'plans.gift.small': 'It won’t renew. You can get a full refund within 14 days.',
 	'plans.gifts': 'Gifts',
 	'plans.gifts.line': '{length}, {price}, {date}',
-	'plans.gifts.gone': 'Someone whose account is gone',
+	'plans.gifts.unnamed': 'A friend',
 	'plans.gifts.friend': 'a friend',
 	'plans.gifts.refund': 'Refund',
 	'plans.gifts.refundOf': 'Refund the gift to {name}',

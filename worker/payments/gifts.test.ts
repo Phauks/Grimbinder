@@ -179,6 +179,16 @@ describe('Pro for a friend', () => {
 		expect((await kept.profile())!.given!.from).toBe('');
 	});
 
+	it('leaves the notice of Pro an admin gave alone', async () => {
+		const { id } = await person('Aspen');
+		const kept = userStub(testEnv, id);
+		await kept.moderate({ tell: { at: 1, action: 'give-pro', reason: 'Testing' } });
+		await kept.use(Date.now());
+		const [notice] = (await kept.profile())!.notices!;
+		expect(notice).toMatchObject({ action: 'give-pro', reason: 'Testing' });
+		expect(notice).not.toHaveProperty('from');
+	});
+
 	it('keeps no name with the friend: a new username shows at once', async () => {
 		const [giver, friend] = await friends();
 		await give(giver, friend);

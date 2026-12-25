@@ -139,7 +139,8 @@ export function changeGift(
 		// Nor does a notice nobody has closed yet still say who, once no plan is shared with them.
 		sql.exec(
 			`UPDATE notice SET body = json_set(body, '$.from', '')
-			 WHERE json_extract(body, '$.from') NOT IN
+			 WHERE json_extract(body, '$.from') IS NOT NULL
+			   AND json_extract(body, '$.from') NOT IN
 			   (SELECT giver_id FROM gift UNION SELECT payer_id FROM shared_plan)`
 		);
 	}
