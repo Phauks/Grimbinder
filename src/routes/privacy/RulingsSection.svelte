@@ -48,11 +48,11 @@
 	</ul>
 	<p>
 		A question is deleted seven days after it was asked, with its board and answers. You can report
-		or block whoever wrote a question or an answer. A report goes with its words and who wrote them,
-		and an admin can delete them. A question or answer someone reported stays with the report. If
-		you turn on Notify me on this device, our server keeps your browser's push address, as for game
-		invites, and sends it who asked and the script's name, never the question. For a question from
-		the general public it sends neither.
+		or block whoever wrote a question or an answer. A report goes with its words, the script's name
+		and its own characters, and who wrote them, and an admin can delete them. A question or answer
+		someone reported stays with the report. If you turn on Notify me on this device, our server
+		keeps your browser's push address, as for game invites, and sends it who asked and the script's
+		name, never the question. For a question from the general public it sends neither.
 	</p>
 </PageSection>
 
