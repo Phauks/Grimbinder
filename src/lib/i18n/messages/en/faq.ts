@@ -16,7 +16,7 @@ export const faq = {
 		'It depends on the game. In {newGame}, the app can run the games marked “{mark}”.',
 	'faq.online': 'Can we play online?',
 	'faq.online.answer':
-		"Yes. {newGame} opens a room. Share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead.",
+		"Yes. {newGame} opens a room. Share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead. It stays on Discord and doesn't come into the app.",
 	'faq.during': 'During a game',
 	'faq.closed': 'I closed the app or lost connection. Is my game gone?',
 	'faq.closed.answer':
