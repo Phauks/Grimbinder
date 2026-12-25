@@ -39,8 +39,9 @@ export function roomCharacters(code: string | undefined): Character[] | undefine
 }
 
 /**
- * Stops showing room `code`'s script on its join screen: the Storyteller removed this phone,
- * so the game closes on it (Trevor, 2026-10-31: "we should actually kick them out of the game").
+ * Stops showing room `code`'s script on its join screen: this device is out of the room (closed,
+ * or the Storyteller removed it), so the game closes on it (Trevor, 2026-10-31: "we should
+ * actually kick them out of the game").
  */
 export function unfollowRoom(code: string): void {
 	if (followed?.code === code) followed = undefined;

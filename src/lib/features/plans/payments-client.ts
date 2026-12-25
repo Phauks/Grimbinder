@@ -8,6 +8,8 @@ import {
 	MANAGE_API,
 	PAYMENTS_API,
 	REFUND_API,
+	SHARED_API,
+	SHARED_LEAVE_API,
 	type GiftsStatus,
 	type PaymentsPage,
 	type PaymentsRefund,
@@ -47,6 +49,10 @@ export const payments = {
 	give: (to: string, plan: string, coversFees: boolean) =>
 		call<PaymentsPage>(GIFTS_API, 'POST', { to, plan, coversFees }),
 	refundGift: (id: string) => call<GiftsStatus>(GIFT_REFUND_API, 'POST', { id }),
+	/** Puts a friend on the plan the account shares, or takes them off it. */
+	share: (id: string, on: boolean) => call<PaymentsStatus>(SHARED_API, 'POST', { id, on }),
+	/** Leaves a friend's plan. */
+	leaveShared: () => call<PaymentsStatus>(SHARED_LEAVE_API, 'POST'),
 	/** Asks first who is there, since the page shows cards and receipts. */
 	manage: () => withIdentity(() => call<PaymentsPage>(MANAGE_API, 'POST'))
 };

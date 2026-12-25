@@ -1,5 +1,5 @@
 /**
- * One room's Transcriber, which records a game's call (test builds only, room-record.ts). The
+ * One room's Transcriber, which records a game's call (room-record.ts). The
  * Realtime SFU streams each opted-in speaker's microphone here over a WebSocket, 50 frames a
  * second, so the Room itself never carries the audio. A speech gate cuts each stream into spoken
  * lines, each stored with who heard it. It once made the call's captions too, hence its name,
@@ -18,7 +18,7 @@ import opusWasm from '@evan/opus/wasm/opus.wasm';
 
 export interface TranscriberEnv {
 	ROOMS: DurableObjectNamespace<Room>;
-	/** On test builds only. */
+	/** Where recordings are kept, for 30 days. */
 	RECORDINGS?: R2Bucket;
 }
 
