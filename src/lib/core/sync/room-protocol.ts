@@ -3,6 +3,7 @@
  * views the room sends back. Shared by the Worker and the app so both sides agree.
  */
 import type { CallProgram } from './call-host.ts';
+import type { Maintenance } from '../maintenance/maintenance.ts';
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import type { RoomScriptFile } from './own-files.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
@@ -561,6 +562,8 @@ export type ServerMessage =
 	| { type: 'admin-watching'; on: boolean }
 	/** To the Storyteller's device: the program on their computer that carries the call (M197). */
 	| ({ type: 'call-program' } & CallProgram)
+	/** To every device in the room: maintenance is planned, changed or over; older apps ignore it. */
+	| { type: 'maintenance'; maintenance: Maintenance | null }
 	/**
 	 * To the Storyteller's device: send the whole grimoire while an admin watches from Live
 	 * games (plan J31), or stop; older apps ignore it.

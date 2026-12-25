@@ -37,6 +37,7 @@ export const plans = {
 	'plans.have': 'You have Pro',
 	'plans.given.until': 'Free until {date}',
 	'plans.given.always': 'Free for good',
+	'plans.given.fromGroup': '{howLong}, from {group}',
 	'plans.given.type': '{type}. {howLong}',
 	'plans.monthly': 'Monthly plan',
 	'plans.yearly': 'Yearly plan',

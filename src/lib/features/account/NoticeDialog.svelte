@@ -39,7 +39,10 @@
 		}
 		if ('hidden' in notice) return t('account.notice.hidden');
 		if ('closedGroup' in notice) return t('account.notice.groupClosed');
-		return t(`account.notice.${notice.action}`);
+		const { action, group } = notice;
+		if (group && (action === 'give-pro' || action === 'take-pro'))
+			return t(`account.notice.${action}Group`, { group });
+		return t(`account.notice.${action}`);
 	});
 
 	function isOpen(): boolean {
@@ -93,6 +96,7 @@
 						<dt>{t('account.notice.howLong')}</dt>
 						<dd>{givenWords({ until: notice.until ?? null })}</dd>
 					</dl>
+					{#if notice.group}<p class="muted">{t('account.notice.give-proGroupHow')}</p>{/if}
 				{/if}
 			{/if}
 		</div>

@@ -217,6 +217,9 @@ export const admin = {
 	'act.done.rename-group': 'Group renamed',
 	'act.done.delete-group': 'Group deleted',
 	'act.done.delete-account': 'Account deleted',
+	'act.done.maintenance-on': 'Maintenance turned on',
+	'act.done.maintenance-change': 'Maintenance changed',
+	'act.done.maintenance-off': 'Maintenance turned off',
 	'act.done.key-made': 'Admin key made',
 	'act.done.key-changed': 'Admin key changed',
 	'act.done.key-revoked': 'Admin key revoked',
@@ -227,5 +230,7 @@ export const admin = {
 	'act.done.give-pro': 'Pro given',
 	'act.done.giveProFor': 'Pro given: {time}',
 	'act.done.take-pro': 'Pro taken back',
+	'act.done.give-group': { one: '{count} Pro license given', other: '{count} Pro licenses given' },
+	'act.done.take-group': 'Pro licenses taken back',
 	'act.done.nothing': 'Report closed, no rule broken'
 } as const;

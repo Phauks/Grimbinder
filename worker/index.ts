@@ -1,6 +1,7 @@
 import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
 import { handleAdminAct } from './admin-act.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
+import { handleAdminGroups } from './admin-groups.ts';
 import { handleAdminCopies } from './admin-copies.ts';
 import { handleAdminKey, type AdminKeysEnv } from './admin-keys.ts';
 import { handleAdminStatus } from './admin-status.ts';
@@ -25,6 +26,9 @@ import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
+import { noStore } from './http.ts';
+import { closedAnswer, tellMaintenance } from './maintenance.ts';
+import { currentMaintenance } from './room-maintenance.ts';
 import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
 import { handleNarratorVoice, type VoiceRoutesEnv } from './voice/routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
@@ -99,7 +103,7 @@ async function route(
 		return isFormerHost(url.hostname) ? retiringServiceWorkerResponse() : env.ASSETS.fetch(request);
 	}
 	if (url.pathname === '/api/health') {
-		return Response.json({ ok: true });
+		return Response.json({ ok: true }, { headers: noStore });
 	}
 	const program = await handleCallProgram(request, env, url);
 	if (program) return program;
@@ -122,6 +126,8 @@ async function route(
 	if (publicGames) return publicGames;
 	const adminAccounts = await handleAdminAccounts(request, env, url);
 	if (adminAccounts) return adminAccounts;
+	const adminGroups = await handleAdminGroups(request, env, url);
+	if (adminGroups) return adminGroups;
 	const adminCopies = await handleAdminCopies(request, env, url);
 	if (adminCopies) return adminCopies;
 	const adminAct = await handleAdminAct(request, env, url);
@@ -183,11 +189,18 @@ async function route(
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const url = new URL(request.url);
-		const answer = foreignSocket(request, url)
-			? new Response('Not from another site', { status: 403 })
-			: await route(request, env, ctx, url);
+		if (foreignSocket(request, url)) {
+			logRefusal(request, url.pathname, 403);
+			return withAnswerHeaders(new Response('Not from another site', { status: 403 }));
+		}
+		const maintenance = url.pathname.startsWith('/api/')
+			? await currentMaintenance(env)
+			: undefined;
+		const closed = maintenance && (await closedAnswer(request, env, url, maintenance));
+		if (closed) return tellMaintenance(withAnswerHeaders(closed), maintenance);
+		const answer = await route(request, env, ctx, url);
 		logRefusal(request, url.pathname, answer.status);
-		return withAnswerHeaders(answer);
+		return tellMaintenance(withAnswerHeaders(answer), maintenance);
 	},
 
 	/** Each night (`triggers` in wrangler.jsonc). */
