@@ -104,7 +104,6 @@ import ph_snowflake from '~icons/ph/snowflake';
 import ph_sort_ascending from '~icons/ph/sort-ascending';
 import ph_sort_descending from '~icons/ph/sort-descending';
 import ph_spade from '~icons/ph/spade';
-import ph_spinner from '~icons/ph/spinner';
 import ph_square_split_horizontal from '~icons/ph/square-split-horizontal';
 import ph_stop from '~icons/ph/stop';
 import ph_subtitles from '~icons/ph/subtitles';
@@ -238,7 +237,6 @@ const icons: IconMap = {
 	'ph:sort-ascending': ph_sort_ascending,
 	'ph:sort-descending': ph_sort_descending,
 	'ph:spade': ph_spade,
-	'ph:spinner': ph_spinner,
 	'ph:square-split-horizontal': ph_square_split_horizontal,
 	'ph:stop': ph_stop,
 	'ph:subtitles': ph_subtitles,

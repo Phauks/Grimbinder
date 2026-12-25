@@ -65,7 +65,6 @@ import ph_check_light from '~icons/ph/check-light';
 import ph_check_circle_light from '~icons/ph/check-circle-light';
 import ph_check_square_light from '~icons/ph/check-square-light';
 import ph_circle_dashed_light from '~icons/ph/circle-dashed-light';
-import ph_circle_notch_light from '~icons/ph/circle-notch-light';
 import ph_circles_three_light from '~icons/ph/circles-three-light';
 import ph_clipboard_light from '~icons/ph/clipboard-light';
 import ph_clipboard_text_light from '~icons/ph/clipboard-text-light';
@@ -253,7 +252,6 @@ import ph_spade_light from '~icons/ph/spade-light';
 import ph_sparkle_light from '~icons/ph/sparkle-light';
 import ph_speaker_high_light from '~icons/ph/speaker-high-light';
 import ph_speaker_slash_light from '~icons/ph/speaker-slash-light';
-import ph_spinner_light from '~icons/ph/spinner-light';
 import ph_square_light from '~icons/ph/square-light';
 import ph_square_split_horizontal_light from '~icons/ph/square-split-horizontal-light';
 import ph_squares_four_light from '~icons/ph/squares-four-light';
@@ -380,7 +378,6 @@ const icons: IconMap = {
 	'ph:check-circle-light': ph_check_circle_light,
 	'ph:check-square-light': ph_check_square_light,
 	'ph:circle-dashed-light': ph_circle_dashed_light,
-	'ph:circle-notch-light': ph_circle_notch_light,
 	'ph:circles-three-light': ph_circles_three_light,
 	'ph:clipboard-light': ph_clipboard_light,
 	'ph:clipboard-text-light': ph_clipboard_text_light,
@@ -568,7 +565,6 @@ const icons: IconMap = {
 	'ph:sparkle-light': ph_sparkle_light,
 	'ph:speaker-high-light': ph_speaker_high_light,
 	'ph:speaker-slash-light': ph_speaker_slash_light,
-	'ph:spinner-light': ph_spinner_light,
 	'ph:square-light': ph_square_light,
 	'ph:square-split-horizontal-light': ph_square_split_horizontal_light,
 	'ph:squares-four-light': ph_squares_four_light,

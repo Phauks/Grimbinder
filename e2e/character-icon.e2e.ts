@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickOption } from './new-game.ts';
 
 // The Character builder's Icon window (Trevor, 2026-12-24: "filters so we make icons
 // blue/red/other"): choose an emoji, upload a picture or link one, then colour it.
@@ -111,4 +112,33 @@ test('a linked picture is copied once coloured, where its site allows it', async
 	const kept = await saved(page);
 	expect(kept.image).toMatch(/^data:image\//);
 	expect(kept.colour).toEqual({ colour: '#1f6fb8' });
+});
+
+test('an icon with no team may keep its original colours', async ({ page }) => {
+	await page.goto('/build-character');
+	const label = 'Original colours when there’s no team';
+	const window = await openIcon(page);
+	await window.getByRole('searchbox', { name: 'Search emoji' }).fill('fox');
+	await window.getByRole('img', { name: 'fox', exact: true }).tap();
+	await window.getByRole('radiogroup', { name: 'Colour' }).getByText('Team').tap();
+	// A Townsfolk always has a team.
+	await expect(window.getByRole('checkbox', { name: label, includeHidden: true })).toBeDisabled();
+	await window.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(window).toBeHidden();
+
+	await pickOption(page, page.getByRole('combobox', { name: 'Character type' }), 'Traveller');
+	const again = await openIcon(page);
+	const tokens = again.getByTestId('icon-tokens');
+	await expect(tokens.locator('figcaption')).toHaveText(['No team', 'Good', 'Evil']);
+	const shown = () =>
+		tokens
+			.locator('img, image')
+			.evaluateAll((all) => all.map((i) => i.getAttribute('src') ?? i.getAttribute('href')));
+	const [grey, good, evil] = await shown();
+	await again.getByText(label).tap();
+	await expect.poll(shown).toEqual(['/data/icons/emoji/fox.svg', good, evil]);
+	expect(grey).not.toBe('/data/icons/emoji/fox.svg');
+	await again.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(again).toBeHidden();
+	expect((await saved(page)).colour).toEqual({ colour: 'team', noTeam: 'original' });
 });

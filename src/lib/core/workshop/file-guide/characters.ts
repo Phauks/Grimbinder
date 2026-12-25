@@ -52,9 +52,9 @@ const ENTRY = rows<Entry>({
 		about: 'Its picture, or one each for its own team and the other.'
 	},
 	imageColour: {
-		type: '{ colour, strength }',
+		type: '{ colour, strength, noTeam }',
 		optional: true,
-		about: `A colour to show its picture in. colour is "team" for its player’s team’s, or one such as "${ICON_COLOURS.blue}". strength is 0.1 to 1, or left out for all of it.`
+		about: `A colour to show its picture in. colour is "team" for its player’s team’s, or one such as "${ICON_COLOURS.blue}". strength is 0.1 to 1, or left out for all of it. noTeam is "original" to keep its own colours for a player with no team, or a team with no colour, which are purple and grey otherwise.`
 	},
 	flavor: { type: 'text', optional: true, about: 'A line of story, shown with its details.' },
 	setup: {

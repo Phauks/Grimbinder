@@ -65,7 +65,6 @@ import ph_check_duotone from '~icons/ph/check-duotone';
 import ph_check_circle_duotone from '~icons/ph/check-circle-duotone';
 import ph_check_square_duotone from '~icons/ph/check-square-duotone';
 import ph_circle_dashed_duotone from '~icons/ph/circle-dashed-duotone';
-import ph_circle_notch_duotone from '~icons/ph/circle-notch-duotone';
 import ph_circles_three_duotone from '~icons/ph/circles-three-duotone';
 import ph_clipboard_duotone from '~icons/ph/clipboard-duotone';
 import ph_clipboard_text_duotone from '~icons/ph/clipboard-text-duotone';
@@ -253,7 +252,6 @@ import ph_spade_duotone from '~icons/ph/spade-duotone';
 import ph_sparkle_duotone from '~icons/ph/sparkle-duotone';
 import ph_speaker_high_duotone from '~icons/ph/speaker-high-duotone';
 import ph_speaker_slash_duotone from '~icons/ph/speaker-slash-duotone';
-import ph_spinner_duotone from '~icons/ph/spinner-duotone';
 import ph_square_duotone from '~icons/ph/square-duotone';
 import ph_square_split_horizontal_duotone from '~icons/ph/square-split-horizontal-duotone';
 import ph_squares_four_duotone from '~icons/ph/squares-four-duotone';
@@ -380,7 +378,6 @@ const icons: IconMap = {
 	'ph:check-circle-duotone': ph_check_circle_duotone,
 	'ph:check-square-duotone': ph_check_square_duotone,
 	'ph:circle-dashed-duotone': ph_circle_dashed_duotone,
-	'ph:circle-notch-duotone': ph_circle_notch_duotone,
 	'ph:circles-three-duotone': ph_circles_three_duotone,
 	'ph:clipboard-duotone': ph_clipboard_duotone,
 	'ph:clipboard-text-duotone': ph_clipboard_text_duotone,
@@ -568,7 +565,6 @@ const icons: IconMap = {
 	'ph:sparkle-duotone': ph_sparkle_duotone,
 	'ph:speaker-high-duotone': ph_speaker_high_duotone,
 	'ph:speaker-slash-duotone': ph_speaker_slash_duotone,
-	'ph:spinner-duotone': ph_spinner_duotone,
 	'ph:square-duotone': ph_square_duotone,
 	'ph:square-split-horizontal-duotone': ph_square_split_horizontal_duotone,
 	'ph:squares-four-duotone': ph_squares_four_duotone,
