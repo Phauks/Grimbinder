@@ -12,6 +12,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import CancelPlanSheet from './CancelPlanSheet.svelte';
 	import { money, payments, priceOf } from './payments-client.ts';
+	import { givenWords } from '#lib/features/admin/act-words.ts';
 	import { planName } from './plan-names.ts';
 
 	/** The account's plan, on the Account page. Every row is always in place, so none moves. */
@@ -28,12 +29,14 @@
 	}
 
 	const mine = $derived(status?.subscribed ? status.subscription : undefined);
+	/** Pro an admin gave it, which nothing is paid for. */
+	const given = $derived(account.user?.given);
 	const offer = $derived(status?.plans.find(({ plan }) => plan === mine?.plan));
 	const every = $derived(offer?.every ?? (mine?.plan === 'yearly' ? 'year' : 'month'));
 	const day = (at: number) => intl.date(at, { day: 'numeric', month: 'short', year: 'numeric' });
 
 	const next = $derived.by(() => {
-		if (!mine) return line;
+		if (!mine) return given ? givenWords(given) : line;
 		const date = day(mine.paidUntil);
 		if (mine.state === 'late') return t('plans.mine.late');
 		if (mine.cancels) return t('plans.mine.ends', { date });
@@ -98,7 +101,7 @@
 <PageSection title={t('plans.mine.title')} card>
 	<div class="rows">
 		<SettingRow
-			label={mine ? planName(every) : t('plans.free')}
+			label={mine ? planName(every) : t(given ? 'plans.pro' : 'plans.free')}
 			description={next}
 			descriptionTestid="account-plan"
 		>

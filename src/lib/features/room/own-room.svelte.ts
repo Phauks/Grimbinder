@@ -5,6 +5,8 @@
  * a component starts, as it runs effects for as long as that component is shown.
  */
 import { untrack } from 'svelte';
+import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { PARTY_COMMUNICATION } from '#lib/core/sync/room-party.ts';
 import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
@@ -39,6 +41,13 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 			player = undefined;
 			releaseRoom(p);
 		};
+	});
+
+	// The room closed, or this device was put out of it: Join game, which says why.
+	$effect(() => {
+		const status = player?.status;
+		if (!current || hosting || (status !== 'refused' && status !== 'closed')) return;
+		void goto(resolve('/join/[code]', { code: current }), { replaceState: true });
 	});
 
 	// The room's call, over this phone's own place in the room; the device that opened the room

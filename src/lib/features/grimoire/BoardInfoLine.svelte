@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownMeta } from '#lib/features/scripts/shown-script.ts';
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { PublicCorner } from '#lib/core/sync/public-projection.ts';
 	import ModeMenu from '#lib/features/modes/ModeMenu.svelte';
@@ -47,7 +48,7 @@
 	}: Props = $props();
 
 	const text = new CornerText(() => ({
-		meta: game.script.meta,
+		meta: shownMeta(game.script),
 		storytellerName: game.storytellerName,
 		corner,
 		roomCode: roomHost().code

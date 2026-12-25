@@ -2,7 +2,7 @@
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import PeopleList from '#lib/features/room/PeopleList.svelte';
-	import { playerName } from '#lib/features/room/player.svelte.ts';
+	import { playerName } from '#lib/features/room/room-memory.svelte.ts';
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import { everyoneElse } from '#lib/features/voice/call-faces.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';

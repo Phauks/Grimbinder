@@ -67,14 +67,14 @@ test('a removed phone leaves the game, is turned away at the code, and Unblock s
 	// Seated by name in seat 1, and in the game: the script's tabs show.
 	const ana = players.filter({ hasText: 'Ana' });
 	// Seat 1 lists Ana before the phone is there, so wait for the phone in it.
-	await expect(ana.getByRole('button', { name: 'Device: Here Ana', exact: true })).toBeVisible();
+	await expect(ana.locator('[data-phone="here"]')).toBeVisible();
 	await expect(ana).toHaveCount(1);
 	await expect(unseated).toHaveCount(0);
 	await expect(playerFrame(phone).first()).toBeVisible();
 
-	// The red trash on the chosen player asks first.
-	await ana.getByRole('button').tap();
-	await page.getByTestId('room-player-sheet').getByTestId('room-player-remove').tap();
+	// Block, in the ⋯ on their row, asks first.
+	await page.getByRole('button', { name: 'More for Ana' }).tap();
+	await page.getByRole('menuitem', { name: 'Block' }).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Block this player from the room?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -120,8 +120,8 @@ test('a phone removed while on its player screen lands on the join screen, out o
 	await phone.goto('/play');
 	await expect(playerFrame(phone).first()).toBeVisible();
 
-	await unseated.getByRole('button').tap();
-	await page.getByTestId('room-player-sheet').getByTestId('room-player-remove').tap();
+	await page.getByRole('button', { name: 'More for Ana' }).tap();
+	await page.getByRole('menuitem', { name: 'Block' }).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Block this player from the room?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -130,5 +130,45 @@ test('a phone removed while on its player screen lands on the join screen, out o
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	await expect(phone.getByRole('alert')).toHaveText('The Storyteller removed you from this game.');
 	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveCount(0);
+	await phone.context().close();
+});
+
+// Trevor, 2026-12-24: "Need ability to deal with players, kick from room, etc, from players menu".
+test('a player removed from the room loses their seat, and the code lets them back in', async ({
+	page,
+	browser
+}, testInfo) => {
+	const code = await openRoom(page);
+	const board = page.url().replace(/\/room$/, '');
+	await page.goto(board);
+	await nameSeat(page, 1, 'Ana');
+	const phone = await joinAs(browser, testInfo, code, 'Ana');
+	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '1');
+
+	// Their own seat's row, with the rarest things last (Trevor, 2026-12-24: "way too easy").
+	await page.goto(`${board}/players`);
+	const players = page.getByTestId('room-player');
+	await expect(players.filter({ hasText: 'Ana' }).locator('[data-phone="here"]')).toBeVisible();
+	await page.getByRole('button', { name: 'More for Ana' }).tap();
+	await expect(page.getByRole('menuitem')).toHaveText([
+		'Remove from room',
+		'Block',
+		'Grim view',
+		'Make Storyteller'
+	]);
+	await page.screenshot({ path: `test-results/player-menu-${testInfo.project.name}.png` });
+	await page.getByRole('menuitem', { name: 'Remove from room' }).tap();
+	const ask = page.getByRole('alertdialog', { name: 'Remove this player from the room?' });
+	await expect(ask).toContainText('Ana');
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(players.filter({ hasText: 'Ana' })).toHaveCount(0);
+	await expect(page.getByTestId('room-removed')).toHaveCount(0);
+
+	// Told why, out of the game; the code joins it again as a new device, with no seat.
+	await expect(phone.getByRole('alert')).toHaveText('The Storyteller removed you from this game.');
+	await typeCode(phone, code);
+	await expect(phone.getByTestId('room-preview')).toContainText('Trouble Brewing');
+	await phone.getByRole('button', { name: 'Join as player' }).tap();
+	await expect(players.filter({ hasText: 'No seat' })).toHaveText([/Ana\s*No seat/]);
 	await phone.context().close();
 });

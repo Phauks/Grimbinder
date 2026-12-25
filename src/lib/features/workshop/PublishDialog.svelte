@@ -35,7 +35,9 @@
 	import { accessOptions } from './access-text.ts';
 	import { itemOfGame } from './game-item.ts';
 	import AiUseField from './AiUseField.svelte';
+	import { type ChosenPictures, picturesOf, scriptsLogo } from './item-pictures.ts';
 	import NeedsUsername from './NeedsUsername.svelte';
+	import PublishPictures from './PublishPictures.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { itemLanguages } from './workshop-downloads.svelte.ts';
 	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
@@ -99,6 +101,9 @@
 	/** A new version may go to the item's beta testers alone until it is released. */
 	let beta = $state(false);
 	let busy = $state(false);
+	/** Its logo and pictures (Trevor, 2026-12-24); a script's own logo comes along until taken out. */
+	let chosen = $state.raw<ChosenPictures>({ pictures: [] });
+	let reading = $state(false);
 
 	/** A copy downloaded from the Workshop is a new version of it, for whoever works on it. */
 	const from = $derived(downloadedAs ?? workshopItemAt(kind, itemKey));
@@ -137,9 +142,18 @@
 					made = last.ai.parts;
 				}
 			}
+			if (last?.pictures) chosen = picturesOf(last);
+			else if (kind === 'script') void bringLogo();
 			ready = true;
 		});
 	});
+
+	async function bringLogo() {
+		reading = true;
+		const logo = await scriptsLogo(file);
+		if (logo && !chosen.logo) chosen = { ...chosen, logo };
+		reading = false;
+	}
 
 	/** Who sees an item is for whoever manages it; a collaborator's version leaves it. */
 	const setsAccess = $derived(
@@ -176,6 +190,7 @@
 			signedIn &&
 			named &&
 			!busy &&
+			!reading &&
 			title.trim().length > 0 &&
 			notes.trim().length > 0 &&
 			ai !== undefined
@@ -218,7 +233,11 @@
 					needs,
 					file: signedFile(file),
 					languages,
-					...(checked?.state === 'sent' ? { tests: checked.tests } : {})
+					...(checked?.state === 'sent' ? { tests: checked.tests } : {}),
+					pictures: {
+						...(chosen.logo ? { logo: chosen.logo.sent } : {}),
+						pictures: chosen.pictures.map((picture) => picture.sent)
+					}
 				},
 				earlier ? undefined : as
 			);
@@ -275,6 +294,7 @@
 			rows={3}
 			maxlength={MAX_ABOUT}
 		/>
+		<PublishPictures bind:chosen bind:reading />
 		<fieldset class="tags">
 			<legend>{t('workshop.fact.tags')}</legend>
 			<div class="chips">

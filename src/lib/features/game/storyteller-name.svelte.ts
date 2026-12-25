@@ -5,7 +5,7 @@
  * connected to profile name"): a new game starts with it, and the board keeps its game's name
  * in step with it while the game is in play. Empty means none.
  */
-import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 
 export const storytellerName = {
 	get current(): string {

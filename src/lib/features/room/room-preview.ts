@@ -7,6 +7,7 @@ import { authorLogo, editionLogo, OFFICIAL_EDITIONS } from '#lib/core/data/index
 import type { JoinTerms, RoomPreview } from '#lib/core/sync/room.ts';
 import { REMOVED_PROBE_HEADER } from '#lib/core/sync/room-removed.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 
 export interface GamePreview {
 	name: string;
@@ -15,6 +16,8 @@ export interface GamePreview {
 	storyteller?: string;
 	seats?: number;
 	seated?: number;
+	/** Whoever streams the game live; empty when they gave no name. */
+	streamedBy?: string;
 	/** The Storyteller removed this phone from the game (plan J37): joining is turned away. */
 	removed?: boolean;
 	/** A game in Public games with rules to accept, or recorded, before joining. */
@@ -50,5 +53,10 @@ export function toGamePreview(preview: RoomPreview): GamePreview | undefined {
 	}
 	if (preview.removed) game.removed = true;
 	if (preview.joinRules) game.joinRules = preview.joinRules;
+	if (preview.streamedBy !== undefined) game.streamedBy = preview.streamedBy;
 	return game;
 }
+
+/** Who streams the game live, as the screens before joining say it. */
+export const streamedText = (name: string): string =>
+	name ? t('stream.by', { name }) : t('stream.byNobody');

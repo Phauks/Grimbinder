@@ -1,5 +1,5 @@
 /**
- * The Mode builder's form, drawn from the format guide itself (Trevor, 2026-10-31: "an
+ * The Game designer's form, drawn from the format guide itself (Trevor, 2026-10-31: "an
  * interactive mode creator that automatically builds and updates depending upon the actual
  * framework of the modes"; he picked a form built from the guide). Every part, kind and field
  * the guide lists (mode-guide.ts, rule-guide.ts) becomes a control here, so a part or field
@@ -35,6 +35,8 @@ export type FieldControl =
 	| { kind: 'link' }
 	| { kind: 'counts' }
 	| { kind: 'range' }
+	/** An object of plain settings, or a list of them. */
+	| { kind: 'object' | 'objects'; fields: readonly GuideField[] }
 	| { kind: 'json' };
 
 /** The guide's type wordings with a control of their own; any other is edited as JSON. */
@@ -81,7 +83,39 @@ export const JSON_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 export function fieldControl(field: GuideField): FieldControl {
-	return CONTROLS[field.type]?.(field) ?? { kind: 'json' };
+	const own = CONTROLS[field.type]?.(field);
+	if (own) return own;
+	const { fields } = field;
+	return fields?.every((f) => f.type in CONTROLS)
+		? { kind: field.type.startsWith('list of') ? 'objects' : 'object', fields }
+		: { kind: 'json' };
+}
+
+/**
+ * Settings written as JSON that a section of the Game designer has its own controls for, by part:
+ * how each team wins, how many are dealt, and the narrator's own pauses.
+ */
+const DRAWN_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {
+	alignments: ['win', 'winsAlone'],
+	setup: ['counts'],
+	narrator: ['pauses']
+};
+
+/**
+ * The settings of one part, or one entry of a list part, that its card shows, and those only a
+ * file's text can say, which are kept apart from it (Trevor, 2026-12-24: file text in the middle
+ * of a game's rules was hard to understand).
+ */
+export function cardFields(
+	part: GuideSection,
+	kind: string | undefined
+): { shown: GuideField[]; asText: GuideField[] } {
+	const elsewhere = DRAWN_ELSEWHERE[part.part] ?? [];
+	const fields = partFields(part, kind).filter(
+		(f) => f !== CITE && f !== INSTRUCTIONS && !elsewhere.includes(f.name)
+	);
+	const isText = (f: GuideField) => fieldControl(f).kind === 'json';
+	return { shown: fields.filter((f) => !isText(f)), asText: fields.filter(isText) };
 }
 
 /** Whether the guide's type wording has a control (or is knowingly JSON). */
@@ -144,10 +178,30 @@ export function emptyFile(): Record<string, unknown> {
 	};
 }
 
+/** What a new object has to say from the start: a switch is off, and a list is empty. */
+export const newFields = (fields: readonly GuideField[]): Record<string, unknown> =>
+	Object.fromEntries(
+		fields.flatMap((f): [string, unknown][] => {
+			if (!f.required) return [];
+			if (f.type === 'true or false') return [[f.name, false]];
+			return f.type.startsWith('list of') ? [[f.name, []]] : [];
+		})
+	);
+
+/** A part or list item changed to another kind, keeping what every kind has. */
+export function withKind(part: GuideSection, value: unknown, kind: string): unknown {
+	const every = new Set(partFields(part, undefined).map((f) => f.name));
+	const was = typeof value === 'object' && value !== null ? Object.entries(value) : [];
+	const kept = Object.fromEntries(was.filter(([key]) => every.has(key)));
+	return { kind, ...newFields(partFields(part, kind)), ...kept };
+}
+
 /** A new part or list item: its first kind, or no fields at all. */
 export function newPartValue(part: GuideSection): unknown {
 	if (isLinesPart(part)) return '';
-	return part.kinds.length ? { kind: part.kinds[0].kind } : {};
+	return part.kinds.length
+		? withKind(part, undefined, part.kinds[0].kind)
+		: newFields(partFields(part, undefined));
 }
 
 export type Path = readonly (string | number)[];
@@ -205,22 +259,8 @@ export function issuesAt(issues: readonly string[], path: Path): string[] {
 }
 
 /**
- * A part's Source and Storyteller instructions: on every part, but set on few, so the builder
- * adds them per part from its header rather than as a row on each (Trevor, 2026-11-01: "find a
- * better way to make it so it can be added per rule change").
- */
-export const PART_NOTES: readonly GuideField[] = [CITE, INSTRUCTIONS];
-const NOTE_NAMES: ReadonlySet<string> = new Set(PART_NOTES.map((f) => f.name));
-
-/** The fields of one part, or one list item, less its Source and Storyteller instructions. */
-export function ownPartFields(part: GuideSection, kind: string | undefined): GuideField[] {
-	return partFields(part, kind).filter((f) => !NOTE_NAMES.has(f.name));
-}
-
-/**
  * The part with one setting changed. A part the file leaves out is added first, so changing
- * any of its settings turns it on (Trevor, 2026-11-01: "while something is disabled, you
- * should still be able to open the menus").
+ * any of its settings turns it on.
  */
 export function setPartAt(
 	part: GuideSection,
