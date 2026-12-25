@@ -71,6 +71,19 @@ describe('navigation', () => {
 		expect(sectionOf(menuGroups(true, closed), '/reports')).toBe('admin');
 	});
 
+	it('sets Admin apart by a line, as You is from Create (Trevor, 2026-12-25)', () => {
+		const rail = (admin: boolean) =>
+			menuGroups(admin, { plans: false, forum: false, discord: false }).map((group) =>
+				group.map((section) => section.id)
+			);
+		expect(rail(true)).toEqual([['games', 'workshop', 'build'], ['you', 'app'], ['admin']]);
+		// No line left hanging for everyone else.
+		expect(rail(false)).toEqual([
+			['games', 'workshop', 'build'],
+			['you', 'app']
+		]);
+	});
+
 	it('shows Admin to admins alone, with what isn’t open yet in it until it opens to everyone', () => {
 		const ids = (admin: boolean, open: boolean, section: string) =>
 			menuGroups(admin, { plans: open, forum: open, discord: open })

@@ -331,9 +331,10 @@ export const APP_ITEMS: readonly NavItem[] = [
 ];
 
 /**
- * The menu's rail, a line between its groups: where you play and make things, then you, the app
- * and, for admins, Admin. A page not `open` to everyone yet is under Admin: Plans moves to App
- * once it opens, and Discord bot and Forum to Play, after Groups.
+ * The menu's rail, a line between its groups: where you play and make things, then you and the
+ * app, then, for admins, Admin by itself (Trevor, 2026-12-25). A page not `open` to everyone yet
+ * is under Admin: Plans moves to App once it opens, and Discord bot and Forum to Play, after
+ * Groups.
  */
 export function menuGroups(
 	admin: boolean,
@@ -371,9 +372,11 @@ export function menuGroups(
 				label: 'shell.navSectionApp',
 				icon: 'info',
 				items: open.plans ? [PLANS_ITEM, ...APP_ITEMS] : APP_ITEMS
-			},
-			...(admin
-				? [
+			}
+		],
+		...(admin
+			? [
+					[
 						{
 							id: 'admin' as const,
 							label: 'shell.navSectionAdmin' as const,
@@ -390,8 +393,8 @@ export function menuGroups(
 							]
 						}
 					]
-				: [])
-		]
+				]
+			: [])
 	];
 }
 
