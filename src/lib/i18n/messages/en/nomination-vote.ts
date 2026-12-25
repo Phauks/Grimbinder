@@ -23,7 +23,7 @@ export const nominationVote = {
 	'nomination-vote.needed': 'of {needed}',
 	'nomination-vote.outcome.on': '{name} is on the block',
 	'nomination-vote.outcome.off': '{name} is off the block',
-	'nomination-vote.outcome.failed': '{name}’s nomination failed',
+	'nomination-vote.outcome.failed': 'The nomination of {name} failed',
 	'nomination-vote.outcome.still': '{name} is still on the block',
 	'nomination-vote.outcome.tied': '{name} tied for the most votes',
 	'nomination-vote.outcome.nobody': 'Nobody is on the block',

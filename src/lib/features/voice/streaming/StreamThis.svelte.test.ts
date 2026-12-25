@@ -85,7 +85,7 @@ describe('streaming a game', () => {
 		await expect.element(button).toBeEnabled();
 		await button.click();
 		const agree = screen.getByRole('dialog', { name: 'Stream this game' });
-		await expect.element(agree).toHaveTextContent('Each person says yes for themselves.');
+		await expect.element(agree).toHaveTextContent('Each person decides for themselves.');
 
 		// A no to 18 or over makes no link.
 		const make = agree.getByRole('button', { name: 'I agree, make the link' });

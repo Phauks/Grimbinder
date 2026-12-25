@@ -215,7 +215,7 @@ export const voice = {
 	'voice.screen.loading': 'Loading the picture',
 	'voice.screen.board': 'Show the board',
 	'voice.screen.again': 'Show the shared screen',
-	'voice.screen.stopped': "You've stopped sharing your screen",
+	'voice.screen.stopped': "Your screen isn't being shared any more",
 	'voice.screen.advice':
 		"Share a window or tab, not your whole screen, so private messages don't show.",
 	'voice.screen.report': "Report {name}'s screen",

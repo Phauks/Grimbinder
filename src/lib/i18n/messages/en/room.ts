@@ -278,8 +278,8 @@ export const room = {
 	'room.adultPublic':
 		'This game is in Public games, which are for people {age} or over. Confirm your age to join.',
 	'room.suspendedPublic':
-		'This game is in Public games, which you can’t join while your account is suspended.',
-	'room.rulesToAccept': 'You need to accept this game’s rules before you join.',
+		'This game is in Public games, which your account can’t join while it is suspended.',
+	'room.rulesToAccept': 'This game has rules to accept before you join.',
 	'room.noSpectators':
 		'This game doesn’t allow spectators, and either every seat is taken or the game has started.',
 	'room.refresh': 'New code',
