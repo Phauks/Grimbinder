@@ -19,6 +19,7 @@ import ph_arrows_out_cardinal from '~icons/ph/arrows-out-cardinal';
 import ph_arrows_out_line_horizontal from '~icons/ph/arrows-out-line-horizontal';
 import ph_arrows_split from '~icons/ph/arrows-split';
 import ph_beer_stein from '~icons/ph/beer-stein';
+import ph_bell from '~icons/ph/bell';
 import ph_bell_simple_ringing from '~icons/ph/bell-simple-ringing';
 import ph_book_open_text from '~icons/ph/book-open-text';
 import ph_bookmark_simple from '~icons/ph/bookmark-simple';
@@ -38,7 +39,6 @@ import ph_chats from '~icons/ph/chats';
 import ph_check from '~icons/ph/check';
 import ph_check_circle from '~icons/ph/check-circle';
 import ph_circle_dashed from '~icons/ph/circle-dashed';
-import ph_circle_notch from '~icons/ph/circle-notch';
 import ph_clipboard_text from '~icons/ph/clipboard-text';
 import ph_clock_clockwise from '~icons/ph/clock-clockwise';
 import ph_clock_counter_clockwise from '~icons/ph/clock-counter-clockwise';
@@ -200,6 +200,7 @@ const icons: IconMap = {
 	'ph:arrows-out-line-horizontal': ph_arrows_out_line_horizontal,
 	'ph:arrows-split': ph_arrows_split,
 	'ph:beer-stein': ph_beer_stein,
+	'ph:bell': ph_bell,
 	'ph:bell-simple-ringing': ph_bell_simple_ringing,
 	'ph:book-open-text': ph_book_open_text,
 	'ph:bookmark-simple': ph_bookmark_simple,
@@ -219,7 +220,6 @@ const icons: IconMap = {
 	'ph:check': ph_check,
 	'ph:check-circle': ph_check_circle,
 	'ph:circle-dashed': ph_circle_dashed,
-	'ph:circle-notch': ph_circle_notch,
 	'ph:clipboard-text': ph_clipboard_text,
 	'ph:clock-clockwise': ph_clock_clockwise,
 	'ph:clock-counter-clockwise': ph_clock_counter_clockwise,

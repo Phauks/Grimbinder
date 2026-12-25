@@ -16,6 +16,8 @@
 		removeLabel: (number: number) => string;
 		addLabel: string;
 		maxlength?: number;
+		/** The most rows there may be; the add button is disabled at it. */
+		max?: number;
 		testid?: string;
 		/** The list's name is a heading above it already (a page section's title). */
 		hideLabel?: boolean;
@@ -29,6 +31,7 @@
 		removeLabel,
 		addLabel,
 		maxlength,
+		max = Infinity,
 		testid,
 		hideLabel = false
 	}: Props = $props();
@@ -48,7 +51,12 @@
 		</div>
 	{/each}
 	<div class="add">
-		<Button variant="quiet" icon="add" onclick={() => onChange([...values, ''])}>{addLabel}</Button>
+		<Button
+			variant="quiet"
+			icon="add"
+			disabled={values.length >= max}
+			onclick={() => onChange([...values, ''])}>{addLabel}</Button
+		>
 	</div>
 </fieldset>
 

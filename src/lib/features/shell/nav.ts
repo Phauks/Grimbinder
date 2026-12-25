@@ -31,6 +31,7 @@ export interface NavItem {
 		| '/account'
 		| '/friends'
 		| '/messages'
+		| '/rulings'
 		| '/groups'
 		| '/reports'
 		| '/live-games'
@@ -196,6 +197,14 @@ export const MESSAGES_ITEM: NavItem = {
 	icon: 'messages'
 };
 
+/** Questions about rulings you were asked (plan M159). */
+export const RULINGS_ITEM: NavItem = {
+	id: 'rulings',
+	path: '/rulings',
+	label: 'shell.navRulings',
+	icon: 'faq'
+};
+
 /** Friends (plan F1), under Account in "You" (Trevor, 2026-10-29: "a new friends tab"). */
 export const FRIENDS_ITEM: NavItem = {
 	id: 'friends',
@@ -351,7 +360,7 @@ export function menuGroups(
 				id: 'you',
 				label: 'shell.navSectionYou',
 				icon: 'profile',
-				items: [PROFILE_ITEM, MESSAGES_ITEM, FRIENDS_ITEM, HISTORY_ITEM]
+				items: [PROFILE_ITEM, MESSAGES_ITEM, RULINGS_ITEM, FRIENDS_ITEM, HISTORY_ITEM]
 			},
 			{
 				id: 'app',
