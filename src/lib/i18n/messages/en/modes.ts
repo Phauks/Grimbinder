@@ -73,9 +73,7 @@ export const modes = {
 	'modes.collection.favourites': 'Crowd favourites',
 	'modes.collection.teensy': 'Teensy',
 	'modes.collection.bloodbath': 'Bloodbath',
-	'modes.collection.werewolf': 'Werewolf',
 	'modes.collection.ultimate-werewolf': 'Ultimate Werewolf',
-	'modes.collection.mafia': 'Mafia',
 	'modes.collection.saved': 'Saved',
 	'modes.collection.findMore': 'Find more scripts',
 	'modes.scriptSearch.version': 'Script version',
@@ -320,6 +318,7 @@ export const modes = {
 	'modes.builder.makes.game': 'Game',
 	/** A game made in the Mode builder, in New game's Game drop-down (Trevor, 2026-12-17). */
 	'modes.game.own': '{name} (Custom)',
+	'modes.game.find': 'Find in Workshop',
 	'modes.game.otherGames': 'Other games',
 	'modes.game.category': 'Category',
 	'modes.game.search': 'Search games',

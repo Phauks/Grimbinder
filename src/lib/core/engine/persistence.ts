@@ -11,6 +11,7 @@
  */
 import { APP_NAME } from '#lib/core/brand.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { missingGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { scriptLogo } from '#lib/core/data/script-logo.ts';
 import { scriptEdition } from '#lib/core/data/script.ts';
 import type { GameId } from '#lib/core/model/index.ts';
@@ -55,6 +56,8 @@ export interface SavedGameSummary {
 export interface UnreadableGame {
 	gameId: GameId;
 	problem: SavedGameProblem;
+	/** The missing game's name (`missing-game`). */
+	game?: string;
 }
 
 /** Where saved games live. The IndexedDB adapter is `#lib/features/game/idb-store.ts`. */
@@ -70,13 +73,18 @@ export interface GameStore {
 	delete(gameId: GameId): Promise<void>;
 }
 
-/** `too-new`: saved by a newer build. `invalid`: anything else that can't be opened, older formats included. */
-export type SavedGameProblem = 'invalid' | 'too-new';
+/**
+ * `too-new`: saved by a newer build. `missing-game`: it plays a game that is now a Workshop item
+ * and isn't in the Library. `invalid`: anything else that can't be opened, older formats included.
+ */
+export type SavedGameProblem = 'invalid' | 'too-new' | 'missing-game';
 
 export class SavedGameError extends Error {
 	constructor(
 		readonly problem: SavedGameProblem,
-		message: string
+		message: string,
+		/** The missing game's name. */
+		readonly game?: string
 	) {
 		super(message);
 		this.name = 'SavedGameError';
@@ -121,6 +129,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** The script being played at the cursor, without replaying the whole game. */
+function scriptAtCursor({ log }: SavedGame): Script | undefined {
+	let script: Script | undefined;
+	for (const entry of log.entries.slice(0, log.cursor))
+		for (const event of entry.events)
+			if (event.type === 'GameCreated' || event.type === 'ScriptChanged') script = event.script;
+	return script;
+}
+
 /** Checks that a document has the current saved-game shape. */
 function checkCurrent(doc: Record<string, unknown>): SavedGame {
 	const log = doc.log;
@@ -144,7 +161,8 @@ function checkCurrent(doc: Record<string, unknown>): SavedGame {
 /**
  * Reads a stored document (from IndexedDB, a room or an imported file) as a saved game.
  * Throws `SavedGameError` when it was saved by a newer build (`too-new`), or is not a saved
- * game of this build's format (`invalid`): older formats are not converted.
+ * game of this build's format (`invalid`): older formats are not converted. A game played with
+ * one that moved to the Workshop opens once the Library has it (`missing-game` until then).
  */
 export function readSavedGame(raw: unknown): SavedGame {
 	if (!isRecord(raw) || !Number.isInteger(raw.schemaVersion)) {
@@ -163,7 +181,10 @@ export function readSavedGame(raw: unknown): SavedGame {
 			`saved by an older version of ${APP_NAME} (format ${version}), which this build can't open`
 		);
 	}
-	return checkCurrent(raw);
+	const saved = checkCurrent(raw);
+	const missing = missingGame(scriptAtCursor(saved)?.meta);
+	if (missing) throw new SavedGameError('missing-game', `plays ${missing}`, missing);
+	return saved;
 }
 
 /** True when a stored document is a saved game in an older format than this build reads. */
@@ -231,7 +252,8 @@ export function listSavedGames(records: readonly unknown[]): {
 		} catch (e) {
 			if (!(e instanceof SavedGameError)) throw e;
 			const gameId = isRecord(raw) && typeof raw.gameId === 'string' ? raw.gameId : undefined;
-			if (gameId !== undefined) unreadable.push({ gameId, problem: e.problem });
+			if (gameId !== undefined)
+				unreadable.push({ gameId, problem: e.problem, ...(e.game ? { game: e.game } : {}) });
 		}
 	}
 	games.sort((a, b) => b.savedAt - a.savedAt);

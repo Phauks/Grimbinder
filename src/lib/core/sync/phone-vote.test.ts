@@ -7,6 +7,7 @@ import type { ReminderLabel } from '#lib/core/data/types.ts';
 import type { Game, ReminderId } from '#lib/core/model/types.ts';
 import { nominationOffer, phoneVote, spendsGhostVote, type NominationStage } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
 	const traveller = (seat: { characterId?: string }) =>
@@ -113,7 +114,7 @@ describe('opening a vote on players’ phones', () => {
 		const s = scenario(cast).dies('chef', 'imp');
 		const game = {
 			...s.game,
-			script: { ...s.game.script, meta: { name: 'Classic', ruleset: 'werewolf' } }
+			script: { ...s.game.script, meta: { name: 'Classic', game: WEREWOLF } }
 		};
 		expect(vote(s, 'imp', game)).toMatchObject({
 			counting: 'together',
@@ -205,7 +206,7 @@ describe('whom players may nominate from their own devices', () => {
 
 	it('is not offered in a game whose host records nominations', () => {
 		const s = scenario(cast);
-		const meta = { name: 'Classic', ruleset: 'werewolf' };
+		const meta = { name: 'Classic', game: WEREWOLF };
 		expect(offer(s, { ...s.game, script: { ...s.game.script, meta } })).toBeUndefined();
 	});
 });
