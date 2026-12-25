@@ -134,7 +134,7 @@
 	.names {
 		display: grid;
 		min-width: 0;
-		line-height: 1.25;
+		line-height: calc(1.25 * var(--line-spacing));
 	}
 	.name {
 		overflow: hidden;
