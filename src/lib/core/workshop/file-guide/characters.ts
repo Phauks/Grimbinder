@@ -1,4 +1,5 @@
 /** Scripts, characters and character collections: the kinds written with character entries. */
+import { ALMANAC_SECTION_MAX } from '#lib/core/data/character-about.ts';
 import { ICON_COLOURS } from '#lib/core/data/image-colour.ts';
 import {
 	SPECIAL_GLOBALS,
@@ -102,6 +103,17 @@ const ENTRY = rows<Entry>({
 		type: 'rules block',
 		optional: true,
 		about: 'What the app does for it in play, below. Left out, the host runs it by hand.'
+	},
+	almanac: {
+		type: '{ overview, howToRun, examples, tips }',
+		optional: true,
+		about: `What its maker wrote about it, shown with its details. Each section is plain text of up to ${ALMANAC_SECTION_MAX} characters, a new line for each paragraph, and may be left out.`
+	},
+	credit: {
+		type: '{ by, art, page }',
+		optional: true,
+		about:
+			'Who made it (by), whose art it uses (art) and the https page it came from (page), shown with its details.'
 	}
 });
 

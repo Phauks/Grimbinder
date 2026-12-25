@@ -40,7 +40,6 @@ import {
 	gathered,
 	MediaOpenError,
 	NO_CAMERAS,
-	openTrack,
 	problemText,
 	thisPlatform,
 	UNAVAILABLE
@@ -55,6 +54,7 @@ import { SentVoice } from './sent-voice.svelte.ts';
 import { PlacedFaces } from './placed-faces.svelte.ts';
 import { UnseenFaces } from './unseen-faces.ts';
 import { camerasHere, sendMedia, stopCopies, type Senders } from './send-media.ts';
+import { holdMedia, keepsMic, letGoOfMedia } from './held-media.ts';
 import { SentCamera } from './sent-camera.ts';
 
 /** What the call needs of a room socket. */
@@ -413,16 +413,13 @@ export class VoiceCall extends CallNotices implements KeptCall {
 
 	/**
 	 * Sends `track` in place of the one of its kind (KeptCall: a headset came or went, or another
-	 * device was picked), keeping it off if it was: an off one is held, never sent.
+	 * device was picked), keeping it off if it was: an off one is never sent.
 	 */
 	async replaceTrack(track: MediaStreamTrack): Promise<void> {
 		const kind = track.kind as MediaKind;
 		const off = this.muted[kind];
-		if (off && kind === 'video') {
-			// An off camera stays let go, its light off: the new one opens when turned on.
-			track.stop();
-			return;
-		}
+		// An off one stays let go, its light off: the new one opens when turned on.
+		if (off && (kind === 'video' || !this.#keepsMic)) return track.stop();
 		track.enabled = !off && !(kind === 'audio' && (this.#hushed || this.#paused));
 		const before = this.local?.getTracks() ?? [];
 		this.local = new MediaStream([...before.filter((t) => t.kind !== kind), track]);
@@ -433,21 +430,21 @@ export class VoiceCall extends CallNotices implements KeptCall {
 
 	/**
 	 * Publishes `stream` on `pc`: an offer to the room, which answers with `voice-joined`. A
-	 * place for the camera is always sent, so it can be turned on later without a new offer;
-	 * what is off sends nothing (its track taken away), and the room is told the camera is off.
+	 * place for the microphone and camera is always sent, so they can be turned on later without
+	 * a new offer; what is off is let go of and sends nothing, and the room is told so.
 	 */
 	async #publish(pc: RTCPeerConnection, stream: MediaStream): Promise<void> {
 		this.local = stream;
 		this.camera = true;
-		const [audio] = stream.getAudioTracks();
 		const [video] = stream.getVideoTracks();
 		if (video && this.muted.video) {
 			video.stop();
 			this.local = new MediaStream(stream.getAudioTracks());
 		}
 		const sentVideo = video && !this.muted.video ? video : undefined;
+		this.#letGoOfMic();
 		this.hush();
-		const sending = sendMedia(pc, audio, sentVideo);
+		const sending = sendMedia(pc, this.local.getAudioTracks()[0], sentVideo);
 		this.#senders = sending.senders;
 		this.screen.sender = sending.screen;
 		this.route.lock?.lock(sending);
@@ -478,6 +475,8 @@ export class VoiceCall extends CallNotices implements KeptCall {
 		const was = carried();
 		change();
 		const on = carried();
+		// Voice can go off while the microphone is waiting out a nomination: let go of it then.
+		if (kind === 'audio' && !on) this.#letGoOfMic();
 		if (was === on || !(this.local || this.status === 'joining')) return;
 		if (!on && !this.muted[kind]) {
 			this.#offByRoom.push(kind);
@@ -504,18 +503,19 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	}
 
 	/**
-	 * Off sends nothing at all, not silence or black frames: the sender's track is taken away,
-	 * and the camera is let go, its light off (Trevor, 2026-12-17: "being off for audio and video
-	 * is enough to disable transmission?"). The room also stops sending an off camera, so the
-	 * others see the picture. On asks for the camera again.
+	 * Off sends nothing, not even silence, and lets the device go (held-media.ts; Trevor,
+	 * 2026-12-17: "being off for audio and video is enough to disable transmission?"). The room
+	 * stops asking for it too, so the others see the picture. On opens it again.
 	 */
 	async #switch(kind: MediaKind, off: boolean): Promise<void> {
 		const senders = this.#senders[kind];
-		const local = this.local;
-		if (!local) return;
+		if (!this.local) return;
 		if (kind === 'audio') {
+			// Turned off again, or it couldn't be opened.
+			if (!off && !(await this.#holdMic())) return;
 			this.hush();
 			await this.voice.send();
+			if (off) this.#letGoOfMic();
 			// A microphone sending nothing makes the call server wait 8 s for each pull of it.
 			this.#send({ type: 'voice-mic', on: !off });
 			return;
@@ -525,19 +525,33 @@ export class VoiceCall extends CallNotices implements KeptCall {
 			await this.#picture.send();
 			// Turned on again meanwhile, which sent it again.
 			if (!this.muted.video) return;
-			for (const track of local.getVideoTracks()) track.stop();
-			this.local = new MediaStream(local.getAudioTracks());
+			letGoOfMedia(this, 'video');
 		} else {
-			if (!local.getVideoTracks().length) {
-				const track = await openTrack('video', this.keeper.deviceFor('video'), this.pro);
-				if (!track) return;
-				// Turned off again while the camera was starting.
-				if (this.muted.video || this.local !== local) return track.stop();
-				this.local = new MediaStream([...local.getAudioTracks(), track]);
-			}
+			if (!(await holdMedia(this, 'video'))) return;
 			await this.#picture.send();
 		}
 		this.#send({ type: 'voice-camera', on: !off });
+	}
+
+	/** `holdMedia` for the microphone: one that can't be opened shows as off, with what to do. */
+	async #holdMic(): Promise<boolean> {
+		try {
+			return await holdMedia(this, 'audio');
+		} catch (error) {
+			if (!(error instanceof MediaOpenError)) throw error;
+			this.muted = { ...this.muted, audio: true };
+			this.problem = problemText(error.problem, ['audio'], thisPlatform());
+			return false;
+		}
+	}
+
+	get #keepsMic(): boolean {
+		return keepsMic(this.moderation, this.voiceOn, this.#offByRoom.includes('audio'));
+	}
+
+	/** Lets go of an off microphone, so the device stops saying it is in use. */
+	#letGoOfMic(): void {
+		if (this.muted.audio && !this.#keepsMic) letGoOfMedia(this, 'audio');
 	}
 
 	/** Push to talk: the microphone stays on but `hushed`, sending silence, until it is held. */
@@ -745,9 +759,11 @@ export class VoiceCall extends CallNotices implements KeptCall {
 					this.status = 'in';
 					this.keeper.joined();
 					this.#picture.joined();
-					// Turned on while joining, too late to be opened with the microphone: opened now.
+					// Turned on while joining, too late to be opened with the rest: opened now.
 					if (this.local && !this.muted.video && !this.local.getVideoTracks().length)
 						this.mute('video', false);
+					if (this.local && !this.muted.audio && !this.local.getAudioTracks().length)
+						this.mute('audio', false, false);
 					// After a rejoin: the face this phone showed big stays big, and unseen ones unsent.
 					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
 					this.unseen.joined();
