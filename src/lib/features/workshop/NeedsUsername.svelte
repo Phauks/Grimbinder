@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 
@@ -15,13 +15,12 @@
 	}
 	let { signedOut, unnamed }: Props = $props();
 	const signedIn = $derived(account.status === 'signed-in');
-	let signIn = $state(false);
 </script>
 
 {#if !signedIn}
 	<p>
 		{signedOut}
-		<Button variant="quiet" icon="account" onclick={() => (signIn = true)}
+		<Button variant="quiet" icon="account" onclick={() => void ensureSignedIn(signedOut)}
 			>{t('account.signIn.title')}</Button
 		>
 	</p>
@@ -31,7 +30,6 @@
 		<a href={resolve('/account')}>{t('workshop.publish.toAccount')}</a>
 	</p>
 {/if}
-<SignInSheet bind:open={signIn} reason={signedOut} />
 
 <style>
 	p {
