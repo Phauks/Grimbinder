@@ -303,7 +303,8 @@
 			Our server passes each message on and keeps none of them. Your device keeps the messages only
 			while you stay where they were said, and forgets them when you move to another room, join or
 			leave the Storyteller's call, or close the app. While you write, the people who would get your
-			message see that you are typing, not what. We don't keep that.
+			message see that you are typing, not what. We don't keep that. The same goes for a quick emoji
+			you send in a call: it shows for a few seconds and we don't keep it.
 		</p>
 		<ul>
 			<li>
@@ -666,6 +667,12 @@
 				script's public number to our server, which asks botcscripts.com and keeps the answer for a few
 				minutes. These appear in our request logs, but never anything about your games. botcscripts.com
 				sees our server, not you.
+			</li>
+			<li>
+				<strong>Connectors from the Workshop.</strong> A connector you add reads scripts from the site
+				its page names. Our server asks that site and keeps the answer for up to an hour. If the connector
+				searches the site, your search words and filters are sent too, and they appear in our request
+				logs. The site sees our server, not you.
 			</li>
 			<li>
 				<strong>Other script and character lists.</strong> For the Official custom scripts, the Carousel

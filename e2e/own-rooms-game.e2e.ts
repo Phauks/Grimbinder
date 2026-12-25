@@ -60,9 +60,9 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 	await chooseGame(page, `${FILE.name} (Custom)`);
 	await page.getByTestId('table-game-create').tap();
 	await expect(page).toHaveURL(new RegExp(`/two-rooms/${FILE.id}$`));
-	await expect(page.getByTestId('two-rooms-code')).toHaveText(/^\d{3} \d{3}$/);
+	await expect(page.getByTestId('room-code')).toHaveText(/^\d{3} \d{3}$/);
 	await join(page, 'Alex');
-	const code = (await page.getByTestId('two-rooms-code').textContent())!.replace(/\s/g, '');
+	const code = (await page.getByTestId('room-code').textContent())!.replace(/\s/g, '');
 	const names = ['Alex', 'Bea', 'Cal', 'Dee'];
 	const phones = [page];
 	for (const name of names.slice(1)) phones.push(await phoneJoins(browser, testInfo, code, name));
@@ -70,7 +70,7 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 	await expect(page.getByText('Harbour Survivor')).toBeVisible();
 	await expect(page.getByTestId('two-rooms-rounds')).toContainText('1 round');
 	await expect(page.getByRole('textbox', { name: 'Round 1' })).toHaveValue('0:10');
-	await page.getByRole('button', { name: 'Create game' }).tap();
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 
 	// Two to a room: the first to look names the other as leader, who then sends them.
 	for (const phone of phones) {

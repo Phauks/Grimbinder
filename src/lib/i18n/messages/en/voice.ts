@@ -153,7 +153,6 @@ export const voice = {
 	'voice.talk.only': 'The people in it, and anyone watching',
 	// Voice and video set-up (CallSetup): before the first call, then from the cog on your face.
 	'voice.setup.title': 'Voice and video',
-	'voice.setup.trouble': 'Voice and video, needs attention',
 	'voice.setup.open': 'Microphone and camera',
 	'voice.setup.openTrouble': 'Microphone and camera, needs attention',
 	'voice.setup.join': 'Join the call',
@@ -203,6 +202,9 @@ export const voice = {
 	'voice.bar.camera': 'Camera',
 	'voice.bar.cameraOff': 'Off',
 	'voice.bar.joining': 'Joining',
+	// A quick emoji on your face in the call (CallControls, ReactionMark).
+	'voice.react': 'React',
+	'voice.react.sent': 'Reacts with {emoji}',
 	'voice.volume.title': 'Volume',
 	'voice.volume.of': "{name}'s volume",
 	'voice.volume.mute': 'Mute {name} for me',

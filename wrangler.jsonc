@@ -126,7 +126,10 @@
 		{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
 		// Phrases of the narrator's voice (worker/voice/routes.ts): a night of Ultimate Werewolf is
 		// about 60, asked for together before it starts.
-		{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } }
+		{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } },
+		// Lists and searches a Workshop connector asks another site for (worker/workshop-connector.ts),
+		// per address; an answer we still have doesn't count.
+		{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } }
 	],
 	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
 	// Cloudflare dashboard. Its former addresses, grimbinder.com and beta.grimbinder.com (Trevor,
@@ -203,7 +206,12 @@
 			{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
 			{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
-			{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } }
+			{
+				"name": "NARRATOR_LINES",
+				"namespace_id": "1013",
+				"simple": { "limit": 300, "period": 60 }
+			},
+			{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } }
 		]
 	}
 }
