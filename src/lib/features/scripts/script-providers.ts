@@ -16,17 +16,20 @@ import {
 } from '#lib/core/data/index.ts';
 import type { ProfileScriptEntry } from '#lib/features/account/profile-scripts.ts';
 import type { BotcScriptsQuery, BotcScriptsRef, BotcScriptsSearchPage } from './botcscripts-api.ts';
-import { scriptPageUrl } from './botcscripts-api.ts';
+import { scriptPageUrl, withSiteDetails } from './botcscripts-api.ts';
 import type { CollectionScript } from './collection-api.ts';
 import type { BloodstarScript } from './bloodstar-api.ts';
 import type { HomebrewScript } from './homebrew-scripts-api.ts';
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
-import type { ConnectorScript } from '#lib/core/connectors/connector-file.ts';
+import type { ConnectorPage, ConnectorScript } from '#lib/core/connectors/connector-file.ts';
+import { leftToFilter, type ConnectorSearch } from '#lib/core/connectors/connector-search.ts';
+import type { ScriptQuery } from '#lib/core/connectors/script-query.ts';
 import type { WorldCupStage, WorldCupYear } from './world-cup.ts';
 import type { WorldCupScript } from './world-cup.svelte.ts';
 import {
 	bloodstarRow,
 	botcRow,
+	filterRows,
 	homebrewRow,
 	pickerRow,
 	workshopRow,
@@ -69,6 +72,12 @@ export interface ScriptListing {
 	saved?: SavedScript;
 }
 
+/** A connector as its rows name it: its Workshop item and its name. */
+export interface ConnectorSource {
+	item: string;
+	name: string;
+}
+
 /** Everything the local providers read. */
 export interface LocalContext {
 	data: GameData;
@@ -81,12 +90,7 @@ export interface LocalContext {
 	/** The Workshop's listed items; its scripts are a source. */
 	workshop?: readonly WorkshopItem[];
 	/** The connectors turned on, each with the scripts its list held (`library-connectors.svelte.ts`). */
-	connectors?: readonly {
-		item: string;
-		name: string;
-		url: string;
-		scripts: readonly ConnectorScript[];
-	}[];
+	connectors?: readonly (ConnectorSource & { scripts: readonly ConnectorScript[] })[];
 	recent: readonly SavedScript[];
 	profile: readonly ProfileScriptEntry[];
 	/** Says where a saved script came from. */
@@ -106,14 +110,15 @@ export interface LocalProvider {
 /** One page of a remote search. */
 export interface RemotePage {
 	page: number;
-	count: number;
+	/** How many match in all; undefined when the site doesn't say. */
+	count: number | undefined;
 	hasMore: boolean;
 	listings: ScriptListing[];
 }
 
 export interface RemoteProvider<Query> {
 	kind: 'remote';
-	id: Extract<PickerSource, 'botc'>;
+	id: Extract<PickerSource, 'botc' | 'connector'>;
 	search(query: Query, page: number, data: GameData, signal?: AbortSignal): Promise<RemotePage>;
 }
 
@@ -235,42 +240,99 @@ const workshopProvider: LocalProvider = {
 };
 
 /**
- * Connectors from the Library (Trevor, 2026-12-18): each one's scripts, read by the app's own
- * script checks like any other; one that isn't a script is passed over.
+ * One script a connector brought back, read by the app's own script checks like any other;
+ * undefined when it isn't a script. The name and author the site gives are kept in it.
  */
+function connectorListing(
+	connector: ConnectorSource,
+	entry: ConnectorScript,
+	key: string,
+	data: GameData
+): ScriptListing | undefined {
+	const json = withSiteDetails({ ...entry, content: entry.json }) as unknown[];
+	const script = loadScript(json, data).script;
+	if (!script) return undefined;
+	const { page, version, likes, number, type } = entry;
+	const row = pickerRow(script, `connector:${connector.item}:${key}`, 'connector');
+	return {
+		row: {
+			...row,
+			sourceName: connector.name,
+			...(type ? { kind: type } : {}),
+			...(page ? { page } : {}),
+			...(version ? { version } : {}),
+			...(likes === undefined ? {} : { likes }),
+			...(number === undefined ? {} : { number })
+		},
+		target: {
+			kind: 'json',
+			json,
+			source: {
+				kind: 'connector',
+				item: connector.item,
+				name: connector.name,
+				...(number === undefined ? {} : { number }),
+				...(version ? { version } : {}),
+				...(page ? { page } : {})
+			}
+		},
+		identity: { json: scriptToJson(script) }
+	};
+}
+
+/** Connectors from the Library (Trevor, 2026-12-18) that read one list: each one's scripts. */
 const connectorProvider: LocalProvider = {
 	kind: 'local',
 	id: 'connector',
 	listings: ({ data, connectors = [] }) =>
 		connectors.flatMap((connector) =>
-			connector.scripts.flatMap((entry, at) => {
-				const script = loadScript(entry.json, data).script;
-				if (!script) return [];
-				const row = pickerRow(script, `connector:${connector.item}:${at}`, 'connector');
-				return [
-					{
-						row: {
-							...row,
-							name: row.name || entry.name,
-							author: row.author || entry.author,
-							sourceName: connector.name,
-							...(entry.page ? { page: entry.page } : {})
-						},
-						target: {
-							kind: 'json',
-							json: entry.json,
-							source: {
-								kind: 'link',
-								url: connector.url,
-								...(entry.page ? { page: entry.page } : {})
-							}
-						},
-						identity: { json: scriptToJson(script) }
-					}
-				];
-			})
+			connector.scripts.flatMap(
+				(entry, at) => connectorListing(connector, entry, String(at), data) ?? []
+			)
 		)
 };
+
+/**
+ * A connector that searches its site page by page (Trevor, 2026-12-24). The site narrows what it
+ * can be asked for; the rest of the filters are applied here to what it sent.
+ */
+export function connectorSearchProvider(
+	connector: ConnectorSource,
+	search: ConnectorSearch,
+	searchPage: (query: ScriptQuery, page: number) => Promise<ConnectorPage>
+): RemoteProvider<ScriptQuery> {
+	return {
+		kind: 'remote',
+		id: 'connector',
+		async search(query, page, data) {
+			const found = await searchPage(query, page);
+			const listings = found.scripts.flatMap(
+				(entry, at) =>
+					connectorListing(
+						connector,
+						entry,
+						// A script the site numbers keeps its key, so one two pages both hold shows once.
+						entry.number === undefined ? `${page}-${at}` : `no-${entry.number}`,
+						data
+					) ?? []
+			);
+			const { type, ...left } = leftToFilter(search, query);
+			const kept = new Set(
+				filterRows(
+					listings.map((l) => l.row),
+					{ term: '', sources: ['connector'], kind: type ?? '', ...left },
+					data
+				)
+			);
+			return {
+				page,
+				count: found.count,
+				hasMore: found.hasMore,
+				listings: listings.filter((l) => kept.has(l.row))
+			};
+		}
+	};
+}
 
 export const recentProvider: LocalProvider = {
 	kind: 'local',

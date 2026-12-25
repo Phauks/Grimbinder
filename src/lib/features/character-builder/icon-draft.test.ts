@@ -18,13 +18,23 @@ describe('looks', () => {
 	it('come back as they were saved', () => {
 		for (const look of ICON_LOOKS) expect(lookOf(colourOf(look, FIRST_OWN_COLOUR, 0.5))).toBe(look);
 	});
+	it('keep the original colours with no team only in the team’s look', () => {
+		expect(colourOf('team', FIRST_OWN_COLOUR, 1, true)).toEqual({
+			colour: 'team',
+			noTeam: 'original'
+		});
+		expect(colourOf('red', FIRST_OWN_COLOUR, 1, true)).not.toHaveProperty('noTeam');
+	});
 });
 
 describe('withIcon', () => {
 	it('keeps the picture and its colour through saving, editing and the draft', () => {
-		const next = withIcon(fields, { image: FOX, imageColour: { colour: 'team', strength: 0.6 } });
+		const next = withIcon(fields, {
+			image: FOX,
+			imageColour: { colour: 'team', strength: 0.6, noTeam: 'original' }
+		});
 		const entry = characterEntry(next);
-		expect(entry).toMatchObject({ image: FOX, imageColour: { colour: 'team', strength: 0.6 } });
+		expect(entry).toMatchObject({ image: FOX, imageColour: next.imageColour });
 		expect(fieldsFromEntry(entry)).toEqual(expect.objectContaining(next));
 		expect(previewCharacter(next)).toMatchObject({ image: FOX, imageColour: next.imageColour });
 		expect(parseCharacterDraft({ version: 1, fields: next }).fields).toEqual(next);
@@ -41,11 +51,11 @@ describe('withIcon', () => {
 });
 
 describe('iconTeams', () => {
-	const ids = (type: string, ruleset = MAIN_GAME) => iconTeams(type, ruleset).map((a) => a.id);
-	it('are good and evil in Clocktower, and none for a character no player has', () => {
+	const ids = (type: string, ruleset = MAIN_GAME) => iconTeams(type, ruleset).map((a) => a?.id);
+	it('are good and evil in Clocktower, with no team where a character may have none', () => {
 		expect(ids('demon')).toEqual(['good', 'evil']);
-		expect(ids('traveller')).toEqual(['good', 'evil']);
-		expect(ids('fabled')).toEqual([]);
+		expect(ids('traveller')).toEqual([undefined, 'good', 'evil']);
+		expect(ids('fabled')).toEqual([undefined]);
 	});
 	it('always hold the type’s own team', () => {
 		const game = rulesetById('ultimate-werewolf')!;

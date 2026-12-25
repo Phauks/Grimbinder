@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_CONNECTOR_BYTES } from './connector-file.ts';
-import { fetchConnectorList } from './connector-fetch.ts';
+import { fetchConnector } from './connector-fetch.ts';
+import { EMPTY_SCRIPT_QUERY } from './script-query.ts';
 
 const script = [{ id: '_meta', name: 'Harvest', author: 'Ana' }, 'imp'];
 
@@ -11,12 +12,16 @@ function site(response: Response | Error) {
 	}) as unknown as typeof fetch & ReturnType<typeof vi.fn>;
 }
 
-describe('fetchConnectorList', () => {
+/** A connector that reads the whole list at `url`. */
+const fetchConnectorList = (url: string, fetcher: typeof fetch, agent: string) =>
+	fetchConnector({ url }, fetcher, agent);
+
+describe('fetchConnector', () => {
 	it('fetches the link without following redirects, then reads its scripts', async () => {
 		const fetcher = site(Response.json([script]));
 		expect(await fetchConnectorList('https://example.org/list.json', fetcher, 'test')).toEqual({
 			ok: true,
-			scripts: [{ name: 'Harvest', author: 'Ana', json: script }]
+			found: { scripts: [{ name: 'Harvest', author: 'Ana', json: script }], hasMore: false }
 		});
 		expect(fetcher).toHaveBeenCalledWith(
 			'https://example.org/list.json',
@@ -53,6 +58,29 @@ describe('fetchConnectorList', () => {
 		expect(await fetchConnectorList(link, site(new Error('down')), 'test')).toEqual({
 			ok: false,
 			problem: 'example.org did not answer.'
+		});
+	});
+
+	it('asks for one page of a search, and takes a 404 past the first as the end', async () => {
+		const file = {
+			url: 'https://example.org/api?latest=true',
+			search: { page: 'page', words: 'search' }
+		};
+		const query = { ...EMPTY_SCRIPT_QUERY, term: 'harvest & moon' };
+		const fetcher = site(Response.json([script]));
+		const first = await fetchConnector(file, fetcher, 'test', { query, page: 1 });
+		expect(first).toMatchObject({ ok: true, found: { hasMore: true } });
+		expect(fetcher).toHaveBeenCalledWith(
+			'https://example.org/api?latest=true&search=harvest+%26+moon&page=1',
+			expect.anything()
+		);
+		const gone = () => site(new Response('', { status: 404 }));
+		expect(await fetchConnector(file, gone(), 'test', { query, page: 3 })).toEqual({
+			ok: true,
+			found: { scripts: [], hasMore: false }
+		});
+		expect(await fetchConnector(file, gone(), 'test', { query, page: 1 })).toMatchObject({
+			ok: false
 		});
 	});
 });

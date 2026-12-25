@@ -1031,6 +1031,86 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
 });
 
+// A connector that searches its site page by page (Trevor, 2026-12-24: BotC Scripts and the other
+// script sites become connectors): the words go to the site, the next page adds to the end, and
+// the site's likes, number and version show as BotC Scripts' own do.
+test('a connector that searches asks its site for the words and the next page', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'seeker');
+	const mark = `Qs${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Search`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Search`,
+			reads: 'scripts',
+			url: 'https://example.org/api/scripts',
+			fields: { list: 'results', count: 'count', likes: 'votes', number: 'id' },
+			search: { page: 'page', words: 'q' }
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'finder');
+	const asked: string[] = [];
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1/connector`,
+		(route) => {
+			const params = new URL(route.request().url()).searchParams;
+			asked.push(params.toString());
+			const words = params.get('q') ?? '';
+			const at = Number(params.get('page'));
+			const first = (at - 1) * 50;
+			const count = words ? 1 : 80;
+			const scripts = Array.from({ length: Math.min(50, count - first) }, (_, i) => {
+				const number = first + i + 1;
+				const name = words ? `Found ${words}` : `Script ${number}`;
+				return {
+					name,
+					author: 'Ana',
+					json: [{ id: '_meta', name }, 'washerwoman', 'imp'],
+					number,
+					likes: 100 - number,
+					version: '2.1.0'
+				};
+			});
+			return route.fulfill({
+				json: { version: 1, scripts, count, hasMore: first + 50 < count }
+			});
+		}
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await expect(page.getByTestId('connector-reaches')).toContainText('Sends what you search for');
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	const table = page.getByRole('table', { name: 'Scripts' });
+	await expect(table.getByRole('button', { name: /^Script 1 / })).toBeVisible();
+	await expect(page.getByTestId('picker-status')).toContainText(`80 on ${mark} Search`);
+	await table.getByRole('button', { name: /^Script 50 / }).scrollIntoViewIfNeeded();
+	await expect(table.getByRole('button', { name: /^Script 80 / })).toBeAttached();
+	expect(asked).toEqual(['page=1', 'page=2']);
+
+	await page.getByRole('searchbox').fill('harvest');
+	await table.getByRole('button', { name: /^Found harvest/ }).tap();
+	expect(asked.at(-1)).toBe('page=1&q=harvest');
+	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
+	await expect(page.getByTestId('script-version')).toHaveText('2.1.0');
+});
+
 test('a new connector needs an https link to another site, then goes to Publish', async ({
 	browser
 }) => {

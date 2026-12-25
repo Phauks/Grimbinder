@@ -193,7 +193,7 @@ export function suspendedEmail(
 				]
 			},
 			{
-				text: "While it lasts you can't send messages to other accounts, join calls, list or join public games, write in a public game's chat, or post in the Workshop. You can still play on your own device, and download or delete your account."
+				text: "While it lasts you can't send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game's chat, or post in the Workshop. You can still play on your own device, and download or delete your account."
 			},
 			lookAgain(reported)
 		]
