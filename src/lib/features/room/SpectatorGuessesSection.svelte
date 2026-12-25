@@ -5,7 +5,6 @@
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
-	import GuessResults from './GuessResults.svelte';
 	import { spectatorGuesses } from './spectator-guesses.svelte.ts';
 
 	/**
@@ -42,7 +41,9 @@
 			count={guessed.length}
 			empty={guessed.length === 0}
 		>
-			<GuessResults {guessed} {seats} {question} {ruleset} finished={game} />
+			{#await import('./GuessResults.svelte') then { default: GuessResults }}
+				<GuessResults {guessed} {seats} {question} {ruleset} finished={game} />
+			{/await}
 		</Collapsible>
 	</div>
 {/if}

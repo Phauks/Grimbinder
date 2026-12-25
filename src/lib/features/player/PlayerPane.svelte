@@ -44,7 +44,6 @@
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import { fillToBottom } from '#lib/ui/primitives/tabs-fill.ts';
 	import PlayerSheet from './PlayerSheet.svelte';
-	import SpectatorGuess from './SpectatorGuess.svelte';
 	import SheetBackgroundSelect from './SheetBackgroundSelect.svelte';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
@@ -350,7 +349,11 @@
 						{:else if view === 'history'}
 							{@render history?.()}
 						{:else if view === 'guess'}
-							{#if room}<SpectatorGuess player={room} {script} />{/if}
+							{#if room}
+								{#await import('./SpectatorGuess.svelte') then { default: SpectatorGuess }}
+									<SpectatorGuess player={room} {script} />
+								{/await}
+							{/if}
 						{:else if view === 'chat'}
 							{@render chat?.()}
 						{:else if view === 'transcript'}
