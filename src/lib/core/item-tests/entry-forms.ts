@@ -6,7 +6,7 @@
  * form can always write what the file can hold. An entry reads back into the form that would
  * write exactly it. A game of elections has steps and checks of its own (`election-forms.ts`).
  */
-import { canonical } from '#lib/core/data/script-collections.ts';
+import { canonical } from '#lib/core/data/canonical.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import {
 	BOARD_KIT,

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { defaultAlignment, isSeatable, teamTone, typeTone } from './character-type.ts';
 import { BOTC } from './ruleset/botc.ts';
 import { TEAM_COLOURS } from './ruleset/parts/alignments.ts';
-import { ULTIMATE_WEREWOLF } from './ruleset/ultimate-werewolf.ts';
 import { characterIcon } from './icons.ts';
 import { findJinx, indexJinxes, jinxesAmong, jinxesFor } from './jinxes.ts';
 import type { Character, Jinx } from './types.ts';
+import { BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
 describe('defaultAlignment', () => {
 	// https://wiki.bloodontheclocktower.com/Character_Types
@@ -106,16 +106,16 @@ describe('teamTone', () => {
 		alignments
 	});
 	it('wears the colour its game gives it', () => {
-		expect(teamTone('vampires', ULTIMATE_WEREWOLF)).toBe('team-purple');
-		expect(typeTone('vampire', ULTIMATE_WEREWOLF)).toBe('team-purple');
+		expect(teamTone('vampires', BAR_THE_DOORS)).toBe('team-purple');
+		expect(typeTone('vampire', BAR_THE_DOORS)).toBe('team-purple');
 		expect(teamTone('good', teams({ id: 'good', colour: 'teal' }))).toBe('team-teal');
 		expect(teamTone('town', teams({ id: 'town', colour: 'blue' }))).toBe('good');
 	});
 	it('is blue for good, red for evil and none for any other team left without one', () => {
-		expect(teamTone('good', ULTIMATE_WEREWOLF)).toBe('good');
-		expect(teamTone('evil', ULTIMATE_WEREWOLF)).toBe('evil');
+		expect(teamTone('good', BAR_THE_DOORS)).toBe('good');
+		expect(teamTone('evil', BAR_THE_DOORS)).toBe('evil');
 		expect(teamTone('town', teams({ id: 'town' }))).toBeUndefined();
-		expect(teamTone(undefined, ULTIMATE_WEREWOLF)).toBeUndefined();
+		expect(teamTone(undefined, BAR_THE_DOORS)).toBeUndefined();
 	});
 	it('has a tone for every colour a file may name', () => {
 		const tones = TEAM_COLOURS.map((colour) => teamTone('a', teams({ id: 'a', colour })));

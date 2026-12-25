@@ -1,4 +1,3 @@
-import { isBundledGame } from './ruleset/index.ts';
 import { movedGame } from './ruleset/moved-games.ts';
 import type { Alignment, Character } from './types.ts';
 
@@ -31,11 +30,10 @@ export function emojiOfIcon(image: string): string | undefined {
 export function characterIcon(character: Character): string | undefined {
 	if (character.edition) return `${character.edition}/${character.id}.svg`;
 	// A game's own character (Classic Werewolf's Seer) has an emoji too (Trevor, 2026-12-17).
-	// One of a game from a file brings its own `image`, as a homebrew character does.
+	// One saved when the app still brought its game names that game; one from a file brings its
+	// own `image`, as a homebrew character does.
 	const { game } = character;
-	return game && (isBundledGame(game) || movedGame(game))
-		? `${character.game}/${character.id}.svg`
-		: undefined;
+	return game && movedGame(game) ? `${character.game}/${character.id}.svg` : undefined;
 }
 
 /**

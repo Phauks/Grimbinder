@@ -33,6 +33,7 @@
 			"icons/icon.ico"
 		],
 		"externalBin": ["binaries/call-engine"],
+		"macOS": { "signingIdentity": "-" },
 		"category": "Game"
 	},
 	"plugins": { "deep-link": { "desktop": { "schemes": ["grim-games-host"] } } }

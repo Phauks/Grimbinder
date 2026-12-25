@@ -13,6 +13,9 @@ import {
 	toScript,
 	type ScriptLoadResult
 } from './script.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const data = committedGameData();
 const ids = (r: ScriptLoadResult) => r.script?.characters.map((c) => c.id);
@@ -116,10 +119,10 @@ describe('TPI script shapes', () => {
 
 	it('reads the game a script plays, and ignores one the app does not play', () => {
 		const werewolf = loadScript(
-			[{ id: '_meta', name: 'W', ruleset: 'ultimate-werewolf' }, 'imp'],
+			[{ id: '_meta', name: 'W', ruleset: BAR_THE_DOORS.id }, 'imp'],
 			data
 		);
-		expect(werewolf.script?.meta.ruleset).toBe('ultimate-werewolf');
+		expect(werewolf.script?.meta.ruleset).toBe(BAR_THE_DOORS.id);
 		const unknown = loadScript([{ id: '_meta', name: 'U', ruleset: 'chess' }, 'imp'], data);
 		expect(unknown.script?.meta.ruleset).toBeUndefined();
 		expect(unknown.problems.map((p) => p.message)).toContain(

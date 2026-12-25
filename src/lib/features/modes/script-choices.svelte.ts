@@ -7,12 +7,9 @@ import { gameScriptLanguages } from '#lib/core/workshop/languages/shown-words.ts
 import { gameKey } from '#lib/features/library/library-items.ts';
 import { itemLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import {
-	collectionScripts,
 	editionScript,
 	loadScript,
 	OFFICIAL_EDITIONS,
-	SCRIPT_COLLECTIONS,
-	type CollectionScript,
 	type GameData,
 	type LoadedScript,
 	type Script
@@ -39,7 +36,6 @@ import {
 	type ScriptSource
 } from '#lib/features/scripts/saved-scripts.ts';
 import { scriptVersion } from '#lib/features/player/player-script.ts';
-import { scriptJsonName } from '#lib/features/scripts/script-names.ts';
 
 export type ScriptChoice = string;
 
@@ -129,24 +125,6 @@ export function searchableScripts(): ScriptChoiceOption[] {
 	];
 }
 
-/** A bundled collection script's choice value (`script-collections.ts`). */
-export const collectionChoiceValue = (script: CollectionScript): ScriptChoice =>
-	`collection:${script.id}`;
-
-/** Every collection script. */
-export function collectionChoices(): ScriptChoiceOption[] {
-	return SCRIPT_COLLECTIONS.flatMap(collectionScripts).map((s) => {
-		const author = savedAuthor({ json: s.json });
-		return {
-			value: collectionChoiceValue(s),
-			label: scriptJsonName(s.json) || s.id,
-			...(author ? { author } : {}),
-			source: { kind: 'bundled' },
-			json: s.json
-		};
-	});
-}
-
 /** The game of one's own a choice names, or one of its scripts does. */
 export function ownGameFile(choice: string): GameFile | undefined {
 	if (!choice.startsWith(OWN_GAME)) return undefined;
@@ -202,7 +180,7 @@ export function savedChoiceFor(script: Script): ScriptChoiceOption | undefined {
  */
 export function stillHere(choice: ScriptChoice): boolean {
 	if (choice.startsWith(OWN_GAME)) return ownGameFile(choice) !== undefined;
-	return !choice.startsWith('collection:') || collectionChoices().some((o) => o.value === choice);
+	return !choice.startsWith('collection:');
 }
 
 export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedScript {
@@ -216,9 +194,7 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 		? profileScripts.list.find((entry) => `profile:${entry.id}` === choice)
 		: undefined;
 	const own = ownGameFile(choice);
-	const listed = choice.startsWith('collection:')
-		? collectionChoices().find((o) => o.value === choice)
-		: own && ownGameScripts(own).find((o) => o.value === choice);
+	const listed = own && ownGameScripts(own).find((o) => o.value === choice);
 	const loaded = recent
 		? reloadSavedScript(recent, data)
 		: profile
@@ -236,7 +212,7 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 /** Where a choice's script came from: a saved script's own source, or an edition. */
 export function scriptChoiceSource(choice: ScriptChoice): ScriptSource {
 	return (
-		[...scriptChoices(), ...collectionChoices(), ...ownGameChoices(), ...searchableScripts()].find(
+		[...scriptChoices(), ...ownGameChoices(), ...searchableScripts()].find(
 			(o) => o.value === choice
 		)?.source ?? {
 			kind: 'edition'

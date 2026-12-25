@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { chooseCollection, chooseGame, chooseScript, toBoard } from './new-game.ts';
 import { choose } from './night-two.ts';
 import { plainRoutes } from './routes.ts';
@@ -46,10 +47,11 @@ for (let part = 0; part < PARTS; part++) {
 
 test('a game with its own characters is set up and dealt', async ({ page }) => {
 	const errors = await withoutOfficialData(page);
+	await addGameFiles(page, 'bar-the-doors');
 	await page.goto('/new');
-	await chooseGame(page, 'Ultimate Werewolf');
-	await chooseCollection(page, 'Ultimate Werewolf');
-	await chooseScript(page, 'Ultimate Werewolf');
+	await chooseGame(page, 'Bar the Doors');
+	await chooseCollection(page, 'Bar the Doors');
+	await chooseScript(page, 'Bar the Doors');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await toBoard(page);

@@ -44,3 +44,7 @@ A developer's build takes `site`; a released one only knows ours. Open it gets t
 The Call host program workflow (`.github/workflows/call-host.yml`) builds unsigned installers for all
 three systems. Those of `main` go to the site by themselves (`scripts/put-call-host.ts`): GitHub
 vouches for the run, and the site takes them from nothing else (`worker/github-proof.ts`).
+
+The Mac program is signed without a name (`signingIdentity: "-"`), because a Mac with an Apple chip
+won't open a downloaded program that has no signature. Its owner still has to allow it once in
+[Privacy & Security](https://v2.tauri.app/distribute/sign/macos/).
