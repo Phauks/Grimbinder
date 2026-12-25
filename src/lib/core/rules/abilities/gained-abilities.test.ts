@@ -1,6 +1,6 @@
 /**
- * The Pixie's gained ability (https://wiki.bloodontheclocktower.com/Pixie): once the Mad
- * Townsfolk dies and the Storyteller judges the Pixie was mad, the Pixie has that ability
+ * The Understudy's gained ability: once the Mad
+ * Townsfolk dies and the Storyteller judges the Understudy was mad, the Understudy has that ability
  * and wakes when that Townsfolk would.
  */
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ import {
 	type CastGame,
 	testCharacters as characters
 } from '#lib/core/model/fixtures.test-support.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { gainedAbilities, withGainedSteps } from './gained-abilities.ts';
 import { withNightInfo } from '#lib/core/rules/night/info/steps.ts';
 import { nightOrder } from '#lib/core/rules/night/night-order.ts';
@@ -23,16 +23,16 @@ const add =
 	(s: string[]): Command => ({
 		type: 'AddReminder',
 		seatId: s[i],
-		reminder: { characterId: 'pixie', label }
+		reminder: { characterId: 'understudy', label }
 	});
 const kill =
 	(i: number) =>
 	(s: string[]): Command => ({ type: 'SetDead', seatId: s[i], dead: true, cause: 'execution' });
 
-const cast = ['pixie', 'undertaker', 'imp', 'poisoner', 'chef', 'monk'];
+const cast = ['understudy', 'coroner', 'outlaw', 'apothecary', 'cardcounter', 'deputy'];
 
 function otherNight(g: CastGame['game']) {
-	const data = committedGameData();
+	const data = testGameData();
 	const inPlay = g.seating.map((s) => data.byId.get(g.seats[s].characterId!)!);
 	return withNightInfo(
 		nightOrder({ night: 'other', sheet: data.nightSheet, inPlay, players: 7 }).steps,
@@ -42,29 +42,29 @@ function otherNight(g: CastGame['game']) {
 	);
 }
 
-describe('Pixie', () => {
+describe('Understudy', () => {
 	it('gains nothing while the Mad player is alive', () => {
-		const { game: g } = castGame(cast, add(1, 'Mad'));
+		const { game: g } = castGame(cast, add(1, 'Bluffing'));
 		expect(gainedAbilities(g, characters)).toEqual([]);
 		expect(otherNight(g).some((s) => s.gained)).toBe(false);
 	});
 
 	it('once the Mad player dies, the Storyteller decides at that character’s step', () => {
-		const { game: g, seats } = castGame(cast, add(1, 'Mad'), kill(1));
+		const { game: g, seats } = castGame(cast, add(1, 'Bluffing'), kill(1));
 		expect(gainedAbilities(g, characters)).toMatchObject([
-			{ seatId: seats[0], characterId: 'undertaker', status: 'if-mad', fromSeat: seats[1] }
+			{ seatId: seats[0], characterId: 'coroner', status: 'if-mad', fromSeat: seats[1] }
 		]);
 		const steps = otherNight(g);
-		const at = steps.findIndex((s) => s.id === 'undertaker');
+		const at = steps.findIndex((s) => s.id === 'coroner');
 		const step = steps[at + 1];
 		expect(step).toMatchObject({
-			character: { id: 'pixie' },
-			gained: { characterId: 'undertaker', status: 'if-mad' },
-			reminder: characters.get('undertaker')!.otherNightReminder
+			character: { id: 'understudy' },
+			gained: { characterId: 'coroner', status: 'if-mad' },
+			reminder: characters.get('coroner')!.otherNightReminder
 		});
 	});
 
-	it('with Has Ability, the Pixie wakes as that character, with its worked-out answer', () => {
+	it('with Has Ability, the Understudy wakes as that character, with its worked-out answer', () => {
 		const { game: g, seats } = castGame(cast, add(1, 'Has Ability'), kill(1), (s) => ({
 			type: 'Execute',
 			seatId: s[3]
@@ -72,22 +72,22 @@ describe('Pixie', () => {
 		const step = otherNight(g).find((s) => s.gained)!;
 		expect(step.gained).toMatchObject({ status: 'has-ability' });
 		expect(step.gained?.firstNightText).toBeUndefined();
-		// The Pixie, as the Undertaker, learns today's executee (the Poisoner).
+		// The Understudy, as the Coroner, learns today's executee (the Apothecary).
 		expect(step.info).toMatchObject({
 			kind: 'answer',
-			answers: [{ seatId: seats[0], characterId: 'undertaker', value: 'poisoner' }]
+			answers: [{ seatId: seats[0], characterId: 'coroner', value: 'apothecary' }]
 		});
 	});
 
 	it('a start-of-game ability gives its first-night info the night it is gained', () => {
 		const { game: g } = castGame(cast, add(4, 'Has Ability'), kill(4));
 		const step = otherNight(g).find((s) => s.gained)!;
-		expect(step.reminder).toBe(characters.get('chef')!.firstNightReminder);
-		expect(step.gained).toMatchObject({ characterId: 'chef', firstNightText: true });
+		expect(step.reminder).toBe(characters.get('cardcounter')!.firstNightReminder);
+		expect(step.gained).toMatchObject({ characterId: 'cardcounter', firstNightText: true });
 		expect(step.info).toMatchObject({ kind: 'picker' });
 	});
 
-	it('a dead Pixie gains nothing', () => {
+	it('a dead Understudy gains nothing', () => {
 		const { game: g } = castGame(cast, add(1, 'Has Ability'), kill(1), kill(0));
 		expect(gainedAbilities(g, characters)).toEqual([]);
 	});
@@ -119,27 +119,29 @@ describe('custom characters', () => {
 				reminder: { characterId: 'magpie', label }
 			});
 		const { game: g, seats } = castWith({ characters: all })(
-			['magpie', 'undertaker', 'imp', 'poisoner', 'chef'],
+			['magpie', 'coroner', 'outlaw', 'apothecary', 'cardcounter'],
 			steal('Stolen'),
 			kill(1)
 		);
 		expect(gainedAbilities(g, all)).toMatchObject([
-			{ seatId: seats[0], via: 'magpie', characterId: 'undertaker', status: 'has-ability' }
+			{ seatId: seats[0], via: 'magpie', characterId: 'coroner', status: 'has-ability' }
 		]);
 		// The built-in characters know nothing of it.
 		expect(gainedAbilities(g, characters)).toEqual([]);
-		const data = committedGameData();
-		const inPlay = ['undertaker', 'imp', 'poisoner', 'chef'].map((id) => data.byId.get(id)!);
+		const data = testGameData();
+		const inPlay = ['coroner', 'outlaw', 'apothecary', 'cardcounter'].map((id) =>
+			data.byId.get(id)!
+		);
 		const steps = withGainedSteps(
 			nightOrder({ night: 'other', sheet: data.nightSheet, inPlay, players: 5 }).steps,
 			g,
 			all,
 			'other'
 		);
-		const at = steps.findIndex((s) => s.id === 'undertaker');
+		const at = steps.findIndex((s) => s.id === 'coroner');
 		expect(steps[at + 1]).toMatchObject({
 			character: { id: 'magpie' },
-			gained: { characterId: 'undertaker' }
+			gained: { characterId: 'coroner' }
 		});
 	});
 });

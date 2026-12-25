@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { newGame, run, testContext } from '#lib/core/model/fixtures.test-support.ts';
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { drawState, proposeLateSeat } from './late-seat-proposal.ts';
 import { countByType } from './late-seat.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const lookup = (id: string) => data.byId.get(id);
 
 /** Tile counts once the proposal's changes are made, to check against its `tileTarget`. */
@@ -24,28 +24,28 @@ function lateSeatCounts(
 	]);
 }
 const TB = [
-	'washerwoman',
-	'librarian',
-	'investigator',
-	'chef',
-	'empath',
-	'fortuneteller',
-	'undertaker',
-	'monk',
-	'ravenkeeper',
-	'virgin',
-	'slayer',
-	'soldier',
-	'mayor',
-	'butler',
-	'drunk',
-	'recluse',
-	'saint',
-	'poisoner',
-	'spy',
-	'scarletwoman',
-	'baron',
-	'imp'
+	'barkeep',
+	'bookkeeper',
+	'privateeye',
+	'cardcounter',
+	'pianoplayer',
+	'cardreader',
+	'coroner',
+	'deputy',
+	'telegraphoperator',
+	'newlywed',
+	'gunfighter',
+	'sheriff',
+	'saloonowner',
+	'hiredhand',
+	'impostor',
+	'loner',
+	'folkhero',
+	'apothecary',
+	'peepingtom',
+	'righthand',
+	'railroadtycoon',
+	'outlaw'
 ].map((id) => data.byId.get(id)!);
 
 function mulberry32(seed: number) {
@@ -80,20 +80,20 @@ function draw(tiles: string[], drawn: number) {
 }
 
 // Twelve players: 7 Townsfolk, 2 Outsiders, 2 Minions and the Demon. Thirteen is 9, 0, 3, 1
-// (https://wiki.bloodontheclocktower.com/Setup), so both Outsiders have to go.
+// (Setup), so both Outsiders have to go.
 const TWELVE = [
-	'washerwoman',
-	'imp',
-	'recluse',
-	'chef',
-	'poisoner',
-	'empath',
-	'monk',
-	'saint',
-	'spy',
-	'soldier',
-	'mayor',
-	'slayer'
+	'barkeep',
+	'outlaw',
+	'loner',
+	'cardcounter',
+	'apothecary',
+	'pianoplayer',
+	'deputy',
+	'folkhero',
+	'peepingtom',
+	'sheriff',
+	'saloonowner',
+	'gunfighter'
 ];
 
 const propose = (game: ReturnType<typeof draw>, seed: number, ruleCharacters: string[] = []) =>
@@ -106,7 +106,7 @@ const propose = (game: ReturnType<typeof draw>, seed: number, ruleCharacters: st
 	});
 
 // The fair late seat (Trevor, 2026-10-30): a late player joins as one more player instead of
-// as a Traveller (https://wiki.bloodontheclocktower.com/Travellers).
+// as a Traveller.
 describe('proposeLateSeat', () => {
 	it('suggests a 12 to 13 change whose tiles add up to the counts for 13', () => {
 		for (const drawn of [0, 6, 12]) {
@@ -118,7 +118,7 @@ describe('proposeLateSeat', () => {
 				expect(lateSeatCounts(game, lookup, p.changes, p.bag)).toEqual(p.tileTarget);
 				expect(p.bag).toHaveLength(13 - drawn);
 				// The Demon never moves.
-				expect(p.changes.map((c) => c.from)).not.toContain('imp');
+				expect(p.changes.map((c) => c.from)).not.toContain('outlaw');
 			}
 		}
 	});
@@ -134,7 +134,7 @@ describe('proposeLateSeat', () => {
 				random: mulberry32(seed),
 				extra: 2
 			});
-			// Fourteen players: 9, 1, 3, 1 (https://wiki.bloodontheclocktower.com/Setup).
+			// Fourteen players: 9, 1, 3, 1.
 			expect(p.after).toEqual({ townsfolk: 9, outsider: 1, minion: 3, demon: 1 });
 			expect(lateSeatCounts(game, lookup, p.changes, p.bag)).toEqual(p.tileTarget);
 			expect(p.bag).toHaveLength(14 - 6);
@@ -150,44 +150,44 @@ describe('proposeLateSeat', () => {
 				expect(TB.map((c) => c.id)).toContain(id);
 				expect(kept.has(id) && !p.bag.includes(id)).toBe(false);
 				// Setup changers and characters with no tile of their own are the Storyteller's.
-				expect(['baron', 'drunk']).not.toContain(id);
+				expect(['railroadtycoon', 'impostor']).not.toContain(id);
 			}
 		}
 	});
 
-	it('uses the Sentinel to keep an Outsider, so fewer players change', () => {
+	it('uses the Loose Headcount to keep an Outsider, so fewer players change', () => {
 		for (let seed = 1; seed <= 40; seed++) {
 			const game = draw(TWELVE, 12);
-			const p = propose(game, seed, ['sentinel']);
-			// https://wiki.bloodontheclocktower.com/Sentinel: one more or one fewer Outsider.
+			const p = propose(game, seed, ['looseheadcount']);
+			// Loose Headcount: one more or one fewer Outsider.
 			expect(p.after).toEqual({ townsfolk: 8, outsider: 1, minion: 3, demon: 1 });
 			expect(lateSeatCounts(game, lookup, p.changes, p.bag)).toEqual(p.tileTarget);
 		}
 	});
 
-	it('keeps a Baron in play, and counts the Outsiders he adds', () => {
-		// Ten players with the Baron: 5, 2, 2, 1. Eleven is 7, 1, 2, 1, so with him 5, 3, 2, 1
-		// (https://wiki.bloodontheclocktower.com/Baron).
+	it('keeps a Railroad Tycoon in play, and counts the Outsiders he adds', () => {
+		// Ten players with the Railroad Tycoon: 5, 2, 2, 1. Eleven is 7, 1, 2, 1, so with him 5, 3, 2, 1
+		// (Railroad Tycoon).
 		const TEN = [
-			'chef',
-			'baron',
-			'saint',
-			'empath',
-			'imp',
-			'recluse',
-			'monk',
-			'soldier',
-			'mayor',
-			'poisoner'
+			'cardcounter',
+			'railroadtycoon',
+			'folkhero',
+			'pianoplayer',
+			'outlaw',
+			'loner',
+			'deputy',
+			'sheriff',
+			'saloonowner',
+			'apothecary'
 		];
 		for (let seed = 1; seed <= 40; seed++) {
 			const game = draw(TEN, 10);
 			const p = propose(game, seed);
 			expect(p.after).toEqual({ townsfolk: 5, outsider: 3, minion: 2, demon: 1 });
 			// He may be moved back into the bag, but never out of play.
-			expect(p.outOfPlay).not.toContain('baron');
-			const changed = p.changes.some((c) => c.from === 'baron');
-			expect(!changed || p.bag.includes('baron')).toBe(true);
+			expect(p.outOfPlay).not.toContain('railroadtycoon');
+			const changed = p.changes.some((c) => c.from === 'railroadtycoon');
+			expect(!changed || p.bag.includes('railroadtycoon')).toBe(true);
 			expect(lateSeatCounts(game, lookup, p.changes, p.bag)).toEqual(p.tileTarget);
 		}
 	});

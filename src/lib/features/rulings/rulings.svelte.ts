@@ -97,7 +97,11 @@ export const rulings = {
 	},
 	/** Whether you get questions from your friends, the general public, or a group by its chat. */
 	agree: (from: string, on: boolean) => change('agree', { from, on }),
-	people: (room: string | undefined) => act<RulingAudience>('people', { room }),
+	/** The games you know, in place of the ones before. */
+	know: (games: string[]) => change('games', { games }),
+	/** Who you may ask about `gameId`, `RulingQuestion.gameId`. */
+	people: (room: string | undefined, gameId: string | undefined) =>
+		act<RulingAudience>('people', { room, gameId }),
 	ask: (question: RulingQuestion, whom: Whom, room?: string, board?: string) =>
 		change('ask', { question, ...whom, room, board }),
 	askMore: (id: string, whom: Whom, room?: string) => change('ask-more', { id, ...whom, room }),

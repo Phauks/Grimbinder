@@ -12,6 +12,8 @@ import {
 	type GameData,
 	type ReminderLabel
 } from '#lib/core/data/index.ts';
+import type { CharacterAlmanac, CharacterCredit } from '#lib/core/data/types.ts';
+import { readAlmanac, readCredit } from '#lib/core/data/character-about.ts';
 import { parseImageColour, type ImageColour } from '#lib/core/data/image-colour.ts';
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { parseCharacterRules, readableRules } from '#lib/core/data/character-rules.ts';
@@ -52,6 +54,9 @@ export interface CharacterFields {
 	 * form has no field for (P4); the form changes only its night position (M59).
 	 */
 	rules?: Record<string, unknown>;
+	/** An imported character's almanac and credit, kept so editing never drops them. */
+	almanac?: CharacterAlmanac;
+	credit?: CharacterCredit;
 }
 
 export function emptyCharacterFields(): CharacterFields {
@@ -163,6 +168,8 @@ export function characterEntry(fields: CharacterFields): HomebrewEntry {
 	if (otherAt) entry.otherNight = otherAt;
 	if (other) entry.otherNightReminder = other;
 	if (fields.rules && Object.keys(fields.rules).length) entry.rules = fields.rules;
+	if (fields.almanac) entry.almanac = { ...fields.almanac };
+	if (fields.credit) entry.credit = { ...fields.credit };
 	return entry;
 }
 
@@ -231,6 +238,10 @@ export function fieldsFromEntry(entry: HomebrewEntry): CharacterFields {
 	const otherNight = num(entry.otherNight);
 	if (otherNight !== undefined) fields.otherNight = otherNight;
 	if (isRecord(entry.rules)) fields.rules = { ...entry.rules };
+	const almanac = readAlmanac(entry.almanac);
+	if (almanac) fields.almanac = almanac;
+	const credit = readCredit(entry.credit);
+	if (credit) fields.credit = credit;
 	// Only kept when it differs from what the ability says, so editing the text still updates it.
 	const setup = entry.setup === true;
 	if (setup !== (bracketText(fields.ability) !== undefined)) fields.setup = setup;
@@ -297,6 +308,8 @@ export function previewCharacter(fields: CharacterFields): Character {
 	}
 	if (typeof entry.firstNight === 'number') character.firstNight = entry.firstNight;
 	if (typeof entry.otherNight === 'number') character.otherNight = entry.otherNight;
+	if (fields.almanac) character.almanac = fields.almanac;
+	if (fields.credit) character.credit = fields.credit;
 	// Only the rules it can read, as a script would load it (M58, P1).
 	if (fields.rules) {
 		const { rules } = readableRules(fields.rules, character.reminders);

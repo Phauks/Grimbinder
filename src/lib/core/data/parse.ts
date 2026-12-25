@@ -3,6 +3,7 @@
  * validate it, map TPI's `team` to our `type`, and throw a `DataError` listing every
  * problem found.
  */
+import { readAlmanac, readCredit } from './character-about.ts';
 import { parseCharacterRules, type CharacterRules } from './character-rules.ts';
 import { parseImageColour, type ImageColour } from './image-colour.ts';
 import {
@@ -53,7 +54,9 @@ const SCRIPT_CHARACTER_KEYS = [
 	'firstNight',
 	'otherNight',
 	'jinxes',
-	'rules'
+	'rules',
+	'almanac',
+	'credit'
 ] as const;
 const SPECIAL_KEYS = ['type', 'name', 'value', 'time', 'global'] as const;
 
@@ -173,6 +176,12 @@ export function parseCharacter(
 	if (imageColour !== undefined) character.imageColour = imageColour;
 	if (firstNight !== undefined) character.firstNight = firstNight;
 	if (rules !== undefined) character.rules = rules;
+	if (options.scriptFields) {
+		const almanac = readAlmanac(raw.almanac);
+		if (almanac) character.almanac = almanac;
+		const credit = readCredit(raw.credit);
+		if (credit) character.credit = credit;
+	}
 	if (otherNight !== undefined) character.otherNight = otherNight;
 	return character;
 }

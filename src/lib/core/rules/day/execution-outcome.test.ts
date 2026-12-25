@@ -1,8 +1,8 @@
 /**
- * Executions that fail or are forced (`executionOutcome`, M9d): the Legion's
- * (https://wiki.bloodontheclocktower.com/Legion), the Judge's
- * (https://wiki.bloodontheclocktower.com/Judge) and the Vizier's
- * (https://wiki.bloodontheclocktower.com/Vizier). Each test paraphrases the page it cites.
+ * Executions that fail or are forced (`executionOutcome`, M9d): The Posse's
+ * (The Posse), the Circuit Judge's
+ * (Circuit Judge) and the Land Boss's
+ * (Land Boss). Each test paraphrases the page it cites.
  */
 import { describe, expect, it } from 'vitest';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
@@ -34,160 +34,168 @@ describe('the executionOutcome part', () => {
 		]);
 	});
 
-	it('is in the official rules of the Legion, the Judge and the Vizier', () => {
-		const s = scenario(['legion', 'judge', 'vizier', 'chef', 'empath']);
+	it('is in the official rules of The Posse, the Circuit Judge and the Land Boss', () => {
+		const s = scenario(['theposse', 'circuitjudge', 'landboss', 'cardcounter', 'pianoplayer']);
 		expect(outcomeHolders(s.game, s.characters)).toEqual([
-			{ kind: 'fails', characterId: 'legion', seatId: s.seat('legion'), works: true },
-			{ kind: 'force', characterId: 'judge', seatId: s.seat('judge'), works: true },
-			{ kind: 'execute-now', characterId: 'vizier', seatId: s.seat('vizier'), works: true }
+			{ kind: 'fails', characterId: 'theposse', seatId: s.seat('theposse'), works: true },
+			{ kind: 'force', characterId: 'circuitjudge', seatId: s.seat('circuitjudge'), works: true },
+			{ kind: 'execute-now', characterId: 'landboss', seatId: s.seat('landboss'), works: true }
 		]);
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Legion: when only evil players voted for the nominee,
+// The Posse: when only evil players voted for the nominee,
 // their tally counts as zero and the execution fails.
-describe('Legion: executions fail if only evil voted', () => {
-	const base = scenario(['legion', 'legion', 'legion', 'chef', 'empath']);
+describe('The Posse: executions fail if only evil voted', () => {
+	const base = scenario(['theposse', 'theposse', 'theposse', 'cardcounter', 'pianoplayer']);
 
-	it('is one offer for several Legion players, and needs no nomination', () => {
-		const offers = executionOutcomes(base.game, base.seat('chef'), base.characters);
+	it('is one offer for several The Posse players, and needs no nomination', () => {
+		const offers = executionOutcomes(base.game, base.seat('cardcounter'), base.characters);
 		expect(offers).toEqual([
-			{ kind: 'fails', characterId: 'legion', seatId: base.seat(0), works: true }
+			{ kind: 'fails', characterId: 'theposse', seatId: base.seat(0), works: true }
 		]);
 	});
 
-	it('still works while one Legion lives, and is gone once every one is dead', () => {
+	it('still works while one The Posse lives, and is gone once every one is dead', () => {
 		const one = base.dies(0).dies(1);
-		expect(executionOutcomes(one.game, one.seat('chef'), one.characters)).toEqual([
-			{ kind: 'fails', characterId: 'legion', seatId: one.seat(2), works: true }
+		expect(executionOutcomes(one.game, one.seat('cardcounter'), one.characters)).toEqual([
+			{ kind: 'fails', characterId: 'theposse', seatId: one.seat(2), works: true }
 		]);
 		const none = one.dies(2);
-		expect(executionOutcomes(none.game, none.seat('chef'), none.characters)).toEqual([]);
+		expect(executionOutcomes(none.game, none.seat('cardcounter'), none.characters)).toEqual([]);
 	});
 
 	it('logs a failed execution: nobody dies, and the day may still have an execution', () => {
-		const s = base.nominate(0, 'chef').do((at) => ({
+		const s = base.nominate(0, 'cardcounter').do((at) => ({
 			type: 'Execute',
-			seatId: at.seat('chef'),
-			outcome: { kind: 'failed', characterId: 'legion' }
+			seatId: at.seat('cardcounter'),
+			outcome: { kind: 'failed', characterId: 'theposse' }
 		}));
-		expect(s.game.seats[s.seat('chef')].dead).toBe(false);
+		expect(s.game.seats[s.seat('cardcounter')].dead).toBe(false);
 		expect(s.game.today.entries.at(-1)).toEqual({
 			kind: 'execution-failed',
 			entryId: expect.any(String),
-			seatId: s.seat('chef'),
-			by: { characterId: 'legion', seatId: s.seat(0) }
+			seatId: s.seat('cardcounter'),
+			by: { characterId: 'theposse', seatId: s.seat(0) }
 		});
 		// Another nominee with a good vote may still be executed (the page's example).
-		expect(warned(s.session, s.ctx, { type: 'Execute', seatId: s.seat('empath') })).toEqual([]);
+		expect(warned(s.session, s.ctx, { type: 'Execute', seatId: s.seat('pianoplayer') })).toEqual(
+			[]
+		);
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Judge: once per game, on a nomination another player
-// made, the Judge may make that execution pass (executed whatever the tally) or fail; the
+// Circuit Judge: once per game, on a nomination another player
+// made, the Circuit Judge may make that execution pass (executed whatever the tally) or fail; the
 // "No Ability" reminder then marks it spent.
-describe('Judge: force the current execution to pass or fail', () => {
-	const base = scenario(['judge', 'chef', 'empath', 'imp', 'poisoner']);
+describe('Circuit Judge: force the current execution to pass or fail', () => {
+	const base = scenario(['circuitjudge', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary']);
 
 	it('applies only to a nominee another player nominated', () => {
 		const offer = (s: typeof base) =>
-			executionOutcomes(s.game, s.seat('imp'), s.characters)[0]?.problem;
+			executionOutcomes(s.game, s.seat('outlaw'), s.characters)[0]?.problem;
 		expect(offer(base)).toBe('not-nominated');
-		expect(offer(base.nominate('judge', 'imp'))).toBe('own-nomination');
-		expect(offer(base.nominate('chef', 'imp'))).toBeUndefined();
+		expect(offer(base.nominate('circuitjudge', 'outlaw'))).toBe('own-nomination');
+		expect(offer(base.nominate('cardcounter', 'outlaw'))).toBeUndefined();
 	});
 
 	it('forces a pass: the nominee is executed and the ruling marked used on them', () => {
-		const s = base.nominate('chef', 'imp').do((at) => ({
+		const s = base.nominate('cardcounter', 'outlaw').do((at) => ({
 			type: 'Execute',
-			seatId: at.seat('imp'),
-			outcome: { kind: 'forced', characterId: 'judge' }
+			seatId: at.seat('outlaw'),
+			outcome: { kind: 'forced', characterId: 'circuitjudge' }
 		}));
-		expect(s.game.seats[s.seat('imp')].dead).toBe(true);
-		expect(s.game.seats[s.seat('judge')].reminders).toEqual([
-			expect.objectContaining({ characterId: 'judge', label: 'No Ability' })
+		expect(s.game.seats[s.seat('outlaw')].dead).toBe(true);
+		expect(s.game.seats[s.seat('circuitjudge')].reminders).toEqual([
+			expect.objectContaining({ characterId: 'circuitjudge', label: 'No Ability' })
 		]);
 		expect(s.game.today.entries.slice(1)).toEqual([
-			expect.objectContaining({ kind: 'ability', characterId: 'judge', on: s.seat('imp') }),
+			expect.objectContaining({
+				kind: 'ability',
+				characterId: 'circuitjudge',
+				on: s.seat('outlaw')
+			}),
 			expect.objectContaining({
 				kind: 'execution',
-				seatId: s.seat('imp'),
+				seatId: s.seat('outlaw'),
 				died: true,
-				forcedBy: { characterId: 'judge', seatId: s.seat('judge') }
+				forcedBy: { characterId: 'circuitjudge', seatId: s.seat('circuitjudge') }
 			})
 		]);
 		// Once per game: a second ruling may not apply.
-		const later = s.newDay().nominate('chef', 'empath');
-		expect(executionOutcomes(later.game, later.seat('empath'), later.characters)[0]?.problem).toBe(
-			'used'
-		);
+		const later = s.newDay().nominate('cardcounter', 'pianoplayer');
+		expect(
+			executionOutcomes(later.game, later.seat('pianoplayer'), later.characters)[0]?.problem
+		).toBe('used');
 	});
 
 	it('forces a fail: logged as failed, and the ruling marked used', () => {
-		const s = base.nominate('chef', 'imp').do((at) => ({
+		const s = base.nominate('cardcounter', 'outlaw').do((at) => ({
 			type: 'Execute',
-			seatId: at.seat('imp'),
-			outcome: { kind: 'failed', characterId: 'judge' }
+			seatId: at.seat('outlaw'),
+			outcome: { kind: 'failed', characterId: 'circuitjudge' }
 		}));
-		expect(s.game.seats[s.seat('imp')].dead).toBe(false);
+		expect(s.game.seats[s.seat('outlaw')].dead).toBe(false);
 		expect(s.game.today.entries.at(-1)).toMatchObject({
 			kind: 'execution-failed',
-			by: { characterId: 'judge' }
+			by: { characterId: 'circuitjudge' }
 		});
-		expect(s.game.seats[s.seat('judge')].reminders).toHaveLength(1);
+		expect(s.game.seats[s.seat('circuitjudge')].reminders).toHaveLength(1);
 	});
 
-	it('warns, and still records it, on a nomination the Judge made or while poisoned', () => {
-		const own = base.nominate('judge', 'imp');
-		const forced = { type: 'Execute', seatId: own.seat('imp') } as const;
-		const outcome = { kind: 'forced', characterId: 'judge' } as const;
+	it('warns, and still records it, on a nomination the Circuit Judge made or while poisoned', () => {
+		const own = base.nominate('circuitjudge', 'outlaw');
+		const forced = { type: 'Execute', seatId: own.seat('outlaw') } as const;
+		const outcome = { kind: 'forced', characterId: 'circuitjudge' } as const;
 		expect(warned(own.session, own.ctx, { ...forced, outcome })).toEqual(['outcome-may-not-apply']);
-		const poisoned = base.poisoned('judge').nominate('chef', 'imp');
-		// A poisoned Judge has no working ability, so nothing is offered.
-		expect(executionOutcomes(poisoned.game, poisoned.seat('imp'), poisoned.characters)).toEqual([]);
-		expect(outcomeProblem(poisoned.game, poisoned.seat('imp'), outcome, poisoned.characters)).toBe(
-			'not-working'
+		const poisoned = base.poisoned('circuitjudge').nominate('cardcounter', 'outlaw');
+		// A poisoned Circuit Judge has no working ability, so nothing is offered.
+		expect(executionOutcomes(poisoned.game, poisoned.seat('outlaw'), poisoned.characters)).toEqual(
+			[]
 		);
+		expect(
+			outcomeProblem(poisoned.game, poisoned.seat('outlaw'), outcome, poisoned.characters)
+		).toBe('not-working');
 	});
 
 	it('warns when no character in play can give that outcome', () => {
-		const s = base.nominate('chef', 'imp');
+		const s = base.nominate('cardcounter', 'outlaw');
 		expect(
 			warned(s.session, s.ctx, {
 				type: 'Execute',
-				seatId: s.seat('imp'),
-				outcome: { kind: 'failed', characterId: 'legion' }
+				seatId: s.seat('outlaw'),
+				outcome: { kind: 'failed', characterId: 'theposse' }
 			})
 		).toEqual(['outcome-may-not-apply']);
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Vizier: right after a vote with at least one good
-// voter, the Vizier may execute the nominee, majority or not; that is the day's execution.
-describe('Vizier: execute now once a good player voted', () => {
-	const base = scenario(['vizier', 'chef', 'empath', 'imp', 'poisoner']);
+// Land Boss: right after a vote with at least one good
+// voter, the Land Boss may execute the nominee, majority or not; that is the day's execution.
+describe('Land Boss: execute now once a good player voted', () => {
+	const base = scenario(['landboss', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary']);
 
 	it('is offered for a player nominated today', () => {
-		expect(executionOutcomes(base.game, base.seat('imp'), base.characters)[0]?.problem).toBe(
+		expect(executionOutcomes(base.game, base.seat('outlaw'), base.characters)[0]?.problem).toBe(
 			'not-nominated'
 		);
-		const s = base.nominate('chef', 'imp');
-		expect(executionOutcomes(s.game, s.seat('imp'), s.characters)).toEqual([
-			{ kind: 'execute-now', characterId: 'vizier', seatId: s.seat('vizier'), works: true }
+		const s = base.nominate('cardcounter', 'outlaw');
+		expect(executionOutcomes(s.game, s.seat('outlaw'), s.characters)).toEqual([
+			{ kind: 'execute-now', characterId: 'landboss', seatId: s.seat('landboss'), works: true }
 		]);
 	});
 
-	it('records the execution as forced by the Vizier, with no day use marked', () => {
-		const s = base.nominate('chef', 'imp').do((at) => ({
+	it('records the execution as forced by the Land Boss, with no day use marked', () => {
+		const s = base.nominate('cardcounter', 'outlaw').do((at) => ({
 			type: 'Execute',
-			seatId: at.seat('imp'),
-			outcome: { kind: 'forced', characterId: 'vizier' }
+			seatId: at.seat('outlaw'),
+			outcome: { kind: 'forced', characterId: 'landboss' }
 		}));
 		expect(s.game.today.entries.at(-1)).toMatchObject({
 			kind: 'execution',
 			died: true,
-			forcedBy: { characterId: 'vizier', seatId: s.seat('vizier') }
+			forcedBy: { characterId: 'landboss', seatId: s.seat('landboss') }
 		});
-		expect(s.game.seats[s.seat('vizier')].reminders).toEqual([]);
+		expect(s.game.seats[s.seat('landboss')].reminders).toEqual([]);
 	});
 });

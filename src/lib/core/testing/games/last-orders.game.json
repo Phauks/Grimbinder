@@ -1309,7 +1309,7 @@
 			"jinxes": [
 				{
 					"id": "recruiter",
-					"reason": "Setup: If the Recruiter turns the Pathfinder into a Henchman, no Citizens is made evil."
+					"reason": "Setup: If the Recruiter turns the Pathfinder into a Henchman, no Citizen is made evil."
 				},
 				{
 					"id": "jackofalltrades",

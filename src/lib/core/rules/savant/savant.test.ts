@@ -14,7 +14,7 @@ import {
 	newGame,
 	run,
 	testCharacters as characters
-} from '#lib/core/model/fixtures.test-support.ts';
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import {
 	partnerTruth,
 	pickStatement,

@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FULL_OFFER, type VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
 import { cameraSize } from './call-pictures.ts';
+import { callSettings } from './call-settings.svelte.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 
-/** Every camera track opened, to see which are still on. */
+/** Every camera and microphone track opened, to see which are still on. */
 let cameras: MediaStreamTrack[] = [];
+let microphones: MediaStreamTrack[] = [];
 let call: VoiceCall;
 let sent: { type: string }[] = [];
 let connected = true;
@@ -13,12 +15,14 @@ let say: (message: VoiceServerMessage | ModerationServerMessage) => void;
 
 beforeEach(() => {
 	cameras = [];
+	microphones = [];
 	sent = [];
 	connected = true;
 	vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockImplementation(async (wanted) => {
 		const stream = new MediaStream();
 		if (wanted?.audio) {
 			const sound = new AudioContext().createMediaStreamDestination().stream;
+			microphones.push(sound.getAudioTracks()[0]);
 			stream.addTrack(sound.getAudioTracks()[0]);
 		}
 		if (wanted?.video) {
@@ -48,6 +52,8 @@ afterEach(() => {
 });
 
 const live = () => cameras.filter((track) => track.readyState === 'live').length;
+/** Microphones held now: while there is one, the device says it is in use. */
+const listening = () => microphones.filter((track) => track.readyState === 'live').length;
 
 describe('the camera at the month’s data limit', () => {
 	it('is let go, and opens again when cameras are back', async () => {
@@ -187,6 +193,74 @@ describe('the microphone while others are muted for a nomination', () => {
 	});
 });
 
+describe('an off microphone', () => {
+	afterEach(() => callSettings.update({ talk: 'open' }));
+
+	/** In the call, as the room answers a join. */
+	const joined = async (mic = true) => {
+		await call.join({ mic, camera: false });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+	};
+
+	it('is let go, and opened again when turned on', async () => {
+		await joined();
+		expect(listening()).toBe(1);
+		call.mute('audio', true);
+		await expect.poll(listening).toBe(0);
+		call.mute('audio', false);
+		await expect.poll(listening).toBe(1);
+		await expect.poll(() => call.local?.getAudioTracks()[0]?.enabled).toBe(true);
+	});
+
+	it('is let go after joining with it off', async () => {
+		await joined(false);
+		expect(listening()).toBe(0);
+	});
+
+	it('is let go when the Storyteller turns Voice off, and comes back with it', async () => {
+		await joined();
+		say({ type: 'voice-view', on: true, noVoice: true, names: {} } as never);
+		await expect.poll(listening).toBe(0);
+		say({ type: 'voice-view', on: true, names: {} } as never);
+		await expect.poll(listening).toBe(1);
+	});
+
+	it('ends as it was last asked for while the microphone is still opening', async () => {
+		await joined(false);
+		call.mute('audio', false);
+		call.mute('audio', true);
+		call.mute('audio', false);
+		call.mute('audio', true);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(listening()).toBe(0);
+		call.mute('audio', false);
+		call.mute('audio', false);
+		await expect.poll(listening).toBe(1);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(listening()).toBe(1);
+	});
+
+	it('shows as off, and says why, when it can’t be opened again', async () => {
+		await joined(false);
+		vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValue(
+			new DOMException('busy', 'NotReadableError')
+		);
+		call.mute('audio', false);
+		await expect.poll(() => call.problem).toContain('microphone');
+		expect(call.muted.audio).toBe(true);
+	});
+
+	it('is held by push to talk, which waits for the next press', async () => {
+		callSettings.update({ talk: 'push' });
+		await joined();
+		call.hush(true);
+		expect(listening()).toBe(1);
+		say({ type: 'voice-moderation', view: { muted: true } } as never);
+		await expect.poll(listening).toBe(0);
+	});
+});
+
 describe('the voice that is sent', () => {
 	it('is the microphone while it is on, and nothing while it is off', async () => {
 		await call.join({ mic: true, camera: false });
@@ -194,9 +268,10 @@ describe('the voice that is sent', () => {
 		expect(call.voice.stream?.getAudioTracks()).toEqual([mic]);
 		call.mute('audio', true);
 		await expect.poll(() => call.voice.stream).toBeUndefined();
-		expect(mic?.readyState).toBe('live');
+		await expect.poll(() => mic?.readyState).toBe('ended');
 		call.mute('audio', false);
-		await expect.poll(() => call.voice.stream?.getAudioTracks()).toEqual([mic]);
+		await expect.poll(() => call.voice.stream?.getAudioTracks()[0]?.readyState).toBe('live');
+		expect(call.voice.stream?.getAudioTracks()).toEqual(call.local?.getAudioTracks());
 	});
 
 	it('ends as it was last asked for, however fast that changes', async () => {

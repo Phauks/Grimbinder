@@ -29,7 +29,7 @@ describe('Homebrew Wiki answers', () => {
 		const script = [
 			{ id: '_meta', name: 'Temple Fair' },
 			{ id: 'foliea', name: 'Folie à Deux' },
-			'imp'
+			'outlaw'
 		];
 		const grid = [
 			{ name: 'Folie à Deux', creator: 'DJ', page: 'c/folie-a-deux' },

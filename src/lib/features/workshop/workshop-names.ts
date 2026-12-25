@@ -7,7 +7,7 @@ import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 import { knownGameName } from '#lib/features/modes/game-names.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { gameOfItem } from './game-item.ts';
+import { gameHere, gameOfItem } from './game-item.ts';
 
 /**
  * A game's name: a game the app has, else a Workshop game among `games`, else its id. Empty
@@ -15,7 +15,7 @@ import { gameOfItem } from './game-item.ts';
  */
 export function gameName(game: string | undefined, games: readonly WorkshopItem[]): string {
 	if (!game) return '';
-	return knownGameName(gameOfItem(game)) ?? games.find((g) => g.id === game)?.name ?? game;
+	return knownGameName(gameHere(game)) ?? games.find((g) => g.id === game)?.name ?? game;
 }
 
 /** A game category's name: its game's, or "Any game" for `ANY_GAME`. */

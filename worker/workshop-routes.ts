@@ -66,6 +66,7 @@ import { connectorScripts } from './workshop-connector.ts';
 import { linkedScript } from './workshop-linked.ts';
 import { fileProblem } from './workshop-check.ts';
 import { handleAchievements } from './workshop-achievement-routes.ts';
+import { refuseWords } from './stopped-words.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
@@ -275,6 +276,9 @@ export async function handleWorkshop(
 		// The same checks the app runs before publishing, so the API can't list what it refuses.
 		const problem = await fileProblem(env.ASSETS, url, item.kind, item.file);
 		if (problem) return fail(400, `This can’t be published: ${problem}`);
+		const { name, about, notes, file, languages } = item;
+		const words = refuseWords(name, about, notes, file, languages);
+		if (words) return words;
 		const { id, as } = item;
 		const room = await roomForItems(env, url, { to: 'publish', account: accountId, id, as });
 		return json(await store.publish(accountId, auth.user.username, item, Date.now(), room));
@@ -370,7 +374,7 @@ export async function handleWorkshop(
 		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
 		const review = readReview(await readBody(request));
 		if (!review) return fail(400, 'This review can’t be posted.');
-		const refused = await refuseSuspended(env, accountId);
+		const refused = refuseWords(review) ?? (await refuseSuspended(env, accountId));
 		if (refused) return refused;
 		const after = await store.review(accountId, auth.user.username, target.id, review, Date.now());
 		if (after === 'gone') return fail(404, 'This is no longer in the Workshop.');
@@ -540,7 +544,7 @@ async function handleIssue(
 	if (n === undefined || action === 'reply') {
 		if (!user.username) return fail(409, 'Choose a username first.');
 		if (!(await allowed(env, env.SHARE_CREATES, userId))) return fail(429, TOO_MANY);
-		const refused = await refuseSuspended(env, userId);
+		const refused = refuseWords(body?.title, body?.text) ?? (await refuseSuspended(env, userId));
 		if (refused) return refused;
 		if (n === undefined) {
 			const issue = readIssue(body);

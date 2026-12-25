@@ -1,8 +1,8 @@
 /**
- * What a vote counts for and who may vote (M9a): the `voteWeight` part (the Thief,
- * https://wiki.bloodontheclocktower.com/Thief; the Bureaucrat, /Bureaucrat; the God of Ug,
- * /God_of_Ug) and the `voter` part (the Butler, /Butler; the Zealot, /Zealot; the Beggar,
- * /Beggar), read by `voteWorth`, `tallyOf` and `voteHints`.
+ * What a vote counts for and who may vote (M9a): the `voteWeight` part (the Vote Snatcher,
+ * Vote Snatcher; the Election Official, /Election Official; the Dunce Hat,
+ * /God_of_Ug) and the `voter` part (the Hired Hand, /Hired Hand; the Agitator, /Agitator; the Panhandler,
+ * /Panhandler), read by `voteWorth`, `tallyOf` and `voteHints`.
  */
 import { describe, expect, it } from 'vitest';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
@@ -26,79 +26,93 @@ const votes = (s: Scenario, ...voters: SeatRef[]) =>
 const hintOf = (s: Scenario, ref: SeatRef) =>
 	voteHints(s.game, s.characters).find((h) => h.seatId === s.seat(ref))!;
 
-const cast = ['thief', 'bureaucrat', 'chef', 'empath', 'monk', 'imp', 'poisoner'];
+const cast = [
+	'votesnatcher',
+	'electionofficial',
+	'cardcounter',
+	'pianoplayer',
+	'deputy',
+	'outlaw',
+	'apothecary'
+];
 
 describe('voteWorth', () => {
 	it('is 1 for a vote nobody changed', () => {
 		const s = scenario(cast);
-		expect(voteWorth(s.game, s.seat('chef'), s.characters)).toBe(1);
+		expect(voteWorth(s.game, s.seat('cardcounter'), s.characters)).toBe(1);
 	});
 
-	// Thief: the chosen player's vote takes one away. Bureaucrat: it counts as three.
-	it('follows the Thief’s and Bureaucrat’s reminders, and multiplies both on one player', () => {
-		const s = scenario(cast).reminder('chef', 'thief', 'Negative Vote');
-		expect(voteWorth(s.game, s.seat('chef'), s.characters)).toBe(-1);
-		const both = s.reminder('chef', 'bureaucrat', '3 Votes');
-		expect(voteWorth(both.game, both.seat('chef'), both.characters)).toBe(-3);
-		const empath = s.reminder('empath', 'bureaucrat', '3 Votes');
-		expect(voteWorth(empath.game, empath.seat('empath'), empath.characters)).toBe(3);
+	// Vote Snatcher: the chosen player's vote takes one away. Election Official: it counts as three.
+	it('follows the Vote Snatcher’s and Election Official’s reminders, and multiplies both on one player', () => {
+		const s = scenario(cast).reminder('cardcounter', 'votesnatcher', 'Negative Vote');
+		expect(voteWorth(s.game, s.seat('cardcounter'), s.characters)).toBe(-1);
+		const both = s.reminder('cardcounter', 'electionofficial', '3 Votes');
+		expect(voteWorth(both.game, both.seat('cardcounter'), both.characters)).toBe(-3);
+		const pianoplayer = s.reminder('pianoplayer', 'electionofficial', '3 Votes');
+		expect(
+			voteWorth(pianoplayer.game, pianoplayer.seat('pianoplayer'), pianoplayer.characters)
+		).toBe(3);
 	});
 
-	// Thief: the negative vote ends at once when the Thief dies; a drunk or poisoned Thief's
+	// Vote Snatcher: the negative vote ends at once when the Vote Snatcher dies; a drunk or poisoned Vote Snatcher's
 	// ability does nothing either.
 	it('ignores a reminder whose character is dead, drunk or poisoned', () => {
-		const s = scenario(cast).reminder('chef', 'thief', 'Negative Vote');
-		const dead = s.dies('thief', 'exile');
-		expect(voteWorth(dead.game, dead.seat('chef'), dead.characters)).toBe(1);
-		const poisoned = s.poisoned('thief');
-		expect(voteWorth(poisoned.game, poisoned.seat('chef'), poisoned.characters)).toBe(1);
+		const s = scenario(cast).reminder('cardcounter', 'votesnatcher', 'Negative Vote');
+		const dead = s.dies('votesnatcher', 'exile');
+		expect(voteWorth(dead.game, dead.seat('cardcounter'), dead.characters)).toBe(1);
+		const poisoned = s.poisoned('votesnatcher');
+		expect(voteWorth(poisoned.game, poisoned.seat('cardcounter'), poisoned.characters)).toBe(1);
 	});
 
-	// God of Ug: the hat's wearer votes twice. A Loric has no seat, so its token always counts.
+	// Dunce Hat: the hat's wearer votes twice. A Loric has no seat, so its token always counts.
 	it('counts the Ug hat’s wearer twice', () => {
-		const s = scenario(['chef', 'empath', 'monk', 'imp', 'poisoner'])
-			.rule('godofug')
-			.reminder('monk', 'godofug', 'Hat');
-		expect(voteWorth(s.game, s.seat('monk'), s.characters)).toBe(2);
+		const s = scenario(['cardcounter', 'pianoplayer', 'deputy', 'outlaw', 'apothecary'])
+			.rule('duncehat')
+			.reminder('deputy', 'duncehat', 'Hat');
+		expect(voteWorth(s.game, s.seat('deputy'), s.characters)).toBe(2);
 	});
 
-	// Bureaucrat example 3: a dead chosen player's one vote counts as three.
+	// Election Official example 3: a dead chosen player's one vote counts as three.
 	it('weights a dead player’s ghost vote too', () => {
-		const s = scenario(cast).dies('monk', 'imp').reminder('monk', 'bureaucrat', '3 Votes');
-		expect(voteWorth(s.game, s.seat('monk'), s.characters)).toBe(3);
+		const s = scenario(cast)
+			.dies('deputy', 'outlaw')
+			.reminder('deputy', 'electionofficial', '3 Votes');
+		expect(voteWorth(s.game, s.seat('deputy'), s.characters)).toBe(3);
 	});
 });
 
 describe('tallyOf', () => {
 	it('is undefined until votes are recorded', () => {
-		const s = scenario(cast).nominate('chef', 'imp');
+		const s = scenario(cast).nominate('cardcounter', 'outlaw');
 		expect(tallyOf(s.game, latest(s), s.characters)).toBeUndefined();
 	});
 
 	it('adds up each voter’s worth, in seat order', () => {
 		const s = votes(
-			scenario(cast).reminder('chef', 'thief', 'Negative Vote').nominate('monk', 'imp'),
-			'monk',
-			'chef',
-			'empath'
+			scenario(cast)
+				.reminder('cardcounter', 'votesnatcher', 'Negative Vote')
+				.nominate('deputy', 'outlaw'),
+			'deputy',
+			'cardcounter',
+			'pianoplayer'
 		);
 		expect(tallyOf(s.game, latest(s), s.characters)).toEqual({
 			total: 1,
 			votes: [
-				{ seatId: s.seat('chef'), worth: -1 },
-				{ seatId: s.seat('empath'), worth: 1 },
-				{ seatId: s.seat('monk'), worth: 1 }
+				{ seatId: s.seat('cardcounter'), worth: -1 },
+				{ seatId: s.seat('pianoplayer'), worth: 1 },
+				{ seatId: s.seat('deputy'), worth: 1 }
 			]
 		});
 	});
 
-	// Banshee: killed by the Demon, they vote twice without a token.
-	it('counts a Banshee killed by the Demon twice', () => {
+	// Ghost Rider: killed by the Demon, they vote twice without a token.
+	it('counts a Ghost Rider killed by the Demon twice', () => {
 		const s = votes(
-			scenario(['banshee', 'chef', 'empath', 'imp', 'poisoner'])
-				.dies('banshee', 'imp')
-				.nominate('chef', 'imp'),
-			'banshee'
+			scenario(['ghostrider', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary'])
+				.dies('ghostrider', 'outlaw')
+				.nominate('cardcounter', 'outlaw'),
+			'ghostrider'
 		);
 		expect(tallyOf(s.game, latest(s), s.characters)?.total).toBe(2);
 	});
@@ -106,75 +120,100 @@ describe('tallyOf', () => {
 
 describe('voteHints', () => {
 	it('lists every seat in play with its worth and what changes it', () => {
-		const s = scenario(cast).reminder('chef', 'bureaucrat', '3 Votes');
+		const s = scenario(cast).reminder('cardcounter', 'electionofficial', '3 Votes');
 		const hints = voteHints(s.game, s.characters);
 		expect(hints).toHaveLength(cast.length);
-		expect(hintOf(s, 'chef')).toEqual({
-			seatId: s.seat('chef'),
+		expect(hintOf(s, 'cardcounter')).toEqual({
+			seatId: s.seat('cardcounter'),
 			worth: 3,
-			worthFrom: ['bureaucrat']
+			worthFrom: ['electionofficial']
 		});
-		expect(hintOf(s, 'empath')).toEqual({ seatId: s.seat('empath'), worth: 1, worthFrom: [] });
+		expect(hintOf(s, 'pianoplayer')).toEqual({
+			seatId: s.seat('pianoplayer'),
+			worth: 1,
+			worthFrom: []
+		});
 	});
 
 	it('marks a dead player’s ghost vote unused, used, or free', () => {
-		const s = scenario(['banshee', 'chef', 'empath', 'imp', 'poisoner'])
-			.dies('banshee', 'imp')
-			.dies('chef', 'imp');
-		expect(hintOf(s, 'chef').ghostVote).toBe('unused');
-		expect(hintOf(s, 'banshee').ghostVote).toBe('free');
-		const spent = s.do((at) => ({ type: 'SpendGhostVote', seatId: at.seat('chef') }));
-		expect(hintOf(spent, 'chef').ghostVote).toBe('used');
+		const s = scenario(['ghostrider', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary'])
+			.dies('ghostrider', 'outlaw')
+			.dies('cardcounter', 'outlaw');
+		expect(hintOf(s, 'cardcounter').ghostVote).toBe('unused');
+		expect(hintOf(s, 'ghostrider').ghostVote).toBe('free');
+		const spent = s.do((at) => ({ type: 'SpendGhostVote', seatId: at.seat('cardcounter') }));
+		expect(hintOf(spent, 'cardcounter').ghostVote).toBe('used');
 	});
 
-	// Butler: votes only with the Master; once dead, freely with their ghost vote.
-	it('names the Butler’s Master, while the Butler’s ability works', () => {
-		const s = scenario(['butler', 'chef', 'empath', 'imp', 'poisoner']).reminder(
-			'empath',
-			'butler',
-			'Master'
-		);
-		expect(hintOf(s, 'butler').onlyWith).toEqual({
-			characterId: 'butler',
-			seats: [s.seat('empath')]
+	// Hired Hand: votes only with the Master; once dead, freely with their ghost vote.
+	it('names the Hired Hand’s Master, while the Hired Hand’s ability works', () => {
+		const s = scenario([
+			'hiredhand',
+			'cardcounter',
+			'pianoplayer',
+			'outlaw',
+			'apothecary'
+		]).reminder('pianoplayer', 'hiredhand', 'Master');
+		expect(hintOf(s, 'hiredhand').onlyWith).toEqual({
+			characterId: 'hiredhand',
+			seats: [s.seat('pianoplayer')]
 		});
-		expect(hintOf(s.dies('butler', 'imp'), 'butler').onlyWith).toBeUndefined();
-		expect(hintOf(s.poisoned('butler'), 'butler').onlyWith).toBeUndefined();
+		expect(hintOf(s.dies('hiredhand', 'outlaw'), 'hiredhand').onlyWith).toBeUndefined();
+		expect(hintOf(s.poisoned('hiredhand'), 'hiredhand').onlyWith).toBeUndefined();
 	});
 
-	// Zealot: must vote with 5 or more alive (Travellers count), free with 4 or fewer.
-	it('says the Zealot must vote only while 5 or more players live', () => {
-		const s = scenario(['zealot', 'chef', 'empath', 'monk', 'imp', 'poisoner']);
-		expect(hintOf(s, 'zealot').mustVote).toEqual({ characterId: 'zealot' });
-		const five = s.dies('chef', 'imp');
-		expect(hintOf(five, 'zealot').mustVote).toEqual({ characterId: 'zealot' });
-		const four = five.dies('empath', 'imp');
-		expect(hintOf(four, 'zealot').mustVote).toBeUndefined();
+	// Agitator: must vote with 5 or more alive (Travellers count), free with 4 or fewer.
+	it('says the Agitator must vote only while 5 or more players live', () => {
+		const s = scenario([
+			'agitator',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'outlaw',
+			'apothecary'
+		]);
+		expect(hintOf(s, 'agitator').mustVote).toEqual({ characterId: 'agitator' });
+		const five = s.dies('cardcounter', 'outlaw');
+		expect(hintOf(five, 'agitator').mustVote).toEqual({ characterId: 'agitator' });
+		const four = five.dies('pianoplayer', 'outlaw');
+		expect(hintOf(four, 'agitator').mustVote).toBeUndefined();
 	});
 
-	// Beggar: needs a vote token while alive; a dead Beggar votes with their ghost vote.
-	it('gives the Beggar’s vote tokens while alive', () => {
-		const s = scenario(['beggar', 'chef', 'empath', 'imp', 'poisoner']);
-		expect(hintOf(s, 'beggar').needsToken).toEqual({ characterId: 'beggar', tokens: 0 });
-		const given = s
-			.dies('chef', 'imp')
-			.do((at) => ({ type: 'GiveVoteToken', from: at.seat('chef'), to: at.seat('beggar') }));
-		expect(hintOf(given, 'beggar').needsToken).toEqual({ characterId: 'beggar', tokens: 1 });
-		const dead = given.dies('beggar', 'imp');
-		expect(hintOf(dead, 'beggar').needsToken).toBeUndefined();
-		expect(hintOf(dead, 'beggar').ghostVote).toBe('unused');
+	// Panhandler: needs a vote token while alive; a dead Panhandler votes with their ghost vote.
+	it('gives the Panhandler’s vote tokens while alive', () => {
+		const s = scenario(['panhandler', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary']);
+		expect(hintOf(s, 'panhandler').needsToken).toEqual({ characterId: 'panhandler', tokens: 0 });
+		const given = s.dies('cardcounter', 'outlaw').do((at) => ({
+			type: 'GiveVoteToken',
+			from: at.seat('cardcounter'),
+			to: at.seat('panhandler')
+		}));
+		expect(hintOf(given, 'panhandler').needsToken).toEqual({
+			characterId: 'panhandler',
+			tokens: 1
+		});
+		const dead = given.dies('panhandler', 'outlaw');
+		expect(hintOf(dead, 'panhandler').needsToken).toBeUndefined();
+		expect(hintOf(dead, 'panhandler').ghostVote).toBe('unused');
 	});
 });
 
 // Votes are run outside the app (Trevor, 2026-11-01), so the Storyteller counts from notes.
 describe('voteNotes', () => {
 	it('lists only the seats whose vote is unusual today', () => {
-		const s = scenario(['butler', 'thief', 'chef', 'empath', 'imp', 'poisoner'])
-			.reminder('chef', 'thief', 'Negative Vote')
-			.reminder('empath', 'butler', 'Master');
+		const s = scenario([
+			'hiredhand',
+			'votesnatcher',
+			'cardcounter',
+			'pianoplayer',
+			'outlaw',
+			'apothecary'
+		])
+			.reminder('cardcounter', 'votesnatcher', 'Negative Vote')
+			.reminder('pianoplayer', 'hiredhand', 'Master');
 		expect(voteNotes(s.game, s.characters).map((n) => n.seatId)).toEqual([
-			s.seat('butler'),
-			s.seat('chef')
+			s.seat('hiredhand'),
+			s.seat('cardcounter')
 		]);
 	});
 

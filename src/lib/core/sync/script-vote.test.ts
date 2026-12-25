@@ -109,17 +109,17 @@ describe('a vote on the next script', () => {
 				id: 'a',
 				name: 'A',
 				characters: [
-					{ id: 'washerwoman' },
-					{ id: 'washerwoman' },
+					{ id: 'barkeep' },
+					{ id: 'barkeep' },
 					{ id: 'pilgrim', name: '  The   Pilgrim ', team: 'townsfolk' },
 					{ id: '' },
-					'imp'
+					'outlaw'
 				]
 			},
 			{ id: 'b', name: 'B', characters: [] }
 		])!;
 		expect(vote.options[0].characters).toEqual([
-			{ id: 'washerwoman' },
+			{ id: 'barkeep' },
 			{ id: 'pilgrim', name: 'The Pilgrim', team: 'townsfolk' }
 		]);
 		expect(vote.options[1]).not.toHaveProperty('characters');

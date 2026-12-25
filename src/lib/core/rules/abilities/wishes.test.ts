@@ -1,5 +1,5 @@
 /**
- * Wishes (`wish`): https://wiki.bloodontheclocktower.com/Wizard. Granted or declined, with an
+ * Wishes (`wish`): Wish Seller. Granted or declined, with an
  * optional price and clue, and a standard effect the app acts on.
  */
 import { plainGame, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
@@ -8,14 +8,14 @@ import { abilityState } from './ability.ts';
 import { grantedWish, grantedWishSeats, makesWish, wishWithEffect, wishes } from './wishes.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 
-const cast = ['wizard', 'chef', 'empath', 'poisoner', 'imp'];
+const cast = ['wishseller', 'cardcounter', 'pianoplayer', 'apothecary', 'outlaw'];
 
 const wish =
 	(granted: boolean, extra: Record<string, string> = {}) =>
 	(at: Scenario) => ({
 		type: 'RecordWish' as const,
-		seatId: at.seat('wizard'),
-		characterId: 'wizard',
+		seatId: at.seat('wishseller'),
+		characterId: 'wishseller',
 		text: 'A wish',
 		granted,
 		...extra
@@ -23,8 +23,8 @@ const wish =
 
 describe('wishes', () => {
 	it('knows which characters make a wish', () => {
-		expect(makesWish(plainGame(), 'wizard', testCharacters)).toBe(true);
-		expect(makesWish(plainGame(), 'chef', testCharacters)).toBe(false);
+		expect(makesWish(plainGame(), 'wishseller', testCharacters)).toBe(true);
+		expect(makesWish(plainGame(), 'cardcounter', testCharacters)).toBe(false);
 	});
 
 	it('keeps every wish across days, and only a granted one counts', () => {
@@ -33,10 +33,10 @@ describe('wishes', () => {
 			.newDay()
 			.do(wish(true, { price: ' ', clue: 'Hmm' }));
 		expect(wishes(s.game).map((w) => w.granted)).toEqual([false, true]);
-		expect(grantedWish(s.game, s.seat('wizard'))).toMatchObject({ clue: 'Hmm' });
+		expect(grantedWish(s.game, s.seat('wishseller'))).toMatchObject({ clue: 'Hmm' });
 		// A blank price is no price.
-		expect(grantedWish(s.game, s.seat('wizard'))).not.toHaveProperty('price');
-		expect(grantedWishSeats(s.game)).toEqual([s.seat('wizard')]);
+		expect(grantedWish(s.game, s.seat('wishseller'))).not.toHaveProperty('price');
+		expect(grantedWishSeats(s.game)).toEqual([s.seat('wishseller')]);
 	});
 
 	it('a second granted wish only warns', () => {
@@ -48,7 +48,7 @@ describe('wishes', () => {
 	it('a declined wish carries no effect', () => {
 		const s = scenario(cast).do(wish(false, { effect: 'good-drunk' }));
 		expect(wishWithEffect(s.game, 'good-drunk')).toBeUndefined();
-		expect(abilityState(s.game, s.seat('chef'), s.characters).works).toBe(true);
+		expect(abilityState(s.game, s.seat('cardcounter'), s.characters).works).toBe(true);
 	});
 
 	it('editing a wish replaces it, and removing it ends its effect', () => {
@@ -56,10 +56,10 @@ describe('wishes', () => {
 		const entryId = wishes(s.game)[0].entryId;
 		const granted = s.do((at) => ({ ...wish(true, { effect: 'good-drunk' })(at), entryId }));
 		expect(wishes(granted.game)).toHaveLength(1);
-		expect(abilityState(granted.game, s.seat('chef'), s.characters).impairments).toMatchObject([
-			{ reason: 'drunk', source: { characterId: 'wizard' } }
-		]);
+		expect(
+			abilityState(granted.game, s.seat('cardcounter'), s.characters).impairments
+		).toMatchObject([{ reason: 'drunk', source: { characterId: 'wishseller' } }]);
 		const removed = granted.do({ type: 'RemoveDayEntry', entryId });
-		expect(abilityState(removed.game, s.seat('chef'), s.characters).works).toBe(true);
+		expect(abilityState(removed.game, s.seat('cardcounter'), s.characters).works).toBe(true);
 	});
 });

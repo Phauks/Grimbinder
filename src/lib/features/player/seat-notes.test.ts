@@ -13,13 +13,13 @@ const note = (text: string, title = '') => ({ title, text, hidden: false });
 // keeps notes per player; several titled ones per seat since 2026-10-26.
 describe("a player's notes on the seats of their grim", () => {
 	it('adds, edits and deletes notes one seat at a time', () => {
-		let notes = withSeatNote({}, 's1', note('Claims Chef: 1', 'Claim'));
+		let notes = withSeatNote({}, 's1', note('Claims Card Counter: 1', 'Claim'));
 		notes = withSeatNote(notes, 's1', note('Pinged Ana'));
 		notes = withSeatNote(notes, 's2', note('Quiet all day'));
-		notes = withSeatNote(notes, 's1', { noteId: 'n1', ...note('Claims Chef: 0', 'Claim') });
+		notes = withSeatNote(notes, 's1', { noteId: 'n1', ...note('Claims Card Counter: 0', 'Claim') });
 		expect(notes).toEqual({
 			s1: [
-				{ noteId: 'n1', title: 'Claim', text: 'Claims Chef: 0', hidden: false },
+				{ noteId: 'n1', title: 'Claim', text: 'Claims Card Counter: 0', hidden: false },
 				{ noteId: 'n2', title: '', text: 'Pinged Ana', hidden: false }
 			],
 			s2: [{ noteId: 'n1', title: '', text: 'Quiet all day', hidden: false }]
@@ -32,9 +32,9 @@ describe("a player's notes on the seats of their grim", () => {
 
 	it('keeps when a note was written, through an edit and a reload', () => {
 		const time = { at: 5, stage: { kind: 'night', number: 2 } as const };
-		let notes = withSeatNote({}, 's1', { ...note('Chef'), ...time });
-		notes = withSeatNote(notes, 's1', { noteId: 'n1', ...note('Monk') });
-		expect(notes.s1).toEqual([{ noteId: 'n1', ...note('Monk'), ...time }]);
+		let notes = withSeatNote({}, 's1', { ...note('Card Counter'), ...time });
+		notes = withSeatNote(notes, 's1', { noteId: 'n1', ...note('Deputy') });
+		expect(notes.s1).toEqual([{ noteId: 'n1', ...note('Deputy'), ...time }]);
 		expect(
 			parseSeatNotes(JSON.parse(JSON.stringify({ schemaVersion: SEAT_NOTES_VERSION, notes })))
 		).toEqual(notes);

@@ -9,6 +9,7 @@ import { HELPER_TRANSLATE_API } from '#lib/core/helper/translate.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
+import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { FILES_PATH } from './account-files.ts';
 import { ACCOUNT_HEADER } from './account-protocol.ts';
 import type {
@@ -26,7 +27,8 @@ import type {
 	StartResponse,
 	SyncRequest,
 	SyncResponse,
-	UserResponse
+	UserResponse,
+	WordRefusal
 } from './account-protocol.ts';
 import { STORYTELLER_RATING_API } from './account-protocol.ts';
 import type { AccountKey, KeyRequest, CreateKeyResponse, KeysResponse } from './account-keys.ts';
@@ -112,6 +114,8 @@ export async function call<T>(
 		);
 	}
 	if (!response.ok) {
+		const stopped = (data as Partial<WordRefusal> | undefined)?.stopped;
+		if (response.status === 422 && stopped) stoppedWords.show(stopped);
 		if (response.status === 401 && callerHeader(path)[ACCOUNT_HEADER]) caller.refused?.();
 		const message =
 			typeof data === 'object' && data !== null && typeof (data as ApiError).error === 'string'

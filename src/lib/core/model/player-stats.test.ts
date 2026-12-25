@@ -39,7 +39,7 @@ const MANA = {
 	atZero: 'nothing'
 } as const;
 
-const dealt = ['chef', 'empath', 'monk', 'saint', 'imp'];
+const dealt = ['cardcounter', 'pianoplayer', 'deputy', 'folkhero', 'outlaw'];
 
 function statGame(playerStats: Ruleset['playerStats'] = [LIVES, MONEY, MANA]) {
 	const game: Ruleset = { ...BOTC, playerStats };

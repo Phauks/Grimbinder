@@ -221,7 +221,7 @@ describe('voice protocol: your own camera and microphone', () => {
 		const react = parseVoiceMessage({ type: 'voice-react', emoji: '😂', from: 'bob' });
 		expect(react).toEqual({ type: 'voice-react', emoji: '😂' });
 		expect(storytellerOnly(react!)).toBe(false);
-		expect(parseVoiceMessage({ type: 'voice-react', emoji: 'I am the Imp' })).toBeNull();
+		expect(parseVoiceMessage({ type: 'voice-react', emoji: 'I am the Outlaw' })).toBeNull();
 	});
 });
 

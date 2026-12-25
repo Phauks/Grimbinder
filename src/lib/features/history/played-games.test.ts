@@ -26,7 +26,7 @@ const view = (over: Partial<PlayerView> = {}): PlayerView =>
 				]
 			}
 		},
-		role: { characterId: 'chef' as CharacterId, alignment: 'good' },
+		role: { characterId: 'cardcounter' as CharacterId, alignment: 'good' },
 		ended: { winner: 'good' },
 		...over
 	}) as unknown as PlayerView;
@@ -51,7 +51,7 @@ describe('the games a phone played in', () => {
 			endedAt: 500,
 			winner: 'good',
 			day: 1,
-			me: { seatId, characterId: 'chef', alignment: 'good' }
+			me: { seatId, characterId: 'cardcounter', alignment: 'good' }
 		});
 	});
 
@@ -69,10 +69,10 @@ describe('the games a phone played in', () => {
 
 	it('keeps when it ended and the true character once those are known', () => {
 		const first = playedGameOf(view(), script, undefined, 500)!;
-		const told = { ...first, me: { ...first.me, characterId: 'drunk' as CharacterId } };
+		const told = { ...first, me: { ...first.me, characterId: 'impostor' as CharacterId } };
 		expect(playedGameOf(view(), script, told, 900)).toMatchObject({
 			endedAt: 500,
-			me: { characterId: 'drunk' }
+			me: { characterId: 'impostor' }
 		});
 	});
 
@@ -87,17 +87,17 @@ describe('the games a phone played in', () => {
 	it('tells achievements only what the town knew, until the grimoire is shared', () => {
 		const table = {
 			...view().public,
-			seats: [{ seatId }, { seatId: 's2' }, { seatId: 's3', traveller: 'beggar' }],
-			ruleCharacters: ['djinn']
+			seats: [{ seatId }, { seatId: 's2' }, { seatId: 's3', traveller: 'panhandler' }],
+			ruleCharacters: ['houseexceptions']
 		} as unknown as PlayerView['public'];
 		const told = toldToTown(view({ public: table }), script, gameData);
 		expect(told).toEqual({
 			players: 2,
 			finalThree: false,
-			ruleCharacters: ['djinn'],
-			inPlay: ['chef'],
+			ruleCharacters: ['houseexceptions'],
+			inPlay: ['cardcounter'],
 			seat: {
-				held: [{ characterId: 'chef', alignment: 'good' }],
+				held: [{ characterId: 'cardcounter', alignment: 'good' }],
 				types: ['townsfolk'],
 				team: 'good'
 			}

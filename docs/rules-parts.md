@@ -305,7 +305,7 @@ Every key a character's rules block may have. Each is one file in
 **Drunk, poisoned or no ability.** How the ability leaves players drunk, poisoned or with no ability.
 
 - Part: `src/lib/core/data/parts/impairs.ts`
-- Read by: `core/rules/abilities/ability.ts`, `core/rules/abilities/gained-abilities.ts`, `core/rules/day/day-claims.ts`, `core/rules/day/day-reminders.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/jinxes/jinx-partner-alerts.ts`, `core/rules/jinxes/jinx-setup.ts`
+- Read by: `core/item-tests/table.ts`, `core/rules/abilities/ability.ts`, `core/rules/abilities/gained-abilities.ts`, `core/rules/day/day-claims.ts`, `core/rules/day/day-reminders.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/jinxes/jinx-partner-alerts.ts`, `core/rules/jinxes/jinx-setup.ts`
 
 ### infoCard
 
@@ -571,7 +571,7 @@ Every key a character's rules block may have. Each is one file in
 **Reminders that come off.** Its reminders that come off by themselves at dawn, at dusk, at a nomination or when its player dies.
 
 - Part: `src/lib/core/data/parts/reminder-ends.ts`
-- Read by: `core/rules/reminders/reminder-ends.ts`
+- Read by: `core/item-tests/table.ts`, `core/rules/reminders/reminder-ends.ts`
 
 ### reminderMovement
 
