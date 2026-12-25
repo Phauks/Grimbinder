@@ -62,6 +62,7 @@ import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
+import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
@@ -117,6 +118,7 @@ export const en = {
 	...groups,
 	...guesses,
 	...messages,
+	...callHost,
 	...rulings,
 	...discord,
 	...forum,

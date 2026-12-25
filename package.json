@@ -44,6 +44,7 @@
 		"words:generate": "node scripts/word-lists.ts",
 		"questions:generate": "node scripts/questions.ts",
 		"bots": "node scripts/room-bots.ts",
+		"host:window": "vite build -c programs/call-host/window/vite.config.ts",
 		"brand:sync": "node scripts/brand-sync.ts",
 		"moons:sync": "node scripts/moons-sync.ts",
 		"brand:pictures": "node scripts/brand-pictures.ts",
