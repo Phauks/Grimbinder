@@ -42,6 +42,8 @@
 		history?: boolean;
 		/** False leaves out the board's toolbar, for a board in a dialog of its own (the final grimoire). */
 		toolbar?: boolean;
+		/** The table alone, with no reminder bank or corner (the board sent with a question, plan M159). */
+		plain?: boolean;
 		/**
 		 * The board's height in a box smaller than the screen (Grim view's dialog), in pixels;
 		 * by default the screen's.
@@ -59,6 +61,7 @@
 		room,
 		history = false,
 		toolbar = true,
+		plain = false,
 		boxHeight,
 		showing = false
 	}: Props = $props();
@@ -120,6 +123,7 @@
 			{over}
 			watchedHistory={history}
 			{toolbar}
+			{plain}
 			{boxHeight}
 			{showing}
 		/>

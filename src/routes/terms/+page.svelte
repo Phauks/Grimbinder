@@ -91,10 +91,11 @@
 	<PageSection title="Young people">
 		<p>
 			Children can come across other people here, so what is not allowed applies to everyone,
-			everywhere in the app. You can report any message, profile, group, public game or Workshop
-			item, and block anyone who writes to you. Only friends can send you messages directly, and you
-			join a chat with several people, or a group's chat, only if you say yes. Public games are for
-			people of {AGES['public-games']} or over.
+			everywhere in the app. You can report any message, ruling question or answer, profile, group,
+			public game or Workshop item, and block anyone who writes to you. Only friends can send you
+			messages directly, and you join a chat with several people, or a group's chat, only if you say
+			yes. Friends and groups can ask you about a ruling only if you say yes to that too. Public
+			games are for people of {AGES['public-games']} or over.
 		</p>
 	</PageSection>
 	<PageSection title="Ask for something to be removed">
@@ -126,11 +127,12 @@
 	</PageSection>
 	<PageSection title="What we may do">
 		<p>
-			When something breaks these terms, we may remove it, remove a username, end a public listing,
-			close a room, or suspend or close the account, depending on how serious it is and whether it
-			keeps happening. A person decides, never a program alone. We tell you what we did and why when
-			we have a way to reach you, unless the law stops us, and you can answer with a report or by
-			email if you think we got it wrong. We then look at it again. You can also go to court.
+			When something breaks these terms, we may remove it, remove a username, rename or delete a
+			group, end a public listing, close a room, or suspend or close the account, depending on how
+			serious it is and whether it keeps happening. A person decides, never a program alone. We tell
+			you what we did and why when we have a way to reach you, unless the law stops us, and you can
+			answer with a report or by email if you think we got it wrong. We then look at it again. You
+			can also go to court.
 		</p>
 		<p>
 			A Storyteller or a group's owner runs their own room or group: they can remove people from it
