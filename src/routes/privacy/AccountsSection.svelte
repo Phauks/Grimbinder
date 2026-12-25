@@ -22,7 +22,8 @@
 		</li>
 		<li>
 			When you said you are {ADULT_AGE} or over, if you did. The app asks once, before the first thing
-			that needs it, such as a public game. You can take it back in Account.
+			that needs it, such as a public game. You can also say it, or take it back, in your Profile or in
+			Account.
 		</li>
 		<li>
 			Your sign-in sessions: a random token, stored only as a hash, with a short device description
