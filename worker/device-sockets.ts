@@ -1,11 +1,29 @@
-import { answerPings } from './room-sockets.ts';
+import { MessageLimit } from './message-limit.ts';
+import { accountTags, requestAccount } from './room-accounts.ts';
+import { gamePaused, openedTag, PAUSED, type MaintenanceEnv } from './room-maintenance.ts';
+import { answerPings, closeSocket, type Attachment } from './room-sockets.ts';
 
 /** What a room does for the connection of every device, before it reads what the device says. */
 export class DeviceSockets {
 	readonly #busy = new WeakMap<WebSocket, Promise<void>>();
 
-	constructor(ctx: DurableObjectState) {
+	readonly #limit = new MessageLimit();
+	readonly #ctx: DurableObjectState;
+	readonly #env: MaintenanceEnv;
+
+	constructor(ctx: DurableObjectState, env: MaintenanceEnv) {
+		this.#ctx = ctx;
+		this.#env = env;
 		answerPings(ctx);
+	}
+
+	/** The answer that opens a device's socket. `admin`: one watching from Live games. */
+	open(request: Request, admin: boolean): Response {
+		const [client, server] = Object.values(new WebSocketPair());
+		const account = admin ? [] : accountTags(requestAccount(request));
+		this.#ctx.acceptWebSocket(server, [openedTag(), ...account]);
+		if (admin) server.serializeAttachment({ role: 'admin' } satisfies Attachment);
+		return new Response(null, { status: 101, webSocket: client });
 	}
 
 	/**
@@ -16,7 +34,9 @@ export class DeviceSockets {
 	 * got no chat and no call until it connected again. In memory only: a room with a hello under
 	 * way doesn't sleep.
 	 */
-	take(ws: WebSocket, read: () => Promise<void>): Promise<void> {
+	async take(ws: WebSocket, read: () => Promise<void>): Promise<void> {
+		if (!this.#limit.allows(ws, Date.now())) return closeSocket(ws, 4429, 'Too many messages');
+		if (gamePaused(this.#env, this.#ctx, ws)) return closeSocket(ws, ...PAUSED);
 		const before = this.#busy.get(ws);
 		if (!before && ws.deserializeAttachment()) return read();
 		const turn = (before ?? Promise.resolve()).then(read);

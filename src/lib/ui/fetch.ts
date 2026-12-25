@@ -23,12 +23,23 @@ function withTimeout(signal?: AbortSignal | null, ms = FETCH_TIMEOUT_MS): AbortS
 	return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
-/** `fetch`, given up after the timeout. */
-export function fetchWithTimeout(
+/** Sees every answer first; true when it says the server is closed (features/maintenance). */
+let closedBy: (answer: Response) => boolean = () => false;
+export function watchAnswers(watch: (answer: Response) => boolean): void {
+	closedBy = watch;
+}
+
+/**
+ * `fetch`, given up after the timeout. A server closed for maintenance rejects as one that can't
+ * be reached does, so every screen does what it does offline.
+ */
+export async function fetchWithTimeout(
 	input: RequestInfo | URL,
 	{ timeoutMs = FETCH_TIMEOUT_MS, ...init }: FetchOptions = {}
 ): Promise<Response> {
-	return fetch(input, { ...init, signal: withTimeout(init.signal, timeoutMs) });
+	const answer = await fetch(input, { ...init, signal: withTimeout(init.signal, timeoutMs) });
+	if (closedBy(answer)) throw new TypeError('Closed for maintenance');
+	return answer;
 }
 
 /**
