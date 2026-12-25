@@ -157,7 +157,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 
 // Other sites and apps read the public games as schema.org Events (plan M198; Trevor, 2026-12-23).
 test(
-	"another site can read the public games, without players' names",
+	'another site can read the public games',
 	{ tag: '@data-check' },
 	async ({ browser, page }) => {
 		test.slow();
