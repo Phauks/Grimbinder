@@ -93,7 +93,7 @@ describe('the Transcript', () => {
 		await opened();
 		await expect.element(list()).toHaveTextContent('No captions');
 		expect(FakeListener.now).toBeUndefined();
-		await page.getByText('Writes down what you hear').click();
+		await page.getByText('Writes down what you hear and say').click();
 		expect(callSettings.current).toMatchObject({ transcript: true, captions: false });
 		await say('ann', 'I am the Card Counter, still.');
 		await expect.element(list()).toHaveTextContent('I am the Card Counter, still.');
@@ -117,7 +117,7 @@ describe('the Transcript', () => {
 			.toHaveTextContent(/Bob\s*Private talk.*Only you should know/s);
 		await expect
 			.element(page.getByTestId('transcript'))
-			.toHaveTextContent('2 of 3 people have captions on for their voice. Captions can be wrong.');
+			.toHaveTextContent('People with Caption my voice on: 2 of 3. Captions can be wrong.');
 	});
 
 	it('says which speech model writes the lines, before the first one too', async () => {
@@ -126,6 +126,13 @@ describe('the Transcript', () => {
 		await expect
 			.element(page.getByText(`Captions are written by ${MODEL.name}, version ${MODEL.version}.`))
 			.toBeVisible();
+	});
+
+	it('has your own words without Caption my voice, which only lets others have them', async () => {
+		await opened();
+		// The room's speakers are Ann and Bob: this device's owner never turned it on.
+		await say('me', 'I got a one.');
+		await expect.element(list()).toHaveTextContent('I got a one.');
 	});
 
 	it('finds lines by a name or a word', async () => {
