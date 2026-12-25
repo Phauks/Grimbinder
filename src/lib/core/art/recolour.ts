@@ -30,17 +30,20 @@ export function recolour(data: Uint8ClampedArray, colour: Rgb, strength: number)
 	};
 	const low = at(0.02);
 	const high = at(0.98);
-	// A picture of one flat tone has no range to stretch: it all takes the colour itself.
+	const half = at(0.5);
+	// A picture of about one tone has no range to stretch: it takes the colour itself, and what
+	// little shading it has (a new moon's craters) shows faintly around that.
 	const flat = high - low < 24;
 	// A picture that is mostly pale once stretched is deepened, so it doesn't wash out.
-	const middle = Math.min(0.98, Math.max(0.02, (at(0.5) - low) / (high - low || 1)));
+	const middle = Math.min(0.98, Math.max(0.02, (half - low) / (high - low || 1)));
 	const bend = middle > 0.42 ? Math.log(0.42) / Math.log(middle) : 1;
 	const dark = colour.map((c) => c * 0.3);
 	const light = colour.map((c, i) => mix(c, [250, 244, 230][i], 0.66));
 	for (let i = 0; i < data.length; i += 4) {
 		if (data[i + 3] === 0) continue;
 		const l = luma(data[i], data[i + 1], data[i + 2]);
-		const t = flat ? 0.45 : Math.min(1, Math.max(0, (l - low) / (high - low))) ** bend;
+		const share = flat ? 0.45 + (l - half) / 50 : (l - low) / (high - low);
+		const t = Math.min(1, Math.max(0, share)) ** (flat ? 1 : bend);
 		for (let c = 0; c < 3; c++) {
 			const to =
 				t < 0.45 ? mix(dark[c], colour[c], t / 0.45) : mix(colour[c], light[c], (t - 0.45) / 0.55);

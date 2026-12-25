@@ -8,6 +8,8 @@
  * person only when the app's own readers accept it (`read-answer.ts`).
  */
 
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+
 export const HELPER_API = '/api/helper';
 
 export type HelperKind = 'character' | 'game';
@@ -20,8 +22,8 @@ export interface HelperTurn {
 
 export interface HelperAsk {
 	kind: HelperKind;
-	/** The game a character is for, as a ruleset id. */
-	game?: string;
+	/** The game a character is for: its id when the app has it, else the game itself, whole. */
+	game?: string | Ruleset;
 	/** Oldest first; the last is the person's. */
 	turns: HelperTurn[];
 	/** What is being changed: a character's script entry, or a game file. */
@@ -52,7 +54,9 @@ export const HELPER_LIMITS = {
 	text: 1500,
 	turns: 8,
 	/** The draft being changed, as JSON. */
-	draft: 24_000
+	draft: 24_000,
+	/** A game from the Library that a character is for, as JSON. */
+	game: 16_000
 } as const;
 
 export interface ModelMessage {

@@ -4,10 +4,10 @@
  * picks set differently is a conflict the earlier pick wins, and a part only one sets plays.
  */
 import { describe, expect, it } from 'vitest';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { clashes, combineRules, withRules } from './combine.ts';
 import { gameModeById, STANDARD } from './registry.ts';
 import { GAME_MODE_FORMAT, SPECIAL_RULE_FORMAT, type GameMode, type SpecialRule } from './types.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const sushi = gameModeById('sushi-buffet')!;
 const whale = gameModeById('whale-buffet')!;
