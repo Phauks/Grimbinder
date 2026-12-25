@@ -57,11 +57,8 @@
 		columns?: boolean;
 		/** Uses the whole window's width, with no page maximum (the Character Analyzer). */
 		wide?: boolean;
-		/**
-		 * A game's own screen built as a page, which no sidebar heads (the player view, Trevor
-		 * 2026-12-16): the hamburger stays before the title at every width and opens the drawer.
-		 */
-		gameMenu?: boolean;
+		/** No hamburger: a draw locked behind its PIN, the one screen the menu can't leave. */
+		locked?: boolean;
 		/**
 		 * The content fills the rest of the window and scrolls inside itself, so the window
 		 * never scrolls and no scrollbar runs down the screen's edge (Trevor, 2026-11-06: the
@@ -100,7 +97,7 @@
 		sideFlow = false,
 		columns = false,
 		wide = false,
-		gameMenu = false,
+		locked = false,
 		fill = false,
 		full = false,
 		legal = false,
@@ -108,8 +105,10 @@
 	}: Props = $props();
 
 	// Before the title: the page's own `start`, else the hamburger while no sidebar shows
-	// (phones, tablets, a closed sidebar), since there is no app header (2026-10-22).
-	const showMenu = $derived(navDrawer.pageButton || (gameMenu && !navDrawer.sidebarMounted));
+	// (phones, tablets, a closed sidebar), since there is no app header (2026-10-22). A game's
+	// screens and every step of setting one up have no sidebar at any width, so theirs always
+	// shows and opens the drawer (Trevor, 2026-12-24, picked "A: Menu button on every step").
+	const showMenu = $derived(!locked && (navDrawer.pageButton || !navDrawer.sidebarMounted));
 	let row = $state<HTMLElement>();
 	// A byline with no words yet (the player screen's line kept free for the script's author)
 	// stays under the band's line, so every page's band ends after its title or its byline
@@ -140,7 +139,7 @@
 	</h1>
 {/snippet}
 <main class="page" class:wide class:fill class:full class:legal>
-	<PageMenuButton show={showMenu} />
+	<PageMenuButton show={showMenu} noLogo={!!heading} />
 	<div class="head" class:visually-hidden={hideTitle}>
 		<header class="head-grid">
 			{#if !hideTitle}<span
@@ -160,13 +159,19 @@
 							title: () => row?.querySelector('h1'),
 							actions: () => row?.querySelector('.actions'),
 							others: () => [row?.querySelector('.menu-room')],
-							slots: actionSlots
+							slots: actionSlots,
+							// The logo beside the hamburger, whose room the title needs first.
+							spare: !heading
 						},
 						title,
 						showMenu
 					)}
 				>
-					{#if showMenu && !hideTitle}<span class="menu-room" aria-hidden="true"></span>{/if}
+					{#if showMenu && !hideTitle}<span
+							class="menu-room"
+							class:with-logo={!heading}
+							aria-hidden="true"
+						></span>{/if}
 					{@render headingRow()}
 					{#if actions || more?.length}<div class="actions" data-testid="page-actions">
 							{#if actions}{@render actions()}{/if}
@@ -177,7 +182,7 @@
 				<div class="title-row" data-icon-row="">
 					{#if showMenu && !hideTitle}
 						<div class="start">
-							<span class="menu-room" aria-hidden="true"></span>
+							<span class="menu-room" class:with-logo={!heading} aria-hidden="true"></span>
 							{@render headingRow()}
 						</div>
 					{:else}
@@ -294,6 +299,23 @@
 	.menu-room {
 		flex: none;
 		width: max(0rem, calc(var(--menu-inset) + var(--tap-target) - var(--page-gutter)));
+	}
+	/* And of the logo beside it on laptops and tablets (PageMenuButton), as wide as it is at its
+	   usual height, one step wider before the title. */
+	@media (min-width: 40.01rem) {
+		.menu-room.with-logo {
+			width: calc(
+				var(--menu-inset) + var(--tap-target) + var(--menu-gap) + 7.9 * var(--u) + var(--space-3) -
+					var(--page-gutter)
+			);
+		}
+		/* A title that fits beside its buttons only without the logo has its room (oneRow). */
+		.title-row:global([data-no-spare]) .menu-room.with-logo {
+			width: max(0rem, calc(var(--menu-inset) + var(--tap-target) - var(--page-gutter)));
+		}
+		.page:has(> .head .title-row:global([data-no-spare])) > :global(.menu-spot [data-page-logo]) {
+			display: none;
+		}
 	}
 	.head {
 		container: page-head / inline-size;

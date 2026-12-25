@@ -124,7 +124,7 @@
 {#if !rules}
 	<!-- An unknown game: nothing to set up. -->
 {:else if !shared || !table}
-	<Page title={rules.name} gameMenu>
+	<Page title={rules.name}>
 		{@render playOn?.()}
 		<PlayersSection bind:players />
 		<SetupProblem problem={problemText} onstart={() => store.start(players)} />

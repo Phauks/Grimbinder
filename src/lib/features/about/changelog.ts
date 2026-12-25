@@ -67,5 +67,14 @@ export function changelogReleases(history: ChangeHistory): ChangelogRelease[] {
 	return releases;
 }
 
+/**
+ * The changes the last update brought, newest first: those above `previous`, the commit of the
+ * build this device ran before. None when that build isn't in the list.
+ */
+export function changesAfter(changes: readonly Change[], previous: string | undefined): Change[] {
+	const at = changes.findIndex((change) => change.sha === previous);
+	return at > 0 ? changes.slice(0, at) : [];
+}
+
 /** Filled in by Vite at build time (`define` in vite.config.ts, from build-info.ts). */
 export const changeHistory: ChangeHistory = __CHANGE_HISTORY__;
