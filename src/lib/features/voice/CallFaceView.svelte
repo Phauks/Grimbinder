@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NameText from '#lib/ui/primitives/NameText.svelte';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -105,9 +106,9 @@
 			aria-label={t('voice.call.rename', { name })}
 			data-testid="call-rename"
 			onclick={onRename}
-			><span class="name">{@render bars()}{name}<Icon name="edit" /></span></button
+			><span class="name">{@render bars()}{@render words()}<Icon name="edit" /></span></button
 		>
-	{:else}<span class="name">{@render bars()}{name}</span>{/if}
+	{:else}<span class="name">{@render bars()}{@render words()}</span>{/if}
 	<span class="marks"
 		>{#if !bare}<RecordMark who={face.id} />{/if}<ReactionMark
 			who={face.id}
@@ -115,6 +116,8 @@
 	>
 	<span class="waiting" role="status" data-testid="call-waiting">{waiting ?? ''}</span>
 </span>
+
+{#snippet words()}<NameText {name} colour={face.colour} />{/snippet}
 
 <style>
 	.face {

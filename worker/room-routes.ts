@@ -6,6 +6,7 @@ import { makeRoomCode, normaliseRoomCode } from '../src/lib/core/sync/room-code.
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
 import { parseRoomScriptPath } from '../src/lib/core/sync/own-files.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
+import { parseRoomBackgroundPath } from '../src/lib/core/sync/room-background.ts';
 import { parseRoomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts';
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
@@ -23,7 +24,7 @@ import { allowed, type LimitsEnv } from './rate-limits.ts';
  * upgrades to the room's WebSocket; `/api/room/<code>/image/<hash>` uploads (PUT) or loads
  * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack,
  * `/api/room/<code>/sounds/<hash>` a sound pack and `/api/room/<code>/clock/<hash>` its
- * nomination clock; `/api/room/<code>/call-host` is for the program that carries its call
+ * nomination clock, `/api/room/<code>/background/<hash>` its layered background; `/api/room/<code>/call-host` is for the program that carries its call
  * (call-host.ts).
  * Returns undefined for other paths.
  */
@@ -59,6 +60,7 @@ export async function handleRoom(
 		parseRoomArtPath(url.pathname) ??
 		parseRoomSoundPackPath(url.pathname) ??
 		parseRoomClockPath(url.pathname) ??
+		parseRoomBackgroundPath(url.pathname) ??
 		parseRoomScriptPath(url.pathname);
 	if (image) {
 		const code = normaliseRoomCode(image.code);

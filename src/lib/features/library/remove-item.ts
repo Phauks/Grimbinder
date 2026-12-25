@@ -84,5 +84,5 @@ export async function removeItem(key: string, contents: LibraryContents): Promis
 	const theme = themeAt(key);
 	if (theme) return libraryThemes.remove(theme.id);
 	const background = backgroundAt(key);
-	if (background) return libraryBackgrounds.remove(background.id);
+	if (background) return void (await libraryBackgrounds.remove(background.id));
 }

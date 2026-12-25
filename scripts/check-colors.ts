@@ -23,7 +23,8 @@ const scanned = ['src'];
 // app.html's theme-color meta must be a literal colour (it is read before any CSS loads).
 // Moving backgrounds (M43) are pictures whose colours the Storyteller picks, not theme colours;
 // ready-made profile pictures are kept and sent as pictures. A flag's colours are the flag. An
-// icon's colour is saved with its character and looks the same on every device.
+// icon's colour is saved with its character and looks the same on every device. A name's colour is
+// its owner's choice, kept readable by the `name-ink` class.
 const allowed = [
 	'src/lib/ui/themes/',
 	'src/lib/assets/',
@@ -35,6 +36,9 @@ const allowed = [
 	// Checks that the icon shows on any colour a person can pick.
 	'src/lib/features/player/ready-made-pictures.test.ts',
 	'src/lib/core/profile/flag-art.ts',
+	// The ready-made name colours are saved with a Profile and sent to the room.
+	'src/lib/core/profile/name-colour.ts',
+	'src/lib/core/profile/name-colour.test.ts',
 	'src/lib/core/data/image-colour.ts'
 ];
 // Token files define the shared mixes; board backgrounds, seat frames and laurels are pictures,

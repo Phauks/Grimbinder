@@ -15,6 +15,7 @@
 		'profile-flags': 'account.adult.profileFlags',
 		recording: 'account.adult.recording',
 		streaming: 'account.adult.streaming',
+		'call-host': 'account.adult.callHost',
 		forum: 'account.adult.forum',
 		'public-rulings': 'account.adult.publicRulings',
 		pro: 'account.adult.pro'

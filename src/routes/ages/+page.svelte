@@ -31,6 +31,11 @@
 			text: 'Listing or joining one, because you may not know the other players.'
 		},
 		{
+			age: AGES['call-host'],
+			name: 'Run a call on your own computer',
+			text: 'Every player in the call can see your internet address. Joining one is like any other call.'
+		},
+		{
 			age: AGES.forum,
 			name: 'The forum',
 			text: 'Reading and writing in it, because you may not know the others. That includes the App requests board. Feedback that only the admins read has no age.'

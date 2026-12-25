@@ -98,7 +98,7 @@
 			disabled={checking ||
 				busy[game.id] ||
 				(game.role !== 'going' && game.role !== 'waiting' && game.going >= game.seats)}
-			onChange={(on) => void going(game, on)}
+			onChange={(on) => going(game, on)}
 		/>
 	{/if}
 {/snippet}

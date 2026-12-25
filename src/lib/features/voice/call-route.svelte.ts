@@ -71,12 +71,22 @@ export class CallRoute {
 		writeStored(KEY, chosen);
 	}
 
+	/** It goes through our relay now, as this person wanted. */
+	get #hidden(): boolean {
+		return this.onHost && !this.#runsRoom() && this.hides;
+	}
+
+	/** What the room hears of it as this device joins (`voice-join`). */
+	get joins(): { locked?: true; hidden?: true } {
+		return { ...(this.lock && { locked: true }), ...(this.#hidden && { hidden: true }) };
+	}
+
 	/** How this device connects. */
 	get connection(): RTCConfiguration {
 		return {
 			iceServers: this.#servers,
 			bundlePolicy: 'max-bundle',
-			...(this.onHost && !this.#runsRoom() && this.hides && { iceTransportPolicy: 'relay' })
+			...(this.#hidden && { iceTransportPolicy: 'relay' })
 		};
 	}
 }

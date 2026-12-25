@@ -119,7 +119,7 @@
 	const full = $derived(!!game && (game.going >= game.seats || game.waiting.length > 0));
 
 	function setGoing(on: boolean, wait = false) {
-		void change(
+		return change(
 			() => scheduleApi.going(id, on, wait),
 			() => on && void hearOfGames().catch(() => {})
 		);
@@ -127,7 +127,7 @@
 
 	function remind(value: string) {
 		const minutes = SCHEDULE_REMINDERS.find((m) => String(m) === value) ?? 0;
-		void change(async () => {
+		return change(async () => {
 			const answer = await setReminder(id, minutes);
 			if (answer) return answer;
 			if (!schedulePush.blocked) toast(t('friends.pushFailed'));

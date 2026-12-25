@@ -76,6 +76,7 @@
 			<Toggle
 				label={t('room.seating.phonesMove')}
 				checked={host.seatingOpen}
+				fromRoom
 				onChange={letPhonesMove}
 			/>
 			<Button variant="quiet" icon="countOff" onclick={countOff}

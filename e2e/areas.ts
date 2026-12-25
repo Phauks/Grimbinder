@@ -173,6 +173,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'call-moderation.e2e.ts',
 			'chat-keyboard.e2e.ts',
 			'chat-screen.e2e.ts',
+			'name-colour.e2e.ts',
 			'feedback-account.e2e.ts',
 			'games-sync.e2e.ts',
 			'library-items-sync.e2e.ts',

@@ -414,6 +414,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.discordCallLine',
 				target: { page: '/room' },
 				spot: '[data-testid="room-call-change"]'
+			},
+			{
+				id: 'own-computer-call',
+				icon: 'download',
+				title: 'showcase.ownCall',
+				line: 'showcase.ownCallLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-call-change"]'
 			}
 		]
 	}

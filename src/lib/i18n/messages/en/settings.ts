@@ -33,6 +33,9 @@ export const settings = {
 	// Back to town on a locked phone (plan U12): the switch, and why it is off where it can't be on.
 	'settings.callTownPush': 'Alert while locked or closed',
 	'settings.callTownPush.home-screen': 'Add the app to your Home Screen to turn this on.',
+	'settings.pushBlocked.denied': 'Blocked in your browser',
+	'settings.pushBlocked.home-screen': 'Needs the Home Screen app',
+	'settings.pushBlocked.unsupported': 'Not on this browser',
 	'settings.callTownPush.unsupported': 'This browser can’t alert you while the app is closed.',
 	'settings.callTownPush.denied':
 		'Notifications are blocked for this app in the browser’s settings.',

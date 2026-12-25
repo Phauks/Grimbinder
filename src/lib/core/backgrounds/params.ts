@@ -10,8 +10,10 @@ export type Params = Record<string, ParamValue>;
 interface ParamBase {
 	id: string;
 	label: string;
-	/** A switch this setting only matters while on; it stays in place, disabled, while off. */
+	/** The setting this one goes with; it stays in place, disabled, while that one is off. */
 	when?: string;
+	/** What `when` must be set to, for a choice; a switch must be on. */
+	whenIs?: string;
 }
 export interface ColourParam extends ParamBase {
 	type: 'colour';
@@ -25,13 +27,19 @@ export interface RangeParam extends ParamBase {
 	max: number;
 	step: number;
 	/** How the value reads beside its slider. */
-	unit?: 'times' | 'percent' | 'count' | 'perMinute';
+	unit?: 'times' | 'percent' | 'count' | 'perMinute' | 'degrees';
 }
 export interface ToggleParam extends ParamBase {
 	type: 'toggle';
 	value: boolean;
 }
-export type BackgroundParam = ColourParam | RangeParam | ToggleParam;
+export interface ChoiceParam extends ParamBase {
+	type: 'choice';
+	value: string;
+	/** What it may be, by the words people see. */
+	options: Readonly<Record<string, string>>;
+}
+export type BackgroundParam = ColourParam | RangeParam | ToggleParam | ChoiceParam;
 
 /** A background's settings and presets. */
 export interface ParamSet {
@@ -61,8 +69,19 @@ export const toggle = (id: string, label: string, value: boolean): ToggleParam =
 	value
 });
 
+export const choice = (
+	id: string,
+	label: string,
+	value: string,
+	options: ChoiceParam['options']
+): ChoiceParam => ({ id, label, type: 'choice', value, options });
+
+/** Whether a setting changes nothing now, for the one it goes with is off or set otherwise. */
+export const paramOff = (param: BackgroundParam, params: Params): boolean =>
+	!!param.when && params[param.when] !== (param.whenIs ?? true);
+
 /** A background's settings at their defaults. */
-export function paramDefaults(set: ParamSet): Params {
+export function paramDefaults(set: Pick<ParamSet, 'params'>): Params {
 	return Object.fromEntries(set.params.map((p) => [p.id, p.value]));
 }
 
@@ -86,6 +105,8 @@ function cleanParam(param: BackgroundParam, raw: unknown): ParamValue {
 	if (param.type === 'colour')
 		return typeof raw === 'string' && HEX_COLOUR.test(raw) ? raw.toLowerCase() : param.value;
 	if (param.type === 'toggle') return typeof raw === 'boolean' ? raw : param.value;
+	if (param.type === 'choice')
+		return typeof raw === 'string' && Object.hasOwn(param.options, raw) ? raw : param.value;
 	const n = typeof raw === 'number' ? raw : Number.NaN;
 	if (!Number.isFinite(n)) return param.value;
 	const stepped = Math.round((n - param.min) / param.step) * param.step + param.min;
@@ -95,7 +116,7 @@ function cleanParam(param: BackgroundParam, raw: unknown): ParamValue {
 }
 
 /** Every setting present and inside its limits, nothing else. */
-export function cleanParams(set: ParamSet, raw: unknown): Params {
+export function cleanParams(set: Pick<ParamSet, 'params'>, raw: unknown): Params {
 	const given = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 	return Object.fromEntries(set.params.map((p) => [p.id, cleanParam(p, given[p.id])]));
 }
@@ -104,6 +125,7 @@ export function cleanParams(set: ParamSet, raw: unknown): Params {
 export function formatParam(param: RangeParam, value: number): string {
 	if (param.unit === 'percent') return `${Math.round(value * 100)}%`;
 	if (param.unit === 'count') return String(Math.round(value));
+	if (param.unit === 'degrees') return `${Math.round(value)}°`;
 	if (param.unit === 'perMinute') return value === 0 ? 'None' : String(Math.round(value));
 	return `${value.toFixed(2)}×`;
 }

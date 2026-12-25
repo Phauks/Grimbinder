@@ -17,11 +17,14 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import BackButton from '#lib/ui/primitives/BackButton.svelte';
 	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
+	import NameText from '#lib/ui/primitives/NameText.svelte';
 	import ChatFace from './ChatFace.svelte';
 
 	/** The top of an open chat, and of the room's rules under them: its face, name and who reads it. */
 	interface Props {
 		title: string;
+		/** The colour one person picked for their name, for their private chat. */
+		colour?: string;
 		subtitle: string;
 		picture?: string;
 		group?: boolean;
@@ -32,7 +35,17 @@
 		/** Its own button at the end, such as Chat details. */
 		end?: Snippet;
 	}
-	let { title, subtitle, picture, group = false, icon, back, profiles, end }: Props = $props();
+	let {
+		title,
+		colour,
+		subtitle,
+		picture,
+		group = false,
+		icon,
+		back,
+		profiles,
+		end
+	}: Props = $props();
 </script>
 
 <header class="head">
@@ -50,7 +63,7 @@
 	{/if}
 	<ChatFace name={title} {picture} {group} {icon} {profiles} size={back ? 'small' : 'medium'} />
 	<span class="title">
-		<span class="name">{title}</span>
+		<span class="name"><NameText name={title} {colour} /></span>
 		<span class="who">{subtitle}</span>
 	</span>
 	{#if end}<span class="end">{@render end()}</span>{/if}

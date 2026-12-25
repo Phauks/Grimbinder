@@ -106,9 +106,9 @@
 		<li>
 			Your Profile, who may see it, and choices about you: your pronouns, flags with the date you
 			chose them, tag-line, details, links to your pages on other sites and what else you say about
-			yourself there, your character token, laurel and the achievements you show, your print and
-			sheet settings, language, starred games, and whether the Storyteller's sounds play on your
-			devices.
+			yourself there, your character token, name colour, laurel and the achievements you show, your
+			print and sheet settings, language, starred games, and whether the Storyteller's sounds play
+			on your devices.
 		</li>
 		<li>
 			You can stop a device syncing any of these in Settings, Data, and deleting one on a device

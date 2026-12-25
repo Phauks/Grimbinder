@@ -40,6 +40,10 @@
 				that only the admins read.
 			</li>
 			<li>
+				You must be {AGES['call-host']} or over to run a call on your own computer, because every player
+				in it can see your internet address.
+			</li>
+			<li>
 				You must be {AGES['profile-links']} or over to show the links on your profile to everyone. Your
 				friends see them whatever your age. The same goes for showing your flags to everyone.
 			</li>

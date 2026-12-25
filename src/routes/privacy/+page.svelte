@@ -103,6 +103,10 @@
 				(localStorage).
 			</li>
 			<li>
+				The last room where you agreed to a call on the host's computer, and whether you hid your
+				address (localStorage).
+			</li>
+			<li>
 				For a recorded game you were in, a key for playing back what you heard, for 30 days
 				(localStorage).
 			</li>
@@ -223,7 +227,8 @@
 		<p>
 			A player's device, and the Storyteller's, also sends the room what they wrote about themselves
 			in their Profile, if anything: their pronouns, tag-line, details and the achievements they
-			show. Everyone in the room can open it from their seat, and it is deleted with the room.
+			show. Everyone in the room can open it from their seat, and it is deleted with the room. A
+			colour they picked for their name goes to the room too, so others see the name in it.
 		</p>
 		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to
@@ -308,6 +313,22 @@
 			instead, using a password the room makes for your device that stops working after six hours.
 		</p>
 		<p>
+			Whoever runs the room can have the call go through a program on their own computer instead of
+			Cloudflare's call service. Your device asks you before it connects, and you can say no and
+			still play. Your voice, camera and shared screen are locked before they leave your device, and
+			our server gives the keys only to the devices allowed to hear or see you. The program never
+			gets them, so it can't hear or see the call.
+		</p>
+		<p>
+			That computer does see your IP address, which shows roughly where you are, and you can see its
+			address. If you choose Hide my internet address, your call goes through Cloudflare's relay
+			(TURN), and the computer sees only the relay's address. That is off unless you turn it on,
+			also in public games, where you may not know the host. We can't control what someone else's
+			computer does with an address it sees. The program is also told the join code, the game's name
+			and the names of the people in the call, to show in its window. It records and stores nothing.
+			When it stops, the call goes back to Cloudflare.
+		</p>
+		<p>
 			Room chat goes through the room to the same people who would hear you speak at that moment.
 			Our server passes each message on. Of these it keeps only the last 200 written to everyone in
 			Town, with who wrote each, when, its reactions and who it was for, so people who lose their
@@ -345,15 +366,16 @@
 			</li>
 		</ul>
 		<p>
-			Captions turn what people say in a call into text. Your voice is captioned only if you turn on
-			Caption my voice yourself, and you can turn it off at any time. The text is made on the device
-			of each person who hears you and has Show captions or Transcript on, from the sound of the
-			call that already reaches them. They download the software for it once, from our site. So
-			captions send your voice nowhere else: no company or AI service gets it, and the text never
-			leaves the device that made it. The game's room is told who turned on Caption my voice, but
-			not who reads captions. That device keeps the lines, in the captions or the Transcript tab,
-			until its owner leaves the game, a new game starts or the app closes. Anyone using it can read
-			them there.
+			Captions turn what people say in a call into text. Other people can read what you say only if
+			you turn on Caption my voice yourself, and you can turn it off at any time. The text is made
+			on the device of each person who hears you and has Show captions or Transcript on, from the
+			sound of the call that already reaches them. They download the software for it once, from our
+			site. So captions send your voice nowhere else: no company or AI service gets it, and the text
+			never leaves the device that made it. While you read captions, your device also writes your
+			own words, for you alone, whether or not Caption my voice is on. The game's room is told who
+			turned on Caption my voice, but not who reads captions. That device keeps the lines, in the
+			captions or the Transcript tab, until its owner leaves the game, a new game starts or the app
+			closes. Anyone using it can read them there.
 		</p>
 		<p>
 			Recording. A Storyteller can turn on recording when someone at the table has Pro. Everyone in

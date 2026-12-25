@@ -30,15 +30,12 @@ export const stream = {
 	'stream.show': 'Show link',
 	'stream.hide': 'Hide link',
 	'stream.newLink': 'New link, and stop this one',
-	'stream.obs':
-		'In OBS, add a Browser source with this link, 1920 wide and 1080 high, and turn on Control audio via OBS.',
 	'stream.desktop':
-		'Mute Desktop Audio in OBS too: the app’s own sound includes people who said no.',
+		'In OBS, mute Desktop Audio and Mic/Aux. Otherwise viewers hear people who said no, and you at night.',
 	'stream.lost': 'Another of your devices made this link. Make a new one to stream from here.',
 	'stream.layout': 'Everyone shows',
 	'stream.layout.table': 'Around the table',
 	'stream.layout.rows': 'Faces in rows',
-	'stream.delay': 'Set a stream delay too, so players can’t watch for clues.',
 	'stream.end': 'End stream',
 	'stream.report': 'Report this stream',
 	'stream.ask.title': '{name} is streaming this game',
@@ -61,5 +58,36 @@ export const stream = {
 	'stream.page.sound': 'Turn on sound',
 	'stream.page.over': 'This stream is over',
 	'stream.page.overHint': 'Its link no longer works. Whoever streams the game can make a new one.',
-	'stream.page.home': 'Home'
+	'stream.page.home': 'Home',
+	// Setting up OBS: the words in braces are what OBS itself shows (streaming/obs-steps.ts).
+	'obs.title': 'Set up OBS',
+	'obs.before':
+		'You can do this before your game. The link comes from the game: open Call and choose Stream this game.',
+	'obs.get': 'Get OBS',
+	'obs.get.how':
+		'OBS is free. Install it on the computer you’ll stream from, and open the game there too. The first time OBS opens, it helps you connect Twitch or YouTube.',
+	'obs.add': 'Add a browser source',
+	'obs.add.how': 'Under {sources}, press {plus}. Choose {browser}, then {addNew}.',
+	'obs.fill': 'Fill it in',
+	'obs.fill.how':
+		'Paste your stream link into {url}. Set {width} to 1920 and {height} to 1080, then turn on {audio}.',
+	'obs.mute': 'Mute the other sound',
+	'obs.mute.how':
+		'In the {mixer}, mute {desktop} and {mic}. Otherwise viewers hear people who said no, and you at night. To be heard, turn on {voice} in the app.',
+	'obs.delay': 'Add a delay',
+	'obs.delay.how':
+		'In {advanced}, turn on {delay} and choose how long. Then players can’t watch your stream for clues.',
+	'obs.start': 'Go live',
+	'obs.start.how':
+		'Check that you see the table, and that the {browser} meter moves when someone talks. Then press {start}.',
+	'obs.next': 'Next game?',
+	'obs.next.how':
+		'Each game has its own link. Double-click {browser} under {sources} and paste the new one into {url}.',
+	'obs.size': 'Picture too small or too big?',
+	'obs.size.how': 'Choose {fit}.',
+	'obs.black': 'Sound but no picture?',
+	'obs.black.how': 'In {advanced}, turn off {acceleration}.',
+	'obs.checked':
+		'We last checked these steps on {date}, in OBS {version} on {system}. We haven’t tried them on Windows or Mac yet.',
+	'obs.website': 'OBS website'
 } as const;

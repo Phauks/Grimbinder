@@ -128,6 +128,8 @@ export type ClientMessage =
 			frame?: string;
 			picture?: string;
 			flags?: ShownFlags;
+			/** The colour of their name where people talk (core/profile/name-colour.ts). */
+			nameColour?: string;
 			pronouns?: string;
 			tagline?: string;
 			details?: ProfileDetail[];
@@ -208,6 +210,8 @@ export type ClientMessage =
 			nominating?: NominationOffer;
 			/** The Storyteller's own flags, for the seated players alone (room-flags.ts). */
 			flags?: ShownFlags;
+			/** The colour of the Storyteller's name where people talk. */
+			nameColour?: string;
 			/** Each seat's stats that only its own player is told (room-stats.ts). */
 			stats?: SeatStats;
 	  }
