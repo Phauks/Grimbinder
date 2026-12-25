@@ -20,7 +20,6 @@ import {
 	join,
 	judgePicture,
 	reportPicture,
-	sendMessage,
 	setInbox,
 	setSeatingOpen,
 	setSpectatorMessages,
@@ -123,6 +122,8 @@ import {
 } from './room-transfer.ts';
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
+import { guessMessage } from './room-guesses.ts';
+import { playerMessage } from './room-message.ts';
 import { dropNightGrimoires, giveNightInfo } from './room-night-grimoire.ts';
 import * as voice from './room-voice.ts';
 import * as stream from './room-stream-messages.ts';
@@ -430,28 +431,14 @@ export class Room extends DurableObject<RoomEnv> {
 				if (next === room) return;
 				room = next;
 			} else if (message.type === 'message') {
-				if (await listing.writesSuspended(this.parts, ws))
-					return send(ws, { type: 'message-delivered', delivered: false });
-				const next = sendMessage(
-					room,
-					id,
-					message.text,
-					Date.now(),
-					crypto.randomUUID(),
-					message.consult,
-					message.replyTo
-				);
-				// The phone hears only whether it arrived, never what it said (Trevor, 2026-10-28:
-				// "no message log", but "a confirmation message that a message has been sent").
-				if (next === room) return send(ws, { type: 'message-delivered', delivered: false });
-				await this.save(next);
-				send(ws, { type: 'message-delivered', delivered: true });
-				return;
+				return playerMessage(this.transferRoom(), ws, room, id, message);
 			} else if (message.type === 'vote') {
 				room = castVote(room, id, message.voteId, message.choice);
 			} else if (message.type === 'feedback') {
 				room = receiveFeedback(room, id, message.gameId, message.feedback, crypto.randomUUID());
 				this.ctx.waitUntil(keepFeedback(this.ctx, this.env, room, Date.now()));
+			} else if (message.type === 'guess') {
+				return guessMessage(this.ctx, room, id, message);
 			} else if (message.type === 'script-ballot') {
 				room = castScriptBallot(room, id, message.voteId, message.choices, Date.now());
 			} else if (message.type === 'role-seen') {
