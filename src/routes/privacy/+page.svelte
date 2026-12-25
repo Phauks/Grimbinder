@@ -7,20 +7,13 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import { lastUpdated } from '#lib/features/account/policy-dates.ts';
 	import ReportsSection from './ReportsSection.svelte';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
 	import RulingsSection from './RulingsSection.svelte';
-
-	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
 </script>
 
 <svelte:head>
@@ -28,9 +21,8 @@
 </svelte:head>
 
 <!-- One column across the page width, not a narrow reading strip (Trevor, 2026-10-16). -->
-<Page title="Privacy policy">
-	<!-- The date is the policy's version: changing it asks every account to accept again. -->
-	{#snippet subtitle()}Last updated {updated}{/snippet}
+<Page title="Privacy policy" legal>
+	{#snippet subtitle()}Last updated {lastUpdated('privacy')}{/snippet}
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
@@ -456,11 +448,12 @@
 				A group keeps its name, its join code, who owns it, who is in it and who asked to join,
 				until its owner deletes it or its last member leaves. An owner who leaves, or deletes their
 				account, hands it to a member they chose or the one in it longest. Only the owner sees the
-				members' and askers' usernames; others see how many members there are. Asking to join waits
-				for the owner, who approves or declines it; cancelling or leaving removes it. When a
-				Storyteller shows their live game in a group, the group keeps the room's code, the script's
-				name and the Storyteller's username for up to 12 hours, and its members can see them and
-				join the game.
+				members' and askers' usernames; others see how many members there are. Anyone with the
+				group's join code can see its name, its rules, how many members it has and its owner's
+				username before asking to join. Asking to join waits for the owner, who approves or declines
+				it; cancelling or leaving removes it. When a Storyteller shows their live game in a group,
+				the group keeps the room's code, the script's name and the Storyteller's username for up to
+				12 hours, and its members can see them and join the game.
 			</li>
 			<li>
 				A group can have Pro licenses to give its members. The group keeps who holds one, and its

@@ -32,10 +32,11 @@
 		recentScripts,
 		restoreScripts
 	} from './current-script.svelte.ts';
-	import { ScriptFetchError, type FetchedScript } from './fetch-script.ts';
+	import type { FetchedScript } from './fetch-script.ts';
+	import { ScriptFetchError } from './script-fetch-error.ts';
 	import { pickerColumns, rowSourceLabel } from './picker-columns.ts';
 	import { nextSort, type SortColumn } from './picker-rows.ts';
-	import { relaxJson } from './relaxed-json.ts';
+	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
 	import { reloadSavedScript, type ScriptSource } from './saved-scripts.ts';
 	import ScriptView from './ScriptView.svelte';
 	import { targetText } from './target-text.ts';

@@ -14,6 +14,8 @@ import {
 	GROUP_DELETE_API,
 	GROUP_HAND_BACK_API,
 	GROUP_NOTIFY_API,
+	GROUP_PREVIEW_API,
+	GROUP_RENAME_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
 	GROUP_LICENSE_API,
@@ -29,6 +31,7 @@ import {
 	type GroupChangeResponse,
 	type GroupGame,
 	type GroupMembersResponse,
+	type GroupPreviewResponse,
 	type GroupRoomResponse,
 	type GroupSummary
 } from '../../src/lib/features/groups/groups-protocol.ts';
@@ -222,8 +225,35 @@ async function join(
 	return changed(env, accountId, code);
 }
 
+/**
+ * The group behind a code, for someone about to ask to join: its owner's username too, so a
+ * group named like another one can be told apart (Trevor, 2026-12-24).
+ */
+async function preview(
+	env: FriendsEnv,
+	body: Record<string, unknown> | undefined
+): Promise<GroupPreviewResponse> {
+	const code = normaliseGroupCode(body?.code);
+	const group = code ? friendGroup(env, code) : undefined;
+	const info = await group?.info();
+	if (!group || !info) return { ok: false, reason: 'not-found' };
+	const [rules, [owner]] = await Promise.all([
+		group.rules(),
+		describe(env, [{ id: info.owner, at: 0 }])
+	]);
+	return {
+		ok: true,
+		group: {
+			name: info.name,
+			members: info.members,
+			...(owner?.username ? { owner: owner.username } : {}),
+			...(rules ? { rules } : {})
+		}
+	};
+}
+
 /** Deletes the group and its chat: every member and asker forgets it. */
-async function erase(env: FriendsEnv, code: string): Promise<void> {
+export async function eraseGroup(env: FriendsEnv, code: string): Promise<void> {
 	await unlistFromGroup(env, code);
 	await env.DATA?.endGroupChat(code);
 	const group = friendGroup(env, code);
@@ -237,7 +267,7 @@ async function erase(env: FriendsEnv, code: string): Promise<void> {
 async function leave(env: FriendsEnv, accountId: string, code: string): Promise<void> {
 	const group = friendGroup(env, code);
 	const info = await group.info();
-	if (info?.owner === accountId && !(await group.handOver(accountId))) return erase(env, code);
+	if (info?.owner === accountId && !(await group.handOver(accountId))) return eraseGroup(env, code);
 	// Leaving, or cancelling a request to join.
 	await dropLicenses(env, code, [accountId]);
 	await group.leave(accountId);
@@ -346,17 +376,36 @@ export async function handleGroups(
 	const body = await readBody(request);
 	const polls = await handlePolls(env, path, accountId, body);
 	if (polls) return polls;
+	// A suspended account puts no words in front of other people: no new group, name or rules.
+	const writes = [GROUP_CREATE_API, GROUP_RENAME_API, GROUP_SET_RULES_API];
+	if (writes.includes(path) && (await isSuspended(env, accountId))) {
+		return fail(403, 'Your account is suspended, so you can’t start or change groups.');
+	}
 	const discord = await handleGroupDiscord(request, env, path, accountId, body);
 	if (discord) return discord;
 	switch (path) {
 		case GROUP_CREATE_API:
 			return json(await create(env, accountId, body));
+		case GROUP_PREVIEW_API:
 		case GROUP_JOIN_API:
 			// Codes can't be tried one after another.
 			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
 				return fail(429, 'Too many attempts. Wait a minute, then try again.');
 			}
-			return json(await join(env, accountId, body));
+			return json(
+				path === GROUP_PREVIEW_API ? await preview(env, body) : await join(env, accountId, body)
+			);
+		case GROUP_RENAME_API: {
+			const code = normaliseGroupCode(body?.code);
+			const name = normaliseGroupName(body?.name);
+			const group = code && friendGroup(env, code);
+			if (!name || !group || (await group.info())?.owner !== accountId) {
+				return fail(404, 'Not found');
+			}
+			await group.rename(name);
+			await tellDiscord(env, [code]);
+			return json({ groups: await accountGroups(env, accountId) });
+		}
 		case GROUP_SET_RULES_API:
 			if (!(await setRules(env, accountId, body))) return fail(404, 'Not found');
 			return json({ groups: await accountGroups(env, accountId) });
@@ -371,7 +420,7 @@ export async function handleGroups(
 			if (!code || (await friendGroup(env, code).info())?.owner !== accountId) {
 				return fail(404, 'Not found');
 			}
-			await erase(env, code);
+			await eraseGroup(env, code);
 			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_OWNER_API: {

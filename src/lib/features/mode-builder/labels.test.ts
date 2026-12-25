@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildParts, partFields, topFields } from '#lib/core/modes/builder.ts';
+import { buildParts, fieldControl, partFields, topFields } from '#lib/core/modes/builder.ts';
 import { GAME_GUIDE_SECTIONS } from '#lib/core/modes/format-guide.ts';
 import { ASK_FORMS } from '#lib/core/item-tests/ask-forms.ts';
 import { BLUFF_FORMS } from '#lib/core/item-tests/bluff-forms.ts';
@@ -29,8 +29,15 @@ describe('Mode builder labels', () => {
 			if (!has('part', p.part)) missing.add(`part ${p.part}`);
 			for (const k of p.kinds) if (!has('kind', k.kind)) missing.add(`kind ${k.kind}`);
 			for (const k of [undefined, ...p.kinds.map((x) => x.kind)])
-				for (const f of partFields(p, k))
-					if (!has('field', f.name, p.part)) missing.add(`field ${p.part}.${f.name}`);
+				for (const f of partFields(p, k)) {
+					for (const own of [f, ...(f.fields ?? [])]) {
+						const parent = own === f ? p.part : f.name;
+						if (!has('field', own.name, parent)) missing.add(`field ${parent}.${own.name}`);
+						const { kind, ...control } = fieldControl(own);
+						if ((kind === 'choice' || kind === 'choices') && 'values' in control)
+							for (const v of control.values ?? []) if (!has('value', v)) missing.add(`value ${v}`);
+					}
+				}
 		}
 		expect([...missing]).toEqual([]);
 	});

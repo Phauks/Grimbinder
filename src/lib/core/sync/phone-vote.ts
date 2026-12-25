@@ -98,16 +98,35 @@ function tableVote(
 }
 
 /**
+ * Whether a hand from this seat spends its ghost vote, as the town sees it: a dead player with
+ * theirs left, unless a rule the town knows lets the dead vote without one (the Voudon).
+ */
+export function spendsGhostVote(
+	seats: readonly Seat[],
+	seatId: SeatId,
+	characters: Pick<CharacterLookup, 'get'>
+): boolean {
+	const seat = seats.find((s) => s.seatId === seatId);
+	return (
+		!!seat?.dead && seat.ghostVote === 'unused' && !townVoting(seats, characters).deadNeedNoToken
+	);
+}
+
+/** Whether players may nominate: nobody may out of the day, nor before the Storyteller opens them. */
+export type NominationStage = 'open' | 'closed' | 'not-day';
+
+/**
  * What players may nominate for themselves now (`by: 'players'` in the game's nominations), with
  * the vote a nomination opens, or undefined in a game whose host records them. Like the vote, it
  * goes by what the town sees: a player a hidden ability lets nominate (a dead Banshee, a second
  * one for the Butcher) has it recorded by the Storyteller, and so does an exile: Travellers are
- * exiled, not nominated, with a count of its own (`neededToExile`). Out of the day nobody may.
+ * exiled, not nominated, with a count of its own (`neededToExile`). Out of the day
+ * nobody may, nor before the Storyteller opens nominations (Trevor, 2026-12-24).
  */
 export function nominationOffer(
 	game: Game,
 	all: readonly Seat[],
-	day: boolean,
+	stage: NominationStage,
 	characters: CharacterLookup
 ): NominationOffer | undefined {
 	const limits = rulesetOf(game.script).nominations;
@@ -123,12 +142,13 @@ export function nominationOffer(
 		const rule = s.traveller && !s.dead && characters.get(s.traveller)?.rules?.nominating;
 		return rule && 'by' in rule && rule.by === 'storyteller';
 	});
-	const open = day && !hostOnly;
+	const open = stage === 'open' && !hostOnly;
 	/** Sent out of the village for the day, as the town was told (Ultimate Werewolf's Old Hag). */
 	const kept = (id: SeatId, what: 'nominating' | 'nominated') =>
 		keptFrom(game, id, what, characters) !== undefined;
 	return {
 		...vote,
+		...(stage === 'closed' && !hostOnly ? { closed: true as const } : {}),
 		by: seats
 			.filter((s) => open && !(limits.livingOnly && s.dead))
 			.map((s) => s.seatId)

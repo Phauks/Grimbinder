@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScript } from '#lib/features/scripts/shown-script.ts';
 	import { PlayerDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 	import GroupGames from '#lib/features/groups/GroupGames.svelte';
 	import JoinTabs from '#lib/features/room/JoinTabs.svelte';
@@ -86,6 +87,7 @@
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
 	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
+	import { characterShowing } from './character-showing.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
@@ -248,6 +250,7 @@
 		return screenTheme.show(sheetTheme(playerSettings.current.sheetBackground, preferences.theme));
 	});
 	const logo = $derived(script && scriptLogo(script));
+	const shownName = $derived(script && shownScript(script).name);
 	// A report sent from here carries the script (Trevor, 2026-10-22).
 	offerScriptToReports(() => script);
 	/** No script yet: the Scripts page no longer lists the base three, so offer them here. */
@@ -452,6 +455,11 @@
 	$effect(() => {
 		if (nightInfoId) tab = 'grim';
 	});
+	// And their own character, once for each time the Storyteller shows it.
+	const showing = $derived(characterShowing(held.player?.view));
+	$effect(() => {
+		if (showing) tab = 'grim';
+	});
 	/**
 	 * The game so far as the town saw it, for the pane's History: what the room sends every
 	 * phone, while the Storyteller shows it (Game settings).
@@ -478,13 +486,13 @@
 	<!-- A game's own screen, as the Storyteller's board is: the whole window, the toolbar's ☰
 	     opening the drawer (GameLead). -->
 	<main class="game-screen">
-		<h1 class="visually-hidden">{script?.name}</h1>
+		<h1 class="visually-hidden">{shownName}</h1>
 		{@render screen(true)}
 	</main>
 {:else}
 	<!-- Print and Share stay on the title's line at every width (Trevor, 2026-10-19). -->
 	<Page
-		title={script?.name ?? (join ? t('room.joinTitle') : t('player.title'))}
+		title={shownName ?? (join ? t('room.joinTitle') : t('player.title'))}
 		titleBelow
 		actionSlots={5}
 		wide
@@ -495,7 +503,7 @@
 		<!-- The script's logo before its name, when it has one; nothing in its place otherwise
 		     (Trevor, 2026-10-23). -->
 		{#snippet lead()}
-			<ScriptName name={script?.name} {logo} size="lead" />
+			<ScriptName name={shownName} {logo} size="lead" />
 		{/snippet}
 		<!-- Players are already in a script: no Change script and no Code (Trevor, 2026-10-16).
 		     Another script loads only from a share link or QR code. Before a game is joined or a

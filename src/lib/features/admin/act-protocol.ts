@@ -9,7 +9,7 @@
 import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '../../core/payments/given-plan.ts';
 import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
-import { normaliseGroupCode } from '../groups/groups-protocol.ts';
+import { normaliseGroupCode, normaliseGroupName } from '../groups/groups-protocol.ts';
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
 import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
 import { normaliseRoomCode } from '../../core/sync/room-code.ts';
@@ -29,7 +29,7 @@ export const ADMIN_ACTIONS = [
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
 
 /** What each action is done to. */
-const TARGET: Record<AdminAction, 'account' | 'room' | 'report' | 'group' | 'post'> = {
+const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
 	suspend: 'account',
 	lift: 'account',
 	'clear-profile': 'account',
@@ -39,6 +39,8 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'report' | 'group' | 'pos
 	'delete-account': 'account',
 	'end-listing': 'room',
 	'close-room': 'room',
+	'rename-group': 'group',
+	'delete-group': 'group',
 	'delete-message': 'report',
 	'delete-recording': 'report',
 	'give-group': 'group',
@@ -64,15 +66,16 @@ export const MAX_REASON = 500;
 
 export interface ActRequest {
 	action: AdminAction;
-	/** The account's id, room's code, as `action` needs. */
+	/** The account's id, room's code or group's code, as `action` needs. */
 	account?: string;
 	room?: string;
-	/** The player group's code. */
-	group?: string;
 	/** With `give-group`: how many licenses it has from now on. */
 	count?: number;
 	/** What in the forum it is about, as a report names it (core/forum/forum.ts `forumLine`). */
 	post?: string;
+	group?: string;
+	/** With `rename-group`: its new name. */
+	name?: string;
 	/** The report it answers, which it closes. */
 	report?: number;
 	rule?: ActReason;
@@ -152,6 +155,11 @@ export function parseAct(raw: unknown): ActRequest | undefined {
 	if (target === 'post') {
 		if (typeof input.post !== 'string' || !reportedPost(FORUM_CHAT, input.post)) return undefined;
 		act.post = input.post;
+	}
+	if (action === 'rename-group') {
+		const name = normaliseGroupName(input.name);
+		if (!name) return undefined;
+		act.name = name;
 	}
 	if (needsNoReason(action)) return act;
 

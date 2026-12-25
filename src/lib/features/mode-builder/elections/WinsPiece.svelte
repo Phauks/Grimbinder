@@ -25,7 +25,6 @@
 	const none = { value: NONE, label: t('common.none') };
 	const roles = $derived([none, ...roleChoices(game)]);
 	const set = (path: string, value: unknown) => designer.set(path.split('.'), value);
-	const guide = (field: string) => () => designer.guideTo(field);
 
 	/** Each role killed, for every team but its own. */
 	const kills = $derived(
@@ -53,19 +52,13 @@
 </script>
 
 {#if policies}
-	<BuilderRow
-		label={t('election-designer.fullTrack')}
-		name="tracks"
-		onGuide={guide('game.election.policies.tracks')}
-	>
+	<BuilderRow label={t('election-designer.fullTrack')}>
 		<span>{t('election-designer.fullTrackAbout')}</span>
 	</BuilderRow>
 	<BuilderRow
 		label={modeLabel('field', 'electedWin')}
-		name="electedWin"
 		path="game.election.policies.electedWin"
 		labelId="election-elected"
-		onGuide={guide('game.election.policies.electedWin')}
 	>
 		<Select
 			label={modeLabel('field', 'electedWin')}
@@ -82,10 +75,8 @@
 	</BuilderRow>
 	<BuilderRow
 		label={modeLabel('field', 'killedWin')}
-		name="killedWin"
 		path="game.election.policies.killedWin"
 		labelId="election-killed"
-		onGuide={guide('game.election.policies.killedWin')}
 	>
 		<Select
 			label={modeLabel('field', 'killedWin')}
@@ -98,12 +89,7 @@
 	</BuilderRow>
 {/if}
 {#if quests}
-	<BuilderRow
-		label={modeLabel('field', 'wins')}
-		name="wins"
-		path="game.election.quests.wins"
-		onGuide={guide('game.election.quests.wins')}
-	>
+	<BuilderRow label={modeLabel('field', 'wins')} path="game.election.quests.wins">
 		<NumberSelect
 			label={modeLabel('field', 'wins')}
 			hideLabel
@@ -116,10 +102,8 @@
 {/if}
 <BuilderRow
 	label={modeLabel('field', 'failLimitWins')}
-	name="failLimitWins"
 	path="game.election.failLimitWins"
 	labelId="election-failed"
-	onGuide={guide('game.election.failLimitWins')}
 >
 	<Select
 		label={modeLabel('field', 'failLimitWins')}
@@ -136,13 +120,7 @@
 	/>
 </BuilderRow>
 {#if quests}
-	<BuilderRow
-		label={modeLabel('field', 'lastChance')}
-		name="lastChance"
-		path="game.election.quests.lastChance"
-		wide
-		onGuide={guide('game.election.quests.lastChance')}
-	>
+	<BuilderRow label={modeLabel('field', 'lastChance')} path="game.election.quests.lastChance" wide>
 		<div class="chance">
 			<Select
 				label={t('election-designer.namer')}

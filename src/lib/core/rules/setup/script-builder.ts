@@ -7,6 +7,7 @@
  * script format, so it loads, saves and shares like any other script.
  */
 import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
+import { libraryGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
@@ -75,7 +76,7 @@ export interface BuiltScriptDetails {
 	/**
 	 * The game the script plays (`ScriptMeta.ruleset`, Trevor 2026-12-18: the builder chooses
 	 * the game it is built for); left out for Blood on the Clocktower, the game a script with
-	 * none plays.
+	 * none plays, and carried whole (`ScriptMeta.game`) when it is one of the Library's.
 	 */
 	game?: string;
 	/** The rules the script brings, each left out of `_meta` when it has none. */
@@ -100,7 +101,10 @@ export function builtScriptJson(
 	const description = details.description?.trim();
 	if (description) meta.description = description;
 	if (details.fonts && Object.keys(details.fonts).length) meta.fonts = details.fonts;
-	if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
+	// A game from the Library goes in whole, so the script plays where that game isn't.
+	const library = details.game ? libraryGame(details.game) : undefined;
+	if (library) meta.game = library.ruleset;
+	else if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
 	const lines = scriptRules(details.rules);
 	if (lines.length) {
 		meta.bootlegger = lines;

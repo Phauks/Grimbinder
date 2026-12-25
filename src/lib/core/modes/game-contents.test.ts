@@ -10,13 +10,13 @@ import { startingRuleCharacters } from '#lib/core/data/script-rules.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import { madeFontsOf, readScriptGame } from '#lib/core/data/ruleset/index.ts';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { freeId, gameScriptJson, gameScripts, scriptsWithout } from './game-contents.ts';
 import { copiedEntry, gameSource, readSource, typeInGame } from './game-copy.ts';
 import { gameFileRuleset } from './games.ts';
 import { checkSharedFile } from './shared-file.ts';
 import type { GameFile } from './types.ts';
 import { parseGame, parseModeOrRule } from './validate.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const data = committedGameData();
 const seer = { id: 'seer', name: 'Seer', team: 'villager', ability: 'Each night, check a player.' };
@@ -85,7 +85,7 @@ describe('a game file’s contents', () => {
 	});
 
 	it('is only a game of one’s own that holds them', () => {
-		const games = [{ id: 'werewolf', version: 1 }];
+		const games = [{ id: 'botc', version: 1 }];
 		const read = parseModeOrRule({ ...header, kind: 'game-mode', games, characters: [seer] });
 		expect(read.ok ? [] : read.issues).toContain('characters: only a game of its own holds these');
 	});
@@ -116,7 +116,7 @@ describe('a game’s fonts', () => {
 	});
 
 	it('are only for a game of one’s own', () => {
-		const games = [{ id: 'werewolf', version: 1 }];
+		const games = [{ id: 'botc', version: 1 }];
 		const { fonts } = fonted;
 		const read = parseModeOrRule({ ...header, kind: 'game-mode', games, fonts });
 		expect(read.ok ? [] : read.issues).toContain('fonts: only a game of its own has fonts');
@@ -188,19 +188,19 @@ describe('copying a character into a game', () => {
 	});
 
 	it('writes it out whole, with its rules and its icon', () => {
-		const seer = gameSource('werewolf', data).find((s) => s.character.id === 'seer');
+		const seer = gameSource('ultimate-werewolf', data).find((s) => s.character.id === 'seer');
 		if (!seer) throw new Error('no Seer');
 		const entry = copiedEntry(seer, types);
 		expect(entry).toMatchObject({
 			id: 'seer',
 			team: 'villager',
-			image: '/data/icons/werewolf/seer.svg'
+			image: '/data/icons/ultimate-werewolf/seer.svg'
 		});
 		expect(entry.rules).toBeDefined();
 	});
 
 	it('reads cleanly for every character of every game', () => {
-		for (const id of ['botc', 'werewolf', 'ultimate-werewolf', 'mafia']) {
+		for (const id of ['botc', 'ultimate-werewolf']) {
 			const characters = gameSource(id, data).map((c) => copiedEntry(c, types));
 			expect(characters.length, id).toBeGreaterThan(2);
 			expect(issues({ ...header, characters }), id).toEqual([]);

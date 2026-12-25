@@ -149,6 +149,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'setup.e2e.ts',
 			'setup-note.e2e.ts',
 			'werewolf.e2e.ts',
+			'workshop-games.e2e.ts',
 			'wiki-gap-controls.e2e.ts',
 			'zenomancer.e2e.ts'
 		],
@@ -206,6 +207,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-alerts.e2e.ts',
 			'public-games.e2e.ts',
 			'public-town.e2e.ts',
+			'character-card.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
 			'room-lobby.e2e.ts',
@@ -224,7 +226,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'spectator-messages.e2e.ts',
 			'storyteller-chat.e2e.ts',
 			'storyteller-sounds.e2e.ts',
-			'test-room.e2e.ts',
 			'two-rooms.e2e.ts',
 			'waiting-room.e2e.ts'
 		],
@@ -243,7 +244,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'push',
 			'show',
 			'sound',
-			'test-room',
 			'voice',
 			'public-games',
 			'schedule',
@@ -391,7 +391,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-travellers.e2e.ts',
 			'scripts.e2e.ts',
 			'sound-packs.e2e.ts',
-			'workshop.e2e.ts'
+			'workshop.e2e.ts',
+			'workshop-pictures.e2e.ts'
 		],
 		features: [
 			'scripts',

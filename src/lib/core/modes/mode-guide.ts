@@ -18,7 +18,7 @@ import {
 } from './guide-fields.ts';
 
 export const GUIDE_INTRO = [
-	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Import, or make one in the Mode builder. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
+	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Import, or make one in the Game designer. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
 	`The app labels each file from its setup. A file that sets ${WHOLE_GAME_SECTIONS.join(', ')}, or a pool other than script or script-plus-hidden, sets up the whole game, so it is a game mode: a game has one, picked on New game. Any other file only adds to a game, so it is a special rule: a game can have any number.`,
 	'When the mode and its rules, or two rules, set the same one-answer section differently, New game warns and the Storyteller decides. Lists are joined and count changes add up.',
 	'Start from a built-in mode or rule: Inspect shows its whole file.',
@@ -53,7 +53,7 @@ export const GUIDE_TOP: GuideField[] = [
 		name: 'games',
 		type: 'list of games',
 		required: true,
-		about: `The games the file is written for, each { "id": …, "version": … }: the game's id (${ALL_RULESETS.map((r) => `${r.id} for ${r.name}`).join(', ')}) and the version of its rules the file was checked against (now ${ALL_RULESETS.map((r) => `${r.id} ${r.version}`).join(', ')}). New game offers the file only for these games, and marks it when the game’s rules have changed since.`
+		about: `The games the file is written for, each { "id": …, "version": … }: the game's id (${ALL_RULESETS.map((r) => `${r.id} for ${r.name}`).join(', ')}, or the id in a Workshop game’s file) and the version of its rules the file was checked against (now ${ALL_RULESETS.map((r) => `${r.id} ${r.version}`).join(', ')}). New game offers the file only for these games, and marks it when the game’s rules have changed since.`
 	},
 	{
 		name: 'aliases',

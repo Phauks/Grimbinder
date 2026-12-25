@@ -1,57 +1,39 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import {
+		cardFields,
 		isLinesPart,
 		newPartValue,
-		ownPartFields,
-		PART_NOTES,
-		partFields,
-		setAt,
-		setPartAt
+		setPartAt,
+		withKind
 	} from '#lib/core/modes/builder.ts';
-	import { type GuideField, type GuideSection } from '#lib/core/modes/format-guide.ts';
-	import { fieldLabel, modeLabel } from '#lib/features/modes/labels.ts';
+	import { entryWith, writesIds } from '#lib/core/modes/entry-ids.ts';
+	import { INSTRUCTIONS } from '#lib/core/modes/guide-fields.ts';
+	import { runsDraftSection } from '#lib/core/modes/index.ts';
+	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import BuilderField from './BuilderField.svelte';
 	import BuilderRow from './BuilderRow.svelte';
 	import BuilderTable from './BuilderTable.svelte';
+	import type { Designer } from './designer.svelte.ts';
 	import EntryHead from './EntryHead.svelte';
-	import PartNoteDialog from './PartNoteDialog.svelte';
-	import type { GuideAt } from './guide-at.ts';
+	import CardHead from './steps/CardHead.svelte';
+	import { cardLabel, guideOf, isGameCard, teamsOf, typeOptions } from './steps/steps.ts';
 
 	/**
-	 * One part of a mode file as its own card (Trevor picked layout B, 2026-11-01): a header band
-	 * with the switch for whether the file changes it, its Source and Storyteller instructions and
-	 * its guide link, then its settings. A part the file leaves out
-	 * shows its settings dimmed but usable, and changing one turns the part on. A list part
-	 * (night steps, nominations) holds any number of entries, each with its own kind, settings
-	 * and notes.
+	 * One rule in use as its own card: its name with a way to take it away, then its settings. A
+	 * list (night steps, character types) holds any number of entries, each with its own settings.
+	 * A rule the app doesn't run itself asks what its host does.
 	 */
 	interface Props {
-		part: GuideSection;
-		value: unknown;
-		/** `undefined` leaves the part out of the file (played as standard). */
-		onChange: (value: unknown) => void;
-		/** How many problems the checker finds in it. */
-		problems: number;
-		onGuide: (at: GuideAt) => void;
-		/**
-		 * A part of the game the file is for (Trevor picked one form, 2026-12-17): the game's own
-		 * value, shown dimmed while the file leaves the part out, and the game's name.
-		 */
-		base?: { value: unknown; game: string };
-		/** Where the file keeps its parts: `setup`, or `game` for a game's parts. */
-		root?: 'setup' | 'game';
+		designer: Designer;
+		/** The part of the file (`game.day`, `setup.pool`). */
+		card: string;
 		/** What a game that leaves the part out plays with, shown and started from. */
 		start?: unknown;
-		/** A setting the part's own component edits in `children`, so it has no row here. */
-		without?: string;
 		/** Its settings are all short, so more of them fit a row. */
 		tight?: boolean;
 		/** More of the part, under its settings. */
@@ -59,30 +41,14 @@
 		/** The part's settings drawn by hand, in place of its fields, from the value they show. */
 		settings?: Snippet<[unknown]>;
 	}
+	let { designer, card, start, tight, children, settings }: Props = $props();
 
-	let {
-		part,
-		value: own,
-		onChange,
-		problems,
-		onGuide,
-		base,
-		root = 'setup',
-		start,
-		without,
-		tight,
-		children,
-		settings
-	}: Props = $props();
-	/** What the settings show: the file's own value, else the game's. */
-	const value = $derived(own ?? base?.value ?? start);
-	/** A game's parts carry no Source or Storyteller instructions of their own. */
-	const notesShown = $derived(root === 'setup');
-
-	const name = $derived(modeLabel('part', part.part));
-	const path = $derived(`${root}.${part.part}`);
-	const section = $derived(`part:${part.part}`);
-	const off = $derived(own === undefined);
+	const part = $derived(guideOf(card));
+	const root = $derived(isGameCard(card) ? 'game' : 'setup');
+	const value = $derived(
+		(root === 'game' ? designer.gameParts : designer.setupParts)[part.part] ?? start
+	);
+	const name = $derived(cardLabel(card));
 	const items = $derived(Array.isArray(value) ? value : []);
 	const kindOptions = $derived(
 		part.kinds.map((k) => ({
@@ -91,144 +57,87 @@
 			description: k.about
 		}))
 	);
+	function onChange(next: unknown) {
+		if (root === 'game') designer.setGamePart(part.part, next);
+		else designer.set(['setup', part.part], next);
+	}
 
 	const objectOf = (v: unknown): Record<string, unknown> =>
 		typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+	const textOf = (v: unknown) => (typeof v === 'string' ? v : '');
 	const kindOf = (v: unknown) => {
-		const kind = objectOf(v).kind;
+		const { kind } = objectOf(v);
 		return typeof kind === 'string' ? kind : part.kinds[0]?.kind;
 	};
-	/** A new kind keeps what every kind has (cite, instructions, the part's own fields). */
-	function withKind(v: unknown, kind: string) {
-		const keep = new Set(partFields(part, undefined).map((f) => f.name));
-		const kept = Object.fromEntries(Object.entries(objectOf(v)).filter(([k]) => keep.has(k)));
-		return { kind, ...kept };
-	}
 
-	/** The Source or Storyteller instructions being edited: the part's, or one entry's. */
-	let note = $state<{ field: GuideField; index?: number }>();
-	let noteOpen = $state(false);
-	function openNote(field: GuideField, index?: number) {
-		note = { field, index };
-		noteOpen = true;
-	}
-	const noteTarget = $derived(note?.index === undefined ? value : items[note.index]);
-	const noteTitle = (field: GuideField, index?: number) =>
-		t('modes.builder.noteFor', {
-			note: fieldLabel(part.part, field.name),
-			part: index === undefined ? name : t('modes.builder.item', { part: name, number: index + 1 })
-		});
-	function setNote(next: unknown) {
-		if (!note) return;
-		const { field, index } = note;
-		if (index === undefined) onChange(setPartAt(part, value, [field.name], next));
-		else onChange(items.map((x, n) => (n === index ? setAt(x, [field.name], next) : x)));
-	}
+	/** The host runs it, as the app has nothing for it: what they do is part of the rule. */
+	const hosted = $derived(
+		root === 'setup' && !isLinesPart(part) && !runsDraftSection(designer.setupParts, part.part)
+	);
+	const fieldsOf = (v: unknown) => [
+		...cardFields(part, kindOf(v)).shown.filter((f) => f.name !== 'id' || !writesIds(part.part)),
+		...(hosted || objectOf(v).instructions !== undefined ? [INSTRUCTIONS] : [])
+	];
+	/** The sides and types of the game, for the settings that name one. */
+	const choicesFor = (field: string) => {
+		if (part.part !== 'types') return undefined;
+		if (field === 'shownWith') return typeOptions(designer);
+		return field === 'alignment'
+			? teamsOf(designer).map((team) => ({
+					value: textOf(team.id),
+					label: textOf(team.name) || t('common.none')
+				}))
+			: undefined;
+	};
+	const entryName = (v: unknown, i: number) =>
+		textOf(objectOf(v).name) ||
+		textOf(objectOf(v).many) ||
+		textOf(objectOf(v).term) ||
+		t('modes.builder.item', { part: name, number: i + 1 });
+	const setEntry = (i: number, next: unknown) =>
+		onChange(items.with(i, entryWith(designer.file, part.part, items, i, objectOf(next))));
 </script>
 
-<!-- Source and Storyteller instructions: lit when set. -->
-{#snippet notes(v: unknown, index?: number)}
-	{#each PART_NOTES as field (field.name)}
-		{@const set = objectOf(v)[field.name] !== undefined}
-		<span data-path="{path}{index === undefined ? '' : `[${index}]`}.{field.name}">
-			<IconButton
-				icon={field.name === 'cite' ? 'wiki' : 'script'}
-				label={noteTitle(field, index)}
-				outlined={set}
-				data-note={field.name}
-				data-set={set ? '' : undefined}
-				onclick={() => openNote(field, index)}
-			/>
-		</span>
-	{/each}
-{/snippet}
-
-{#snippet kindRow(v: unknown, at: string, change: (next: unknown) => void)}
+{#snippet rows(v: unknown, at: string, change: (next: unknown) => void)}
 	{#if part.kinds.length}
-		<BuilderRow
-			label={t('modes.builder.kind')}
-			name="kind"
-			path="{at}.kind"
-			field="kind"
-			onGuide={() => onGuide({ section })}
-		>
+		<BuilderRow label={t('modes.builder.kind')} path="{at}.kind" field="kind">
 			<Select
 				label="{t('modes.builder.kind')}: {name}"
 				hideLabel
 				value={kindOf(v)}
 				options={kindOptions}
-				onChange={(kind) => change(withKind(v, kind))}
+				onChange={(kind) => change(withKind(part, v, kind))}
 			/>
 		</BuilderRow>
 	{/if}
-{/snippet}
-
-{#snippet fieldRows(v: unknown, at: string, change: (field: string, next: unknown) => void)}
-	{#each ownPartFields(part, kindOf(v)).filter((f) => f.name !== without) as field (field.name)}
+	{#each fieldsOf(v) as field (field.name)}
 		<BuilderField
 			{field}
 			parent={part.part}
 			path="{at}.{field.name}"
 			value={objectOf(v)[field.name]}
-			onChange={(next) => change(field.name, next)}
-			onGuide={() => onGuide({ section, field: field.name })}
+			choices={choicesFor(field.name)}
+			onChange={(next) => change(setPartAt(part, v, [field.name], next))}
 		/>
 	{/each}
 {/snippet}
 
-<BuilderTable {path} {off} {tight} part={part.part}>
+<BuilderTable path={card} {tight} part={part.part}>
 	{#snippet head()}
-		<div class="head">
-			{#if !part.list}
-				<Toggle
-					label={t('modes.builder.partOn', { part: name })}
-					hideLabel
-					checked={!off}
-					onChange={(on) => onChange(on ? (value ?? newPartValue(part)) : undefined)}
-				/>
-			{/if}
-			<span class="name">
-				<span>{name}</span>
-				<code>{part.part}</code>
-			</span>
-			{#if part.list}
-				<CountBadge count={items.length} />
-			{/if}
-			{#if problems > 0}
-				<CountBadge count={problems} warn />
-			{/if}
-			{#if base}
-				<span class="from" data-testid="game-part-from">
-					{own === undefined
-						? t('modes.builder.fromGame', { game: base.game })
-						: t('modes.builder.changed')}
-				</span>
-			{/if}
-			<span class="end">
-				{#if !part.list && notesShown}{@render notes(value)}{/if}
-				<IconButton
-					icon="glossary"
-					label={t('modes.builder.guideFor', { setting: name })}
-					onclick={() => onGuide({ section })}
-				/>
-			</span>
-		</div>
+		<CardHead {designer} {card} count={part.list ? items.length : undefined} />
 	{/snippet}
 
 	{#if settings}
 		{@render settings(value)}
 		{@render children?.()}
 	{:else if !part.list}
-		{@render kindRow(value, path, (next) => onChange(next))}
-		{@render fieldRows(value, path, (field, next) =>
-			onChange(setPartAt(part, value, [field], next))
-		)}
+		{@render rows(value, card, onChange)}
 		{@render children?.()}
 	{:else if isLinesPart(part)}
 		<div class="span">
 			<TextListField
 				label={name}
-				values={items.map((v) => (typeof v === 'string' ? v : ''))}
+				values={items.map(textOf)}
 				onChange={(lines) => onChange(lines.length ? lines : undefined)}
 				rowLabel={(n) => t('modes.builder.line', { number: n })}
 				removeLabel={(n) => t('modes.builder.removeLine', { number: n })}
@@ -237,21 +146,18 @@
 		</div>
 	{:else}
 		{#each items as item, i (i)}
-			{@const at = `${path}[${i}]`}
-			{@const change = (next: unknown) => onChange(items.map((x, n) => (n === i ? next : x)))}
+			{@const at = `${card}[${i}]`}
+			{@const entry = entryName(item, i)}
 			<EntryHead
 				path={at}
-				name={t('modes.builder.item', { part: name, number: i + 1 })}
-				removeLabel={t('modes.builder.removeItem', { part: name, number: i + 1 })}
+				name={entry}
+				removeLabel={t('modes.designer.removeCard', { part: entry })}
 				onRemove={() => {
-					const next = items.filter((_, n) => n !== i);
+					const next = items.toSpliced(i, 1);
 					onChange(next.length ? next : undefined);
 				}}
-			>
-				{#if notesShown}{@render notes(item, i)}{/if}
-			</EntryHead>
-			{@render kindRow(item, at, change)}
-			{@render fieldRows(item, at, (field, next) => change(setAt(item, [field], next)))}
+			/>
+			{@render rows(item, at, (next) => setEntry(i, next))}
 		{/each}
 		<div class="span">
 			<Button icon="add" onclick={() => onChange([...items, newPartValue(part)])}>
@@ -261,52 +167,7 @@
 	{/if}
 </BuilderTable>
 
-{#if note}
-	{@const field = note.field}
-	{@const index = note.index}
-	<PartNoteDialog
-		bind:open={noteOpen}
-		title={noteTitle(field, index)}
-		{field}
-		parent={part.part}
-		path="{path}{index === undefined ? '' : `[${index}]`}.{field.name}"
-		value={objectOf(noteTarget)[field.name]}
-		onChange={setNote}
-		onGuide={() => onGuide({ section, field: field.name })}
-	/>
-{/if}
-
 <style>
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.name {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: var(--space-1);
-		font-weight: 700;
-		overflow-wrap: anywhere;
-	}
-	code {
-		color: var(--on-surface-muted);
-		font-size: 0.8em;
-		font-weight: var(--text-weight);
-	}
-	.from {
-		color: var(--on-surface-muted);
-		font-style: italic;
-		font-weight: var(--text-weight);
-	}
-	.end {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin-inline-start: auto;
-	}
 	/* A list's lines and Add take the card's whole width. */
 	.span {
 		grid-column: 1 / -1;

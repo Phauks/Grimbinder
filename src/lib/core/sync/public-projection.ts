@@ -27,7 +27,7 @@ import {
 } from '#lib/core/rules/game-phase.ts';
 import { parsePublicTimer, type PublicDayTimer } from '#lib/core/rules/day/day-timer.ts';
 import { CORNER_LINES, type CornerLine } from './corner-lines.ts';
-import type { PublicHistory } from './public-history.ts';
+import type { PublicBlock, PublicHistory } from './public-history.ts';
 import { parsePublicSound, type PublicSound } from './room-sound.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
@@ -227,6 +227,8 @@ export interface PublicGameState {
 	 * it off players' phones (Game settings), nor in a projection made without the game's log.
 	 */
 	history?: PublicHistory;
+	/** Who is on the block today and their votes, as the table heard them; none after a secret vote. */
+	block?: PublicBlock;
 	/** Left out while the board draws its seats on the plain ring. */
 	layout?: PublicSeatLayout;
 	/** Left out until the Storyteller's board is open. */

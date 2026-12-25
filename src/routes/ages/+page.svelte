@@ -3,7 +3,7 @@
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import AdultRow from '#lib/features/account/AdultRow.svelte';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
@@ -45,14 +45,14 @@
 		}
 	];
 
-	let signingIn = $state(false);
+	const SIGN_IN = 'Sign in to see or change your answer.';
 </script>
 
 <svelte:head>
 	<title>Age requirements · {APP_NAME}</title>
 </svelte:head>
 
-<Page title="Age requirements">
+<Page title="Age requirements" legal>
 	<Panel first>
 		<PageSection title="How old you must be" card>
 			<ul class="rules">
@@ -72,8 +72,10 @@
 				{#if account.user}
 					<AdultRow user={account.user} />
 				{:else}
-					<p>Sign in to see or change your answer.</p>
-					<Button variant="quiet" icon="account" onclick={() => (signingIn = true)}>Sign in</Button>
+					<p>{SIGN_IN}</p>
+					<Button variant="quiet" icon="account" onclick={() => void ensureSignedIn(SIGN_IN)}
+						>Sign in</Button
+					>
 				{/if}
 			</PageSection>
 			<PageSection title="If you're younger" card>
@@ -97,8 +99,6 @@
 		{/snippet}
 	</Panel>
 </Page>
-
-<SignInSheet bind:open={signingIn} reason="Sign in to see or change your answer." />
 
 <style>
 	ul {

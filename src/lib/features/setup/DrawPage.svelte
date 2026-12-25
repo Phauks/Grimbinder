@@ -44,7 +44,8 @@
 	import { drawLock, keepScreenOn } from './draw-lock.svelte.ts';
 	import PinDialog from './PinDialog.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
-	import { fromScript, scriptLogo } from '#lib/core/data/index.ts';
+	import { scriptLogo } from '#lib/core/data/index.ts';
+	import { shownGameScript } from '#lib/features/scripts/shown-script.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { onMount, untrack } from 'svelte';
 	import { goto, pushState } from '$app/navigation';
@@ -146,7 +147,7 @@
 	// Locked, the title is the script, logo and name, in place of "Draw" (Trevor, 2026-10-19).
 	onMount(() => void loadOfficialData());
 	const script = $derived(
-		game && officialData.current ? fromScript(game.script, officialData.current).script : undefined
+		game && officialData.current ? shownGameScript(game.script, officialData.current) : undefined
 	);
 	const logo = $derived(script && scriptLogo(script));
 	/**

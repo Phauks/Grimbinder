@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { AGES } from '#lib/core/ages.ts';
 	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
-	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import { lastUpdated } from '#lib/features/account/policy-dates.ts';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -12,21 +12,15 @@
 	// The rules for using the app, and how to have something removed (Trevor, 2026-12-22, from the
 	// GDPR review). It says what the EU's Digital Services Act asks of a host in its terms (what is
 	// not allowed, how reports are handled, a reason for every removal) and the 48 hours of the US
-	// TAKE IT DOWN Act. Accepted with the privacy policy, so it shares that page's version.
-	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
+	// TAKE IT DOWN Act. Accepted with the privacy policy, so one `PRIVACY_VERSION` covers both.
 </script>
 
 <svelte:head>
 	<title>Terms · {APP_NAME}</title>
 </svelte:head>
 
-<Page title="Terms">
-	{#snippet subtitle()}Last updated {updated}{/snippet}
+<Page title="Terms" legal>
+	{#snippet subtitle()}Last updated {lastUpdated('terms')}{/snippet}
 	<PageSection title="Using the app">
 		<p>
 			{APP_NAME} is free. You can run and join games without an account. Using it means you agree to these
@@ -127,11 +121,12 @@
 	</PageSection>
 	<PageSection title="What we may do">
 		<p>
-			When something breaks these terms, we may remove it, remove a username, end a public listing,
-			close a room, or suspend or close the account, depending on how serious it is and whether it
-			keeps happening. A person decides, never a program alone. We tell you what we did and why when
-			we have a way to reach you, unless the law stops us, and you can answer with a report or by
-			email if you think we got it wrong. We then look at it again. You can also go to court.
+			When something breaks these terms, we may remove it, remove a username, rename or delete a
+			group, end a public listing, close a room, or suspend or close the account, depending on how
+			serious it is and whether it keeps happening. A person decides, never a program alone. We tell
+			you what we did and why when we have a way to reach you, unless the law stops us, and you can
+			answer with a report or by email if you think we got it wrong. We then look at it again. You
+			can also go to court.
 		</p>
 		<p>
 			A Storyteller or a group's owner runs their own room or group: they can remove people from it

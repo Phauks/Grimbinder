@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
 import { voteOrder } from '#lib/core/sync/room.ts';
-import { clockHand, ringMiddle, votesShown } from './vote-clock.ts';
+import { clockHand, nominationArrow, ringMiddle, votesShown } from './vote-clock.ts';
 
 const seats = ['top', 'right', 'bottom', 'left'] as SeatId[];
 const places = new Map(
@@ -21,8 +21,22 @@ const at = (nominee: SeatId, counted: number) =>
 	});
 
 describe('the vote’s clock hand', () => {
-	it('starts at the nominated player and stops at the rim of the token', () => {
-		expect(at(seats[1], 0)).toEqual({ angle: 0, length: 350 });
+	it('starts at the nominated player and stops short of the token', () => {
+		expect(at(seats[1], 0)).toEqual({ angle: 0, length: 338 });
+	});
+
+	it('is as long on every seat, on a board wider than it is high', () => {
+		const board = { width: 2000, height: 1000 };
+		const lengths = [0, 1, 2, 3, 4].map(
+			(counted) =>
+				clockHand({
+					vote: { order: voteOrder(seats, seats[1]), counted, nominee: seats[1] },
+					places,
+					board,
+					size: 100
+				})!.length
+		);
+		expect(new Set(lengths)).toEqual(new Set([338]));
 	});
 
 	it('only ever turns clockwise, a whole turn by the end', () => {
@@ -45,6 +59,31 @@ describe('the vote’s clock hand', () => {
 			y: 40
 		});
 		expect(ringMiddle([])).toEqual({ x: 50, y: 50 });
+	});
+});
+
+describe('the arrow from who nominated to who was nominated', () => {
+	const clock = { middle: { x: 500, y: 500 }, dial: 200, size: 100 };
+	/** How near the line comes to the middle of the board. */
+	const nearest = (from: [number, number], to: [number, number]) => {
+		const { line } = nominationArrow({ x: from[0], y: from[1] }, { x: to[0], y: to[1] }, clock);
+		const [ax, ay, bx, by, cx, cy] = line.match(/-?[\d.]+/g)!.map(Number);
+		const at = (t: number, a: number, b: number, c: number) =>
+			(1 - t) ** 2 * a + 2 * t * (1 - t) * b + t ** 2 * c;
+		return Math.min(
+			...Array.from({ length: 101 }, (_, i) =>
+				Math.hypot(at(i / 100, ax, bx, cx) - 500, at(i / 100, ay, by, cy) - 500)
+			)
+		);
+	};
+
+	it('runs straight between neighbours, clear of the clock', () => {
+		expect(nearest([500, 100], [900, 500])).toBeCloseTo(Math.hypot(200, 200), 0);
+	});
+
+	it('bends round the clock when they sit across from each other', () => {
+		expect(nearest([500, 100], [500, 900])).toBeGreaterThan(100);
+		expect(nearest([100, 500], [900, 550])).toBeGreaterThan(100);
 	});
 });
 

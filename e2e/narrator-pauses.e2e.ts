@@ -1,17 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { WEREWOLF_FILE } from './game-files.ts';
 import { pickOption } from './new-game.ts';
-import { partsOf } from './shell.ts';
 import { silence } from './silence.ts';
-import { readJson } from './table-designer.ts';
+import { addRule, readJson } from './table-designer.ts';
 
 // How a game's night is paced, in the Game designer (Trevor, 2026-12-17: "for designing games, we
 // will need to be able to design cadence of audio as well"; he picked A, 2026-12-23: "On the lines
 // themselves": the usual pauses, then each pause on the night's own lines).
-
-const werewolf = JSON.parse(
-	readFileSync(new URL('../src/lib/core/data/ruleset/werewolf.json', import.meta.url), 'utf8')
-);
 
 const SEER = {
 	id: 'stargazer',
@@ -34,7 +29,7 @@ async function openGame(page: Page) {
 		version: 1,
 		sources: [],
 		setup: {},
-		game: partsOf(werewolf),
+		game: WEREWOLF_FILE.game,
 		characters: [SEER]
 	};
 	await page.addInitScript((f) => {
@@ -42,6 +37,7 @@ async function openGame(page: Page) {
 		if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ file: f }));
 	}, file);
 	await page.goto('/build-mode');
+	await addRule(page, 'Night', 'Narrator');
 	await expect(page.getByTestId('narrator-lines')).toBeVisible();
 }
 
@@ -58,9 +54,6 @@ test('a designer sets the usual pauses, then one pause on a line of its own', as
 	const lines = page.getByTestId('narrator-lines');
 	await expect(lines.getByRole('listitem')).toHaveCount(3);
 	await expect(lines).toContainText('20 seconds to act');
-	// Left out of the file until something changes.
-	expect(await narratorOf(page)).toBeUndefined();
-
 	await pickOption(page, card.getByRole('combobox', { name: 'After a comma' }), '1.5 seconds');
 	await pickOption(page, card.getByRole('combobox', { name: 'Time to act' }), '30 seconds');
 	await expect(lines).toContainText('30 seconds to act');

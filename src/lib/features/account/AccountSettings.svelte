@@ -42,7 +42,7 @@
 	// Scripts are shown in the Library now, but signing in here still saves the device's
 	// scripts to the profile, which this module does when the user changes.
 	import './profile-scripts.svelte.ts';
-	import SignInPanel from './SignInPanel.svelte';
+	import SignInNeeded from './SignInNeeded.svelte';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
 	import { startAccount } from './start.ts';
 	import UsernameDialog from './UsernameDialog.svelte';
@@ -479,8 +479,7 @@
 				{/snippet}
 			</Panel>
 		{:else}
-			<!-- In the sheet the sheet's frame is the card; on the page the form brings its own. -->
-			<SignInPanel notice={linkError} bare={inSheet} />
+			<SignInNeeded notice={linkError || undefined} />
 		{/if}
 	</ErrorBoundary>
 </div>

@@ -82,7 +82,6 @@
 				path="game.election.words.{field.name}"
 				value={words[field.name]}
 				onChange={(v) => designer.set(['game', 'election', 'words', field.name], v)}
-				onGuide={() => designer.guideTo(`game.election.words.${field.name}`)}
 			/>
 		{/each}
 		{#each ['failLimit', 'leaderLimitAbove'] as const as name (name)}
@@ -92,7 +91,6 @@
 				path="game.election.{name}"
 				value={game.election[name]}
 				onChange={(v) => designer.set(['game', 'election', name], v)}
-				onGuide={() => designer.guideTo(`game.election.${name}`)}
 			/>
 		{/each}
 	{:else if section.id === 'game.wins'}

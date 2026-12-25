@@ -7,6 +7,7 @@ export const account = {
 	'account.card.signedOut': 'Not signed in',
 
 	'account.signIn.title': 'Sign in',
+	'account.signIn.pageTitle': `Sign in · ${APP_NAME}`,
 	'account.signIn.orUp': 'Sign in or sign up',
 	'account.signIn.checking': 'Checking…',
 	'account.signIn.offline': "You're offline. Connect to the internet to sign in.",
@@ -374,6 +375,13 @@ export const account = {
 	'account.notice.howLong': 'How long',
 	'account.notice.take-pro': 'The Pro we gave you has ended',
 	'account.notice.take-proText': 'Your files stay. A plan you pay for yourself goes on as before.',
+	'account.notice.rename-group': 'We renamed your group',
+	'account.notice.rename-groupText': 'Everyone in it sees its new name.',
+	'account.notice.delete-group': 'We deleted your group',
+	'account.notice.delete-groupText':
+		'It is gone for everyone who was in it, with its chat and polls.',
+	'account.notice.groupClosed': 'A group you were in was closed',
+	'account.notice.groupClosedText': '{name} was closed, and its chat and polls are gone.',
 	'account.notice.reportActed': 'We acted on your report',
 	'account.notice.reportActedText':
 		'What you told us about in report #{id} broke our rules, and we dealt with it on {date}. We don’t say what we did about someone else’s account. Thank you for telling us.',

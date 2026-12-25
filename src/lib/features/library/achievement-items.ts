@@ -4,9 +4,9 @@
  * the Profile reads; the Library lists them with folders and tags kept under `achievements:<id>`.
  */
 import { achievementSetFile, type AchievementSet } from '#lib/core/achievements/index.ts';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
+import { knownGameName } from '#lib/features/modes/game-names.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { achievementsKey, type LibraryItem } from './library-items.ts';
 
@@ -22,7 +22,7 @@ const PREFIX = 'achievements:';
 /** Every set added on this device. */
 export function achievementsItems(): AchievementsItem[] {
 	return achievementSets.list.map((set) => {
-		const game = rulesetById(set.game)?.name ?? set.game;
+		const game = knownGameName(set.game) ?? set.game;
 		return {
 			key: achievementsKey(set.id),
 			kind: 'achievements',

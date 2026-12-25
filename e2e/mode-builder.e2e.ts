@@ -1,10 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { openModesAndRules, pickOption } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
+import { addRule } from './table-designer.ts';
 
 // The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
 // format itself; he picked a form drawn from the format guide). Every part and field comes
-// from the guide, the file is checked as it is made, and Save adds it to this device's own.
+// from the guide, the file is checked as it is made, and Save adds it to this device's own. The
+// parts are grouped by the step of the game they change, showing only the ones in use (Trevor,
+// 2026-12-24).
 
 test('builds a special rule without JSON, saves it on this device, and shares it', async ({
 	page
@@ -17,19 +21,28 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 
 	// Nothing to pick: the parts say what the file is (Trevor, 2026-11-01).
 	await expect(builder.getByRole('combobox', { name: 'Makes' })).toHaveCount(0);
-	await builder.getByRole('textbox', { name: /^Id/ }).fill('quiet-nights');
+	await expect(page.getByTestId('designer-changes')).toContainText('None');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Quiet Nights');
+	// Its ID writes itself from the name.
+	await expect(builder.locator('[data-path="id"]').getByRole('textbox')).toHaveValue(
+		'quiet-nights'
+	);
 
 	// A rule's own part, from the guide: its lines, added one at a time.
 	const text = builder.locator('[data-part="text"]');
-	await text.getByRole('button', { name: 'Add a line' }).tap();
+	await expect(text).toHaveCount(0);
+	await addRule(page, 'Whole game', 'Extra rules');
+	await expect(text).toBeInViewport();
 	await text.getByRole('textbox', { name: 'Line 1' }).fill('Nobody talks at night.');
 
-	// A part with kinds and fields: its own table, its settings usable while it is off.
+	// A part with kinds and fields: a card of its own once added.
 	const deaths = builder.locator('[data-part="deaths"]');
-	await expect(deaths).toHaveAttribute('data-off', '');
-	await deaths.getByRole('checkbox', { includeHidden: true }).check({ force: true });
-	await expect(deaths).not.toHaveAttribute('data-off');
+	await addRule(page, 'Deaths', 'Announcing deaths');
+	await expect(deaths).toBeInViewport();
+	await expect(page.getByTestId('designer-changes').getByRole('button')).toHaveText([
+		'Deaths',
+		'Whole game'
+	]);
 
 	// The checker Import uses lists what is missing, always in view, with where it is.
 	const problems = page.getByTestId('mode-builder-problems');
@@ -39,17 +52,11 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 		'setup.deaths.instructions the Storyteller runs this section, so say what they do'
 	);
 	await expect(save).toBeDisabled();
-	// Tapping the problem goes to the setting: the part's Storyteller instructions.
+	// Tapping the problem goes to the setting: what the Storyteller does, on the card itself.
 	await problems.getByRole('button').tap();
-	const instructions = deaths.locator('[data-note="instructions"]');
+	const instructions = deaths.getByRole('textbox', { name: /^What the Storyteller does/ });
 	await expect(instructions).toBeFocused();
-	await instructions.tap();
-	await page
-		.getByTestId('mode-builder-note')
-		.getByRole('textbox', { name: /^Storyteller instructions/ })
-		.fill('Announce no deaths at dawn.');
-	await page.keyboard.press('Escape');
-	await expect(instructions).toHaveAttribute('data-set', '');
+	await instructions.fill('Announce no deaths at dawn.');
 	if (await output.isVisible()) await output.tap();
 	await expect(problems).toHaveText('No problems');
 	// The output's JSON holds the part, and its lines go to its settings.
@@ -72,10 +79,9 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 test('a rule gives the Demon 0 to 3 bluffs, chosen from a list', async ({ page }) => {
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
-	await builder.getByRole('textbox', { name: /^Id/ }).fill('one-bluff');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('One Bluff');
 	const bluffs = builder.locator('[data-part="bluffs"]');
-	await bluffs.getByRole('checkbox', { includeHidden: true }).check({ force: true });
+	await addRule(page, 'Set up', 'Demon bluffs');
 	await bluffs.getByRole('combobox', { name: /^How many/ }).tap();
 	await expect(page.getByRole('option')).toHaveText(['0', '1', '2', '3']);
 	await page.getByRole('option', { name: '1', exact: true }).tap();
@@ -91,7 +97,6 @@ test('a rule gives the Demon 0 to 3 bluffs, chosen from a list', async ({ page }
 test('a file that deals the game is labelled a game mode and saved as one', async ({ page }) => {
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
-	await builder.getByRole('textbox', { name: /^Id/ }).fill('dead-wake');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Dead Wake');
 	const kind = page.getByTestId('mode-builder-kind');
 	const output = page.getByRole('tab', { name: /^Output/ });
@@ -99,12 +104,10 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 	if (await output.isVisible()) await output.tap();
 	await expect(kind).toHaveText('Special rule');
 	if (await settings.isVisible()) await settings.tap();
-	await expect(builder.getByTestId('mode-builder-group-wholeGame')).toBeVisible();
-	const assignment = builder.locator('[data-part="assignment"]');
-	await assignment.getByRole('checkbox', { includeHidden: true }).check({ force: true });
+	await addRule(page, 'Set up', 'How characters reach players');
 	// A rule part on a game mode: the dead wake on the first night.
+	await addRule(page, 'Whole game', 'Extra rules');
 	const text = builder.locator('[data-part="text"]');
-	await text.getByRole('button', { name: 'Add a line' }).tap();
 	await text.getByRole('textbox', { name: 'Line 1' }).fill('The dead wake.');
 	if (await output.isVisible()) await output.tap();
 	await expect(kind).toHaveText(/^Game mode, because it sets /);
@@ -125,32 +128,52 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 test('a problem keeps Save off and is listed with where it is', async ({ page }) => {
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
-	await builder.getByRole('textbox', { name: /^Id/ }).fill('Bad Id');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Bad');
+	await builder.locator('[data-path="id"]').getByRole('textbox').fill('Bad Id');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	const output = page.getByRole('tab', { name: /^Output · 1 problem/ });
 	if (await output.isVisible()) await output.tap();
 	await expect(page.getByTestId('mode-builder-problems')).toContainText('id must be lower-case');
 });
 
-test('changing a setting of a part that is off turns it on, and each setting links to the guide', async ({
+// Trevor, 2026-12-24: "better delineate what parts it affects (win conditions)". How each side wins
+// is one card, chosen from lists, and taking it away plays the game's own rule again.
+test('how each side wins is chosen from lists, and goes back to the game’s own', async ({
 	page
 }) => {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
-	const pool = builder.locator('[data-part="pool"]');
-	await expect(pool).toHaveAttribute('data-off', '');
-	// Trevor, 2026-11-01: "while something is disabled, you should still be able to open the menus".
-	await pool.getByRole('combobox', { name: /^Kind/ }).tap();
-	await page.getByRole('option', { name: /^Every character/ }).tap();
-	await expect(pool).not.toHaveAttribute('data-off');
-	await expect(pool.getByRole('checkbox', { includeHidden: true })).toBeChecked();
+	const builder = await designWerewolf(page);
+	const strip = page.getByTestId('designer-changes');
+	await addRule(page, 'Winning', 'How each side wins');
+	await expect(strip.getByRole('button')).toHaveText(['Winning']);
 
-	// The guide opens at the setting's own row.
-	await builder.getByRole('button', { name: 'Guide: Name', exact: true }).tap();
-	const guide = page.getByTestId('mode-guide');
-	await expect(guide.locator('[data-target]')).toContainText('name');
-	await expect(guide.locator('[data-target]')).toBeInViewport();
+	const wolves = builder.getByRole('group', { name: 'Werewolves' });
+	await expect(wolves.locator('[data-kind]')).toHaveCount(1);
+	await wolves.getByRole('button', { name: 'And also' }).tap();
+	await pickOption(page, wolves.getByRole('combobox', { name: /^Players/ }), '3 players');
+	const villagers = builder.getByRole('group', { name: 'Villagers' });
+	await expect(villagers.getByRole('combobox', { name: 'What has to be true' })).toHaveText(
+		'Everyone of this type is dead'
+	);
+
+	const settings = page.getByRole('tab', { name: 'Settings' });
+	const output = page.getByRole('tab', { name: /^Output/ });
+	await output.tap();
+	await expect(page.getByTestId('mode-builder-json')).toContainText('"aliveAtMost": 3');
+	if (await settings.isVisible()) await settings.tap();
+
+	// Only the winning changed: the sides are still the game's.
+	await expect(builder.locator('.settings [data-section="step.teams"]')).toContainText(
+		'Same as Werewolf'
+	);
+	await builder.getByRole('button', { name: 'Back to Werewolf: How each side wins' }).tap();
+	await expect(wolves).toHaveCount(0);
+	await expect(strip).toContainText('None');
+});
+
+test('the file guide opens from Advanced', async ({ page }) => {
+	await page.goto('/build-mode');
+	await page.getByRole('button', { name: 'File guide' }).tap();
+	await expect(page.getByTestId('mode-guide')).toBeVisible();
 });
 
 test('opens a built-in mode as a copy to start from', async ({ page }) => {
@@ -159,7 +182,7 @@ test('opens a built-in mode as a copy to start from', async ({ page }) => {
 	const open = page.getByTestId('saved-modes');
 	await open.getByText('Whale Buffet', { exact: true }).tap();
 	const builder = page.getByTestId('mode-builder');
-	await expect(builder.getByRole('textbox', { name: /^Id/ })).toHaveValue(/-copy$/);
+	await expect(builder.locator('[data-path="id"]').getByRole('textbox')).toHaveValue(/-copy$/);
 	await expect(builder.getByRole('textbox', { name: /^Name/ })).toHaveValue('Whale Buffet');
 	// The output lists the app's own modes and rules it conflicts with, played together
 	// (Trevor, 2026-12-17: they stack, and the conflicts are shown).
@@ -189,29 +212,30 @@ test('Request feature opens the Report form with the mode being built', async ({
 
 // One builder makes whole games too (Trevor, 2026-12-17: games and modes "are the same"; he
 // picked one form with a Game drop-down). Choosing a game shows its parts as the game has them,
-// and switching one on changes it, which makes the file a game mode; choosing none makes the file
+// and adding one to the file changes it, which makes the file a game mode; choosing none makes the file
 // a game of its own, saved on this device.
 test('changes a part of a game, and makes a whole game of its own', async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
-	await builder.getByRole('textbox', { name: /^Id/ }).fill('block-werewolf');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Werewolf on the block');
 
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^Werewolf/ }).tap();
-	await expect(page.getByTestId('mode-builder-group-game')).toHaveText('Werewolf’s parts');
+	// A step nothing changes plays as the game does; one that does names itself at the top.
+	const step = builder.locator('.settings [data-section="step.day"]');
+	await expect(step).toContainText('Same as Werewolf');
+	await addRule(page, 'Day', 'How the day votes');
+	await expect(step).not.toContainText('Same as Werewolf');
+	await expect(page.getByTestId('designer-changes')).toHaveText(/^Changes in Werewolf\s+Day$/);
 	const day = builder.locator('[data-part="day"]');
-	await expect(day).toHaveAttribute('data-off', '');
-	await expect(day.getByTestId('game-part-from')).toHaveText('From Werewolf');
-	await day.getByRole('checkbox', { includeHidden: true }).check({ force: true });
-	await expect(day.getByTestId('game-part-from')).toHaveText('Changed');
 	await day.getByRole('combobox', { name: /^Kind/ }).tap();
 	await page.getByRole('option', { name: /^Nominations and the block/ }).tap();
 
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
 	await expect(page.getByTestId('mode-builder-kind')).toHaveText(
-		'Game mode, because it sets Day vote'
+		'Game mode, because it sets How the day votes'
 	);
 	await expect(page.getByTestId('mode-builder-json')).toContainText('"kind": "block"');
 
@@ -219,7 +243,7 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 	if (await settings.isVisible()) await settings.tap();
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^None, a new game/ }).tap();
-	await expect(page.getByTestId('mode-builder-group-game')).toHaveText('Game parts');
+	await expect(page.getByTestId('designer-changes')).toHaveCount(0);
 	// Only a game of one's own is listed under categories (Trevor, 2026-12-17).
 	await expect(builder.getByText('Categories', { exact: true }).first()).toBeVisible();
 	if (await output.isVisible()) await output.tap();
@@ -233,10 +257,12 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 // Trevor, 2026-12-18: the builders choose the game they are built for, so a mode for Werewolf
 // names Werewolf's characters.
 test("a mode for another game chooses from that game's characters", async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^Werewolf/ }).tap();
+	await addRule(page, 'Set up', 'Restricted characters');
 	await builder
 		.locator('[data-part="restricted"]')
 		.getByRole('button', { name: /^Choose characters/ })
@@ -252,6 +278,7 @@ test("a mode for another game chooses from that game's characters", async ({ pag
 // it, and the final product on the right"; the nav goes through one page, not separate pages).
 // How it plays draws the game as a flowchart, and each step goes to its settings.
 async function designWerewolf(page: Page) {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
@@ -267,24 +294,23 @@ test('on a laptop, the nav, the settings and How it plays sit side by side', asy
 	await expect(nav).toBeVisible();
 	await expect(flow).toBeVisible();
 	const navBox = (await nav.boundingBox())!;
-	const day = builder.locator('[data-part="day"]');
+	const day = builder.locator('.settings [data-section="step.day"]');
 	const flowBox = (await flow.boundingBox())!;
 	expect(navBox.x + navBox.width).toBeLessThan((await day.boundingBox())!.x);
 	expect((await day.boundingBox())!.x).toBeLessThan(flowBox.x);
 
-	// The nav moves through the one page to a part, and marks it.
-	await nav.getByRole('button', { name: 'Day vote' }).tap();
+	// The nav moves through the one page to a step, and marks it.
+	const dayItem = nav.locator('[data-section="step.day"]');
+	await dayItem.tap();
 	await expect(day).toBeInViewport();
-	await expect(nav.getByRole('button', { name: 'Day vote' })).toHaveAttribute(
-		'aria-current',
-		'location'
-	);
+	await expect(dayItem).toHaveAttribute('aria-current', 'location');
 
 	// How it plays shows the game's teams and round, from its parts.
 	await expect(flow.getByTestId('flow-team')).toHaveCount(2);
 	await expect(flow.getByTestId('flow-day')).toContainText('everyone votes at once');
 	// Changing a part redraws its step, marked as changed.
-	await day.getByRole('checkbox', { includeHidden: true }).check({ force: true });
+	await addRule(page, 'Day', 'How the day votes');
+	await expect(dayItem).toContainText('Changed');
 	await day.getByRole('combobox', { name: /^Votes taken/ }).tap();
 	await page.getByRole('option', { name: /^In turn/ }).tap();
 	await expect(flow.getByTestId('flow-day')).toContainText('votes go around the circle');
@@ -293,8 +319,8 @@ test('on a laptop, the nav, the settings and How it plays sit side by side', asy
 	// A step opens its own page, whose details go to their settings.
 	await flow.getByTestId('flow-death').tap();
 	await page.getByTestId('flow-page').getByRole('button', { name: 'What everyone sees' }).tap();
-	await expect(builder.locator('[data-part="death"]')).toBeInViewport();
-	await expect(nav.getByRole('button', { name: 'On death' })).toHaveAttribute(
+	await expect(builder.locator('.settings [data-section="step.deaths"]')).toBeInViewport();
+	await expect(nav.locator('[data-section="step.deaths"]')).toHaveAttribute(
 		'aria-current',
 		'location'
 	);
@@ -315,15 +341,15 @@ test('on a phone or tablet, How it plays is a tab, and a detail opens its settin
 		'aria-selected',
 		'true'
 	);
-	await expect(builder.locator('[data-part="night"]')).toBeInViewport();
+	await expect(builder.locator('.settings [data-section="step.night"]')).toBeInViewport();
 	// The nav is beside the settings where there is room, a Go to drop-down where there is not.
 	const nav = page.getByTestId('designer-nav');
-	if (await nav.isVisible()) await nav.getByRole('button', { name: 'Rounds' }).tap();
+	if (await nav.isVisible()) await nav.getByRole('button', { name: 'Whole game' }).tap();
 	else {
 		await page.getByTestId('designer-go').tap();
-		await page.getByRole('option', { name: 'Rounds' }).tap();
+		await page.getByRole('option', { name: 'Whole game' }).tap();
 	}
-	await expect(builder.locator('[data-part="rounds"]')).toBeInViewport();
+	await expect(builder.locator('.settings [data-section="step.whole"]')).toBeInViewport();
 });
 
 // Trevor, 2026-12-23: "How it plays also needs allowing to go into specifics for executions,
@@ -375,12 +401,12 @@ test('a game says how it treats late players, and How it plays shows it', async 
 	await expect(step).toHaveCount(0);
 
 	if (await settings.isVisible()) await settings.tap();
+	await addRule(page, 'Set up', 'Late players');
 	await pickOption(
 		page,
 		late.getByRole('combobox', { name: /^The town removes them by/ }),
 		'Exile, which spends no votes'
 	);
-	await expect(late.getByTestId('game-part-from')).toHaveText('Changed');
 	await plays.tap();
 	if (!(await step.isVisible()))
 		await page.getByTestId('game-flow').getByTestId('flow-setup').tap();
@@ -439,7 +465,7 @@ test('writes and runs the game’s own tests, and How it plays marks where one f
 	if (await playsTab.isVisible()) await playsTab.tap();
 	const flow = page.getByTestId('game-flow');
 	await expect(flow.getByTestId('flow-tests')).toHaveText(
-		'Fails at Day vote: Two deaths still need four'
+		'Fails at How the day votes: Two deaths still need four'
 	);
 	await expect(flow.getByTestId('flow-day')).toHaveAttribute('data-failed', 'true');
 });
