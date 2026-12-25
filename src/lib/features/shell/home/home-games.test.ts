@@ -34,8 +34,11 @@ describe("Home's games", () => {
 	});
 
 	it('start with the starred ones', () => {
-		favouriteGames.set('ultimate-werewolf', true);
-		expect(homeGames(9)[0].value).toBe('ultimate-werewolf');
+		for (const file of [werewolfFile, imposter]) expect(customGames.add(file).ok).toBe(true);
+		favouriteGames.set(`own:${imposter.id}`, true);
+		expect(homeGames(9)[0].value).toBe(`own:${imposter.id}`);
+		favouriteGames.show(['botc']);
+		expect(homeGames(9)[0].value).toBe('botc');
 	});
 
 	it("put a game from the Library before the app's own", () => {

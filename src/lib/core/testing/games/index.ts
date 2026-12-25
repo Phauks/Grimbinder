@@ -1,12 +1,13 @@
 /**
- * Werewolf and Mafia, as the Workshop has them, for tests that need a game other than Blood on
- * the Clocktower. The app brings neither (Trevor, 2026-12-23), so no app code imports this.
+ * Werewolf, Mafia and Bar the Doors, as the Workshop has them, for tests that need a game other
+ * than Blood on the Clocktower. The app brings none of them (Trevor, 2026-12-23), so no app code imports this.
  */
 import { setLibraryGames, type LibraryGame } from '#lib/core/data/ruleset/moved-games.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { gameFileRuleset, gameScriptJson, gameScripts } from '#lib/core/modes/index.ts';
 import type { GameFile } from '#lib/core/modes/index.ts';
 import { readGameFile } from '#lib/core/modes/kept-files.ts';
+import barTheDoorsFile from './bar-the-doors.game.json' with { type: 'json' };
 import mafiaFile from './mafia.game.json' with { type: 'json' };
 import werewolfFile from './werewolf.game.json' with { type: 'json' };
 
@@ -18,8 +19,10 @@ function read(raw: unknown): GameFile {
 
 export const WEREWOLF_FILE = read(werewolfFile);
 export const MAFIA_FILE = read(mafiaFile);
+export const BAR_THE_DOORS_FILE = read(barTheDoorsFile);
 export const WEREWOLF: Ruleset = gameFileRuleset(WEREWOLF_FILE);
 export const MAFIA: Ruleset = gameFileRuleset(MAFIA_FILE);
+export const BAR_THE_DOORS: Ruleset = gameFileRuleset(BAR_THE_DOORS_FILE);
 
 /** The game as a bundled game's own file is written: its header, then its parts. */
 const asBundled = <G extends object>(file: GameFile, game: G) => ({
@@ -43,9 +46,13 @@ const inLibrary = (file: GameFile, ruleset: Ruleset): LibraryGame => ({
 	characters: file.characters ?? [],
 	scripts: gameScripts(file).map((s) => ({ id: s.id, json: gameScriptJson(file, s) }))
 });
-const LIBRARY = [inLibrary(WEREWOLF_FILE, WEREWOLF), inLibrary(MAFIA_FILE, MAFIA)];
+const LIBRARY = [
+	inLibrary(WEREWOLF_FILE, WEREWOLF),
+	inLibrary(MAFIA_FILE, MAFIA),
+	inLibrary(BAR_THE_DOORS_FILE, BAR_THE_DOORS)
+];
 
-/** Puts both games in the Library, so the ids they had in the app play them. */
+/** Puts the three games in the Library, so the ids they had in the app play them. */
 export function addTestGames(): void {
 	setLibraryGames(() => LIBRARY);
 }

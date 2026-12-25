@@ -27,8 +27,14 @@ import { bundledGame } from './read.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { dealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { rulesetOf } from './index.ts';
-import { ULTIMATE_WEREWOLF } from './ultimate-werewolf.ts';
-import { WEREWOLF, werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
+import {
+	WEREWOLF,
+	werewolfJson as werewolf,
+	addTestGames,
+	BAR_THE_DOORS
+} from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 describe('Blood on the Clocktower ruleset', () => {
 	it('deals characters to 5 to 15 players by the setup sheet', () => {
@@ -114,7 +120,7 @@ describe('Werewolf ruleset', () => {
 
 describe('rulesetOf', () => {
 	it('is the game a script names, else Blood on the Clocktower', () => {
-		expect(rulesetOf({ meta: { ruleset: 'ultimate-werewolf' } }).id).toBe('ultimate-werewolf');
+		expect(rulesetOf({ meta: { ruleset: BAR_THE_DOORS.id } }).id).toBe(BAR_THE_DOORS.id);
 		expect(rulesetOf({ meta: {} }).id).toBe('botc');
 		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe('botc');
 		expect(rulesetOf(undefined).id).toBe('botc');
@@ -122,13 +128,12 @@ describe('rulesetOf', () => {
 });
 
 describe('types shown together', () => {
-	it("lists Ultimate Werewolf's Werewolf team with the Werewolves, as one group", () => {
-		// Trevor, 2026-12-18: the Werewolves and the Werewolf team "are the same" team. The
-		// rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook) still tells
-		// them apart for the Seer and the Villagers' win, so only the grouping changes.
-		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'werewolf-team')).toBe('werewolf');
-		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'werewolf')).toBe('werewolf');
-		expect(shownGroups(ULTIMATE_WEREWOLF)).toEqual([
+	it("lists Bar the Doors' Helpers with the Werewolves, as one group", () => {
+		// Trevor, 2026-12-18: the Werewolves and the Werewolf team "are the same" team. The game
+		// still tells them apart for the Seer and the Settlers' win, so only the grouping changes.
+		expect(shownTypeOf(BAR_THE_DOORS, 'werewolf-team')).toBe('werewolf');
+		expect(shownTypeOf(BAR_THE_DOORS, 'werewolf')).toBe('werewolf');
+		expect(shownGroups(BAR_THE_DOORS)).toEqual([
 			{ type: 'villager', members: ['villager'] },
 			{ type: 'werewolf', members: ['werewolf-team', 'werewolf'] },
 			{ type: 'vampire', members: ['vampire'] },

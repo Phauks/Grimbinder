@@ -8,6 +8,9 @@ import {
 	metaRules,
 	parseDraft
 } from './draft.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 describe('script builder draft', () => {
 	it('reads a stored draft', () => {
@@ -41,11 +44,9 @@ describe('script builder draft', () => {
 
 	// Trevor, 2026-12-18: the builder chooses the game it is built for.
 	it('keeps a game the app plays, and drops any other', () => {
-		expect(parseDraft({ version: 3, ids: [], game: 'ultimate-werewolf' }).game).toBe(
-			'ultimate-werewolf'
-		);
+		expect(parseDraft({ version: 3, ids: [], game: BAR_THE_DOORS.id }).game).toBe(BAR_THE_DOORS.id);
 		expect(parseDraft({ version: 3, ids: [], game: 'chess' })).not.toHaveProperty('game');
-		expect(emptyDraft('ultimate-werewolf').game).toBe('ultimate-werewolf');
+		expect(emptyDraft(BAR_THE_DOORS.id).game).toBe(BAR_THE_DOORS.id);
 		expect(emptyDraft()).not.toHaveProperty('game');
 	});
 

@@ -69,7 +69,6 @@ export const modes = {
 	'modes.scriptSearch.custom': 'Custom',
 	'modes.collection.label': 'Collection',
 	'modes.collection.starter': 'Starter',
-	'modes.collection.ultimate-werewolf': 'Ultimate Werewolf',
 	'modes.collection.saved': 'Saved',
 	'modes.collection.findMore': 'Find more scripts',
 	'modes.scriptSearch.version': 'Script version',
