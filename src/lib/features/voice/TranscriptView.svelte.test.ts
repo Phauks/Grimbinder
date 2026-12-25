@@ -115,9 +115,6 @@ describe('the Transcript', () => {
 		await expect
 			.element(items.nth(1))
 			.toHaveTextContent(/Bob\s*Private talk.*Only you should know/s);
-		await expect
-			.element(page.getByTestId('transcript'))
-			.toHaveTextContent('People with Caption my voice on: 2 of 3. Captions can be wrong.');
 	});
 
 	it('says which speech model writes the lines, before the first one too', async () => {
@@ -133,6 +130,16 @@ describe('the Transcript', () => {
 		// The room's speakers are Ann and Bob: this device's owner never turned it on.
 		await say('me', 'I got a one.');
 		await expect.element(list()).toHaveTextContent('I got a one.');
+	});
+
+	it('lists who is captioned by name, with this person’s own switch', async () => {
+		await opened();
+		await page.getByRole('button', { name: 'Who’s captioned · 2 of 2' }).click();
+		const who = page.getByTestId('who-captioned');
+		await expect.element(who).toHaveTextContent(/Captioned · 2\s*Ann\s*Bob/);
+		await expect.element(who).toHaveTextContent(/Not captioned · 0\s*Nobody/);
+		await who.getByText('Caption my voice').click();
+		expect(callSettings.current.captionMe).toBe(true);
 	});
 
 	it('finds lines by a name or a word', async () => {

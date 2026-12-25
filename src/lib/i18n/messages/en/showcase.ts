@@ -102,7 +102,7 @@ export const showcase = {
 		'Read what people say in the call as text, written on your own device after one download. Everyone chooses whether to read captions, which includes their own words, and whether others can caption their voice.',
 	'showcase.transcript': 'Transcript',
 	'showcase.transcriptLine':
-		'A list of what was said in the call, by night and day, that you can search. It has your own words and those of people who chose Caption my voice, and it’s deleted when you leave the game.',
+		'A list of what was said in the call, by night and day, that you can search. It has your own words and those of people who chose Caption my voice, shows who’s captioned, and it’s deleted when you leave the game.',
 	'showcase.recording': 'Recording games',
 	'showcase.recordingLine':
 		'With Pro, the Storyteller can record a game. Each person chooses whether their own voice or camera is recorded, and recordings are kept for 30 days in Your recordings.',
