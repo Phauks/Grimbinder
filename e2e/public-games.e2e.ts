@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
@@ -389,6 +389,33 @@ test("New game's Visibility card sets the room's language once it is Public", as
 			name: 'Language'
 		})
 	).toHaveText(/Deutsch/);
+});
+
+// Trevor (2026-12-25): "I pressed public toggle, it told me to login in, I backed out, and public
+// toggle was active". Backing out of sign-in, or of the age question, leaves it off.
+test("New game's Public stays off when sign-in or the age question is backed out of", async ({
+	browser,
+	page
+}) => {
+	const publicSwitch = (on: Page) =>
+		on.getByRole('checkbox', { name: 'Public', exact: true, includeHidden: true });
+	await page.goto('/new');
+	await page.getByText('Public', { exact: true }).tap();
+	await expect(page.getByTestId('sign-in')).toBeVisible();
+	await page.getByRole('button', { name: 'Back', exact: true }).tap();
+	await expect(page.getByTestId('sign-in')).toBeHidden();
+	await expect(publicSwitch(page)).not.toBeChecked();
+	await expect(page.getByRole('combobox', { name: 'Language' })).toBeDisabled();
+
+	// Signed in but not yet asked their age: cancelling that question leaves it off too.
+	const host = await signedIn(browser, 'backedout');
+	await host.page.goto('/new');
+	await host.page.getByText('Public', { exact: true }).tap();
+	const asked = host.page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+	await asked.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(asked).toBeHidden();
+	await expect(publicSwitch(host.page)).not.toBeChecked();
+	await expect(host.page.getByRole('combobox', { name: 'Language' })).toBeDisabled();
 });
 
 // Trevor (2026-12-23): "Rooms should notify if they allow non-playing spectators or not"; he

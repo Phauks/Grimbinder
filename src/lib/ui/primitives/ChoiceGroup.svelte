@@ -5,6 +5,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import NoneState from './NoneState.svelte';
+	import { afterAnswer } from './after-answer.ts';
 
 	interface Option {
 		value: T;
@@ -19,7 +20,10 @@
 		labelledBy?: string;
 		value: T;
 		options: Option[];
-		onChange: (value: T) => void;
+		/** A handler that saves or asks first returns that promise, which the choice waits for. */
+		onChange: (value: T) => unknown;
+		/** `value` is the room's, a moment after a pick: the choice stays as picked until it is. */
+		fromRoom?: boolean;
 		/**
 		 * `cards` wraps large tappable cards; `row` is a compact line (icons); `joined` is one
 		 * full-width pill split into its options (Official or Custom; Trevor, 2026-11-16);
@@ -57,6 +61,7 @@
 		value,
 		options,
 		onChange,
+		fromRoom = false,
 		layout = 'cards',
 		item,
 		emphasized,
@@ -65,12 +70,20 @@
 		none,
 		testid
 	}: Props = $props();
+
+	// Ark moves the value it was given on a pick, so one the host turns down (a sign-in or a
+	// confirmation backed out of) is put back once the host has had its say.
+	let arkValue = $derived(value || null);
+	function picked(next: string | null) {
+		const answer = next ? onChange(next as T) : undefined;
+		if (!fromRoom) afterAnswer(answer, () => (arkValue = value || null));
+	}
 </script>
 
 <!-- A radio group of tappable cards: one choice, every option visible at once. -->
 <RadioGroup.Root
-	value={value || null}
-	onValueChange={(details) => details.value && onChange(details.value as T)}
+	bind:value={arkValue}
+	onValueChange={(details) => picked(details.value)}
 	aria-labelledby={labelledBy}
 	data-layout={layout}
 	data-testid={testid}

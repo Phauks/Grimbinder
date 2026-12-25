@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { pushBlockedNote } from '#lib/features/push/blocked-note.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import type { AccountPush } from './invite-push.svelte.ts';
@@ -9,7 +10,7 @@
 	 * Notifications for one of several things, each its own choice on the account: a group's new
 	 * games, a chat's new messages. Off until turned on (Trevor, 2026-10-31: not spammy). On, this
 	 * device gets that kind of notification too; the last one turned off lets the device go. Off
-	 * and disabled where the browser can't (iOS outside the Home Screen app).
+	 * and disabled where the browser can't (iOS outside the Home Screen app), saying why.
 	 */
 	interface Props {
 		label: string;
@@ -51,5 +52,6 @@
 	{label}
 	checked={moved ?? (chosen && push.on)}
 	disabled={!!push.blocked}
+	note={pushBlockedNote(push.blocked)}
 	onChange={(on) => void change(on)}
 />

@@ -42,7 +42,7 @@ test('a player picks flags for their name or picture, and only the people playin
 	await expect(dialog.locator('[aria-pressed="true"]')).toHaveCount(0);
 	await expect(dialog.locator('[aria-pressed]')).toHaveCount(18);
 	await expect(dialog.getByRole('button', { name: 'Show this flag' })).toBeDisabled();
-	await expect(dialog.getByRole('checkbox', { name: 'Also show to friends' })).toBeDisabled();
+	await expect(dialog.getByRole('checkbox', { name: 'Also show to friends' })).not.toBeChecked();
 	const tile = (name: string) => dialog.getByRole('button', { name, exact: true });
 	const box = (await tile('Bisexual').boundingBox())!;
 	expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.5);
@@ -245,4 +245,37 @@ test('flags show to friends, and to everyone at 18 or over, only once each is tu
 			timeout: 3000
 		});
 	}).toPass();
+});
+
+// Trevor (2026-12-25): "Check for other similar button issues". Signed out, these were greyed out
+// without saying why.
+test('signed out, the profile controls that need an account ask to sign in', async ({ page }) => {
+	await page.goto('/profile');
+	const back = async () => {
+		await expect(page.getByTestId('sign-in')).toContainText(
+			'Sign in to show this on your profile.'
+		);
+		await page.getByRole('button', { name: 'Back', exact: true }).tap();
+		await expect(page.getByTestId('sign-in')).toBeHidden();
+	};
+	const everyone = page.getByRole('checkbox', {
+		name: 'Show my profile to everyone',
+		includeHidden: true
+	});
+	await page.getByText('Show my profile to everyone', { exact: true }).tap();
+	await back();
+	await expect(everyone).not.toBeChecked();
+
+	await page.getByRole('button', { name: 'Edit links' }).tap();
+	await back();
+
+	const dialog = await editFlags(page);
+	const friends = dialog.getByRole('checkbox', {
+		name: 'Also show to friends',
+		includeHidden: true
+	});
+	await dialog.getByText('Also show to friends', { exact: true }).tap();
+	await back();
+	await expect(dialog).toBeVisible();
+	await expect(friends).not.toBeChecked();
 });
