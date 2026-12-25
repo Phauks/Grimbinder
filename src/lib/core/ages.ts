@@ -23,6 +23,8 @@ export const AGES = {
 	recording: 18,
 	/** Carrying a room's call on your own computer: every player can see its internet address. */
 	'call-host': 18,
+	/** Streaming a game, or being seen or heard on its stream: anyone can watch and keep it. */
+	streaming: 18,
 	/** Reading and writing in it: whoever is there may be a stranger. */
 	forum: 18,
 	/** Asking the general public how to rule, and answering them: both are strangers. */

@@ -326,6 +326,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="seat"]'
 			},
 			{
+				// Room Settings > Streaming, then Stream this game (plan M175), in a room's own call.
+				id: 'stream',
+				icon: 'stream',
+				title: 'showcase.stream',
+				line: 'showcase.streamLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
 				id: 'captions',
 				icon: 'mic',
 				title: 'showcase.captions',

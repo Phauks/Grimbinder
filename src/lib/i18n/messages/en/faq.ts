@@ -20,6 +20,9 @@ export const faq = {
 	'faq.ownCall': 'Can I run the call from my own computer?',
 	'faq.ownCall.answer':
 		"Yes, on Windows, Mac or Linux. In your room, open {change}, choose {mine} and download the program. Everyone gets HD for free and players install nothing, but it needs a fast upload and your computer has to stay awake. You and your players can see each other's internet addresses unless they hide theirs, so it's best with people you know.",
+	'faq.stream': 'Can I stream a game on Twitch or YouTube?',
+	'faq.stream.answer':
+		'Yes, if you are 18 or over. Open Call. Whoever runs the room turns on {streaming} under {settings}. Then choose {stream}, and add the link you get to your streaming program, such as OBS. Viewers see and hear only the people who say yes.',
 	'faq.during': 'During a game',
 	'faq.closed': 'I closed the app or lost connection. Is my game gone?',
 	'faq.closed.answer':
