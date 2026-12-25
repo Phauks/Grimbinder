@@ -33,6 +33,10 @@ import {
 	type ItemLanguages
 } from '../src/lib/core/workshop/languages/item-languages.ts';
 import { FIRST_VERSION, versionLabel } from '../src/lib/core/workshop/workshop-version.ts';
+import {
+	type BlockedWork,
+	WORKSHOP_BLOCKED_API
+} from '../src/lib/core/workshop/workshop-blocked.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
 import type { WorkshopWritten } from './workshop-api.ts';
@@ -60,6 +64,34 @@ const files = async (id: string) =>
 	(await testEnv.WORKSHOP_FILES.list({ prefix: `items/${id}/` })).objects.length;
 
 afterEach(() => vi.useRealTimers());
+
+describe('what the people you block made', () => {
+	const blockedWork = async (device: Device) =>
+		(await (await device.get(WORKSHOP_BLOCKED_API)).json()) as BlockedWork;
+
+	it('is told to you alone, until you unblock them', async () => {
+		const author = await signedIn('blocked-author@example.com', 'BlockedAuthor');
+		const reader = await signedIn('blocking-reader@example.com', 'BlockingReader');
+		const other = await signedIn('other-author@example.com', 'OtherAuthor');
+		const { id } = await published(author);
+		const { id: kept } = await published(other);
+		await author.post(itemPath(kept, 'review'), { recommend: false, text: 'No', version: 1 });
+		expect(await blockedWork(reader)).toEqual({ items: [], reviews: [] });
+
+		await reader.post('/api/friends/block', { username: 'BlockedAuthor' });
+		const { items, reviews } = await blockedWork(reader);
+		expect(items).toEqual([id]);
+		const page = (await (await reader.get(`${ITEMS}/${kept}`)).json()) as WorkshopPage;
+		expect(reviews).toEqual(page.reviews.list.map((review) => review.id));
+		expect(reviews).toHaveLength(1);
+		expect(await blockedWork(other)).toEqual({ items: [], reviews: [] });
+		expect(await listed(reader)).toContain(id);
+
+		await reader.post('/api/friends/unblock', { id: author.id });
+		expect(await blockedWork(reader)).toEqual({ items: [], reviews: [] });
+		expect((await new Device().get(WORKSHOP_BLOCKED_API)).status).toBe(401);
+	});
+});
 
 describe('publishing', () => {
 	it('puts an item in Search that anyone can download, by its author name', async () => {

@@ -189,6 +189,22 @@ export async function accountsAtTable(
 	return [...new Set([...Object.values(accounts), ...storytellers, ...open])];
 }
 
+/**
+ * Each speaker's account, by the id they talk and write under in the room's call, for `requester`
+ * to block them (friends/room-blocks.ts). Only for an account in the room, and never sent on.
+ */
+export async function speakerAccounts(
+	ctx: DurableObjectState,
+	requester: string
+): Promise<Accounts | undefined> {
+	const accounts = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
+	const storytellers = (await ctx.storage.get<string[]>(STORYTELLERS_KEY)) ?? [];
+	if (!Object.values(accounts).includes(requester) && !storytellers.includes(requester))
+		return undefined;
+	const { [HOST]: storyteller, ...members } = accounts;
+	return storyteller ? { ...members, [STORYTELLER]: storyteller } : members;
+}
+
 /** Who in a room is asked: the player in a seat, or the Storyteller. */
 export type SeatTarget = { seatId: string } | { storyteller: true };
 

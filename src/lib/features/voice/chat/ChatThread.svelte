@@ -30,6 +30,10 @@
 	import type { MessageRef } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { SvelteSet } from 'svelte/reactivity';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -99,8 +103,17 @@
 	let historyFor = $state<ChatLine>();
 	let historyOpen = $state(false);
 	let pinsOpen = $state(false);
+	/** Covered lines whose words were asked for. */
+	const uncovered = new SvelteSet<string>();
+	const lines = $derived(
+		uncovered.size
+			? chat.lines.map((line) =>
+					line.covered && uncovered.has(line.id) ? { ...line, covered: undefined } : line
+				)
+			: chat.lines
+	);
 	/** The newest first: most likely the one looked for. */
-	const pins = $derived([...(chat.pins ?? chat.lines.filter((line) => line.pinned))].reverse());
+	const pins = $derived([...(chat.pins ?? lines.filter((line) => line.pinned))].reverse());
 	/** The line a reply's quote just went to, marked for a moment. */
 	let found = $state<string>();
 	let list = $state<HTMLOListElement>();
@@ -111,7 +124,8 @@
 	const named = $derived<Mentionable[]>(
 		call.you ? [...people, { id: call.you, name: nameOf(call.you) }] : people
 	);
-	const byId = $derived(new Map(chat.lines.map((line) => [line.id, line])));
+	const isBlocked = (line: ChatLine) => !!call.blocks?.people.has(line.from);
+	const byId = $derived(new Map(lines.map((line) => [line.id, line])));
 	const problem = $derived.by(() => {
 		if (call.changeRefused) return t('voice.chat.notChanged');
 		const refused =
@@ -175,7 +189,7 @@
 		const left = chatId;
 		return () => call.typists.stopped(left);
 	});
-	const typing = $derived(call.typists.in(chatId));
+	const typing = $derived(call.typists.in(chatId).filter((id) => !call.blocks?.people.has(id)));
 	/** Whether the end of the chat is in view, so what comes there is followed. */
 	const nearEnd = (box: HTMLElement) =>
 		box.scrollHeight - box.scrollTop - box.clientHeight < box.clientHeight * 0.1;
@@ -249,7 +263,25 @@
 	}
 	function block(line: ChatLine): void {
 		actionsOpen = false;
-		kept?.onBlock(line);
+		if (kept) kept.onBlock(line);
+		else if (isBlocked(line)) void setBlock(line.from, false);
+		else {
+			blocking = line.from;
+			confirmBlock = true;
+		}
+	}
+	/** In a game's chat, whose name and words the person asked about. */
+	let blocking = $state<string>();
+	let confirmBlock = $state(false);
+	async function setBlock(speaker: string, on: boolean): Promise<void> {
+		try {
+			await call.blocks?.set(speaker, on);
+		} catch (e) {
+			toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
+		}
+	}
+	function cover(line: ChatLine): void {
+		if (!uncovered.delete(line.id)) uncovered.add(line.id);
 	}
 	function cancel(): void {
 		text = '';
@@ -290,7 +322,7 @@
 		reportDialog.show({
 			kind: 'removal',
 			title: t('reports.about.message', { name: nameOf(line.from) }),
-			body: t('reports.about.messageText', { text: lineWords(line) }),
+			body: t('reports.about.messageText', { text: lineWords({ ...line, covered: undefined }) }),
 			...(kept
 				? { message: kept.refOf(line) }
 				: call.code
@@ -360,7 +392,7 @@
 				>
 			</li>
 		{/if}
-		{#each chat.lines as line, i (line.id)}
+		{#each lines as line, i (line.id)}
 			{#if line.report && call.desk?.judge}
 				{@const pictureReport = line.report}
 				<ChatReport
@@ -371,7 +403,7 @@
 				/>
 			{:else}<ChatBubble
 					{line}
-					first={i === 0 || chat.lines[i - 1].from !== line.from}
+					first={i === 0 || lines[i - 1].from !== line.from}
 					you={call.you}
 					people={named}
 					{nameOf}
@@ -395,7 +427,9 @@
 					onEdit={edit}
 					onHistory={history}
 					onReport={report}
-					onBlock={kept ? block : undefined}
+					blocked={isBlocked(line)}
+					onCover={cover}
+					onBlock={kept || call.blocks ? block : undefined}
 					onDelete={kept?.mayDelete(line) ? remove : undefined}
 					onQuote={toOriginal}
 					onCard={kept?.onCard}
@@ -433,7 +467,7 @@
 </section>
 
 {#if !wide && actionsFor}
-	{@const line = actionsFor}
+	{@const line = byId.get(actionsFor.id) ?? actionsFor}
 	<BottomSheet
 		bind:open={actionsOpen}
 		title={line.from === call.you
@@ -460,16 +494,16 @@
 			<Button
 				icon="edit"
 				align="start"
-				disabled={!line.history?.length}
+				disabled={!line.history?.length || line.covered}
 				onclick={() => history(line)}>{t('voice.chat.history')}</Button
 			>
 			{#if line.from !== call.you}
 				<Button icon="report" align="start" onclick={() => report(line)}
 					>{t('reports.content')}</Button
 				>
-				{#if kept}
+				{#if kept || call.blocks}
 					<Button icon="block" align="start" onclick={() => block(line)}
-						>{t('friends.block')}</Button
+						>{t(isBlocked(line) ? 'friends.unblock' : 'friends.block')}</Button
 					>
 				{/if}
 			{/if}
@@ -478,6 +512,20 @@
 			{/if}
 		</div>
 	</BottomSheet>
+{/if}
+
+{#if !kept}
+	<ConfirmDialog
+		bind:open={confirmBlock}
+		danger
+		title={t('friends.confirmBlock.title', { name: nameOf(blocking ?? '') })}
+		description={t(
+			account.status === 'signed-in' ? 'voice.chat.block.account' : 'voice.chat.block.text'
+		)}
+		onConfirm={() => {
+			if (blocking) void setBlock(blocking, true);
+		}}
+	/>
 {/if}
 
 {#snippet tools()}
