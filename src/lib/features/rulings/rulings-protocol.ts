@@ -12,7 +12,7 @@
  * well") is one pick for the Storyteller: the server chooses who, from people 18 or over who said
  * yes, and names nobody until they answer. Each person says which games they know (Trevor,
  * 2026-12-25: "ppl should denote what games they are comfortable getting questions for"), and gets
- * no question about any other; only they see that list. Ids, words and the room's code travel in bodies, never in an address.
+ * no question about any other; only they are shown that list. Ids, words and the room's code travel in bodies, never in an address.
  */
 import { cleanChatText } from '#lib/core/sync/room-chat.ts';
 import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';

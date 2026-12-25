@@ -9,7 +9,7 @@
  * - The general public (Trevor, 2026-12-25) is the server's to choose, by chance, from everyone 18
  *   or over who said yes (pool.ts). The Storyteller hears how many, and who only once they answer.
  * - Each person says which games they know (Trevor, 2026-12-25), and is asked about no other. Only
- *   they see that list: a Storyteller isn't told who was left out for it.
+ *   they are shown that list: a Storyteller isn't told who was left out for it.
  * - Nobody in the game's room is asked, and a person who joins the room later loses the question.
  * - Someone asked sees the question, their own answer and how it was ruled. Only who asked sees
  *   the others' answers.
