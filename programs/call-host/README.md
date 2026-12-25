@@ -15,6 +15,17 @@ What it passes on is locked by each device with keys the room gives out and the 
 (`src/lib/core/sync/call-locks.ts`). When it stops, falls silent for 6 seconds or loses its
 connection, the room moves the call to our servers.
 
+## How a call gets there
+
+1. In Change call the Storyteller chooses Your computer (`src/lib/features/voice/HostHere.svelte`),
+   on a computer and, for now, as an admin. Download gives them the installer from
+   `/api/call-host/program/{windows,mac,linux}`, which reads `call-host/{exe,dmg,deb}` in the
+   `BUILD_FILES` bucket.
+2. Open it makes a key and follows the link above. The program connects and tests its upload. The
+   call hasn't moved yet. `grim-games-host://show` brings an open window to the front.
+3. Save sends the room `voice-program`, and the call moves. Each player is asked first whether the
+   computer may see their internet address (`CallOnHost.svelte`); hiding it goes through our relay.
+
 ## Running it
 
 ```sh
@@ -24,7 +35,7 @@ cd programs/call-host/app
 cargo run -- 'grim-games-host://call/<room code>?site=http://localhost:8787#<key>'
 ```
 
-A developer's build takes `site`; a released one only knows ours. An admin gets a key with
+A developer's build takes `site`; a released one only knows ours. Open it gets the key with
 `POST /api/room/<code>/call-host`. The tests are `go test ./...` in `engine/`, `cargo test` in
 `app/`, and `host-state.test.ts` for the page. The Call host program workflow builds unsigned
 installers for all three systems.
