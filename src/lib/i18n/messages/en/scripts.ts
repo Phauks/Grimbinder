@@ -71,6 +71,8 @@ export const scripts = {
 	'scripts.kind.Full': 'Full',
 	'scripts.kind.Teensyville': 'Teensyville',
 	'scripts.print.sourcePdf': 'Script PDF',
+	'scripts.linked.failed': 'Couldn’t load the script',
+	'scripts.linked.unknownAuthor': 'Unknown author',
 	'scripts.sourceLabel.official': 'Official',
 	'scripts.sourceLabel.collection': 'Collection',
 	'scripts.sourceLabel.homebrew': 'HomeBrew Wiki',
@@ -239,6 +241,9 @@ export const scripts = {
 		'This site doesn’t let other apps read it. Open the link, copy everything, and use Paste.',
 	'scripts.error.http': 'Couldn’t open the link (HTTP {status}).',
 	'scripts.error.botcUnreachable': 'Couldn’t reach BotC Scripts. Check your connection.',
+	'scripts.error.connectorGone':
+		'This script’s connector isn’t in your Library. Add it from the Workshop, then try again.',
+	'scripts.error.connectorNoScript': 'The site doesn’t have that script.',
 	'scripts.error.botcLookup': 'Couldn’t look that up on BotC Scripts (HTTP {status}).',
 	'scripts.error.botcUnexpected': 'BotC Scripts sent back something the app can’t read.',
 	'scripts.error.botcSearch': 'BotC Scripts search isn’t available right now.',

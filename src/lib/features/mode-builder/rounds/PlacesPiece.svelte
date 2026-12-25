@@ -46,13 +46,7 @@
 	}
 </script>
 
-<BuilderRow
-	label={t('round-designer.places')}
-	name="places"
-	path={PATH}
-	wide
-	onGuide={() => designer.guideTo(PATH)}
->
+<BuilderRow label={t('round-designer.places')} path={PATH} wide>
 	<div class="places">
 		<SlotTrack
 			title={t('round-designer.place.count', { count: places.length })}

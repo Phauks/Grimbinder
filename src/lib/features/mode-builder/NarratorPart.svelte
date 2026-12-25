@@ -23,7 +23,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import BuilderPart from './BuilderPart.svelte';
 	import BuilderRow from './BuilderRow.svelte';
-	import type { PieceProps } from './designer-pieces.ts';
+	import type { Designer } from './designer.svelte.ts';
 	import { gameNight } from './flow-pages.ts';
 	import { secondsText } from './seconds-text.ts';
 
@@ -32,7 +32,7 @@
 	 * the usual pauses as drop-downs, then the night's lines with every pause between their
 	 * phrases, each one to press and change alone, and any step to hear.
 	 */
-	let { designer, section }: Pick<PieceProps, 'designer' | 'section'> = $props();
+	let { designer }: { designer: Designer } = $props();
 
 	const base = $derived(designer.baseGame);
 	const parts = $derived(partsAsPlayed(designer.gameParts, base?.parts));
@@ -127,65 +127,52 @@
 	</p>
 {/snippet}
 
-{#if section.part}
-	<BuilderPart
-		part={section.part}
-		root="game"
-		value={designer.gameParts.narrator}
-		base={base ? { value: base.parts.narrator, game: base.name } : undefined}
-		start={CADENCE}
-		without="pauses"
-		tight
-		problems={section.problems}
-		onChange={(v) => designer.setGamePart('narrator', v)}
-		onGuide={designer.guide}
-	>
-		<BuilderRow label={t('narrator.design.hear')}>
-			<Button
-				variant="field"
-				icon={rehearsal.playing === 'night' ? 'soundStop' : 'soundPlay'}
-				disabled={steps.length === 0}
-				onclick={() => rehearsal.toggle('night', steps, cadence)}
-			>
-				{t(rehearsal.playing === 'night' ? 'narrator.design.stop' : 'narrator.design.night')}
-			</Button>
-		</BuilderRow>
-		<div class="wide" data-testid="narrator-lines">
-			<h3>{t('narrator.design.lines')}</h3>
-			{#if hosted || noNight}
-				<p class="hint">
-					{hosted ? t('narrator.design.hosted') : t('narrator.design.noNight')}
-				</p>
-			{:else}
-				<ol class="steps">
-					{#each steps as step, n (step.id)}
-						{@const name = nameOf(step)}
-						{@const key = `step:${step.id}`}
-						{@const on = rehearsal.playing === key}
-						{@const lines = [...step.wake, ...step.sleep, ...(steps[n + 1]?.wake ?? [])]}
-						<li class="step" data-step={step.id}>
-							<IconButton
-								icon={on ? 'soundStop' : 'soundPlay'}
-								label={t(on ? 'narrator.design.stopStep' : 'narrator.design.play', { step: name })}
-								onclick={() => rehearsal.toggle(key, [step], cadence)}
-							/>
-							<div class="words">
-								<strong>{name}</strong>
-								{#each step.wake as line, i (i)}{@render spoken(line, lines[i + 1])}{/each}
-								{#if step.name}
-									<p class="act">{t('narrator.design.act', { count: step.seconds })}</p>
-								{/if}
-								{#each step.sleep as line, i (i)}
-									{@render spoken(line, lines[step.wake.length + i + 1])}
-								{/each}
-							</div>
-						</li>
-					{/each}
-				</ol>
-			{/if}
-		</div>
-	</BuilderPart>
-{/if}
+<BuilderPart {designer} card="game.narrator" start={CADENCE} tight>
+	<BuilderRow label={t('narrator.design.hear')}>
+		<Button
+			variant="field"
+			icon={rehearsal.playing === 'night' ? 'soundStop' : 'soundPlay'}
+			disabled={steps.length === 0}
+			onclick={() => rehearsal.toggle('night', steps, cadence)}
+		>
+			{t(rehearsal.playing === 'night' ? 'narrator.design.stop' : 'narrator.design.night')}
+		</Button>
+	</BuilderRow>
+	<div class="wide" data-testid="narrator-lines">
+		<h3>{t('narrator.design.lines')}</h3>
+		{#if hosted || noNight}
+			<p class="hint">
+				{hosted ? t('narrator.design.hosted') : t('narrator.design.noNight')}
+			</p>
+		{:else}
+			<ol class="steps">
+				{#each steps as step, n (step.id)}
+					{@const name = nameOf(step)}
+					{@const key = `step:${step.id}`}
+					{@const on = rehearsal.playing === key}
+					{@const lines = [...step.wake, ...step.sleep, ...(steps[n + 1]?.wake ?? [])]}
+					<li class="step" data-step={step.id}>
+						<IconButton
+							icon={on ? 'soundStop' : 'soundPlay'}
+							label={t(on ? 'narrator.design.stopStep' : 'narrator.design.play', { step: name })}
+							onclick={() => rehearsal.toggle(key, [step], cadence)}
+						/>
+						<div class="words">
+							<strong>{name}</strong>
+							{#each step.wake as line, i (i)}{@render spoken(line, lines[i + 1])}{/each}
+							{#if step.name}
+								<p class="act">{t('narrator.design.act', { count: step.seconds })}</p>
+							{/if}
+							{#each step.sleep as line, i (i)}
+								{@render spoken(line, lines[step.wake.length + i + 1])}
+							{/each}
+						</div>
+					</li>
+				{/each}
+			</ol>
+		{/if}
+	</div>
+</BuilderPart>
 
 <Popover
 	bind:open

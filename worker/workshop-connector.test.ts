@@ -55,4 +55,23 @@ describe('connectorScripts', () => {
 		expect((await answer.json()) as ConnectorList).toMatchObject({ hasMore: false });
 		expect(site.mock.calls[0][0]).toBe('https://example.org/api');
 	});
+
+	it('asks for one script’s versions, only of a connector that has them', async () => {
+		const versioned = {
+			...searched,
+			fields: { number: 'n', version: 'v' },
+			versions: {
+				url: 'https://example.org/versions/{number}',
+				list: 'versions',
+				script: 'https://example.org/version/{id}'
+			}
+		};
+		site.mockResolvedValueOnce(Response.json({ versions: { '1.0': 3, '1.1': 4 } }));
+		const answer = await ask('versioneditem', versioned, 'script=7&q=x');
+		expect(await answer.json()).toEqual({ version: 1, versions: ['1.1', '1.0'] });
+		expect(site.mock.calls.map(([url]) => url)).toEqual(['https://example.org/versions/7']);
+		expect((await ask('versioneditem', versioned, 'script=x')).status).toBe(400);
+		expect((await ask('searchitem2', searched, 'script=7')).status).toBe(400);
+		expect(site).toHaveBeenCalledTimes(1);
+	});
 });

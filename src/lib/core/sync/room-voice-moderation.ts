@@ -78,10 +78,12 @@ export function afterCall(mod: VoiceModeration | undefined): VoiceModeration | u
 /** The moderation while `vote` is open, or not; `seatOf` says where each member sits. */
 export function moderationNow(
 	mod: VoiceModeration | undefined,
-	vote: Pick<NominationVote, 'nominator' | 'nominee' | 'counted' | 'defending'> | undefined,
+	vote:
+		Pick<NominationVote, 'nominator' | 'nominee' | 'counted' | 'defending' | 'outcome'> | undefined,
 	seatOf: Readonly<Record<string, string>>
 ): LiveModeration | undefined {
-	const talking = vote && talkingNow(mod?.talk, vote);
+	// Once its votes are in, everyone can talk again.
+	const talking = vote && !vote.outcome && talkingNow(mod?.talk, vote);
 	if (!mod || !talking) return mod;
 	const speaking: readonly string[] = talking.seats;
 	const heard = Object.keys(seatOf).filter((member) => speaking.includes(seatOf[member]));

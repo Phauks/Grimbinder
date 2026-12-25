@@ -2,6 +2,7 @@
  * Runs in the Vitest browser project. The open game saves after every command, so a
  * reopened game (a reload, or a PWA update) is exactly where the Storyteller left it.
  */
+import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/index.ts';
 import { MemoryGameStore, type EngineContext } from '#lib/core/engine/index.ts';
@@ -74,6 +75,32 @@ describe('OpenGame', () => {
 		expect(writes).toEqual([2, 5]);
 		const reopened = await OpenGame.open(data, game.game.gameId, store, context());
 		expect(reopened?.game.seats[seatId]).toMatchObject({ playerName: 'Cat', characterId: 'chef' });
+	});
+
+	it("tells a screen when one of its script's own characters is corrected", async () => {
+		const own: Character = { ...chef, id: 'lamplighter', name: 'Lamplighter' };
+		const withOwn = (character: Character) => ({
+			...script,
+			entries: [...script.entries, { kind: 'custom' as const, character }]
+		});
+		const store = new MemoryGameStore();
+		const ctx = { ...context(), characters: new Map([chef, own].map((c) => [c.id, c])) };
+		const game = await OpenGame.create(data, withOwn(own), 5, store, ctx);
+		const abilities: (string | undefined)[] = [];
+		const stop = $effect.root(() => {
+			$effect(() => {
+				abilities.push(game.characters.get('lamplighter')?.ability);
+			});
+		});
+		try {
+			flushSync();
+			const corrected = withOwn({ ...own, ability: 'Each night, light a lamp.' });
+			expect(game.run({ type: 'ChangeScript', script: corrected }).ok).toBe(true);
+			flushSync();
+			expect(abilities).toEqual(['', 'Each night, light a lamp.']);
+		} finally {
+			stop();
+		}
 	});
 
 	it('refuses bad commands without changing or saving anything', async () => {

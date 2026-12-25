@@ -45,7 +45,7 @@
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import CampaignChoice from './CampaignChoice.svelte';
-	import LazyImportBox from '#lib/features/scripts/LazyImportBox.svelte';
+	import ImportBoxLater from '#lib/features/scripts/ImportBoxLater.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
 	import DraftSettings from './DraftSettings.svelte';
@@ -183,7 +183,7 @@
 			const file = await modeFileFromHash(location.hash);
 			if (file === undefined) return;
 			history.replaceState(history.state, '', location.pathname);
-			void importer?.open(file);
+			importer?.open(file);
 		} catch {
 			history.replaceState(history.state, '', location.pathname);
 			toast(t('modes.share.failed'));
@@ -209,7 +209,7 @@
 	});
 
 	const storyteller = $derived(storytellerName.current);
-	let importer = $state<LazyImportBox>();
+	let importer = $state<ImportBoxLater>();
 	let picking = $state(false);
 	const mode = $derived<GameMode>(findMode(modeId) ?? STANDARD);
 	/** The game modes picked after the first, each stacked on it like a rule. */
@@ -694,9 +694,9 @@
 	onChange={picks.pick}
 	choices={picks.switches}
 	onSwitch={(c) => (picks.switches = c)}
-	onadd={() => void importer?.open()}
+	onadd={() => importer?.open()}
 />
-<LazyImportBox
+<ImportBoxLater
 	bind:this={importer}
 	guide
 	onsaved={() => {

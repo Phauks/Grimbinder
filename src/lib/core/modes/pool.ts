@@ -225,3 +225,15 @@ export function runsSection(
 			return p[part as keyof CombinedSetup] === undefined;
 	}
 }
+
+/**
+ * `runsSection` for a file still being written: a part not yet in a shape the app reads is the
+ * Storyteller's until it is.
+ */
+export function runsDraftSection(setup: Readonly<Record<string, unknown>>, part: string): boolean {
+	try {
+		return runsSection({ setup: setup as CombinedSetup }, part as ModeSection | RuleSection);
+	} catch {
+		return false;
+	}
+}

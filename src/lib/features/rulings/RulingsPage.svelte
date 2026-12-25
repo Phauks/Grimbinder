@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -40,10 +40,7 @@
 	{/snippet}
 	<ErrorBoundary area="friends">
 		{#if !signedIn}
-			<PageSection title={t('rulings.signIn')} card>
-				<p>{t('rulings.signedOut')}</p>
-				<SignInPanel />
-			</PageSection>
+			<SignInNeeded reason={t('rulings.signedOut')} />
 		{:else if !data}
 			<p>{rulings.error || t('friends.loading')}</p>
 		{:else}

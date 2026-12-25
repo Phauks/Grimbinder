@@ -10,7 +10,6 @@
 import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 import '#lib/features/modes/custom-games.svelte.ts';
 import { BLOODSTAR_ORIGIN } from './bloodstar-api.ts';
-import { HOMEBREW_ORIGIN } from './homebrew-scripts-api.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import {
 	editionScript,
@@ -18,10 +17,12 @@ import {
 	type GameData,
 	type LoadedScript
 } from '#lib/core/data/index.ts';
-import { scriptPageUrl } from './botcscripts-api.ts';
-import { CAROUSEL_COLLECTION, collectionDocUrl } from './collection-api.ts';
+import { scriptPageUrl } from './botcscripts-address.ts';
+import { CAROUSEL_COLLECTION, collectionDocUrl, HOMEBREW_ORIGIN } from './site-addresses.ts';
 import { SCRIPT_TOOL_HOST } from './script-tool-link.ts';
 import { workshopItemHref } from '#lib/core/workshop/workshop.ts';
+import { libraryKey } from '#lib/features/library/library-labels.ts';
+import { itemLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import { outsideLink } from '#lib/core/text/outside-link.ts';
 
 export const SAVED_SCRIPT_VERSION = 1;
@@ -55,6 +56,8 @@ export type ScriptSource =
 			item: string;
 			name: string;
 			number?: number;
+			/** Its id there, for a script loaded when opened. */
+			id?: string;
 			version?: string;
 			page?: string;
 	  }
@@ -120,7 +123,17 @@ export function reloadSavedScript(
 	data: GameData
 ): LoadedScript | undefined {
 	if (saved.edition) return editionScript(saved.edition, data);
-	return loadScript(saved.json, data).script;
+	const { script } = loadScript(saved.json, data);
+	return script && withLanguages(script, saved);
+}
+
+/** A script with the languages its Languages page keeps for it, or as it came with none kept. */
+export function withLanguages(
+	script: LoadedScript,
+	saved: Pick<SavedScript, 'edition' | 'json'>
+): LoadedScript {
+	const languages = itemLanguages.get(libraryKey(saved));
+	return languages ? { ...script, languages } : script;
 }
 
 /** A short description of the source for the Recent list. */

@@ -128,24 +128,20 @@ export async function openPlayers(page: Page) {
 	return openPane(page, 'Players');
 }
 
-/** A player's row in Players: its header opens their messages and notes beneath it. */
-export function playerRow(players: Locator, name: string) {
-	const row = players.getByTestId('room-player').filter({ hasText: name });
-	return { row, toggle: row.getByRole('button').first() };
+/** A player's row in Players. */
+export function playerRow(players: Locator, name: string): Locator {
+	return players.getByTestId('room-player').filter({ hasText: name });
 }
 
 /**
- * Opens Players at one player: their row opened, so their messages and notes show beneath it
- * (Trevor, 2026-11-18).
+ * Chooses `item` in a player's ⋯ on Players, which holds all that can be done about them (Trevor,
+ * 2026-12-24), and gives back Players.
  */
-export async function openPlayerSheet(page: Page, name: string) {
+export async function playerAction(page: Page, name: string, item: string): Promise<Locator> {
 	const players = await openPlayers(page);
-	const { row, toggle } = playerRow(players, name);
-	if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.tap();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	const sheet = row.getByTestId('room-player-sheet');
-	await expect(sheet).toBeVisible();
-	return sheet;
+	await press(players.getByRole('button', { name: `More for ${name}`, exact: true }));
+	await press(page.getByRole('menuitem', { name: item }));
+	return players;
 }
 
 /**

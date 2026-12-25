@@ -3,6 +3,7 @@
 	import { timestampName } from '#lib/core/timestamp-name.ts';
 	import { MAX_BUNDLE_NAME } from '#lib/core/workshop/bundle-file.ts';
 	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
+	import { linkedLine, linkedScripts, linkedSite } from '#lib/features/scripts/linked-scripts.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import { bundles, type Bundle } from '#lib/features/workshop/bundles.svelte.ts';
 	import { libraryVersion } from '#lib/features/workshop/workshop-library.svelte.ts';
@@ -13,8 +14,9 @@
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { bundleFile, bundleJson } from './bundle-items.ts';
+	import { bundleFile, bundleJson, heldCount } from './bundle-items.ts';
 	import { entry, languagesEntry, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
@@ -35,6 +37,16 @@
 	let { open = $bindable(false), bundle, inline }: Props = $props();
 
 	const own = $derived(bundle.item === undefined);
+	const scripts = $derived.by(() => {
+		const { item } = bundle;
+		const version = item === undefined ? undefined : libraryVersion(item);
+		return linkedScripts(
+			bundle,
+			item === undefined || version === undefined ? undefined : { item, version }
+		);
+	});
+	let opened = $state.raw<(typeof scripts)[number]>();
+	let opening = $state(false);
 	let renaming = $state(false);
 	let publishing = $state(false);
 	let deleting = $state(false);
@@ -44,8 +56,8 @@
 			entry('download', () =>
 				downloadJson(fileNameFor(bundle.name, bundle.id), bundleJson(bundle))
 			),
-			entry('publish', () => (publishing = true), !own || bundle.items.length === 0),
-			languagesEntry(bundleKey(bundle.id), !own || bundle.items.length === 0),
+			entry('publish', () => (publishing = true), !own || heldCount(bundle) === 0),
+			languagesEntry(bundleKey(bundle.id), !own || heldCount(bundle) === 0),
 			entry('delete', () => (deleting = true))
 		]
 	});
@@ -61,6 +73,27 @@
 	<div class="bundle" data-testid="library-bundle">
 		<dl><LabelRows itemKey={bundleKey(bundle.id)} /></dl>
 		<ul>
+			{#each scripts as script (script.link)}
+				<ItemRow
+					icon={kindIcon('script')}
+					name={script.name}
+					line={linkedLine(script)}
+					onclick={() => {
+						opened = script;
+						opening = true;
+					}}
+				>
+					{#snippet state()}<Icon name="openInNewTab" />{linkedSite(script.link)}{/snippet}
+					{#snippet end()}
+						<IconButton
+							icon="close"
+							label={t('library.removeFromBundle', { name: script.name })}
+							disabled={!own}
+							onclick={() => bundles.removeScript(bundle.id, script.link)}
+						/>
+					{/snippet}
+				</ItemRow>
+			{/each}
 			{#each bundle.items as item (item.id)}
 				{@const have = libraryVersion(item.id) !== undefined}
 				<ItemRow
@@ -84,11 +117,19 @@
 					{/snippet}
 				</ItemRow>
 			{:else}
-				<NoneState as="li" icon="bundle" text={t('none.items')} />
+				{#if scripts.length === 0}<NoneState as="li" icon="bundle" text={t('none.items')} />{/if}
 			{/each}
 		</ul>
 	</div>
 </ItemPane>
+
+{#if opened}
+	<LazyDialog
+		load={() => import('#lib/features/scripts/LinkedScriptDialog.svelte')}
+		bind:open={opening}
+		script={opened}
+	/>
+{/if}
 
 {#if publishing}
 	<PublishDialog

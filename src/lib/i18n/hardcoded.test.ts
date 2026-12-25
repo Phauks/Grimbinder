@@ -42,5 +42,5 @@ describe('migrated folders', () => {
 			}
 		}
 		expect(problems).toEqual([]);
-	});
+	}, 30_000); // Reads every component: 2 s alone, over 5 beside the rest of the suite.
 });

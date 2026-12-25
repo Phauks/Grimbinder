@@ -1,14 +1,6 @@
 import { expect, test } from '@playwright/test';
-import {
-	closePane,
-	openPlayers,
-	openPlayerSheet,
-	paneBar,
-	paneIsSheet,
-	paneTab,
-	storytellerPane
-} from './players.ts';
-import { messageStoryteller, phoneChat, words } from './storyteller-chat.ts';
+import { closePane, openPlayers, playerRow, paneBar, paneIsSheet, paneTab } from './players.ts';
+import { messageStoryteller, phoneChat, playerChat, words } from './storyteller-chat.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 
@@ -76,23 +68,15 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 		: paneTab(page, 'Chat');
 	await expect(playersTab).toContainText('1');
 	await expect(playersTab.locator('[data-warn]')).toHaveText('1');
-	// Players shows who has sent something (Trevor, 2026-10-29: Messages folded into Players);
-	// a consult makes the count stand out, on the tab and on the player's line.
+	// Their chat with the Storyteller has what they sent, marked as a consult; it is read once
+	// opened. Players has no way there (Trevor, 2026-12-24: "we have a chat section now").
 	const players = await openPlayers(page);
-	const row = players.getByTestId('room-player').filter({ hasText: 'Alex' });
-	await expect(row.getByTestId('room-player-waiting')).toHaveText('1');
-	await expect(row.getByTestId('room-player-waiting')).toHaveAttribute('data-warn', '');
-	await closePane(page);
-	// Their sheet opens their chat with the Storyteller, which has what they sent, marked as a
-	// consult; it is read once opened.
-	const alexSheet = await openPlayerSheet(page, 'Alex');
-	await alexSheet.getByTestId('player-chat').tap();
-	const thread = storytellerPane(page).getByTestId('chat-thread');
+	await expect(playerRow(players, 'Alex')).toBeVisible();
+	await expect(players.getByRole('button', { name: 'Chat', exact: true })).toHaveCount(0);
+	const thread = await playerChat(page, 'Alex');
 	await expect(words(thread, 'Can I swap seats with Sam?')).toBeVisible();
 	await expect(thread.getByTestId('chat-consult')).toHaveText('Consult requested');
 	await page.screenshot({ path: `test-results/storyteller-chat-${testInfo.project.name}.png` });
-	await openPlayers(page);
-	await expect(row.getByTestId('room-player-waiting')).toHaveCount(0);
 	await closePane(page);
 	await expect(page.getByRole('button', { name: /new message/ })).toHaveCount(0);
 	await expect(playersTab).toHaveText(/^\s*(Players|Chat)\s*$/);

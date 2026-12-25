@@ -29,13 +29,9 @@ test('Player feedback is in Session once the game is over, never on Players', as
 	const words = players.getByRole('button', { name: /^Players/ }).first();
 	const colour = await words.evaluate((el) => getComputedStyle(el).color);
 	await expect(show).toHaveCSS('color', colour);
-	// A player's row opens beneath it, with no other player's showing, and no notes in it.
-	await expect(players.getByTestId('room-player-sheet')).toHaveCount(0);
-	const row = players.getByTestId('room-player').first();
-	await row.getByRole('button').first().tap();
-	await expect(row.getByTestId('room-player-sheet')).toBeVisible();
-	await expect(row.getByRole('button', { name: /^Notes/ })).toHaveCount(0);
-	await expect(players.getByTestId('room-player-sheet')).toHaveCount(1);
+	// A player's row is one line, with no notes in it.
+	await expect(players.getByTestId('room-player').first()).toBeVisible();
+	await expect(players.getByRole('button', { name: /^Notes/ })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /^Player feedback/ })).toHaveCount(0);
 	// Nor in Session while the game goes on.
 	const session = await openPane(page, 'Session');
