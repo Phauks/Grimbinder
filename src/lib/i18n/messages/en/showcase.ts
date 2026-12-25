@@ -320,6 +320,9 @@ export const showcase = {
 		'Hides join codes, share links, your email address and notifications while you stream your screen. Turn it on in Settings > Streaming.',
 	'showcase.sharedThemesLine':
 		'Save your colors and styles as a theme, or use one from the Workshop.',
+	'showcase.converters': 'Converters',
+	'showcase.convertersLine':
+		'Turn a script for one game into the same script for another, with a converter from the Workshop.',
 	'showcase.nominationClocks': 'Nomination clocks',
 	'showcase.nominationClocksLine':
 		'Give the voting clock your own face and hand, or use one from the Workshop.',

@@ -542,7 +542,7 @@
 			"ability": "Night 1: Learn 1 good player.",
 			"firstNightReminder": "Show them who is marked *KNOW*.",
 			"reminders": ["Know"],
-			"firstNight": 63,
+			"firstNight": 78,
 			"rules": {
 				"reminderTargets": {
 					"Know": {
@@ -598,7 +598,7 @@
 			"ability": "Night 1: Learn 2 players who are not the Beast.",
 			"firstNightReminder": "Show them both players marked *KNOW*.",
 			"reminders": ["Know", "Know"],
-			"firstNight": 64,
+			"firstNight": 79,
 			"rules": {
 				"reminderTargets": {
 					"Know": {
@@ -663,7 +663,7 @@
 			"team": "townsfolk",
 			"ability": "Night 1: Learn a number: how many pairs of evil players sit side by side.",
 			"firstNightReminder": "Hold up fingers for the number of evil pairs.",
-			"firstNight": 55,
+			"firstNight": 61,
 			"rules": {
 				"learns": {
 					"measure": "evil-pairs"
@@ -693,7 +693,7 @@
 			"ability": "Night 1: Learn 3 players: exactly one of them is evil.",
 			"firstNightReminder": "Show them the three players marked *KNOW*, in any order.",
 			"reminders": ["Know", "Know", "Know"],
-			"firstNight": 65,
+			"firstNight": 80,
 			"rules": {
 				"reminderTargets": {
 					"Know": {
@@ -771,7 +771,7 @@
 			"ability": "Night 1: Learn 2 players and a Henchman character: one of them has it.",
 			"firstNightReminder": "Show the Henchman token you picked, then the players marked *HENCHMAN* and *WRONG*, in any order.",
 			"reminders": ["Henchman", "Wrong"],
-			"firstNight": 54,
+			"firstNight": 60,
 			"rules": {
 				"reminderTargets": {
 					"Henchman": {
@@ -844,7 +844,7 @@
 			"ability": "Night 1: Learn 2 players and a Citizen character: one of them has it.",
 			"firstNightReminder": "Show the Citizen token you picked, then the players marked *CITIZEN* and *WRONG*, in any order.",
 			"reminders": ["Citizen", "Wrong"],
-			"firstNight": 52,
+			"firstNight": 58,
 			"rules": {
 				"reminderTargets": {
 					"Citizen": {
@@ -916,7 +916,7 @@
 			"team": "townsfolk",
 			"ability": "Night 1: Learn a number: how many steps from the Beast to its nearest Henchman.",
 			"firstNightReminder": "Hold up fingers for the number of seats.",
-			"firstNight": 60,
+			"firstNight": 75,
 			"rules": {
 				"learns": {
 					"measure": "demon-minion-steps"
@@ -947,8 +947,8 @@
 			"firstNightReminder": "Show them who is marked *GRANDCHILD*, then that player's token.",
 			"otherNightReminder": "Did the Beast kill the player marked *GRANDCHILD*? Then the Godparent dies as well. *DEAD*",
 			"reminders": ["Grandchild", "Dead"],
-			"firstNight": 59,
-			"otherNight": 73,
+			"firstNight": 74,
+			"otherNight": 97,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -1025,7 +1025,7 @@
 			"ability": "Night 1: Learn 2 players and an Outcast character: one of them has it. If no Outcasts are in play, learn that instead.",
 			"firstNightReminder": "Show the Outcast token you picked, then the players marked *OUTCAST* and *WRONG*, in any order. If there are none in play, hold up a closed fist.",
 			"reminders": ["Outcast", "Wrong"],
-			"firstNight": 53,
+			"firstNight": 59,
 			"rules": {
 				"reminderTargets": {
 					"Outcast": {
@@ -1104,7 +1104,7 @@
 			"team": "townsfolk",
 			"ability": "Night 1: Learn which way your nearest evil player sits: clockwise or anticlockwise. If both ways are equal, the answer is the Storyteller's choice.",
 			"firstNightReminder": "Sweep a finger clockwise or anticlockwise, towards the closest evil player.",
-			"firstNight": 67,
+			"firstNight": 82,
 			"rules": {
 				"learns": {
 					"measure": "closest-evil-direction"
@@ -1131,7 +1131,7 @@
 			"ability": "Night 1: Learn 1 Citizen in play. When they die: If you were \"bluffing\" that you were that character, you gain its ability.",
 			"firstNightReminder": "Show the Citizen token marked *MAD*.",
 			"reminders": ["Bluffing", "Has Ability"],
-			"firstNight": 48,
+			"firstNight": 54,
 			"rules": {
 				"reminderTargets": {
 					"Bluffing": {
@@ -1231,8 +1231,8 @@
 			"otherNightReminder": "Has the player marked *KNOW* died since last night? Move *KNOW* to another evil player and show them who it is.",
 			"reminders": ["Know"],
 			"setup": true,
-			"firstNight": 69,
-			"otherNight": 88,
+			"firstNight": 84,
+			"otherNight": 120,
 			"rules": {
 				"reminderTargets": {
 					"Know": {
@@ -1325,8 +1325,8 @@
 			"ability": "Every night: Learn a number: how many of your two nearest living neighbours are evil.",
 			"firstNightReminder": "Hold up fingers for how many of their living neighbors are evil.",
 			"otherNightReminder": "Hold up fingers for how many of their living neighbors are evil.",
-			"firstNight": 56,
-			"otherNight": 76,
+			"firstNight": 62,
+			"otherNight": 100,
 			"rules": {
 				"learns": {
 					"measure": "evil-alive-neighbours"
@@ -1360,8 +1360,8 @@
 			"ability": "Every night: Learn the player the Storyteller thinks you should talk to most.",
 			"firstNightReminder": "Show them the player you think they should talk to most.",
 			"otherNightReminder": "Show them the player you think they should talk to most.",
-			"firstNight": 74,
-			"otherNight": 93,
+			"firstNight": 89,
+			"otherNight": 125,
 			"rules": {
 				"dayReminders": {
 					"none": "night info"
@@ -1393,8 +1393,8 @@
 			"firstNightReminder": "They pick a living player. You choose which of the two is drunk. :reminder:",
 			"otherNightReminder": "They pick a living player. You choose which of the two is drunk. :reminder:",
 			"reminders": ["Drunk"],
-			"firstNight": 26,
-			"otherNight": 13,
+			"firstNight": 24,
+			"otherNight": 14,
 			"rules": {
 				"protects": {
 					"who": "self",
@@ -1477,8 +1477,8 @@
 			"otherNightReminder": "Show them a player whose type is not the last one they were shown. :reminder:",
 			"reminders": ["Know"],
 			"setup": true,
-			"firstNight": 66,
-			"otherNight": 85,
+			"firstNight": 81,
+			"otherNight": 117,
 			"rules": {
 				"learns": {
 					"measure": "type-differs-from-token",
@@ -1573,8 +1573,8 @@
 			"ability": "Every night: Learn which team the Storyteller thinks is winning: good, evil or neither.",
 			"firstNightReminder": "Give a thumbs-up if good is ahead, a thumbs-down if evil is, or a flat hand if it's even.",
 			"otherNightReminder": "Give a thumbs-up if good is ahead, a thumbs-down if evil is, or a flat hand if it's even.",
-			"firstNight": 75,
-			"otherNight": 94,
+			"firstNight": 90,
+			"otherNight": 126,
 			"rules": {
 				"dayReminders": {
 					"none": "night info"
@@ -1606,8 +1606,8 @@
 			"firstNightReminder": "The Temperance Speaker picks a player. :reminder: If that player is a Henchman: Let the Temperance Speaker sleep. Wake the Henchman. Show them *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
 			"otherNightReminder": "The Temperance Speaker picks a player. :reminder: If that player is a Henchman: Let the Temperance Speaker sleep. Wake the Henchman. Show them *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
 			"reminders": ["No Ability", "No Ability", "No Ability"],
-			"firstNight": 29,
-			"otherNight": 15,
+			"firstNight": 27,
+			"otherNight": 16,
 			"rules": {
 				"reminderTargets": {
 					"No Ability": {
@@ -1692,8 +1692,8 @@
 			"ability": "Every night: Pick 2 other living players. Learn a number: how many of them woke tonight for their own ability.",
 			"firstNightReminder": "They pick two living players. Hold up fingers for how many of the two woke tonight for their own ability.",
 			"otherNightReminder": "They pick two living players. Hold up fingers for how many of the two woke tonight for their own ability.",
-			"firstNight": 76,
-			"otherNight": 95,
+			"firstNight": 91,
+			"otherNight": 127,
 			"rules": {
 				"learns": {
 					"measure": "woke-tonight"
@@ -1735,8 +1735,8 @@
 					"name": "bag-duplicate"
 				}
 			],
-			"firstNight": 68,
-			"otherNight": 86,
+			"firstNight": 83,
+			"otherNight": 118,
 			"rules": {
 				"learns": {
 					"measure": "chosen-alignment"
@@ -1808,8 +1808,8 @@
 			"firstNightReminder": "They pick a player. If it's the Beast: Show *YOU ARE*, the Beast token and a thumbs-down. Trade the two tokens. Let the new Beast sleep. Wake the old one and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
 			"otherNightReminder": "They pick a player. If it's the Beast: Show *YOU ARE*, the Beast token and a thumbs-down. Trade the two tokens. Let the new Beast sleep. Wake the old one and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
 			"reminders": ["Poisoned"],
-			"firstNight": 37,
-			"otherNight": 23,
+			"firstNight": 38,
+			"otherNight": 27,
 			"rules": {
 				"impairs": {
 					"tokens": {
@@ -1900,8 +1900,8 @@
 			"firstNightReminder": "Hold up fingers for how many abilities went wrong since dawn because of another character.",
 			"otherNightReminder": "Hold up fingers for how many abilities went wrong since dawn because of another character.",
 			"reminders": ["Abnormal", "Abnormal", "Abnormal", "Abnormal", "Abnormal"],
-			"firstNight": 77,
-			"otherNight": 96,
+			"firstNight": 92,
+			"otherNight": 128,
 			"rules": {
 				"reminderTargets": {
 					"Abnormal": {
@@ -1981,8 +1981,8 @@
 			"ability": "Every night: If the dead equal or outnumber the living, learn 1 living character. Always: The Beast knows you are the Cattle Baron.",
 			"firstNightReminder": "Wake the Beast. Show *THIS PLAYER IS* and the Cattle Baron token, then who holds it.",
 			"otherNightReminder": "Are at least half of the players dead? Then show them the token of one living player.",
-			"firstNight": 25,
-			"otherNight": 87,
+			"firstNight": 23,
+			"otherNight": 119,
 			"rules": {
 				"learns": {
 					"measure": "character-of",
@@ -2047,8 +2047,8 @@
 			"ability": "Every night: Pick 1 other player who is not a Stranger. Learn a good and an evil character: one of them is theirs.",
 			"firstNightReminder": "They point at a player. Show that player's token together with one from the other side, good or evil.",
 			"otherNightReminder": "They point at a player. Show that player's token together with one from the other side, good or evil.",
-			"firstNight": 61,
-			"otherNight": 79,
+			"firstNight": 76,
+			"otherNight": 103,
 			"rules": {
 				"dayReminders": {
 					"none": "night info"
@@ -2090,8 +2090,8 @@
 			"firstNightReminder": "They pick two players. Nod if one of them is the Beast or the *RED HERRING*, and shake your head if not.",
 			"otherNightReminder": "They pick two players. Nod if one of them is the Beast or the *RED HERRING*, and shake your head if not.",
 			"reminders": ["Red Herring"],
-			"firstNight": 57,
-			"otherNight": 77,
+			"firstNight": 63,
+			"otherNight": 101,
 			"rules": {
 				"reminderTargets": {
 					"Red Herring": {
@@ -2147,8 +2147,8 @@
 			"ability": "Every night: You take the alignment of one of your living neighbours. Every day: If all good players choose to join your cult, your team wins.",
 			"firstNightReminder": "Decide whether they join a living neighbor's side. If they change, show *YOU ARE* with a thumbs-up for good or a thumbs-down for evil.",
 			"otherNightReminder": "Decide whether they join a living neighbor's side. If they change, show *YOU ARE* with a thumbs-up for good or a thumbs-down for evil.",
-			"firstNight": 71,
-			"otherNight": 90,
+			"firstNight": 86,
+			"otherNight": 122,
 			"rules": {
 				"gameEnd": {
 					"ends": [
@@ -2208,7 +2208,7 @@
 			"ability": "Nights 2+: Learn yes or no: did the Beast vote today?",
 			"otherNightReminder": "Nod if the Beast voted today. Shake your head if not.",
 			"reminders": ["Beast Voted", "Beast Not Voted"],
-			"otherNight": 80,
+			"otherNight": 104,
 			"rules": {
 				"reminderTargets": {
 					"Beast Not Voted": {
@@ -2268,7 +2268,7 @@
 			"ability": "Nights 2+: Learn yes or no: did a Henchman nominate today?",
 			"otherNightReminder": "Nod if a Henchman nominated today. Shake your head if not.",
 			"reminders": ["Henchmen Not Nominated", "Henchman Nominated"],
-			"otherNight": 81,
+			"otherNight": 105,
 			"rules": {
 				"reminderTargets": {
 					"Henchmen Not Nominated": {
@@ -2327,7 +2327,7 @@
 			"team": "townsfolk",
 			"ability": "Nights 2+: Learn a number: how many dead players are evil.",
 			"otherNightReminder": "Hold up fingers for the number of dead players who are evil.",
-			"otherNight": 82,
+			"otherNight": 106,
 			"rules": {
 				"answers": {
 					"question": "evil-dead"
@@ -2357,7 +2357,7 @@
 			"ability": "Nights 2+: Learn the character of the player executed today.",
 			"otherNightReminder": "Show the token of the player executed today. Skip this if nobody was.",
 			"reminders": ["Died Today"],
-			"otherNight": 78,
+			"otherNight": 102,
 			"rules": {
 				"reminderPrompts": {
 					"Died Today": "markDead"
@@ -2421,7 +2421,7 @@
 			"ability": "Nights 2+: Pick 2 players. They cannot die tonight, but one of them is drunk until dusk.",
 			"otherNightReminder": "They pick two players to keep safe tonight. You choose which one is drunk. :reminder: :reminder: :reminder:",
 			"reminders": ["Safe", "Safe", "Drunk"],
-			"otherNight": 19,
+			"otherNight": 22,
 			"rules": {
 				"protects": {
 					"who": "marked",
@@ -2505,7 +2505,7 @@
 			"ability": "Nights 2+: Pick 1 other player. The Beast cannot kill them tonight.",
 			"otherNightReminder": "They pick a player other than themselves. :reminder:",
 			"reminders": ["Safe"],
-			"otherNight": 24,
+			"otherNight": 28,
 			"rules": {
 				"protects": {
 					"who": "marked",
@@ -2565,7 +2565,7 @@
 			"ability": "Nights 2+: Pick 1 player and guess their character. If you are wrong, you die.",
 			"otherNightReminder": "They pick a player and name a character. If they're wrong, they die. :reminder:",
 			"reminders": ["Dead"],
-			"otherNight": 21,
+			"otherNight": 25,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -2624,7 +2624,7 @@
 			"ability": "Nights 2+: Pick 1 player. If they are or become drunk or poisoned tonight, you die.",
 			"otherNightReminder": "They pick a player. If that player is or becomes drunk or poisoned tonight, the Trick Rider dies. :reminder:",
 			"reminders": ["Dead", "Chosen"],
-			"otherNight": 22,
+			"otherNight": 26,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -2690,7 +2690,7 @@
 			"ability": "Nights 2+: Pick 1 player, not last night's. If they are the Beast, they learn who you are and do not wake tonight.",
 			"otherNightReminder": "They pick a player they didn't pick last night. :reminder: Let the Jailer sleep. If it's the Beast: Wake the Beast. Show *THIS CHARACTER SELECTED YOU* and the Jailer token, then who holds it. Don't wake the Beast again tonight.",
 			"reminders": ["Chosen"],
-			"otherNight": 36,
+			"otherNight": 43,
 			"rules": {
 				"reminderTargets": {
 					"Chosen": {
@@ -2756,7 +2756,7 @@
 			"ability": "Nights 2+: Pick 1 living player. If they are good, they die and the Beast does not kill tonight. Setup: One good player reads as evil.",
 			"otherNightReminder": "They pick a living player. If that player is good, they die, and the Beast kills nobody tonight. :reminder:",
 			"reminders": ["Faux Paw", "Dead"],
-			"otherNight": 37,
+			"otherNight": 44,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -2846,7 +2846,7 @@
 			"ability": "Every day: You may make a public statement. If it was true, a player dies tonight.",
 			"otherNightReminder": "Was what the Rumour Monger said in public today true? Then choose a player to die. :reminder:",
 			"reminders": ["Dead"],
-			"otherNight": 58,
+			"otherNight": 74,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -3005,8 +3005,8 @@
 			"firstNightReminder": "They may pick new Henchman characters or a new Beast. Let the Train Dispatcher sleep. Wake each changed player on their own and show *YOU ARE* with their new token. :reminder:",
 			"otherNightReminder": "They may pick new Henchman characters or a new Beast. Let the Train Dispatcher sleep. Wake each changed player on their own and show *YOU ARE* with their new token. :reminder:",
 			"reminders": ["No Ability"],
-			"firstNight": 28,
-			"otherNight": 14,
+			"firstNight": 26,
+			"otherNight": 15,
 			"rules": {
 				"reminderTargets": {
 					"No Ability": {
@@ -3107,8 +3107,8 @@
 			"firstNightReminder": "They may pick a player. Let the Lamplighter sleep. Wake that player. Show *THIS PLAYER IS* and the Lamplighter token, then who holds it. :reminder:",
 			"otherNightReminder": "They may pick a player. Let the Lamplighter sleep. Wake that player. Show *THIS PLAYER IS* and the Lamplighter token, then who holds it. :reminder:",
 			"reminders": ["No Ability"],
-			"firstNight": 70,
-			"otherNight": 89,
+			"firstNight": 85,
+			"otherNight": 121,
 			"rules": {
 				"reminderTargets": {
 					"No Ability": {
@@ -3180,8 +3180,8 @@
 			"firstNightReminder": "They may name a character, which is drunk from now on for three nights and days. :reminder: :reminder:",
 			"otherNightReminder": "They may name a character, which is drunk from now on for three nights and days. :reminder: :reminder:",
 			"reminders": ["Drunk 3", "Drunk 2", "Drunk 1", "No Ability"],
-			"firstNight": 35,
-			"otherNight": 18,
+			"firstNight": 36,
+			"otherNight": 21,
 			"rules": {
 				"reminderTargets": {
 					"Drunk 1": {
@@ -3280,8 +3280,8 @@
 			"firstNightReminder": "They may pick two players. Nod if both are on the same side, and shake your head if not. :reminder:",
 			"otherNightReminder": "They may pick two players. Nod if both are on the same side, and shake your head if not. :reminder:",
 			"reminders": ["No Ability"],
-			"firstNight": 62,
-			"otherNight": 83,
+			"firstNight": 77,
+			"otherNight": 107,
 			"rules": {
 				"reminderTargets": {
 					"No Ability": {
@@ -3361,8 +3361,8 @@
 					"name": "replace-character"
 				}
 			],
-			"firstNight": 14,
-			"otherNight": 11,
+			"firstNight": 13,
+			"otherNight": 10,
 			"rules": {
 				"reminderTargets": {
 					"Drunk": {
@@ -3459,8 +3459,8 @@
 			"otherNightReminder": "They may pick a player. :reminder: If it's the Runaway Heiress: Let the Pony Express Rider sleep. Wake the Runaway Heiress and show *YOU ARE* with their new token.",
 			"reminders": ["No Ability"],
 			"setup": true,
-			"firstNight": 49,
-			"otherNight": 67,
+			"firstNight": 55,
+			"otherNight": 91,
 			"rules": {
 				"reminderTargets": {
 					"No Ability": {
@@ -3547,7 +3547,7 @@
 			"ability": "Once, nights 2+: Pick 1 dead player. If they are a Citizen, they come back to life.",
 			"otherNightReminder": "They may pick a dead player. If that player is a Citizen, they are alive again. :reminder: :reminder:",
 			"reminders": ["Alive", "No Ability"],
-			"otherNight": 65,
+			"otherNight": 88,
 			"rules": {
 				"reminderPrompts": {
 					"Alive": "revive"
@@ -3778,7 +3778,7 @@
 			"ability": "Your first day: If you nominated and executed a player, the Beast does not kill tonight.",
 			"otherNightReminder": "Did the player the Mayor's Daughter nominated get executed on their first day? Then wake the Beast as usual, but the Beast kills nobody tonight. :reminder:",
 			"reminders": ["Doesn't Kill"],
-			"otherNight": 38,
+			"otherNight": 45,
 			"rules": {
 				"reminderTargets": {
 					"Doesn't Kill": {
@@ -3852,7 +3852,7 @@
 			"ability": "Your first day: Publicly guess the characters of up to 5 players. That night, learn how many you got right.",
 			"otherNightReminder": "Hold up fingers for how many of yesterday's guesses were right.",
 			"reminders": ["Correct", "Correct", "Correct", "Correct", "Correct"],
-			"otherNight": 84,
+			"otherNight": 116,
 			"rules": {
 				"reminderTargets": {
 					"Correct": {
@@ -3943,7 +3943,7 @@
 					"name": "replace-character"
 				}
 			],
-			"firstNight": 15,
+			"firstNight": 14,
 			"rules": {
 				"gainsAbilityOf": "minion",
 				"reminderTargets": {
@@ -4220,8 +4220,8 @@
 			"firstNightReminder": "Run their secret ability, if it does anything tonight.",
 			"otherNightReminder": "Run their secret ability, if it does anything tonight.",
 			"reminders": ["?", "?", "?"],
-			"firstNight": 51,
-			"otherNight": 69,
+			"firstNight": 57,
+			"otherNight": 93,
 			"rules": {
 				"unlimitedReminders": true,
 				"reminderTargets": {
@@ -4304,7 +4304,7 @@
 			"team": "townsfolk",
 			"ability": "If you die at night: A living good player becomes a Homesteader.",
 			"otherNightReminder": "Did the Homesteader die tonight? Then wake a living good player and show *YOU ARE* with the Homesteader token.",
-			"otherNight": 70,
+			"otherNight": 94,
 			"rules": {
 				"actsWhenDead": true,
 				"onDeath": {
@@ -4420,7 +4420,7 @@
 			"team": "townsfolk",
 			"ability": "If you die at night: You wake to pick 1 player. Learn their character.",
 			"otherNightReminder": "Did the Telegraph Operator die tonight? Then wake them to pick a player, and show that player's token.",
-			"otherNight": 75,
+			"otherNight": 99,
 			"rules": {
 				"actsWhenDead": true,
 				"onDeath": {
@@ -4452,7 +4452,7 @@
 			"team": "townsfolk",
 			"ability": "If the Beast kills you: Learn 2 players: one of them is the Beast.",
 			"otherNightReminder": "Did the Beast kill the Retired Ranger? Then wake them and show them two players, one of them the Beast.",
-			"otherNight": 63,
+			"otherNight": 82,
 			"rules": {
 				"actsWhenDead": true,
 				"onDeath": {
@@ -4483,7 +4483,7 @@
 			"ability": "If the Beast kills the Cattle Baron: Learn which player is the Beast. Setup: The Cattle Baron is added.",
 			"otherNightReminder": "Did the Beast kill the Cattle Baron? Then show them who the Beast is.",
 			"setup": true,
-			"otherNight": 66,
+			"otherNight": 89,
 			"rules": {
 				"learns": {
 					"measure": "demon-player"
@@ -4524,7 +4524,7 @@
 			"ability": "If the Beast kills you: Everyone learns it. From then on, you may nominate twice a day and vote twice on each nomination.",
 			"otherNightReminder": "Did the Beast kill the Ghost Rider tonight? Then tell everyone that the Ghost Rider is dead. :reminder:",
 			"reminders": ["Has Ability"],
-			"otherNight": 64,
+			"otherNight": 87,
 			"rules": {
 				"actsWhenDead": true,
 				"onDeath": {
@@ -4809,7 +4809,7 @@
 			"team": "townsfolk",
 			"ability": "Always: The Beast believes you are a Henchman. Henchmen believe you are a Beast.",
 			"firstNightReminder": "When the Henchman players look for their Beast, show them the Illusionist as well. When the Beast looks for their Henchman players, show the Illusionist among them.",
-			"firstNight": 18,
+			"firstNight": 17,
 			"rules": {
 				"dayReminders": {
 					"none": "changes evil info"
@@ -4885,8 +4885,8 @@
 			"firstNightReminder": "Leave out the steps where evil players meet. Wake only the Beast. Show *THESE CHARACTERS ARE NOT IN PLAY* and three good characters nobody has.",
 			"otherNightReminder": "Has the Fog Bank died since last night? Then evil players meet now. Wake the Henchman players and show *THIS IS THE DEMON*, then who it is. Let them sleep. Wake the Beast and show *THESE ARE YOUR MINIONS*, then who they are.",
 			"reminders": ["Evil Wakes"],
-			"firstNight": 16,
-			"otherNight": 12,
+			"firstNight": 15,
+			"otherNight": 13,
 			"rules": {
 				"actsWhenDead": true,
 				"onDeath": {
@@ -5060,6 +5060,1283 @@
 			"image": "/data/icons/last-orders/sceptic.svg"
 		},
 		{
+			"id": "stagecoachdriver",
+			"name": "Stagecoach Driver",
+			"team": "townsfolk",
+			"ability": "Night 1: Learn a number: how many evil players sit in the half of the circle to your left.",
+			"firstNightReminder": "Hold up fingers for how many evil players sit in the half of the circle to their left. With an even number of players, leave out the player straight across.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "first-night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"infoKind": {
+					"number": true
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					}
+				}
+			},
+			"firstNight": 64,
+			"image": "/data/icons/last-orders/stagecoachdriver.svg"
+		},
+		{
+			"id": "fencerider",
+			"name": "Fence Rider",
+			"team": "townsfolk",
+			"ability": "Night 1: Learn a number: how many Henchmen sit between you and the Beast, counting clockwise.",
+			"firstNightReminder": "Hold up fingers for how many Henchmen you pass going clockwise from them to the Beast.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "first-night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"infoKind": {
+					"number": true
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					}
+				}
+			},
+			"firstNight": 65,
+			"image": "/data/icons/last-orders/fencerider.svg"
+		},
+		{
+			"id": "paymaster",
+			"name": "Paymaster",
+			"team": "townsfolk",
+			"ability": "Night 1: Learn 3 players. Their kinds of character are all the same or all different.",
+			"firstNightReminder": "Point to three players whose kinds of character are all the same or all different. :reminder: :reminder: :reminder:",
+			"reminders": ["Paid", "Paid", "Paid"],
+			"rules": {
+				"reminderTargets": {
+					"Paid": {
+						"seat": "any",
+						"note": "Each of the three players the Paymaster is shown."
+					}
+				},
+				"learns": {
+					"measure": "storyteller",
+					"choose": 3,
+					"reminders": {
+						"each": "Paid"
+					}
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Paid",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Paid",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Paid",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "first-night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"reminderMovement": {
+					"fixed": ["Paid"],
+					"why": "Marks what this character has done once."
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					}
+				}
+			},
+			"firstNight": 66,
+			"image": "/data/icons/last-orders/paymaster.svg"
+		},
+		{
+			"id": "pawnbroker",
+			"name": "Pawnbroker",
+			"team": "townsfolk",
+			"ability": "Night 1: Learn 1 good character and 1 evil character. Both are in play, or neither is.",
+			"firstNightReminder": "Show a good character token and an evil character token: two that are in play, or two that are not.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "first-night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					}
+				}
+			},
+			"firstNight": 67,
+			"image": "/data/icons/last-orders/pawnbroker.svg"
+		},
+		{
+			"id": "almanacseller",
+			"name": "Almanac Seller",
+			"team": "townsfolk",
+			"ability": "Night 1: Pick a number. On that night, learn that many characters in play.",
+			"firstNightReminder": "They hold up fingers for a number. Write it in a note. If it is 1, show them one character in play now.",
+			"otherNightReminder": "Is this the night they picked? Then show that many characters in play. :reminder:",
+			"reminders": ["No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once this ability has been used."
+					}
+				},
+				"wakesWhen": {
+					"untilToken": "No Ability"
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					},
+					"other": {
+						"stage": "learns",
+						"after": "matchmaker"
+					}
+				}
+			},
+			"firstNight": 68,
+			"otherNight": 108,
+			"image": "/data/icons/last-orders/almanacseller.svg"
+		},
+		{
+			"id": "processserver",
+			"name": "Process Server",
+			"team": "townsfolk",
+			"ability": "Every night: Pick 1 player. Learn one kind of character they are not.",
+			"firstNightReminder": "They pick a player. Tell them one kind of character that player is not.",
+			"otherNightReminder": "They pick a player. Tell them one kind of character that player is not.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					},
+					"other": {
+						"stage": "learns",
+						"after": "matchmaker"
+					}
+				}
+			},
+			"firstNight": 69,
+			"otherNight": 109,
+			"image": "/data/icons/last-orders/processserver.svg"
+		},
+		{
+			"id": "fencemender",
+			"name": "Fence Mender",
+			"team": "townsfolk",
+			"ability": "Every night: Pick 2 players who sit side by side. Learn if either is a Henchman.",
+			"firstNightReminder": "They pick two players who sit side by side. Nod if either is a Henchman.",
+			"otherNightReminder": "They pick two players who sit side by side. Nod if either is a Henchman.",
+			"rules": {
+				"learns": {
+					"measure": "any-of",
+					"choose": 2,
+					"types": ["minion"],
+					"self": true
+				},
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					},
+					"other": {
+						"stage": "learns",
+						"after": "matchmaker"
+					}
+				}
+			},
+			"firstNight": 70,
+			"otherNight": 110,
+			"image": "/data/icons/last-orders/fencemender.svg"
+		},
+		{
+			"id": "mindreader",
+			"name": "Mind Reader",
+			"team": "townsfolk",
+			"ability": "Every night: Pick 3 players. Learn an evil character one of them is, or one that is not in play if all 3 are good.",
+			"firstNightReminder": "They pick three players. Show an evil character one of them is, or one that is not in play if all three are good.",
+			"otherNightReminder": "They pick three players. Show an evil character one of them is, or one that is not in play if all three are good.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					},
+					"other": {
+						"stage": "learns",
+						"after": "matchmaker"
+					}
+				}
+			},
+			"firstNight": 71,
+			"otherNight": 111,
+			"image": "/data/icons/last-orders/mindreader.svg"
+		},
+		{
+			"id": "courtclerk",
+			"name": "Court Clerk",
+			"team": "townsfolk",
+			"ability": "Nights 2+: Learn if the player executed today and the player who nominated them are on the same team.",
+			"otherNightReminder": "Nod if the player executed today and the player who nominated them are on the same team. Skip this if nobody was executed.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "learns tonight about an execution and its nominator"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "learns",
+						"after": "matchmaker"
+					}
+				}
+			},
+			"otherNight": 112,
+			"image": "/data/icons/last-orders/courtclerk.svg"
+		},
+		{
+			"id": "votecounter",
+			"name": "Vote Counter",
+			"team": "townsfolk",
+			"ability": "Nights 2+: Learn a number: how many times evil players voted for evil players today.",
+			"otherNightReminder": "Hold up fingers for how many votes evil players gave evil players today.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "vote",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "learns how often evil votes for evil: count it"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"infoKind": {
+					"number": true
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "learns",
+						"after": "matchmaker"
+					}
+				}
+			},
+			"otherNight": 113,
+			"image": "/data/icons/last-orders/votecounter.svg"
+		},
+		{
+			"id": "tracker",
+			"name": "Tracker",
+			"team": "townsfolk",
+			"ability": "Nights 2+: Pick 1 player. Learn if anyone else picked them tonight.",
+			"otherNightReminder": "They pick a player. Nod if any other player picked that player tonight.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "night info"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "learns",
+						"after": "bellringer"
+					}
+				}
+			},
+			"otherNight": 90,
+			"image": "/data/icons/last-orders/tracker.svg"
+		},
+		{
+			"id": "lanternbearer",
+			"name": "Lantern Bearer",
+			"team": "townsfolk",
+			"ability": "Nights 2+: Give your lantern to 1 player. If they die tonight, everyone learns their character.",
+			"otherNightReminder": "They pick a player to hold the lantern. :reminder: If that player dies tonight, tell everyone their character at dawn.",
+			"reminders": ["Lantern"],
+			"rules": {
+				"reminderTargets": {
+					"Lantern": {
+						"seat": "any",
+						"note": "The player who holds the lantern tonight."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "gave the lantern to"
+								},
+								{
+									"target": true
+								}
+							],
+							"when": {
+								"reminder": "Lantern"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Lantern",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"other": ["Lantern"]
+				},
+				"marksChoice": ["Lantern"],
+				"reminderEnds": {
+					"Lantern": "dusk"
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "stops-kills",
+						"after": "landlady"
+					}
+				}
+			},
+			"otherNight": 23,
+			"image": "/data/icons/last-orders/lanternbearer.svg"
+		},
+		{
+			"id": "mailcarrier",
+			"name": "Mail Carrier",
+			"team": "townsfolk",
+			"ability": "Every day: Publicly name a character. Tonight, learn if it is in play. Once you have heard both a yes and a no, you lose this ability.",
+			"otherNightReminder": "Nod if the character they named today is in play. :reminder: If they have now heard both answers: :reminder:",
+			"reminders": ["Heard Yes", "Heard No", "No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"Heard Yes": {
+						"seat": "self",
+						"note": "Once they have been told yes."
+					},
+					"Heard No": {
+						"seat": "self",
+						"note": "Once they have been told no."
+					},
+					"No Ability": {
+						"seat": "self",
+						"note": "Once they have heard both answers."
+					}
+				},
+				"wakesWhen": {
+					"untilToken": "No Ability"
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may publicly name a character"
+								}
+							],
+							"when": {
+								"noReminder": "No Ability"
+							},
+							"used": "has heard both answers"
+						}
+					]
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"reminderMovement": {
+					"fixed": ["Heard No", "Heard Yes", "No Ability"],
+					"why": "Marks what this character has done once."
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "learns",
+						"after": "matchmaker"
+					}
+				}
+			},
+			"otherNight": 114,
+			"image": "/data/icons/last-orders/mailcarrier.svg"
+		},
+		{
+			"id": "campfireteller",
+			"name": "Campfire Teller",
+			"team": "townsfolk",
+			"ability": "Every day: You may visit the Storyteller for a riddle. Its answer points to a character in play.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may visit you for a riddle"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "info"
+				}
+			},
+			"image": "/data/icons/last-orders/campfireteller.svg"
+		},
+		{
+			"id": "challenger",
+			"name": "Challenger",
+			"team": "townsfolk",
+			"ability": "Once, by day: Publicly challenge 1 player to a duel. Everyone votes for one of you, and whoever gets more votes is executed.",
+			"reminders": ["No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once this ability has been used."
+					}
+				},
+				"dayUse": {
+					"who": "chosen"
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "has an unused duel"
+								}
+							],
+							"when": {
+								"noReminder": "No Ability"
+							},
+							"used": "has had their duel"
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "execution"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/challenger.svg"
+		},
+		{
+			"id": "marshal",
+			"name": "Marshal",
+			"team": "townsfolk",
+			"ability": "Once, by day: Publicly pick 1 player. If they are a Henchman, they die and you may do this again.",
+			"reminders": ["No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once they have picked a player who is not a Henchman."
+					}
+				},
+				"dayUse": {
+					"who": "chosen"
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may publicly pick a player; if a Henchman dies, take No Ability off again"
+								}
+							],
+							"when": {
+								"noReminder": "No Ability"
+							},
+							"used": "has used their pick"
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "kills",
+					"victim": {
+						"who": "registers",
+						"as": "not-demon"
+					}
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/marshal.svg"
+		},
+		{
+			"id": "bountyposter",
+			"name": "Bounty Poster",
+			"team": "townsfolk",
+			"ability": "Once, by day: Publicly name a Henchman character. If it is in play, its player dies tonight.",
+			"otherNightReminder": "Is a player marked for the bounty? Then they die. :reminder:",
+			"reminders": ["Bounty", "Dead", "No Ability"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Bounty": {
+						"seat": "any",
+						"types": ["minion"],
+						"note": "The player whose Henchman character was named."
+					},
+					"Dead": {
+						"seat": "any",
+						"types": ["minion"],
+						"note": "The player the bounty was on."
+					},
+					"No Ability": {
+						"seat": "self",
+						"note": "Once this ability has been used."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may publicly name a Henchman character"
+								}
+							],
+							"when": {
+								"noReminder": "No Ability"
+							},
+							"used": "has named a Henchman character"
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "kills",
+					"victim": {
+						"who": "registers",
+						"as": "not-demon"
+					}
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				},
+				"reminderEnds": {
+					"Bounty": "dawn"
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "kills",
+						"after": "rumourmonger"
+					}
+				}
+			},
+			"otherNight": 75,
+			"image": "/data/icons/last-orders/bountyposter.svg"
+		},
+		{
+			"id": "recountclerk",
+			"name": "Recount Clerk",
+			"team": "townsfolk",
+			"ability": "Once, by day: Publicly call a recount. Today's last vote is taken again, with eyes closed.",
+			"reminders": ["No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once this ability has been used."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "vote",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may call a recount"
+								}
+							],
+							"when": {
+								"noReminder": "No Ability"
+							},
+							"used": "has called their recount"
+						}
+					]
+				},
+				"deathCause": {
+					"none": "changes a vote"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/recountclerk.svg"
+		},
+		{
+			"id": "musicalchairs",
+			"name": "Musical Chairs",
+			"team": "townsfolk",
+			"ability": "Once, at night: Swap seats with 1 player for the rest of the game.",
+			"firstNightReminder": "They may pick a player. If they do: :reminder: Both players swap seats at dawn.",
+			"otherNightReminder": "They may pick a player. If they do: :reminder: Both players swap seats at dawn.",
+			"reminders": ["No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once this ability has been used."
+					}
+				},
+				"wakesWhen": {
+					"untilToken": "No Ability"
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night action"
+				},
+				"deathCause": {
+					"none": "moves seats"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "changes",
+						"after": "illusionist"
+					},
+					"other": {
+						"stage": "changes",
+						"after": "jackofalltrades"
+					}
+				}
+			},
+			"firstNight": 18,
+			"otherNight": 11,
+			"image": "/data/icons/last-orders/musicalchairs.svg"
+		},
+		{
+			"id": "handfasted",
+			"name": "Handfasted",
+			"team": "townsfolk",
+			"ability": "Your first day: Publicly pick 1 player. If they agree, neither of you can die until something would kill you both.",
+			"reminders": ["Joined", "Joined"],
+			"rules": {
+				"reminderTargets": {
+					"Joined": {
+						"seat": "any",
+						"note": "The Handfasted and the player who agreed."
+					}
+				},
+				"protects": {
+					"who": "marked",
+					"token": "Joined",
+					"from": "any",
+					"storytellerDecides": true
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may publicly pick a player to join"
+								}
+							],
+							"when": {
+								"noReminder": "Joined",
+								"day": 1
+							}
+						},
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "has joined with"
+								},
+								{
+									"target": true
+								}
+							],
+							"when": {
+								"reminder": "Joined"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"none": "protects"
+				},
+				"reminderMovement": {
+					"fixed": ["Joined"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/handfasted.svg"
+		},
+		{
+			"id": "crossexaminer",
+			"name": "Cross Examiner",
+			"team": "townsfolk",
+			"ability": "After your first nomination: That night, learn the character of the player you nominated.",
+			"otherNightReminder": "Is a player marked Nominated? Then show their character token and mark this as used. :reminder:",
+			"reminders": ["Nominated", "No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"Nominated": {
+						"seat": "any",
+						"note": "The first player they nominated."
+					},
+					"No Ability": {
+						"seat": "self",
+						"note": "Once this ability has been used."
+					}
+				},
+				"wakesWhen": {
+					"untilToken": "No Ability"
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "nomination",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "learns about the first player they nominate"
+								}
+							],
+							"when": {
+								"noReminder": "Nominated"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability", "Nominated"],
+					"why": "Marks what this character has done once."
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "learns",
+						"after": "matchmaker"
+					}
+				}
+			},
+			"otherNight": 115,
+			"image": "/data/icons/last-orders/crossexaminer.svg"
+		},
+		{
+			"id": "rangewarden",
+			"name": "Range Warden",
+			"team": "townsfolk",
+			"ability": "When a living neighbour dies at night: Pick 1 player. If they are a Henchman, they die.",
+			"otherNightReminder": "Did one of their two nearest living neighbours die tonight? Then they pick a player. If that player is a Henchman, they die. :reminder:",
+			"reminders": ["Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"types": ["minion"],
+						"note": "The Henchman they picked."
+					}
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "acts at night"
+				},
+				"deathCause": {
+					"kind": "kills",
+					"victim": {
+						"who": "registers",
+						"as": "not-demon"
+					}
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "reacts",
+						"after": "retiredranger"
+					}
+				}
+			},
+			"otherNight": 83,
+			"image": "/data/icons/last-orders/rangewarden.svg"
+		},
+		{
+			"id": "lasttestament",
+			"name": "Last Testament",
+			"team": "townsfolk",
+			"ability": "When you die at night: Learn 1 player of each kind of character.",
+			"otherNightReminder": "Did they die tonight? Then point to one Citizen, one Outcast, one Henchman and one Beast. Skip a kind nobody has, and do not say which is which.",
+			"rules": {
+				"onDeath": {
+					"by": "any",
+					"night": true
+				},
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "acts at night"
+				},
+				"deathCause": {
+					"none": "info"
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "reacts",
+						"after": "retiredranger"
+					}
+				}
+			},
+			"otherNight": 84,
+			"image": "/data/icons/last-orders/lasttestament.svg"
+		},
+		{
+			"id": "catwithninelives",
+			"name": "Cat with Nine Lives",
+			"team": "townsfolk",
+			"ability": "The first time you are executed: You do not die. A Citizen dies tonight instead.",
+			"otherNightReminder": "Were they saved from an execution today? Then you pick a Citizen, who dies. :reminder:",
+			"reminders": ["No Ability", "Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once they have survived an execution."
+					},
+					"Dead": {
+						"seat": "any",
+						"types": ["townsfolk"],
+						"note": "The Citizen who dies in their place."
+					}
+				},
+				"protects": {
+					"who": "self",
+					"from": "execution",
+					"storytellerDecides": true
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "survives their first execution"
+								}
+							],
+							"when": {
+								"noReminder": "No Ability"
+							},
+							"used": "has survived an execution"
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "kills",
+					"victim": {
+						"who": "registers",
+						"as": "townsfolk"
+					}
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "kills",
+						"after": "rumourmonger"
+					}
+				}
+			},
+			"otherNight": 76,
+			"image": "/data/icons/last-orders/catwithninelives.svg"
+		},
+		{
+			"id": "deadmanshand",
+			"name": "Dead Man's Hand",
+			"team": "townsfolk",
+			"ability": "When you use your dead vote: The nominee is executed at once.",
+			"reminders": ["No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once their dead vote is used."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "vote",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "is dead: their dead vote executes the nominee at once"
+								}
+							],
+							"when": {
+								"self": "dead",
+								"noReminder": "No Ability"
+							},
+							"used": "has used their dead vote"
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "execution"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				},
+				"actsWhenDead": true
+			},
+			"image": "/data/icons/last-orders/deadmanshand.svg"
+		},
+		{
+			"id": "showrunner",
+			"name": "Showrunner",
+			"team": "townsfolk",
+			"ability": "Always: If only 3 players are alive and a Henchman is executed, your team wins. The Beast knows you are in play.",
+			"firstNightReminder": "Wake the Beast. Show *THIS CHARACTER IS IN PLAY* and the Showrunner token.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "wins if a Henchman is executed with 3 alive:"
+								},
+								{
+									"alive": true
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "ends the game"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "demon-info",
+						"after": "demoninfo"
+					}
+				}
+			},
+			"firstNight": 29,
+			"image": "/data/icons/last-orders/showrunner.svg"
+		},
+		{
+			"id": "townelder",
+			"name": "Town Elder",
+			"team": "townsfolk",
+			"ability": "Always: While 4 or fewer players are alive, your vote counts twice.",
+			"reminders": ["Votes Twice"],
+			"rules": {
+				"reminderTargets": {
+					"Votes Twice": {
+						"seat": "self",
+						"note": "Once 4 or fewer players are alive."
+					}
+				},
+				"voteWeight": {
+					"reminder": "Votes Twice",
+					"weight": 2
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "vote",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "votes twice at 4 alive or fewer:"
+								},
+								{
+									"alive": true
+								}
+							],
+							"when": {
+								"noReminder": "Votes Twice"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"none": "changes votes"
+				},
+				"reminderMovement": {
+					"fixed": ["Votes Twice"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/townelder.svg"
+		},
+		{
 			"id": "mountainman",
 			"name": "Mountain Man",
 			"team": "outsider",
@@ -5138,8 +6415,8 @@
 			"firstNightReminder": "They pick the player they will follow when voting tomorrow. :reminder:",
 			"otherNightReminder": "They pick the player they will follow when voting tomorrow. :reminder:",
 			"reminders": ["Master"],
-			"firstNight": 58,
-			"otherNight": 91,
+			"firstNight": 73,
+			"otherNight": 123,
 			"rules": {
 				"voter": {
 					"onlyWith": "Master"
@@ -5277,7 +6554,7 @@
 			"ability": "Night 1: Pick 1 other player. You take their alignment without learning it, even if drunk or poisoned.",
 			"firstNightReminder": "They pick a player and join that player's side, but don't tell them which. :reminder:",
 			"reminders": ["Friend"],
-			"firstNight": 73,
+			"firstNight": 88,
 			"rules": {
 				"reminderTargets": {
 					"Friend": {
@@ -5360,8 +6637,8 @@
 			"firstNightReminder": "With seven or more players, wake the Pretender as if they were the Beast. Show *THESE ARE YOUR MINIONS* and any players you like. Show *THESE CHARACTERS ARE NOT IN PLAY* and any three good characters. Let the Pretender sleep. Wake the real Beast. Show *YOU ARE* and their token. Show *THIS PLAYER IS* and the Pretender token, then who holds it.",
 			"otherNightReminder": "Run the Pretender's turn as if they were the Beast. Let the Pretender sleep. Wake the real Beast, show them the Pretender token and its player, then whoever the Pretender picked.",
 			"reminders": ["Chosen", "Chosen", "Chosen"],
-			"firstNight": 22,
-			"otherNight": 35,
+			"firstNight": 21,
+			"otherNight": 42,
 			"rules": {
 				"reminderTargets": {
 					"Chosen": {
@@ -5490,7 +6767,7 @@
 			"ability": "Always: You may die at any time.",
 			"otherNightReminder": "You may decide that they die now. :reminder:",
 			"reminders": ["Dead"],
-			"otherNight": 71,
+			"otherNight": 95,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -5663,7 +6940,7 @@
 			"ability": "When you die: One player is drunk from then on.",
 			"otherNightReminder": "Did the Heartbreaker die? One player has been drunk since that moment. Choose who, if you haven't. :reminder:",
 			"reminders": ["Drunk"],
-			"otherNight": 61,
+			"otherNight": 80,
 			"rules": {
 				"impairs": {
 					"tokens": {
@@ -5740,7 +7017,7 @@
 			"ability": "When you die: The Storyteller gains a Henchman ability.",
 			"otherNightReminder": "Did the Quack die? You have held a Henchman ability since that moment. Choose which, if you haven't. :reminder:",
 			"reminders": ["Storyteller Ability"],
-			"otherNight": 62,
+			"otherNight": 81,
 			"rules": {
 				"actsWhenDead": true,
 				"givesAbility": {
@@ -5931,7 +7208,7 @@
 			"ability": "When you learn you died: Publicly pick 1 living player. If they are good, they die tonight.",
 			"otherNightReminder": "Is a good player waiting to die because of the Duellist? They die now. :reminder:",
 			"reminders": ["Dead"],
-			"otherNight": 72,
+			"otherNight": 96,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -6051,7 +7328,7 @@
 			"ability": "If you died today or tonight: The Beast may pick 2 players, not another Beast, to swap characters.",
 			"otherNightReminder": "Has the Dentist died since last night? Then wake the Beast and show *THIS CHARACTER SELECTED YOU* and the Dentist token. They may pick two players, who trade characters. Wake each of the two on their own and show *YOU ARE* with their new token.",
 			"reminders": ["Haircuts Tonight"],
-			"otherNight": 60,
+			"otherNight": 79,
 			"rules": {
 				"actsWhenDead": true,
 				"onDeath": {
@@ -6121,7 +7398,7 @@
 			"ability": "If you died today or tonight: The Henchman and Beast players may pick new Henchman and Beast characters.",
 			"otherNightReminder": "Did the Tailor die? Then wake the Henchman and Beast players. Any of them may switch to another character of their type. Show each one who does *YOU ARE* and their new token.",
 			"reminders": ["Tea Party Tonight"],
-			"otherNight": 59,
+			"otherNight": 78,
 			"rules": {
 				"actsWhenDead": true,
 				"onDeath": {
@@ -6359,8 +7636,8 @@
 			"firstNightReminder": "Have the Henchman players seen the Runaway Heiress token yet? If not, wake them and show it now. If the Pony Express Rider found the Runaway Heiress, show *YOU ARE* and their new token.",
 			"otherNightReminder": "If the Pony Express Rider found the Runaway Heiress, show *YOU ARE* and their new token.",
 			"reminders": ["Guess Used"],
-			"firstNight": 50,
-			"otherNight": 68,
+			"firstNight": 56,
+			"otherNight": 92,
 			"rules": {
 				"shownTo": {
 					"minions": true
@@ -6440,7 +7717,7 @@
 			"team": "outsider",
 			"ability": "Night 1: Each Henchman gets 3 bluffs.",
 			"firstNightReminder": "Wake each Henchman on their own. Show *THESE CHARACTERS ARE NOT IN PLAY* and three characters nobody has.",
-			"firstNight": 21,
+			"firstNight": 20,
 			"rules": {
 				"dayReminders": {
 					"none": "first-night bluffs"
@@ -6619,6 +7896,507 @@
 			"image": "/data/icons/last-orders/puzzlebox.svg"
 		},
 		{
+			"id": "debtor",
+			"name": "Debtor",
+			"team": "outsider",
+			"ability": "Night 1: Learn 1 player you owe a debt to. If they are executed, you die that night.",
+			"firstNightReminder": "Point to the player they owe. :reminder:",
+			"otherNightReminder": "Was the player they owe executed today? Then the Debtor dies. :reminder:",
+			"reminders": ["Owed", "Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Owed": {
+						"seat": "other",
+						"note": "The player the Debtor owes."
+					},
+					"Dead": {
+						"seat": "self",
+						"note": "The Debtor, the night after the player they owe is executed."
+					}
+				},
+				"learns": {
+					"measure": "storyteller",
+					"choose": 1,
+					"reminders": {
+						"each": "Owed"
+					}
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Owed",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "dies tonight if this player is executed:"
+								},
+								{
+									"target": true
+								}
+							],
+							"when": {
+								"reminder": "Owed",
+								"targetAlive": true
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "own-death"
+				},
+				"reminderMovement": {
+					"fixed": ["Owed"],
+					"why": "Marks what this character has done once."
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns",
+						"after": "cardreader"
+					},
+					"other": {
+						"stage": "kills",
+						"after": "rumourmonger"
+					}
+				}
+			},
+			"firstNight": 72,
+			"otherNight": 77,
+			"image": "/data/icons/last-orders/debtor.svg"
+		},
+		{
+			"id": "wishbone",
+			"name": "Wishbone",
+			"team": "outsider",
+			"ability": "Your first day: Publicly make a wish. It may have a price, and it backfires when you die.",
+			"reminders": ["Wish Granted"],
+			"rules": {
+				"reminderTargets": {
+					"Wish Granted": {
+						"seat": "self",
+						"note": "Once you have granted their wish. Write it in a note."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may publicly make a wish"
+								}
+							],
+							"when": {
+								"noReminder": "Wish Granted",
+								"day": 1
+							}
+						},
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "is dead: their wish backfires"
+								}
+							],
+							"when": {
+								"self": "dead",
+								"reminder": "Wish Granted"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"none": "what the wish does is yours to run"
+				},
+				"reminderMovement": {
+					"fixed": ["Wish Granted"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/wishbone.svg"
+		},
+		{
+			"id": "loudmouth",
+			"name": "Loudmouth",
+			"team": "outsider",
+			"ability": "Always: The first evil player to pick you at night learns your character.",
+			"reminders": ["No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once an evil player has learned their character."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "acts at night"
+				},
+				"deathCause": {
+					"none": "gives information away"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/loudmouth.svg"
+		},
+		{
+			"id": "oddoneout",
+			"name": "Odd One Out",
+			"team": "outsider",
+			"ability": "Always: You must vote when neither of your neighbours does.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "vote",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "must vote when neither neighbour does"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "votes only"
+				}
+			},
+			"image": "/data/icons/last-orders/oddoneout.svg"
+		},
+		{
+			"id": "upsidedown",
+			"name": "Upside Down",
+			"team": "outsider",
+			"ability": "Setup: You are shown a Citizen character that is in play. You do not know you are not it, and everything you learn is reversed.",
+			"rules": {
+				"setupPrep": {
+					"reminders": [
+						{
+							"label": "Is Upside Down",
+							"text": "Put [Is Upside Down] on Upside Down; choose an in-play Citizen they think they are",
+							"target": {
+								"self": true
+							},
+							"reason": "Upside Down is shown a Citizen; this marks who really is Upside Down",
+							"first": true
+						}
+					]
+				},
+				"dayReminders": {
+					"none": "setup only"
+				},
+				"deathCause": {
+					"none": "learns reversed information"
+				},
+				"reminderTargets": {
+					"Is Upside Down": {
+						"seat": "any",
+						"shown": ["townsfolk"],
+						"note": "Beside the Citizen token of the player who is really Upside Down."
+					}
+				},
+				"setupModifier": {
+					"summary": "Shown a Citizen in play",
+					"ops": [],
+					"notes": ["Put a second copy of a Citizen in the bag instead of Upside Down."]
+				},
+				"reminderMovement": {
+					"fixed": ["Is Upside Down"],
+					"why": "Marks which player is Upside Down."
+				}
+			},
+			"remindersGlobal": ["Is Upside Down"],
+			"setup": true,
+			"special": [
+				{
+					"type": "selection",
+					"name": "bag-disabled"
+				},
+				{
+					"type": "reveal",
+					"name": "replace-character"
+				}
+			],
+			"image": "/data/icons/last-orders/upsidedown.svg"
+		},
+		{
+			"id": "nextinline",
+			"name": "Next in Line",
+			"team": "outsider",
+			"ability": "Always: If a Henchman dies at night, you take their character and turn evil.",
+			"otherNightReminder": "Did a Henchman die tonight? Then show *YOU ARE*, the dead Henchman's token and a thumbs down. Swap their token for that Henchman and turn them evil.",
+			"rules": {
+				"infoTokenCharacters": {
+					"you-are": {
+						"characters": ["minion"]
+					}
+				},
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"none": "acts at night"
+				},
+				"deathCause": {
+					"none": "changes character"
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "reacts",
+						"after": "retiredranger"
+					}
+				}
+			},
+			"otherNight": 85,
+			"image": "/data/icons/last-orders/nextinline.svg"
+		},
+		{
+			"id": "softtouch",
+			"name": "Soft Touch",
+			"team": "outsider",
+			"ability": "Always: The first evil player who would die does not.",
+			"reminders": ["No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"No Ability": {
+						"seat": "self",
+						"note": "Once an evil player has been kept alive."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "keeps the first evil player who would die alive"
+								}
+							],
+							"when": {
+								"noReminder": "No Ability"
+							},
+							"used": "has kept an evil player alive"
+						}
+					]
+				},
+				"deathCause": {
+					"none": "keeps a player alive"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/softtouch.svg"
+		},
+		{
+			"id": "domino",
+			"name": "Domino",
+			"team": "outsider",
+			"ability": "When a neighbour dies: The next living player on that side dies too, if they are good.",
+			"otherNightReminder": "Did one of their neighbours die tonight? Then the next living player on that side dies too, if they are good. :reminder:",
+			"reminders": ["Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "other",
+						"alignment": "good",
+						"note": "The next living player past the neighbour who died."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may take the next good player with a dead neighbour"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "kills",
+					"victim": {
+						"who": "registers",
+						"as": "good"
+					}
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "reacts",
+						"after": "retiredranger"
+					}
+				}
+			},
+			"otherNight": 86,
+			"image": "/data/icons/last-orders/domino.svg"
+		},
+		{
+			"id": "badsmell",
+			"name": "Bad Smell",
+			"team": "outsider",
+			"ability": "When you die: Your two nearest good neighbours may die at any time.",
+			"reminders": ["May Die", "May Die"],
+			"rules": {
+				"reminderTargets": {
+					"May Die": {
+						"seat": "other",
+						"alignment": "good",
+						"note": "The two nearest good players, once Bad Smell is dead."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "has died, so at any time you may kill"
+								},
+								{
+									"target": true
+								}
+							],
+							"when": {
+								"self": "dead",
+								"reminder": "May Die",
+								"targetAlive": true
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "kills",
+					"victim": {
+						"who": "registers",
+						"as": "good"
+					}
+				},
+				"reminderMovement": {
+					"fixed": ["May Die"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/badsmell.svg"
+		},
+		{
+			"id": "brokenmirror",
+			"name": "Broken Mirror",
+			"team": "outsider",
+			"ability": "When you die: Until dusk tomorrow, the winners lose and the losers win.",
+			"reminders": ["Reversed"],
+			"rules": {
+				"reminderTargets": {
+					"Reversed": {
+						"seat": "self",
+						"note": "From their death until dusk the next day."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "has died: until dusk tomorrow, the winners lose"
+								}
+							],
+							"when": {
+								"self": "dead",
+								"reminder": "Reversed"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"none": "swaps the winners"
+				},
+				"reminderMovement": {
+					"fixed": ["Reversed"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/brokenmirror.svg"
+		},
+		{
 			"id": "tempter",
 			"name": "Tempter",
 			"team": "minion",
@@ -6626,8 +8404,8 @@
 			"firstNightReminder": "Show them the secret word you wrote down.",
 			"otherNightReminder": "Did a good player say the secret word today? Then wake the first who did. Show *YOU ARE* with a thumbs-down. :reminder: :reminder:",
 			"reminders": ["Turns Evil", "No Ability"],
-			"firstNight": 46,
-			"otherNight": 32,
+			"firstNight": 50,
+			"otherNight": 39,
 			"rules": {
 				"reminderTargets": {
 					"No Ability": {
@@ -6734,8 +8512,8 @@
 			"otherNightReminder": "Did an Outcast die today? Then they pick a player to die. :reminder:",
 			"reminders": ["Died Today", "Dead"],
 			"setup": true,
-			"firstNight": 38,
-			"otherNight": 57,
+			"firstNight": 39,
+			"otherNight": 73,
 			"rules": {
 				"reminderPrompts": {
 					"Died Today": "markDead",
@@ -6847,8 +8625,8 @@
 			"firstNightReminder": "They pick a player to poison. :reminder:",
 			"otherNightReminder": "They pick a player to poison. :reminder:",
 			"reminders": ["Poisoned"],
-			"firstNight": 33,
-			"otherNight": 17,
+			"firstNight": 32,
+			"otherNight": 18,
 			"rules": {
 				"reminderTargets": {
 					"Poisoned": {
@@ -6919,8 +8697,8 @@
 			"firstNightReminder": "They pick a living player to save from tomorrow's execution. :reminder:",
 			"otherNightReminder": "They pick a living player to save from tomorrow's execution, but not last night's. :reminder:",
 			"reminders": ["Survives Execution"],
-			"firstNight": 40,
-			"otherNight": 26,
+			"firstNight": 41,
+			"otherNight": 30,
 			"rules": {
 				"protects": {
 					"who": "marked",
@@ -7023,8 +8801,8 @@
 					"time": "night"
 				}
 			],
-			"firstNight": 72,
-			"otherNight": 92,
+			"firstNight": 87,
+			"otherNight": 124,
 			"rules": {
 				"actsWhenDead": true,
 				"registersAs": {
@@ -7119,8 +8897,8 @@
 			"firstNightReminder": "They pick two players, in order. :reminder: :reminder: Let the Finger Pointer sleep. Wake the first. Show *THIS CHARACTER SELECTED YOU* and the Finger Pointer token, then who the second is.",
 			"otherNightReminder": "They pick two players, in order. :reminder: :reminder: Let the Finger Pointer sleep. Wake the first. Show *THIS CHARACTER SELECTED YOU* and the Finger Pointer token, then who the second is.",
 			"reminders": ["Bluffing", "2nd"],
-			"firstNight": 45,
-			"otherNight": 31,
+			"firstNight": 49,
+			"otherNight": 38,
 			"rules": {
 				"reminderTargets": {
 					"2nd": {
@@ -7238,8 +9016,8 @@
 			"firstNightReminder": "They pick a player to curse. :reminder:",
 			"otherNightReminder": "They pick a player to curse. :reminder:",
 			"reminders": ["Cursed"],
-			"firstNight": 42,
-			"otherNight": 27,
+			"firstNight": 43,
+			"otherNight": 31,
 			"rules": {
 				"reminderTargets": {
 					"Cursed": {
@@ -7340,8 +9118,8 @@
 			"firstNightReminder": "They pick a player and a good character. :reminder: Let the Stage Manager sleep. Wake that player. Show *THIS CHARACTER SELECTED YOU* and the Stage Manager token, then the character they must claim to be.",
 			"otherNightReminder": "They pick a player and a good character. :reminder: Let the Stage Manager sleep. Wake that player. Show *THIS CHARACTER SELECTED YOU* and the Stage Manager token, then the character they must claim to be.",
 			"reminders": ["Bluffing"],
-			"firstNight": 43,
-			"otherNight": 28,
+			"firstNight": 44,
+			"otherNight": 32,
 			"rules": {
 				"reminderTargets": {
 					"Bluffing": {
@@ -7468,8 +9246,8 @@
 			"firstNightReminder": "They pick a player. :reminder: Tell everyone that the Intimidator has made a choice, but not whom.",
 			"otherNightReminder": "They pick a player. :reminder: If it isn't last night's player, tell everyone that the Intimidator has made a new choice.",
 			"reminders": ["Fear"],
-			"firstNight": 44,
-			"otherNight": 30,
+			"firstNight": 48,
+			"otherNight": 37,
 			"rules": {
 				"reminderTargets": {
 					"Fear": {
@@ -7562,7 +9340,7 @@
 			"team": "minion",
 			"ability": "Nights 2+: Pick 1 player and a character not in play. They become it. If you make a Beast, deaths tonight are the Storyteller's choice.",
 			"otherNightReminder": "They pick a player and a character. If nobody has that character: Let the Taxidermist sleep. Wake that player and show *YOU ARE* with their new token.",
-			"otherNight": 29,
+			"otherNight": 36,
 			"rules": {
 				"dayReminders": {
 					"none": "night action"
@@ -7727,7 +9505,7 @@
 			"ability": "Once, nights 2+: Pick 1 player. They die, even if something would protect them.",
 			"otherNightReminder": "They may pick a player, who dies even if something protects them. :reminder: :reminder:",
 			"reminders": ["Dead", "No Ability"],
-			"otherNight": 56,
+			"otherNight": 72,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -7805,8 +9583,8 @@
 			"firstNightReminder": "Run whatever their wish needs tonight, if anything.",
 			"otherNightReminder": "Run whatever their wish needs tonight, if anything.",
 			"reminders": ["?", "?"],
-			"firstNight": 36,
-			"otherNight": 20,
+			"firstNight": 37,
+			"otherNight": 24,
 			"rules": {
 				"reminderTargets": {
 					"?": {
@@ -7870,7 +9648,7 @@
 					"time": "night"
 				}
 			],
-			"firstNight": 34,
+			"firstNight": 35,
 			"rules": {
 				"shownTo": {
 					"carrier": "Know"
@@ -7988,8 +9766,8 @@
 			"otherNightReminder": "Move the night count on by one. On night X, every Citizen is poisoned until dusk: mark the Bad Batch *X*. :reminder: :reminder:",
 			"reminders": ["Night 1", "Night 2", "Night 3", "X"],
 			"setup": true,
-			"firstNight": 32,
-			"otherNight": 16,
+			"firstNight": 31,
+			"otherNight": 17,
 			"rules": {
 				"impairs": {
 					"tokens": {
@@ -8161,7 +9939,7 @@
 					"name": "replace-character"
 				}
 			],
-			"firstNight": 27,
+			"firstNight": 25,
 			"rules": {
 				"reminderTargets": {
 					"Is The Patsy": {
@@ -8283,8 +10061,8 @@
 					"time": "night"
 				}
 			],
-			"firstNight": 6,
-			"otherNight": 4,
+			"firstNight": 5,
+			"otherNight": 3,
 			"rules": {
 				"dayReminders": {
 					"none": "night action"
@@ -8333,8 +10111,8 @@
 			"otherNightReminder": "Move the night count on by one. :reminder: On night 3, they pick a player and a Beast. Let the Rainmaker sleep. Wake that player and show *YOU ARE*, the Beast token and a thumbs-down.",
 			"reminders": ["Night 1", "Night 2", "Night 3"],
 			"setup": true,
-			"firstNight": 23,
-			"otherNight": 34,
+			"firstNight": 22,
+			"otherNight": 41,
 			"rules": {
 				"reminderTargets": {
 					"Night 1": {
@@ -8545,7 +10323,7 @@
 			"ability": "Night 1: You and a player of the other team learn each other. Always: If the good twin is executed, evil wins. Good cannot win while you both live.",
 			"firstNightReminder": "Wake both twins together and let them see each other. Show each of them the other's token.",
 			"reminders": ["Twin"],
-			"firstNight": 41,
+			"firstNight": 42,
 			"rules": {
 				"reminderTargets": {
 					"Twin": {
@@ -8784,7 +10562,7 @@
 			"ability": "When the Beast dies: If 5 or more players are alive (not counting Strangers), you become the Beast.",
 			"otherNightReminder": "Did they become the Beast today? Then show *YOU ARE* and the Beast token.",
 			"reminders": ["Is The Beast"],
-			"otherNight": 33,
+			"otherNight": 40,
 			"rules": {
 				"reminderTargets": {
 					"Is The Beast": {
@@ -8875,7 +10653,7 @@
 			"team": "minion",
 			"ability": "Always: Everyone knows you are the Land Boss. You cannot die by day. If good voted, you may execute at once.",
 			"firstNightReminder": "Tell everyone who holds the Land Boss.",
-			"firstNight": 80,
+			"firstNight": 94,
 			"rules": {
 				"protects": {
 					"who": "self",
@@ -9015,8 +10793,8 @@
 					"name": "hidden"
 				}
 			],
-			"firstNight": 39,
-			"otherNight": 25,
+			"firstNight": 40,
+			"otherNight": 29,
 			"rules": {
 				"reminderTargets": {
 					"About To Die": {
@@ -9102,7 +10880,7 @@
 			"team": "minion",
 			"ability": "Always: The Beast has the ability of a good character not in play, even if drunk or poisoned. You both know which.",
 			"firstNightReminder": "Wake the Gunsmith together with the Beast. Show *THIS CHARACTER SELECTED YOU* and the Gunsmith token, then the good character whose ability the Beast has.",
-			"firstNight": 13,
+			"firstNight": 12,
 			"rules": {
 				"dayReminders": {
 					"reminders": [
@@ -9225,6 +11003,683 @@
 			"image": "/data/icons/last-orders/railroadtycoon.svg"
 		},
 		{
+			"id": "ballotstuffer",
+			"name": "Ballot Stuffer",
+			"team": "minion",
+			"ability": "Every night: Pick 1 player. Tomorrow their vote does not count, and nobody is told.",
+			"firstNightReminder": "They pick a player. :reminder:",
+			"otherNightReminder": "They pick a player. :reminder:",
+			"reminders": ["No Vote"],
+			"rules": {
+				"reminderTargets": {
+					"No Vote": {
+						"seat": "any",
+						"note": "The player whose vote does not count tomorrow."
+					}
+				},
+				"voteWeight": {
+					"reminder": "No Vote",
+					"weight": 0
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "vote",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "takes away the vote of"
+								},
+								{
+									"target": true
+								}
+							],
+							"when": {
+								"reminder": "No Vote"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"none": "changes votes"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "No Vote",
+									"action": "place"
+								}
+							]
+						}
+					],
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "No Vote",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"first": ["No Vote"],
+					"other": ["No Vote"]
+				},
+				"marksChoice": ["No Vote"],
+				"reminderEnds": {
+					"No Vote": "dusk"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "minions",
+						"after": "stagemanager"
+					},
+					"other": {
+						"stage": "minions",
+						"after": "stagemanager"
+					}
+				}
+			},
+			"firstNight": 45,
+			"otherNight": 33,
+			"image": "/data/icons/last-orders/ballotstuffer.svg"
+		},
+		{
+			"id": "switcheroo",
+			"name": "Switcheroo",
+			"team": "minion",
+			"ability": "Every night: Pick 2 other living players. If one of them is executed tomorrow, the other dies instead.",
+			"firstNightReminder": "They pick two other living players. :reminder: :reminder:",
+			"otherNightReminder": "They pick two other living players. :reminder: :reminder:",
+			"reminders": ["Switched", "Switched"],
+			"rules": {
+				"reminderTargets": {
+					"Switched": {
+						"seat": "other",
+						"life": "alive",
+						"note": "Each of the two living players they picked."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "has switched"
+								},
+								{
+									"target": true
+								}
+							],
+							"when": {
+								"reminder": "Switched"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "kills",
+					"victim": {
+						"who": "not-self"
+					}
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Switched",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Switched",
+									"action": "place"
+								}
+							]
+						}
+					],
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Switched",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Switched",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"first": ["Switched"],
+					"other": ["Switched"]
+				},
+				"marksChoice": ["Switched"],
+				"reminderEnds": {
+					"Switched": "dusk"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "minions",
+						"after": "stagemanager"
+					},
+					"other": {
+						"stage": "minions",
+						"after": "stagemanager"
+					}
+				}
+			},
+			"firstNight": 46,
+			"otherNight": 34,
+			"image": "/data/icons/last-orders/switcheroo.svg"
+		},
+		{
+			"id": "ransomnotewriter",
+			"name": "Ransom Note Writer",
+			"team": "minion",
+			"ability": "Every night: Pick 1 player and up to 3 words. Tomorrow they must work those words into what they say, or they may be executed.",
+			"firstNightReminder": "They pick a player and up to three words. :reminder: Let them sleep. Wake that player, show *THIS CHARACTER SELECTED YOU* and the Ransom Note Writer token, then the words.",
+			"otherNightReminder": "They pick a player and up to three words. :reminder: Let them sleep. Wake that player, show *THIS CHARACTER SELECTED YOU* and the Ransom Note Writer token, then the words.",
+			"reminders": ["Ransom"],
+			"rules": {
+				"reminderTargets": {
+					"Ransom": {
+						"seat": "any",
+						"note": "The player who must say the words. Write them in a note."
+					}
+				},
+				"infoTokenCharacters": {
+					"selected-you": {
+						"characters": ["self"]
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "madness",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "gave words to"
+								},
+								{
+									"target": true
+								}
+							],
+							"when": {
+								"reminder": "Ransom"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "execution"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Ransom",
+									"action": "place"
+								}
+							]
+						}
+					],
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Ransom",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"first": ["Ransom"],
+					"other": ["Ransom"]
+				},
+				"marksChoice": ["Ransom"],
+				"reminderEnds": {
+					"Ransom": "dusk"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "minions",
+						"after": "stagemanager"
+					},
+					"other": {
+						"stage": "minions",
+						"after": "stagemanager"
+					}
+				}
+			},
+			"firstNight": 47,
+			"otherNight": 35,
+			"image": "/data/icons/last-orders/ransomnotewriter.svg"
+		},
+		{
+			"id": "spreadingrot",
+			"name": "Spreading Rot",
+			"team": "minion",
+			"ability": "Every day: Each player who sits as many seats from you as the number of the day is poisoned.",
+			"otherNightReminder": "Take off last night's Poisoned reminders. Count as many seats each way as the number of the day about to begin, and poison both players. :reminder: :reminder:",
+			"reminders": ["Poisoned", "Poisoned"],
+			"rules": {
+				"reminderTargets": {
+					"Poisoned": {
+						"seat": "any",
+						"note": "The two players who sit as many seats away as the number of the day."
+					}
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						}
+					],
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "poisons both players as many seats away as the day number"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "poisons"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderEnds": {
+					"Poisoned": "dusk"
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "impairs",
+						"after": "apothecary"
+					},
+					"first": {
+						"stage": "impairs",
+						"after": "apothecary"
+					}
+				}
+			},
+			"firstNightReminder": "Count one seat each way and poison both players. :reminder: :reminder:",
+			"firstNight": 33,
+			"otherNight": 19,
+			"image": "/data/icons/last-orders/spreadingrot.svg"
+		},
+		{
+			"id": "blackmarketeer",
+			"name": "Black Marketeer",
+			"team": "minion",
+			"ability": "Every day: You may visit the Storyteller and offer something. They offer something back.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "may visit you to trade"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "what is traded is yours to run"
+				}
+			},
+			"image": "/data/icons/last-orders/blackmarketeer.svg"
+		},
+		{
+			"id": "mailrobber",
+			"name": "Mail Robber",
+			"team": "minion",
+			"ability": "Once, at night: Pick 2 good players. They each learn what the other would learn tonight.",
+			"firstNightReminder": "They may pick two players. If they do: :reminder: :reminder: :reminder:",
+			"otherNightReminder": "They may pick two players. If they do: :reminder: :reminder: :reminder:",
+			"reminders": ["Swapped", "Swapped", "No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"Swapped": {
+						"seat": "any",
+						"alignment": "good",
+						"note": "Each of the two good players they picked."
+					},
+					"No Ability": {
+						"seat": "self",
+						"note": "Once this ability has been used."
+					}
+				},
+				"wakesWhen": {
+					"untilToken": "No Ability"
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "acts at night"
+				},
+				"deathCause": {
+					"none": "swaps information"
+				},
+				"reminderMovement": {
+					"fixed": ["No Ability"],
+					"why": "Marks what this character has done once."
+				},
+				"reminderEnds": {
+					"Swapped": "dawn"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "impairs",
+						"after": "apothecary"
+					},
+					"other": {
+						"stage": "impairs",
+						"after": "apothecary"
+					}
+				}
+			},
+			"firstNight": 34,
+			"otherNight": 20,
+			"image": "/data/icons/last-orders/mailrobber.svg"
+		},
+		{
+			"id": "cursefromthegallows",
+			"name": "Curse from the Gallows",
+			"team": "minion",
+			"ability": "Once, while dead, by day: Publicly pick 1 player. If they are executed, their team loses.",
+			"reminders": ["Gallows Curse", "No Ability"],
+			"rules": {
+				"reminderTargets": {
+					"Gallows Curse": {
+						"seat": "any",
+						"note": "The player they publicly picked."
+					},
+					"No Ability": {
+						"seat": "self",
+						"note": "Once this ability has been used."
+					}
+				},
+				"actsWhenDead": true,
+				"gameEnd": {
+					"ends": [
+						{
+							"kind": "condition",
+							"event": "executed",
+							"subject": "marked",
+							"token": "Gallows Curse",
+							"wins": "opposing"
+						}
+					]
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "is dead and may publicly pick a player"
+								}
+							],
+							"when": {
+								"self": "dead",
+								"noReminder": "No Ability"
+							},
+							"used": "has picked a player"
+						}
+					]
+				},
+				"deathCause": {
+					"none": "ends the game"
+				},
+				"reminderMovement": {
+					"fixed": ["Gallows Curse", "No Ability"],
+					"why": "Marks what this character has done once."
+				}
+			},
+			"image": "/data/icons/last-orders/cursefromthegallows.svg"
+		},
+		{
+			"id": "badhandshake",
+			"name": "Bad Handshake",
+			"team": "minion",
+			"ability": "Always: Anyone you nominate, or who nominates you, is poisoned until dawn.",
+			"reminders": ["Poisoned", "Poisoned"],
+			"rules": {
+				"reminderTargets": {
+					"Poisoned": {
+						"seat": "any",
+						"note": "Whoever they nominated, or whoever nominated them, today."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "nomination",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "poisons whoever they nominate and whoever nominates them"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "poisons"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderEnds": {
+					"Poisoned": "dawn"
+				}
+			},
+			"image": "/data/icons/last-orders/badhandshake.svg"
+		},
+		{
+			"id": "smokeandmirrors",
+			"name": "Smoke and Mirrors",
+			"team": "minion",
+			"ability": "Always: While both your neighbours are alive, what Citizens learn is false.",
+			"rules": {
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "day-ability",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "makes Citizens learn false things while both neighbours live"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "false information"
+				}
+			},
+			"image": "/data/icons/last-orders/smokeandmirrors.svg"
+		},
+		{
+			"id": "badinfluence",
+			"name": "Bad Influence",
+			"team": "minion",
+			"ability": "When you are executed: Whoever nominated you becomes an evil Henchman tonight.",
+			"otherNightReminder": "Is a player marked Turning? Then wake them, show *YOU ARE*, a Henchman token that is not in play and a thumbs down. Swap their token and turn them evil.",
+			"reminders": ["Turning"],
+			"rules": {
+				"reminderTargets": {
+					"Turning": {
+						"seat": "any",
+						"note": "Whoever nominated them on the day they were executed."
+					}
+				},
+				"actsWhenDead": true,
+				"infoTokenCharacters": {
+					"you-are": {
+						"characters": ["minion"]
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "nomination",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "turns whoever nominates them if they are executed"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "changes a character"
+				},
+				"reminderMovement": {
+					"fixed": ["Turning"],
+					"why": "Marks what this character has done once."
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "changes",
+						"after": "jackofalltrades"
+					}
+				}
+			},
+			"otherNight": 12,
+			"image": "/data/icons/last-orders/badinfluence.svg"
+		},
+		{
 			"id": "whisperingcanyon",
 			"name": "Whispering Canyon",
 			"team": "demon",
@@ -9232,8 +11687,8 @@
 			"firstNightReminder": "Show them the secret phrase you wrote down.",
 			"otherNightReminder": "You may kill one player for each time they said the phrase in public today. :reminder:",
 			"reminders": ["Dead", "Dead", "Dead"],
-			"firstNight": 17,
-			"otherNight": 54,
+			"firstNight": 16,
+			"otherNight": 70,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -9335,8 +11790,8 @@
 			"firstNightReminder": "They pick a player to poison. :reminder:",
 			"otherNightReminder": "They pick a player to poison. :reminder: Whoever was poisoned before dies, and is healthy again. :reminder:",
 			"reminders": ["Poisoned", "Poisoned", "Dead"],
-			"firstNight": 47,
-			"otherNight": 42,
+			"firstNight": 51,
+			"otherNight": 49,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -9453,8 +11908,8 @@
 					"name": "bag-disabled"
 				}
 			],
-			"firstNight": 30,
-			"otherNight": 53,
+			"firstNight": 28,
+			"otherNight": 69,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -9620,7 +12075,7 @@
 			"ability": "Nights 2+: Pick 1 player. They die. Always: Your two nearest Citizen neighbours are poisoned.",
 			"otherNightReminder": "They pick a player to die. :reminder:",
 			"reminders": ["Dead", "Poisoned", "Poisoned"],
-			"otherNight": 46,
+			"otherNight": 53,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -9706,7 +12161,7 @@
 			"ability": "Nights 2+: Pick 1 player. They die. If you pick yourself, a Henchman becomes the Outlaw.",
 			"otherNightReminder": "They pick a player to die. :reminder: If they picked themselves: Give one living Henchman the spare Outlaw token. Let the old Outlaw sleep. Wake the new one and show *YOU ARE* with the Outlaw token.",
 			"reminders": ["Dead"],
-			"otherNight": 40,
+			"otherNight": 47,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -9776,7 +12231,7 @@
 			"ability": "Nights 2+: Pick 2 players. They die. A dead player you picked last night may come back to life.",
 			"otherNightReminder": "You may bring back a player they picked last night. :reminder: They pick two players to die. :reminder: :reminder:",
 			"reminders": ["Dead", "Dead", "Alive"],
-			"otherNight": 43,
+			"otherNight": 50,
 			"rules": {
 				"reminderPrompts": {
 					"Alive": "revive",
@@ -9865,7 +12320,7 @@
 			"ability": "Nights 2+: Pick a character. Its player dies. If it is not in play, the Storyteller picks who dies.",
 			"otherNightReminder": "They name a character, and the player who has it dies. If nobody has it, you choose who dies. :reminder:",
 			"reminders": ["Dead"],
-			"otherNight": 50,
+			"otherNight": 66,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -9922,8 +12377,8 @@
 			"otherNightReminder": "They pick a player to die. :reminder:",
 			"reminders": ["Dead"],
 			"setup": true,
-			"firstNight": 8,
-			"otherNight": 55,
+			"firstNight": 7,
+			"otherNight": 71,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -10018,7 +12473,7 @@
 			"ability": "Nights 2+: You may pick 1 player. They die. If you picked no one last time, pick 3 players tonight.",
 			"otherNightReminder": "They may pick a player to die. After a night with no pick, they pick three instead. :reminder: or :reminder: :reminder: :reminder:",
 			"reminders": ["Dead", "Dead", "Dead", "3 Attacks"],
-			"otherNight": 44,
+			"otherNight": 51,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -10118,7 +12573,7 @@
 			"ability": "Nights 2+: If no one died today, pick 1 player. They die. Your first death: You live, but read as dead.",
 			"otherNightReminder": "Did nobody die today? Then they pick a player to die. :reminder:",
 			"reminders": ["Died Today", "Dead"],
-			"otherNight": 41,
+			"otherNight": 48,
 			"rules": {
 				"reminderPrompts": {
 					"Died Today": "markDead",
@@ -10222,7 +12677,7 @@
 				"Poisoned"
 			],
 			"setup": true,
-			"otherNight": 49,
+			"otherNight": 65,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -10340,7 +12795,7 @@
 			"ability": "Nights 2+: Pick 1 player. They die. Always: Citizen abilities give false information. Each day, if no one is executed, evil wins.",
 			"otherNightReminder": "They pick a player to die. :reminder:",
 			"reminders": ["Dead"],
-			"otherNight": 47,
+			"otherNight": 63,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -10438,7 +12893,7 @@
 					"name": "bag-duplicate"
 				}
 			],
-			"otherNight": 39,
+			"otherNight": 46,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -10579,7 +13034,7 @@
 			"otherNightReminder": "They pick a player to die. :reminder: The first Outcast they pick lives instead: Give that player the spare Body Hopper token. The Body Hopper dies. Let the Body Hopper sleep. Wake the new one and show *YOU ARE*, the Body Hopper token and a thumbs-down. :reminder:",
 			"reminders": ["Dead", "Once"],
 			"setup": true,
-			"otherNight": 45,
+			"otherNight": 52,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -10677,8 +13132,8 @@
 			"otherNightReminder": "They pick a player to die. :reminder:",
 			"reminders": ["Dead"],
 			"setup": true,
-			"firstNight": 7,
-			"otherNight": 48,
+			"firstNight": 6,
+			"otherNight": 64,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -10783,8 +13238,8 @@
 			"firstNightReminder": "They pick a living player to be their host, who is poisoned. :reminder:",
 			"otherNightReminder": "They pick a player to die. :reminder:",
 			"reminders": ["Dead", "Poisoned"],
-			"firstNight": 31,
-			"otherNight": 52,
+			"firstNight": 30,
+			"otherNight": 68,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -10908,7 +13363,7 @@
 			"ability": "Nights 2+: You may pick 3 players, and everyone learns who. Each secretly chooses to live or die, but if all live, all die.",
 			"otherNightReminder": "They pick three players, in order. :reminder: :reminder: :reminder: Wake each of the three on their own. They nod to live or shake their head to die. Let each one sleep before you wake the next.",
 			"reminders": ["1", "2", "3"],
-			"otherNight": 51,
+			"otherNight": 67,
 			"rules": {
 				"kills": {
 					"by": "demon",
@@ -11067,7 +13522,7 @@
 			"ability": "Day 3: Henchmen become Stampede. Each nominee dies but must nominate a living player at once. This must happen.",
 			"otherNightReminder": "Move the day count on by one. :reminder: On night 3, you may wake the Henchman players and show *YOU ARE* with the Stampede token.",
 			"reminders": ["Day 1", "Day 2", "Day 3"],
-			"otherNight": 97,
+			"otherNight": 129,
 			"rules": {
 				"reminderTargets": {
 					"Day 1": {
@@ -11295,8 +13750,8 @@
 			"firstNightReminder": "Tell everyone that the Doomsday Train is in play. :reminder:",
 			"otherNightReminder": "Move the day count on by one. :reminder: You may remind everyone that the Doomsday Train is in play.",
 			"reminders": ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Good Player Executed"],
-			"firstNight": 79,
-			"otherNight": 99,
+			"firstNight": 93,
+			"otherNight": 130,
 			"rules": {
 				"reminderTargets": {
 					"Day 1": {
@@ -11575,6 +14030,693 @@
 			"image": "/data/icons/last-orders/doomsdaytrain.svg"
 		},
 		{
+			"id": "hostagetaker",
+			"name": "Hostage Taker",
+			"team": "demon",
+			"ability": "Every night: Pick 1 player as your hostage, and everyone learns who. If nobody is executed tomorrow, they die.",
+			"firstNightReminder": "They pick a hostage. :reminder: Tell everyone who it is at dawn.",
+			"otherNightReminder": "Was nobody executed today? Then the hostage dies. :reminder: Then they pick a new hostage. :reminder: Tell everyone who it is at dawn.",
+			"reminders": ["Hostage", "Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Hostage": {
+						"seat": "any",
+						"note": "The player taken hostage."
+					},
+					"Dead": {
+						"seat": "any",
+						"note": "The player the Hostage Taker kills that night."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "execution-death",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "kills this player tonight if nobody is executed:"
+								},
+								{
+									"target": true
+								}
+							],
+							"when": {
+								"reminder": "Hostage"
+							}
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Hostage",
+									"action": "place"
+								}
+							]
+						}
+					],
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Hostage",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"first": ["Hostage"],
+					"other": ["Hostage"]
+				},
+				"marksChoice": ["Hostage"],
+				"nightOrder": {
+					"first": {
+						"stage": "demon-kills",
+						"after": "rattlesnake"
+					},
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon"
+				}
+			},
+			"firstNight": 52,
+			"otherNight": 54,
+			"image": "/data/icons/last-orders/hostagetaker.svg"
+		},
+		{
+			"id": "herder",
+			"name": "Herder",
+			"team": "demon",
+			"ability": "Every night: Pick 1 to 3 players. On the next night, 1 of them dies.",
+			"firstNightReminder": "They pick one to three players. Mark each. :reminder:",
+			"otherNightReminder": "You pick one of last night's players, who dies. :reminder: Then they pick one to three players. Mark each. :reminder:",
+			"reminders": ["Herded", "Herded", "Herded", "Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Herded": {
+						"seat": "any",
+						"note": "Each player they picked, until one of them has died."
+					},
+					"Dead": {
+						"seat": "any",
+						"note": "The player the Herder kills that night."
+					}
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Herded",
+									"action": "place"
+								}
+							]
+						}
+					],
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Herded",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night kills"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "demon-kills",
+						"after": "rattlesnake"
+					},
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon"
+				}
+			},
+			"firstNight": 53,
+			"otherNight": 55,
+			"image": "/data/icons/last-orders/herder.svg"
+		},
+		{
+			"id": "brandingiron",
+			"name": "Branding Iron",
+			"team": "demon",
+			"ability": "Nights 2+: Mark 1 player. Once 3 marked players are alive, you may kill all 3 in one night.",
+			"otherNightReminder": "They mark a player. :reminder: If three marked players are alive, they may nod to kill all three. If they do, those players die.",
+			"reminders": ["Branded", "Branded", "Branded", "Branded", "Branded", "Dead", "Dead", "Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Branded": {
+						"seat": "any",
+						"note": "Each player they have marked."
+					},
+					"Dead": {
+						"seat": "any",
+						"withLabel": "Branded",
+						"note": "The player the Branding Iron kills that night."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night kills"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"fixed": ["Branded"],
+					"why": "Marks what this character has done once."
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Branded",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"other": ["Branded"]
+				},
+				"marksChoice": ["Branded"],
+				"nightOrder": {
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon",
+					"count": 3
+				}
+			},
+			"otherNight": 56,
+			"image": "/data/icons/last-orders/brandingiron.svg"
+		},
+		{
+			"id": "dustdevil",
+			"name": "Dust Devil",
+			"team": "demon",
+			"ability": "Nights 2+: Pick 1 player. They die, unless they voted today.",
+			"otherNightReminder": "They pick a player. If that player did not vote today, they die. :reminder:",
+			"reminders": ["Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"note": "The player the Dust Devil kills that night."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "vote",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "can’t kill anyone who votes today: note who votes"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"other": ["Dead"]
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon"
+				}
+			},
+			"otherNight": 57,
+			"image": "/data/icons/last-orders/dustdevil.svg"
+		},
+		{
+			"id": "badwater",
+			"name": "Bad Water",
+			"team": "demon",
+			"ability": "Nights 2+: Pick 1 player. They die, and both their neighbours are poisoned until your next attack.",
+			"otherNightReminder": "Take off the Poisoned reminders. They pick a player to die. :reminder: Poison the players on each side of them. :reminder: :reminder:",
+			"reminders": ["Dead", "Poisoned", "Poisoned"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"note": "The player Bad Water kills that night."
+					},
+					"Poisoned": {
+						"seat": "any",
+						"neighbour": {
+							"of": "Dead"
+						},
+						"note": "The players on each side of whoever died."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night kills"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Poisoned",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"other": ["Dead"]
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon"
+				}
+			},
+			"otherNight": 58,
+			"image": "/data/icons/last-orders/badwater.svg"
+		},
+		{
+			"id": "corneredwolf",
+			"name": "Cornered Wolf",
+			"team": "demon",
+			"ability": "Nights 2+: Pick 1 player. They die. If all your Henchmen are dead, pick 2 players instead.",
+			"otherNightReminder": "They pick a player to die, or two players if every Henchman is dead. :reminder:",
+			"reminders": ["Dead", "Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"note": "The player the Cornered Wolf kills that night."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night kills"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"other": ["Dead"]
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon",
+					"count": 2
+				}
+			},
+			"otherNight": 59,
+			"image": "/data/icons/last-orders/corneredwolf.svg"
+		},
+		{
+			"id": "closequarters",
+			"name": "Close Quarters",
+			"team": "demon",
+			"ability": "Nights 2+: Pick 1 player. They die. If last night's pick was your living neighbour, pick 2 players tonight.",
+			"otherNightReminder": "They pick a player to die, or two players if last night's pick was their living neighbour. :reminder: Mark whether tonight's pick was their living neighbour. :reminder:",
+			"reminders": ["Dead", "Dead", "Two Tomorrow"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"note": "The player Close Quarters kills that night."
+					},
+					"Two Tomorrow": {
+						"seat": "self",
+						"note": "When tonight's pick was their living neighbour."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night kills"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"other": ["Dead"]
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon",
+					"count": 2
+				}
+			},
+			"otherNight": 60,
+			"image": "/data/icons/last-orders/closequarters.svg"
+		},
+		{
+			"id": "twister",
+			"name": "Twister",
+			"team": "demon",
+			"ability": "Nights 2+: Pick 2 players. One dies. If they are different kinds of character, both die.",
+			"otherNightReminder": "They pick two players. If they are different kinds of character, both die. If not, you pick which one dies. :reminder: :reminder:",
+			"reminders": ["Dead", "Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"note": "The player the Twister kills that night."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night kills"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"other": ["Dead"]
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon",
+					"count": 2
+				}
+			},
+			"otherNight": 61,
+			"image": "/data/icons/last-orders/twister.svg"
+		},
+		{
+			"id": "chaingang",
+			"name": "Chain Gang",
+			"team": "demon",
+			"ability": "Nights 2+: Pick 2 players. The first dies. The second dies too if they sit beside a living Henchman.",
+			"otherNightReminder": "They pick two players in order. The first dies. :reminder: The second dies too if they sit beside a living Henchman. :reminder:",
+			"reminders": ["Dead", "Dead"],
+			"rules": {
+				"reminderPrompts": {
+					"Dead": "markDead"
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"note": "The player the Chain Gang kills that night."
+					}
+				},
+				"setupPrep": {
+					"none": "its tokens are only used after the first night or when something happens"
+				},
+				"dayReminders": {
+					"none": "night kills"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"reminderMovement": {
+					"why": "Placed on a new choice each time."
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				"asksPlayers": {
+					"other": ["Dead"]
+				},
+				"nightOrder": {
+					"other": {
+						"stage": "demon-kills",
+						"after": "plaguerider"
+					}
+				},
+				"kills": {
+					"by": "demon",
+					"count": 2
+				}
+			},
+			"otherNight": 62,
+			"image": "/data/icons/last-orders/chaingang.svg"
+		},
+		{
+			"id": "highnoondevil",
+			"name": "High Noon Devil",
+			"team": "demon",
+			"ability": "Always: If a player nominates someone on the other team and that player is executed, the nominator's team wins. If you are alive when day 4 ends, evil wins.",
+			"rules": {
+				"gameEnd": {
+					"ends": [
+						{
+							"kind": "survives-day",
+							"day": 4,
+							"winner": "evil"
+						}
+					]
+				},
+				"setupPrep": {
+					"none": "nothing to prepare"
+				},
+				"dayReminders": {
+					"impairable": true,
+					"reminders": [
+						{
+							"group": "nomination",
+							"template": [
+								{
+									"self": true
+								},
+								{
+									"text": "ends the game when a nominee of the other team is executed: the nominator’s team wins"
+								}
+							]
+						}
+					]
+				},
+				"deathCause": {
+					"none": "ends the game"
+				}
+			},
+			"image": "/data/icons/last-orders/highnoondevil.svg"
+		},
+		{
 			"id": "votesnatcher",
 			"name": "Vote Snatcher",
 			"team": "traveller",
@@ -11589,8 +14731,8 @@
 					"value": -1
 				}
 			],
-			"firstNight": 12,
-			"otherNight": 8,
+			"firstNight": 11,
+			"otherNight": 7,
 			"rules": {
 				"voteWeight": {
 					"reminder": "Negative Vote",
@@ -11687,8 +14829,8 @@
 					"value": 3
 				}
 			],
-			"firstNight": 11,
-			"otherNight": 7,
+			"firstNight": 10,
+			"otherNight": 6,
 			"rules": {
 				"voteWeight": {
 					"reminder": "3 Votes",
@@ -11778,8 +14920,8 @@
 			"firstNightReminder": "Choose a player and wake them. Show *THIS CHARACTER SELECTED YOU* and the Coffee Wagon token, then one finger or two for what they get. :reminder:",
 			"otherNightReminder": "Choose a player and wake them. Show *THIS CHARACTER SELECTED YOU* and the Coffee Wagon token, then one finger or two for what they get. :reminder:",
 			"reminders": ["Sober & Healthy", "Acts Twice", "?", "?"],
-			"firstNight": 10,
-			"otherNight": 6,
+			"firstNight": 9,
+			"otherNight": 5,
 			"rules": {
 				"impairs": {
 					"clears": ["Sober & Healthy"],
@@ -11890,7 +15032,7 @@
 			"ability": "Nights 2+: Pick 1 living player. If they agree, learn their character, but you may both die.",
 			"otherNightReminder": "They pick a living player. Let the Late Caller sleep. Wake that player and show *THIS CHARACTER SELECTED YOU* with the Late Caller token. If they nod: Wake the Late Caller and show them that player's token. You may decide that both die. :reminder: :reminder:",
 			"reminders": ["Dead", "Dead"],
-			"otherNight": 9,
+			"otherNight": 8,
 			"rules": {
 				"reminderPrompts": {
 					"Dead": "markDead"
@@ -11999,7 +15141,7 @@
 			"ability": "Every day: Pick 1 player. Tonight, a different player changes character.",
 			"otherNightReminder": "Shortly before dawn, choose a player who isn't marked *NOT ME*. Wake them and show *YOU ARE* with their new token.",
 			"reminders": ["Not Me"],
-			"otherNight": 5,
+			"otherNight": 4,
 			"rules": {
 				"reminderTargets": {
 					"Not Me": {
@@ -12156,7 +15298,7 @@
 			"ability": "Once, nights 2+: Pick 1 dead player. They have their ability again until dusk.",
 			"otherNightReminder": "They may pick a dead player, who has their ability back until dusk. :reminder: Wake that player if the ability works at night.",
 			"reminders": ["No Ability", "Has Ability"],
-			"otherNight": 10,
+			"otherNight": 9,
 			"rules": {
 				"keepsAbility": {
 					"token": "Has Ability"
@@ -12287,7 +15429,7 @@
 					"time": "night"
 				}
 			],
-			"firstNight": 9,
+			"firstNight": 8,
 			"rules": {
 				"reminderTargets": {
 					"Is The Trainee": {
@@ -12609,7 +15751,7 @@
 			"ability": "Always: Something bad may happen to whoever is most to blame for a new player's death.",
 			"firstNightReminder": "Tell everyone which players the Lucky Horseshoe protects. :reminder:",
 			"reminders": ["Protected", "Protected", "Something Bad"],
-			"firstNight": 2,
+			"firstNight": 1,
 			"rules": {
 				"reminderTargets": {
 					"Protected": {
@@ -12694,7 +15836,7 @@
 			"team": "fabled",
 			"ability": "Every day: For the first 2 minutes, experienced players may not talk.",
 			"firstNightReminder": "Tell everyone which players must stay quiet at the start of each day.",
-			"firstNight": 3,
+			"firstNight": 2,
 			"rules": {
 				"dayReminders": {
 					"reminders": [
@@ -12860,7 +16002,7 @@
 			"ability": "Every day: 3 players may visit you. Nights 2+: Each visitor learns how many visitors are evil, but one gets false information.",
 			"otherNightReminder": "Wake each player marked *VISITOR* or *FALSE INFO* on their own. Show *THIS CHARACTER SELECTED YOU* and the Tea Party token, then hold up fingers for how many visitors are evil.",
 			"reminders": ["Visitor", "Visitor", "False Info"],
-			"otherNight": 2,
+			"otherNight": 1,
 			"rules": {
 				"reminderTargets": {
 					"Visitor": {
@@ -13209,8 +16351,8 @@
 			"firstNightReminder": "Evil players still meet tonight, even with fewer than seven players.",
 			"otherNightReminder": "Is the Beast marked *FINAL NIGHT: NO ATTACK*, and could a kill end the game? Then let the Beast sleep.",
 			"reminders": ["Final Night: No Attack"],
-			"firstNight": 4,
-			"otherNight": 3,
+			"firstNight": 3,
+			"otherNight": 2,
 			"rules": {
 				"reminderTargets": {
 					"Final Night: No Attack": {
@@ -13599,7 +16741,7 @@
 			"ability": "Setup: Name a good character. If it is in play, its player can only die by execution, but evil players learn who it is.",
 			"firstNightReminder": "Tell everyone which character is safe in the storm. If a player has it: Mark them *STORMCAUGHT*. Wake each evil player and show that token, then who holds it. If nobody has it: Wake each evil player and show *THESE CHARACTERS ARE NOT IN PLAY* and that token.",
 			"reminders": ["Stormcaught"],
-			"firstNight": 5,
+			"firstNight": 4,
 			"rules": {
 				"infoTokenCharacters": {
 					"not-in-play": {
@@ -13713,7 +16855,7 @@
 			"otherNightReminder": "Did a player die tonight? Then show them *YOU ARE*, their token, and a thumbs-up for good or a thumbs-down for evil.",
 			"setup": true,
 			"firstNight": 19,
-			"otherNight": 74,
+			"otherNight": 98,
 			"rules": {
 				"setupModifier": {
 					"summary": "Characters are hidden",
@@ -13984,6 +17126,38 @@
 			]
 		},
 		{
+			"id": "new-in-town",
+			"name": "New in Town",
+			"author": "Wildheart",
+			"characters": [
+				"stagecoachdriver",
+				"paymaster",
+				"pawnbroker",
+				"processserver",
+				"fencemender",
+				"courtclerk",
+				"votecounter",
+				"lanternbearer",
+				"mailcarrier",
+				"marshal",
+				"handfasted",
+				"rangewarden",
+				"catwithninelives",
+				"debtor",
+				"oddoneout",
+				"domino",
+				"badsmell",
+				"ballotstuffer",
+				"switcheroo",
+				"cursefromthegallows",
+				"badhandshake",
+				"hostagetaker",
+				"badwater",
+				"corneredwolf",
+				"twister"
+			]
+		},
+		{
 			"id": "everyone",
 			"name": "The whole town",
 			"author": "Wildheart",
@@ -14057,6 +17231,33 @@
 				"fogbank",
 				"peacemaker",
 				"sceptic",
+				"stagecoachdriver",
+				"fencerider",
+				"paymaster",
+				"pawnbroker",
+				"almanacseller",
+				"processserver",
+				"fencemender",
+				"mindreader",
+				"courtclerk",
+				"votecounter",
+				"tracker",
+				"lanternbearer",
+				"mailcarrier",
+				"campfireteller",
+				"challenger",
+				"marshal",
+				"bountyposter",
+				"recountclerk",
+				"musicalchairs",
+				"handfasted",
+				"crossexaminer",
+				"rangewarden",
+				"lasttestament",
+				"catwithninelives",
+				"deadmanshand",
+				"showrunner",
+				"townelder",
 				"mountainman",
 				"hiredhand",
 				"turncoat",
@@ -14080,6 +17281,16 @@
 				"looselips",
 				"jinxedcoin",
 				"puzzlebox",
+				"debtor",
+				"wishbone",
+				"loudmouth",
+				"oddoneout",
+				"upsidedown",
+				"nextinline",
+				"softtouch",
+				"domino",
+				"badsmell",
+				"brokenmirror",
 				"tempter",
 				"cattlerustler",
 				"apothecary",
@@ -14107,6 +17318,16 @@
 				"ballotburner",
 				"gunsmith",
 				"railroadtycoon",
+				"ballotstuffer",
+				"switcheroo",
+				"ransomnotewriter",
+				"spreadingrot",
+				"blackmarketeer",
+				"mailrobber",
+				"cursefromthegallows",
+				"badhandshake",
+				"smokeandmirrors",
+				"badinfluence",
 				"whisperingcanyon",
 				"rattlesnake",
 				"babyinthebasket",
@@ -14126,6 +17347,16 @@
 				"dealmaker",
 				"stampede",
 				"doomsdaytrain",
+				"hostagetaker",
+				"herder",
+				"brandingiron",
+				"dustdevil",
+				"badwater",
+				"corneredwolf",
+				"closequarters",
+				"twister",
+				"chaingang",
+				"highnoondevil",
 				"votesnatcher",
 				"electionofficial",
 				"coffeewagon",

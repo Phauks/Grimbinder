@@ -1,7 +1,7 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
  * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens, rooms,
- * achievements sets, backgrounds, laurels, themes, collections of Workshop items and connectors, and which items came from or
+ * achievements sets, backgrounds, laurels, themes, collections of Workshop items, connectors and converters, and which items came from or
  * went to the Workshop. One kind, `library-item`, with one switch in Settings, Data. Loaded once
  * someone is signed in (account/start.ts).
  */
@@ -49,6 +49,12 @@ import {
 	parseConnector,
 	type LibraryConnector
 } from '#lib/features/scripts/library-connectors.svelte.ts';
+import type { ConverterFile } from '#lib/core/converters/converter-file.ts';
+import {
+	CONVERTERS_KEY,
+	libraryConverters,
+	parseConverter
+} from '#lib/features/converters/library-converters.svelte.ts';
 import {
 	bundles,
 	BUNDLES_KEY,
@@ -190,6 +196,14 @@ export const libraryItemsSync = syncedStores({
 			read: () => libraryConnectors.list,
 			fromBody: parseConnector,
 			show: (list) => libraryConnectors.show(list)
+		}),
+		converter: store<ConverterFile>({
+			key: CONVERTERS_KEY,
+			asked: true,
+			id: (converter) => converter.id,
+			read: () => libraryConverters.list,
+			fromBody: parseConverter,
+			show: (list) => libraryConverters.show(list)
 		}),
 		room: store<Room>({
 			key: ROOMS_KEY,

@@ -206,3 +206,18 @@ export function shownGroups(ruleset: Ruleset): { type: string; members: string[]
 export function isNightKillType(ruleset: Ruleset, type: CharacterType | undefined): boolean {
 	return type !== undefined && ruleset.types.some((t) => t.id === type && t.nightKill === true);
 }
+
+/** Whether a type's characters start on the team of the game's night kill (`isNightKillType`). */
+export function onNightKillTeam(ruleset: Ruleset, type: string): boolean {
+	const team = startingAlignment(ruleset, type);
+	return team !== undefined && ruleset.types.some((t) => t.nightKill && t.alignment === team);
+}
+
+/**
+ * Whether a type's characters can be the bluffs the Demon is shown: dealt, and not on the
+ * Demon's own team. In Clocktower that is Townsfolk and Outsiders
+ * (https://wiki.bloodontheclocktower.com/Demon).
+ */
+export function canBluffAs(ruleset: Ruleset, type: string): boolean {
+	return typeRole(ruleset, type) === 'dealt' && !onNightKillTeam(ruleset, type);
+}

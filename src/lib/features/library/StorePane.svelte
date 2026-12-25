@@ -7,6 +7,7 @@
 	import CardsPane from './CardsPane.svelte';
 	import ClockPane from './ClockPane.svelte';
 	import ConnectorPane from './ConnectorPane.svelte';
+	import ConverterPane from './ConverterPane.svelte';
 	import {
 		achievementsAt,
 		artAt,
@@ -15,6 +16,7 @@
 		cardSetAt,
 		clockAt,
 		connectorAt,
+		converterAt,
 		laurelAt,
 		modeAt,
 		motionAt,
@@ -29,8 +31,9 @@
 
 	/**
 	 * The pane for a Library item kept in its own store: a game, game mode or special rule, an art
-	 * pack, an achievements set, a laurel, a laurel motion, an info token set, a theme, a nomination clock, a
-	 * sound pack, a background, a connector or a collection, whichever `itemKey` names.
+	 * pack, an achievements set, a laurel, a laurel motion, an info token set, a theme, a nomination
+	 * clock, a sound pack, a background, a connector, a converter or a collection, whichever
+	 * `itemKey` names.
 	 */
 	interface Props {
 		open?: boolean;
@@ -52,6 +55,7 @@
 	const sounds = $derived(soundAt(itemKey));
 	const background = $derived(backgroundAt(itemKey));
 	const connector = $derived(connectorAt(itemKey));
+	const converter = $derived(converterAt(itemKey));
 </script>
 
 {#if mode}
@@ -78,4 +82,6 @@
 	<BackgroundPane bind:open {background} {inline} />
 {:else if connector}
 	<ConnectorPane bind:open {connector} {inline} />
+{:else if converter}
+	<ConverterPane bind:open {converter} {inline} />
 {/if}

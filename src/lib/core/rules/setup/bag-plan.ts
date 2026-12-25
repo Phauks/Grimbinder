@@ -199,7 +199,7 @@ export function planBag(input: BagPlanInput): BagPlan {
 			unseated.push(replacementReminder(character)!);
 			continue;
 		}
-		if (character.type === 'traveller') includeTravellers = true;
+		if (joinsGame(input.ruleset ?? MAIN_GAME, character.type)) includeTravellers = true;
 		const kind = standInKind(character, scriptCharacters);
 		if (!kind) {
 			tiles.push({ shows: id, grimoire: id });
@@ -332,12 +332,13 @@ export function travellerRange(
 export function recommendedTravellers(
 	scriptCharacters: readonly Character[],
 	edition: string | undefined,
-	all: readonly Character[]
+	all: readonly Character[],
+	ruleset: Ruleset = MAIN_GAME
 ): Character[] {
-	const own = scriptCharacters.filter((c) => c.type === 'traveller');
+	const own = scriptCharacters.filter((c) => joinsGame(ruleset, c.type));
 	const listed = new Set(own.map((c) => c.id));
 	const fromEdition = edition
-		? all.filter((c) => c.type === 'traveller' && c.edition === edition && !listed.has(c.id))
+		? all.filter((c) => joinsGame(ruleset, c.type) && c.edition === edition && !listed.has(c.id))
 		: [];
 	return [...own, ...fromEdition];
 }
@@ -350,18 +351,24 @@ export function recommendedTravellers(
  */
 export function moreTravellers(
 	recommended: readonly Character[],
-	all: readonly Character[]
+	all: readonly Character[],
+	ruleset: Ruleset = MAIN_GAME
 ): Character[] {
-	const listed = new Set(recommended.filter((c) => c.type === 'traveller').map((c) => c.id));
-	return all.filter((c) => c.type === 'traveller' && !listed.has(c.id));
+	const joins = (c: Character) => joinsGame(ruleset, c.type);
+	const listed = new Set(recommended.filter(joins).map((c) => c.id));
+	return all.filter((c) => joins(c) && !listed.has(c.id));
 }
 
 /**
  * True when the recommended Travellers can't seat the `needed` players beyond 15, so the
  * Characters page lists every other Traveller too (Trevor, 2026-10-31).
  */
-export function listMoreTravellers(recommended: readonly Character[], needed: number): boolean {
-	return needed > 0 && recommended.filter((c) => c.type === 'traveller').length < needed;
+export function listMoreTravellers(
+	recommended: readonly Character[],
+	needed: number,
+	ruleset: Ruleset = MAIN_GAME
+): boolean {
+	return needed > 0 && recommended.filter((c) => joinsGame(ruleset, c.type)).length < needed;
 }
 
 export interface RandomSelectionInput extends Omit<SelectionAnalysisInput, 'selection'> {

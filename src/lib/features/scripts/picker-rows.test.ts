@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { editionScript, loadScript } from '#lib/core/data/index.ts';
+import { classicScript, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { filterRows, nextSort, pickerRow, sortRows, type PickerRow } from './picker-rows.ts';
 
@@ -32,6 +33,11 @@ describe('pickerRow', () => {
 	it('counts Townsfolk, Outsiders, Minions and Demons, and calls small scripts Teensyville', () => {
 		expect(tb).toMatchObject({ characters: 22, kind: 'Full', author: 'The Pandemonium Institute' });
 		expect(small).toMatchObject({ characters: 5, kind: 'Teensyville', note: 'Teensyville' });
+	});
+
+	it("counts the characters a script's own game deals", () => {
+		const classic = loadScript(classicScript(WEREWOLF_FILE), data).script!;
+		expect(pickerRow(classic, 'classic', 'recent').characters).toBe(classic.characters.length);
 	});
 
 	it("carries TPI's edition logo, or the author's, or none", () => {
