@@ -33,6 +33,8 @@ export const characterBuilder = {
 	'character-builder.icon.uncolourable':
 		'This site doesn’t let other apps change its pictures. To add colour, save the picture and upload it.',
 	'character-builder.icon.colour': 'Colour',
+	'character-builder.icon.colourFor': 'Colour for',
+	'character-builder.icon.allTeams': 'All teams',
 	'character-builder.icon.look.none': 'Original',
 	'character-builder.icon.look.team': 'Team',
 	'character-builder.icon.look.blue': 'Blue',
@@ -44,7 +46,6 @@ export const characterBuilder = {
 	'character-builder.icon.look.own': 'Custom',
 	'character-builder.icon.own': 'Custom colour',
 	'character-builder.icon.noTeam': 'No team',
-	'character-builder.icon.plainNoTeam': 'Original colours when there’s no team',
 	'character-builder.icon.strength': 'Strength',
 	'character-builder.icon.remove': 'Remove icon',
 	'character-builder.id': 'ID',

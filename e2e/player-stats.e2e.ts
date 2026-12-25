@@ -118,8 +118,8 @@ test('the Storyteller changes players’ stats, and each device gets only what i
 });
 
 test('a stat is added to a game in the Game designer', async ({ page }) => {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).first().fill('My Game');
 	await addRule(page, 'Set up', 'Player stats');
 	const stats = page.locator('[data-part="playerStats"]');

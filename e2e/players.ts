@@ -1,3 +1,4 @@
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
@@ -238,4 +239,21 @@ export async function roomAboveBar(page: Page) {
 	if (test.info().project.name !== 'phone') return;
 	const size = page.viewportSize()!;
 	await page.setViewportSize({ width: size.width, height: size.height + 72 });
+}
+
+/** Turns a switch in Settings > Storyteller, which the game on screen takes too. */
+export async function storytellerSetting(page: Page, label: string) {
+	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
+	await page
+		.getByRole('dialog', { name: APP_NAME })
+		.getByRole('button', { name: 'Settings' })
+		.tap();
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	await settings
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
+		.tap();
+	await settings.getByText(label, { exact: true }).tap();
+	await settings.getByRole('button', { name: 'Close' }).first().tap();
+	await expect(settings).toBeHidden();
 }

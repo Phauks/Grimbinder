@@ -11,6 +11,7 @@
 	import BesidePane from '#lib/ui/layout/BesidePane.svelte';
 	import CountBadge from './CountBadge.svelte';
 	import { fitTabs } from './tabs-fit.ts';
+	import { keepTabs } from './kept-tabs.ts';
 	import { useLook } from '#lib/ui/themes/look.ts';
 
 	interface Props {
@@ -108,6 +109,8 @@
 	}
 
 	const selected = $derived(value ?? tabs[0]?.value);
+	const keep = keepTabs<T>();
+	const kept = $derived(keep(tabs.map((tab) => tab.value)));
 
 	/*
 	 * Tabs stay on one row. Those that don't fit move, whole, into a ⋯ menu at the end of
@@ -172,8 +175,10 @@
 </script>
 
 {#snippet panels()}
-	{#if panel}{#each tabs as tab (tab.value)}
-			<Tabs.Content value={tab.value}>{@render panel(tab.value)}</Tabs.Content>
+	{#if panel}{#each kept as { value: tab, here } (tab)}
+			<Tabs.Content value={tab}
+				>{#if here}{@render panel(tab)}{/if}</Tabs.Content
+			>
 		{/each}{/if}
 {/snippet}
 

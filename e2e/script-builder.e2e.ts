@@ -620,7 +620,7 @@ test("a character's token opens its page, and the row still chooses it", async (
 });
 
 // Trevor, 2026-12-18: the Script builder "choose[s] the game it is built for" (he picked a
-// Game drop-down first in the details, as in the Mode builder).
+// Game drop-down first in the details, as in the Game designer).
 test("builds a script for another game, from that game's own characters", async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-script');

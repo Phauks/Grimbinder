@@ -31,6 +31,7 @@ export const shell = {
 	'shell.navSectionGames': 'Play',
 	'shell.navSectionWorkshop': 'Workshop',
 	'shell.navSectionCreate': 'Create',
+	'shell.navSectionSocial': 'Social',
 	'shell.navSectionYou': 'You',
 	'shell.navSectionApp': 'App',
 	'shell.navHome': 'Home',
@@ -75,6 +76,7 @@ export const shell = {
 	'shell.feedback': 'Feedback',
 	'shell.fullScreen': 'Full screen',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
+	'shell.uiIconCredit': 'The other icons in the app are Phosphor Icons, under the MIT License.',
 	'shell.flagCredit':
 		'Country flags are flag-icons by Panayiotis Lipiridis, under the MIT License.',
 	'shell.voiceCredit':
@@ -106,6 +108,8 @@ export const shell = {
 	'shell.updateRefresh': 'Update',
 	'shell.updateNow': 'Update now',
 	'shell.updating': 'Updating',
+	'shell.updateNews': "What's new",
+	'shell.updateNewsFailed': "Couldn't load what's new",
 	'shell.updateSize': '{done} of {total}',
 	'shell.updateOpenNow': 'Open now, update later',
 	'shell.whatChanged': 'What changed',
