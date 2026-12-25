@@ -309,6 +309,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="seat"]'
 			},
 			{
+				// Room Settings > Streaming, then Stream this game (plan M175), in a room's own call.
+				id: 'stream',
+				icon: 'stream',
+				title: 'showcase.stream',
+				line: 'showcase.streamLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
 				id: 'captions',
 				icon: 'mic',
 				title: 'showcase.captions',
@@ -356,13 +365,12 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="call-setup-open"]'
 			},
 			{
-				// Room Settings > Streaming, then Stream this game (plan M175), in a room's own call.
-				id: 'stream',
-				icon: 'stream',
-				title: 'showcase.stream',
-				line: 'showcase.streamLine',
+				id: 'slow-connection',
+				icon: 'callOpen',
+				title: 'showcase.slowConnection',
+				line: 'showcase.slowConnectionLine',
 				target: { demo: 'day', view: 'call' },
-				spot: '[data-testid="call-setup-open"]'
+				spot: '[data-testid="seat"]:has([data-testid="signal-bars"])'
 			},
 			{
 				id: 'discord-call',

@@ -147,6 +147,7 @@
 	const flags = $derived(flagsOf(seat.seatId));
 	/** The call's faces on the seats (online play, the On the seats view). */
 	const gameCall = gameCallOf();
+	const slow = $derived(!!gameCall?.slowSeats.includes(seat.seatId));
 	/** What the seated player has sent that the Storyteller hasn't read (plan M86). */
 	const messages = $derived.by(() => {
 		const host = roomHost();
@@ -185,6 +186,7 @@
 			// eslint-disable-next-line grim/names-as-badges -- an accessible name, see above
 			pretends ? `fake ${pretends.name}` : '',
 			...custom.map((words) => `also has ${words}`),
+			slow ? t('common.slowConnection').toLowerCase() : '',
 			messages ? 'new message' : '',
 			seat.notes?.length ? 'has a note' : '',
 			seat.reminders.length
@@ -368,6 +370,7 @@
 		avatar={seat.avatar}
 		{picture}
 		{flags}
+		{slow}
 		{stats}
 		pressStats={!!onStats}
 		{role}

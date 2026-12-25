@@ -117,7 +117,7 @@ test("in the game, the Storyteller moderates from Players; a reported camera wai
 	await alex.getByTestId('call-view').getByText('Beside the board', { exact: true }).tap();
 	await openTab(alex, 'Grim');
 	await expect(alex.getByTestId('call-beside')).toBeVisible();
-	await playerAction(page, 'Alex', 'Take out of the call');
+	await playerAction(page, 'Alex', 'Remove from the call');
 	const out = players.getByTestId('call-out-list');
 	await expect(out).toContainText('Alex');
 	await expect(alex.getByTestId('call-removed')).toHaveText(
