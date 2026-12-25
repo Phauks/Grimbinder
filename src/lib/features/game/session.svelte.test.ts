@@ -180,8 +180,8 @@ describe('the room a new game starts in', () => {
 	}
 	// Trevor, 2026-12-18: "you should be able to design a room so that certain seats always
 	// show up on a couch or chair": seat 2's spot, and a table. 2026-12-19: several rooms.
-	const map = addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 50, y: 80 }, 2), 'box');
-	const pub = addBlocker(EMPTY_ROOM_MAP, 'round');
+	const map = { ...addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 50, y: 80 }, 2), 'box'), seats: 8 };
+	const pub = { ...addBlocker(EMPTY_ROOM_MAP, 'round'), seats: 8 };
 
 	it('starts a new game in the room picked, each seat with a spot on it', async () => {
 		const store = new MemoryGameStore();

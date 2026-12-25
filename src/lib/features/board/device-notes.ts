@@ -26,7 +26,6 @@ import {
 	NEW_ROOM_SEATS,
 	NO_ROOMS,
 	parseRooms,
-	seatsFor,
 	withoutRoom,
 	withRoom,
 	type Room,
@@ -172,7 +171,7 @@ export const rooms = {
 		const room = {
 			id: freshRoomId(list, () => globalThis.crypto.randomUUID()),
 			name,
-			seats: seatsFor(map, seats),
+			seats,
 			map
 		};
 		writeRooms(withRoom(list, room));
@@ -220,7 +219,7 @@ export const rooms = {
 	keepFromGame(gameId: GameId, map: RoomMap, seats: number, name: () => string): void {
 		const room = this.ofGame(gameId);
 		if (room) {
-			this.save({ ...room, map, seats: seatsFor(map, room.seats) });
+			this.save({ ...room, map, seats });
 			return;
 		}
 		if (isEmptyMap(map)) return;

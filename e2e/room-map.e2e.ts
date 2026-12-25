@@ -233,8 +233,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	await expect(page.getByRole('heading', { level: 1, name: 'Room 1' })).toBeVisible();
 	await editor.getByRole('textbox', { name: 'Room name' }).fill('Living room');
 	await expect(page.getByRole('heading', { level: 1, name: 'Living room' })).toBeVisible();
-	await editor.getByRole('combobox', { name: 'Seats' }).tap();
-	await page.getByRole('option', { name: '10', exact: true }).tap();
+	await editor.getByRole('button', { name: '10 players' }).tap();
 	await expect(editor.getByTestId('seat')).toHaveCount(10);
 	await editor.getByRole('button', { name: 'Add a seat spot' }).tap();
 
@@ -391,8 +390,7 @@ test('a room from a ready-made layout fits each number of players until somethin
 	// Another number lays the table out again.
 	const twelve = await spots();
 	const seats = async (n: number) => {
-		await editor.getByRole('combobox', { name: 'Seats' }).tap();
-		await page.getByRole('option', { name: String(n), exact: true }).tap();
+		await editor.getByRole('button', { name: `${n} players`, exact: true }).tap();
 		await expect(editor.getByTestId('seat')).toHaveCount(n);
 	};
 	await seats(6);
@@ -404,19 +402,51 @@ test('a room from a ready-made layout fits each number of players until somethin
 	await expect(blockers(page)).toHaveCount(1);
 	await expect(page.getByTestId('room-map')).toContainText('Table');
 
-	// Something moved stays where it was put, for any number.
+	// Something moved stays where it was put, and the room grows from there.
 	await page.goto('/room-map');
 	await page.getByTestId('room-card').tap();
 	await expect(editor.getByTestId('seat')).toHaveCount(6);
-	const box = (await editor.locator('.board').boundingBox())!;
-	await drag(page, editor.getByRole('button', { name: 'Seat 1' }), {
-		x: box.x + box.width * 0.2,
-		y: box.y + box.height * 0.2
-	});
-	const moved = await spots();
-	expect(Math.abs(moved[0].x - 20)).toBeLessThan(2);
+	const seatTo = async (n: number, x: number, y: number) => {
+		// A phone may have scrolled down to the tools.
+		await editor.locator('.board').scrollIntoViewIfNeeded();
+		const box = (await editor.locator('.board').boundingBox())!;
+		await drag(page, editor.getByRole('button', { name: `Seat ${n}`, exact: true }), {
+			x: box.x + (box.width * x) / 100,
+			y: box.y + (box.height * y) / 100
+		});
+	};
+	const near = async (x: number, y: number) =>
+		(await spots()).filter((at) => Math.hypot(at.x - x, at.y - y) < 2).length;
+	await seatTo(1, 20, 20);
+	expect(await near(20, 20)).toBe(1);
 	await seats(8);
-	const after = await spots();
-	expect(Math.abs(after[0].x - moved[0].x)).toBeLessThan(1);
-	expect(Math.abs(after[3].x - moved[3].x)).toBeLessThan(1);
+	expect(await near(20, 20)).toBe(1);
+	await expect(editor.getByTestId('room-counts').getByRole('button')).toHaveCount(16);
+
+	// Each number arranged on its own: what moves for 8 stays with 8.
+	const reset = editor.getByRole('button', { name: /^Reset for/ });
+	await expect(reset).toBeDisabled();
+	await editor.getByRole('combobox', { name: 'When more or fewer people play' }).tap();
+	await page.getByRole('option', { name: 'Arrange each number' }).tap();
+	await seatTo(1, 32, 12);
+	expect(await near(32, 12)).toBe(1);
+	await expect(editor.getByRole('button', { name: '8 players, arranged' })).toBeVisible();
+	await page.screenshot({ path: `test-results/room-counts-${testInfo.project.name}.png` });
+	if (testInfo.project.name === 'tablet') {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.screenshot({ path: 'test-results/room-counts-laptop.png' });
+		await page.setViewportSize(testInfo.project.use.viewport!);
+	}
+	await editor.getByRole('button', { name: '6 players, arranged' }).tap();
+	expect(await near(32, 12)).toBe(0);
+	expect(await near(20, 20)).toBe(1);
+
+	// Kept on this device. Reset has 8 follow the closest number again.
+	await page.reload();
+	await editor.getByRole('button', { name: '8 players, arranged' }).tap();
+	expect(await near(32, 12)).toBe(1);
+	await reset.tap();
+	await expect(editor.getByRole('button', { name: '8 players', exact: true })).toBeVisible();
+	expect(await near(32, 12)).toBe(0);
+	expect(await near(20, 20)).toBe(1);
 });

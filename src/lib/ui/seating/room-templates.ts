@@ -9,6 +9,7 @@
  * Drawn in units, a hundredth of the board's shorter side, from the middle of the room, on a
  * board wider than it is tall; a tall board has it turned on its side.
  */
+import { mapFor } from './room-counts.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import {
 	type Blocker,
@@ -223,15 +224,18 @@ function lay(template: RoomTemplate, seats: number, board: MapBoard): RoomMap {
 			...(b.name ? { name: b.name } : {})
 		};
 	});
-	return { spots, blockers };
+	return { seats, spots, blockers };
 }
 
 /**
  * `map` as it is drawn for `seats` seats on `board`: a room that still has its ready-made
- * layout is laid out for them, and any other is as it is.
+ * layout is laid out for them, and any other is as it was arranged for them, or grown to fit
+ * (room-counts.ts).
  */
 export function laidOut(map: RoomMap, seats: number, board: MapBoard): RoomMap {
-	return map.template ? lay(map.template, seats, board) : map;
+	if (!map.template) return mapFor(map, seats, board);
+	const laid = lay(map.template, seats, board);
+	return map.each ? { ...laid, each: true } : laid;
 }
 
 /** A ready-made layout's name, also its new room's. */
