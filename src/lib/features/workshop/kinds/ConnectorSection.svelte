@@ -9,8 +9,8 @@
 
 	/**
 	 * What a connector reaches, before anyone adds it (security review, 2026-12-18): the one site
-	 * our server fetches its list from, that nothing of yours is sent, and that its scripts are
-	 * checked like any other.
+	 * our server asks, whether your searches are sent to it, and that its scripts are checked like
+	 * any other.
 	 */
 	interface Props {
 		id: string;
@@ -19,13 +19,17 @@
 	let { id, hidden }: Props = $props();
 
 	let host = $state<string | undefined>();
+	/** It searches its site, so the words and filters go there. */
+	let searches = $state(false);
 
 	onMount(() => {
 		if (hidden) return;
 		void fetchItemFile(id)
 			.then(({ file }) => {
 				const read = readConnectorFile(file);
-				if (read.ok) host = new URL(read.file.url).hostname;
+				if (!read.ok) return;
+				host = new URL(read.file.url).hostname;
+				searches = read.file.search !== undefined;
 			})
 			.catch(() => (host = undefined));
 	});
@@ -34,8 +38,8 @@
 		{ icon: 'connector', name: () => host ?? t('common.none'), why: t('workshop.reaches.site') },
 		{
 			icon: 'hide',
-			name: () => t('workshop.reaches.sendsNothing'),
-			why: t('workshop.reaches.sendsNothingWhy')
+			name: () => t(searches ? 'workshop.reaches.sendsSearch' : 'workshop.reaches.sendsNothing'),
+			why: t(searches ? 'workshop.reaches.sendsSearchWhy' : 'workshop.reaches.sendsNothingWhy')
 		},
 		{
 			icon: 'download',

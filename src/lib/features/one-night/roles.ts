@@ -4,6 +4,7 @@
  * file.
  */
 import { teamTone } from '#lib/core/data/character-type.ts';
+import { imageColourFor } from '#lib/core/data/image-colour.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import { NIGHT_GAMES, roleOf, type NightRules } from '#lib/core/one-night/rules.ts';
@@ -18,15 +19,19 @@ export function roleCharacter(
 	rules: Pick<NightParts, 'types' | 'alignments'>,
 	role: string
 ): Character {
-	const { id, one, alignment, ability, image } = roleOf(rules, role);
+	const { id, one, alignment, ability, image, imageColour } = roleOf(rules, role);
 	const game = iconGame({ id, one });
+	const tone = teamTone(alignment, rules);
+	// Its side's colour is found here, as the token only knows the type below.
+	const colour = image && imageColour && imageColourFor(imageColour, alignment, tone);
 	return {
 		id,
 		name: one,
 		// The app's token takes its colour from the type: red for the evil side, blue for the rest.
-		type: teamTone(alignment, rules) === 'evil' ? 'demon' : 'townsfolk',
+		type: tone === 'evil' ? 'demon' : 'townsfolk',
 		// Its file's picture first; a role of someone's own with none shows the generic icon.
 		...(image ? { image } : game ? { game } : {}),
+		...(colour ? { imageColour: { colour, strength: imageColour?.strength } } : {}),
 		ability,
 		setup: false,
 		reminders: [],

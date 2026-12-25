@@ -26,7 +26,8 @@
 	interface Props {
 		rules: NightRules;
 		players: readonly string[];
-		seats: Snippet;
+		/** The names typed on one phone; none at a table, whose people play. */
+		seats?: Snippet;
 		/** Why the game can't start beyond its setup, such as a room that didn't open. */
 		problem?: string;
 		/** What the last game was started with. */
@@ -88,7 +89,7 @@
 </script>
 
 <PlayedOn game={rules.id} />
-{@render seats()}
+{@render seats?.()}
 <PageSection title={t('one-night.roles')}>
 	<p class="line">{t('one-night.deals', { count: size, roles: deals })}</p>
 	{#if twoDice(rules, size)}<p class="line">{t('one-night.twoDice', { count: size })}</p>{/if}
