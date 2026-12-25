@@ -38,6 +38,16 @@ describe('what an admin asks to be done', () => {
 		expect(parseAct({ action: 'delete-account', account, rule: 'asked' })?.rule).toBe('asked');
 	});
 
+	it('gives Pro for a length it offers and says what for, with no rule', () => {
+		const give = { action: 'give-pro', account, days: 90, reason: ' Testing ' };
+		expect(parseAct({ ...give, rule: 'spam' })).toEqual({ ...give, reason: 'Testing' });
+		expect(parseAct({ ...give, days: null })?.days).toBeNull();
+		for (const bad of [{ days: 7 }, { days: undefined }, { reason: ' ' }, { account: 'x' }]) {
+			expect(parseAct({ ...give, ...bad })).toBeUndefined();
+		}
+		expect(parseAct({ action: 'take-pro', account })).toEqual({ action: 'take-pro', account });
+	});
+
 	it('takes the message too only when it comes from a report', () => {
 		const suspend = { action: 'suspend', account, days: 1, deleteMessage: true, ...broke };
 		expect(parseAct(suspend)?.deleteMessage).toBeUndefined();

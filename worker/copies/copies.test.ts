@@ -82,6 +82,9 @@ describe('a deleted account', () => {
 			await owner.post('/api/account/keys', { name: 'Key', scopes: ['library:read'] })
 		).json()) as { key: string };
 		await save(owner, 'one', 0, ['imp']);
+		await localAccounts(testEnv)
+			.user(owner.id)
+			.moderate({ give: { until: null, reason: 'Testing', at: 1 } });
 		const copy = await take();
 		// A device that synced past the copy.
 		await save(owner, 'one', 1, ['pukka']);
@@ -107,6 +110,7 @@ describe('a deleted account', () => {
 			hasPassword: false
 		});
 		expect(await scripts(again)).toEqual({ one: ['imp'] });
+		expect((await again.session()).user?.given).toMatchObject({ until: null, reason: 'Testing' });
 		expect((await sync(again, cursor)).changes).toMatchObject([{ id: 'one', body: ['imp'] }]);
 	});
 

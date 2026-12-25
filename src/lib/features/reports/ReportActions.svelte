@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Asked } from '#lib/features/admin/ActSheet.svelte';
-	import type { AdminAction } from '#lib/features/admin/act-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -22,7 +21,12 @@
 	const withMessage = $derived(!!report.message && !report.message.deleted);
 
 	/** `off`: said, but it can't be done (any more). */
-	type Row = { action: Exclude<AdminAction, 'lift'>; icon: IconSlot; name?: string; off?: boolean };
+	type Row = {
+		action: Exclude<Asked['action'], 'lift' | 'take-pro'>;
+		icon: IconSlot;
+		name?: string;
+		off?: boolean;
+	};
 	const rows = $derived.by((): Row[] => [
 		...(report.message ? [{ ...takesDown, off: !withMessage }] : []),
 		...(about?.kind === 'game'
