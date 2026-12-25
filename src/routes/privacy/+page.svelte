@@ -360,7 +360,8 @@
 		</p>
 		<p>
 			Nothing goes out at night, from a private talk or from the waiting room. We don't store the
-			picture or sound. We keep a note of each yes, with the time, for 30 days.
+			picture or sound. We keep a note of each yes for 30 days, with the time, the game and your
+			account if you're signed in.
 		</p>
 		<p>
 			You can turn the switches off at any time, but what already went out can't be taken back. The
