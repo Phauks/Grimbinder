@@ -12,17 +12,15 @@
 		kinds?: readonly GuideKind[];
 		/** The path of the object they are in, where fields are named by their whole path. */
 		parent?: string;
-		/** The field a link opened the guide at, marked. */
-		target?: string;
 	}
-	let { fields: all, kinds = [], parent = '', target }: Props = $props();
+	let { fields: all, kinds = [], parent = '' }: Props = $props();
 </script>
 
 {#snippet rows(fields: readonly GuideField[])}
 	<dl class="fields">
 		{#each fields as f (f.name)}
 			{@const field = parent ? `${parent}.${f.name}` : f.name}
-			<div class="field" data-guide-field={field} data-target={target === field ? '' : undefined}>
+			<div class="field" data-guide-field={field}>
 				<dt>
 					<code class="name">{f.name}</code>
 					<span class="muted">{f.type}</span>
@@ -99,13 +97,6 @@
 	}
 	.need {
 		margin-inline-start: auto;
-	}
-	.field[data-target] {
-		background: var(--accent-wash);
-	}
-	/* The muted colour is too faint on the mark's tint. */
-	.field[data-target] .muted {
-		color: inherit;
 	}
 	.values {
 		display: flex;

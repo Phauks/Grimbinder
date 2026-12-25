@@ -7,20 +7,13 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import { lastUpdated } from '#lib/features/account/policy-dates.ts';
 	import ReportsSection from './ReportsSection.svelte';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
 	import RulingsSection from './RulingsSection.svelte';
-
-	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
 </script>
 
 <svelte:head>
@@ -28,9 +21,8 @@
 </svelte:head>
 
 <!-- One column across the page width, not a narrow reading strip (Trevor, 2026-10-16). -->
-<Page title="Privacy policy">
-	<!-- The date is the policy's version: changing it asks every account to accept again. -->
-	{#snippet subtitle()}Last updated {updated}{/snippet}
+<Page title="Privacy policy" legal>
+	{#snippet subtitle()}Last updated {lastUpdated('privacy')}{/snippet}
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
@@ -602,8 +594,8 @@
 		<ul>
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version, any
-				suspension and synced data, but not its pictures and sounds. It never holds passwords,
-				sign-in sessions, API keys, friends, groups, messages or rulings.
+				suspension, any Pro we gave it and synced data, but not its pictures and sounds. It never
+				holds passwords, sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it

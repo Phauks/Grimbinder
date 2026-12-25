@@ -31,13 +31,7 @@
 	const read = $derived(teamsRead(game));
 </script>
 
-<BuilderRow
-	label={fieldLabel('vote', 'until')}
-	name="until"
-	path="{PATH}.until"
-	wide
-	onGuide={() => designer.guideTo(`${PATH}.until`)}
->
+<BuilderRow label={fieldLabel('vote', 'until')} path="{PATH}.until" wide>
 	<Select
 		label={fieldLabel('vote', 'until')}
 		hideLabel
@@ -50,13 +44,7 @@
 		testid="word-until"
 	/>
 </BuilderRow>
-<BuilderRow
-	label={fieldLabel('vote', 'points')}
-	name="points"
-	path="{PATH}.points"
-	wide
-	onGuide={() => designer.guideTo(`${PATH}.points`)}
->
+<BuilderRow label={fieldLabel('vote', 'points')} path="{PATH}.points" wide>
 	<div class="points">
 		<Toggle
 			label={t('word-designer.keepPoints')}
@@ -91,9 +79,7 @@
 {#each game.alignments as { id, name, winLine }, i (id)}
 	<BuilderRow
 		label={t('word-designer.reads', { team: name || id })}
-		name="winLine"
 		path="game.alignments[{i}].winLine"
-		onGuide={() => designer.guideTo('game.alignments.winLine')}
 	>
 		<TextField
 			label={t('word-designer.reads', { team: name || id })}

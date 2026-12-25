@@ -191,6 +191,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				// On the Publish dialog and an item's page (Trevor, 2026-12-24, mockups-15 B).
+				id: 'item-pictures',
+				icon: 'scanPictures',
+				title: 'showcase.itemPictures',
+				line: 'showcase.itemPicturesLine',
+				target: { page: '/scripts' }
+			},
+			{
 				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
 				id: 'ai-use',
 				icon: 'info',
@@ -300,7 +308,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.gameContents',
 				line: 'showcase.gameContentsLine',
 				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="setup.pool"]'
+				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
 				// How many of each character type are dealt, a rule for each, in the Game designer.
@@ -309,7 +317,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.dealDesigner',
 				line: 'showcase.dealDesignerLine',
 				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="game.setup"]'
+				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
 				// Lives, money and other numbers a game keeps for each player (M177).
@@ -318,7 +326,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.playerStats',
 				line: 'showcase.playerStatsLine',
 				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="game.playerStats"]'
+				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
 				// A game of elections, changed on its own board in the Game designer.
@@ -336,7 +344,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.nightDesigner',
 				line: 'showcase.nightDesignerLine',
 				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="game.night"]'
+				spot: '[data-testid="designer-nav"] [data-section="step.night"]'
 			},
 			{
 				// How the app reads a game's night aloud, paced by its designer.
@@ -345,7 +353,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.narratorPauses',
 				line: 'showcase.narratorPausesLine',
 				target: { page: '/build-mode' },
-				spot: '[data-testid="designer-nav"] [data-section="game.narrator"]'
+				spot: '[data-testid="designer-nav"] [data-section="step.night"]'
 			},
 			{
 				// A secret word game, made from the cards its players are dealt in the Game designer.

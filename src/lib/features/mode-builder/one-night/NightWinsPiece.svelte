@@ -24,12 +24,7 @@
 	);
 </script>
 
-<BuilderRow
-	label={modeLabel('field', 'least')}
-	name="least"
-	path="game.vote.least"
-	onGuide={() => designer.guideTo('game.vote.least')}
->
+<BuilderRow label={modeLabel('field', 'least')} path="game.vote.least">
 	<NumberSelect
 		label={modeLabel('field', 'least')}
 		hideLabel
@@ -41,13 +36,7 @@
 </BuilderRow>
 {#each game.alignments as team, i (team.id)}
 	<h3>{team.name || team.id}</h3>
-	<BuilderRow
-		label={modeLabel('field', 'winLine')}
-		name="winLine"
-		path="game.alignments[{i}].winLine"
-		wide
-		onGuide={() => designer.guideTo('game.alignments.winLine')}
-	>
+	<BuilderRow label={modeLabel('field', 'winLine')} path="game.alignments[{i}].winLine" wide>
 		<TextField
 			label={modeLabel('field', 'winLine')}
 			hideLabel
@@ -59,7 +48,6 @@
 	<WaysField
 		ways={team.wins ?? []}
 		path="game.alignments[{i}].wins"
-		name="wins"
 		{roles}
 		onChange={(ways) =>
 			designer.changeNight((g) =>
@@ -70,7 +58,6 @@
 					t('night-designer.winLine', { team: team.name })
 				)
 			)}
-		onGuide={() => designer.guideTo('game.alignments.wins')}
 	/>
 {/each}
 {#each loners as { role, i, ways } (role.id)}
@@ -83,11 +70,9 @@
 	<WaysField
 		{ways}
 		path="game.types[{i}].alsoWins"
-		name="alsoWins"
 		{roles}
 		own
 		onChange={(next) => designer.changeNight((g) => withWays(g, { of: 'role', id: role.id }, next))}
-		onGuide={() => designer.guideTo('game.types.alsoWins')}
 	/>
 {/each}
 <BuilderRow label={t('night-designer.ownWays')} labelId="night-own-ways">

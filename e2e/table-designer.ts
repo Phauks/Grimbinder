@@ -7,13 +7,26 @@ export async function openDesigner(page: Page, way: string, startFrom: string): 
 	const builder = page.getByTestId('mode-builder');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^None, a new game/ }).tap();
-	await builder.getByRole('textbox', { name: /^Id/ }).fill('my-game');
 	await builder.getByRole('textbox', { name: /^Name/ }).first().fill('My Game');
 	const start = page.getByTestId('designer-start');
 	await expect(start).toBeDisabled();
 	await page.getByTestId('designer-played').getByText(way, { exact: true }).tap();
 	await expect(start).toBeEnabled();
 	if ((await start.textContent())?.trim() !== startFrom) await pickOption(page, start, startFrom);
+}
+
+/**
+ * Adds one of a step's rules on the Game designer, from the step's own list (Trevor, 2026-12-24:
+ * "only what the game uses").
+ */
+export async function addRule(page: Page, step: string, rule: string): Promise<void> {
+	await page.getByRole('button', { name: new RegExp(`^(Add to|Change) ${step}$`) }).tap();
+	const list = page.getByTestId('step-cards');
+	await list
+		.getByRole('button')
+		.filter({ has: page.getByText(rule, { exact: true }) })
+		.tap();
+	await expect(list).toHaveCount(0);
 }
 
 /** The Output tab's problems and JSON, back on the settings after. */
