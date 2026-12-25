@@ -100,7 +100,7 @@
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={confirm}
-			disabled={layered?.list.limit !== undefined}
+			disabled={layered && !layered.list.ready}
 		/>
 	{/snippet}
 </Dialog>

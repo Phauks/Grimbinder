@@ -41,6 +41,7 @@ import ph_book_open_text_light from '~icons/ph/book-open-text-light';
 import ph_bookmark_simple_light from '~icons/ph/bookmark-simple-light';
 import ph_bookmarks_simple_light from '~icons/ph/bookmarks-simple-light';
 import ph_books_light from '~icons/ph/books-light';
+import ph_brackets_curly_light from '~icons/ph/brackets-curly-light';
 import ph_broadcast_light from '~icons/ph/broadcast-light';
 import ph_bug_light from '~icons/ph/bug-light';
 import ph_butterfly_light from '~icons/ph/butterfly-light';
@@ -77,6 +78,7 @@ import ph_closed_captioning_light from '~icons/ph/closed-captioning-light';
 import ph_cloud_light from '~icons/ph/cloud-light';
 import ph_cloud_fog_light from '~icons/ph/cloud-fog-light';
 import ph_club_light from '~icons/ph/club-light';
+import ph_code_light from '~icons/ph/code-light';
 import ph_coffee_light from '~icons/ph/coffee-light';
 import ph_coin_light from '~icons/ph/coin-light';
 import ph_compass_light from '~icons/ph/compass-light';
@@ -367,6 +369,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-light': ph_bookmark_simple_light,
 	'ph:bookmarks-simple-light': ph_bookmarks_simple_light,
 	'ph:books-light': ph_books_light,
+	'ph:brackets-curly-light': ph_brackets_curly_light,
 	'ph:broadcast-light': ph_broadcast_light,
 	'ph:bug-light': ph_bug_light,
 	'ph:butterfly-light': ph_butterfly_light,
@@ -403,6 +406,7 @@ const icons: IconMap = {
 	'ph:cloud-light': ph_cloud_light,
 	'ph:cloud-fog-light': ph_cloud_fog_light,
 	'ph:club-light': ph_club_light,
+	'ph:code-light': ph_code_light,
 	'ph:coffee-light': ph_coffee_light,
 	'ph:coin-light': ph_coin_light,
 	'ph:compass-light': ph_compass_light,

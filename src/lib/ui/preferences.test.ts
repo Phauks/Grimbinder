@@ -59,6 +59,7 @@ describe('parsePreferences', () => {
 			readAloud: true,
 			readingSpeed: 1.5,
 			animations: 'off',
+			shaders: false,
 			iconSet: 'ph-fill',
 			iconOverrides: { dead: 'ph:cross' },
 			tokenAppearance: {

@@ -27,10 +27,15 @@
 	const SCENES = { vortex: Vortex, fire: Fire, rain: Rain, stars: Stars, yinyang: YinYang };
 	const Scene = $derived(choice && SCENES[choice.id]);
 
+	const hasShader = $derived(layers?.some(({ kind }) => kind === 'shader') ?? false);
+
 	const clock = provideClock();
+	$effect.pre(() => void (clock.still = still || paused));
 	const { invalidate } = useThrelte();
 	const LOOP = 3600;
 	const SCALES = [1, 0.85, 0.7, 0.55, 0.45, 0.35];
+	/** Frames a second under which a device can't use the app while a shader draws. */
+	const TOO_SLOW = 8;
 	const RATES = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240];
 
 	// Screen refresh, read from the shortest gaps between animation frames: the browser only
@@ -63,6 +68,7 @@
 	let accum = 0;
 	let patience = 4;
 	let raisedAt = 0;
+	let slowWindows = 0;
 	// Not auto-invalidating: the task draws only when it calls invalidate() itself, so a
 	// held-still or paused background draws no frames at all.
 	useTask(
@@ -93,6 +99,11 @@
 			const measured = (drawn * 1000) / (now - windowStart);
 			// Each change resizes the smoky buffer, a hitch of its own, so a sharper buffer that
 			// then misses frames waits twice as long before it is tried again (up to a minute).
+			if (hasShader && measured < TOO_SLOW) {
+				// Straight to the least sharp, then three seconds more before the shader stops.
+				level = SCALES.length - 1;
+				if (++slowWindows > 3) clock.tooSlow = true;
+			} else slowWindows = 0;
 			if (measured < target * 0.9 && level < SCALES.length - 1) {
 				if (raisedAt && now - raisedAt < 3000) patience = Math.min(patience * 2, 60);
 				level++;

@@ -16,6 +16,7 @@ import ph_binoculars from '~icons/ph/binoculars';
 import ph_bird from '~icons/ph/bird';
 import ph_book_bookmark from '~icons/ph/book-bookmark';
 import ph_book_open from '~icons/ph/book-open';
+import ph_brackets_curly from '~icons/ph/brackets-curly';
 import ph_butterfly from '~icons/ph/butterfly';
 import ph_calculator from '~icons/ph/calculator';
 import ph_calendar_plus from '~icons/ph/calendar-plus';
@@ -152,6 +153,7 @@ const icons: IconMap = {
 	'ph:bird': ph_bird,
 	'ph:book-bookmark': ph_book_bookmark,
 	'ph:book-open': ph_book_open,
+	'ph:brackets-curly': ph_brackets_curly,
 	'ph:butterfly': ph_butterfly,
 	'ph:calculator': ph_calculator,
 	'ph:calendar-plus': ph_calendar_plus,

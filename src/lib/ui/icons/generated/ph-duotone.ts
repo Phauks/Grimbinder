@@ -41,6 +41,7 @@ import ph_book_open_text_duotone from '~icons/ph/book-open-text-duotone';
 import ph_bookmark_simple_duotone from '~icons/ph/bookmark-simple-duotone';
 import ph_bookmarks_simple_duotone from '~icons/ph/bookmarks-simple-duotone';
 import ph_books_duotone from '~icons/ph/books-duotone';
+import ph_brackets_curly_duotone from '~icons/ph/brackets-curly-duotone';
 import ph_broadcast_duotone from '~icons/ph/broadcast-duotone';
 import ph_bug_duotone from '~icons/ph/bug-duotone';
 import ph_butterfly_duotone from '~icons/ph/butterfly-duotone';
@@ -77,6 +78,7 @@ import ph_closed_captioning_duotone from '~icons/ph/closed-captioning-duotone';
 import ph_cloud_duotone from '~icons/ph/cloud-duotone';
 import ph_cloud_fog_duotone from '~icons/ph/cloud-fog-duotone';
 import ph_club_duotone from '~icons/ph/club-duotone';
+import ph_code_duotone from '~icons/ph/code-duotone';
 import ph_coffee_duotone from '~icons/ph/coffee-duotone';
 import ph_coin_duotone from '~icons/ph/coin-duotone';
 import ph_compass_duotone from '~icons/ph/compass-duotone';
@@ -367,6 +369,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-duotone': ph_bookmark_simple_duotone,
 	'ph:bookmarks-simple-duotone': ph_bookmarks_simple_duotone,
 	'ph:books-duotone': ph_books_duotone,
+	'ph:brackets-curly-duotone': ph_brackets_curly_duotone,
 	'ph:broadcast-duotone': ph_broadcast_duotone,
 	'ph:bug-duotone': ph_bug_duotone,
 	'ph:butterfly-duotone': ph_butterfly_duotone,
@@ -403,6 +406,7 @@ const icons: IconMap = {
 	'ph:cloud-duotone': ph_cloud_duotone,
 	'ph:cloud-fog-duotone': ph_cloud_fog_duotone,
 	'ph:club-duotone': ph_club_duotone,
+	'ph:code-duotone': ph_code_duotone,
 	'ph:coffee-duotone': ph_coffee_duotone,
 	'ph:coin-duotone': ph_coin_duotone,
 	'ph:compass-duotone': ph_compass_duotone,

@@ -97,6 +97,8 @@ export interface Preferences {
 	 * or off.
 	 */
 	animations: Animations;
+	/** Backgrounds draw the shaders people wrote for them (Trevor, 2026-12-25). */
+	shaders: boolean;
 	iconSet: IconSetId | null;
 	iconOverrides: Partial<Record<IconSlot, string>>;
 	/** Character token and reminder token sizes, and any token colours the user changed. */
@@ -413,6 +415,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	readAloud: false,
 	readingSpeed: 1,
 	animations: 'device',
+	shaders: true,
 	iconSet: null,
 	iconOverrides: {},
 	tokenAppearance: DEFAULT_TOKEN_APPEARANCE,
@@ -503,6 +506,7 @@ export function parsePreferences(raw: unknown): Preferences {
 		animations: (ANIMATIONS as readonly unknown[]).includes(input.animations)
 			? (input.animations as Animations)
 			: DEFAULT_PREFERENCES.animations,
+		shaders: typeof input.shaders === 'boolean' ? input.shaders : DEFAULT_PREFERENCES.shaders,
 		iconSet: isIconSetId(input.iconSet) ? input.iconSet : null,
 		iconOverrides,
 		tokenAppearance: parseTokenAppearance(input.tokenAppearance),

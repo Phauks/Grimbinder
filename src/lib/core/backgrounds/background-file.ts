@@ -2,7 +2,8 @@
  * A background someone shares in the Workshop (Trevor, 2026-12-18: "allow animations and
  * backgrounds for games to be workshop items"): one of the app's own scenes, still or moving,
  * with its settings, or layers of someone's own (layers.ts, M201). Only data: the app draws every
- * scene and every kind of layer itself, so a shared background can never carry code to run.
+ * scene and every kind of layer itself, but for a shader layer, whose code only works out colours
+ * and is checked word by word before it is drawn (shader-check.ts).
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import { readLayers, type Layer } from './layers.ts';

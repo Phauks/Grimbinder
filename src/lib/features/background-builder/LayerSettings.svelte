@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { LAYERS, MAX_LAYER_NAME, type Layer } from '#lib/core/backgrounds/layers.ts';
+	import type { Snippet } from 'svelte';
+	import type { ShaderSource } from '#lib/core/backgrounds/shader-layer.ts';
+	import { groupsOf, MAX_LAYER_NAME, type Layer } from '#lib/core/backgrounds/layers.ts';
 	import ParamRows from '#lib/features/board/ParamRows.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -15,8 +17,10 @@
 		layer: Layer;
 		/** Under its own heading with its menu, where no sheet's title says which layer it is. */
 		headed?: boolean;
+		/** On the builder, a shader's code and settings; elsewhere only its settings are shown. */
+		shaderEditor?: Snippet<[ShaderSource]>;
 	}
-	let { list, layer, headed = false }: Props = $props();
+	let { list, layer, headed = false, shaderEditor }: Props = $props();
 	let pictures = $state<PictureInput>();
 </script>
 
@@ -38,16 +42,20 @@
 		>
 		<PictureInput bind:this={pictures} onpick={(picture) => list.change({ picture })} />
 	{/if}
-	{#each LAYERS[layer.kind].groups as { heading, params } (heading)}
-		<div>
-			<SettingHeading title={heading} first />
-			<ParamRows
-				{params}
-				values={layer.params}
-				onChange={(changed) => list.change({ params: changed })}
-			/>
-		</div>
-	{/each}
+	{#if shaderEditor && layer.shader}
+		{@render shaderEditor(layer.shader)}
+	{:else}
+		{#each groupsOf(layer) as { heading, params } (heading)}
+			<div>
+				<SettingHeading title={heading} first />
+				<ParamRows
+					{params}
+					values={layer.params}
+					onChange={(changed) => list.change({ params: changed })}
+				/>
+			</div>
+		{/each}
+	{/if}
 </div>
 
 <style>

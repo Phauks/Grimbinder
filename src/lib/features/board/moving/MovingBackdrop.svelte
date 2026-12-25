@@ -5,6 +5,7 @@
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import type MovingCanvasType from './MovingCanvas.svelte';
+	import { shaderGuard } from './shader-guard.svelte.ts';
 	import { movingMotion } from './motion.svelte.ts';
 	import { overlayOpen, watchOverlays } from '#lib/ui/overlay-open.svelte.ts';
 
@@ -19,6 +20,8 @@
 		choice?: MovingChoice;
 		/** Someone's own layers, when there is no `choice`. */
 		layers?: readonly Layer[];
+		/** Being made on the builder, where the Shaders setting leaves its shaders alone. */
+		own?: boolean;
 		/** Fills its positioned parent (a preview) instead of the whole screen. */
 		contained?: boolean;
 		/** The grim cover's copy, drawn over every dialog, so none of them holds it still. */
@@ -28,12 +31,24 @@
 		/** Told a picture of it each time it is drawn (LayerThumbs.svelte). */
 		onshot?: (url: string) => void;
 	}
-	let { choice, layers, contained = false, cover = false, held = false, onshot }: Props = $props();
+	let {
+		choice,
+		layers: given,
+		own = false,
+		contained = false,
+		cover = false,
+		held = false,
+		onshot
+	}: Props = $props();
 
+	/** Without the shaders this device leaves out. */
+	const layers = $derived(
+		given?.filter(({ shader }) => !shader || shaderGuard.draws(shader.code, own))
+	);
 	const still = $derived(held || !animationsOn() || (!!layers && !layersMove(layers)));
 	/** A still stand-in: the scene's first two colours, top to bottom. */
 	const fallback = $derived.by(() => {
-		if (!choice) return `linear-gradient(${layersFallback(layers ?? []).join(', ')})`;
+		if (!choice) return `linear-gradient(${layersFallback(given ?? []).join(', ')})`;
 		const colours = MOVING_BACKGROUNDS[choice.id].params
 			.filter((p) => p.type === 'colour')
 			.map((p) => String(choice.params[p.id]));
@@ -85,7 +100,7 @@
 	style:background={fallback}
 	aria-hidden="true"
 >
-	{#if MovingCanvas}
+	{#if MovingCanvas && (choice || layers?.length)}
 		<MovingCanvas {choice} {layers} fps={movingMotion.current.fps} {still} {paused} {onshot} />
 	{/if}
 </div>
