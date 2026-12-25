@@ -29,7 +29,7 @@ async function openDesigner(page: Page, more: Record<string, unknown> = {}) {
 		const key = 'grim-games:mode-builder:v1';
 		if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ file: f }));
 	}, file);
-	await page.goto('/build-mode');
+	await page.goto('/build-game');
 	await expect(page.getByTestId('designer-characters')).toBeVisible();
 }
 

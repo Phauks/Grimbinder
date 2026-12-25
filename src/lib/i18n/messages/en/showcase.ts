@@ -315,7 +315,7 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
-		'The app updates itself as it opens, unless you choose to open it now. You can also update from the menu any time.',
+		'The app updates itself as it opens and shows what’s new meanwhile. You can also open it now, or update from the menu any time.',
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':

@@ -15,7 +15,15 @@
  */
 import { BRAND, SITE_URL } from '../../src/lib/core/brand.ts';
 import { SWEEP_DAYS, UNUSED_YEARS } from '../../src/lib/features/account/unused-accounts.ts';
+import {
+	KEY_AREAS,
+	partScope,
+	scopesAllow,
+	type AccountKey,
+	type KeyAccess
+} from '../../src/lib/features/account/account-keys.ts';
 import type { EmailDelivery } from '../../src/lib/features/account/account-protocol.ts';
+import { apiKeys } from '../../src/lib/i18n/messages/en/api-keys.ts';
 import { reports } from '../../src/lib/i18n/messages/en/reports.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
 import type { ActReason } from '../../src/lib/features/admin/act-protocol.ts';
@@ -164,6 +172,42 @@ export function reportEmail(to: string, id: number): Email {
 		blocks: [
 			{ text: 'Someone sent a report that only admins can read.' },
 			{ button: 'Open the report', url: `${SITE_URL}/reports#${id}`, lead: 'Open the report:' }
+		]
+	});
+}
+
+/** To every admin, when an admin key is made or changed: whose it is, what it may do and until when. */
+export function adminKeyEmail(
+	to: string,
+	key: Pick<AccountKey, 'name' | 'scopes' | 'expiresAt'>,
+	by: string | null,
+	isNew: boolean
+): Email {
+	const done = isNew ? 'made' : 'changed';
+	const parts = (access: KeyAccess) =>
+		KEY_AREAS.admin
+			.filter((part) => scopesAllow(key.scopes, partScope('admin', part, access)))
+			.map((part) => apiKeys[`api-keys.part.admin.${part}`]);
+	const list = (names: string[]) => names.join(', ') || 'None';
+	return designed(to, {
+		subject: `${APP_NAME} admin key ${done}: ${key.name}`,
+		preview: 'If no admin did this, revoke it.',
+		heading: `An admin key was ${done}`,
+		blocks: [
+			{ text: 'It opens admin data without a second step until it ends or is revoked.' },
+			{
+				facts: [
+					['Name', key.name],
+					[isNew ? 'Made by' : 'Changed by', by ? `@${by}` : 'An admin'],
+					['Read', list(parts('read'))],
+					['Write', list(parts('write'))],
+					['Ends', key.expiresAt === null ? 'Never' : new Date(key.expiresAt).toUTCString()]
+				]
+			},
+			{ button: 'Open API keys', url: `${SITE_URL}/account/api-keys`, lead: 'Open API keys:' },
+			{
+				text: `If no admin ${isNew ? 'made' : 'changed'} this key, revoke it and sign out every device.`
+			}
 		]
 	});
 }

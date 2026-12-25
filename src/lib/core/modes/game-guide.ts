@@ -1,5 +1,5 @@
 /**
- * The parts of a game, part by part, for the format guide and the Mode builder (Trevor,
+ * The parts of a game, part by part, for the format guide and the Game designer (Trevor,
  * 2026-12-17: one builder for games and modes, "designed modularly to enable removing or adding
  * parts as necessary"). Each is drawn from its spec in `data/ruleset/parts/`, so a part added
  * there appears here with no further work.

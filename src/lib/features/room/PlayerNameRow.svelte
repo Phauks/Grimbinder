@@ -5,7 +5,8 @@
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import PlayerNameDialog from './PlayerNameDialog.svelte';
-	import { playerName, type RoomPlayer } from './player.svelte.ts';
+	import type { RoomPlayer } from './player.svelte.ts';
+	import { playerName } from './room-memory.svelte.ts';
 
 	/**
 	 * This phone's name, in its room or (with no room) the one it takes into the next, as one
