@@ -273,6 +273,9 @@ export const ICON_SLOTS = {
 	 * pulled down over the board (Trevor, 2026-10-27: "I do like projector screen. Feels like a
 	 * cover"). */
 	cover: { label: 'Cover the screen', choices: ['ph:projector-screen', 'ph:monitor'] },
+	/** Sharing this device's screen in the call (Trevor, 2026-12-23). */
+	shareScreen: { label: 'Share your screen', choices: ['ph:monitor-arrow-up', 'ph:monitor'] },
+	stopShare: { label: 'Stop sharing', choices: ['ph:stop-circle', 'ph:stop'] },
 	/** A Public Town display, the screen in the middle of the table (Trevor, 2026-12-18). */
 	publicTown: { label: 'Public Town', choices: ['ph:device-tablet', 'ph:monitor'] },
 	/** A shared grim drawn in the Storyteller's board's shape (Trevor, 2026-10-27). */

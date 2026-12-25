@@ -84,8 +84,17 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 	const question = phone.getByRole('alertdialog', {
 		name: 'Allow the Storyteller to play sounds on this device?'
 	});
-	await expect(question).toBeVisible();
-	await question.getByRole('button', { name: 'Cancel', exact: true }).tap();
+	// Its name first, with the sounds in the same dialog (Trevor, 2026-12-23).
+	const name = phone.getByRole('dialog', { name: 'Your name' });
+	await expect(name.getByRole('textbox', { name: 'Your name' })).toBeFocused();
+	await expect(question).toBeHidden();
+	await name.getByRole('textbox').fill('Dana');
+	const sounds = name.getByRole('checkbox', { name: 'Play the Storyteller’s sounds' });
+	await expect(sounds).toBeChecked();
+	await name.getByText('Play the Storyteller’s sounds').tap();
+	await expect(sounds).not.toBeChecked();
+	await name.getByRole('button', { name: 'Save' }).tap();
+	await expect(name).toBeHidden();
 	await expect(question).toBeHidden();
 
 	// No: the night's recording never reaches this phone.
@@ -131,13 +140,36 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 		if (path.startsWith('/sounds/ambience/')) fetched.push(path);
 	});
 	await phone.goto(`/join/${code}`);
+	const name = phone.getByRole('dialog', { name: 'Your name' });
+	await name.getByRole('textbox').fill('Dana');
+	await name.getByRole('button', { name: 'Save' }).tap();
+	await expect(name).toBeHidden();
+	await startNight(page);
+	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
+	await phoneContext.close();
+});
+
+test('a player who has a name is asked about the sounds alone', async ({
+	page,
+	browser
+}, testInfo) => {
+	const { code } = await roomGame(page);
+	await soundOnPhones(page);
+	const phoneContext = await browser.newContext({
+		...testInfo.project.use,
+		storageState: { cookies: [], origins: [] }
+	});
+	const phone = await phoneContext.newPage();
+	await phone.addInitScript(() =>
+		localStorage.setItem('grim-games-room-name', JSON.stringify('Dana'))
+	);
+	await phone.goto(`/join/${code}`);
 	const question = phone.getByRole('alertdialog', {
 		name: 'Allow the Storyteller to play sounds on this device?'
 	});
 	await question.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(question).toBeHidden();
-	await startNight(page);
-	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
+	await expect(phone.getByRole('dialog', { name: 'Your name' })).toBeHidden();
 	await phoneContext.close();
 });
 

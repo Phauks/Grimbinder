@@ -26,7 +26,8 @@ describe('settings for one game', () => {
 			timerMinutes: 5,
 			timerShowTime: true,
 			nominationsWithTown: true,
-			atNight: { chat: true, voice: false }
+			atNight: { chat: true, voice: false },
+			privateWith: 'neighbours' as const
 		};
 		expect(parseGameSettings(stored, defaults)).toEqual(stored);
 	});

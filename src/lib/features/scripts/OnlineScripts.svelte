@@ -5,7 +5,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ScriptName from './ScriptName.svelte';
 	import { ScriptSearch } from './script-search.svelte.ts';
-	import type { PageSource } from './search-sources.ts';
+	import { libraryConnectors } from './library-connectors.svelte.ts';
 	import type { ScriptListing } from './script-providers.ts';
 
 	/**
@@ -14,7 +14,8 @@
 	 * the Search page (`ScriptSearch`), one source at a time.
 	 */
 	interface Props {
-		source: PageSource;
+		/** The Workshop, or a connector in the Library, by its item. */
+		source: string;
 		term: string;
 		/** A script was tapped. */
 		onpick: (listing: ScriptListing) => void;
@@ -23,7 +24,17 @@
 
 	let { source, term, onpick, disabled = false }: Props = $props();
 
-	const search = new ScriptSearch(() => ({ sources: [source], term }));
+	const search = new ScriptSearch({
+		get workshop() {
+			return source === 'workshop';
+		},
+		get connectors() {
+			return libraryConnectors.list.filter((c) => c.item === source);
+		},
+		get term() {
+			return term;
+		}
+	});
 	$effect(() => {
 		search.shownCount = search.shown.length;
 	});
@@ -35,7 +46,7 @@
 		);
 	});
 
-	/** BotC Scripts' next page loads as the end of the list comes into view (no More button). */
+	/** A site's next page loads as the end of the list comes into view (no More button). */
 	function more(node: HTMLElement) {
 		const observer = new IntersectionObserver((entries) => {
 			if (entries.some((e) => e.isIntersecting)) search.loadMore();

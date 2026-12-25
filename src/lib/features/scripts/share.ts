@@ -14,7 +14,7 @@
  */
 import { fromBase64Url, toBase64Url } from '#lib/core/codes/base64url.ts';
 import { deflateJson, inflateJson, TooLargeError } from '#lib/core/codes/deflate.ts';
-import type { BotcScriptsRef } from './botcscripts-address.ts';
+import type { SiteScript } from '#lib/core/connectors/connector-versions.ts';
 import { normaliseShareCode } from './share-codes-api.ts';
 
 const PREFIX = '1.';
@@ -77,7 +77,8 @@ export async function decodeSharedScript(payload: string): Promise<unknown> {
 export type SharedRef =
 	| { kind: 'edition'; edition: string }
 	| { kind: 'bundled'; key: string }
-	| { kind: 'botcscripts'; ref: Extract<BotcScriptsRef, { kind: 'script' }> }
+	/** A script on BotC Scripts, by its number there (`known-sites.ts`). */
+	| { kind: 'botcscripts'; ref: SiteScript }
 	| { kind: 'code'; code: string }
 	| { kind: 'inline'; payload: string };
 
@@ -111,10 +112,9 @@ export function sharedRefFromHash(hash: string): SharedRef | undefined {
 	if (bundled !== null && BUNDLED.test(bundled)) return { kind: 'bundled', key: bundled };
 	const botc = BOTC.exec(params.get('bs') ?? '');
 	if (botc) {
-		const scriptId = Number(botc[1]);
 		return {
 			kind: 'botcscripts',
-			ref: botc[2] ? { kind: 'script', scriptId, version: botc[2] } : { kind: 'script', scriptId }
+			ref: { number: Number(botc[1]), ...(botc[2] ? { version: botc[2] } : {}) }
 		};
 	}
 	const code = normaliseShareCode(params.get('c') ?? '');
@@ -144,7 +144,7 @@ export function sharedRefHash(ref: SharedRef): string {
 		case 'bundled':
 			return `#k=${ref.key}`;
 		case 'botcscripts':
-			return `#bs=${ref.ref.scriptId}${ref.ref.version ? `/${ref.ref.version}` : ''}`;
+			return `#bs=${ref.ref.number}${ref.ref.version ? `/${ref.ref.version}` : ''}`;
 		case 'code':
 			return `#c=${ref.code}`;
 		case 'inline':
@@ -246,7 +246,7 @@ export async function printedLink(
 	origin: string,
 	from: {
 		edition?: string;
-		botcscripts?: { scriptId: number; version?: string };
+		botcscripts?: SiteScript;
 		bundled?: string;
 		json: unknown;
 	}
@@ -254,8 +254,7 @@ export async function printedLink(
 	if (from.edition)
 		return `${origin}/play${sharedRefHash({ kind: 'edition', edition: from.edition })}`;
 	if (from.botcscripts) {
-		const ref = { kind: 'script' as const, ...from.botcscripts };
-		return `${origin}/play${sharedRefHash({ kind: 'botcscripts', ref })}`;
+		return `${origin}/play${sharedRefHash({ kind: 'botcscripts', ref: from.botcscripts })}`;
 	}
 	if (from.bundled) return `${origin}/play${sharedRefHash({ kind: 'bundled', key: from.bundled })}`;
 	const payload = await encodeSharedScript(withoutFlavour(from.json));

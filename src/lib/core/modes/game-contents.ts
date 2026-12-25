@@ -13,6 +13,7 @@
  * Its game modes and special rules are in the file too, read by `held-files.ts`.
  */
 import { cardFile, readCards, type SetCard } from '#lib/core/data/info-token-cards.ts';
+import { GAME_CARD } from '#lib/core/data/info-tokens.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import type { Character, CharacterId, CharacterType } from '#lib/core/data/types.ts';
 import { describe, isObject, Issues, type Json } from '#lib/core/data/validate.ts';
@@ -109,12 +110,29 @@ export function readGameContents(
 
 	const cards = readCards(value.infoTokens, 'infoTokens', read);
 	if (cards.length) contents.infoTokens = cards.map(cardFile);
+	characters?.forEach((raw, i) => {
+		if (!isObject(raw) || !isObject(raw.rules)) return;
+		for (const [at, name] of cardsNamed(raw.rules))
+			if (!cards.some((c) => GAME_CARD + c.id === name))
+				read.add(`characters[${i}].rules.${at}.${name}`, 'not one of the game’s info tokens');
+	});
 
 	for (const issue of read.list) {
 		const at = issue.indexOf(': ');
 		add(issue.slice(0, at), issue.slice(at + 2));
 	}
 	return contents;
+}
+
+/** The game's own cards a rules block names (`game:<id>`), each with the path of its rule. */
+function cardsNamed(rules: Record<string, unknown>): [path: string, name: string][] {
+	const own = isObject(rules.infoTokenCharacters) ? Object.keys(rules.infoTokenCharacters) : [];
+	const here = own.flatMap((name): [string, string][] =>
+		name.startsWith(GAME_CARD) ? [['infoTokenCharacters', name]] : []
+	);
+	if (!isObject(rules.optionalRule)) return here;
+	const optional = cardsNamed(rules.optionalRule);
+	return [...here, ...optional.map(([at, name]): [string, string] => [`optionalRule.${at}`, name])];
 }
 
 /** A character of the game's as the app shows it, even while its entry is being written. */

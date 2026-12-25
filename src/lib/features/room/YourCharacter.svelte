@@ -3,8 +3,8 @@
 	import type { Character, PlayerName } from '#lib/core/data/index.ts';
 	import type { SeatRole } from '#lib/core/sync/seat-roles.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import RoleCard from './RoleCard.svelte';
 	import VoteChoice from './VoteChoice.svelte';
 
 	/**
@@ -73,7 +73,7 @@
 	</Dialog>
 {/if}
 
-<RoleCard bind:open {role} {characters} {onSeen} />
+<LazyDialog load={() => import('./RoleCard.svelte')} soon bind:open {role} {characters} {onSeen} />
 
 <style>
 	.seats {

@@ -253,7 +253,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Show your flags to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not confirmed yet');
-	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
 	await expect(answer).toContainText('Confirmed on');
 
 	await page.goto('/account');
@@ -271,7 +271,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	// profile?").
 	await page.goto('/profile');
 	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
-	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
 	await expect(answer).toContainText('Confirmed on');
 	await page.goto('/account');
 	await expect(answer).toContainText('Confirmed on');
@@ -284,7 +284,7 @@ test('without an account, the Profile keeps the 18 or over answer on the device'
 	await page.goto('/profile');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
-	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
 	await expect(answer).toContainText('Confirmed on');
 	await page.goto('/ages');
 	await expect(answer).toContainText('Confirmed on');
@@ -295,7 +295,7 @@ test('without an account, the Profile keeps the 18 or over answer on the device'
 		.tap();
 	await expect(answer).toHaveText('Not confirmed yet');
 	await page.goto('/profile');
-	await expect(page.getByRole('button', { name: 'I am 18 or over' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'I’m 18 or over' })).toBeEnabled();
 	await expect(answer).toContainText('Not confirmed yet');
 });
 
@@ -394,5 +394,5 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	const late = await signedIn(browser, 'latecomer');
 	await adult(late.page);
 	await late.page.goto(`/join/${code}`);
-	await expect(late.page.getByRole('alert')).toContainText('This game has no spectators');
+	await expect(late.page.getByRole('alert')).toContainText('This game doesn’t allow spectators');
 });

@@ -268,6 +268,21 @@ describe('combining a mode with special rules', () => {
 		expect(setup.deaths).toEqual({ kind: 'private' });
 	});
 
+	it('takes whom players may message privately from a rule', () => {
+		const { setup, conflicts } = combineRules(STANDARD, [
+			rule('a', { privateMessages: { kind: 'neighbours' } }),
+			rule('b', { privateMessages: { kind: 'anyone' } })
+		]);
+		expect(setup.privateMessages).toEqual({ kind: 'neighbours' });
+		expect(conflicts).toEqual([{ ids: ['a', 'b'], part: 'privateMessages' }]);
+		const wrong = { ...rule('c', {}), setup: { privateMessages: { kind: 'friends' } } };
+		const parsed = parseSpecialRule(wrong, known);
+		expect(parsed.ok ? [] : parsed.issues).toEqual([
+			'setup.privateMessages: expected one of: none, neighbours, anyone',
+			'setup.privateMessages.instructions: the Storyteller runs this section, so say what they do'
+		]);
+	});
+
 	it("lets a rule's hidden extras add to a script, not to a mode that replaces it", () => {
 		const extras = {
 			kind: 'script-plus-hidden',
