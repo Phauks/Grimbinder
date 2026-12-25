@@ -21,6 +21,8 @@ export const AGES = {
 	recording: 18,
 	/** Writing in it: anyone may read what is there. Reading asks no age beyond the account's. */
 	forum: 18,
+	/** Asking the general public how to rule, and answering them: both are strangers. */
+	'public-rulings': 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
 	pro: 18
 } as const;
@@ -33,6 +35,7 @@ export type AdultFeature =
 	| 'profile-flags'
 	| 'recording'
 	| 'forum'
+	| 'public-rulings'
 	| 'pro';
 
 /** The age that yes is about. */

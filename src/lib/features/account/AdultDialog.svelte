@@ -15,6 +15,7 @@
 		'profile-flags': 'account.adult.profileFlags',
 		recording: 'account.adult.recording',
 		forum: 'account.adult.forum',
+		'public-rulings': 'account.adult.publicRulings',
 		pro: 'account.adult.pro'
 	} as const satisfies Record<AdultFeature, MessageKey>;
 

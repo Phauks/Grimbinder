@@ -88,8 +88,10 @@
 			everywhere in the app. You can report any message, ruling question or answer, profile, group,
 			public game or Workshop item, and block anyone who writes to you. Only friends can send you
 			messages directly, and you join a chat with several people, or a group's chat, only if you say
-			yes. Friends and groups can ask you about a ruling only if you say yes to that too. Public
-			games are for people of {AGES['public-games']} or over.
+			yes. Friends and groups can ask you about a ruling only if you say yes to that too. Asking the
+			general public about a ruling, and answering them, is for people of
+			{AGES['public-rulings']} or over who said yes to it, and can’t hold links. Public games are for
+			people of {AGES['public-games']} or over.
 		</p>
 	</PageSection>
 	<PageSection title="Ask for something to be removed">

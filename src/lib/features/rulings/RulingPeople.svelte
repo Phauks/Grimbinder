@@ -3,6 +3,8 @@
 	import { nameOf } from '#lib/features/messages/chat-view.ts';
 	import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
 	import MessagesPanel from '#lib/features/messages/MessagesPanel.svelte';
+	import { AGES } from '#lib/core/ages.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -14,7 +16,8 @@
 	/**
 	 * Who a question goes to (Trevor, 2026-12-23: "make sure people sign off, and storytellers
 	 * should choose who it goes out to"): everyone who said yes to questions and isn't in this
-	 * game, by name, with a tick for each and one for a whole group. Nobody is ticked to begin with.
+	 * game, by name, with a tick for each and one for a whole group. The general public is one tick
+	 * (Trevor, 2026-12-25): the server chooses who, and names nobody. Nobody is ticked to begin with.
 	 */
 	interface Props {
 		open: boolean;
@@ -22,16 +25,19 @@
 		/** The game's room, whose people are never listed. */
 		room?: string;
 		picked: readonly ChatPerson[];
+		/** How many of the general public are picked, at most; 0 for none. */
+		strangers?: number;
 		/** Asked already: not offered. */
 		without?: readonly ChatPerson[];
 		confirmLabel: string;
-		onPick: (people: ChatPerson[]) => void;
+		onPick: (people: ChatPerson[], strangers: number) => void;
 	}
 	let {
 		open = $bindable(),
 		wide,
 		room,
 		picked,
+		strangers = 0,
 		without = [],
 		confirmLabel,
 		onPick
@@ -40,6 +46,7 @@
 	let audience = $state.raw<RulingAudience>();
 	let problem = $state('');
 	let query = $state('');
+	let everyone = $state(false);
 	let ticked = $state.raw<ReadonlySet<string>>(new Set());
 
 	$effect(() => {
@@ -47,6 +54,7 @@
 		query = '';
 		problem = '';
 		audience = undefined;
+		everyone = strangers > 0;
 		ticked = new Set(picked.map(({ id }) => id));
 		let current = true;
 		rulings.people(room).then(
@@ -78,9 +86,14 @@
 				.map((person) => [person.id, person])
 		).values()
 	]);
+	/** How many of the general public it goes to at most, once ticked. */
+	const sent = $derived(everyone ? (audience?.public ?? 0) : 0);
 	const matching = (people: ChatPerson[]) =>
 		people.filter((person) => nameOf(person).toLowerCase().includes(query.trim().toLowerCase()));
 
+	async function tickPublic(on: boolean): Promise<void> {
+		everyone = on && (await ensureAdult('public-rulings'));
+	}
 	function tick(people: readonly ChatPerson[], on: boolean): void {
 		const ids = people.map(({ id }) => id);
 		ticked = new Set(on ? [...ticked, ...ids] : [...ticked].filter((id) => !ids.includes(id)));
@@ -101,7 +114,7 @@
 		class="form"
 		onsubmit={(event) => {
 			event.preventDefault();
-			onPick(chosen);
+			onPick(chosen, sent);
 			open = false;
 		}}
 	>
@@ -114,6 +127,25 @@
 			{#if !sections}
 				<p class="line">{problem || t('friends.loading')}</p>
 			{:else}
+				<section aria-label={t('rulings.public')}>
+					<header>
+						<h3>{t('rulings.public')}</h3>
+						<TickButton
+							label={t('rulings.people.public')}
+							checked={sent > 0}
+							disabled={!audience?.public}
+							onChange={(on) => void tickPublic(on)}
+						/>
+					</header>
+					<p class="line about">
+						{audience?.public
+							? t('rulings.people.publicLine', {
+									count: audience.public,
+									age: AGES['public-rulings']
+								})
+							: t('rulings.people.publicNone')}
+					</p>
+				</section>
 				{#each sections as { key, name, people } (key)}
 					{@const all = people.every(({ id }) => ticked.has(id))}
 					<section aria-label={name}>
@@ -142,7 +174,8 @@
 		</div>
 		<ModalActions
 			{confirmLabel}
-			disabled={chosen.length > MAX_ASKED || (!chosen.length && !picked.length)}
+			disabled={chosen.length + sent > MAX_ASKED ||
+				(!chosen.length && !sent && !picked.length && !strangers)}
 			onCancel={() => (open = false)}
 			submit
 		/>
@@ -172,6 +205,9 @@
 		margin: 0;
 		color: var(--heading);
 		font-size: 1rem;
+	}
+	.about {
+		padding-block: var(--space-2);
 	}
 	.line {
 		margin: 0;

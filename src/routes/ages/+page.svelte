@@ -29,6 +29,11 @@
 			text: 'Listing or joining one, because you may not know the other players.'
 		},
 		{
+			age: AGES['public-rulings'],
+			name: 'Rulings with the general public',
+			text: 'Asking people you don’t know how to rule, or answering them. Friends and groups can ask you at any age.'
+		},
+		{
 			age: AGES['storyteller-rating'],
 			name: 'Show your Storyteller rating',
 			text: 'On your profile and beside your name, where anyone can see it.'

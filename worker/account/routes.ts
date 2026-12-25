@@ -74,6 +74,7 @@ import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
 import { roomForFiles } from '../storage-room.ts';
+import { setAdult } from './adult.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';
 import {
 	activeCookie,
@@ -740,11 +741,7 @@ export async function handleAccount(
 		if (icon === undefined) return fail(400, 'Bad icon.');
 		return json({ user: (await user.setIcon(icon))! } satisfies UserResponse);
 	}
-	if (path === '/api/account/adult' && method === 'PUT') {
-		const adult = (await readBody(request))?.adult;
-		if (typeof adult !== 'boolean') return fail(400, 'Bad answer.');
-		return json({ user: (await user.setAdult(adult, Date.now()))! } satisfies UserResponse);
-	}
+	if (path === '/api/account/adult' && method === 'PUT') return setAdult(request, env, auth.userId);
 	if (path === NOTICE_SEEN_API && method === 'POST') {
 		const id = (await readBody(request))?.id;
 		if (typeof id !== 'number') return fail(400, 'Bad notice.');

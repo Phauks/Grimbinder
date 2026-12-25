@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { befriend, liveRoom, signedIn } from './friends.ts';
+import { adult, befriend, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { menuAt } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 
@@ -94,6 +94,61 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	await bob.page.getByRole('tab', { name: 'Answered' }).tap();
 	await inbox.getByRole('button', { name: /A dead player nominates/ }).tap();
 	await expect(question.getByTestId('how-ruled')).toHaveText('Ruled No');
+});
+
+// Trevor, 2026-12-25: "Rulings page should allow for general public as well", a switch of its own.
+test('a Storyteller asks the general public, who are named only when they answer', async ({
+	browser
+}) => {
+	test.slow();
+	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
+	await adult(ann.page);
+	const text = `Does the Recluse register as evil? ${bob.username}`;
+
+	// Bob says yes, once he has said he is old enough.
+	await bob.page.goto('/rulings');
+	const open = bob.page.getByTestId('who-can-ask');
+	const yes = open.getByRole('checkbox', { name: /^General public/ });
+	await expect(yes).not.toBeChecked();
+	await open.getByText('General public', { exact: true }).tap();
+	await sayAdult(bob.page);
+	await expect(yes).toBeChecked();
+
+	const { board } = await liveRoom(ann.page);
+	await ann.page.goto(board);
+	await paneView(ann.page, 'Rulings', 'More');
+	const pane = ann.page.getByTestId('pane-rulings');
+	await pane.getByLabel('Question', { exact: true }).fill(text);
+	await pane.getByTestId('ruling-choose-people').tap();
+	const people = ann.page.getByRole('dialog', { name: 'Choose people' });
+	const tick = people.getByRole('checkbox', { name: 'Ask the general public' });
+	await expect(tick).not.toBeChecked();
+	await tick.tap();
+	await expect(tick).toBeChecked();
+	await expect(people).not.toContainText(bob.username);
+	await people.getByRole('button', { name: 'Done' }).tap();
+	await expect(pane.getByTestId('ruling-choose-people')).toHaveText('General public');
+	await pane.getByRole('button', { name: /^Ask (up to )?\d+ (person|people)$/ }).tap();
+	const asked = pane.getByTestId('open-ruling');
+	await expect(asked).toContainText(/Asked \d+ (person|people)/);
+	await expect(asked.getByTestId('ruling-no-answers')).toBeVisible();
+
+	await bob.page.goto('/rulings');
+	const inbox = bob.page.getByTestId('rulings-inbox');
+	const question = inbox.getByTestId('received-ruling');
+	const row = inbox.getByRole('button', { name: text });
+	await expect(row).toBeVisible();
+	if (!(await question.isVisible())) await row.tap();
+	await expect(question).toContainText('General public · Trouble Brewing');
+	await expect(question).toContainText(ann.username);
+	await question.getByText('Yes', { exact: true }).tap();
+	await question.getByRole('button', { name: 'Send answer' }).tap();
+	await expect(asked.getByTestId('ruling-answer')).toContainText(bob.username);
+
+	// Off again, from the gear.
+	await bob.page.getByRole('button', { name: 'Who can ask me' }).tap();
+	await open.getByText('General public', { exact: true }).tap();
+	await expect(yes).not.toBeChecked();
 });
 
 test('signed out during a game, Rulings signs in and comes back to the board', async ({ page }) => {
