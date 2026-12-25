@@ -3,10 +3,12 @@
  * can follow the account for all of them (`media-sync.svelte.ts`).
  */
 import { readArtPack } from '#lib/core/art/art-pack.ts';
+import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { artPackFiles } from '#lib/features/art/art-store.ts';
+import { backgroundFiles } from '#lib/features/board/background-store.ts';
 import { boardBackground } from '#lib/features/board/board-background.svelte.ts';
 import {
 	backgroundScopes,
@@ -19,6 +21,7 @@ import {
 	type BackgroundScope
 } from '#lib/features/board/backgrounds.ts';
 import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
+import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
 import { clockFiles } from '#lib/features/nomination-clock/clock-store.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
@@ -48,7 +51,7 @@ function parsed(text: string): unknown {
 	}
 }
 
-/** Art packs, sound packs or nomination clocks: their stored text is the file. */
+/** Art packs, sound packs, nomination clocks or the Library's backgrounds: their stored text is the file. */
 function packs<P extends { id: string }>(
 	files: { ids(): Promise<string[]>; text(id: string): Promise<string | undefined> },
 	shown: { add(pack: P): Promise<void>; remove(id: string): Promise<void> },
@@ -86,11 +89,13 @@ function single(
 }
 
 /**
- * The choice for every game follows the account as a setting, but for its picture
- * (settings/synced), which is the only one kept here; a game's own choice is kept whole.
+ * The choice for every game follows the account as a setting, but for its picture or its own
+ * layers (settings/synced), which are the only ones kept here; a game's own choice is kept whole.
  */
 const follows = (scope: BackgroundScope, choice: BackgroundChoice | undefined) =>
-	scope === 'default' ? choice?.kind === 'image' : !isSideGame(scope.gameId);
+	scope === 'default'
+		? choice?.kind === 'image' || choice?.kind === 'layers'
+		: !isSideGame(scope.gameId);
 
 async function showBackground(scope: BackgroundScope, choice?: BackgroundChoice): Promise<void> {
 	if (choice) await saveBackground(scope, choice);
@@ -143,6 +148,10 @@ export const MEDIA_PARTS: Readonly<Record<string, MediaPart>> = {
 	clock: packs(clockFiles, nominationClocks, (text) => {
 		const read = readClockFile(parsed(text), text.length);
 		return read.ok ? read.clock : undefined;
+	}),
+	scene: packs(backgroundFiles, libraryBackgrounds, (text) => {
+		const read = readBackgroundFile(parsed(text));
+		return read.ok ? read.file : undefined;
 	}),
 	background: backgrounds,
 	picture: single(

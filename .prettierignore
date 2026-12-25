@@ -13,3 +13,5 @@ src/lib/core/data/official-pin.snap.json
 .claude/
 # Written by npm run words:generate
 scripts/word-lists/sources.json
+# Written by npm run pictures:model
+worker/picture-check/model/

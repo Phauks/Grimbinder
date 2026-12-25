@@ -23,7 +23,10 @@
 	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import type { BackgroundChoice } from './backgrounds.ts';
+	import { choiceOf, type BackgroundChoice } from './backgrounds.ts';
+	import { layersFallback } from '#lib/core/backgrounds/layers.ts';
+	import { layerThumb } from './moving/layer-thumbs.svelte.ts';
+	import LayerThumbs from './moving/LayerThumbs.svelte';
 	import { libraryBackgrounds, sameScene } from './library-backgrounds.svelte.ts';
 
 	/**
@@ -46,6 +49,10 @@
 	/** The Library background the choice is, settings and all (Trevor, 2026-12-18). */
 	const fromLibrary = $derived(
 		current && libraryBackgrounds.list.find((b) => sameScene(b.scene, current))
+	);
+	$effect(() => void libraryBackgrounds.load());
+	const layered = $derived(
+		libraryBackgrounds.list.flatMap(({ scene }) => (scene.kind === 'layers' ? [scene.layers] : []))
 	);
 	const stillId = $derived(current?.kind === 'preset' && !fromLibrary ? current.id : undefined);
 	const stillTiles = STILL_IDS.map((id) => ({
@@ -125,10 +132,19 @@
 					class="preset"
 					data-library={background.id}
 					aria-pressed={fromLibrary?.id === background.id}
-					onclick={() => onChoose({ ...scene, params: { ...scene.params } } as BackgroundChoice)}
+					onclick={() => onChoose(choiceOf(background))}
 				>
 					{#if scene.kind === 'moving'}
 						<img class="swatch" src={THUMBS[scene.id]} alt="" />
+					{:else if scene.kind === 'layers'}
+						{@const thumb = layerThumb(scene.layers)}
+						<!-- Its own two colours until it is drawn, and on a device that can't. -->
+						<span
+							class="swatch drawn"
+							style:background-image={thumb
+								? `url(${thumb})`
+								: `linear-gradient(${layersFallback(scene.layers).join(', ')})`}
+						></span>
 					{:else}
 						<span class="swatch" style:background={stillCss(scene)}></span>
 					{/if}
@@ -139,12 +155,14 @@
 			{/each}
 		</div>
 		<Button icon="search" onclick={findInWorkshop}>{t('settings.backgroundFind')}</Button>
+		<LayerThumbs all={layered} />
 	</div>
 </div>
 
 <style>
 	.groups,
 	.group {
+		position: relative;
 		display: grid;
 		gap: var(--space-2);
 	}
@@ -183,6 +201,9 @@
 		object-fit: cover;
 		border-radius: var(--radius-md);
 		box-shadow: inset 0 0 0 0.06rem var(--border);
+	}
+	.swatch.drawn {
+		background-size: cover;
 	}
 	.swatch.none {
 		background: var(--surface);

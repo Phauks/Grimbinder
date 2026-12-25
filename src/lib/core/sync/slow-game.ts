@@ -11,13 +11,18 @@ export const SLOW_DAYS = [1, 2, 3] as const;
 
 export interface SlowGame {
 	days: (typeof SLOW_DAYS)[number];
+	/**
+	 * The Storyteller lets the players choose someone watching to run the game once they have been
+	 * away for days (room-stand-in.ts); the room keeps the grimoire for that.
+	 */
+	standIn?: true;
 }
 
 /** A stored or sent slow game, or undefined for one played at the usual pace. */
 export function parseSlowGame(raw: unknown): SlowGame | undefined {
-	const { days } = (raw ?? {}) as { days?: unknown };
+	const { days, standIn } = (raw ?? {}) as { days?: unknown; standIn?: unknown };
 	const known = SLOW_DAYS.find((d) => d === days);
-	return known && { days: known };
+	return known && { days: known, ...(standIn === true ? { standIn } : {}) };
 }
 
 const HOUR_MS = 60 * 60 * 1000;

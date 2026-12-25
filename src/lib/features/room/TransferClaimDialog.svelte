@@ -28,9 +28,11 @@
 		open: boolean;
 		roomCode: string;
 		offered?: boolean;
+		/** The players chose this device while the Storyteller is away (room-stand-in.ts). */
+		standIn?: boolean;
 	}
 
-	let { open = $bindable(), roomCode, offered = false }: Props = $props();
+	let { open = $bindable(), roomCode, offered = false, standIn = false }: Props = $props();
 
 	let code = $state('');
 	let claim = $state.raw<RoomClaim>();
@@ -83,7 +85,7 @@
 		}}
 	>
 		{#if offered}
-			<p class="offered">{t('room.transfer.offeredTo')}</p>
+			<p class="offered">{t(standIn ? 'room.standIn.yours' : 'room.transfer.offeredTo')}</p>
 		{:else}
 			<label for="transfer-code">{t('room.transfer.code')}</label>
 			<CodeField

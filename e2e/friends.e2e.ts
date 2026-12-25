@@ -378,7 +378,10 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 	await ann.page.evaluate(() => {
 		const key = 'grim-games:player-settings:v1';
 		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
-		localStorage.setItem(key, JSON.stringify({ ...settings, frame: 'ring-gold~pulse' }));
+		localStorage.setItem(
+			key,
+			JSON.stringify({ ...settings, frame: 'ring-gold~m_pulse_1.8__0.05__' })
+		);
 	});
 	const { code } = await liveRoom(ann.page, 'Ann the Storyteller');
 	await bob.page.goto(`/join/${code}`);
@@ -395,7 +398,7 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 	await expect(info).toBeHidden();
 	const profile = bob.page.getByRole('dialog', { name: 'Ann the Storyteller', exact: true });
 	// Her laurel, as a player's profile shows theirs.
-	await expect(profile.locator('svg[data-frame="ring-gold~pulse"]')).toBeAttached();
+	await expect(profile.locator('svg[data-frame="ring-gold~m_pulse_1.8__0.05__"]')).toBeAttached();
 	await expect(profile).not.toContainText('None');
 	const add = profile.getByTestId('seat-friend');
 	await expect(add).toHaveAttribute('data-state', 'add');

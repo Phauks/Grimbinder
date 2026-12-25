@@ -37,8 +37,11 @@ export const workerTests: TestProjectConfiguration = {
 			main: './worker/testing/worker.ts',
 			miniflare: {
 				compatibilityDate: app.compatibility_date,
-				// As Wrangler reads them (the transcriber's Opus encoder).
-				modulesRules: [{ type: 'CompiledWasm', include: ['**/*.wasm'] }],
+				// As Wrangler reads them (the transcriber's Opus encoder, the picture checker's model).
+				modulesRules: [
+					{ type: 'CompiledWasm', include: ['**/*.wasm'] },
+					{ type: 'Data', include: ['**/*.bin', '**/*.jpg', '**/*.webp'] }
+				],
 				durableObjects: Object.fromEntries(
 					[app, data, voice]
 						.flatMap((worker) => worker.durable_objects.bindings)

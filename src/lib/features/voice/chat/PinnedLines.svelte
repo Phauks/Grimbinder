@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NameText from '#lib/ui/primitives/NameText.svelte';
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -15,6 +16,7 @@
 		/** The newest first. */
 		lines: readonly ChatLine[];
 		nameOf: (id: string) => string;
+		colourOf: (id: string) => string | undefined;
 		pictures: Readonly<Record<string, string>>;
 		/** Each person, for their avatar in an account's chat. */
 		profileOf?: (id: string) => RowPerson | null;
@@ -22,7 +24,7 @@
 		onGo: (line: ChatLine) => void;
 		onUnpin: (line: ChatLine) => void;
 	}
-	let { lines, nameOf, pictures, profileOf, canUnpin, onGo, onUnpin }: Props = $props();
+	let { lines, nameOf, colourOf, pictures, profileOf, canUnpin, onGo, onUnpin }: Props = $props();
 </script>
 
 <ul data-testid="pinned-lines">
@@ -36,7 +38,10 @@
 					size="small"
 				/>
 				<span class="words">
-					<span class="who"><b>{nameOf(line.from)}</b> {chatTime(line.at)}</span>
+					<span class="who"
+						><b><NameText name={nameOf(line.from)} colour={colourOf(line.from)} /></b>
+						{chatTime(line.at)}</span
+					>
 					<span class="text">{lineWords(line)}</span>
 				</span>
 			</button>

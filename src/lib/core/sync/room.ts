@@ -20,7 +20,7 @@ import type { ScriptVote } from './script-vote.ts';
 import type { ClientMessage, HostView, PlayerView, TownView, VoteTally } from './room-protocol.ts';
 import { closeScriptVote, scriptVoteCount } from './room-script-vote.ts';
 import { memberRole, memberRoleUntil, seatsSeen, seatTaken, type RoomRoles } from './room-roles.ts';
-import { lookOf, seatWords } from './room-look.ts';
+import { lookOf, seatWords, withStorytellerNameColour } from './room-look.ts';
 import { tableFlags, withStorytellerFlags } from './room-flags.ts';
 import { statsOfMember, withSeatStats, type SeatStats } from './room-stats.ts';
 import {
@@ -35,6 +35,7 @@ import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { MAX_MEMBERS } from './room-presence.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
+import { standInView, type StandIn } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
@@ -107,6 +108,8 @@ export interface RoomMember {
 	picture?: string;
 	/** The flags they show the people they play with (room-flags.ts); absent when none. */
 	flags?: ShownFlags;
+	/** The colour of their name where people talk (core/profile/name-colour.ts). */
+	nameColour?: string;
 	/** Their pronouns, as they wrote them (Trevor, 2026-12-22); absent when they wrote none. */
 	pronouns?: string;
 	/** The tag-line and details on their profile (Trevor, 2026-11-01); absent when they wrote none. */
@@ -131,6 +134,8 @@ export interface RoomState {
 	public?: PublicGameState;
 	/** The Storyteller's own flags, never part of `public`, which everyone is sent (room-flags.ts). */
 	storytellerFlags?: ShownFlags;
+	/** The colour of the Storyteller's name where people talk. */
+	storytellerNameColour?: string;
 	/** Each seat's stats that only its own player is told, never part of `public` (room-stats.ts). */
 	seatStats?: SeatStats;
 	members: RoomMember[];
@@ -198,6 +203,9 @@ export interface RoomState {
 	party?: RoomParty;
 	/** The room before a game: where its people are and who its Storyteller is (room-lobby.ts). */
 	lobby?: RoomLobby;
+	/** When a slow game's Storyteller was last here, and who offers to run it (room-stand-in.ts). */
+	storytellerLeftAt?: number;
+	standIn?: StandIn;
 	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
 	waiting?: RoomWaiting;
 }
@@ -471,6 +479,8 @@ export function playerView(
 	if (travellers) view.travellerPick = travellers;
 	const nightInfo = nightInfoPlayerView(room, memberId);
 	if (nightInfo) view.nightInfo = nightInfo;
+	const standIn = standInView(room, memberId, Date.now());
+	if (standIn) view.standIn = standIn;
 	const role = memberRole(room, memberId);
 	if (role) view.role = role;
 	const roleUntil = memberRoleUntil(room, memberId);
@@ -650,12 +660,20 @@ export function publish(
 /** The Storyteller's `publish`: the table, and whom players may nominate from their phones. */
 export function publishTable(
 	room: RoomState,
-	{ gameId, state, nominating, flags, stats }: Extract<ClientMessage, { type: 'publish' }>,
+	{
+		gameId,
+		state,
+		nominating,
+		flags,
+		nameColour,
+		stats
+	}: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
 	const named = { ...state, seats: withoutStoppedNames(state.seats) };
 	const table = withSeatStats(keepNightInfo(publish(room, gameId, named, present)), stats);
-	const { nominating: _was, ...next } = withStorytellerFlags(table, flags);
+	const shown = withStorytellerNameColour(withStorytellerFlags(table, flags), nameColour);
+	const { nominating: _was, ...next } = shown;
 	void _was;
 	return nominating ? { ...next, nominating } : next;
 }

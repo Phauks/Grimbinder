@@ -50,6 +50,8 @@ export interface Conversation {
 	people: readonly string[];
 	/** The other person, for a private chat's face. */
 	with?: string;
+	/** The colour they picked for their name, for a private chat's title. */
+	colour?: string;
 	/** Account chats (features/messages): the people in it, for its face. */
 	profiles?: readonly (RowPerson | null)[];
 	/** The call it is in, where that isn't the one this device talks in (`ChatSource.beside`). */
@@ -92,8 +94,11 @@ export type ChatHost = Pick<
 	| 'sayToSpectators'
 	| 'typists'
 > &
-	/** Blocking someone in a game's chat (room-blocks.svelte.ts); an account's has its own. */
-	Partial<Pick<VoiceCall, 'blocks'>> & {
+	/**
+	 * Blocking someone in a game's chat (room-blocks.svelte.ts), and the colours people picked
+	 * for their names; an account's chat has its own blocking and no colours.
+	 */
+	Partial<Pick<VoiceCall, 'blocks' | 'colours'>> & {
 		say(text: string, replyTo?: string): boolean | Promise<boolean>;
 		message(
 			to: string,
@@ -118,6 +123,8 @@ export interface ChatSource {
 	you?: string;
 	view?: VoiceView;
 	names: Readonly<Record<string, string>>;
+	/** The colour each picked for their name, when they picked one. */
+	colours?: Readonly<Record<string, string>>;
 	/** The room has no Storyteller of its own: a party game's, or the Room before any game. */
 	noStoryteller?: boolean;
 	/** It is the waiting room's call. */
@@ -265,7 +272,8 @@ function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
 			canSend: source.privateTo.includes(id),
 			unread: unreadIn(lines, you, read[id]),
 			people: [id],
-			with: id
+			with: id,
+			colour: source.colours?.[id]
 		});
 	}
 	return list;

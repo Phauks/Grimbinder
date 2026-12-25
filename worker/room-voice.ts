@@ -28,7 +28,14 @@ import {
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { parseTalkMessage, withTalksView } from '../src/lib/core/sync/room-voice-talks.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { namesOf, picturesOf, rosterOf, seatsOf, voiceRosterKey } from './room-voice-roster.ts';
+import {
+	coloursOf,
+	namesOf,
+	picturesOf,
+	rosterOf,
+	seatsOf,
+	voiceRosterKey
+} from './room-voice-roster.ts';
 import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
 import { isRemoved, parseModerationMessage } from '../src/lib/core/sync/room-voice-moderation.ts';
 import {
@@ -140,12 +147,21 @@ async function tellViews(
 	const mod = voice?.screens ? await loadModeration(ctx) : undefined;
 	const roster = rosterOf(room);
 	const names = namesOf(room);
+	const colours = coloursOf(room);
 	const pictures = picturesOf(room);
 	const seats = seatsOf(room);
 	await tellPages(ctx, room, voice);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
 		if (!voice) {
-			send(ws, { type: 'voice-view', on: false, names, pictures, seats, you: speaker });
+			send(ws, {
+				type: 'voice-view',
+				on: false,
+				names,
+				colours,
+				pictures,
+				seats,
+				you: speaker
+			});
 			continue;
 		}
 		const view = withTalksView(voiceView(voice, roster, speaker), voice, roster, speaker);
@@ -157,6 +173,7 @@ async function tellViews(
 			on: true,
 			view,
 			names,
+			colours,
 			pictures,
 			seats,
 			you: speaker,

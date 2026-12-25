@@ -4,10 +4,10 @@
  * moves with its speed, direction, strength and glow, each within its limits, so a shared one is
  * only ever data (shared files are data, never code) and can neither flash nor grow past the
  * room a seat keeps round it. A frame id carries a Workshop motion by its settings
- * (`motionCode`), so it moves at the table on devices that never added it.
+ * (`motionId`), so it moves at the table on devices that never added it.
  *
- * The app's ten (Trevor, 2026-10-28: motion in the laurel settings, then "add the additional
- * motion settings") are such settings too, under short names of their own.
+ * The app comes with none (Trevor, 2026-12-25: "Workshop only, like the laurels"): the ten it
+ * had are Wildheart's on the Workshop.
  */
 
 /** The moves the app can draw (`ui/seating/FrameDrawing.svelte`). */
@@ -70,35 +70,9 @@ export const MOTION_LIMITS: Readonly<Record<MotionMove, MoveLimits>> = {
 	flicker: { seconds: [2, 20], strength: [0.1, 0.6] }
 };
 
-/** The app's own motions, in the order they are offered. */
-const OWN = {
-	shimmer: { name: 'Shimmer', motion: { move: 'sweep', seconds: 2.8 } },
-	'shimmer-cw': { name: 'Clockwise shimmer', motion: { move: 'orbit', seconds: 3.2 } },
-	'shimmer-ccw': {
-		name: 'Counter-clockwise shimmer',
-		motion: { move: 'orbit', seconds: 3.2, reverse: true }
-	},
-	'rotate-cw': { name: 'Rotate clockwise', motion: { move: 'turn', seconds: 24 } },
-	'rotate-ccw': {
-		name: 'Rotate counter-clockwise',
-		motion: { move: 'turn', seconds: 24, reverse: true }
-	},
-	pulse: { name: 'Pulse', motion: { move: 'pulse', seconds: 1.8, strength: 0.05 } },
-	breathe: { name: 'Breathe', motion: { move: 'breathe', seconds: 4, strength: 0.45 } },
-	twinkle: { name: 'Twinkle', motion: { move: 'twinkle', seconds: 1.8, count: 6 } },
-	regrow: { name: 'Regrow', motion: { move: 'regrow', seconds: 7 } },
-	flicker: { name: 'Flicker', motion: { move: 'flicker', seconds: 2.6, strength: 0.34 } }
-} as const satisfies Record<string, { name: string; motion: Motion }>;
-
-/** A motion as a frame id carries it: `none`, one of the app's by name, or a `motionCode`. */
+/** A motion as a frame id carries it: `none`, or its settings as a code (`motionId`). */
 export type MotionId = string;
 export const STILL: MotionId = 'none';
-
-/** The app's motions, still first. */
-export const FRAME_MOTIONS: readonly { id: MotionId; name: string }[] = [
-	{ id: STILL, name: 'None' },
-	...Object.entries(OWN).map(([id, { name }]) => ({ id, name }))
-];
 
 function within(raw: unknown, [min, max]: Range, whole = false): number | undefined {
 	if (typeof raw !== 'number' || !(raw >= min && raw <= max)) return undefined;
@@ -137,21 +111,15 @@ export function readMotion(raw: unknown): Motion | undefined {
 	};
 }
 
-/** A motion as one short code: `m_turn_24_r___0.5`. It holds no `-` or `~`, as `wreathCode`. */
-const motionCode = (m: Motion): MotionId =>
+/**
+ * The id a frame carries for a motion: its settings as one short code, `m_turn_24_r___0.5`. It
+ * holds no `-` or `~`, as `wreathCode`.
+ */
+export const motionId = (m: Motion): MotionId =>
 	['m', m.move, m.seconds, m.reverse ? 'r' : '', m.strength, m.count, m.glow].join('_');
-
-const ownByCode = new Map(Object.entries(OWN).map(([id, own]) => [motionCode(own.motion), id]));
-
-/** The id a frame carries for a motion: the app's own name for one it has, else its code. */
-export function motionId(motion: Motion): MotionId {
-	const code = motionCode(motion);
-	return ownByCode.get(code) ?? code;
-}
 
 /** The motion an id names; undefined for `none`, and for one this app can't draw. */
 export function motionOfId(id: MotionId): Motion | undefined {
-	if (Object.hasOwn(OWN, id)) return OWN[id as keyof typeof OWN].motion;
 	const [m, move, seconds, reverse, strength, count, glow, ...more] = id.split('_');
 	if (m !== 'm' || more.length) return undefined;
 	const number = (part: string | undefined) => (part ? Number(part) : undefined);
@@ -163,6 +131,6 @@ export function motionOfId(id: MotionId): Motion | undefined {
 		count: number(count),
 		glow: number(glow)
 	});
-	// One motion has one id: any other spelling (extra zeros, the app's own by code) is refused.
+	// One motion has one id: any other spelling (extra zeros) is refused.
 	return motion && motionId(motion) === id ? motion : undefined;
 }

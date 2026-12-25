@@ -200,6 +200,8 @@ export const showcase = {
 	'showcase.scriptRules': 'Rules in a script',
 	'showcase.scriptRulesLine':
 		'Add rules to a script in Script builder. They’ll be on in every game that uses the script.',
+	'showcase.numbers': 'Your numbers',
+	'showcase.numbersLine': 'How often your Workshop items are downloaded, day by day.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine':
 		'New versions of your Workshop items, and new items from creators you follow.',
@@ -324,6 +326,9 @@ export const showcase = {
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat so that everyone can find it at the top.',
+	'showcase.nameColour': 'Name colours',
+	'showcase.nameColourLine':
+		'Pick a colour for your name, so it’s easy to tell who said what in captions, chat and calls.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns, flags and details in every game, and links for friends.',
 	'showcase.friendsLine': 'Keep in touch with people you want to play with again.',

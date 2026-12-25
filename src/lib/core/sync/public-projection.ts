@@ -142,12 +142,17 @@ export interface PublicCorner {
  * Font sizes stay each device's own, for accessibility.
  */
 export interface PublicLook {
-	/** `script` for the script's own image, `image` for a picture, or a built-in background's id. */
+	/**
+	 * `script` for the script's own image, `image` for a picture, `layers` for someone's own
+	 * layers, or a built-in background's id.
+	 */
 	background?: string;
 	/** The picture the room holds (core/sync/room-images.ts), by its hash, with `image`. */
 	image?: string;
 	/** A moving background and its settings, with `moving` (M43). */
 	moving?: MovingChoice;
+	/** The layered background the room holds (room-background.ts), by its hash, with `layers`. */
+	layers?: string;
 	/** A still background and its settings, with its id as `background` (M72). */
 	still?: StillChoice;
 	/** The nomination clock the room holds (room-clock.ts), by its hash; the app's own without. */
@@ -170,7 +175,7 @@ const share = (value: unknown) =>
  */
 export function parsePublicLook(raw: unknown): PublicLook | undefined {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-	const { background, image, moving, still, clock, vignette, logo } = raw as Record<
+	const { background, image, layers, moving, still, clock, vignette, logo } = raw as Record<
 		string,
 		unknown
 	>;
@@ -182,6 +187,7 @@ export function parsePublicLook(raw: unknown): PublicLook | undefined {
 	)
 		look.background = background;
 	if (isImageHash(image)) look.image = image;
+	if (isImageHash(layers)) look.layers = layers;
 	const scene = parseMoving(moving);
 	if (scene) look.moving = scene;
 	const surface = parseStill(still);
