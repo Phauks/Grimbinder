@@ -45,7 +45,7 @@ export class BoardStatus {
 			const { game, watching } = this.#context();
 			const corner = this.corner;
 			if (!watching)
-				roomHost().showCorner(game.gameId, {
+				roomHost().table.showCorner(game.gameId, {
 					...corner,
 					...(corner.players
 						? {
@@ -60,7 +60,7 @@ export class BoardStatus {
 		// 2026-10-26).
 		$effect(() => {
 			const { game, watching, ended } = this.#context();
-			if (!watching) roomHost().showPhase(game.gameId, ended ? undefined : this.now);
+			if (!watching) roomHost().phase.show(game.gameId, ended ? undefined : this.now);
 		});
 	}
 
