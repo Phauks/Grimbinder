@@ -229,6 +229,7 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		if (post) {
 			const { FORUMS } = this.env;
 			await FORUMS.get(FORUMS.idFromName('all')).remove(post.n, post.reply);
+			if (!post.reply) await localReports(this.env).removePost(post.n);
 		} else if (poll) await friendGroup(this.env, poll.code).takeDownPoll(poll.poll);
 		else return reported.takeDownMessage(this.env, chat, line);
 		return { to: [], event: { type: 'list' } };

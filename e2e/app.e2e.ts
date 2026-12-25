@@ -79,7 +79,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(menu.getByRole('img', { name: /Community Created Content/ })).toHaveCount(0);
 
 	await menu.getByRole('button', { name: 'Submit feedback' }).tap();
-	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
 });
 
 // Trevor (2026-12-23): the Support page and its Ko-fi link are gone; an old link opens About.
@@ -199,7 +199,7 @@ test('the menu links the FAQ, whose button opens a report', async ({ page }) => 
 	// Answers name buttons by the app's own words for them.
 	await expect(main).toContainText('then Make Storyteller');
 	await main.getByRole('button', { name: 'Submit feedback' }).tap();
-	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
 });
 
 test('the menu links the Terms, whose button opens a report to ask for a removal', async ({

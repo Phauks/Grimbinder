@@ -1,7 +1,7 @@
 /**
  * What someone needs before their first words in the forum, asked when they start to write: being
  * 18 or over, once for the account (account/adult-check.svelte.ts), then the forum's rules, again
- * whenever they change. `ForumRules.svelte` shows the rules, on each of the forum's screens.
+ * whenever they change. `ForumRules.svelte` shows the rules, over any screen.
  */
 import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 

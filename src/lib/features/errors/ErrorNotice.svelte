@@ -2,8 +2,11 @@
 	const loadLog = () => import('./ErrorLogDialog.svelte');
 	const loadReport = () => import('#lib/features/reports/ReportDialog.svelte');
 
-	/** Downloads both, for once the app is open: they must be here when something breaks. */
-	export const loadErrorDialogs = () => Promise.all([loadLog(), loadReport()]);
+	const loadFeedback = () => import('#lib/features/forum/FeedbackDialog.svelte');
+	const loadForumRules = () => import('#lib/features/forum/ForumRules.svelte');
+
+	/** Downloads them, for once the app is open: they must be here when something breaks. */
+	export const loadErrorDialogs = () => Promise.all([loadLog(), loadReport(), loadFeedback()]);
 </script>
 
 <script lang="ts">
@@ -14,10 +17,11 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
+	import { forumRules } from '#lib/features/forum/forum-rules.svelte.ts';
 	import { errorLog } from './report.svelte.ts';
 
-	// The corner card (Trevor, 2026-10-18), with the list of problems and the Report form it and
-	// other screens open. Mounted once by install.ts, outside the layout.
+	// The corner card (Trevor, 2026-10-18), with the list of problems and the Report and
+	// Feedback forms it and other screens open, and the forum's rules, which both ask for. Mounted once by install.ts, outside the layout.
 	const latest = $derived(errorLog.entries.find((e) => e.key === errorLog.unseen[0]));
 </script>
 
@@ -39,6 +43,8 @@
 
 <LazyDialog load={loadLog} bind:open={errorLog.open} />
 <LazyDialog load={loadReport} bind:open={reportDialog.open} />
+<LazyDialog load={loadFeedback} bind:open={reportDialog.asking} />
+<LazyDialog load={loadForumRules} bind:open={forumRules.open} />
 
 <style>
 	.notice {

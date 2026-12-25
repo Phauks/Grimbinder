@@ -223,7 +223,7 @@ test('flags show to friends, and to everyone at 18 or over, only once each is tu
 	await ann.page.getByRole('button', { name: 'More actions' }).tap();
 	await ann.page.getByRole('menuitem', { name: 'Report' }).tap();
 	const report = ann.page.getByRole('dialog', { name: 'Report', exact: true });
-	await report.getByRole('button', { name: 'Metadata' }).tap();
+	await report.getByRole('button', { name: 'See what’s sent' }).tap();
 	await expect(report).toContainText('Flags on the profile: Nonbinary');
 
 	const stranger = await (await browser.newContext(test.info().project.use)).newPage();

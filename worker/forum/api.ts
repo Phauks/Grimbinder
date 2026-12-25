@@ -16,6 +16,8 @@ export type ForumApi = Pick<
 	| 'settle'
 	| 'pin'
 	| 'close'
+	| 'mark'
+	| 'requestWords'
 	| 'accountOf'
 	| 'reported'
 	| 'flag'

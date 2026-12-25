@@ -58,13 +58,11 @@ test('a selected Witch shows everything the app uses for it', async ({ page }) =
 		card.getByRole('img', { name: /Witch token: wakes on the first night/ })
 	).toBeVisible();
 	await expect(card.locator('[data-field="alignment"]')).toHaveText('Evil');
-	// Report a problem opens the in-app form as a rules report about this character.
+	// Report a problem asks for a fix, titled with this character.
 	await card.getByRole('button', { name: 'Report a problem' }).tap();
-	const form = page.getByRole('dialog', { name: 'Report' });
+	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Witch: ');
-	await expect(form.getByRole('combobox', { name: 'Kind' })).toContainText(
-		'Rules or character error'
-	);
+	await expect(form.getByRole('combobox', { name: 'Ask for' })).toContainText('A fix');
 	await form.getByRole('button', { name: 'Cancel' }).tap();
 
 	// Touch-first: no sideways scrolling at this width.

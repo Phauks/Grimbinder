@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { Switch } from '@ark-ui/svelte/switch';
 
 	interface Props {
@@ -32,10 +32,22 @@
 		note
 	}: Props = $props();
 	const noteId = $props.id();
+	let input = $state<HTMLInputElement | null>(null);
+
+	/** What is stored decides: a change turned down, or still being asked about, doesn't show. */
+	async function change(on: boolean) {
+		onChange(on);
+		await tick();
+		if (input) input.checked = checked;
+	}
+	// Ark leaves the checkbox as it was put back when the yes comes later.
+	$effect(() => {
+		if (input) input.checked = checked;
+	});
 </script>
 
 <!-- An on/off switch; the whole row is the tap target. -->
-<Switch.Root {checked} {disabled} onCheckedChange={(details) => onChange(details.checked)}>
+<Switch.Root {checked} {disabled} onCheckedChange={(details) => void change(details.checked)}>
 	{#if description}
 		<span class="toggle-text">
 			<Switch.Label>{label}</Switch.Label>
@@ -48,7 +60,7 @@
 			>{#if typeof note === 'string'}{note}{:else}{@render note()}{/if}</span
 		>{/if}
 	<Switch.Control><Switch.Thumb /></Switch.Control>
-	<Switch.HiddenInput aria-describedby={note ? noteId : undefined} />
+	<Switch.HiddenInput bind:ref={input} aria-describedby={note ? noteId : undefined} />
 </Switch.Root>
 
 <style>

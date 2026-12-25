@@ -203,11 +203,12 @@ test('Request feature opens the Report form with the mode being built', async ({
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
 	await page.getByRole('button', { name: 'Request feature' }).tap();
-	const form = page.getByTestId('report-form');
+	const form = page.getByTestId('feedback-form');
 	await expect(form).toBeVisible();
-	await expect(form.getByRole('combobox', { name: 'Kind' })).toContainText('Enhancement request');
+	await expect(form.getByRole('combobox', { name: 'Ask for' })).toContainText('A new feature');
 	await expect(form.getByRole('textbox', { name: /^Title/ })).toHaveValue('Game designer: ');
-	await expect(form.locator('pre.details')).toContainText('Moon Rules', { useInnerText: false });
+	await form.getByRole('button', { name: 'See what’s sent' }).tap();
+	await expect(page.getByRole('dialog', { name: 'See what’s sent' })).toContainText('Moon Rules');
 });
 
 // One builder makes whole games too (Trevor, 2026-12-17: games and modes "are the same"; he

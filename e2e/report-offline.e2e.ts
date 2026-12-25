@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './admin.ts';
 import { openFeedback } from './shell.ts';
-import type { ReportList } from '../src/lib/features/reports/reports-protocol.ts';
+import type { ForumList } from '../src/lib/core/forum/forum.ts';
 
 // These tests need the app's service worker, which the config blocks for every other test.
 test.use({ serviceWorkers: 'allow' });
 
 async function openReportForm(page: Page) {
 	await openFeedback(page);
-	const form = page.getByRole('dialog', { name: 'Report' });
+	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await expect(form).toBeVisible();
 	return form;
 }
@@ -27,10 +27,10 @@ test('a report filed offline is kept through a restart and sent once when back o
 
 	let form = await openReportForm(page);
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Description' }).fill('Filed with no signal.');
+	await form.getByRole('textbox', { name: 'Post' }).fill('Filed with no signal.');
 	await context.setOffline(true);
-	await form.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(form.getByTestId('report-waiting')).toBeVisible();
+	await form.getByRole('button', { name: 'Send' }).tap();
+	await expect(form.getByTestId('feedback-sent')).toContainText('You’re offline.');
 
 	// The app is closed and opened again, still offline: the report is still waiting.
 	await page.close();
@@ -61,7 +61,11 @@ test('a report filed offline is kept through a restart and sent once when back o
 	await context.setOffline(true);
 	await context.setOffline(false);
 	await expect(entry).toContainText(/Sent as #\d+/);
-	const list = (await (await page.request.get('/api/reports')).json()) as ReportList;
-	expect(list.reports.filter((report) => report.title === title)).toHaveLength(1);
-	await expect(entry).toContainText(`#${list.reports.find((r) => r.title === title)!.id}`);
+	const answer = await page.request.post('/api/forum/list', {
+		headers: { Origin: new URL(page.url()).origin },
+		data: { board: 'requests', page: 1 }
+	});
+	const { posts } = (await answer.json()) as ForumList;
+	expect(posts.map((post) => post.title)).toEqual([title]);
+	await expect(entry).toContainText(`#${posts[0].n}`);
 });

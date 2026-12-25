@@ -51,6 +51,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		messages,
 		polls,
 		posted,
+		requestReplies,
 		recordings
 	] = await Promise.all([
 		accountGroups(env, userId),
@@ -64,6 +65,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		env.DATA?.exportMessages(userId),
 		exportPolls(env, userId),
 		forum(env)?.written(userId),
+		reportBox(env).requestRepliesBy(userId),
 		accountRecordings(env.RECORDINGS, userId)
 	]);
 	const givers = await giftNames(
@@ -102,6 +104,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			team: team ?? []
 		},
 		reports,
+		requestReplies,
 		adminActions,
 		messages: messages ?? [],
 		forum: posted ?? { posts: [], replies: [] },

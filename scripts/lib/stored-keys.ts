@@ -316,6 +316,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:profile-scripts-imported': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:profile-scripts-seen': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:push-uses': { home: 'device', why: "this device's push subscription" },
+	'grim-games:feedback-words': {
+		home: 'device',
+		why: 'feedback being written, kept until it is sent'
+	},
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },
 	'grim-games:room-blocks:v1': {

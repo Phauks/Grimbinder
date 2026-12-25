@@ -309,6 +309,9 @@ export const showcase = {
 		'Someone you block can’t message you, what they write in a game is covered, and their Workshop items leave your lists.',
 	'showcase.forum': 'Forum',
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
+	'showcase.requests': 'Ask for a fix or a new feature',
+	'showcase.requestsLine':
+		'Feedback goes to the forum, or only to the admins, and shows how far it is.',
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat so that everyone can find it at the top.',
 	'showcase.profileLine':

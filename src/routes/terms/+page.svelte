@@ -35,7 +35,10 @@
 				you in a room with people you don't know. <a href={resolve('/ages')}>Age requirements</a>
 				lists every age.
 			</li>
-			<li>You must be {AGES.forum} or over, with an account, to use the forum.</li>
+			<li>
+				You must be {AGES.forum} or over, with an account, to use the forum. Anyone can still send feedback
+				that only the admins read.
+			</li>
 			<li>
 				You must be {AGES['profile-links']} or over to show the links on your profile to everyone. Your
 				friends see them whatever your age. The same goes for showing your flags to everyone.

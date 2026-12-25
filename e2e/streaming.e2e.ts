@@ -102,7 +102,7 @@ test('someone reports a stream, and an admin ends it from the report', async ({
 	await form.getByRole('textbox', { name: 'Contact' }).fill('sender on Discord');
 	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
 	await page.getByRole('option', { name: 'Private details or a secret recording' }).tap();
-	await form.getByRole('button', { name: 'Metadata' }).tap();
+	await form.getByRole('button', { name: 'See what’s sent' }).tap();
 	await expect(form).toContainText('Which game it is and when its stream started.');
 	await form.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(form.getByTestId('report-sent')).toBeVisible();

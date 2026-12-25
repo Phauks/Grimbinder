@@ -5986,9 +5986,9 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 		/^(Character selection )?Add rule (Game info )?Room map Set up your room Day Players’ devices Bag draw End game$/
 	);
 	await closePane(page);
-	// Submit feedback opens the one Report form over the board (Trevor, 2026-10-20).
+	// Submit feedback opens its window over the board (Trevor, 2026-10-20).
 	await openFeedback(page);
-	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
 });
 
 test('a Demon bluff in play can still be chosen, after a confirm', async ({ page }) => {

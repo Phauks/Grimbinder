@@ -8,7 +8,11 @@
 	import { acceptForumRules } from './forum-api.ts';
 	import { forumRules } from './forum-rules.svelte.ts';
 
-	/** The forum's rules, to read from its (i) or to accept before writing (forum-rules.svelte.ts). */
+	/**
+	 * The forum's rules, to read from its (i) or to accept before writing (forum-rules.svelte.ts).
+	 * Mounted once, in errors/ErrorNotice, as the Feedback window asks for them on any screen.
+	 */
+	let { open = $bindable() }: { open?: boolean } = $props();
 	let busy = $state(false);
 
 	async function accept() {
@@ -26,9 +30,7 @@
 </script>
 
 <AcceptRulesSheet
-	bind:open={
-		() => forumRules.open, (open) => (open ? (forumRules.open = true) : forumRules.settle(false))
-	}
+	bind:open={() => !!open, (next) => (next ? (open = true) : forumRules.settle(false))}
 	name={t('forum.title')}
 	rules={{ text: t('forum.rules.text'), at: FORUM_RULES_AT }}
 	{busy}

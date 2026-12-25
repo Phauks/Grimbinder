@@ -31,6 +31,7 @@ import { serverStatus } from './admin-status.ts';
 import { isAdminAccount } from './admins.ts';
 import { everyCallDay } from './call-days.ts';
 import { readCounts, type CountsEnv } from './counts.ts';
+import { forum } from './forum/api.ts';
 import { noStore, text } from './http.ts';
 import { openGames, playedGames, type LiveGamesEnv } from './live-games.ts';
 import { allowed } from './rate-limits.ts';
@@ -85,6 +86,23 @@ const playedGame = (game: LedgerGame) => ({
 /** A room's code, which the app already leaves out of the page a report names. */
 const ROOM_CODE = /\d{6}/g;
 
+/**
+ * Every request for the app: those kept private with their own words, and those in the forum with
+ * the words and the status they have there; none that is hidden or gone.
+ */
+async function everyRequest(env: AdminKeysEnv): Promise<StoredReport[]> {
+	const reports = (await reportBox(env).list()).filter(
+		({ kind }) => !PRIVATE_REPORT_KINDS.includes(kind)
+	);
+	const words = await forum(env)?.requestWords(reports.flatMap(({ post }) => post ?? []));
+	const posts = new Map(words?.map((post) => [post.n, post]));
+	return reports.flatMap((report) => {
+		if (report.post === undefined) return report;
+		const post = posts.get(report.post);
+		return post ? { ...report, title: post.title, body: post.text, status: post.status } : [];
+	});
+}
+
 /** What someone wrote, and where in which version it was. */
 const feedback = (report: StoredReport) => ({
 	id: report.id,
@@ -130,9 +148,7 @@ const READS: Record<string, { need: KeyScope; read: (asked: Asked) => Promise<un
 	[REPORTS_API]: {
 		need: 'admin.feedback:read',
 		read: async ({ env }) => ({
-			reports: (await reportBox(env).list())
-				.filter(({ kind }) => !PRIVATE_REPORT_KINDS.includes(kind))
-				.map(feedback)
+			reports: (await everyRequest(env)).map(feedback)
 		})
 	}
 };
@@ -149,6 +165,8 @@ async function setStatus(
 	if (!isReportStatus(status)) return text('Bad status', 400);
 	const box = reportBox(env);
 	if (!(await box.setFeedbackStatus(id, status))) return text('Not found', 404);
+	const post = (await box.sentWith({ id }))?.post;
+	if (post !== undefined) await forum(env)?.mark(post, status);
 	await box.addLog({ at: Date.now(), admin, action: 'key-status', report: id, key, status });
 	return new Response(null, { status: 204, headers: noStore });
 }
