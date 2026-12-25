@@ -145,6 +145,9 @@ export const showcase = {
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'Strong removes typing, fans and eating sounds. It runs on your own device.',
+	'showcase.connection': 'Ping and speed',
+	'showcase.connectionLine':
+		'In an online game, Game info shows your ping, how late voices reach you, and how fast you download and upload.',
 	'showcase.slowConnection': 'Slow connections',
 	'showcase.slowConnectionLine':
 		'Signal bars by a name say whose connection is slow. Their camera goes off for a while, so their voice keeps up.',

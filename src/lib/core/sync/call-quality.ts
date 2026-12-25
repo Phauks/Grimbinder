@@ -22,7 +22,17 @@ export interface CallSample {
 	lostIn?: number;
 	/** The share of the voices heard that the browser had to make up, 0 to 1. */
 	hidden?: number;
+	/** How long voices wait here before they play, to come out evenly, in ms. */
+	wait?: number;
 }
+
+/**
+ * About how late people hear each other, in ms: half a trip from the one talking to the call
+ * service, half a trip from there, and the wait before it plays. The other person's half isn't
+ * known here, so it is taken to be like this device's.
+ */
+export const latencyOf = ({ rtt, wait = 0 }: CallSample): number | undefined =>
+	rtt === undefined ? undefined : Math.round(rtt + wait);
 
 /** A trip this much longer than the connection's best is things waiting in line. */
 export const QUEUE_MS = 250;
@@ -154,6 +164,9 @@ export interface CallCounts {
 	/** Of the voices played: every sample, and those made up while someone was talking. */
 	heard: number;
 	madeUp: number;
+	/** Seconds all the samples that played had waited, added up, and how many those were. */
+	waited: number;
+	played: number;
 }
 
 /** One entry of getStats (w3.org/TR/webrtc-stats), whose fields a browser may leave out. */
@@ -163,7 +176,15 @@ const count = (value: unknown): number => (typeof value === 'number' ? value : 0
 
 /** The counts this app goes by, out of everything getStats says. */
 export function readCounts(entries: Iterable<StatsEntry>): CallCounts {
-	const counts: CallCounts = { reports: {}, received: 0, lost: 0, heard: 0, madeUp: 0 };
+	const counts: CallCounts = {
+		reports: {},
+		received: 0,
+		lost: 0,
+		heard: 0,
+		madeUp: 0,
+		waited: 0,
+		played: 0
+	};
 	for (const entry of entries) {
 		if (entry.type === 'candidate-pair' && entry.nominated === true) {
 			if (typeof entry.currentRoundTripTime === 'number')
@@ -177,6 +198,8 @@ export function readCounts(entries: Iterable<StatsEntry>): CallCounts {
 			counts.heard += count(entry.totalSamplesReceived);
 			// Silence filled in while nobody talks is not a voice breaking up.
 			counts.madeUp += count(entry.concealedSamples) - count(entry.silentConcealedSamples);
+			counts.waited += count(entry.jitterBufferDelay);
+			counts.played += count(entry.jitterBufferEmittedCount);
 		}
 	}
 	return counts;
@@ -190,6 +213,8 @@ export function sampleOf(now: CallCounts, before: CallCounts): CallSample {
 	const received = now.received - before.received;
 	const lost = Math.max(0, now.lost - before.lost);
 	const heard = now.heard - before.heard;
+	const played = now.played - before.played;
+	const waited = now.waited - before.waited;
 	// A camera that is off keeps its last report, which says nothing of now.
 	const reported = Object.entries(now.reports)
 		.filter(([id, { at }]) => at !== before.reports[id]?.at)
@@ -197,6 +222,7 @@ export function sampleOf(now: CallCounts, before: CallCounts): CallSample {
 	return {
 		...(now.rtt !== undefined && { rtt: now.rtt }),
 		...(reported.length > 0 && { lostOut: Math.max(...reported) }),
+		...(played > 0 && waited >= 0 && { wait: (waited / played) * 1000 }),
 		...(received >= ENOUGH && { lostIn: lost / (received + lost) }),
 		...(received >= ENOUGH &&
 			heard > 0 && { hidden: Math.max(0, now.madeUp - before.madeUp) / heard })

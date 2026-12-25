@@ -364,6 +364,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="seat"]:has([data-testid="signal-bars"])'
 			},
 			{
+				id: 'connection',
+				icon: 'info',
+				title: 'showcase.connection',
+				line: 'showcase.connectionLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-testid="mode-menu"]'
+			},
+			{
 				id: 'discord-call',
 				icon: 'callOpen',
 				title: 'showcase.discordCall',
