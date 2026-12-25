@@ -88,10 +88,12 @@
 				For each script you shared with a code, a random key kept for deleting it (localStorage).
 			</li>
 			<li>
-				Up to 200 finished games you joined as a player: who won and your character, which also go
-				to your account if you sign in (localStorage), and the game's history with the players'
-				names, and its grimoire if the Storyteller shared it, which stay on this device (IndexedDB).
-				You can delete each one in <a href={resolve('/history')}>History</a>.
+				Up to 200 finished games you joined as a player: who won, your character and team, and what
+				achievements ask about, which also go to your account if you sign in (localStorage), and the
+				game's history with the players' names, and its grimoire if the Storyteller shared it, which
+				stay on this device (IndexedDB). You can delete each one in <a href={resolve('/history')}
+					>History</a
+				>.
 			</li>
 			<li>
 				For a live room, its code, your device's key for it and the name you joined with
@@ -225,6 +227,12 @@
 			deletes the copy at once.
 		</p>
 		<p>
+			A spectator can guess who is evil. The room keeps their guesses with their name, and shows
+			them to nobody else, the Storyteller included, until the game is over. Then everyone in the
+			room can see them, and the Storyteller's device keeps a copy with the finished game. The room
+			deletes them when the next game starts, or with the room.
+		</p>
+		<p>
 			The view-only link lets spectators watch the whole grimoire live: the game and its history,
 			and where the Storyteller's device draws the seats and reminders. While it is on, the room
 			holds a copy of all of it. Turning the link off deletes that copy and stops the link, and so
@@ -281,8 +289,10 @@
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
 			them on, encrypted on the way, to the devices the room allows: the people in the same room as
 			you, or in the Storyteller's call. The room decides this, not the other devices. We do not
-			record voice or video, store it, or ask Cloudflare to. Cloudflare sees each device's IP
-			address to connect the call (<a
+			record voice or video, store it, or ask Cloudflare to. If whoever runs the room allows it, you
+			can also share your screen, a window or a tab. It goes the same way, to everyone who can see
+			or hear you at that moment, and we don't record or store it. The room holds only who is
+			sharing, until they stop. Cloudflare sees each device's IP address to connect the call (<a
 				href="https://www.cloudflare.com/privacypolicy/"
 				target="_blank"
 				rel="noreferrer">Cloudflare's privacy policy</a
@@ -361,8 +371,8 @@
 			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
 			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
 			over. So are reading and writing in the forum, and showing your Storyteller rating. We take your
-			word for it and ask for no proof. Without an account, what you say before a call stays on your device.
-			If we learn that a child under {AGES.account}
+			word for it and ask for no proof. Without an account, what you say about your age stays on your
+			device. If we learn that a child under {AGES.account}
 			made an account, we delete it; if you know of one, tell us through Submit feedback.
 			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>
@@ -457,6 +467,11 @@
 				it; cancelling or leaving removes it. When a Storyteller shows their live game in a group,
 				the group keeps the room's code, the script's name and the Storyteller's username for up to
 				12 hours, and its members can see them and join the game.
+			</li>
+			<li>
+				A group can have Pro licenses to give its members. The group keeps who holds one, and its
+				owner and admins see that. It forgets when the license ends. Your account keeps the license
+				you hold like other Pro an admin gave you.
 			</li>
 			<li>
 				A group's polls: the question, its answers, who posted it, when it ends, and which answers
@@ -635,29 +650,20 @@
 				the password, and nothing about you.
 			</li>
 			<li>
-				<strong>BotC Scripts.</strong> When you search or browse botcscripts.com, or load a script from
-				it, the app sends your search words and filters (such as characters, author or edition) or the
-				script's public number to our server, which asks botcscripts.com and keeps the answer for a few
-				minutes. These appear in our request logs, but never anything about your games. botcscripts.com
-				sees our server, not you.
-			</li>
-			<li>
 				<strong>Connectors from the Workshop.</strong> A connector you add reads scripts from the site
 				its page names. Our server asks that site and keeps the answer for up to an hour. If the connector
 				searches the site, your search words and filters are sent too, and they appear in our request
 				logs. The site sees our server, not you.
 			</li>
 			<li>
-				<strong>Other script and character lists.</strong> For the Official custom scripts, the Carousel
-				Script Collection, the BotC Homebrew Wiki and Bloodstar Clocktica, our server reads bloodontheclocktower.com,
-				the collection's Google Doc and the files it links on Google Drive, botchomebrew.wiki and bloodstar.clocktica.com,
-				and keeps the answers for up to a day. Bloodstar links you paste are read the same way. Those
-				sites see our server, not you, and nothing about you is sent.
+				<strong>The BotC Homebrew Wiki.</strong> When you add characters from it in the Script builder,
+				our server reads botchomebrew.wiki and keeps the answers for up to a day. The site sees our server,
+				not you, and nothing about you is sent.
 			</li>
 			<li>
 				<strong>A link you load a script from.</strong> "Load from a link" downloads the script straight
-				from the site you name (without cookies), so that site sees your request like any page visit (BotC
-				Scripts and Bloodstar links go through our server instead, as above). Pasted and uploaded scripts
+				from the site you name (without cookies), so that site sees your request like any page visit (links
+				to the sites of connectors go through our server instead, as above). Pasted and uploaded scripts
 				never leave your device unless you share them.
 			</li>
 			<li>

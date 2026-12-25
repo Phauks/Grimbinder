@@ -30,7 +30,7 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	await expect(pane.getByRole('button', { name: 'Ask', exact: true })).toBeDisabled();
 	const people = ann.page.getByRole('dialog', { name: 'Choose people' });
 	await pane.getByTestId('ruling-choose-people').tap();
-	await expect(people).toContainText('Nobody you can ask yet.');
+	await expect(people).toContainText('There’s nobody you can ask yet.');
 	await people.getByRole('button', { name: 'Cancel' }).tap();
 
 	// Bob says yes to friends on his own page.
@@ -57,7 +57,7 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 
 	// Bob sees it counted in the menu, and the board with its seats numbered.
 	await bob.page.goto('/');
-	const menu = await menuAt(bob.page, 'You');
+	const menu = await menuAt(bob.page, 'Social');
 	await expect(menu.getByTestId('rulings-count')).toHaveText('1');
 	await menu.getByRole('link', { name: /^Rulings/ }).tap();
 	const inbox = bob.page.getByTestId('rulings-inbox');

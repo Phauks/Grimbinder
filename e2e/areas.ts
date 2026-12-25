@@ -185,10 +185,13 @@ export const E2E_AREAS: E2eArea[] = [
 			'friends.e2e.ts',
 			'flags.e2e.ts',
 			'call-controls.e2e.ts',
+			'stream-page.e2e.ts',
+			'streaming.e2e.ts',
 			'call-float.e2e.ts',
 			'game-call.e2e.ts',
 			'recordings-page.e2e.ts',
 			'push-to-talk.e2e.ts',
+			'screen-share.e2e.ts',
 			'groups.e2e.ts',
 			'invite-push.e2e.ts',
 			'live-games.e2e.ts',
@@ -196,6 +199,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'payments.e2e.ts',
 			'plans.e2e.ts',
 			'subscription.e2e.ts',
+			'support.e2e.ts',
 			'play.e2e.ts',
 			'player-messages.e2e.ts',
 			'held-top-bar.e2e.ts',
@@ -224,6 +228,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'show-records.e2e.ts',
 			'show-to-player.e2e.ts',
 			'soundboard.e2e.ts',
+			'spectator-guesses.e2e.ts',
 			'spectator-messages.e2e.ts',
 			'storyteller-chat.e2e.ts',
 			'storyteller-sounds.e2e.ts',
@@ -319,11 +324,12 @@ export const E2E_AREAS: E2eArea[] = [
 			'settings-framework.e2e.ts',
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
+			'maintenance.e2e.ts',
 			'streamer-mode.e2e.ts',
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],
-		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports']
+		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports', 'maintenance']
 	},
 	// The app as deployed: every route opens, offline, updates, errors, installing.
 	{
@@ -349,7 +355,7 @@ export const E2E_AREAS: E2eArea[] = [
 		],
 		features: ['errors', 'offline', 'showcase']
 	},
-	// Scripts, the library, the script, character and mode builders, printing, reference.
+	// Scripts, the library, the script and character builders, the Game designer, printing, reference.
 	{
 		id: 'scripts',
 		name: 'Scripts and builders',
@@ -379,7 +385,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'live-scan.e2e.ts',
 			'item-tests.e2e.ts',
 			'made-fonts.e2e.ts',
-			'mode-builder.e2e.ts',
+			'game-designer.e2e.ts',
 			'photo-script.e2e.ts',
 			'print-sheet.e2e.ts',
 			'reference.e2e.ts',
@@ -405,7 +411,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-builder',
 			'helper',
 			'character-lab',
-			'mode-builder',
+			'game-designer',
 			'reference',
 			'glossary',
 			'workshop'

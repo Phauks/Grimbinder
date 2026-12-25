@@ -35,6 +35,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await dialog.getByRole('combobox', { name: 'Players' }).tap();
 	await host.page.getByRole('option', { name: 'New players welcome' }).tap();
 	await dialog.getByRole('button', { name: 'Recorded or streamed' }).tap();
+	await dialog.getByRole('button', { name: 'LGBTQ+ friendly' }).tap();
 	// Rules players accept before joining (plan M128; Trevor, 2026-12-18: "Also allow rules to be
 	// set for lobbies and public rooms").
 	await dialog.getByLabel('Rules', { exact: true }).fill('Be kind.\n- No phones at the table');
@@ -73,6 +74,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	);
 	await expect(page.getByText('New players welcome')).toBeVisible();
 	await expect(page.getByText('Recorded or streamed')).toBeVisible();
+	await expect(page.getByText('LGBTQ+ friendly')).toBeVisible();
 	await expect(page.getByTestId('join-rules')).toContainText('No phones at the table');
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();
@@ -82,14 +84,16 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 	await expect(row).toBeVisible();
 
-	// Signed in, joining shows the rules first; accepting them goes on to the game.
+	// Signed in, joining shows the rules first, and that the game may be recorded or streamed
+	// (Trevor, 2026-12-24: "consent before joining"); agreeing goes on to the game.
 	const player = await signedIn(browser, 'rulereader');
 	await player.page.goto(`/public-games/${code}`);
 	await player.page.getByTestId('public-game-join').tap();
 	await sayAdult(player.page);
 	const rules = player.page.getByRole('dialog', { name: 'Rules' });
 	await expect(rules.getByTestId('join-rules')).toContainText('Be kind.');
-	await rules.getByRole('button', { name: 'Accept and join' }).tap();
+	await expect(rules.getByTestId('accept-recorded')).toContainText('recorded or streamed');
+	await rules.getByRole('button', { name: 'Agree and join' }).tap();
 	await expect(player.page.getByRole('dialog', { name: 'Rules' })).toBeHidden();
 	// A public game has its waiting room on (Trevor, 2026-12-23). Someone with no name can't be let
 	// in, so the screen goes on asking for one.
@@ -112,7 +116,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await sayAdult(coder.page);
 	const asked = coder.page.getByRole('dialog', { name: 'Rules' });
 	await expect(asked.getByTestId('join-rules')).toContainText('No phones at the table');
-	await asked.getByRole('button', { name: 'Accept and join' }).tap();
+	await expect(asked.getByTestId('accept-recorded')).toBeVisible();
+	await asked.getByRole('button', { name: 'Agree and join' }).tap();
 	await expect(asked).toBeHidden();
 	await letIn(host.page, coder.page, 'Coder');
 	await expectInRoom(coder.page);
@@ -207,7 +212,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await visitor.page.goto(`/public-games/${code}`);
 	const needs = visitor.page.getByTestId('room-needs');
 	await expect(needs.getByRole('link', { name: new RegExp(scriptName) })).toContainText(
-		'Version 1'
+		'Version 1.0'
 	);
 	await expect(needs).toContainText('Not in your Library');
 	await visitor.page.getByTestId('public-game-join').tap();
@@ -253,7 +258,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Show your flags to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not confirmed yet');
-	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
 	await expect(answer).toContainText('Confirmed on');
 
 	await page.goto('/account');
@@ -266,7 +271,37 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(answer).toHaveText('Not confirmed yet');
 	await page.reload();
 	await expect(answer).toHaveText('Not confirmed yet');
+
+	// In the Profile too, before anything asks (Trevor, 2026-12-25: "Age should be settable under
+	// profile?").
+	await page.goto('/profile');
+	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
+	await expect(answer).toContainText('Confirmed on');
+	await page.goto('/account');
+	await expect(answer).toContainText('Confirmed on');
 	await page.context().close();
+});
+
+test('without an account, the Profile keeps the 18 or over answer on the device', async ({
+	page
+}) => {
+	await page.goto('/profile');
+	const answer = page.getByTestId('account-adult');
+	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
+	await expect(answer).toContainText('Confirmed on');
+	await page.goto('/ages');
+	await expect(answer).toContainText('Confirmed on');
+	await page.getByRole('button', { name: 'Withdraw your answer?' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Withdraw your answer?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(answer).toHaveText('Not confirmed yet');
+	await page.goto('/profile');
+	await expect(page.getByRole('button', { name: 'I’m 18 or over' })).toBeEnabled();
+	await expect(answer).toContainText('Not confirmed yet');
 });
 
 // Trevor (2026-12-23): "Allow ppl to select language of room so ppl can find rooms in their
@@ -364,5 +399,5 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	const late = await signedIn(browser, 'latecomer');
 	await adult(late.page);
 	await late.page.goto(`/join/${code}`);
-	await expect(late.page.getByRole('alert')).toContainText('This game has no spectators');
+	await expect(late.page.getByRole('alert')).toContainText('This game doesn’t allow spectators');
 });

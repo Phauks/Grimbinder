@@ -25,9 +25,11 @@ import { history } from '#lib/i18n/messages/en/history.ts';
 import { scriptBuilder } from '#lib/i18n/messages/en/script-builder.ts';
 import { characterBuilder } from '#lib/i18n/messages/en/character-builder.ts';
 import { modes } from '#lib/i18n/messages/en/modes.ts';
+import { maintenance } from '#lib/i18n/messages/en/maintenance.ts';
 import { savant } from '#lib/i18n/messages/en/savant.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { guesses } from '#lib/i18n/messages/en/guesses.ts';
 import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { playerStats } from '#lib/i18n/messages/en/player-stats.ts';
@@ -35,6 +37,7 @@ import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
 import { helper } from '#lib/i18n/messages/en/helper.ts';
 import { plans } from '#lib/i18n/messages/en/plans.ts';
+import { support } from '#lib/i18n/messages/en/support.ts';
 import { about } from '#lib/i18n/messages/en/about.ts';
 import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
@@ -57,6 +60,7 @@ import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
+import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
@@ -111,6 +115,7 @@ export const en = {
 	...history,
 	...friends,
 	...groups,
+	...guesses,
 	...messages,
 	...rulings,
 	...discord,
@@ -119,6 +124,7 @@ export const en = {
 	...scriptBuilder,
 	...characterBuilder,
 	...modes,
+	...maintenance,
 	...savant,
 	...storytellers,
 	...lab,
@@ -126,6 +132,7 @@ export const en = {
 	...faq,
 	...helper,
 	...plans,
+	...support,
 	...showcase,
 	...publicGames,
 	...schedule,
@@ -146,6 +153,7 @@ export const en = {
 	...none,
 	...narrator,
 	...voice,
+	...stream,
 	...workshop,
 	...art,
 	...achievements,

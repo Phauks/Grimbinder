@@ -7,6 +7,7 @@ import {
 import { listedAdmin, signIn } from './admin.ts';
 import { goTo } from './shell.ts';
 import { openFilter } from './tables.ts';
+import { openTab } from './tabs.ts';
 
 // The admins' Server page (the Dec 22 app review, points 6 and 8): the anonymous counts of games
 // and errors by version, and the copies of the server's data with a way to put back what is gone.
@@ -46,7 +47,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	});
 	await expect(admin.getByRole('combobox', { name: 'Month' })).toContainText(month);
 	await expect(admin.getByRole('figure', { name: 'Each month' })).toBeVisible();
-	await admin.getByRole('tab', { name: 'Activity' }).tap();
+	await openTab(admin, 'Activity');
 	const joined = admin.getByRole('figure', { name: 'Devices joined' });
 	await expect(joined.getByRole('listitem')).toHaveCount(30);
 	await admin.getByRole('combobox', { name: 'Period' }).tap();

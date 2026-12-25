@@ -73,6 +73,7 @@ import ph_git_diff from '~icons/ph/git-diff';
 import ph_grid_four from '~icons/ph/grid-four';
 import ph_hammer from '~icons/ph/hammer';
 import ph_hand_arrow_up from '~icons/ph/hand-arrow-up';
+import ph_hand_heart from '~icons/ph/hand-heart';
 import ph_hand_palm from '~icons/ph/hand-palm';
 import ph_hand_pointing from '~icons/ph/hand-pointing';
 import ph_handbag from '~icons/ph/handbag';
@@ -106,6 +107,7 @@ import ph_microphone from '~icons/ph/microphone';
 import ph_microphone_slash from '~icons/ph/microphone-slash';
 import ph_minus from '~icons/ph/minus';
 import ph_minus_circle from '~icons/ph/minus-circle';
+import ph_monitor_arrow_up from '~icons/ph/monitor-arrow-up';
 import ph_moon from '~icons/ph/moon';
 import ph_moon_stars from '~icons/ph/moon-stars';
 import ph_note_pencil from '~icons/ph/note-pencil';
@@ -254,6 +256,7 @@ const icons: IconMap = {
 	'ph:grid-four': ph_grid_four,
 	'ph:hammer': ph_hammer,
 	'ph:hand-arrow-up': ph_hand_arrow_up,
+	'ph:hand-heart': ph_hand_heart,
 	'ph:hand-palm': ph_hand_palm,
 	'ph:hand-pointing': ph_hand_pointing,
 	'ph:handbag': ph_handbag,
@@ -287,6 +290,7 @@ const icons: IconMap = {
 	'ph:microphone-slash': ph_microphone_slash,
 	'ph:minus': ph_minus,
 	'ph:minus-circle': ph_minus_circle,
+	'ph:monitor-arrow-up': ph_monitor_arrow_up,
 	'ph:moon': ph_moon,
 	'ph:moon-stars': ph_moon_stars,
 	'ph:note-pencil': ph_note_pencil,

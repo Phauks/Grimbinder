@@ -59,7 +59,7 @@
 	import { recordLocalVisit } from './local-town-visits.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import StorytellerSoundsAsk from '#lib/features/sound/StorytellerSoundsAsk.svelte';
+	import JoinAsk from '#lib/features/room/JoinAsk.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { scriptKey } from './notebook.ts';
@@ -73,7 +73,12 @@
 	import { finalGrimoire } from '#lib/features/room/final-grimoire.svelte.ts';
 	import PlayerRoom from './PlayerRoom.svelte';
 	import RateCard from '#lib/features/room/RateCard.svelte';
-	import { gameKey, lastRoom, leaveLastRoom, roomTable } from '#lib/features/room/player.svelte.ts';
+	import {
+		gameKey,
+		lastRoom,
+		leaveLastRoom,
+		roomTable
+	} from '#lib/features/room/room-memory.svelte.ts';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
@@ -86,7 +91,7 @@
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
-	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
+	import { holdJoinedRoom } from '#lib/features/room/hold-room.svelte.ts';
 	import { characterShowing } from './character-showing.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
@@ -95,6 +100,7 @@
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
 	import RecordYou from '#lib/features/voice/recording/RecordYou.svelte';
+	import StreamedYou from '#lib/features/voice/streaming/StreamedYou.svelte';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 
@@ -328,7 +334,7 @@
 		'player',
 		() => {
 			const kept = callRoom && acceptedRoomRules(callRoom.code);
-			return kept && { rules: kept.rules, acceptedAt: kept.acceptedAt };
+			return kept?.rules && { rules: kept.rules, acceptedAt: kept.acceptedAt };
 		}
 	);
 	// Captions here spell the script's characters right.
@@ -496,7 +502,6 @@
 		titleBelow
 		actionSlots={5}
 		wide
-		gameMenu
 	>
 		<!-- A script's own page, as the Storyteller's board is (Trevor, 2026-12-16): no sidebar, the
 		     whole window's width, and the hamburger before the title opens the drawer. -->
@@ -687,7 +692,7 @@
 			{@render roomPart()}
 		</div>{/if}
 </div>
-<StorytellerSoundsAsk />
+<JoinAsk player={callRoom} />
 {#if callRoom && asksNeeds}
 	{#await import('#lib/features/room/NeedsAsk.svelte') then { default: NeedsAsk }}<NeedsAsk
 			code={callRoom?.code ?? ''}
@@ -698,7 +703,7 @@
 {/if}
 {#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} /><RecordYou
 		call={gameCall.call}
-	/>{/if}
+	/><StreamedYou call={gameCall.call} />{/if}
 <CallSetup {gameCall} />
 
 <!-- Overlays go beside the Page, not inside it. -->

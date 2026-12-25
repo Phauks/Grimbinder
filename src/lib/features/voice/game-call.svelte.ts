@@ -75,11 +75,22 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);
+	/** The seats whose player's connection is slow, while the call is on (their name's mark). */
+	readonly slowSeats: readonly string[] = $derived(
+		this.call?.on ? this.call.slow.flatMap((id) => this.call?.seats[id] ?? []) : []
+	);
 	/** Somebody's camera is coming here now. */
 	readonly showsCameras = $derived(!!this.call?.remote.some((media) => media.kind === 'video'));
 	/** The private talk this device is in, while the call is on. */
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
+	);
+	/**
+	 * A shared screen shows in the middle of the board here, where the board has room for it. In a
+	 * private talk it is over the board, as the talk's own buttons are in the middle.
+	 */
+	readonly screenInMiddle = $derived(
+		!!this.call?.screen.shown && callSettings.current.screen === 'middle' && !this.privateTalk
 	);
 	/** This call can be captioned: it is on, and this browser can. */
 	readonly captionable = $derived(!!this.call?.on && captionsHere());

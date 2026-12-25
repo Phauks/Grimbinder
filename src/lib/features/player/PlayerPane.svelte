@@ -1,14 +1,15 @@
 <script lang="ts" module>
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	/**
-	 * The player's pane: Game holds the Script, the Night and History, the game as the town saw
-	 * it (in a room; Trevor, 2026-12-23, picked "One History tab"), Players the player's own Notes
+	 * The player's pane: Game holds the Script, the Night, History, the game as the town saw
+	 * it (in a room; Trevor, 2026-12-23, picked "One History tab"), and a spectator's Guesses,
+	 * Players the player's own Notes
 	 * and, in online play, the game's Chat, Transcript and Call after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
-		game: ['script', 'night', 'history'],
+		game: ['script', 'night', 'history', 'guess'],
 		players: ['notes', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	} as const;
@@ -20,10 +21,14 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { guessQuestion } from '#lib/core/rules/spectator-guesses.ts';
+	import { guessSeats } from '#lib/core/sync/room-guesses.ts';
 	import type { PublicRule } from '#lib/core/sync/public-projection.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
+	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
@@ -115,7 +120,13 @@
 	}: Props = $props();
 
 	/** The name this phone shows in its room, which the Settings cog says (YouButton). */
-	const me = $derived(joinedRoom.player?.view?.me.name);
+	const room = $derived(joinedRoom.player);
+	const me = $derived(room?.view?.me.name);
+	/** Someone watching has guesses to make, or the game is over and there are some to see. */
+	const guessing = $derived(
+		!!(room?.view?.guesses ?? room?.view?.guessed) &&
+			!!guessQuestion(rulesetOf(script), guessSeats(room?.view?.public?.seats ?? []).length)
+	);
 
 	// Its own choice each time it opens: the grim cover's Player view starts afresh.
 	const choice = new PaneChoice<Subject, View>(PLAYER_PANE);
@@ -163,6 +174,15 @@
 			}
 		});
 	});
+	// A chat to open from elsewhere on the screen (the Storyteller's face on the board): the pane
+	// turns to Chat first, which then opens it.
+	$effect.pre(() => {
+		if (playersDialog.chatWith === undefined || !chat || inDialog) return;
+		untrack(() => {
+			choice.show('chat');
+			tab = current();
+		});
+	});
 	function choose(chosen: Subject | 'board') {
 		choice.choose(chosen);
 		if (chosen === 'board') wide = false;
@@ -195,6 +215,7 @@
 		script: { label: t('player.tab.script'), icon: 'script' },
 		night: { label: phaseTab('night'), icon: 'night' },
 		history: { label: t('room.pane.history'), icon: 'history' },
+		guess: { label: t('guesses.tab'), icon: 'watchers' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
 		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
@@ -202,6 +223,7 @@
 		theme: { label: t('settings.theme.title'), icon: 'appearance' },
 		session: { label: t('room.pane.session'), icon: 'settings' }
 	});
+	// Guesses only for someone watching, then for everyone once the game is over (plan M174).
 	// Chat, Transcript and Call only in a room with one (the Storyteller's look at a player's screen
 	// has no Transcript: a player's own lines are only on their device), History only where the room
 	// tells it, Session only where
@@ -210,6 +232,7 @@
 		PLAYER_PANE[subject]
 			.filter(
 				(view) =>
+					(view !== 'guess' || guessing) &&
 					(view !== 'chat' || chat) &&
 					(view !== 'transcript' || (gameCall?.call && !inDialog)) &&
 					(view !== 'call' || gameCall?.call) &&
@@ -335,6 +358,12 @@
 							{@render session?.()}
 						{:else if view === 'history'}
 							{@render history?.()}
+						{:else if view === 'guess'}
+							{#if room}
+								{#await import('./SpectatorGuess.svelte') then { default: SpectatorGuess }}
+									<SpectatorGuess player={room} {script} />
+								{/await}
+							{/if}
 						{:else if view === 'chat'}
 							{@render chat?.()}
 						{:else if view === 'transcript'}

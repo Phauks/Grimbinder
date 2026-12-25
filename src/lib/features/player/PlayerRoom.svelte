@@ -1,7 +1,7 @@
 <script lang="ts">
 	import JoinPanel from '#lib/features/room/JoinPanel.svelte';
-	import RoomRow from '#lib/features/room/RoomRow.svelte';
-	import { lastRoom } from '#lib/features/room/player.svelte.ts';
+	import { joinRoom } from '#lib/features/room/join-room.ts';
+	import { lastRoom } from '#lib/features/room/room-memory.svelte.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 
 	/**
@@ -30,14 +30,20 @@
 	let { initialCode, onCode, onVoting, onRoom, onSeatToPick, selectSeat }: Props = $props();
 	// svelte-ignore state_referenced_locally
 	let code = $state(initialCode === undefined ? lastRoom() : (initialCode ?? undefined));
+	const enter = (next: string) => (onCode ? onCode(next) : (code = next));
 </script>
 
+<!-- Loaded once Join game shows it: a device already in a room never does. -->
+{#snippet beside()}{#await import('#lib/features/room/GamesToResume.svelte') then { default: GamesToResume }}<GamesToResume
+			onOpen={enter}
+		/>{/await}{/snippet}
 {#key code}
 	<JoinPanel
 		{code}
-		onCode={(c) => (onCode ? onCode(c) : (code = c))}
+		onCode={enter}
+		{beside}
 		entry={initialCode !== undefined}
-		Room={RoomRow}
+		joining={joinRoom}
 		{onVoting}
 		{onSeatToPick}
 		{selectSeat}

@@ -6,8 +6,8 @@
 	import { pickFromVote, type VotePick } from '#lib/features/room/vote-pick.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import NewGameDialog from './NewGameDialog.svelte';
 	import { notBegun } from './new-game-draft.ts';
 
 	/**
@@ -76,9 +76,9 @@
 	onConfirm={() => show(false)}
 />
 
-<Dialog bind:open title={t('setup.newGame')} size="max">
+<NewGameDialog bind:open title={t('setup.newGame')}>
 	{#if open && Setup}<Setup bind:this={newGame} compact onRoomVote={vote} />{/if}
-</Dialog>
+</NewGameDialog>
 
 <LazyDialog
 	load={() => import('#lib/features/room/RoomVoteSheet.svelte')}

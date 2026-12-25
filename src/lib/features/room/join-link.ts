@@ -36,12 +36,12 @@ export function isCodeFrame(hash: string): boolean {
 }
 
 /**
- * The tab an address asks Join game for: `#public` the listed games; a room's code, or one
+ * The tab an address asks Join game for: `#public` the listed games; `#private`, a room's code, or one
  * frame of an animated code, the code form. Undefined when it asks for neither.
  */
 export function joinTabInHash(hash: string): 'private' | 'public' | undefined {
 	if (hash === '#public') return 'public';
-	return roomInJoinHash(hash) || isCodeFrame(hash) ? 'private' : undefined;
+	return hash === '#private' || roomInJoinHash(hash) || isCodeFrame(hash) ? 'private' : undefined;
 }
 
 /** Join game's address for a shared room link; undefined for any other address. */

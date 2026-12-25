@@ -3,6 +3,7 @@
 	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
 	import { SWEEP_DAYS } from '#lib/features/account/unused-accounts.ts';
 	import { RATING_NEEDS } from '#lib/core/feedback/index.ts';
+	import { MIN_SHARING } from '#lib/core/workshop/workshop-achievements.ts';
 	import { BRAND } from '#lib/core/brand.ts';
 	import { resolve } from '$app/paths';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -22,7 +23,8 @@
 		</li>
 		<li>
 			When you said you are {ADULT_AGE} or over, if you did. The app asks once, before the first thing
-			that needs it, such as a public game. You can take it back in Account.
+			that needs it, such as a public game. You can also say it, or take it back, in your Profile or in
+			Account.
 		</li>
 		<li>
 			Your sign-in sessions: a random token, stored only as a hash, with a short device description
@@ -80,9 +82,11 @@
 			history, with the names you gave the players, your notes in it, how it ended, and the link and
 			delete key of a recap or result you shared. Also your campaigns, and the records of games
 			played without a board and of games you joined as a player: the script, the Storyteller's
-			name, who won, and your character. Only you can open them. Every device you sign in on keeps
-			them in step; the first time, you choose whether the games already there are added. Deleting a
-			game removes it from your account; you can stop a device syncing them in Settings, Data.
+			name, who won, your character and team, and what achievements ask about: how many people
+			played, which characters were in the game, and whether it came down to the last three players.
+			Only you can open them. Every device you sign in on keeps them in step; the first time, you
+			choose whether the games already there are added. Deleting a game removes it from your
+			account; you can stop a device syncing them in Settings, Data.
 		</li>
 		<li>
 			The rest of your Library: the characters, info tokens and rooms you make, the info token sets,
@@ -152,6 +156,11 @@
 			review, issue or reply you write there is public too, with your username and its date; you can
 			delete what you wrote at any time. Taking an item down, or deleting your account, removes it
 			and every version of it from the Workshop straight away, and its files within 30 days.
+		</li>
+		<li>
+			If you turn on Count my achievements, when you did and which achievements you have in each
+			public Workshop set, without games or when you earned them. Only percentages are shown, once {MIN_SHARING}
+			people share theirs. Turning it off deletes it.
 		</li>
 		<li>
 			Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the

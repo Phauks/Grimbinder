@@ -44,6 +44,7 @@
 	import { provideOpenChat } from '#lib/features/voice/chat/open-chat.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
+	import ScreenMiddle from '#lib/features/voice/ScreenMiddle.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
@@ -80,6 +81,11 @@
 		/** The middle of the table; told whether it has a wide table's room. */
 		centre?: Snippet<[wide: boolean]>;
 		/**
+		 * A shared screen may take the middle's place, for those who have it there: only where the
+		 * middle has nothing the game needs. Any other game has it over the table.
+		 */
+		screenInCentre?: boolean;
+		/**
 		 * On a phone, in the ring's place while the middle needs all of its width (a drawing drawn
 		 * by finger). A wide table keeps its ring and middle.
 		 */
@@ -109,6 +115,7 @@
 		seats,
 		onseat,
 		centre,
+		screenInCentre = false,
 		stage,
 		turn,
 		views = [],
@@ -155,6 +162,13 @@
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
+	/** A place in the ring as the call names it. */
+	const callSeat = (at: number) => String(seats[at]?.seat ?? at);
+	const shownSeats = $derived(
+		gameCall?.slowSeats.length
+			? seats.map((seat, at) => ({ ...seat, slow: gameCall.slowSeats.includes(callSeat(at)) }))
+			: seats
+	);
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
@@ -236,7 +250,7 @@
 <svelte:window bind:innerWidth={width} bind:innerHeight={height} />
 
 {#snippet seatFace(at: number, covers: boolean)}<SeatCamera
-		seatId={String(seats[at]?.seat ?? at)}
+		seatId={callSeat(at)}
 		{covers}
 	/>{/snippet}
 
@@ -328,9 +342,18 @@
 						<div class="stage words">{@render stage()}</div>
 					{:else}
 						<div class="ring" style:--seats={seats.length}>
-							<CallBeside>
-								<SeatRing {seats} {onseat} face={faces ? seatFace : undefined} testid="table-seat">
-									{#if centre}<div class="middle words">{@render centre(wide)}</div>{/if}
+							<CallBeside middle={screenInCentre}>
+								<SeatRing
+									seats={shownSeats}
+									{onseat}
+									face={faces ? seatFace : undefined}
+									testid="table-seat"
+								>
+									{#if call && screenInCentre && gameCall?.screenInMiddle}
+										<div class="middle screen" data-tall-middle={!wide || undefined}>
+											<ScreenMiddle {call} />
+										</div>
+									{:else if centre}<div class="middle words">{@render centre(wide)}</div>{/if}
 								</SeatRing>
 							</CallBeside>
 						</div>
@@ -412,6 +435,10 @@
 		justify-items: center;
 		width: 100%;
 		container: middle / inline-size;
+	}
+	/* No taller than the seats over and under it leave, its name and buttons counted. */
+	.middle.screen {
+		width: min(100%, calc((var(--centre-height) - 2 * var(--tap-target)) * 16 / 9));
 	}
 	.turn.under {
 		flex: none;

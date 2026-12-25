@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
@@ -40,7 +41,7 @@
 	const check = $derived(
 		character && data && game
 			? customCheck(character, {
-					sheet: data.nightSheet,
+					sheet: nightSheetOf(rulesetOf(game.script), data),
 					official: data.byId,
 					inPlay,
 					players,

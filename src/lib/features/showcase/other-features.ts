@@ -199,6 +199,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/scripts' }
 			},
 			{
+				// On the Publish dialog and the Versions tab (Trevor, 2026-12-24, mockups-15).
+				id: 'version-numbers',
+				icon: 'refresh',
+				title: 'showcase.versionNumbers',
+				line: 'showcase.versionNumbersLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
 				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
 				id: 'ai-use',
 				icon: 'info',
@@ -295,11 +303,11 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="character-icon"]'
 			},
 			{
-				id: 'build-mode',
+				id: 'build-game',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
 				line: 'showcase.buildModeLine',
-				target: { page: '/build-mode' }
+				target: { page: '/build-game' }
 			},
 			{
 				// What a game holds, in the Game designer (M136).
@@ -307,7 +315,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'players',
 				title: 'showcase.gameContents',
 				line: 'showcase.gameContentsLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
@@ -316,7 +324,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'deal',
 				title: 'showcase.dealDesigner',
 				line: 'showcase.dealDesignerLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
@@ -325,7 +333,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'favourite',
 				title: 'showcase.playerStats',
 				line: 'showcase.playerStatsLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
@@ -334,7 +342,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'nominator',
 				title: 'showcase.electionDesigner',
 				line: 'showcase.electionDesignerLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -343,7 +351,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'night',
 				title: 'showcase.nightDesigner',
 				line: 'showcase.nightDesignerLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="step.night"]'
 			},
 			{
@@ -352,7 +360,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'sound',
 				title: 'showcase.narratorPauses',
 				line: 'showcase.narratorPausesLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="step.night"]'
 			},
 			{
@@ -361,7 +369,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'glossary',
 				title: 'showcase.wordDesigner',
 				line: 'showcase.wordDesignerLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -371,7 +379,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'timer',
 				title: 'showcase.roundDesigner',
 				line: 'showcase.roundDesignerLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -380,7 +388,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'check',
 				title: 'showcase.gameTests',
 				line: 'showcase.gameTestsLine',
-				target: { page: '/build-mode' },
+				target: { page: '/build-game' },
 				spot: '[data-testid="designer-nav"] [data-section="tests"]'
 			},
 			{

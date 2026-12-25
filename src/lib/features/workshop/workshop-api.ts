@@ -255,7 +255,7 @@ export function searchConnector(
  */
 export function fetchSiteScript(
 	id: string,
-	version: number,
+	version: number | undefined,
 	ref: SiteScriptRef
 ): Promise<ConnectorScriptAnswer> {
 	const asked = connectorScriptParams(ref);

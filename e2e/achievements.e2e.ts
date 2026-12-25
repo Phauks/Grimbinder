@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startGame } from './night-two.ts';
 import { paneButton } from './players.ts';
+import { takeFirstSeat } from './player-name.ts';
+import { expectInRoom } from './player-status.ts';
 import { goTo, openSettingsDialog } from './shell.ts';
+import { signInQuietly } from './sign-in.ts';
 
 // Trevor (2026-12-18): "move achievements into their own workshop item class", and
 // "achievements from the workshop don't unlock anything, they just give you the achievement and
@@ -81,6 +84,12 @@ test('an achievement is earned from games, and the Achievements page shows it on
 	await page.getByRole('option', { name: 'Evil', exact: true }).tap();
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toBeVisible();
+	// What the game unlocked comes up over the board, until it's pressed or has been read.
+	const card = page.getByTestId('unlock-card');
+	await expect(card).toContainText('Achievement unlocked');
+	await expect(card).toContainText('First night');
+	await card.tap();
+	await expect(card).toBeHidden();
 
 	// The Profile counts them and leads to the page, closing on the way.
 	const profile = await openProfile(page);
@@ -149,4 +158,138 @@ test('the Achievements page finds achievements by set, words and status, and kee
 	await expect(rows(page)).toHaveCount(0);
 	await choose(page, 'Status', 'Not earned yet');
 	await expect(rows(page)).toHaveCount(4);
+});
+
+test('each achievement says what share of people have it, counting only who turns that on', async ({
+	page
+}) => {
+	// The set as downloaded from the Workshop, with shares only a real ten people would give.
+	const item = 'abcdefghij';
+	await addSet(page);
+	await page.evaluate((id) => {
+		const from = { [id]: { kind: 'achievements', version: 1, ref: 'storyteller-firsts' } };
+		localStorage.setItem('grim-games:workshop:downloads:v1', JSON.stringify(from));
+	}, item);
+	await page.route('**/api/workshop/achievements', async (route) => {
+		const answer = await (await route.fetch()).json();
+		const shares = {
+			[item]: { first: { percent: 95, end: 'over' }, third: { percent: 40 }, imp: { percent: 15 } }
+		};
+		await route.fulfill({ json: { ...answer, shares } });
+	});
+	await page.goto('/achievements');
+	const share = (n: number) => rows(page).nth(n).getByTestId('achievement-share');
+	await expect(share(0)).toContainText('Over 95%');
+	await expect(share(1)).toContainText('40%');
+	await expect(rows(page).nth(3).getByTestId('achievement-share')).toHaveCount(0);
+	await choose(page, 'Order', 'Rarest first');
+	await expect(rows(page).nth(0)).toContainText('Imp');
+
+	// Off until someone turns it on, which needs an account.
+	const count = page.getByRole('checkbox', { name: 'Count my achievements' });
+	const press = () => page.getByText('Count my achievements', { exact: true }).tap();
+	/** Presses it, and waits for the server's answer. */
+	const change = async () => {
+		const answer = page.waitForResponse('**/api/workshop/achievements/count');
+		await press();
+		expect((await answer).ok()).toBe(true);
+	};
+	await expect(count).not.toBeChecked();
+	await press();
+	await expect(page.getByText('Sign in to have your achievements counted.')).toBeVisible();
+
+	await signInQuietly(page, `counted-${crypto.randomUUID()}@example.com`);
+	await page.reload();
+	const join = page.getByRole('alertdialog', { name: "Add this device's data to your account?" });
+	await join.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(join).toBeHidden();
+	await expect(share(0)).toBeVisible();
+	await expect(count).not.toBeChecked();
+	await change();
+	await expect(count).toBeChecked();
+	// The account keeps it, until it is turned off.
+	await page.reload();
+	await expect(count).toBeChecked();
+	await change();
+	await expect(count).not.toBeChecked();
+	await page.reload();
+	await expect(share(0)).toBeVisible();
+	await expect(count).not.toBeChecked();
+});
+
+test.describe('with animations on', () => {
+	test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+	test('the animation chosen for unlocking plays as it is chosen, and stays chosen', async ({
+		page
+	}) => {
+		await addSet(page);
+		await page.goto('/achievements');
+		await choose(page, 'When you unlock one', 'Saloon doors');
+		const card = page.getByTestId('unlock-card');
+		await expect(card).toHaveAttribute('data-motion', 'doors');
+		await expect(card).toBeInViewport({ ratio: 0.95 });
+		// It leaves by itself.
+		await expect(card).toBeHidden({ timeout: 10_000 });
+
+		await page.reload();
+		await page.getByRole('button', { name: 'Play it' }).tap();
+		await expect(card).toHaveAttribute('data-motion', 'doors');
+	});
+});
+
+test('a game someone joined counts for them, and more once the grimoire is shared @data-check', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-24: achievements for playing a character are the players' to earn, not only
+	// the Storyteller's. A whole game, with its grimoire shared.
+	test.setTimeout(90_000);
+	await startGame(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await addSet(phone);
+	await phone.goto(`/join/${code}`);
+	await expectInRoom(phone);
+	await takeFirstSeat(phone, 'Ana');
+
+	await page.goto(board);
+	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('button', { name: 'Choose character' }).first().tap();
+	await page
+		.getByRole('dialog', { name: /^Character for / })
+		.getByRole('button', { name: 'Imp', exact: true })
+		.tap();
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+	await paneButton(page, 'Session', 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('combobox', { name: 'Winner' }).tap();
+	await page.getByRole('option', { name: 'Evil', exact: true }).tap();
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(phone.getByTestId('join-status')).toHaveText('Game over: Evil won');
+
+	// Never shown their character, they earn it when the Storyteller shares the grimoire.
+	await page.getByTestId('game-over').tap();
+	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('button', { name: 'Confirm', exact: true })
+		.tap();
+	await expect(phone.getByTestId('unlock-card')).toContainText('Imp');
+
+	const mine = await phoneContext.newPage();
+	await mine.goto('/achievements');
+	await expect(rows(mine).filter({ hasText: 'Play a game as the Imp' })).toHaveAttribute(
+		'data-earned',
+		''
+	);
+	// They ran nothing, so the Storyteller's stay locked.
+	await expect(rows(mine).nth(0)).not.toHaveAttribute('data-earned');
+	await phoneContext.close();
 });

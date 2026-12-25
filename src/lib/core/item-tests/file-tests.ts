@@ -10,6 +10,7 @@ import {
 	gameFileRuleset,
 	gameScriptJson,
 	type GameFile,
+	type GameScript,
 	type GameMode,
 	type SpecialRule
 } from '#lib/core/modes/index.ts';
@@ -34,8 +35,8 @@ export function testedFile(built: GameMode | SpecialRule | GameFile): TestedFile
 
 /**
  * What a test plays on: the script it names, with the file's game laid over it. In a game with
- * characters of its own, a test may name one of the game's scripts, and one that names none
- * plays a script with every character the game holds.
+ * characters of its own, a test may name one of the game's scripts or list characters of the
+ * game by id, and one that names none plays a script with every character the game holds.
  */
 export function fileContext(
 	file: TestedFile,
@@ -67,8 +68,20 @@ function ownScript(
 	const played =
 		script === undefined
 			? { id: 'all', name: built.name, characters: ids }
-			: built.scripts?.find((s) => s.id === script);
+			: Array.isArray(script)
+				? listed(built, script, ids)
+				: built.scripts?.find((s) => s.id === script);
 	return played && gameScriptJson(built, played);
+}
+
+/** A script of the game's own characters a test lists by id; none when it lists any other. */
+function listed(
+	{ name }: GameFile,
+	script: readonly unknown[],
+	own: readonly CharacterId[]
+): GameScript | undefined {
+	const characters = script.filter((id): id is CharacterId => own.includes(id as CharacterId));
+	return characters.length === script.length ? { id: 'listed', name, characters } : undefined;
 }
 
 /** Every test of `tests`, on the file's game. */

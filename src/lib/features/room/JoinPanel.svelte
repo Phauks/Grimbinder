@@ -20,25 +20,22 @@
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
-	import type RoomRow from './RoomRow.svelte';
 	import VoteChoice from './VoteChoice.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { streamerMode } from '#lib/ui/streamer-mode.ts';
-	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
-	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
-	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
+	import type { RoomPlayer } from './player.svelte.ts';
+	import { forgetRoom, thisPhonesRemovedProbe } from './room-memory.svelte.ts';
+	import type { joinRoom } from './join-room.ts';
+	import { acceptRoomRules, termsToAgree } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { refusedText } from './refused-text.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
-	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
+	import { fetchRoomPreview, streamedText, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
+	import type { JoinTerms } from '#lib/core/sync/room.ts';
 	import { rememberRoom } from './recent-rooms.ts';
-	import YourGames from './YourGames.svelte';
-	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
-	import PlayersOnlyGames from '#lib/features/player/PlayersOnlyGames.svelte';
-	import SavedGamesSection from '#lib/features/game/SavedGamesSection.svelte';
 	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import { finalGrimoire } from './final-grimoire.svelte.ts';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
@@ -80,14 +77,17 @@
 		 */
 		selectSeat?: () => void;
 		/**
-		 * What shows once the phone is in a room. The page brings it, as Home only ever shows the
-		 * code form and shouldn't download it.
+		 * What joins a room and shows it. The page brings it (`join-room.ts`), as Home only ever
+		 * shows the code form and shouldn't download it.
 		 */
-		Room?: typeof RoomRow;
+		joining?: typeof joinRoom;
 		/** Above the code form, in its column (Home's last game and New game, plan M69). */
 		lead?: Snippet;
-		/** Above the games to resume, in their column (Home's player card, Trevor 2026-11-06). */
-		aside?: Snippet;
+		/**
+		 * The column beside the code form: Join game's games to resume, Home's games to play. The
+		 * page brings it, as neither should download the other's.
+		 */
+		beside?: Snippet;
 	}
 
 	let {
@@ -100,9 +100,9 @@
 		onSeatToPick,
 		selectSeat,
 		entry = true,
-		Room,
+		joining,
 		lead,
-		aside
+		beside
 	}: Props = $props();
 
 	const valid = $derived(code === undefined ? null : normaliseRoomCode(code));
@@ -121,13 +121,14 @@
 
 	/** Bumped to open the room again, once its rules are accepted (core/join-rules). */
 	let attempt = $state(0);
+	const dropRoom = (room: RoomPlayer) => joining?.dropRoom(room);
 	$effect(() => {
-		if (!valid) return;
+		if (!valid || !joining) return;
 		void attempt;
 		// Only the code is tracked: opening the room reads settings (the avatar, the frame).
-		const p = untrack(() => useRoom(valid));
+		const p = untrack(() => joining.useRoom(valid));
 		player = p;
-		return () => releaseRoom(p);
+		return () => joining.releaseRoom(p);
 	});
 
 	// The player's avatar, frame, picture, tag-line and details go to the room as they pick
@@ -319,15 +320,17 @@
 	/*
 	 * A game in Public games with rules (Trevor picked A, 2026-12-19): the Rules sheet opens as
 	 * Join is pressed, and the room is joined once they are accepted. A phone that came by the
-	 * room's link is turned away by the room (`rules`), and the sheet opens then.
+	 * room's link is turned away by the room (`rules`), and the sheet opens then. A game tagged
+	 * Recorded or streamed asks the same way (`recorded`; Trevor, 2026-12-24: "consent before
+	 * joining").
 	 */
-	let rulesGate = $state<{ code: string; name: string; rules: JoinRules; retry: boolean }>();
+	let rulesGate = $state<JoinTerms & { code: string; retry: boolean }>();
 	let acceptingRules = $state(false);
 
-	function acceptRules(rules: JoinRules) {
+	function acceptRules(rules: JoinRules | undefined) {
 		const gate = rulesGate;
 		if (!gate) return;
-		acceptRoomRules(gate.code, rules);
+		acceptRoomRules(gate.code, { rules, recorded: gate.recorded });
 		acceptingRules = false;
 		if (!gate.retry) return openRoom(gate.code);
 		openAgain();
@@ -344,9 +347,9 @@
 		if (!lookup || !canJoin) return;
 		// Asked over the form, so Cancel leaves the code and its game as they are.
 		if (!(await ensureTerms()) || !lookup) return;
-		const rules = found?.joinRules;
-		if (rules && acceptedRoomRules(lookup.code)?.rules.at !== rules.rules.at) {
-			rulesGate = { code: lookup.code, ...rules, retry: false };
+		const terms = found?.joinRules;
+		if (terms && termsToAgree(lookup.code, terms)) {
+			rulesGate = { code: lookup.code, ...terms, retry: false };
 			acceptingRules = true;
 			return;
 		}
@@ -355,7 +358,10 @@
 
 	/** The Storyteller turned this phone away at the waiting room; it may ask again. */
 	const turnedAway = $derived(status === 'refused' && player?.refusedReason === 'turned-away');
-	const turnedForRules = $derived(status === 'refused' && player?.refusedReason === 'rules');
+	const turnedForRules = $derived(
+		status === 'refused' &&
+			(player?.refusedReason === 'rules' || player?.refusedReason === 'recorded')
+	);
 	$effect(() => {
 		const room = valid;
 		if (!turnedForRules || !room) return;
@@ -509,7 +515,7 @@
 	<!-- Join game: once there is room, the code on the left and the games to resume on the
 	     right (Trevor, 2026-10-28). -->
 	<div class="continue">
-		<div class="columns" class:split={code === undefined}>
+		<div class="columns" class:split={beside && code === undefined}>
 			<div class="entry-column">
 				{#if lead}<div class="lead">{@render lead()}</div>{/if}
 				<form class="code-form" onsubmit={enterCode}>
@@ -542,6 +548,9 @@
 											>{t('room.storytellerLine', { name: found.storyteller })}</span
 										>
 									{/if}
+									{#if found.streamedBy !== undefined}<span data-testid="game-streamed"
+											>{streamedText(found.streamedBy)}</span
+										>{/if}
 									{#if found.seats !== undefined}
 										<span
 											>{t('room.tableSize', {
@@ -589,19 +598,7 @@
 					</div>
 				</form>
 			</div>
-			<!-- Joining and resuming on one page: games played above games hosted (Trevor, 2026-10-28). -->
-			{#if code === undefined}<div class="your-games">
-					{#if aside}{@render aside()}{/if}
-					<!-- Games scheduled ahead that this account posted, hosts or goes to (plan M117). -->
-					<ComingUp list="mine" />
-					<YourGames
-						onOpen={(c, town) =>
-							town ? void goto(resolve('/town/[code]', { code: c })) : openRoom(c)}
-					/>
-					<!-- Towns kept with no Storyteller (plan M55), between the two. -->
-					<PlayersOnlyGames />
-					<SavedGamesSection />
-				</div>{/if}
+			{#if beside && code === undefined}<div class="beside">{@render beside()}</div>{/if}
 		</div>
 	</div>
 	<Dialog bind:open={scanning} title={t('share.scan')}>
@@ -617,8 +614,8 @@
 			bind:open={transferOpen}
 			roomCode={lookup.code}
 		/>{/if}
-{:else if inRoom && player && Room}
-	<Room
+{:else if inRoom && player && joining}
+	<joining.RoomRow
 		{player}
 		{link}
 		selectSeat={askSeat}
@@ -667,6 +664,7 @@
 	bind:open={acceptingRules}
 	name={rulesGate?.name ?? ''}
 	rules={rulesGate?.rules}
+	recorded={rulesGate?.recorded}
 	onAccept={acceptRules}
 />
 
@@ -745,7 +743,7 @@
 		justify-content: center;
 		gap: var(--space-2);
 	}
-	.your-games {
+	.beside {
 		display: grid;
 		gap: var(--space-5);
 	}

@@ -6,19 +6,14 @@
 	import type { CharacterId, LoadedScript } from '#lib/core/data/index.ts';
 	import { parsePublicLook, type PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
-	import {
-		finalGrimoireOf,
-		seatPicture,
-		seatProfile,
-		type PlayerGrimTown
-	} from './player-grim-town.ts';
+	import { finalGrimoireOf, seatProfile, type PlayerGrimTown } from './player-grim-town.ts';
 	import PlayerGrimMiddle from './PlayerGrimMiddle.svelte';
 	import { objectUrl } from './object-url.svelte.ts';
 	import { NightPick } from './night-pick.svelte.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
-	import { gameKey, lastRoom } from '#lib/features/room/player.svelte.ts';
+	import { gameKey, lastRoom } from '#lib/features/room/room-memory.svelte.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -94,6 +89,7 @@
 	import { setOffScript, setTraveller } from '#lib/core/town/local-town.ts';
 	import LocalSeatCount from './LocalSeatCount.svelte';
 	import LocalSeatRows from './LocalSeatRows.svelte';
+	import { seatExtras } from './seat-extras.ts';
 	import { seatLabel } from './seat-label.ts';
 	import { playerHandMarks, seatMarks } from './hand-seat-marks.ts';
 	import { localArranging, localLayout } from './local-arranging.ts';
@@ -218,8 +214,7 @@
 	const nameOf = (seat: PublicSeat) =>
 		seat.playerName ?? t('common.seat', { number: seat.seatNumber });
 	const source = $derived({ town, player, code, display });
-	const pictureOf = (seat: PublicSeat) => seatPicture(source, seat.seatId);
-	const flagsOf = (seat: PublicSeat) => seatProfile(source, seat.seatId).flags;
+	const extrasOf = seatExtras(() => source);
 
 	// The board's own layout, read like a saved one, so a bad one never stops the drawing; a
 	// players-only town's is the player's own.
@@ -427,8 +422,8 @@
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
 			note: !!notes[seat.seatId],
-			stats: stats.shown[seat.seatNumber - 1],
-			flags: flagsOf(seat)
+			...extrasOf(seat),
+			stats: stats.shown[seat.seatNumber - 1]
 		});
 </script>
 
@@ -532,8 +527,7 @@
 						face={shown ? face : undefined}
 						vote={seat.ghostVote}
 						avatar={seat.avatar}
-						picture={pictureOf(seat)}
-						flags={flagsOf(seat)}
+						{...extrasOf(seat)}
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
 						stats={stats.shown[i]}
@@ -651,7 +645,7 @@
 {#snippet seatAvatar()}<SeatAvatarButton
 		avatar={chosen!.avatar!}
 		name={nameOf(chosen!)}
-		picture={pictureOf(chosen!)}
+		picture={extrasOf(chosen!).picture}
 		frame={chosen!.frame}
 		{...seatProfile(source, chosen!.seatId)}
 		friend={friendRoom ? { code: friendRoom, seatId: chosen!.seatId } : undefined}

@@ -34,6 +34,7 @@ export type AdultFeature =
 	| 'profile-links'
 	| 'profile-flags'
 	| 'recording'
+	| 'streaming'
 	| 'forum'
 	| 'pro';
 

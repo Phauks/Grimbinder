@@ -5,15 +5,19 @@
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/ui/base.css';
+	import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 	import LaunchScreen from '#lib/features/about/LaunchScreen.svelte';
 	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
+	import { recordBuild } from '#lib/features/about/seen-builds.ts';
+	import { buildInfo } from '#lib/build-info.ts';
 	import {
 		recoverMissingFile,
 		recoverPreloadError,
 		updateOnNavigate,
 		watchAway
 	} from '#lib/features/about/auto-update.svelte.ts';
+	import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
@@ -38,6 +42,7 @@
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
 	import {
+		isBroadcast,
 		guardBlocksReload,
 		leaveTo,
 		lockedDrawHidesShell,
@@ -116,6 +121,9 @@
 	// Asks the browser, silently, not to clear saved games and settings to free up space
 	// (Storage plan, Trevor 2026-10-18; always on, no setting, 2026-10-19).
 	$effect(() => keepData());
+
+	// Which build ran before this one, for what the Changelog marks New (seen-builds.ts).
+	$effect(() => recordBuild(buildInfo.commit));
 
 	// Lifts dialogs above the on-screen keyboard (keyboard-inset.ts).
 	$effect(() => trackKeyboardInset());
@@ -273,6 +281,18 @@
 	const shell = $derived(
 		showsAppShell(page.data) && !lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
 	);
+
+	// The site is closed for maintenance: a message over every page of the menu's, never over a
+	// game, until the person goes on offline. Admins use the site as ever (M190).
+	const closed = $derived(
+		maintenance.on &&
+			!maintenance.playing &&
+			!maintenance.hasSeen('screen') &&
+			showsAppShell(page.data) &&
+			account.status !== 'checking' &&
+			!account.admin &&
+			window.parent === window
+	);
 </script>
 
 <svelte:head>
@@ -287,7 +307,7 @@
      pseudo-element as its parent (WebKit LocalFrameView::fixedContainerEdges, HitTestResult::
      setInnerNonSharedNode). Seen as a blurry app name on an iPad, 2026-11-13. -->
 <div class="status-edge" aria-hidden="true"></div>
-<div class="app-body" class:bare={!shell} inert={launchUpdate.showing}>
+<div class="app-body" class:bare={!shell} inert={launchUpdate.showing || closed}>
 	{#if shell}<AppNav />{/if}
 	<div class="app-main" class:covered={signIn}>
 		<div class="current" inert={!!signIn}>{@render children()}</div>
@@ -299,55 +319,74 @@
 	</div>
 </div>
 
-<SettingsModal />
-<ProfileDialog />
-<NavDrawer />
-<!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
-{#if glossaryPopover.term || glossaryDialog.used}
-	{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
-		/>{/await}
+<!-- None of the app's own dialogs, messages and prompts over what viewers of a stream see. -->
+{#if !isBroadcast(page.data)}
+	<SettingsModal />
+	<ProfileDialog />
+	<NavDrawer />
+	<!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
+	{#if glossaryPopover.term || glossaryDialog.used}
+		{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
+			/>{/await}
+	{/if}
+	<!-- What a game that just ended unlocked, over whichever screen it ended on. -->
+	{#if unlocks.cue}
+		{#await import('#lib/features/achievements/UnlockShow.svelte') then { default: UnlockShow }}<UnlockShow
+			/>{/await}
+	{/if}
+	<!-- Accepting the Terms and Privacy policy, wherever someone is signing in. -->
+	{#if privacyConsent.wanted}
+		{#await import('#lib/features/account/PrivacyConsent.svelte') then { default: PrivacyConsent }}<PrivacyConsent
+			/>{/await}
+	{/if}
+	<!-- The first sign-in's question, wherever the person is by the time it is ready; never over a game. -->
+	{#if shell && firstSignIn.wanted}
+		{#await import('#lib/features/account/FirstSignIn.svelte') then { default: FirstSignIn }}<FirstSignIn
+			/>{/await}
+	{/if}
+	<!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->
+	{#snippet characterBadge(id: string)}<CharacterPiece
+			template="badge"
+			characterId={id}
+		/>{/snippet}
+	{#snippet toastText(text: string, badge?: Snippet<[string]>)}<Sentence
+			{text}
+			fill={badge ?? characterBadge}
+		/>{/snippet}
+	<Toaster describe={toastText} />
+	<Announcer />
+	<LazyDialog
+		load={() => import('#lib/features/settings/InstallDialog.svelte')}
+		bind:open={installApp.dialog}
+	/>
+	<AdultDialog />
+	<LazyDialog
+		load={() => import('#lib/features/account/NoticeDialog.svelte')}
+		open={!!account.user?.notices?.length}
+	/>
+	<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
+	<LazyDialog
+		load={() => import('#lib/features/account/IdentityDialog.svelte')}
+		bind:open={
+			() => identity.asking, (open) => open || queueMicrotask(() => identity.answer(false))
+		}
+	/>
+	<LazyDialog
+		load={() => import('#lib/features/account/SecondStepDialog.svelte')}
+		bind:open={
+			() => secondStep.asking, (open) => open || queueMicrotask(() => secondStep.answer(false))
+		}
+	/>
+	<UpdateBanner gamePage={!showsAppShell(page.data)} />
+	{#if maintenance.plan}
+		{#await import('#lib/features/maintenance/Maintenance.svelte') then { default: Maintenance }}<Maintenance
+				{closed}
+				gamePage={!showsAppShell(page.data)}
+			/>{/await}
+	{/if}
+	<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
+	<LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />
 {/if}
-<!-- Accepting the Terms and Privacy policy, wherever someone is signing in. -->
-{#if privacyConsent.wanted}
-	{#await import('#lib/features/account/PrivacyConsent.svelte') then { default: PrivacyConsent }}<PrivacyConsent
-		/>{/await}
-{/if}
-<!-- The first sign-in's question, wherever the person is by the time it is ready; never over a game. -->
-{#if shell && firstSignIn.wanted}
-	{#await import('#lib/features/account/FirstSignIn.svelte') then { default: FirstSignIn }}<FirstSignIn
-		/>{/await}
-{/if}
-<!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->
-{#snippet characterBadge(id: string)}<CharacterPiece template="badge" characterId={id} />{/snippet}
-{#snippet toastText(text: string, badge?: Snippet<[string]>)}<Sentence
-		{text}
-		fill={badge ?? characterBadge}
-	/>{/snippet}
-<Toaster describe={toastText} />
-<Announcer />
-<LazyDialog
-	load={() => import('#lib/features/settings/InstallDialog.svelte')}
-	bind:open={installApp.dialog}
-/>
-<AdultDialog />
-<LazyDialog
-	load={() => import('#lib/features/account/NoticeDialog.svelte')}
-	open={!!account.user?.notices?.length}
-/>
-<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
-<LazyDialog
-	load={() => import('#lib/features/account/IdentityDialog.svelte')}
-	bind:open={() => identity.asking, (open) => open || queueMicrotask(() => identity.answer(false))}
-/>
-<LazyDialog
-	load={() => import('#lib/features/account/SecondStepDialog.svelte')}
-	bind:open={
-		() => secondStep.asking, (open) => open || queueMicrotask(() => secondStep.answer(false))
-	}
-/>
-<UpdateBanner gamePage={!showsAppShell(page.data)} />
-<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
-<LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />
 
 <style>
 	/* The sidebar (wide screens only) beside the page. */

@@ -437,7 +437,7 @@
 
 <svelte:window onkeydown={onWindowKey} />
 
-<Page {title} {more}>
+<Page {title} {more} {locked}>
 	{#snippet lead()}
 		{#if locked}<ScriptName name={script?.name} {logo} size="lead" />{/if}
 	{/snippet}

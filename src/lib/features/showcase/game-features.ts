@@ -148,6 +148,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="game-over"]'
 			},
 			{
+				// A spectator's own pane has it while the game runs (plan M174).
+				id: 'spectator-guesses',
+				icon: 'watchers',
+				title: 'showcase.spectatorGuesses',
+				line: 'showcase.spectatorGuessesLine',
+				target: { demo: 'over', view: 'session' },
+				spot: '[data-testid="spectator-guesses"]'
+			},
+			{
 				id: 'narrator',
 				icon: 'soundPlay',
 				title: 'showcase.narrator',
@@ -212,6 +221,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.nightInfoLine',
 				target: { demo: 'day', view: 'night' },
 				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
+			},
+			{
+				id: 'screens',
+				icon: 'shareScreen',
+				title: 'showcase.screens',
+				line: 'showcase.screensLine',
+				target: { demo: 'day', view: 'call' }
 			},
 			{
 				id: 'reactions',
@@ -347,6 +363,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.pushToTalkLine',
 				target: { demo: 'day', view: 'call' },
 				spot: '[data-testid="call-setup-open"]'
+			},
+			{
+				id: 'slow-connection',
+				icon: 'callOpen',
+				title: 'showcase.slowConnection',
+				line: 'showcase.slowConnectionLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="seat"]:has([data-testid="signal-bars"])'
 			},
 			{
 				id: 'discord-call',

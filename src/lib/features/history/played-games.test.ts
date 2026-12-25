@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
+import { gameData } from '#lib/core/model/fixtures.test-support.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
 import type { PlayerView } from '#lib/core/sync/room.ts';
-import { playedGameList } from './played-game-list.ts';
-import { keepPlayed, playedGameOf } from './played-games.ts';
+import { playedGameList, playedPart } from './played-game-list.ts';
+import { keepPlayed, playedGameOf, toldToTown } from './played-games.ts';
 import { docId, fromBody } from './record-docs.ts';
 
 const gameId = 'g1' as GameId;
@@ -81,6 +82,35 @@ describe('the games a phone played in', () => {
 		expect(playedGameList.read().map((g) => g.gameId)).toEqual([gameId]);
 		await keepPlayed(view({ ended: undefined }), script);
 		expect(playedGameList.read()).toEqual([]);
+	});
+
+	it('tells achievements only what the town knew, until the grimoire is shared', () => {
+		const table = {
+			...view().public,
+			seats: [{ seatId }, { seatId: 's2' }, { seatId: 's3', traveller: 'beggar' }],
+			ruleCharacters: ['djinn']
+		} as unknown as PlayerView['public'];
+		const told = toldToTown(view({ public: table }), script, gameData);
+		expect(told).toEqual({
+			players: 2,
+			finalThree: false,
+			ruleCharacters: ['djinn'],
+			inPlay: ['chef'],
+			seat: {
+				held: [{ characterId: 'chef', alignment: 'good' }],
+				types: ['townsfolk'],
+				team: 'good'
+			}
+		});
+		const played = playedGameOf(view(), script, undefined, 500)!;
+		expect(playedPart(played)).toBeUndefined();
+		expect(playedPart({ ...played, told })).toMatchObject({
+			gameId,
+			endedAt: 500,
+			winner: 'good',
+			days: 1,
+			players: 2
+		});
 	});
 
 	it('follows the account as its own kind of record', () => {

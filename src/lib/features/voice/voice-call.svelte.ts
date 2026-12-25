@@ -11,6 +11,7 @@ import {
 	type VoiceClientMessage,
 	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
+import { SCREEN } from '#lib/core/sync/room-voice-pulls.ts';
 import { discordLink } from '#lib/core/sync/call-link.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
@@ -30,6 +31,7 @@ import {
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
+import type { StreamClientMessage, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
@@ -39,20 +41,21 @@ import {
 	gathered,
 	MediaOpenError,
 	NO_CAMERAS,
-	openMedia,
 	openTrack,
 	problemText,
 	thisPlatform,
 	UNAVAILABLE
 } from './call-media.ts';
 import { withoutStoryteller, withStoryteller } from './call-faces.ts';
+import { CallWatch } from './call-watch.svelte.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { CallReactions } from './call-reactions.svelte.ts';
+import { CallScreen } from './call-screen.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 import { SentVoice } from './sent-voice.svelte.ts';
 import { PlacedFaces } from './placed-faces.svelte.ts';
 import { UnseenFaces } from './unseen-faces.ts';
-import { camerasHere, sendFrom, sendMedia, stopCopies, type Senders } from './send-media.ts';
+import { camerasHere, sendMedia, stopCopies, type Senders } from './send-media.ts';
 import { SentCamera } from './sent-camera.ts';
 
 /** What the call needs of a room socket. */
@@ -138,6 +141,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send({ type: 'voice-react', emoji });
 	}
 
+	/** The screen someone shares in the call, or this device does. */
+	readonly screen: CallScreen;
+
 	/** There is something to press: a microphone and camera (off for now in a waiting room), or Discord. */
 	get reachable(): boolean {
 		return this.on || !!this.discord || this.waitingRoom;
@@ -154,8 +160,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly captions: CallCaptions;
 	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
 	recording = $state(noRecording());
+	/** The game's live stream; none on a server that can't. */
+	stream = $state.raw<StreamStatus>();
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
+	/** People whose connection is slow, yours too (signal bars by their name), by speaker id. */
+	slow = $state.raw<readonly string[]>([]);
 	/**
 	 * Keeps this device in the call through network changes, sleep and headsets coming and going,
 	 * and holds the microphone and camera choice (call-keeper.svelte.ts).
@@ -208,6 +218,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 		super();
 		this.#switches = switches;
 		this.#role = role;
+		const control = role === 'host' || switches !== socket ? this.control.bind(this) : undefined;
+		this.screen = new CallScreen({ send: this.#send.bind(this), control, unseen: this.unseen });
 		this.keeper = new CallKeeper(this);
 		this.code = code;
 		this.captions = new CallCaptions(
@@ -228,8 +240,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 		return this.#send(message);
 	}
 
+	/** This person's own choice about the stream: from who they are in the call, not the room's host. */
+	streamOwn(message: StreamClientMessage): void {
+		this.#send(message);
+	}
+
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
-	#send(message: VoiceClientMessage | ModerationClientMessage): boolean {
+	#send(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): boolean {
 		return this.#socket.send(message as unknown as ClientMessage);
 	}
 
@@ -245,8 +262,23 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.cameras
 	);
 
+	/** Goes without pictures while this device's connection is too slow for them. */
+	readonly watch = new CallWatch({
+		connection: () => (this.status === 'in' ? this.#pc : undefined),
+		using: () => [
+			...this.#picture.using,
+			...(this.remote.some((media) => media.kind === 'video') ? (['others'] as const) : [])
+		],
+		camera: (on) => {
+			if (on && !this.canShow) this.#offByRoom.push('video');
+			else this.mute('video', !on, false);
+		},
+		others: (on) => this.unseen.slow(!on),
+		tell: (message) => this.#send(message)
+	});
+
 	/** Storyteller and player controls that change the voice room, sent as they are. */
-	control(message: VoiceClientMessage | ModerationClientMessage): void {
+	control(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): void {
 		this.#switches.send(message as unknown as ClientMessage);
 	}
 
@@ -261,9 +293,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send({ type: 'voice-camera-report', member });
 	}
 
-	/** The Storyteller lets a reported camera stand. */
-	allowCamera(member: string): void {
-		this.#send({ type: 'voice-camera-allow', member });
+	/** The Storyteller lets a reported camera, or `screen`, stand. */
+	allowCamera(member: string, screen?: true): void {
+		this.#send({ type: 'voice-camera-allow', member, ...(screen && { screen }) });
 	}
 
 	move(room: string, member?: string): void {
@@ -313,7 +345,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			}
 			let stream: MediaStream | undefined;
 			try {
-				const opened = await this.#open(camera);
+				const opened = await this.keeper.open(camera);
 				if (opened.cameraProblem) {
 					this.problem = problemText(opened.cameraProblem, ['video'], thisPlatform());
 					this.muted = { ...this.muted, video: true };
@@ -335,13 +367,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.status = 'failed';
 			this.problem = error instanceof Error ? error.message : String(error);
 		}
-	}
-
-	/** The microphone, and the camera when `video`, each the device the person picked. */
-	#open(video: boolean): ReturnType<typeof openMedia> {
-		const { keeper } = this;
-		const [mic, camera] = [keeper.deviceFor('audio'), keeper.deviceFor('video')];
-		return openMedia({ audio: true, video, mic, camera, pro: this.pro });
 	}
 
 	/** Whether this device may send voice or video; a spectator may not in most games. */
@@ -384,7 +409,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			return;
 		}
 		this.#queue(async () => {
-			const stream = kept ?? (await this.#open(!this.muted.video)).stream;
+			const stream = kept ?? (await this.keeper.open(!this.muted.video)).stream;
 			if (pc === this.#pc) await this.#publish(pc, stream);
 			// Another rejoin started meanwhile: let go of a microphone opened only for this one.
 			else if (stream !== kept && stream !== this.local)
@@ -408,9 +433,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const before = this.local?.getTracks() ?? [];
 		this.local = new MediaStream([...before.filter((t) => t.kind !== kind), track]);
 		if (kind === 'audio') await this.voice.send();
-		else {
-			await this.#picture.send();
-		}
+		else await this.#picture.send();
 		for (const t of before) if (t.kind === kind) t.stop();
 	}
 
@@ -432,6 +455,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.hush();
 		const sending = sendMedia(pc, audio, sentVideo);
 		this.#senders = sending.senders;
+		this.screen.sender = sending.screen;
 		await this.voice.send();
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
@@ -462,18 +486,19 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (was === on || !(this.local || this.status === 'joining')) return;
 		if (!on && !this.muted[kind]) {
 			this.#offByRoom.push(kind);
-			this.mute(kind, true);
+			this.mute(kind, true, false);
 		} else if (on && this.#offByRoom.includes(kind)) {
 			this.#offByRoom = this.#offByRoom.filter((off) => off !== kind);
-			this.mute(kind, false);
+			this.mute(kind, false, false);
 		}
 	}
 
 	/**
 	 * Turns this device's microphone or camera on or off, without leaving. One the Storyteller
-	 * turned off stays off (the room sends it to nobody anyway).
+	 * turned off stays off (the room sends it to nobody anyway). `chosen`: by the person, not the app.
 	 */
-	mute(kind: MediaKind, muted: boolean): void {
+	mute(kind: MediaKind, muted: boolean, chosen = true): void {
+		if (chosen && kind === 'video' && !muted) this.watch.cameraChosen();
 		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
 		const carried = kind === 'audio' ? this.canTalk : this.canShow;
 		const off = muted || held === true || !carried;
@@ -520,18 +545,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send({ type: 'voice-camera', on: !off });
 	}
 
-	/**
-	 * The game gained Pro with this camera on: opens it again, large enough for HD. It is let go
-	 * first, as a browser gives one camera one size however often it is opened.
-	 */
-	async #enlargeCamera(): Promise<void> {
-		const [camera] = this.local?.getVideoTracks() ?? [];
-		if (!camera || this.muted.video) return;
-		await sendFrom(this.#senders.video, null);
-		camera.stop();
-		await this.keeper.reopen('video');
-	}
-
 	/** Push to talk: the microphone stays on but `hushed`, sending silence, until it is held. */
 	hush(hushed = this.#hushed): void {
 		this.#hushed = hushed;
@@ -564,29 +577,30 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (view.cameraOff && !before.cameraOff) this.mute('video', true);
 		if (view.removed && !before.removed) {
 			// Out of the call: the keeper stops rejoining too, until the person joins again.
-			this.#want = undefined;
-			this.keeper.left();
-			if (this.#pc) {
-				this.#closeConnection();
-				this.status = 'ready';
-			}
+			const inCall = !!this.#pc;
+			this.#out();
+			if (inCall) this.status = 'ready';
 		}
 	}
 
-	leave(): void {
+	/** Out of the call, and not trying to be in it: nothing to keep up or to watch. */
+	#out(): void {
 		this.#want = undefined;
 		this.keeper.left();
-		this.#send({ type: 'voice-leave' });
+		this.watch.left();
 		this.#closeConnection();
+	}
+
+	leave(): void {
+		this.#send({ type: 'voice-leave' });
+		this.#out();
 		this.status = 'ready';
 	}
 
 	/** Leaves the call, if in it, and stops hearing the room's voice messages. */
 	stop(): void {
-		this.#want = undefined;
-		this.keeper.left();
 		if (this.#pc || this.local) this.#send({ type: 'voice-leave' });
-		this.#closeConnection();
+		this.#out();
 		// A screen may still show it: nothing to join until the room answers another one.
 		this.status = 'connecting';
 		this.#release();
@@ -604,6 +618,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.camera = false;
 			this.voice.stop();
 		}
+		this.screen.dropped();
 		this.#senders = { audio: [], video: [] };
 		this.#picture.stop();
 		this.spotlit = undefined;
@@ -619,12 +634,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 			const mid = event.transceiver.mid;
 			const incoming = mid ? this.#incoming[mid] : undefined;
 			if (!mid || !incoming) return;
-			const media: RemoteMedia = {
-				mid,
-				speaker: incoming.speaker,
-				kind: event.track.kind as MediaKind,
-				stream: new MediaStream([event.track])
-			};
+			const stream = new MediaStream([event.track]);
+			if (incoming.track === SCREEN) return this.screen.arrived(mid, stream);
+			const kind = event.track.kind as MediaKind;
+			const media: RemoteMedia = { mid, speaker: incoming.speaker, kind, stream };
 			this.#tracks = arrived(this.#tracks, media, !event.track.muted);
 			event.track.addEventListener('unmute', () => {
 				if (pc === this.#pc) this.#tracks = playing(this.#tracks, mid);
@@ -648,7 +661,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	}
 
 	#receive(raw: ServerMessage): void {
-		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage;
+		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage | StreamStatus;
 		if (this.chatMessage(message)) return;
 		switch (message.type) {
 			case 'voice-moderation':
@@ -659,11 +672,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.problem = UNAVAILABLE[message.reason];
 				// The room turned down a join or a rejoin (voice off, call full, allowance used up):
 				// stop trying until the call is open to this device again.
-				if (this.#want) {
-					this.#want = undefined;
-					this.#closeConnection();
-					this.keeper.left();
-				}
+				if (this.#want) this.#out();
 				return;
 			case 'voice-cameras-off':
 				this.problem = CAMERAS_OFF;
@@ -689,10 +698,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 				const media = message.on && !(message.noVoice && message.noVideo);
 				// The Storyteller ended the call: out of it, ready to be in it again when it restarts.
 				if (!media && this.on && (this.#pc || this.local)) {
-					this.#want = undefined;
 					this.#offByRoom = [];
-					this.keeper.left();
-					this.#closeConnection();
+					this.#out();
 					this.status = 'ready';
 				}
 				// Started again after the room turned this device down while it was off: in again.
@@ -711,7 +718,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
-				if (gained && this.status === 'in') void this.#enlargeCamera();
+				if (gained && this.status === 'in')
+					void this.#picture.letGo(() => this.keeper.reopen('video'));
 				const before = this.maySend;
 				const may = (kind: MediaKind) => media && !message.cantSend?.includes(kind);
 				this.#carry('audio', () => (this.voiceOn = may('audio') && !message.noVoice));
@@ -721,6 +729,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.chatAllowed(message);
 				this.chatMoved(message.view, this.#role === 'host');
 				this.reactions.allowed = message.react === true;
+				this.screen.told(message);
 				return;
 			}
 			case 'voice-joined':
@@ -739,6 +748,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 					// After a rejoin: the face this phone showed big stays big, and unseen ones unsent.
 					if (this.spotlit) this.#send({ type: 'voice-spotlight', speaker: this.spotlit });
 					this.unseen.joined();
+					this.watch.joined();
 				});
 				return;
 			case 'voice-offer':
@@ -762,18 +772,26 @@ export class VoiceCall extends CallChat implements KeptCall {
 			case 'voice-recording':
 				this.recording = heardRecording(message);
 				return;
+			case 'stream-status':
+				this.stream = message;
+				return;
 			case 'voice-react':
 				this.reactions.show(message.from, message.emoji);
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;
 				return;
+			case 'voice-slows':
+				this.slow = message.speakers;
+				return;
 			case 'voice-closed':
 				this.#tracks = closedTracks(this.#tracks, message.mids);
+				this.screen.closed(message.mids);
 				for (const mid of message.mids) delete this.#incoming[mid];
 				return;
 			case 'voice-error':
 				if (this.chatRefusal(message.reason)) return;
+				if (message.reason === 'voice-screen') return this.screen.refused();
 				this.problem = `The room couldn’t do that (${message.reason}).`;
 				return;
 		}

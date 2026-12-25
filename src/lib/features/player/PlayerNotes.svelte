@@ -14,7 +14,7 @@
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import type { TitledNote } from '#lib/ui/notes/note.ts';
 	import { readNoteTime, stageOf, timeNow } from './note-time.ts';
-	import { gameKey, lastRoom } from '#lib/features/room/player.svelte.ts';
+	import { gameKey, lastRoom } from '#lib/features/room/room-memory.svelte.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import { deleteSeatNote, saveSeatNote, seatNotes } from './seat-notes.svelte.ts';
 
