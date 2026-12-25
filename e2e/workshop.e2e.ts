@@ -1,6 +1,13 @@
 import { itemAction } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Browser,
+	type Locator,
+	type Page,
+	type TestInfo
+} from '@playwright/test';
 import { sayNoAi } from './publish-dialog.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
@@ -1949,7 +1956,8 @@ test('a collection is made, published and subscribed to, and brings what is adde
 
 // Scripts on other sites (Trevor, 2026-12-24: "Link to each script"): a collection names them and
 // each loads from its own site, on the collection's page and in New game's Collection menu.
-test('a collection links to scripts that load from their own sites', async ({ browser }) => {
+/** A public collection that links to two scripts, and someone who has it open. */
+async function linkedCup(browser: Browser) {
 	const author = await signedIn(browser, 'linker');
 	const name = `Cup ${Date.now().toString(36)}`;
 	const published = await post(author.page, '/api/workshop/publish', {
@@ -2009,14 +2017,35 @@ test('a collection links to scripts that load from their own sites', async ({ br
 		}
 	);
 	await page.goto(`/workshop/${id}`);
-	const contents = page.getByTestId('bundle-contents');
+	return {
+		page,
+		id,
+		name,
+		contents: page.getByTestId('bundle-contents'),
+		opened: page.getByRole('dialog', { name: 'Boozling' })
+	};
+}
+
+test('a collection links to scripts that load from their own sites', async ({ browser }) => {
+	const { page, name, contents, opened } = await linkedCup(browser);
 	await expect(contents.getByRole('button', { name: /Boozling/ })).toContainText('Lau · Winner');
 	await expect(contents.getByRole('button', { name: /Contempt/ })).toContainText('Unknown author');
 	await contents.getByRole('button', { name: /Boozling/ }).tap();
-	const opened = page.getByRole('dialog', { name: 'Boozling' });
 	await expect(opened).toContainText('Mayor');
 	await opened.getByRole('button', { name: 'Close' }).tap();
 	await expect(opened).toBeHidden();
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
+	await page.goto('/library');
+	await expect(page.locator('[data-kind="bundle"]', { hasText: name })).toContainText('2 items');
+});
+
+test('New game offers the scripts a collection links to, without saving them', async ({
+	browser
+}) => {
+	// Two accounts sign in, and New game opens twice.
+	test.slow();
+	const { page, id, name, contents, opened } = await linkedCup(browser);
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
 
@@ -2039,7 +2068,7 @@ test('a collection links to scripts that load from their own sites', async ({ br
 	await expect(menu).toContainText(name);
 	// Looking through a collection leaves the Library alone.
 	await page.goto('/library');
-	await expect(page.locator('[data-kind="bundle"]', { hasText: name })).toContainText('2 items');
+	await expect(page.locator('[data-kind="bundle"]', { hasText: name })).toBeVisible();
 	await expect(page.locator('[data-kind="script"]', { hasText: 'Contempt' })).toHaveCount(0);
 });
 

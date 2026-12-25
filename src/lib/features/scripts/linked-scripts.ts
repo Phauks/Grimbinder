@@ -1,20 +1,15 @@
 /**
  * Scripts a Workshop collection links to on other sites (Trevor, 2026-12-24: "Link to each
- * script"): each loads from its own site when opened, as a pasted link does. The collection only
- * names it, credits its author and says where it is (`core/workshop/bundle-file.ts`).
+ * script"): each loads from its own site when opened, as a pasted link does (`linked-open.ts`).
+ * The collection only names it, credits its author and says where it is
+ * (`core/workshop/bundle-file.ts`).
  */
-import { driveFileId } from '#lib/core/data/drive-file.ts';
-import { foldForSearch } from '#lib/core/text/fold.ts';
 import type { BundleFile, BundleScript } from '#lib/core/workshop/bundle-file.ts';
-import { fetchDriveScript } from '#lib/features/workshop/workshop-api.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { bloodstarPage } from './bloodstar-api.ts';
-import { fetchLinkTarget, ScriptFetchError, type FetchedScript } from './fetch-script.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
 import type { ScriptSource } from './saved-scripts.ts';
 import { resolveLink } from './script-links.ts';
-import { nameFromListing } from './script-names.ts';
-import type { ScriptListing } from './script-providers.ts';
 
 /** A linked script, and its place in the published collection that lists it, if one does. */
 export interface LinkedScript {
@@ -46,20 +41,6 @@ export function linkedSite(link: string): string {
 export const linkedLine = ({ author, note }: BundleScript): string =>
 	[author ?? t('scripts.linked.unknownAuthor'), note].filter(Boolean).join(' · ');
 
-/** The script from its site; one that names itself nothing takes the collection's name for it. */
-export async function fetchLinked({ name, link, from }: LinkedScript): Promise<FetchedScript> {
-	if (from && driveFileId(link)) {
-		const json = await fetchDriveScript(from.item, from.version, from.place).catch((e: unknown) => {
-			throw new ScriptFetchError(e instanceof Error ? e.message : String(e), link);
-		});
-		return {
-			text: JSON.stringify(nameFromListing(json, name)),
-			source: { kind: 'link', url: link }
-		};
-	}
-	return fetchLinkTarget(resolveLink(link), link);
-}
-
 /** Whether a script that came from `source` is the one at `link`, whichever version of it. */
 export function isFromLink(source: ScriptSource, link: string): boolean {
 	const target = resolveLink(link);
@@ -81,26 +62,4 @@ export function isFromLink(source: ScriptSource, link: string): boolean {
 		default:
 			return source.kind === 'link' && source.url === link;
 	}
-}
-
-/** It as a row the script's details show, before it has loaded. */
-export function linkedListing(script: BundleScript & LinkedScript): ScriptListing {
-	const { name, link, author = '', from } = script;
-	return {
-		row: {
-			key: `linked:${link}`,
-			name,
-			author,
-			source: 'connector',
-			sourceName: linkedSite(link),
-			note: '',
-			kind: 'Full',
-			characters: 0,
-			unsized: true,
-			entries: [],
-			page: link,
-			haystack: foldForSearch(`${name}\n${author}`)
-		},
-		target: { kind: 'linked', script: { name, link, ...(from ? { from } : {}) } }
-	};
 }

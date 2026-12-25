@@ -30,7 +30,8 @@ import { libraryConnectors, type LibraryConnector } from './library-connectors.s
 import { fetchRemote, remotePreviews } from './remote-previews.svelte.ts';
 import { worldCupScripts } from './world-cup.svelte.ts';
 import { recentScripts } from './current-script.svelte.ts';
-import { ScriptFetchError, searchBotcScripts } from './fetch-script.ts';
+import { searchBotcScripts } from './fetch-script.ts';
+import { ScriptFetchError } from './script-fetch-error.ts';
 import { filterRows, pickerRow, sortRows, type RowSort } from './picker-rows.ts';
 import { mergePages, RemoteSearch } from './remote-search.svelte.ts';
 import { describeSource } from './saved-scripts.ts';

@@ -1,7 +1,8 @@
 /**
  * Getting script text from a file, a link or BotC Scripts. Each returns the text (or parsed
  * JSON) plus where it came from, or throws a `ScriptFetchError` with a message for the
- * Storyteller. Design: 08-script-loading.md §5.2.
+ * Storyteller. Screens that only fetch when asked load this then (`import()`), so New game opens
+ * without it. Design: 08-script-loading.md §5.2.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchJson, fetchWithTimeout } from '#lib/ui/fetch.ts';
@@ -22,21 +23,11 @@ import { libraryConnectors } from './library-connectors.svelte.ts';
 import { fetchSiteScript } from '#lib/features/workshop/workshop-api.ts';
 import type { ScriptSource } from './saved-scripts.ts';
 import type { LinkTarget } from './script-links.ts';
+import { ScriptFetchError } from './script-fetch-error.ts';
 import { decodeScriptToolPayload, ScriptToolLinkError } from './script-tool-link.ts';
 
 /** Scripts are a few KB; a 201-character homebrew script is still far below this. */
 const MAX_SCRIPT_BYTES = 1_000_000;
-
-export class ScriptFetchError extends Error {
-	constructor(
-		message: string,
-		/** For a blocked link: the page to open so the Storyteller can copy the JSON. */
-		readonly openUrl?: string
-	) {
-		super(message);
-		this.name = 'ScriptFetchError';
-	}
-}
 
 export interface FetchedScript {
 	text: string;

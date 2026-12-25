@@ -6,28 +6,17 @@
  * Shared by the app and the Worker (`worker/collections.ts`).
  */
 
+import {
+	CAROUSEL_COLLECTION,
+	collectionDocUrl,
+	type ScriptCollectionInfo
+} from './site-addresses.ts';
 import { driveFileId } from '#lib/core/data/drive-file.ts';
 import { decodeEntities } from './script-tool-link.ts';
 
 export const COLLECTIONS_API = '/api/collections';
 
-export interface ScriptCollectionInfo {
-	id: string;
-	/** The Google Doc's id (from its address). */
-	docId: string;
-}
-
-export const CAROUSEL_COLLECTION: ScriptCollectionInfo = {
-	id: 'carousel',
-	docId: '1U_OQJQXyp5p0yuRaqqd44zWwQYRjvrql9D-4xIogQK4'
-};
-
 export const COLLECTIONS: readonly ScriptCollectionInfo[] = [CAROUSEL_COLLECTION];
-
-/** The doc as people open it, to credit it. */
-export function collectionDocUrl(collection: ScriptCollectionInfo): string {
-	return `https://docs.google.com/document/d/${collection.docId}/edit`;
-}
 
 /** The doc as plain HTML, which keeps its links. */
 export function collectionExportUrl(collection: ScriptCollectionInfo): string {

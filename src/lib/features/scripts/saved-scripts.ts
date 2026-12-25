@@ -7,7 +7,6 @@
  * migrations, Trevor 2026-11-10); `scriptId` and `revision` are there for 0.99 cloud sync.
  */
 import { BLOODSTAR_ORIGIN } from './bloodstar-api.ts';
-import { HOMEBREW_ORIGIN } from './homebrew-scripts-api.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import {
 	editionScript,
@@ -16,7 +15,7 @@ import {
 	type LoadedScript
 } from '#lib/core/data/index.ts';
 import { scriptPageUrl } from './botcscripts-api.ts';
-import { CAROUSEL_COLLECTION, collectionDocUrl } from './collection-api.ts';
+import { CAROUSEL_COLLECTION, collectionDocUrl, HOMEBREW_ORIGIN } from './site-addresses.ts';
 import { SCRIPT_TOOL_HOST } from './script-tool-link.ts';
 import { workshopItemHref } from '#lib/core/workshop/workshop.ts';
 import { outsideLink } from '#lib/core/text/outside-link.ts';

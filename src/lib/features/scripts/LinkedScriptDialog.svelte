@@ -9,7 +9,8 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { linkedListing, type LinkedScript } from './linked-scripts.ts';
+	import { linkedListing } from './linked-open.ts';
+	import type { LinkedScript } from './linked-scripts.ts';
 	import { fetchRemote, isRemote } from './remote-previews.svelte.ts';
 	import ScriptView from './ScriptView.svelte';
 

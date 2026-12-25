@@ -21,7 +21,8 @@ import {
 	shareCodePath,
 	type CreatedShare
 } from './share-codes-api.ts';
-import { fetchLinkTarget, ScriptFetchError, type FetchedScript } from './fetch-script.ts';
+import { fetchLinkTarget, type FetchedScript } from './fetch-script.ts';
+import { ScriptFetchError } from './script-fetch-error.ts';
 import type { SavedScript } from './saved-scripts.ts';
 import {
 	decodeSharedScript,

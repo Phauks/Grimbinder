@@ -10,6 +10,7 @@ describe('scripts in Google Drive', () => {
 		const wrapped = `https://www.google.com/url?q=https://drive.google.com/file/d/${ID}/view?usp%3Dsharing&amp;sa=D&amp;source=editors`;
 		expect(driveFileId(wrapped)).toBe(ID);
 		expect(driveFileId('https://example.com/file/d/abc/view')).toBeUndefined();
+		expect(driveFileId(wrapped.replace('www.google.com', 'notgoogle.com'))).toBeUndefined();
 	});
 
 	it('downloads from Drive’s current file host first, skipping the virus-scan page', () => {

@@ -15,9 +15,9 @@ import {
 	collectionMobileUrl,
 	readCollectionDoc,
 	type CollectionDocLink,
-	type CollectionScript,
-	type ScriptCollectionInfo
+	type CollectionScript
 } from '../src/lib/features/scripts/collection-api.ts';
+import type { ScriptCollectionInfo } from '../src/lib/features/scripts/site-addresses.ts';
 import { nameFromListing } from '../src/lib/features/scripts/script-names.ts';
 import type { MirroredSource } from './mirror.ts';
 import { USER_AGENT } from './user-agent.ts';

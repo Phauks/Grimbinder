@@ -45,7 +45,7 @@ export function driveFileId(href: string): string | undefined {
 	} catch {
 		return undefined;
 	}
-	if (url.hostname.endsWith('google.com') && url.pathname === '/url') {
+	if (/(^|\.)google\.com$/.test(url.hostname) && url.pathname === '/url') {
 		const target = url.searchParams.get('q');
 		return target ? driveFileId(target) : undefined;
 	}

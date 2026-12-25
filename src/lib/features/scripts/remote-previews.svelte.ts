@@ -12,7 +12,7 @@ import {
 	type FetchedScript
 } from './fetch-script.ts';
 import { fetchItemFile } from '#lib/features/workshop/workshop-api.ts';
-import { fetchLinked } from './linked-scripts.ts';
+import { fetchLinked } from './linked-open.ts';
 import type { LoadTarget } from './script-providers.ts';
 
 /** The rows whose script is fetched when shown. */

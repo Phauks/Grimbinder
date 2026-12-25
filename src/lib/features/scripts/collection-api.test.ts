@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-	CAROUSEL_COLLECTION,
-	collectionHeadingUrl,
-	readCollectionDoc,
-	readCollectionList
-} from './collection-api.ts';
+import { collectionHeadingUrl, readCollectionDoc, readCollectionList } from './collection-api.ts';
+import { CAROUSEL_COLLECTION } from './site-addresses.ts';
 
 const ID = '1AVrIxWsrBMlATsoU-2M5X03jGeBaJYJb';
 

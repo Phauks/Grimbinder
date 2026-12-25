@@ -26,7 +26,6 @@
 		siteVersions
 	} from '#lib/features/scripts/site-versions.svelte.ts';
 	import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
-	import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
@@ -40,17 +39,16 @@
 	} from './script-choices.svelte.ts';
 	import { scriptVersions } from './script-versions.ts';
 	import {
-		fetchLinkedChoice,
 		linkedChoice,
 		linkedCollection,
 		linkedCollections,
 		linkedCollectionValue,
 		linkedOptions,
-		OFFERED,
-		offerFetched
+		OFFERED
 	} from './linked-collections.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
-	import { ScriptFetchError, type FetchedScript } from '#lib/features/scripts/fetch-script.ts';
+	import type { FetchedScript } from '#lib/features/scripts/fetch-script.ts';
+	import { ScriptFetchError } from '#lib/features/scripts/script-fetch-error.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 
@@ -163,15 +161,17 @@
 			return;
 		}
 		fetching = next;
-		void offer(() => fetchLinkedChoice(script), next).finally(() => {
+		void offer(async () => (await linkedOffer()).fetchLinkedChoice(script), next).finally(() => {
 			if (fetching === next) fetching = undefined;
 		});
 	}
+	/** Loaded when a script is first fetched, so New game opens without it. */
+	const linkedOffer = () => import('./linked-offer.ts');
 	async function offer(load: () => Promise<FetchedScript>, asked?: ScriptChoice) {
 		try {
 			const fetched = await load();
 			if (asked !== fetching) return;
-			await offerFetched(fetched);
+			await (await linkedOffer()).offerFetched(fetched);
 			onChange(OFFERED);
 		} catch (e) {
 			// A script taken down or no connection is expected; anything else is a bug worth logging.
@@ -287,6 +287,7 @@
 		const version = next.slice(ONLINE.length);
 		loadingVersion = true;
 		try {
+			const { fetchLinkTarget } = await import('#lib/features/scripts/fetch-script.ts');
 			// A collection's script stays in its collection, unsaved, whichever version is chosen.
 			if (linkedCollection(collection)) {
 				const target = siteTarget(site, version);
