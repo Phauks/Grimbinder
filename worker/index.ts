@@ -30,6 +30,7 @@ import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
 import { handleNarratorVoice, type VoiceRoutesEnv } from './voice/routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
+import { handleGameAlerts } from './game-alerts.ts';
 import { handlePublicGames } from './public-games.ts';
 import { logRefusal } from './security-log.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
@@ -85,6 +86,8 @@ export interface Env
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
+	/** What a caller may have Workshop connectors ask their sites (`workshop-connector.ts`). */
+	CONNECTOR_ASKS: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
 	OTHER_SITES?: string;
 }
@@ -125,6 +128,8 @@ async function route(
 	if (recordings) return recordings;
 	const liveGames = await handleLiveGames(request, env, url);
 	if (liveGames) return liveGames;
+	const gameAlerts = await handleGameAlerts(request, env, url);
+	if (gameAlerts) return gameAlerts;
 	const publicGames = await handlePublicGames(request, env, url);
 	if (publicGames) return publicGames;
 	const adminAccounts = await handleAdminAccounts(request, env, url);

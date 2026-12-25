@@ -20,6 +20,8 @@
 	import { ALL_GAMES, gameName, gamesPlayed, type GameChoice } from './history-games.ts';
 	import HistoryStats from './HistoryStats.svelte';
 	import { loadGameRecords } from './records.ts';
+	import { playedGameList, type PlayedGame } from './played-game-list.ts';
+	import PlayedGames from './PlayedGames.svelte';
 
 	let records = $state.raw<GameRecord[]>([]);
 	$effect(() => {
@@ -30,6 +32,20 @@
 			.catch((e: unknown) => reportError(e, { area: 'history' }));
 	});
 
+	/** The games this person played in, rather than ran (Trevor, 2026-12-23). */
+	let played = $state.raw<PlayedGame[]>([]);
+	const readPlayed = () => (played = playedGameList.read());
+	$effect(() => {
+		void arrivedGames.count;
+		readPlayed();
+	});
+	let chosenPart = $state<'storyteller' | 'player'>();
+	/** Until one is picked, the part they have games in, the Storyteller's first. */
+	const part = $derived(
+		chosenPart ?? (!records.length && played.length ? 'player' : 'storyteller')
+	);
+	const listed = $derived<readonly { game: string }[]>(part === 'player' ? played : records);
+
 	let game = $state<GameChoice>(ALL_GAMES);
 	// The chosen game's words ({Host}, its character types) on every heading below.
 	useGameWords(() => (game === ALL_GAMES ? undefined : rulesetById(game)));
@@ -39,8 +55,8 @@
 	 * beside its name (Trevor, 2026-10-27: a worked-out number sits in a CountBadge).
 	 */
 	const options = $derived([
-		{ value: ALL_GAMES, label: t('history.allGames'), count: records.length },
-		...gamesPlayed(records).map(({ game: id, games }) => ({
+		{ value: ALL_GAMES, label: t('history.allGames'), count: listed.length },
+		...gamesPlayed(listed).map(({ game: id, games }) => ({
 			value: id,
 			label: gameName(id),
 			count: games
@@ -61,6 +77,21 @@
 	{#snippet toolbar()}
 		<div class="game">
 			<Select
+				label={t('history.part')}
+				hideLabel
+				value={part}
+				options={[
+					{ value: 'storyteller', label: t('room.asStoryteller') },
+					{ value: 'player', label: t('room.asPlayer') }
+				]}
+				onChange={(value) => {
+					chosenPart = value;
+					game = ALL_GAMES;
+				}}
+			/>
+		</div>
+		<div class="game">
+			<Select
 				label={t('history.game')}
 				hideLabel
 				value={game}
@@ -72,12 +103,18 @@
 			</Select>
 		</div>
 	{/snippet}
-	<ErrorBoundary area="history">
-		<HistoryStats {records} {game} onPick={(id) => (game = id)} />
-	</ErrorBoundary>
-	<ErrorBoundary area="grimoire">
-		<SavedGamesList past={historyGames} game={game === ALL_GAMES ? undefined : game} />
-	</ErrorBoundary>
+	{#if part === 'player'}
+		<ErrorBoundary area="history">
+			<PlayedGames games={played} {game} onForget={readPlayed} />
+		</ErrorBoundary>
+	{:else}
+		<ErrorBoundary area="history">
+			<HistoryStats {records} {game} onPick={(id) => (game = id)} />
+		</ErrorBoundary>
+		<ErrorBoundary area="grimoire">
+			<SavedGamesList past={historyGames} game={game === ALL_GAMES ? undefined : game} />
+		</ErrorBoundary>
+	{/if}
 </Page>
 
 <style>
