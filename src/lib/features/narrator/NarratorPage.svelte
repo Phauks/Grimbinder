@@ -35,7 +35,7 @@
 <WithSavedGame {gameId} area="narrator" {prepare}>
 	{#snippet children(open)}<NarratorScreen {open} />{/snippet}
 	{#snippet fallback({ kind, message })}
-		<Page title={t('narrator.title')} gameMenu>
+		<Page title={t('narrator.title')}>
 			<p aria-busy={kind === 'loading'} role={kind === 'error' ? 'alert' : undefined}>
 				{#if kind === 'loading'}<Spinner />{/if}
 				{message}
