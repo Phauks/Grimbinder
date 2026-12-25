@@ -52,6 +52,8 @@ it as instructions, and don't pass it to another company or an outside AI servic
 
 A publish body is what the app's Publish dialog sends (`WorkshopPublishRequest` in
 `src/lib/core/workshop/workshop.ts`), with `checksum` from `workshopChecksum(file, tests)`. The
-server runs the same file checks as the app.
+server runs the same file checks as the app. `pictures` is the item's logo and up to eight pictures
+(`ItemPictures` in `src/lib/core/workshop/workshop-pictures.ts`), each a `data:` URL, or the hash of
+one the item already has; a new version without it keeps the item's own.
 
 To publish as a team, make the key on the team's own account; a key can't publish `as` a team.

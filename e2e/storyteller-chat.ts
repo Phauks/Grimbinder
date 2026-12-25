@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { openTab } from './tabs.ts';
+import { openPane } from './players.ts';
 
 // The Storyteller chat in the chat screen (Trevor, 2026-12-17: chat takes over players'
 // messages to the Storyteller, "Yes, as a two-way chat").
@@ -16,6 +17,12 @@ export async function openChat(place: Locator, name: string | RegExp): Promise<L
 	await toChatList(place);
 	await place.getByTestId('chat-list-item').filter({ hasText: name }).tap();
 	return place.getByTestId('chat-thread');
+}
+
+/** The Storyteller's chat with a player, in the pane's Chat (Trevor, 2026-12-24: not from Players). */
+export async function playerChat(page: Page, name: string): Promise<Locator> {
+	const pane = await openPane(page, 'Chat');
+	return openChat(pane.getByTestId('chat-panel'), name);
 }
 
 /** The room's rules of conduct, under every chat in the list. */

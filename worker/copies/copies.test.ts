@@ -17,6 +17,7 @@ import {
 	type WorkshopIssueThread
 } from '../../src/lib/core/workshop/workshop-issues.ts';
 import { WORKSHOP_ANSWER_API } from '../../src/lib/core/workshop/workshop-people.ts';
+import { picturePath } from '../../src/lib/core/workshop/workshop-pictures.ts';
 import { localAccounts } from '../account/objects.ts';
 import { localReports } from '../report-box.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from '../testing/client.ts';
@@ -81,6 +82,9 @@ describe('a deleted account', () => {
 			await owner.post('/api/account/keys', { name: 'Key', scopes: ['library:read'] })
 		).json()) as { key: string };
 		await save(owner, 'one', 0, ['imp']);
+		await localAccounts(testEnv)
+			.user(owner.id)
+			.moderate({ give: { until: null, reason: 'Testing', at: 1 } });
 		const copy = await take();
 		// A device that synced past the copy.
 		await save(owner, 'one', 1, ['pukka']);
@@ -106,6 +110,7 @@ describe('a deleted account', () => {
 			hasPassword: false
 		});
 		expect(await scripts(again)).toEqual({ one: ['imp'] });
+		expect((await again.session()).user?.given).toMatchObject({ until: null, reason: 'Testing' });
 		expect((await sync(again, cursor)).changes).toMatchObject([{ id: 'one', body: ['imp'] }]);
 	});
 
@@ -193,7 +198,8 @@ describe('the Workshop, reports and history', () => {
 	it('an item taken down comes back with its files, versions and what people wrote', async () => {
 		const author = await signedIn('author@example.com', 'Author');
 		const fan = await signedIn('fan@example.com', 'Fan');
-		const { id } = await published(author);
+		const picture = `data:image/png;base64,${btoa('\x89PNG\r\n\x1a\n')}`;
+		const { id } = await published(author, { pictures: { logo: picture, pictures: [] } });
 		await published(author, { id, notes: 'Second' });
 		await fan.post(itemPath(id, 'favourite'), { on: true });
 		await fan.post(itemPath(id, 'review'), { recommend: true, text: 'Good', version: 2 });
@@ -217,6 +223,7 @@ describe('the Workshop, reports and history', () => {
 			item: { version: 2, favourites: 1 },
 			people: [{ name: 'Fan', accepted: true }]
 		});
+		expect((await fan.get(picturePath(id, page.item.logo ?? ''))).status).toBe(200);
 		expect(page.reviews.mine).toMatchObject({ recommend: true, text: 'Good' });
 		const thread = (await (await fan.get(issuePath(id, 1))).json()) as WorkshopIssueThread;
 		expect(thread).toMatchObject({ issue: { title: 'Typo' }, replies: [{ text: 'Fixed' }] });

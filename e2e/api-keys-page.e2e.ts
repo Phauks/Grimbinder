@@ -97,7 +97,8 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 test('an admin makes an admin key apart from other keys, and the admin log has it', async ({
 	page
 }, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 19));
+	// Shared with helper.e2e.ts, which CI runs in another area, on a server of its own.
+	await signIn(page, listedAdmin(testInfo, 13));
 	await page.goto('/account/api-keys');
 	await page.getByRole('button', { name: 'New admin key' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'New admin key' });

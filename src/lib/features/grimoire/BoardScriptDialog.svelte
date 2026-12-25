@@ -5,6 +5,7 @@
 	grim cover's Player view both open it.
 -->
 <script lang="ts">
+	import { shownScriptName } from '#lib/features/scripts/shown-script.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import BoardPlayerView from '#lib/features/grimoire/BoardPlayerView.svelte';
@@ -73,10 +74,10 @@
 	});
 </script>
 
-{#snippet logoLead()}<ScriptName name={game.script.meta?.name} {logo} size="lead" />{/snippet}
+{#snippet logoLead()}<ScriptName name={shownScriptName(game.script)} {logo} size="lead" />{/snippet}
 <Dialog
 	bind:open
-	title={game.script.meta?.name || 'Script'}
+	title={shownScriptName(game.script) || 'Script'}
 	size="max"
 	lead={logo ? logoLead : undefined}
 >

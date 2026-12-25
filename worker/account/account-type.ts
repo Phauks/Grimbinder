@@ -1,6 +1,6 @@
 import type { SessionInfo } from '../../src/lib/features/account/account-protocol.ts';
 import { isAdmin, secondStepFor, type AdminsEnv } from '../admins.ts';
-import { paysNow, type PaymentEnv } from '../payments/providers.ts';
+import { hasPlan, type PaymentEnv } from '../payments/providers.ts';
 import { userStub, type AccountEnv } from './objects.ts';
 import type { Authenticated } from './objects/user.ts';
 
@@ -14,7 +14,7 @@ export async function accountType(
 	const [admin, secondStep, pro] = await Promise.all([
 		isAdmin(env, url, auth),
 		secondStepFor(env, url, auth),
-		paysNow(env, url, userStub(env, userId))
+		hasPlan(env, url, userStub(env, userId))
 	]);
 	return { admin, ...(secondStep && { secondStep }), pro };
 }
