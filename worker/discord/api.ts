@@ -17,6 +17,8 @@ export interface DiscordSettings {
 	/** Secrets: the app's OAuth2 client secret, and the bot's token. */
 	DISCORD_CLIENT_SECRET?: string;
 	DISCORD_BOT_TOKEN?: string;
+	/** The app's public key, which proves a command came from Discord. Without it there are none. */
+	DISCORD_PUBLIC_KEY?: string;
 }
 
 interface Bot {
@@ -39,7 +41,7 @@ const USER_AGENT = `DiscordBot (${SITE_URL}, 1)`;
 /**
  * What came of a request:
  * - `limited`: too many; ask again after `wait` ms.
- * - `gone`: the message was deleted.
+ * - `gone`: the message or event was deleted.
  * - `refused`: the bot isn't let in that channel or server, or it no longer exists.
  * - `keys`: our own token is wrong.
  * - `down`: Discord didn't answer.
@@ -50,8 +52,8 @@ export type DiscordAnswer<T> =
 	| { ok: false; why: 'limited'; wait: number }
 	| { ok: false; why: 'gone' | 'refused' | 'keys' | 'down' | 'bad' };
 
-/** Discord's code for a message that isn't there. */
-const UNKNOWN_MESSAGE = 10008;
+/** Discord's codes for a message, and an event, that isn't there. */
+const UNKNOWN: unknown[] = [10008, 10070];
 
 async function read<T>(answer: Response): Promise<DiscordAnswer<T>> {
 	if (answer.status === 204) return { ok: true, value: undefined as T };
@@ -65,7 +67,7 @@ async function read<T>(answer: Response): Promise<DiscordAnswer<T>> {
 		return { ok: false, why: 'limited', wait: Math.ceil((seconds > 0 ? seconds : 60) * 1000) };
 	}
 	if (answer.status === 401) return { ok: false, why: 'keys' };
-	if (answer.status === 404 && body?.code === UNKNOWN_MESSAGE) return { ok: false, why: 'gone' };
+	if (answer.status === 404 && UNKNOWN.includes(body?.code)) return { ok: false, why: 'gone' };
 	if (answer.status === 403 || answer.status === 404) return { ok: false, why: 'refused' };
 	return { ok: false, why: answer.status >= 500 ? 'down' : 'bad' };
 }
@@ -88,7 +90,7 @@ async function send<T>(path: string, init: RequestInit): Promise<DiscordAnswer<T
 /** One request as the bot. */
 export function askDiscord<T>(
 	bot: Bot,
-	method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+	method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
 	path: string,
 	body?: unknown
 ): Promise<DiscordAnswer<T>> {

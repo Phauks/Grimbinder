@@ -3178,18 +3178,48 @@ const PICTURE = Buffer.from(
 	'base64'
 );
 
-// A tester had no photo to use (Trevor, 2026-12-22).
-test('a ready-made picture becomes the profile picture with one tap', async ({ page }) => {
+// A tester had no photo to use (Trevor, 2026-12-22); any icon goes on any colour (2026-12-24).
+test('a ready-made picture takes the chosen colour and is kept with one tap', async ({ page }) => {
 	await page.goto('/profile');
 	const picture = page.getByTestId('avatar-picture');
-	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
-	await page.getByRole('menuitem', { name: 'Choose a ready-made picture' }).tap();
 	const sheet = page.getByRole('dialog', { name: 'Ready-made pictures' });
+	const openSheet = async () => {
+		await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
+		await page.getByRole('menuitem', { name: 'Choose a ready-made picture' }).tap();
+	};
+	/** The kept picture's corner, where only the disc's colour is. */
+	const corner = () =>
+		page.evaluate(async () => {
+			const kept = new Image();
+			kept.src = localStorage.getItem('grim-games:player-picture:v1')!;
+			await kept.decode();
+			const canvas = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
+			const context = canvas.getContext('2d')!;
+			context.drawImage(kept, 0, 0);
+			return [...context.getImageData(1, 1, 1, 1).data].slice(0, 3);
+		});
+	/** A saved picture is compressed, so a colour comes back a shade off. */
+	const expectCorner = async (colour: number[]) => {
+		const got = await corner();
+		colour.forEach((part, i) => expect(Math.abs(got[i] - part)).toBeLessThan(8));
+	};
+
+	await openSheet();
+	await sheet.locator('[data-part="item"]', { hasText: 'Purple' }).tap();
 	await sheet.getByRole('button', { name: 'Fish' }).tap();
 	await expect(sheet).toBeHidden();
 	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+	await expectCorner([0x4b, 0x3a, 0x72]);
+
+	// The colour is still chosen next time, and any other colour can be.
 	await page.reload();
 	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+	await openSheet();
+	await expect(sheet.getByRole('radio', { name: 'Purple' })).toBeChecked();
+	await sheet.getByLabel('Custom colour').fill('#336699');
+	await sheet.getByRole('button', { name: 'Cat' }).tap();
+	await expect(sheet).toBeHidden();
+	await expectCorner([0x33, 0x66, 0x99]);
 });
 
 test("a player's own picture goes on their seat, and a report lets the Storyteller remove it for the game", async ({
