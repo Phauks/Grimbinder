@@ -15,11 +15,12 @@ import { wordFileValue } from './word-file.test-support.ts';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { fileKind } from './file-kind.ts';
-import { GAME_MODES, STANDARD } from './registry.ts';
+import { STANDARD } from './registry.ts';
+import { ALL_MODES } from '#lib/core/testing/game-modes/index.ts';
 import { checkSharedFile } from './shared-file.ts';
 
 const data = testGameData();
-const WHOLE = GAME_MODES.find((m) => fileKind(m) === 'game-mode');
+const WHOLE = ALL_MODES.find((m) => fileKind(m) === 'game-mode');
 
 describe('checking a shared file', () => {
 	it('reads a game mode and a special rule, upgraded to this revision', () => {

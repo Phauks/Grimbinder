@@ -1,0 +1,65 @@
+{
+	"format": 2,
+	"id": "flesh-and-bone",
+	"name": "Flesh and Bone",
+	"games": [
+		{
+			"id": "botc",
+			"version": 15
+		}
+	],
+	"about": "A campaign of games with the Flesh and Bone Fabled. Characters executed in one game are out for the rest of the campaign and replaced on the next script.",
+	"aliases": ["Living Scripts", "Skull and Bones"],
+	"sources": [
+		{
+			"title": "Flesh & Bone rules",
+			"url": "https://fleshandbone.app/rules.php"
+		},
+		{
+			"title": "Flesh & Bone",
+			"url": "https://fleshandbone.app/"
+		}
+	],
+	"authors": [
+		{
+			"title": "Nashable",
+			"url": "https://www.youtube.com/watch?v=-R34QbIgDh8"
+		}
+	],
+	"setup": {
+		"pool": {
+			"kind": "campaign",
+			"startingScript": "any"
+		},
+		"forced": {
+			"homebrew": [
+				{
+					"title": "Flesh and Bone (Fabled)",
+					"url": "https://fleshandbone.app/"
+				}
+			],
+			"instructions": "Put the Flesh and Bone Fabled in play. It is homebrew, so its ability is on its own page, not in the app."
+		},
+		"ruleChanges": [
+			{
+				"characters": ["choirboy", "huntsman"],
+				"cite": "https://fleshandbone.app/rules.php",
+				"instructions": "The Choirboy and Huntsman work differently once the King or Damsel is out of the campaign. The rules page says how."
+			}
+		],
+		"betweenGames": {
+			"kind": "campaign",
+			"eliminate": "every-executed",
+			"replaceSameType": true,
+			"target": {
+				"townsfolk": 13,
+				"outsider": 4,
+				"minion": 4,
+				"demon": 4
+			},
+			"growDemons": true,
+			"endConditions": ["no-demons"]
+		}
+	},
+	"revision": 50
+}

@@ -5,9 +5,12 @@ import {
 	emptyDraft,
 	isEmptyDraft,
 	isTeensyville,
+	smallScriptMode,
 	metaRules,
 	parseDraft
 } from './draft.ts';
+import { STANDARD } from '#lib/core/modes/registry.ts';
+import { TEENSYVILLE } from '#lib/core/testing/game-modes/index.ts';
 import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
 addTestGames();
@@ -69,6 +72,14 @@ describe('script builder draft', () => {
 		expect(isTeensyville(0)).toBe(false);
 		expect(isTeensyville(11)).toBe(true);
 		expect(isTeensyville(22)).toBe(false);
+	});
+
+	it('starts a small script in this device’s mode for small ones, if it has one', () => {
+		const small = Array.from({ length: 11 }, () => ({ type: 'townsfolk' as const }));
+		const full = Array.from({ length: 22 }, () => ({ type: 'townsfolk' as const }));
+		expect(smallScriptMode(small, [STANDARD, TEENSYVILLE])).toBe(TEENSYVILLE);
+		expect(smallScriptMode(small, [STANDARD])).toBeUndefined();
+		expect(smallScriptMode(full, [TEENSYVILLE])).toBeUndefined();
 	});
 
 	it('reads a version 2 draft, which has no variation', () => {

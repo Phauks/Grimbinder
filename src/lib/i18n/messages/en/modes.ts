@@ -101,7 +101,7 @@ export const modes = {
 	'modes.guide.required': 'required',
 	'modes.guide.optional': 'optional',
 	'modes.guide.values': 'One of:',
-	'modes.guide.full': 'A whole mode: Whale Buffet',
+	'modes.guide.full': 'A whole mode',
 	'modes.guide.ruleToken': 'A Fabled: the Angel',
 	'modes.guide.election': 'A game of elections',
 	'modes.guide.oneNight': 'A one night game',
@@ -158,6 +158,8 @@ export const modes = {
 	'modes.towns.moveConfirm': 'Move {player} to town {number}?',
 	'modes.campaign.pageTitle': `Campaign · ${APP_NAME}`,
 	'modes.campaign.missing': 'This campaign is no longer saved on this device.',
+	'modes.campaign.modeMissing':
+		'This campaign’s game mode isn’t on this device. Add it from the Workshop to carry on.',
 	'modes.campaign.games': 'Games',
 	'modes.campaign.game': 'Game {number}',
 	'modes.campaign.gone': 'No longer saved',

@@ -18,11 +18,9 @@
 	import FileView from '#lib/ui/primitives/FileView.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
-	import { shownParts } from './approved-about.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import ModeValue from './ModeValue.svelte';
 	import { modeLabel, rulesPartLabel } from './labels.ts';
-	import { showsOwnWording } from './own-wording.svelte.ts';
 
 	/**
 	 * Inspect (Trevor, 2026-10-17: "allow transparency and inspection for each aspect"): every
@@ -44,7 +42,7 @@
 			(part) => part !== 'text' || !mode.setup.text?.length
 		)
 	);
-	const parts = $derived<CombinedSetup>(shownParts(mode.id, mode.setup, showsOwnWording(mode)));
+	const parts = $derived<CombinedSetup>(mode.setup);
 	const unconfirmed = $derived<readonly string[]>(mode.unconfirmed ?? []);
 
 	type Status = 'standard' | 'runs' | 'storyteller' | 'unconfirmed';

@@ -1,0 +1,71 @@
+{
+	"format": 2,
+	"id": "teensyville",
+	"name": "Teensyville",
+	"games": [
+		{
+			"id": "botc",
+			"version": 15
+		}
+	],
+	"about": "Smaller scripts for 5 or 6 players: six Townsfolk, two Outsiders, two Minions and two Demons.",
+	"sources": [
+		{
+			"title": "Blood on the Clocktower",
+			"url": "https://bloodontheclocktower.com/"
+		}
+	],
+	"authors": [
+		{
+			"title": "The Pandemonium Institute",
+			"url": "https://bloodontheclocktower.com/"
+		}
+	],
+	"setup": {},
+	"game": {
+		"setup": {
+			"min": 5,
+			"max": 6,
+			"counts": {
+				"townsfolk": {
+					"kind": "rest"
+				},
+				"outsider": {
+					"kind": "each",
+					"counts": {
+						"5": 0,
+						"6": 1,
+						"7": 0,
+						"8": 1,
+						"9": 2,
+						"10": 0,
+						"11": 1,
+						"12": 2,
+						"13": 0,
+						"14": 1,
+						"15": 2
+					}
+				},
+				"minion": {
+					"kind": "steps",
+					"start": 1,
+					"from": 10,
+					"every": 3
+				},
+				"demon": {
+					"kind": "same",
+					"count": 1
+				}
+			}
+		},
+		"scripts": {
+			"counts": {
+				"townsfolk": 6,
+				"outsider": 2,
+				"minion": 2,
+				"demon": 2
+			}
+		}
+	},
+	"revision": 50
+}

@@ -33,7 +33,7 @@
 	import { heldModes, heldRules } from './held-picks.ts';
 	import { betaName, forGame } from './game-fit.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
-	import { shownAbout } from './own-wording.svelte.ts';
+	import { shownAbout } from './shown-about.ts';
 	import SpecialRuleRow from './SpecialRuleRow.svelte';
 	import { conflictText, matchingRules } from './rule-search.ts';
 
@@ -55,9 +55,10 @@
 	 * official character's optional rule is its own functionality, not a special rule), each
 	 * a switch beside the character's badge, whose page has the rule's wiki text.
 	 * The rules inside the script come first, on until switched off (Trevor, 2026-12-22).
-	 * The app has no rules of its own (Trevor, 2026-12-23: "Workshop only, once published"), so
-	 * the one list holds the rules on this device, each with Share and Delete, and Find in
-	 * Workshop beneath it.
+	 * The app has no rules of its own (Trevor, 2026-12-23: "Workshop only, once published"), and
+	 * no game modes but Standard (2026-12-25: "Game modes should be their own workshop item"), so
+	 * each list holds what's on this device, each with Share and Delete, and Find in Workshop
+	 * beneath it.
 	 */
 	interface Props {
 		open: boolean;
@@ -139,9 +140,9 @@
 		listed([...heldRules(), ...customRules.list]).filter((r) => ruleIds.includes(r.id)).length
 	);
 
-	/** The Workshop's special rules, in Search. */
-	function findRules() {
-		keepSearchKind('special-rule');
+	/** The Workshop's special rules or game modes, in Search. */
+	function find(kind: 'special-rule' | 'game-mode') {
+		keepSearchKind(kind);
 		open = false;
 		void goto(resolve('/scripts'));
 	}
@@ -343,7 +344,7 @@
 			{/if}
 		</section>
 		{#if modePicks}
-			<!-- Built-in then this device's own, which can be shared or deleted. -->
+			<!-- This device's, which can be shared or deleted, and those a game of one's own has. -->
 			<section aria-labelledby="mode-list-title">
 				<h3 id="mode-list-title">
 					{t('modes.modesList')}
@@ -360,6 +361,11 @@
 						/>
 					{/each}
 				</ul>
+				<div class="find">
+					<Button icon="search" onclick={() => find('game-mode')}
+						>{t('info-tokens.setsFind')}</Button
+					>
+				</div>
 			</section>
 		{/if}
 		<!-- One list (Trevor, 2026-12-23: the app's own rules went to the Workshop): those a game of
@@ -385,7 +391,9 @@
 				{/if}
 			</ul>
 			<div class="find">
-				<Button icon="search" onclick={findRules}>{t('info-tokens.setsFind')}</Button>
+				<Button icon="search" onclick={() => find('special-rule')}
+					>{t('info-tokens.setsFind')}</Button
+				>
 			</div>
 		</section>
 	</div>
