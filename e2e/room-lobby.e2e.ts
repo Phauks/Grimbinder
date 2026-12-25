@@ -32,7 +32,7 @@ async function named(page: Page, name: string): Promise<Page> {
 async function openRoom(page: Page, name: string): Promise<string> {
 	await named(page, name);
 	await page.goto('/');
-	await page.getByRole('main').getByRole('link', { name: 'New game' }).tap();
+	await page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
 	await expect(page).toHaveURL(/\/room$/);
 	const code = page.getByTestId('room-code').first();
 	await expect(code).toHaveText(/^\s*\d{3} \d{3}\s*$/);

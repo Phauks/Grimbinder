@@ -89,8 +89,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		icon: 'resume',
 		items: [
 			HOME_ITEM,
-			// The Room, where people gather before the game is chosen (Trevor, 2026-12-22).
-			{ id: 'new', path: '/room', label: 'shell.navNewGame', icon: 'add' },
+			// The Room, where people gather before the game is chosen (Trevor, 2026-12-22), named for
+			// what it makes rather than New game (Trevor, 2026-12-25: "Allow creating a room with no
+			// game set").
+			{ id: 'room', path: '/room', label: 'shell.navCreateRoom', icon: 'room' },
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).

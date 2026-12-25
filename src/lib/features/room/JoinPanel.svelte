@@ -81,7 +81,7 @@
 		 * shows the code form and shouldn't download it.
 		 */
 		joining?: typeof joinRoom;
-		/** Above the code form, in its column (Home's last game and New game, plan M69). */
+		/** Above the code form, in its column (Home's last game and Create room, plan M69). */
 		lead?: Snippet;
 		/**
 		 * The column beside the code form: Join game's games to resume, Home's games to play. The
