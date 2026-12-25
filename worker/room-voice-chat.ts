@@ -1,5 +1,5 @@
 /**
- * A room's chat on its voice sockets (relayed by room-chat.ts): who may write and read it, from
+ * A room's chat and quick emoji on its voice sockets (relayed by room-chat.ts): who may write and read it, from
  * the call's state and what the Storyteller and the admins took from someone.
  */
 import type { VoiceState } from '../src/lib/core/sync/room-voice.ts';
@@ -7,7 +7,7 @@ import { isRemoved } from '../src/lib/core/sync/room-voice-moderation.ts';
 import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import type { AccountEnv } from './account/objects.ts';
-import { relayChat, relayTyping } from './room-chat.ts';
+import { relayChat, relayReaction, relayTyping } from './room-chat.ts';
 import { writesSuspended } from './room-listing.ts';
 import { loadModeration } from './room-voice-moderation.ts';
 import { rosterOf } from './room-voice-roster.ts';
@@ -19,7 +19,8 @@ const CHAT_TYPES = [
 	'voice-chat-edit',
 	'voice-chat-react',
 	'voice-chat-pin',
-	'voice-chat-typing'
+	'voice-chat-typing',
+	'voice-react'
 ] as const;
 type ChatMessage = Extract<VoiceClientMessage, { type: (typeof CHAT_TYPES)[number] }>;
 
@@ -44,6 +45,10 @@ export async function chatMessage(
 	if (message.type === 'voice-chat-typing') {
 		// Nobody waits for words that a suspended account can't send.
 		if (!suspended) relayTyping(host.ctx, voice, room, rosterOf(room), readers, speaker, message);
+		return;
+	}
+	if (message.type === 'voice-react') {
+		if (!suspended) relayReaction(host.ctx, voice, rosterOf(room), readers, speaker, message.emoji);
 		return;
 	}
 	// Someone out of the call can't type, nor read what others type.

@@ -1,6 +1,6 @@
 /**
  * "Notify me of game invites" on Friends (plan F8), a group's "Notify me of new games" (plan
- * M119) and a chat's "Notify me of new messages": this device's push address, kept on the
+ * M119), a chat's "Notify me of new messages" and Rulings' own switch (plan M159): this device's push address, kept on the
  * signed-in account, so what it asked for reaches the phone with the app closed. Off until turned
  * on, per account and device, and each kind on its own (Trevor: friends must not be spammy).
  */
@@ -114,6 +114,8 @@ export class AccountPush {
 export const invitePush = new AccountPush('invites');
 /** This device for the account's groups' new games (plan M119), apart from invites. */
 export const groupPush = new AccountPush('groups');
+/** This device for questions about rulings (plan M159), apart from the rest. */
+export const rulingPush = new AccountPush('rulings');
 /** This device for new messages in the chats the account turned that on for. */
 export const messagePush = new AccountPush('messages');
 /** This device for the scheduled games the account goes to (plan M171). */

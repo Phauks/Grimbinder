@@ -58,7 +58,7 @@
 		</li>
 	{/each}
 </ul>
-{#if search.botcMore > 0}<div class="end" {@attach more}></div>{/if}
+{#if search.rest > 0}<div class="end" {@attach more}></div>{/if}
 <p class="status" role="status" data-testid="online-status">{search.status}</p>
 
 <style>

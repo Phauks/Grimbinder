@@ -4,7 +4,7 @@
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import { playOn, type PlayOn } from './play-on.svelte.ts';
 	import RoomElection from './RoomElection.svelte';
 	import SharedElection from './SharedElection.svelte';
@@ -36,14 +36,14 @@
 </script>
 
 {#snippet choose()}
-	<PageSection title={t('elections.playOn')} card>
-		<ChoiceGroup
+	<!-- A card on the setup's own page; at the room's table it is a line of the pane. -->
+	<PageSection title={t('elections.playOn')} card={!!sharedGame || playOn.value === 'shared'}>
+		<Select
 			label={t('elections.playOn')}
 			hideLabel
 			value={playOn.value}
 			{options}
 			onChange={(v) => playOn.set(v)}
-			layout="joined"
 			testid="election-play-on"
 		/>
 	</PageSection>

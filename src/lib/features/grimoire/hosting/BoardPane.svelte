@@ -17,6 +17,7 @@
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import SoundboardPanel from '#lib/features/sound/SoundboardPanel.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
+	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
 	import HistoryDialog from '#lib/features/grimoire/HistoryDialog.svelte';
 
 	/**
@@ -84,7 +85,11 @@
 	const gameCall = gameCallOf();
 	const tabs = $derived<{ value: PaneTab; label: string; icon: IconSlot }[]>([
 		{ value: 'board', label: t('room.pane.board'), icon: 'grimoire' },
-		...paneSubjects(watching, playersWaiting(host, gameCall?.call))
+		...paneSubjects(
+			watching ? 0 : rulingsWaiting.answers,
+			watching,
+			playersWaiting(host, gameCall?.call)
+		)
 	]);
 	// A spectator's bar has no Players: the pane shows Game in its place (StorytellerPane).
 	const tab = $derived(tabs.some((own) => own.value === sidePane.tab) ? sidePane.tab : 'game');

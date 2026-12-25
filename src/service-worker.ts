@@ -64,7 +64,8 @@ import {
 	GROUP_PUSH_PATH,
 	groupGameNotification,
 	INVITE_PUSH_PATH,
-	inviteNotification
+	inviteNotification,
+	RULING_PUSH_PATH
 } from '#lib/core/sync/invite-push.ts';
 import { chatPath, isChatPath, messageNotification } from '#lib/core/sync/message-push.ts';
 import {
@@ -76,6 +77,7 @@ import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { room } from '#lib/i18n/messages/en/room.ts';
 import { errors } from '#lib/i18n/messages/en/errors.ts';
@@ -499,8 +501,9 @@ async function switchTo(id: string | undefined): Promise<void> {
  * scheduled game its host opened (plan M117): to everyone going, on their invite devices; its
  * reminder, cancelling or free seat (plan M171), on their devices for scheduled games. A
  * public game that suits an account's game alert (plan M173): on its devices for those. A new
- * message in a chat: to those in it who turned that on and have no app open. The service worker
- * can't read the app's language, so the words are the English messages' own.
+ * message in a chat: to those in it who turned that on and have no app open. A question about a
+ * ruling (plan M159): to the people it was sent to who turned that on. The service worker can't
+ * read the app's language, so the words are the English messages' own.
  */
 sw.addEventListener('push', (event) => {
 	let message: PushMessage | undefined;
@@ -541,6 +544,25 @@ sw.addEventListener('push', (event) => {
 				tag: `group-game:${message.group}:${message.from ?? ''}:${message.title}`,
 				icon: BRAND.icons.small,
 				data: { open: GROUP_PUSH_PATH, to: message.to }
+			})
+		);
+		event.waitUntil(tellNotified());
+		return;
+	}
+	if (message?.type === 'ruling') {
+		const { title, body } = inviteNotification(message, {
+			title: rulings['rulings.push.title'],
+			body: rulings['rulings.push.body'],
+			bodyWithScript: rulings['rulings.push.bodyWithScript'],
+			someone: rulings['rulings.push.someone']
+		});
+		event.waitUntil(
+			showFor(message.to, title, {
+				body,
+				// One per Storyteller: their next question replaces the last, which it closed.
+				tag: `ruling:${message.from ?? ''}`,
+				icon: BRAND.icons.small,
+				data: { open: RULING_PUSH_PATH, to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -648,6 +670,7 @@ sw.addEventListener('notificationclick', (event) => {
 		chat ||
 		opens === INVITE_PUSH_PATH ||
 		opens === GROUP_PUSH_PATH ||
+		opens === RULING_PUSH_PATH ||
 		isSchedulePagePath(opens) ||
 		isPublicGamePagePath(opens);
 	const target = invite ? opens : '/play';

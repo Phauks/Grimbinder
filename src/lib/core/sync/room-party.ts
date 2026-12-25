@@ -12,7 +12,7 @@ import {
 	rulesOfParty,
 	type PartyFile
 } from '#lib/core/party/registry.ts';
-import { closeLobby } from './room-lobby.ts';
+import { closeLobby, lobbyPeople, type LobbyPerson } from './room-lobby.ts';
 import type { RoomState } from './room.ts';
 import type { Communication } from './room-voice.ts';
 
@@ -62,6 +62,8 @@ export interface PartyPlayerView {
 	file?: PartyFile;
 	/** In the lobby: the players who joined so far, by name. */
 	lobby?: string[];
+	/** In the lobby: the same players as everyone at its table sees them. */
+	people?: LobbyPerson[];
 	gameId?: string;
 	/** This phone's seat, when it plays. */
 	seat?: number;
@@ -197,7 +199,12 @@ export function partyPlayerView(
 ): PartyPlayerView | undefined {
 	if (!room.party) return undefined;
 	const live = running(room);
-	if (!live) return { ...gameOf(room.party), lobby: players(room, present).map((p) => p.name) };
+	if (!live)
+		return {
+			...gameOf(room.party),
+			lobby: players(room, present).map((p) => p.name),
+			people: lobbyPeople(room, present)
+		};
 	const { rules, game } = live;
 	const view: PartyPlayerView = {
 		...gameOf(room.party),
