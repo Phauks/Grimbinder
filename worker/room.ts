@@ -57,8 +57,7 @@ import {
 	townView,
 	unseat,
 	type GrimoireView,
-	type RoomState,
-	type ScriptView
+	type RoomState
 } from '../src/lib/core/sync/room.ts';
 import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
