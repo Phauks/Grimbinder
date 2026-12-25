@@ -260,11 +260,12 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Server, Plans, Forum or Discord bot page's place in the menu. Their own path type, since `resolve` checks a path against at
- * most 25 routes and NavItem's paths are at that limit.
+ * The Server, Plans, Forum, Achievements or Discord bot page's place in the menu. Their own path
+ * type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
+ * limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/server' | '/plans' | '/forum' | '/discord';
+	path: '/server' | '/plans' | '/forum' | '/achievements' | '/discord';
 }
 
 /** Any place in the menu. */
@@ -290,6 +291,14 @@ export const FORUM_ITEM: MoreNavItem = {
 	path: '/forum',
 	label: 'shell.navForum',
 	icon: 'forum'
+};
+
+/** What this person has earned, set by set (Trevor, 2026-12-24); in the You group, after Profile. */
+export const ACHIEVEMENTS_ITEM: MoreNavItem = {
+	id: 'achievements',
+	path: '/achievements',
+	label: 'achievements.title',
+	icon: 'achievement'
 };
 
 /**
@@ -360,7 +369,14 @@ export function menuGroups(
 				id: 'you',
 				label: 'shell.navSectionYou',
 				icon: 'profile',
-				items: [PROFILE_ITEM, MESSAGES_ITEM, RULINGS_ITEM, FRIENDS_ITEM, HISTORY_ITEM]
+				items: [
+					PROFILE_ITEM,
+					ACHIEVEMENTS_ITEM,
+					MESSAGES_ITEM,
+					RULINGS_ITEM,
+					FRIENDS_ITEM,
+					HISTORY_ITEM
+				]
 			},
 			{
 				id: 'app',

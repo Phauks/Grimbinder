@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { BRAND } from '#lib/core/brand.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -43,7 +42,7 @@
 
 	function signIn() {
 		maintenance.see('screen');
-		void goto(resolve('/account'));
+		void ensureSignedIn(t('maintenance.adminReason'));
 	}
 </script>
 

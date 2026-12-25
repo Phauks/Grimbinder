@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { launchStep } from './launch-update.svelte.ts';
 
-// Trevor (2026-12-23): the app waits for an update as it opens, 5 seconds at most.
+// Trevor (2026-12-23): the app waits for an update as it opens.
 describe('what the launch does as the update check goes on', () => {
 	it('never waits for the check itself, or when there is nothing new', () => {
 		for (const result of ['idle', 'checking', 'current', 'failed', 'unsupported'] as const)

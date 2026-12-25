@@ -75,6 +75,16 @@ test('a closed site says so over the whole app, which still opens offline', asyn
 	await expect(screen(page)).toBeHidden();
 });
 
+test('an admin can sign in while the site is closed', async ({ page }) => {
+	await closeSite(page, planned());
+	await page.goto('/');
+	await screen(page).getByRole('button', { name: 'Admin sign-in' }).tap();
+	await expect(screen(page)).toBeHidden();
+	await expect(page).toHaveURL(/\/sign-in#\/$/);
+	await expect(page.getByText('Only admins can use the whole site')).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Email' })).toBeEnabled();
+});
+
 test('a game on this device is never covered', async ({ page }) => {
 	await createGame(page, 'Spyfall (Beta)', /\/spyfall$/);
 	await closeSite(page, planned());
@@ -108,7 +118,7 @@ test('people hear of it before it starts, and in an online game too', async ({ p
 });
 
 test('an admin turns it on, changes it and turns it off', async ({ page }, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 18));
+	await signIn(page, listedAdmin(testInfo, 19));
 	const site = await closeSite(page);
 	const sent: SiteActRequest[] = [];
 	await page.route(`**${ADMIN_ACT_API}`, async (route) => {

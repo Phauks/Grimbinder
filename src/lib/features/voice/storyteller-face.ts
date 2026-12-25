@@ -1,0 +1,26 @@
+import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import { callFaces, ownFace, type CallFace } from './call-faces.ts';
+import { callSettings } from './call-settings.svelte.ts';
+import { facesOf } from './faces-of.ts';
+import type { VoiceCall } from './voice-call.svelte.ts';
+
+/** Whether this device shows the call's faces on the board (the On the seats view). */
+export const facesOnBoard = (call: VoiceCall | undefined): boolean =>
+	call?.on === true && callSettings.current.view === 'seats';
+
+/** The Storyteller's face, as it reaches a player's device, where the board shows the call's faces. */
+export function storytellerFace(call: VoiceCall | undefined): CallFace | undefined {
+	return call && facesOnBoard(call)
+		? callFaces(facesOf(call), false).find((face) => face.id === STORYTELLER)
+		: undefined;
+}
+
+/**
+ * The face of a vote's clock: the Storyteller, on their own board too (Trevor, 2026-12-24:
+ * "Storyteller video should not disappear during nomination").
+ */
+export function clockFace(call: VoiceCall | undefined): CallFace | undefined {
+	return call && facesOnBoard(call) && call.you === STORYTELLER
+		? ownFace(facesOf(call))
+		: storytellerFace(call);
+}

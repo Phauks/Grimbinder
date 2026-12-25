@@ -112,6 +112,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'earned achievements shown on the Profile (kind profile)'
 	},
+	'grim-games:achievements-revealed:v1': {
+		home: 'synced',
+		why: 'hidden achievements this person chose to see (kind profile)'
+	},
 	'grim-games:storyteller-sounds:v1': {
 		home: 'synced',
 		why: "whether the Storyteller's sounds play (kind profile)"
@@ -243,6 +247,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },
+	'grim-games:day-nominations:v1': {
+		home: 'device',
+		why: 'the day this device opened nominations'
+	},
 	'grim-games:day-timer:v1': { home: 'device', why: 'the day timer being run on this device' },
 	'grim-games:day-town:v1': { home: 'device', why: 'the day this device called Back to town' },
 	'grim-games:draw-lock:': { home: 'device', why: "this device's draw PIN" },

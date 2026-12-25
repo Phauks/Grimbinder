@@ -11,6 +11,7 @@ export const maintenance = {
 	'maintenance.offlineHelp':
 		'Offline, you can still run games and read scripts saved on this device.',
 	'maintenance.admin': 'Admin sign-in',
+	'maintenance.adminReason': 'Only admins can use the whole site during maintenance.',
 	'maintenance.ok': 'OK',
 
 	'maintenance.soon': 'Maintenance starts at {time}',

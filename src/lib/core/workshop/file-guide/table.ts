@@ -279,6 +279,12 @@ export const ACHIEVEMENTS_GUIDE: FileGuide = {
 					optional: true,
 					about: 'A character of the game, drawn in its medallion.'
 				},
+				hidden: {
+					type: 'true or false',
+					optional: true,
+					about:
+						'Keeps its name, picture and how it is earned secret until it is earned. Anyone can choose to reveal it sooner.'
+				},
 				check: { type: 'object', about: 'What earns it: one of the checks below.' }
 			})
 		),

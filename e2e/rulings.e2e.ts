@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { befriend, liveRoom, signedIn } from './friends.ts';
 import { menuAt } from './shell.ts';
+import { signInWithCode } from './sign-in.ts';
 
 // Asking for a ruling during a game (plan M159, Trevor 2026-12-23: "make sure people sign off, and
 // storytellers should choose who it goes out to"). Who may be asked and who sees what is in
@@ -95,8 +96,17 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	await expect(question.getByTestId('how-ruled')).toHaveText('Ruled No');
 });
 
-test('signed out, Rulings offers to sign in', async ({ page }) => {
-	await page.goto('/rulings');
-	await expect(page.getByText('Sign in to ask friends and groups')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Who can ask me' })).toBeDisabled();
+test('signed out during a game, Rulings signs in and comes back to the board', async ({ page }) => {
+	const { board } = await liveRoom(page);
+	await page.goto(board);
+	await paneView(page, 'Rulings', 'More');
+	const pane = page.getByTestId('pane-rulings');
+	await expect(pane).toContainText('Sign in to ask friends and groups');
+	await pane.getByRole('button', { name: 'Sign in' }).tap();
+	await expect(page).toHaveURL(/\/sign-in#\/game\//);
+	const email = `rulings-${crypto.randomUUID().slice(0, 12)}@example.com`;
+	// The question about this device's data waits until the game is left.
+	await signInWithCode(page, email, page, undefined, { joins: false });
+	await expect(page).toHaveURL(new RegExp(`${board}$`));
+	await expect(pane.getByLabel('Question', { exact: true })).toBeVisible();
 });
