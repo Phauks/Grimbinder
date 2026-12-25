@@ -95,7 +95,9 @@ test('the Storyteller moves the call to their computer, and a player is asked fi
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
-	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const shown = page.getByTestId('share-code');
+	await expect(shown).toHaveText(/^\s*\d{3}\s*\d{3}\s*$/);
+	const code = (await shown.textContent())!.replace(/\s/g, '');
 	await page.goto(board);
 	const pane = await openPane(page, 'Call');
 	await pane.getByText('Voice', { exact: true }).tap();
