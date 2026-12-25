@@ -14,7 +14,7 @@
 	interface Props {
 		rules: NightRules;
 		players: readonly string[];
-		seats: Snippet;
+		seats?: Snippet;
 		problem?: string;
 		deal?: (setup: CardTableSetup | DiceTableSetup) => void;
 	}
