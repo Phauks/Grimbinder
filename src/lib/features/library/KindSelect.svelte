@@ -40,6 +40,7 @@
 		{ value: 'art', label: t('library.kind.art') },
 		{ value: 'achievements', label: t('library.kind.achievements') },
 		{ value: 'laurel', label: t('library.kind.laurels') },
+		{ value: 'motion', label: t('library.kind.motions') },
 		{ value: 'info-tokens', label: t('library.kind.info-tokens') },
 		{ value: 'theme', label: t('library.kind.themes') },
 		{ value: 'clock', label: t('library.kind.clocks') },

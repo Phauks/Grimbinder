@@ -3,7 +3,6 @@
 	import {
 		FACE_RADIUS,
 		FRAME_FORMS,
-		FRAME_MOTION_NAMES,
 		FRAME_MOTIONS,
 		frameById,
 		frameChoices,
@@ -11,9 +10,12 @@
 		LAUREL_COLOURS,
 		restyleFrame,
 		type FrameId,
-		type FrameMotion,
 		type LaurelColour,
-		type LaurelFile
+		motionId,
+		type LaurelFile,
+		type MotionFile,
+		type MotionId,
+		STILL
 	} from '#lib/core/frames/index.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
@@ -42,8 +44,10 @@
 		face: Snippet;
 		/** The laurels in the player's Library. */
 		laurels?: readonly LaurelFile[];
-		/** Find in Workshop, a last tile after the forms, with its words. */
-		find?: { label: string; onclick: () => void };
+		/** The laurel motions in the player's Library, after the app's own (Trevor, 2026-12-24). */
+		motions?: readonly MotionFile[];
+		/** Find in Workshop, a last tile after the forms and after the motions, with its words. */
+		find?: { label: string; onclick: (kind: 'laurel' | 'laurel-motion') => void };
 		/** One laurel's own page: its colour and motion only, open, without the forms. */
 		only?: boolean;
 		testid?: string;
@@ -58,6 +62,7 @@
 		onChange,
 		face,
 		laurels = [],
+		motions = [],
 		find,
 		only = false,
 		testid
@@ -70,11 +75,21 @@
 		FRAME_FORMS.find((form) => form.id === current?.form)?.colour ?? 'gold'
 	);
 	const colour = $derived(current?.colour ?? ownColour);
-	const motion = $derived<FrameMotion>(current?.motion ?? 'none');
+	const motion = $derived(current?.motion ?? STILL);
+	/** The app's motions, then the Library's; one that is the same as another shows once. */
+	const offered = $derived([
+		...FRAME_MOTIONS,
+		...motions
+			.map((file) => ({ id: motionId(file.motion), name: file.name }))
+			.filter(
+				({ id }, i, all) =>
+					!FRAME_MOTIONS.some((own) => own.id === id) && all.findIndex((m) => m.id === id) === i
+			)
+	]);
 	// Every form in the picked colour and motion, so a new form keeps both.
 	const forms = $derived(frameChoices(current?.colour, motion, laurels));
 	const colours = Object.keys(LAUREL_COLOURS) as LaurelColour[];
-	const restyled = (change: { colour?: LaurelColour; motion?: FrameMotion }) =>
+	const restyled = (change: { colour?: LaurelColour; motion?: MotionId }) =>
 		current ? restyleFrame(current, change).id : value;
 </script>
 
@@ -104,6 +119,13 @@
 	</button>
 {/snippet}
 
+{#snippet findTile(to: NonNullable<Props['find']>, kind: 'laurel' | 'laurel-motion')}
+	<button type="button" class="tile find" onclick={() => to.onclick(kind)}>
+		<span class="swatch"><span class="dot find-dot"><Icon name="search" /></span></span>
+		<span class="tile-label">{to.label}</span>
+	</button>
+{/snippet}
+
 <div class="frame-setting" data-testid={testid}>
 	{#if !only}<Collapsible title={label} level={3} startClosed>
 			{#snippet aside()}{@render picked(current?.name ?? '')}{/snippet}
@@ -114,12 +136,7 @@
 						frame.id === current?.id,
 						false
 					)}{/each}
-				{#if find}
-					<button type="button" class="tile find" onclick={find.onclick}>
-						<span class="swatch"><span class="dot find-dot"><Icon name="search" /></span></span>
-						<span class="tile-label">{find.label}</span>
-					</button>
-				{/if}
+				{#if find}{@render findTile(find, 'laurel')}{/if}
 			</div>
 		</Collapsible>{/if}
 	<Collapsible title={colourLabel} level={3} startClosed={!only}>
@@ -147,19 +164,22 @@
 		</div>
 	</Collapsible>
 	<Collapsible title={motionLabel} level={3} startClosed={!only}>
-		{#snippet aside()}{@render picked(FRAME_MOTION_NAMES[motion])}{/snippet}
+		{#snippet aside()}{@render picked(
+				offered.find((option) => option.id === motion)?.name ?? motionLabel
+			)}{/snippet}
 		<div
 			class="tiles"
 			role="group"
 			aria-label={motionLabel}
 			data-testid={testid && `${testid}-motions`}
 		>
-			{#each FRAME_MOTIONS as option (option)}{@render tile(
-					restyled({ motion: option }),
-					FRAME_MOTION_NAMES[option],
-					styled && option === motion,
+			{#each offered as option (option.id)}{@render tile(
+					restyled({ motion: option.id }),
+					option.name,
+					styled && option.id === motion,
 					!styled
 				)}{/each}
+			{#if find}{@render findTile(find, 'laurel-motion')}{/if}
 		</div>
 	</Collapsible>
 </div>

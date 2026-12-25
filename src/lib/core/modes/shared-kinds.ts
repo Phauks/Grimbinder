@@ -12,6 +12,7 @@ export const SHARED_KINDS = [
 	'sound-pack',
 	'achievements',
 	'laurel',
+	'laurel-motion',
 	'info-tokens',
 	'theme',
 	'nomination-clock',
