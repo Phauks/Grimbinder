@@ -369,6 +369,7 @@ export class Grimoire {
 		// in, or a game with none gets a new room once its map has anything on it.
 		if (layout.map !== this.layout.map && !isSideGame(this.game.gameId)) {
 			const { gameId, seating } = this.game;
+			layout = { ...layout, map: { ...layout.map, seats: seating.length } };
 			rooms.keepFromGame(gameId, layout.map, seating.length, () => newRoomName(rooms.read()));
 		}
 		this.layout = layout;
