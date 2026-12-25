@@ -75,6 +75,10 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);
+	/** The seats whose player's connection is slow, while the call is on (their name's mark). */
+	readonly slowSeats: readonly string[] = $derived(
+		this.call?.on ? this.call.slow.flatMap((id) => this.call?.seats[id] ?? []) : []
+	);
 	/** Somebody's camera is coming here now. */
 	readonly showsCameras = $derived(!!this.call?.remote.some((media) => media.kind === 'video'));
 	/** The private talk this device is in, while the call is on. */

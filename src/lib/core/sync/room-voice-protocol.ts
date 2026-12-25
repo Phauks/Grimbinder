@@ -59,6 +59,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-mic'; on: boolean }
 	/** This device sends its large picture now, as the room asked (`voice-large`). */
 	| { type: 'voice-large' }
+	/** This device's connection is too slow for all it sends (call-quality.ts), or no longer. */
+	| { type: 'voice-slow'; on: boolean }
 	/** A quick emoji on this person's own face, for those who see them now (room-reactions.ts). */
 	| { type: 'voice-react'; emoji: Reaction }
 	/**
@@ -179,6 +181,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-closed'; mids: string[] }
 	/** Whose camera pictures to show mirrored (`voice-mirror`), by speaker id: all of them. */
 	| { type: 'voice-mirrors'; speakers: string[] }
+	/** Whose connection is slow (`voice-slow`), by speaker id: all of them, for a mark by their name. */
+	| { type: 'voice-slows'; speakers: string[] }
 	/** The voice room as this device may know it, with the names of the people in it. */
 	| {
 			type: 'voice-view';
@@ -257,6 +261,7 @@ const CLIENT_TYPES = new Set([
 	'voice-camera',
 	'voice-mic',
 	'voice-large',
+	'voice-slow',
 	'voice-react',
 	'voice-mirror',
 	'voice-on',
@@ -545,6 +550,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-camera',
 		'voice-mic',
 		'voice-large',
+		'voice-slow',
 		'voice-react',
 		'voice-transcribe-me',
 		'voice-record-me',

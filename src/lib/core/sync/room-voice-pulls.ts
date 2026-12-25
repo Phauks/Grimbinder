@@ -86,6 +86,8 @@ export interface Publication {
 	empty?: Record<string, Retry>;
 	/** Its large picture was asked for (`voice-large`), and it is `sending` it: only then is it sent on. */
 	large?: { hd: boolean; sending?: true };
+	/** Its connection is too slow (`voice-slow`), so only its small picture is asked of it. */
+	slow?: true;
 }
 
 /** Something to ask the SFU again: when, and how often it was refused. */
@@ -226,8 +228,9 @@ export function wantedTracks(
 			let tracks = publication.tracks.filter((track) => track.kind === kind);
 			if (kind === 'video') {
 				if (publication.cameraOff || hidden(unseen, speaker, spotlight)) continue;
-				// The small window never needs the large picture.
-				tracks = onePicture(tracks, speaker === spotlight && !unseen?.all);
+				// The small window never needs the large picture, and a slow connection can't send it.
+				const large = speaker === spotlight && !unseen?.all && !publication.slow;
+				tracks = onePicture(tracks, large);
 			}
 			for (const track of tracks)
 				wanted.push({ speaker, track: track.name, sessionId: publication.sessionId });

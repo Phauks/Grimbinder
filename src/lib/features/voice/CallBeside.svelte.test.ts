@@ -25,7 +25,10 @@ function room() {
 	/** The room says whose cameras to show mirrored. */
 	const mirror = (speakers: string[]) =>
 		listener?.receive({ type: 'voice-mirrors', speakers } as never);
-	return { socket, call, mirror };
+	/** The room says whose connection is slow. */
+	const slow = (speakers: string[]) =>
+		listener?.receive({ type: 'voice-slows', speakers } as never);
+	return { socket, call, mirror, slow };
 }
 
 describe('the faces beside the board', () => {
@@ -80,5 +83,24 @@ describe('the faces beside the board', () => {
 		await expect.poll(swapped).toEqual(['ann']);
 		mirror([]);
 		await expect.poll(swapped).toEqual([]);
+	});
+
+	it('mark the name of someone on a slow connection, camera or not, until it is fine', async () => {
+		const { socket, call, slow } = room();
+		const screen = render(CallBesideTest, { socket, people: { here: ['ann', 'bob'] } });
+		call(true);
+		const marked = () =>
+			screen
+				.getByTestId('call-tile')
+				.elements()
+				.filter((tile) => tile.querySelector('[data-testid="signal-bars"]'))
+				.map((tile) => (tile as HTMLElement).dataset.reorderId);
+		await expect.poll(() => screen.getByTestId('call-tile').elements().length).toBe(2);
+		expect(marked()).toEqual([]);
+		slow(['ann']);
+		await expect.poll(marked).toEqual(['ann']);
+		await expect.element(screen.getByRole('img', { name: 'Slow connection' })).toBeVisible();
+		slow([]);
+		await expect.poll(marked).toEqual([]);
 	});
 });

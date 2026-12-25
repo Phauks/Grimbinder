@@ -2,6 +2,9 @@
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import SignalBars from '#lib/ui/icons/SignalBars.svelte';
+	import { isSlow } from './is-slow.ts';
+	import { gameCallOf } from './game-call.svelte.ts';
 	import ReactionMark from './ReactionMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import RecordMark from './recording/RecordMark.svelte';
@@ -50,6 +53,10 @@
 			: face.name || (face.you ? t('voice.call.youAlone') : '')
 	);
 
+	const gameCall = gameCallOf();
+	/** Their connection is slow (Trevor, 2026-12-24, picked "Small signal bars by the name"). */
+	const slow = $derived(isSlow(gameCall?.call, face.id));
+
 	// The frame this device picked (CallView): a circle or square, or the camera's own
 	// rectangle, as its picture arrives (4:3, as cameras are asked for, until it does).
 	const shape = $derived(fill ? 'fill' : callSettings.current.shape);
@@ -59,6 +66,8 @@
 		if (video.videoWidth && video.videoHeight) ratio = video.videoWidth / video.videoHeight;
 	}
 </script>
+
+{#snippet bars()}{#if slow}<SignalBars slow label={t('common.slowConnection')} />{/if}{/snippet}
 
 <span
 	class="face"
@@ -91,9 +100,10 @@
 			class="rename"
 			aria-label={t('voice.call.rename', { name })}
 			data-testid="call-rename"
-			onclick={onRename}><span class="name">{name}<Icon name="edit" /></span></button
+			onclick={onRename}
+			><span class="name">{@render bars()}{name}<Icon name="edit" /></span></button
 		>
-	{:else}<span class="name">{name}</span>{/if}
+	{:else}<span class="name">{@render bars()}{name}</span>{/if}
 	<span class="marks"
 		><RecordMark who={face.id} /><ReactionMark who={face.id} />{#if muted || cameraOff}<CallMarks
 				{muted}
@@ -196,6 +206,10 @@
 		background: var(--call-name-background);
 		color: var(--on-surface);
 		font-size: 0.75rem;
+	}
+	.face > .name > :global(svg) {
+		margin-inline-end: 0.35em;
+		vertical-align: -0.1em;
 	}
 	/* A tap target round a small label: the button's box is taller than the label it draws. */
 	.rename {

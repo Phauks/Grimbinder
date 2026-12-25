@@ -154,6 +154,13 @@
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
+	/** A place in the ring as the call names it. */
+	const callSeat = (at: number) => String(seats[at]?.seat ?? at);
+	const shownSeats = $derived(
+		gameCall?.slowSeats.length
+			? seats.map((seat, at) => ({ ...seat, slow: gameCall.slowSeats.includes(callSeat(at)) }))
+			: seats
+	);
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
@@ -235,7 +242,7 @@
 <svelte:window bind:innerWidth={width} bind:innerHeight={height} />
 
 {#snippet seatFace(at: number, covers: boolean)}<SeatCamera
-		seatId={String(seats[at]?.seat ?? at)}
+		seatId={callSeat(at)}
 		{covers}
 	/>{/snippet}
 
@@ -326,7 +333,12 @@
 					{:else}
 						<div class="ring" style:--seats={seats.length}>
 							<CallBeside>
-								<SeatRing {seats} {onseat} face={faces ? seatFace : undefined} testid="table-seat">
+								<SeatRing
+									seats={shownSeats}
+									{onseat}
+									face={faces ? seatFace : undefined}
+									testid="table-seat"
+								>
 									{#if centre}<div class="middle words">{@render centre(wide)}</div>{/if}
 								</SeatRing>
 							</CallBeside>

@@ -65,7 +65,16 @@ import { socketAccount } from './room-accounts.ts';
 import { voiceBudget } from './voice-budget.ts';
 import { proPayer } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
-import { sendText, type Attachment } from './room-sockets.ts';
+import type { Attachment } from './room-sockets.ts';
+import {
+	send,
+	speakerOf,
+	tellMirrors,
+	tellSlow,
+	toSpeaker,
+	voiceSockets,
+	type Speaking
+} from './room-voice-sockets.ts';
 import {
 	isListenSwitch,
 	reconcileStreams,
@@ -88,10 +97,6 @@ export interface VoiceHost {
 	env: RealtimeEnv & TranscribeRoomEnv & AccountEnv;
 }
 
-type Speaking = Extract<Attachment, { role: 'host' } | { role: 'player' }>;
-
-const speakerOf = (who: Speaking) => (who.role === 'host' ? STORYTELLER : who.memberId);
-
 /** One voice step at a time per room. */
 const queues = new WeakMap<DurableObjectState, Promise<void>>();
 /**
@@ -111,36 +116,6 @@ function serial(
 		next.catch(() => {})
 	);
 	return next;
-}
-
-function send(ws: WebSocket, message: VoiceServerMessage): void {
-	sendText(ws, JSON.stringify(message));
-}
-
-/** The sockets that asked for voice, with their speaker ids. */
-function voiceSockets(ctx: DurableObjectState): { ws: WebSocket; speaker: string }[] {
-	const found: { ws: WebSocket; speaker: string }[] = [];
-	for (const ws of ctx.getWebSockets()) {
-		const who = ws.deserializeAttachment() as Attachment | null;
-		if ((who?.role === 'host' || who?.role === 'player') && who.voice) {
-			found.push({ ws, speaker: speakerOf(who) });
-		}
-	}
-	return found;
-}
-
-function toSpeaker(ctx: DurableObjectState, speaker: string, message: VoiceServerMessage): void {
-	for (const socket of voiceSockets(ctx)) if (socket.speaker === speaker) send(socket.ws, message);
-}
-
-/** Tells every voice socket, or just `ws`, whose camera pictures to show mirrored. */
-function tellMirrors(ctx: DurableObjectState, state: SfuState, ws?: WebSocket): void {
-	const message: VoiceServerMessage = {
-		type: 'voice-mirrors',
-		speakers: Object.keys(state.mirrored ?? {})
-	};
-	if (ws) return send(ws, message);
-	for (const socket of voiceSockets(ctx)) send(socket.ws, message);
 }
 
 async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
@@ -327,6 +302,7 @@ async function drop(
 ): Promise<void> {
 	const state = await loadSfu(host.ctx);
 	if (!state.pubs[speaker]) return;
+	const wasSlow = state.pubs[speaker].slow;
 	delete state.pubs[speaker];
 	delete state.pulls[speaker];
 	delete state.pending[speaker];
@@ -338,6 +314,7 @@ async function drop(
 	delete state.mirrored?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
 	if (wasMirrored) tellMirrors(host.ctx, state);
+	if (wasSlow) tellSlow(host.ctx, state);
 	if (sfu) await syncAll(host, sfu, room);
 }
 
@@ -460,6 +437,7 @@ async function switchedCall(
 	}
 	// Only chat left on: phones close their connections, and the room forgets them.
 	if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
+	if (voice && !hasMedia(next)) tellSlow(ctx, { pubs: {} });
 	await tellViews(ctx, next, room);
 	await tellModeration(ctx, room, voiceSockets(ctx));
 	// Voice or video turned off stops reaching anyone at once; on again, it comes back.
@@ -513,7 +491,9 @@ async function voiceStep(
 				await tellViews(ctx, voice, room);
 				await tellModeration(ctx, room, [{ ws, speaker }]);
 				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
-				tellMirrors(ctx, await loadSfu(ctx), ws);
+				const state = await loadSfu(ctx);
+				tellMirrors(ctx, state, ws);
+				tellSlow(ctx, state, ws);
 				return;
 			}
 			if (message.type === 'voice-on' || message.type === 'voice-discord') {
@@ -624,6 +604,17 @@ async function voiceStep(
 				const pub = state.pubs[speaker];
 				if (!pub || !largeStarted(pub)) return;
 				await ctx.storage.put(SFU_KEY, state);
+				await syncAll(host, sfu, room);
+				return;
+			}
+			if (message.type === 'voice-slow') {
+				const state = await loadSfu(ctx);
+				const pub = state.pubs[speaker];
+				if (!pub || !pub.slow === !message.on) return;
+				if (message.on) pub.slow = true;
+				else delete pub.slow;
+				await ctx.storage.put(SFU_KEY, state);
+				tellSlow(ctx, state);
 				await syncAll(host, sfu, room);
 				return;
 			}
