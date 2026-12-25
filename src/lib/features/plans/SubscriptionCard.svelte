@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { PAID_HASH, type PaymentsStatus } from '#lib/core/payments/payments-api.ts';
+	import {
+		GAVE_HASH,
+		PAID_HASH,
+		type GiftsStatus,
+		type PaymentsStatus
+	} from '#lib/core/payments/payments-api.ts';
 	import type { RefundQuote } from '#lib/core/payments/refunds.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -11,9 +16,10 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import CancelPlanSheet from './CancelPlanSheet.svelte';
+	import GiftsSheet from './GiftsSheet.svelte';
 	import { money, payments, priceOf } from './payments-client.ts';
 	import { givenWords } from '#lib/features/admin/act-words.ts';
-	import { planName } from './plan-names.ts';
+	import { giftLength, planName } from './plan-names.ts';
 
 	/** The account's plan, on the Account page. Every row is always in place, so none moves. */
 	let status = $state.raw<PaymentsStatus>();
@@ -21,6 +27,9 @@
 	let busy = $state(false);
 	let canceling = $state(false);
 	let quote = $state.raw<RefundQuote | null>(null);
+	/** What it bought for friends (Trevor, 2026-12-24). */
+	let gifts = $state.raw<GiftsStatus>();
+	let showingGifts = $state(false);
 
 	/** The account's type follows the plan, beside this card and wherever else it shows. */
 	function take(newest: PaymentsStatus | undefined): void {
@@ -47,13 +56,28 @@
 		});
 	});
 
+	/** A friend's gift that waits its turn, or how many it gave. */
+	const giftsLine = $derived.by(() => {
+		const waiting = account.user?.gift;
+		if (waiting) {
+			return t('plans.gifts.waiting', {
+				length: giftLength(waiting.months),
+				name: waiting.from || t('plans.gifts.friend')
+			});
+		}
+		const count = gifts?.given.length;
+		return count ? t('plans.gifts.given', { count }) : t('common.none');
+	});
+
 	/** The payment company says a moment after someone comes back that they paid. */
 	const RECHECKS_MS = [2000, 4000, 8000, 16_000];
 
 	onMount(() => {
 		let gone = false;
 		const paid = location.hash.startsWith(PAID_HASH);
-		if (paid) history.replaceState(history.state, '', location.pathname);
+		const gave = location.hash.startsWith(GAVE_HASH);
+		if (gave) toast(t('plans.gifts.paid'));
+		if (paid || gave) history.replaceState(history.state, '', location.pathname);
 		async function load(waits: readonly number[]): Promise<void> {
 			try {
 				take(await payments.status());
@@ -67,7 +91,18 @@
 			await new Promise((done) => setTimeout(done, waits[0]));
 			if (!gone) await load(waits.slice(1));
 		}
+		/** Read again for a while after a payment, until the new gift is there. */
+		async function loadGifts(waits: readonly number[]): Promise<void> {
+			// Left as it is when payments can't be reached: the row says None.
+			const newest = await payments.gifts().catch(() => undefined);
+			if (gone) return;
+			gifts = newest ?? gifts;
+			if (!waits.length) return;
+			await new Promise((done) => setTimeout(done, waits[0]));
+			if (!gone) await loadGifts(waits.slice(1));
+		}
 		void load(paid ? RECHECKS_MS : []);
+		void loadGifts(gave ? RECHECKS_MS : []);
 		return () => (gone = true);
 	});
 
@@ -144,9 +179,24 @@
 				>
 			{/snippet}
 		</SettingRow>
+		<SettingRow label={t('plans.gifts')} description={giftsLine} descriptionTestid="account-gifts">
+			{#snippet control()}
+				<Button
+					variant="quiet"
+					aria-label={t('plans.gifts')}
+					onclick={() => (showingGifts = true)}
+					disabled={!gifts?.given.length}>{t('plans.mine.open')}</Button
+				>
+			{/snippet}
+		</SettingRow>
 	</div>
 </PageSection>
 
+<GiftsSheet
+	bind:open={showingGifts}
+	given={gifts?.given ?? []}
+	onDone={(newest) => (gifts = newest)}
+/>
 {#if mine}
 	{#key quote}
 		<CancelPlanSheet bind:open={canceling} subscription={mine} {quote} onDone={take} />

@@ -51,6 +51,8 @@ import ph_camera_plus_thin from '~icons/ph/camera-plus-thin';
 import ph_campfire_thin from '~icons/ph/campfire-thin';
 import ph_cards_thin from '~icons/ph/cards-thin';
 import ph_caret_circle_down_thin from '~icons/ph/caret-circle-down-thin';
+import ph_caret_double_left_thin from '~icons/ph/caret-double-left-thin';
+import ph_caret_double_right_thin from '~icons/ph/caret-double-right-thin';
 import ph_caret_down_thin from '~icons/ph/caret-down-thin';
 import ph_caret_left_thin from '~icons/ph/caret-left-thin';
 import ph_caret_right_thin from '~icons/ph/caret-right-thin';
@@ -366,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-thin': ph_campfire_thin,
 	'ph:cards-thin': ph_cards_thin,
 	'ph:caret-circle-down-thin': ph_caret_circle_down_thin,
+	'ph:caret-double-left-thin': ph_caret_double_left_thin,
+	'ph:caret-double-right-thin': ph_caret_double_right_thin,
 	'ph:caret-down-thin': ph_caret_down_thin,
 	'ph:caret-left-thin': ph_caret_left_thin,
 	'ph:caret-right-thin': ph_caret_right_thin,

@@ -142,6 +142,9 @@ export const showcase = {
 	'showcase.spectatorGuesses': 'Spectator guesses',
 	'showcase.spectatorGuessesLine':
 		'People watching guess who is evil. Everyone sees the guesses once the game is over.',
+	'showcase.replay': 'Replay',
+	'showcase.replayLine':
+		'Go back through a finished game on its board, by single changes or whole nights and days.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
 		'Get together with voice and video before you choose a game. Anyone can become the {Host}.',

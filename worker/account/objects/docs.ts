@@ -1,5 +1,10 @@
 /** An account's synced documents as its database keeps them. */
 import {
+	mergeFeedback,
+	parseSavedFeedback,
+	savedFeedback
+} from '../../../src/lib/core/feedback/index.ts';
+import {
 	MAX_SYNC_BYTES,
 	type DocKind,
 	type ProfileDoc
@@ -51,4 +56,24 @@ export function exportedDocs(
 	}
 	const last = docs.at(-1);
 	return last && { json: JSON.stringify(docs), last: { kind: last.kind, id: last.id } };
+}
+
+/** A game's feedback document with what just arrived added; undefined when that changes nothing. */
+export function withFeedback(
+	sql: SqlStorage,
+	gameId: string,
+	incoming: unknown[]
+): { rev: number; body: unknown } | undefined {
+	const existing = sql
+		.exec<DocRow>(
+			'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE kind = ? AND id = ?',
+			'feedback',
+			gameId
+		)
+		.toArray()[0];
+	const before =
+		existing?.body && !existing.deleted ? parseSavedFeedback(JSON.parse(existing.body)) : [];
+	const after = mergeFeedback(before, incoming);
+	if (JSON.stringify(after) === JSON.stringify(before)) return undefined;
+	return { rev: existing?.rev ?? 0, body: savedFeedback(after) };
 }
