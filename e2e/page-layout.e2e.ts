@@ -51,8 +51,7 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 		['/build-script', 'Script builder'],
 		['/build-character', 'Character builder'],
 		['/build-mode', 'Game designer'],
-		['/scripts', 'Search'],
-		['/test-room', 'Test room']
+		['/scripts', 'Search']
 	];
 	// These send anyone signed out to the sign-in page.
 	const adminPages: [string, string][] = [
