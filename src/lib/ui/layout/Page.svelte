@@ -3,7 +3,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
-	import { fitWords } from '#lib/ui/fit-words.ts';
+	import { fitTitle, fitWords } from '#lib/ui/fit-words.ts';
 	import { oneRow } from '#lib/ui/one-row.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
@@ -127,7 +127,7 @@
 	<h1>
 		{#if lead}{@render lead()}{/if}{#if heading}{@render heading()}{:else}<span
 				class="title-text"
-				{@attach fitWords(title)}>{title}</span
+				{@attach titleBelow ? fitWords(title) : fitTitle(title)}>{title}</span
 			>{/if}
 	</h1>
 {/snippet}
@@ -346,8 +346,9 @@
 		margin: 0;
 		font-size: var(--page-title-size);
 	}
-	/* A word never breaks in the middle (2026-10-23): the title shrinks until its longest word
-	   fits (fitWords). Only below that, on the narrowest phone at the largest text, does a
+	/* Beside icon buttons the title shrinks a little to stay on one line (fitTitle). A word never
+	   breaks in the middle (2026-10-23): one that wraps shrinks until its longest word fits
+	   (fitWords). Only below that, on the narrowest phone at the largest text, does a
 	   word break, rather than push the page sideways. */
 	.title-text {
 		min-width: 0;
@@ -376,6 +377,12 @@
 		gap: 0;
 		flex-wrap: nowrap;
 		justify-content: flex-end;
+	}
+	/* On a phone the first icon's own tap target is the space after the title. */
+	@container page-head (max-width: 35.99rem) {
+		.title-row[data-icon-row] {
+			column-gap: 0;
+		}
 	}
 	/* Wider pages: the actions sit at the end of the title's row; the title keeps 20u at least. */
 	@container page-head (min-width: 36rem) {
