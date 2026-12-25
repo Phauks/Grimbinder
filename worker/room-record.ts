@@ -1,5 +1,5 @@
 /**
- * Recording in a room's call (hidden: test builds only; design:
+ * Recording in a room's call (Pro; design:
  * https://claude.ai/artifact/25n6EwDJzSQS6aK4qLBRkM, Trevor picked A on 2026-12-18). It rides
  * transcription's path: the SFU streams each opted-in microphone to the room's Transcriber
  * (transcribe/room-transcriber.ts), which writes each spoken line to the RECORDINGS bucket with
@@ -8,6 +8,7 @@
  */
 import { lineReaders } from '../src/lib/core/transcribe/transcribe-rules.ts';
 import { isAdult, type AccountEnv } from './account/objects.ts';
+import { callHostId } from './call-host.ts';
 import { socketAccount } from './room-accounts.ts';
 import { proPayer } from './room-pro.ts';
 import {
@@ -38,8 +39,7 @@ import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protoco
 import { sendText } from './room-sockets.ts';
 
 export interface RecordEnv {
-	ENVIRONMENT?: string;
-	/** Bound on Previews only (wrangler.jsonc `previews`): production can't record. */
+	/** The recordings bucket (wrangler.jsonc), which deletes every object after 30 days. */
 	RECORDINGS?: R2Bucket;
 }
 
@@ -56,7 +56,7 @@ export type RecordMessage = Extract<
 >;
 
 export function recordAvailable(env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown }): boolean {
-	return env.ENVIRONMENT === 'preview' && Boolean(env.RECORDINGS && env.ROOM_TRANSCRIBERS);
+	return Boolean(env.RECORDINGS && env.ROOM_TRANSCRIBERS);
 }
 
 export async function loadRecord(ctx: DurableObjectState): Promise<RecordState> {
@@ -88,6 +88,8 @@ export async function recordMessage(
 	message: RecordMessage
 ): Promise<boolean> {
 	if (!recordAvailable(env)) return false;
+	// Nothing hears the call while the Storyteller's own computer carries it.
+	if (message.type === 'voice-record' && message.on && callHostId(ctx)) return false;
 	return oneAtATime(ctx, () => applyMessage(ctx, env, speaker, message));
 }
 
@@ -119,6 +121,8 @@ async function switched(
 ): Promise<RecordState> {
 	const starts = on && !state.on && !state.recording && state.endedAt === undefined;
 	const owner = starts ? await proPayer(ctx) : undefined;
+	// Only a game with Pro starts one (Trevor, 2026-12-22: "should be pro"); it is its owner's.
+	if (starts && !owner) return state;
 	const used = owner && env.RECORDINGS ? await ownerUsed(env.RECORDINGS, owner) : undefined;
 	return switchRecording(state, on, randomHex(), Date.now(), owner, used);
 }
@@ -244,7 +248,8 @@ export async function tellRecording(
 	recorded: string[],
 	names: Record<string, string> | undefined
 ): Promise<void> {
-	const available = recordAvailable(env);
+	// It waits while the Storyteller's own computer carries the call, and says so, cameras included.
+	const available = recordAvailable(env) && !callHostId(ctx);
 	if (available) await followSeats(ctx, env, sockets);
 	const state = await loadRecord(ctx);
 	const recording = available ? state.recording : undefined;

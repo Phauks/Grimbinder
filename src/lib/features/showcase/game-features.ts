@@ -350,6 +350,16 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'transcript' }
 			},
 			{
+				// Pro (Trevor, 2026-12-22): each person says yes for themselves before anything
+				// of them is recorded; kept 30 days.
+				id: 'recording',
+				icon: 'recording',
+				title: 'showcase.recording',
+				line: 'showcase.recordingLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="record-own"]'
+			},
+			{
 				id: 'signing',
 				icon: 'camera',
 				title: 'showcase.signing',

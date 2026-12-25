@@ -44,7 +44,7 @@ export const MAX_PASSWORD_FAILURES = 10;
  * asks every account to accept again at its next sign-in, and no page shows it. The day a page
  * shows is `POLICY_CHANGED` (policy-dates.ts), set with every change to its words.
  */
-export const PRIVACY_VERSION = '2027-01-22';
+export const PRIVACY_VERSION = '2027-01-23';
 /**
  * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
  * with `Secure` set, so nothing on a plain connection can plant one.
@@ -133,6 +133,11 @@ export interface AccountUser {
 	suspended?: Suspension;
 	/** The Pro an admin, a group or a friend gave it, while it lasts. */
 	given?: GivenPlan;
+	/**
+	 * The friend whose plan it is on, named as in `given`. Also there while its own Pro or a gift
+	 * comes first, so it can always leave.
+	 */
+	onPlan?: { from: string };
 	/** A friend's gift of Pro that starts when its other Pro ends. */
 	gift?: WaitingGift;
 	/** What admins decided that the person hasn't read yet. */

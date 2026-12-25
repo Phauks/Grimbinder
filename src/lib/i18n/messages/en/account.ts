@@ -391,6 +391,10 @@ export const account = {
 	'account.notice.trialUsed': 'Your free trial has ended',
 	'account.notice.trialUsedText':
 		'This card or email address has already had a free trial. Your card wasn’t charged, and you can still get Pro on the Plans page.',
+	'account.notice.give-proShared': '{name} added you to their Pro plan',
+	'account.notice.give-proSharedHow':
+		'You have it for as long as {name} pays for the plan and keeps you on it. You can leave it on your Account page.',
+	'account.notice.take-proShared': 'You’re not on {name}’s Pro plan any more',
 	'account.notice.give-proGift': '{name} gave you Pro',
 	'account.notice.take-proGift': 'The Pro from {name} has ended',
 	'account.notice.giftUntil': '{length}, until {date}',

@@ -767,6 +767,8 @@ export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 		const voice = before?.screen ? stopScreen(before, before.screen) : before;
 		if (voice && voice !== before) await host.ctx.storage.put(VOICE_KEY, voice);
 		await tellViews(host.ctx, voice, room);
+		// Recording waits while the program carries the call (room-record.ts), so its mark goes too.
+		await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
 		const ready = await callReady(host);
 		for (const { ws } of voiceSockets(host.ctx)) send(ws, ready);
 	});

@@ -8,7 +8,9 @@ vi.mock('./account/objects.ts', () => ({
 		return adults.has(account);
 	}
 }));
-vi.mock('./room-pro.ts', () => ({ proPayer: async () => 'acct-pro' }));
+/** The account whose plan the game has; undefined for a game without Pro. */
+let payer: string | undefined = 'acct-pro';
+vi.mock('./room-pro.ts', () => ({ proPayer: async () => payer }));
 const {
 	checkedChoice,
 	followRecordGame,
@@ -59,11 +61,13 @@ function roomWithBucket() {
 		},
 		// A socket's account, as room-accounts.ts reads it from its tags.
 		getTags: (ws: { account?: string }) => (ws.account ? [`account:${ws.account}`] : []),
-		getWebSockets: () => open,
+		getWebSockets: (tag?: string) => (tag === 'call-host' ? programs : open),
 		id: { toString: () => 'room-1' }
 	} as unknown as DurableObjectState;
 	/** The room's sockets in the call (seat-accounts.ts reads them). */
 	const open: WebSocket[] = [];
+	/** The Storyteller's program, while it carries the call (call-host.ts). */
+	const programs: WebSocket[] = [];
 	const files = new Map<string, string>();
 	const meta = new Map<string, Record<string, string> | undefined>();
 	const bucket = {
@@ -87,12 +91,27 @@ function roomWithBucket() {
 	} as unknown as R2Bucket;
 	/** A file's size where it stands for one too big to hold here. */
 	const sizes = new Map<string, number>();
-	const env = { ENVIRONMENT: 'preview', RECORDINGS: bucket, ROOM_TRANSCRIBERS: {} };
-	return { ctx, env, files, sizes, open, meta };
+	const env = { RECORDINGS: bucket, ROOM_TRANSCRIBERS: {} };
+	return { ctx, env, files, sizes, open, programs, meta };
 }
 
 describe("a Pro member's recording space", () => {
 	const on = { type: 'voice-record' as const, on: true };
+
+	it('starts only in a game with Pro', async () => {
+		const { ctx, env, files } = roomWithBucket();
+		payer = undefined;
+		try {
+			expect(await recordMessage(ctx, env, 'storyteller', on)).toBe(false);
+		} finally {
+			payer = 'acct-pro';
+		}
+		expect((await loadRecord(ctx)).on).toBe(false);
+		expect(files.size).toBe(0);
+		// Once the game has Pro, the same switch starts it.
+		await recordMessage(ctx, env, 'storyteller', on);
+		expect((await loadRecord(ctx)).recording?.owner).toBe('acct-pro');
+	});
 
 	it('lists each recording its owner starts, so their space adds up', async () => {
 		const { ctx, env, files, meta } = roomWithBucket();
@@ -174,6 +193,38 @@ describe('when a recorded game ends', () => {
 		const closing = await recording();
 		await recordGone(closing.ctx, closing.env);
 		expect(ended(closing.files)).toBe(true);
+	});
+});
+
+describe('a call on the Storyteller’s own computer', () => {
+	it('is not recorded, and says so, until our servers carry it again', async () => {
+		const { ctx, env, programs } = roomWithBucket();
+		await followRecordGame(ctx, env, { gameId: 'g', hostKeyHash: 'device-a' });
+		const program = {
+			readyState: WebSocket.OPEN,
+			deserializeAttachment: () => ({ role: 'call-host', id: 'p1', from: 0 })
+		} as unknown as WebSocket;
+		const sent: string[] = [];
+		const ws = { readyState: WebSocket.OPEN, send: (text: string) => sent.push(text) };
+		const sockets = [{ ws: ws as unknown as WebSocket, speaker: 'storyteller' }];
+		const told = async () => {
+			await tellRecording(ctx, env, sockets, [], undefined);
+			return JSON.parse(sent.at(-1) ?? '{}') as Record<string, unknown>;
+		};
+		const on = { type: 'voice-record' as const, on: true };
+
+		programs.push(program);
+		expect(await recordMessage(ctx, env, 'storyteller', on)).toBe(false);
+		programs.pop();
+		expect(await recordMessage(ctx, env, 'storyteller', on)).toBe(true);
+		expect(await told()).toMatchObject({ available: true, on: true });
+
+		programs.push(program);
+		const away = await told();
+		expect(away).toMatchObject({ available: false, on: false, cameras: [] });
+		expect(away.recording).toBeUndefined();
+		programs.pop();
+		expect(await told()).toMatchObject({ available: true, on: true });
 	});
 });
 

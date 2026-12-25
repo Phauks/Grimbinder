@@ -154,7 +154,7 @@ export type VoiceClientMessage =
 	  }
 	/** Each device keeps the lines it heard after the game (`on`), or forgets them (no screen yet). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
-	/** Recording for the game (test builds only, core/record). */
+	/** Recording for the game (Pro, core/record). */
 	| { type: 'voice-record'; on: boolean };
 
 /** Another person's track arriving on this device's connection. */
@@ -166,7 +166,7 @@ export interface IncomingTrack {
 
 /** What the room sends about voice. */
 /**
- * Recording (test builds): whether this server can, whether the Storyteller turned it on,
+ * Recording: whether this server can, whether the Storyteller turned it on,
  * whether this device's own voice is recorded, whose voices are now, and this device's own
  * listen key for the game's recording.
  */
@@ -290,7 +290,7 @@ export type VoiceServerMessage =
 			me: boolean;
 			speakers: string[];
 	  }
-	/** Recording (test builds): VoiceRecording. */
+	/** Recording: VoiceRecording. */
 	| ({ type: 'voice-recording' } & VoiceRecording)
 	/**
 	 * On connecting, the Town messages this device was meant to get while the game goes on

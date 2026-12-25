@@ -46,9 +46,11 @@
 			return t(notice.trial === 'ends' ? 'account.notice.trialEnds' : 'account.notice.trialUsed');
 		}
 		if ('closedGroup' in notice) return t('account.notice.groupClosed');
-		const { action, group, from } = notice;
+		const { action, group, from, shared } = notice;
 		if (from !== undefined && (action === 'give-pro' || action === 'take-pro'))
-			return t(`account.notice.${action}Gift`, { name: from || t('plans.gifts.friend') });
+			return t(`account.notice.${action}${shared ? 'Shared' : 'Gift'}`, {
+				name: from || t('plans.gifts.friend')
+			});
 		if (group && (action === 'give-pro' || action === 'take-pro'))
 			return t(`account.notice.${action}Group`, { group });
 		return t(`account.notice.${action}`);
@@ -106,6 +108,12 @@
 					<p class="muted">
 						{t(notice.reported ? 'account.notice.reported' : 'account.notice.found')}
 						{t('account.notice.person')}
+					</p>
+				{:else if notice.shared && notice.action === 'give-pro'}
+					<p class="muted">
+						{t('account.notice.give-proSharedHow', {
+							name: notice.from || t('plans.gifts.friend')
+						})}
 					</p>
 				{:else if notice.months}
 					<dl>
