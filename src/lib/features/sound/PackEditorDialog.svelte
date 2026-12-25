@@ -6,6 +6,7 @@
 		MUSIC_SLOTS,
 		withoutSounds,
 		withRecordings,
+		withTags,
 		type PackSlot
 	} from '#lib/core/sound/pack-edit.ts';
 	import {
@@ -30,6 +31,7 @@
 	import { recordingOf } from './pack-recording.ts';
 	import { PackPlayer } from './pack-player.svelte.ts';
 	import { momentGroupName, slotName } from './sound-names.svelte.ts';
+	import SoundTagsDialog from './SoundTagsDialog.svelte';
 	import { soundPacks } from './sound-packs.svelte.ts';
 
 	/**
@@ -49,6 +51,9 @@
 	const edited = $derived(draft ?? pack);
 	const player = new PackPlayer();
 	let problem = $state('');
+	/** The row whose recordings are being tagged. */
+	let tagging = $state<PackSlot>();
+	let tagsOpen = $state(false);
 	let busy = $state(false);
 	let input: HTMLInputElement | undefined = $state();
 	/** The row whose files are being picked; none for Add files. */
@@ -209,6 +214,15 @@
 										onclick={() => hear(slot)}
 									/>
 									<IconButton
+										icon="tag"
+										label={t('settings.packEditor.tags', { name })}
+										disabled={!sounds.length}
+										onclick={() => {
+											tagging = slot;
+											tagsOpen = true;
+										}}
+									/>
+									<IconButton
 										icon="uploadFile"
 										label={t('settings.packEditor.choose', { name })}
 										disabled={busy}
@@ -231,6 +245,11 @@
 		<ModalActions onCancel={() => (open = false)} onConfirm={save} disabled={busy} />
 	{/snippet}
 </Dialog>
+<SoundTagsDialog
+	bind:open={tagsOpen}
+	sounds={tagging ? soundsFor(edited, tagging) : []}
+	onConfirm={(tags) => keep(withTags(edited, tags))}
+/>
 
 <style>
 	.tools {
