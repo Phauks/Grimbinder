@@ -16,6 +16,7 @@ import { bundleAt, bundleItems, bundleJson } from './bundle-items.ts';
 import { cardSetAt, cardSetItems, cardSetJson } from './card-set-items.ts';
 import { clockAt, clockItems, clockJson } from './clock-items.ts';
 import { connectorAt, connectorItems } from './connector-items.ts';
+import { converterAt, converterItems } from './converter-items.ts';
 import { emptyCollections } from './library-collections.ts';
 import { characterCollections } from './library-collections.svelte.ts';
 import { characterKey, collectionKey } from './library-items.ts';
@@ -31,6 +32,7 @@ export {
 	cardSetAt,
 	clockAt,
 	connectorAt,
+	converterAt,
 	laurelAt,
 	modeAt,
 	motionAt,
@@ -52,6 +54,7 @@ export const storeItemAt = (key: string | undefined): boolean =>
 		soundAt(key) ||
 		backgroundAt(key) ||
 		connectorAt(key) ||
+		converterAt(key) ||
 		bundleAt(key)
 	);
 
@@ -71,6 +74,7 @@ export const storeItems = () => [
 	...soundItems(),
 	...backgroundItems(),
 	...connectorItems(),
+	...converterItems(),
 	...bundleItems()
 ];
 
@@ -96,7 +100,7 @@ export function itemJson(key: string): unknown {
 	if (theme) return themeJson(theme);
 	const clock = clockAt(key);
 	if (clock) return clockJson(clock);
-	const other = soundAt(key) ?? backgroundAt(key) ?? connectorAt(key)?.file;
+	const other = soundAt(key) ?? backgroundAt(key) ?? connectorAt(key)?.file ?? converterAt(key);
 	if (other) return other;
 	const cards = cardSetAt(key);
 	return cards && cardSetJson(cards.set);

@@ -11,7 +11,7 @@ test('the File guide opens a page for each kind, with its fields and an example'
 	await page.goto('/workshop/guide');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText('File guide');
-	await expect(main.getByRole('listitem')).toHaveCount(17);
+	await expect(main.getByRole('listitem')).toHaveCount(18);
 	await main.getByRole('link', { name: 'Sound packs' }).tap();
 
 	await expect(page).toHaveURL(/\/workshop\/guide\/sound-pack$/);

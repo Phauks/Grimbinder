@@ -7,6 +7,7 @@ import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import AchievementsSection from './AchievementsSection.svelte';
 import CardsSection from './CardsSection.svelte';
 import ConnectorSection from './ConnectorSection.svelte';
+import ConverterSection from './ConverterSection.svelte';
 import BackgroundSection from './BackgroundSection.svelte';
 import { BackgroundView } from './background-view.svelte.ts';
 import { bundleFacts } from './bundle-facts.ts';
@@ -40,5 +41,6 @@ export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
 	'info-tokens': { below: CardsSection },
 	theme: { view: () => new ThemeView(), above: ThemeSection },
 	'nomination-clock': { view: () => new ClockView(), above: ClockSection },
-	connector: { end: ConnectorSection }
+	connector: { end: ConnectorSection },
+	converter: { below: ConverterSection }
 };

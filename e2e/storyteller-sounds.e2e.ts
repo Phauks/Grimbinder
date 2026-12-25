@@ -66,6 +66,8 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 	page,
 	browser
 }, testInfo) => {
+	// A whole room, a night and a reload: about 17 seconds here, over 30 on a busy runner.
+	test.setTimeout(60_000);
 	const { code } = await roomGame(page);
 	await soundOnPhones(page);
 

@@ -13,7 +13,9 @@
 		rollExtras,
 		STANDARD
 	} from '#lib/core/modes/index.ts';
-	import type { SeatedType } from '#lib/core/data/types.ts';
+	import { gameCharacters } from '#lib/core/data/game-characters.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
@@ -62,17 +64,19 @@
 	const scriptCharacters = $derived(scriptCharactersOf(game.script, port.lookup));
 
 	/**
-	 * One row per type the Storyteller may add a hidden character of (Trevor, 2026-10-19:
-	 * one each of Townsfolk, Outsider, Minion and Demon), more where the mode adds several of
-	 * a type. Any row can be left empty.
+	 * One row per type the game deals, which the Storyteller may add a hidden character of
+	 * (Trevor, 2026-10-19: one each of Townsfolk, Outsider, Minion and Demon), more where the
+	 * mode adds several of a type. Any row can be left empty.
 	 */
-	const ROW_TYPES: readonly SeatedType[] = ['townsfolk', 'outsider', 'minion', 'demon'];
+	const ruleset = $derived(rulesetOf(game.script));
+	const dealtTypes = $derived(gameDealtTypes(ruleset));
 	const rowTypes = $derived(
-		ROW_TYPES.flatMap((type) =>
+		dealtTypes.flatMap((type) =>
 			Array.from({ length: Math.max(1, extraCounts(mode)[type] ?? 0) }, () => type)
 		)
 	);
 
+	/** Every character of the game, on the script or off it. */
 	let official = $state.raw<readonly Character[]>([]);
 	/** The character in each row, or undefined for none. */
 	let rows = $state.raw<(Character | undefined)[]>([]);
@@ -91,8 +95,8 @@
 		loadOfficialData()
 			.then((data) => {
 				if (cancelled) return;
-				official = data.characters;
-				const saved = readExtras(gameId)?.flatMap((id) => data.byId.get(id) ?? []);
+				official = gameCharacters(ruleset.id, data);
+				const saved = readExtras(gameId)?.flatMap((id) => official.find((c) => c.id === id) ?? []);
 				if (saved) {
 					rows = fill(saved);
 					onchange?.(saved.length);
@@ -120,7 +124,7 @@
 	function toSelection(ids: ReadonlySet<CharacterId>) {
 		setupSelection.open(gameId, game.seating.length);
 		const onScript = new Set(scriptCharacters.map((c) => c.id));
-		const types = new Set<string>(ROW_TYPES);
+		const types = new Set<string>(dealtTypes);
 		for (const id of Object.keys(setupSelection.state.selection)) {
 			const type = port.lookup?.get(id)?.type;
 			if (!onScript.has(id) && !ids.has(id) && type && types.has(type))
@@ -259,7 +263,7 @@
 
 <Dialog
 	bind:open={picking}
-	title={t('modes.extras.choose', { type: typeLabel(rowTypes[choosing] ?? 'townsfolk') })}
+	title={t('modes.extras.choose', { type: typeLabel(rowTypes[choosing] ?? dealtTypes[0]) })}
 	size="full"
 >
 	<CharacterPicker
