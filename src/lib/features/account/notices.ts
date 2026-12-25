@@ -27,6 +27,8 @@ export const TOLD_ACTIONS = [
 	'put-back',
 	'end-listing',
 	'close-room',
+	'give-pro',
+	'take-pro',
 	'rename-group',
 	'delete-group'
 ] as const;
@@ -38,6 +40,7 @@ export type NewNotice =
 			action: ToldAction;
 			rule?: ReportRule;
 			reason?: string;
+			/** With `suspend` and `give-pro`; null for no end. */
 			until?: number | null;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
 			reported?: true;

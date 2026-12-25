@@ -13,7 +13,7 @@ import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { reportBox } from './report-box.ts';
-import { paysNow } from './payments/providers.ts';
+import { hasPlan } from './payments/providers.ts';
 
 /**
  * Every account in the directory (objects/directory.ts), each as it is now. An id whose
@@ -41,7 +41,7 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		user.sessions(''),
 		user.hasLook(),
 		isAdminAccount(env, url, profile.email),
-		paysNow(env, url, user)
+		hasPlan(env, url, user)
 	]);
 	return {
 		id,
@@ -54,7 +54,8 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		...(sessions.length ? { lastSeenAt: Math.max(...sessions.map((s) => s.lastSeenAt)) } : {}),
 		admin,
 		pro,
-		...(profile.suspended && { suspended: profile.suspended })
+		...(profile.suspended && { suspended: profile.suspended }),
+		...(profile.given && { given: profile.given })
 	};
 }
 
