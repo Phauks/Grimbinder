@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "duplicate-characters",
 	"name": "Duplicate Characters",
 	"games": [

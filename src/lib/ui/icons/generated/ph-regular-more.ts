@@ -29,6 +29,7 @@ import ph_check_square from '~icons/ph/check-square';
 import ph_circles_three from '~icons/ph/circles-three';
 import ph_clipboard from '~icons/ph/clipboard';
 import ph_clock from '~icons/ph/clock';
+import ph_cloud_fog from '~icons/ph/cloud-fog';
 import ph_club from '~icons/ph/club';
 import ph_coin from '~icons/ph/coin';
 import ph_copy_simple from '~icons/ph/copy-simple';
@@ -60,6 +61,7 @@ import ph_gift from '~icons/ph/gift';
 import ph_github_logo from '~icons/ph/github-logo';
 import ph_globe from '~icons/ph/globe';
 import ph_globe_simple from '~icons/ph/globe-simple';
+import ph_grains from '~icons/ph/grains';
 import ph_hand_coins from '~icons/ph/hand-coins';
 import ph_hand_fist from '~icons/ph/hand-fist';
 import ph_hand_grabbing from '~icons/ph/hand-grabbing';
@@ -71,6 +73,7 @@ import ph_house_simple from '~icons/ph/house-simple';
 import ph_images from '~icons/ph/images';
 import ph_instagram_logo from '~icons/ph/instagram-logo';
 import ph_key from '~icons/ph/key';
+import ph_lamp from '~icons/ph/lamp';
 import ph_leaf from '~icons/ph/leaf';
 import ph_link_simple from '~icons/ph/link-simple';
 import ph_link_simple_break from '~icons/ph/link-simple-break';
@@ -162,6 +165,7 @@ const icons: IconMap = {
 	'ph:circles-three': ph_circles_three,
 	'ph:clipboard': ph_clipboard,
 	'ph:clock': ph_clock,
+	'ph:cloud-fog': ph_cloud_fog,
 	'ph:club': ph_club,
 	'ph:coin': ph_coin,
 	'ph:copy-simple': ph_copy_simple,
@@ -193,6 +197,7 @@ const icons: IconMap = {
 	'ph:github-logo': ph_github_logo,
 	'ph:globe': ph_globe,
 	'ph:globe-simple': ph_globe_simple,
+	'ph:grains': ph_grains,
 	'ph:hand-coins': ph_hand_coins,
 	'ph:hand-fist': ph_hand_fist,
 	'ph:hand-grabbing': ph_hand_grabbing,
@@ -204,6 +209,7 @@ const icons: IconMap = {
 	'ph:images': ph_images,
 	'ph:instagram-logo': ph_instagram_logo,
 	'ph:key': ph_key,
+	'ph:lamp': ph_lamp,
 	'ph:leaf': ph_leaf,
 	'ph:link-simple': ph_link_simple,
 	'ph:link-simple-break': ph_link_simple_break,

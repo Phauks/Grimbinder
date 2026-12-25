@@ -1,7 +1,8 @@
-import type {
-	MessageRef,
-	ReportKind,
-	ReportTarget
+import {
+	PRIVATE_REPORT_KINDS,
+	type MessageRef,
+	type ReportKind,
+	type ReportTarget
 } from '#lib/core/protocol/reports/reports-protocol.ts';
 
 export interface ReportStart {
@@ -17,9 +18,16 @@ export interface ReportStart {
 	about?: ReportTarget;
 }
 
-/** Opens the one Report form (ReportDialog, in errors/ErrorNotice) from anywhere. */
+/**
+ * Opens the one Report form (ReportDialog) for harm, security problems and Workshop items, or
+ * the Feedback window (forum/FeedbackDialog) for anything asked of the app itself (Trevor,
+ * 2026-12-25), from anywhere. Both are mounted in errors/ErrorNotice.
+ */
 class ReportDialogState {
+	/** The Report form is open. */
 	open = $state(false);
+	/** The Feedback window is. */
+	asking = $state(false);
 	start = $state<ReportStart>({});
 	/** Bumped on every show, so the form resets even when opened twice the same way. */
 	opened = $state(0);
@@ -27,7 +35,8 @@ class ReportDialogState {
 	show(start: ReportStart = {}): void {
 		this.start = start;
 		this.opened++;
-		this.open = true;
+		this.open = !!start.kind && PRIVATE_REPORT_KINDS.includes(start.kind);
+		this.asking = !this.open;
 	}
 }
 

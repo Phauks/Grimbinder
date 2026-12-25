@@ -127,6 +127,17 @@ test('a background made of layers is drawn from its file, on its page and on the
 	await expect(tile).toHaveAttribute('aria-pressed', 'true');
 	await expect(tile.locator('.swatch')).toHaveAttribute('style', /url\("data:image/);
 	await expect(theme.getByTestId('background-now')).toHaveText('Night snow');
+
+	// Customise changes this board's own copy, layer by layer; the Library's stays as it was.
+	await theme.getByRole('button', { name: 'Customise Night snow' }).tap();
+	const editor = page.getByRole('dialog', { name: 'Customise Night snow' });
+	await expect(editor.getByTestId('layer-settings')).toBeVisible();
+	await editor.getByRole('button', { name: 'Add a layer' }).tap();
+	await page.getByRole('menuitem', { name: 'Glow' }).tap();
+	await editor.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(editor).toBeHidden();
+	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '3');
+	await expect(tile).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a connector is a Library item: its site, its switch in Search, and Delete', async ({

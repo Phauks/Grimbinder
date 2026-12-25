@@ -85,6 +85,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
+				// On each item of a collection, for everyone or only you (Trevor, 2026-12-25).
+				id: 'collection-notes',
+				icon: 'notes',
+				title: 'showcase.collectionNotes',
+				line: 'showcase.collectionNotesLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'my-items',
 				icon: 'publish',
 				title: 'showcase.myItems',
@@ -227,6 +235,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.characterIconLine',
 				target: { page: '/build-character' },
 				spot: '[data-testid="character-icon"]'
+			},
+			{
+				id: 'build-background',
+				icon: 'background',
+				title: 'showcase.buildBackground',
+				line: 'showcase.buildBackgroundLine',
+				target: { page: '/build-background' }
 			},
 			{
 				id: 'build-game',
@@ -450,7 +465,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
-				// How that laurel moves: the app's own motions and Workshop ones (Trevor, 2026-12-24).
+				// How that laurel moves: motions from the Workshop (Trevor, 2026-12-24 and 2026-12-25).
 				id: 'laurel-motions',
 				icon: 'motion',
 				title: 'showcase.motions',
@@ -527,6 +542,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'forum',
 				title: 'showcase.forum',
 				line: 'showcase.forumLine',
+				target: { page: '/forum' }
+			},
+			{
+				// One board for every request (Trevor, 2026-12-25): two of them are in its sample posts.
+				id: 'app-requests',
+				icon: 'report',
+				title: 'showcase.requests',
+				line: 'showcase.requestsLine',
 				target: { page: '/forum' }
 			},
 			{

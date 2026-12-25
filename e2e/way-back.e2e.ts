@@ -28,6 +28,7 @@ test.afterEach(() => expect(missed).toEqual([]));
 const ANY_ID: Record<string, string> = {
 	'/campaigns/[campaignId]': '/campaigns/none',
 	'/forum/[n]': '/forum/1',
+	'/forum/request/[id]': '/forum/request/1',
 	'/groups/[code]': '/groups/ABCD2345',
 	'/join/[code]': '/join/000000',
 	'/live-games/[code]': '/live-games/000000',

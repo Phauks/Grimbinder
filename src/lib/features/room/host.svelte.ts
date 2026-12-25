@@ -57,6 +57,7 @@ import { HostPhase } from './host-phase.svelte.ts';
 import { HostTable } from './host-table.svelte.ts';
 import { HostLinked } from './host-linked.ts';
 import { HostNightInfo } from './host-night-info.svelte.ts';
+import type { SlowVotes } from '#lib/core/sync/slow-votes.ts';
 import { HostWaiting } from './host-waiting.svelte.ts';
 import { RolesShown } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
@@ -85,6 +86,7 @@ export class RoomHost {
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
 	countOff = $state.raw<CountOffView>(); // The count off, while one is open (plan J40).
 	nominationVote = $state.raw<NominationVoteHostView>(); // The open vote on a nomination.
+	slowVotes = $state.raw<SlowVotes>(); // A slow game's votes, open all day (plan M198).
 	party = $state.raw<PartyHostView>(); // A party game's lobby or table (core/party).
 	lobby = $state.raw<LobbyView>(); // The room before a game (room-lobby.ts).
 	passed = $state<string>(); // The room someone in it became the Storyteller of.
@@ -352,6 +354,7 @@ export class RoomHost {
 			this.seatingOpen = !!message.seatingOpen;
 			this.countOff = message.countOff;
 			this.nominationVote = message.nominationVote;
+			this.slowVotes = message.slowVotes;
 			this.nightInfo.receive(message.nightInfo);
 			this.party = message.party;
 			this.lobby = message.lobby;
@@ -422,7 +425,7 @@ export class RoomHost {
 		this.seatingOpen = false;
 		this.countOff = this.travellerPick = this.party = this.lobby = undefined;
 		this.vote = this.scriptVote = this.nominationVote = this.transfer = undefined;
-		this.phase.stage = undefined;
+		this.phase.stage = this.slowVotes = undefined;
 		this.rolesShown.stop();
 		this.rolesSeen = [];
 		this.inbox.clear();

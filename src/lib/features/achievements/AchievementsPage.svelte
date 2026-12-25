@@ -26,7 +26,7 @@
 	import AchievementList from './AchievementList.svelte';
 	import { achievementSets } from './achievement-sets.svelte.ts';
 	import { howEarned } from './achievement-text.ts';
-	import { findSets } from './find-sets.ts';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import { MyAchievements } from './my-achievements.svelte.ts';
 	import {
 		inOrder,
@@ -250,7 +250,11 @@
 
 <Page title={t('achievements.title')} full fill={wide.current}>
 	{#snippet actions()}
-		<IconButton icon="publish" label={t('achievements.find')} onclick={findSets} />
+		<IconButton
+			icon="publish"
+			label={t('achievements.find')}
+			onclick={() => openSearch('achievements')}
+		/>
 	{/snippet}
 	{#if !mine.sets.length}
 		<NoneState fill icon="achievement" text={t('none.achievements')} />

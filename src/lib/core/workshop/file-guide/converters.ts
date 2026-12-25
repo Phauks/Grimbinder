@@ -24,7 +24,7 @@ export const CONVERTER_GUIDE: FileGuide = {
 	about:
 		'A list of pairs that turns a script for one game into the same script for another, and back.',
 	notes: [
-		'The game it converts to is a Workshop item of its own. Choose it under Needs when you publish, so people get both. Do the same for the game it converts from, if that’s a Workshop item too.',
+		'The game it converts to is a Workshop item of its own. Choose it under Dependencies when you publish, so people get both. Do the same for the game it converts from, if that’s a Workshop item too.',
 		'Give fromId, and it works both ways: the app picks the direction from the script. If two characters become the same one, it turns back into the first of them.',
 		'A script’s own characters stay as they are. A character with no pair is left out, and the app names it before anything is saved.'
 	],

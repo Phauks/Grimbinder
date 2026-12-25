@@ -133,6 +133,8 @@
 			const target = event.target;
 			if (target instanceof Element && target.closest("[data-scope='select'][data-part='content']"))
 				return;
+			// Long words in a text field slide back to their start as this list takes the focus.
+			if (target instanceof HTMLInputElement) return;
 			open = false;
 		};
 		addEventListener('scroll', close, { capture: true, passive: true });

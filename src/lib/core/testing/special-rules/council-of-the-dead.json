@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "council-of-the-dead",
 	"name": "Council of the Dead",
 	"games": [
@@ -9,7 +8,6 @@
 			"version": 14
 		}
 	],
-	"about": "On night 4 the dead wake together for 2 minutes, then secretly vote for a living player, who receives a boon.",
 	"sources": [
 		{
 			"title": "Council of the Dead (Beardy on the Clocktower)",

@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "seat-7",
 	"name": "The Ballad of Seat 7",
 	"games": [
@@ -9,7 +8,6 @@
 			"version": 14
 		}
 	],
-	"about": "One seat is dealt a character as usual, but no one plays it. Its choices are arbitrary, and once per game the Storyteller may speak for it.",
 	"aliases": ["Seat 7"],
 	"sources": [
 		{
@@ -24,8 +22,7 @@
 		"seats": {
 			"kind": "storyteller-seat",
 			"count": 1,
-			"speaks": "once-per-game",
-			"instructions": "One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. Once per game you may speak for it."
+			"speaks": "once-per-game"
 		}
 	},
 	"switches": [
@@ -35,8 +32,7 @@
 			"set": {
 				"setup": {
 					"seats": {
-						"speaks": "private-and-public",
-						"instructions": "One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. You may speak for it twice: once privately and once publicly."
+						"speaks": "private-and-public"
 					}
 				}
 			}
@@ -78,13 +74,6 @@
 			"id": "grandmother-principle",
 			"name": "The Grandmother Principle",
 			"add": {
-				"setup": {
-					"ruleChanges": [
-						{
-							"instructions": "Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too."
-						}
-					]
-				},
 				"rules": {
 					"nightWakes": [
 						{

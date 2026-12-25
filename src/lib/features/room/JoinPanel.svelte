@@ -81,7 +81,7 @@
 		 * shows the code form and shouldn't download it.
 		 */
 		joining?: typeof joinRoom;
-		/** Above the code form, in its column (Home's last game and New game, plan M69). */
+		/** Above the code form, in its column (Home's last game and Create room, plan M69). */
 		lead?: Snippet;
 		/**
 		 * The column beside the code form: Join game's games to resume, Home's games to play. The
@@ -540,7 +540,7 @@
 						<!-- Only a found game has a logo; until then the status line has the whole box,
 					     centred (Trevor, 2026-10-31). The box keeps its height, so nothing moves. -->
 						{#if found}
-							<ScriptName name={found.name} logo={found.logo} empty={t('room.noScriptYet')}>
+							<ScriptName name={found.name} logo={found.logo} empty={t('room.noGameYet')}>
 								{#snippet sub()}
 									<ScriptByline author={found.author} inline />
 									{#if found.storyteller}

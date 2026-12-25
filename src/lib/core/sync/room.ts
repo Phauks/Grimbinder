@@ -7,8 +7,7 @@
  * link (`SharedGrimoire`) or players' own characters (`RoomRoles`). Phones ask (a name, a seat); the Storyteller approves, and only
  * then does the grimoire change, through its own commands.
  */
-import { readItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
-import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
+import { isAlignmentId, type Alignment } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
 import type { ShownFlags } from '#lib/core/profile/flags.ts';
@@ -36,6 +35,7 @@ import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
 import type { SlowStage } from './slow-stage.ts';
+import { slowHostView, slowNominees, slowVotesView, type SlowVotes } from './slow-votes.ts';
 import { standInView, type StandIn } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
@@ -56,6 +56,7 @@ import {
 } from './room-nomination-vote.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import type { RoomWaiting } from './room-waiting.ts';
+import { MAX_SCRIPT_BYTES } from './room-script.ts';
 import { withoutStoppedNames } from './room-words.ts';
 import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
@@ -89,9 +90,6 @@ export {
 	type NightInfoView
 } from './room-night-info.ts';
 const MAX_PLAYER_NAME_LENGTH = 40;
-/** A script's own characters (homebrew) carry their text and images, so it can be large. */
-export const MAX_SCRIPT_BYTES = 256 * 1024;
-
 /** A phone in the room, known by a short hash of its own secret key. */
 export interface RoomMember {
 	memberId: string;
@@ -208,6 +206,7 @@ export interface RoomState {
 	storytellerLeftAt?: number;
 	/** How long a slow game's day or night goes on (slow-stage.ts). */
 	stage?: SlowStage;
+	slowVotes?: SlowVotes; // A slow game's open votes (slow-votes.ts).
 	standIn?: StandIn;
 	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
 	waiting?: RoomWaiting;
@@ -274,44 +273,7 @@ export {
 export * from './room-traveller-pick.ts';
 export * from './room-lobby.ts';
 export * from './room-waiting.ts';
-
-/**
- * A light shape check of a script from the Storyteller's device: the room only stores and
- * relays it, and each phone loads it through its own script loader.
- */
-export function isScript(value: unknown): value is Script {
-	if (typeof value !== 'object' || value === null) return false;
-	const { entries } = value as { entries?: unknown };
-	return (
-		Array.isArray(entries) &&
-		entries.every(
-			(e) =>
-				typeof e === 'object' &&
-				e !== null &&
-				((e.kind === 'official' && typeof e.id === 'string') ||
-					(e.kind === 'custom' && typeof e.character === 'object' && e.character !== null))
-		)
-	);
-}
-
-/**
- * A script as the room passes it on: its languages are read whole here, or left out when any
- * part of them is wrong, so each device can show them as they come.
- */
-export function relayedScript(script: Script): Script {
-	const { languages, ...rest } = script;
-	const read = readItemLanguages(languages);
-	return read ? { ...rest, languages: read } : rest;
-}
-
-/** A script the Storyteller's device sends: without its languages when they don't fit. */
-export function scriptToSend(script: Script): Script {
-	// Room for the message around it.
-	if (!script.languages || JSON.stringify(script).length < MAX_SCRIPT_BYTES - 1024) return script;
-	const rest = { ...script };
-	delete rest.languages;
-	return rest;
-}
+export * from './room-script.ts';
 
 export function newRoom(hostKeyHash: string): RoomState {
 	return { hostKeyHash, members: [] };
@@ -326,8 +288,7 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	const members = withNumberedNames(room, present).filter(
 		(m) => m.seatId || !isStorytellersOwn(room, m.memberId)
 	);
-	const view: HostView = { ...guessView(room), type: 'host-view', members };
-	if (room.stage) view.stage = room.stage;
+	const view: HostView = { ...guessView(room), ...slowHostView(room), type: 'host-view', members };
 	if (view.guessed) view.guessedGameId = room.gameId;
 	const here = (m: RoomMember, voted: boolean) => !present || present.has(m.memberId) || voted;
 	if (room.vote) {
@@ -429,7 +390,8 @@ export function playerView(
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const nominationVote = nominationVoteView(room, me.seatId);
 	if (nominationVote) view.nominationVote = nominationVote;
-	const nominate = nominationsFor(room, me.seatId);
+	view.slowVotes = slowVotesView(room, me.seatId);
+	const nominate = slowNominees(room, me.seatId) ?? nominationsFor(room, me.seatId);
 	if (nominate) view.nominate = nominate;
 	if (nominate && room.nominating?.closed === true && !room.ended) view.nominationsClosed = true;
 	const party = partyPlayerView(room, memberId, Date.now(), present);
