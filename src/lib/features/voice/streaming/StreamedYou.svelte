@@ -21,6 +21,8 @@
 	let open = $state(false);
 
 	$effect(() => {
+		// The waiting room's call has none: back from it is no reason to ask again.
+		if (!call.stream) return;
 		const by = live?.by;
 		if (by === asked) return;
 		asked = by;

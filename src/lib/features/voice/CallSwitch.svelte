@@ -89,10 +89,13 @@
 		disabled={off || !call?.recording.available}
 		onChange={(on) => call?.control({ type: 'voice-record', on })}
 	/>
-	<!-- Streaming a game (plan M175): only on a server that can, which test builds alone are. -->
+	<!--
+		Streaming a game (plan M175): only on a server that can, which test builds alone are. The
+		waiting room's call has no stream, so stepping into it takes this one's away.
+	-->
 	{#if call?.stream}<Toggle
 			label={t('stream.switch')}
-			checked={call.stream.on}
+			checked={!!call?.stream?.on}
 			disabled={off}
 			onChange={(on) => call?.control({ type: 'stream-allow', on })}
 		/>{/if}
