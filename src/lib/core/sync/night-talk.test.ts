@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cleanNightChoices, mayChangeNight, nightHas, withNightChoices } from './night-talk.ts';
+import {
+	chosenRules,
+	cleanNightChoices,
+	cleanPrivateWith,
+	mayChangeNight,
+	nightHas,
+	withNightChoices
+} from './night-talk.ts';
 import { canChat, canMessage, chatRecipients } from './room-chat.ts';
 import { mayTalk } from './room-voice-talks.ts';
 import {
@@ -9,7 +16,8 @@ import {
 	setPhase,
 	STORYTELLER,
 	type Communication,
-	type VoiceMember
+	type VoiceMember,
+	type VoiceState
 } from './room-voice.ts';
 
 const members: VoiceMember[] = ['ann', 'bob', 'cat'].map((memberId, seat) => ({
@@ -89,5 +97,42 @@ describe('what players may do at night', () => {
 		expect(cleanNightChoices({ chat: true, voice: 'yes', else: true })).toEqual({ chat: true });
 		expect(cleanNightChoices({ voice: 1 })).toBeUndefined();
 		expect(cleanNightChoices(undefined)).toBeUndefined();
+	});
+});
+
+describe('whom players may message privately', () => {
+	const day = (communication: Communication) => ({ ...newVoiceState(), communication });
+	const four = [...members, { memberId: 'dee', seated: true, seat: 3 }];
+	const reaches = (rules: Communication, voice: VoiceState = day(rules)) =>
+		['bob', 'cat', 'dee'].filter((to) => canMessage(voice, four, 'ann', to));
+
+	it('is nobody, the neighbours or anyone, as the Storyteller chooses', () => {
+		expect(chosenRules(CLOCKTOWER, {})).toBe(CLOCKTOWER);
+		expect(reaches(chosenRules(CLOCKTOWER, { privateWith: 'none' }))).toEqual([]);
+		expect(reaches(chosenRules(CLOCKTOWER, { privateWith: 'neighbours' }))).toEqual(['bob', 'dee']);
+		expect(reaches(chosenRules(CLOCKTOWER, { privateWith: 'anyone' }))).toEqual([
+			'bob',
+			'cat',
+			'dee'
+		]);
+	});
+
+	it('is what a game mode or special rule says until the Storyteller chooses', () => {
+		expect(chosenRules(CLOCKTOWER, {}, 'anyone').day.private).toBe('anyone');
+		expect(chosenRules(CLOCKTOWER, { privateWith: 'none' }, 'anyone').day.private).toBe('none');
+	});
+
+	it('holds at night only once the night has private messages', () => {
+		const anyone = chosenRules(CLOCKTOWER, { privateWith: 'anyone' });
+		expect(reaches(anyone, night(anyone))).toEqual([]);
+		const on = chosenRules(CLOCKTOWER, { privateWith: 'anyone', atNight: { private: true } });
+		expect(reaches(on, night(on))).toEqual(['bob', 'cat', 'dee']);
+		const nobody = chosenRules(CLOCKTOWER, { privateWith: 'none', atNight: { private: true } });
+		expect(reaches(nobody, night(nobody))).toEqual([]);
+	});
+
+	it('is read from storage only as one of the three', () => {
+		expect(cleanPrivateWith('anyone')).toBe('anyone');
+		expect(cleanPrivateWith('everyone')).toBeUndefined();
 	});
 });

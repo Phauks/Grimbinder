@@ -46,9 +46,17 @@ export type VoiceClientMessage =
 	| { type: 'voice-spotlight'; speaker?: string }
 	/**
 	 * Faces this device can't see now (scrolled away, or the app in the background): no camera of
-	 * theirs. With `all`, `but` is the one its small call window still shows (M186).
+	 * theirs. With `all`, `but` is the one its small call window still shows (M186). `faces`: its
+	 * connection is too slow for anyone's. `screen`: it shows the board instead of the shared screen.
 	 */
-	| { type: 'voice-unseen'; all?: true; but?: string; speakers?: string[] }
+	| {
+			type: 'voice-unseen';
+			all?: true;
+			but?: string;
+			speakers?: string[];
+			faces?: true;
+			screen?: true;
+	  }
 	/**
 	 * This device turned its camera off or back on: the room stops sending it to anyone while
 	 * off, so the others see their picture in its place (Trevor, 2026-12-17: "replace black
@@ -63,6 +71,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-slow'; on: boolean }
 	/** A quick emoji on this person's own face, for those who see them now (room-reactions.ts). */
 	| { type: 'voice-react'; emoji: Reaction }
+	/**
+	 * This device shares its screen, or stops (room-screens.ts); with `member`, whoever runs the
+	 * room stops that person's.
+	 */
+	| { type: 'voice-screen'; on: boolean; member?: string }
 	/**
 	 * Mirror this device's camera picture (left and right swapped) for everyone in the call: a
 	 * camera that sends it the wrong way round. Each device flips it on screen; nothing is
@@ -93,6 +106,8 @@ export type VoiceClientMessage =
 	// The Storyteller's only:
 	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
+	/** People may share a screen in the call, or not. */
+	| { type: 'voice-screens'; on: boolean }
 	/** The call is on Discord, at `link` (call-link.ts), or back in the app with none. */
 	| { type: 'voice-discord'; link?: string }
 	| { type: 'voice-phase'; phase: VoicePhase }
@@ -199,6 +214,11 @@ export type VoiceServerMessage =
 			chat?: true;
 			/** This device may send a quick emoji reaction now. */
 			react?: true;
+			/** People may share a screen (`voice-screens`), and this device may now. */
+			screens?: true;
+			mayShare?: true;
+			/** Whose screen this device sees now, or its own. */
+			screen?: string;
 			/** The Storyteller turned the call's voice off, its video, or typed chat (VoiceState). */
 			noVoice?: true;
 			noVideo?: true;
@@ -263,6 +283,8 @@ const CLIENT_TYPES = new Set([
 	'voice-large',
 	'voice-slow',
 	'voice-react',
+	'voice-screen',
+	'voice-screens',
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
@@ -353,9 +375,12 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	};
 }
 
+/** Microphone, camera small and large, screen, and the spare place. */
+const MAX_TRACKS = 5;
+
 function cleanTracks(raw: unknown): LocalTrack[] | null {
 	if (raw === undefined) return [];
-	if (!Array.isArray(raw) || raw.length > 4) return null;
+	if (!Array.isArray(raw) || raw.length > MAX_TRACKS) return null;
 	const tracks: LocalTrack[] = [];
 	for (const t of raw as Record<string, unknown>[]) {
 		if (typeof t !== 'object' || t === null) return null;
@@ -429,6 +454,13 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const emoji = cleanReaction(m.emoji);
 			return emoji ? { type: 'voice-react', emoji } : null;
 		}
+		case 'voice-screens':
+			return typeof m.on === 'boolean' ? { type: 'voice-screens', on: m.on } : null;
+		case 'voice-screen': {
+			if (typeof m.on !== 'boolean') return null;
+			if (m.member === undefined) return { type: 'voice-screen', on: m.on };
+			return isId(m.member) ? { type: 'voice-screen', on: m.on, member: m.member } : null;
+		}
 		case 'voice-chat-pin':
 			return isId(m.id) && typeof m.on === 'boolean'
 				? { type: 'voice-chat-pin', id: m.id, on: m.on }
@@ -471,7 +503,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const speakers = m.speakers ?? [];
 			return Array.isArray(speakers) &&
 				speakers.every((s) => typeof s === 'string' && s.length <= 64)
-				? { type: 'voice-unseen', speakers: (speakers as string[]).slice(0, 40) }
+				? {
+						type: 'voice-unseen',
+						speakers: (speakers as string[]).slice(0, 40),
+						...(m.faces === true && { faces: true as const }),
+						...(m.screen === true && { screen: true as const })
+					}
 				: null;
 		}
 		case 'voice-mirror':
@@ -552,6 +589,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-large',
 		'voice-slow',
 		'voice-react',
+		'voice-screen',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

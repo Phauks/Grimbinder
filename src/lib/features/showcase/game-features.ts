@@ -214,6 +214,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
 			},
 			{
+				id: 'screens',
+				icon: 'shareScreen',
+				title: 'showcase.screens',
+				line: 'showcase.screensLine',
+				target: { demo: 'day', view: 'call' }
+			},
+			{
 				id: 'reactions',
 				icon: 'react',
 				title: 'showcase.reactions',

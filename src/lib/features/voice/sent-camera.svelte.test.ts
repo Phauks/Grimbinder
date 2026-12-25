@@ -55,12 +55,12 @@ afterEach(() => {
 describe('what the room is told on joining', () => {
 	it('is which streams send nothing yet', async () => {
 		await call.join({ mic: false, camera: false });
-		expect(idle()).toEqual(['mic', 'cam', 'cam-large', 'spare']);
+		expect(idle()).toEqual(['mic', 'cam', 'cam-large', 'screen', 'spare']);
 	});
 
 	it('has the large picture idle even with the camera on', async () => {
 		await call.join({ mic: true, camera: true });
-		expect(idle()).toEqual(['cam-large', 'spare']);
+		expect(idle()).toEqual(['cam-large', 'screen', 'spare']);
 		expect(live()).toBe(1);
 	});
 });

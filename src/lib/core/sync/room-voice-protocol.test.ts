@@ -228,6 +228,27 @@ describe('voice protocol: your own camera and microphone', () => {
 describe('how long a call description may be', () => {
 	const sdp = (length: number) => 'v'.repeat(length);
 
+	it('lets any device share its screen, and only whoever runs the room allow it', () => {
+		const share = parseVoiceMessage({ type: 'voice-screen', on: true })!;
+		expect(share).toEqual({ type: 'voice-screen', on: true });
+		expect(storytellerOnly(share)).toBe(false);
+		const allow = parseVoiceMessage({ type: 'voice-screens', on: true, more: 1 })!;
+		expect(allow).toEqual({ type: 'voice-screens', on: true });
+		expect(storytellerOnly(allow)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-screen', on: false, member: 4 })).toBeNull();
+		expect(parseVoiceMessage({ type: 'voice-screen' })).toBeNull();
+		expect(parseVoiceMessage({ type: 'voice-unseen', screen: true })).toEqual({
+			type: 'voice-unseen',
+			speakers: [],
+			screen: true
+		});
+		expect(parseVoiceMessage({ type: 'voice-unseen', faces: true })).toEqual({
+			type: 'voice-unseen',
+			speakers: [],
+			faces: true
+		});
+	});
+
 	it('takes the answer to the longest offer a device answers, but no such offer to join', () => {
 		expect(parseVoiceMessage({ type: 'voice-answer', sdp: sdp(FULL_OFFER) })).not.toBeNull();
 		const tracks = [{ mid: '0', name: 'mic', kind: 'audio' }];

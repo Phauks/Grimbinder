@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 	import type { Alignment } from '#lib/core/data/types.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import { ownWinners, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
@@ -53,6 +54,7 @@
 		endOpen = false;
 		endedGames.end(grimoire.game.gameId, winner, endReason, alsoWon);
 		grimoire.open.setViewOnly(true);
+		unlocks.gameEnded(grimoire.game.gameId);
 		onChange();
 	}
 	/**

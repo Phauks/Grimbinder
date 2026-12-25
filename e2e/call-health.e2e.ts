@@ -244,12 +244,14 @@ test('a camera goes out as VP9 only, its small and large pictures apart @data-ch
 		'audio mic',
 		'video cam',
 		'video cam-large',
+		'video screen',
 		'audio spare'
 	]);
-	// The large one waits until someone shows this face big.
-	expect(tracks.filter((t) => t.idle).map((t) => t.name)).toEqual(['cam-large', 'spare']);
+	// The large one waits until someone shows this face big, and the screen's until it is shared.
+	const idle = tracks.filter((t) => t.idle).map((t) => t.name);
+	expect(idle).toEqual(['cam-large', 'screen', 'spare']);
 	const formats = videoFormats(sdp);
-	expect(formats).toHaveLength(2);
+	expect(formats).toHaveLength(3);
 	for (const offered of formats) {
 		expect(offered[0]).toBe('VP9');
 		expect(offered.filter((name) => /^(vp8|av1|h26\d)$/i.test(name))).toEqual([]);

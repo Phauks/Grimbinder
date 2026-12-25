@@ -85,6 +85,13 @@ export class GameCall {
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
 	);
+	/**
+	 * A shared screen shows in the middle of the board here, where the board has room for it. In a
+	 * private talk it is over the board, as the talk's own buttons are in the middle.
+	 */
+	readonly screenInMiddle = $derived(
+		!!this.call?.screen.shown && callSettings.current.screen === 'middle' && !this.privateTalk
+	);
 	/** This call can be captioned: it is on, and this browser can. */
 	readonly captionable = $derived(!!this.call?.on && captionsHere());
 	/** The game's own names for captions to spell right, such as its script's characters. */

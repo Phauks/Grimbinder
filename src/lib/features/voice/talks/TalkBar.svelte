@@ -2,9 +2,9 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import type { TalkNow } from './talk-now.ts';
-	import TalkInviteSheet from './TalkInviteSheet.svelte';
 
 	/**
 	 * A private talk's controls: Invite and Leave, icons alone where the words don't fit
@@ -36,7 +36,12 @@
 		{/if}
 	</div>
 {/if}
-{#if talk.own}<TalkInviteSheet bind:open={inviting} {call} />{/if}
+{#if talk.own}<LazyDialog
+		load={() => import('./TalkInviteSheet.svelte')}
+		bind:open={inviting}
+		{call}
+		soon
+	/>{/if}
 
 <style>
 	.bar {

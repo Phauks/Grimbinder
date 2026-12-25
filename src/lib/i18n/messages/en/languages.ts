@@ -16,6 +16,23 @@ export const languages = {
 	'languages.checkedOf': '{checked} of {total} checked',
 	'languages.inLanguage': '{field} in {language}',
 	'languages.changed': 'The original has changed since you translated it',
+	'languages.helper.translate': "Translate what's missing",
+	'languages.helper.by': 'Translated by the Helper',
+	'languages.helper.note':
+		"The Helper is an AI. It fills in the empty translations and never changes what you've written.",
+	'languages.helper.takes': {
+		one: 'The Helper is an AI, so check what it writes. This uses {count} of the {left} requests you have left this month.',
+		other:
+			'The Helper is an AI, so check what it writes. This uses {count} of the {left} requests you have left this month.'
+	},
+	'languages.helper.tooFew': {
+		one: 'This needs {count} request to the Helper, and you have {left} of your {most} left this month.',
+		other:
+			'This needs {count} requests to the Helper, and you have {left} of your {most} left this month.'
+	},
+	'languages.helper.busy': 'The Helper is translating. You can carry on, or leave this page.',
+	'languages.helper.pro':
+		"The Helper can fill in the empty translations for you. It's part of Pro, and typing your own is free.",
 	'languages.item': 'About the item',
 	'languages.remove': 'Remove {language}',
 	'languages.removeTitle': 'Remove {language}?',

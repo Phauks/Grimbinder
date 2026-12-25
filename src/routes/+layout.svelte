@@ -8,12 +8,15 @@
 	import LaunchScreen from '#lib/features/about/LaunchScreen.svelte';
 	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
+	import { recordBuild } from '#lib/features/about/seen-builds.ts';
+	import { buildInfo } from '#lib/build-info.ts';
 	import {
 		recoverMissingFile,
 		recoverPreloadError,
 		updateOnNavigate,
 		watchAway
 	} from '#lib/features/about/auto-update.svelte.ts';
+	import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
@@ -117,6 +120,9 @@
 	// Asks the browser, silently, not to clear saved games and settings to free up space
 	// (Storage plan, Trevor 2026-10-18; always on, no setting, 2026-10-19).
 	$effect(() => keepData());
+
+	// Which build ran before this one, for what the Changelog marks New (seen-builds.ts).
+	$effect(() => recordBuild(buildInfo.commit));
 
 	// Lifts dialogs above the on-screen keyboard (keyboard-inset.ts).
 	$effect(() => trackKeyboardInset());
@@ -308,6 +314,11 @@
 	<!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
 	{#if glossaryPopover.term || glossaryDialog.used}
 		{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
+			/>{/await}
+	{/if}
+	<!-- What a game that just ended unlocked, over whichever screen it ended on. -->
+	{#if unlocks.cue}
+		{#await import('#lib/features/achievements/UnlockShow.svelte') then { default: UnlockShow }}<UnlockShow
 			/>{/await}
 	{/if}
 	<!-- Accepting the Terms and Privacy policy, wherever someone is signing in. -->

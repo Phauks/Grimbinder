@@ -66,6 +66,19 @@ export class SentCamera {
 		await this.send();
 	}
 
+	/**
+	 * The game gained Pro with this camera on: `reopen` opens it again, large enough for HD. It is
+	 * let go first, as a browser gives one camera one size however often it is opened.
+	 */
+	async letGo(reopen: () => Promise<void>): Promise<void> {
+		const { muted, local } = this.#call;
+		const [camera] = local?.getVideoTracks() ?? [];
+		if (!camera || muted.video) return;
+		await sendFrom(this.#senders(), null);
+		camera.stop();
+		await reopen();
+	}
+
 	/** Sends the camera as it is now, or nothing while it is off. */
 	send(): Promise<void> {
 		const turn = this.#turn.then(() => this.#send());
