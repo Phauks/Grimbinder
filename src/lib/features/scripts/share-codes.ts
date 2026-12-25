@@ -25,7 +25,7 @@ import {
 } from './share-codes-api.ts';
 import { fetchLinkTarget, type FetchedScript } from './fetch-script.ts';
 import { ScriptFetchError } from './script-fetch-error.ts';
-import { botcScriptSource, type SavedScript, type ScriptSource } from './saved-scripts.ts';
+import type { SavedScript, ScriptSource } from './saved-scripts.ts';
 import {
 	decodeSharedScript,
 	SharedLinkError,
@@ -235,14 +235,14 @@ export async function fetchSharedRef(ref: SharedRef): Promise<FetchedScript> {
 			return { text: ref.edition, source: { kind: 'edition' } };
 		case 'bundled': {
 			const script = bundledScript(ref.key);
-			if (!script) throw new ScriptFetchError(t('scripts.error.shareMoved'));
-			return {
-				text: JSON.stringify(script.json),
-				source:
-					'scriptId' in script
-						? botcScriptSource(script.scriptId, script.version)
-						: { kind: 'bundled' }
-			};
+			if (script) return { text: JSON.stringify(script.json), source: { kind: 'bundled' } };
+			// A community script that came with the app was named by its BotC Scripts number.
+			if (/^\d+$/.test(ref.key))
+				return fetchLinkTarget(
+					{ kind: 'connector', item: BOTC_SCRIPTS.item, number: Number(ref.key) },
+					''
+				);
+			throw new ScriptFetchError(t('scripts.error.shareMoved'));
 		}
 		case 'botcscripts':
 			return fetchLinkTarget({ kind: 'connector', item: BOTC_SCRIPTS.item, ...ref.ref }, '');

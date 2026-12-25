@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { botcScriptSource } from '#lib/core/testing/site-source.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { BOTC_SCRIPTS } from '#lib/core/connectors/known-sites.ts';
 import {
-	botcScriptSource,
 	isSpecificPage,
 	SAVED_SCRIPT_VERSION,
 	sourcePage,

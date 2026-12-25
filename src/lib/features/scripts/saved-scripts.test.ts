@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { botcScriptSource } from '#lib/core/testing/site-source.ts';
 import { loadScriptText, scriptToJson } from '#lib/core/data/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import {
 	almanacPage,
-	botcScriptSource,
 	describeSource,
 	readSavedScript,
 	readSource,

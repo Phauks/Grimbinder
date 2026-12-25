@@ -75,9 +75,3 @@ export function knownSiteScript(link: string): ({ item: string } & SiteScriptRef
 	}
 	return undefined;
 }
-
-/** A script's page on a known site that numbers them. */
-export const numberedPage = ({ fields }: KnownSite, number: number, version?: string): string =>
-	(fields.page ?? '')
-		.replace(`{${fields.number}}`, String(number))
-		.replace(`/{${fields.version}}`, version ? `/${encodeURIComponent(version)}` : '');

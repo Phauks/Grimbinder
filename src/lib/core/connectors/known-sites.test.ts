@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOTC_SCRIPTS, knownSite, knownSiteScript, numberedPage } from './known-sites.ts';
+import { BOTC_SCRIPTS, knownSite, knownSiteScript } from './known-sites.ts';
 
 describe('sites whose links the app opens without their connector', () => {
 	const { item } = BOTC_SCRIPTS;
@@ -32,11 +32,7 @@ describe('sites whose links the app opens without their connector', () => {
 		);
 	});
 
-	it('writes a numbered script’s page', () => {
+	it('finds a site by its connector', () => {
 		expect(knownSite(item)).toBe(BOTC_SCRIPTS);
-		expect(numberedPage(BOTC_SCRIPTS, 42, '1.0.0')).toBe(
-			'https://www.botcscripts.com/script/42/1.0.0'
-		);
-		expect(numberedPage(BOTC_SCRIPTS, 42)).toBe('https://www.botcscripts.com/script/42');
 	});
 });

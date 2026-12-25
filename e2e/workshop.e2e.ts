@@ -2067,11 +2067,16 @@ test('New game offers the scripts a collection links to, without saving them', a
 
 	await page.goto('/new');
 	const menu = page.getByTestId('script-collection').filter({ visible: true });
+	const list = page.getByTestId('script-list');
+	const before = await list.boundingBox();
 	await menu.tap();
 	await page.getByRole('option', { name }).tap();
 	const chosen = page.getByTestId('script-choice').filter({ visible: true });
 	await expect(chosen).toHaveText('Boozling');
 	await expect(menu).toContainText(name);
+	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText('by Lau');
+	// The list keeps its height in every collection, so nothing under it moves.
+	expect((await list.boundingBox())?.height).toBe(before?.height);
 	await page.getByTestId('script-list').getByText('Contempt').tap();
 	await expect(chosen).toHaveText('Contempt');
 	await expect(menu).toContainText(name);

@@ -6,7 +6,6 @@
  * its own loader. They carry `schemaVersion`, and another version is not read (no
  * migrations, Trevor 2026-11-10); `scriptId` and `revision` are there for 0.99 cloud sync.
  */
-import { BOTC_SCRIPTS, numberedPage } from '#lib/core/connectors/known-sites.ts';
 // The Library's games, which what is read here may name.
 import '#lib/features/modes/custom-games.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -62,16 +61,6 @@ export type ScriptSource =
 	| { kind: 'game'; name: string }
 	/** Downloaded from the Workshop: item `id`, as its version `workshopVersion` (src/lib/core/workshop/). */
 	| { kind: 'workshop'; id: string; workshopVersion: number };
-
-/** Where a bundled community script is published, as its connector would say. */
-export const botcScriptSource = (number: number, version: string): ScriptSource => ({
-	kind: 'connector',
-	item: BOTC_SCRIPTS.item,
-	name: BOTC_SCRIPTS.name,
-	number,
-	version,
-	page: numberedPage(BOTC_SCRIPTS, number, version)
-});
 
 /**
  * The script a variation was made from, kept whole so what changed can still be shown after

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { botcScriptSource, type SavedScript } from '#lib/features/scripts/saved-scripts.ts';
+import { botcScriptSource } from '#lib/core/testing/site-source.ts';
+import type { SavedScript } from '#lib/features/scripts/saved-scripts.ts';
 import {
 	canBeOnline,
 	differs,

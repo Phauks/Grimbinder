@@ -294,6 +294,20 @@ test('a BotC Scripts link typed in Search is listed, then saved', async ({ page 
 	).toHaveAttribute('href', source);
 });
 
+test('a link to a community script that came with the app opens it from BotC Scripts', async ({
+	page
+}) => {
+	// Those links name the script's BotC Scripts number. None is built in since 2026-12-25.
+	await answerSite(page, BOTC, (asked) => {
+		expect(asked.get('script')).toBe('42');
+		return botcAnswer(asked, [
+			{ number: 42, name: 'Storm Front', versions: { '1.2.0': homebrew } }
+		]);
+	});
+	await page.goto('/play#k=42');
+	await expect(page.getByRole('heading', { name: 'Storm Front', level: 1 })).toBeVisible();
+});
+
 // No description, no section.
 test('a script without a description has no Description section', async ({ page }) => {
 	await page.goto('/library');

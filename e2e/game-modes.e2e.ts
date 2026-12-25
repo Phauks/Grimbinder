@@ -7,7 +7,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import {
 	addPlayers,
-	chooseCollection,
 	chooseGame,
 	chooseRulesOnSetup,
 	chooseScript,
@@ -145,20 +144,13 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await toBoard(page);
 });
 
-test('on a phone a swipe over the script preview scrolls the page, and every script has its name', async ({
-	page
-}) => {
-	// Trevor, 2026-12-18: "Couldn't scroll through page on the script preview", and
-	// "Collection was missing names for scripts".
+test('on a phone a swipe over the script preview scrolls the page', async ({ page }) => {
+	// Trevor, 2026-12-18: "Couldn't scroll through page on the script preview".
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/new');
-	await chooseCollection(page, 'First games');
-	const list = page.getByTestId('script-list');
-	await expect(list).toContainText('Trouble with Violets');
-	await expect(list).not.toContainText('136');
-	await chooseScript(page, 'Trouble with Violets');
+	await chooseScript(page, 'Bad Moon Rising');
 	const preview = page.getByTestId('script-preview');
-	await expect(preview.getByRole('heading', { name: 'Trouble with Violets' })).toBeVisible();
+	await expect(preview.getByRole('heading', { name: 'Bad Moon Rising' })).toBeVisible();
 	// Swipes up over the preview reach the foot of the page.
 	await preview.scrollIntoViewIfNeeded();
 	const bottom = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
@@ -1881,24 +1873,14 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	await expect(collection).toHaveText('Starter');
 	await expect(script).toHaveText('Trouble Brewing');
 	await collection.tap();
-	await expect(page.getByRole('option')).toHaveText([
-		'Starter',
-		'First games',
-		'Crowd favourites',
-		'Teensy',
-		'Bloodbath',
-		'Find more scripts'
-	]);
+	// Community scripts are collections from the Workshop, none of them built in (2026-12-24).
+	await expect(page.getByRole('option')).toHaveText(['Starter', 'Find more scripts']);
 	await page.keyboard.press('Escape');
-	// Another collection chooses its first script; nothing below moves.
+	// Another script; nothing below moves.
 	const create = page.getByRole('button', { name: 'Create game' });
 	await collection.scrollIntoViewIfNeeded();
 	const before = await create.boundingBox();
-	await chooseCollection(page, 'Crowd favourites');
-	await expect(script).toHaveText('Catfishing');
-	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText(
-		'by Emily'
-	);
+	await chooseScript(page, 'Sects & Violets');
 	expect(await create.boundingBox()).toEqual(before);
 	// Custom with nothing saved: its list says None, and nothing below moves.
 	await chooseCustom(page);
@@ -1939,10 +1921,6 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	await expect(
 		page.getByTestId('script-preview').getByRole('heading', { name: 'Bad Moon Rising' })
 	).toBeVisible();
-	// The list keeps its height in every collection, so nothing under it moves.
-	const before = await list.boundingBox();
-	await chooseCollection(page, 'Crowd favourites');
-	expect((await list.boundingBox())?.height).toBe(before?.height);
 });
 
 test('every game gets the same New game cards, off where the game cannot use them yet', async ({
