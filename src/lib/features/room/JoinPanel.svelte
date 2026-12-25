@@ -657,6 +657,7 @@
 		bind:open={offerOpen}
 		roomCode={player.code}
 		offered
+		standIn={!!view?.standIn?.take}
 	/>{/if}
 
 <LazyDialog

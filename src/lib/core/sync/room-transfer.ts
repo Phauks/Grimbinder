@@ -213,14 +213,15 @@ export function dropAsk(room: RoomState): RoomState {
 	return { ...room, transfer };
 }
 
-/** What the device taking over is told, once its code is right. */
-export function transferDetails(room: RoomState): TransferDetails {
+/** What the device taking over is told, once its code is right; the game always goes with `standIn`. */
+export function transferDetails(room: RoomState, standIn = false): TransferDetails {
 	const details: TransferDetails = {
 		players: room.members.filter((m) => m.seatId !== undefined).length
 	};
 	const storyteller = room.public?.storytellerName?.trim();
 	if (storyteller) details.storyteller = storyteller;
-	if (room.transfer?.bringGame) details.game = room.public?.now ? { phase: room.public.now } : {};
+	if (standIn || room.transfer?.bringGame)
+		details.game = room.public?.now ? { phase: room.public.now } : {};
 	return details;
 }
 

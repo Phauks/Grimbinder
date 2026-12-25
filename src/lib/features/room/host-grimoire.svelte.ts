@@ -11,6 +11,7 @@ import { MAX_GRIMOIRE_BYTES, type SharedGrimoire } from '#lib/core/sync/room.ts'
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
 import { hostRoom } from './host-storage.ts';
 import type { RoomHost } from './host.svelte.ts';
@@ -33,6 +34,8 @@ export class HostGrimoire {
 	tooLarge = $state(false); // Too large to send to Grim view.
 	watchers = $state(0); // Phones with Grim view connected now (Trevor, 2026-10-20).
 	toTransfer = $state(false); // It goes to the room: a Room transfer brings the game.
+	/** It goes to the room, for whoever the players choose while the Storyteller is away (M198). */
+	#forStandIn = false;
 	/**
 	 * An admin is watching from Live games (plan J31): the whole grimoire goes to the room,
 	 * but nothing on this device says so, and the room keeps no copy.
@@ -122,8 +125,9 @@ export class HostGrimoire {
 
 	/** Sends `game`'s grimoire again as it changes, while anyone may see it; runs in an effect. */
 	follow(game: OpenGame, notes?: () => BoardNotes): void {
-		if (!this.viewers.length && !this.#wanted && !this.toTransfer) return;
 		const { gameId } = game.game;
+		this.#forStandIn = !!gameSettings.of(gameId).slow?.standIn;
+		if (!this.viewers.length && !this.#wanted && !this.toTransfer && !this.#forStandIn) return;
 		const saved = toSavedGame(game.session, Date.now());
 		const board = notes?.() ?? storedNotes(gameId);
 		const timer = liveDayTimer.shared;
@@ -149,7 +153,7 @@ export class HostGrimoire {
 	send(): void {
 		if (!this.#made) return;
 		const fits = (m: unknown) => JSON.stringify(m).length <= MAX_GRIMOIRE_BYTES;
-		if (this.#wanted || this.toTransfer) {
+		if (this.#wanted || this.toTransfer || this.#forStandIn) {
 			const whole = { type: 'grimoire', grimoire: this.#made.whole } as const;
 			if (fits(whole)) this.#host.send(whole);
 		}
@@ -165,7 +169,7 @@ export class HostGrimoire {
 		this.watchers = 0;
 		this.viewers = [];
 		this.revealed = undefined;
-		this.toTransfer = this.#wanted = false;
+		this.toTransfer = this.#wanted = this.#forStandIn = false;
 		this.#made = undefined;
 		clearTimeout(this.#timer);
 	}

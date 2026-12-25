@@ -128,11 +128,11 @@ export function tellAdminWatching(
 	}
 }
 
-/** Whether the Storyteller's device is connected now. */
-export function hostConnected(ctx: DurableObjectState): boolean {
+/** Whether the Storyteller's device is connected now, leaving out one that is going. */
+export function hostConnected(ctx: DurableObjectState, going?: WebSocket): boolean {
 	return ctx.getWebSockets().some((socket) => {
 		const who = socket.deserializeAttachment() as Attachment | null;
-		return who?.role === 'host' && socket.readyState === WebSocket.OPEN;
+		return who?.role === 'host' && socket !== going && socket.readyState === WebSocket.OPEN;
 	});
 }
 

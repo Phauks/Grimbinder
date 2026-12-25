@@ -13,6 +13,7 @@ import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { stoppedInMessage } from '../src/lib/core/sync/room-words.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
+import { storytellerLeft } from '../src/lib/core/sync/room-stand-in.ts';
 import { roomIdleMs } from '../src/lib/core/sync/slow-game.ts';
 import { roomFile } from './room-files.ts';
 import { linkGame, previewResponse } from './room-preview.ts';
@@ -28,6 +29,7 @@ import {
 } from './room-friends.ts';
 import {
 	closeAll,
+	hostConnected,
 	send,
 	tellAdminWatching,
 	refuseNoRoom,
@@ -332,6 +334,10 @@ export class Room extends DurableObject<RoomEnv> {
 		if (who?.role === 'waiting' || who?.role === 'host') {
 			const room = await this.load();
 			if (room) waitingSocketGone(this.parts, ws, room);
+			if (room && who.role === 'host' && !hostConnected(this.ctx, ws)) {
+				const left = storytellerLeft(room, Date.now());
+				if (left !== room) await this.save(left);
+			}
 		}
 		if (who?.role === 'player' || who?.role === 'claim') {
 			const room = await this.load();
