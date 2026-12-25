@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scriptCharacters as scriptCharactersOf } from './script-characters.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { untrack } from 'svelte';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
@@ -58,12 +59,7 @@
 	const restrictions = $derived(record?.restrictions ?? NO_RESTRICTIONS);
 	const pool = $derived(mode.setup.pool);
 	const announce = $derived(pool?.kind === 'script-plus-hidden' && pool.announceRange);
-	const scriptCharacters = $derived(
-		game.script.entries.flatMap((e): Character[] => {
-			const c = e.kind === 'custom' ? e.character : port.lookup?.get(e.id);
-			return c ? [c] : [];
-		})
-	);
+	const scriptCharacters = $derived(scriptCharactersOf(game.script, port.lookup));
 
 	/**
 	 * One row per type the Storyteller may add a hidden character of (Trevor, 2026-10-19:

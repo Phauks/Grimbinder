@@ -7,6 +7,7 @@ export const account = {
 	'account.card.signedOut': 'Not signed in',
 
 	'account.signIn.title': 'Sign in',
+	'account.signIn.pageTitle': `Sign in · ${APP_NAME}`,
 	'account.signIn.orUp': 'Sign in or sign up',
 	'account.signIn.checking': 'Checking…',
 	'account.signIn.offline': "You're offline. Connect to the internet to sign in.",
@@ -142,6 +143,8 @@ export const account = {
 		"A flag can tell people you don't know something personal about you, so only adults can show flags to everyone. You can show them to friends at any age.",
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
+	'account.adult.streaming':
+		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
 		'In the forum you read and write with people you don’t know, so it is for adults.',
 	'account.adult.pro': 'Paying is a contract, so it is for adults.',
@@ -288,6 +291,29 @@ export const account = {
 	'account.admin.acts': 'What admins did',
 	'account.admin.newest': 'Newest {date}',
 	'account.admin.onDevices': { one: 'On {count} device now', other: 'On {count} devices now' },
+	'account.admin.all': 'All',
+	'account.admin.givenPro': 'Given Pro',
+	'account.admin.givenFor': 'Given for {reason}',
+	'account.admin.givePro': 'Give Pro',
+	'account.admin.giveTo': { one: 'Give {count} person Pro', other: 'Give {count} people Pro' },
+	'account.admin.gave': { one: '{count} person has Pro', other: '{count} people have Pro' },
+	'account.admin.givenDays.days30': '1 month',
+	'account.admin.givenDays.days90': '3 months',
+	'account.admin.givenDays.days365': '1 year',
+	'account.admin.givenDays.always': 'No end',
+	'account.admin.thanks': 'What it thanks them for',
+	'account.admin.thanksHow': 'They can read this. Leave out anything private.',
+	'account.admin.person': '{username}, {email}',
+	'account.admin.people': 'People',
+	'account.admin.findPeople': 'Find people',
+	'account.admin.addPeople': 'Add people',
+	'account.admin.endsDiffer': 'Different end dates',
+	'account.admin.takeAll': 'Take all back',
+	'account.admin.takeFrom': 'Take Pro back from {name}',
+	'account.admin.takeTitle': {
+		one: 'Take Pro back from {count} person?',
+		other: 'Take Pro back from {count} people?'
+	},
 
 	// What admins decided, for the person to read (NoticeDialog.svelte).
 	'account.suspended.until': 'Suspended until {date}.',
@@ -301,10 +327,10 @@ export const account = {
 	'account.notice.ok': 'Done',
 	'account.notice.suspend': 'Your account is suspended',
 	'account.notice.suspendText':
-		'While it lasts you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the Workshop. You can still play on this device, and download or delete your account.',
+		'While it lasts you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the forum or the Workshop. You can still play on this device, and download or delete your account.',
 	'account.notice.lift': 'Your account is no longer suspended',
 	'account.notice.liftText':
-		'You can send messages, join calls, use Public games and post in the Workshop again.',
+		'You can send messages, ask for and answer rulings, join calls, use Public games, and post in the forum and the Workshop again.',
 	'account.notice.clear-profile': 'We cleared your profile',
 	'account.notice.clear-profileText':
 		'Your picture, pronouns, tag-line, details, links and flags are gone. You can add new ones.',
@@ -313,6 +339,8 @@ export const account = {
 	'account.notice.delete-message': 'We deleted something you wrote',
 	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
+	'account.notice.end-stream': 'We ended your stream',
+	'account.notice.end-streamText': 'The game itself goes on.',
 	'account.notice.delete-post': 'We deleted something you wrote in the forum',
 	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
 	'account.notice.put-back': 'What you wrote in the forum is back',
@@ -327,6 +355,13 @@ export const account = {
 	'account.notice.end-listingText': 'The game itself goes on.',
 	'account.notice.close-room': 'We closed your room',
 	'account.notice.close-roomText': 'Its game is over for everyone who was in it.',
+	'account.notice.give-pro': 'You have Pro, on us',
+	'account.notice.give-proText':
+		'Everyone in your games gets HD, and you have {size} for your Workshop items, pictures and sounds. There is nothing to pay.',
+	'account.notice.thanks': 'Thank you for',
+	'account.notice.howLong': 'How long',
+	'account.notice.take-pro': 'The Pro we gave you has ended',
+	'account.notice.take-proText': 'Your files stay. A plan you pay for yourself goes on as before.',
 	'account.notice.rename-group': 'We renamed your group',
 	'account.notice.rename-groupText': 'Everyone in it sees its new name.',
 	'account.notice.delete-group': 'We deleted your group',

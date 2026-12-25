@@ -39,11 +39,13 @@ async function adminWithStep() {
 	return { device, ...(await setUp(device)) };
 }
 
-// An address of its own for each test.
+// An address of its own for each test, and a clock that moves only by `later`: an app's code
+// changes each half minute, which could fall between two steps of a test.
 let admins = 0;
 let email = '';
 beforeEach(() => {
 	email = `admin-${++admins}@example.com`;
+	later(0);
 });
 afterEach(() => vi.useRealTimers());
 

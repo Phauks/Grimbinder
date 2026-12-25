@@ -6,6 +6,8 @@
  * string (Worker logs keep query strings); sign-in links carry their token in the URL hash,
  * which never reaches the server.
  */
+import type { GivenPlan } from '../../core/payments/given-plan.ts';
+import type { ProfileLook } from '../../core/profile/look.ts';
 import type { AccountNotice, Suspension } from './notices.ts';
 
 /** Sign-in codes are this many digits. */
@@ -38,11 +40,11 @@ export const PASSWORD_MAX = 200;
 /** Wrong passwords allowed for one address per hour before it must wait or use a code. */
 export const MAX_PASSWORD_FAILURES = 10;
 /**
- * The privacy policy's version: the date on the privacy page ("Last updated"), which shows
- * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
- * every account to accept again at its next sign-in.
+ * Which Terms and privacy policy people accept (Trevor, 2026-10-18). Only a label: any new value
+ * asks every account to accept again at its next sign-in, and no page shows it. The day a page
+ * shows is `POLICY_CHANGED` (policy-dates.ts), set with every change to its words.
  */
-export const PRIVACY_VERSION = '2027-01-13';
+export const PRIVACY_VERSION = '2027-01-14';
 /**
  * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
  * with `Secure` set, so nothing on a plain connection can plant one.
@@ -129,6 +131,8 @@ export interface AccountUser {
 	createdAt: number;
 	/** An admin suspended it, and it isn't over (notices.ts). */
 	suspended?: Suspension;
+	/** The Pro an admin gave it free, while it lasts. */
+	given?: GivenPlan;
 	/** What admins decided that the person hasn't read yet. */
 	notices?: AccountNotice[];
 }
@@ -192,6 +196,16 @@ export interface DeviceAccount {
 	inUse: boolean;
 	admin: boolean;
 	pro: boolean;
+	/** How its Profile looks; absent for the one in use, whose Profile is on this device. */
+	look?: Pick<ProfileLook, 'avatar' | 'frame' | 'picture' | 'flags'>;
+}
+
+/** The picture of a waiting account, `GET`; `rev` changes with the picture. */
+export const devicePictureApi = (id: string, rev: number) =>
+	`/api/auth/accounts/picture/${encodeURIComponent(id)}/${rev}`;
+export function parseDevicePicturePath(path: string): { id: string; rev: number } | undefined {
+	const match = /^\/api\/auth\/accounts\/picture\/([\w-]{1,100})\/(\d{1,12})$/.exec(path);
+	return match ? { id: match[1], rev: Number(match[2]) } : undefined;
 }
 
 /** `GET /api/auth/accounts` answer, the one in use first. */

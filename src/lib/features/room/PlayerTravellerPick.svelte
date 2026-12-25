@@ -6,7 +6,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { roomScript } from './room-script.svelte.ts';
+	import { roomCharacters } from './room-script.svelte.ts';
 	import type { RoomPlayer } from './player.svelte.ts';
 
 	/**
@@ -22,7 +22,7 @@
 	const byId = $derived(
 		new Map<CharacterId, Character>([
 			...(officialData.current?.characters ?? []).map((c) => [c.id, c] as const),
-			...(roomScript(player.code)?.characters ?? []).map((c) => [c.id, c] as const)
+			...(roomCharacters(player.code) ?? []).map((c) => [c.id, c] as const)
 		])
 	);
 	const options = $derived(

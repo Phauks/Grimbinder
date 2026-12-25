@@ -102,6 +102,10 @@ test('each row shows its place: a view of the game, the ended game, or a page', 
 	await expect(frame.getByRole('heading', { name: 'History', level: 1 })).toBeVisible({
 		timeout: DEMO_LOAD
 	});
+
+	// Made-up posts, not the real forum's.
+	await pick(page, 'Forum', 'forum');
+	await expect(frame.getByText('Welcome to the forum')).toBeVisible({ timeout: DEMO_LOAD });
 });
 
 test('a part of the game opens at its view after a page', async ({ page }) => {

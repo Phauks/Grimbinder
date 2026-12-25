@@ -11,7 +11,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { roomPlace } from '#lib/features/room/party-route.ts';
-	import { playerName } from '#lib/features/room/player.svelte.ts';
+	import { playerName } from '#lib/features/room/room-memory.svelte.ts';
 	import PlayerNameDialog from '#lib/features/room/PlayerNameDialog.svelte';
 	import ScriptBallot from '#lib/features/room/ScriptBallot.svelte';
 	import ChooseGameDialog from './ChooseGameDialog.svelte';
@@ -48,15 +48,12 @@
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(`${resolve('/room')}#${passed}`, { replaceState: true });
 	});
-	// A phone goes where the room is: its game, or Join game, which says why, once it is closed.
+	// A phone goes where the room is: its game. Out of the room, `ownRoom` takes it to Join game.
 	const status = $derived(room.player?.status);
 	$effect(() => {
 		const { code, player } = room;
 		if (!code || !joined || room.hosting || !player) return;
-		if (status === 'refused' || status === 'closed') {
-			void goto(resolve('/join/[code]', { code }), { replaceState: true });
-			return;
-		}
+		if (status === 'refused' || status === 'closed') return;
 		const view = player.view;
 		if (!view || (view.lobby?.open && !view.party)) return;
 		let moved = false;

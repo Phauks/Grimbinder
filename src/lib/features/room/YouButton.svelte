@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
-	import { holdJoinedRoom } from './joined-room.svelte.ts';
+	import { holdJoinedRoom } from './hold-room.svelte.ts';
 
 	/**
 	 * The player screen's settings cog, among the title's icon buttons, the same button as Print

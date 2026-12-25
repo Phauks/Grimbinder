@@ -125,6 +125,7 @@ import ph_gavel_light from '~icons/ph/gavel-light';
 import ph_gear_light from '~icons/ph/gear-light';
 import ph_gear_six_light from '~icons/ph/gear-six-light';
 import ph_ghost_light from '~icons/ph/ghost-light';
+import ph_gift_light from '~icons/ph/gift-light';
 import ph_git_diff_light from '~icons/ph/git-diff-light';
 import ph_github_logo_light from '~icons/ph/github-logo-light';
 import ph_globe_light from '~icons/ph/globe-light';
@@ -437,6 +438,7 @@ const icons: IconMap = {
 	'ph:gear-light': ph_gear_light,
 	'ph:gear-six-light': ph_gear_six_light,
 	'ph:ghost-light': ph_ghost_light,
+	'ph:gift-light': ph_gift_light,
 	'ph:git-diff-light': ph_git_diff_light,
 	'ph:github-logo-light': ph_github_logo_light,
 	'ph:globe-light': ph_globe_light,

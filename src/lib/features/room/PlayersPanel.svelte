@@ -10,6 +10,8 @@
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import SeatAvatarButton from '#lib/features/player/SeatAvatarButton.svelte';
 	import { wordsOf } from '#lib/core/sync/room-look.ts';
+	import type { CameraReportView } from '#lib/core/sync/room-voice-moderation.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -17,33 +19,34 @@
 	import { removeFromRoom } from './host-seating.ts';
 	import { roomTransfer } from './room-transfer.svelte.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { playersDialog } from './players-dialog.svelte.ts';
 	import PlayerDisc, { type Phone } from './PlayerDisc.svelte';
 	import RemovedPlayers from './RemovedPlayers.svelte';
 	import TownsSection from './TownsSection.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
+	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import WaitingSection from '#lib/features/waiting-room/WaitingSection.svelte';
 	import GiveSeatDialog from './GiveSeatDialog.svelte';
-	import GrimViewSwitch from './GrimViewSwitch.svelte';
+	import GrimViewDialogs from './GrimViewDialogs.svelte';
+	import PutOutDialog from './PutOutDialog.svelte';
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
 	import ShowRolesButton from './ShowRolesButton.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import TalksSection from '#lib/features/voice/talks/TalksSection.svelte';
-	import CallModerationMenu from '#lib/features/voice/moderation/CallModerationMenu.svelte';
+	import { callEntries } from '#lib/features/voice/moderation/call-entries.ts';
 	import CallOutList from '#lib/features/voice/moderation/CallOutList.svelte';
-	import CameraReports from '#lib/features/voice/moderation/CameraReports.svelte';
+	import CameraReportDialog from '#lib/features/voice/moderation/CameraReportDialog.svelte';
 
 	/**
 	 * Players (Trevor, 2026-10-29: "player management shouldn't be under share"): every seat,
 	 * phone or not, then the phones with no seat. One line each (Trevor, 2026-11-01, "D"): the
-	 * seat and phone in one disc, name and character, and what waits from them. One column of
-	 * pill sections, as the rest of the pane (Trevor, 2026-11-17, "A"): Players, with Show's eye
-	 * on its pill, and Spectators. Each player's row opens beneath it to their controls and
-	 * messages (Trevor, 2026-11-19: "Turn player players into just messages"); their notes are
-	 * on Notes and Player feedback in Session once the game is over. Share is shown to players,
-	 * so nothing here is on it.
+	 * seat and phone in one disc, which opens their profile, name and character, and a ⋯ with all
+	 * that can be done about them (Trevor, 2026-12-24: "deal with players, kick from room, etc,
+	 * from players menu"). Grim view and Make Storyteller are last in it, being rarely wanted.
+	 * One column of pill sections, as the rest of the pane (Trevor, 2026-11-17, "A"): Players,
+	 * with Show's eye on its pill, and Spectators. Their messages are on Chat (Trevor,
+	 * 2026-12-24: "Players screen doesn't need access to chat"), their notes on Notes and Player
+	 * feedback in Session once the game is over. Share is shown to players, so nothing here is on
+	 * it.
 	 */
 	interface Props {
 		game: OpenGame;
@@ -61,9 +64,6 @@
 	const seatIndex = (seatId?: SeatId) => seats.findIndex((s) => s.seatId === seatId) + 1;
 
 	type Entry = TableEntry;
-	// A row's title names it for Collapsible only; its label shows the name as a badge.
-	// eslint-disable-next-line grim/names-as-badges -- never shown, the label replaces it
-	const titleOf = (entry: TableEntry): string => entry.name;
 	const players = $derived(tablePlayers(game, host));
 	// Spectators, in their own section (Trevor, 2026-11-03).
 	const spectators = $derived(tableSpectators(host));
@@ -86,51 +86,21 @@
 	// 2026-12-18: "if not, continue"). Camera reports reach the Storyteller only, here. ──
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
-	const cameraReported = (memberId: string) =>
-		call?.moderation.reports?.some((r) => r.memberId === memberId) ?? false;
+	/** This one's camera and shared screen that players reported, for the Storyteller's verdict. */
+	const reportsOf = (memberId: string): CameraReportView[] =>
+		call?.moderation.reports?.filter((r) => r.memberId === memberId) ?? [];
+	/** The reported camera or screen open to judge. */
+	let judging = $state<Pick<CameraReportView, 'memberId' | 'screen'>>();
 	const callOut = $derived(call?.moderation.all?.removed ?? []);
 	const callName = (memberId: string) => call?.names[memberId] ?? t('room.scriptVote.unnamed');
 
-	/**
-	 * What waits from this player (the seat's mark on the board shows the same), with a reported
-	 * camera, which waits for the Storyteller's verdict as a reported picture does.
-	 */
-	function waiting(memberId: string): { count: number; urgent: boolean } {
-		const inbox = host.inbox.waitingFrom(memberId);
-		return cameraReported(memberId) ? { count: inbox.count + 1, urgent: true } : inbox;
-	}
-
 	const pictureOf = (m: RoomMember) => host.memberPicture(m);
-
-	// ── A player opened from the board: their seat's mark, while messages wait, opens their row. ──
-	let openedKey = $state<string>();
-	/** The list, to bring an opened player's row into view. */
-	let list = $state<HTMLElement>();
-	// Two frames on, once Players is laid out and the row has opened.
-	$effect(() => {
-		const seatId = playersDialog.player;
-		if (seatId === undefined) return;
-		playersDialog.player = undefined;
-		openedKey = seatId;
-		requestAnimationFrame(() =>
-			requestAnimationFrame(() =>
-				list
-					?.querySelector(`[data-seat="${CSS.escape(seatId)}"]`)
-					?.scrollIntoView({ block: 'nearest' })
-			)
-		);
-	});
 
 	// ── Give a seat: the spectator being seated, while its seat list is open ──
 	let giving = $state<{ member: RoomMember; name: PlayerName }>();
 
-	// ── Block (plan J37): this game only, and the Blocked list can let them back ──
-	let removing = $state<{ memberId: string; name: PlayerName }>();
-	let confirmRemove = $state(false);
-	function remove() {
-		if (!removing) return;
-		removeFromRoom(host, game, removing.memberId);
-	}
+	let putOut = $state<PutOutDialog>();
+	let grimView = $state<GrimViewDialogs>();
 
 	// ── Make Storyteller: the room and its game go to their phone once they accept there ──
 	let making = $state<{ memberId: string; name: PlayerName }>();
@@ -142,6 +112,49 @@
 	}
 
 	const viewOnly = $derived(game.viewOnly);
+
+	// eslint-disable-next-line grim/names-as-badges -- the menu's accessible name, never shown
+	const menuLabel = ({ name }: Entry): string => t('room.lobby.more', { name });
+	/** What can be done about the person on this device, the rarest last. */
+	function actions({ name }: Entry, member: RoomMember): MenuEntry[] {
+		const id = member.memberId;
+		return [
+			// A spectator is seated from here, in any phase (Trevor, 2026-11-06, "Give a seat").
+			...(member.seatId
+				? []
+				: [
+						{
+							value: 'give-seat',
+							icon: 'arrange' as const,
+							label: t('room.giveSeat'),
+							onSelect: () => (giving = { member, name })
+						}
+					]),
+			// Judged with the camera live: Let it stand, or Turn off.
+			...reportsOf(id).map((report) => ({
+				value: report.screen ? 'screen-report' : 'camera-report',
+				icon: 'reportCamera' as const,
+				label: t(report.screen ? 'voice.screen.title' : 'voice.report.title'),
+				count: report.count,
+				onSelect: () => (judging = report)
+			})),
+			...callEntries(call, id),
+			...(putOut?.entries(id, name) ?? []),
+			...(grimView?.entries(id, name) ?? []).map((entry, at) => ({ ...entry, divider: !at })),
+			// Hands them the game to run (Trevor, 2026-12-22: "someone can become" the Storyteller);
+			// their device asks them first.
+			{
+				value: 'make-storyteller',
+				icon: 'transfer',
+				label: t('room.lobby.make'),
+				disabled: !host.isHere(id),
+				onSelect: () => {
+					making = { memberId: id, name };
+					confirmMake = true;
+				}
+			}
+		];
+	}
 </script>
 
 {#snippet nameAndCharacter(entry: Entry)}
@@ -166,35 +179,38 @@
 	/>
 {/snippet}
 
-<!-- One row a player, which opens beneath it (Trevor, 2026-11-18: "appear beneath the
-     individual as a collapsible list"). -->
 {#snippet row(entry: Entry)}
-	{@const wait = entry.inboxId ? waiting(entry.inboxId) : { count: 0, urgent: false }}
+	{@const { member } = entry}
 	<li data-testid="room-player" data-seat={entry.seatId}>
-		<Collapsible
-			title={titleOf(entry)}
-			level={3}
-			pinned={false}
-			defaultOpen={openedKey === entry.key}
-			lazy
-		>
-			{#snippet label()}<span class="line">
-					{@render disc(entry)}
-					<span class="who">
-						{@render nameAndCharacter(entry)}
-						{#if !entry.seatId}<span class="muted">{t('room.noSeat')}</span>{/if}
-					</span>
-					<!-- A fixed slot, so rows line up and never shift as messages come and go. -->
-					<span class="slot waiting">
-						{#if wait.count}<CountBadge
-								count={wait.count}
-								warn={wait.urgent}
-								testid="room-player-waiting"
-							/>{/if}
-					</span>
-				</span>{/snippet}
-			{@render details(entry)}
-		</Collapsible>
+		{#if member}<SeatAvatarButton
+				name={entry.name}
+				avatar={member.avatar ?? 'initials'}
+				picture={pictureOf(member)}
+				frame={member.frame}
+				flags={member.flags}
+				words={wordsOf(member)}
+				friend={host.code && entry.seatId ? { code: host.code, seatId: entry.seatId } : undefined}
+				state={where(entry)}>{@render disc(entry)}</SeatAvatarButton
+			>{:else}<span class="disc">{@render disc(entry)}</span>{/if}
+		<span class="who">
+			{@render nameAndCharacter(entry)}
+			{#if !entry.seatId}<span class="muted">{t('room.noSeat')}</span>{/if}
+		</span>
+		{#if member}
+			{@const reports = reportsOf(member.memberId).reduce((sum, { count }) => sum + count, 0)}
+			{#if host.grimViewers.includes(member.memberId)}<span
+					class="mark"
+					role="img"
+					aria-label={t('room.watch.has')}
+					title={t('room.watch.has')}
+					data-testid="has-grim-view"><Icon name="show" /></span
+				>{/if}
+			{#if reports}<CountBadge count={reports} warn testid="room-player-waiting" />{/if}
+			{#if host.code && !viewOnly}<Menu
+					label={menuLabel(entry)}
+					items={actions(entry, member)}
+				/>{/if}
+		{/if}
 	</li>
 {/snippet}
 
@@ -215,7 +231,7 @@
 		{#if players.length === 0}
 			<NoneState icon="players" text={t('none.players')} />
 		{:else}
-			<ul class="list" aria-label={t('room.players.title')} bind:this={list}>
+			<ul class="list" aria-label={t('room.players.title')}>
 				{#each players as entry (entry.key)}{@render row(entry)}{/each}
 			</ul>
 		{/if}
@@ -257,88 +273,6 @@
 	{/if}
 </div>
 
-<!-- Inside a player's row: where they are, their controls, then their messages. -->
-{#snippet details(entry: Entry)}
-	<div class="details" data-testid="room-player-sheet" data-seat={entry.seatId}>
-		<header class="head">
-			{#if entry.member}<SeatAvatarButton
-					name={entry.name}
-					avatar={entry.member.avatar ?? 'initials'}
-					picture={pictureOf(entry.member)}
-					frame={entry.member.frame}
-					flags={entry.member.flags}
-					words={wordsOf(entry.member)}
-					friend={host.code && entry.seatId ? { code: host.code, seatId: entry.seatId } : undefined}
-				/>{/if}
-			<span class="muted where" data-testid="room-player-where">{where(entry)}</span>
-			<!-- Their place in the call: mute, camera off, out of the call (the ⋯ of the mockups). -->
-			{#if call?.on && entry.member && !viewOnly}<CallModerationMenu
-					{call}
-					member={entry.member.memberId}
-					name={titleOf(entry)}
-				/>{/if}
-			<!-- A red trash, asking first (Trevor's UI rules). -->
-			{#if entry.member && host.code && !viewOnly}
-				{@const memberId = entry.member.memberId}
-				{@const name = entry.name}
-				<DeleteButton
-					label={t('room.players.remove')}
-					data-testid="room-player-remove"
-					onclick={() => {
-						removing = { memberId, name };
-						confirmRemove = true;
-					}}
-				/>
-			{/if}
-		</header>
-		<!-- A spectator is seated from here, in any phase (Trevor, 2026-11-06, "Give a seat"). -->
-		{#if entry.member && !entry.seatId && host.code && !viewOnly}
-			{@const member = entry.member}
-			{@const name = entry.name}
-			<Button icon="arrange" data-testid="give-seat" onclick={() => (giving = { member, name })}
-				>{t('room.giveSeat')}</Button
-			>
-		{/if}
-		<!-- Grim view, under Give a seat (Trevor, 2026-11-16, option A). -->
-		{#if entry.member && host.code}<GrimViewSwitch
-				memberId={entry.member.memberId}
-				name={entry.name}
-				disabled={viewOnly}
-			/>{/if}
-		<!-- Hands them the game to run (Trevor, 2026-12-22: "someone can become" the Storyteller);
-		     their phone asks them first. -->
-		{#if entry.member && host.code && !viewOnly}
-			{@const memberId = entry.member.memberId}
-			{@const name = entry.name}
-			<Button
-				icon="transfer"
-				data-testid="make-storyteller"
-				disabled={!host.isHere(memberId)}
-				onclick={() => {
-					making = { memberId, name };
-					confirmMake = true;
-				}}>{t('room.lobby.make')}</Button
-			>
-		{/if}
-		<!-- Their messages and reported picture are in their chat with the Storyteller (Trevor,
-		     2026-12-17: chat takes over messaging, "Yes, as a two-way chat"). -->
-		{#if entry.inboxId && host.code}
-			{@const memberId = entry.inboxId}
-			<Button
-				icon="messages"
-				data-testid="player-chat"
-				onclick={() => playersDialog.showChat(memberId)}>{t('voice.chat.title')}</Button
-			>
-		{/if}
-		<!-- A camera other players reported, judged here with it live (Let it stand or Turn off). -->
-		{#if call && entry.member && cameraReported(entry.member.memberId)}<CameraReports
-				{call}
-				nameOf={callName}
-				member={entry.member.memberId}
-			/>{/if}
-	</div>
-{/snippet}
-
 {#if giving}<GiveSeatDialog
 		bind:open={
 			() => !!giving,
@@ -360,15 +294,12 @@
 >
 	{#if making}<PlayerBadge name={making.name} />{/if}
 </ConfirmDialog>
-<ConfirmDialog
-	bind:open={confirmRemove}
-	title={t('room.players.removeConfirm')}
-	danger
-	onConfirm={remove}
->
-	{#if removing}<PlayerBadge name={removing.name} />{/if}
-	<p>{t('room.players.removeBody')}</p>
-</ConfirmDialog>
+<PutOutDialog
+	bind:this={putOut}
+	onConfirm={(id, block) => void removeFromRoom(host, game, id, block)}
+/>
+<GrimViewDialogs bind:this={grimView} />
+{#if call}<CameraReportDialog {call} nameOf={callName} bind:judging />{/if}
 
 <style>
 	/* One column that scrolls as a whole, its sections one under another (Trevor, 2026-11-17). */
@@ -399,18 +330,20 @@
 		padding: 0;
 		list-style: none;
 	}
-	/* Rows with dividers, not cards (Trevor). */
+	/* Rows with dividers, not cards (Trevor): disc, name and character, marks, then the ⋯. */
 	.list > li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		min-height: calc(var(--tap-target) + var(--space-1));
 		border-bottom: 1px solid var(--border);
 	}
-	/* A row's header: disc, name and character, then what waits from them. */
-	.line {
-		display: flex;
-		flex: 1;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-		padding-block: calc(0.25 * var(--u));
+	/* As wide as the button a player's device makes of it, so every name starts in line. */
+	.disc {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: var(--tap-target);
 	}
 	.who {
 		display: flex;
@@ -419,28 +352,9 @@
 		gap: var(--space-2);
 		min-width: 0;
 	}
-	.slot {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex: none;
-		width: 1.9em;
-		color: var(--on-surface-muted);
-	}
-	/* Indented under the row's caret, so it reads as that player's. */
-	.details {
+	.mark {
 		display: grid;
-		padding-inline-start: var(--space-4);
-		gap: var(--space-2);
-		align-content: start;
-	}
-	.head {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.where {
-		flex: 1;
-		min-width: 0;
+		flex: none;
+		color: var(--on-surface-muted);
 	}
 </style>

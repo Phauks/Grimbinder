@@ -24,7 +24,7 @@ export const SPARE = 'spare';
 /** The name of the track a shared screen goes out as (room-screens.ts). */
 export const SCREEN = 'screen';
 
-const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
+export const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
 
 /** The one picture of a camera to send: the large one when `big`, or whichever there is. */
 function onePicture(tracks: PublishedTrack[], big: boolean): PublishedTrack[] {

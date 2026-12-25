@@ -10,6 +10,9 @@
  */
 import {
 	BOTC_SCRIPTS_ORIGIN,
+	scriptPageUrl
+} from '../src/lib/features/scripts/botcscripts-address.ts';
+import {
 	parseProxyPath,
 	parseSearchUrl,
 	parseVersionsPath,
@@ -20,7 +23,6 @@ import {
 	readVersionList,
 	pageHasPdf,
 	pageNotes,
-	scriptPageUrl,
 	upstreamSearchPath,
 	type BotcScriptsQuery,
 	type BotcScriptsVersion,

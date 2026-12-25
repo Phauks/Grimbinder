@@ -3,8 +3,12 @@
  * and the rest under one name, private to its maker until published. Subscribing downloads
  * everything in it, and what is added to it later. Its kind is `bundle`, as `collection` is a
  * Character Collection. Only data: the items' ids, with the kind and name each had when added.
+ *
+ * It may also list scripts that live on other sites (Trevor, 2026-12-24: "Link to each script"):
+ * each one's name, author and link, never the script, which loads from its site when opened.
  */
 import { isObject } from '#lib/core/data/validate.ts';
+import { outsideLink } from '#lib/core/text/outside-link.ts';
 import { SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-kinds.ts';
 import { isItemId } from './item-id.ts';
 import { plainText } from './plain-text.ts';
@@ -16,10 +20,23 @@ export interface BundleItem {
 	name: string;
 }
 
+/** A script on another site: only what names it, credits it and finds it. */
+export interface BundleScript {
+	name: string;
+	/** The https address of the script's page, or of its file. */
+	link: string;
+	/** Left out when nobody knows. */
+	author?: string;
+	/** A few words on it, such as how far it got in a contest. */
+	note?: string;
+}
+
 export interface BundleFile {
 	id: string;
 	name: string;
 	items: BundleItem[];
+	/** Left out when it links to none. */
+	scripts?: BundleScript[];
 }
 
 /** What a downloaded collection file says it is, so Add knows it from a script. */
@@ -30,6 +47,10 @@ export const isBundleFile = (json: unknown): boolean => isObject(json) && json.k
 export const MAX_BUNDLE_NAME = 60;
 /** The most items one collection may hold. */
 export const MAX_BUNDLE_ITEMS = 50;
+/** The most scripts on other sites one may list. */
+export const MAX_BUNDLE_SCRIPTS = 100;
+export const MAX_SCRIPT_NOTE = 60;
+const MAX_LINK = 500;
 
 /** One item as a collection keeps it; a collection never holds another. */
 function readItem(raw: unknown): BundleItem | undefined {
@@ -37,6 +58,45 @@ function readItem(raw: unknown): BundleItem | undefined {
 	const kind = SHARED_KINDS.find((k) => k === raw.kind);
 	const name = plainText(raw.name, MAX_BUNDLE_NAME);
 	return kind && kind !== 'bundle' && name ? { id: raw.id, kind, name } : undefined;
+}
+
+/** The https address of a script elsewhere, without a sign-in in it; undefined for anything else. */
+function readLink(raw: unknown): string | undefined {
+	const link = outsideLink(raw);
+	if (!link || link.href.length > MAX_LINK) return undefined;
+	const { username, password } = new URL(link.href);
+	return username || password ? undefined : link.href;
+}
+
+function readScript(raw: unknown): BundleScript | undefined {
+	if (!isObject(raw)) return undefined;
+	const name = plainText(raw.name, MAX_BUNDLE_NAME);
+	const link = readLink(raw.link);
+	if (!name || !link) return undefined;
+	const author = plainText(raw.author, MAX_BUNDLE_NAME);
+	const note = plainText(raw.note, MAX_SCRIPT_NOTE);
+	return { name, link, ...(author ? { author } : {}), ...(note ? { note } : {}) };
+}
+
+/** The scripts a collection links to, or what is wrong with them. */
+function readScripts(
+	raw: unknown
+): { ok: true; scripts: BundleScript[] } | { ok: false; where: string; problem: string } {
+	if (raw === undefined) return { ok: true, scripts: [] };
+	if (!Array.isArray(raw) || raw.length > MAX_BUNDLE_SCRIPTS) {
+		const problem = `must list up to ${MAX_BUNDLE_SCRIPTS} scripts`;
+		return { ok: false, where: 'scripts', problem };
+	}
+	const read = raw.map(readScript);
+	const bad = read.indexOf(undefined);
+	if (bad >= 0) {
+		return { ok: false, where: `scripts[${bad}]`, problem: 'must have a name and an https link' };
+	}
+	const scripts = read as BundleScript[];
+	if (new Set(scripts.map((script) => script.link)).size !== scripts.length) {
+		return { ok: false, where: 'scripts', problem: 'lists a link twice' };
+	}
+	return { ok: true, scripts };
 }
 
 /** A shared collection file, cleaned up, or what is wrong with it. An empty one is still a file. */
@@ -63,7 +123,13 @@ export function readBundleFile(
 	if (new Set(read.map((item) => item.id)).size !== read.length) {
 		return { ok: false, where: 'items', problem: 'lists an item twice' };
 	}
-	return { ok: true, file: { id: raw.id, name, items: read } };
+	const linked = readScripts(raw.scripts);
+	if (!linked.ok) return linked;
+	const { scripts } = linked;
+	return {
+		ok: true,
+		file: { id: raw.id, name, items: read, ...(scripts.length ? { scripts } : {}) }
+	};
 }
 
 /** Whether a new version's `needs` are just what the collection holds, in its order. */

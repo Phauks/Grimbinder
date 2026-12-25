@@ -3,6 +3,7 @@
  * (re)connect and retries with backoff when the phone sleeps or the Wi-Fi drops ("Code
  * updates disconnect all WebSockets", 07-accounts-and-multi-device.md §4).
  */
+import { account } from '#lib/features/account/account.svelte.ts';
 import { asCaller } from '#lib/features/account/account-api.ts';
 import { toHex } from '#lib/core/codes/hash.ts';
 import {
@@ -50,6 +51,9 @@ export class RoomSocket {
 	#attempt = 0;
 	#stopped = false;
 	#unregister: () => void;
+	/** The account this connection was opened with, null for none; undefined while finding out. */
+	#as: string | null | undefined;
+	readonly #unfollow: () => void;
 	#voice: VoiceListener | undefined;
 	/** When this connection last brought anything, was last asked, and was asked and hasn't answered. */
 	#heardAt = 0;
@@ -85,6 +89,7 @@ export class RoomSocket {
 				? undefined
 				: `${role} ${this.status}${this.refusedReason ? ` (${this.refusedReason})` : ''}`
 		);
+		this.#unfollow = account.onChange(this.#asAccount);
 		this.#connect();
 		addEventListener('online', this.#reconnectNow);
 		document.addEventListener('visibilitychange', this.#reconnectNow);
@@ -113,6 +118,7 @@ export class RoomSocket {
 		this.#stopped = true;
 		setAdminWatching(this, this.#code, false);
 		this.#unregister();
+		this.#unfollow();
 		clearTimeout(this.#retry);
 		clearInterval(this.#pulse);
 		removeEventListener('online', this.#reconnectNow);
@@ -124,6 +130,10 @@ export class RoomSocket {
 		if (this.#stopped) return;
 		const ws = new WebSocket(asCaller(this.#url));
 		this.#ws = ws;
+		this.#as = undefined;
+		void account.checked().then(() => {
+			if (this.#ws === ws) this.#as ??= account.user?.id ?? null;
+		});
 		this.status = this.#attempt === 0 ? 'connecting' : 'offline';
 		ws.onopen = () => {
 			this.#attempt = 0;
@@ -168,8 +178,8 @@ export class RoomSocket {
 				this.status = 'open';
 			}
 			if (message.type === 'admin-watching') setAdminWatching(this, this.#code, message.on);
-			// The room's own protocol doesn't list the call's messages.
-			if ((message.type as string).startsWith('voice-')) this.#voice?.receive(message);
+			// The room's own protocol doesn't list the call's messages, nor its stream's.
+			if (/^(voice|stream)-/.test(message.type)) this.#voice?.receive(message);
 			else this.#onMessage(message);
 		};
 		ws.onclose = () => this.#lost(ws);
@@ -221,6 +231,19 @@ export class RoomSocket {
 		const due = document.visibilityState === 'visible' && now - this.#pingedAt >= PING_EVERY_MS;
 		if (slept || due || now - this.#heardAt >= PING_AFTER_MS) this.#ask();
 	}
+
+	/**
+	 * A room learns whose device this is when it connects, so someone who signs in while they are
+	 * in one connects again: until then it turns down what needs an account, such as a listing.
+	 */
+	readonly #asAccount = (user: { id: string } | undefined) => {
+		const ws = this.#ws;
+		if (!user || !ws || this.#stopped || this.#as === undefined || this.#as === user.id) return;
+		clearInterval(this.#pulse);
+		this.#attempt = 0;
+		this.#connect();
+		ws.close(1000);
+	};
 
 	readonly #reconnectNow = () => {
 		if (this.#stopped || document.visibilityState === 'hidden') return;

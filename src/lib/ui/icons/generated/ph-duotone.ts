@@ -125,6 +125,7 @@ import ph_gavel_duotone from '~icons/ph/gavel-duotone';
 import ph_gear_duotone from '~icons/ph/gear-duotone';
 import ph_gear_six_duotone from '~icons/ph/gear-six-duotone';
 import ph_ghost_duotone from '~icons/ph/ghost-duotone';
+import ph_gift_duotone from '~icons/ph/gift-duotone';
 import ph_git_diff_duotone from '~icons/ph/git-diff-duotone';
 import ph_github_logo_duotone from '~icons/ph/github-logo-duotone';
 import ph_globe_duotone from '~icons/ph/globe-duotone';
@@ -437,6 +438,7 @@ const icons: IconMap = {
 	'ph:gear-duotone': ph_gear_duotone,
 	'ph:gear-six-duotone': ph_gear_six_duotone,
 	'ph:ghost-duotone': ph_ghost_duotone,
+	'ph:gift-duotone': ph_gift_duotone,
 	'ph:git-diff-duotone': ph_git_diff_duotone,
 	'ph:github-logo-duotone': ph_github_logo_duotone,
 	'ph:globe-duotone': ph_globe_duotone,

@@ -7,20 +7,14 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import { lastUpdated } from '#lib/features/account/policy-dates.ts';
 	import ReportsSection from './ReportsSection.svelte';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
+	import ForumSection from './ForumSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
 	import RulingsSection from './RulingsSection.svelte';
-
-	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
 </script>
 
 <svelte:head>
@@ -28,9 +22,8 @@
 </svelte:head>
 
 <!-- One column across the page width, not a narrow reading strip (Trevor, 2026-10-16). -->
-<Page title="Privacy policy">
-	<!-- The date is the policy's version: changing it asks every account to accept again. -->
-	{#snippet subtitle()}Last updated {updated}{/snippet}
+<Page title="Privacy policy" legal>
+	{#snippet subtitle()}Last updated {lastUpdated('privacy')}{/snippet}
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
@@ -38,12 +31,13 @@
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
-			in, with the messages you write to friends and groups and the questions you ask them about rulings.
-			Voice, video and room chat in online play are passed on, never recorded or stored. If you turn on
-			Caption my voice, the devices of people who hear you can write what you say as text, and neither
-			the sound nor the text goes to our server for it (below). On test copies of the app, if you agree
-			to be recorded, what you say is kept for 30 days for the people who heard you (below). The app also
-			counts games and errors without saying who or which device they came from (below).
+			in, with the messages you write to friends and groups, the questions you ask them about rulings
+			and what you write in the forum. Voice, video and room chat in online play are passed on, never
+			recorded or stored. If you turn on Caption my voice, the devices of people who hear you can write
+			what you say as text, and neither the sound nor the text goes to our server for it (below). On test
+			copies of the app, if you agree to be recorded, what you say is kept for 30 days for the people
+			who heard you (below). The app also counts games and errors without saying who or which device they
+			came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -368,8 +362,9 @@
 		<p>
 			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
 			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
-			over. So is showing your Storyteller rating. We take your word for it and ask for no proof. Without
-			an account, what you say before a call stays on your device. If we learn that a child under {AGES.account}
+			over. So are reading and writing in the forum, and showing your Storyteller rating. We take your
+			word for it and ask for no proof. Without an account, what you say before a call stays on your device.
+			If we learn that a child under {AGES.account}
 			made an account, we delete it; if you know of one, tell us through Submit feedback.
 			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>
@@ -560,6 +555,7 @@
 		</p>
 	</PageSection>
 	<RulingsSection />
+	<ForumSection />
 	<ReportsSection />
 	<PageSection title="Counts of games and errors">
 		<p>
@@ -598,9 +594,10 @@
 		<ul>
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version, any
-				suspension and synced data, but not its pictures and sounds. It never holds passwords,
-				sign-in sessions, API keys, friends, groups, messages or rulings.
+				suspension, any Pro we gave it and synced data, but not its pictures and sounds. It never
+				holds passwords, sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
+			<li>The copies hold nothing you wrote in the forum.</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it
 				leaves the app straight away and leaves the copies within 30 days. We put a deleted account

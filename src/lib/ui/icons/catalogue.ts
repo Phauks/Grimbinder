@@ -45,7 +45,7 @@ export const ICON_SLOTS = {
 	script: { label: 'Script', choices: ['ph:scroll', 'ph:book-open'] },
 	buildScript: { label: 'Script builder', choices: ['ph:hammer', 'ph:wrench'] },
 	buildCharacter: { label: 'Character builder', choices: ['ph:user-gear', 'ph:user-plus'] },
-	buildMode: { label: 'Mode builder', choices: ['ph:puzzle-piece', 'ph:sliders-horizontal'] },
+	buildMode: { label: 'Game designer', choices: ['ph:puzzle-piece', 'ph:sliders-horizontal'] },
 	/** A special rule someone added, in the Library (a game mode uses buildMode, as a character does buildCharacter). */
 	specialRule: { label: 'Special rule', choices: ['ph:stamp', 'ph:seal-check'] },
 	installApp: { label: 'Install app', choices: ['ph:device-mobile', 'ph:download-simple'] },
@@ -121,6 +121,8 @@ export const ICON_SLOTS = {
 	groups: { label: 'Groups', choices: ['ph:users-four', 'ph:campfire'] },
 	/** Admins' Accounts page (plan S27): every account, not your own. */
 	accounts: { label: 'Accounts', choices: ['ph:user-list', 'ph:users'] },
+	/** Pro given free, on admins' Accounts page. */
+	gift: { label: 'Given free', choices: ['ph:gift', 'ph:hand-heart'], later: true },
 	appearance: { label: 'Appearance', choices: ['ph:palette', 'ph:paint-brush'] },
 	language: { label: 'Language', choices: ['ph:translate', 'ph:globe'] },
 	fonts: { label: 'Fonts', choices: ['ph:text-aa', 'ph:text-t'] },

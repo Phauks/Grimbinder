@@ -125,6 +125,7 @@ import ph_gavel_thin from '~icons/ph/gavel-thin';
 import ph_gear_thin from '~icons/ph/gear-thin';
 import ph_gear_six_thin from '~icons/ph/gear-six-thin';
 import ph_ghost_thin from '~icons/ph/ghost-thin';
+import ph_gift_thin from '~icons/ph/gift-thin';
 import ph_git_diff_thin from '~icons/ph/git-diff-thin';
 import ph_github_logo_thin from '~icons/ph/github-logo-thin';
 import ph_globe_thin from '~icons/ph/globe-thin';
@@ -437,6 +438,7 @@ const icons: IconMap = {
 	'ph:gear-thin': ph_gear_thin,
 	'ph:gear-six-thin': ph_gear_six_thin,
 	'ph:ghost-thin': ph_ghost_thin,
+	'ph:gift-thin': ph_gift_thin,
 	'ph:git-diff-thin': ph_git_diff_thin,
 	'ph:github-logo-thin': ph_github_logo_thin,
 	'ph:globe-thin': ph_globe_thin,

@@ -1160,11 +1160,11 @@ test('game mode and special rule files are Library items, added and opened like 
 	await box.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(box).toBeHidden();
 
-	// Edit opens it in the Mode builder.
+	// Edit opens it in the Game designer.
 	await showKind(page, 'Everything');
 	await row(page, 'Tiny Mode').tap();
 	await mode.getByRole('button', { name: 'Edit', exact: true }).tap();
-	await expect(page).toHaveURL(/\/build-mode/);
+	await expect(page).toHaveURL(/\/build-game/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Tiny Mode');
 
 	// Play opens New game with it chosen (Trevor, 2026-12-23: every item has one main button).

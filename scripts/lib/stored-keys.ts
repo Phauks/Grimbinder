@@ -112,6 +112,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'earned achievements shown on the Profile (kind profile)'
 	},
+	'grim-games:achievements-revealed:v1': {
+		home: 'synced',
+		why: 'hidden achievements this person chose to see (kind profile)'
+	},
 	'grim-games:storyteller-sounds:v1': {
 		home: 'synced',
 		why: "whether the Storyteller's sounds play (kind profile)"
@@ -293,6 +297,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'listen keys for call recordings heard on this device (test builds)'
 	},
+	'grim-games:stream-link:v1': {
+		home: 'device',
+		why: 'the private link of the stream this device started (test builds)'
+	},
 	'grim-games:scratch-pad-shape': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scratch-sizes': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scripts:quick-play': { home: 'device', why: 'the script last played here' },
@@ -314,7 +322,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:sync-kinds:v1': { home: 'device', why: 'what this device syncs' },
 	'grim-games:table-hidden:': { home: 'device', why: 'table columns on this screen' },
 	'grim-games:table-widths:': { home: 'device', why: 'table columns on this screen' },
-	'grim-games:test-room:v2': { home: 'device', why: "an admin's test room" },
 	'grim-games:mode-builder:v1': {
 		home: 'device',
 		why: 'a game being built: one draft on two devices would overwrite itself'
