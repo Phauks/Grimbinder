@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import { FILE_ROOM, PRO_MONTH } from '#lib/core/payments/plans.ts';
+	import { peopleOn } from '#lib/core/payments/shared-plan.ts';
 	import type { RefundQuote } from '#lib/core/payments/refunds.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -99,7 +100,10 @@
 			{lines}
 			total={{ label: t('plans.end.toCard'), amount: cents(choice === 'now' ? back : 0) }}
 		/>
-		<p>{t('plans.end.files', { size: formatBytes(FILE_ROOM.free) })}</p>
+		<p>
+			{t('plans.end.files', { size: formatBytes(FILE_ROOM.free) })}
+			{#if peopleOn(subscription.plan) > 1}{t('plans.end.shared')}{/if}
+		</p>
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={confirm}

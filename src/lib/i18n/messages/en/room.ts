@@ -390,6 +390,20 @@ export const room = {
 	'room.transfer.offered': 'Offered',
 	'room.transfer.offerFailed': 'Couldn’t hand them the room. Check that they’re still in it.',
 	'room.transfer.offeredTo': 'The {Host} is handing this room to you.',
+	'room.standIn.title': 'The {Host} is away',
+	'room.standIn.since': 'They haven’t opened this game since {date}.',
+	'room.standIn.who': 'Someone who’s only watching can run it instead, if most players agree.',
+	'room.standIn.offer': 'Offer to run it',
+	'room.standIn.takeBack': 'Take back my offer',
+	'room.standIn.mine':
+		'You offered to run it. Players who agree so far: {agreed} of the {needed} needed.',
+	'room.standIn.by':
+		'{name} offers to run it. Players who agree so far: {agreed} of the {needed} needed.',
+	'room.standIn.agree': 'Agree',
+	'room.standIn.disagree': 'Take back my yes',
+	'room.standIn.take': 'Take over',
+	'room.standIn.yours':
+		'Most players agreed. You’ll see everyone’s characters and run the game from here.',
 	'room.choosing': 'The {Host} is choosing a script.',
 	'room.scriptVote.title': 'Vote on the next script',
 	'room.scriptVote.button': 'Room vote',

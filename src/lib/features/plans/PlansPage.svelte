@@ -1,6 +1,13 @@
 <script lang="ts">
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
-	import { FILE_ROOM, HELPER_ASKS, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
+	import {
+		FILE_ROOM,
+		HELPER_ASKS,
+		PLANS_OPEN,
+		PRO_MONTH,
+		SHARED_MONTH
+	} from '#lib/core/payments/plans.ts';
+	import { peopleOn } from '#lib/core/payments/shared-plan.ts';
 	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
 	import { TRIAL_DAYS } from '#lib/core/payments/trials.ts';
 	import { resolve } from '$app/paths';
@@ -33,7 +40,9 @@
 	/** Nothing for someone who has Pro already. */
 	const offers = $derived(status && !status.subscribed ? status.plans : []);
 	const trialOf = $derived(
-		status?.trial === 'open' ? offers.find(({ every }) => every === 'month') : undefined
+		status?.trial === 'open'
+			? offers.find(({ plan, every }) => every === 'month' && peopleOn(plan) === 1)
+			: undefined
 	);
 	$effect(() => {
 		if (account.status !== 'signed-in' || !(PLANS_OPEN || account.admin)) return;
@@ -107,6 +116,12 @@
 							<span class="name">{t('plans.pro')}</span>
 							<span class="price">{price(PRO_MONTH.amount)}</span>
 							<span class="per">{t('plans.pro.per')}</span>
+							<span class="per"
+								>{t('plans.pro.shared', {
+									price: price(SHARED_MONTH.amount),
+									count: SHARED_MONTH.people
+								})}</span
+							>
 						</th>
 					</tr>
 				</thead>

@@ -66,6 +66,10 @@
 	p {
 		margin: 0;
 	}
+	/* An answer can hold an address with no spaces, which breaks anywhere on a narrow screen. */
+	dd {
+		overflow-wrap: anywhere;
+	}
 	ul {
 		display: flex;
 		flex-wrap: wrap;

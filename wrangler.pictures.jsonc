@@ -1,0 +1,22 @@
+// The picture checker (worker/picture-check/service.ts). A Worker of its own, because its model
+// needs most of the 128 MB one may use. The app's build deploys it when it changes
+// (scripts/deploy-beside.ts).
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "grim-games-pictures",
+	"main": "worker/picture-check/service.ts",
+	"compatibility_date": "2026-10-01",
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true }
+	},
+	"rules": [
+		{ "type": "Data", "globs": ["**/*.bin", "**/*.jpg", "**/*.webp"], "fallthrough": true }
+	],
+	// TensorFlow.js takes the Workers runtime for Node and asks for its folder; it reads nothing there.
+	"define": { "__dirname": "'/'" },
+	"triggers": { "crons": ["23 * * * *"] }
+}

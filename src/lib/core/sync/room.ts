@@ -35,6 +35,7 @@ import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { MAX_MEMBERS } from './room-presence.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
+import { standInView, type StandIn } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
@@ -198,6 +199,9 @@ export interface RoomState {
 	party?: RoomParty;
 	/** The room before a game: where its people are and who its Storyteller is (room-lobby.ts). */
 	lobby?: RoomLobby;
+	/** When a slow game's Storyteller was last here, and who offers to run it (room-stand-in.ts). */
+	storytellerLeftAt?: number;
+	standIn?: StandIn;
 	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
 	waiting?: RoomWaiting;
 }
@@ -471,6 +475,8 @@ export function playerView(
 	if (travellers) view.travellerPick = travellers;
 	const nightInfo = nightInfoPlayerView(room, memberId);
 	if (nightInfo) view.nightInfo = nightInfo;
+	const standIn = standInView(room, memberId, Date.now());
+	if (standIn) view.standIn = standIn;
 	const role = memberRole(room, memberId);
 	if (role) view.role = role;
 	const roleUntil = memberRoleUntil(room, memberId);

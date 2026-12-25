@@ -21,7 +21,7 @@
 	import { downloadRecording } from './recording-download.ts';
 
 	/**
-	 * The recordings this device can play back (Pro, test builds only; mockup storage-*.png in
+	 * The recordings this device can play back (Pro; mockup storage-*.png in
 	 * online-play/recording/pro-mockups): each game's row opens its player, and its bin takes
 	 * this person's own voice and camera out of it. The owner's share of their 15 GB is above;
 	 * the owner sees their recordings on any device they are signed in on, and once the game has

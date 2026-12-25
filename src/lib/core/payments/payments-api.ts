@@ -31,6 +31,13 @@ export const MANAGE_API = `${PAYMENTS_API}/manage`;
 export const GIFTS_API = `${PAYMENTS_API}/gifts`;
 /** `POST` `{ id }`: gives all of a gift's payment back and ends it; 409 once it is too late. */
 export const GIFT_REFUND_API = `${GIFTS_API}/refund`;
+/**
+ * `POST` `{ id, on }`: puts a friend on the plan the account shares (shared-plan.ts), or takes
+ * them off it; answers `PaymentsStatus`.
+ */
+export const SHARED_API = `${PAYMENTS_API}/shared`;
+/** `POST`: leaves the plan a friend shares; answers `PaymentsStatus`. */
+export const SHARED_LEAVE_API = `${SHARED_API}/leave`;
 /** `POST` `<this>/<provider id>`: where a provider sends its notices. */
 export const NOTICES_API = `${PAYMENTS_API}/notices/`;
 
@@ -51,6 +58,13 @@ export interface PaymentsStatus {
 	plans: readonly PlanOffer[];
 	/** Whether they can have the free trial; missing where there are none. */
 	trial?: TrialOffer;
+	/** The plan it pays for that others share; missing when it has none. */
+	shared?: {
+		/** How many friends can be on it. */
+		places: number;
+		/** Those who are; '' for one with no username. */
+		people: readonly { id: string; username: string }[];
+	};
 	/** The newest subscription, for the account's page. */
 	subscription: {
 		plan: string;
