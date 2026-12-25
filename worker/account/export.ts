@@ -14,6 +14,7 @@ import { exportPolls } from '../friends/poll-routes.ts';
 import { reportBox } from '../report-box.ts';
 import { accountSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
+import { liveGameIndex } from '../live-games.ts';
 import { workshop } from '../workshop-api.ts';
 import { accountRecordings } from '../record/export.ts';
 import { userStub } from './objects.ts';
@@ -31,6 +32,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			book.gamesPlayed(),
 			book.pushDevices()
 		]);
+	const rulings = await env.DATA?.exportRulings(userId);
 	// When friends were last on, and how they look, is theirs.
 	const { presence, looks, counts, ...ownFriends } = friends;
 	void presence;
@@ -39,6 +41,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	const [
 		groups,
 		scheduledGames,
+		gameAlert,
 		published,
 		written,
 		team,
@@ -51,6 +54,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
+		liveGameIndex(env).alertOf(userId),
 		workshop(env)?.mine(userId, null),
 		workshop(env)?.written(userId),
 		workshop(env)?.team(userId),
@@ -63,6 +67,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	]);
 	return {
 		...(account as object),
+		rulings: rulings ?? {},
 		friends: {
 			...ownFriends,
 			declined,
@@ -74,6 +79,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		groups,
 		polls,
 		scheduledGames,
+		gameAlert,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),
 			...(written ?? { reviews: [], issues: [], following: [] }),

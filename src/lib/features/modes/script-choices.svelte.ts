@@ -207,6 +207,15 @@ export function savedChoiceFor(script: Script): ScriptChoiceOption | undefined {
 	);
 }
 
+/**
+ * Whether a remembered choice can still be played: a game of one's own can be gone since with
+ * its scripts, and so can one of the app's that moved to the Workshop.
+ */
+export function stillHere(choice: ScriptChoice): boolean {
+	if (choice.startsWith(OWN_GAME)) return ownGameFile(choice) !== undefined;
+	return !choice.startsWith('collection:') || collectionChoices().some((o) => o.value === choice);
+}
+
 export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedScript {
 	const quick = quickPlayScript.saved;
 	const recent = choice.startsWith('recent:')

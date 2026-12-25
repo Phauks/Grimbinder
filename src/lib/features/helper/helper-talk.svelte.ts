@@ -80,7 +80,7 @@ export class HelperTalk<Form> {
 	 * Sends what is typed with the draft it is about: what is in the form (`form`), unless the
 	 * Helper's last draft was never put there.
 	 */
-	async ask(form: Draft | undefined, game?: string): Promise<void> {
+	async ask(form: Draft | undefined, game?: HelperAsk['game']): Promise<void> {
 		const text = this.text.trim();
 		if (!text || this.#asking) return;
 		const at = this.#said.findLastIndex((said) => said.by === 'helper' && !!said.draft);

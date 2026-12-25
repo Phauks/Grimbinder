@@ -7,7 +7,7 @@
  * outside pictures load only once the player trusts it.
  */
 import { isSafeDataPicture } from '#lib/core/art/picture-size.ts';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { isBundledGame } from '#lib/core/data/ruleset/index.ts';
 import { homebrewJson } from '#lib/core/data/script.ts';
 import { isBundledPicture } from '#lib/core/data/script-collections.ts';
 import type { Script } from '#lib/core/data/types.ts';
@@ -84,7 +84,7 @@ export function ownScriptFacts(script: Script, bytes: number): OwnFileFacts | un
 	// character only claims to be one, but its pictures still count below. A game from a file is
 	// the Storyteller's own, so its characters are too.
 	const ruleset = script.meta?.ruleset;
-	const game = ruleset && rulesetById(ruleset) ? ruleset : undefined;
+	const game = ruleset && isBundledGame(ruleset) ? ruleset : undefined;
 	const ownCharacters = script.entries.some(
 		(e) => e.kind === 'custom' && !(game && e.character.game === game)
 	);

@@ -12,7 +12,7 @@ import {
 	rewriteNote,
 	storedNotes
 } from './notes.ts';
-import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
+import { openProfile, setPlayerName, expectSettingsNamed, takeFirstSeat } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
 import {
@@ -770,6 +770,90 @@ test('Share grim after End game lets each phone step through the History in the 
 	await expect(phone.getByTestId('game-story').getByTestId('history-ended')).toContainText(
 		'Good won'
 	);
+	await phoneContext.close();
+});
+
+test("a game played on a phone is in that phone's own History, with its story", async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-23, picked every history improvement: the games someone joined as a player,
+	// not only the ones they ran.
+	// A whole game, its grimoire shared, and three visits to History.
+	test.setTimeout(90_000);
+	const board = await startGame(page, 'Robin');
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	await expectInRoom(phone);
+	await takeFirstSeat(phone, 'Ana');
+
+	// Nothing is kept while the game goes on.
+	const history = await phoneContext.newPage();
+	await history.goto('/history');
+	await expect(history.getByRole('combobox', { name: 'Your part' })).toHaveText('As Storyteller');
+
+	await page.goto(board);
+	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('button', { name: 'Choose character' }).first().tap();
+	await page
+		.getByRole('dialog', { name: /^Character for / })
+		.getByRole('button', { name: 'Washerwoman', exact: true })
+		.tap();
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+	await paneButton(page, 'Session', 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('combobox', { name: 'Winner' }).tap();
+	await page.getByRole('option', { name: 'Good', exact: true }).tap();
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(phone.getByTestId('join-status')).toHaveText('Game over: Good won');
+
+	// With no games of their own to run, History opens on the games they played in.
+	const row = history.getByTestId('played-games').getByRole('listitem');
+	await expect(async () => {
+		await history.reload();
+		await expect(row).toHaveCount(1, { timeout: 2_000 });
+	}).toPass();
+	await expect(row).toContainText('Trouble Brewing');
+	await expect(row.getByTestId('script-logo').locator('img')).toBeVisible();
+	await expect(row).toContainText(/(Good|You) won/);
+	await expect(row).toContainText('Robin');
+
+	// Once the grimoire is shared, the row knows who they were and opens to the whole story.
+	await page.getByTestId('game-over').tap();
+	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('button', { name: 'Confirm', exact: true })
+		.tap();
+	await expect(phone.getByRole('dialog', { name: 'Final grimoire' })).toBeVisible();
+	await expect(async () => {
+		await history.reload();
+		await expect(row).toContainText('You won', { timeout: 2_000 });
+	}).toPass();
+	await expect(row).toContainText('Washerwoman');
+	await row
+		.getByRole('button', { name: /Trouble Brewing/ })
+		.first()
+		.tap();
+	const story = history.getByRole('dialog', { name: 'Trouble Brewing' });
+	await expect(story.getByTestId('game-story').getByTestId('history-ended')).toContainText(
+		'Good won'
+	);
+	await history.keyboard.press('Escape');
+
+	// Deleted from this phone, with a question first.
+	await row.getByRole('button', { name: /^Delete/ }).tap();
+	await history
+		.getByRole('alertdialog', { name: 'Delete this game?' })
+		.getByRole('button', { name: 'Confirm', exact: true })
+		.tap();
+	await expect(row).toHaveCount(0);
 	await phoneContext.close();
 });
 
@@ -3115,18 +3199,48 @@ const PICTURE = Buffer.from(
 	'base64'
 );
 
-// A tester had no photo to use (Trevor, 2026-12-22).
-test('a ready-made picture becomes the profile picture with one tap', async ({ page }) => {
+// A tester had no photo to use (Trevor, 2026-12-22); any icon goes on any colour (2026-12-24).
+test('a ready-made picture takes the chosen colour and is kept with one tap', async ({ page }) => {
 	await page.goto('/profile');
 	const picture = page.getByTestId('avatar-picture');
-	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
-	await page.getByRole('menuitem', { name: 'Choose a ready-made picture' }).tap();
 	const sheet = page.getByRole('dialog', { name: 'Ready-made pictures' });
+	const openSheet = async () => {
+		await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
+		await page.getByRole('menuitem', { name: 'Choose a ready-made picture' }).tap();
+	};
+	/** The kept picture's corner, where only the disc's colour is. */
+	const corner = () =>
+		page.evaluate(async () => {
+			const kept = new Image();
+			kept.src = localStorage.getItem('grim-games:player-picture:v1')!;
+			await kept.decode();
+			const canvas = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
+			const context = canvas.getContext('2d')!;
+			context.drawImage(kept, 0, 0);
+			return [...context.getImageData(1, 1, 1, 1).data].slice(0, 3);
+		});
+	/** A saved picture is compressed, so a colour comes back a shade off. */
+	const expectCorner = async (colour: number[]) => {
+		const got = await corner();
+		colour.forEach((part, i) => expect(Math.abs(got[i] - part)).toBeLessThan(8));
+	};
+
+	await openSheet();
+	await sheet.locator('[data-part="item"]', { hasText: 'Purple' }).tap();
 	await sheet.getByRole('button', { name: 'Fish' }).tap();
 	await expect(sheet).toBeHidden();
 	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+	await expectCorner([0x4b, 0x3a, 0x72]);
+
+	// The colour is still chosen next time, and any other colour can be.
 	await page.reload();
 	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+	await openSheet();
+	await expect(sheet.getByRole('radio', { name: 'Purple' })).toBeChecked();
+	await sheet.getByLabel('Custom colour').fill('#336699');
+	await sheet.getByRole('button', { name: 'Cat' }).tap();
+	await expect(sheet).toBeHidden();
+	await expectCorner([0x33, 0x66, 0x99]);
 });
 
 test("a player's own picture goes on their seat, and a report lets the Storyteller remove it for the game", async ({

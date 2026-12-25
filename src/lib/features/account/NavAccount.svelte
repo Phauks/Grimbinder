@@ -19,7 +19,8 @@
 	/* The line over the row runs from one edge of the menu to the other, as over the buttons. */
 	.foot {
 		flex: none;
-		min-block-size: calc(var(--tap-target) + var(--space-1));
+		/* Counts the line too, or the buttons above move by it as the row comes. */
+		min-block-size: calc(var(--tap-target) + var(--space-1) + 1px);
 		margin-block-start: var(--space-1);
 		margin-inline: calc(-1 * var(--menu-inset));
 		padding: var(--space-1) var(--menu-inset) 0;

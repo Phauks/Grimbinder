@@ -39,7 +39,7 @@ function outsideGame(): boolean {
 async function play(moment: AppMoment): Promise<void> {
 	const id = momentSound(moment);
 	const volume = preferences.current.soundVolume;
-	if (!id || volume <= 0 || !outsideGame()) return;
+	if (!id || volume <= 0 || !outsideGame() || soundPacks.skipped(id)) return;
 	if (isMadeSound(id)) return playSound(id, volume, { claim: false });
 	const built = boardSound(id);
 	const url = soundPacks.sound(id)?.sound.audio ?? (built && boardSoundUrl(built));
