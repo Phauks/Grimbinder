@@ -66,7 +66,7 @@ describe('readConnectorFile', () => {
 const readConnectorScripts = (raw: unknown) => readConnectorPage(raw).scripts;
 
 describe('readConnectorPage', () => {
-	const script = [{ id: '_meta', name: 'Harvest', author: 'Ana' }, 'washerwoman', 'imp'];
+	const script = [{ id: '_meta', name: 'Harvest', author: 'Ana' }, 'barkeep', 'outlaw'];
 
 	it('reads a list of scripts, or of entries naming them', () => {
 		expect(readConnectorScripts([script])).toEqual([
@@ -75,11 +75,11 @@ describe('readConnectorPage', () => {
 		expect(
 			readConnectorScripts({
 				scripts: [
-					{ name: 'Moonrise', author: 'Bo', page: 'https://example.org/moonrise', json: ['imp'] }
+					{ name: 'Moonrise', author: 'Bo', page: 'https://example.org/moonrise', json: ['outlaw'] }
 				]
 			})
 		).toEqual([
-			{ name: 'Moonrise', author: 'Bo', json: ['imp'], page: 'https://example.org/moonrise' }
+			{ name: 'Moonrise', author: 'Bo', json: ['outlaw'], page: 'https://example.org/moonrise' }
 		]);
 	});
 
@@ -87,10 +87,10 @@ describe('readConnectorPage', () => {
 		expect(
 			readConnectorScripts([
 				1,
-				'imp',
+				'outlaw',
 				{},
 				[],
-				{ script: 'imp' },
+				{ script: 'outlaw' },
 				{ content: script, page: 'http://x.org' }
 			])
 		).toEqual([{ name: 'Harvest', author: 'Ana', json: script }]);

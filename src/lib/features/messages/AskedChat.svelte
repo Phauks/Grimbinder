@@ -5,7 +5,7 @@
 	import ChatHead, { type ChatBack } from '#lib/features/voice/chat/ChatHead.svelte';
 	import type { Conversation } from '#lib/features/voice/chat/conversations.ts';
 	import { nameOf } from './chat-view.ts';
-	import type { ChatPerson } from './messages-protocol.ts';
+	import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
 
 	/**
 	 * A chat this account hasn't said yes to, one a friend asked it into or its group's: nothing

@@ -9,7 +9,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
-	import { RECORDING_CHAT } from '#lib/features/reports/reports-protocol.ts';
+	import { RECORDING_CHAT } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import {
 		clipPath,
 		keptKeys,

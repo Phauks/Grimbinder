@@ -9,7 +9,7 @@ import { account } from '#lib/features/account/account.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 import { toast } from '#lib/ui/primitives/toaster.ts';
-import { inviteOver, type NewCard } from './cards-protocol.ts';
+import { inviteOver, type NewCard } from '#lib/core/protocol/messages/cards-protocol.ts';
 import { messages } from './messages.svelte.ts';
 
 const tools = () => import('./cards.ts');

@@ -415,7 +415,8 @@ export function sectionOf(groups: readonly NavSection[][], pathname: string): Na
 	const section = groups
 		.flat()
 		.find((each) => each.items.some((item) => isCurrent(item, pathname)));
-	return section?.id ?? 'games';
+	// An item's own page is no row of the menu, but it is the Workshop's.
+	return section?.id ?? (pathname.startsWith('/workshop/') ? 'workshop' : 'games');
 }
 
 /** The item a page belongs to: its own path or anything under it. */

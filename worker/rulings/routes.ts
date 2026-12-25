@@ -10,13 +10,14 @@ import {
 	type RulingAction,
 	MAX_BOARD,
 	RULINGS_API
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { isSuspended, userStub } from '../account/objects.ts';
 import { fail, friendBook, json, type FriendsEnv } from '../friends/routes.ts';
 import { tellAll, type MessagesRoutesEnv } from '../messages/routes.ts';
 import { pushToPhones, type PushTarget } from '../push.ts';
 import type { RulingPushes, RulingRoom } from './rulings.ts';
+import { refuseWords } from '../stopped-words.ts';
 
 export type RulingsRoutesEnv = MessagesRoutesEnv & FriendsEnv;
 
@@ -90,6 +91,8 @@ export async function handleRulings(
 		const { room: named, ...body } = (await readBody(request, MAX_BODY)) ?? {};
 		const room = await roomIn(env, auth.userId, named);
 		if (room === 'refused') return fail(404, 'Not found');
+		const refused = refuseWords(body.question, body.why);
+		if (refused) return refused;
 		const answer = await env.DATA.runRulings(auth.userId, action, body, room);
 		if (!answer.ok) return fail(answer.status, answer.error);
 		if (answer.tell) later(tellAll(env, answer.tell));

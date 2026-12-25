@@ -51,16 +51,9 @@ import {
 } from './look.ts';
 import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
 import { storedSessions, type AccountKept } from './kept.ts';
-import {
-	changeGift,
-	GIFT_TABLES,
-	giftsGiven,
-	giftsReceived,
-	giftOrders,
-	giftTo,
-	type GiftChange
-} from './gifts.ts';
+import * as gifts from './gifts.ts';
 import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
+import * as plan from './plan-people.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import * as subscriptions from './subscriptions.ts';
@@ -118,7 +111,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				OLD_NAMES_TABLE,
 				votes.VOTES_TABLE,
 				MODERATION_TABLES,
-				GIFT_TABLES
+				gifts.GIFT_TABLES,
+				plan.PLAN_PEOPLE_TABLES
 			].join(';')
 		);
 		subscriptions.createSubscriptions(this.sql);
@@ -359,7 +353,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	/** The nightly job (worker/time-limits.ts): old ratings go, and it hears of the last use. */
 	async use(now: number): Promise<AccountUse> {
 		votes.dropOldVotes(this.sql, now);
-		changeGift(this.sql, { over: now }, () => {});
+		gifts.changeGift(this.sql, { over: now }, () => {});
+		plan.dropOldPlaces(this.sql, now);
 		return readUse(this.sql, now);
 	}
 
@@ -659,7 +654,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			sessions: storedSessions(await this.sessions('')),
 			subscriptions: await this.subscriptions(),
 			trialAgreed: subscriptions.readTrialYes(this.sql),
-			gifts: { given: giftsGiven(this.sql), received: giftsReceived(this.sql) },
+			gifts: { given: gifts.giftsGiven(this.sql), received: gifts.giftsReceived(this.sql) },
+			planPeople: plan.planPeople(this.sql).people,
+			onPlans: plan.onPlans(this.sql),
 			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
 			oldUsernames: oldNames(this.sql, Date.now()),
@@ -684,22 +681,27 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	/** Pro a friend bought it, or it bought a friend (gifts.ts); false when it doesn't exist. */
-	async gift(change: GiftChange): Promise<boolean> {
+	async gift(change: gifts.GiftChange): Promise<boolean> {
 		if (!this.user()) return false;
-		changeGift(this.sql, change, (tell) => moderate(this.sql, { tell }));
+		gifts.changeGift(this.sql, change, (tell) => moderate(this.sql, { tell }));
 		return true;
 	}
 
 	async giftOrders(): Promise<string[]> {
-		return giftOrders(this.sql);
+		return gifts.giftOrders(this.sql);
 	}
 
 	async giftTo(id: string, order: string): Promise<string | undefined> {
-		return giftTo(this.sql, id, order);
+		return gifts.giftTo(this.sql, id, order);
 	}
 
 	async giftsGiven(): Promise<KeptGift[]> {
-		return giftsGiven(this.sql);
+		return gifts.giftsGiven(this.sql);
+	}
+
+	/** Who shares the plan it pays for, and whose it is on, after `change` (plan-people.ts). */
+	async planPeople(change?: plan.PeopleChange): Promise<plan.PlanPeople> {
+		return plan.planPeople(this.sql, this.user() && change);
 	}
 
 	/** How many times the account asked the Helper in `month` (core/helper/helper.ts). */

@@ -195,6 +195,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'groups.e2e.ts',
 			'gift-pro.e2e.ts',
 			'pro-trial.e2e.ts',
+			'shared-plan.e2e.ts',
 			'invite-push.e2e.ts',
 			'live-games.e2e.ts',
 			'offline-share.e2e.ts',
@@ -224,6 +225,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',
 			'room-transfer.e2e.ts',
+			'slow-games.e2e.ts',
 			'scheduled-games.e2e.ts',
 			'share.e2e.ts',
 			'show-grimoire.e2e.ts',
@@ -366,6 +368,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Scripts and builders',
 		jobs: 2,
 		files: [
+			'almanac.e2e.ts',
 			'converters.e2e.ts',
 			'achievements.e2e.ts',
 			'art-packs.e2e.ts',
@@ -405,6 +408,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'scripts.e2e.ts',
 			'sound-packs.e2e.ts',
 			'workshop.e2e.ts',
+			'workshop-loading.e2e.ts',
 			'workshop-pictures.e2e.ts'
 		],
 		features: [

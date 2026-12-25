@@ -16,7 +16,7 @@
 		type AccountChat,
 		type ChatChannel,
 		type ChatPerson
-	} from './messages-protocol.ts';
+	} from '#lib/core/protocol/messages/messages-protocol.ts';
 	import { messages } from './messages.svelte.ts';
 	import MessagesPanel from './MessagesPanel.svelte';
 

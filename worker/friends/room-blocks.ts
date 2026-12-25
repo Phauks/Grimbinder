@@ -5,7 +5,7 @@
  * never accounts.
  */
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
-import type { RoomBlocksResponse } from '../../src/lib/features/friends/friends-protocol.ts';
+import type { RoomBlocksResponse } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import { act, friendBook, type FriendsEnv } from './routes.ts';
 
 export async function roomBlocks(

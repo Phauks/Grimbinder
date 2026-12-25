@@ -13,9 +13,9 @@ const character = (id: string, name: string, type: Character['type']) =>
 		remindersGlobal: []
 	}) as unknown as Character;
 const characters = [
-	character('chef', 'Chef', 'townsfolk'),
-	character('empath', 'Empath', 'townsfolk'),
-	character('imp', 'Imp', 'demon')
+	character('cardcounter', 'Card Counter', 'townsfolk'),
+	character('pianoplayer', 'Piano Player', 'townsfolk'),
+	character('outlaw', 'Outlaw', 'demon')
 ];
 
 describe('CharacterPicker', () => {
@@ -37,7 +37,7 @@ describe('CharacterPicker', () => {
 		expect(plain.container.querySelector('[data-testid="picker-none"]')).toBeNull();
 		const chosen = render(CharacterPicker, {
 			characters,
-			selected: ['chef'],
+			selected: ['cardcounter'],
 			onSelect: () => {},
 			onNone: () => {}
 		});

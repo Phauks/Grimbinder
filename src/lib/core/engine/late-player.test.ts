@@ -6,12 +6,12 @@ import { dispatch, undo } from './log.ts';
 const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
 const spec = (id: string): TileSpec => ({ shows: id, grimoire: id });
 
-/** Five players, the first two drawn and confirmed (Chef, Recluse), the rest in the bag. */
+/** Five players, the first two drawn and confirmed (Card Counter, Loner), the rest in the bag. */
 function midDraw() {
 	const { session, ctx, seats } = newGame(names, { ctx: testContext() });
 	const bagged = run(session, ctx, {
 		type: 'BuildBag',
-		tiles: ['chef', 'recluse', 'empath', 'poisoner', 'imp'].map(spec),
+		tiles: ['cardcounter', 'loner', 'pianoplayer', 'apothecary', 'outlaw'].map(spec),
 		includeTravellers: false,
 		shuffle: false
 	});
@@ -31,7 +31,7 @@ const inBag = (game: ReturnType<typeof midDraw>['session']['game']) =>
 	game.bag!.order.map((id) => game.bag!.tiles[id].grimoire).sort();
 
 // The fair late seat (Trevor, 2026-10-30): a late player joins as one more player instead of
-// as a Traveller (https://wiki.bloodontheclocktower.com/Travellers).
+// as a Traveller.
 describe('AddLatePlayer', () => {
 	it('adds a seat and fills the bag for one more player, keeping matching tiles', () => {
 		const { session, ctx } = midDraw();
@@ -40,11 +40,11 @@ describe('AddLatePlayer', () => {
 			type: 'AddLatePlayer',
 			players: [{ playerName: 'Max' }],
 			changes: [],
-			bag: ['empath', 'poisoner', 'imp', 'saint'].map(spec)
+			bag: ['pianoplayer', 'apothecary', 'outlaw', 'folkhero'].map(spec)
 		});
 		expect(s.game.seating).toHaveLength(6);
 		expect(s.game.seats[s.game.seating[5]].playerName).toBe('Max');
-		expect(inBag(s.game)).toEqual(['empath', 'imp', 'poisoner', 'saint']);
+		expect(inBag(s.game)).toEqual(['apothecary', 'folkhero', 'outlaw', 'pianoplayer']);
 		for (const id of before) expect(s.game.bag!.order).toContain(id);
 	});
 
@@ -57,8 +57,8 @@ describe('AddLatePlayer', () => {
 				{ playerName: 'Noa', position: 1 },
 				{ playerName: 'Ola', position: 5 }
 			],
-			changes: [{ seatId: seats[1], characterId: 'spy' }],
-			bag: ['empath', 'poisoner', 'imp', 'saint', 'monk', 'soldier'].map(spec)
+			changes: [{ seatId: seats[1], characterId: 'peepingtom' }],
+			bag: ['pianoplayer', 'apothecary', 'outlaw', 'folkhero', 'deputy', 'sheriff'].map(spec)
 		});
 		const names = s.game.seating.map((id) => s.game.seats[id].playerName);
 		expect(names).toEqual(['Ana', 'Max', 'Noa', 'Ben', 'Cat', 'Dev', 'Eve', 'Ola']);
@@ -74,16 +74,21 @@ describe('AddLatePlayer', () => {
 		const s = run(session, ctx, {
 			type: 'AddLatePlayer',
 			players: [{}],
-			changes: [{ seatId: seats[1], characterId: 'spy' }],
-			bag: ['empath', 'poisoner', 'imp', 'washerwoman'].map(spec)
+			changes: [{ seatId: seats[1], characterId: 'peepingtom' }],
+			bag: ['pianoplayer', 'apothecary', 'outlaw', 'barkeep'].map(spec)
 		});
 		const tile = Object.values(s.game.bag!.tiles).find((t) => t.drawnBySeat === seats[1])!;
-		expect(tile.grimoire).toBe('spy');
-		expect(s.game.seats[seats[1]].characterId).toBe('spy');
-		// The Recluse was good; the Spy is a Minion, so evil.
+		expect(tile.grimoire).toBe('peepingtom');
+		expect(s.game.seats[seats[1]].characterId).toBe('peepingtom');
+		// The Loner was good; the Peeping Tom is a Minion, so evil.
 		expect(s.game.seats[seats[1]].alignment).toBe('evil');
 		const step = s.game.nightOrderOverrides.at(-1)!;
-		expect(step).toMatchObject({ kind: 'add', characterId: 'spy', after: 'dusk', night: 'first' });
+		expect(step).toMatchObject({
+			kind: 'add',
+			characterId: 'peepingtom',
+			after: 'dusk',
+			night: 'first'
+		});
 	});
 
 	it('recasts, removes and adds bag tiles to match the new bag', () => {
@@ -92,16 +97,16 @@ describe('AddLatePlayer', () => {
 			type: 'AddLatePlayer',
 			players: [{}],
 			changes: [],
-			bag: ['empath', 'spy', 'imp', 'monk', 'soldier'].map(spec)
+			bag: ['pianoplayer', 'peepingtom', 'outlaw', 'deputy', 'sheriff'].map(spec)
 		});
-		expect(inBag(s.game)).toEqual(['empath', 'imp', 'monk', 'soldier', 'spy']);
+		expect(inBag(s.game)).toEqual(['deputy', 'outlaw', 'peepingtom', 'pianoplayer', 'sheriff']);
 		const fewer = run(session, ctx, {
 			type: 'AddLatePlayer',
 			players: [{}],
 			changes: [],
-			bag: ['imp'].map(spec)
+			bag: ['outlaw'].map(spec)
 		});
-		expect(inBag(fewer.game)).toEqual(['imp']);
+		expect(inBag(fewer.game)).toEqual(['outlaw']);
 	});
 
 	it('changes a player still holding their tile only on the tile', () => {
@@ -110,11 +115,11 @@ describe('AddLatePlayer', () => {
 		const s = run(held, ctx, {
 			type: 'AddLatePlayer',
 			players: [{}],
-			changes: [{ seatId: seats[2], characterId: 'monk' }],
-			bag: ['poisoner', 'imp', 'saint'].map(spec)
+			changes: [{ seatId: seats[2], characterId: 'deputy' }],
+			bag: ['apothecary', 'outlaw', 'folkhero'].map(spec)
 		});
 		const tile = Object.values(s.game.bag!.tiles).find((t) => t.drawnBySeat === seats[2])!;
-		expect(tile.grimoire).toBe('monk');
+		expect(tile.grimoire).toBe('deputy');
 		expect(tile.confirmed).toBe(false);
 		expect(s.game.seats[seats[2]].characterId).toBeUndefined();
 	});
@@ -124,8 +129,8 @@ describe('AddLatePlayer', () => {
 		const s = run(session, ctx, {
 			type: 'AddLatePlayer',
 			players: [{}],
-			changes: [{ seatId: seats[1], characterId: 'spy' }],
-			bag: ['empath', 'poisoner', 'imp', 'washerwoman'].map(spec)
+			changes: [{ seatId: seats[1], characterId: 'peepingtom' }],
+			bag: ['pianoplayer', 'apothecary', 'outlaw', 'barkeep'].map(spec)
 		});
 		const back = undo(s);
 		expect(back.game).toEqual(session.game);

@@ -21,16 +21,16 @@ describe('reminders', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'poisoner' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'apothecary' },
 			{
 				type: 'AddReminder',
 				seatId: seats[1],
-				reminder: { characterId: 'poisoner', label: 'Poisoned' }
+				reminder: { characterId: 'apothecary', label: 'Poisoned' }
 			}
 		);
 		expect(s.warnings).toEqual([]);
 		expect(s.game.seats[seats[1]].reminders).toEqual([
-			{ reminderId: 'id-7', characterId: 'poisoner', label: 'Poisoned', placedDays: 0 }
+			{ reminderId: 'id-7', characterId: 'apothecary', label: 'Poisoned', placedDays: 0 }
 		]);
 	});
 
@@ -40,14 +40,14 @@ describe('reminders', () => {
 			warned(session, ctx, {
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'poisoner', label: 'Drunk' }
+				reminder: { characterId: 'apothecary', label: 'Drunk' }
 			})
 		).toEqual(['reminder-not-for-character']);
 		expect(
 			warned(session, ctx, {
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'poisoner', label: 'Poisoned' }
+				reminder: { characterId: 'apothecary', label: 'Poisoned' }
 			})
 		).toEqual(['reminder-character-not-in-play']);
 		// Global reminders are available whenever the character is on the script.
@@ -55,7 +55,7 @@ describe('reminders', () => {
 			warned(session, ctx, {
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			})
 		).toEqual([]);
 		expect(
@@ -69,12 +69,16 @@ describe('reminders', () => {
 
 	it('warns when an "Is The …" reminder disagrees with the seat alignment', () => {
 		const { session, ctx, seats } = newGame(names);
-		const s = run(session, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' });
+		const s = run(session, ctx, {
+			type: 'AssignCharacter',
+			seatId: seats[0],
+			characterId: 'cardcounter'
+		});
 		expect(
 			warned(s, ctx, {
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'marionette', label: 'Is The Marionette' }
+				reminder: { characterId: 'patsy', label: 'Is The Patsy' }
 			})
 		).toEqual(['alignment-differs-from-true-character']);
 	});
@@ -84,7 +88,7 @@ describe('reminders', () => {
 		const s = run(session, ctx, {
 			type: 'AddReminder',
 			seatId: seats[0],
-			reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+			reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 		});
 		const id = s.game.seats[seats[0]].reminders[0].reminderId;
 		const moved = run(s, ctx, { type: 'MoveReminder', reminderId: id, toSeatId: seats[2] });
@@ -115,44 +119,44 @@ describe('reminders on Fabled and Loric', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AddRuleCharacter', characterId: 'fibbin' },
-			{ type: 'AddRuleCharacter', characterId: 'bootlegger' },
-			{ type: 'AddRuleCharacter', characterId: 'angel' },
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' }
+			{ type: 'AddRuleCharacter', characterId: 'crossedwire' },
+			{ type: 'AddRuleCharacter', characterId: 'housebrew' },
+			{ type: 'AddRuleCharacter', characterId: 'luckyhorseshoe' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' }
 		);
 		const added = run(s, ctx, {
 			type: 'AddRuleReminder',
-			characterId: 'fibbin',
-			reminder: { characterId: 'fibbin', label: 'No Ability' }
+			characterId: 'crossedwire',
+			reminder: { characterId: 'crossedwire', label: 'No Ability' }
 		});
-		const [held] = added.game.ruleReminders.fibbin;
-		expect(held).toMatchObject({ characterId: 'fibbin', label: 'No Ability' });
+		const [held] = added.game.ruleReminders.crossedwire;
+		expect(held).toMatchObject({ characterId: 'crossedwire', label: 'No Ability' });
 
 		// Onto another rule character, then onto a seat, then back.
 		const toLoric = run(added, ctx, {
 			type: 'MoveReminderToRuleCharacter',
 			reminderId: held.reminderId,
-			characterId: 'bootlegger'
+			characterId: 'housebrew'
 		});
-		expect(toLoric.game.ruleReminders.fibbin).toEqual([]);
-		expect(toLoric.game.ruleReminders.bootlegger).toEqual([held]);
+		expect(toLoric.game.ruleReminders.crossedwire).toEqual([]);
+		expect(toLoric.game.ruleReminders.housebrew).toEqual([held]);
 		const toSeat = run(toLoric, ctx, {
 			type: 'MoveReminder',
 			reminderId: held.reminderId,
 			toSeatId: seats[1]
 		});
-		expect(toSeat.game.ruleReminders.bootlegger).toEqual([]);
+		expect(toSeat.game.ruleReminders.housebrew).toEqual([]);
 		expect(toSeat.game.seats[seats[1]].reminders).toEqual([held]);
 		const back = run(toSeat, ctx, {
 			type: 'MoveReminderToRuleCharacter',
 			reminderId: held.reminderId,
-			characterId: 'fibbin'
+			characterId: 'crossedwire'
 		});
 		expect(back.game.seats[seats[1]].reminders).toEqual([]);
-		expect(back.game.ruleReminders.fibbin).toEqual([held]);
+		expect(back.game.ruleReminders.crossedwire).toEqual([held]);
 
 		const removed = run(back, ctx, { type: 'RemoveReminder', reminderId: held.reminderId });
-		expect(removed.game.ruleReminders.fibbin).toEqual([]);
+		expect(removed.game.ruleReminders.crossedwire).toEqual([]);
 	});
 
 	it("warns when the reminder isn't a Fabled's or Loric's, and refuses a holder not in play", () => {
@@ -160,41 +164,41 @@ describe('reminders on Fabled and Loric', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AddRuleCharacter', characterId: 'angel' },
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' }
+			{ type: 'AddRuleCharacter', characterId: 'luckyhorseshoe' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' }
 		);
 		expect(
 			warned(s, ctx, {
 				type: 'AddRuleReminder',
-				characterId: 'angel',
-				reminder: { characterId: 'imp', label: 'Dead' }
+				characterId: 'luckyhorseshoe',
+				reminder: { characterId: 'outlaw', label: 'Dead' }
 			})
 		).toContain('reminder-not-from-rule-character');
 		expect(
 			warned(s, ctx, {
 				type: 'AddRuleReminder',
-				characterId: 'angel',
-				reminder: { characterId: 'angel', label: 'Protected' }
+				characterId: 'luckyhorseshoe',
+				reminder: { characterId: 'luckyhorseshoe', label: 'Protected' }
 			})
 		).toEqual([]);
 		expect(
 			refused(s, ctx, {
 				type: 'AddRuleReminder',
-				characterId: 'fibbin',
-				reminder: { characterId: 'fibbin', label: 'No Ability' }
+				characterId: 'crossedwire',
+				reminder: { characterId: 'crossedwire', label: 'No Ability' }
 			})
 		).toBe('rule-character-not-in-play');
 		const onSeat = run(s, ctx, {
 			type: 'AddReminder',
 			seatId: seats[1],
-			reminder: { characterId: 'imp', label: 'Dead' }
+			reminder: { characterId: 'outlaw', label: 'Dead' }
 		});
 		const id = onSeat.game.seats[seats[1]].reminders[0].reminderId;
 		expect(
 			warned(onSeat, ctx, {
 				type: 'MoveReminderToRuleCharacter',
 				reminderId: id,
-				characterId: 'angel'
+				characterId: 'luckyhorseshoe'
 			})
 		).toContain('reminder-not-from-rule-character');
 	});
@@ -204,19 +208,19 @@ describe('reminders on Fabled and Loric', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AddRuleCharacter', characterId: 'angel' },
+			{ type: 'AddRuleCharacter', characterId: 'luckyhorseshoe' },
 			{
 				type: 'AddRuleReminder',
-				characterId: 'angel',
-				reminder: { characterId: 'angel', label: 'Protected' }
+				characterId: 'luckyhorseshoe',
+				reminder: { characterId: 'luckyhorseshoe', label: 'Protected' }
 			},
-			{ type: 'RemoveRuleCharacter', characterId: 'angel' }
+			{ type: 'RemoveRuleCharacter', characterId: 'luckyhorseshoe' }
 		);
 		expect(ruleCharacterIds(s.game)).toEqual([]);
 		expect(s.game.ruleReminders).toEqual({});
 		// Undo brings both back.
 		const undone = undo(s);
-		expect(undone.game.ruleReminders.angel).toHaveLength(1);
+		expect(undone.game.ruleReminders.luckyhorseshoe).toHaveLength(1);
 	});
 });
 
@@ -232,13 +236,13 @@ describe('the generic reminder', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AddRuleCharacter', characterId: 'angel' },
+			{ type: 'AddRuleCharacter', characterId: 'luckyhorseshoe' },
 			{ type: 'AddReminder', seatId: seats[0], reminder: generic },
-			{ type: 'AddRuleReminder', characterId: 'angel', reminder: generic },
+			{ type: 'AddRuleReminder', characterId: 'luckyhorseshoe', reminder: generic },
 			{ type: 'PlaceLooseReminder', reminder: generic }
 		);
 		const onSeat = s.game.seats[seats[0]].reminders[0];
-		const onAngel = s.game.ruleReminders.angel[0];
+		const onAngel = s.game.ruleReminders.luckyhorseshoe[0];
 		const loose = s.game.looseReminders[0];
 
 		const noted = run(
@@ -249,7 +253,7 @@ describe('the generic reminder', () => {
 			{ type: 'SetReminderNote', reminderId: loose.reminderId, note: 'Vote' }
 		);
 		expect(noted.game.seats[seats[0]].reminders[0].note).toBe('Chose Sam');
-		expect(noted.game.ruleReminders.angel[0].note).toBe('Day 2');
+		expect(noted.game.ruleReminders.luckyhorseshoe[0].note).toBe('Day 2');
 		expect(noted.game.looseReminders[0].note).toBe('Vote');
 		expect(
 			warned(noted, ctx, {
@@ -328,7 +332,7 @@ describe('the generic reminder', () => {
 			refused(session, ctx, {
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'poisoner', label: 'Poisoned' },
+				reminder: { characterId: 'apothecary', label: 'Poisoned' },
 				look: NUMBER_TOKEN_LOOK
 			})
 		).toBe('invalid-look');
@@ -467,7 +471,7 @@ describe('bank ∞ tokens', () => {
 	// remembers it, for its art and the seats it fits; a generic one is never remembered.
 	it('keeps the character reminder a token copies, and its copies keep it too', () => {
 		const { session, ctx, seats } = newGame(names);
-		const like = { characterId: 'poisoner', label: 'Poisoned' };
+		const like = { characterId: 'apothecary', label: 'Poisoned' };
 		const made = run(
 			session,
 			ctx,
@@ -527,15 +531,15 @@ describe('loose reminders', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AddRuleCharacter', characterId: 'angel' },
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' }
+			{ type: 'AddRuleCharacter', characterId: 'luckyhorseshoe' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' }
 		);
 		const placed = run(s, ctx, {
 			type: 'PlaceLooseReminder',
-			reminder: { characterId: 'imp', label: 'Dead' }
+			reminder: { characterId: 'outlaw', label: 'Dead' }
 		});
 		const [loose] = placed.game.looseReminders;
-		expect(loose).toMatchObject({ characterId: 'imp', label: 'Dead' });
+		expect(loose).toMatchObject({ characterId: 'outlaw', label: 'Dead' });
 		expect(placed.game.seats[seats[1]].reminders).toEqual([]);
 
 		const onSeat = run(placed, ctx, {
@@ -556,12 +560,12 @@ describe('loose reminders', () => {
 		const onAngel = run(loosened, ctx, {
 			type: 'MoveReminderToRuleCharacter',
 			reminderId: loose.reminderId,
-			characterId: 'angel'
+			characterId: 'luckyhorseshoe'
 		});
 		expect(onAngel.game.looseReminders).toEqual([]);
-		expect(onAngel.game.ruleReminders.angel).toEqual([loose]);
+		expect(onAngel.game.ruleReminders.luckyhorseshoe).toEqual([loose]);
 		const offAngel = run(onAngel, ctx, { type: 'LoosenReminder', reminderId: loose.reminderId });
-		expect(offAngel.game.ruleReminders.angel).toEqual([]);
+		expect(offAngel.game.ruleReminders.luckyhorseshoe).toEqual([]);
 		expect(offAngel.game.looseReminders).toEqual([loose]);
 
 		const removed = run(offAngel, ctx, { type: 'RemoveReminder', reminderId: loose.reminderId });

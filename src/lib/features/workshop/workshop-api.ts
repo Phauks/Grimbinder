@@ -53,6 +53,7 @@ import {
 import { scriptQueryParams, type ScriptQuery } from '#lib/core/connectors/script-query.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { betaCodes } from './workshop-downloads.svelte.ts';
+import { forgetItem, rememberItems } from './known-items.ts';
 
 /** A call about item `id`, with the beta code entered for it here, which may be what opens it. */
 function callItem<T>(id: string, path: string, method?: string, body?: unknown): Promise<T> {
@@ -62,16 +63,19 @@ function callItem<T>(id: string, path: string, method?: string, body?: unknown):
 
 /** Every item listed in Search, most downloaded first. */
 export async function fetchItems(): Promise<WorkshopItem[]> {
-	return (await call<WorkshopList>(WORKSHOP_LIST_API)).items;
+	return rememberItems((await call<WorkshopList>(WORKSHOP_LIST_API)).items);
 }
 
 /** An item's page; undefined when it was taken down. */
 export async function fetchItemPage(id: string): Promise<WorkshopPage | undefined> {
 	try {
-		return await callItem<WorkshopPage>(id, itemPath(id));
+		const page = await callItem<WorkshopPage>(id, itemPath(id));
+		rememberItems([...page.needs, page.item]);
+		return page;
 	} catch (e) {
-		if (e instanceof AccountApiError && e.status === 404) return undefined;
-		throw e;
+		if (!(e instanceof AccountApiError && e.status === 404)) throw e;
+		forgetItem(id);
+		return undefined;
 	}
 }
 
@@ -110,7 +114,7 @@ export function setFavourite(
 
 /** New items by the creators the account follows, newest first. */
 export async function fetchFollowed(): Promise<WorkshopItem[]> {
-	return (await call<FollowedItems>(WORKSHOP_FOLLOWS_API)).items;
+	return rememberItems((await call<FollowedItems>(WORKSHOP_FOLLOWS_API)).items);
 }
 
 /** What the people the account blocks published and reviewed. */

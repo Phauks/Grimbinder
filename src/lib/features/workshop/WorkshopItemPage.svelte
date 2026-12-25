@@ -28,6 +28,7 @@
 	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -43,6 +44,7 @@
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
 	import ItemPictures from './ItemPictures.svelte';
 	import ItemReviews from './ItemReviews.svelte';
+	import ItemWaiting from './ItemWaiting.svelte';
 	import NewIssueDialog from './NewIssueDialog.svelte';
 	import ReviewDialog from './ReviewDialog.svelte';
 	import ShareDialog from './ShareDialog.svelte';
@@ -53,6 +55,7 @@
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
 	import type { KindView } from './kinds/kind-view.ts';
 	import ReplaceDialog from './ReplaceDialog.svelte';
+	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -75,13 +78,17 @@
 		setFollowsBeta,
 		unsubscribe
 	} from './workshop-library.svelte.ts';
+	import { knownItem } from './known-items.ts';
+	import { workshopList } from './workshop-list.svelte.ts';
 	import { gameName } from './workshop-names.ts';
-	import { kindIcon } from './workshop-text.ts';
+	import { cantReview, kindIcon } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
 	 * page, not just a modal"): Download and Play, its facts with the version apart from the last
 	 * update, what it needs (downloaded with it unless switched off), and every version's notes.
+	 * While it loads it has its shape already, under a title that says what the page is (Trevor,
+	 * 2026-12-25: "always have the header so ppl know what the page is while it loads").
 	 */
 	let { id }: { id: string } = $props();
 
@@ -158,7 +165,8 @@
 
 	onMount(() => () => view?.close?.());
 
-	const item = $derived(page?.item);
+	/** The item: what the list it was opened from says of it, until its page is here. */
+	const item = $derived(page?.item ?? (problem ? undefined : knownItem(id)));
 	/** The languages it is in, its own first; none when its author never said. */
 	const languages = $derived(item?.languages ? languagesOf(item.languages) : []);
 	let chosenLanguage = $state<string>();
@@ -173,7 +181,7 @@
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const beta = $derived(channel === undefined ? followsBeta(id) : channel === 'beta');
 	/** The version Download and Play get: the newest, or for a tester on it the newest beta. */
-	const wanted = $derived(page ? newestFor(page, beta) : 0);
+	const wanted = $derived(page ? newestFor(page, beta) : (item?.version ?? 0));
 	const current = $derived(item !== undefined && have === wanted);
 	const tabs = $derived<{ value: ItemTab; label: string; count?: number }[]>([
 		{ value: 'overview', label: t('workshop.overview') },
@@ -197,10 +205,19 @@
 	const holds = (need: WorkshopItem) =>
 		kindPage?.subscribes === true && item?.needs.includes(need.id) === true;
 
-	/** The game it is for: one the app has, else a Workshop game it needs, else itself. */
+	/**
+	 * The game it is for: one the app has, else a Workshop game it needs, else itself. Empty
+	 * while the page that names it loads.
+	 */
 	function itemGameName(game: string | undefined): string {
-		return gameName(game, [...(page?.needs ?? []), ...(item ? [item] : [])]);
+		const near = [...(page?.needs ?? []), ...(item ? [item] : []), ...workshopList.games];
+		const name = gameName(game, near);
+		return !page && name === game ? '' : name;
 	}
+	const title = $derived(words?.name ?? (problem ? t('workshop.gone') : t('workshop.itemPage')));
+	const gameWords = $derived(
+		item && item.kind !== 'game' && item.game ? itemGameName(item.game) : ''
+	);
 
 	/** Switches between Latest and the beta; the Library's copy follows it once it is that version. */
 	function follow(next: boolean) {
@@ -292,7 +309,19 @@
 		}
 	}
 
-	function writeReview(answer?: boolean) {
+	/** Signs the person in first, then opens the review or says why they can't write one. */
+	async function writeReview(answer?: boolean) {
+		if (account.status !== 'signed-in') {
+			if (!(await ensureSignedIn(t('workshop.review.needsAccount')))) return;
+			// Who they are says whether they work on it, and which review is theirs.
+			await load();
+		}
+		if (!page) return;
+		const cant = cantReview(page);
+		if (cant) {
+			toast(t('workshop.review.cantTitle'), cant);
+			return;
+		}
 		recommend = answer;
 		reviewing = true;
 	}
@@ -309,7 +338,7 @@
 			<ItemReviews
 				item={shown.item}
 				reviews={shown.reviews}
-				mine={shown.role !== undefined}
+				cant={cantReview(shown)}
 				onWrite={writeReview}
 				onChanged={(reviews) => (page = page && { ...page, reviews })}
 			/>
@@ -379,6 +408,10 @@
 				<kindPage.end {...section} />
 			{/if}
 		{/if}
+	{:else if which === 'overview'}
+		<ItemWaiting {item} about={words?.about} preview={kindPage?.above !== undefined} />
+	{:else}
+		<WaitingRows label={t('workshop.loading')} />
 	{/if}
 {/snippet}
 
@@ -393,7 +426,9 @@
 	/>
 {/snippet}
 
-<Page title={words?.name ?? (problem ? t('workshop.gone') : t('workshop.loading'))}>
+<svelte:head><title>{title}</title></svelte:head>
+
+<Page {title}>
 	{#snippet lead()}
 		{#if item?.logo}<img
 				class="logo"
@@ -407,9 +442,11 @@
 		<Crumbs crumbs={[{ label: t('scripts.heading'), href: resolve('/scripts') }]}>
 			{#if item}
 				<Icon name={kindIcon(item.kind)} />
-				{t(`workshop.kind.${item.kind}`)}{item.kind === 'game' || !item.game
-					? ''
-					: ` · ${itemGameName(item.game)}`}
+				{t(`workshop.kind.${item.kind}`)}{gameWords && ` · ${gameWords}`}
+			{:else if !problem}
+				<!-- The Workshop's icon, so the byline is as tall as the kind's will make it. -->
+				<Icon name="publish" />
+				<Placeholder width="7rem" />
 			{/if}
 		</Crumbs>
 	{/snippet}
@@ -441,7 +478,7 @@
 					<Button
 						icon="check"
 						aria-pressed="true"
-						disabled={busy}
+						disabled={busy || !page}
 						onclick={() => {
 							unsubscribe(item.id);
 							toast(t('workshop.unsubscribed'));
@@ -452,7 +489,7 @@
 				{:else}
 					<Button
 						icon="download"
-						disabled={!item || busy || page?.hidden}
+						disabled={!page || busy || page.hidden}
 						onclick={() => (newer.length ? (updating = true) : void download())}
 					>
 						{have === undefined || !item
@@ -477,15 +514,16 @@
 					<Button
 						variant="accent"
 						icon="quickPlay"
-						disabled={!item || busy || !playable || page?.hidden}
+						disabled={!page || busy || !playable || page.hidden}
 						onclick={() => void play()}>{t('workshop.play')}</Button
 					>
 				{/if}
 			</div>
-			{#if page}<ItemFacts {page} {wanted} {languages} gameNameOf={itemGameName} />{/if}
-			{#if page}
+			{#if !problem || page}
+				<ItemFacts {page} {item} {wanted} {languages} gameNameOf={itemGameName} />
 				<ItemFeedback
 					{page}
+					{item}
 					onReview={() => writeReview()}
 					onFavourite={toggleFavourite}
 					onCollect={() => (collecting = true)}
@@ -504,8 +542,8 @@
 				<Button icon="account" onclick={signInToSee}>{t('account.signIn.title')}</Button>
 			{/if}
 		{/if}
-	{:else if page}
-		{#if page.hidden}
+	{:else}
+		{#if page?.hidden}
 			<p class="hidden-note" data-testid="workshop-hidden">
 				<Icon name="hide" />
 				{t('workshop.hiddenNote')}

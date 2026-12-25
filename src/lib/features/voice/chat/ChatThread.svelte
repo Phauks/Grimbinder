@@ -21,13 +21,13 @@
 
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
-	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
+	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
-	import type { MessageRef } from '#lib/features/reports/reports-protocol.ts';
+	import type { MessageRef } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';

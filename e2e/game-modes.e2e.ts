@@ -144,6 +144,20 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await toBoard(page);
 });
 
+// Teensyville is for 5 or 6 players, and opened at 8 with two Travellers to pick (2026-12-25).
+test('Teensyville opens at 6 players, and the other modes at 8', async ({ page }) => {
+	await page.goto('/new');
+	const count = page.getByTestId('player-count');
+	await chooseMode(page, 'Teensyville');
+	await expect(count).toHaveText('6');
+	await chooseMode(page, 'Whale Buffet');
+	await expect(count).toHaveText('8');
+	await chooseMode(page, 'Teensyville');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
+	await expect(count).toHaveText('6');
+});
+
 test('on a phone a swipe over the script preview scrolls the page', async ({ page }) => {
 	// Trevor, 2026-12-18: "Couldn't scroll through page on the script preview".
 	await page.setViewportSize({ width: 390, height: 844 });

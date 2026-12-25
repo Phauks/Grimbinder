@@ -5,7 +5,7 @@
  * come from no admin.
  */
 import type { PlanOffer } from '../../core/payments/payment-provider.ts';
-import type { ReportRule } from '../reports/report-rules.ts';
+import type { ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
 
 /** While it lasts, the account sends no messages, joins no calls and no public games. */
 export interface Suspension {
@@ -49,6 +49,8 @@ export type NewNotice =
 			group?: string;
 			/** With the same two: the friend who bought it, '' once their account is gone. */
 			from?: string;
+			/** With `from`: it is a place on their plan rather than a gift. */
+			shared?: true;
 			/** With a gift: how many months of Pro it is. */
 			months?: number;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */

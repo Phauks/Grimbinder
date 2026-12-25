@@ -30,7 +30,7 @@ describe('TokenFace name', () => {
 	});
 
 	it('leaves a short name at its own width', async () => {
-		const screen = render(TokenFace, { label: 'Imp', marks, size: 120, name: 'Imp' });
+		const screen = render(TokenFace, { label: 'Outlaw', marks, size: 120, name: 'Outlaw' });
 		const token = screen.container.querySelector('[data-token-face]')!;
 		await expect.poll(() => fitOf(token).drawn).toBeGreaterThan(0);
 		expect(token.querySelector('textPath')!.getAttribute('textLength')).toBe(null);
@@ -39,7 +39,7 @@ describe('TokenFace name', () => {
 	});
 
 	it('fits long character names whole', async () => {
-		for (const name of ['Boomdandy', 'Fortune Teller', 'Devil’s Advocate', 'Plague Doctor']) {
+		for (const name of ['Powder Keg', 'Card Reader', 'Devil’s Advocate', 'Quack']) {
 			const screen = render(TokenFace, { label: name, marks, size: 120, name });
 			const token = screen.container.querySelector('[data-token-face]')!;
 			await expect.poll(() => fitOf(token).drawn).toBeGreaterThan(0);

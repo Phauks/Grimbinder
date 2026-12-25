@@ -1,5 +1,5 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { DataColumn } from '#lib/ui/table/DataTable.svelte';
+import type { DataColumn } from '#lib/ui/table/data-column.ts';
 import type { ColumnId, Row, RowKind } from './LibraryCell.svelte';
 
 /** What the columns say about a row, from the Library's folders and tags. */

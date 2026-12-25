@@ -5,7 +5,7 @@ A touch-first Storyteller grimoire for Blood on the Clocktower, written in TypeS
 ## Stack
 
 - SvelteKit 3 + Svelte 5 (runes) + TypeScript 6, built with `@sveltejs/adapter-static` as a client-rendered SPA.
-- One Cloudflare Worker (`worker/index.ts`) serves the static build and the `/api/*` routes. Its SQLite Durable Objects are `Room` (live sync), `SharedScript` (share links), `AccountUser` and `AccountEmail` (accounts), `ReportBox` (in-app reports) and `ScriptMirror` (script sources, refreshed by a daily cron through `scheduled()`). Config: `wrangler.jsonc`.
+- One Cloudflare Worker (`worker/index.ts`) serves the static build and the `/api/*` routes. Its SQLite Durable Objects are `Room` (live sync), `SharedScript` (share links), `AccountUser` and `AccountEmail` (accounts) and `ReportBox` (in-app reports), among others. Config: `wrangler.jsonc`.
 - Vitest for unit and component tests; Playwright for touch e2e tests on an emulated phone and tablet against the real Worker under `wrangler dev`.
 
 ## Layout
@@ -117,6 +117,8 @@ To turn Stripe on, with a [sandbox](https://docs.stripe.com/sandboxes)'s keys fi
 3. Set the vars in `wrangler.jsonc`: `STRIPE_PRICES` (`monthly=price_...,yearly=price_...`), `STRIPE_FEES` and `STRIPE_GIFT_FEES` (below), `STRIPE_MANAGED` (`on` makes Stripe the seller, which handles sales tax: Trevor's choice, 2026-12-24) and, last, `PAYMENT_PROVIDER` (`stripe-test`, or `stripe` with live keys). Removing `PAYMENT_PROVIDER` stops new purchases and leaves the ones made running.
 
 People can choose to cover the payment fees, which is a second, higher price for the same plan rather than a card surcharge: the same whatever they pay with, and off unless they turn it on. Set `STRIPE_FEES` to what Stripe takes (`7.1%+30` is 2.9% + 30 cents for the card, 3.5% for Managed Payments and 0.7% for subscriptions), make a second price in Stripe that leaves the plan's price after them ($5.70 for $5.00, $54.14 for $50.00), and add it after a slash: `monthly=price_.../price_...`. A second price that isn't exactly the sum people see is never offered, and the Worker's log says what it should be. It isn't offered in the UK or the European Economic Area, which ban charging for paying by card (`src/lib/core/payments/covered-fees.ts`).
+
+A plan shared by 4 people (`src/lib/core/payments/shared-plan.ts`) is two more prices, $14.00 a month and $140.00 a year ($15.39 and $151.02 with the fees covered), named with how many it is for: `monthly-4=price_.../price_...,yearly-4=price_.../price_...`. Left out, it isn't offered. Whoever pays chooses the friends on it, up to 9 times in 30 days, and Pro ends for them with the plan. It has no free trial and can't be a gift.
 
 Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts.
 

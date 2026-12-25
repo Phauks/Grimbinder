@@ -60,8 +60,6 @@
 			{ "name": "ACCOUNT_EMAILS", "class_name": "AccountEmail" },
 			{ "name": "ACCOUNT_NAMES", "class_name": "AccountName" },
 			{ "name": "REPORTS", "class_name": "ReportBox" },
-			// Unused since the script sites became Workshop connectors (worker/script-mirror.ts).
-			{ "name": "SCRIPT_MIRROR", "class_name": "ScriptMirror" },
 			// Game recaps the Storyteller shares with the players (worker/recap.ts).
 			{ "name": "RECAPS", "class_name": "SharedRecap" },
 			// The open rooms' codes, for the admins' Live games (worker/live-games.ts).
@@ -99,7 +97,10 @@
 		{ "tag": "v13", "new_sqlite_classes": ["AccountLine"] },
 		{ "tag": "v14", "new_sqlite_classes": ["ScheduleRinger"] },
 		{ "tag": "v15", "new_sqlite_classes": ["DiscordGroup"] },
-		{ "tag": "v16", "new_sqlite_classes": ["DiscordServerGroups"] }
+		{ "tag": "v16", "new_sqlite_classes": ["DiscordServerGroups"] },
+		// Our copies of other sites' script lists, unused since those sites became Workshop
+		// connectors and collections (Trevor, 2026-12-25: "Delete them").
+		{ "tag": "v17", "deleted_classes": ["ScriptMirror"] }
 	],
 	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
 	// (worker/call-days.ts). Previews run no schedule.
@@ -152,7 +153,12 @@
 	// must be onboarded under Email Sending first. Previews don't inherit this binding, so
 	// they keep showing the code on screen instead of sending email.
 	"send_email": [{ "name": "EMAIL" }],
-	"vars": { "ENVIRONMENT": "production", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
+	// STREAM_VIEW: streaming a game (worker/room-stream.ts).
+	"vars": {
+		"ENVIRONMENT": "production",
+		"EMAIL_FROM": "sign-in@themidnightsaloon.com",
+		"STREAM_VIEW": "on"
+	},
 	// Accounts, share codes and reports live in the shared data Worker (wrangler.data.jsonc,
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
@@ -163,7 +169,13 @@
 	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
-	"r2_buckets": [{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" }],
+	// RECORDINGS keeps each yes to being on a live stream (worker/stream-notes.ts); recording a call
+	// stays off here, by ENVIRONMENT. The bucket deletes every object after 30 days, as the privacy
+	// policy says: a lifecycle rule set on the bucket itself, not here.
+	"r2_buckets": [
+		{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" },
+		{ "binding": "RECORDINGS", "bucket_name": "grim-games-recordings" }
+	],
 	// The site's own state: whether it is closed for maintenance (worker/maintenance.ts). Previews
 	// have none, so a fix can be tried on one meanwhile.
 	"kv_namespaces": [{ "binding": "SITE", "id": "157322c9732f44ce8a1fd9bb1ff519f8" }],
@@ -172,8 +184,6 @@
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.
 	"previews": {
 		// A preview sends real sign-in email from the same address (account/email.ts).
-		// Streaming a game (worker/room-stream.ts) is on test builds only until Trevor approves its
-		// risk assessment.
 		"vars": {
 			"ENVIRONMENT": "preview",
 			"EMAIL_FROM": "sign-in@themidnightsaloon.com",
@@ -184,8 +194,8 @@
 			{ "binding": "DATA", "service": "grim-games-data" },
 			{ "binding": "VOICE", "service": "grim-games-voice" }
 		],
-		// Recordings of online games (worker/room-record.ts), test builds only: production has no
-		// bucket, so recording stays off there. The bucket deletes every object after 30 days.
+		// Recordings of online games (worker/room-record.ts), test builds only, and notes of
+		// each yes to a live stream. The bucket deletes every object after 30 days.
 		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
 		"durable_objects": {
 			"bindings": [
@@ -195,7 +205,6 @@
 				{ "name": "ACCOUNT_EMAILS", "class_name": "AccountEmail" },
 				{ "name": "ACCOUNT_NAMES", "class_name": "AccountName" },
 				{ "name": "REPORTS", "class_name": "ReportBox" },
-				{ "name": "SCRIPT_MIRROR", "class_name": "ScriptMirror" },
 				{ "name": "RECAPS", "class_name": "SharedRecap" },
 				{ "name": "LIVE_GAMES", "class_name": "LiveGameIndex" },
 				{ "name": "PUSH_KEYS", "class_name": "PushKeyStore" },

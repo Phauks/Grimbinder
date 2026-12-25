@@ -15,7 +15,7 @@ import {
 	type FriendScriptsResponse,
 	type ProfileResponse,
 	type SendScriptResponse
-} from '../../src/lib/features/friends/friend-scripts-protocol.ts';
+} from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { normaliseUsername, usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import { readBody } from '../account/routes.ts';
 import { nameStub, userStub } from '../account/objects.ts';
@@ -23,6 +23,7 @@ import { allowed } from '../rate-limits.ts';
 import type { ShareEnv } from '../share.ts';
 import { publicLook, publicPicture } from './looks.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
+import { refuseWords } from '../stopped-words.ts';
 
 async function contents(env: FriendsEnv, accountId: string): Promise<FriendScriptsResponse> {
 	const book = friendBook(env, accountId);
@@ -63,6 +64,8 @@ export async function handleFriendScripts(
 		const script = readFriendScript(body);
 		const to = body?.to;
 		if (!script || typeof to !== 'string') return fail(400, 'That isn’t a script.');
+		const refused = refuseWords(script);
+		if (refused) return refused;
 		// Both sides must hold the friendship: this one first, so an id alone reaches no one.
 		const sent =
 			(await mine.relationTo(to)).friend &&

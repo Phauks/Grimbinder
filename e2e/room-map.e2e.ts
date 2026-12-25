@@ -233,8 +233,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	await expect(page.getByRole('heading', { level: 1, name: 'Room 1' })).toBeVisible();
 	await editor.getByRole('textbox', { name: 'Room name' }).fill('Living room');
 	await expect(page.getByRole('heading', { level: 1, name: 'Living room' })).toBeVisible();
-	await editor.getByRole('combobox', { name: 'Seats' }).tap();
-	await page.getByRole('option', { name: '10', exact: true }).tap();
+	await editor.getByRole('button', { name: '10 players' }).tap();
 	await expect(editor.getByTestId('seat')).toHaveCount(10);
 	await editor.getByRole('button', { name: 'Add a seat spot' }).tap();
 
@@ -391,8 +390,7 @@ test('a room from a ready-made layout fits each number of players until somethin
 	// Another number lays the table out again.
 	const twelve = await spots();
 	const seats = async (n: number) => {
-		await editor.getByRole('combobox', { name: 'Seats' }).tap();
-		await page.getByRole('option', { name: String(n), exact: true }).tap();
+		await editor.getByRole('button', { name: `${n} players`, exact: true }).tap();
 		await expect(editor.getByTestId('seat')).toHaveCount(n);
 	};
 	await seats(6);
@@ -404,19 +402,128 @@ test('a room from a ready-made layout fits each number of players until somethin
 	await expect(blockers(page)).toHaveCount(1);
 	await expect(page.getByTestId('room-map')).toContainText('Table');
 
-	// Something moved stays where it was put, for any number.
+	// Something moved stays where it was put, and the room grows from there.
 	await page.goto('/room-map');
 	await page.getByTestId('room-card').tap();
 	await expect(editor.getByTestId('seat')).toHaveCount(6);
-	const box = (await editor.locator('.board').boundingBox())!;
-	await drag(page, editor.getByRole('button', { name: 'Seat 1' }), {
-		x: box.x + box.width * 0.2,
-		y: box.y + box.height * 0.2
-	});
-	const moved = await spots();
-	expect(Math.abs(moved[0].x - 20)).toBeLessThan(2);
+	const seatTo = async (n: number, x: number, y: number) => {
+		// A phone may have scrolled down to the tools.
+		await editor.locator('.board').scrollIntoViewIfNeeded();
+		const box = (await editor.locator('.board').boundingBox())!;
+		await drag(page, editor.getByRole('button', { name: `Seat ${n}`, exact: true }), {
+			x: box.x + (box.width * x) / 100,
+			y: box.y + (box.height * y) / 100
+		});
+	};
+	const near = async (x: number, y: number) =>
+		(await spots()).filter((at) => Math.hypot(at.x - x, at.y - y) < 2).length;
+	await seatTo(1, 20, 20);
+	expect(await near(20, 20)).toBe(1);
 	await seats(8);
-	const after = await spots();
-	expect(Math.abs(after[0].x - moved[0].x)).toBeLessThan(1);
-	expect(Math.abs(after[3].x - moved[3].x)).toBeLessThan(1);
+	expect(await near(20, 20)).toBe(1);
+	await expect(editor.getByTestId('room-counts').getByRole('button')).toHaveCount(16);
+
+	// Each number arranged on its own: what moves for 8 stays with 8.
+	const reset = editor.getByRole('button', { name: /^Reset for/ });
+	await expect(reset).toBeDisabled();
+	await editor.getByRole('combobox', { name: 'When more or fewer people play' }).tap();
+	await page.getByRole('option', { name: 'Arrange each number' }).tap();
+	await seatTo(1, 32, 12);
+	expect(await near(32, 12)).toBe(1);
+	await expect(editor.getByRole('button', { name: '8 players, arranged' })).toBeVisible();
+	await page.screenshot({ path: `test-results/room-counts-${testInfo.project.name}.png` });
+	if (testInfo.project.name === 'tablet') {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.screenshot({ path: 'test-results/room-counts-laptop.png' });
+		await page.setViewportSize(testInfo.project.use.viewport!);
+	}
+	await editor.getByRole('button', { name: '6 players, arranged' }).tap();
+	expect(await near(32, 12)).toBe(0);
+	expect(await near(20, 20)).toBe(1);
+
+	// Kept on this device. Reset has 8 follow the closest number again.
+	await page.reload();
+	await editor.getByRole('button', { name: '8 players, arranged' }).tap();
+	expect(await near(32, 12)).toBe(1);
+	await reset.tap();
+	await expect(editor.getByRole('button', { name: '8 players', exact: true })).toBeVisible();
+	expect(await near(32, 12)).toBe(0);
+	expect(await near(20, 20)).toBe(1);
+});
+
+// Trevor, 2026-12-25: "allow editing rooms on the spot (for example, a chair of couch is moved
+// for some purpose mid-game)", option A: "Hold it and drag it on the board".
+test('a couch or a table held on the board is dragged, in this game only unless saved', async ({
+	page
+}) => {
+	await page.goto('/room-map');
+	await page.getByTestId('room-layouts').getByRole('button', { name: 'Living room' }).tap();
+	await expect(page.getByTestId('room-map-editor')).toBeVisible();
+	await startGame(page);
+
+	const bar = page.getByTestId('room-moved');
+	const couch = page.getByTestId('spot-group').filter({ hasText: 'Couch' });
+	const table = blockers(page).first();
+	const board = (await page.locator('.board').first().boundingBox())!;
+	/** Holds `thing`, then drags it `x` and `y` % of the board. */
+	const holdAndDrag = async (thing: Locator, x: number, y: number) => {
+		const from = await centre(thing);
+		const to = { x: from.x + (board.width * x) / 100, y: from.y + (board.height * y) / 100 };
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		await page.waitForTimeout(700); // The hold itself: 500 ms.
+		await page.mouse.move(to.x, to.y, { steps: 8 });
+		await page.mouse.up();
+	};
+	const places = async () => ({
+		one: await onBoard(page, seat(page, 1)),
+		two: await onBoard(page, seat(page, 2)),
+		last: await onBoard(page, page.getByTestId('seat').last()),
+		table: await onBoard(page, table)
+	});
+	const before = await places();
+
+	// A press that moves at once is not a hold: nothing moves.
+	await drag(page, couch, { x: board.x + board.width / 2, y: board.y + board.height / 2 });
+	expect((await places()).one.x).toBeCloseTo(before.one.x, 0);
+	await expect(bar).toHaveCount(0);
+
+	// The couch moves with everyone on it, and nobody else.
+	await holdAndDrag(couch, -8, 8);
+	await expect(bar).toContainText('You moved the Couch, in this game only');
+	const moved = await places();
+	expect(moved.one.x - before.one.x).toBeLessThan(-4);
+	expect(moved.two.x - before.two.x).toBeCloseTo(moved.one.x - before.one.x, 0);
+	expect(moved.last.x).toBeCloseTo(before.last.x, 0);
+	expect(moved.table.x).toBeCloseTo(before.table.x, 0);
+
+	// So does the table. Undo takes back one move at a time.
+	await holdAndDrag(table, 6, 0);
+	await expect(bar).toContainText('You moved the Coffee table');
+	expect((await places()).table.x - before.table.x).toBeGreaterThan(3);
+	await bar.getByRole('button', { name: 'Undo' }).tap();
+	expect((await places()).table.x).toBeCloseTo(before.table.x, 0);
+	await expect(bar).toContainText('You moved the Couch');
+
+	// Done keeps it for this game: the next one starts with the room as it was.
+	await bar.getByRole('button', { name: 'Done' }).tap();
+	await expect(bar).toHaveCount(0);
+	expect((await places()).one.x).toBeCloseTo(moved.one.x, 0);
+	await startGame(page);
+	expect((await places()).one.x).toBeCloseTo(before.one.x, 0);
+
+	// One chair on its own, with whoever sits there.
+	await holdAndDrag(page.getByTestId('seat').last(), 0, 6);
+	await expect(bar).toContainText('You moved');
+	await expect(bar).toContainText('Seat 8');
+	await bar.getByRole('button', { name: 'Undo' }).tap();
+	await expect(bar).toHaveCount(0);
+
+	// Saved to the room, the next game starts with it moved.
+	await holdAndDrag(couch, -8, 8);
+	await bar.getByRole('button', { name: 'Save to room' }).tap();
+	await expect(page.getByText('Saved to Living room')).toBeVisible();
+	await expect(bar).toHaveCount(0);
+	await startGame(page);
+	expect((await places()).one.x).toBeCloseTo(moved.one.x, 0);
 });

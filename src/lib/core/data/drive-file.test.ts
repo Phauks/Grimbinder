@@ -20,15 +20,15 @@ describe('scripts in Google Drive', () => {
 	});
 
 	it('reads a downloaded script, and refuses Drive’s HTML pages', () => {
-		expect(readScriptFile('\uFEFF[{"id":"_meta","name":"Contempt"},"imp"]')).toEqual([
+		expect(readScriptFile('\uFEFF[{"id":"_meta","name":"Contempt"},"outlaw"]')).toEqual([
 			{ id: '_meta', name: 'Contempt' },
-			'imp'
+			'outlaw'
 		]);
 		// Hand-edited files with a trailing comma still load.
-		expect(readScriptFile('["imp", "washerwoman",]\n')).toEqual(['imp', 'washerwoman']);
+		expect(readScriptFile('["outlaw", "barkeep",]\n')).toEqual(['outlaw', 'barkeep']);
 		expect(
 			readScriptFile('<!DOCTYPE html><html><title>Google Drive - Virus scan warning')
 		).toBeUndefined();
-		expect(readScriptFile('{"id":"imp"}')).toBeUndefined();
+		expect(readScriptFile('{"id":"outlaw"}')).toBeUndefined();
 	});
 });

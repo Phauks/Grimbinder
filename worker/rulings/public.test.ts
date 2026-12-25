@@ -8,7 +8,7 @@ import {
 	PUBLIC_RECEIVED_PER_DAY,
 	rulingReportId,
 	type RulingBoard
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import { ADMIN_EMAIL, signedIn, testEnv } from '../testing/client.ts';
 import {
 	act,
@@ -17,6 +17,7 @@ import {
 	audience,
 	befriend,
 	done,
+	know,
 	list,
 	liveRoom,
 	newPerson,
@@ -73,6 +74,24 @@ describe('taking questions from the general public', () => {
 		await sayAge(ben, true);
 		expect((await list(ben)).public).toBe(false);
 		expect((await audience(ann)).public).toBe(0);
+	});
+
+	it('reaches only those who know the game, also when they change which', async () => {
+		const [ann, ben] = [await adult(), await adult(true)];
+		const count = async (game: string | null) => (await audience(ann, undefined, game)).public;
+		expect([await count('botc'), await count('werewolf'), await count(null)]).toEqual([1, 0, 0]);
+		await know(ben, 'werewolf');
+		expect([await count('botc'), await count('werewolf')]).toEqual([0, 1]);
+		expect((await act(ann, 'ask', { question: QUESTION, to: [], public: true })).status).toBe(409);
+		// Not kept on the public list once they leave it, and back with them.
+		await agree(ben, 'public', false);
+		await know(ben, 'werewolf');
+		const kept = await runInDurableObject(pool(), (_, { storage }) =>
+			storage.sql.exec('SELECT * FROM known').toArray()
+		);
+		expect(kept).toEqual([]);
+		await done(ben, 'agree', { from: 'public', on: true });
+		expect(await count('werewolf')).toBe(1);
 	});
 
 	it('reaches nobody who has not opened the app for two weeks', async () => {

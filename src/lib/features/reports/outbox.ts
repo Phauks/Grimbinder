@@ -1,5 +1,9 @@
 import { ReportRefused } from './reports-api.ts';
-import { isReportKind, isSendId, type ReportDraft } from './reports-protocol.ts';
+import {
+	isReportKind,
+	isSendId,
+	type ReportDraft
+} from '#lib/core/protocol/reports/reports-protocol.ts';
 
 /**
  * Reports saved on the device until the Worker has them (Trevor, 2026-10-27: "bug reports can

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { afterDawn, dayNumber } from './night-order.ts';
 
 describe('afterDawn', () => {
-	const sheet = committedGameData().nightSheet;
+	const sheet = testGameData().nightSheet;
 
-	// https://wiki.bloodontheclocktower.com/Vizier: all players learn who the Vizier is on day 1.
-	// https://wiki.bloodontheclocktower.com/Leviathan: everyone knows the Leviathan is in play.
+	// Land Boss: all players learn who the Land Boss is on day 1.
+	// Doomsday Train: everyone knows the Doomsday Train is in play.
 	it('lists TPI’s announcement steps after Dawn', () => {
-		expect(afterDawn(sheet, 'first')).toEqual(['leviathan', 'vizier']);
-		expect(afterDawn(sheet, 'other')).toEqual(['leviathan']);
+		expect(afterDawn(sheet, 'first')).toEqual(['doomsdaytrain', 'landboss']);
+		expect(afterDawn(sheet, 'other')).toEqual(['doomsdaytrain']);
 	});
 
 	it('is empty when a sheet has no Dawn', () => {
-		expect(afterDawn({ firstNight: ['imp'], otherNight: [] }, 'first')).toEqual([]);
+		expect(afterDawn({ firstNight: ['outlaw'], otherNight: [] }, 'first')).toEqual([]);
 	});
 });
 

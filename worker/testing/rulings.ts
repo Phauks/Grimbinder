@@ -4,14 +4,14 @@ import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
 	groupChatId,
 	messageActionApi
-} from '../../src/lib/features/messages/messages-protocol.ts';
+} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import {
 	rulingActionApi,
 	RULINGS_API,
 	type RulingAction,
 	type RulingAudience,
 	type RulingsResponse
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import { Device, memberId, newKey, RoomPhone, signedIn } from './client.ts';
 
 /** Someone signed in, with a username. */
@@ -37,9 +37,14 @@ export async function done<T = RulingsResponse>(who: Device, action: RulingActio
 }
 export const list = async (who: Device) =>
 	(await (await who.get(RULINGS_API)).json()) as RulingsResponse;
-export const agree = (who: Device, from = 'friends', on = true) => done(who, 'agree', { from, on });
-export const audience = (who: Device, room?: string) =>
-	done<RulingAudience>(who, 'people', { room });
+export const know = (who: Device, ...games: string[]) => done(who, 'games', { games });
+/** Says yes to questions, and to know the game `QUESTION` is about. */
+export async function agree(who: Device, from = 'friends', on = true): Promise<RulingsResponse> {
+	if (on) await know(who, QUESTION.gameId);
+	return done(who, 'agree', { from, on });
+}
+export const audience = (who: Device, room?: string, gameId: string | null = QUESTION.gameId) =>
+	done<RulingAudience>(who, 'people', { room, gameId });
 export const names = (found: { username: string | null }[]) =>
 	found.map(({ username }) => username);
 
@@ -47,6 +52,7 @@ export const QUESTION = {
 	text: 'The Fortune Teller is poisoned. Yes or no?',
 	picks: ['Yes', 'No'],
 	game: 'Trouble Brewing',
+	gameId: 'botc',
 	players: 8,
 	phase: { kind: 'night', number: 2 }
 };

@@ -99,6 +99,7 @@ export const workshop = {
 	'workshop.column.lineCount': '{kind} with {count} by {author}',
 	'workshop.column.updated': 'Updated',
 	'workshop.loading': 'Loading',
+	'workshop.itemPage': 'Workshop item',
 	'workshop.gone': 'Not available',
 	'workshop.notHere':
 		'This isn’t in the Workshop, or its author hasn’t shared it with you. If they added you to it, sign in to see it.',
@@ -195,8 +196,12 @@ export const workshop = {
 	'workshop.review.no': 'Not for me',
 	'workshop.review.text': 'Your review',
 	'workshop.review.note':
-		'Everyone can see your review and your username. You can write one review, and it’s about version {version}.',
+		'Write a few words to post your review. Everyone can see it and your username. You can write one review, and it’s about version {version}.',
 	'workshop.review.post': 'Post review',
+	'workshop.review.cantTitle': 'You can’t review this item',
+	'workshop.review.cant.owner': 'You made it, and reviews come from other people.',
+	'workshop.review.cant.worker': 'You work on it, and reviews come from other people.',
+	'workshop.review.cant.hidden': 'It’s hidden from the Workshop.',
 	'workshop.review.needsAccount': 'Sign in to write a review.',
 	'workshop.review.needsUsername':
 		'Choose a username to write a review, so people can see who wrote it.',

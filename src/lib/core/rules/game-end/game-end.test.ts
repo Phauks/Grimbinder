@@ -1,10 +1,10 @@
 /**
  * Game end conditions. Each scenario paraphrases a wiki page:
- * - https://wiki.bloodontheclocktower.com/Glossary ("Demon", "Evil": Travellers don't count)
- * - https://wiki.bloodontheclocktower.com/Saint, /Evil_Twin, /Scarlet_Woman, /Mastermind, /Imp
- * - https://wiki.bloodontheclocktower.com/Vortox, /Mayor, /Leviathan, /Fearmonger, /Summoner
- * - https://wiki.bloodontheclocktower.com/Heretic, /Zombuul, /Lleech, /Fang_Gu, /Lil%27_Monsta, /Legion
- * - https://wiki.bloodontheclocktower.com/Klutz, /Damsel, /Goblin, /Alsaahir
+ * - Glossary ("Demon", "Evil": Travellers don't count)
+ * - Folk Hero, /Evil_Twin, /Scarlet_Woman, /Silent Partner, /Outlaw
+ * - Liar King, /Saloon Owner, /Doomsday Train, /Intimidator, /Rainmaker
+ * - Jinxed Coin, /Revenant, /Blood Brother, /Fang_Gu, /Lil%27_Monsta, /The Posse
+ * - Bungler, /Runaway Heiress, /Bluffer, /Star Witness
  */
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
@@ -56,7 +56,7 @@ function ends(cast: string[], steps: Step[] = [], options: GameEndOptions = {}) 
 	return { ends: gameEnds(session.game, characters, options), seats };
 }
 
-const TB = ['washerwoman', 'chef', 'empath', 'monk', 'saint', 'poisoner', 'imp'];
+const TB = ['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'folkhero', 'apothecary', 'outlaw'];
 
 describe('core rules (Glossary)', () => {
 	it('nothing ends while the Demon lives and 3 or more are alive', () => {
@@ -82,62 +82,62 @@ describe('core rules (Glossary)', () => {
 	});
 
 	it('Travellers do not count towards the 2 alive', () => {
-		const cast = ['chef', 'empath', 'monk', 'poisoner', 'imp', 'gunslinger'];
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw', 'quickdraw'];
 		const steps = [dead(0), dead(1), dead(2), align(5, 'good')];
 		expect(ends(cast, steps).ends).toMatchObject([{ rule: 'two-alive', winner: 'evil' }]);
 	});
 
 	it('exiling a Traveller who is the Demon is still the Demon dying', () => {
-		const cast = ['chef', 'empath', 'monk', 'poisoner', 'beggar'];
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'panhandler'];
 		const steps = [
 			align(4, 'evil'),
 			(s: string[]): Command => ({
 				type: 'SetOverride',
 				seatId: s[4],
-				override: { field: 'character', value: 'imp' }
+				override: { field: 'character', value: 'outlaw' }
 			}),
 			exile(4)
 		];
 		expect(ends(cast, steps).ends).toMatchObject([{ rule: 'demon-dead', winner: 'good' }]);
 	});
 
-	it("the Zombuul's first death leaves it alive (Zombuul)", () => {
-		const cast = ['chef', 'empath', 'monk', 'poisoner', 'zombuul'];
-		expect(ends(cast, [remind(4, 'zombuul', 'Dead')]).ends).toEqual([]);
+	it("the Revenant's first death leaves it alive (Revenant)", () => {
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'revenant'];
+		expect(ends(cast, [remind(4, 'revenant', 'Dead')]).ends).toEqual([]);
 	});
 
-	it('the Zombuul marked dead the first time still lives (Zombuul)', () => {
-		const cast = ['chef', 'empath', 'monk', 'poisoner', 'zombuul'];
+	it('the Revenant marked dead the first time still lives (Revenant)', () => {
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'revenant'];
 		expect(ends(cast, [execute(4)]).ends).toEqual([]);
 		// Only 2 others alive: it still lives, so evil hasn't won either.
 		expect(ends(cast, [dead(0), dead(1), execute(4)]).ends).toEqual([]);
 	});
 
-	it('the Zombuul dying after its first death, or while poisoned, ends it (Zombuul)', () => {
-		const cast = ['chef', 'empath', 'monk', 'poisoner', 'zombuul'];
-		const again = ends(cast, [remind(4, 'zombuul', 'Dead'), execute(4)]).ends;
+	it('the Revenant dying after its first death, or while poisoned, ends it (Revenant)', () => {
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'revenant'];
+		const again = ends(cast, [remind(4, 'revenant', 'Dead'), execute(4)]).ends;
 		expect(again).toMatchObject([{ rule: 'demon-dead', winner: 'good', holds: [] }]);
-		const poisoned = ends(cast, [remind(4, 'poisoner', 'Poisoned'), execute(4)]).ends;
+		const poisoned = ends(cast, [remind(4, 'apothecary', 'Poisoned'), execute(4)]).ends;
 		expect(poisoned).toMatchObject([{ rule: 'demon-dead', winner: 'good' }]);
 	});
 
-	it('the Lleech dies only with its host (Lleech)', () => {
-		const cast = ['chef', 'empath', 'monk', 'poisoner', 'lleech'];
-		const host = remind(0, 'lleech', 'Poisoned');
+	it('the Blood Brother dies only with its host (Blood Brother)', () => {
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'bloodbrother'];
+		const host = remind(0, 'bloodbrother', 'Poisoned');
 		expect(ends(cast, [host, execute(4)]).ends).toEqual([]);
 		expect(ends(cast, [host, dead(0), dead(4)]).ends).toMatchObject([
 			{ rule: 'demon-dead', winner: 'good' }
 		]);
 	});
 
-	it("Lil' Monsta's babysitter dying ends it: the Demon is dead (Lil' Monsta)", () => {
-		const cast = ['chef', 'empath', 'monk', 'poisoner', 'goblin'];
-		const steps = [remind(4, 'lilmonsta', 'Is The Demon'), execute(4)];
+	it("Baby in the Basket's babysitter dying ends it: the Demon is dead (Baby in the Basket)", () => {
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'bluffer'];
+		const steps = [remind(4, 'babyinthebasket', 'Is The Beast'), execute(4)];
 		expect(ends(cast, steps).ends).toMatchObject([{ rule: 'demon-dead', winner: 'good' }]);
 	});
 
-	it('every Legion must be dead (Legion)', () => {
-		const cast = ['chef', 'empath', 'monk', 'legion', 'legion', 'legion'];
+	it('every The Posse must be dead (The Posse)', () => {
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'theposse', 'theposse', 'theposse'];
 		expect(ends(cast, [dead(3), dead(4)]).ends).toEqual([]);
 		expect(ends(cast, [dead(3), dead(4), execute(5)]).ends).toMatchObject([
 			{ rule: 'demon-dead', winner: 'good' }
@@ -145,7 +145,7 @@ describe('core rules (Glossary)', () => {
 	});
 });
 
-describe('Saint (https://wiki.bloodontheclocktower.com/Saint)', () => {
+describe('Folk Hero', () => {
 	it('executed: its team loses', () => {
 		const { ends: e, seats } = ends(TB, [execute(4)]);
 		expect(e).toMatchObject([
@@ -153,33 +153,33 @@ describe('Saint (https://wiki.bloodontheclocktower.com/Saint)', () => {
 		]);
 	});
 
-	// An execution by an ability is one too (https://wiki.bloodontheclocktower.com/Judge).
+	// An execution by an ability is one too.
 	it("executed by a character's ability loses", () => {
-		expect(ends(TB, [dead(4, 'judge')]).ends).toMatchObject([{ rule: 'executed-loses' }]);
+		expect(ends(TB, [dead(4, 'circuitjudge')]).ends).toMatchObject([{ rule: 'executed-loses' }]);
 	});
 
 	it('killed another way: the game goes on', () => {
-		expect(ends(TB, [dead(4, 'gunslinger')]).ends).toEqual([]);
+		expect(ends(TB, [dead(4, 'quickdraw')]).ends).toEqual([]);
 	});
 
-	it('an evil Saint executed loses for evil', () => {
+	it('an evil Folk Hero executed loses for evil', () => {
 		expect(ends(TB, [align(4, 'evil'), execute(4)]).ends).toMatchObject([
 			{ rule: 'executed-loses', winner: 'good' }
 		]);
 	});
 
 	it("poisoned: the Storyteller's call", () => {
-		const e = ends(TB, [remind(4, 'poisoner', 'Poisoned'), execute(4)]).ends;
+		const e = ends(TB, [remind(4, 'apothecary', 'Poisoned'), execute(4)]).ends;
 		expect(e).toMatchObject([
-			{ rule: 'executed-loses', holds: [{ rule: 'impaired', characterId: 'saint' }] }
+			{ rule: 'executed-loses', holds: [{ rule: 'impaired', characterId: 'folkhero' }] }
 		]);
 		expect(suggestedWinner(e)).toBeUndefined();
 	});
 });
 
-describe('Evil Twin (https://wiki.bloodontheclocktower.com/Evil_Twin)', () => {
-	const cast = ['washerwoman', 'chef', 'empath', 'monk', 'eviltwin', 'imp'];
-	const twin = remind(1, 'eviltwin', 'Twin');
+describe('Rival', () => {
+	const cast = ['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'rival', 'outlaw'];
+	const twin = remind(1, 'rival', 'Twin');
 
 	it('good twin executed: evil wins', () => {
 		const { ends: e, seats } = ends(cast, [twin, execute(1)]);
@@ -200,7 +200,7 @@ describe('Evil Twin (https://wiki.bloodontheclocktower.com/Evil_Twin)', () => {
 		expect(suggestedWinner(e)).toBeUndefined();
 	});
 
-	it('the Evil Twin executed first: a later Demon death wins for good', () => {
+	it('the Rival executed first: a later Demon death wins for good', () => {
 		const e = ends(cast, [twin, execute(4), newDay, execute(5)]).ends;
 		expect(e).toMatchObject([{ rule: 'demon-dead', holds: [] }]);
 		// Its ability is gone, so the good twin's execution no longer wins it for evil.
@@ -208,108 +208,132 @@ describe('Evil Twin (https://wiki.bloodontheclocktower.com/Evil_Twin)', () => {
 	});
 });
 
-describe('Scarlet Woman (https://wiki.bloodontheclocktower.com/Scarlet_Woman)', () => {
+describe('Right Hand', () => {
 	it('5 or more alive when the Demon dies: she may become the Demon', () => {
-		const cast = ['chef', 'empath', 'monk', 'mayor', 'scarletwoman', 'imp'];
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'saloonowner', 'righthand', 'outlaw'];
 		expect(ends(cast, [execute(5)]).ends).toMatchObject([
 			{ rule: 'demon-dead', holds: [{ rule: 'becomes-demon' }] }
 		]);
 	});
 
 	it('fewer, counting no Travellers: the game ends', () => {
-		const cast = ['chef', 'empath', 'monk', 'scarletwoman', 'imp', 'gunslinger'];
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'righthand', 'outlaw', 'quickdraw'];
 		const e = ends(cast, [align(5, 'good'), dead(0), execute(4)]).ends;
 		expect(e).toMatchObject([{ rule: 'demon-dead', holds: [] }]);
 	});
 
 	it('once she has taken over, she is the Demon', () => {
-		const cast = ['chef', 'empath', 'monk', 'mayor', 'scarletwoman', 'imp'];
-		expect(ends(cast, [execute(5), remind(4, 'scarletwoman', 'Is The Demon')]).ends).toEqual([]);
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'saloonowner', 'righthand', 'outlaw'];
+		expect(ends(cast, [execute(5), remind(4, 'righthand', 'Is The Beast')]).ends).toEqual([]);
 	});
 });
 
-describe('Imp (https://wiki.bloodontheclocktower.com/Imp)', () => {
-	it('killing itself with a Minion alive: a Minion may become the Imp', () => {
-		const { ends: e, seats } = ends(TB, [dead(6, 'imp')]);
+describe('Outlaw', () => {
+	it('killing itself with a Minion alive: a Minion may become the Outlaw', () => {
+		const { ends: e, seats } = ends(TB, [dead(6, 'outlaw')]);
 		expect(e).toMatchObject([
 			{ rule: 'demon-dead', holds: [{ rule: 'death-passes', seats: [seats[5]] }] }
 		]);
 	});
 
-	it('offers the star pass to the living Minions, the Scarlet Woman first', () => {
-		const { session, seats } = castGame(TB, dead(6, 'imp'));
-		expect(starPass(session.game, characters)).toEqual({ characterId: 'imp', heirs: [seats[5]] });
+	it('offers the star pass to the living Minions, the Right Hand first', () => {
+		const { session, seats } = castGame(TB, dead(6, 'outlaw'));
+		expect(starPass(session.game, characters)).toEqual({
+			characterId: 'outlaw',
+			heirs: [seats[5]]
+		});
 		// Executed, or with no Minion alive, there is no star pass.
 		expect(starPass(castGame(TB, execute(6)).session.game, characters)).toBeUndefined();
 		expect(
-			starPass(castGame(TB, dead(5), dead(6, 'imp')).session.game, characters)
+			starPass(castGame(TB, dead(5), dead(6, 'outlaw')).session.game, characters)
 		).toBeUndefined();
-		// With 5 or more alive, the Scarlet Woman becomes the Demon
-		// (https://wiki.bloodontheclocktower.com/Scarlet_Woman).
-		const cast = ['chef', 'empath', 'monk', 'mayor', 'poisoner', 'scarletwoman', 'imp'];
-		const sw = castGame(cast, dead(6, 'imp'));
+		// With 5 or more alive, the Right Hand becomes the Demon
+		// (Right Hand).
+		const cast = [
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'saloonowner',
+			'apothecary',
+			'righthand',
+			'outlaw'
+		];
+		const sw = castGame(cast, dead(6, 'outlaw'));
 		expect(starPass(sw.session.game, characters)).toEqual({
-			characterId: 'imp',
+			characterId: 'outlaw',
 			heirs: [sw.seats[5], sw.seats[4]],
 			preferred: sw.seats[5],
-			preferredBy: 'scarletwoman'
+			preferredBy: 'righthand'
 		});
-		// Once a Minion is the Imp, a Demon lives again.
-		const passed = castGame(TB, dead(6, 'imp'), (s) => ({
+		// Once a Minion is the Outlaw, a Demon lives again.
+		const passed = castGame(TB, dead(6, 'outlaw'), (s) => ({
 			type: 'AssignCharacter',
 			seatId: s[5],
-			characterId: 'imp'
+			characterId: 'outlaw'
 		}));
 		expect(starPass(passed.session.game, characters)).toBeUndefined();
 	});
 });
 
-describe('Fang Gu (https://wiki.bloodontheclocktower.com/Fang_Gu)', () => {
-	const cast = ['chef', 'empath', 'monk', 'recluse', 'poisoner', 'fanggu'];
+describe('Body Hopper', () => {
+	const cast = ['cardcounter', 'pianoplayer', 'deputy', 'loner', 'apothecary', 'bodyhopper'];
 
-	it('dying by its own kill with an Outsider alive: the Outsider may become the Fang Gu', () => {
-		const { ends: e, seats } = ends(cast, [dead(5, 'fanggu')]);
+	it('dying by its own kill with an Outsider alive: the Outsider may become the Body Hopper', () => {
+		const { ends: e, seats } = ends(cast, [dead(5, 'bodyhopper')]);
 		expect(e).toMatchObject([
 			{ rule: 'demon-dead', holds: [{ rule: 'death-passes', seats: [seats[3]] }] }
 		]);
 	});
 
 	it('offers its jump to the living Outsiders, until it has jumped once', () => {
-		const { session, seats } = castGame(cast, remind(5, 'fanggu', 'Once'), dead(5, 'fanggu'));
+		const { session, seats } = castGame(
+			cast,
+			remind(5, 'bodyhopper', 'Once'),
+			dead(5, 'bodyhopper')
+		);
 		expect(starPass(session.game, characters)).toEqual({
-			characterId: 'fanggu',
+			characterId: 'bodyhopper',
 			heirs: [seats[3]]
 		});
-		const jumped = castGame(cast, remind(3, 'fanggu', 'Once'), dead(5, 'fanggu'));
+		const jumped = castGame(cast, remind(3, 'bodyhopper', 'Once'), dead(5, 'bodyhopper'));
 		expect(starPass(jumped.session.game, characters)).toBeUndefined();
 	});
 
 	it('after it has jumped once, its death ends it', () => {
-		const e = ends(cast, [remind(3, 'fanggu', 'Once'), dead(5, 'fanggu')]).ends;
+		const e = ends(cast, [remind(3, 'bodyhopper', 'Once'), dead(5, 'bodyhopper')]).ends;
 		expect(e).toMatchObject([{ rule: 'demon-dead', holds: [] }]);
 	});
 
 	it('jumping now: its "Once" on itself as it dies is this jump, so the game goes on', () => {
-		// Trevor's report (2026-10-27): Once, then Dead, on the Fang Gu asked to end the game.
-		const { ends: e, seats } = ends(cast, [remind(5, 'fanggu', 'Once'), dead(5, 'fanggu')]);
+		// Trevor's report (2026-10-27): Once, then Dead, on the Body Hopper asked to end the game.
+		const { ends: e, seats } = ends(cast, [remind(5, 'bodyhopper', 'Once'), dead(5, 'bodyhopper')]);
 		expect(e).toMatchObject([
 			{ rule: 'demon-dead', holds: [{ rule: 'death-passes', seats: [seats[3]] }] }
 		]);
 		expect(promptable(e)).toEqual([]);
 	});
 
-	it('the Fang Gu it jumped into dies by its own kill: no second jump', () => {
-		// The old Fang Gu, dead, kept its "Once"; seat 6 became the Fang Gu; a Klutz lives.
+	it('the Body Hopper it jumped into dies by its own kill: no second jump', () => {
+		// The old Body Hopper, dead, kept its "Once"; seat 6 became the Body Hopper; a Bungler lives.
 		const e = ends(
-			['chef', 'empath', 'monk', 'recluse', 'poisoner', 'fanggu', 'fanggu', 'klutz'],
-			[remind(5, 'fanggu', 'Once'), dead(5, 'fanggu'), dead(6, 'fanggu')]
+			[
+				'cardcounter',
+				'pianoplayer',
+				'deputy',
+				'loner',
+				'apothecary',
+				'bodyhopper',
+				'bodyhopper',
+				'bungler'
+			],
+			[remind(5, 'bodyhopper', 'Once'), dead(5, 'bodyhopper'), dead(6, 'bodyhopper')]
 		);
 		expect(e.ends).toMatchObject([{ rule: 'demon-dead', holds: [] }]);
 	});
 });
 
-describe('Mastermind (https://wiki.bloodontheclocktower.com/Mastermind)', () => {
-	const cast = ['washerwoman', 'chef', 'empath', 'monk', 'mastermind', 'imp'];
+describe('Silent Partner', () => {
+	const cast = ['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'silentpartner', 'outlaw'];
 
 	it('Demon executed: play one more day', () => {
 		const e = ends(cast, [newDay, execute(5)]).ends;
@@ -335,12 +359,14 @@ describe('Mastermind (https://wiki.bloodontheclocktower.com/Mastermind)', () => 
 	});
 
 	it('a Demon killed at night ends it as usual', () => {
-		expect(ends(cast, [dead(5, 'slayer')]).ends).toMatchObject([{ rule: 'demon-dead', holds: [] }]);
+		expect(ends(cast, [dead(5, 'gunfighter')]).ends).toMatchObject([
+			{ rule: 'demon-dead', holds: [] }
+		]);
 	});
 });
 
-describe('Vortox (https://wiki.bloodontheclocktower.com/Vortox)', () => {
-	const cast = ['chef', 'empath', 'monk', 'mayor', 'poisoner', 'vortox'];
+describe('Liar King', () => {
+	const cast = ['cardcounter', 'pianoplayer', 'deputy', 'saloonowner', 'apothecary', 'liarking'];
 
 	it('a day with no execution: evil wins', () => {
 		expect(ends(cast, [newDay, newDay]).ends).toMatchObject([
@@ -357,36 +383,44 @@ describe('Vortox (https://wiki.bloodontheclocktower.com/Vortox)', () => {
 	});
 
 	it('an exile is not an execution', () => {
-		const traveller = [...cast, 'gunslinger'];
+		const traveller = [...cast, 'quickdraw'];
 		const steps = [align(6, 'good'), newDay, exile(6), newDay];
 		expect(ends(traveller, steps).ends).toMatchObject([{ rule: 'day-without-execution' }]);
 	});
 });
 
-describe('Mayor (https://wiki.bloodontheclocktower.com/Mayor)', () => {
-	const cast = ['chef', 'empath', 'monk', 'mayor', 'poisoner', 'imp'];
+describe('Saloon Owner', () => {
+	const cast = ['cardcounter', 'pianoplayer', 'deputy', 'saloonowner', 'apothecary', 'outlaw'];
 	const three = [newDay, dead(0), dead(1), dead(4)];
 
-	it('3 alive and no execution at dusk: the Mayor’s team wins', () => {
+	it('3 alive and no execution at dusk: the Saloon Owner’s team wins', () => {
 		expect(ends(cast, three).ends).toEqual([]);
 		expect(ends(cast, three, { dayEnded: true }).ends).toMatchObject([
 			{ rule: 'alive-at-dusk', winner: 'good', day: 1 }
 		]);
 	});
 
-	it('an execution today, or the Mayor dead: no win', () => {
+	it('an execution today, or the Saloon Owner dead: no win', () => {
 		expect(ends(cast, [newDay, dead(0), dead(1), execute(4)], { dayEnded: true }).ends).toEqual([]);
 		expect(ends(cast, [newDay, dead(0), dead(1), dead(3)], { dayEnded: true }).ends).toEqual([]);
 	});
 
 	it('Travellers count towards the 3', () => {
 		const steps = [...three, align(6, 'good')];
-		expect(ends([...cast, 'gunslinger'], steps, { dayEnded: true }).ends).toEqual([]);
+		expect(ends([...cast, 'quickdraw'], steps, { dayEnded: true }).ends).toEqual([]);
 	});
 });
 
-describe('Leviathan (https://wiki.bloodontheclocktower.com/Leviathan)', () => {
-	const cast = ['washerwoman', 'chef', 'empath', 'monk', 'mayor', 'poisoner', 'leviathan'];
+describe('Doomsday Train', () => {
+	const cast = [
+		'barkeep',
+		'cardcounter',
+		'pianoplayer',
+		'deputy',
+		'saloonowner',
+		'apothecary',
+		'doomsdaytrain'
+	];
 
 	it('a second good player executed: evil wins', () => {
 		expect(ends(cast, [newDay, execute(0)]).ends).toEqual([]);
@@ -410,9 +444,9 @@ describe('Leviathan (https://wiki.bloodontheclocktower.com/Leviathan)', () => {
 	});
 });
 
-describe('Fearmonger (https://wiki.bloodontheclocktower.com/Fearmonger)', () => {
-	const cast = ['washerwoman', 'butler', 'empath', 'monk', 'fearmonger', 'imp'];
-	const fear = remind(1, 'fearmonger', 'Fear');
+describe('Intimidator', () => {
+	const cast = ['barkeep', 'hiredhand', 'pianoplayer', 'deputy', 'intimidator', 'outlaw'];
+	const fear = remind(1, 'intimidator', 'Fear');
 
 	it('nominates and executes the chosen player: their team loses', () => {
 		const e = ends(cast, [fear, newDay, nominate(4, 1), execute(1)]).ends;
@@ -424,8 +458,8 @@ describe('Fearmonger (https://wiki.bloodontheclocktower.com/Fearmonger)', () => 
 	});
 
 	it('an evil chosen player executed: good wins', () => {
-		const steps = [remind(5, 'fearmonger', 'Fear'), newDay, nominate(4, 5), execute(5)];
-		// The Imp dying wins it for good too; both are listed.
+		const steps = [remind(5, 'intimidator', 'Fear'), newDay, nominate(4, 5), execute(5)];
+		// The Outlaw dying wins it for good too; both are listed.
 		expect(ends(cast, steps).ends.map((e) => [e.rule, e.winner])).toEqual([
 			['demon-dead', 'good'],
 			['nominated-marked-executed', 'good']
@@ -433,22 +467,22 @@ describe('Fearmonger (https://wiki.bloodontheclocktower.com/Fearmonger)', () => 
 	});
 });
 
-describe('Summoner (https://wiki.bloodontheclocktower.com/Summoner)', () => {
-	const cast = ['washerwoman', 'chef', 'empath', 'monk', 'summoner'];
+describe('Rainmaker', () => {
+	const cast = ['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'rainmaker'];
 
-	it('no Demon yet: the game goes on while the Summoner lives', () => {
+	it('no Demon yet: the game goes on while the Rainmaker lives', () => {
 		expect(ends(cast).ends).toEqual([]);
 	});
 
-	it('the Summoner dies before summoning: good wins', () => {
+	it('the Rainmaker dies before summoning: good wins', () => {
 		expect(ends(cast, [newDay, execute(4)]).ends).toMatchObject([
 			{ rule: 'dead-without-demon', winner: 'good' }
 		]);
 	});
 });
 
-describe('Heretic (https://wiki.bloodontheclocktower.com/Heretic)', () => {
-	const cast = ['washerwoman', 'saint', 'heretic', 'monk', 'poisoner', 'imp'];
+describe('Jinxed Coin', () => {
+	const cast = ['barkeep', 'folkhero', 'jinxedcoin', 'deputy', 'apothecary', 'outlaw'];
 
 	it('flips the result, even when dead', () => {
 		const { ends: e, seats } = ends(cast, [dead(2), execute(1)]);
@@ -456,14 +490,14 @@ describe('Heretic (https://wiki.bloodontheclocktower.com/Heretic)', () => {
 			{
 				rule: 'executed-loses',
 				winner: 'good',
-				flippedBy: { characterId: 'heretic', seatId: seats[2] }
+				flippedBy: { characterId: 'jinxedcoin', seatId: seats[2] }
 			}
 		]);
 		expect(suggestedWinner(e)).toBe('good');
 	});
 
 	it('poisoned: no flip', () => {
-		const e = ends(cast, [remind(2, 'poisoner', 'Poisoned'), execute(5)]).ends;
+		const e = ends(cast, [remind(2, 'apothecary', 'Poisoned'), execute(5)]).ends;
 		expect(e).toMatchObject([{ rule: 'demon-dead', winner: 'good' }]);
 		expect(e[0].flippedBy).toBeUndefined();
 	});
@@ -471,7 +505,7 @@ describe('Heretic (https://wiki.bloodontheclocktower.com/Heretic)', () => {
 
 describe('Binary Supernovae (https://beardytas.com/garden-of-djinn/binary-supernovae/)', () => {
 	// Two Demons; good wins as soon as one of them dies by execution.
-	const TWO = ['washerwoman', 'chef', 'empath', 'monk', 'poisoner', 'imp', 'imp'];
+	const TWO = ['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw', 'outlaw'];
 	const rule = { demonExecutedBy: 'Binary Supernovae' };
 
 	it('one Demon executed: good wins, though the other lives', () => {
@@ -491,8 +525,16 @@ describe('Binary Supernovae (https://beardytas.com/garden-of-djinn/binary-supern
 		expect(ends(TWO, [dead(5)], rule).ends).toEqual([]);
 	});
 
-	it('a living Mastermind may keep it going, as the rule page allows', () => {
-		const cast = ['washerwoman', 'chef', 'empath', 'monk', 'mastermind', 'imp', 'imp'];
+	it('a living Silent Partner may keep it going, as the rule page allows', () => {
+		const cast = [
+			'barkeep',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'silentpartner',
+			'outlaw',
+			'outlaw'
+		];
 		const e = ends(cast, [execute(5)], rule).ends;
 		expect(e.find((x) => x.rule === 'demon-executed')?.holds).toMatchObject([
 			{ rule: 'extra-day' }
@@ -505,77 +547,77 @@ describe('Binary Supernovae (https://beardytas.com/garden-of-djinn/binary-supern
 	});
 });
 
-describe('Klutz and Damsel: a logged use on a player (used-on-loses)', () => {
+describe('Bungler and Runaway Heiress: a logged use on a player (used-on-loses)', () => {
 	const use =
 		(i: number, characterId: string, on: number) =>
 		(s: string[]): Command => ({ type: 'UseAbility', seatId: s[i], characterId, on: s[on] });
-	const KLUTZ = ['klutz', 'chef', 'empath', 'poisoner', 'imp'];
+	const KLUTZ = ['bungler', 'cardcounter', 'pianoplayer', 'apothecary', 'outlaw'];
 
-	// https://wiki.bloodontheclocktower.com/Klutz: choosing a good player changes nothing.
-	it('a Klutz choosing a good player ends nothing', () => {
-		expect(ends(KLUTZ, [dead(0), use(0, 'klutz', 1)]).ends).toEqual([]);
+	// Bungler: choosing a good player changes nothing.
+	it('a Bungler choosing a good player ends nothing', () => {
+		expect(ends(KLUTZ, [dead(0), use(0, 'bungler', 1)]).ends).toEqual([]);
 	});
 
-	it('a Klutz choosing an evil player loses for good', () => {
-		const { ends: found, seats } = ends(KLUTZ, [dead(0), use(0, 'klutz', 3)]);
+	it('a Bungler choosing an evil player loses for good', () => {
+		const { ends: found, seats } = ends(KLUTZ, [dead(0), use(0, 'bungler', 3)]);
 		expect(found).toMatchObject([
-			{ rule: 'used-on-loses', winner: 'evil', characterId: 'klutz', seats: [seats[3], seats[0]] }
+			{ rule: 'used-on-loses', winner: 'evil', characterId: 'bungler', seats: [seats[3], seats[0]] }
 		]);
 		expect(promptable(found)).toHaveLength(1);
 	});
 
-	// The same page: an evil Klutz choosing an evil player loses for evil.
-	it('an evil Klutz choosing an evil player loses for evil', () => {
-		const { ends: found } = ends(KLUTZ, [align(0, 'evil'), dead(0), use(0, 'klutz', 4)]);
+	// The same page: an evil Bungler choosing an evil player loses for evil.
+	it('an evil Bungler choosing an evil player loses for evil', () => {
+		const { ends: found } = ends(KLUTZ, [align(0, 'evil'), dead(0), use(0, 'bungler', 4)]);
 		expect(found).toMatchObject([{ rule: 'used-on-loses', winner: 'good' }]);
 	});
 
 	it('only the first choice counts', () => {
-		expect(ends(KLUTZ, [dead(0), use(0, 'klutz', 1), use(0, 'klutz', 4)]).ends).toEqual([]);
+		expect(ends(KLUTZ, [dead(0), use(0, 'bungler', 1), use(0, 'bungler', 4)]).ends).toEqual([]);
 	});
 
-	it('a poisoned Klutz may not end it: listed, but no prompt', () => {
+	it('a poisoned Bungler may not end it: listed, but no prompt', () => {
 		const { ends: found } = ends(KLUTZ, [
-			remind(0, 'poisoner', 'Poisoned'),
+			remind(0, 'apothecary', 'Poisoned'),
 			dead(0),
-			use(0, 'klutz', 4)
+			use(0, 'bungler', 4)
 		]);
 		expect(found).toMatchObject([{ rule: 'used-on-loses', holds: [{ rule: 'impaired' }] }]);
 		expect(promptable(found)).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Damsel: the Demon pretending to be a Minion doesn't
+	// Runaway Heiress: the Demon pretending to be a Minion doesn't
 	// count; a Minion's guess does.
-	it('a Damsel guessed by the Demon ends nothing, by a Minion loses for good', () => {
-		const cast = ['damsel', 'chef', 'empath', 'poisoner', 'imp'];
-		expect(ends(cast, [use(0, 'damsel', 4)]).ends).toEqual([]);
-		expect(ends(cast, [use(0, 'damsel', 3)]).ends).toMatchObject([
-			{ rule: 'used-on-loses', winner: 'evil', characterId: 'damsel' }
+	it('a Runaway Heiress guessed by the Demon ends nothing, by a Minion loses for good', () => {
+		const cast = ['runawayheiress', 'cardcounter', 'pianoplayer', 'apothecary', 'outlaw'];
+		expect(ends(cast, [use(0, 'runawayheiress', 4)]).ends).toEqual([]);
+		expect(ends(cast, [use(0, 'runawayheiress', 3)]).ends).toMatchObject([
+			{ rule: 'used-on-loses', winner: 'evil', characterId: 'runawayheiress' }
 		]);
 	});
 });
 
-describe('Goblin (https://wiki.bloodontheclocktower.com/Goblin)', () => {
-	const cast = ['goblin', 'chef', 'empath', 'monk', 'imp'];
+describe('Bluffer', () => {
+	const cast = ['bluffer', 'cardcounter', 'pianoplayer', 'deputy', 'outlaw'];
 
 	it('executed without a claim, the game goes on', () => {
 		expect(ends(cast, [execute(0)]).ends).toEqual([]);
 	});
 
 	it('executed with its Claimed reminder, evil wins', () => {
-		const { ends: found, seats } = ends(cast, [remind(0, 'goblin', 'Claimed'), execute(0)]);
+		const { ends: found, seats } = ends(cast, [remind(0, 'bluffer', 'Claimed'), execute(0)]);
 		expect(found).toMatchObject([
-			{ rule: 'executed-with-token', winner: 'evil', characterId: 'goblin', seats: [seats[0]] }
+			{ rule: 'executed-with-token', winner: 'evil', characterId: 'bluffer', seats: [seats[0]] }
 		]);
 	});
 
 	it('killed at night with the reminder, the game goes on', () => {
-		expect(ends(cast, [remind(0, 'goblin', 'Claimed'), dead(0)]).ends).toEqual([]);
+		expect(ends(cast, [remind(0, 'bluffer', 'Claimed'), dead(0)]).ends).toEqual([]);
 	});
 });
 
-describe('Legion (https://wiki.bloodontheclocktower.com/Legion)', () => {
-	const cast = ['chef', 'legion', 'legion', 'empath', 'legion', 'legion'];
+describe('The Posse', () => {
+	const cast = ['cardcounter', 'theposse', 'theposse', 'pianoplayer', 'theposse', 'theposse'];
 
 	it('two good players alive: nothing yet', () => {
 		expect(ends(cast).ends).toEqual([]);
@@ -584,13 +626,15 @@ describe('Legion (https://wiki.bloodontheclocktower.com/Legion)', () => {
 	it('one good player left: offers evil the win', () => {
 		const { ends: found, seats } = ends(cast, [dead(3)]);
 		expect(found).toMatchObject([
-			{ rule: 'alignment-alive', winner: 'evil', characterId: 'legion', seats: [seats[0]] }
+			{ rule: 'alignment-alive', winner: 'evil', characterId: 'theposse', seats: [seats[0]] }
 		]);
 		expect(suggestedWinner(found)).toBe('evil');
 	});
 
 	it('a good Traveller does not count as a good player left', () => {
-		expect(ends([...cast, 'beggar'], [dead(3)]).ends).toMatchObject([{ rule: 'alignment-alive' }]);
+		expect(ends([...cast, 'panhandler'], [dead(3)]).ends).toMatchObject([
+			{ rule: 'alignment-alive' }
+		]);
 	});
 
 	it('a living seat with no character yet: unknown, so nothing yet', () => {
@@ -598,40 +642,42 @@ describe('Legion (https://wiki.bloodontheclocktower.com/Legion)', () => {
 	});
 });
 
-describe('Alsaahir (https://wiki.bloodontheclocktower.com/Alsaahir)', () => {
-	const cast = ['alsaahir', 'chef', 'poisoner', 'imp', 'empath'];
+describe('Star Witness', () => {
+	const cast = ['starwitness', 'cardcounter', 'apothecary', 'outlaw', 'pianoplayer'];
 	const guess =
 		(...pairs: [number, string][]) =>
 		(s: string[]): Command => ({
 			type: 'DayNote',
-			characterId: 'alsaahir',
+			characterId: 'starwitness',
 			seatId: s[0],
 			text: '',
 			guesses: pairs.map(([i, characterId]) => ({ seatId: s[i], characterId }))
 		});
 
 	it('naming the Demon and Minion by type, good wins', () => {
-		const { ends: found } = ends(cast, [guess([3, 'vortox'], [2, 'spy'])]);
+		const { ends: found } = ends(cast, [guess([3, 'liarking'], [2, 'peepingtom'])]);
 		expect(found).toMatchObject([{ rule: 'guesses-evil-team', winner: 'good' }]);
 	});
 
 	it('the Demon guessed as a Minion, nothing happens', () => {
-		expect(ends(cast, [guess([3, 'spy'], [2, 'imp'])]).ends).toEqual([]);
+		expect(ends(cast, [guess([3, 'peepingtom'], [2, 'outlaw'])]).ends).toEqual([]);
 	});
 
 	it('a good player named too, nothing happens', () => {
-		expect(ends(cast, [guess([3, 'imp'], [2, 'spy'], [1, 'spy'])]).ends).toEqual([]);
+		expect(ends(cast, [guess([3, 'outlaw'], [2, 'peepingtom'], [1, 'peepingtom'])]).ends).toEqual(
+			[]
+		);
 	});
 
 	it('a Minion left out, nothing happens', () => {
-		expect(ends(cast, [guess([3, 'imp'])]).ends).toEqual([]);
+		expect(ends(cast, [guess([3, 'outlaw'])]).ends).toEqual([]);
 	});
 });
 
 describe('suggestedWinner', () => {
 	it('is undefined when the ends disagree', () => {
-		const cast = ['washerwoman', 'saint', 'empath', 'monk', 'poisoner', 'imp'];
-		const e = ends(cast, [execute(1), dead(5, 'slayer')]).ends;
+		const cast = ['barkeep', 'folkhero', 'pianoplayer', 'deputy', 'apothecary', 'outlaw'];
+		const e = ends(cast, [execute(1), dead(5, 'gunfighter')]).ends;
 		expect(e.map((x) => x.winner)).toEqual(['good', 'evil']);
 		expect(suggestedWinner(e)).toBeUndefined();
 		expect(suggestedWinner([])).toBeUndefined();
@@ -640,7 +686,7 @@ describe('suggestedWinner', () => {
 
 describe('promptable', () => {
 	it('leaves out ends that may not end the game', () => {
-		const cast = ['washerwoman', 'saint', 'empath', 'monk', 'mastermind', 'imp'];
+		const cast = ['barkeep', 'folkhero', 'pianoplayer', 'deputy', 'silentpartner', 'outlaw'];
 		const held = ends(cast, [newDay, execute(5)]).ends;
 		expect(promptable(held)).toEqual([]);
 		const both = ends(cast, [newDay, execute(5), dead(1, 'execution')]).ends;
@@ -669,8 +715,8 @@ describe('custom characters', () => {
 		return { game: session.game, seats, all };
 	}
 
-	// A homebrew Outsider whose execution loses the game for its team, as the Saint's does
-	// (https://wiki.bloodontheclocktower.com/Saint).
+	// A homebrew Outsider whose execution loses the game for its team, as the Folk Hero's does
+	// (Folk Hero).
 	it('end the game through their rules block', () => {
 		const martyr = {
 			id: 'martyr',
@@ -679,32 +725,40 @@ describe('custom characters', () => {
 			ability: 'If you die by execution, your team loses.',
 			rules: { gameEnd: { ends: [{ kind: 'executed-loses' }] } }
 		};
-		const { game, seats, all } = custom(martyr, ['martyr', 'chef', 'empath', 'imp'], execute(0));
+		const { game, seats, all } = custom(
+			martyr,
+			['martyr', 'cardcounter', 'pianoplayer', 'outlaw'],
+			execute(0)
+		);
 		expect(gameEnds(game, all)).toMatchObject([
 			{ rule: 'executed-loses', characterId: 'martyr', winner: 'evil', seats: [seats[0]] }
 		]);
 	});
 
-	// The building block (M60): a homebrew whose execution wins for its own team, the Saint's
-	// event with the other winner (https://wiki.bloodontheclocktower.com/Saint).
+	// The building block (M60): a homebrew whose execution wins for its own team, the Folk Hero's
+	// event with the other winner.
 	it('end the game through a condition of their own', () => {
-		const zealot = {
+		const agitator = {
 			id: 'zealotx',
-			name: 'Zealot',
+			name: 'Agitator',
 			team: 'townsfolk',
 			ability: 'If you die by execution, your team wins.',
 			rules: {
 				gameEnd: { ends: [{ kind: 'condition', event: 'executed', subject: 'self', wins: 'own' }] }
 			}
 		};
-		const { game, seats, all } = custom(zealot, ['zealotx', 'chef', 'empath', 'imp'], execute(0));
+		const { game, seats, all } = custom(
+			agitator,
+			['zealotx', 'cardcounter', 'pianoplayer', 'outlaw'],
+			execute(0)
+		);
 		expect(gameEnds(game, all)).toMatchObject([
 			{ rule: 'condition', characterId: 'zealotx', winner: 'good', seats: [seats[0]] }
 		]);
 	});
 
-	// A day ending with exactly 4 alive wins it for evil while its player lives, the Mayor's
-	// dusk with the Vortox's winner (https://wiki.bloodontheclocktower.com/Mayor).
+	// A day ending with exactly 4 alive wins it for evil while its player lives, the Saloon Owner's
+	// dusk with the Liar King's winner.
 	it('end the game at dusk through a condition of their own', () => {
 		const sundial = {
 			id: 'sundial',
@@ -719,7 +773,7 @@ describe('custom characters', () => {
 				}
 			}
 		};
-		const cast = ['sundial', 'chef', 'empath', 'imp', 'monk'];
+		const cast = ['sundial', 'cardcounter', 'pianoplayer', 'outlaw', 'deputy'];
 		const { game, all } = custom(sundial, cast, newDay, dead(4));
 		expect(gameEnds(game, all, { dayEnded: true })).toMatchObject([
 			{ rule: 'condition', characterId: 'sundial', winner: 'evil', day: 1 }
@@ -727,8 +781,8 @@ describe('custom characters', () => {
 		expect(gameEnds(game, all)).toEqual([]);
 	});
 
-	// A homebrew Minion that counts by character type (M78), as Legion counts by alignment
-	// (https://wiki.bloodontheclocktower.com/Legion): two Outsiders executed win it for evil.
+	// A homebrew Minion that counts by character type (M78), as The Posse counts by alignment
+	// (The Posse): two Outsiders executed win it for evil.
 	it('end the game on a count of a character type', () => {
 		const hangman = {
 			id: 'hangman',
@@ -749,7 +803,7 @@ describe('custom characters', () => {
 				}
 			}
 		};
-		const cast = ['hangman', 'butler', 'saint', 'imp', 'chef'];
+		const cast = ['hangman', 'hiredhand', 'folkhero', 'outlaw', 'cardcounter'];
 		const one = custom(hangman, cast, execute(1));
 		expect(gameEnds(one.game, one.all).filter((e) => e.characterId === 'hangman')).toEqual([]);
 		// An Outsider and a Townsfolk executed: not yet.
@@ -757,7 +811,7 @@ describe('custom characters', () => {
 		expect(gameEnds(mixed.game, mixed.all).filter((e) => e.characterId === 'hangman')).toEqual([]);
 		const two = custom(
 			hangman,
-			['hangman', 'butler', 'recluse', 'imp', 'chef'],
+			['hangman', 'hiredhand', 'loner', 'outlaw', 'cardcounter'],
 			execute(1),
 			newDay,
 			execute(2)
@@ -772,8 +826,8 @@ describe('custom characters', () => {
 		);
 	});
 
-	// A homebrew Townsfolk built from the Klutz's event with its own outcome (M78): choosing
-	// the Demon wins it for their team (https://wiki.bloodontheclocktower.com/Klutz).
+	// A homebrew Townsfolk built from the Bungler's event with its own outcome (M78): choosing
+	// the Demon wins it for their team.
 	it('end the game on an ability used, with an outcome of their own', () => {
 		const hunter = {
 			id: 'hunter',
@@ -784,7 +838,7 @@ describe('custom characters', () => {
 				gameEnd: { ends: [{ kind: 'condition', event: 'ability-used', on: 'demon', wins: 'own' }] }
 			}
 		};
-		const cast = ['hunter', 'chef', 'empath', 'imp'];
+		const cast = ['hunter', 'cardcounter', 'pianoplayer', 'outlaw'];
 		const use =
 			(on: number) =>
 			(s: string[]): Command => ({
@@ -801,8 +855,8 @@ describe('custom characters', () => {
 		]);
 	});
 
-	// A homebrew Minion built from the Evil Twin's hold (M78) with no twin: while it lives, good
-	// can't win (https://wiki.bloodontheclocktower.com/Evil_Twin).
+	// A homebrew Minion built from the Rival's hold (M78) with no twin: while it lives, good
+	// can't win.
 	it('keep the game going through a hold of their own', () => {
 		const anchor = {
 			id: 'anchor',
@@ -811,7 +865,11 @@ describe('custom characters', () => {
 			ability: 'While you live, good cannot win.',
 			rules: { gameEnd: { holds: [{ kind: 'condition', then: 'blocks-good', whileAlive: true }] } }
 		};
-		const { game, seats, all } = custom(anchor, ['anchor', 'chef', 'empath', 'imp'], execute(3));
+		const { game, seats, all } = custom(
+			anchor,
+			['anchor', 'cardcounter', 'pianoplayer', 'outlaw'],
+			execute(3)
+		);
 		expect(gameEnds(game, all)).toMatchObject([
 			{
 				rule: 'demon-dead',
@@ -822,10 +880,10 @@ describe('custom characters', () => {
 
 	it('read the official kinds as presets of a condition, and check a condition', () => {
 		const issues = new Issues();
-		const mayor = parseCharacter(
+		const saloonowner = parseCharacter(
 			{
 				id: 'mayorx',
-				name: 'Mayor X',
+				name: 'Saloon Owner X',
 				team: 'townsfolk',
 				ability: 'x',
 				rules: { gameEnd: { ends: [{ kind: 'alive-at-dusk', alive: 3 }] } }
@@ -834,7 +892,7 @@ describe('custom characters', () => {
 			issues,
 			{ strict: false, scriptFields: true }
 		);
-		expect(mayor?.rules?.gameEnd?.ends?.[0]).toMatchObject({
+		expect(saloonowner?.rules?.gameEnd?.ends?.[0]).toMatchObject({
 			kind: 'condition',
 			preset: 'alive-at-dusk',
 			event: 'dusk',
@@ -880,8 +938,8 @@ describe('custom characters', () => {
 		]);
 	});
 
-	// A homebrew Townsfolk that turns the result round, as the Heretic does
-	// (https://wiki.bloodontheclocktower.com/Heretic).
+	// A homebrew Townsfolk that turns the result round, as the Jinxed Coin does
+	// (Jinxed Coin).
 	it('invert the winner through their rules block', () => {
 		const contrarian = {
 			id: 'contrarian',
@@ -892,7 +950,7 @@ describe('custom characters', () => {
 		};
 		const { game, seats, all } = custom(
 			contrarian,
-			['contrarian', 'chef', 'empath', 'imp'],
+			['contrarian', 'cardcounter', 'pianoplayer', 'outlaw'],
 			execute(3)
 		);
 		expect(gameEnds(game, all)).toMatchObject([
@@ -904,8 +962,8 @@ describe('custom characters', () => {
 		]);
 	});
 
-	// A homebrew Demon whose token makes its carrier the Demon, as Lil' Monsta's babysitter is
-	// (https://wiki.bloodontheclocktower.com/Lil%27_Monsta).
+	// A homebrew Demon whose token makes its carrier the Demon, as Baby in the Basket's babysitter is
+	// (Baby in the Basket).
 	it('count a player carrying their Demon token as the Demon', () => {
 		const cradle = {
 			id: 'cradle',
@@ -915,7 +973,7 @@ describe('custom characters', () => {
 			reminders: ['Holds The Cradle'],
 			rules: { carrierIsDemon: 'Holds The Cradle' }
 		};
-		const cast = ['chef', 'empath', 'monk', 'poisoner', 'goblin'];
+		const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'bluffer'];
 		const held = custom(cradle, cast, remind(4, 'cradle', 'Holds The Cradle'), execute(4));
 		expect(gameEnds(held.game, held.all)).toMatchObject([{ rule: 'demon-dead', winner: 'good' }]);
 		// Without the rules block's key, the token is just a reminder.

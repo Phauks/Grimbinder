@@ -78,6 +78,9 @@
 			</li>
 			<li>Share someone's private details, or record a call without telling everyone in it.</li>
 			<li>
+				Stream or post the app's own screen, sound or video of people who haven't agreed to it.
+			</li>
+			<li>
 				Add links to your profile that aren't your own pages, that lead to anything on this list, or
 				that mislead people about where they go. An admin can remove them.
 			</li>
@@ -86,6 +89,26 @@
 			<li>Send spam, or try to break, overload or get around the limits of the app.</li>
 		</ul>
 	</PageSection>
+	<!-- The window that says a word was stopped links here. -->
+	<div id="words-we-stop">
+		<PageSection title="Words we stop">
+			<p>
+				A program looks at what you write before other people can see it. It stops slurs against
+				people for who they are, and sexual words, mostly in English, even when some of the letters
+				are changed. Plain swearing is fine.
+			</p>
+			<p>
+				It checks names, messages, forum posts, ruling questions and answers, reviews, profiles,
+				groups, polls, public and scheduled games, and what you publish to the Workshop. It doesn't
+				check calls, a room's own script, or what stays on your device.
+			</p>
+			<p>
+				When it stops something, nothing is sent and nobody is told. The app shows you which word it
+				was, so you can change it. If the program got it wrong, press This is a mistake, and an
+				admin will look at it.
+			</p>
+		</PageSection>
+	</div>
 	<PageSection title="Young people">
 		<p>
 			Children can come across other people here, so what is not allowed applies to everyone,

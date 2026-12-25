@@ -1,20 +1,21 @@
 import { runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
-import type { Report } from '../../src/lib/features/reports/reports-protocol.ts';
+import type { Report } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import {
 	MESSAGES_LIVE_API,
 	messageActionApi,
 	type LiveEvent
-} from '../../src/lib/features/messages/messages-protocol.ts';
+} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import {
 	MAX_BOARD,
+	MAX_KNOWN_GAMES,
 	QUESTIONS_PER_DAY,
 	rulingActionApi,
 	rulingReportId,
 	RULINGS_API,
 	type RulingBoard
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import {
 	ADMIN_EMAIL,
 	Device,
@@ -32,6 +33,7 @@ import {
 	befriend,
 	done,
 	group,
+	know,
 	list,
 	liveRoom,
 	names,
@@ -47,6 +49,7 @@ describe('saying yes to questions', () => {
 		await befriend(ann, ben);
 		const { chat } = await group(ann, [cat]);
 		expect(await list(ben)).toEqual({
+			games: [],
 			friends: false,
 			public: false,
 			groups: [],
@@ -91,6 +94,55 @@ describe('saying yes to questions', () => {
 		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
 		const { chat } = await group(ann, []);
 		expect((await act(ben, 'agree', { from: chat, on: true })).status).toBe(404);
+	});
+});
+
+describe('the games someone knows', () => {
+	it('decide which questions reach them, and none do until they choose', async () => {
+		const [ann, ben, cat] = await Promise.all([newPerson(), newPerson(), newPerson()]);
+		await befriend(ann, ben);
+		const { chat } = await group(ann, [cat]);
+		await done(ben, 'agree', { from: 'friends', on: true });
+		await done(cat, 'agree', { from: chat, on: true });
+		const asks = async (game: string | null) => {
+			const { friends, groups } = await audience(ann, undefined, game);
+			return names([...friends, ...groups[0].people]);
+		};
+		// Said yes, but not to which games: nobody is asked, and nobody guesses.
+		expect(await asks('botc')).toEqual([]);
+		expect(await asks(null)).toEqual([]);
+
+		expect((await know(ben, 'botc', 'werewolf', 'botc')).games).toEqual(['botc', 'werewolf']);
+		await know(cat, 'mafia');
+		expect(await asks('botc')).toEqual([ben.name]);
+		expect(await asks('mafia')).toEqual([cat.name]);
+		// A game that isn't on the Workshop is on nobody's list.
+		expect(await asks(null)).toEqual([ben.name, cat.name]);
+
+		expect((await act(ann, 'ask', { question: QUESTION, to: [cat.id] })).status).toBe(409);
+		const { asked } = await ask(ann, [ben, cat]);
+		expect(names(asked[0].people)).toEqual([ben.name]);
+		const more = await act(ann, 'ask-more', { id: asked[0].id, to: [cat.id] });
+		expect(more.status).toBe(409);
+		expect((await know(ben)).games).toEqual([]);
+		expect(await asks('botc')).toEqual([]);
+	});
+
+	it('are shown to them alone, and downloaded with their data', async () => {
+		const [ann, ben] = await table(2);
+		await know(ben, 'botc', 'werewolf');
+		const { id } = (await ask(ann, [ben])).asked[0];
+		await done(ben, 'answer', { id, pick: 'No', why: '' });
+		expect(JSON.stringify([await list(ann), await audience(ann)])).not.toContain('werewolf');
+		const exported = await (await ben.get('/api/account/export')).json();
+		expect(exported).toMatchObject({ rulings: { games: ['botc', 'werewolf'] } });
+	});
+
+	it('are a list of ids', async () => {
+		const ann = await newPerson();
+		const long = Array.from({ length: MAX_KNOWN_GAMES + 1 }, (_, i) => `game-${i}`);
+		for (const games of [undefined, 'botc', [1], ['Not an id'], long])
+			expect((await act(ann, 'games', { games })).status).toBe(404);
 	});
 });
 

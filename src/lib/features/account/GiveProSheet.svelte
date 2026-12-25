@@ -6,7 +6,7 @@
 		formatGroupCode,
 		normaliseGroupCode,
 		readGroupLink
-	} from '#lib/features/groups/groups-protocol.ts';
+	} from '#lib/core/protocol/groups/groups-protocol.ts';
 	import { MAX_REASON } from '#lib/features/admin/act-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';

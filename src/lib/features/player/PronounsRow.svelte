@@ -3,6 +3,7 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -32,6 +33,7 @@
 
 	function save(event: SubmitEvent) {
 		event.preventDefault();
+		if (!stoppedWords.allow(text)) return;
 		playerSettings.update({ pronouns: parsePronouns(text), sharePronouns: share });
 		// A room this phone is in hears it now, whatever screen this is on.
 		void joinedRoom.player?.sendLook();

@@ -10,10 +10,12 @@
  * own; the Storyteller picks who each question goes to, by name; and the accounts in the game's
  * room never get it. The general public (Trevor, 2026-12-25: "should allow for general public as
  * well") is one pick for the Storyteller: the server chooses who, from people 18 or over who said
- * yes, and names nobody until they answer. Ids, words and the room's code travel in bodies, never in an address.
+ * yes, and names nobody until they answer. Each person says which games they know (Trevor,
+ * 2026-12-25: "ppl should denote what games they are comfortable getting questions for"), and gets
+ * no question about any other; only they are shown that list. Ids, words and the room's code travel in bodies, never in an address.
  */
 import { cleanChatText } from '#lib/core/sync/room-chat.ts';
-import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
+import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 
 export const RULINGS_API = '/api/rulings';
@@ -22,7 +24,9 @@ export const RULINGS_API = '/api/rulings';
 export const RULING_ACTIONS = [
 	/** `{ from, on }`: whether you get questions `from` 'friends', 'public' or a group's chat. -> RulingsResponse */
 	'agree',
-	/** `{ room? }`: who the Storyteller of a game may ask. -> RulingAudience */
+	/** `{ games }`: the games you know, in place of the ones before. -> RulingsResponse */
+	'games',
+	/** `{ room?, gameId? }`: who the Storyteller of a game may ask about it. -> RulingAudience */
 	'people',
 	/** `{ room?, question, board?, to, public? }`: asks. An earlier question of yours still open closes. */
 	'ask',
@@ -53,6 +57,8 @@ export const MAX_WHY = 500;
 export const MAX_PICK = 80;
 export const MAX_PICKS = 4;
 export const MAX_GAME_NAME = 100;
+/** Games one person can say they know. */
+export const MAX_KNOWN_GAMES = 100;
 /** People one question goes to. */
 export const MAX_ASKED = 100;
 /** Questions one account may ask in a day. */
@@ -83,6 +89,11 @@ export interface RulingQuestion {
 	picks: string[];
 	/** The script's name; empty for none. */
 	game: string;
+	/**
+	 * The game it is played in, by the id every account knows it by: the app's own, or its Workshop
+	 * item. None for a game that isn't on the Workshop, which nobody can say they know.
+	 */
+	gameId?: string;
 	players: number;
 	/** The night or day it was asked on; none during setup. */
 	phase?: PlayedPhase;
@@ -137,6 +148,8 @@ export interface RulingGroup {
 }
 
 export interface RulingsResponse {
+	/** The games you know, by `RulingQuestion.gameId`; none gets you no questions at all. */
+	games: string[];
 	/** You get your friends' questions. */
 	friends: boolean;
 	/** You get questions from the general public. */
@@ -148,7 +161,7 @@ export interface RulingsResponse {
 	asked: AskedRuling[];
 }
 
-/** Everyone who said yes to questions and isn't in the game's room. */
+/** Everyone who said yes to questions, knows the game and isn't in its room. */
 export interface RulingAudience {
 	friends: ChatPerson[];
 	groups: { chat: string; name: string; people: ChatPerson[] }[];
@@ -179,6 +192,18 @@ export function cleanPicks(value: unknown): string[] | undefined {
 	return picks.length === 1 || picks.length > MAX_PICKS ? undefined : picks;
 }
 
+/** An app game's id, or a Workshop item's. */
+const GAME_ID = /^[a-z0-9-]{1,60}$/;
+export const isGameId = (value: unknown): value is string =>
+	typeof value === 'string' && GAME_ID.test(value);
+
+/** The games someone says they know, each once; undefined for a list that isn't one. */
+export function parseKnownGames(value: unknown): string[] | undefined {
+	if (!Array.isArray(value) || !value.every(isGameId)) return undefined;
+	const games = [...new Set(value)];
+	return games.length > MAX_KNOWN_GAMES ? undefined : games;
+}
+
 function phaseOf(value: unknown): PlayedPhase | undefined {
 	const { kind, number } = (value ?? {}) as Partial<PlayedPhase>;
 	if (kind !== 'night' && kind !== 'day') return undefined;
@@ -190,7 +215,7 @@ function phaseOf(value: unknown): PlayedPhase | undefined {
 /** A question as it is stored; undefined when it can't be asked. */
 export function parseQuestion(value: unknown): RulingQuestion | undefined {
 	if (typeof value !== 'object' || value === null) return undefined;
-	const { text, picks, game, players, phase } = value as Record<string, unknown>;
+	const { text, picks, game, gameId, players, phase } = value as Record<string, unknown>;
 	const words = cleanRulingText(text, MAX_QUESTION);
 	const choices = cleanPicks(picks);
 	if (!words || !choices) return undefined;
@@ -199,6 +224,7 @@ export function parseQuestion(value: unknown): RulingQuestion | undefined {
 		text: words,
 		picks: choices,
 		game: line(game, MAX_GAME_NAME),
+		...(isGameId(gameId) && { gameId }),
 		players: Number.isInteger(players) && (players as number) > 0 ? (players as number) : 0,
 		...(when && { phase: when })
 	};

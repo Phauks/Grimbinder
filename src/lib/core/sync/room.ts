@@ -54,6 +54,7 @@ import {
 } from './room-nomination-vote.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import type { RoomWaiting } from './room-waiting.ts';
+import { withoutStoppedNames } from './room-words.ts';
 import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
 	keepNightInfo,
@@ -652,7 +653,8 @@ export function publishTable(
 	{ gameId, state, nominating, flags, stats }: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
-	const table = withSeatStats(keepNightInfo(publish(room, gameId, state, present)), stats);
+	const named = { ...state, seats: withoutStoppedNames(state.seats) };
+	const table = withSeatStats(keepNightInfo(publish(room, gameId, named, present)), stats);
 	const { nominating: _was, ...next } = withStorytellerFlags(table, flags);
 	void _was;
 	return nominating ? { ...next, nominating } : next;

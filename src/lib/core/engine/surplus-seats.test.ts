@@ -17,7 +17,7 @@ describe('surplusSeats', () => {
 			fresh,
 			ctx,
 			{ type: 'RenameSeat', seatId: seats[5], playerName: 'Ana' },
-			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'chef' }
+			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'cardcounter' }
 		);
 		expect(surplusSeats(session.game, 3)).toEqual([seats[3], seats[2], seats[1]]);
 	});

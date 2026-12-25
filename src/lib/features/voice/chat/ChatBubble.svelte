@@ -11,7 +11,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
+	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import ChatFace from './ChatFace.svelte';
 	import { chatTime, lineWords } from './conversations.ts';
 
