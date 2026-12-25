@@ -222,6 +222,7 @@
 		PLAYER_PANE[subject]
 			.filter(
 				(view) =>
+					(view !== 'guess' || guessing) &&
 					(view !== 'chat' || chat) &&
 					(view !== 'transcript' || (gameCall?.call && !inDialog)) &&
 					(view !== 'call' || gameCall?.call) &&
@@ -232,7 +233,6 @@
 			.map((view) => ({
 				value: view,
 				...faces[view],
-				hidden: view === 'guess' && !guessing,
 				count: view === 'chat' ? chatUnread : view === 'call' ? trouble : undefined,
 				warn: view === 'call'
 			}));
