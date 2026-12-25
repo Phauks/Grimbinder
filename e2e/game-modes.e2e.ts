@@ -263,7 +263,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 	expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y);
 });
 
-test('Inspect shows every part of a mode with its status and the mode file', async ({ page }) => {
+test('Inspect shows every part of a mode with its status and its file', async ({ page }) => {
 	await page.goto('/new');
 	await chooseMode(page, 'Whale Buffet');
 	const dialog = await inspectPick(page, 'Whale Buffet');
@@ -288,9 +288,9 @@ test('Inspect shows every part of a mode with its status and the mode file', asy
 	await expect(dialog.locator('[data-part="towns"]')).toHaveCount(0);
 	await dialog.getByText('Changed only', { exact: true }).tap();
 	await expect(dialog.locator('[data-part="towns"]')).toContainText('Standard');
-	// The mode file starts closed every time (Trevor, 2026-10-18).
+	// The file starts closed every time (Trevor, 2026-10-18).
 	await expect(dialog.locator('pre')).toBeHidden();
-	await dialog.getByRole('button', { name: 'Mode file', exact: true }).tap();
+	await dialog.getByRole('button', { name: 'File', exact: true }).tap();
 	await expect(dialog.locator('pre')).toContainText('"id": "whale-buffet"');
 	// JSON is coloured by kind of piece (Trevor, 2026-10-19).
 	// The mode's own id comes first; each of its games has an id too.
@@ -299,7 +299,7 @@ test('Inspect shows every part of a mode with its status and the mode file', asy
 	// Download sits beside Copy and saves the file under the mode's name.
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
-		dialog.getByRole('button', { name: 'Download mode file' }).tap()
+		dialog.getByRole('button', { name: 'Download file' }).tap()
 	]);
 	expect(download.suggestedFilename()).toBe('whale-buffet.json');
 	// Our own wording is off by default (no authored content, Trevor 2026-10-15); this
@@ -1015,7 +1015,7 @@ test('with our own wording on, each mode shows its About description', async ({ 
 	);
 	// So do the Storyteller instructions, first in each part the Storyteller runs.
 	await expect(dialog.locator('[data-part="assignment"] tr').first()).toContainText(
-		'Storyteller instructions'
+		'What the Storyteller does'
 	);
 	await expect(dialog.locator('[data-part="assignment"] tr').first()).toContainText(
 		'On the first night each player chooses a character of that type.'
@@ -1272,7 +1272,7 @@ test(
 	}
 );
 
-test('a mode file someone wrote can be added, inspected and deleted', async ({ page }) => {
+test('a mode someone wrote can be added, inspected and deleted', async ({ page }) => {
 	// Trevor, 2026-10-17: modes are inspectable so people can add their own.
 	await page.goto('/new');
 	const panel = modesPanel(page);
@@ -1282,8 +1282,8 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	// How to write one (Trevor, 2026-10-18): every part, with the rolling revision.
-	await dialog.getByRole('button', { name: 'How to write a mode file' }).tap();
-	const guide = page.getByRole('dialog', { name: 'Writing a mode file' });
+	await dialog.getByRole('button', { name: 'File guide' }).tap();
+	const guide = page.getByRole('dialog', { name: 'File guide' });
 	await expect(guide.getByTestId('mode-guide-version')).toContainText(/Format 2, revision \d+/);
 	// Two panes: the sections listed, the chosen one beside them (Trevor, 2026-10-18); a phone
 	// lists them behind Back.
@@ -1298,7 +1298,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await expect(guide.locator('section[data-part="pool"]')).toBeVisible();
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
-	await sections.getByRole('button', { name: 'Deaths', exact: true }).tap();
+	await sections.getByRole('button', { name: 'Announcing deaths', exact: true }).tap();
 	await expect(guide.locator('section[data-part="deaths"]')).toBeVisible();
 	// A Fabled as a rule file (M103): the Angel, with its rule type and token.
 	if (!(await sections.isVisible()))
@@ -1323,7 +1323,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		page.waitForEvent('download'),
 		page.getByRole('button', { name: 'Markdown (.md)' }).tap()
 	]);
-	expect(download.suggestedFilename()).toBe('writing-a-mode-file.md');
+	expect(download.suggestedFilename()).toBe('file-guide.md');
 	await guide.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(guide).toBeHidden();
 	await dialog.getByTestId('import-text').fill('{"format": 2, "id": "Bad Id"}');
@@ -1365,7 +1365,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	await picks.getByRole('button', { name: 'Inspect Tiny Buffet' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Tiny Buffet' });
 	await expect(inspect.locator('[data-part="assignment"] tr').first()).toHaveText(
-		`Storyteller instructions${instructions}`
+		`What the Storyteller does${instructions}`
 	);
 	await inspect.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(inspect).toHaveCount(0);
@@ -2026,7 +2026,7 @@ test('Keep seats offers a word game its last players, or none when it is off', a
 test('the Game card says what the chosen game is, as the Game mode card does for the mode', async ({
 	page
 }) => {
-	// Trevor, 2026-12-18, option A: Description, Authors and Additional resources under the Game
+	// Trevor, 2026-12-18, option A: Description, Authors and Sources under the Game
 	// drop-down.
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
