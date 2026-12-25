@@ -4,9 +4,10 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { REPOSITORY_URL } from './report-issue.ts';
-	import type { BuildCommit, Changes } from './update-notes.ts';
+	import { shownSubject, type BuildCommit, type Changes } from './update-notes.ts';
 
-	let { changes }: { changes: Changes } = $props();
+	/** `fresh`: the commits to mark "New", those the last update brought (the Changelog). */
+	let { changes, fresh }: { changes: Changes; fresh?: ReadonlySet<string> } = $props();
 
 	// A line for several direct commits opens the history from its newest one.
 	const link = (commit: BuildCommit) =>
@@ -19,12 +20,15 @@
 	{#if changes.commits.length > 0}
 		<ul>
 			{#each changes.commits as commit (commit.sha)}
-				<li>
+				<li data-sha={commit.sha}>
 					<!-- External GitHub link, not an app route. -->
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 					<a href={link(commit)} target="_blank" rel="noopener">
-						<span class="sha">{commit.pr ? `#${commit.pr}` : commit.sha.slice(0, 7)}</span>
-						<span class="subject">{commit.subject}</span>
+						<span class="subject">{shownSubject(commit.subject)}</span>
+						<span class="end">
+							{#if fresh?.has(commit.sha)}<span class="new">{t('shell.changeNew')}</span>{/if}
+							<span class="sha">{commit.pr ? `#${commit.pr}` : commit.sha.slice(0, 7)}</span>
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -50,7 +54,7 @@
 	/* The whole row is the link, so each commit is one comfortable tap. */
 	a {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: var(--space-2);
 		min-height: var(--tap-target);
@@ -58,9 +62,21 @@
 		color: inherit;
 		text-decoration: none;
 	}
+	/* The number stands at the row's end, quiet: the title is what people read. */
+	.end {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
 	.sha {
-		text-decoration: underline;
+		color: var(--on-surface-muted);
+		font-size: 0.8em;
 		font-variant-numeric: tabular-nums;
+	}
+	.new {
+		color: var(--heading);
+		font-size: 0.8em;
+		font-weight: 700;
 	}
 	/* A title with a long unbroken word (a commit hash) wraps instead of widening the page. */
 	.subject {
