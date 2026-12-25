@@ -14,7 +14,7 @@ import {
 	type BudgetLevel,
 	type VoiceLimits
 } from '../src/lib/core/sync/voice-limits.ts';
-import type { CallDay } from '../src/lib/features/admin/call-days-protocol.ts';
+import type { CallDay } from '../src/lib/core/protocol/admin/call-days-protocol.ts';
 
 export interface VoiceBudgetEnv {
 	/** The Cloudflare account whose Realtime use is read. */

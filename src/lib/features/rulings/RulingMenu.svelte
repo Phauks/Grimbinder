@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { nameOf } from '#lib/features/messages/chat-view.ts';
-	import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
+	import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { QUESTION_LINE, rulingReportId } from './rulings-protocol.ts';
+	import { QUESTION_LINE, rulingReportId } from '#lib/core/protocol/rulings/rulings-protocol.ts';
 	import { rulings } from './rulings.svelte.ts';
 
 	/** Report and Block for whoever wrote a question (line 0) or an answer. */

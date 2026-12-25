@@ -2,7 +2,7 @@
  * When an account was last used, kept apart from its sessions because those go when they end
  * (unused-accounts.ts says what it is for).
  */
-import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
+import type { AccountUse } from '../../../src/lib/core/protocol/account/unused-accounts.ts';
 
 export const USE_TABLE = `
 	CREATE TABLE IF NOT EXISTS used (

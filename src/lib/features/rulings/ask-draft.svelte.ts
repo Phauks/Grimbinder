@@ -4,7 +4,7 @@
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { GameId } from '#lib/core/model/index.ts';
-import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
+import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 export class AskDraft {

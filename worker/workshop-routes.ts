@@ -32,7 +32,10 @@ import {
 	WORKSHOP_ANSWER_API,
 	WORKSHOP_TEAM_API
 } from '../src/lib/core/workshop/workshop-people.ts';
-import { normaliseUsername, usernameKey } from '../src/lib/features/account/account-protocol.ts';
+import {
+	normaliseUsername,
+	usernameKey
+} from '../src/lib/core/protocol/account/account-protocol.ts';
 import { readReview } from '../src/lib/core/workshop/workshop-reviews.ts';
 import {
 	getRequester,
@@ -43,7 +46,7 @@ import {
 	requesterMayItem,
 	sameOriginJson
 } from './account/routes.ts';
-import type { KeyScope } from '../src/lib/features/account/account-keys.ts';
+import type { KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
 import { isSuspended, nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';

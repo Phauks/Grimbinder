@@ -13,8 +13,8 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { dataUrl } from '#lib/ui/screenshot.ts';
 	import { buildRecap, type RecapSource } from './recap.ts';
-	import type { RecapParts } from './recap-html.ts';
-	import { recapPagePath, sharedRecap } from './recap-share-api.ts';
+	import type { RecapParts } from '#lib/core/protocol/history/recap-share-api.ts';
+	import { recapPagePath, sharedRecap } from '#lib/core/protocol/history/recap-share-api.ts';
 	import { deleteRecap, recapShares, uploadRecap, type RecapShare } from './recap-share.ts';
 
 	/**

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, recapHtml, type GameRecap } from './recap-html.ts';
+import { escapeHtml, recapHtml } from './recap-html.ts';
+import type { GameRecap } from '#lib/core/protocol/history/recap-share-api.ts';
 import { ALL_RECAP_PARTS } from './recap-html.test-support.ts';
 
 const recap: GameRecap = {

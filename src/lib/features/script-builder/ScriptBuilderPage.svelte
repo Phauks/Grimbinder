@@ -81,7 +81,7 @@
 	import ScriptDetails from './ScriptDetails.svelte';
 	import { chosenHomebrew, draftRules, isEmptyDraft, isTeensyville, metaRules } from './draft.ts';
 	import { savedFrom } from './replace-saved.svelte.ts';
-	import type { HomebrewCollection } from './homebrew-wiki-api.ts';
+	import type { HomebrewCollection } from '#lib/core/protocol/script-builder/homebrew-wiki-api.ts';
 	import {
 		homebrewCollection,
 		homebrewCollections,

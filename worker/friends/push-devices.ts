@@ -1,4 +1,4 @@
-import type { PushKind } from '../../src/lib/features/friends/friends-protocol.ts';
+import type { PushKind } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
 import { friendBook, type BookEnv } from './routes.ts';

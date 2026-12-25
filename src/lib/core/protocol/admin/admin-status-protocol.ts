@@ -5,7 +5,7 @@
  *
  *   POST /api/admin/status -> AdminStatus
  */
-import type { ServerCopy } from '#lib/features/account/admin-copies-protocol.ts';
+import type { ServerCopy } from '#lib/core/protocol/account/admin-copies-protocol.ts';
 
 export const ADMIN_STATUS_API = '/api/admin/status';
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
+import { PRIVACY_VERSION } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { liveRoom, sayAdult } from './friends.ts';
 import { itemAction, libraryItem } from './library-actions.ts';
 import { sessionSection } from './players.ts';

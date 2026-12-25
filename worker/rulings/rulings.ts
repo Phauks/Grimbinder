@@ -10,7 +10,10 @@
  * - Someone asked sees the question, their own answer and how it was ruled. Only who asked sees
  *   the others' answers.
  */
-import { groupChatId, type ChatPerson } from '../../src/lib/features/messages/messages-protocol.ts';
+import {
+	groupChatId,
+	type ChatPerson
+} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import {
 	cleanPick,
 	cleanRulingText,
@@ -26,7 +29,7 @@ import {
 	type RulingBoard,
 	type RulingQuestion,
 	type RulingsResponse
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
 import {

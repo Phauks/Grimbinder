@@ -6,8 +6,8 @@
  * string (Worker logs keep query strings); sign-in links carry their token in the URL hash,
  * which never reaches the server.
  */
-import type { GivenPlan, WaitingGift } from '../../core/payments/given-plan.ts';
-import type { ProfileLook } from '../../core/profile/look.ts';
+import type { GivenPlan, WaitingGift } from '#lib/core/payments/given-plan.ts';
+import type { ProfileLook } from '#lib/core/profile/look.ts';
 import type { AccountNotice, Suspension } from './notices.ts';
 
 /** Sign-in codes are this many digits. */

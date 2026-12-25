@@ -5,8 +5,8 @@ import {
 	MAX_WRONG_CODES_PER_DAY,
 	type SecondStepKey,
 	type SecondStepSetUp
-} from '../../src/lib/features/account/account-protocol.ts';
-import type { CreateKeyResponse } from '../../src/lib/features/account/account-keys.ts';
+} from '../../src/lib/core/protocol/account/account-protocol.ts';
+import type { CreateKeyResponse } from '../../src/lib/core/protocol/account/account-keys.ts';
 import { Device, signedIn, testEnv } from '../testing/client.ts';
 import { localAccounts } from './objects.ts';
 import { totpCode, totpStep } from './totp.ts';

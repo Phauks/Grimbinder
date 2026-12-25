@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { ActRequest, AdminAction } from './act-protocol.ts';
+	import type { ActRequest, AdminAction } from '#lib/core/protocol/admin/act-protocol.ts';
 
 	/** What to ask about: the action on its target, and what to call who it is about. */
 	export interface Asked extends Pick<
@@ -18,8 +18,8 @@
 
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { MAX_GROUP_NAME } from '#lib/features/groups/groups-protocol.ts';
-	import { REPORT_RULES, type ReportRule } from '#lib/features/reports/report-rules.ts';
+	import { MAX_GROUP_NAME } from '#lib/core/protocol/groups/groups-protocol.ts';
+	import { REPORT_RULES, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -36,7 +36,7 @@
 		SUSPEND_DAYS,
 		type ActReason,
 		type SuspendDays
-	} from './act-protocol.ts';
+	} from '#lib/core/protocol/admin/act-protocol.ts';
 	import { daysWords } from './act-words.ts';
 
 	/**

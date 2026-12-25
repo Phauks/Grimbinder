@@ -1,6 +1,6 @@
 /** The names the API keys page and dialogs give each category and part. */
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { KeyArea, KeyPart } from './account-keys.ts';
+import type { KeyArea, KeyPart } from '#lib/core/protocol/account/account-keys.ts';
 
 export const areaName = (area: KeyArea): string => t(`api-keys.area.${area}`);
 

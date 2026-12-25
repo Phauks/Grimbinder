@@ -14,7 +14,7 @@ import {
 	SESSION_COOKIE,
 	type SessionInfo,
 	type StartResponse
-} from '../../src/lib/features/account/account-protocol.ts';
+} from '../../src/lib/core/protocol/account/account-protocol.ts';
 import type { ClientMessage } from '../../src/lib/core/sync/room-protocol.ts';
 import { ROOM_PROTOCOL } from '../../src/lib/core/sync/room.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';

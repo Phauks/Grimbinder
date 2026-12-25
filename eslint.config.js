@@ -580,6 +580,17 @@ export default defineConfig(
 	{
 		// The Worker runs on workerd, not in the browser.
 		files: ['worker/**/*.ts'],
-		languageOptions: { globals: { ...globals.serviceworker } }
+		languageOptions: { globals: { ...globals.serviceworker } },
+		rules: {
+			// What the app and the server both read is in core/protocol, never a screen's folder.
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{ regex: '/lib/(features|ui)/', message: 'What the server shares is in core/protocol.' }
+					]
+				}
+			]
+		}
 	}
 );

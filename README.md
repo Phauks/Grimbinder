@@ -12,6 +12,7 @@ A touch-first Storyteller grimoire for Blood on the Clocktower, written in TypeS
 
 ```
 src/lib/core/      pure TypeScript game rules (no Svelte, no DOM; enforced by ESLint)
+  protocol/        what the app and the server both read: addresses, messages and limits
   data/ruleset/    the game as data: its ports (setup, day vote, wins, words); Blood on the
                    Clocktower is the first ruleset (botc.json)
   rules/           game rules by area: night, day, setup, abilities, jinxes, game-end, savant,

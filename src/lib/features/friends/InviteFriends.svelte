@@ -7,7 +7,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import FriendRows from './FriendRows.svelte';
 	import GroupRoomToggles from '#lib/features/groups/GroupRoomToggles.svelte';
-	import type { FriendAccount } from './friends-protocol.ts';
+	import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { friends } from './friends.svelte.ts';
 
 	/**

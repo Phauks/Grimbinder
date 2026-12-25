@@ -11,7 +11,10 @@
 // only when the new build reads the same saved-game format: there are no migrations, so a
 // format change loses a game the app was killed in (platform-gaps.md).
 import { version } from '$app/env';
-import { ACCOUNT_CHANNEL, type DeviceAccounts } from '#lib/features/account/account-protocol.ts';
+import {
+	ACCOUNT_CHANNEL,
+	type DeviceAccounts
+} from '#lib/core/protocol/account/account-protocol.ts';
 import { BRAND } from '#lib/core/brand.ts';
 import { assets, immutable } from '$app/manifest';
 import { self as sw } from '$app/service-worker';

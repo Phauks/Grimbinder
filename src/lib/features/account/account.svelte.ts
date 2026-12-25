@@ -8,8 +8,13 @@ import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { isPlaceOf } from '#lib/ui/storage-slot.ts';
 import { readStored, writeStoredText } from '#lib/ui/stored.ts';
 import { AccountApiError, accountApi, callAs } from './account-api.ts';
-import { ACCOUNT_CHANNEL } from './account-protocol.ts';
-import type { AccountUser, EmailDelivery, SecondStep, SessionInfo } from './account-protocol.ts';
+import { ACCOUNT_CHANNEL } from '#lib/core/protocol/account/account-protocol.ts';
+import type {
+	AccountUser,
+	EmailDelivery,
+	SecondStep,
+	SessionInfo
+} from '#lib/core/protocol/account/account-protocol.ts';
 
 export type AccountStatus = 'checking' | 'signed-out' | 'signed-in' | 'offline';
 

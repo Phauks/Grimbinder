@@ -2,11 +2,11 @@
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import type { TrialYes } from '../../../src/lib/core/payments/trials.ts';
 import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
-import type { AccountKey } from '../../../src/lib/features/account/account-keys.ts';
+import type { AccountKey } from '../../../src/lib/core/protocol/account/account-keys.ts';
 import type {
 	AccountUser,
 	DeviceSession
-} from '../../../src/lib/features/account/account-protocol.ts';
+} from '../../../src/lib/core/protocol/account/account-protocol.ts';
 import type { giftsReceived } from './gifts.ts';
 import type { OldName } from './old-names.ts';
 import type { exportedVotes } from './votes.ts';

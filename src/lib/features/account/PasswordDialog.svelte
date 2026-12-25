@@ -7,7 +7,11 @@
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { withIdentity } from './identity.svelte.ts';
-	import { checkPassword, PASSWORD_MAX, PASSWORD_MIN } from './account-protocol.ts';
+	import {
+		checkPassword,
+		PASSWORD_MAX,
+		PASSWORD_MIN
+	} from '#lib/core/protocol/account/account-protocol.ts';
 
 	/**
 	 * Sets or replaces the password; Enter saves. The server asks this person to confirm it's

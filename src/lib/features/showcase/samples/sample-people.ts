@@ -3,9 +3,9 @@
  * messages and a call): the account signed in there, and those it knows. They go by the demo
  * game's names, so the friends, the chats and the table are the same people.
  */
-import type { AccountUser, DeviceAccounts } from '#lib/features/account/account-protocol.ts';
-import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
-import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
+import type { AccountUser, DeviceAccounts } from '#lib/core/protocol/account/account-protocol.ts';
+import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
+import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;

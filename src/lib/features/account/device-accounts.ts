@@ -11,7 +11,7 @@ import type {
 	DeviceAccounts,
 	SessionInfo,
 	SignOutRequest
-} from './account-protocol.ts';
+} from '#lib/core/protocol/account/account-protocol.ts';
 import { account } from './account.svelte.ts';
 
 /** The server answers with who is in use after it. */
