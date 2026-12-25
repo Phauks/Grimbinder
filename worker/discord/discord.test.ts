@@ -1,8 +1,10 @@
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOT_PERMISSIONS } from '../../src/lib/core/discord/permissions.ts';
+import type { DiscordEvent } from '../../src/lib/core/discord/event.ts';
 import type { DiscordMessage } from '../../src/lib/core/discord/posts.ts';
 import {
+	DISCORD_COMMANDS_PATH,
 	DISCORD_RETURN_PATH,
 	type GroupChangeResponse,
 	type GroupDiscordChannels,
@@ -11,7 +13,9 @@ import {
 } from '../../src/lib/features/groups/groups-protocol.ts';
 import type { ScheduleChange } from '../../src/lib/core/schedule/schedule.ts';
 import { openRoom, signedIn, testEnv, type Device } from '../testing/client.ts';
+import { listCommands } from './commands.ts';
 import { POSTS_PER_DAY } from './group-posts.ts';
+import { handleDiscord } from './routes.ts';
 
 /** The Discord bot (plan M179), through the real routes, with a stand-in for Discord itself. */
 const HOUR = 60 * 60 * 1000;
@@ -21,12 +25,17 @@ type Person = Device & { id: string };
 class PretendDiscord {
 	readonly server = { id: '77', name: 'Friday Night Games' };
 	readonly messages = new Map<string, DiscordMessage>();
+	readonly events = new Map<string, DiscordEvent & { creator_id: string }>();
+	commands: { name: string }[] = [];
 	readonly asked: string[] = [];
 	private readonly nonces = new Map<string, string>();
 	private next = 0;
 	/** Answers the next requests with these instead. */
 	refusals: (() => Response)[] = [];
 	closed = new Set<string>();
+	noEvents = false;
+	/** Takes the next event, but its answer never arrives. */
+	losesAnswer = false;
 
 	readonly answer = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
 		const url = new URL(String(input instanceof Request ? input.url : input));
@@ -53,6 +62,12 @@ class PretendDiscord {
 				{ id: '3', name: 'The table', type: 2 }
 			]);
 		}
+		if (path === '/applications/1000/commands') {
+			this.commands = JSON.parse(init!.body as string) as { name: string }[];
+			return Response.json(this.commands);
+		}
+		const [, list, event] = /^(\/guilds\/77\/scheduled-events)(?:\/(\d+))?$/.exec(path) ?? [];
+		if (list) return this.answerEvent(method, event, init?.body as string);
 		const [, channel, message] = /^\/channels\/(\d+)\/messages(?:\/(\d+))?$/.exec(path) ?? [];
 		if (!channel) return Response.json({ code: 0 }, { status: 404 });
 		if (this.closed.has(channel)) return Response.json({ code: 50001 }, { status: 403 });
@@ -72,6 +87,25 @@ class PretendDiscord {
 		this.messages.set(message, body!);
 		return Response.json({ id: message });
 	};
+
+	private answerEvent(method: string, id: string | undefined, body: string): Response {
+		if (method === 'GET') {
+			return Response.json([...this.events].map(([id, event]) => ({ id, ...event })));
+		}
+		if (this.noEvents) return Response.json({ code: 50013 }, { status: 403 });
+		if (id && !this.events.has(id)) return Response.json({ code: 10070 }, { status: 404 });
+		if (method === 'DELETE') {
+			this.events.delete(id!);
+			return new Response(null, { status: 204 });
+		}
+		const at = id ?? String(++this.next);
+		this.events.set(at, { ...(JSON.parse(body) as DiscordEvent), creator_id: '1000' });
+		if (this.losesAnswer) {
+			this.losesAnswer = false;
+			throw new Error('No answer');
+		}
+		return Response.json({ id: at });
+	}
 
 	/** Each message's title and first line. */
 	get said(): string[] {
@@ -195,6 +229,7 @@ describe('connecting a group to Discord', () => {
 			channel: null,
 			open: true,
 			scheduled: true,
+			events: false,
 			settings: { mayChoose: true }
 		});
 		await schedule(owner, code);
@@ -245,7 +280,8 @@ describe('connecting a group to Discord', () => {
 			server: 'Friday Night Games',
 			channel: 'game-night',
 			open: true,
-			scheduled: true
+			scheduled: true,
+			events: false
 		});
 		await post(owner, 'owner', { code, id: ann.id });
 		expect((await groupOf(ann, code))?.discord?.settings?.mayChoose).toBe(false);
@@ -296,6 +332,15 @@ describe('the posts of open games', () => {
 			expect(discord.said).toEqual(['Dry County: **Over**']);
 		});
 		expect(JSON.stringify([...discord.messages.values()])).not.toContain(room);
+	});
+
+	it('carry the group’s new name once it is renamed', async () => {
+		const { owner, code } = await connected();
+		await showRoom(owner, code);
+		await ring(code);
+		expect((await post(owner, 'rename', { code, name: 'Lantern Street' })).status).toBe(200);
+		await ring(code);
+		expect(JSON.stringify([...discord.messages.values()])).toContain('Lantern Street');
 	});
 
 	it('are deleted when the game stops showing in the group, or its host leaves the group', async () => {
@@ -386,6 +431,158 @@ describe('the posts of scheduled games', () => {
 			'Boxing Day social: **Over**',
 			expect.stringContaining('**Scheduled for')
 		]);
+	});
+});
+
+describe('scheduled games in the server’s Events', () => {
+	const events = async (owner: Device, code: string, on = true) => {
+		await post(owner, 'discord/set', { code, events: on });
+		await ring(code);
+	};
+	const listed = () => [...discord.events.values()].map(({ name }) => name);
+
+	it('go there only once the owner turns it on, and leave when it is off', async () => {
+		const { owner, code } = await connected();
+		await schedule(owner, code, { location: 'person', place: '12 Secret Street' });
+		await ring(code);
+		expect(listed()).toEqual([]);
+		await events(owner, code);
+		expect(listed()).toEqual(['Boxing Day social']);
+		expect(JSON.stringify([...discord.events.values()])).not.toContain('Secret');
+		await events(owner, code, false);
+		expect(listed()).toEqual([]);
+		expect(discord.messages.size).toBe(1);
+	});
+
+	it('change with the game until it begins, and leave when it is cancelled', async () => {
+		const { owner, code } = await connected();
+		await events(owner, code);
+		const id = await schedule(owner, code);
+		await ring(code);
+		await owner.post(`/api/scheduled/${id}/edit`, { draft: draft(code, { name: 'New Year' }) });
+		await ring(code);
+		expect(listed()).toEqual(['New Year']);
+		await owner.post(`/api/scheduled/${id}/cancel`);
+		await ring(code);
+		expect(listed()).toEqual([]);
+		expect(discord.said).toEqual(['New Year: **Cancelled**']);
+	});
+
+	it('are left to Discord once they begin', async () => {
+		const { owner, code } = await connected();
+		await events(owner, code);
+		await schedule(owner, code);
+		await ring(code);
+		const before = discord.asked.length;
+		vi.useFakeTimers({ now: Date.now() + 60 * HOUR, toFake: ['Date'] });
+		await ring(code);
+		expect(discord.asked.slice(before).filter((ask) => ask.includes('events'))).toEqual([]);
+		expect(listed()).toEqual(['Boxing Day social']);
+	});
+
+	it('are added once, though Discord’s answer was lost', async () => {
+		const { owner, code } = await connected();
+		await events(owner, code);
+		discord.losesAnswer = true;
+		await schedule(owner, code);
+		await ring(code);
+		await ring(code);
+		await ring(code);
+		expect(listed()).toEqual(['Boxing Day social']);
+	});
+
+	it('are turned off, saying why, where the bot may not add them', async () => {
+		const { owner, code } = await connected();
+		discord.noEvents = true;
+		await schedule(owner, code);
+		await events(owner, code);
+		expect(await groupOf(owner, code)).toMatchObject({
+			discord: { events: false, settings: { eventsRefused: true } }
+		});
+		expect(discord.messages.size).toBe(1);
+		discord.noEvents = false;
+		await events(owner, code);
+		expect(listed()).toEqual(['Boxing Day social']);
+		expect((await groupOf(owner, code))?.discord?.settings?.eventsRefused).toBeUndefined();
+	});
+});
+
+describe('the /games command', () => {
+	/** Discord's side of a command: its signature, and the site with the matching key. */
+	async function discordSays(body: object, { forged = false } = {}) {
+		const keys = (await crypto.subtle.generateKey('Ed25519', true, [
+			'sign',
+			'verify'
+		])) as CryptoKeyPair;
+		const hex = (bytes: ArrayBuffer) =>
+			[...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+		const publicKey = hex((await crypto.subtle.exportKey('raw', keys.publicKey)) as ArrayBuffer);
+		const text = JSON.stringify(body);
+		const at = String(Math.floor(Date.now() / 1000));
+		const signature = await crypto.subtle.sign(
+			'Ed25519',
+			keys.privateKey,
+			new TextEncoder().encode(at + (forged ? '{}' : text))
+		);
+		const url = new URL(`https://example.com${DISCORD_COMMANDS_PATH}`);
+		const request = new Request(url, {
+			method: 'POST',
+			body: text,
+			headers: { 'X-Signature-Ed25519': hex(signature), 'X-Signature-Timestamp': at }
+		});
+		return (await handleDiscord(request, { ...testEnv, DISCORD_PUBLIC_KEY: publicKey }, url))!;
+	}
+	const typed = async (channel: object, server = '77') => {
+		const answer = await discordSays({
+			type: 2,
+			guild_id: server,
+			channel,
+			data: { name: 'games' }
+		});
+		const { data } = (await answer.json()) as {
+			data: { flags: number; embeds: { description: string }[] };
+		};
+		expect(data.flags).toBe(64);
+		return data.embeds[0].description;
+	};
+
+	it('answers only what Discord signed', async () => {
+		expect(await (await discordSays({ type: 1 })).json()).toEqual({ type: 1 });
+		expect((await discordSays({ type: 1 }, { forged: true })).status).toBe(401);
+		const url = new URL(`https://example.com${DISCORD_COMMANDS_PATH}`);
+		const unsigned = new Request(url, { method: 'POST', body: '{"type":1}' });
+		const env = { ...testEnv, DISCORD_PUBLIC_KEY: 'ab'.repeat(32) };
+		expect((await handleDiscord(unsigned, env, url))?.status).toBe(401);
+		// No key, no command.
+		expect((await handleDiscord(new Request(url), testEnv, url))?.status).toBe(404);
+	});
+
+	it('lists the games where they are posted, and only points there from elsewhere', async () => {
+		// A server of its own, so other tests' groups aren't in it.
+		Object.assign(discord.server, { id: '88' });
+		const answer = discord.answer;
+		vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+			answer(input.replace('/guilds/88/', '/guilds/77/'), init)
+		);
+		const { owner, code } = await connected();
+		await showRoom(owner, code);
+		await schedule(owner, code);
+		const here = await typed({ id: '1' }, '88');
+		expect(here).toMatch(/Open now\*\*\n\[Dry County\][^]*Coming up\*\*\n\[Boxing Day social\]/);
+		expect(await typed({ id: '9', parent_id: '1' }, '88')).toBe(here);
+		expect(await typed({ id: '2' }, '88')).toBe('Type this in <#1> to see the games.');
+
+		await post(owner, 'discord/set', { code, open: false });
+		expect(await typed({ id: '1' }, '88')).not.toContain('Dry County');
+		await post(owner, 'discord/disconnect', { code });
+		expect(await typed({ id: '1' }, '88')).toContain('No group posts its games');
+	});
+
+	it('is told to Discord when a group connects, on a site with the key', async () => {
+		await listCommands(testEnv);
+		expect(discord.commands).toEqual([]);
+		await listCommands({ ...testEnv, DISCORD_PUBLIC_KEY: 'ab'.repeat(32) });
+		expect(discord.commands.map(({ name }) => name)).toEqual(['games']);
 	});
 });
 

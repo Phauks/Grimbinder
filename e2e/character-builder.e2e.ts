@@ -1,5 +1,6 @@
 import { libraryItem } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { pickOption } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { openTab } from './tabs.ts';
@@ -557,8 +558,9 @@ test('a rule naming a character picks it, and asks for no words of ours (M84)', 
 });
 
 // Trevor, 2026-12-18: the Character builder chooses the game it is built for (a Game drop-down
-// first, as in the Mode builder), and its types are that game's.
+// first, as in the Game designer), and its types are that game's.
 test("builds a character for another game, with that game's types", async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-character');
 	await pickOption(page, page.getByTestId('character-game'), 'Werewolf');
 	await page.getByRole('combobox', { name: 'Character type' }).tap();
@@ -586,6 +588,7 @@ test("builds a character for another game, with that game's types", async ({ pag
 // Trevor, 2026-12-23: "when selecting character type, should show details", set by the game. He
 // picked the card under the drop-down, as tall as its tallest type so nothing below moves.
 test("shows what the chosen type is, from its game's file", async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-character');
 	const about = page.getByTestId('type-about');
 	const type = page.getByRole('combobox', { name: 'Character type' });

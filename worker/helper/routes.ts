@@ -10,14 +10,13 @@ import {
 	type HelperResponse,
 	type HelperStatus
 } from '../../src/lib/core/helper/helper.ts';
-import { askHelper, readAsk } from '../../src/lib/core/helper/ask-helper.ts';
-import { builderRuleset } from '../../src/lib/core/data/game-characters.ts';
+import { askHelper, gameOfAsk, readAsk } from '../../src/lib/core/helper/ask-helper.ts';
 import { HELPER_ASKS, PLANS_OPEN } from '../../src/lib/core/payments/plans.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { noStore } from '../http.ts';
-import { paysNow, type PaymentEnv } from '../payments/providers.ts';
+import { hasPlan, type PaymentEnv } from '../payments/providers.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
 import { helperModel, type HelperModelEnv } from './adapters/index.ts';
 
@@ -51,7 +50,7 @@ export async function handleHelper(
 
 	const account = userStub(env, auth.userId);
 	const month = helperMonth(Date.now());
-	const pro = admin || (await paysNow(env, url, account));
+	const pro = admin || (await hasPlan(env, url, account));
 	const left = async () => Math.max(0, HELPER_ASKS - (await account.helperAsked(month)));
 
 	if (request.method === 'GET') return answer({ allowed: pro, left: await left() });
@@ -59,12 +58,15 @@ export async function handleHelper(
 	if (!sameOriginJson(request, url)) return refuse('This request must come from the app.', 403);
 	if (!pro) return refuse('The Helper is part of Pro.', 403);
 	const ask = readAsk(await readBody(request, MAX_ASK));
-	if (!ask) return refuse("The Helper couldn't read that.", 400);
+	const game = ask && gameOfAsk(ask);
+	if (!ask || !game) return refuse("The Helper couldn't read that.", 400);
 	if (env.HELPER_STARTS && !(await allowed(env, env.HELPER_STARTS, auth.userId)))
 		return refuse('Too many requests at once. Wait a minute, then try again.', 429);
 
-	const game = builderRuleset(ask.game);
-	const model = helperModel(env, ask.kind === 'game' ? 'game' : game.id);
+	const model = helperModel(
+		env,
+		ask.kind === 'game' ? 'game' : typeof ask.game === 'object' ? 'own-game' : game.id
+	);
 	if (!model) return refuse(NOT_ANSWERING, 503);
 	if (!(await account.takeHelperAsk(month, HELPER_ASKS)))
 		return refuse('You’ve used all your Helper requests this month.', 429);

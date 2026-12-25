@@ -3,7 +3,8 @@
  * page and download it; publishing, favourites, reviews, issues and taking an item down
  * need an account, and publishing, reviews and issues a username, since the app names who wrote them. Admins hide an item after a report, or
  * take any item down; a hidden item lists nowhere and downloads for nobody. A connector's list
- * is read from its site here (`workshop-connector.ts`).
+ * is read from its site here (`workshop-connector.ts`), as is a script a collection links to in
+ * Google Drive (`workshop-linked.ts`).
  */
 import {
 	maxPublish,
@@ -18,6 +19,7 @@ import {
 	type WorkshopMine
 } from '../src/lib/core/workshop/workshop.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
+import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
 import {
 	type IssueTarget,
 	parseIssuePath,
@@ -59,12 +61,16 @@ import {
 } from '../src/lib/core/workshop/workshop-share.ts';
 import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';
+import { linkedScript } from './workshop-linked.ts';
 import { fileProblem } from './workshop-check.ts';
+import { handleAchievements } from './workshop-achievement-routes.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
 	PaymentEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
+		/** What a caller may have connectors ask their sites (`workshop-connector.ts`). */
+		CONNECTOR_ASKS: RateLimit;
 		/** `off` in tests: a connector never asks its site. */
 		OTHER_SITES?: string;
 		/** The app's own files: the official characters a published file is checked against. */
@@ -108,6 +114,14 @@ export async function handleWorkshop(
 		return json({ items: await store.list() } satisfies WorkshopList);
 	}
 
+	const counts = await handleAchievements(request, env, path, store);
+	if (counts) return counts;
+	const wanted = parsePicturePath(path);
+	if (wanted) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		return picture(request, env, url, store, wanted);
+	}
+
 	const target = parseItemPath(path);
 	const issue = parseIssuePath(path);
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
@@ -143,13 +157,15 @@ export async function handleWorkshop(
 		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
 	}
 
-	if (target?.action === 'connector') {
+	if (target?.action === 'connector' || target?.action === 'linked') {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		// Tests fake this answer, as they do the other sites'.
 		if (env.OTHER_SITES === 'off') return fail(503, 'Other sites are off');
-		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
 		const account = (await getUser(request, env))?.userId;
-		return connectorScripts(store, target, { account, code });
+		const ask = target.action === 'connector' ? connectorScripts : linkedScript;
+		return ask(store, target, { account, code }, url.searchParams, () =>
+			allowed(env, env.CONNECTOR_ASKS, caller)
+		);
 	}
 
 	if (target?.action === 'download') {
@@ -367,6 +383,37 @@ export async function handleWorkshop(
 	}
 
 	return fail(404, 'Not found');
+}
+
+/** One of an item's pictures; a hidden item's only for who works on it and admins. */
+async function picture(
+	request: Request,
+	env: WorkshopRoutesEnv,
+	url: URL,
+	store: WorkshopApi,
+	{ id, hash }: { id: string; hash: string }
+): Promise<Response> {
+	let found = await store.picture(id, hash);
+	if (!found) {
+		const auth = await getUser(request, env);
+		if (auth) {
+			found =
+				(await store.picture(id, hash, { account: auth.userId })) ??
+				((await isAdmin(env, url, auth))
+					? await store.picture(id, hash, { admin: true })
+					: undefined);
+		}
+	}
+	if (!found) return fail(404, 'This picture is no longer in the Workshop.');
+	return new Response(found.bytes, {
+		headers: {
+			'Content-Type': found.type,
+			'X-Content-Type-Options': 'nosniff',
+			'Content-Security-Policy': "default-src 'none'",
+			// Its address names its bytes, so it never changes; a day, so a hidden one goes.
+			'Cache-Control': found.open ? 'public, max-age=86400' : 'private, no-store'
+		}
+	});
 }
 
 /** What each change to a published item needs of a key. */

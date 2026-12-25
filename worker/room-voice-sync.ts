@@ -58,6 +58,8 @@ export interface SyncFor {
 	/** The Storyteller's moderation (room-voice-moderation.ts), on top of who would hear whom. */
 	mod: VoiceModeration | undefined;
 	level: BudgetLevel;
+	/** Of what they would receive, only this: what a page may stream (room-stream.ts). */
+	only?: (track: WantedTrack) => boolean;
 }
 
 /**
@@ -90,7 +92,11 @@ export function nextRetry(state: SfuState, now: number): number | undefined {
  * Asks the SFU to stop sending `mids`. An answer that never came, or a refusal, stopped none;
  * a session the SFU has ended (410) sends nothing any more.
  */
-async function stopSending(sfu: Sfu, sessionId: string, mids: string[]): Promise<CloseResult> {
+export async function stopSending(
+	sfu: Sfu,
+	sessionId: string,
+	mids: string[]
+): Promise<CloseResult> {
 	try {
 		return await sfu.close(sessionId, mids);
 	} catch (error) {
@@ -155,7 +161,10 @@ export function facesShownBig(state: SfuState, rules: Omit<SyncFor, 'speaker'>):
 }
 
 /** Every track `speaker`'s device should receive now. */
-function wantedBy(state: SfuState, { speaker, voice, roster, mod, level }: SyncFor): WantedTrack[] {
+function wantedBy(
+	state: SfuState,
+	{ speaker, voice, roster, mod, level, only = () => true }: SyncFor
+): WantedTrack[] {
 	const wanted = wantedTracks(
 		voice,
 		roster,
@@ -164,7 +173,7 @@ function wantedBy(state: SfuState, { speaker, voice, roster, mod, level }: SyncF
 		state.spotlight?.[speaker],
 		state.unseen?.[speaker]
 	);
-	return allowedTracks(mod, state.pubs, speaker, affordable(wanted, state, level));
+	return allowedTracks(mod, state.pubs, speaker, affordable(wanted, state, level)).filter(only);
 }
 
 /**

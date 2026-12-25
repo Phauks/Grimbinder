@@ -1,0 +1,2475 @@
+{
+	"script": "bar-the-doors",
+	"tests": [
+		{
+			"name": "loads as a Bar the Doors script, its own roles not Blood on the Clocktower homebrew",
+			"steps": [
+				{
+					"probe": "script.game",
+					"is": "wildheart-bar-the-doors"
+				},
+				{
+					"probe": "script.problems",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "its roles are the game's own, not custom",
+			"source": "Trevor, 2026-12-17: custom characters are simply those who are not bundled with the base game.",
+			"steps": [
+				{
+					"probe": "script.custom",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "deals one Werewolf for 6 to 8 players, two for 9 to 11 and three for 12 to 15",
+			"source": "Bar the Doors' rules: one Werewolf for 6 to 8 players, two for 9 to 11 and three for 12 to 15.",
+			"cast": ["werewolf", "seer", "bodyguard", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [5],
+							"werewolf": [1],
+							"werewolf-team": [0],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "nine players get two Werewolves",
+			"source": "Bar the Doors' rules: two Werewolves for 9 to 11 players.",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"seer",
+				"bodyguard",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [7],
+							"werewolf": [2],
+							"werewolf-team": [0],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the night follows the order: Priest, Bodyguard, Werewolves, Witch, Seer",
+			"source": "Bar the Doors' rules: the Priest and the Bodyguard wake before the Werewolves, and the Witch and the Seer after them.",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"seer",
+				"seerspupil",
+				"priest",
+				"bodyguard",
+				"townwitch",
+				"settler",
+				"settler",
+				"hunter",
+				"magistrate"
+			],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "priest", "bodyguard", "werewolf", "townwitch", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"priest",
+						"bodyguard",
+						"werewolf",
+						"townwitch",
+						"seer",
+						"seerspupil",
+						"dawn"
+					]
+				}
+			]
+		},
+		{
+			"name": "the Old Partners wake only on the first night",
+			"source": "Bar the Doors' rules, the Old Partner: On the first night, you and the other Old Partners learn who each other are.",
+			"cast": ["werewolf", "oldpartner", "oldpartner", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Magistrate's vote counts twice",
+			"source": "Bar the Doors' rules, the Magistrate: Your vote is worth two. The Moderator adds the second one without telling anyone.",
+			"cast": ["werewolf", "seer", "bodyguard", "settler", "settler", "settler", "magistrate"],
+			"steps": [
+				{
+					"probe": "voteWorth",
+					"seat": "magistrate",
+					"is": 2
+				},
+				{
+					"probe": "voteWorth",
+					"seat": 0,
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "an execution needs more than half of the living",
+			"cast": ["werewolf", "seer", "bodyguard", "settler", "settler", "settler", "magistrate"],
+			"steps": [
+				{
+					"probe": "day.votesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "day.votesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "day.votesNeeded",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "the Settlers win once every Werewolf is dead",
+			"source": "Bar the Doors' rules: the Settlers win when no Werewolf is left alive.",
+			"cast": ["werewolf", "seer", "bodyguard", "settler", "settler", "settler", "magistrate"],
+			"steps": [
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Werewolves win once they are as many as the Settlers",
+			"source": "Bar the Doors' rules: the Werewolves win when they are as many as everyone else.",
+			"cast": ["werewolf", "seer", "bodyguard", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"rule": "matches-others"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the dead have no vote",
+			"source": "Trevor, 2026-12-17: ghost votes are specific to Clocktower; the game's death part says the dead don't vote.",
+			"cast": ["werewolf", "seer", "bodyguard", "settler", "settler", "settler", "magistrate"],
+			"steps": [
+				{
+					"dies": 3
+				},
+				{
+					"probe": "day.deadVotes",
+					"is": [null, null, null, 0, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Runt is a Werewolf, dealt as one, and its step comes before the Werewolves choose",
+			"source": "Bar the Doors' rules, the Runt: You belong to the pack and wake with it. If you die, the rest avenge you: the next night the Werewolves kill two.",
+			"cast": [
+				"werewolf",
+				"runt",
+				"seer",
+				"bodyguard",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [7],
+							"werewolf": [2],
+							"werewolf-team": [0],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "bodyguard", "runt", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Late Bloomer is shown their role before the Werewolves wake, and the Blacksmith and Old-Timer after",
+			"cast": ["werewolf", "blacksmith", "oldtimer", "latebloomer", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "blacksmith", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "latebloomer", "werewolf", "blacksmith", "oldtimer", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "after the Runt dies, the Werewolves choose two players",
+			"source": "Bar the Doors' rules, the Runt: You belong to the pack and wake with it. If you die, the rest avenge you: the next night the Werewolves kill two.",
+			"cast": [
+				"werewolf",
+				"runt",
+				"seer",
+				"bodyguard",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "night.killMax",
+					"is": [1, null, null, null, null, null, null, null, null]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "werewolf", "Two Kills"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [2, null, null, null, null, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "after the Werewolves eat the Fever Patient, they kill no one the next night",
+			"source": "Bar the Doors' rules, the Fever Patient: You make a bad meal. If the Werewolves kill you, the pack is too sick to kill the next night.",
+			"cast": ["werewolf", "feverpatient", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "feverpatient", "No Kill"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [0, null, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Accomplice takes a Settler's place on the Werewolf team, and is shown the Werewolves on the first night",
+			"source": "Bar the Doors' rules, the Accomplice: You win with the Werewolves. You know each of them by sight, but you stay in bed while they hunt, and the Seer takes you for a Settler.",
+			"cast": ["werewolf", "accomplice", "seer", "bodyguard", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [5],
+							"werewolf-team": [1],
+							"werewolf": [1],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "bodyguard", "accomplice", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Rival Seer looks for the Seer each night, after the Seer",
+			"source": "Bar the Doors' rules, the Rival Seer: You win with the Werewolves, though you don't know them and they don't know you. Every night, pick somebody and learn if they are the Seer.",
+			"cast": ["werewolf", "rivalseer", "seer", "settler", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [5],
+							"werewolf-team": [1],
+							"werewolf": [1],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "rivalseer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "rivalseer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "a Vampire takes a Werewolf's place, and wakes after the Werewolves",
+			"source": "Bar the Doors' rules: a Vampire goes in for a Werewolf, and wakes after the pack.",
+			"cast": [
+				"werewolf",
+				"vampire",
+				"seer",
+				"bodyguard",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [7],
+							"werewolf-team": [0],
+							"werewolf": [1],
+							"vampire": [1],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "bodyguard", "werewolf", "vampire", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "with Vampires in play, the Settlers win only once the Werewolves and the Vampires are all dead",
+			"source": "Bar the Doors' rules: the town has to outlive the Werewolves and the Vampires.",
+			"cast": [
+				"werewolf",
+				"vampire",
+				"seer",
+				"bodyguard",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Vampires win once the Settlers and the Werewolves are all dead",
+			"source": "Bar the Doors' rules: the Vampires win when nobody else is left.",
+			"cast": ["werewolf", "vampire", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 0
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "vampires"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Late Bloomer never goes in the bag: a Settler goes in instead, and who is the Late Bloomer is marked after the draw",
+			"source": "Bar the Doors' rules, the Late Bloomer: You take yourself for a plain Settler. On the third night, the Moderator wakes you and shows you the role you had all along.",
+			"steps": [
+				{
+					"probe": "isReplacedAfterDraw",
+					"character": "latebloomer",
+					"is": true
+				},
+				{
+					"probe": "planBag",
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"latebloomer": 1,
+						"settler": 4
+					},
+					"scriptCharacters": ["werewolf", "seer", "latebloomer", "settler"],
+					"matches": {
+						"tiles": [
+							{
+								"shows": "werewolf"
+							},
+							{
+								"shows": "seer"
+							},
+							{
+								"shows": "settler"
+							},
+							{
+								"shows": "settler"
+							},
+							{
+								"shows": "settler"
+							},
+							{
+								"shows": "settler"
+							}
+						],
+						"unseated": [
+							{
+								"characterId": "latebloomer",
+								"label": "Is The Late Bloomer"
+							}
+						]
+					}
+				},
+				{
+					"probe": "analyseSelection",
+					"players": 6,
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"latebloomer": 1,
+						"settler": 4
+					},
+					"matches": {
+						"expected": {
+							"villager": [6],
+							"vampire": [0],
+							"werewolf-team": [0],
+							"werewolf": [1],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the Matchmaker wakes on the first night only, before the Werewolves",
+			"source": "Bar the Doors' rules, the Matchmaker: On the first night, pair up two players as Lovers. When one dies, so does the other. Lovers from different teams win only by being the last two alive.",
+			"cast": ["matchmaker", "werewolf", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "matchmaker", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "when one Lover dies, the board offers the other Lover's death",
+			"source": "Bar the Doors' rules, the Matchmaker: On the first night, pair up two players as Lovers. When one dies, so does the other. Lovers from different teams win only by being the last two alive.",
+			"cast": ["matchmaker", "werewolf", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [2, "matchmaker", "Lover"]
+				},
+				{
+					"reminder": [4, "matchmaker", "Lover"]
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [4], [], [], []]
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "Random fills 13 players by the table, with three different Werewolves",
+			"source": "Bar the Doors' rules: three Werewolves for 12 to 15 players.",
+			"steps": [
+				{
+					"probe": "randomSelection",
+					"players": 13,
+					"selection": {},
+					"random": 0,
+					"matches": {
+						"werewolf": 1,
+						"runt": 1,
+						"stray": 1,
+						"settler": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "each Vampire takes one Werewolf's place",
+			"source": "Bar the Doors' rules: each Vampire goes in for one Werewolf.",
+			"cast": [
+				"werewolf",
+				"vampire",
+				"vampire",
+				"seer",
+				"bodyguard",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [10],
+							"werewolf-team": [0],
+							"werewolf": [1],
+							"vampire": [2],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the day view guesses nothing from a Settler's wording",
+			"source": "Bar the Doors' rules, the Settler: You have no power. Work out who the Werewolves are, and vote them out.",
+			"cast": ["werewolf", "seer", "settler", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "dayReminders",
+					"character": "settler",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "a player without a Lover token takes nobody with them",
+			"source": "Bar the Doors' rules, the Matchmaker: On the first night, pair up two players as Lovers. When one dies, so does the other. Lovers from different teams win only by being the last two alive.",
+			"cast": ["matchmaker", "werewolf", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [2, "matchmaker", "Lover"]
+				},
+				{
+					"reminder": [4, "matchmaker", "Lover"]
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "the Glory Hound wins once dead, and their death ends nothing",
+			"source": "Bar the Doors' rules, the Glory Hound: You want to go out with a bang: you win if you die. That doesn't stop another team from winning too.",
+			"cast": ["werewolf", "gloryhound", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				}
+			]
+		},
+		{
+			"name": "the Grudge Holder, the Recruiter and the Glory Hound are on neither team, each in a Settler's place",
+			"source": "Bar the Doors' rules: a Loner goes in for a Settler, and is on nobody's side.",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"gloryhound",
+				"grudgeholder",
+				"recruiter",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [4],
+							"werewolf-team": [0],
+							"werewolf": [2],
+							"vampire": [0],
+							"other-team": [3]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the Stray wins with one other player alive who is no Werewolf, or alone",
+			"source": "Bar the Doors' rules, the Stray: You run with the pack and wake with it, but its win isn't yours. You win as the last one alive, or with one other survivor who isn't a Werewolf.",
+			"cast": ["stray", "werewolf", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@0"]
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@0"]
+				}
+			]
+		},
+		{
+			"name": "the Stray does not win beside a living Werewolf, or once dead",
+			"source": "Bar the Doors' rules, the Stray: You run with the pack and wake with it, but its win isn't yours. You win as the last one alive, or with one other survivor who isn't a Werewolf.",
+			"cast": ["stray", "werewolf", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Stray is dealt as a Werewolf and wakes with them",
+			"source": "Bar the Doors' rules, the Stray: You run with the pack and wake with it, but its win isn't yours. You win as the last one alive, or with one other survivor who isn't a Werewolf.",
+			"cast": [
+				"werewolf",
+				"stray",
+				"seer",
+				"bodyguard",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [7],
+							"werewolf": [2],
+							"werewolf-team": [0],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "bodyguard", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Grudge Holder wins alive once both chosen players are dead",
+			"source": "Bar the Doors' rules, the Grudge Holder: On the first night, pick two players you can't stand. You win if you outlive them both and are alive when the game ends. That doesn't stop another team from winning too.",
+			"cast": ["werewolf", "grudgeholder", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"reminder": [2, "grudgeholder", "Target"]
+				},
+				{
+					"reminder": [3, "grudgeholder", "Target"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Grudge Holder wakes on the first night only",
+			"source": "Bar the Doors' rules, the Grudge Holder: On the first night, pick two players you can't stand. You win if you outlive them both and are alive when the game ends. That doesn't stop another team from winning too.",
+			"cast": ["werewolf", "grudgeholder", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "grudgeholder", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Recruiter wins once everyone alive is a Member, even if dead",
+			"source": "Bar the Doors' rules, the Recruiter: Every night, sign somebody up for your secret club. They are never told. You win if everyone alive when the game ends is a member, whether you lived or not. That doesn't stop another team from winning too.",
+			"cast": ["werewolf", "recruiter", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [2, "recruiter", "Member"]
+				},
+				{
+					"reminder": [3, "recruiter", "Member"]
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				}
+			]
+		},
+		{
+			"name": "the Recruiter wakes every night, after the Seer and the Rival Seer",
+			"source": "Bar the Doors' rules: the Recruiter wakes after the Seer and the Rival Seer.",
+			"cast": ["werewolf", "recruiter", "seer", "rivalseer", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "rivalseer", "recruiter", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "rivalseer", "recruiter", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Stray does not win with the Werewolves, and the Glory Hound wins beside the Settlers",
+			"source": "Bar the Doors' rules, the Stray: You run with the pack and wake with it, but its win isn't yours. You win as the last one alive, or with one other survivor who isn't a Werewolf.",
+			"cast": ["stray", "werewolf", "gloryhound", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "evil",
+					"is": ["@1"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "evil",
+					"is": ["@1", "@2"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "good",
+					"is": ["@2", "@3", "@4", "@5"]
+				}
+			]
+		},
+		{
+			"name": "with no Vampire dealt, only the Settlers win once the Werewolf and every Settler are dead",
+			"source": "Bar the Doors' rules: the Settlers win when no Werewolf is left alive.",
+			"cast": ["werewolf", "gloryhound", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"dies": 5
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "only the roles that kill are offered as how a player died",
+			"source": "Bar the Doors' rules: only a role that can kill is offered.",
+			"cast": ["werewolf", "gloryhound", "seer", "hunter", "townwitch", "settler"],
+			"steps": [
+				{
+					"probe": "validDeathCauses",
+					"seat": 5,
+					"is": ["execution", "demon", "townwitch", "hunter"]
+				}
+			]
+		},
+		{
+			"name": "Lovers on different teams win as the only two alive, and the Werewolves do not",
+			"source": "Bar the Doors' rules, the Matchmaker: On the first night, pair up two players as Lovers. When one dies, so does the other. Lovers from different teams win only by being the last two alive.",
+			"cast": ["werewolf", "matchmaker", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [0, "matchmaker", "Lover"]
+				},
+				{
+					"reminder": [3, "matchmaker", "Lover"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"winner": "lovers",
+							"rule": "linked-alive"
+						}
+					]
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "lovers",
+					"is": ["@0", "@3"]
+				}
+			]
+		},
+		{
+			"name": "Lovers on different teams do not win with the Settlers or the Werewolves",
+			"source": "Bar the Doors' rules, the Matchmaker: On the first night, pair up two players as Lovers. When one dies, so does the other. Lovers from different teams win only by being the last two alive.",
+			"cast": ["werewolf", "matchmaker", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [0, "matchmaker", "Lover"]
+				},
+				{
+					"reminder": [3, "matchmaker", "Lover"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "good",
+					"is": ["@1", "@2", "@4", "@5"]
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "evil",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "two Settler Lovers win with the Settlers",
+			"source": "Bar the Doors' rules, the Matchmaker: On the first night, pair up two players as Lovers. When one dies, so does the other. Lovers from different teams win only by being the last two alive.",
+			"cast": ["werewolf", "matchmaker", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [2, "matchmaker", "Lover"]
+				},
+				{
+					"reminder": [3, "matchmaker", "Lover"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "good",
+					"is": ["@1", "@2", "@3", "@4", "@5"]
+				}
+			]
+		},
+		{
+			"name": "the Dowser learns a Werewolf is the chosen player or beside them",
+			"source": "Bar the Doors' rules, the Dowser: On one night of your choice, hold your rod over somebody. You learn if a Werewolf is there or in either seat beside them, but not which seat.",
+			"cast": ["dowser", "settler", "settler", "werewolf", "settler", "settler", "seer"],
+			"steps": [
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "dowser",
+					"includes": {
+						"seats": ["@1"],
+						"yes": false
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "dowser",
+					"includes": {
+						"seats": ["@2"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "dowser",
+					"includes": {
+						"seats": ["@3"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "dowser",
+					"includes": {
+						"seats": ["@4"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "dowser",
+					"includes": {
+						"seats": ["@5"],
+						"yes": false
+					}
+				}
+			]
+		},
+		{
+			"name": "a dead neighbor's seat closes up for the Dowser",
+			"source": "Bar the Doors' rules, the Dowser: On one night of your choice, hold your rod over somebody. You learn if a Werewolf is there or in either seat beside them, but not which seat.",
+			"cast": ["dowser", "settler", "settler", "werewolf", "settler", "settler", "seer"],
+			"steps": [
+				{
+					"dies": 2
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "dowser",
+					"includes": {
+						"seats": ["@1"],
+						"yes": true
+					}
+				}
+			]
+		},
+		{
+			"name": "the Palm Reader finds special roles, not plain Settlers or Werewolves",
+			"source": "Bar the Doors' rules, the Palm Reader: Every night, pick somebody. You learn if there is more to them than an ordinary Settler or Werewolf.",
+			"cast": [
+				"palmreader",
+				"settler",
+				"seer",
+				"werewolf",
+				"rivalseer",
+				"gloryhound",
+				"runt",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "palmreader",
+					"includes": {
+						"seats": ["@1"],
+						"yes": false
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "palmreader",
+					"includes": {
+						"seats": ["@2"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "palmreader",
+					"includes": {
+						"seats": ["@3"],
+						"yes": false
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "palmreader",
+					"includes": {
+						"seats": ["@4"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "palmreader",
+					"includes": {
+						"seats": ["@5"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "palmreader",
+					"includes": {
+						"seats": ["@6"],
+						"yes": false
+					}
+				}
+			]
+		},
+		{
+			"name": "the Hedge Wizard saves and eliminates as the Witch does",
+			"source": "Bar the Doors' rules, the Hedge Wizard: A second Witch: one cure for the Werewolves' victim and one poison for anyone, each used on a night you choose, or both together.",
+			"cast": ["werewolf", "hedgewizard", "townwitch", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "townwitch", "hedgewizard", "dawn"]
+				},
+				{
+					"reminder": [3, "hedgewizard", "Saved"]
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "demon",
+					"matches": {
+						"characterId": "hedgewizard"
+					}
+				}
+			]
+		},
+		{
+			"name": "the roles that learn something wake in order after the Seer",
+			"source": "Bar the Doors' rules: the order in which those roles wake.",
+			"cast": [
+				"werewolf",
+				"recruiter",
+				"coachdriver",
+				"schoolteacher",
+				"rivalseer",
+				"palmreader",
+				"dowser",
+				"seer",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": [
+						"dusk",
+						"werewolf",
+						"seer",
+						"dowser",
+						"palmreader",
+						"rivalseer",
+						"schoolteacher",
+						"coachdriver",
+						"recruiter",
+						"dawn"
+					]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"werewolf",
+						"seer",
+						"dowser",
+						"palmreader",
+						"rivalseer",
+						"schoolteacher",
+						"coachdriver",
+						"recruiter",
+						"dawn"
+					]
+				}
+			]
+		},
+		{
+			"name": "a player the Schoolteacher hushed can't speak, but votes and nominates",
+			"source": "Bar the Doors' rules, the Schoolteacher: Every night, you may tell somebody to hush, even yourself. All the next day they say nothing, though they can point and vote. Nobody gets hushed by you twice.",
+			"cast": ["werewolf", "schoolteacher", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [3, "schoolteacher", "Hushed"]
+				},
+				{
+					"probe": "keptFrom",
+					"seat": 3,
+					"is": ["speaking"]
+				},
+				{
+					"probe": "voteNotes",
+					"is": []
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "Nominate",
+						"nominator": "@3",
+						"nominee": "@4"
+					},
+					"is": []
+				},
+				{
+					"probe": "remindersEndingAt",
+					"turn": "dusk",
+					"is": [],
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "a player the Coach Driver sent away takes no part in the day",
+			"source": "Bar the Doors' rules, the Coach Driver: Every night, pick somebody else to take on a trip. They miss the whole next day: no talking, no voting, no part in the game, and nothing in town can kill them.",
+			"cast": ["werewolf", "coachdriver", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [3, "coachdriver", "Out Of Town"]
+				},
+				{
+					"probe": "keptFrom",
+					"seat": 3,
+					"is": ["speaking", "voting", "nominating", "nominated", "dying"]
+				},
+				{
+					"probe": "voteNotes",
+					"matches": [
+						{
+							"seatId": "@3",
+							"mayNotVote": {
+								"characterId": "coachdriver"
+							}
+						}
+					]
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "Nominate",
+						"nominator": "@3",
+						"nominee": "@4"
+					},
+					"contains": "kept-from-nominating"
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "Nominate",
+						"nominator": "@4",
+						"nominee": "@3"
+					},
+					"contains": "kept-from-nominated"
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "day",
+					"matches": {
+						"characterId": "coachdriver"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "execution",
+					"matches": {
+						"characterId": "coachdriver"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "a player stays away for the day once the Coach Driver is dead",
+			"source": "Bar the Doors' rules, the Coach Driver: Every night, pick somebody else to take on a trip. They miss the whole next day: no talking, no voting, no part in the game, and nothing in town can kill them.",
+			"cast": ["werewolf", "coachdriver", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [3, "coachdriver", "Out Of Town"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "day",
+					"matches": {
+						"characterId": "coachdriver"
+					}
+				},
+				{
+					"probe": "voteHints",
+					"includes": {
+						"seatId": "@3",
+						"mayNotVote": {
+							"characterId": "coachdriver"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "the day the Rabble-Rouser riles up the town owes a second execution right after the first",
+			"source": "Bar the Doors' rules, the Rabble-Rouser: On one night of your choice, rile up the town. The next day it executes two players, not one.",
+			"cast": ["werewolf", "rabblerouser", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "executionOwed",
+					"is": false
+				},
+				{
+					"reminder": [1, "rabblerouser", "Two Executions"]
+				},
+				{
+					"probe": "executionOwed",
+					"is": true
+				},
+				{
+					"execute": 3
+				},
+				{
+					"probe": "executionOwed",
+					"is": true
+				},
+				{
+					"execute": 4
+				},
+				{
+					"probe": "warnings",
+					"not": true,
+					"contains": "already-executed"
+				},
+				{
+					"probe": "executionOwed",
+					"is": false
+				},
+				{
+					"execute": 5
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-executed"
+				}
+			]
+		},
+		{
+			"name": "a second execution is a surprise on a day without trouble, and the trouble ends at dusk",
+			"source": "Bar the Doors' rules, the Rabble-Rouser: On one night of your choice, rile up the town. The next day it executes two players, not one.",
+			"cast": ["werewolf", "rabblerouser", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"execute": 3
+				},
+				{
+					"probe": "executionOwed",
+					"is": false
+				},
+				{
+					"execute": 4
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-executed"
+				},
+				{
+					"reminder": [1, "rabblerouser", "Two Executions"]
+				},
+				{
+					"probe": "remindersEndingAt",
+					"turn": "dusk",
+					"is": [],
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "the Loyal Friend may take the place of any player sentenced, on any team",
+			"source": "Bar the Doors' rules, the Loyal Friend: When the town is about to execute somebody, you can step in. You die, and they go free.",
+			"cast": ["werewolf", "loyalfriend", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "executedInstead",
+					"seat": 2,
+					"is": [
+						{
+							"seatId": "@1",
+							"characterId": "loyalfriend"
+						}
+					]
+				},
+				{
+					"probe": "executedInstead",
+					"seat": 0,
+					"is": [
+						{
+							"seatId": "@1",
+							"characterId": "loyalfriend"
+						}
+					]
+				},
+				{
+					"probe": "executedInstead",
+					"seat": 1,
+					"is": []
+				},
+				{
+					"execute": 1
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.dead",
+					"is": false
+				},
+				{
+					"probe": "executedInstead",
+					"seat": 0,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Ghost is woken every night, and still is once dead",
+			"source": "Bar the Doors' rules, the Ghost: The first night kills you. From then on, that night included, you may leave the town a single letter of the alphabet each night. Never spell out a name or initials, and give no other hints.",
+			"cast": ["werewolf", "ghost", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "ghost", "seer", "dawn"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"matches": [
+						{
+							"id": "dusk"
+						},
+						{
+							"id": "werewolf"
+						},
+						{
+							"id": "ghost"
+						},
+						{
+							"id": "seer"
+						},
+						{
+							"id": "dawn"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Heir takes over the role and team of the player they chose once that player dies",
+			"source": "Bar the Doors' rules, the Heir: On the first night, pick somebody to inherit from. You side with the Settlers while they live. When they die, their role and their team pass to you, and you hear what you are the following night.",
+			"cast": ["werewolf", "heir", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [0, "heir", "Benefactor"]
+				},
+				{
+					"probe": "inheritedCharacterOffer",
+					"seat": 0,
+					"is": null
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "inheritedCharacterOffer",
+					"seat": 2,
+					"is": null
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "inheritedCharacterOffer",
+					"seat": 0,
+					"is": {
+						"into": "character",
+						"seatId": "@1",
+						"characterId": "werewolf",
+						"alignment": "evil"
+					}
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "inheritedCharacterOffer",
+					"seat": 0,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "the Heir is told their new role the next night",
+			"source": "Bar the Doors' rules, the Heir: On the first night, pick somebody to inherit from. You side with the Settlers while they live. When they die, their role and their team pass to you, and you hear what you are the following night.",
+			"cast": ["werewolf", "heir", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [2, "heir", "Benefactor"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"becomes": [1, "seer", "good"]
+				},
+				{
+					"probe": "characterChangeSteps",
+					"matches": [
+						{
+							"changed": {
+								"characterId": "seer"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Seer sees the Heir as a Settler until they take over a role",
+			"source": "Bar the Doors' rules, the Heir: On the first night, pick somebody to inherit from. You side with the Settlers while they live. When they die, their role and their team pass to you, and you hear what you are the following night.",
+			"cast": ["werewolf", "heir", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [0, "heir", "Benefactor"]
+				},
+				{
+					"probe": "validInformation",
+					"seat": 2,
+					"character": "seer",
+					"includes": {
+						"seats": ["@1"],
+						"yes": false
+					}
+				}
+			]
+		},
+		{
+			"name": "nothing kills the player who holds the Lucky Horseshoe",
+			"source": "Bar the Doors' rules, the Lucky Horseshoe: An extra card, dealt on top of somebody's role. While they hold it, no vote and no attack can kill them. On each later night they may hand it to somebody who hasn't held it yet. If they keep it instead, it leaves the game.",
+			"cast": ["werewolf", "hunter", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "demon",
+					"is": null
+				},
+				{
+					"reminder": [2, "luckyhorseshoe", "Horseshoe"]
+				},
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "demon",
+					"matches": {
+						"characterId": "luckyhorseshoe"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "execution",
+					"matches": {
+						"characterId": "luckyhorseshoe"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "day",
+					"matches": {
+						"characterId": "luckyhorseshoe"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "other",
+					"matches": {
+						"characterId": "luckyhorseshoe"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Lucky Horseshoe is one card more than there are players, and is not dealt as a role",
+			"source": "Bar the Doors' rules, the Lucky Horseshoe: An extra card, dealt on top of somebody's role. While they hold it, no vote and no attack can kill them. On each later night they may hand it to somebody who hasn't held it yet. If they keep it instead, it leaves the game.",
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 6,
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"settler": 4,
+						"luckyhorseshoe": 1
+					},
+					"matches": {
+						"expected": {
+							"villager": [5]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "planBag",
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"settler": 4,
+						"luckyhorseshoe": 1
+					},
+					"scriptCharacters": ["werewolf", "seer", "settler", "luckyhorseshoe"],
+					"matches": {
+						"tiles": [
+							{
+								"shows": "werewolf"
+							},
+							{
+								"shows": "seer"
+							},
+							{
+								"shows": "settler"
+							},
+							{
+								"shows": "settler"
+							},
+							{
+								"shows": "settler"
+							},
+							{
+								"shows": "settler"
+							}
+						],
+						"unseated": [
+							{
+								"characterId": "luckyhorseshoe",
+								"label": "Horseshoe"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "the Confidant wakes on the first night only",
+			"source": "Bar the Doors' rules, the Confidant: The Seer trusts you: on the first night, you are shown who they are.",
+			"cast": ["werewolf", "seer", "confidant", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "confidant", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Mind Reader learns the exact role, and sees a Fur Trader as a Werewolf",
+			"source": "Bar the Doors' rules, the Mind Reader: Every night, pick somebody and see their role itself, except that a Fur Trader shows as a Werewolf. They never hear about it.",
+			"cast": ["werewolf", "mindreader", "seer", "furtrader", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "validInformation",
+					"seat": 1,
+					"character": "mindreader",
+					"includes": {
+						"target": "@2",
+						"characterIds": ["seer"]
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 1,
+					"character": "mindreader",
+					"includes": {
+						"reason": "registers",
+						"target": "@3",
+						"characterIds": [
+							"werewolf",
+							"runt",
+							"stray",
+							"sheepskin",
+							"lateriser",
+							"glutton",
+							"turncoat",
+							"tagalong",
+							"muzzler",
+							"devotedwolf"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "the Night Owl learns how many neighbors woke",
+			"source": "Bar the Doors' rules, the Night Owl: You hear every floorboard. Each night, you learn if either player next to you got up.",
+			"cast": ["werewolf", "nightowl", "settler", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "validInformation",
+					"seat": 1,
+					"character": "nightowl",
+					"includes": {
+						"seats": [],
+						"number": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "the Census Taker wakes on the first night only",
+			"source": "Bar the Doors' rules, the Census Taker: On the first night, the town is split into two halves, and you learn the number of Werewolves in each.",
+			"cast": ["werewolf", "censustaker", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "censustaker", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Sleepwalker taps every night, after the Seer",
+			"source": "Bar the Doors' rules, the Sleepwalker: Every night, you bump into one of the two players next to you: give them a tap.",
+			"cast": ["werewolf", "sleepwalker", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "sleepwalker", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "sleepwalker", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Keyhole Kid's step follows the Werewolves, who may accuse them",
+			"source": "Bar the Doors' rules, the Keyhole Kid: You may sneak a look while the Werewolves are up. Don't get caught: the pack can point out who it thinks you are, and a right guess kills you.",
+			"cast": ["werewolf", "keyholekid", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "keyholekid", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "keyholekid", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Vengeful Spirit still wakes once dead, and can kill",
+			"source": "Bar the Doors' rules, the Vengeful Spirit: Death is where you start. Every night after it, kill somebody from the team that killed you.",
+			"cast": ["werewolf", "vengefulspirit", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "vengefulspirit", "seer", "dawn"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [1, 1, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Trapper may kill one player each night, after the Werewolves",
+			"source": "Bar the Doors' rules, the Trapper: Every night, set your trap for somebody. It kills only a Werewolf. When no Werewolf is left alive, it kills whoever you pick.",
+			"cast": ["werewolf", "trapper", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "trapper", "seer", "dawn"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [1, 1, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Lamplighter is asked right after the Werewolves choose",
+			"source": "Bar the Doors' rules, the Lamplighter: Every night, you may light the Werewolves to the wrong door: their attack lands on a player next to the one they picked. You can also leave it be.",
+			"cast": ["werewolf", "lamplighter", "townwitch", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "lamplighter", "townwitch", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Foundling becomes a Werewolf, whichever Werewolf role has died",
+			"source": "Bar the Doors' rules, the Foundling: On the first night, pick somebody to look up to. While they live, you are a Settler. When they die, the pack takes you in and you are a Werewolf.",
+			"cast": ["runt", "werewolf", "foundling", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [3, "foundling", "Guardian"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 2,
+					"reminder": {
+						"characterId": "foundling",
+						"label": "Werewolf"
+					},
+					"matches": {
+						"into": "demon",
+						"characterId": "werewolf"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Foundling plays for the Settlers until then",
+			"source": "Bar the Doors' rules, the Foundling: On the first night, pick somebody to look up to. While they live, you are a Settler. When they die, the pack takes you in and you are a Werewolf.",
+			"cast": ["werewolf", "foundling", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [5],
+							"werewolf": [1],
+							"werewolf-team": [0],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the Mountain Man becomes a Werewolf when a day ends with nobody executed",
+			"source": "Bar the Doors' rules, the Mountain Man: You are a Settler for as long as the town executes somebody every day. The first day it doesn't, you turn into a Werewolf.",
+			"cast": ["werewolf", "mountainman", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "mountainman", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 1,
+					"reminder": {
+						"characterId": "mountainman",
+						"label": "Werewolf"
+					},
+					"matches": {
+						"into": "demon",
+						"characterId": "werewolf"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Werewolves still choose a player when only another Werewolf role was dealt",
+			"source": "Bar the Doors' rules: any kind of Werewolf hunts with the pack.",
+			"cast": ["stray", "seer", "settler", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": 0,
+					"night": "other",
+					"is": true
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": 2,
+					"night": "other",
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "with no plain Werewolf dealt, the Werewolves' tokens still mark their choices",
+			"source": "Bar the Doors' rules: any kind of Werewolf hunts with the pack.",
+			"cast": [
+				"stray",
+				"runt",
+				"seer",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"reminder": [3, "werewolf", "Dead"]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "werewolf", "Two Kills"]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "nightKill",
+					"seat": 0,
+					"character": "werewolf",
+					"matches": {
+						"max": 2
+					}
+				}
+			]
+		},
+		{
+			"name": "the Sheepskin wakes with the Werewolves, and the Seer sees a Settler",
+			"source": "Bar the Doors' rules, the Sheepskin: You belong to the pack and wake with it. When the Seer checks you, you look like a Settler.",
+			"cast": ["sheepskin", "seer", "werewolf", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "wokeTonight",
+					"seat": 0,
+					"night": "other",
+					"is": true
+				},
+				{
+					"probe": "validInformation",
+					"seat": 1,
+					"character": "seer",
+					"includes": {
+						"seats": ["@0"],
+						"yes": false
+					}
+				}
+			]
+		},
+		{
+			"name": "the Late Riser sleeps until another Werewolf dies",
+			"source": "Bar the Doors' rules, the Late Riser: You are a Werewolf who sleeps too soundly to hunt. The first death in the pack wakes you, and you hunt with it every night after.",
+			"cast": [
+				"werewolf",
+				"lateriser",
+				"runt",
+				"seer",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "wokeTonight",
+					"seat": 1,
+					"night": "other",
+					"is": false
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": 1,
+					"night": "other",
+					"is": false
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "wokeTonight",
+					"seat": 1,
+					"night": "other",
+					"is": true
+				}
+			]
+		},
+		{
+			"name": "a lone Late Riser wakes once the other Werewolf is dead",
+			"source": "Bar the Doors' rules, the Late Riser: You are a Werewolf who sleeps too soundly to hunt. The first death in the pack wakes you, and you hunt with it every night after.",
+			"cast": ["runt", "lateriser", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"dies": 0
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "runt", "lateriser", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Glutton may kill both players beside them, once the Lamplighter has chosen",
+			"source": "Bar the Doors' rules, the Glutton: You belong to the pack and wake with it. When its victim is sitting next to you, you may kill the player on your left, on your right, or both. If the Lamplighter moved the attack, you go hungry.",
+			"cast": [
+				"werewolf",
+				"glutton",
+				"lamplighter",
+				"seer",
+				"settler",
+				"settler",
+				"settler",
+				"settler",
+				"settler"
+			],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "lamplighter", "glutton", "seer", "dawn"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [1, 2, null, null, null, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Turncoat also wakes alone after the first night",
+			"source": "Bar the Doors' rules, the Turncoat: You wake with the pack, but you want everyone dead. Every second night you get up again alone, and may kill anyone, even a Werewolf. You win only as the last one alive.",
+			"cast": ["werewolf", "turncoat", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "turncoat", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Turncoat only wins as the last player alive",
+			"source": "Bar the Doors' rules, the Turncoat: You wake with the pack, but you want everyone dead. Every second night you get up again alone, and may kill anyone, even a Werewolf. You win only as the last one alive.",
+			"cast": ["turncoat", "seer", "settler", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "playersWhoWon",
+					"winner": "evil",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@0"]
+				}
+			]
+		},
+		{
+			"name": "the Tagalong marked Harmless kills nobody",
+			"source": "Bar the Doors' rules, the Tagalong: You belong to the pack and wake with it, but you have never hunted alone. When you are the only Werewolf left, there are no more kills at night.",
+			"cast": ["tagalong", "seer", "settler", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "nightKill",
+					"seat": 0,
+					"character": "werewolf",
+					"matches": {
+						"max": 1
+					}
+				},
+				{
+					"reminder": [0, "tagalong", "Harmless"]
+				},
+				{
+					"probe": "nightKill",
+					"seat": 0,
+					"character": "werewolf",
+					"matches": {
+						"max": 0
+					}
+				}
+			]
+		},
+		{
+			"name": "a player the Muzzler hushed can't speak",
+			"source": "Bar the Doors' rules, the Muzzler: You belong to the pack and wake with it. Every night, you may also muzzle somebody: all the next day they say nothing, though they can point and vote. Nobody gets muzzled by you twice.",
+			"cast": ["muzzler", "seer", "settler", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "muzzler", "seer", "dawn"]
+				},
+				{
+					"reminder": [2, "muzzler", "Hushed"]
+				},
+				{
+					"probe": "keptFrom",
+					"seat": 2,
+					"is": ["speaking"]
+				}
+			]
+		},
+		{
+			"name": "the Devoted Wolf dies with the player they love, who does not die with them",
+			"source": "Bar the Doors' rules, the Devoted Wolf: You belong to the pack and wake with it. On the first night, lose your heart to somebody. If they die, you die of grief. If you die, they carry on.",
+			"cast": ["devotedwolf", "seer", "settler", "settler", "settler", "werewolf"],
+			"steps": [
+				{
+					"reminder": [1, "devotedwolf", "Beloved"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [0], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "the player they love lives on when the Devoted Wolf dies",
+			"source": "Bar the Doors' rules, the Devoted Wolf: You belong to the pack and wake with it. On the first night, lose your heart to somebody. If they die, you die of grief. If you die, they carry on.",
+			"cast": ["devotedwolf", "seer", "settler", "settler", "settler", "werewolf"],
+			"steps": [
+				{
+					"reminder": [1, "devotedwolf", "Beloved"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "death.linked",
+					"is": [[], [], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "the Bookmaker wins alone when alive and right about the winning team",
+			"source": "Bar the Doors' rules, the Bookmaker: On the first night, bet on the team you think will win. If your bet comes good and you live to see it, you win on your own. Until then you side with the Settlers.",
+			"cast": ["werewolf", "bookmaker", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [1, "bookmaker", "Werewolves Win"]
+				},
+				{
+					"probe": "ownWinners",
+					"winner": "evil",
+					"is": ["@1"]
+				},
+				{
+					"probe": "ownWinners",
+					"winner": "good",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "ownWinners",
+					"winner": "evil",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "a Bookmaker who was wrong still wins with the Settlers",
+			"source": "Bar the Doors' rules, the Bookmaker: On the first night, bet on the team you think will win. If your bet comes good and you live to see it, you win on your own. Until then you side with the Settlers.",
+			"cast": ["werewolf", "bookmaker", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"reminder": [1, "bookmaker", "Werewolves Win"]
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "good",
+					"is": ["@1", "@2", "@3", "@4", "@5"]
+				}
+			]
+		},
+		{
+			"name": "the Midnight Caller wins once everyone else who wakes at night is dead",
+			"source": "Bar the Doors' rules, the Midnight Caller: When the Werewolves can't settle on a victim, you settle it. You win if nobody else who gets up at night is alive when the game ends. That doesn't stop another team from winning too.",
+			"cast": ["runt", "midnightcaller", "seer", "settler", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				}
+			]
+		},
+		{
+			"name": "the Midnight Caller is asked right after the Werewolves",
+			"source": "Bar the Doors' rules: the Midnight Caller settles it when the Werewolves can't.",
+			"cast": ["werewolf", "midnightcaller", "lamplighter", "seer", "settler", "settler"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "midnightcaller", "lamplighter", "seer", "dawn"]
+				}
+			]
+		}
+	]
+}

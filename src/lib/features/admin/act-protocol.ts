@@ -6,8 +6,10 @@
  *   POST /api/admin/act  ActRequest -> ActDone, or what went wrong in words
  *   POST /api/admin/log  {}         -> AdminLog
  */
+import { GIVEN_DAYS, type GivenDays } from '../../core/payments/given-plan.ts';
 import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
+import { normaliseGroupCode, normaliseGroupName } from '../groups/groups-protocol.ts';
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
 import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
 import { normaliseRoomCode } from '../../core/sync/room-code.ts';
@@ -20,23 +22,28 @@ export const ADMIN_ACTIONS = [...TOLD_ACTIONS, 'delete-account', 'nothing'] as c
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
 
 /** What each action is done to. */
-const TARGET: Record<AdminAction, 'account' | 'room' | 'report' | 'post'> = {
+const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
 	suspend: 'account',
 	lift: 'account',
 	'clear-profile': 'account',
 	'remove-username': 'account',
+	'give-pro': 'account',
+	'take-pro': 'account',
 	'delete-account': 'account',
 	'end-listing': 'room',
 	'close-room': 'room',
+	'rename-group': 'group',
+	'delete-group': 'group',
 	'delete-message': 'report',
 	'delete-recording': 'report',
+	'end-stream': 'report',
 	'delete-post': 'post',
 	'put-back': 'post',
 	nothing: 'report'
 };
 /** Done with no rule broken. */
 export const needsNoReason = (action: AdminAction): boolean =>
-	action === 'lift' || action === 'put-back' || action === 'nothing';
+	action === 'lift' || action === 'take-pro' || action === 'put-back' || action === 'nothing';
 /** What a person may also ask an admin to do for them, with no rule broken. */
 export const maybeAsked = (action: AdminAction): boolean =>
 	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
@@ -51,18 +58,21 @@ export const MAX_REASON = 500;
 
 export interface ActRequest {
 	action: AdminAction;
-	/** The account's id, room's code, as `action` needs. */
+	/** The account's id, room's code or group's code, as `action` needs. */
 	account?: string;
 	room?: string;
 	/** What in the forum it is about, as a report names it (core/forum/forum.ts `forumLine`). */
 	post?: string;
+	group?: string;
+	/** With `rename-group`: its new name. */
+	name?: string;
 	/** The report it answers, which it closes. */
 	report?: number;
 	rule?: ActReason;
 	/** What happened, for the person to read. */
 	reason?: string;
-	/** With `suspend`. */
-	days?: SuspendDays;
+	/** With `suspend` and `give-pro`. */
+	days?: SuspendDays | GivenDays;
 	/** With an action on an account, from a report of a message: the message goes too. */
 	deleteMessage?: boolean;
 }
@@ -84,7 +94,7 @@ export interface StoredLogLine {
 	report?: number;
 	rule?: ActReason;
 	reason?: string;
-	days?: SuspendDays;
+	days?: SuspendDays | GivenDays;
 }
 /** With the usernames of today; `null` for an account that is gone. */
 export interface LogLine extends StoredLogLine {
@@ -127,11 +137,26 @@ export function parseAct(raw: unknown): ActRequest | undefined {
 		if (typeof input.post !== 'string' || !reportedPost(FORUM_CHAT, input.post)) return undefined;
 		act.post = input.post;
 	}
+	if (target === 'group') {
+		const group = normaliseGroupCode(input.group);
+		if (!group) return undefined;
+		act.group = group;
+	}
+	if (action === 'rename-group') {
+		const name = normaliseGroupName(input.name);
+		if (!name) return undefined;
+		act.name = name;
+	}
 	if (needsNoReason(action)) return act;
 
 	if (input.rule === 'asked' && maybeAsked(action)) return { ...act, rule: 'asked' };
 	const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
-	if (!isReportRule(input.rule) || !reason || reason.length > MAX_REASON) return undefined;
+	if (!reason || reason.length > MAX_REASON) return undefined;
+	if (action === 'give-pro') {
+		const days = GIVEN_DAYS.find((each) => each === input.days);
+		return days === undefined ? undefined : { ...act, reason, days };
+	}
+	if (!isReportRule(input.rule)) return undefined;
 	Object.assign(act, { rule: input.rule, reason });
 	if (action === 'suspend') {
 		const days = SUSPEND_DAYS.find((each) => each === input.days);

@@ -32,6 +32,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			book.gamesPlayed(),
 			book.pushDevices()
 		]);
+	const rulings = await env.DATA?.exportRulings(userId);
 	// When friends were last on, and how they look, is theirs.
 	const { presence, looks, counts, ...ownFriends } = friends;
 	void presence;
@@ -66,6 +67,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	]);
 	return {
 		...(account as object),
+		rulings: rulings ?? {},
 		friends: {
 			...ownFriends,
 			declined,
@@ -80,7 +82,12 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		gameAlert,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),
-			...(written ?? { reviews: [], issues: [], following: [] }),
+			...(written ?? {
+				reviews: [],
+				issues: [],
+				following: [],
+				countedAchievements: { since: null, sets: {} }
+			}),
 			team: team ?? []
 		},
 		reports,

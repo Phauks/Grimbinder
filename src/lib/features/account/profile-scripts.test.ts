@@ -98,6 +98,20 @@ describe('profile scripts', () => {
 		expect(findMatch([entry('a', old)], newer)).toBeUndefined();
 	});
 
+	it('keeps two scripts from one connector apart', () => {
+		const from = (number: number, ids: unknown[]) =>
+			fromSavedScript(
+				saved({
+					json: ids,
+					source: { kind: 'connector', item: 'abc', name: 'Lists', number, version: '1.0' }
+				}),
+				1
+			)!;
+		expect(findMatch([entry('a', from(1, json))], from(2, [...json, 'chef']))).toBeUndefined();
+		// The same script changed on its site is a newer version of it.
+		expect(findMatch([entry('a', from(1, json))], from(1, [...json, 'chef']))?.id).toBe('a');
+	});
+
 	it('matches the same script added again from anywhere', () => {
 		const pasted = fromSavedScript(saved(), 1)!;
 		const fromFile = fromSavedScript(saved({ source: { kind: 'file', fileName: 'a.json' } }), 2)!;

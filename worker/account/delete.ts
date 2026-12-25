@@ -26,6 +26,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await reportBox(env).forget(userId);
 	// What it wrote to others, before its friend book, which knows where, is gone.
 	await env.DATA?.forgetMessages(userId);
+	// The rulings it asked about, and its answers.
+	await env.DATA?.forgetRulings(userId);
 	// Everyone this account was friends with, asked or blocked forgets it first.
 	await forgetFriends(env, userId);
 	// It leaves every scheduled game, and the games it posted are cancelled.
@@ -36,7 +38,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await workshop(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
-	// A game still recording it stops: its yes goes, and a recording it owns ends.
+	// A game still recording or streaming it stops: its yes goes, and a recording it owns or a
+	// stream it made ends.
 	for (const room of await recordingRooms(env.RECORDINGS, userId))
 		await env.ROOMS.get(env.ROOMS.idFromString(room))
 			.recordTakenDown({ account: userId })

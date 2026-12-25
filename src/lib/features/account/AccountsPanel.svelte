@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -23,10 +23,10 @@
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import AccountPill from './AccountPill.svelte';
-	import SignInForm from './SignInForm.svelte';
 	import { MAX_DEVICE_ACCOUNTS, type DeviceAccount } from './account-protocol.ts';
 	import { account } from './account.svelte.ts';
 	import { deviceAccounts } from './device-accounts.ts';
+	import { addAccount } from './sign-in-page.ts';
 
 	/**
 	 * The accounts signed in on this device (`NavAccount`): switch, add another, and sign out of
@@ -38,9 +38,13 @@
 	let list = $state.raw<DeviceAccount[]>([]);
 	let busy = $state(false);
 	let error = $state('');
-	let adding = $state(false);
 	/** What waits for leaving the game to be confirmed. */
-	let asked = $state.raw<{ title: string; note: string; go: () => Promise<void> }>();
+	let asked = $state.raw<{
+		title: string;
+		note: string;
+		go: () => Promise<void>;
+		then?: () => void;
+	}>();
 	let asking = $state(false);
 
 	const nameOf = (one: Pick<DeviceAccount, 'username' | 'email'>) =>
@@ -72,24 +76,27 @@
 		if (open) untrack(() => void run(load));
 	});
 
-	/** Runs `go`, which brings another account into use, off any game; `note` is always asked. */
-	function leaving(title: string, go: () => Promise<void>, note = ''): void {
+	/**
+	 * Runs `go`, which brings another account into use, off any game; `note` is always asked.
+	 * `then` runs on the page that is left for.
+	 */
+	function leaving(title: string, go: () => Promise<void>, note = '', then?: () => void): void {
 		if (inGame || note) {
 			const leaves = inGame ? t('account.switch.leavesGame', { name: inUse }) : '';
-			asked = { title, note: [note, leaves].filter(Boolean).join(' '), go };
+			asked = { title, note: [note, leaves].filter(Boolean).join(' '), go, then };
 			asking = true;
-		} else leaveTo(() => void run(go));
+		} else leaveTo(() => void run(go).then(then));
 	}
 
 	function confirmed(): void {
-		const go = asked?.go;
-		if (!go) return;
-		if (!inGame) return leaveTo(() => void run(go));
+		if (!asked) return;
+		const { go, then } = asked;
+		if (!inGame) return leaveTo(() => void run(go).then(then));
 		void run(async () => {
 			await go();
 			open = false;
 			onChoose?.();
-			leaveWithoutAsking(() => void goto(resolve('/')));
+			leaveWithoutAsking(() => void goto(resolve('/')).then(then));
 		});
 	}
 
@@ -133,19 +140,15 @@
 		});
 
 	function add(): void {
-		leaving(t('account.switch.addTitle'), async () => {
+		const reason = account.user
+			? t('account.switch.addReason', { name: inUse })
+			: t('account.switch.signInReason');
+		const closed = async () => {
 			open = false;
-			await tick();
-			adding = true;
-		});
+			onChoose?.();
+		};
+		leaving(t('account.switch.addTitle'), closed, '', () => void addAccount(reason));
 	}
-
-	// Signed in to another one: the sheet has done its work.
-	let addedTo: string | undefined;
-	$effect(() => {
-		if (!adding) addedTo = account.user?.id;
-		else if (account.user && account.user.id !== addedTo) adding = false;
-	});
 </script>
 
 {#snippet accounts()}
@@ -160,7 +163,7 @@
 						disabled={busy}
 						onclick={() => choose(one)}
 					>
-						<span class="face"><PersonAvatar person={one} /></span>
+						<span class="face"><PersonAvatar person={one} look={one.look} /></span>
 						<span class="who">
 							<span class="line"
 								><span class="name">{nameOf(one)}</span><AccountPill
@@ -188,12 +191,12 @@
 		<Button icon="add" disabled={busy || rows.length >= MAX_DEVICE_ACCOUNTS} onclick={add}
 			>{t('account.switch.add')}</Button
 		>
-		<Button
-			variant="quiet"
-			icon="signOut"
-			disabled={busy || rows.length < 2}
-			onclick={() => void signOutOfAll()}>{t('account.switch.signOutOfAll')}</Button
-		>
+		<!-- Only for more than one (Trevor, 2026-12-25). Last, so nothing moves as it comes and goes. -->
+		{#if rows.length > 1}
+			<Button variant="quiet" icon="signOut" disabled={busy} onclick={() => void signOutOfAll()}
+				>{t('account.switch.signOutOfAll')}</Button
+			>
+		{/if}
 	</div>
 {/snippet}
 
@@ -202,14 +205,6 @@
 {:else}
 	<Popover bind:open title={t('account.switch.accounts')} {anchor}>{@render accounts()}</Popover>
 {/if}
-<BottomSheet bind:open={adding} title={t('account.switch.add')}>
-	<SignInForm
-		bare
-		reason={account.user
-			? t('account.switch.addReason', { name: inUse })
-			: t('account.switch.signInReason')}
-	/>
-</BottomSheet>
 <ConfirmDialog
 	bind:open={asking}
 	title={asked?.title ?? ''}

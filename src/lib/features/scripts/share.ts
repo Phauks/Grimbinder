@@ -14,7 +14,7 @@
  */
 import { fromBase64Url, toBase64Url } from '#lib/core/codes/base64url.ts';
 import { deflateJson, inflateJson, TooLargeError } from '#lib/core/codes/deflate.ts';
-import type { BotcScriptsRef } from './botcscripts-api.ts';
+import type { BotcScriptsRef } from './botcscripts-address.ts';
 import { normaliseShareCode } from './share-codes-api.ts';
 
 const PREFIX = '1.';

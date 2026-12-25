@@ -28,6 +28,7 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
@@ -91,7 +92,7 @@
 		 * room always has Players, with these and the room's chat; one phone passed round has none.
 		 */
 		people?: Snippet;
-		/** More's Session, in place of New game. */
+		/** More's Session, in place of New game and Close room. */
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
@@ -150,6 +151,7 @@
 	// device passed round. Everyone's face is on their seat, yours too. Your microphone and camera
 	// are in the top bar beside the pane, and in the middle of a phone's bottom bar, as on every
 	// game screen. The seats grow for faces only while there is a call to show.
+	const host = roomHost();
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
@@ -159,7 +161,7 @@
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
 	/** Who waits to be let in, on the device that runs the room. */
-	const outside = $derived(gameCall?.holdsSwitches ? roomHost().waiting.people.length : 0);
+	const outside = $derived(gameCall?.holdsSwitches ? host.waiting.people.length : 0);
 	/** One mark on the Call view while something stops this device from being heard or seen. */
 	const trouble = $derived(callTrouble(call) ? 1 : 0);
 	const viewsOf = (
@@ -265,7 +267,9 @@
 						<div class="actions">
 							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new')}
 									>{t('word-games.newGame')}</Button
-								>{/if}
+								>{#if gameCall?.holdsSwitches}<CloseRoom
+										text={t('room.lobby.closeGame')}
+									/>{/if}{/if}
 						</div>
 					{:else if view === 'people'}
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
@@ -274,7 +278,8 @@
 					{:else if view === 'transcript'}
 						<TranscriptView />
 					{:else if view === 'call'}
-						<CallView />
+						<!-- Off until the room is there to be told: a switch pressed sooner would be lost. -->
+						<CallView offline={!!gameCall?.holdsSwitches && host.status !== 'open'} />
 					{:else}
 						{@render views.find((v) => v.value === view)?.content()}
 					{/if}

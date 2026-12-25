@@ -1,7 +1,7 @@
 /**
  * BotC Scripts (botcscripts.com) lookups, shared by the browser and the Worker proxy.
  *
- * Plain TypeScript, importing only the dependency-free logo helpers: the Worker
+ * Plain TypeScript, importing only the dependency-free logo and address helpers: the Worker
  * (`worker/botcscripts.ts`) compiles this file too. API shape from the site's source, AdmiralGT/botc-scripts @ 8ca42e6:
  * - `GET /api/script_ids/<script pk>/` → `{ pk, name, versions: { "1.0.0": <version URL> },
  *   latest_version: <version URL> }` (`scripts/serializers.py` ScriptSerializer)
@@ -13,12 +13,16 @@
  */
 
 import { authorLogo, logoInScriptJson } from '#lib/core/data/script-logo.ts';
-
-export const BOTC_SCRIPTS_ORIGIN = 'https://botcscripts.com';
-
-/** Which BotC Scripts entry to load: a script (latest or one version) or a version by its pk. */
-export type BotcScriptsRef =
-	{ kind: 'script'; scriptId: number; version?: string } | { kind: 'version'; versionId: number };
+import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
+import {
+	EMPTY_SCRIPT_QUERY,
+	normaliseScriptQuery,
+	readScriptQuery,
+	scriptQueryParams,
+	type ScriptQuery,
+	type ScriptSort
+} from '#lib/core/connectors/script-query.ts';
+import { BOTC_VERSION, scriptPageUrl, type BotcScriptsRef } from './botcscripts-address.ts';
 
 /** One loaded script version, as our Worker returns it. */
 export interface BotcScriptsVersion {
@@ -33,38 +37,6 @@ export interface BotcScriptsVersion {
 	pdf?: boolean;
 	/** The version's Notes, as rich text (`pageNotes`); left out when it has none. */
 	description?: string;
-}
-
-const ID = /^\d{1,9}$/;
-/** Version labels on the site look like "1.0.0"; keep them to safe path characters. */
-const VERSION = /^[\w.-]{1,32}$/;
-
-/**
- * Reads a BotC Scripts reference from what the Storyteller pasted: a script number, a
- * script page link (`/script/123` or `/script/123/1.0.0`, plus anything after it such as
- * `/download`), or an API link (`/api/scripts/6669/json/`, the site's "JSON" button).
- */
-export function parseBotcScriptsRef(input: string): BotcScriptsRef | undefined {
-	const text = input.trim();
-	if (ID.test(text)) return { kind: 'script', scriptId: Number(text) };
-	let url: URL;
-	try {
-		url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`);
-	} catch {
-		return undefined;
-	}
-	if (!/^(www\.)?botcscripts\.com$/i.test(url.hostname)) return undefined;
-	const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-	if (parts[0] === 'api' && parts[1] === 'scripts' && ID.test(parts[2] ?? '')) {
-		return { kind: 'version', versionId: Number(parts[2]) };
-	}
-	if (parts[0] === 'script' && ID.test(parts[1] ?? '')) {
-		const version = parts[2];
-		return version && VERSION.test(version)
-			? { kind: 'script', scriptId: Number(parts[1]), version }
-			: { kind: 'script', scriptId: Number(parts[1]) };
-	}
-	return undefined;
 }
 
 /** Our Worker's path for a reference. Path only: nothing goes in a query string. */
@@ -93,12 +65,7 @@ export function parseProxyPath(pathname: string): BotcScriptsRef | undefined {
 	if (match[1] === 'version') return match[3] ? undefined : { kind: 'version', versionId: id };
 	if (!match[3]) return { kind: 'script', scriptId: id };
 	const version = decodeURIComponent(match[3]);
-	return VERSION.test(version) ? { kind: 'script', scriptId: id, version } : undefined;
-}
-
-/** The public page for a script, for "from BotC Scripts" links. */
-export function scriptPageUrl(scriptId: number, version?: string): string {
-	return `${BOTC_SCRIPTS_ORIGIN}/script/${scriptId}${version ? `/${encodeURIComponent(version)}` : ''}`;
+	return BOTC_VERSION.test(version) ? { kind: 'script', scriptId: id, version } : undefined;
 }
 
 /** Where the site serves a version's uploaded PDF; it errors when there is none. */
@@ -228,21 +195,6 @@ export interface BotcScriptsVersionList {
 	versions: string[];
 }
 
-/** Orders version labels such as "1.10.0" after "1.9.2"; text parts compare as text. */
-export function compareVersions(a: string, b: string): number {
-	const pa = a.split(/[.-]/);
-	const pb = b.split(/[.-]/);
-	for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-		const x = pa[i] ?? '';
-		const y = pb[i] ?? '';
-		const nx = /^\d+$/.test(x) ? Number(x) : NaN;
-		const ny = /^\d+$/.test(y) ? Number(y) : NaN;
-		const order = Number.isNaN(nx) || Number.isNaN(ny) ? x.localeCompare(y) : nx - ny;
-		if (order !== 0) return order;
-	}
-	return 0;
-}
-
 /** Reads a `/api/script_ids/<pk>/` response as a version list. Undefined when it isn't one. */
 export function readVersionList(
 	scriptId: number,
@@ -250,7 +202,7 @@ export function readVersionList(
 ): BotcScriptsVersionList | undefined {
 	if (!isObject(json) || !isObject(json.versions)) return undefined;
 	const versions = Object.keys(json.versions)
-		.filter((v) => VERSION.test(v))
+		.filter((v) => BOTC_VERSION.test(v))
 		.sort((a, b) => compareVersions(b, a));
 	const latestId = versionIdFromUrl(json.latest_version);
 	const latest = versions.find(
@@ -373,8 +325,7 @@ export interface BotcScriptsSearchPage {
  * AdmiralGT/botc-scripts `scripts/viewsets.py`): votes, upload order, or, with a search
  * term, how closely the name matches. Sorting by name is not offered by the site.
  */
-const BOTC_SORTS = ['votes', 'newest', 'oldest', 'match'] as const;
-export type BotcScriptsSort = (typeof BOTC_SORTS)[number];
+export type BotcScriptsSort = ScriptSort | 'match';
 
 /**
  * The site's character groups (`scripts/models.py` Edition: 0 Base, 1 Kickstarter,
@@ -421,55 +372,17 @@ export function editionFilter(
 }
 
 /** A search with filters (`scripts/filters.py` ScriptVersionFilter on the site). */
-export interface BotcScriptsQuery {
-	term: string;
+export interface BotcScriptsQuery extends Omit<ScriptQuery, 'sort'> {
 	sort: BotcScriptsSort;
-	/** "Full" or "Teensyville"; '' for both. */
-	type: '' | 'Full' | 'Teensyville';
-	/** Character ids every result must have / must not have. */
-	include: string[];
-	exclude: string[];
 	/** The groups whose characters a result may use; undefined for any (homebrew too). */
 	editions?: BotcEditionGroup[];
-	author: string;
-	/** Exactly one Demon. */
-	oneDemon: boolean;
-	/** No homebrew or hybrid scripts. */
-	officialOnly: boolean;
 }
 
-export const EMPTY_QUERY: BotcScriptsQuery = {
-	term: '',
-	sort: 'votes',
-	type: '',
-	include: [],
-	exclude: [],
-	author: '',
-	oneDemon: false,
-	officialOnly: false
-};
-
-/** The site's own limit on search terms is generous; Pocket Grimoire sent at most 100. */
-const MAX_SEARCH_LENGTH = 100;
-const MAX_PAGE = 100;
-/** Characters per include or exclude list. */
-export const MAX_FILTER_CHARACTERS = 10;
-const CHARACTER_ID = /^[a-z0-9_-]{1,40}$/;
-
-/** Trims, collapses spaces and caps a search term. */
-export function normaliseSearch(term: string): string {
-	return term.trim().replace(/\s+/g, ' ').slice(0, MAX_SEARCH_LENGTH);
-}
-
-function characterList(ids: readonly string[]): string[] {
-	return [...new Set(ids.map((id) => id.toLowerCase()).filter((id) => CHARACTER_ID.test(id)))]
-		.sort()
-		.slice(0, MAX_FILTER_CHARACTERS);
-}
+export const EMPTY_QUERY: BotcScriptsQuery = EMPTY_SCRIPT_QUERY;
 
 /** Same query in one canonical form, so equal searches share one cache entry. */
 export function normaliseQuery(query: BotcScriptsQuery): BotcScriptsQuery {
-	const term = normaliseSearch(query.term);
+	const plain = normaliseScriptQuery(query);
 	const groups = query.editions?.filter((g) => BOTC_EDITION_GROUPS.includes(g));
 	// All three, or none, is no filter.
 	const editions =
@@ -477,17 +390,10 @@ export function normaliseQuery(query: BotcScriptsQuery): BotcScriptsQuery {
 			? BOTC_EDITION_GROUPS.filter((g) => groups.includes(g))
 			: undefined;
 	return {
-		term,
+		...plain,
 		// "Best match" needs a term; without one it means the default order.
-		sort:
-			BOTC_SORTS.includes(query.sort) && (term || query.sort !== 'match') ? query.sort : 'votes',
-		type: query.type === 'Full' || query.type === 'Teensyville' ? query.type : '',
-		include: characterList(query.include),
-		exclude: characterList(query.exclude),
-		...(editions ? { editions } : {}),
-		author: normaliseSearch(query.author),
-		oneDemon: query.oneDemon === true,
-		officialOnly: query.officialOnly === true
+		sort: query.sort === 'match' && plain.term ? 'match' : plain.sort,
+		...(editions ? { editions } : {})
 	};
 }
 
@@ -505,45 +411,28 @@ export function filterCount(query: BotcScriptsQuery): number {
 	);
 }
 
-/**
- * Our Worker's URL for a search page. Search filters are public, so they travel in the
- * query string (nothing private does, CLAUDE.md).
- */
+/** Our Worker's URL for a search page (`scriptQueryParams`, and what only this site has). */
 export function searchPath(query: BotcScriptsQuery, page = 1): string {
-	const q = normaliseQuery(query);
-	const params = new URLSearchParams({ page: String(page) });
-	if (q.term) params.set('q', q.term);
-	if (q.sort !== 'votes') params.set('sort', q.sort);
-	if (q.type) params.set('type', q.type);
-	if (q.include.length) params.set('include', q.include.join(','));
-	if (q.exclude.length) params.set('exclude', q.exclude.join(','));
-	if (q.editions) params.set('editions', q.editions.join(','));
-	if (q.author) params.set('author', q.author);
-	if (q.oneDemon) params.set('oneDemon', '1');
-	if (q.officialOnly) params.set('official', '1');
+	const { editions, sort, ...plain } = normaliseQuery(query);
+	const params = scriptQueryParams({ ...plain, sort: sort === 'match' ? 'votes' : sort }, page);
+	if (sort === 'match') params.set('sort', sort);
+	if (editions) params.set('editions', editions.join(','));
 	return `/api/botcscripts/search?${params}`;
 }
 
 /** The reverse of `searchPath`, for the Worker. Undefined for anything else. */
 export function parseSearchUrl(url: URL): { query: BotcScriptsQuery; page: number } | undefined {
 	if (url.pathname !== '/api/botcscripts/search') return undefined;
-	const p = url.searchParams;
-	const page = Number(p.get('page') ?? '1');
-	if (!Number.isInteger(page) || page < 1 || page > MAX_PAGE) return undefined;
-	const list = (name: string) => (p.get(name) ?? '').split(',').filter(Boolean);
-	const editions = p.get('editions');
+	const read = readScriptQuery(url.searchParams);
+	if (!read) return undefined;
+	const editions = url.searchParams.get('editions');
+	const match = url.searchParams.get('sort') === 'match';
 	return {
-		page,
+		page: read.page,
 		query: normaliseQuery({
-			term: p.get('q') ?? '',
-			sort: (p.get('sort') ?? 'votes') as BotcScriptsSort,
-			type: (p.get('type') ?? '') as BotcScriptsQuery['type'],
-			include: list('include'),
-			exclude: list('exclude'),
-			editions: editions === null ? undefined : (list('editions') as BotcEditionGroup[]),
-			author: p.get('author') ?? '',
-			oneDemon: p.get('oneDemon') === '1',
-			officialOnly: p.get('official') === '1'
+			...read.query,
+			sort: match ? 'match' : read.query.sort,
+			editions: editions?.split(',') as BotcEditionGroup[] | undefined
 		})
 	};
 }

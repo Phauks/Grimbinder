@@ -1,5 +1,6 @@
 import { libraryItem, openImport } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { withMotion } from './motion.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import {
@@ -2224,6 +2225,7 @@ test(
 test('a character that may repeat shows its count between − and +, and a tap takes every copy out', async ({
 	page
 }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');

@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
@@ -20,6 +21,7 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import GroupDiscord from './GroupDiscord.svelte';
+	import GroupFormDialog from './GroupFormDialog.svelte';
 	import GroupPolls from './GroupPolls.svelte';
 	import GroupNotifyToggle from './GroupNotifyToggle.svelte';
 	import EditRulesSheet from '#lib/features/join-rules/EditRulesSheet.svelte';
@@ -55,6 +57,7 @@
 	>({ kind: 'leave' });
 	let confirmOpen = $state(false);
 	let editingRules = $state(false);
+	let renaming = $state(false);
 	let sharing = $state(false);
 
 	onMount(() => void groups.load());
@@ -225,6 +228,11 @@
 		...(owner
 			? [
 					{
+						value: 'rename',
+						label: t('groups.rename'),
+						onSelect: () => (renaming = true)
+					},
+					{
 						value: 'delete',
 						label: t('groups.delete'),
 						onSelect: () => ask({ kind: 'delete' })
@@ -311,7 +319,9 @@
 					{/if}
 				</PageSection>
 			{/if}
-		{:else if groups.data || account.status !== 'signed-in'}
+		{:else if account.status !== 'signed-in'}
+			<SignInNeeded reason={t('groups.signedOut')} />
+		{:else if groups.data}
 			<NoneState text={t('groups.notIn')} testid="group-not-in" />
 			<Button icon="groups" href={resolve('/groups')}>{t('groups.backToList')}</Button>
 		{/if}
@@ -327,10 +337,12 @@
 			pending={t('friends.loading')}
 			code={{ label: t('groups.code'), value: formatGroupCode(group.code) }}
 		/>
+		<p class="from">{t(`groups.shareWarning.${owner ? 'owner' : 'member'}`)}</p>
 	{/if}
 </Dialog>
 
 {#if group && owner}
+	<GroupFormDialog bind:open={renaming} mode="rename" group={group.code} initial={group.name} />
 	<EditRulesSheet
 		bind:open={editingRules}
 		title={t('join-rules.groupTitle')}

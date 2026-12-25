@@ -26,7 +26,7 @@ import { clientAddress, noStore, text } from './http.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
 import { Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 
 const ROUTE = /^\/api\/room\/([^/]+)\/call-host$/;
 const TAG = 'call-host';

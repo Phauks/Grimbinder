@@ -14,6 +14,7 @@ import {
 	reportedPost,
 	type ForumPlace
 } from '../src/lib/core/forum/forum.ts';
+import { givenUntil, type GivenDays } from '../src/lib/core/payments/given-plan.ts';
 import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { type NewNotice, type ToldAction } from '../src/lib/features/account/notices.ts';
 import { isReportRule } from '../src/lib/features/reports/report-rules.ts';
@@ -24,12 +25,15 @@ import { nameStub, userStub } from './account/objects.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { forum } from './forum/api.ts';
+import { tellDiscord } from './discord/group-posts.ts';
+import { eraseGroup, friendGroup } from './friends/groups.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
+import { endReportedStream } from './stream-report.ts';
 import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 
 export type ActEnv = Env & MessagesRoutesEnv & RoomEnv & RecordingReportEnv;
 
@@ -83,8 +87,8 @@ async function suspend({ env, url, now, act }: Acting): Done {
 	return id;
 }
 
-const endOf = ({ days }: ActRequest, now: number): number | null =>
-	days ? now + days * DAY_MS : null;
+const endOf = ({ action, days = null }: ActRequest, now: number): number | null =>
+	action === 'give-pro' ? givenUntil(days as GivenDays, now) : days && now + days * DAY_MS;
 
 async function onRoom({ env, act }: Acting): Done {
 	const done = await roomOf(env, act.room!).byAdmin(act.action as 'end-listing' | 'close-room');
@@ -92,11 +96,31 @@ async function onRoom({ env, act }: Acting): Done {
 	return done.account;
 }
 
+/** Renames or deletes a reported group; its owner is the account acted on. */
+async function onGroup({ env, now, act }: Acting): Done {
+	const group = friendGroup(env, act.group!);
+	const info = await group.info();
+	if (!info) throw new Refused(GONE, 404);
+	if (act.action === 'rename-group') {
+		await group.rename(act.name!);
+		await tellDiscord(env, [act.group!]);
+		return info.owner;
+	}
+	const others = (await group.members()).filter((id) => id !== info.owner);
+	await eraseGroup(env, act.group!);
+	// The members hear it closed; which rule, and why, is told to the owner alone.
+	await Promise.all(
+		others.map((id) => userStub(env, id).moderate({ tell: { at: now, closedGroup: info.name } }))
+	);
+	return info.owner;
+}
+
 /** Takes down the message a report is about, for everyone. */
 async function deleteMessage({ env, act }: Acting): Done {
 	const box = reportBox(env);
 	const message = await box.message(act.report!);
-	if (!message || message.deleted || reportedThing(message) === 'recording' || !env.DATA)
+	const thing = message && reportedThing(message);
+	if (!message || message.deleted || thing === 'recording' || thing === 'stream' || !env.DATA)
 		throw new Refused(GONE, 404);
 	const told = await env.DATA.takeDownMessage(message.chat, message.line);
 	await box.messageDeleted(act.report!);
@@ -117,6 +141,25 @@ async function deleteRecording({ env, act }: Acting): Done {
 	if (!taken) throw new Refused('Recordings are kept only on test builds', 503);
 	await box.messageDeleted(act.report!);
 	return taken.owner;
+}
+
+/** Ends the stream a report is about; its account is the streamer's, when they had one. */
+async function endStream({ env, act }: Acting): Done {
+	const box = reportBox(env);
+	const message = await box.message(act.report!);
+	if (!message || message.deleted || reportedThing(message) !== 'stream')
+		throw new Refused(GONE, 404);
+	if (!(await endReportedStream(env, message.line)))
+		throw new Refused('That stream is over, or on another site', 409);
+	await box.messageDeleted(act.report!);
+	return (await box.answering(act.report!))?.account;
+}
+
+async function givePro({ env, now, act }: Acting): Done {
+	const { reason = '' } = act;
+	const until = endOf(act, now);
+	await userStub(env, act.account!).moderate({ give: { until, reason, at: now } });
+	return act.account;
 }
 
 async function deletePost({ env, post }: Acting): Done {
@@ -146,6 +189,11 @@ const settles = (act: ActRequest) =>
 async function answers(env: ActEnv, act: ActRequest): Promise<Pick<Acting, 'post' | 'reports'>> {
 	const own = act.report === undefined ? [] : [act.report];
 	const box = reportBox(env);
+	// A deleted group leaves nothing for its other reports to act on.
+	if (act.action === 'delete-group') {
+		const open = await box.openAboutGroup(act.group!);
+		return { reports: [...new Set([...own, ...open])] };
+	}
 	const message = act.report === undefined ? undefined : await box.message(act.report);
 	const post = act.post
 		? reportedPost(FORUM_CHAT, act.post)
@@ -170,6 +218,11 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 		if (old !== null) await nameStub(env, usernameKey(old)).release(act.account!);
 		return act.account;
 	},
+	'give-pro': givePro,
+	'take-pro': async ({ env, act }) => {
+		await userStub(env, act.account!).moderate({ takeBack: true });
+		return act.account;
+	},
 	'delete-account': async ({ env, url, act }) => {
 		await refuseAdmin(env, url, act.account!, 'Admin accounts can’t be deleted here.');
 		if (!(await deleteAccount(env, url, act.account!))) throw new Refused(SUBSCRIPTION_KEPT, 502);
@@ -177,8 +230,11 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	},
 	'end-listing': onRoom,
 	'close-room': onRoom,
+	'rename-group': onGroup,
+	'delete-group': onGroup,
 	'delete-message': deleteMessage,
 	'delete-recording': deleteRecording,
+	'end-stream': endStream,
 	'delete-post': deletePost,
 	'put-back': putBack,
 	nothing: async ({ env, act }) => {
@@ -195,9 +251,10 @@ function noticeOf({ act, now, reports }: Acting): NewNotice | undefined {
 	return {
 		at: now,
 		action: action satisfies ToldAction,
-		...(rule && { rule, reason }),
+		...(rule && { rule }),
+		...(reason && { reason }),
 		...(reports.length > 0 && { reported: true }),
-		...(action === 'suspend' && { until: endOf(act, now) })
+		...((action === 'suspend' || action === 'give-pro') && { until: endOf(act, now) })
 	};
 }
 

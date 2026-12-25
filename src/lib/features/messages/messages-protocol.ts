@@ -184,7 +184,9 @@ export type LiveEvent =
 	| { type: 'deleted'; chat: string; line: string }
 	| { type: 'typing'; chat: string; by: ChatPerson; stop?: true }
 	/** The chats or the people in them changed: ask for the list again. */
-	| { type: 'list' };
+	| { type: 'list' }
+	/** A question about a ruling, an answer or how it was ruled (features/rulings): ask again. */
+	| { type: 'rulings' };
 
 /** A group's chat, by the group's join code. */
 export function groupChatId(code: string): string {

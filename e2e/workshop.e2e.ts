@@ -1,6 +1,13 @@
 import { itemAction } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Browser,
+	type Locator,
+	type Page,
+	type TestInfo
+} from '@playwright/test';
 import { sayNoAi } from './publish-dialog.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
@@ -225,9 +232,9 @@ test("an item's page downloads it with what it needs, and keeps favourites", asy
 	await expect(page.getByTestId('workshop-version')).toHaveText('1');
 	const needs = page.getByTestId('workshop-needs');
 	await expect(needs.getByRole('link', { name: /^Base Rule/ })).toBeVisible();
-	await expect(needs).toContainText('Downloads with it');
+	await expect(needs).toContainText('Added with it');
 
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await expect(needs).toContainText('In your Library');
 	await expect(page.getByTestId('workshop-downloads')).toHaveText('1');
@@ -266,12 +273,12 @@ test('a download that does not match its checksum is never added', async ({ brow
 		const body = await response.json();
 		await route.fulfill({ response, json: { ...body, file: { ...body.file, name: 'Changed' } } });
 	});
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByText('did not match its checksum', { exact: false })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 
 	await page.unroute('**/download');
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 });
 
@@ -447,7 +454,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Lamp`) })).toHaveCount(0);
 
 	await page.goto(`/workshop/${pack.body.id}`);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.goto('/library');
 	await expect(page.getByText(`${mark} Pack`, { exact: true }).first()).toBeVisible();
@@ -533,7 +540,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 	).toBeVisible();
 
 	await page.goto(itemUrl);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.goto('/library');
 	const row = page
@@ -583,7 +590,7 @@ test('an achievements set is published, lists its achievements and downloads', a
 	const listed = page.getByTestId('achievement');
 	await expect(listed).toHaveCount(2);
 	await expect(listed.nth(1)).toContainText(/Win a game on the good team/i);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.goto('/library');
 	const row = page
@@ -690,7 +697,7 @@ test('Update shows what is new, then replaces the copy in the Library', async ({
 	);
 	const { page } = await signedIn(browser, 'keeper');
 	await page.goto(`/workshop/${first.body.id}`);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await keepDownloads(page);
 
@@ -815,7 +822,7 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	expect((await post(page, `/api/workshop/items/${id}/download`)).status).toBe(404);
 	await author.page.goto(itemPage);
 	await expect(author.page.getByTestId('workshop-hidden')).toBeVisible();
-	await expect(author.page.getByRole('button', { name: 'Download' })).toBeDisabled();
+	await expect(author.page.getByRole('button', { name: 'Add to Library' })).toBeDisabled();
 
 	// Shown again, then its author takes it down: Confirm waits for its name.
 	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Show again' }).tap();
@@ -933,17 +940,17 @@ test('a download asks before replacing another rule with the same id', async ({ 
 
 	const { page } = await signedIn(browser, 'collector');
 	await page.goto(`/workshop/${first.body.id}`);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.goto(`/workshop/${second.body.id}`);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	const ask = page.getByRole('alertdialog', { name: `Replace First Twin ${mark}?` });
 	await expect(ask).toBeVisible();
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
-	await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 });
@@ -1005,7 +1012,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	);
 	await page.goto(`/workshop/${published.body.id}`);
 	await expect(page.getByTestId('connector-reaches')).toContainText('example.org');
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
@@ -1029,6 +1036,258 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	await expect(table).toContainText(`${mark} Lists`);
 	await table.getByRole('button', { name: new RegExp(`^${mark} Harvest Moon`) }).tap();
 	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
+});
+
+// A connector that searches its site page by page (Trevor, 2026-12-24: BotC Scripts and the other
+// script sites become connectors): the words go to the site, the next page adds to the end, and
+// the site's likes, number and version show as BotC Scripts' own do.
+test('a connector that searches asks its site for the words and the next page', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'seeker');
+	const mark = `Qs${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Search`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Search`,
+			reads: 'scripts',
+			url: 'https://example.org/api/scripts',
+			fields: { list: 'results', count: 'count', likes: 'votes', number: 'id' },
+			search: { page: 'page', words: 'q' }
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'finder');
+	const asked: string[] = [];
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1/connector`,
+		(route) => {
+			const params = new URL(route.request().url()).searchParams;
+			asked.push(params.toString());
+			const words = params.get('q') ?? '';
+			const at = Number(params.get('page'));
+			const first = (at - 1) * 50;
+			const count = words ? 1 : 80;
+			const scripts = Array.from({ length: Math.min(50, count - first) }, (_, i) => {
+				const number = first + i + 1;
+				const name = words ? `Found ${words}` : `Script ${number}`;
+				return {
+					name,
+					author: 'Ana',
+					json: [{ id: '_meta', name }, 'washerwoman', 'imp'],
+					number,
+					likes: 100 - number,
+					version: '2.1.0'
+				};
+			});
+			return route.fulfill({
+				json: { version: 1, scripts, count, hasMore: first + 50 < count }
+			});
+		}
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await expect(page.getByTestId('connector-reaches')).toContainText('Sends what you search for');
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	const table = page.getByRole('table', { name: 'Scripts' });
+	await expect(table.getByRole('button', { name: /^Script 1 / })).toBeVisible();
+	await expect(page.getByTestId('picker-status')).toContainText(`80 on ${mark} Search`);
+	await table.getByRole('button', { name: /^Script 50 / }).scrollIntoViewIfNeeded();
+	await expect(table.getByRole('button', { name: /^Script 80 / })).toBeAttached();
+	expect(asked).toEqual(['page=1', 'page=2']);
+
+	await page.getByRole('searchbox').fill('harvest');
+	await table.getByRole('button', { name: /^Found harvest/ }).tap();
+	expect(asked.at(-1)).toBe('page=1&q=harvest');
+	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
+	await expect(page.getByTestId('script-version')).toHaveText('2.1.0');
+});
+
+// A connector that says where its site keeps versions offers them, and opens a pasted link to a
+// script's page (Trevor, 2026-12-24: BotC Scripts keeps both once it is a connector).
+test('a connector offers a script’s other versions, and opens a link to its page', async ({
+	browser
+}) => {
+	// Two accounts sign in, and Search opens three times.
+	test.slow();
+	const author = await signedIn(browser, 'keeper');
+	const mark = `Qv${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Site`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Site`,
+			reads: 'scripts',
+			url: 'https://example.org/api/scripts',
+			fields: {
+				number: 'id',
+				version: 'version',
+				page: 'https://example.org/script/{id}/{version}'
+			},
+			search: { page: 'page', words: 'q' },
+			versions: {
+				url: 'https://example.org/api/versions/{number}',
+				list: 'versions',
+				script: 'https://example.org/api/version/{id}'
+			}
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'opener');
+	const script = (version: string) => ({
+		name: 'Storm Front',
+		author: 'Ana',
+		json: [
+			{ id: '_meta', name: 'Storm Front', author: 'Ana' },
+			'washerwoman',
+			'imp',
+			...(version === '1.1.0' ? ['mayor'] : [])
+		],
+		number: 19,
+		version,
+		page: `https://example.org/script/19/${version}`
+	});
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1/connector`,
+		(route) => {
+			const params = new URL(route.request().url()).searchParams;
+			const versions = ['1.1.0', '1.0.0'];
+			const want = params.get('version');
+			if (!params.has('script')) {
+				return route.fulfill({
+					json: { version: 1, scripts: [script('1.0.0')], count: 1, hasMore: false }
+				});
+			}
+			const chosen = want === 'latest' ? versions[0] : want;
+			return route.fulfill({
+				json: { version: 1, versions, ...(chosen ? { script: script(chosen) } : {}) }
+			});
+		}
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	const row = page
+		.getByRole('table', { name: 'Scripts' })
+		.getByRole('button', { name: /^Storm Front/ });
+	await row.tap();
+	const pane = page.getByTestId('script-pane');
+	await expect(pane).toContainText('Washerwoman');
+	await expect(pane).not.toContainText('Mayor');
+	await pane.getByTestId('newer-version').getByRole('button', { name: 'Newer: 1.1.0' }).tap();
+	await expect(pane.getByRole('combobox', { name: 'Version' })).toContainText('1.1.0');
+	await expect(pane).toContainText('Mayor');
+	await expect(pane.getByRole('link', { name: `${mark} Site 1.1.0` })).toHaveAttribute(
+		'href',
+		'https://example.org/script/19/1.1.0'
+	);
+
+	// A link without a version opens the latest.
+	await page.goto('/scripts');
+	await page.getByRole('searchbox').fill('https://example.org/script/19');
+	await row.tap();
+	await expect(pane).toContainText('Mayor');
+});
+
+// A connector's site may list scripts by name alone, each loaded when it is opened (Trevor,
+// 2026-12-24: the HomeBrew Wiki and Bloodstar become connectors).
+test('a connector that only names its scripts loads one when it is opened, then saves it', async ({
+	browser
+}) => {
+	const author = await signedIn(browser, 'lister');
+	const mark = `Qn${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Wiki`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Wiki`,
+			reads: 'scripts',
+			url: 'https://example.org/all',
+			open: 'https://example.org/files/{id}.json',
+			fields: { id: 'slug', characters: 'characters' }
+		}
+	});
+	expect(published.body.ok).toBe(true);
+
+	const { page } = await signedIn(browser, 'reader');
+	const opened: string[] = [];
+	const storm = { name: 'Storm Front', author: 'Ana' };
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1/connector`,
+		(route) => {
+			const id = new URL(route.request().url()).searchParams.get('id');
+			if (id === null) {
+				return route.fulfill({
+					json: {
+						version: 1,
+						scripts: [
+							{ ...storm, id: 'storm', characters: ['washerwoman', 'imp'] },
+							{ name: 'Rain Dance', author: '', id: 'rain' }
+						],
+						hasMore: false
+					}
+				});
+			}
+			opened.push(id);
+			const json = [{ id: '_meta', name: 'Storm Front' }, 'washerwoman', 'mayor', 'imp'];
+			return route.fulfill({ json: { version: 1, versions: [], script: { ...storm, json } } });
+		}
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.evaluate(() => {
+		localStorage.setItem('grim-games:search:kind:v1', 'script');
+		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
+	});
+	await page.goto('/scripts');
+	const table = page.getByRole('table', { name: 'Scripts' });
+	await expect(table.getByRole('button', { name: /^Rain Dance/ })).toBeVisible();
+	const row = table.getByRole('button', { name: /^Storm Front/ });
+	await expect(row).toBeVisible();
+	expect(opened).toEqual([]);
+	await row.tap();
+	const pane = page.getByTestId('script-pane');
+	await expect(pane).toContainText('Mayor');
+	expect(opened).toEqual(['storm']);
+	const save = pane.getByRole('button', { name: 'Save', exact: true });
+	await save.tap();
+	await expect(save).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a new connector needs an https link to another site, then goes to Publish', async ({
@@ -1065,7 +1324,7 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 	const { page } = await signedIn(browser, 'follower');
 	for (const id of ids) {
 		await page.goto(`/workshop/${id}`);
-		await page.getByRole('button', { name: 'Download' }).tap();
+		await page.getByRole('button', { name: 'Add to Library' }).tap();
 		await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	}
 
@@ -1135,12 +1394,12 @@ test('someone follows a creator, and downloads their new item from Updates', asy
 	await expect(items).toHaveCount(2);
 	const owl = items.filter({ hasText: name });
 	await expect(owl).toContainText(`Special rule · ${maker.username}`);
-	await owl.getByRole('button', { name: `Download ${name}` }).tap();
+	await owl.getByRole('button', { name: `Add ${name} to Library` }).tap();
 	// Its button is off while it downloads too, so wait for the message.
 	await expect(page.getByText('Added to your Library', { exact: true })).toBeVisible();
-	await expect(owl.getByRole('button', { name: `Download ${name}` })).toBeDisabled();
+	await expect(owl.getByRole('button', { name: `Add ${name} to Library` })).toBeDisabled();
 	// It came with the rule it needs.
-	await expect(page.getByRole('button', { name: `Download ${base}` })).toBeDisabled();
+	await expect(page.getByRole('button', { name: `Add ${base} to Library` })).toBeDisabled();
 
 	await page.reload();
 	await expect(page.getByText('No new items', { exact: true })).toBeVisible();
@@ -1153,7 +1412,8 @@ test('someone follows a creator, and downloads their new item from Updates', asy
 	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
 	await stranger.goto(profile);
 	await stranger.getByRole('button', { name: 'Follow', exact: true }).tap();
-	await expect(stranger.getByRole('dialog')).toContainText('Sign in to follow creators.');
+	await expect(stranger).toHaveURL(new RegExp(`/sign-in#${profile}$`));
+	await expect(stranger.getByText('Sign in to follow creators.')).toBeVisible();
 });
 
 /** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
@@ -1194,22 +1454,24 @@ test('a downloaded game is in New game, and its Version drop-down keeps a versio
 	});
 	const { page } = await signedIn(browser, 'night-owl');
 	await page.goto(`/workshop/${first.body.id}`);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
-	await page.goto('/new');
-	await chooseGame(page, 'Longer Nights (Custom)');
+	// Play opens New game with the game chosen, one from the Workshop named as the app's own.
+	await page.getByRole('button', { name: 'Play', exact: true }).tap();
+	await expect(page).toHaveURL(/\/new/);
+	await expect(page.getByTestId('new-game-game')).toHaveText('Longer Nights');
 	const version = page.getByTestId('new-game-version');
 	await expect(version).toHaveText('Latest');
 	await pickOption(page, version, 'Version 1');
 	// The older version replaces the newer one, and stays until set back to Latest.
-	await expect(page.getByTestId('new-game-game')).toHaveText('Long Nights (Custom)');
+	await expect(page.getByTestId('new-game-game')).toHaveText('Long Nights');
 	await expect(version).toHaveText('Version 1');
 	await page.reload();
-	await chooseGame(page, 'Long Nights (Custom)');
+	await chooseGame(page, 'Long Nights');
 	await expect(version).toHaveText('Version 1');
 	await pickOption(page, version, 'Latest');
-	await expect(page.getByTestId('new-game-game')).toHaveText('Longer Nights (Custom)');
+	await expect(page.getByTestId('new-game-game')).toHaveText('Longer Nights');
 	await expect(version).toHaveText('Latest');
 });
 
@@ -1354,7 +1616,7 @@ test('when the app starts, items on Latest update and kept ones stay', async ({ 
 	const { page } = await signedIn(browser, 'autofan');
 	for (const id of ids) {
 		await page.goto(`/workshop/${id}`);
-		await page.getByRole('button', { name: 'Download' }).tap();
+		await page.getByRole('button', { name: 'Add to Library' }).tap();
 		await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	}
 	for (const [index, [id, name]] of names.entries()) {
@@ -1442,6 +1704,13 @@ test('Charts rank the items, narrowed by time in the Workshop, kind and game', a
 	await expect(rows).toHaveText([loved, taken]);
 	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Most downloaded');
 	await expect(rows).toHaveText([taken, loved]);
+	// Each kind has its icon, closed and in the list (Trevor, 2026-12-24).
+	const kind = page.getByRole('combobox', { name: 'Kind' });
+	await expect(kind.locator('.kind svg')).toBeVisible();
+	await kind.tap();
+	const kinds = page.getByRole('option').filter({ visible: true });
+	await expect(kinds.locator('.kind svg')).toHaveCount(await kinds.count());
+	await page.keyboard.press('Escape');
 	const age = page.getByRole('combobox', { name: 'Time in the Workshop' });
 	await pickOption(page, age, 'New this week');
 	await expect(rows).toHaveText([loved]);
@@ -1465,10 +1734,10 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await post(author.page, '/api/workshop/publish', rule);
 
 	await page.goto('/workshop/categories');
-	// No test publishes a rule for Mafia, so this server has none.
-	await page.getByRole('link', { name: /^Mafia/ }).tap();
-	await expect(page.getByRole('heading', { name: 'Mafia', exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: /^Special rules/ })).toContainText('None');
+	// No test publishes cards for Ultimate Werewolf, so this server has none.
+	await page.getByRole('link', { name: /^Ultimate Werewolf/ }).tap();
+	await expect(page.getByRole('heading', { name: 'Ultimate Werewolf', exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Info token sets/ })).toContainText('None');
 
 	const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
 	await crumbs.getByRole('link', { name: 'Categories' }).tap();
@@ -1697,6 +1966,126 @@ test('a collection is made, published and subscribed to, and brings what is adde
 	await expect(page.getByTestId('bundle-have')).toHaveText('2 of 2');
 });
 
+// Scripts on other sites (Trevor, 2026-12-24: "Link to each script"): a collection names them and
+// each loads from its own site, on the collection's page and in New game's Collection menu.
+/** A public collection that links to two scripts, and someone who has it open. */
+async function linkedCup(browser: Browser) {
+	const author = await signedIn(browser, 'linker');
+	const name = `Cup ${Date.now().toString(36)}`;
+	const published = await post(author.page, '/api/workshop/publish', {
+		kind: 'bundle',
+		name,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `cup-${name}`,
+			name,
+			items: [],
+			scripts: [
+				{
+					name: 'Boozling',
+					link: 'https://www.botcscripts.com/script/42',
+					author: 'Lau',
+					note: 'Winner'
+				},
+				{ name: 'Contempt', link: 'https://drive.google.com/file/d/contempt-file/view' }
+			]
+		}
+	});
+	expect(published.body.ok).toBe(true);
+	const id = published.body.id as string;
+
+	const { page } = await signedIn(browser, 'cupfan');
+	const script = (title: string, last: string) => [
+		{ id: '_meta', name: title, author: 'Lau' },
+		'washerwoman',
+		last,
+		'imp'
+	];
+	await page.route('**/api/botcscripts/script/42', (route) =>
+		route.fulfill({
+			json: {
+				scriptId: 42,
+				versionId: 900,
+				version: '1.0.0',
+				name: 'Boozling',
+				author: 'Lau',
+				content: script('Boozling', 'mayor')
+			}
+		})
+	);
+	await page.route('**/api/botcscripts/versions/42', (route) =>
+		route.fulfill({ json: { scriptId: 42, latest: '1.0.0', versions: ['1.0.0'] } })
+	);
+	await page.route(
+		(url) => url.pathname === `/api/workshop/items/${id}/versions/1/linked`,
+		(route) => {
+			expect(new URL(route.request().url()).searchParams.get('script')).toBe('1');
+			return route.fulfill({ json: script('Contempt', 'saint') });
+		}
+	);
+	await page.goto(`/workshop/${id}`);
+	return {
+		page,
+		id,
+		name,
+		contents: page.getByTestId('bundle-contents'),
+		opened: page.getByRole('dialog', { name: 'Boozling' })
+	};
+}
+
+test('a collection links to scripts that load from their own sites', async ({ browser }) => {
+	// Two accounts sign in.
+	test.slow();
+	const { page, name, contents, opened } = await linkedCup(browser);
+	await expect(contents.getByRole('button', { name: /Boozling/ })).toContainText('Lau · Winner');
+	await expect(contents.getByRole('button', { name: /Contempt/ })).toContainText('Unknown author');
+	await contents.getByRole('button', { name: /Boozling/ }).tap();
+	await expect(opened).toContainText('Mayor');
+	await opened.getByRole('button', { name: 'Close' }).tap();
+	await expect(opened).toBeHidden();
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
+	await page.goto('/library');
+	await expect(page.locator('[data-kind="bundle"]', { hasText: name })).toContainText('2 items');
+});
+
+test('New game offers the scripts a collection links to, without saving them', async ({
+	browser
+}) => {
+	// Two accounts sign in, and New game opens twice.
+	test.slow();
+	const { page, id, name, contents, opened } = await linkedCup(browser);
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
+
+	await page.goto('/new');
+	const menu = page.getByTestId('script-collection').filter({ visible: true });
+	await menu.tap();
+	await page.getByRole('option', { name }).tap();
+	const chosen = page.getByTestId('script-choice').filter({ visible: true });
+	await expect(chosen).toHaveText('Boozling');
+	await expect(menu).toContainText(name);
+	await page.getByTestId('script-list').getByText('Contempt').tap();
+	await expect(chosen).toHaveText('Contempt');
+	await expect(menu).toContainText(name);
+	// Play on the collection's page opens New game on that script, in its collection.
+	await page.goto(`/workshop/${id}`);
+	await contents.getByRole('button', { name: /Boozling/ }).tap();
+	await opened.getByRole('button', { name: 'Play', exact: true }).tap();
+	await expect(page).toHaveURL(/\/new$/);
+	await expect(chosen).toHaveText('Boozling');
+	await expect(menu).toContainText(name);
+	// Looking through a collection leaves the Library alone.
+	await page.goto('/library');
+	await expect(page.locator('[data-kind="bundle"]', { hasText: name })).toBeVisible();
+	await expect(page.locator('[data-kind="script"]', { hasText: 'Contempt' })).toHaveCount(0);
+});
+
 /** Accepts or declines an invitation on My items. */
 async function answerInvitation(page: Page, name: string, answer: 'Accept' | 'Decline') {
 	await page.goto('/workshop/mine');
@@ -1835,7 +2224,7 @@ test('a private item opens for the people added, and its beta only for testers',
 	const given = page.getByTestId('workshop-given').getByRole('listitem').filter({ hasText: name });
 	await given.getByRole('link', { name }).tap();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	// A beta version stays with the testers until it is released.
@@ -1847,6 +2236,11 @@ test('a private item opens for the people added, and its beta only for testers',
 	const channel = page.getByRole('combobox', { name: 'Version' });
 	await expect(channel).toHaveText('Latest, version 1');
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	// Not a tester, and the item has no code: nothing here speaks of a beta.
+	await channel.tap();
+	await expect(page.getByRole('option')).toHaveText(['Latest, version 1']);
+	await expect(page.getByRole('button', { name: 'Enter a beta code' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 	await pickOption(owner.page, role, 'Beta tester');
 	await page.reload();
 	await channel.tap();
@@ -1867,6 +2261,10 @@ test('a private item opens for the people added, and its beta only for testers',
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(owner.page.getByTestId('workshop-channel')).toHaveText('Latest, version 2');
+	// Released, it is everyone's, so its owner has no beta to choose either.
+	await owner.page.getByTestId('workshop-channel').tap();
+	await expect(owner.page.getByRole('option')).toHaveText(['Latest, version 2']);
+	await owner.page.keyboard.press('Escape');
 
 	await page.goto('/workshop/mine');
 	await given.getByRole('button', { name: `Leave ${name}` }).tap();
@@ -1912,7 +2310,7 @@ test('a beta code opens a private item and its beta, typed or by its link', asyn
 	await get.tap();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
 	await expect(page.getByTestId('workshop-channel')).toHaveText('Beta, version 2');
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	// The link enters the code, then leaves the address without it.
@@ -2100,10 +2498,10 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await post(page, '/api/workshop/publish', quietRule('dusk-rule', dusk, []));
 	await post(page, '/api/workshop/publish', {
 		...quietRule('village-rule', village, []),
-		game: 'werewolf'
+		game: 'ultimate-werewolf'
 	});
 	for (const [name, meta] of [
-		[villageScript, { ruleset: 'werewolf' }],
+		[villageScript, { ruleset: 'ultimate-werewolf' }],
 		[friday, {}]
 	] as const) {
 		const json = [{ id: '_meta', name, ...meta }, 'washerwoman', 'imp'];
@@ -2123,7 +2521,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await expect(clocktower).toHaveCount(2);
 	await expect(clocktower.first()).toContainText(dusk);
 	await expect(clocktower.last()).toContainText('Script, only on this profile');
-	const werewolf = section(stranger, 'Werewolf').getByRole('listitem');
+	const werewolf = section(stranger, 'Ultimate Werewolf').getByRole('listitem');
 	await expect(werewolf).toHaveCount(2);
 	await expect(werewolf.first()).toContainText(village);
 	await expect(werewolf.last()).toContainText(villageScript);
@@ -2143,7 +2541,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	const mine = section(page, 'Blood on the Clocktower').getByRole('listitem');
 	await expect(mine).toHaveCount(2);
 	await expect(mine.filter({ hasText: friday })).toContainText('Downloads');
-	await expect(section(page, 'Werewolf').getByRole('listitem')).toHaveCount(2);
+	await expect(section(page, 'Ultimate Werewolf').getByRole('listitem')).toHaveCount(2);
 });
 
 // Trevor (2026-12-22): "Allow users to set if AI was used in the creation of a workshop item, or

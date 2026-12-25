@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScriptName } from '#lib/features/scripts/shown-script.ts';
 	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
@@ -151,6 +152,7 @@
 		/** Drawn as Show the Grimoire shows it to a player: clean, with the bluffs (NightGrimoire). */
 		showing?: boolean;
 		toolbar?: boolean; // False: none, filling its box (the final grimoire's dialog, 2026-11-15).
+		plain?: boolean; // The table alone: no bank, info or notice (a ruling's question, M159).
 		/** The Storyteller's day timer, on a spectator's board. */
 		watchedTimer?: WatchedTimer;
 		/**
@@ -173,6 +175,7 @@
 		watching = false,
 		showing = false,
 		toolbar = true,
+		plain = false,
 		watchedTimer,
 		over,
 		watchedHistory = false,
@@ -224,24 +227,7 @@
 	const points = $derived(sizing.points);
 	const boardSize = $derived(sizing.board);
 	const fan = $derived(sizing.fan);
-	// Measured on the next frame rather than with bind:clientWidth, so resizing the tokens
-	// never re-enters the ResizeObserver callback (a "ResizeObserver loop" error).
-	$effect(() => {
-		if (!board) return;
-		let frame = 0;
-		const observer = new ResizeObserver(([entry]) => {
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => {
-				sizing.width = entry.contentRect.width;
-				sizing.height = entry.contentRect.height;
-			});
-		});
-		observer.observe(board);
-		return () => {
-			cancelAnimationFrame(frame);
-			observer.disconnect();
-		};
-	});
+	$effect(() => (board ? sizing.follow(board) : undefined));
 	const layout = $derived(seatArr.room.shown(grimoire.layout));
 	/**
 	 * The walk-through strip under the board takes this much of its height (measured, as it
@@ -399,7 +385,7 @@
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
 		else if (part === 'nominate') nominations.ask(seatId);
-		else if (votes.vote) votes.hand(seatId);
+		else if (votes.open) votes.hand(seatId);
 		else if (part === 'note') editNote(seatId, true);
 		else openSeat(seatId);
 	}
@@ -531,6 +517,7 @@
 		closeSeat: () => (sheetOpen = false),
 		notStarted: phaseNow.kind === 'setup',
 		hand,
+		openNominations: nominations.toOpen,
 		started: () => status.started(),
 		askSavant: (next) => (savant ? savant.ask(next) : next())
 	}));
@@ -710,7 +697,7 @@
 	/** What the grim cover shows: nothing from the grimoire (Trevor, 2026-10-26). */
 	const coverDetails = $derived<CoverDetails>({
 		logo: boardLogo || undefined,
-		name: game.script.meta?.name || undefined,
+		name: shownScriptName(game.script) || undefined,
 		hideTitle: !showTitle,
 		author: showTitle ? game.script.meta?.author : undefined,
 		storyteller: game.storytellerName?.trim() || undefined,
@@ -810,17 +797,17 @@
 			</BoardToolbar>{/if}
 		<div class="under-bar">
 			{#if toolbar}<CallBeside>{@render table()}</CallBeside>{:else}{@render table()}{/if}
-			<BoardInfoLine
-				{game}
-				{watching}
-				corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
-				gamePhase={phase}
-				{startedAt}
-				endedAt={ended?.endedAt}
-				inert={showingGrim}
-				onShare={() => (phonesOpen = true)}
-				bind:element={infoLine}
-			/>
+			{#if !plain}<BoardInfoLine
+					{game}
+					{watching}
+					corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
+					gamePhase={phase}
+					{startedAt}
+					endedAt={ended?.endedAt}
+					inert={showingGrim}
+					onShare={() => (phonesOpen = true)}
+					bind:element={infoLine}
+				/>{/if}
 		</div>
 	</div>
 {/snippet}
@@ -837,7 +824,7 @@
 		class:ended={!!ended}
 		class:showing={showingGrim}
 		inert={showingGrim}
-		style:--tray-h="{chip + 30}px"
+		style:--tray-h="{plain ? 0 : chip + 30}px"
 		style:--strip-h={stripShown ? STRIP_H : undefined}
 		style:--name-scale={boardLooks.current.nameSize}
 		style:--name-offset={boardLooks.current.nameOffset}
@@ -847,12 +834,12 @@
 		{#if lookNow.logoOpacity !== undefined}
 			<BoardLogo
 				src={boardLogo || undefined}
-				name={showTitle ? game.script.meta?.name : undefined}
+				name={showTitle ? shownScriptName(game.script) : undefined}
 				opacity={lookNow.logoOpacity}
 				height={sizing.sizingHeight > 0 ? `${Math.round(0.42 * sizing.sizingHeight)}px` : undefined}
 			/>
 		{/if}
-		{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
+		{#if !watching}<BoardMiddle {game} {votes} points={shown} {sizing} />{/if}
 		<BoardSeats
 			{grimoire}
 			{shown}
@@ -896,7 +883,7 @@
 		{/if}
 		{#if ended}
 			<HistoryStrip {grimoire} />
-		{:else}
+		{:else if !plain}
 			<ReminderBank
 				bind:this={bank}
 				{gestures}
@@ -906,7 +893,7 @@
 				focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
 				focusMode={stepFocus.current.mode}
 				onHints={(h) => (hints.tray = h)}
-				run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
+				run={votes.open && asks.run ? { ...asks.run, disabled: true } : asks.run}
 				disabled={watching}
 			>
 				{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
@@ -922,9 +909,9 @@
 				{@render ruleTokens(tokenSize)}
 			</div>
 		{/if}
-		<AdminWatching roomCode={roomHost().code} raised={watching} />
+		{#if !plain}<AdminWatching roomCode={roomHost().code} raised={watching} />{/if}
 		<!-- A spectator is reminded the whole time they watch (Trevor, 2026-10-28). -->
-		{#if secret}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
+		{#if secret && !plain}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
 		<!-- A phone's timer in the board's corner (Trevor, 2026-11-19: "closest to A"). -->{#if toolbar && !paneAt}<div
 				class="board-timer"
 				bind:clientWidth={() => sizing.timerW, (w) => keepTimer() && (sizing.timerW = w)}

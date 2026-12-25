@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import {
 	BEAT_MS,
 	CALL_HOST_FORMAT,
@@ -142,6 +143,31 @@ describe('the call on the Storyteller’s own computer', () => {
 		expect((await program.get(path(code), asProgram(newKey()))).status).toBe(403);
 		expect((await program.get(path(code), asProgram(host.key))).status).toBe(403);
 		expect((await program.get(path(code), asProgram(key, 99))).status).toBe(426);
+	});
+});
+
+describe('a game streamed while the program carries the call', () => {
+	it('tells the stream’s page there is no call, until our servers carry it again', async () => {
+		const { code, host, player, say, connect } = await call();
+		const seats = [{ seatId: 's1', seatNumber: 1, dead: false }];
+		say(host, { type: 'publish', gameId: 'g1', state: { seats } });
+		say(host, { type: 'stream-allow', on: true });
+		await player.until(() => player.last('stream-status')?.on, 'streaming allowed');
+		const secret = newKey() + newKey();
+		const hash = await sha256Hex(secret);
+		say(player, { type: 'stream-start', hash, agreed: true, adult: true, layout: 'table' });
+		await host.until(() => host.last('stream-status')?.live, 'the stream');
+		const page = await RoomPhone.connect(code, 'stream', secret);
+		await page.until(() => page.last('stream-view')?.call === true, 'the call');
+
+		const program = await connect();
+		await page.until(() => page.last('stream-view')?.call === false, 'no call for the page');
+		say(page, { type: 'voice-join' });
+		await page.until(() => page.last('voice-unavailable'), 'the page being turned away');
+		expect(program.asked).toEqual([]);
+
+		program.close();
+		await page.until(() => page.last('stream-view')?.call === true, 'the call again');
 	});
 });
 

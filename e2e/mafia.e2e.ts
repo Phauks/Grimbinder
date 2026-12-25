@@ -12,7 +12,7 @@ import { openStep } from './bag-steps.ts';
 test('Classic Mafia starts from New game with a third of the players Mafiosi', async ({ page }) => {
 	await addGameFiles(page, 'mafia');
 	await page.goto('/new');
-	await chooseGame(page, 'Mafia (Custom)');
+	await chooseGame(page, 'Mafia');
 	await chooseCollection(page, 'Mafia');
 	await chooseScript(page, 'Classic Mafia');
 	await page.getByRole('button', { name: 'Create game' }).tap();

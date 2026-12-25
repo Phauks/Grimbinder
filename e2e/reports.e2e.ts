@@ -31,11 +31,9 @@ test('a report sent from the menu reaches the inbox, where it can be triaged and
 
 	// Signed out, the inbox only offers to sign in; there is no admin key (Trevor, 2026-10-22).
 	await page.goto('/reports');
-	// Refresh is there before signing in, disabled, so nothing moves; Admins is only for admins.
-	await expect(page.getByRole('button', { name: 'Refresh' })).toBeDisabled();
-	await expect(page.getByRole('button', { name: 'Admins' })).toBeHidden();
-	await expect(page.getByLabel('Admin key')).toHaveCount(0);
+	await expect(page).toHaveURL(/\/sign-in#\/reports$/);
 	await expect(page.getByText('Sign in to read reports.')).toBeVisible();
+	await expect(page.getByLabel('Admin key')).toHaveCount(0);
 	await signIn(page, listedAdmin(testInfo, 1));
 	await page.goto('/reports');
 
@@ -350,6 +348,8 @@ test('the Library script popup has Submit feedback, and the player view reports 
 	await expect(page.getByRole('main').getByRole('button', { name: 'Submit feedback' })).toHaveCount(
 		0
 	);
+	// The form takes the script on screen as it opens, so the script has to be on screen first.
+	await expect(page.getByRole('main').getByText('Storm Front').first()).toBeVisible();
 	await openFeedback(page);
 	await form.getByRole('button', { name: 'Metadata' }).tap();
 	await expect(form.getByTestId('report-script')).toHaveText('Storm Front');

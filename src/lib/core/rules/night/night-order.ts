@@ -488,7 +488,7 @@ export function teamInfoOf(ruleset: Ruleset, bluffs?: number): TeamInfoInput {
 
 /** `teamInfoOf` for a script's game. */
 export const noTeamInfo = (
-	script: { meta?: { ruleset?: string } } | undefined,
+	script: Parameters<typeof rulesetOf>[0],
 	bluffs?: number
 ): TeamInfoInput => teamInfoOf(rulesetOf(script), bluffs);
 

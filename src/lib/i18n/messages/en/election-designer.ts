@@ -1,5 +1,5 @@
 /**
- * The Game designer's pieces for a game of elections (src/lib/features/mode-builder/elections):
+ * The Game designer's pieces for a game of elections (src/lib/features/game-designer/elections):
  * its rounds, cards and tracks or quests, and ways to win. What every game the app runs has is in
  * `table-designer.ts`, and names of the format's own fields in `modes.ts` with every other part's.
  */

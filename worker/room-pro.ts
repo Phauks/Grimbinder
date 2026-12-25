@@ -6,7 +6,7 @@
 import { followPaying, hasPro, type RoomPro } from '../src/lib/core/sync/room-pro.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
-import { paysNow, type PaymentEnv } from './payments/providers.ts';
+import { hasPlan, type PaymentEnv } from './payments/providers.ts';
 import { socketAccount } from './room-accounts.ts';
 import type { Attachment } from './room-sockets.ts';
 import { rosterOf } from './room-voice-roster.ts';
@@ -22,7 +22,7 @@ export interface ProHost {
 	env: AccountEnv & PaymentEnv;
 }
 
-/** Whether `account` has a paid plan now. */
+/** Whether `account` has Pro now, paid for or given. */
 export type Pays = (account: string) => Promise<boolean>;
 
 /** The account whose plan the game has now; undefined without Pro. Never sent to a device. */
@@ -91,7 +91,7 @@ export function followPro(
 		const room = await load();
 		if (!room) return;
 		const url = new URL((await ctx.storage.get<string>(ORIGIN_KEY)) ?? 'https://room');
-		const ask = pays ?? ((account: string) => paysNow(env, url, userStub(env, account)));
+		const ask = pays ?? ((account: string) => hasPlan(env, url, userStub(env, account)));
 		const playing = playingAccounts(ctx, room, going);
 		const paid = await Promise.all(playing.map((account) => asked(ctx, account, ask)));
 		const before = await ctx.storage.get<RoomPro>(PRO_KEY);

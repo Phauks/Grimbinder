@@ -20,6 +20,8 @@ import { publish, published } from './testing/publish.ts';
 import { deletedEmail, reportEmail, suspendedEmail } from './account/email.ts';
 import { ownedKey, peopleKey } from '../src/lib/core/record/recording.ts';
 import { RECORDING_CHAT } from '../src/lib/features/reports/reports-protocol.ts';
+import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
+import { fileRoom, hasPlan, type PaymentEnv } from './payments/providers.ts';
 import { handleAdminAct } from './admin-act.ts';
 import { localReports, reportBox } from './report-box.ts';
 import {
@@ -476,6 +478,54 @@ describe('what an admin does about someone', () => {
 		expect((await admin.session()).user).not.toHaveProperty('suspended');
 	});
 
+	it('gives Pro free and takes it back, with payments on or off', async () => {
+		const [admin, helper] = await Promise.all([
+			theAdmin(),
+			signedIn('gives-time@example.com', 'GivesTime')
+		]);
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(helper.id));
+		const off = { ...testEnv, PAYMENT_PROVIDER: undefined };
+		const plan = async (env: PaymentEnv) => [
+			await hasPlan(env, new URL(SITE), user),
+			await fileRoom(env, new URL(SITE), user)
+		];
+		const free = [false, FILE_ROOM.free];
+		const pro = [true, FILE_ROOM.pro];
+		expect([await plan(off), await plan(testEnv)]).toEqual([free, free]);
+
+		const give = { action: 'give-pro', account: helper.id, days: 90, reason: 'Testing' } as const;
+		expect((await helper.post(ADMIN_ACT_API, give)).status).toBe(404);
+		await act(admin, give);
+		expect([await plan(off), await plan(testEnv)]).toEqual([pro, pro]);
+		const session = await helper.session();
+		expect(session.pro).toBe(true);
+		expect(session.user?.given?.reason).toBe('Testing');
+		expect(session.user!.given!.until! - Date.now()).toBeGreaterThan(89 * DAY_MS);
+		expect(session.user?.notices).toMatchObject([{ action: 'give-pro', reason: 'Testing' }]);
+		const { accounts } = (await (await admin.post(ACCOUNTS)).json()) as AdminAccountList;
+		expect(accounts.find(({ id }) => id === helper.id)).toMatchObject({
+			pro: true,
+			given: { reason: 'Testing' }
+		});
+		expect((await log(admin))[0]).toMatchObject({ ...give, accountName: 'GivesTime' });
+
+		await act(admin, { action: 'take-pro', account: helper.id });
+		expect(await plan(off)).toEqual(free);
+		expect((await helper.session()).user).not.toHaveProperty('given');
+	});
+
+	it('ends given Pro by itself, and leaves a plan someone pays for alone', async () => {
+		const admin = await theAdmin();
+		const payer = await signedIn('gives-money@example.com', 'GivesMoney');
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(payer.id));
+		await user.moderate({ give: { until: Date.now() - 1, reason: 'Testing', at: 0 } });
+		expect((await payer.session()).pro).toBe(false);
+		await goPro(payer);
+		await act(admin, { action: 'give-pro', account: payer.id, days: null, reason: 'Testing' });
+		await act(admin, { action: 'take-pro', account: payer.id });
+		expect((await payer.session()).pro).toBe(true);
+	});
+
 	it('ends a listing and closes a room, and tells who ran it', async () => {
 		const admin = await theAdmin();
 		const host = await signedIn('rude-host@example.com', 'RudeHost');
@@ -529,6 +579,76 @@ describe('what an admin does about someone', () => {
 			[first, 'done']
 		]);
 		expect(acts.map(({ action }) => action)).toEqual(['clear-profile', 'suspend']);
+	});
+
+	it('renames or deletes a reported group, and tells its members only that it closed', async () => {
+		const admin = await theAdmin();
+		const [owner, member] = await Promise.all([
+			signedIn('group-owner@example.com', 'GroupOwner'),
+			signedIn('group-member@example.com', 'GroupMember')
+		]);
+		const made = await owner.post('/api/friends/groups/create', { name: 'Vile Table' });
+		const { code } = (await made.json()) as { code: string };
+		await member.post('/api/friends/groups/join', { code });
+		await owner.post('/api/friends/groups/approve', { code, id: member.id });
+		const report = async (title: string) => {
+			const answer = await member.post('/api/reports', {
+				kind: 'removal',
+				rule: 'harassment',
+				title,
+				body: 'Words',
+				about: { kind: 'group', id: code }
+			});
+			return ((await answer.json()) as CreatedReport).id;
+		};
+		const [first, second] = [await report('Name'), await report('Again')];
+		const groupsOf = async (who: Device) =>
+			((await (await who.get('/api/friends/groups')).json()) as { groups: unknown[] }).groups;
+
+		const rename = { action: 'rename-group', group: code, ...broke } as const;
+		expect((await member.post(ADMIN_ACT_API, { ...rename, name: 'Mine' })).status).toBe(404);
+		expect((await admin.post(ADMIN_ACT_API, rename)).status).toBe(400);
+		await act(admin, { ...rename, name: 'A Table' });
+		expect(await groupsOf(member)).toMatchObject([{ name: 'A Table' }]);
+		expect((await owner.session()).user?.notices).toMatchObject([
+			{ action: 'rename-group', ...broke }
+		]);
+
+		await act(admin, { action: 'delete-group', group: code, report: first, ...broke });
+		expect(await groupsOf(member)).toEqual([]);
+		expect(await groupsOf(owner)).toEqual([]);
+		expect((await owner.session()).user?.notices).toMatchObject([
+			{ action: 'rename-group' },
+			{ action: 'delete-group', reported: true, ...broke }
+		]);
+		// Both reports of it are answered, and the member hears nothing of why.
+		const { user } = await member.session();
+		expect(user?.notices).toMatchObject([
+			{ closedGroup: 'A Table' },
+			{ report: first, acted: true },
+			{ report: second, acted: true }
+		]);
+		expect(JSON.stringify(user)).not.toMatch(/threats|harassment/);
+		const gone = await admin.post(ADMIN_ACT_API, {
+			action: 'delete-group',
+			group: code,
+			...broke
+		});
+		expect(gone.status).toBe(404);
+	});
+
+	it('lets a suspended account start no group, and change none', async () => {
+		const admin = await theAdmin();
+		const who = await signedIn('group-rude@example.com', 'GroupRude');
+		const made = await who.post('/api/friends/groups/create', { name: 'Before' });
+		const { code } = (await made.json()) as { code: string };
+		await act(admin, suspend(who.id));
+		const create = await who.post('/api/friends/groups/create', { name: 'After' });
+		expect(create.status).toBe(403);
+		expect((await who.post('/api/friends/groups/rename', { code, name: 'Rude' })).status).toBe(403);
+		expect((await who.post('/api/friends/groups/set-rules', { code, rules: null })).status).toBe(
+			403
+		);
 	});
 
 	it('deletes a reported call recording whole, and tells whose it was', async () => {

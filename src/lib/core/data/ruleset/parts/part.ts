@@ -1,7 +1,7 @@
 /**
  * One part of a game (Trevor, 2026-12-17: "design it modularly to enable removing or adding
  * parts as necessary"): its shape as a field spec (`data/field-spec.ts`), from which the
- * reader checks a game file, the Mode builder draws its settings and the part's type comes,
+ * reader checks a game file, the Game designer draws its settings and the part's type comes,
  * and what a game that leaves it out plays with. A part is one file in this folder and one line
  * in `GAME_PARTS` (`index.ts`); deleting both removes it everywhere.
  */

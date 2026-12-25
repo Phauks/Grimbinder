@@ -16,7 +16,7 @@ import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
 import { parseRoomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts';
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
-import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { relayedScript, type RoomState } from '../src/lib/core/sync/room.ts';
 import { roomArt, roomClock, roomSoundPack } from './room-pack-store.ts';
 import { roomImage } from './room-image-store.ts';
 
@@ -42,10 +42,16 @@ export function roomFile(
 }
 
 /** The script's file checksum and, when it holds the Storyteller's own, its facts. */
-export async function roomScriptFile(script: Script): Promise<RoomScriptFile> {
+async function roomScriptFile(script: Script): Promise<RoomScriptFile> {
 	const bytes = new TextEncoder().encode(scriptFileText(script));
 	const own = ownScriptFacts(script, bytes.length);
 	return { hash: await sha256Hex(bytes), ...(own ? { own } : {}) };
+}
+
+/** What the room keeps and sends of the script the Storyteller's device sent. */
+export async function roomScriptView(sent: Script): Promise<ScriptView> {
+	const script = relayedScript(sent);
+	return { type: 'script', script, file: await roomScriptFile(script) };
 }
 
 /**

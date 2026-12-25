@@ -18,8 +18,7 @@ export const NO_GLOW: Readonly<Record<string, string>> = {
 	'src/lib/features/about/LaunchScreen.svelte':
 		'A logo and a progress bar over the app for a few seconds, with nothing to read down.',
 	'src/lib/features/voice/CaptionsStrip.svelte': 'Captions, which follow what is being said.',
-	'src/lib/features/room-map/RoomMapEditor.svelte': 'A map that is moved about, not read down.',
-	'src/lib/features/test-room/TestRoomPage.svelte': 'A wall of phones that also scrolls sideways.'
+	'src/lib/features/room-map/RoomMapEditor.svelte': 'A map that is moved about, not read down.'
 };
 
 /** Still to get it; only shrinks. */
