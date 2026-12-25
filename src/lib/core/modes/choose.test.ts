@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { baseCounts } from '#lib/core/rules/setup/distribution.ts';
 import { chooseOptions, dealTypes } from './choose.ts';
-import { gameModeById } from './registry.ts';
+import { modeById } from '#lib/core/testing/game-modes/index.ts';
 import { modeCharacters } from './pool.ts';
 
 const data = committedGameData();
-const whale = gameModeById('whale-buffet')!;
+const whale = modeById('whale-buffet')!;
 const characters = modeCharacters(whale, [], data.characters);
 
 describe('dealTypes', () => {
@@ -42,7 +42,7 @@ describe('chooseOptions', () => {
 	});
 
 	it('takes a chosen character away when duplicates are not allowed', () => {
-		const standard = gameModeById('standard')!;
+		const standard = modeById('standard')!;
 		const tb = data.characters.filter((c) => c.edition === 'tb');
 		expect(chooseOptions(standard, tb, 'townsfolk', ['chef']).map((c) => c.id)).not.toContain(
 			'chef'

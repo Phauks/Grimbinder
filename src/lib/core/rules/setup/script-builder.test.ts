@@ -7,7 +7,6 @@ import { loadScript } from '#lib/core/data/script.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import { testGameData } from '#lib/core/testing/game-data.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { TEENSYVILLE } from '#lib/core/modes/library/teensyville.ts';
 import {
 	builtScriptJson,
 	expectedScriptCounts,
@@ -15,6 +14,7 @@ import {
 	usualScriptCounts
 } from './script-builder.ts';
 import { WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+import { TEENSYVILLE } from '#lib/core/testing/game-modes/index.ts';
 
 addTestGames();
 

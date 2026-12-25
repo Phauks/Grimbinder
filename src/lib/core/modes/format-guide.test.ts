@@ -8,7 +8,7 @@ import { GUIDE_SECTIONS, GUIDE_TOP, MINIMAL_EXAMPLE, RULE_GUIDE_SECTIONS } from 
 import { documentedFields } from './format-guide.test-support.ts';
 import { RULE_MINIMAL_EXAMPLE } from './rule-guide.test-support.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
-import { GAME_MODES } from './registry.ts';
+import { ALL_MODES } from '#lib/core/testing/game-modes/index.ts';
 import { MODE_SECTIONS, RULE_ONLY_SECTIONS } from './types.ts';
 import { isFileField, parseGameMode, parseSpecialRule } from './validate.ts';
 
@@ -42,7 +42,7 @@ describe('the mode file guide', () => {
 
 	it('describes every field the built-in modes use', () => {
 		const used = new Set<string>();
-		for (const m of GAME_MODES) keys(m, used);
+		for (const m of ALL_MODES) keys(m, used);
 		const documented = documentedFields();
 		const missing = [...used].filter((k) => !documented.has(k));
 		expect(missing).toEqual([]);
@@ -57,7 +57,7 @@ describe('the mode file guide', () => {
 	});
 
 	it('reads every built-in rules block with the character reader, unchanged', () => {
-		for (const file of [...GAME_MODES, ...SPECIAL_RULES]) {
+		for (const file of [...ALL_MODES, ...SPECIAL_RULES]) {
 			const parsed = file.kind === 'special-rule' ? parseSpecialRule(file) : parseGameMode(file);
 			expect(parsed.ok ? [] : parsed.issues, file.id).toEqual([]);
 			const read = parsed.ok ? ('rule' in parsed ? parsed.rule : parsed.mode) : undefined;

@@ -191,7 +191,7 @@
 			description={t('achievements.count.about')}
 			checked={counts.on}
 			disabled={turning || !mine.loaded}
-			onChange={(on) => void count(on)}
+			onChange={count}
 		/>
 		<p>{t('achievements.share.note', { count: MIN_SHARING })}</p>
 	</div>

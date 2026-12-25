@@ -3,6 +3,7 @@
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import PairList from '#lib/features/converters/PairList.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { wayThere } from '#lib/core/converters/convert-script.ts';
 	import { converterGames } from './converter-items.ts';
 	import FilePane from './FilePane.svelte';
 	import { converterKey } from './library-items.ts';
@@ -36,9 +37,14 @@
 		<dd>{converterGames(converter)}</dd>
 	{/snippet}
 	{#snippet controls()}
-		<p>{t('converters.how', { game: converter.to.name })}</p>
+		<p>
+			{t(converter.fromId ? 'converters.howBoth' : 'converters.how', {
+				from: converter.from,
+				game: converter.to.name
+			})}
+		</p>
 	{/snippet}
-	<PairList {converter} />
+	<PairList way={wayThere(converter)} />
 </FilePane>
 
 <style>

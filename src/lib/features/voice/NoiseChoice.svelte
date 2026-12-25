@@ -44,6 +44,6 @@
 	label={t('voice.noise.title')}
 	value={callSettings.current.noise}
 	{options}
-	onChange={(noise) => void pick(noise)}
+	onChange={pick}
 	testid="call-noise"
 />

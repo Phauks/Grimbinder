@@ -146,6 +146,8 @@ export const account = {
 		"Your links can lead people you don't know to your other accounts, so only adults can show them to everyone. Your friends see them either way.",
 	'account.adult.profileFlags':
 		"A flag can tell people you don't know something personal about you, so only adults can show flags to everyone. You can show them to friends at any age.",
+	'account.adult.callHost':
+		'Running a call on your own computer is for adults, because every player can see its internet address.',
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
 	'account.adult.streaming':

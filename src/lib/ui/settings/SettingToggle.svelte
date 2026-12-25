@@ -5,8 +5,10 @@
 		label: string;
 		description?: string;
 		checked: boolean;
-		onChange: (checked: boolean) => void;
+		onChange: (checked: boolean) => unknown;
 		disabled?: boolean;
+		/** Why it is off, beside the switch (Toggle's `note`). */
+		note?: string;
 		testid?: string;
 	}
 
