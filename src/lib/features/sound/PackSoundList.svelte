@@ -38,6 +38,12 @@
 				<span class="muted"
 					>{[sound.licence ?? '', sound.credit ?? ''].filter(Boolean).join(' · ')}</span
 				>
+				{#if sound.tags}
+					<!-- Seen before the pack is added, by whoever would rather not hear it. -->
+					<span class="muted"
+						>{sound.tags.map((tag) => t(`settings.soundTag.${tag}`)).join(' · ')}</span
+					>
+				{/if}
 			</span>
 		</li>
 	{/each}
