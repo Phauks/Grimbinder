@@ -4,7 +4,10 @@
  */
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import { allowedTracks, type VoiceModeration } from '../src/lib/core/sync/room-voice-moderation.ts';
-import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import type {
+	VoiceClientMessage,
+	VoiceServerMessage
+} from '../src/lib/core/sync/room-voice-protocol.ts';
 import {
 	CAMERA,
 	canReceive,
@@ -147,6 +150,20 @@ export function largeStarted(pub: Publication): boolean {
 	pub.large.sending = true;
 	delete pub.empty?.[CAMERA.large];
 	return true;
+}
+
+/** What a device says it can't see now, which it isn't sent until it can. */
+export function noteUnseen(
+	state: SfuState,
+	speaker: string,
+	{ all, but, speakers, screen }: Extract<VoiceClientMessage, { type: 'voice-unseen' }>
+): void {
+	const unseen = { ...state.unseen };
+	if (all) unseen[speaker] = { all, ...(but && { but }) };
+	else if (speakers?.length || screen)
+		unseen[speaker] = { speakers: speakers ?? [], ...(screen && { screen }) };
+	else delete unseen[speaker];
+	state.unseen = unseen;
 }
 
 /** Whose face someone shows big: those a device should get the large picture of, or still does. */

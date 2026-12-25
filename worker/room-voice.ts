@@ -7,10 +7,10 @@
  */
 import {
 	allToTown,
+	chatOn,
 	communicationOf,
 	hasCall,
 	hasMedia,
-	chatOn,
 	setMovementLocked,
 	STORYTELLER,
 	callOnDiscord,
@@ -60,6 +60,7 @@ import {
 	facesShownBig,
 	largeStarted,
 	nextRetry,
+	noteUnseen,
 	syncLarge,
 	syncOne,
 	syncStarted,
@@ -668,15 +669,7 @@ async function voiceStep(
 			if (message.type === 'voice-unseen') {
 				const state = await loadSfu(ctx);
 				if (!state.pubs[speaker]) return;
-				const unseen = { ...state.unseen };
-				if (message.all) unseen[speaker] = { all: true, ...(message.but && { but: message.but }) };
-				else if (message.speakers?.length || message.screen)
-					unseen[speaker] = {
-						speakers: message.speakers ?? [],
-						...(message.screen && { screen: true as const })
-					};
-				else delete unseen[speaker];
-				state.unseen = unseen;
+				noteUnseen(state, speaker, message);
 				await ctx.storage.put(SFU_KEY, state);
 				await syncAll(host, sfu, room);
 				return;
