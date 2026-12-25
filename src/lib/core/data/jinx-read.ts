@@ -14,6 +14,7 @@ import {
 	obj,
 	oneOf,
 	opt,
+	presetName,
 	someOf,
 	STR,
 	T,
@@ -37,6 +38,7 @@ import {
 	JINX_END_EVENTS,
 	JINX_END_KINDS,
 	JINX_END_SUBJECTS,
+	JINX_END_PRESETS,
 	presetJinxEnd,
 	type JinxEnd,
 	type JinxEndKind,
@@ -155,7 +157,8 @@ const CONDITION_TAKES: readonly (keyof JinxEnd)[] = [
 	'bothAlive',
 	'stops',
 	'day',
-	'alive'
+	'alive',
+	'preset'
 ];
 /** The `condition` settings only one event takes. */
 const ONLY_WITH: Partial<Record<keyof JinxEnd, (typeof JINX_END_EVENTS)[number]>> = {
@@ -390,7 +393,8 @@ const VERBS: { readonly [K in VerbKey]: Verb<Params<K>> } = {
 			died: opt(T),
 			noExecution: opt(T),
 			bothAlive: opt(T),
-			stops: opt(T)
+			stops: opt(T),
+			preset: opt(presetName(JINX_END_PRESETS))
 		}),
 		{ refine: refineEnd }
 	),

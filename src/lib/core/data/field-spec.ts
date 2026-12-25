@@ -263,6 +263,16 @@ export function wordAt<S extends FieldSpec>(spec: S, words: Readonly<Record<stri
  */
 export const ownWords = <S extends FieldSpec>(spec: S): S => ({ ...spec, official: true });
 
+/**
+ * The official name a block was written as (`presets.ts`), which the app writes when it saves a
+ * character: a saved script has to read back as it was. Nobody picks it, so the Character
+ * builder leaves it out. Give it `opt`.
+ */
+export const presetName = <const V extends string>(names: readonly V[]): Spec<V> => ({
+	...oneOf(names),
+	official: true
+});
+
 /** A list of characters, each picked with the character picker. */
 export const CHARACTERS: Spec<readonly CharacterId[]> = { kind: 'list', of: CHARACTER };
 
