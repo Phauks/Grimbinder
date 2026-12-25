@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
-import { closePane } from './players.ts';
+import { demoRoom, join } from './demo-room.ts';
+import { closePane, openPane } from './players.ts';
 import { tapStartGame } from './start-game.ts';
+import { openTab, playerFrame } from './tabs.ts';
 
 // A slow game (plan M198; Trevor, 2026-12-25: "Slow games sound interesting") goes on for weeks,
 // so its room is its own: the Storyteller can run other games meanwhile, and nobody in the slow
@@ -181,8 +183,8 @@ test('a slow game’s night and day each say how long is left, and the Storytell
 	const bank = page.getByRole('list', { name: 'Reminder bank' }).locator('..');
 	await tapStartGame(page, bank.getByRole('button', { name: 'Start game', exact: true }));
 	await expect(status).toHaveText('Night 1 24 h');
-	// The waiting page says it too, taller, until the player's board opens.
-	await expect(phone.locator('.player-pane').getByTestId('players-status')).toBeVisible();
+	// The script's page has become the game screen, whose row is the one that must not change.
+	await expect(playerFrame(phone).first()).toBeVisible();
 	const night = (await status.boundingBox())!;
 
 	await bank.getByRole('button', { name: 'End night', exact: true }).tap();
@@ -207,6 +209,10 @@ test('a slow game’s night and day each say how long is left, and the Storytell
 	await controls.getByRole('button', { name: '1 hour less' }).tap();
 	await expect(status).toHaveText('Day 1 71 h');
 	await controls.getByRole('button', { name: 'End it now' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'End the day’s time now?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
 	await expect(status).toHaveText('Day 1 0 min');
 	await expect(controls).toContainText('Time’s up. Go on when you’re ready.');
 	expect((await controls.boundingBox())!.height).toBeCloseTo(box.height, 0);
@@ -214,4 +220,57 @@ test('a slow game’s night and day each say how long is left, and the Storytell
 	await controls.getByRole('button', { name: '1 hour more' }).tap();
 	await expect(status).toHaveText('Day 1 60 min');
 	await context.close();
+});
+
+test('players nominate and vote while the Storyteller is away, who records it all once back', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const code = await demoRoom(page);
+	const board = new URL(page.url()).pathname;
+	await makeSlow(page, board);
+	await page.goto(board);
+	const [cat, eve, hal] = await Promise.all(
+		['Cat', 'Eve', 'Hal'].map((name) => join(browser, testInfo.project.use, code, name))
+	);
+	await expect(cat.getByTestId('players-status')).toHaveText('Day 2 48 h');
+	await page.goto('about:blank');
+
+	await cat.getByTestId('grim-seat').nth(6).tap();
+	await cat.getByTestId('nominate').tap();
+	await cat
+		.getByRole('alertdialog', { name: 'Nominate Gus?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	for (const phone of [cat, eve, hal]) await openTab(phone, 'Votes');
+	const [catVotes, eveVotes, halVotes] = [cat, eve, hal].map((p) => p.getByTestId('slow-votes'));
+	await expect(eveVotes).toContainText(/Gus.*0 votes.*Cat/s);
+	const before = await eveVotes.getByRole('button').boundingBox();
+	await eveVotes.getByRole('button', { name: 'Vote', exact: true }).tap();
+	await expect(catVotes).toContainText('1 vote');
+	expect((await eveVotes.getByRole('button').boundingBox())!.width).toBeCloseTo(before!.width, 0);
+	await halVotes.getByRole('button', { name: 'Use ghost vote' }).tap();
+	await catVotes.getByRole('button', { name: 'Vote', exact: true }).tap();
+	await catVotes.getByRole('button', { name: 'Voted. Take back your vote' }).tap();
+	await expect(eveVotes).toContainText('2 votes');
+
+	// Back at the board, the nomination and its hands are in the day's log.
+	await page.goto(board);
+	const row = (await openPane(page, 'Votes')).getByTestId('nomination-log').locator('[data-entry]');
+	await expect(row.filter({ hasText: /Nominated by\s+Cat/ })).toContainText('2 votes');
+	await closePane(page);
+	const bank = page.locator('[data-tray]');
+	await bank.getByRole('button', { name: 'Close votes' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'End the day’s time now?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(bank.getByRole('button', { name: 'Execution', exact: true })).toBeEnabled();
+	await expect(eve.getByTestId('player-pane-votes')).toContainText('Votes are closed');
+	await expect(catVotes.getByRole('button', { name: 'Vote', exact: true })).toBeDisabled();
+	// Recorded, so the town's History has it too.
+	await openTab(eve, 'History');
+	await expect(eve.getByTestId('player-history')).toContainText(/Gus.*2 votes/s);
+	await Promise.all([cat, eve, hal].map((phone) => phone.context().close()));
 });

@@ -69,8 +69,9 @@ import { tellRoom } from './room-maintenance.ts';
 import type { Maintenance } from '../src/lib/core/maintenance/maintenance.ts';
 import { DeviceSockets } from './device-sockets.ts';
 import type { RoomEnv } from './room-env.ts';
+import { slowVoteMessage } from '../src/lib/core/sync/slow-votes.ts';
 import { notExpired, setRoomAlarm } from './room-alarm.ts';
-import { endStageOnTime, nextStageMoment } from '../src/lib/core/sync/slow-stage.ts';
+import { passStageMoment, nextStageMoment } from '../src/lib/core/sync/slow-stage.ts';
 import { hello } from './room-hello.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerSays } from './room-player.ts';
@@ -120,7 +121,7 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		const expires = room && (await notExpired(this.ctx.storage, room));
 		if (room && expires) {
-			const next = endStageOnTime(room, Date.now());
+			const next = passStageMoment(room, Date.now());
 			// Nobody used the room, so its expiry stays: `save` sees nothing to push back.
 			this.keptMs = roomIdleMs(next);
 			this.nextAt = nextStageMoment(next);
@@ -317,7 +318,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 		// Votes on nominations, and the Storyteller chat (storyteller-chat.ts).
 		const by = who.role === 'host' ? STORYTELLER : who.memberId;
-		const voted = nominationVoteMessage(room, by, message);
+		const voted = slowVoteMessage(room, by, message) ?? nominationVoteMessage(room, by, message);
 		const given = !voted && nightInfoMessage(room, by, message);
 		if (given) {
 			if (given === room) return;

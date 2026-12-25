@@ -36,6 +36,7 @@ import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
 import type { SlowStage } from './slow-stage.ts';
+import { slowHostView, slowNominees, slowVotesView, type SlowVotes } from './slow-votes.ts';
 import { standInView, type StandIn } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
@@ -208,6 +209,7 @@ export interface RoomState {
 	storytellerLeftAt?: number;
 	/** How long a slow game's day or night goes on (slow-stage.ts). */
 	stage?: SlowStage;
+	slowVotes?: SlowVotes; // A slow game's open votes (slow-votes.ts).
 	standIn?: StandIn;
 	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
 	waiting?: RoomWaiting;
@@ -326,8 +328,7 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	const members = withNumberedNames(room, present).filter(
 		(m) => m.seatId || !isStorytellersOwn(room, m.memberId)
 	);
-	const view: HostView = { ...guessView(room), type: 'host-view', members };
-	if (room.stage) view.stage = room.stage;
+	const view: HostView = { ...guessView(room), ...slowHostView(room), type: 'host-view', members };
 	if (view.guessed) view.guessedGameId = room.gameId;
 	const here = (m: RoomMember, voted: boolean) => !present || present.has(m.memberId) || voted;
 	if (room.vote) {
@@ -429,7 +430,8 @@ export function playerView(
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const nominationVote = nominationVoteView(room, me.seatId);
 	if (nominationVote) view.nominationVote = nominationVote;
-	const nominate = nominationsFor(room, me.seatId);
+	view.slowVotes = slowVotesView(room, me.seatId);
+	const nominate = slowNominees(room, me.seatId) ?? nominationsFor(room, me.seatId);
 	if (nominate) view.nominate = nominate;
 	if (nominate && room.nominating?.closed === true && !room.ended) view.nominationsClosed = true;
 	const party = partyPlayerView(room, memberId, Date.now(), present);
