@@ -154,6 +154,8 @@ export const account = {
 	'account.adult.row': '{age} or over',
 	'account.adult.said': 'Confirmed on {date}',
 	'account.adult.notSaid': 'Not confirmed yet',
+	// In the Profile, where most rows are seen by others.
+	'account.adult.onProfile': '{answer}. Not shown on your profile.',
 	'account.adult.takeBackTitle': 'Withdraw your answer?',
 	'account.adult.takeBackText':
 		"We'll ask you again before anything that's for people {age} or over.",
