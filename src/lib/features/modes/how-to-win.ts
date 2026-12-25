@@ -12,8 +12,14 @@ export function modeWins(
 	rules: readonly StackedPick[]
 ): { name: string; text: string }[] {
 	return [mode, ...rules].flatMap((m) => {
-		const win = shownParts(m.id, m.setup, showsOwnWording(m)).winConditions;
-		const text = win && 'instructions' in win ? win.instructions : undefined;
-		return typeof text === 'string' && text ? [{ name: m.name, text }] : [];
+		const text = winText(m);
+		return text ? [{ name: m.name, text }] : [];
 	});
+}
+
+/** The win conditions one mode or special rule writes for itself, where they may show. */
+export function winText(m: GameMode | StackedPick): string | undefined {
+	const win = shownParts(m.id, m.setup, showsOwnWording(m)).winConditions;
+	const text = win && 'instructions' in win ? win.instructions : undefined;
+	return typeof text === 'string' && text ? text : undefined;
 }
