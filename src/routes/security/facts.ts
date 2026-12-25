@@ -34,7 +34,7 @@ export const PROTECTS: readonly Fact[] = [
 	{
 		icon: 'mic',
 		name: 'Calls and chat',
-		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your room. That isn't end-to-end encryption. We don't record calls on this site. Of room chat we keep only Town's, until the game ends, so people who lose their connection can catch up. Captions are off until you choose them: the devices of people who hear you then write what you say as text, which never reaches us. Messages to friends and groups are kept for a year. They are encrypted on the way and in storage, but not end to end either. If your room holds its call on Discord instead, Discord's own terms and privacy policy apply there."
+		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your room. That isn't end-to-end encryption. We don't record calls on this site. Of room chat we keep only Town's, until the game ends, so people who lose their connection can catch up. A person's voice or camera goes on a live stream only if they turn it on for that game. Captions are off until you choose them: the devices of people who hear you then write what you say as text, which never reaches us. Messages to friends and groups are kept for a year. They are encrypted on the way and in storage, but not end to end either. If your room holds its call on Discord instead, Discord's own terms and privacy policy apply there."
 	},
 	{
 		icon: 'check',
@@ -65,7 +65,7 @@ export const RULES: readonly Fact[] = [
 	{
 		icon: 'players',
 		name: 'Young people',
-		text: `You must be ${AGES.account} or over to make an account or join a call, ${AGES['public-games']} or over to list or join a public game, and ${AGES.forum} or over to use the forum, because you may not know the others there.`,
+		text: `You must be ${AGES.account} or over to make an account or join a call, ${AGES['public-games']} or over to list or join a public game, ${AGES['public-rulings']} or over to ask the general public about a ruling or answer them, and ${AGES.forum} or over to use the forum, because you may not know the others there.`,
 		link: { text: 'Age requirements', href: resolve('/ages') }
 	},
 	{

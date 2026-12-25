@@ -298,12 +298,15 @@ export const showcase = {
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':
-		'Ask friends and groups how they would rule, and choose who gets each question.',
+		'Ask friends, groups or the general public how they would rule, and choose who gets each question.',
 	'showcase.answerRulings': 'Rulings',
 	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',
+	'showcase.blocking': 'Block someone',
+	'showcase.blockingLine':
+		'Someone you block can’t message you, what they write in a game is covered, and their Workshop items leave your lists.',
 	'showcase.forum': 'Forum',
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',
@@ -315,6 +318,9 @@ export const showcase = {
 	'showcase.achievementsLine':
 		'Sets from the Workshop that you earn by playing. You can show them on your profile.',
 	'showcase.sharedThemes': 'Themes to share',
+	'showcase.stream': 'Stream a game',
+	'showcase.streamLine':
+		'A page for OBS with the table, the timer and the votes, round the table or as faces in rows. Viewers see and hear only the people who say yes.',
 	'showcase.streamerMode': 'Streamer mode',
 	'showcase.streamerModeLine':
 		'Hides join codes, share links, your email address and notifications while you stream your screen. Turn it on in Settings > Streaming.',

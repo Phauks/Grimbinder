@@ -14,6 +14,7 @@ import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
+import { signInWithCode } from './sign-in.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
@@ -1496,6 +1497,44 @@ test('someone follows a creator, and downloads their new item from Updates', asy
 	await expect(stranger.getByText('Sign in to follow creators.')).toBeVisible();
 });
 
+// Trevor, 2026-12-25: what someone you block made leaves your lists; a link to it still says why.
+test('items and reviews by someone you block leave your lists', async ({ browser }, testInfo) => {
+	const maker = await signedIn(browser, 'blockedmaker');
+	const { page } = await signedIn(browser, 'blocker');
+	const [theirs, mine] = ['Loud Rule', 'Calm Rule'].map((rule) => runName(rule, testInfo));
+	const loud = await post(maker.page, '/api/workshop/publish', quietRule('loud-rule', theirs, []));
+	const calm = await post(page, '/api/workshop/publish', quietRule('calm-rule', mine, []));
+	await post(maker.page, `/api/workshop/items/${calm.body.id}/review`, {
+		recommend: false,
+		text: 'Too calm for me',
+		version: 1
+	});
+	const rows = () => page.getByTestId('workshop-reviews').getByRole('listitem');
+
+	await page.goto(`/workshop/${calm.body.id}`);
+	await openTab(page, 'Reviews');
+	await expect(rows()).toHaveCount(1);
+	await page.goto(`/u/${maker.username}`);
+	await expect(page.getByText(theirs)).toBeVisible();
+
+	const blocked = await post(page, '/api/friends/block', { username: maker.username });
+	expect(blocked.status).toBe(200);
+	await page.reload();
+	await expect(page.getByRole('heading', { name: maker.username })).toBeVisible();
+	await expect(page.getByText(theirs)).toHaveCount(0);
+	await page.goto(`/workshop/${calm.body.id}`);
+	await openTab(page, 'Reviews');
+	await expect(page.getByTestId('workshop-score')).toBeVisible();
+	await expect(rows()).toHaveCount(0);
+
+	await page.goto(`/workshop/${loud.body.id}`);
+	const note = page.getByTestId('workshop-blocked');
+	await expect(note).toContainText('You blocked this item’s author');
+	await expect(page.getByRole('tab', { name: 'Overview' })).toHaveCount(0);
+	await note.getByRole('button', { name: 'Show it' }).tap();
+	await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+});
+
 /** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
 const botcRuleset = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
@@ -1927,9 +1966,31 @@ test('people review an item, and change or delete their review', async ({ browse
 	expect((await post(page, `/api/workshop/items/${id}/remove-review`, { review })).status).toBe(
 		404
 	);
-	// The author sees them, with nothing to write.
+	// The author sees them, with nothing to write, and hears why (Trevor, 2026-12-25: "Review
+	// button is unusable").
 	await author.page.goto(`/workshop/${id}`);
-	await expect(author.page.getByRole('button', { name: 'Review', exact: true })).toBeDisabled();
+	await author.page.getByRole('button', { name: 'Review', exact: true }).tap();
+	const why = 'You made it, and reviews come from other people.';
+	await expect(author.page.getByRole('status').getByText(why)).toBeVisible();
+	await expect(author.page.getByRole('dialog', { name: `Your review of ${name}` })).toHaveCount(0);
+	await openTab(author.page, 'Reviews');
+	await expect(author.page.getByTestId('workshop-cant-review')).toContainText(why);
+});
+
+test('Review signs a person in first, then opens their review', async ({
+	browser,
+	page
+}, testInfo) => {
+	const name = runName('Signed Out Rule', testInfo);
+	const author = await signedIn(browser, 'maker');
+	const item = await post(author.page, '/api/workshop/publish', quietRule('out-rule', name, []));
+	const address = `10.${crypto.getRandomValues(new Uint8Array(3)).join('.')}`;
+	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': address });
+	await page.goto(`/workshop/${item.body.id as string}`);
+	await page.getByRole('button', { name: 'Review', exact: true }).tap();
+	await expect(page.getByTestId('sign-in')).toContainText('Sign in to write a review.');
+	await signInWithCode(page, `review-${crypto.randomUUID().slice(0, 12)}@example.com`);
+	await expect(page.getByRole('dialog', { name: `Your review of ${name}` })).toBeVisible();
 });
 
 // Issues for an item's author (round 2, approved by Trevor 2026-12-18): anyone opens one, the
