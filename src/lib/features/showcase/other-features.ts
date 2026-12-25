@@ -162,6 +162,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.importLine',
 				target: { page: '/new' },
 				spot: '[data-testid="script-side"]'
+			},
+			{
+				// A Bloodstar script keeps its almanacs and credit (2026-12-25).
+				id: 'almanacs',
+				icon: 'glossary',
+				title: 'showcase.almanacs',
+				line: 'showcase.almanacsLine',
+				target: { page: '/new' },
+				spot: '[data-testid="script-side"]'
 			}
 		]
 	},

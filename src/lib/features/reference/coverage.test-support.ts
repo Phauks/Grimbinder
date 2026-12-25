@@ -34,6 +34,9 @@ export const CHARACTER_COVERAGE = {
 	otherNight: 'otherNight',
 	// A bundled game's own characters only (Classic Werewolf's), never official ones.
 	game: { notShown: 'Official characters never carry it; it marks a bundled game character.' },
+	// Custom scripts only: long text and who made it, read one character at a time.
+	almanac: { notShown: 'Its own details show it, a section at a time.' },
+	credit: { notShown: 'Its own details show it under the ability.' },
 	// Custom scripts only (official blocks are data/rules/<id>.json).
 	rules: {
 		notShown: 'How the app applies the ability; Inspect is to show the whole rules block (planned).'

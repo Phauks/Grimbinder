@@ -188,6 +188,9 @@ export const showcase = {
 	'showcase.import': 'Import',
 	'showcase.importLine':
 		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
+	'showcase.almanacs': 'Character almanacs',
+	'showcase.almanacsLine':
+		'A script from Bloodstar Clocktica brings how to run each character, and who made it.',
 	'showcase.scriptRules': 'Rules in a script',
 	'showcase.scriptRulesLine':
 		'Add rules to a script in Script builder. They’ll be on in every game that uses the script.',
