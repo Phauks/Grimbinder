@@ -3,8 +3,9 @@
  * same rules as voice (room-voice.ts): a message reaches exactly the people who would hear its
  * sender speak right now, so players without a microphone can still talk privately in a room,
  * and nobody can read a room they aren't in. Town's chat is everyone's; at night only the
- * Storyteller's call can type. The room relays each message and keeps none: a phone shows only
- * what arrived while it was in its current room, and forgets it on leaving (the write-up's
+ * Storyteller's call can type. The room relays each message and keeps only Town's, while the
+ * game goes on, for people whose connection was lost (worker/room-town-chat.ts): a phone shows only
+ * what was said to it in its current room, and forgets it on leaving (the write-up's
  * recommendation, as at a real table).
  */
 import { talkOf, talkSeenBy } from './room-voice-talk-state.ts';
