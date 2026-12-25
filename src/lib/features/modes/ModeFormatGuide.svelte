@@ -9,7 +9,6 @@
 	import { GAME_MODE_FORMAT, GAME_MODE_REVISION, gameModeById } from '#lib/core/modes/index.ts';
 	import { officialRuleFiles } from '#lib/core/modes/official-rule-files.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { tick } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -21,18 +20,14 @@
 	import { TABLE_GUIDES } from './table-guides.ts';
 
 	/**
-	 * How to write a mode file, drawn from the format's own guide (core/modes/format-guide.ts),
+	 * How to write a game, mode or special rule file, drawn from the format's own guide (core/modes/format-guide.ts),
 	 * which a test keeps in step with the format (Trevor, 2026-10-18). App documentation, so
 	 * it shows whatever the own-wording setting.
 	 */
 	interface Props {
 		open?: boolean;
-		/**
-		 * Where it opens: a section (`top`, `part:<name>`) and, in it, the field to
-		 * scroll to, by its whole path in a game of elections (`game.election.words.leader`) (Trevor, 2026-11-01: each Game designer setting links "to the specific part
-		 * of the mode creation guide").
-		 */
-		at?: { section: string; field?: string };
+		/** The section it opens at (`top`, `part:<name>`). */
+		at?: string;
 	}
 
 	let { open = $bindable(false), at }: Props = $props();
@@ -57,20 +52,8 @@
 		[...GUIDE_SECTIONS, ...RULE_GUIDE_SECTIONS].find((p) => `part:${p.part}` === current)
 	);
 
-	let body = $state<HTMLElement>();
-	/** Opened at a setting: that section, scrolled to the field's row, which is outlined. */
 	$effect(() => {
-		if (!open || !at) return;
-		const { section, field } = at;
-		current = section;
-		if (!field) return;
-		void tick().then(() => {
-			const at = CSS.escape(field);
-			const row = body?.querySelector<HTMLElement>(
-				`[data-guide-field="${at}"], [data-part="${at}"]`
-			);
-			row?.scrollIntoView({ block: 'center' });
-		});
+		if (open && at) current = at;
 	});
 
 	const minimal = JSON.stringify(MINIMAL_EXAMPLE, null, 2);
@@ -88,7 +71,7 @@
 
 <Dialog bind:open title={t('modes.guide.title')} size="full">
 	{#snippet headActions()}
-		<GuideDownload name="writing-a-mode-file" text={guideText} />
+		<GuideDownload name="file-guide" text={guideText} />
 	{/snippet}
 	<!-- Sections listed on the left, the chosen one on the right (Trevor, 2026-10-18: "a two
 		section modal"); on a phone the list comes first and a section slides in over it. -->
@@ -102,7 +85,7 @@
 		backLabel={t('modes.guide.sections')}
 		onBack={() => (current = undefined)}
 	>
-		<div class="guide" data-testid="mode-guide" bind:this={body}>
+		<div class="guide" data-testid="mode-guide">
 			{#if current === 'overview'}
 				<h3>{t('modes.guide.overview')}</h3>
 				<p data-testid="mode-guide-version">
@@ -118,7 +101,7 @@
 				/>
 			{:else if current === 'top'}
 				<h3>{t('modes.guide.top')}</h3>
-				<GuideFields fields={GUIDE_TOP} target={at?.field} />
+				<GuideFields fields={GUIDE_TOP} />
 			{:else if current === 'full'}
 				<h3>{t('modes.guide.full')}</h3>
 				<FileView
@@ -150,7 +133,7 @@
 							{o.about}
 							<span class="muted">{t(`modes.guide.${o.holds}`)}</span>
 						</p>
-						<GuideFields fields={o.fields} kinds={o.kinds} parent={o.path} target={at?.field} />
+						<GuideFields fields={o.fields} kinds={o.kinds} parent={o.path} />
 					</section>
 				{/each}
 				<FileView
@@ -168,7 +151,7 @@
 						<span class="muted">{part.list ? t('modes.guide.list') : t('modes.guide.object')}</span>
 					</p>
 					<p class="muted">{t('modes.guide.cite')}</p>
-					<GuideFields fields={part.fields} kinds={part.kinds} target={at?.field} />
+					<GuideFields fields={part.fields} kinds={part.kinds} />
 				</section>
 			{/if}
 		</div>

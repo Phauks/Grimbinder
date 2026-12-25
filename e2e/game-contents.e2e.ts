@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { openStep } from './bag-steps.ts';
 import { chooseGame, openGameInfo, pickOption, toBoard } from './new-game.ts';
+import { addRule } from './table-designer.ts';
 import { openInfoTokens } from './toolbar.ts';
 
 // What a game of one's own holds, in the Game designer (M136; Trevor, 2026-12-18: "Need to be able
@@ -293,7 +294,7 @@ test('a game’s modes are tried in How it plays, which marks what two of them b
 	await expect(section.getByTestId('held-game-modes').getByTestId('held-pick')).toHaveCount(2);
 	await expect(section.getByTestId('held-special-rules').getByTestId('held-pick')).toHaveCount(1);
 	const card = (name: string) => section.getByTestId('held-pick').filter({ hasText: name }).first();
-	await expect(card('Nobody learns')).toContainText('On death, also changed by Restless dead');
+	await expect(card('Nobody learns')).toContainText('Deaths, also changed by Restless dead');
 
 	const flow = page.getByRole('tab', { name: 'How it plays' });
 	const editor = page.getByRole('tab', { name: 'Settings' });
@@ -332,16 +333,16 @@ test('a mode made in a game opens in the designer, goes back, and plays from New
 	await name.fill('Silent village');
 	await name.blur();
 	// Set, a part starts as the game has it.
-	const death = page.locator('[data-section="game.death"]');
-	await expect(death.getByTestId('game-part-from')).toHaveText('From Village Wolves');
-	await death.locator('[data-scope="switch"][data-part="root"]').first().tap();
-	await expect(death.getByTestId('game-part-from')).toHaveText('Changed');
+	const deaths = page.locator('.settings [data-section="step.deaths"]');
+	await expect(deaths).toContainText('Same as Village Wolves');
+	await addRule(page, 'Deaths', 'When a player dies');
+	await expect(deaths.locator('[data-part="death"]')).toBeInViewport();
 	await page.getByTestId('designer-back').tap();
 
 	const modes = section.getByTestId('held-game-modes');
 	await expect(modes.getByTestId('held-pick')).toHaveCount(1);
 	await expect(modes).toContainText('Silent village');
-	await expect(modes).toContainText('On death');
+	await expect(modes).toContainText('Deaths');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 

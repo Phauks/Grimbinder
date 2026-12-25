@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
-import { openDesigner, readJson } from './table-designer.ts';
+import { addRule, openDesigner, readJson } from './table-designer.ts';
 
 /** The Game designer on a game mode of one of the app's games. */
 async function designMode(page: Page, game: RegExp) {
@@ -8,6 +8,7 @@ async function designMode(page: Page, game: RegExp) {
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: game }).tap();
+	await addRule(page, 'Set up', 'Dealing');
 	return builder;
 }
 

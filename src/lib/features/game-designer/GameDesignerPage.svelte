@@ -56,7 +56,8 @@
 	import { flowNotes } from './flow-notes.ts';
 	import type { PlayedWith } from './flow-pages.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
-	import type { GuideAt } from './guide-at.ts';
+	import ChangesStrip from './steps/ChangesStrip.svelte';
+	import { cardOf, stepAt, stepOfCard, stepSection, STEPS } from './steps/steps.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 
@@ -69,17 +70,17 @@
 	 *
 	 * Three columns (Trevor, 2026-12-18: "nav on the left, details next to it, and the final
 	 * product on the right"): the nav moves through the editor as one page; the editor holds
-	 * every piece's settings (`designer-pieces.ts`), drawn from the format guide, so a part or
-	 * field added to the format shows by itself; How it plays draws the game as a flowchart, with
+	 * every piece's settings (`designer-pieces.ts`), its rules by step of play (`steps/steps.ts`),
+	 * drawn from the format guide, so a field added to the format shows by itself; How it plays draws the game as a flowchart, with
 	 * the output (problems, summary, JSON) beside it. The file is checked as it is edited, with
 	 * the checker Import uses; Save keeps it on this device, where New game and Special rules
 	 * list it, and Share sends it as a link.
 	 */
 
 	let guideOpen = $state(false);
-	let guideAt = $state<GuideAt>();
-	const designer = new Designer((at) => {
-		guideAt = at;
+	let guideAt = $state<string>();
+	const designer = new Designer((section) => {
+		guideAt = section;
 		guideOpen = true;
 	});
 	onMount(() => {
@@ -201,7 +202,12 @@
 	});
 	/** The step of How it plays whose page is open, kept while the output is shown. */
 	let openStep = $state<string>();
-	const places = $derived(new Set(groups.flatMap((g) => g.sections.map((s) => s.id))));
+	const places = $derived(
+		new Set<string>([
+			...groups.flatMap((g) => g.sections.map((s) => s.id)),
+			...(designer.tableKind ? [] : STEPS.flatMap((step) => step.cards))
+		])
+	);
 
 	/**
 	 * The app's own modes and rules this file conflicts with when played together, for the same
@@ -275,7 +281,9 @@
 	let current = $state<string>('details');
 	/** The parts the test in view plays through, marked while the Tests piece is in view. */
 	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
-	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
+	const currentPart = $derived(
+		current.startsWith('game.') ? current.slice(5) : stepAt(current)?.flow
+	);
 	$effect(() => {
 		const root = settingsEl;
 		if (!root || typeof IntersectionObserver === 'undefined') return;
@@ -297,15 +305,25 @@
 		return () => observer.disconnect();
 	});
 
-	/** From the nav or How it plays to a section, scrolled to its top. */
+	/** The step of play a place in the file is set at; none in a game the app runs. */
+	const sectionOf = (path: string): string | undefined => {
+		const card = designer.tableKind ? undefined : cardOf(path);
+		return card && stepSection(stepOfCard(card)!.id);
+	};
+
+	/** From the nav or How it plays to a section, or to a rule's card on its step, at its top. */
 	async function go(id: string) {
 		if (editorHidden()) {
 			tab = 'settings';
 			await tick();
 		}
-		const el = settingsEl?.querySelector<HTMLElement>(`[data-section="${CSS.escape(id)}"]`);
+		const step = sectionOf(id);
+		const find = (selector: string) => settingsEl?.querySelector<HTMLElement>(selector);
+		const el =
+			(step && find(`[data-path="${CSS.escape(cardOf(id)!)}"]`)) ??
+			find(`[data-section="${CSS.escape(step ?? id)}"]`);
 		if (!el) return;
-		current = id;
+		current = step ?? id;
 		el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 		el.focus({ preventScroll: true });
 	}
@@ -322,7 +340,7 @@
 	 * in the right area to move to those settings fast in the left side"): the nearest setting or
 	 * card holding that path, scrolled to, outlined for a moment and focused.
 	 */
-	async function jump(path: string) {
+	async function jump(path: string): Promise<void> {
 		if (editorHidden()) {
 			tab = 'settings';
 			await tick();
@@ -342,17 +360,27 @@
 		const root = settingsEl;
 		if (!root) return;
 		const places = [...root.querySelectorAll<HTMLElement>('[data-path]')];
-		const target =
-			closestPath(
-				path || 'id',
+		const at = (wanted: string) => {
+			const target = closestPath(
+				wanted,
 				places.map((el) => el.dataset.path ?? '')
-			) ?? 'id';
-		const el = places.find((p) => p.dataset.path === target);
-		if (!el) return;
-		el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-		el.querySelector<HTMLElement>('input, textarea, button, [role="combobox"]')?.focus({
-			preventScroll: true
-		});
+			);
+			return places.find((p) => p.dataset.path === target);
+		};
+		const el = at(path || 'name');
+		if (!el) {
+			// A rule the file doesn't set has no card: its step, or the top.
+			const step = sectionOf(path);
+			if (step) return go(step);
+			return path === 'name' ? undefined : jump('name');
+		}
+		// A card taller than the window is read from its top.
+		const tall = el.offsetHeight > root.clientHeight / 2 || el.matches('.builder-card');
+		el.scrollIntoView({ behavior: scrollBehavior(), block: tall ? 'start' : 'center' });
+		// A card's first setting, not the button that takes it away.
+		(el.querySelector('[data-settings]') ?? el)
+			.querySelector<HTMLElement>('input, textarea, button, [role="combobox"]')
+			?.focus({ preventScroll: true });
 		root.querySelectorAll('[data-flash]').forEach((f) => f.removeAttribute('data-flash'));
 		el.setAttribute('data-flash', '');
 		clearTimeout(flashTimer);
@@ -503,20 +531,16 @@
 				endLabel={t('modes.designer.plays')}
 			>
 				<div class="settings" bind:this={settingsEl}>
+					{#if designer.kind !== 'game'}<ChangesStrip {designer} onGo={go} />{/if}
 					{#each groups as group (group.id)}
-						{#if group.heading}
+						{#if group.heading && !group.piece.navOnly}
 							<h2 class="group" data-testid="game-designer-group-{group.id}">
 								{group.heading}
 							</h2>
 						{/if}
 						{#each group.sections as section (section.id)}
-							<div
-								class="section"
-								class:code-font={section.code}
-								data-section={section.id}
-								tabindex="-1"
-							>
-								<group.piece.component {designer} {section} onOpen={openHeld} />
+							<div class="section" data-section={section.id} tabindex="-1">
+								<group.piece.component {designer} {section} onOpen={openHeld} onJump={jump} />
 							</div>
 						{/each}
 					{/each}
@@ -711,7 +735,8 @@
 		border-radius: 0;
 		background: none;
 	}
-	.section {
+	.section,
+	.section > :global(.builder-card) {
 		scroll-margin-top: var(--space-3);
 		outline: none;
 	}

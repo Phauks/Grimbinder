@@ -75,7 +75,6 @@
 			value={valueAt(i, field)}
 			choices={choices[field]}
 			onChange={(v) => designer.set([...keys, i, field], v)}
-			onGuide={() => designer.guideTo(`${path}.${field}`)}
 		/>
 	{/each}
 	{@render more?.(entry.id, i)}

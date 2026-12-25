@@ -62,7 +62,7 @@ test('the room and its guides open and close by keyboard', async ({ page }) => {
 	await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).tap();
 	await openAndClose(page, named(page, 'Share'));
 	await page.goto('/build-game');
-	await openAndClose(page, named(page, 'Guide: Game'));
+	await openAndClose(page, named(page, 'File guide'));
 });
 
 test('Friend settings open and close by keyboard', async ({ page }) => {

@@ -110,7 +110,10 @@
 					"name": "bag-duplicate"
 				}
 			],
-			"image": "/data/icons/werewolf/villager.svg"
+			"image": "/data/icons/werewolf/villager.svg",
+			"imageColour": {
+				"colour": "team"
+			}
 		},
 		{
 			"id": "seer",
@@ -142,7 +145,10 @@
 			"firstNightReminder": "The Seer points to a player. Place the Seen token beside them. Nod if that player is a Werewolf; shake your head if not.",
 			"otherNightReminder": "The Seer points to a player. Place the Seen token beside them. Nod if that player is a Werewolf; shake your head if not.",
 			"reminders": ["Seen"],
-			"image": "/data/icons/werewolf/seer.svg"
+			"image": "/data/icons/werewolf/seer.svg",
+			"imageColour": {
+				"colour": "team"
+			}
 		},
 		{
 			"id": "werewolf",
@@ -187,7 +193,10 @@
 			"firstNightReminder": "The Werewolves wake and see each other. Together, they point to a player. Place the Dead token beside them: that player dies.",
 			"otherNightReminder": "The Werewolves wake. Together, they point to a player. Place the Dead token beside them: that player dies.",
 			"reminders": ["Dead"],
-			"image": "/data/icons/werewolf/werewolf.svg"
+			"image": "/data/icons/werewolf/werewolf.svg",
+			"imageColour": {
+				"colour": "team"
+			}
 		}
 	],
 	"scripts": [

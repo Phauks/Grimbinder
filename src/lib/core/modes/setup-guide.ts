@@ -56,7 +56,7 @@ export function typeText(spec: FieldSpec): string {
 			return `{ ${keys(spec)} }`;
 		}
 		case 'byKey':
-			return 'object';
+			return spec.of.kind === 'number' ? 'object of counts by type' : 'object';
 		default:
 			return 'text';
 	}
@@ -74,14 +74,22 @@ function valuesOf(spec: FieldSpec): readonly string[] | undefined {
 	return undefined;
 }
 
+/** What an object, or each object of a list, holds. */
+function heldFields(spec: FieldSpec): GuideField[] | undefined {
+	const object = spec.kind === 'list' ? spec.of : spec;
+	return object.kind === 'object' ? specFields(object) : undefined;
+}
+
 function guideField(field: ObjectField): GuideField {
 	const values = valuesOf(field.spec);
+	const fields = heldFields(field.spec);
 	return {
 		name: field.key,
 		type: typeText(field.spec),
 		required: !field.optional,
 		about: aboutOf(field.spec),
-		...(values ? { values } : {})
+		...(values ? { values } : {}),
+		...(fields ? { fields } : {})
 	};
 }
 
