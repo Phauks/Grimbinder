@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
@@ -12,6 +12,21 @@ import { openTab } from './tabs.ts';
 /** How a name is drawn: the colour on screen, which the theme keeps readable. */
 const inkOf = (name: Locator) => name.evaluate((el) => getComputedStyle(el).color);
 
+/** What a picked colour is drawn as on a dark or a light theme, as the browser names it. */
+const inkFor = (page: Page, picked: string, scheme: 'dark' | 'light') =>
+	page.evaluate(
+		([picked, scheme]) => {
+			const probe = document.createElement('span');
+			const lightness = scheme === 'dark' ? 'max(l, 0.76)' : 'min(l, 0.48)';
+			probe.style.color = `oklch(from ${picked} ${lightness} c h)`;
+			document.body.append(probe);
+			const colour = getComputedStyle(probe).color;
+			probe.remove();
+			return colour;
+		},
+		[picked, scheme] as const
+	);
+
 test('a player and the Storyteller each read the other’s name in the colour they picked', async ({
 	page,
 	browser
@@ -21,10 +36,7 @@ test('a player and the Storyteller each read the other’s name in the colour th
 	await chooseScript(page, 'Trouble Brewing');
 	// The Storyteller picked theirs before; a player picks below, from their Profile.
 	await page.evaluate(() =>
-		localStorage.setItem(
-			'grim-games:player-settings:v1',
-			JSON.stringify({ nameColour: '#b9a3ff' })
-		)
+		localStorage.setItem('grim-games:player-settings:v1', JSON.stringify({ nameColour: '#b9a3ff' }))
 	);
 	await page.reload();
 	await chooseScript(page, 'Trouble Brewing');
@@ -44,7 +56,7 @@ test('a player and the Storyteller each read the other’s name in the colour th
 	const swatches = profile.getByTestId('name-colour');
 	await swatches.scrollIntoViewIfNeeded();
 	// Every colour is big enough to press, however narrow the screen.
-	const box = (await swatches.getByTestId('custom-colour').boundingBox())!;
+	const box = (await swatches.getByTestId('custom-colour').locator('..').boundingBox())!;
 	expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43);
 	await swatches.getByText('Rose', { exact: true }).locator('..').tap();
 	await phone.keyboard.press('Escape');
@@ -68,17 +80,18 @@ test('a player and the Storyteller each read the other’s name in the colour th
 	const onLine = theirs.getByTestId('chat-line').getByTestId('name-text').first();
 	await expect(onLine).toHaveText('Ann');
 	await expect(onLine).toHaveClass('name-ink');
-	await expect(onLine).toHaveAttribute('style', /--name-colour:\s*#ff8fa3/);
-	const rose = await inkOf(onLine);
-	// Drawn in it: not the colour of the words round it.
-	expect(rose).not.toBe(await inkOf(theirs.getByTestId('chat-line-text').first()));
+	const rose = await inkFor(page, '#ff8fa3', 'dark');
+	await expect.poll(() => inkOf(onLine)).toBe(rose);
 	if (await inList.isVisible()) await expect(inList).toHaveClass('name-ink');
 
 	await theirs.getByRole('textbox').fill('After the vote');
 	await theirs.getByRole('button', { name: 'Send', exact: true }).tap();
 	const storyteller = mine.getByTestId('chat-line').getByTestId('name-text').first();
 	await expect(storyteller).toHaveText('Storyteller');
-	await expect(storyteller).toHaveAttribute('style', /--name-colour:\s*#b9a3ff/);
-	expect(await inkOf(storyteller)).not.toBe(rose);
+	const violet = await inkFor(phone, '#b9a3ff', 'dark');
+	await expect.poll(() => inkOf(storyteller)).toBe(violet);
+	// A light theme draws the same hue dark enough to read.
+	await phone.evaluate(() => (document.documentElement.dataset.colorScheme = 'light'));
+	await expect.poll(() => inkOf(storyteller)).toBe(await inkFor(phone, '#b9a3ff', 'light'));
 	await context.close();
 });

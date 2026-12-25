@@ -379,10 +379,12 @@
 }
 
 /* A name in the colour its owner picked (core/profile/name-colour.ts), where people talk. The
-   hue is theirs; how light it is follows the theme, so it reads whatever they picked. */
+   hue is theirs; how light it is follows the theme, so it reads whatever they picked. A browser
+   without relative colours shows the name as any other. */
 .name-ink {
-	color: light-dark(
-		oklch(from var(--name-colour) min(l, 0.48) c h),
-		oklch(from var(--name-colour) max(l, 0.76) c h)
-	);
+	color: oklch(from var(--name-colour) max(l, 0.76) c h);
+}
+
+[data-color-scheme='light'] .name-ink {
+	color: oklch(from var(--name-colour) min(l, 0.48) c h);
 }
