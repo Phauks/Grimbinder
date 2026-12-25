@@ -18,8 +18,8 @@ export interface ConverterItem extends LibraryItem {
 const PREFIX = 'converter:';
 
 /** "Clocktower to Last Orders". */
-export const converterGames = ({ from, to }: ConverterFile): string =>
-	t('converters.games', { from, to: to.name });
+export const converterGames = ({ from, fromId, to }: ConverterFile): string =>
+	t(fromId ? 'converters.gamesBoth' : 'converters.games', { from, to: to.name });
 
 /** Every converter in this device's Library. */
 export function converterItems(): ConverterItem[] {
