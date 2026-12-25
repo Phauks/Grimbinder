@@ -70,16 +70,15 @@ import { dropAvatarPicture } from './room-image-store.ts';
 import { roomFile, roomScriptFile } from './room-files.ts';
 import { offeredMessage } from './room-pack-store.ts';
 import { linkGame, previewResponse } from './room-preview.ts';
-import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
+import { liveGameIndex } from './live-games.ts';
 import {
 	finishOnLeaving,
 	noteGameOver,
 	notePublished,
 	noteRoomOpened,
-	sendFinished,
-	type RoomLedgerEnv
+	sendFinished
 } from './room-ledger.ts';
-import { setRoomPushAddress, type PushEnv } from './push.ts';
+import { setRoomPushAddress } from './push.ts';
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
 import { hostTownMessage, tellTowns, townMessage, welcomeTown } from './room-towns.ts';
 import {
@@ -104,6 +103,7 @@ import {
 	type Attachment
 } from './room-sockets.ts';
 import {
+	accountsAtTable,
 	accountTags,
 	linkAccount,
 	restartStorytellers,
@@ -114,10 +114,8 @@ import {
 	seatAccount,
 	type SeatTarget
 } from './room-accounts.ts';
-import type { FriendBook } from './friends/book.ts';
-import { tellDiscord, type DiscordEnv } from './discord/group-posts.ts';
+import { tellDiscord } from './discord/group-posts.ts';
 import { recordGame } from './friends/routes.ts';
-import type { DataBinding } from './shared-data.ts';
 import {
 	claimGone,
 	claimHello,
@@ -153,17 +151,7 @@ import { actOnRoom, adminHello, reportedRoom, roomLiveGame, type RoomAct } from 
 import { DeviceSockets } from './device-sockets.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
-
-export interface RoomEnv extends PushEnv, RoomLedgerEnv, voice.VoiceEnv, DiscordEnv {
-	ROOMS: DurableObjectNamespace<Room>;
-	ROOM_JOINS: RateLimit;
-	ROOM_CREATES: RateLimit;
-	/** The open rooms' codes, for the admins' Live games (plan J31). */
-	LIVE_GAMES: DurableObjectNamespace<LiveGameIndex>;
-	/** Friend books, where a finished game's players remember each other (plan F3). */
-	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
-	DATA?: DataBinding;
-}
+import type { RoomEnv } from './room-env.ts';
 
 /**
  * A room is deleted after this long with no connections or messages. Durable Object storage
@@ -300,6 +288,11 @@ export class Room extends DurableObject<RoomEnv> {
 		change?: RoomFriendsChange
 	): Promise<RoomFriends | undefined> {
 		return (await this.load()) ? roomFriends(this.ctx, requester, change) : undefined;
+	}
+
+	/** Who a question about this room's game must never reach (plan M159), for its Storyteller. */
+	async rulingRoom(requester: string): Promise<string[] | undefined> {
+		return (await this.load()) ? accountsAtTable(this.ctx, requester) : undefined;
 	}
 
 	/** What friends and groups may see of this room while it is open (plan F5, F6). */
