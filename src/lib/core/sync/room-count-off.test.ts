@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
 import {
-	countOffLocked,
 	countOffSeats,
 	countOffView,
 	endCountOff,
@@ -112,12 +111,10 @@ describe('count off', () => {
 	it('lets no phone tap until the Storyteller locks 1, which no phone can take (Trevor, 2026-11-16)', () => {
 		const r = startCountOff(room());
 		expect(countOffView(r)).toEqual({ size: 4, tokens: [] });
-		expect(countOffLocked(countOffView(r)!)).toBe(false);
 		expect(takeCount(r, 'ana', 2)).toBe(r);
 		expect(takeCount(r, 'ana', 1)).toBe(r);
 		const locked = nameCount(r, 1, undefined, 'bo');
 		expect(countOffView(locked)?.tokens).toEqual([{ number: 1, name: 'Bo' }]);
-		expect(countOffLocked(countOffView(locked)!)).toBe(true);
 		expect(takeCount(locked, 'ana', 1)).toBe(locked);
 		expect(countOffView(takeCount(locked, 'ana', 4))?.tokens).toHaveLength(2);
 		expect(startCountOff(locked)).toBe(locked);

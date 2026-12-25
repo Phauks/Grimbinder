@@ -110,7 +110,10 @@
 					"name": "bag-duplicate"
 				}
 			],
-			"image": "/data/icons/mafia/villager.svg"
+			"image": "/data/icons/mafia/villager.svg",
+			"imageColour": {
+				"colour": "team"
+			}
 		},
 		{
 			"id": "detective",
@@ -142,7 +145,10 @@
 			"firstNightReminder": "The Detective points to a player. Place the Checked token beside them. Nod if that player is a Mafioso; shake your head if not.",
 			"otherNightReminder": "The Detective points to a player. Place the Checked token beside them. Nod if that player is a Mafioso; shake your head if not.",
 			"reminders": ["Checked"],
-			"image": "/data/icons/mafia/detective.svg"
+			"image": "/data/icons/mafia/detective.svg",
+			"imageColour": {
+				"colour": "team"
+			}
 		},
 		{
 			"id": "doctor",
@@ -181,7 +187,10 @@
 			"reminders": ["Safe"],
 			"firstNightReminder": "The Doctor points to a player. Place the Safe token beside them.",
 			"otherNightReminder": "The Doctor points to a player. Place the Safe token beside them.",
-			"image": "/data/icons/mafia/doctor.svg"
+			"image": "/data/icons/mafia/doctor.svg",
+			"imageColour": {
+				"colour": "team"
+			}
 		},
 		{
 			"id": "mafioso",
@@ -226,7 +235,10 @@
 			"firstNightReminder": "The Mafia wake and see each other. Together, they point to a player. Place the Dead token beside them: that player dies.",
 			"otherNightReminder": "The Mafia wake. Together, they point to a player. Place the Dead token beside them: that player dies.",
 			"reminders": ["Dead"],
-			"image": "/data/icons/mafia/mafioso.svg"
+			"image": "/data/icons/mafia/mafioso.svg",
+			"imageColour": {
+				"colour": "team"
+			}
 		}
 	],
 	"scripts": [

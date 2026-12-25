@@ -227,7 +227,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'spectator-messages.e2e.ts',
 			'storyteller-chat.e2e.ts',
 			'storyteller-sounds.e2e.ts',
-			'test-room.e2e.ts',
 			'two-rooms.e2e.ts',
 			'waiting-room.e2e.ts'
 		],
@@ -246,7 +245,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'push',
 			'show',
 			'sound',
-			'test-room',
 			'voice',
 			'public-games',
 			'schedule',
@@ -394,7 +392,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-travellers.e2e.ts',
 			'scripts.e2e.ts',
 			'sound-packs.e2e.ts',
-			'workshop.e2e.ts'
+			'workshop.e2e.ts',
+			'workshop-pictures.e2e.ts'
 		],
 		features: [
 			'scripts',

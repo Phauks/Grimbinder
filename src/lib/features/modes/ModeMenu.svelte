@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScriptName } from '#lib/features/scripts/shown-script.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
@@ -130,7 +131,7 @@
 	const tokenLook = $derived(preferences.current.tokenAppearance);
 	let numbersOpen = $state(false);
 	const info = $derived<GameInfo>({
-		script: game.script.meta?.name,
+		script: shownScriptName(game.script),
 		scriptPage,
 		author: game.script.meta?.author,
 		version: scriptVersion(undefined, game.script.meta) ?? savedChoice?.version,

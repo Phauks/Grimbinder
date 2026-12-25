@@ -60,7 +60,6 @@ export const shell = {
 	'shell.navReports': 'Reports',
 	'shell.navLiveGames': 'Live games',
 	'shell.navGameHistory': 'Game history',
-	'shell.navTestRoom': 'Test room',
 	'shell.navAccounts': 'Accounts',
 	'shell.navServer': 'Server',
 	'shell.changelog': 'Changelog',

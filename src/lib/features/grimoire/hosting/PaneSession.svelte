@@ -255,8 +255,9 @@
 			{t('public-games.listing')}
 		</Button>
 	{/if}
-	<!-- Close room once the game has ended, while its room is open (Trevor, 2026-10-26). -->
-	{#if ended && host.code}
+	<!-- At any time, not only once the game has ended (Trevor, 2026-12-24: "Needs to be a way to
+	     close a room from session"); the game goes on here without it. -->
+	{#if host.code}
 		<Button
 			variant="danger"
 			icon="close"

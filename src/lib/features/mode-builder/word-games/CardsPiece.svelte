@@ -65,13 +65,7 @@
 	most={MOST}
 	onPlayers={(min, max) => designer.changeWord((g) => ({ ...g, setup: { ...g.setup, min, max } }))}
 />
-<BuilderRow
-	label={t('word-designer.cards')}
-	name="types"
-	path={PATH}
-	wide
-	onGuide={() => designer.guideTo(`${PATH}.card`)}
->
+<BuilderRow label={t('word-designer.cards')} path={PATH} wide>
 	<div class="cards">
 		<SlotTrack
 			title={t('word-designer.cardsSay')}
