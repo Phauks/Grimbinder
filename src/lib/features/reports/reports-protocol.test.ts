@@ -18,14 +18,14 @@ describe('parseReportDraft', () => {
 		expect(
 			parseReportDraft({
 				kind: 'bug',
-				title: '  Night order skips the Poisoner ',
+				title: '  Night order skips the Apothecary ',
 				body: 'Steps',
 				contact: '  ',
 				build: 'v0.0.1'
 			})
 		).toEqual({
 			kind: 'bug',
-			title: 'Night order skips the Poisoner',
+			title: 'Night order skips the Apothecary',
 			body: 'Steps',
 			build: 'v0.0.1'
 		});
@@ -75,7 +75,7 @@ describe('what a report is about (the Dec 22 admin review)', () => {
 
 describe('a report sent from a script (Trevor, 2026-10-22)', () => {
 	const base = { kind: 'data', title: 'x', body: 'y' };
-	const script = JSON.stringify([{ id: '_meta', name: 'Trouble Brewing' }, 'washerwoman']);
+	const script = JSON.stringify([{ id: '_meta', name: 'Trouble Brewing' }, 'barkeep']);
 
 	it('keeps the script as TPI JSON with its name', () => {
 		expect(parseReportDraft({ ...base, script, scriptName: 'Trouble Brewing' })).toEqual({

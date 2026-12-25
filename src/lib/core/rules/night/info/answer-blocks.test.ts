@@ -1,14 +1,14 @@
 /**
  * The `answers` building blocks (M78): `any`, `character` and `characters` over a group of
- * players, with the Town Crier, Flowergirl, Undertaker and the Godfather's first night kept as
+ * players, with the Newspaper Editor, Poll Watcher, Coroner and the Cattle Rustler's first night kept as
  * presets of them. A custom character asks what no official character does. Rules sources:
- * - https://wiki.bloodontheclocktower.com/Town_Crier (whether a Minion nominated today)
- * - https://wiki.bloodontheclocktower.com/Undertaker (the character of the player executed today)
- * - https://wiki.bloodontheclocktower.com/Godfather (which Outsiders are in play; whether an
+ * - Newspaper Editor (whether a Minion nominated today)
+ * - Coroner (the character of the player executed today)
+ * - Cattle Rustler (which Outsiders are in play; whether an
  *   Outsider died today)
- * - https://wiki.bloodontheclocktower.com/Juggler (how many guesses were correct)
- * - https://wiki.bloodontheclocktower.com/Gossip (whether the statement was true)
- * - https://wiki.bloodontheclocktower.com/General (which team is winning)
+ * - Tipster (how many guesses were correct)
+ * - Rumour Monger (whether the statement was true)
+ * - Oddsmaker (which team is winning)
  */
 import { describe, expect, it } from 'vitest';
 import { parseCharacter } from '#lib/core/data/parse.ts';
@@ -116,15 +116,14 @@ describe('answers building blocks', () => {
 		]);
 	});
 
-	it('learns only a yes when a Minion died today, as the Godfather does an Outsider', () => {
-		// Wiki (Godfather): "If 1 died today, choose a player tonight: they die."
+	it('learns only a yes when a Minion died today, as the Cattle Rustler does an Outsider', () => {
 		const asked = { question: 'any', among: 'died', types: ['minion'], onlyYes: true };
-		const died = seated(asked, ['imp', 'poisoner', 'chef'], (s) => ({
+		const died = seated(asked, ['outlaw', 'apothecary', 'cardcounter'], (s) => ({
 			type: 'Execute',
 			seatId: s[2]
 		}));
 		expect(died.answer).toMatchObject({ kind: 'yes-no', value: true });
-		const not = seated(asked, ['imp', 'poisoner', 'chef'], (s) => ({
+		const not = seated(asked, ['outlaw', 'apothecary', 'cardcounter'], (s) => ({
 			type: 'Execute',
 			seatId: s[3]
 		}));
@@ -132,7 +131,7 @@ describe('answers building blocks', () => {
 	});
 
 	it('offers a Storyteller choice of good or evil only', () => {
-		const { answer } = seated({ question: 'storyteller', choices: ['good', 'evil'] }, ['imp']);
+		const { answer } = seated({ question: 'storyteller', choices: ['good', 'evil'] }, ['outlaw']);
 		expect(answer.choices).toEqual([
 			{ kind: 'alignment', value: 'good' },
 			{ kind: 'alignment', value: 'evil' }
@@ -142,16 +141,16 @@ describe('answers building blocks', () => {
 	it('learns whether a Demon nominated today, which no official character does', () => {
 		const { answer } = seated(
 			{ question: 'any', among: 'nominators', types: ['demon'] },
-			['imp', 'chef', 'empath'],
+			['outlaw', 'cardcounter', 'pianoplayer'],
 			(s) => ({ type: 'Nominate', nominator: s[1], nominee: s[2] })
 		);
 		expect(answer).toMatchObject({ kind: 'yes-no', value: true });
 	});
 
-	it('gives no answer with nobody nominated, as the Town Crier does', () => {
+	it('gives no answer with nobody nominated, as the Newspaper Editor does', () => {
 		const { answer } = seated({ question: 'any', among: 'nominators', types: ['demon'] }, [
-			'imp',
-			'chef'
+			'outlaw',
+			'cardcounter'
 		]);
 		expect(answer).toMatchObject({ kind: 'none', reason: 'No nominations recorded today' });
 	});
@@ -159,32 +158,32 @@ describe('answers building blocks', () => {
 	it("learns the executed player's character only when they are evil", () => {
 		const evil = seated(
 			{ question: 'character', among: 'executed', alignment: 'evil' },
-			['imp', 'poisoner', 'chef'],
+			['outlaw', 'apothecary', 'cardcounter'],
 			(s) => ({ type: 'Execute', seatId: s[2] })
 		);
-		expect(evil.answer).toMatchObject({ kind: 'character', value: 'poisoner' });
+		expect(evil.answer).toMatchObject({ kind: 'character', value: 'apothecary' });
 		const good = seated(
 			{ question: 'character', among: 'executed', alignment: 'evil' },
-			['imp', 'poisoner', 'chef'],
+			['outlaw', 'apothecary', 'cardcounter'],
 			(s) => ({ type: 'Execute', seatId: s[3] })
 		);
 		expect(good.answer).toMatchObject({ kind: 'none', reason: 'Nobody died by execution today' });
 	});
 
-	it('learns which Minions are in play, as the Godfather does Outsiders', () => {
+	it('learns which Minions are in play, as the Cattle Rustler does Outsiders', () => {
 		const { answer } = seated({ question: 'characters', among: 'everyone', types: ['minion'] }, [
-			'imp',
-			'poisoner',
-			'chef',
-			'butler'
+			'outlaw',
+			'apothecary',
+			'cardcounter',
+			'hiredhand'
 		]);
-		expect(answer).toMatchObject({ kind: 'characters', type: 'minion', value: ['poisoner'] });
+		expect(answer).toMatchObject({ kind: 'characters', type: 'minion', value: ['apothecary'] });
 	});
 
 	it('counts the nominators who are evil', () => {
 		const { answer } = seated(
 			{ question: 'count', among: 'nominators', alignment: 'evil' },
-			['imp', 'poisoner', 'chef'],
+			['outlaw', 'apothecary', 'cardcounter'],
 			(s) => ({ type: 'Nominate', nominator: s[1], nominee: s[3] }),
 			(s) => ({ type: 'Nominate', nominator: s[3], nominee: s[2] })
 		);

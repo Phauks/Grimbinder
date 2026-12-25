@@ -9,7 +9,7 @@ import { loadScript, scriptToJson, toScript } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
 import { blockThreshold } from '#lib/core/rules/day/voting.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { GAME_MODE_FORMAT, modeGame, modeScript, parseGameMode, type GameMode } from './index.ts';
 import {
@@ -23,7 +23,7 @@ import {
 // So a mode that names Werewolf is checked against it.
 addTestGames();
 
-const data = committedGameData();
+const data = testGameData();
 /** Classic Werewolf, the Werewolf file's own script, with its own characters. */
 function classicWerewolf() {
 	const json = classicScript(WEREWOLF_FILE);

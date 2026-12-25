@@ -5,7 +5,15 @@ import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { castGame, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
 import { gameBluffs } from './bluffs.ts';
 
-const cast = ['washerwoman', 'chef', 'empath', 'monk', 'butler', 'poisoner', 'imp'];
+const cast = [
+	'barkeep',
+	'cardcounter',
+	'pianoplayer',
+	'deputy',
+	'hiredhand',
+	'apothecary',
+	'outlaw'
+];
 
 const rule = (id: string, count: number): GameRule =>
 	stampRevision({

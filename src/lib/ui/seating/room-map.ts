@@ -73,12 +73,24 @@ export const ROOM_TEMPLATES = [
 ] as const;
 export type RoomTemplate = (typeof ROOM_TEMPLATES)[number];
 
+/** Where everything goes for a number of seats. */
+export interface Arrangement {
+	seats: number;
+	spots: readonly SeatSpot[];
+	blockers: readonly Blocker[];
+}
+
 export interface RoomMap {
 	/**
 	 * The ready-made layout it still has, which places the spots and blockers for however many
 	 * play (`laidOut` in room-templates.ts); there are none here then. Gone once anything moves.
 	 */
 	template?: RoomTemplate;
+	/** How many seats it was arranged for; for another number it grows to fit (room-counts.ts). */
+	seats?: number;
+	/** Each number of players has its own arrangement: this one, and those in `others`. */
+	each?: boolean;
+	others?: readonly Arrangement[];
 	spots: readonly SeatSpot[];
 	blockers: readonly Blocker[];
 }
@@ -206,6 +218,33 @@ export function spotGroups(map: RoomMap): { name: string; at: MapPoint; spots: S
 		}
 	}));
 }
+
+/**
+ * Moves every spot named `name` (a couch) by the same amount, as far as the board has room for
+ * all of them, so they keep their places beside each other.
+ */
+export function moveGroup(map: RoomMap, name: string, by: MapPoint): RoomMap {
+	const group = map.spots.filter((s) => s.name === name);
+	const within = (all: number[], step: number) =>
+		clamp(
+			step,
+			Math.min(0, GROUP_EDGE - Math.min(...all)),
+			Math.max(0, 100 - GROUP_EDGE - Math.max(...all))
+		);
+	const x = within(
+		group.map((s) => s.at.x),
+		by.x
+	);
+	const y = within(
+		group.map((s) => s.at.y),
+		by.y
+	);
+	const moved = (s: SeatSpot) => ({ ...s, at: inside({ x: s.at.x + x, y: s.at.y + y }) });
+	return { ...map, spots: map.spots.map((s) => (s.name === name ? moved(s) : s)) };
+}
+
+/** How near the board's edge a group's seats can be moved, in % of the board. */
+const GROUP_EDGE = 6;
 
 // ── Blockers ───────────────────────────────────────────────────────────────────
 
@@ -436,13 +475,14 @@ export function blockerCorners(blocker: Blocker, board: MapBoard): MapPoint[] {
 /** Takes a spot or a blocker away. */
 export function removeFromMap(map: RoomMap, id: string): RoomMap {
 	return {
+		...map,
 		spots: map.spots.filter((s) => s.id !== id),
 		blockers: map.blockers.filter((b) => b.id !== id)
 	};
 }
 
 export function isEmptyMap(map: RoomMap): boolean {
-	return !map.template && map.spots.length === 0 && map.blockers.length === 0;
+	return !map.template && !map.others && map.spots.length === 0 && map.blockers.length === 0;
 }
 
 // ── Reading a saved map ────────────────────────────────────────────────────────
@@ -502,9 +542,28 @@ function parseBlocker(value: unknown): Blocker | undefined {
 
 /** Reads a saved map, keeping what is valid and dropping the rest. One spot a seat. */
 export function parseRoomMap(value: unknown): RoomMap {
-	const raw = value as { template?: unknown; spots?: unknown; blockers?: unknown } | null;
+	const raw = value as Record<string, unknown> | null;
 	const template = ROOM_TEMPLATES.find((id) => id === raw?.template);
-	if (template) return roomFrom(template);
+	const each = raw?.each === true ? { each: true } : {};
+	if (template) return { ...roomFrom(template), ...each };
+	const own = parsePlaces(raw);
+	const seats = readSeats(raw?.seats);
+	const others: Arrangement[] = [];
+	for (const item of Array.isArray(raw?.others) ? raw.others : []) {
+		const at = readSeats((item as Record<string, unknown> | null)?.seats);
+		if (at && at !== seats && !others.some((o) => o.seats === at))
+			others.push({ seats: at, ...parsePlaces(item) });
+	}
+	if (!own.spots.length && !own.blockers.length && !others.length && !raw?.each)
+		return EMPTY_ROOM_MAP;
+	return { ...(seats ? { seats } : {}), ...each, ...(others.length ? { others } : {}), ...own };
+}
+
+const readSeats = (value: unknown): number | undefined =>
+	isNumber(value) && value >= 1 ? Math.min(MAX_SEAT, Math.round(value)) : undefined;
+
+function parsePlaces(value: unknown): Pick<RoomMap, 'spots' | 'blockers'> {
+	const raw = value as { spots?: unknown; blockers?: unknown } | null;
 	const spots: SeatSpot[] = [];
 	const blockers: Blocker[] = [];
 	const ids = new Set<string>();
@@ -522,5 +581,5 @@ export function parseRoomMap(value: unknown): RoomMap {
 			blockers.push(blocker);
 		}
 	}
-	return spots.length || blockers.length ? { spots, blockers } : EMPTY_ROOM_MAP;
+	return { spots, blockers };
 }

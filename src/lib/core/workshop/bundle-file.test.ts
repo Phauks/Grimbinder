@@ -45,7 +45,7 @@ describe('a collection of Workshop items', () => {
 		const read = readBundleFile({
 			...file,
 			scripts: [
-				{ ...scripts[0], json: ['chef'] },
+				{ ...scripts[0], json: ['cardcounter'] },
 				{ ...scripts[1], author: '' }
 			]
 		});

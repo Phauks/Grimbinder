@@ -28,8 +28,8 @@ describe('chat lines on a phone (Trevor, 2026-12-17: replies, reactions, edits w
 	it('keeps every earlier version of an edited line, oldest first', () => {
 		let lines: readonly ChatLine[] = [line('a', 'Ann is good')];
 		lines = editLine(lines, 'a', 'Ann is evil', 5);
-		lines = editLine(lines, 'a', 'Ann is the Imp', 9);
-		expect(lines[0].text).toBe('Ann is the Imp');
+		lines = editLine(lines, 'a', 'Ann is the Outlaw', 9);
+		expect(lines[0].text).toBe('Ann is the Outlaw');
 		expect(lines[0].history).toEqual([
 			{ text: 'Ann is good', at: 5 },
 			{ text: 'Ann is evil', at: 9 }

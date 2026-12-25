@@ -123,7 +123,7 @@ export const showcase = {
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Rooms',
 	'showcase.roomMapLine':
-		'Start from a common layout, or map your own room with tables of any shape and a place for every seat.',
+		'Start from a common layout, or map your own room with tables of any shape and a place for every seat. In a game, hold a couch or table to move it.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
@@ -188,6 +188,9 @@ export const showcase = {
 	'showcase.import': 'Import',
 	'showcase.importLine':
 		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
+	'showcase.almanacs': 'Character almanacs',
+	'showcase.almanacsLine':
+		'A script from Bloodstar Clocktica brings how to run each character, and who made it.',
 	'showcase.scriptRules': 'Rules in a script',
 	'showcase.scriptRulesLine':
 		'Add rules to a script in Script builder. They’ll be on in every game that uses the script.',
@@ -300,13 +303,17 @@ export const showcase = {
 	'showcase.rulingsLine':
 		'Ask friends, groups or the general public how they would rule, and choose who gets each question.',
 	'showcase.answerRulings': 'Rulings',
-	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
+	'showcase.answerRulingsLine':
+		'Say which games you know, then answer questions from people running them.',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',
 	'showcase.blocking': 'Block someone',
 	'showcase.blockingLine':
 		'Someone you block can’t message you, what they write in a game is covered, and their Workshop items leave your lists.',
+	'showcase.stoppedWords': 'Words we stop',
+	'showcase.stoppedWordsLine':
+		'Slurs and sexual words are stopped before anyone else sees them. The Terms say which kinds.',
 	'showcase.forum': 'Forum',
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',

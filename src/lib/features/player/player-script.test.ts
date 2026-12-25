@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { editionScript, loadScript } from '#lib/core/data/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	gameSheetCharacters,
 	groupByType,
@@ -12,26 +12,25 @@ import {
 	sheetCharacters
 } from './player-script.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const tb = editionScript('tb', data)!;
 
 describe('player script view', () => {
-	// https://wiki.bloodontheclocktower.com/Djinn
-	// Wiki: "The Djinn’s special rule is described by the Script Tool online, and is printed out automatically when you create a script with a character combination that is jinxed."
+	// House Exceptions
 	it('leaves the jinxes-only Fabled off the sheet unless asked (Trevor, 2026-11-16)', () => {
-		const ids = ['spy', 'magician', 'djinn', 'sentinel'];
+		const ids = ['peepingtom', 'illusionist', 'houseexceptions', 'looseheadcount'];
 		const listed = ids.map((id) => data.byId.get(id)!);
 		expect(sheetRuleCharacters(listed, false).map((c) => c.id)).toEqual([
-			'spy',
-			'magician',
-			'sentinel'
+			'peepingtom',
+			'illusionist',
+			'looseheadcount'
 		]);
 		expect(sheetRuleCharacters(listed, true).map((c) => c.id)).toEqual(ids);
-		expect(jinxesOnlyName(data)).toBe(data.byId.get('djinn')!.name);
+		expect(jinxesOnlyName(data)).toBe(data.byId.get('houseexceptions')!.name);
 	});
 
 	it('groups Trouble Brewing as on its character sheet', () => {
-		// https://wiki.bloodontheclocktower.com/Trouble_Brewing: 13 Townsfolk, 4 Outsiders, 4 Minions, 1 Demon.
+		// Trouble Brewing: 13 Townsfolk, 4 Outsiders, 4 Minions, 1 Demon.
 		expect(groupByType(tb.characters).map((g) => [g.type, g.characters.length])).toEqual([
 			['townsfolk', 13],
 			['outsider', 4],
@@ -52,26 +51,26 @@ describe('player script view', () => {
 	});
 
 	it("adds an edition's recommended Travellers to its sheet", () => {
-		// https://wiki.bloodontheclocktower.com/Trouble_Brewing: Scapegoat, Gunslinger, Beggar,
-		// Bureaucrat and Thief are its Travellers.
+		// Trouble Brewing: Fall Guy, Quick Draw, Panhandler,
+		// Election Official and Vote Snatcher are its Travellers.
 		const travellers = groupByType(sheetCharacters(tb, data)).find((g) => g.type === 'traveller');
 		expect(travellers?.characters.map((c) => c.id).sort()).toEqual(
-			['beggar', 'bureaucrat', 'gunslinger', 'scapegoat', 'thief'].sort()
+			['panhandler', 'electionofficial', 'quickdraw', 'fallguy', 'votesnatcher'].sort()
 		);
 		const custom = { ...tb, edition: undefined, characters: tb.characters.slice(0, 3) };
 		expect(sheetCharacters(custom, data)).toEqual(custom.characters);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Bootlegger; the World Cup 2025 scripts carry their
+	// House Brew; the World Cup 2025 scripts carry their
 	// rule as `_meta.bootlegger` (https://botc-script-viewer.sthom.kiwi/wc25/).
-	it("shows the script's rules on the Bootlegger, adding it when the script doesn't list it", () => {
+	it("shows the script's rules on the House Brew, adding it when the script doesn't list it", () => {
 		const meta = { ...tb.meta, bootlegger: ['A made-up rule.'] };
 		const custom = { ...tb, edition: undefined, meta, characters: tb.characters.slice(0, 3) };
 		const shown = sheetCharacters(custom, data);
 		expect(shown.slice(0, 3)).toEqual(custom.characters);
-		expect(shown[3]).toMatchObject({ id: 'bootlegger', type: 'loric', ability: 'A made-up rule.' });
-		const listed = { ...custom, characters: [...custom.characters, data.byId.get('bootlegger')!] };
-		expect(sheetCharacters(listed, data).filter((c) => c.id === 'bootlegger')).toHaveLength(1);
+		expect(shown[3]).toMatchObject({ id: 'housebrew', type: 'loric', ability: 'A made-up rule.' });
+		const listed = { ...custom, characters: [...custom.characters, data.byId.get('housebrew')!] };
+		expect(sheetCharacters(listed, data).filter((c) => c.id === 'housebrew')).toHaveLength(1);
 	});
 
 	it('lists the night order as names only, with Minion and Demon info on the first night', () => {
@@ -80,17 +79,20 @@ describe('player script view', () => {
 		expect(ids[0]).toBe('dusk');
 		expect(ids.at(-1)).toBe('dawn');
 		expect(ids.indexOf('minioninfo')).toBeLessThan(ids.indexOf('demoninfo'));
-		expect(ids).toContain('poisoner');
-		expect(ids).not.toContain('imp');
+		expect(ids).toContain('apothecary');
+		expect(ids).not.toContain('outlaw');
 		const other = playerNight(tb, data, 'other');
-		expect(other.entries.some((e) => e.kind === 'character' && e.character.id === 'imp')).toBe(
+		expect(other.entries.some((e) => e.kind === 'character' && e.character.id === 'outlaw')).toBe(
 			true
 		);
 	});
 
 	it('has no jinxes on Trouble Brewing, and finds them on a script that has a pair', () => {
 		expect(playerJinxes(tb, data)).toEqual([]);
-		const pair = { ...tb, characters: [data.byId.get('spy')!, data.byId.get('heretic')!] };
+		const pair = {
+			...tb,
+			characters: [data.byId.get('peepingtom')!, data.byId.get('jinxedcoin')!]
+		};
 		expect(playerJinxes(pair, data)).toHaveLength(1);
 	});
 });
@@ -110,16 +112,16 @@ describe('scriptVersion', () => {
 	});
 
 	describe('in a game, Travellers not in play have no night steps', () => {
-		// Elven Court (GrayPockets) lists the Barista and its own Gremlin, a Traveller that wakes
-		// on other nights, and names the Barista in its `_meta` first night order. With neither
+		// Elven Court (GrayPockets) lists the Coffee Wagon and its own Gremlin, a Traveller that wakes
+		// on other nights, and names the Coffee Wagon in its `_meta` first night order. With neither
 		// in play, the game's Night tab showed both (Trevor, 2026-11-12).
 		const court = loadScript(
 			[
-				{ id: '_meta', name: 'Court', firstNight: ['dusk', 'barista', 'witch', 'dawn'] },
-				'witch',
-				'king',
-				'imp',
-				'barista',
+				{ id: '_meta', name: 'Court', firstNight: ['dusk', 'coffeewagon', 'hexer', 'dawn'] },
+				'hexer',
+				'cattlebaron',
+				'outlaw',
+				'coffeewagon',
 				{
 					id: 'gremlin',
 					name: 'Gremlin',
@@ -145,19 +147,21 @@ describe('scriptVersion', () => {
 			).entries.flatMap((e) => (e.kind === 'character' ? [e.character.id] : []));
 
 		it('leaves them out once the game says who plays', () => {
-			const seated = ['witch', 'king', 'imp'];
-			expect(steps('first', seated, [])).not.toContain('barista');
+			const seated = ['hexer', 'cattlebaron', 'outlaw'];
+			expect(steps('first', seated, [])).not.toContain('coffeewagon');
 			expect(steps('other', seated, [])).not.toContain('gremlin');
-			expect(steps('other', seated, [])).toEqual(expect.arrayContaining(['witch', 'king', 'imp']));
+			expect(steps('other', seated, [])).toEqual(
+				expect.arrayContaining(['hexer', 'cattlebaron', 'outlaw'])
+			);
 		});
 
 		it('keeps one the town knows is in play', () => {
-			expect(steps('first', ['witch', 'imp'], ['barista'])).toContain('barista');
-			expect(steps('other', ['witch', 'imp', 'gremlin'])).toContain('gremlin');
+			expect(steps('first', ['hexer', 'outlaw'], ['coffeewagon'])).toContain('coffeewagon');
+			expect(steps('other', ['hexer', 'outlaw', 'gremlin'])).toContain('gremlin');
 		});
 
 		it('keeps every Traveller on the script outside a game', () => {
-			expect(steps('first')).toContain('barista');
+			expect(steps('first')).toContain('coffeewagon');
 			expect(steps('other')).toContain('gremlin');
 		});
 	});

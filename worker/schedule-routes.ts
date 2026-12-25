@@ -37,6 +37,7 @@ import { pushNotice, pushOpen } from './schedule-push.ts';
 import { ringFor } from './schedule-ringer.ts';
 import { remote } from './shared-data.ts';
 import type { GameRecord, ScheduledGame, ScheduleList } from './schedule.ts';
+import { refuseWords } from './stopped-words.ts';
 
 export type ScheduleEnv = FriendsEnv;
 type Env = ScheduleEnv;
@@ -484,6 +485,8 @@ export async function handleSchedule(
 		}
 		if (method !== 'POST') return fail(405, 'Method not allowed');
 		const body = await readBody(request, 8192);
+		const refused = refuseWords(body?.draft);
+		if (refused) return refused;
 		return json(await create(env, viewer, body?.draft));
 	}
 	if (method !== 'POST') return fail(405, 'Method not allowed');
@@ -494,5 +497,7 @@ export async function handleSchedule(
 		return json({ games: await readList(env, groupList(code), viewer) } satisfies ScheduleListBody);
 	}
 	if (!target?.action) return fail(404, 'Not found');
+	const refused = refuseWords(body?.draft);
+	if (refused) return refused;
 	return act(env, viewer, target.id, target.action, body, waitUntil);
 }

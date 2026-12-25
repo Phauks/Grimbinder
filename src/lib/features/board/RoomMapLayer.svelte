@@ -15,7 +15,9 @@
 	 * round or drawn) drawn faintly with their names, and the name over each group of seat
 	 * spots. A seat on its spot is drawn by the board itself. With `room` (in Seating) a
 	 * blocker or an empty spot can be dragged or tapped to pick it, a picked blocker shows its
-	 * handles and turn knob, and Draw takes taps on the board as corners.
+	 * handles and turn knob, and Draw takes taps on the board as corners. With `hold` (in a game)
+	 * a blocker, or a couch by its name or round its seats, is held and dragged (Trevor,
+	 * 2026-12-25); what is held shows its edge.
 	 */
 	interface Props {
 		map: RoomMap;
@@ -24,13 +26,15 @@
 		seats: number;
 		/** Seating's room map arranging, while the map can be changed. */
 		room?: MapArranging;
+		/** Outside Seating: a couch or blocker held on the board can be dragged. */
+		hold?: MapArranging;
 		/** The empty spot a dragged seat would take if dropped now. */
 		target?: string;
 		/** A seat token's size in px: a spot's size. */
 		size: number;
 	}
 
-	let { map, board, seats, room, target, size }: Props = $props();
+	let { map, board, seats, room, hold, target, size }: Props = $props();
 	const unit = $derived(mapUnit(board));
 	const groups = $derived(spotGroups(map));
 	const picked = $derived(room?.picked);
@@ -140,16 +144,44 @@
 					{@render shape(b, f)}
 				</button>
 			{:else}
-				<div class="blocker" style={f.style} data-blocker={b.shape}>{@render shape(b, f)}</div>
+				<div
+					class="blocker"
+					class:holdable={hold}
+					class:held={hold?.drag?.grip.id === b.id}
+					style={f.style}
+					data-blocker={b.shape}
+					{@attach hold?.holding({ kind: 'blocker', id: b.id })}
+				>
+					{@render shape(b, f)}
+				</div>
 			{/if}
 			{#if b.name}
 				<span class="name" style={pct(b.at)} aria-hidden="true">{b.name}</span>
 			{/if}
 		{/each}
 
+		{#if hold}
+			<svg class="couches" aria-hidden="true">
+				{#each groups as group (group.name)}
+					<polyline
+						class="couch"
+						class:held={hold.drag?.grip.id === group.name}
+						points={[...group.spots, group.spots[0]]
+							.slice(0, Math.max(2, group.spots.length))
+							.map((s) => `${(s.at.x / 100) * board.width},${(s.at.y / 100) * board.height}`)
+							.join(' ')}
+						stroke-width={size * 1.4}
+						data-testid="couch"
+						{@attach hold.holding({ kind: 'group', id: group.name })}
+					/>
+				{/each}
+			</svg>
+		{/if}
 		{#each groups as group (group.name)}
 			<span
 				class="name group"
+				class:holdable={hold}
+				{@attach hold?.holding({ kind: 'group', id: group.name })}
 				style="{pct(group.at)}; --size: {size}px"
 				aria-hidden="true"
 				data-testid="spot-group">{group.name}</span
@@ -299,6 +331,37 @@
 		outline-offset: 0.2rem;
 		border-radius: var(--radius-md);
 	}
+	/* In a game: held, then dragged. */
+	.holdable,
+	.couch {
+		pointer-events: auto;
+		touch-action: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.held {
+		cursor: grabbing;
+	}
+	.blocker.held {
+		outline: 0.15rem dashed var(--accent);
+		outline-offset: 0.2rem;
+		border-radius: var(--radius-md);
+	}
+	.couches {
+		position: absolute;
+		inset: 0;
+	}
+	/* Room for a finger round the seats on a couch; drawn only while it is held. */
+	.couch {
+		fill: none;
+		stroke: transparent;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		pointer-events: stroke;
+	}
+	.couch.held {
+		stroke: var(--blocker-edge);
+	}
 	svg {
 		display: block;
 		width: 100%;
@@ -326,6 +389,10 @@
 	/* A group's name sits just over its highest spot. */
 	.name.group {
 		translate: -50% calc(-100% - var(--size) / 2 - 0.2rem);
+	}
+	/* Room for a finger over the name, which stays where it is. */
+	.name.group.holdable {
+		padding-block-start: 1.8rem;
 	}
 	.spot,
 	.ring {

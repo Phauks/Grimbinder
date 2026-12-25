@@ -1,11 +1,11 @@
 /**
- * The `voteWeight` and `voter` parts (M9a). The Thief (https://wiki.bloodontheclocktower.com/Thief),
- * Bureaucrat (/Bureaucrat) and God of Ug (/God_of_Ug) change what a vote counts as; the Butler
- * (/Butler), Zealot (/Zealot) and Beggar (/Beggar) change who may vote. The `voting` part
- * (M9b) changes voting for the whole table: the Voudon (/Voudon), Organ Grinder
- * (/Organ_Grinder) and Ferryman (/Ferryman).
+ * The `voteWeight` and `voter` parts (M9a). The Vote Snatcher,
+ * Election Official (/Election Official) and Dunce Hat (/God_of_Ug) change what a vote counts as; the Hired Hand
+ * (/Hired Hand), Agitator (/Agitator) and Panhandler (/Panhandler) change who may vote. The `voting` part
+ * (M9b) changes voting for the whole table: the Seance Leader (/Seance Leader), Ballot Burner
+ * (/Organ_Grinder) and Second Ballot (/Second Ballot).
  */
-import { committedCharacters } from '#lib/core/testing/committed-data.ts';
+import { testGameCharacters } from '#lib/core/testing/game-data.ts';
 import { describe, expect, it } from 'vitest';
 import { parseCharacterRules } from '../character-rules.ts';
 import { rulesOf } from '../rules-of.ts';
@@ -18,9 +18,9 @@ const parse = (raw: Record<string, unknown>, reminders?: string[]) => {
 
 describe('voteWeight', () => {
 	it('reads a weight for the carrier of one of its reminders, or for its own player', () => {
-		const thief = { reminder: 'Negative Vote', weight: -1 };
-		expect(parse({ voteWeight: thief }, ['Negative Vote'])).toEqual({
-			rules: { voteWeight: thief },
+		const votesnatcher = { reminder: 'Negative Vote', weight: -1 };
+		expect(parse({ voteWeight: votesnatcher }, ['Negative Vote'])).toEqual({
+			rules: { voteWeight: votesnatcher },
 			issues: []
 		});
 		expect(parse({ voteWeight: { self: true, weight: 2 } }).rules).toEqual({
@@ -42,16 +42,16 @@ describe('voteWeight', () => {
 		expect(parse({ voteWeight: 3 }).issues).toHaveLength(1);
 	});
 
-	it('is in the Thief’s, Bureaucrat’s and God of Ug’s rules', () => {
-		expect(rulesOf('thief', committedCharacters())?.voteWeight).toEqual({
+	it('is in the Vote Snatcher’s, Election Official’s and Dunce Hat’s rules', () => {
+		expect(rulesOf('votesnatcher', testGameCharacters())?.voteWeight).toEqual({
 			reminder: 'Negative Vote',
 			weight: -1
 		});
-		expect(rulesOf('bureaucrat', committedCharacters())?.voteWeight).toEqual({
+		expect(rulesOf('electionofficial', testGameCharacters())?.voteWeight).toEqual({
 			reminder: '3 Votes',
 			weight: 3
 		});
-		expect(rulesOf('godofug', committedCharacters())?.voteWeight).toEqual({
+		expect(rulesOf('duncehat', testGameCharacters())?.voteWeight).toEqual({
 			reminder: 'Hat',
 			weight: 2
 		});
@@ -87,10 +87,10 @@ describe('voter', () => {
 		]);
 	});
 
-	it('is in the Butler’s, Zealot’s and Beggar’s rules', () => {
-		expect(rulesOf('butler', committedCharacters())?.voter).toEqual({ onlyWith: 'Master' });
-		expect(rulesOf('zealot', committedCharacters())?.voter).toEqual({ must: true, minAlive: 5 });
-		expect(rulesOf('beggar', committedCharacters())?.voter).toEqual({
+	it('is in the Hired Hand’s, Agitator’s and Panhandler’s rules', () => {
+		expect(rulesOf('hiredhand', testGameCharacters())?.voter).toEqual({ onlyWith: 'Master' });
+		expect(rulesOf('agitator', testGameCharacters())?.voter).toEqual({ must: true, minAlive: 5 });
+		expect(rulesOf('panhandler', testGameCharacters())?.voter).toEqual({
 			needsToken: true,
 			learnsGiver: true
 		});
@@ -99,8 +99,11 @@ describe('voter', () => {
 
 describe('voting', () => {
 	it('reads who may vote, free ghost votes, no majority, secrecy and regained tokens', () => {
-		const voudon = { voters: 'self-and-dead', deadNeedNoToken: true, noMajority: true };
-		expect(parse({ voting: voudon })).toEqual({ rules: { voting: voudon }, issues: [] });
+		const seanceleader = { voters: 'self-and-dead', deadNeedNoToken: true, noMajority: true };
+		expect(parse({ voting: seanceleader })).toEqual({
+			rules: { voting: seanceleader },
+			issues: []
+		});
 		expect(parse({ voting: { secret: true } }).rules).toEqual({ voting: { secret: true } });
 		expect(parse({ voting: { deadRegainToken: 'final-day' } }).rules).toEqual({
 			voting: { deadRegainToken: 'final-day' }
@@ -124,14 +127,14 @@ describe('voting', () => {
 		expect(parse({ voting: true }).issues).toHaveLength(1);
 	});
 
-	it('is in the Voudon’s, Organ Grinder’s and Ferryman’s rules', () => {
-		expect(rulesOf('voudon', committedCharacters())?.voting).toEqual({
+	it('is in the Seance Leader’s, Ballot Burner’s and Second Ballot’s rules', () => {
+		expect(rulesOf('seanceleader', testGameCharacters())?.voting).toEqual({
 			voters: 'self-and-dead',
 			deadNeedNoToken: true,
 			noMajority: true
 		});
-		expect(rulesOf('organgrinder', committedCharacters())?.voting).toEqual({ secret: true });
-		expect(rulesOf('ferryman', committedCharacters())?.voting).toEqual({
+		expect(rulesOf('ballotburner', testGameCharacters())?.voting).toEqual({ secret: true });
+		expect(rulesOf('secondballot', testGameCharacters())?.voting).toEqual({
 			deadRegainToken: 'final-day'
 		});
 	});

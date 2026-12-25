@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -21,6 +22,7 @@
 
 	function save(event: SubmitEvent) {
 		event.preventDefault();
+		if (!stoppedWords.allow(text)) return;
 		const next = text.trim();
 		playerSettings.update({ flavour: next || undefined });
 		open = false;

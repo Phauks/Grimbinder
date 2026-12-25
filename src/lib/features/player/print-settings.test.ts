@@ -43,7 +43,7 @@ describe('print settings', () => {
 		expect(read.front.ruleCharacters).toBe(false);
 	});
 
-	it('leaves the Djinn off both sides until its switch is on (Trevor, 2026-11-16)', () => {
+	it('leaves the House Exceptions off both sides until its switch is on (Trevor, 2026-11-16)', () => {
 		const read = readPrint({});
 		expect([read.front.jinxesOnly, read.back.jinxesOnly]).toEqual([false, false]);
 		expect(readPrint({ front: { jinxesOnly: true } }).front.jinxesOnly).toBe(true);

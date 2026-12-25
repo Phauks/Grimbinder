@@ -87,11 +87,11 @@ describe('seats', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'chef' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'cardcounter' },
 			{
 				type: 'AddReminder',
 				seatId: seats[1],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			}
 		);
 		const removed = dispatch(s, { type: 'RemoveSeat', seatId: seats[1] }, ctx);
@@ -133,7 +133,7 @@ describe('seats', () => {
 			type: 'SetSeatNote',
 			seatId: seats[2],
 			title: 'Claim',
-			text: 'Chef: 1',
+			text: 'Card Counter: 1',
 			hidden: true
 		});
 		const edited = run(two, ctx, { type: 'SetSeatNote', noteId: 'n1', ...note, text: 'apple' });
@@ -141,7 +141,7 @@ describe('seats', () => {
 			edited.game.seats[seats[2]].notes?.map((n) => [n.noteId, n.title, n.text, n.hidden])
 		).toEqual([
 			['n1', 'Word', 'apple', false],
-			['n2', 'Claim', 'Chef: 1', true]
+			['n2', 'Claim', 'Card Counter: 1', true]
 		]);
 		// Each seat counts its own notes.
 		const other = run(edited, ctx, { type: 'SetSeatNote', ...note, seatId: seats[0] });
@@ -201,17 +201,21 @@ describe('seats', () => {
 
 	it("keeps the Storyteller's titled game notes, trimmed, undoable and deletable", () => {
 		const { session, ctx } = newGame(names);
-		const note = { title: ' Fang Gu ', text: ' Ana asked about the Fang Gu\n', hidden: false };
+		const note = {
+			title: ' Body Hopper ',
+			text: ' Ana asked about the Body Hopper\n',
+			hidden: false
+		};
 		const s = run(session, ctx, { type: 'SetGameNote', ...note });
 		expect(s.game.notes).toEqual([
-			{ noteId: 'n1', title: 'Fang Gu', text: 'Ana asked about the Fang Gu', hidden: false }
+			{ noteId: 'n1', title: 'Body Hopper', text: 'Ana asked about the Body Hopper', hidden: false }
 		]);
 		expect('notes' in undo(s).game).toBe(false);
 		// A second note goes after the first; editing one keeps its place.
 		const two = run(s, ctx, { type: 'SetGameNote', title: 'Bluffs', text: '', hidden: true });
 		const edited = run(two, ctx, { type: 'SetGameNote', noteId: 'n1', ...note, text: 'Asked' });
 		expect(edited.game.notes?.map((n) => [n.noteId, n.title, n.text, n.hidden])).toEqual([
-			['n1', 'Fang Gu', 'Asked', false],
+			['n1', 'Body Hopper', 'Asked', false],
 			['n2', 'Bluffs', '', true]
 		]);
 		const same = dispatch(
@@ -233,7 +237,7 @@ describe('seats', () => {
 	it("assigns a Storyteller's note to the game or a player in one undoable step", () => {
 		// Trevor, 2026-11-19: "make it so you can assign a note to a player or generally to the game".
 		const { session, ctx, seats } = newGame(names);
-		const note = { title: 'Claims', text: 'Washerwoman, 3 or 5', hidden: false };
+		const note = { title: 'Claims', text: 'Barkeep, 3 or 5', hidden: false };
 		const s = run(
 			session,
 			ctx,
@@ -275,16 +279,16 @@ describe('seats', () => {
 				type: 'SetSeatNote',
 				seatId: seats[0],
 				title: '',
-				text: 'Amnesiac: learns a yes/no',
+				text: 'Stranger to Myself: learns a yes/no',
 				hidden: false
 			},
 			{ type: 'SwapSeats', seatA: seats[0], seatB: seats[4] }
 		);
-		expect(s.game.seats[seats[0]].notes?.[0].text).toBe('Amnesiac: learns a yes/no');
+		expect(s.game.seats[seats[0]].notes?.[0].text).toBe('Stranger to Myself: learns a yes/no');
 		expect(s.game.seating.at(-1)).toBe(seats[0]);
 	});
 
-	it('swaps seats (the Matron) and refuses swapping a seat with itself', () => {
+	it('swaps seats (the Seating Hostess) and refuses swapping a seat with itself', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(session, ctx, { type: 'SwapSeats', seatA: seats[0], seatB: seats[4] });
 		expect(s.game.seating).toEqual([seats[4], ...seats.slice(1, 4), seats[0]]);
@@ -298,11 +302,15 @@ describe('seats', () => {
 
 	it('rotates everyone one seat round, as one undoable step', () => {
 		const { session, ctx, seats } = newGame(names);
-		const s = run(session, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' });
+		const s = run(session, ctx, {
+			type: 'AssignCharacter',
+			seatId: seats[0],
+			characterId: 'cardcounter'
+		});
 		const clockwise = run(s, ctx, { type: 'RotateSeats', direction: 'clockwise' });
 		// The player in seat 1 is now in seat 2, keeping their character.
 		expect(clockwise.game.seating).toEqual([seats[4], ...seats.slice(0, 4)]);
-		expect(clockwise.game.seats[seats[0]].characterId).toBe('chef');
+		expect(clockwise.game.seats[seats[0]].characterId).toBe('cardcounter');
 		const anticlockwise = run(s, ctx, { type: 'RotateSeats', direction: 'anticlockwise' });
 		expect(anticlockwise.game.seating).toEqual([...seats.slice(1), seats[0]]);
 		expect(undo(clockwise).game.seating).toEqual(seats);

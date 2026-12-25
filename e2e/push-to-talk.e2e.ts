@@ -94,5 +94,14 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 	await setup.getByRole('button', { name: 'Close' }).tap();
 	await expect(setup).toHaveCount(0);
 	await expect(button).toHaveAccessibleName('Turn microphone off');
+
+	// Off lets go of the microphone, so the device stops saying it is in use; on opens it again.
+	const held = () =>
+		phone.evaluate(() => (window as unknown as { mic?: MediaStreamTrack }).mic?.readyState);
+	await button.tap();
+	await expect.poll(held).toBe('ended');
+	await button.tap();
+	await expect.poll(held).toBe('live');
+	await expect.poll(() => heard(phone)).toBe(true);
 	await context.close();
 });

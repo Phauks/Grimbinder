@@ -60,6 +60,7 @@ import type {
 	NightInfoStatus,
 	NightInfoView
 } from './room-night-info.ts';
+import type { WordStopped } from './room-words.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
 
 export type ClientMessage =
@@ -610,6 +611,7 @@ export type ServerMessage =
 	| { type: 'message-delivered'; delivered: boolean }
 	/** To the Storyteller's device: where a phone asks to sit (plan J38); never kept. */
 	| SitWish
+	| WordStopped
 	| { type: 'refused'; reason: RefusedReason }
 	/**
 	 * To the Storyteller's device: the room's public listing now, after it changed or when it

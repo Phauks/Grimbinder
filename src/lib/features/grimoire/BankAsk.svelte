@@ -1,7 +1,8 @@
 <!--
 	Something the board asks of the seats, over the bank's strip of tokens and nothing else, so no
 	seat is covered: the day's Execution (ExecutionPickBar) and the check of the deal
-	(DealCheckBar). The bank's own button stays beside it, as its main action. Escape leaves it.
+	(DealCheckBar); or what it offers after a couch is moved (RoomMovedBar). The bank's own button stays
+	beside it, as its main action. Escape leaves it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

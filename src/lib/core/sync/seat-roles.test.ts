@@ -21,12 +21,12 @@ describe('the character each phone shows its player', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'imp' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'outlaw' }
 		).game;
 		expect(seatRoles(game, testCharacters)).toEqual({
-			[seats[0]]: { characterId: 'chef' },
-			[seats[1]]: { characterId: 'imp' }
+			[seats[0]]: { characterId: 'cardcounter' },
+			[seats[1]]: { characterId: 'outlaw' }
 		});
 	});
 
@@ -35,65 +35,69 @@ describe('the character each phone shows its player', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef', alignment: 'evil' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'scapegoat', alignment: 'good' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter', alignment: 'evil' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'fallguy', alignment: 'good' }
 		).game;
 		expect(seatRoles(game, testCharacters)).toEqual({
-			[seats[0]]: { characterId: 'chef', alignment: 'evil' },
-			// https://wiki.bloodontheclocktower.com/Travellers: the town knows who a Traveller is.
+			[seats[0]]: { characterId: 'cardcounter', alignment: 'evil' },
+			// Travellers: the town knows who a Traveller is.
 			[seats[1]]: { alignment: 'good' }
 		});
 	});
 
-	// https://wiki.bloodontheclocktower.com/Marionette: they think they are good, so their
+	// Patsy: they think they are good, so their
 	// phone must not say they are evil (M22).
-	it('never tells the Marionette they are evil', () => {
-		const s = scenario(['chef', 'imp', 'empath'])
-			.reminder('chef', 'marionette', 'Is The Marionette')
-			.do((at) => ({ type: 'SetAlignment', seatId: at.seat('chef'), alignment: 'evil' }));
-		expect(seatRoles(s.game, s.characters)[s.seat('chef')]).toEqual({ characterId: 'chef' });
-	});
-
-	// https://wiki.bloodontheclocktower.com/Tor: players learn their character and alignment
-	// only when they die (M22).
-	it('shows the living nothing while the Tor is in play, and the dead their role', () => {
-		const s = scenario(['chef', 'imp', 'empath']).rule('tor').dies('empath');
-		const roles = seatRoles(s.game, s.characters);
-		expect(roles[s.seat('chef')]).toBeUndefined();
-		expect(roles[s.seat('empath')]).toEqual({ characterId: 'empath' });
-	});
-
-	// https://wiki.bloodontheclocktower.com/Hermit, second example: with the Drunk on the script
-	// the Hermit thinks they are a Townsfolk, so with no tile to say which, nothing is sent (M22).
-	it('never shows a Hermit-Drunk their Hermit', () => {
-		const script = {
-			entries: ['hermit', 'drunk', 'chef', 'empath', 'imp'].map((id) => ({
-				kind: 'official' as const,
-				id
-			}))
-		};
-		const withDrunk = scenario(['hermit', 'imp', 'chef'], { script });
-		expect(
-			seatRoles(withDrunk.game, withDrunk.characters)[withDrunk.seat('hermit')]
-		).toBeUndefined();
-		const noDrunk = {
-			entries: ['hermit', 'saint', 'chef', 'empath', 'imp'].map((id) => ({
-				kind: 'official' as const,
-				id
-			}))
-		};
-		const without = scenario(['hermit', 'imp', 'chef'], { script: noDrunk });
-		expect(seatRoles(without.game, without.characters)[without.seat('hermit')]).toEqual({
-			characterId: 'hermit'
+	it('never tells the Patsy they are evil', () => {
+		const s = scenario(['cardcounter', 'outlaw', 'pianoplayer'])
+			.reminder('cardcounter', 'patsy', 'Is The Patsy')
+			.do((at) => ({ type: 'SetAlignment', seatId: at.seat('cardcounter'), alignment: 'evil' }));
+		expect(seatRoles(s.game, s.characters)[s.seat('cardcounter')]).toEqual({
+			characterId: 'cardcounter'
 		});
 	});
 
-	// https://wiki.bloodontheclocktower.com/Lunatic: the Lunatic is shown a Demon token.
+	// Blank Cards: players learn their character and alignment
+	// only when they die (M22).
+	it('shows the living nothing while the Blank Cards is in play, and the dead their role', () => {
+		const s = scenario(['cardcounter', 'outlaw', 'pianoplayer'])
+			.rule('blankcards')
+			.dies('pianoplayer');
+		const roles = seatRoles(s.game, s.characters);
+		expect(roles[s.seat('cardcounter')]).toBeUndefined();
+		expect(roles[s.seat('pianoplayer')]).toEqual({ characterId: 'pianoplayer' });
+	});
+
+	// Mountain Man, second example: with the Drunk on the script
+	// the Mountain Man thinks they are a Townsfolk, so with no tile to say which, nothing is sent (M22).
+	it('never shows a Mountain Man-Drunk their Mountain Man', () => {
+		const script = {
+			entries: ['mountainman', 'impostor', 'cardcounter', 'pianoplayer', 'outlaw'].map((id) => ({
+				kind: 'official' as const,
+				id
+			}))
+		};
+		const withDrunk = scenario(['mountainman', 'outlaw', 'cardcounter'], { script });
+		expect(
+			seatRoles(withDrunk.game, withDrunk.characters)[withDrunk.seat('mountainman')]
+		).toBeUndefined();
+		const noDrunk = {
+			entries: ['mountainman', 'folkhero', 'cardcounter', 'pianoplayer', 'outlaw'].map((id) => ({
+				kind: 'official' as const,
+				id
+			}))
+		};
+		const without = scenario(['mountainman', 'outlaw', 'cardcounter'], { script: noDrunk });
+		expect(seatRoles(without.game, without.characters)[without.seat('mountainman')]).toEqual({
+			characterId: 'mountainman'
+		});
+	});
+
+	// Pretender: the Pretender is shown a Demon token.
 	it('shows what a bag tile showed, never the grimoire character', () => {
 		const { session, ctx, seats } = newGame(1, { ctx: testContext() });
 		const built = run(session, ctx, {
 			type: 'BuildBag',
-			tiles: [{ shows: 'imp', grimoire: 'lunatic' }],
+			tiles: [{ shows: 'outlaw', grimoire: 'pretender' }],
 			includeTravellers: false
 		});
 		const tileId = built.game.bag!.order[0];
@@ -103,8 +107,8 @@ describe('the character each phone shows its player', () => {
 			{ type: 'DrawTile', seatId: seats[0], tileId },
 			{ type: 'ConfirmDraw', tileId }
 		).game;
-		expect(game.seats[seats[0]].characterId).toBe('lunatic');
-		expect(seatRoles(game, testCharacters)).toEqual({ [seats[0]]: { characterId: 'imp' } });
+		expect(game.seats[seats[0]].characterId).toBe('pretender');
+		expect(seatRoles(game, testCharacters)).toEqual({ [seats[0]]: { characterId: 'outlaw' } });
 	});
 
 	it('leaves out a Traveller whose alignment is not chosen yet', () => {
@@ -112,7 +116,7 @@ describe('the character each phone shows its player', () => {
 		const game = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[0],
-			characterId: 'scapegoat'
+			characterId: 'fallguy'
 		}).game;
 		expect(game.seats[seats[0]].alignment).toBeUndefined();
 		expect(seatRoles(game, testCharacters)).toEqual({});
@@ -123,7 +127,7 @@ describe('the character each phone shows its player', () => {
 		const game = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[0],
-			characterId: 'lunatic'
+			characterId: 'pretender'
 		}).game;
 		expect(seatRoles(game, testCharacters)).toEqual({});
 	});
@@ -132,7 +136,7 @@ describe('the character each phone shows its player', () => {
 		const { session, ctx, seats } = newGame(1);
 		const built = run(session, ctx, {
 			type: 'BuildBag',
-			tiles: [{ shows: 'imp', grimoire: 'lunatic' }],
+			tiles: [{ shows: 'outlaw', grimoire: 'pretender' }],
 			includeTravellers: false
 		});
 		const tileId = built.game.bag!.order[0];
@@ -141,26 +145,28 @@ describe('the character each phone shows its player', () => {
 			ctx,
 			{ type: 'DrawTile', seatId: seats[0], tileId },
 			{ type: 'ConfirmDraw', tileId },
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' }
 		).game;
-		expect(seatRoles(game, testCharacters)).toEqual({ [seats[0]]: { characterId: 'chef' } });
+		expect(seatRoles(game, testCharacters)).toEqual({ [seats[0]]: { characterId: 'cardcounter' } });
 	});
 });
 
 describe('roles from a device', () => {
 	it('keeps a character, an alignment, or both, and drops anything else', () => {
-		expect(parseSeatRole({ characterId: 'chef', extra: 1 })).toEqual({ characterId: 'chef' });
+		expect(parseSeatRole({ characterId: 'cardcounter', extra: 1 })).toEqual({
+			characterId: 'cardcounter'
+		});
 		expect(parseSeatRole({ alignment: 'evil' })).toEqual({ alignment: 'evil' });
 		// A game's third team is an alignment too; text that can't be an id is not.
 		expect(parseSeatRole({ alignment: 'vampires' })).toEqual({ alignment: 'vampires' });
 		expect(parseSeatRole({ alignment: 'not a team!' })).toBeUndefined();
 		expect(parseSeatRole({ characterId: 'x'.repeat(81) })).toBeUndefined();
-		expect(parseSeatRole('chef')).toBeUndefined();
+		expect(parseSeatRole('cardcounter')).toBeUndefined();
 	});
 
 	it('tells roles apart by character and alignment', () => {
-		expect(roleKey({ characterId: 'chef' })).not.toBe(
-			roleKey({ characterId: 'chef', alignment: 'evil' })
+		expect(roleKey({ characterId: 'cardcounter' })).not.toBe(
+			roleKey({ characterId: 'cardcounter', alignment: 'evil' })
 		);
 	});
 });
@@ -172,12 +178,12 @@ describe('who won’t see a character when they are shown', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
-			// https://wiki.bloodontheclocktower.com/Lunatic: never shown the truth.
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'lunatic' },
-			// https://wiki.bloodontheclocktower.com/Travellers: the alignment is the secret.
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'scapegoat' },
-			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'imp' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
+			// Pretender: never shown the truth.
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'pretender' },
+			// Travellers: the alignment is the secret.
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'fallguy' },
+			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'outlaw' }
 		).game;
 		const phones = new Set([seats[0], seats[1], seats[2], seats[4]]);
 		expect(roleGaps(game, testCharacters, phones)).toEqual([
@@ -193,7 +199,7 @@ describe('who won’t see a character when they are shown', () => {
 		const game = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[0],
-			characterId: 'chef'
+			characterId: 'cardcounter'
 		}).game;
 		expect(roleGaps(game, testCharacters, new Set([seats[0]]))).toEqual([
 			{ seatId: seats[1], gaps: ['no-character', 'no-phone'] }
@@ -210,10 +216,10 @@ describe('who sees their character on the Storyteller’s device', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'imp' },
-			// https://wiki.bloodontheclocktower.com/Travellers: no alignment chosen, nothing to show.
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'scapegoat' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'outlaw' },
+			// Travellers: no alignment chosen, nothing to show.
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'fallguy' }
 		).game;
 		expect(noPhoneSeats(game, testCharacters, new Set([seats[1]]))).toEqual([seats[0]]);
 		expect(noPhoneSeats(game, testCharacters, new Set())).toEqual([seats[0], seats[1]]);
@@ -227,9 +233,9 @@ describe('who has yet to look at the character on their phone', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'imp' },
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'monk' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'outlaw' },
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'deputy' }
 		).game;
 		const phones = new Set([seats[0], seats[1], seats[3]]);
 		expect(unseenSeats(game, testCharacters, phones, [])).toEqual([seats[0], seats[1]]);

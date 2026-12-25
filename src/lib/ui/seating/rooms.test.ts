@@ -7,7 +7,6 @@ import {
 	newRoomNumber,
 	NO_ROOMS,
 	parseRooms,
-	seatsFor,
 	withoutRoom,
 	withRoom,
 	type Room
@@ -42,9 +41,12 @@ describe('rooms', () => {
 	});
 
 	it('reads back what it keeps, and leaves out what it cannot read', () => {
-		const map = addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 20, y: 30 }, 3), 'round');
+		const spots = addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 20, y: 30 }, 3), 'round');
+		const map = { ...spots, seats: 8 };
 		const list = choose(withRoom(withRoom(NO_ROOMS, room('a')), { ...room('b'), map }), 'b');
 		expect(parseRooms(JSON.parse(JSON.stringify(list)))).toEqual(list);
+		// A map that doesn't say how many it was arranged for is for the seats its room shows.
+		expect(parseRooms({ rooms: [{ ...room('b'), map: spots }] }).rooms[0].map).toEqual(map);
 		expect(
 			parseRooms({
 				rooms: [{ id: 'a', name: 7, seats: 2 }, { name: 'no id' }, { id: 'a' }, null],
@@ -52,11 +54,6 @@ describe('rooms', () => {
 			})
 		).toEqual({ rooms: [{ id: 'a', name: '', seats: 5, map: EMPTY_ROOM_MAP }] });
 		expect(parseRooms('nonsense')).toEqual(NO_ROOMS);
-	});
-
-	it('lays a room out for every seat with a spot', () => {
-		expect(seatsFor(EMPTY_ROOM_MAP)).toBe(8);
-		expect(seatsFor(addSpot(EMPTY_ROOM_MAP, { x: 1, y: 1 }, 12), 6)).toBe(12);
 	});
 
 	it('names a new room with the lowest free number, and gives it an id no room has', () => {

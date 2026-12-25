@@ -41,11 +41,11 @@ describe('what a custom card asks for', () => {
 		const parsed = parseStoredInfoTokens({
 			version: 3,
 			custom: [
-				{ id: 'a', text: 'You are mad', characterIds: ['cerenovus', 7, 'cerenovus'] },
+				{ id: 'a', text: 'You are mad', characterIds: ['stagemanager', 7, 'stagemanager'] },
 				{ id: 'b', text: 'Old card' }
 			]
 		});
-		expect(parsed.custom[0]).toMatchObject({ characterIds: ['cerenovus'] });
+		expect(parsed.custom[0]).toMatchObject({ characterIds: ['stagemanager'] });
 		expect(parsed.custom[1]).not.toHaveProperty('characterIds');
 	});
 

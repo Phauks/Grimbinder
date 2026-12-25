@@ -68,9 +68,9 @@ describe("a Storyteller's own pack, not on the Workshop", () => {
 			id: 'inked',
 			name: 'Inked',
 			pictures: {
-				imp: { default: 'https://www.Example.com/imp.png' },
-				chef: { good: 'data:image/png;base64,AAAA', evil: 'https://pics.test/chef.png' },
-				monk: { default: 'data:image/webp;base64,AAAA' }
+				outlaw: { default: 'https://www.Example.com/imp.png' },
+				cardcounter: { good: 'data:image/png;base64,AAAA', evil: 'https://pics.test/chef.png' },
+				deputy: { default: 'data:image/webp;base64,AAAA' }
 			}
 		};
 		expect(ownArtFacts(pack, 900)).toEqual({
@@ -84,7 +84,7 @@ describe("a Storyteller's own pack, not on the Workshop", () => {
 describe('an own file as a player inspects it', () => {
 	it('is laid out, with pictures held in the file cut short', () => {
 		const long = `data:image/png;base64,${'A'.repeat(200)}`;
-		const shown = ownFilePreview(JSON.stringify({ name: 'Inked', pictures: { imp: long } }));
+		const shown = ownFilePreview(JSON.stringify({ name: 'Inked', pictures: { outlaw: long } }));
 		expect(shown).toContain('"name": "Inked"');
 		expect(shown).toContain(`"${long.slice(0, 48)}…"`);
 		expect(shown).not.toContain(long);

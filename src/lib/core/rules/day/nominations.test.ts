@@ -1,4 +1,4 @@
-/** Today's nominations, from the day log (https://wiki.bloodontheclocktower.com/Glossary, "Nomination"). */
+/** Today's nominations, from the day log (Glossary, "Nomination"). */
 import { describe, expect, it } from 'vitest';
 import { dispatch, type Command } from '#lib/core/engine/index.ts';
 import { castGame } from '#lib/core/model/fixtures.test-support.ts';
@@ -23,7 +23,11 @@ const nominate =
 
 describe('todaysNominations', () => {
 	it('lists who nominated whom today, in order', () => {
-		const { session, seats } = castGame(['chef', 'empath', 'imp'], nominate(0, 2), nominate(1, 0));
+		const { session, seats } = castGame(
+			['cardcounter', 'pianoplayer', 'outlaw'],
+			nominate(0, 2),
+			nominate(1, 0)
+		);
 		expect(todaysNominations(session.game)).toMatchObject([
 			{ nominator: seats[0], nominee: seats[2] },
 			{ nominator: seats[1], nominee: seats[0] }
@@ -31,14 +35,18 @@ describe('todaysNominations', () => {
 	});
 
 	it('starts afresh each day', () => {
-		const { session } = castGame(['chef', 'imp'], nominate(0, 1), { type: 'NewDay' });
+		const { session } = castGame(['cardcounter', 'outlaw'], nominate(0, 1), { type: 'NewDay' });
 		expect(todaysNominations(session.game)).toEqual([]);
 	});
 });
 
 describe('seatNominations', () => {
 	it('gives a seat the nomination it made and the one it received today', () => {
-		const { session, seats } = castGame(['chef', 'empath', 'imp'], nominate(0, 2), nominate(2, 1));
+		const { session, seats } = castGame(
+			['cardcounter', 'pianoplayer', 'outlaw'],
+			nominate(0, 2),
+			nominate(2, 1)
+		);
 		expect(seatNominations(session.game, seats[2])).toMatchObject({
 			made: { nominator: seats[2], nominee: seats[1] },
 			received: { nominator: seats[0], nominee: seats[2] }
@@ -50,12 +58,12 @@ describe('seatNominations', () => {
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Glossary ("Nomination"): dead players may not nominate.
-// https://wiki.bloodontheclocktower.com/Banshee: once the Demon has killed them, they may, twice
-// a day (the Banshee's rules file, `afterDeath`).
+// Glossary ("Nomination"): dead players may not nominate.
+// Ghost Rider: once the Demon has killed them, they may, twice
+// a day (the Ghost Rider's rules file, `afterDeath`).
 describe('mayNominate', () => {
 	const die =
-		(seat: number, cause?: 'demon' | 'execution' | 'imp') =>
+		(seat: number, cause?: 'demon' | 'execution' | 'outlaw') =>
 		(s: string[]): Command => ({
 			type: 'SetDead',
 			seatId: s[seat],
@@ -64,59 +72,65 @@ describe('mayNominate', () => {
 		});
 
 	it('lets the living nominate and not the dead', () => {
-		const { session, ctx, seats } = castGame(['chef', 'empath', 'imp'], die(1, 'demon'));
+		const { session, ctx, seats } = castGame(
+			['cardcounter', 'pianoplayer', 'outlaw'],
+			die(1, 'demon')
+		);
 		expect(mayNominate(session.game, seats[0], ctx.characters)).toBe(true);
 		expect(mayNominate(session.game, seats[1], ctx.characters)).toBe(false);
 	});
 
-	it('lets a Banshee the Demon killed nominate', () => {
-		const byDemon = castGame(['banshee', 'chef', 'imp'], die(0, 'demon'));
+	it('lets a Ghost Rider the Demon killed nominate', () => {
+		const byDemon = castGame(['ghostrider', 'cardcounter', 'outlaw'], die(0, 'demon'));
 		expect(mayNominate(byDemon.session.game, byDemon.seats[0], byDemon.ctx.characters)).toBe(true);
-		const byImp = castGame(['banshee', 'chef', 'imp'], die(0, 'imp'));
+		const byImp = castGame(['ghostrider', 'cardcounter', 'outlaw'], die(0, 'outlaw'));
 		expect(mayNominate(byImp.session.game, byImp.seats[0], byImp.ctx.characters)).toBe(true);
 	});
 
-	// Banshee: poisoned when the Demon kills them, they gain nothing, even once the poison ends.
-	it('does not let a Banshee poisoned as the Demon killed them nominate', () => {
-		const s = scenario(['banshee', 'poisoner', 'imp', 'chef', 'empath'])
-			.poisoned('banshee')
-			.dies('banshee', 'imp');
-		expect(mayNominate(s.game, s.seat('banshee'), s.characters)).toBe(false);
+	// Ghost Rider: poisoned when the Demon kills them, they gain nothing, even once the poison ends.
+	it('does not let a Ghost Rider poisoned as the Demon killed them nominate', () => {
+		const s = scenario(['ghostrider', 'apothecary', 'outlaw', 'cardcounter', 'pianoplayer'])
+			.poisoned('ghostrider')
+			.dies('ghostrider', 'outlaw');
+		expect(mayNominate(s.game, s.seat('ghostrider'), s.characters)).toBe(false);
 		const cured = s.do((at) => ({
 			type: 'RemoveReminder',
-			reminderId: at.game.seats[at.seat('banshee')].reminders[0].reminderId
+			reminderId: at.game.seats[at.seat('ghostrider')].reminders[0].reminderId
 		}));
-		expect(mayNominate(cured.game, cured.seat('banshee'), cured.characters)).toBe(false);
+		expect(mayNominate(cured.game, cured.seat('ghostrider'), cured.characters)).toBe(false);
 		// Brought back to life and killed again while well, the power is gained.
 		const again = cured
-			.do((at) => ({ type: 'SetDead', seatId: at.seat('banshee'), dead: false }))
-			.dies('banshee', 'imp');
-		expect(mayNominate(again.game, again.seat('banshee'), again.characters)).toBe(true);
+			.do((at) => ({ type: 'SetDead', seatId: at.seat('ghostrider'), dead: false }))
+			.dies('ghostrider', 'outlaw');
+		expect(mayNominate(again.game, again.seat('ghostrider'), again.characters)).toBe(true);
 	});
 
-	it('does not let an executed Banshee nominate', () => {
-		const { session, ctx, seats } = castGame(['banshee', 'chef', 'imp'], die(0, 'execution'));
+	it('does not let an executed Ghost Rider nominate', () => {
+		const { session, ctx, seats } = castGame(
+			['ghostrider', 'cardcounter', 'outlaw'],
+			die(0, 'execution')
+		);
 		expect(mayNominate(session.game, seats[0], ctx.characters)).toBe(false);
 	});
 
-	it('offers a Banshee whose death has no recorded cause', () => {
-		const { session, ctx, seats } = castGame(['banshee', 'chef', 'imp'], die(0));
+	it('offers a Ghost Rider whose death has no recorded cause', () => {
+		const { session, ctx, seats } = castGame(['ghostrider', 'cardcounter', 'outlaw'], die(0));
 		expect(mayNominate(session.game, seats[0], ctx.characters)).toBe(true);
 	});
 
-	it('warns on a dead nominator, but not on a Banshee the Demon killed', () => {
+	it('warns on a dead nominator, but not on a Ghost Rider the Demon killed', () => {
 		const warned = (cast: string[]) => {
 			const { session, ctx, seats } = castGame(cast, die(0, 'demon'));
 			const result = dispatch(session, nominate(0, 2)(seats), ctx);
 			return result.ok ? result.warnings.map((w) => w.code) : [];
 		};
-		expect(warned(['chef', 'empath', 'imp'])).toContain('dead-nominator');
-		expect(warned(['banshee', 'chef', 'imp'])).not.toContain('dead-nominator');
+		expect(warned(['cardcounter', 'pianoplayer', 'outlaw'])).toContain('dead-nominator');
+		expect(warned(['ghostrider', 'cardcounter', 'outlaw'])).not.toContain('dead-nominator');
 	});
 
-	it('lets a Banshee the Demon killed nominate twice a day, and warns on a third', () => {
+	it('lets a Ghost Rider the Demon killed nominate twice a day, and warns on a third', () => {
 		const { session, ctx, seats } = castGame(
-			['banshee', 'chef', 'empath', 'imp'],
+			['ghostrider', 'cardcounter', 'pianoplayer', 'outlaw'],
 			die(0, 'demon'),
 			nominate(0, 1),
 			nominate(0, 2)
@@ -128,17 +142,20 @@ describe('mayNominate', () => {
 		expect(third.ok && third.warnings.map((w) => w.code)).toEqual(['already-nominated']);
 	});
 
-	it('gives a living Banshee one nomination, like anyone', () => {
-		const { session, ctx, seats } = castGame(['banshee', 'chef', 'imp'], nominate(0, 1));
+	it('gives a living Ghost Rider one nomination, like anyone', () => {
+		const { session, ctx, seats } = castGame(
+			['ghostrider', 'cardcounter', 'outlaw'],
+			nominate(0, 1)
+		);
 		expect(nominationsPerDay(session.game, seats[0], ctx.characters)).toBe(1);
 		const second = dispatch(session, nominate(0, 2)(seats), ctx);
 		expect(second.ok && second.warnings.map((w) => w.code)).toEqual(['already-nominated']);
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Butcher: after the day's first execution, the Butcher
+// Encore Caller: after the day's first execution, the Encore Caller
 // may nominate again, even having nominated, and may nominate a player already nominated today
-// (the Butcher's rules file, `nominationsAfterExecution`).
+// (the Encore Caller's rules file, `nominationsAfterExecution`).
 describe('extraNominationOpen', () => {
 	const execute =
 		(seat: number) =>
@@ -146,16 +163,16 @@ describe('extraNominationOpen', () => {
 	const codes = (result: ReturnType<typeof dispatch>) =>
 		result.ok ? result.warnings.map((w) => w.code) : ['refused'];
 
-	it('lets the Butcher nominate once more after an execution, with no once-a-day limits', () => {
+	it('lets the Encore Caller nominate once more after an execution, with no once-a-day limits', () => {
 		const { session, ctx, seats } = castGame(
-			['butcher', 'empath', 'monk', 'imp'],
+			['encorecaller', 'pianoplayer', 'deputy', 'outlaw'],
 			nominate(0, 1),
 			nominate(1, 2),
 			execute(2)
 		);
 		expect(extraNominationOpen(session.game, seats[0], ctx.characters)).toBe(true);
 		expect(extraNominationOpen(session.game, seats[1], ctx.characters)).toBe(false);
-		// The Butcher nominated already, and Seat 2 was nominated already.
+		// The Encore Caller nominated already, and Seat 2 was nominated already.
 		const again = dispatch(session, nominate(0, 1)(seats), ctx);
 		expect(codes(again)).toEqual([]);
 		if (!again.ok) throw new Error('refused');
@@ -169,17 +186,23 @@ describe('extraNominationOpen', () => {
 	});
 
 	it('is closed before the day has an execution', () => {
-		const { session, ctx, seats } = castGame(['butcher', 'empath', 'imp'], nominate(0, 1));
+		const { session, ctx, seats } = castGame(
+			['encorecaller', 'pianoplayer', 'outlaw'],
+			nominate(0, 1)
+		);
 		expect(extraNominationOpen(session.game, seats[0], ctx.characters)).toBe(false);
 		expect(codes(dispatch(session, nominate(0, 2)(seats), ctx))).toContain('already-nominated');
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Butcher: Execution offers to keep the day going while
-// an execution would leave the Butcher's extra nomination to use.
+// Encore Caller: Execution offers to keep the day going while
+// an execution would leave the Encore Caller's extra nomination to use.
 describe('nominatorsAfterExecution', () => {
-	it('names the Butcher once the chosen player would be executed', () => {
-		const { session, ctx, seats } = castGame(['butcher', 'empath', 'imp'], nominate(0, 1));
+	it('names the Encore Caller once the chosen player would be executed', () => {
+		const { session, ctx, seats } = castGame(
+			['encorecaller', 'pianoplayer', 'outlaw'],
+			nominate(0, 1)
+		);
 		expect(extraNominators(session.game, ctx.characters)).toEqual([seats[0]]);
 		expect(
 			nominatorsAfterExecution(session.game, { seatId: seats[1], dies: true }, ctx.characters)
@@ -188,8 +211,8 @@ describe('nominatorsAfterExecution', () => {
 		expect(nominatorsAfterExecution(session.game, undefined, ctx.characters)).toEqual([]);
 	});
 
-	it('leaves out a Butcher the execution kills, and keeps one it saves', () => {
-		const { session, ctx, seats } = castGame(['butcher', 'empath', 'imp']);
+	it('leaves out a Encore Caller the execution kills, and keeps one it saves', () => {
+		const { session, ctx, seats } = castGame(['encorecaller', 'pianoplayer', 'outlaw']);
 		expect(
 			nominatorsAfterExecution(session.game, { seatId: seats[0], dies: true }, ctx.characters)
 		).toEqual([]);
@@ -200,16 +223,20 @@ describe('nominatorsAfterExecution', () => {
 
 	it('reads a logged execution, and is empty once the extra nomination is used', () => {
 		const execute = (s: string[]): Command => ({ type: 'Execute', seatId: s[1] });
-		const logged = castGame(['butcher', 'empath', 'monk', 'imp'], execute);
+		const logged = castGame(['encorecaller', 'pianoplayer', 'deputy', 'outlaw'], execute);
 		expect(nominatorsAfterExecution(logged.session.game, undefined, logged.ctx.characters)).toEqual(
 			[logged.seats[0]]
 		);
-		const used = castGame(['butcher', 'empath', 'monk', 'imp'], execute, nominate(0, 2));
+		const used = castGame(
+			['encorecaller', 'pianoplayer', 'deputy', 'outlaw'],
+			execute,
+			nominate(0, 2)
+		);
 		expect(nominatorsAfterExecution(used.session.game, undefined, used.ctx.characters)).toEqual([]);
 	});
 
 	it('is empty with no player who may nominate after an execution', () => {
-		const { session, ctx, seats } = castGame(['chef', 'empath', 'imp']);
+		const { session, ctx, seats } = castGame(['cardcounter', 'pianoplayer', 'outlaw']);
 		expect(extraNominators(session.game, ctx.characters)).toEqual([]);
 		expect(
 			nominatorsAfterExecution(session.game, { seatId: seats[1], dies: true }, ctx.characters)
@@ -217,8 +244,8 @@ describe('nominatorsAfterExecution', () => {
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Virgin: the first time the Virgin is nominated, a
-// Townsfolk nominator is executed straight away (the Virgin's rules file, `onNominated`).
+// Newlywed: the first time the Newlywed is nominated, a
+// Townsfolk nominator is executed straight away (the Newlywed's rules file, `onNominated`).
 describe('characterNominationPrompts', () => {
 	const ask = (cast: string[], by: number, who: number) => {
 		const { session, ctx, seats } = castGame(cast);
@@ -232,29 +259,29 @@ describe('characterNominationPrompts', () => {
 		};
 	};
 
-	it('asks to execute a Townsfolk who nominates the Virgin', () => {
-		const { prompts, seats } = ask(['virgin', 'chef', 'imp'], 1, 0);
+	it('asks to execute a Townsfolk who nominates the Newlywed', () => {
+		const { prompts, seats } = ask(['newlywed', 'cardcounter', 'outlaw'], 1, 0);
 		expect(prompts).toEqual([
-			{ kind: 'execute-nominator', characterId: 'virgin', nominator: seats[1], nominee: seats[0] }
+			{ kind: 'execute-nominator', characterId: 'newlywed', nominator: seats[1], nominee: seats[0] }
 		]);
 	});
 
-	it('asks nothing when the nominator is not a Townsfolk, or the Virgin is not nominated', () => {
-		expect(ask(['virgin', 'butler', 'imp'], 1, 0).prompts).toEqual([]);
-		expect(ask(['virgin', 'chef', 'imp'], 1, 2).prompts).toEqual([]);
+	it('asks nothing when the nominator is not a Townsfolk, or the Newlywed is not nominated', () => {
+		expect(ask(['newlywed', 'hiredhand', 'outlaw'], 1, 0).prompts).toEqual([]);
+		expect(ask(['newlywed', 'cardcounter', 'outlaw'], 1, 2).prompts).toEqual([]);
 	});
 
-	it('asks about a Spy, who might register as a Townsfolk', () => {
-		expect(ask(['virgin', 'spy', 'imp'], 1, 0).prompts).toHaveLength(1);
+	it('asks about a Peeping Tom, who might register as a Townsfolk', () => {
+		expect(ask(['newlywed', 'peepingtom', 'outlaw'], 1, 0).prompts).toHaveLength(1);
 	});
 
-	it('asks nothing once the Virgin has used her ability, or while she is poisoned', () => {
+	it('asks nothing once the Newlywed has used her ability, or while she is poisoned', () => {
 		const used = (s: string[]): Command => ({
 			type: 'UseAbility',
 			seatId: s[0],
-			characterId: 'virgin'
+			characterId: 'newlywed'
 		});
-		const { session, ctx, seats } = castGame(['virgin', 'chef', 'imp'], used);
+		const { session, ctx, seats } = castGame(['newlywed', 'cardcounter', 'outlaw'], used);
 		expect(
 			characterNominationPrompts(
 				session.game,
@@ -262,10 +289,10 @@ describe('characterNominationPrompts', () => {
 				ctx.characters
 			)
 		).toEqual([]);
-		const poisoned = castGame(['virgin', 'chef', 'poisoner', 'imp'], (s) => ({
+		const poisoned = castGame(['newlywed', 'cardcounter', 'apothecary', 'outlaw'], (s) => ({
 			type: 'AddReminder',
 			seatId: s[0],
-			reminder: { characterId: 'poisoner', label: 'Poisoned' }
+			reminder: { characterId: 'apothecary', label: 'Poisoned' }
 		}));
 		expect(
 			characterNominationPrompts(
@@ -277,14 +304,14 @@ describe('characterNominationPrompts', () => {
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Big_Wig: each nominee chooses a player to speak for them.
+// Defence Counsel: each nominee chooses a player to speak for them.
 describe('nomineeChooses', () => {
-	it('asks whom the nominee chose while the Big Wig is in play', () => {
-		const { session, ctx, seats } = castGame(['chef', 'empath', 'imp'], {
+	it('asks whom the nominee chose while the Defence Counsel is in play', () => {
+		const { session, ctx, seats } = castGame(['cardcounter', 'pianoplayer', 'outlaw'], {
 			type: 'AddRuleCharacter',
-			characterId: 'bigwig'
+			characterId: 'defencecounsel'
 		});
-		expect(nomineeChooses(session.game, ctx.characters)).toEqual(['bigwig']);
+		expect(nomineeChooses(session.game, ctx.characters)).toEqual(['defencecounsel']);
 		expect(
 			characterNominationPrompts(
 				session.game,
@@ -292,66 +319,73 @@ describe('nomineeChooses', () => {
 				ctx.characters
 			)
 		).toEqual([
-			{ kind: 'nominee-chooses', characterId: 'bigwig', nominator: seats[0], nominee: seats[2] }
+			{
+				kind: 'nominee-chooses',
+				characterId: 'defencecounsel',
+				nominator: seats[0],
+				nominee: seats[2]
+			}
 		]);
 	});
 
-	it('asks nothing without the Big Wig', () => {
-		const { session, ctx } = castGame(['chef', 'empath', 'imp']);
+	it('asks nothing without the Defence Counsel', () => {
+		const { session, ctx } = castGame(['cardcounter', 'pianoplayer', 'outlaw']);
 		expect(nomineeChooses(session.game, ctx.characters)).toEqual([]);
 	});
 });
 
 describe('extraExecutionOpen', () => {
-	// https://wiki.bloodontheclocktower.com/Butcher
-	it("holds for the nominee of the Butcher's extra nomination, until someone is executed", () => {
-		const s = scenario(['butcher', 'chef', 'witch', 'sage', 'fanggu'])
-			.do((at) => ({ type: 'SetAlignment', seatId: at.seat('butcher'), alignment: 'good' }))
-			.nominate('chef', 'witch');
-		expect(extraExecutionOpen(s.game, s.seat('witch'), s.characters)).toBe(false);
-		const extra = s.execute('witch').nominate('butcher', 'sage');
-		expect(extraExecutionOpen(extra.game, extra.seat('sage'), extra.characters)).toBe(true);
-		const done = extra.execute('sage');
-		expect(extraExecutionOpen(done.game, done.seat('sage'), done.characters)).toBe(false);
+	// Encore Caller
+	it("holds for the nominee of the Encore Caller's extra nomination, until someone is executed", () => {
+		const s = scenario(['encorecaller', 'cardcounter', 'hexer', 'retiredranger', 'bodyhopper'])
+			.do((at) => ({ type: 'SetAlignment', seatId: at.seat('encorecaller'), alignment: 'good' }))
+			.nominate('cardcounter', 'hexer');
+		expect(extraExecutionOpen(s.game, s.seat('hexer'), s.characters)).toBe(false);
+		const extra = s.execute('hexer').nominate('encorecaller', 'retiredranger');
+		expect(extraExecutionOpen(extra.game, extra.seat('retiredranger'), extra.characters)).toBe(
+			true
+		);
+		const done = extra.execute('retiredranger');
+		expect(extraExecutionOpen(done.game, done.seat('retiredranger'), done.characters)).toBe(false);
 	});
 });
 
 describe('nominees who nominate', () => {
-	// https://wiki.bloodontheclocktower.com/Riot
-	it("lets a dead nominee nominate once, only while the Riot's Day 3 reminder is in play", () => {
-		const s = scenario(['chef', 'riot', 'riot', 'empath', 'monk']).newDay();
-		const killed = s.nominate('chef', 1).dies(1, 'riot');
+	// Stampede
+	it("lets a dead nominee nominate once, only while the Stampede's Day 3 reminder is in play", () => {
+		const s = scenario(['cardcounter', 'stampede', 'stampede', 'pianoplayer', 'deputy']).newDay();
+		const killed = s.nominate('cardcounter', 1).dies(1, 'stampede');
 		expect(mayNominate(killed.game, killed.seat(1), killed.characters)).toBe(false);
-		const day3 = s.reminder(2, 'riot', 'Day 3').nominate('chef', 1).dies(1, 'riot');
+		const day3 = s.reminder(2, 'stampede', 'Day 3').nominate('cardcounter', 1).dies(1, 'stampede');
 		expect(nominationsPerDay(day3.game, day3.seat(1), day3.characters)).toBe(1);
 		const used = day3.nominate(1, 2);
 		expect(mayNominate(used.game, used.seat(1), used.characters)).toBe(false);
 	});
 });
 
-describe('the Witch curse', () => {
-	// https://wiki.bloodontheclocktower.com/Witch
-	it('asks to kill a cursed nominator only while the Witch has her ability', () => {
-		const s = scenario(['witch', 'chef', 'empath', 'imp', 'monk', 'sage'])
-			.reminder('chef', 'witch', 'Cursed')
+describe('the Hexer curse', () => {
+	// Hexer
+	it('asks to kill a cursed nominator only while the Hexer has her ability', () => {
+		const s = scenario(['hexer', 'cardcounter', 'pianoplayer', 'outlaw', 'deputy', 'retiredranger'])
+			.reminder('cardcounter', 'hexer', 'Cursed')
 			.newDay();
-		const nomination = { nominator: s.seat('chef'), nominee: s.seat('empath') };
+		const nomination = { nominator: s.seat('cardcounter'), nominee: s.seat('pianoplayer') };
 		expect(characterNominationPrompts(s.game, nomination, s.characters)).toEqual([
-			{ kind: 'kills-nominator', characterId: 'witch', ...nomination }
+			{ kind: 'kills-nominator', characterId: 'hexer', ...nomination }
 		]);
-		const other = { nominator: s.seat('empath'), nominee: s.seat('chef') };
+		const other = { nominator: s.seat('pianoplayer'), nominee: s.seat('cardcounter') };
 		expect(characterNominationPrompts(s.game, other, s.characters)).toEqual([]);
-		const dead = s.dies('witch');
+		const dead = s.dies('hexer');
 		expect(characterNominationPrompts(dead.game, nomination, dead.characters)).toEqual([]);
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Glossary ("Nomination"): each player may nominate once and
+// Glossary ("Nomination"): each player may nominate once and
 // be nominated once a day, and dead players may not nominate.
 describe('nominationMarks', () => {
 	it('marks who nominated and who was nominated today, and no nominating mark on the dead', () => {
 		const { session, ctx, seats } = castGame(
-			['chef', 'empath', 'imp'],
+			['cardcounter', 'pianoplayer', 'outlaw'],
 			nominate(0, 2),
 			(s): Command => ({ type: 'SetDead', seatId: s[1], dead: true })
 		);

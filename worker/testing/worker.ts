@@ -14,7 +14,6 @@ export {
 	Room,
 	RoomTranscriber,
 	ScheduleRinger,
-	ScriptMirror,
 	SharedRecap
 } from '../index.ts';
 export {

@@ -14,6 +14,8 @@ import {
 	ROOM_PONG
 } from '#lib/core/sync/room-ping.ts';
 import type { ClientMessage, RefusedReason, ServerMessage } from '#lib/core/sync/room.ts';
+import { stoppedInMessage } from '#lib/core/sync/room-words.ts';
+import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { setDiagnostic } from '#lib/features/errors/diagnostics.ts';
 import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { setAdminWatching } from './admin-watching.svelte.ts';
@@ -102,8 +104,16 @@ export class RoomSocket {
 		document.addEventListener('visibilitychange', this.#reconnectNow);
 	}
 
-	/** Sends now if connected; otherwise drops it (callers resend state on reconnect). */
+	/**
+	 * Sends now if connected; otherwise drops it (callers resend state on reconnect). Words for
+	 * others with one the app stops are never sent, and a window says so (features/words).
+	 */
 	send(message: ClientMessage): boolean {
+		const stopped = stoppedInMessage(message);
+		if (stopped) {
+			stoppedWords.show(stopped, 'text' in message ? message.text : '');
+			return false;
+		}
 		if (this.#ws?.readyState !== WebSocket.OPEN) return false;
 		this.#ws.send(JSON.stringify(message));
 		// Into a connection that has been quiet: whether it still arrives is known soon.
@@ -197,6 +207,7 @@ export class RoomSocket {
 				this.status = 'open';
 			}
 			if (message.type === 'maintenance') maintenance.hear(message.maintenance);
+			if (message.type === 'word-stopped') return stoppedWords.show(message.word);
 			if (message.type === 'admin-watching') setAdminWatching(this, this.#code, message.on);
 			// The room's own protocol doesn't list the call's messages, nor its stream's.
 			if (/^(voice|stream)-/.test(message.type)) this.#voice?.receive(message);
