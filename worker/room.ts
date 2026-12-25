@@ -13,6 +13,7 @@ import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { stoppedInMessage } from '../src/lib/core/sync/room-words.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
+import { roomIdleMs } from '../src/lib/core/sync/slow-game.ts';
 import { roomFile } from './room-files.ts';
 import { linkGame, previewResponse } from './room-preview.ts';
 import { liveGameIndex } from './live-games.ts';
@@ -73,13 +74,6 @@ import { storytellerSays } from './room-storyteller.ts';
 import { tellHost, tellPlayers, tellViewsOf, tellWatchers } from './room-views.ts';
 
 /**
- * A room is deleted after this long with no connections or messages. Durable Object storage
- * otherwise persists until deleted; the object itself hibernates after ~10 s idle and costs
- * nothing then (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/).
- */
-const ROOM_IDLE_MS = 24 * 60 * 60 * 1000;
-
-/**
  * One live room (07-accounts-and-multi-device.md §4.2). The rules live in
  * `core/sync/room.ts`; this object stores the state, checks who is talking, and sends
  * each device its own view: the Storyteller sees members, a player sees the
@@ -96,21 +90,30 @@ export class Room extends DurableObject<RoomEnv> {
 		followPro: () => this.followPro()
 	};
 	private readonly sockets = new DeviceSockets(this.ctx, this.env);
+	/** How long the expiry last gave the room; undefined since the object woke. */
+	private keptMs: number | undefined;
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
 		return loadRoomState(room);
 	}
 
-	/** Pushes the expiry back; called on every connection and message. */
-	private async touch(): Promise<void> {
-		await this.ctx.storage.setAlarm(Date.now() + ROOM_IDLE_MS);
+	/**
+	 * Pushes the expiry back; called on every connection and message. A room is deleted once
+	 * nobody has used it for `roomIdleMs`: Durable Object storage otherwise persists until deleted.
+	 * The object itself hibernates after ~10 s idle and costs nothing then
+	 * (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/).
+	 */
+	private async touch(room: RoomState): Promise<void> {
+		this.keptMs = roomIdleMs(room);
+		await this.ctx.storage.setAlarm(Date.now() + this.keptMs);
 	}
 
 	async alarm(): Promise<void> {
 		closeAll(this.ctx, 'Room expired');
+		const room = await this.load();
 		// Its game stopped being played when the room last heard from anyone.
-		await this.forget('expired', Date.now() - ROOM_IDLE_MS);
+		await this.forget('expired', Date.now() - (room ? roomIdleMs(room) : 0));
 	}
 
 	/** Deletes the room and takes it off the admins' list, ending its game and any recording. */
@@ -139,14 +142,15 @@ export class Room extends DurableObject<RoomEnv> {
 	 */
 	async open(hostKeyHash: string, code?: string, country?: string): Promise<boolean> {
 		if (await this.load()) return false;
-		await this.ctx.storage.put('room', newStoredRoom(hostKeyHash));
+		const room = newStoredRoom(hostKeyHash);
+		await this.ctx.storage.put('room', room);
 		if (country) await this.ctx.storage.put(listing.COUNTRY_KEY, country);
 		if (code) {
 			await this.ctx.storage.put('code', code);
 			await liveGameIndex(this.env).add(code);
 			this.ctx.waitUntil(noteRoomOpened(this.env, code, Date.now()));
 		}
-		await this.touch();
+		await this.touch(room);
 		return true;
 	}
 
@@ -175,7 +179,7 @@ export class Room extends DurableObject<RoomEnv> {
 	 * noted it; undefined once it is gone.
 	 */
 	async liveGame(code: string, opened?: number): Promise<LiveGame | undefined> {
-		return roomLiveGame(this.ctx, await this.load(), code, ROOM_IDLE_MS, opened);
+		return roomLiveGame(this.ctx, await this.load(), code, opened);
 	}
 
 	/** The stream of this game, for someone's report; with `end`, an admin ends that one. */
@@ -242,14 +246,14 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		const program = room && (await callHostConnects(this.ctx, request, this.callMoved));
 		if (program) return program;
-		const file = roomFile(this.ctx.storage, request, room, () => this.touch());
+		const file = roomFile(this.ctx.storage, request, room, async () => room && this.touch(room));
 		if (file) return file;
 		if (request.headers.get('Upgrade') !== 'websocket')
 			return previewResponse(this.ctx.storage, request, room);
 		// Only the admins' route (worker/live-games.ts) reaches a room on this path, after
 		// checking the account. An admin's watching doesn't keep the room alive.
 		const admin = new URL(request.url).pathname.startsWith('/api/admin/');
-		if (!admin) await Promise.all([room && this.touch(), noteOrigin(this.ctx, request.url)]);
+		if (!admin) await Promise.all([room && this.touch(room), noteOrigin(this.ctx, request.url)]);
 		return this.sockets.open(request, admin);
 	}
 
@@ -274,7 +278,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (word) return send(ws, { type: 'word-stopped', word });
 		const live = this.parts;
 		if (who?.role === 'admin') return adminHello(this.ctx, ws, message, room);
-		await this.touch();
+		await this.touch(room);
 
 		if (message.type === 'hello') return hello(live, ws, message, room);
 		if (!who || who.role === 'call-host') return;
@@ -350,6 +354,8 @@ export class Room extends DurableObject<RoomEnv> {
 	/** Stores the room and sends every device its updated view. */
 	private async save(room: RoomState): Promise<void> {
 		await this.ctx.storage.put('room', room);
+		// A slow game came to the table, or ended: the room is kept for longer, or less.
+		if (roomIdleMs(room) !== this.keptMs) await this.touch(room);
 		tellWatchers(this.ctx, room);
 		voice.followVoiceRoster(this.parts, room);
 		stream.tellPagesNow(this.parts, room);

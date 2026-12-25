@@ -15,6 +15,7 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { storytellerGameLine, storytellerGames } from '#lib/features/game/storyteller-games.ts';
 import { localTownVisits } from '#lib/features/player/local-town-visits.svelte.ts';
 import type { PlayersOnlyGame } from '#lib/features/player/players-only-games.svelte.ts';
+import { recentRoomWhen } from '#lib/features/room/recent-room-when.ts';
 import { recentRooms } from '#lib/features/room/recent-rooms.ts';
 import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -29,7 +30,7 @@ export type LastGame =
 			logo?: string;
 			line: string;
 	  }
-	| { kind: 'room'; at: number; code: string; town: boolean; name?: string }
+	| { kind: 'room'; at: number; code: string; town: boolean; slow?: true; name?: string }
 	| { kind: 'local'; at: number; game: PlayersOnlyGame; line: string }
 	| { kind: 'table'; at: number; play: TablePlay; name: string; href: string };
 
@@ -53,6 +54,7 @@ const roomCandidates = (): LastGame[] =>
 		at: room.at,
 		code: room.code,
 		town: !!room.town,
+		...(room.slow ? { slow: true as const } : {}),
 		...(room.script ? { name: room.script } : {})
 	}));
 
@@ -176,7 +178,7 @@ export function lastGameCard(
 		return {
 			name: game.name,
 			line: formatRoomCode(game.code),
-			when: game.town ? `${at} · ${t('room.town.title')}` : at
+			when: recentRoomWhen(game, when)
 		};
 	if (game.kind === 'table')
 		return {

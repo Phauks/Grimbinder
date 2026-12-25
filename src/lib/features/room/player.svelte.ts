@@ -19,7 +19,7 @@ import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
-import { recentRooms, rememberRoom } from './recent-rooms.ts';
+import { noteSlowRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import {
 	deviceKey,
@@ -201,6 +201,7 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
+					noteSlowRoom(code, !!m.public?.slow);
 					if (joining && m.me?.name) {
 						joining = false;
 						countGame('game-joined');

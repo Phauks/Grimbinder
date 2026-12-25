@@ -1,4 +1,4 @@
-import { evictDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
+import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import moon from '../src/lib/core/nomination-clock/full-moon.fixture.json' with { type: 'json' };
@@ -260,6 +260,21 @@ describe('keeping and ending a room', () => {
 		const late = await RoomPhone.connect(code, 'player', newKey());
 		await late.until(() => late.closed, 'being refused');
 		expect(late.last('refused')?.reason).toBe('no-room');
+	});
+
+	it('is kept for two weeks while a slow game is played, and a week once it is over', async () => {
+		const { code, host, phones } = await seatedRoom();
+		const left = () =>
+			runInDurableObject(roomObject(code), async (_room, { storage }) =>
+				Math.round(((await storage.getAlarm())! - Date.now()) / 86_400_000)
+			);
+		expect(await left()).toBe(1);
+		host.send({ type: 'publish', gameId: GAME, state: { ...table(), slow: { days: 2 } } });
+		await phones[0].until(() => view(phones[0])?.public?.slow, 'the slow game');
+		expect(await left()).toBe(14);
+		host.send({ type: 'game-over', gameId: GAME, winner: 'good' });
+		await phones[0].until(() => view(phones[0])?.ended, 'its end');
+		expect(await left()).toBe(7);
 	});
 
 	it('is deleted after a day without anyone', async () => {

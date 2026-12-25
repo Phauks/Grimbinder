@@ -5,6 +5,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import ResumeGameRow from './ResumeGameRow.svelte';
 	import { recentPreviews } from './recent-previews.svelte.ts';
+	import { recentRoomWhen } from './recent-room-when.ts';
 	import { recentRooms } from './recent-rooms.ts';
 
 	/**
@@ -51,7 +52,7 @@
 						line={game?.storyteller
 							? t('room.recentLine', { code: shownRoomCode(room.code), name: game.storyteller })
 							: shownRoomCode(room.code)}
-						when={`${lastSeen.format(room.at)}${room.town ? ` · ${t('room.town.title')}` : ''}`}
+						when={recentRoomWhen(room, lastSeen)}
 						onclick={() => onOpen(room.code, !!room.town)}
 					/>
 				</li>

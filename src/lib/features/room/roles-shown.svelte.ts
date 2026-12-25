@@ -1,7 +1,6 @@
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { SeatRole } from '#lib/core/sync/seat-roles.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
-import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { hostRoom, type StoredRoom } from './host-storage.ts';
 
 /** How long players may see their character once shown (Trevor, 2026-10-28: "1 minute"). */
 export const ROLES_SHOWN_MS = 60_000;
@@ -53,12 +52,11 @@ export class RolesShown {
 		const until = Date.now() + ROLES_SHOWN_MS;
 		if (gameId) this.#show(gameId, ROLES_SHOWN_MS);
 		else this.stop();
-		const stored = readStored<StoredRoom>(STORAGE_KEY);
+		const stored = hostRoom.read();
 		if (!stored) return;
 		const { rolesShown: _old, rolesShownUntil: _until, ...rest } = stored;
 		void [_old, _until];
-		writeStored(
-			STORAGE_KEY,
+		hostRoom.write(
 			gameId ? { ...rest, rolesShown: gameId, rolesShownFor: gameId, rolesShownUntil: until } : rest
 		);
 	}

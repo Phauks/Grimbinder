@@ -1,6 +1,5 @@
 import type { PublicLook } from '#lib/core/sync/public-projection.ts';
-import { readStored } from '#lib/ui/stored.ts';
-import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { hostRoom } from './host-storage.ts';
 import { uploadRoomImage } from './room-images.ts';
 
 /**
@@ -27,7 +26,7 @@ export class BoardLook {
 	/** Uploads the board's picture to the open room `code`, once, so the table's grims show it. */
 	upload(code: string | undefined): void {
 		const picture = this.#picture;
-		const stored = readStored<StoredRoom>(STORAGE_KEY);
+		const stored = hostRoom.read();
 		if (!picture || !code || stored?.code !== code) return;
 		if (this.#uploaded?.picture === picture && this.#uploaded.code === code) return;
 		uploadRoomImage(code, stored.key, picture)
