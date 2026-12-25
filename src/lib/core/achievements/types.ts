@@ -56,6 +56,11 @@ export interface Achievement {
 	about?: string;
 	/** A character of the set's game, drawn in its medallion. */
 	character?: CharacterId;
+	/**
+	 * Its name and how it is earned stay secret until it's earned, unless the player reveals it
+	 * (Trevor, 2026-12-24: "Allow achievements to be hidden (but players can choose to unhide)").
+	 */
+	hidden?: true;
 	check: Check;
 }
 

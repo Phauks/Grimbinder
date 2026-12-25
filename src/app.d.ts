@@ -20,6 +20,8 @@ declare global {
 			password?: boolean;
 			/** The Room was opened by Back from a game chosen in it, so New game is open over it. */
 			back?: boolean;
+			/** The sign-in page is up over this one (sign-in-page.ts). */
+			signIn?: import('#lib/features/account/sign-in-page.ts').SignInAsk;
 		}
 		// interface Platform {}
 	}

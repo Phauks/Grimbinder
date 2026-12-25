@@ -20,7 +20,7 @@
 	} from './account-keys.ts';
 	import KeyDialog from './KeyDialog.svelte';
 	import KeyCard from './KeyCard.svelte';
-	import SignInPanel from './SignInPanel.svelte';
+	import SignInNeeded from './SignInNeeded.svelte';
 
 	// API keys for apps, scripts and AI agents, on a page of their own (Trevor, 2026-12-19).
 
@@ -79,7 +79,7 @@
 		>
 	{/snippet}
 	{#snippet actions()}{#if !account.admin}{@render newKey()}{/if}{/snippet}
-	{#if account.status === 'signed-out'}<SignInPanel reason={t('api-keys.signedOut')} />{/if}
+	{#if account.status === 'signed-out'}<SignInNeeded reason={t('api-keys.signedOut')} />{/if}
 	<div class="page" hidden={account.status === 'signed-out'}>
 		<PageSection
 			title={account.user?.username
