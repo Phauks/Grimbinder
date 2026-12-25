@@ -1,11 +1,11 @@
 /**
- * Setup alignment changes (M22): the Bounty Hunter's "[1 Townsfolk is evil]".
+ * Setup alignment changes (M22): the Pathfinder's "[1 Townsfolk is evil]".
  *
- * Wiki: https://wiki.bloodontheclocktower.com/Bounty_Hunter (How to Run: one Townsfolk token
- * is turned upside down at setup; Examples: a Drunk who thinks they are the Bounty Hunter
+ * Wiki: Pathfinder (How to Run: one Townsfolk token
+ * is turned upside down at setup; Examples: a Drunk who thinks they are the Pathfinder
  * adds no evil Townsfolk).
- * Wiki: https://wiki.bloodontheclocktower.com/Glossary (Alignment: players know their own).
- * Wiki: https://wiki.bloodontheclocktower.com/Kazali (Related Jinxes: a Bounty Hunter turned
+ * Wiki: Glossary (Alignment: players know their own).
+ * Wiki: Recruiter (Related Jinxes: a Pathfinder turned
  * into a Minion creates no evil Townsfolk).
  */
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ import type { Character } from '#lib/core/data/types.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { nightOrder } from '#lib/core/rules/night/night-order.ts';
 import { withNightInfo } from '#lib/core/rules/night/info/steps.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	pendingSetupAlignments,
 	SETUP_ALIGNMENT_STEP,
@@ -21,10 +21,10 @@ import {
 } from './setup-alignment.ts';
 import { modifierFromText } from './setup-modifiers.ts';
 
-const CAST = ['bountyhunter', 'chef', 'empath', 'imp', 'poisoner'];
+const CAST = ['pathfinder', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary'];
 
 function firstNightSteps(s: ReturnType<typeof scenario>) {
-	const data = committedGameData();
+	const data = testGameData();
 	const inPlay = s.game.seating.flatMap((id) => {
 		const c = s.characters.get(s.game.seats[id].characterId ?? '');
 		return c ? [c] : [];
@@ -39,59 +39,63 @@ function firstNightSteps(s: ReturnType<typeof scenario>) {
 	return withNightInfo(steps, s.game, s.characters, 'first');
 }
 
-describe('Bounty Hunter: 1 Townsfolk is evil', () => {
+describe('Pathfinder: 1 Townsfolk is evil', () => {
 	it('asks for one evil Townsfolk, any Townsfolk being a candidate', () => {
 		const s = scenario(CAST);
 		const [task] = setupAlignmentTasks(s.game, s.characters);
 		expect(task).toMatchObject({
-			characterId: 'bountyhunter',
+			characterId: 'pathfinder',
 			type: 'townsfolk',
 			alignment: 'evil',
 			count: 1,
 			seats: [],
 			done: false
 		});
-		expect(task.candidates).toEqual([s.seat('bountyhunter'), s.seat('chef'), s.seat('empath')]);
+		expect(task.candidates).toEqual([
+			s.seat('pathfinder'),
+			s.seat('cardcounter'),
+			s.seat('pianoplayer')
+		]);
 		expect(pendingSetupAlignments(s.game, s.characters)).toHaveLength(1);
 	});
 
 	it('is done once a Townsfolk is evil', () => {
 		const s = scenario(CAST).do((at) => ({
 			type: 'SetAlignment',
-			seatId: at.seat('chef'),
+			seatId: at.seat('cardcounter'),
 			alignment: 'evil'
 		}));
 		const [task] = setupAlignmentTasks(s.game, s.characters);
 		expect(task.done).toBe(true);
-		expect(task.seats).toEqual([s.seat('chef')]);
+		expect(task.seats).toEqual([s.seat('cardcounter')]);
 		expect(pendingSetupAlignments(s.game, s.characters)).toEqual([]);
 	});
 
-	it('asks nothing when the Bounty Hunter is really the Drunk', () => {
-		const s = scenario(CAST).drunk('bountyhunter');
+	it('asks nothing when the Pathfinder is really the Drunk', () => {
+		const s = scenario(CAST).drunk('pathfinder');
 		expect(setupAlignmentTasks(s.game, s.characters)).toEqual([]);
 	});
 
-	it('asks nothing once the Kazali has made the Bounty Hunter a Minion', () => {
-		const s = scenario(CAST).becomes('bountyhunter', 'poisoner', 'evil');
+	it('asks nothing once the Recruiter has made the Pathfinder a Minion', () => {
+		const s = scenario(CAST).becomes('pathfinder', 'apothecary', 'evil');
 		expect(setupAlignmentTasks(s.game, s.characters)).toEqual([]);
 	});
 
-	it('asks nothing without the Bounty Hunter', () => {
-		const s = scenario(['chef', 'empath', 'imp', 'poisoner', 'monk']);
+	it('asks nothing without the Pathfinder', () => {
+		const s = scenario(['cardcounter', 'pianoplayer', 'outlaw', 'apothecary', 'deputy']);
 		expect(setupAlignmentTasks(s.game, s.characters)).toEqual([]);
 	});
 
 	it('wakes the evil Townsfolk right after Dusk on the first night', () => {
 		const s = scenario(CAST).do((at) => ({
 			type: 'SetAlignment',
-			seatId: at.seat('empath'),
+			seatId: at.seat('pianoplayer'),
 			alignment: 'evil'
 		}));
 		const steps = firstNightSteps(s);
 		const at = steps.findIndex((step) => step.id === SETUP_ALIGNMENT_STEP);
 		expect(steps[at - 1]?.id).toBe('dusk');
-		expect(steps[at].setupAlignments?.[0].seats).toEqual([s.seat('empath')]);
+		expect(steps[at].setupAlignments?.[0].seats).toEqual([s.seat('pianoplayer')]);
 	});
 
 	it('opens the first night with the pick when no Townsfolk is evil yet', () => {

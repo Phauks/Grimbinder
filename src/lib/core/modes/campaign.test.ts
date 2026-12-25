@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/types.ts';
 import { GAME_RECORD_VERSION, type GameRecord } from '#lib/core/stats/record.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	assembleScript,
 	campaignCandidates,
@@ -20,7 +20,7 @@ import {
 import { NO_RESTRICTIONS, runsSection } from './pool.ts';
 import { gameModeById } from './registry.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const tb = data.characters.filter((c) => c.edition === 'tb');
 const byId = (id: string) => data.characters.find((c) => c.id === id)!;
 const fleshAndBone = gameModeById('flesh-and-bone')!;
@@ -60,20 +60,20 @@ describe('executedCharacters', () => {
 	it('lists characters that died by execution, in order', () => {
 		const r = record(
 			[
-				{ seatId: 'a', end: { characterId: 'chef' }, dead: true, deathCause: 'execution' },
-				{ seatId: 'b', end: { characterId: 'imp' }, dead: true, deathCause: 'demon' },
-				{ seatId: 'c', end: { characterId: 'baron' }, dead: true, deathCause: 'execution' }
+				{ seatId: 'a', end: { characterId: 'cardcounter' }, dead: true, deathCause: 'execution' },
+				{ seatId: 'b', end: { characterId: 'outlaw' }, dead: true, deathCause: 'demon' },
+				{ seatId: 'c', end: { characterId: 'railroadtycoon' }, dead: true, deathCause: 'execution' }
 			],
 			[day(0), day(1, ['c']), day(2, ['a'])]
 		);
-		expect(executedCharacters(r)).toEqual(['baron', 'chef']);
+		expect(executedCharacters(r)).toEqual(['railroadtycoon', 'cardcounter']);
 	});
 
 	it('leaves out executions that did not kill, and exiles', () => {
 		const r = record(
 			[
-				{ seatId: 'a', end: { characterId: 'chef' }, dead: false },
-				{ seatId: 't', end: { characterId: 'gunslinger' }, dead: true, deathCause: 'exile' }
+				{ seatId: 'a', end: { characterId: 'cardcounter' }, dead: false },
+				{ seatId: 't', end: { characterId: 'quickdraw' }, dead: true, deathCause: 'exile' }
 			],
 			[day(0), day(1, ['a'], ['t'])]
 		);
@@ -83,10 +83,13 @@ describe('executedCharacters', () => {
 
 describe('defaultEliminated', () => {
 	it('eliminates every executed character, or only the last in the slow variant', () => {
-		expect(defaultEliminated(rule, ['baron', 'chef'])).toEqual(['baron', 'chef']);
-		expect(defaultEliminated({ ...rule, eliminate: 'last-executed' }, ['baron', 'chef'])).toEqual([
-			'chef'
+		expect(defaultEliminated(rule, ['railroadtycoon', 'cardcounter'])).toEqual([
+			'railroadtycoon',
+			'cardcounter'
 		]);
+		expect(
+			defaultEliminated({ ...rule, eliminate: 'last-executed' }, ['railroadtycoon', 'cardcounter'])
+		).toEqual(['cardcounter']);
 	});
 });
 
@@ -103,17 +106,17 @@ describe('nextCampaignScript', () => {
 		const next = nextCampaignScript({
 			mode: fleshAndBone,
 			script: tb,
-			eliminate: ['chef'],
+			eliminate: ['cardcounter'],
 			eliminatedBefore: [],
 			official: data.characters,
 			restrictions: NO_RESTRICTIONS,
 			random: () => 0
 		});
 		const [r] = next.replacements;
-		expect(r.out.id).toBe('chef');
+		expect(r.out.id).toBe('cardcounter');
 		expect(r.in?.type).toBe('townsfolk');
 		expect(tb.some((c) => c.id === r.in?.id)).toBe(false);
-		expect(next.characters.indexOf(r.in!)).toBe(tb.findIndex((c) => c.id === 'chef'));
+		expect(next.characters.indexOf(r.in!)).toBe(tb.findIndex((c) => c.id === 'cardcounter'));
 	});
 
 	it('adds one Demon per game until there are four', () => {
@@ -130,7 +133,7 @@ describe('nextCampaignScript', () => {
 		expect(next.characters.filter((c) => c.type === 'demon')).toHaveLength(2);
 		const four = [
 			...tb,
-			...data.characters.filter((c) => c.type === 'demon' && c.id !== 'imp').slice(0, 3)
+			...data.characters.filter((c) => c.type === 'demon' && c.id !== 'outlaw').slice(0, 3)
 		];
 		const full = nextCampaignScript({
 			mode: fleshAndBone,
@@ -157,7 +160,7 @@ describe('nextCampaignScript', () => {
 		const next = nextCampaignScript({
 			mode: fleshAndBone,
 			script: tb,
-			eliminate: ['baron'],
+			eliminate: ['railroadtycoon'],
 			eliminatedBefore: rest.slice(1).map((c) => c.id),
 			official: data.characters,
 			restrictions: { banned: [rest[0].id], allowed: [] },
@@ -167,26 +170,26 @@ describe('nextCampaignScript', () => {
 	});
 
 	it('leaves the slot empty when no character of the type is left', () => {
-		const minions = data.characters.filter((c) => c.type === 'minion' && c.id !== 'baron');
+		const minions = data.characters.filter((c) => c.type === 'minion' && c.id !== 'railroadtycoon');
 		const next = nextCampaignScript({
 			mode: fleshAndBone,
 			script: tb,
-			eliminate: ['baron'],
+			eliminate: ['railroadtycoon'],
 			eliminatedBefore: minions.map((c) => c.id),
 			official: data.characters,
 			restrictions: NO_RESTRICTIONS,
 			random: () => 0
 		});
 		expect(next.replacements[0].in).toBeUndefined();
-		expect(next.characters.some((c) => c.id === 'baron')).toBe(false);
+		expect(next.characters.some((c) => c.id === 'railroadtycoon')).toBe(false);
 	});
 });
 
 describe('assembleScript', () => {
 	it('puts a new Demon after the last Demon', () => {
-		const script: Character[] = [byId('chef'), byId('imp'), byId('baron')];
-		const out = assembleScript(script, [], byId('po'));
-		expect(out.map((c) => c.id)).toEqual(['chef', 'imp', 'po', 'baron']);
+		const script: Character[] = [byId('cardcounter'), byId('outlaw'), byId('railroadtycoon')];
+		const out = assembleScript(script, [], byId('patientone'));
+		expect(out.map((c) => c.id)).toEqual(['cardcounter', 'outlaw', 'patientone', 'railroadtycoon']);
 	});
 });
 

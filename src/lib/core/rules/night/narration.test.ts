@@ -7,7 +7,7 @@ import { loadScript, toScript } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { boardNightSteps } from '#lib/core/rules/night/board-steps.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { scenario } from '#lib/core/testing/scenario.ts';
+import { scenario } from '#lib/core/testing/official-fixtures.test-support.ts';
 import { classicScript, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
 import { CADENCE } from '#lib/core/voice/narrator-voice.ts';
 import { everyNight, narrateNight, type NarratedStep } from './narration.ts';

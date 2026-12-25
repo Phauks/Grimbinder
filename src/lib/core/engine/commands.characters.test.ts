@@ -12,10 +12,10 @@ describe('AssignCharacter and alignment', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'saint' },
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'baron' },
-			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'imp' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'folkhero' },
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'railroadtycoon' },
+			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'outlaw' }
 		);
 		expect(seats.slice(0, 4).map((id) => s.game.seats[id].alignment)).toEqual([
 			'good',
@@ -25,21 +25,21 @@ describe('AssignCharacter and alignment', () => {
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Travellers: the Storyteller chooses a
+	// Travellers: the Storyteller chooses a
 	// Traveller's alignment, often not straight away (Trevor, 2026-10-16).
 	it('lets a Traveller wait for its alignment', () => {
 		const { session, ctx, seats } = newGame(names);
 		const unset = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[0],
-			characterId: 'beggar'
+			characterId: 'panhandler'
 		});
-		expect(unset.game.seats[seats[0]].characterId).toBe('beggar');
+		expect(unset.game.seats[seats[0]].characterId).toBe('panhandler');
 		expect(unset.game.seats[seats[0]]).not.toHaveProperty('alignment');
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[0],
-			characterId: 'beggar',
+			characterId: 'panhandler',
 			alignment: 'evil'
 		});
 		expect(s.game.seats[seats[0]].alignment).toBe('evil');
@@ -47,19 +47,19 @@ describe('AssignCharacter and alignment', () => {
 		expect(s.warnings).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/States: a character change does not change
+	// States: a character change does not change
 	// alignment.
 	it('keeps the alignment when a seat changes character, unless one is given', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
 			{ type: 'SetAlignment', seatId: seats[0], alignment: 'evil' }
 		);
 		const changed = dispatch(
 			s,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'empath' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'pianoplayer' },
 			ctx
 		);
 		if (!changed.ok) throw new Error();
@@ -68,7 +68,7 @@ describe('AssignCharacter and alignment', () => {
 		const explicit = run(s, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[0],
-			characterId: 'imp',
+			characterId: 'outlaw',
 			alignment: 'good'
 		});
 		expect(explicit.game.seats[seats[0]].alignment).toBe('good');
@@ -76,30 +76,34 @@ describe('AssignCharacter and alignment', () => {
 		const traveller = run(s, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[0],
-			characterId: 'beggar'
+			characterId: 'panhandler'
 		});
 		expect(traveller.game.seats[seats[0]].alignment).toBe('evil');
 	});
 
-	// https://wiki.bloodontheclocktower.com/Cacklejack: a Drunk whose character changes is
+	// Trickster: a Drunk whose character changes is
 	// sober, really the new character.
-	it('takes off an "Is The Drunk" style reminder when the seat changes character', () => {
+	it('takes off an "Is The Impostor" style reminder when the seat changes character', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
 			{
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			}
 		);
-		const same = run(s, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' });
+		const same = run(s, ctx, {
+			type: 'AssignCharacter',
+			seatId: seats[0],
+			characterId: 'cardcounter'
+		});
 		expect(same.game.seats[seats[0]].reminders).toHaveLength(1);
 		const changed = dispatch(
 			s,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'empath' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'pianoplayer' },
 			ctx
 		);
 		if (!changed.ok) throw new Error();
@@ -109,44 +113,52 @@ describe('AssignCharacter and alignment', () => {
 
 	it('warns about characters off the script or already on another seat', () => {
 		const { session, ctx, seats } = newGame(names);
-		const s = run(session, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' });
+		const s = run(session, ctx, {
+			type: 'AssignCharacter',
+			seatId: seats[0],
+			characterId: 'cardcounter'
+		});
 		expect(
-			warned(s, ctx, { type: 'AssignCharacter', seatId: seats[1], characterId: 'chef' })
+			warned(s, ctx, { type: 'AssignCharacter', seatId: seats[1], characterId: 'cardcounter' })
 		).toEqual(['already-in-play']);
 		expect(
-			warned(s, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' })
+			warned(s, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' })
 		).toEqual([]);
 		expect(
-			warned(s, ctx, { type: 'AssignCharacter', seatId: seats[1], characterId: 'clockmaker' })
+			warned(s, ctx, { type: 'AssignCharacter', seatId: seats[1], characterId: 'surveyor' })
 		).toEqual(['not-on-script']);
-		// Legion can be in play more than once (TPI `bag-duplicate`).
+		// The Posse can be in play more than once (TPI `bag-duplicate`).
 		const legion = run(s, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[1],
-			characterId: 'legion'
+			characterId: 'theposse'
 		});
 		expect(
-			warned(legion, ctx, { type: 'AssignCharacter', seatId: seats[2], characterId: 'legion' })
+			warned(legion, ctx, { type: 'AssignCharacter', seatId: seats[2], characterId: 'theposse' })
 		).toEqual([]);
 	});
 
 	it('never puts a Fabled or Loric on a seat, and refuses unknown characters and seats', () => {
 		const { session, ctx, seats } = newGame(names);
 		expect(
-			refused(session, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'djinn' })
+			refused(session, ctx, {
+				type: 'AssignCharacter',
+				seatId: seats[0],
+				characterId: 'houseexceptions'
+			})
 		).toBe('not-seatable');
 		expect(
 			refused(session, ctx, {
 				type: 'AssignCharacter',
 				seatId: seats[0],
-				characterId: 'bootlegger'
+				characterId: 'housebrew'
 			})
 		).toBe('not-seatable');
 		expect(
 			refused(session, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'nope' })
 		).toBe('unknown-character');
 		expect(
-			refused(session, ctx, { type: 'AssignCharacter', seatId: 'x', characterId: 'chef' })
+			refused(session, ctx, { type: 'AssignCharacter', seatId: 'x', characterId: 'cardcounter' })
 		).toBe('unknown-seat');
 	});
 
@@ -155,7 +167,7 @@ describe('AssignCharacter and alignment', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
 			{ type: 'ClearCharacter', seatId: seats[0] }
 		);
 		expect('characterId' in s.game.seats[seats[0]]).toBe(false);
@@ -168,7 +180,7 @@ describe('AssignCharacter and alignment', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
 			{ type: 'SetAlignment', seatId: seats[0], alignment: 'evil' }
 		);
 		expect(s.game.seats[seats[0]].alignment).toBe('evil');
@@ -178,18 +190,18 @@ describe('AssignCharacter and alignment', () => {
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Spirit_of_Ivory: there can't be more than 1 extra evil
+// Fair Fight: there can't be more than 1 extra evil
 // player. Turning a second good-type player evil warns; it is still done.
-describe('the Spirit of Ivory', () => {
+describe('the Fair Fight', () => {
 	it('warns when a second good-type player turns evil', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'saint' },
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'imp' },
-			{ type: 'AddRuleCharacter', characterId: 'spiritofivory' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'folkhero' },
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'outlaw' },
+			{ type: 'AddRuleCharacter', characterId: 'fairfight' },
 			{ type: 'SetAlignment', seatId: seats[0], alignment: 'evil' }
 		);
 		expect(s.warnings).toEqual([]);
@@ -197,20 +209,20 @@ describe('the Spirit of Ivory', () => {
 		expect(second.warnings.map((w) => w.code)).toEqual(['extra-evil-limit']);
 		expect(second.game.seats[seats[1]].alignment).toBe('evil');
 	});
-	// https://wiki.bloodontheclocktower.com/Spirit_of_Ivory: an Outsider turned into an evil
+	// Fair Fight: an Outsider turned into an evil
 	// Demon is an extra evil player too.
 	it('counts evil players beyond the usual number', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'saint' },
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'imp' },
-			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'empath' },
-			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'poisoner' },
-			{ type: 'AddRuleCharacter', characterId: 'spiritofivory' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'imp', alignment: 'evil' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'folkhero' },
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'outlaw' },
+			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'pianoplayer' },
+			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'apothecary' },
+			{ type: 'AddRuleCharacter', characterId: 'fairfight' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'outlaw', alignment: 'evil' }
 		);
 		const second = run(s, ctx, { type: 'SetAlignment', seatId: seats[0], alignment: 'evil' });
 		expect(second.warnings.map((w) => w.code)).toEqual(['extra-evil-limit']);
@@ -271,13 +283,17 @@ describe('death and ghost votes', () => {
 		]);
 	});
 
-	it('lets a Zombuul that registers as dead spend a ghost vote without a warning', () => {
+	it('lets a Revenant that registers as dead spend a ghost vote without a warning', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'zombuul' },
-			{ type: 'AddReminder', seatId: seats[0], reminder: { characterId: 'zombuul', label: 'Dead' } }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'revenant' },
+			{
+				type: 'AddReminder',
+				seatId: seats[0],
+				reminder: { characterId: 'revenant', label: 'Dead' }
+			}
 		);
 		expect(warned(s, ctx, { type: 'SpendGhostVote', seatId: seats[0] })).toEqual([]);
 	});
@@ -297,12 +313,12 @@ describe('Storyteller overrides', () => {
 			{
 				type: 'SetOverride',
 				seatId: seats[0],
-				override: { field: 'canDie', value: true, note: ' Tea Lady misread ' }
+				override: { field: 'canDie', value: true, note: ' Schoolteacher misread ' }
 			},
 			{ type: 'SetOverride', seatId: seats[0], override: { field: 'alignment', value: 'evil' } }
 		);
 		expect(s.game.seats[seats[0]].overrides).toEqual([
-			{ field: 'canDie', value: true, note: 'Tea Lady misread' },
+			{ field: 'canDie', value: true, note: 'Schoolteacher misread' },
 			{ field: 'alignment', value: 'evil' }
 		]);
 		const cleared = run(s, ctx, { type: 'ClearOverride', seatId: seats[0], field: 'canDie' });
@@ -332,29 +348,29 @@ describe('Storyteller overrides', () => {
 });
 
 describe('rule characters', () => {
-	// https://wiki.bloodontheclocktower.com/Fabled and /Loric: they change the rules and
+	// Fabled and /Loric: they change the rules and
 	// are never a player's character.
 	it('adds and removes Fabled and Loric only', () => {
 		const { session, ctx } = newGame(names);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AddRuleCharacter', characterId: 'djinn' },
-			{ type: 'AddRuleCharacter', characterId: 'bootlegger' }
+			{ type: 'AddRuleCharacter', characterId: 'houseexceptions' },
+			{ type: 'AddRuleCharacter', characterId: 'housebrew' }
 		);
-		expect(ruleCharacterIds(s.game)).toEqual(['djinn', 'bootlegger']);
+		expect(ruleCharacterIds(s.game)).toEqual(['houseexceptions', 'housebrew']);
 		expect(Object.values(s.game.seats).every((seat) => seat.characterId === undefined)).toBe(true);
-		expect(warned(s, ctx, { type: 'AddRuleCharacter', characterId: 'djinn' })).toEqual([
+		expect(warned(s, ctx, { type: 'AddRuleCharacter', characterId: 'houseexceptions' })).toEqual([
 			'no-change'
 		]);
-		expect(refused(s, ctx, { type: 'AddRuleCharacter', characterId: 'imp' })).toBe(
+		expect(refused(s, ctx, { type: 'AddRuleCharacter', characterId: 'outlaw' })).toBe(
 			'not-rule-character'
 		);
-		const removed = run(s, ctx, { type: 'RemoveRuleCharacter', characterId: 'djinn' });
-		expect(ruleCharacterIds(removed.game)).toEqual(['bootlegger']);
-		expect(warned(removed, ctx, { type: 'RemoveRuleCharacter', characterId: 'djinn' })).toEqual([
-			'no-change'
-		]);
+		const removed = run(s, ctx, { type: 'RemoveRuleCharacter', characterId: 'houseexceptions' });
+		expect(ruleCharacterIds(removed.game)).toEqual(['housebrew']);
+		expect(
+			warned(removed, ctx, { type: 'RemoveRuleCharacter', characterId: 'houseexceptions' })
+		).toEqual(['no-change']);
 	});
 });
 
@@ -392,11 +408,11 @@ describe('cause of death', () => {
 			session,
 			ctx,
 			{ type: 'SetDead', seatId: seats[0], dead: true, cause: 'execution' },
-			{ type: 'SetDead', seatId: seats[1], dead: true, cause: 'imp' },
+			{ type: 'SetDead', seatId: seats[1], dead: true, cause: 'outlaw' },
 			{ type: 'SetDead', seatId: seats[2], dead: true }
 		);
 		expect(s.game.seats[seats[0]]).toMatchObject({ dead: true, deathCause: 'execution' });
-		expect(s.game.seats[seats[1]]).toMatchObject({ dead: true, deathCause: 'imp' });
+		expect(s.game.seats[seats[1]]).toMatchObject({ dead: true, deathCause: 'outlaw' });
 		expect('deathCause' in s.game.seats[seats[2]]).toBe(false);
 		const revived = run(s, ctx, { type: 'SetDead', seatId: seats[0], dead: false });
 		expect(revived.game.seats[seats[0]]).toEqual({
@@ -414,13 +430,13 @@ describe('cause of death', () => {
 		const dead = run(session, ctx, { type: 'SetDead', seatId: seats[0], dead: true });
 		const set = run(dead, ctx, { type: 'SetDeathCause', seatId: seats[0], cause: 'demon' });
 		expect(set.game.seats[seats[0]].deathCause).toBe('demon');
-		const changed = run(set, ctx, { type: 'SetDeathCause', seatId: seats[0], cause: 'slayer' });
-		expect(changed.game.seats[seats[0]].deathCause).toBe('slayer');
+		const changed = run(set, ctx, { type: 'SetDeathCause', seatId: seats[0], cause: 'gunfighter' });
+		expect(changed.game.seats[seats[0]].deathCause).toBe('gunfighter');
 		const cleared = run(changed, ctx, { type: 'SetDeathCause', seatId: seats[0] });
 		expect('deathCause' in cleared.game.seats[seats[0]]).toBe(false);
 
 		const back = undo(cleared);
-		expect(back.game.seats[seats[0]].deathCause).toBe('slayer');
+		expect(back.game.seats[seats[0]].deathCause).toBe('gunfighter');
 		expect(undo(undo(back)).game.seats[seats[0]].deathCause).toBeUndefined();
 		expect(redo(undo(back)).game).toEqual(back.game);
 		expect(redo(back).game).toEqual(cleared.game);

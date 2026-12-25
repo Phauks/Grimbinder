@@ -1,6 +1,6 @@
 /**
- * Effects the Storyteller picks for a reminder (`pickedEffect`): the Angel's Something Bad
- * (https://wiki.bloodontheclocktower.com/Angel). How to Run lists poisoned, mad or no vote today
+ * Effects the Storyteller picks for a reminder (`pickedEffect`): the Lucky Horseshoe's Something Bad
+ * (Lucky Horseshoe). How to Run lists poisoned, mad or no vote today
  * and recommends death, no ability for a day or no vote for a day; its example has the Demon
  * kill no one on the next night.
  */
@@ -22,13 +22,13 @@ import {
 } from './reminder-effects.ts';
 
 describe('pickedEffect', () => {
-	const base = scenario(['chef', 'empath', 'imp'])
-		.rule('angel')
+	const base = scenario(['cardcounter', 'pianoplayer', 'outlaw'])
+		.rule('luckyhorseshoe')
 		.newDay()
-		.reminder('imp', 'angel', 'Something Bad')
-		.reminder('chef', 'angel', 'Protected');
-	const bad = base.game.seats[base.seat('imp')].reminders[0];
-	const protectedToken = base.game.seats[base.seat('chef')].reminders[0];
+		.reminder('outlaw', 'luckyhorseshoe', 'Something Bad')
+		.reminder('cardcounter', 'luckyhorseshoe', 'Protected');
+	const bad = base.game.seats[base.seat('outlaw')].reminders[0];
+	const protectedToken = base.game.seats[base.seat('cardcounter')].reminders[0];
 	const pick = (
 		night: number,
 		reminderId = bad.reminderId,
@@ -38,12 +38,12 @@ describe('pickedEffect', () => {
 		reminderId,
 		effect: { kind, night }
 	});
-	const imp = base.seat('imp');
+	const outlaw = base.seat('outlaw');
 	/** The day view's lines about the marked player, as plain text. */
 	const lines = (s: typeof base) =>
 		dayReminders(dayStateFromGame(s.game, (id) => s.characters.get(id), undefined, s.characters))
 			.groups.flatMap((g) => g.reminders.map((r) => ({ group: g.group, r })))
-			.filter(({ r }) => /^angel#(mad|no-vote-today|dies)@/.test(r.key))
+			.filter(({ r }) => /^luckyhorseshoe#(mad|no-vote-today|dies)@/.test(r.key))
 			.map(({ group, r }) => [
 				group,
 				r.segments
@@ -68,64 +68,75 @@ describe('pickedEffect', () => {
 
 	it('stops the marked player killing on its night only', () => {
 		const picked = base.do(pick(2));
-		expect(picked.game.seats[base.seat('imp')].reminders[0].effect).toEqual({
+		expect(picked.game.seats[base.seat('outlaw')].reminders[0].effect).toEqual({
 			kind: 'no-kill',
 			night: 2
 		});
 		expect(stopsKillingTonight({ kind: 'no-kill', night: 2 }, picked.game)).toBe(true);
-		expect(nightStepAlerts(picked.game, 'imp', picked.characters).map((a) => a.kind)).toEqual([
+		expect(nightStepAlerts(picked.game, 'outlaw', picked.characters).map((a) => a.kind)).toEqual([
 			'no-kill'
 		]);
 		const later = base.do(pick(3));
-		expect(nightStepAlerts(later.game, 'imp', later.characters).map((a) => a.kind)).not.toContain(
-			'no-kill'
-		);
+		expect(
+			nightStepAlerts(later.game, 'outlaw', later.characters).map((a) => a.kind)
+		).not.toContain('no-kill');
 	});
 
 	it('poisons the marked player while it is marked', () => {
 		const picked = base.do(pick(2, bad.reminderId, 'poisoned'));
-		const state = abilityState(picked.game, imp, picked.characters);
+		const state = abilityState(picked.game, outlaw, picked.characters);
 		expect(state.works).toBe(false);
 		expect(state.impairments.map((i) => [i.reason, i.source.characterId])).toEqual([
-			['poisoned', 'angel']
+			['poisoned', 'luckyhorseshoe']
 		]);
 		// No time limit: still poisoned days later, until the Storyteller clears it.
-		expect(abilityState(picked.newDay().newDay().game, imp, picked.characters).works).toBe(false);
+		expect(abilityState(picked.newDay().newDay().game, outlaw, picked.characters).works).toBe(
+			false
+		);
 		const cleared = picked.do({ type: 'SetReminderEffect', reminderId: bad.reminderId });
-		expect(abilityState(cleared.game, imp, cleared.characters).works).toBe(true);
+		expect(abilityState(cleared.game, outlaw, cleared.characters).works).toBe(true);
 	});
 
 	it('takes the ability away for a day, ending at the next New day', () => {
 		const picked = base.do(pick(2, bad.reminderId, 'no-ability-today'));
 		expect(
-			abilityState(picked.game, imp, picked.characters).impairments.map((i) => i.reason)
+			abilityState(picked.game, outlaw, picked.characters).impairments.map((i) => i.reason)
 		).toEqual(['no-ability']);
-		expect(abilityState(picked.newDay().game, imp, picked.characters).works).toBe(true);
+		expect(abilityState(picked.newDay().game, outlaw, picked.characters).works).toBe(true);
 		// Picked at night, it waits for the coming day.
 		const atNight = base.do(pick(3, bad.reminderId, 'no-ability-today'));
-		expect(abilityState(atNight.game, imp, atNight.characters).works).toBe(true);
-		expect(abilityState(atNight.newDay().game, imp, atNight.characters).works).toBe(false);
+		expect(abilityState(atNight.game, outlaw, atNight.characters).works).toBe(true);
+		expect(abilityState(atNight.newDay().game, outlaw, atNight.characters).works).toBe(false);
 	});
 
 	it('lists a player who may not vote today, for that day only', () => {
 		const picked = base.do(pick(2, bad.reminderId, 'no-vote-today'));
-		expect(lines(picked)).toEqual([['vote', 'imp may not vote today, because of angel']]);
+		expect(lines(picked)).toEqual([
+			['vote', 'outlaw may not vote today, because of luckyhorseshoe']
+		]);
 		expect(lines(picked.newDay())).toEqual([]);
 	});
 
 	it('lists a mad player while it is marked', () => {
 		const picked = base.do(pick(2, bad.reminderId, 'mad'));
-		expect(lines(picked)).toEqual([['madness', 'imp is mad, because of angel']]);
-		expect(lines(picked.newDay())).toEqual([['madness', 'imp is mad, because of angel']]);
+		expect(lines(picked)).toEqual([['madness', 'outlaw is mad, because of luckyhorseshoe']]);
+		expect(lines(picked.newDay())).toEqual([
+			['madness', 'outlaw is mad, because of luckyhorseshoe']
+		]);
 	});
 
-	it('offers marking the player dead by the Angel, until they die', () => {
+	it('offers marking the player dead by the Lucky Horseshoe, until they die', () => {
 		expect(effectDeath(base.game, bad.reminderId)).toBeUndefined();
 		const picked = base.do(pick(2, bad.reminderId, 'dies'));
-		expect(effectDeath(picked.game, bad.reminderId)).toBe(imp);
-		expect(lines(picked)).toEqual([['execution-death', 'imp dies, because of angel']]);
-		const dead = picked.do({ type: 'SetDead', seatId: imp, dead: true, cause: 'angel' });
-		expect(dead.game.seats[imp].deathCause).toBe('angel');
+		expect(effectDeath(picked.game, bad.reminderId)).toBe(outlaw);
+		expect(lines(picked)).toEqual([['execution-death', 'outlaw dies, because of luckyhorseshoe']]);
+		const dead = picked.do({
+			type: 'SetDead',
+			seatId: outlaw,
+			dead: true,
+			cause: 'luckyhorseshoe'
+		});
+		expect(dead.game.seats[outlaw].deathCause).toBe('luckyhorseshoe');
 		expect(effectDeath(dead.game, bad.reminderId)).toBeUndefined();
 		expect(lines(dead)).toEqual([]);
 	});
@@ -133,8 +144,10 @@ describe('pickedEffect', () => {
 	it('clears and undoes, and warns on a token whose rules do not list it', () => {
 		const picked = base.do(pick(2));
 		const cleared = picked.do({ type: 'SetReminderEffect', reminderId: bad.reminderId });
-		expect('effect' in cleared.game.seats[base.seat('imp')].reminders[0]).toBe(false);
-		expect(undo(picked.session).game.seats[base.seat('imp')].reminders[0].effect).toBeUndefined();
+		expect('effect' in cleared.game.seats[base.seat('outlaw')].reminders[0]).toBe(false);
+		expect(
+			undo(picked.session).game.seats[base.seat('outlaw')].reminders[0].effect
+		).toBeUndefined();
 		expect(warned(picked.session, picked.ctx, pick(2))).toEqual(['no-change']);
 		expect(warned(base.session, base.ctx, pick(2, protectedToken.reminderId))).toEqual([
 			'effect-not-listed'
@@ -149,11 +162,14 @@ describe('pickedEffect', () => {
 		const s = base.do(other).do({
 			type: 'SetReminderNote',
 			reminderId: bad.reminderId,
-			note: 'Swaps seats with the Chef'
+			note: 'Swaps seats with the Card Counter'
 		});
-		const token = s.game.seats[imp].reminders[0];
-		expect(token).toMatchObject({ effect: { kind: 'other' }, note: 'Swaps seats with the Chef' });
-		expect(abilityState(s.game, imp, s.characters).works).toBe(true);
+		const token = s.game.seats[outlaw].reminders[0];
+		expect(token).toMatchObject({
+			effect: { kind: 'other' },
+			note: 'Swaps seats with the Card Counter'
+		});
+		expect(abilityState(s.game, outlaw, s.characters).works).toBe(true);
 		expect(stopsKillingTonight(token.effect, s.game)).toBe(false);
 		expect(effectDeath(s.game, bad.reminderId)).toBeUndefined();
 		expect(lines(s)).toEqual([]);

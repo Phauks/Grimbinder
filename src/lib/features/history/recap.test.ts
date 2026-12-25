@@ -1,15 +1,15 @@
 /**
  * A finished game's recap. Rules sources:
- * - https://wiki.bloodontheclocktower.com/Scarlet_Woman (becomes the Demon, so her starting
+ * - Right Hand (becomes the Demon, so her starting
  *   and final characters differ)
- * - https://wiki.bloodontheclocktower.com/Gossip (a public statement the Storyteller notes)
+ * - Rumour Monger (a public statement the Storyteller notes)
  */
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
 import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
 import { buildRecap, gameAt } from './recap.ts';
 
-const TB = ['gossip', 'chef', 'empath', 'saint', 'scarletwoman', 'imp'];
+const TB = ['rumourmonger', 'cardcounter', 'pianoplayer', 'folkhero', 'righthand', 'outlaw'];
 
 function finished() {
 	const { session, seats } = castGame(
@@ -19,17 +19,17 @@ function finished() {
 			type: 'SetSeatNote',
 			seatId: s[1],
 			title: '',
-			text: 'Claimed Chef, true',
+			text: 'Claimed Card Counter, true',
 			hidden: false
 		}),
 		(s): Command => ({
 			type: 'DayNote',
-			characterId: 'gossip',
+			characterId: 'rumourmonger',
 			seatId: s[0],
 			text: 'Said Ben is the Demon'
 		}),
 		(s): Command => ({ type: 'Execute', seatId: s[5] }),
-		(s): Command => ({ type: 'AssignCharacter', seatId: s[4], characterId: 'imp' })
+		(s): Command => ({ type: 'AssignCharacter', seatId: s[4], characterId: 'outlaw' })
 	);
 	return { session, seats };
 }
@@ -50,8 +50,8 @@ describe('buildRecap', () => {
 		expect(recap.seats.map((s) => s.won)).toEqual([true, true, true, true, false, false]);
 		expect(recap.storyteller).toBeUndefined();
 		const woman = recap.seats[4];
-		expect(woman.start?.name).toBe('Scarlet Woman');
-		expect(woman.end?.name).toBe('Imp');
+		expect(woman.start?.name).toBe('Right Hand');
+		expect(woman.end?.name).toBe('Outlaw');
 		expect(recap.seats[5]).toMatchObject({ dead: true, death: 'Executed' });
 		expect(recap.seats[5].seatId).toBe(session.game.seating[5]);
 	});
@@ -76,8 +76,8 @@ describe('buildRecap', () => {
 			characters
 		});
 		expect(recap.notes).toEqual([
-			{ about: 'Ben', text: 'Claimed Chef, true' },
-			{ about: 'Day 1, Ana (Gossip)', text: 'Said Ben is the Demon' }
+			{ about: 'Ben', text: 'Claimed Card Counter, true' },
+			{ about: 'Day 1, Ana (Rumour Monger)', text: 'Said Ben is the Demon' }
 		]);
 		expect(recap.result).toBe('Winner not recorded');
 		expect(recap.howEnded).toBeUndefined();
@@ -90,7 +90,7 @@ describe('buildRecap', () => {
 			(s): Command => ({
 				type: 'SetSeatNote',
 				seatId: s[1],
-				title: 'Claimed Chef',
+				title: 'Claimed Card Counter',
 				text: '',
 				hidden: false
 			})
@@ -103,7 +103,7 @@ describe('buildRecap', () => {
 		});
 		expect(recap.notes).toEqual([
 			{ about: 'Game', text: 'Ben is the red herring' },
-			{ about: 'Ben', text: 'Claimed Chef' }
+			{ about: 'Ben', text: 'Claimed Card Counter' }
 		]);
 	});
 
@@ -122,7 +122,7 @@ describe('buildRecap', () => {
 			characters
 		});
 		expect(fewer.log).toHaveLength(all.log.length - 1);
-		expect(all.log.at(-1)?.text).toContain('Imp');
+		expect(all.log.at(-1)?.text).toContain('Outlaw');
 	});
 });
 

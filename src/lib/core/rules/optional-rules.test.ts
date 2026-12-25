@@ -1,6 +1,6 @@
 /**
  * Characters' optional rules: chosen at the start, on or off per game (Trevor, 2026-10-30).
- * Wiki: https://wiki.bloodontheclocktower.com/Hindu (its optional rule is the first built).
+ * Wiki: Second Wind (its optional rule is the first built).
  */
 import { describe, expect, it } from 'vitest';
 import { rulesIn, rulesOf } from '#lib/core/data/rules-of.ts';
@@ -10,49 +10,48 @@ import type { Command } from '#lib/core/engine/index.ts';
 import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
 import { optionalRuleChoices } from './optional-rules.ts';
 
-const hindu: Command = { type: 'AddRuleCharacter', characterId: 'hindu' };
-const on: Command = { type: 'SetOptionalRule', characterId: 'hindu', on: true };
-const cast = ['chef', 'empath', 'monk', 'poisoner', 'imp'];
+const secondwind: Command = { type: 'AddRuleCharacter', characterId: 'secondwind' };
+const on: Command = { type: 'SetOptionalRule', characterId: 'secondwind', on: true };
+const cast = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw'];
 
 describe('optional rules', () => {
 	it('lists the characters in play with one, off until the game turns it on', () => {
-		const off = castGame(cast, hindu);
+		const off = castGame(cast, secondwind);
 		expect(optionalRuleChoices(off.game, characters)).toContainEqual(
-			expect.objectContaining({ characterId: 'hindu', on: false })
+			expect.objectContaining({ characterId: 'secondwind', on: false })
 		);
-		const chosen = castGame(cast, hindu, on);
+		const chosen = castGame(cast, secondwind, on);
 		expect(optionalRuleChoices(chosen.game, characters)).toContainEqual(
-			expect.objectContaining({ characterId: 'hindu', on: true })
+			expect.objectContaining({ characterId: 'secondwind', on: true })
 		);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Pit-Hag: our own short wording shows beside the switch
+	// Taxidermist: our own short wording shows beside the switch
 	// in place of the wiki's line (Trevor, 2026-11-06).
 	it('carries our own wording of the rule when its rules block has one', () => {
-		// Wiki: "It's an optional rule that your Storyteller may allow."
-		const { game } = castGame(['chef', 'empath', 'monk', 'pithag', 'imp']);
+		const { game } = castGame(['cardcounter', 'pianoplayer', 'deputy', 'taxidermist', 'outlaw']);
 		expect(optionalRuleChoices(game, characters)).toContainEqual({
-			characterId: 'pithag',
+			characterId: 'taxidermist',
 			on: false,
-			text: 'The Pit-Hag may change a Traveller. If a Traveller becomes a non-Traveller, their token in the Town Square changes.'
+			text: 'The Taxidermist may change a Stranger. If a Stranger becomes a non-Stranger, their token in the Town Square changes.'
 		});
 	});
 
 	it('replaces the rules it names in a game that turns it on', () => {
-		const { game } = castGame(cast, hindu);
-		expect(rulesIn(game, 'hindu', characters)?.reincarnates).toEqual({ first: 4 });
-		const chosen = castGame(cast, hindu, on);
-		expect(rulesIn(chosen.game, 'hindu', characters)?.reincarnates).toEqual({
+		const { game } = castGame(cast, secondwind);
+		expect(rulesIn(game, 'secondwind', characters)?.reincarnates).toEqual({ first: 4 });
+		const chosen = castGame(cast, secondwind, on);
+		expect(rulesIn(chosen.game, 'secondwind', characters)?.reincarnates).toEqual({
 			first: 4,
 			demonTo: 'minion'
 		});
-		expect(rulesOf('hindu', characters)?.reincarnates).toEqual({ first: 4 });
+		expect(rulesOf('secondwind', characters)?.reincarnates).toEqual({ first: 4 });
 	});
 
 	it('turns off again', () => {
-		const { game } = castGame(cast, hindu, on, {
+		const { game } = castGame(cast, secondwind, on, {
 			type: 'SetOptionalRule',
-			characterId: 'hindu',
+			characterId: 'secondwind',
 			on: false
 		});
 		expect(game.optionalRules).toBeUndefined();
@@ -60,7 +59,7 @@ describe('optional rules', () => {
 
 	it('refuses a character with no optional rule', () => {
 		expect(() =>
-			castGame(cast, { type: 'SetOptionalRule', characterId: 'chef', on: true })
+			castGame(cast, { type: 'SetOptionalRule', characterId: 'cardcounter', on: true })
 		).toThrow();
 	});
 

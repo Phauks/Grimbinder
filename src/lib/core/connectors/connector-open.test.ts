@@ -88,14 +88,20 @@ describe('openConnectorScript', () => {
 	};
 
 	it('loads a script from its own address', async () => {
-		const { read, asked } = await open(paths, 'bo b/Rain', [{ id: '_meta', name: 'Rain' }, 'imp']);
+		const { read, asked } = await open(paths, 'bo b/Rain', [
+			{ id: '_meta', name: 'Rain' },
+			'outlaw'
+		]);
 		expect(asked).toEqual(['https://stars.example/p/bo%20b/Rain/script.json']);
 		expect(read).toMatchObject({ ok: true, found: { script: { name: 'Rain' } } });
 	});
 
 	it('reads one edited by hand', async () => {
-		const { read } = await open(slugs, 'harvest', '["imp", "chef",] // done');
-		expect(read).toMatchObject({ ok: true, found: { script: { json: ['imp', 'chef'] } } });
+		const { read } = await open(slugs, 'harvest', '["outlaw", "cardcounter",] // done');
+		expect(read).toMatchObject({
+			ok: true,
+			found: { script: { json: ['outlaw', 'cardcounter'] } }
+		});
 	});
 
 	it('refuses an answer that isn’t a script', async () => {

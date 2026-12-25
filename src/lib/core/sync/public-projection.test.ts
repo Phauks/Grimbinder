@@ -14,28 +14,28 @@ function busyGame() {
 	const s = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
-		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'washerwoman' },
+		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
+		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'barkeep' },
 		{
 			type: 'AddReminder',
 			seatId: seats[1],
-			reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+			reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 		},
-		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'zombuul' },
-		{ type: 'AddReminder', seatId: seats[2], reminder: { characterId: 'zombuul', label: 'Dead' } },
-		{ type: 'AssignCharacter', seatId: seats[3], characterId: 'beggar', alignment: 'evil' },
-		{ type: 'AssignCharacter', seatId: seats[4], characterId: 'poisoner' },
+		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'revenant' },
+		{ type: 'AddReminder', seatId: seats[2], reminder: { characterId: 'revenant', label: 'Dead' } },
+		{ type: 'AssignCharacter', seatId: seats[3], characterId: 'panhandler', alignment: 'evil' },
+		{ type: 'AssignCharacter', seatId: seats[4], characterId: 'apothecary' },
 		{
 			type: 'SetOverride',
 			seatId: seats[4],
 			override: { field: 'registersAsDead', value: true, note: 'secret note' }
 		},
 		{ type: 'SetOverride', seatId: seats[0], override: { field: 'alignment', value: 'good' } },
-		{ type: 'SetDead', seatId: seats[3], dead: true, cause: 'slayer' },
+		{ type: 'SetDead', seatId: seats[3], dead: true, cause: 'gunfighter' },
 		{ type: 'SetDead', seatId: seats[1], dead: true, cause: 'execution' },
 		{ type: 'SetDead', seatId: seats[1], dead: false },
 		{ type: 'SetDead', seatId: seats[4], dead: true, cause: 'demon' },
-		{ type: 'SetDeathCause', seatId: seats[4], cause: 'imp' },
+		{ type: 'SetDeathCause', seatId: seats[4], cause: 'outlaw' },
 		{ type: 'SetDead', seatId: seats[4], dead: false },
 		{
 			type: 'AddNightStepOverride',
@@ -46,27 +46,27 @@ function busyGame() {
 			override: { kind: 'add', key: 'day-secret', group: 'vote', text: 'day secret' }
 		},
 		{ type: 'SpendGhostVote', seatId: seats[3] },
-		{ type: 'AddRuleCharacter', characterId: 'djinn' },
-		{ type: 'SetBluffs', set: 0, characterIds: ['chef', 'monk', 'saint'] },
+		{ type: 'AddRuleCharacter', characterId: 'houseexceptions' },
+		{ type: 'SetBluffs', set: 0, characterIds: ['cardcounter', 'deputy', 'folkhero'] },
 		{
 			type: 'BuildBag',
 			includeTravellers: false,
-			tiles: [{ shows: 'empath', grimoire: 'empath' }]
+			tiles: [{ shows: 'pianoplayer', grimoire: 'pianoplayer' }]
 		},
 		{ type: 'SwapSeats', seatA: seats[0], seatB: seats[1] },
 		// The day log: nominations and executions are public, the rest is not.
 		{ type: 'Nominate', nominator: seats[0], nominee: seats[1] },
 		{ type: 'Execute', seatId: seats[1] },
-		{ type: 'UseAbility', seatId: seats[1], characterId: 'washerwoman' },
-		{ type: 'DayNote', characterId: 'washerwoman', seatId: seats[1], text: 'day note secret' },
+		{ type: 'UseAbility', seatId: seats[1], characterId: 'barkeep' },
+		{ type: 'DayNote', characterId: 'barkeep', seatId: seats[1], text: 'day note secret' },
 		{ type: 'SetDayMark', mark: 'demon-voted', value: true },
 		{ type: 'SetGameNote', title: 'Plan', text: 'game notes secret', hidden: false },
 		{
 			type: 'RecordNightInfo',
 			seatId: seats[1],
-			characterId: 'washerwoman',
+			characterId: 'barkeep',
 			text: 'info secret',
-			reminders: [{ seatId: seats[2], reminder: { characterId: 'washerwoman', label: 'Wrong' } }]
+			reminders: [{ seatId: seats[2], reminder: { characterId: 'barkeep', label: 'Wrong' } }]
 		}
 	);
 	return { game: s.game, seats, session: s, ctx };
@@ -76,11 +76,11 @@ describe('publicProjection', () => {
 	it('has names, seat order, deaths and ghost votes', () => {
 		const { game, seats, ctx } = busyGame();
 		expect(publicProjection(game, undefined, undefined, undefined, ctx.characters)).toEqual({
-			ruleCharacters: ['djinn'],
+			ruleCharacters: ['houseexceptions'],
 			seats: [
 				{ seatId: seats[1], seatNumber: 1, playerName: 'Ben', dead: false },
 				{ seatId: seats[0], seatNumber: 2, playerName: 'Ana', dead: false },
-				// The Zombuul's first death looks like a death to the town, ghost vote and all.
+				// The Revenant's first death looks like a death to the town, ghost vote and all.
 				{ seatId: seats[2], seatNumber: 3, playerName: 'Cat', dead: true, ghostVote: 'unused' },
 				{ seatId: seats[3], seatNumber: 4, playerName: 'Dev', dead: true, ghostVote: 'used' },
 				// A Storyteller override is private, so it does not show as a death.
@@ -115,7 +115,7 @@ describe('publicProjection', () => {
 		const corner = {
 			game: 'Werewolf',
 			mode: 'World Cup',
-			rules: ['Djinn limit'],
+			rules: ['House Exceptions limit'],
 			phase: { kind: 'night', number: 2, secret: 'x' } as { kind: 'night'; number: number },
 			gameTime: { begun: true, startedAt: 1000 },
 			watchers: 3,
@@ -127,7 +127,7 @@ describe('publicProjection', () => {
 		expect(publicProjection(game, undefined, undefined, corner).corner).toEqual({
 			game: 'Werewolf',
 			mode: 'World Cup',
-			rules: ['Djinn limit'],
+			rules: ['House Exceptions limit'],
 			phase: { kind: 'night', number: 2 },
 			gameTime: { begun: true, startedAt: 1000 },
 			watchers: 3,
@@ -198,17 +198,23 @@ describe('publicProjection', () => {
 		);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Fabled and https://wiki.bloodontheclocktower.com/Loric:
+	// Fabled and Loric:
 	// both are announced to the town (Trevor, 2026-10-27).
 	it('names the Fabled and Loric in play, and nothing when there are none', () => {
-		const { session, ctx } = castGame(['chef', 'imp', 'empath', 'saint', 'poisoner']);
+		const { session, ctx } = castGame([
+			'cardcounter',
+			'outlaw',
+			'pianoplayer',
+			'folkhero',
+			'apothecary'
+		]);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AddRuleCharacter', characterId: 'sentinel' },
-			{ type: 'AddRuleCharacter', characterId: 'bootlegger' }
+			{ type: 'AddRuleCharacter', characterId: 'looseheadcount' },
+			{ type: 'AddRuleCharacter', characterId: 'housebrew' }
 		);
-		expect(publicProjection(s.game).ruleCharacters).toEqual(['sentinel', 'bootlegger']);
+		expect(publicProjection(s.game).ruleCharacters).toEqual(['looseheadcount', 'housebrew']);
 		expect(publicProjection(session.game)).not.toHaveProperty('ruleCharacters');
 	});
 
@@ -270,10 +276,10 @@ describe('publicProjection', () => {
 	it('leaks no cause of death, which can reveal a character', () => {
 		const { game, seats } = busyGame();
 		const dev = game.seats[seats[3]];
-		expect(dev).toMatchObject({ dead: true, deathCause: 'slayer' });
+		expect(dev).toMatchObject({ dead: true, deathCause: 'gunfighter' });
 		const json = JSON.stringify(publicProjection(game));
 		expect(json).not.toContain('deathCause');
-		expect(json).not.toContain('slayer');
+		expect(json).not.toContain('gunfighter');
 		// The view of a dead player is the same whatever the cause.
 		const noCause = { ...game, seats: { ...game.seats, [dev.seatId]: { ...dev } } };
 		delete noCause.seats[dev.seatId].deathCause;
@@ -344,13 +350,13 @@ describe('publicProjection', () => {
 		expect('storytellerName' in publicProjection(cleared.game)).toBe(false);
 	});
 
-	// Travellers tell the town who they are (https://wiki.bloodontheclocktower.com/Travellers).
+	// Travellers tell the town who they are.
 	it("shows a Traveller's character only when the caller says the town knows it", () => {
 		const s = busyGame();
-		const travellers = new Set(['beggar']);
+		const travellers = new Set(['panhandler']);
 		const shown = publicProjection(s.game, (seat) => travellers.has(seat.characterId!));
 		expect(shown.seats.flatMap((seat) => (seat.traveller ? [seat.traveller] : []))).toEqual([
-			'beggar'
+			'panhandler'
 		]);
 		// Hidden Travellers (Stowed Away), or no answer: no character at all.
 		expect(publicProjection(s.game, () => false).seats.some((seat) => 'traveller' in seat)).toBe(
@@ -426,24 +432,24 @@ describe('the shared look', () => {
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Banshee: everyone learns when the Demon kills the Banshee,
+// Ghost Rider: everyone learns when the Demon kills the Ghost Rider,
 // who then votes twice on each nomination; the players' grim shows that instead of a ghost vote.
-describe('a Banshee the Demon killed', () => {
+describe('a Ghost Rider the Demon killed', () => {
 	const die =
-		(seat: number, cause?: 'demon' | 'execution' | 'imp') =>
+		(seat: number, cause?: 'demon' | 'execution' | 'outlaw') =>
 		(s: string[]): Command => ({
 			type: 'SetDead',
 			seatId: s[seat],
 			dead: true,
 			...(cause ? { cause } : {})
 		});
-	const seatOf = (cause?: 'demon' | 'execution' | 'imp') => {
-		const { session, ctx } = castGame(['banshee', 'chef', 'imp'], die(0, cause));
+	const seatOf = (cause?: 'demon' | 'execution' | 'outlaw') => {
+		const { session, ctx } = castGame(['ghostrider', 'cardcounter', 'outlaw'], die(0, cause));
 		return publicProjection(session.game, undefined, undefined, undefined, ctx.characters).seats[0];
 	};
 
-	it('shows two votes and no ghost vote, by the Demon or the Imp', () => {
-		for (const cause of ['demon', 'imp'] as const) {
+	it('shows two votes and no ghost vote, by the Demon or the Outlaw', () => {
+		for (const cause of ['demon', 'outlaw'] as const) {
 			const seat = seatOf(cause);
 			expect(seat).toMatchObject({ dead: true, votes: 2 });
 			expect(seat).not.toHaveProperty('ghostVote');
@@ -459,7 +465,7 @@ describe('a Banshee the Demon killed', () => {
 	});
 
 	it('names no character for the town without the characters', () => {
-		const { session } = castGame(['banshee', 'chef', 'imp'], die(0, 'demon'));
+		const { session } = castGame(['ghostrider', 'cardcounter', 'outlaw'], die(0, 'demon'));
 		expect(publicProjection(session.game).seats[0]).toMatchObject({ ghostVote: 'unused' });
 	});
 });

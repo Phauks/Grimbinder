@@ -1,19 +1,19 @@
 /**
  * Claims players make in town, by their rules block:
- * - https://wiki.bloodontheclocktower.com/Juggler (guesses up to 5 players' characters)
- * - https://wiki.bloodontheclocktower.com/Gossip (a public statement; if true, a player dies)
- * - https://wiki.bloodontheclocktower.com/Savant (two pieces of information, one true)
+ * - Tipster (guesses up to 5 players' characters)
+ * - Rumour Monger (a public statement; if true, a player dies)
+ * - Snake Oil Seller (two pieces of information, one true)
  * Who a day ability's use is about:
- * - https://wiki.bloodontheclocktower.com/Slayer (publicly chooses a player)
- * - https://wiki.bloodontheclocktower.com/Virgin (the first player to nominate them)
- * - https://wiki.bloodontheclocktower.com/Judge (forces the current execution, after another
+ * - Gunfighter (publicly chooses a player)
+ * - Newlywed (the first player to nominate them)
+ * - Circuit Judge (forces the current execution, after another
  *   player nominated)
- * - https://wiki.bloodontheclocktower.com/Golem (the player they nominate dies unless the Demon)
- * - https://wiki.bloodontheclocktower.com/Psychopath, /Gangster, /Gunslinger (the chosen dies)
- * - https://wiki.bloodontheclocktower.com/Klutz, /Moonchild, /Cacklejack (choose a player)
- * - https://wiki.bloodontheclocktower.com/Damsel (a Minion guesses)
+ * - Battering Ram (the player they nominate dies unless the Demon)
+ * - Mad Dog, /Shakedown Artist, /Quick Draw (the chosen dies)
+ * - Bungler, /Duellist, /Trickster (choose a player)
+ * - Runaway Heiress (a Minion guesses)
  */
-import { committedCharacters } from '#lib/core/testing/committed-data.ts';
+import { testGameCharacters } from '#lib/core/testing/game-data.ts';
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
@@ -40,10 +40,10 @@ const lookupOf = (id: string, rules: CharacterRules) =>
 
 describe('dayClaim', () => {
 	it('reads each character’s claim from its rules block', () => {
-		expect(dayClaim(plainGame(), 'juggler', committedCharacters())).toBe('guesses');
-		expect(dayClaim(plainGame(), 'gossip', committedCharacters())).toBe('statement');
-		expect(dayClaim(plainGame(), 'savant', committedCharacters())).toBe('statements');
-		expect(dayClaim(plainGame(), 'washerwoman', committedCharacters())).toBeUndefined();
+		expect(dayClaim(plainGame(), 'tipster', testGameCharacters())).toBe('guesses');
+		expect(dayClaim(plainGame(), 'rumourmonger', testGameCharacters())).toBe('statement');
+		expect(dayClaim(plainGame(), 'snakeoilseller', testGameCharacters())).toBe('statements');
+		expect(dayClaim(plainGame(), 'barkeep', testGameCharacters())).toBeUndefined();
 	});
 
 	it('reads a custom character’s own block', () => {
@@ -54,25 +54,25 @@ describe('dayClaim', () => {
 
 describe('dayUseWho', () => {
 	it('reads who marking the ability used asks for', () => {
-		expect(dayUseWho(plainGame(), 'slayer', committedCharacters())).toBe('chosen');
-		expect(dayUseWho(plainGame(), 'virgin', committedCharacters())).toBe('nominator');
-		expect(dayUseWho(plainGame(), 'judge', committedCharacters())).toBe('nominee');
-		// The Artist's question and the Fisherman's advice are about no player.
-		expect(dayUseWho(plainGame(), 'artist', committedCharacters())).toBeUndefined();
-		expect(dayUseWho(plainGame(), 'fisherman', committedCharacters())).toBeUndefined();
+		expect(dayUseWho(plainGame(), 'gunfighter', testGameCharacters())).toBe('chosen');
+		expect(dayUseWho(plainGame(), 'newlywed', testGameCharacters())).toBe('nominator');
+		expect(dayUseWho(plainGame(), 'circuitjudge', testGameCharacters())).toBe('nominee');
+		// The Lawyer's question and the Riverbank Angler's advice are about no player.
+		expect(dayUseWho(plainGame(), 'lawyer', testGameCharacters())).toBeUndefined();
+		expect(dayUseWho(plainGame(), 'riverbankangler', testGameCharacters())).toBeUndefined();
 	});
 
 	it('reads whether the player dies, and the token that marks it used', () => {
-		for (const id of ['slayer', 'psychopath', 'gangster', 'gunslinger', 'golem'])
-			expect(dayUseOf(plainGame(), id, committedCharacters())?.kills, id).toBe(true);
-		for (const id of ['klutz', 'moonchild', 'cacklejack', 'damsel', 'virgin'])
-			expect(dayUseOf(plainGame(), id, committedCharacters())?.kills, id).toBeUndefined();
-		expect(dayUseOf(plainGame(), 'golem', committedCharacters())).toEqual({
+		for (const id of ['gunfighter', 'maddog', 'shakedownartist', 'quickdraw', 'batteringram'])
+			expect(dayUseOf(plainGame(), id, testGameCharacters())?.kills, id).toBe(true);
+		for (const id of ['bungler', 'duellist', 'trickster', 'runawayheiress', 'newlywed'])
+			expect(dayUseOf(plainGame(), id, testGameCharacters())?.kills, id).toBeUndefined();
+		expect(dayUseOf(plainGame(), 'batteringram', testGameCharacters())).toEqual({
 			who: 'nominated',
 			kills: true,
 			spentToken: 'May Not Nominate'
 		});
-		expect(dayUseOf(plainGame(), 'damsel', committedCharacters())).toEqual({
+		expect(dayUseOf(plainGame(), 'runawayheiress', testGameCharacters())).toEqual({
 			who: 'guesser',
 			spentToken: 'Guess Used'
 		});
@@ -100,11 +100,11 @@ describe('dayUseSuggestion', () => {
 		const { game, seats } = today();
 		expect(dayUseSuggestion(game, seats[0], 'nominator')).toBe(seats[1]);
 		expect(dayUseSuggestion(game, seats[0], 'nominee')).toBe(seats[3]);
-		// The Judge's own nomination does not count: "if another player nominated".
+		// The Circuit Judge's own nomination does not count: "if another player nominated".
 		expect(dayUseSuggestion(game, seats[2], 'nominee')).toBe(seats[0]);
 	});
 
-	it('fills in whom the seat nominated (the Golem nominates once)', () => {
+	it('fills in whom the seat nominated (the Battering Ram nominates once)', () => {
 		const { game, seats } = today();
 		expect(dayUseSuggestion(game, seats[1], 'nominated')).toBe(seats[0]);
 		expect(dayUseSuggestion(game, seats[0], 'nominated')).toBeUndefined();
@@ -132,24 +132,29 @@ describe('dayUseDeath', () => {
 		return { game: s.game, seats, ctx, session: s };
 	};
 
-	it('kills the Demon the Slayer shoots, and nobody else', () => {
-		const { game, seats } = cast('slayer', 'imp', 'chef', 'baron');
-		expect(dayUseDeath(game, 'slayer', seats[1], characters)).toBe('dies');
-		expect(dayUseDeath(game, 'slayer', seats[2], characters)).toBe('no');
+	it('kills the Demon the Gunfighter shoots, and nobody else', () => {
+		const { game, seats } = cast('gunfighter', 'outlaw', 'cardcounter', 'railroadtycoon');
+		expect(dayUseDeath(game, 'gunfighter', seats[1], characters)).toBe('dies');
+		expect(dayUseDeath(game, 'gunfighter', seats[2], characters)).toBe('no');
 	});
 
-	it('leaves a Recluse shot by the Slayer to the Storyteller', () => {
-		// The Recluse might register as the Demon (https://wiki.bloodontheclocktower.com/Recluse).
-		const { game, seats } = cast('slayer', 'imp', 'recluse', 'baron');
-		expect(dayUseDeath(game, 'slayer', seats[2], characters)).toBe('maybe');
+	it('leaves a Loner shot by the Gunfighter to the Storyteller', () => {
+		// The Loner might register as the Demon.
+		const { game, seats } = cast('gunfighter', 'outlaw', 'loner', 'railroadtycoon');
+		expect(dayUseDeath(game, 'gunfighter', seats[2], characters)).toBe('maybe');
 	});
 
-	it('kills anyone but the Demon the Golem nominates, and nobody already dead', () => {
-		const { game, seats, ctx, session } = cast('golem', 'imp', 'chef', 'baron');
-		expect(dayUseDeath(game, 'golem', seats[2], characters)).toBe('dies');
-		expect(dayUseDeath(game, 'golem', seats[1], characters)).toBe('no');
+	it('kills anyone but the Demon the Battering Ram nominates, and nobody already dead', () => {
+		const { game, seats, ctx, session } = cast(
+			'batteringram',
+			'outlaw',
+			'cardcounter',
+			'railroadtycoon'
+		);
+		expect(dayUseDeath(game, 'batteringram', seats[2], characters)).toBe('dies');
+		expect(dayUseDeath(game, 'batteringram', seats[1], characters)).toBe('no');
 		const dead = run(session, ctx, { type: 'SetDead', seatId: seats[2], dead: true });
-		expect(dayUseDeath(dead.game, 'golem', seats[2], characters)).toBe('no');
+		expect(dayUseDeath(dead.game, 'batteringram', seats[2], characters)).toBe('no');
 	});
 });
 
@@ -159,7 +164,7 @@ describe('correctGuesses', () => {
 		const s = run(
 			session,
 			ctx,
-			...(['juggler', 'washerwoman', 'witch'] as const).map((characterId, i): Command => ({
+			...(['tipster', 'barkeep', 'hexer'] as const).map((characterId, i): Command => ({
 				type: 'AssignCharacter',
 				seatId: seats[i],
 				characterId
@@ -167,51 +172,51 @@ describe('correctGuesses', () => {
 			{
 				type: 'AddReminder',
 				seatId: seats[1],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			}
 		);
 		expect(
 			correctGuesses(
 				s.game,
 				[
-					{ seatId: seats[1], characterId: 'washerwoman' },
-					{ seatId: seats[2], characterId: 'witch' }
+					{ seatId: seats[1], characterId: 'barkeep' },
+					{ seatId: seats[2], characterId: 'hexer' }
 				],
 				characters
 			)
-		).toEqual([{ seatId: seats[2], characterId: 'witch' }]);
+		).toEqual([{ seatId: seats[2], characterId: 'hexer' }]);
 	});
 
-	// Wiki Juggler example 2, paraphrased: one player guessed as two characters, and a second
+	// Wiki Tipster example 2, paraphrased: one player guessed as two characters, and a second
 	// player as one of the same characters; only one of the three is right.
 	it('takes several guesses of one player, and counts the same guess twice', () => {
 		const { session, ctx, seats } = newGame(['Ana', 'Ben', 'Cat']);
 		const s = run(
 			session,
 			ctx,
-			...(['juggler', 'pithag', 'chef'] as const).map((characterId, i): Command => ({
+			...(['tipster', 'taxidermist', 'cardcounter'] as const).map((characterId, i): Command => ({
 				type: 'AssignCharacter',
 				seatId: seats[i],
 				characterId
 			}))
 		);
 		const guesses = [
-			{ seatId: seats[1], characterId: 'pithag' },
-			{ seatId: seats[1], characterId: 'witch' },
-			{ seatId: seats[2], characterId: 'pithag' },
-			{ seatId: seats[1], characterId: 'pithag' }
+			{ seatId: seats[1], characterId: 'taxidermist' },
+			{ seatId: seats[1], characterId: 'hexer' },
+			{ seatId: seats[2], characterId: 'taxidermist' },
+			{ seatId: seats[1], characterId: 'taxidermist' }
 		];
 		// Trevor, 2026-11-02: the same guess made twice is two guesses, so it counts twice.
 		expect(correctGuesses(s.game, guesses, characters)).toEqual([
-			{ seatId: seats[1], characterId: 'pithag' },
-			{ seatId: seats[1], characterId: 'pithag' }
+			{ seatId: seats[1], characterId: 'taxidermist' },
+			{ seatId: seats[1], characterId: 'taxidermist' }
 		]);
 	});
 });
 
 describe('guessLimit', () => {
-	it('is 5 for the Juggler, from its rules block', () => {
-		expect(guessLimit(plainGame(), 'juggler', committedCharacters())).toBe(5);
-		expect(guessLimit(plainGame(), 'gossip', committedCharacters())).toBeUndefined();
+	it('is 5 for the Tipster, from its rules block', () => {
+		expect(guessLimit(plainGame(), 'tipster', testGameCharacters())).toBe(5);
+		expect(guessLimit(plainGame(), 'rumourmonger', testGameCharacters())).toBeUndefined();
 	});
 });

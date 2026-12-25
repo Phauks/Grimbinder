@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { analyseSelection, planBag } from '#lib/core/rules/setup/bag-plan.ts';
 import { scriptFacts } from '#lib/core/rules/setup/script-facts.ts';
 import { buildErrors, setupWarningMessages } from './build-check.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const lookup = (id: string) => data.byId.get(id);
 
 function check(
@@ -37,43 +37,51 @@ function check(
 describe('buildErrors', () => {
 	// https://beardytas.com/garden-of-djinn/stowed-away/: up to 2 Travellers in the bag.
 	it('flags more Travellers than a special rule lets into the bag', () => {
-		const six = ['washerwoman', 'empath', 'monk', 'butler', 'poisoner', 'imp'];
-		expect(check(8, [...six, 'scapegoat', 'gunslinger'], {}, 2)).toEqual([]);
-		expect(check(9, [...six, 'scapegoat', 'gunslinger', 'beggar'], {}, 2)).toContain(
+		const six = ['barkeep', 'pianoplayer', 'deputy', 'hiredhand', 'apothecary', 'outlaw'];
+		expect(check(8, [...six, 'fallguy', 'quickdraw'], {}, 2)).toEqual([]);
+		expect(check(9, [...six, 'fallguy', 'quickdraw', 'panhandler'], {}, 2)).toContain(
 			'3 Travellers chosen; a special rule allows up to 2 in the bag.'
 		);
 	});
 
 	it('is empty for a clean selection', () => {
-		expect(check(5, ['washerwoman', 'empath', 'monk', 'poisoner', 'imp'])).toEqual([]);
+		expect(check(5, ['barkeep', 'pianoplayer', 'deputy', 'apothecary', 'outlaw'])).toEqual([]);
 	});
 
 	it('flags a missing Demon and the wrong bag size', () => {
-		const errors = check(5, ['washerwoman', 'empath', 'monk', 'poisoner']);
+		const errors = check(5, ['barkeep', 'pianoplayer', 'deputy', 'apothecary']);
 		expect(errors.some((e) => /Demon/.test(e))).toBe(true);
 		expect(errors.some((e) => /4 characters chosen for 5 players/.test(e))).toBe(true);
 	});
 
 	it('flags copies the rules do not allow', () => {
-		const errors = check(5, ['washerwoman', 'washerwoman', 'monk', 'poisoner', 'imp']);
-		expect(errors.some((e) => /Washerwoman is chosen 2 times/.test(e))).toBe(true);
+		const errors = check(5, ['barkeep', 'barkeep', 'deputy', 'apothecary', 'outlaw']);
+		expect(errors.some((e) => /Barkeep is chosen 2 times/.test(e))).toBe(true);
 	});
 
-	it('flags counts that ignore a setup change (Baron: +2 Outsiders)', () => {
+	it('flags counts that ignore a setup change (Railroad Tycoon: +2 Outsiders)', () => {
 		expect(
-			check(7, ['washerwoman', 'empath', 'monk', 'chef', 'librarian', 'baron', 'imp'])
+			check(7, [
+				'barkeep',
+				'pianoplayer',
+				'deputy',
+				'cardcounter',
+				'bookkeeper',
+				'railroadtycoon',
+				'outlaw'
+			])
 		).not.toEqual([]);
 	});
 
 	it('flags missing Travellers beyond 15 players', () => {
 		const ids = [
-			...['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller'],
-			...['undertaker', 'monk', 'ravenkeeper'],
-			...['butler', 'saint'],
-			...['poisoner', 'spy', 'scarletwoman', 'imp']
+			...['barkeep', 'bookkeeper', 'privateeye', 'cardcounter', 'pianoplayer', 'cardreader'],
+			...['coroner', 'deputy', 'telegraphoperator'],
+			...['hiredhand', 'folkhero'],
+			...['apothecary', 'peepingtom', 'righthand', 'outlaw']
 		];
 		expect(check(16, ids).some((e) => /0 Travellers chosen; expected 1/.test(e))).toBe(true);
-		expect(check(16, [...ids, 'thief'])).toEqual([]);
+		expect(check(16, [...ids, 'votesnatcher'])).toEqual([]);
 	});
 });
 
@@ -87,24 +95,24 @@ describe('setupWarningMessages', () => {
 			lookup,
 			findByName: (n) => [...data.byId.values()].find((c) => c.name === n)?.id
 		});
-	const chosen = ['choirboy', 'chef', 'empath', 'poisoner', 'imp'];
+	const chosen = ['bellringer', 'cardcounter', 'pianoplayer', 'apothecary', 'outlaw'];
 
-	// https://wiki.bloodontheclocktower.com/Choirboy: the King must be in play.
-	it('keeps the swap advice when the King is on the script', () => {
-		const script = [...chosen, 'king'].map((id) => lookup(id)!);
+	// Bell Ringer: the Cattle Baron must be in play.
+	it('keeps the swap advice when the Cattle Baron is on the script', () => {
+		const script = [...chosen, 'cattlebaron'].map((id) => lookup(id)!);
 		const reqs = scriptFacts(script, data.jinxes).requirements;
 		const messages = setupWarningMessages(analyse(chosen).warnings, reqs, name);
-		expect(messages.some((m) => /swap a Townsfolk for the King/.test(m))).toBe(true);
+		expect(messages.some((m) => /swap a Townsfolk for the Cattle Baron/.test(m))).toBe(true);
 	});
 
-	it('says the King is not on the script when it is not', () => {
+	it('says the Cattle Baron is not on the script when it is not', () => {
 		const reqs = scriptFacts(
 			chosen.map((id) => lookup(id)!),
 			data.jinxes
 		).requirements;
 		const messages = setupWarningMessages(analyse(chosen).warnings, reqs, name);
 		expect(messages).toContain(
-			'Choirboy needs the King in play, but the King isn’t on the script.'
+			'Bell Ringer needs the Cattle Baron in play, but the Cattle Baron isn’t on the script.'
 		);
 		expect(messages.some((m) => /swap a Townsfolk/.test(m))).toBe(false);
 	});

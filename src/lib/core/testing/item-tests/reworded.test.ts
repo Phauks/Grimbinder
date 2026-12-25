@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import { testScript } from '#lib/core/model/fixtures.test-support.ts';
+import { testScript } from '#lib/core/testing/official-fixtures.test-support.ts';
 import type { GameData } from '#lib/core/data/index.ts';
 import { committedGameData } from '../committed-data.ts';
 import { BUNDLED_TESTS } from './bundled.ts';

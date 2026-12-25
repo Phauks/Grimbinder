@@ -20,10 +20,10 @@ describe('character collections', () => {
 			updatedAt: 1
 		});
 		state = renameCollection(state, 'c1', 'Storm set', 2);
-		state = toggleCharacter(state, 'c1', 'chef', 3);
+		state = toggleCharacter(state, 'c1', 'cardcounter', 3);
 		state = toggleCharacter(state, 'c1', savedRef('s1'), 4);
-		expect(state.collections[0].characters).toEqual(['chef', 'saved:s1']);
-		state = toggleCharacter(state, 'c1', 'chef', 5);
+		expect(state.collections[0].characters).toEqual(['cardcounter', 'saved:s1']);
+		state = toggleCharacter(state, 'c1', 'cardcounter', 5);
 		expect(state.collections[0]).toMatchObject({ name: 'Storm set', characters: ['saved:s1'] });
 		expect(deleteCollection(state, 'c1').collections).toEqual([]);
 	});
@@ -40,14 +40,14 @@ describe('character collections', () => {
 			parseCollections({
 				version: 1,
 				collections: [
-					{ id: 'c1', name: 'A', characters: ['chef', 'chef', 4, ''], updatedAt: 9 },
+					{ id: 'c1', name: 'A', characters: ['cardcounter', 'cardcounter', 4, ''], updatedAt: 9 },
 					{ id: 'c1', name: 'Duplicate', characters: [] },
 					{ name: 'No id' }
 				]
 			})
 		).toEqual({
 			version: 1,
-			collections: [{ id: 'c1', name: 'A', characters: ['chef'], updatedAt: 9 }]
+			collections: [{ id: 'c1', name: 'A', characters: ['cardcounter'], updatedAt: 9 }]
 		});
 		expect(parseCollections({ version: 2, collections: [] })).toBeUndefined();
 		expect(parseCollections('junk')).toEqual(emptyCollections());
@@ -55,6 +55,6 @@ describe('character collections', () => {
 
 	it('tells a Character builder character from an official one', () => {
 		expect(savedIdOf(savedRef('s1'))).toBe('s1');
-		expect(savedIdOf('chef')).toBeUndefined();
+		expect(savedIdOf('cardcounter')).toBeUndefined();
 	});
 });

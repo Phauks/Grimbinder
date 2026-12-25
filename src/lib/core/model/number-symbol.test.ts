@@ -29,8 +29,8 @@ describe('number symbols', () => {
 
 describe('character icon symbols (Trevor, 2026-11-10)', () => {
 	it('names the character whose icon it shows', () => {
-		const imp = 'imp' as CharacterId;
-		expect(symbolCharacter(characterSymbol(imp))).toBe(imp);
+		const outlaw = 'outlaw' as CharacterId;
+		expect(symbolCharacter(characterSymbol(outlaw))).toBe(outlaw);
 		for (const symbol of [undefined, '', '@', '🦉', 'ph:skull', '#3'])
 			expect(symbolCharacter(symbol)).toBeUndefined();
 	});

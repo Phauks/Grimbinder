@@ -23,7 +23,7 @@ function savedGame(savedAt = 5000) {
 	const s = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
+		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
 		{ type: 'AddSeat', playerName: 'Fay' },
 		{ type: 'AddSeat', playerName: 'Gus' },
 		{ type: 'RemoveSeat', seatId: seats[4] }
@@ -121,7 +121,7 @@ describe('saved games', () => {
 			ctx,
 			{ type: 'AddRule', rule: rule('plus-one', '+1') },
 			{ type: 'AddRule', rule: rule('specters', 'Specters') },
-			{ type: 'AddRule', rule: rule('angel', 'Angel', 'fabled') },
+			{ type: 'AddRule', rule: rule('luckyhorseshoe', 'Lucky Horseshoe', 'fabled') },
 			{ type: 'RemoveRule', ruleId: 'specters' }
 		);
 		expect(summariseSavedGame(toSavedGame(session, 1)).ruleNames).toBeUndefined();

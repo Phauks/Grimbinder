@@ -4,7 +4,7 @@
  * deaths happen, and how the game ends. Each character has its own tests; this finds what goes
  * wrong between them over a game (Trevor, 2026-11-03: "Whole-game run-throughs").
  *
- * Rules: https://wiki.bloodontheclocktower.com/Trouble_Brewing and each character's page.
+ * Rules: Trouble Brewing and each character's page.
  */
 import { describe, expect, it } from 'vitest';
 import { editionScript, toScript } from '#lib/core/data/index.ts';
@@ -15,7 +15,7 @@ import { characterNominationPrompts } from '#lib/core/rules/day/nominations.ts';
 import { nightAnswer } from '#lib/core/rules/night/info/answers.ts';
 import { savedBy } from '#lib/core/testing/saved-by.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import {
 	boardNightSteps,
@@ -24,19 +24,19 @@ import {
 	tonight
 } from '#lib/core/rules/night/board-steps.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const script = toScript(editionScript('tb', data)!);
 
 // Eight players round the table: 5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon (TB's setup sheet).
 const cast = [
-	'washerwoman',
-	'empath',
-	'imp',
-	'fortuneteller',
-	'poisoner',
-	'monk',
-	'butler',
-	'ravenkeeper'
+	'barkeep',
+	'pianoplayer',
+	'outlaw',
+	'cardreader',
+	'apothecary',
+	'deputy',
+	'hiredhand',
+	'telegraphoperator'
 ];
 
 /** The steps that wake someone tonight, in order, as the board walks them. */
@@ -60,230 +60,243 @@ const labels = (s: Scenario, ref: string) =>
 	s.game.seats[s.seat(ref)].reminders.map((r) => `${r.characterId}:${r.label}`);
 
 describe('a Trouble Brewing game (M42)', () => {
-	const setup = scenario(cast, { script }).reminder('monk', 'fortuneteller', 'Red Herring');
+	const setup = scenario(cast, { script }).reminder('deputy', 'cardreader', 'Red Herring');
 
 	// ── Night 1 ──
-	const night1 = setup.reminder('empath', 'poisoner', 'Poisoned');
+	const night1 = setup.reminder('pianoplayer', 'apothecary', 'Poisoned');
 
-	it('night 1 wakes the evil team, then the Poisoner and the first-night info, in order', () => {
+	it('night 1 wakes the evil team, then the Apothecary and the first-night info, in order', () => {
 		expect(wakes(setup)).toEqual([
 			'dusk',
 			'minioninfo',
 			'demoninfo',
-			'poisoner',
-			'washerwoman',
-			'empath',
-			'fortuneteller',
-			'butler',
+			'apothecary',
+			'barkeep',
+			'pianoplayer',
+			'cardreader',
+			'hiredhand',
 			'dawn'
 		]);
-		expect(holders(setup, 'minioninfo')).toEqual([setup.seat('poisoner')]);
-		expect(holders(setup, 'demoninfo')).toEqual([setup.seat('imp')]);
+		expect(holders(setup, 'minioninfo')).toEqual([setup.seat('apothecary')]);
+		expect(holders(setup, 'demoninfo')).toEqual([setup.seat('outlaw')]);
 	});
 
-	it('night 1: the poisoned Empath may be told anything, the Washerwoman only the truth', () => {
-		const empath = infoPicker(night1.game, night1.seat('empath'), 'empath', night1.characters)!;
-		expect(empath.anyAllowed).toBe(true);
-		const sober = infoPicker(setup.game, setup.seat('empath'), 'empath', setup.characters)!;
-		// The Empath's neighbours are the Washerwoman and the Imp.
-		expect(sober.options.map((o) => o.number)).toEqual([1]);
-
-		const washer = infoPicker(
+	it('night 1: the poisoned Piano Player may be told anything, the Barkeep only the truth', () => {
+		const pianoplayer = infoPicker(
 			night1.game,
-			night1.seat('washerwoman'),
-			'washerwoman',
+			night1.seat('pianoplayer'),
+			'pianoplayer',
 			night1.characters
 		)!;
-		const monk = night1.seat('monk');
-		expect(isAllowed(washer, { seats: [monk, night1.seat('butler')], characterId: 'monk' })).toBe(
-			true
-		);
+		expect(pianoplayer.anyAllowed).toBe(true);
+		const sober = infoPicker(
+			setup.game,
+			setup.seat('pianoplayer'),
+			'pianoplayer',
+			setup.characters
+		)!;
+		// The Piano Player's neighbours are the Barkeep and the Outlaw.
+		expect(sober.options.map((o) => o.number)).toEqual([1]);
+
+		const washer = infoPicker(night1.game, night1.seat('barkeep'), 'barkeep', night1.characters)!;
+		const deputy = night1.seat('deputy');
+		expect(
+			isAllowed(washer, { seats: [deputy, night1.seat('hiredhand')], characterId: 'deputy' })
+		).toBe(true);
 		expect(
 			isAllowed(washer, {
-				seats: [night1.seat('butler'), night1.seat('poisoner')],
-				characterId: 'monk'
+				seats: [night1.seat('hiredhand'), night1.seat('apothecary')],
+				characterId: 'deputy'
 			})
 		).toBe(false);
 	});
 
-	it('night 1: the Fortune Teller gets yes for the Imp and for the Red Herring, no otherwise', () => {
-		const ft = infoPicker(
-			night1.game,
-			night1.seat('fortuneteller'),
-			'fortuneteller',
-			night1.characters
-		)!;
+	it('night 1: the Card Reader gets yes for the Outlaw and for the Red Herring, no otherwise', () => {
+		const ft = infoPicker(night1.game, night1.seat('cardreader'), 'cardreader', night1.characters)!;
 		const s = night1;
-		expect(isAllowed(ft, { seats: [s.seat('imp'), s.seat('washerwoman')], yes: true })).toBe(true);
-		expect(isAllowed(ft, { seats: [s.seat('monk'), s.seat('washerwoman')], yes: true })).toBe(true);
-		expect(isAllowed(ft, { seats: [s.seat('washerwoman'), s.seat('empath')], yes: true })).toBe(
+		expect(isAllowed(ft, { seats: [s.seat('outlaw'), s.seat('barkeep')], yes: true })).toBe(true);
+		expect(isAllowed(ft, { seats: [s.seat('deputy'), s.seat('barkeep')], yes: true })).toBe(true);
+		expect(isAllowed(ft, { seats: [s.seat('barkeep'), s.seat('pianoplayer')], yes: true })).toBe(
 			false
 		);
 	});
 
-	// ── Day 1: the Poisoner's token comes off at dusk; the Butler is executed ──
+	// ── Day 1: the Apothecary's token comes off at dusk; the Hired Hand is executed ──
 	const day1 = night1.newDay();
-	const dusk1 = day1.execute('butler').dusk();
+	const dusk1 = day1.execute('hiredhand').dusk();
 
 	it('day 1: Poisoned stays through the day and comes off at dusk', () => {
-		expect(labels(day1, 'empath')).toContain('poisoner:Poisoned');
-		expect(labels(dusk1, 'empath')).not.toContain('poisoner:Poisoned');
-		expect(dusk1.game.seats[dusk1.seat('butler')].dead).toBe(true);
+		expect(labels(day1, 'pianoplayer')).toContain('apothecary:Poisoned');
+		expect(labels(dusk1, 'pianoplayer')).not.toContain('apothecary:Poisoned');
+		expect(dusk1.game.seats[dusk1.seat('hiredhand')].dead).toBe(true);
 		expect(gameEnds(dusk1.game, dusk1.characters)).toEqual([]);
 	});
 
-	// ── Night 2: the Poisoner poisons the Monk, who protects the Empath; the Imp kills the
-	// Ravenkeeper, who wakes to learn a character ──
+	// ── Night 2: the Apothecary poisons the Deputy, who protects the Piano Player; the Outlaw kills the
+	// Telegraph Operator, who wakes to learn a character ──
 	const night2 = dusk1
-		.reminder('monk', 'poisoner', 'Poisoned')
-		.reminder('empath', 'monk', 'Safe')
-		.reminder('ravenkeeper', 'imp', 'Dead')
-		.dies('ravenkeeper', 'demon');
+		.reminder('deputy', 'apothecary', 'Poisoned')
+		.reminder('pianoplayer', 'deputy', 'Safe')
+		.reminder('telegraphoperator', 'outlaw', 'Dead')
+		.dies('telegraphoperator', 'demon');
 
-	it('night 2 wakes the Poisoner, Monk, Imp, the killed Ravenkeeper, then the info, in order', () => {
-		expect(wakes(night2, [night2.seat('ravenkeeper')])).toEqual([
+	it('night 2 wakes the Apothecary, Deputy, Outlaw, the killed Telegraph Operator, then the info, in order', () => {
+		expect(wakes(night2, [night2.seat('telegraphoperator')])).toEqual([
 			'dusk',
-			'poisoner',
-			'monk',
-			'imp',
-			'ravenkeeper',
-			'empath',
-			'fortuneteller',
+			'apothecary',
+			'deputy',
+			'outlaw',
+			'telegraphoperator',
+			'pianoplayer',
+			'cardreader',
 			'dawn'
 		]);
 	});
 
-	it('night 2: a sober Monk saves the Empath from the Imp; a poisoned one does not', () => {
-		const attacked = dusk1.reminder('empath', 'monk', 'Safe').reminder('empath', 'imp', 'Dead');
-		expect(savedBy(attacked, 'imp', attacked.seat('empath'))).toMatchObject([
-			{ kind: 'protected', source: { characterId: 'monk' } }
+	it('night 2: a sober Deputy saves the Piano Player from the Outlaw; a poisoned one does not', () => {
+		const attacked = dusk1
+			.reminder('pianoplayer', 'deputy', 'Safe')
+			.reminder('pianoplayer', 'outlaw', 'Dead');
+		expect(savedBy(attacked, 'outlaw', attacked.seat('pianoplayer'))).toMatchObject([
+			{ kind: 'protected', source: { characterId: 'deputy' } }
 		]);
-		// Poisoned, the Monk's Safe gives no reason the Empath lives: the kill goes ahead.
-		const poisoned = attacked.reminder('monk', 'poisoner', 'Poisoned');
-		expect(savedBy(poisoned, 'imp', poisoned.seat('empath'))).toEqual([]);
+		// Poisoned, the Deputy's Safe gives no reason the Piano Player lives: the kill goes ahead.
+		const poisoned = attacked.reminder('deputy', 'apothecary', 'Poisoned');
+		expect(savedBy(poisoned, 'outlaw', poisoned.seat('pianoplayer'))).toEqual([]);
 	});
 
-	// ── Day 2: Safe comes off at dawn; the Imp is executed and good wins ──
+	// ── Day 2: Safe comes off at dawn; the Outlaw is executed and good wins ──
 	const day2 = night2.newDay();
 
-	it('day 2: the Monk’s Safe comes off at dawn', () => {
-		expect(labels(night2, 'empath')).toContain('monk:Safe');
-		expect(labels(day2, 'empath')).not.toContain('monk:Safe');
+	it('day 2: the Deputy’s Safe comes off at dawn', () => {
+		expect(labels(night2, 'pianoplayer')).toContain('deputy:Safe');
+		expect(labels(day2, 'pianoplayer')).not.toContain('deputy:Safe');
 	});
 
-	it('day 2: executing the Imp with no Scarlet Woman ends the game, good wins', () => {
-		const end = day2.execute('imp');
+	it('day 2: executing the Outlaw with no Right Hand ends the game, good wins', () => {
+		const end = day2.execute('outlaw');
 		expect(gameEnds(end.game, end.characters)[0]).toMatchObject({ winner: 'good' });
 	});
 });
 
-// A second table: registration (the Spy and the Recluse), a Drunk, the Virgin, the Undertaker
-// and the Imp passing its star to the Scarlet Woman.
+// A second table: registration (the Peeping Tom and the Loner), a Drunk, the Newlywed, the Coroner
+// and the Outlaw passing its star to the Right Hand.
 const cast2 = [
-	'chef',
-	'investigator',
-	'librarian',
-	'undertaker',
-	'virgin',
-	'soldier',
-	'recluse',
-	'spy',
-	'scarletwoman',
-	'imp'
+	'cardcounter',
+	'privateeye',
+	'bookkeeper',
+	'coroner',
+	'newlywed',
+	'sheriff',
+	'loner',
+	'peepingtom',
+	'righthand',
+	'outlaw'
 ];
 
 describe('a Trouble Brewing game with registration and a star pass (M42)', () => {
-	// The Soldier's player is the Drunk.
-	const setup = scenario(cast2, { script }).drunk('soldier');
+	// The Sheriff's player is the Drunk.
+	const setup = scenario(cast2, { script }).drunk('sheriff');
 
-	it('night 1: the Chef counts the evil pair, and one more if the Recluse registers evil', () => {
-		const chef = infoPicker(setup.game, setup.seat('chef'), 'chef', setup.characters)!;
-		// The Spy, the Scarlet Woman and the Imp sit together: 2 pairs; the Recluse beside the Spy.
-		expect(chef.options.find((o) => !o.registered)?.number).toBe(2);
-		expect(isAllowed(chef, { seats: [], number: 2 })).toBe(true);
-		expect(isAllowed(chef, { seats: [], number: 3 })).toBe(true);
-		expect(isAllowed(chef, { seats: [], number: 0 })).toBe(false);
-	});
-
-	it('night 1: the Investigator may be shown the Recluse as a Minion, not a Townsfolk', () => {
-		const inv = infoPicker(
+	it('night 1: the Card Counter counts the evil pair, and one more if the Loner registers evil', () => {
+		const cardcounter = infoPicker(
 			setup.game,
-			setup.seat('investigator'),
-			'investigator',
+			setup.seat('cardcounter'),
+			'cardcounter',
 			setup.characters
 		)!;
+		// The Peeping Tom, the Right Hand and the Outlaw sit together: 2 pairs; the Loner beside the Peeping Tom.
+		expect(cardcounter.options.find((o) => !o.registered)?.number).toBe(2);
+		expect(isAllowed(cardcounter, { seats: [], number: 2 })).toBe(true);
+		expect(isAllowed(cardcounter, { seats: [], number: 3 })).toBe(true);
+		expect(isAllowed(cardcounter, { seats: [], number: 0 })).toBe(false);
+	});
+
+	it('night 1: the Private Eye may be shown the Loner as a Minion, not a Townsfolk', () => {
+		const inv = infoPicker(setup.game, setup.seat('privateeye'), 'privateeye', setup.characters)!;
 		const s = setup;
 		expect(
 			isAllowed(inv, {
-				seats: [s.seat('scarletwoman'), s.seat('chef')],
-				characterId: 'scarletwoman'
+				seats: [s.seat('righthand'), s.seat('cardcounter')],
+				characterId: 'righthand'
 			})
 		).toBe(true);
 		expect(
-			isAllowed(inv, { seats: [s.seat('recluse'), s.seat('chef')], characterId: 'poisoner' })
+			isAllowed(inv, { seats: [s.seat('loner'), s.seat('cardcounter')], characterId: 'apothecary' })
 		).toBe(true);
 		expect(
-			isAllowed(inv, { seats: [s.seat('chef'), s.seat('virgin')], characterId: 'poisoner' })
+			isAllowed(inv, {
+				seats: [s.seat('cardcounter'), s.seat('newlywed')],
+				characterId: 'apothecary'
+			})
 		).toBe(false);
 	});
 
-	it('night 1: the Librarian may be shown the Drunk, the Recluse, or the Spy as an Outsider', () => {
-		const lib = infoPicker(setup.game, setup.seat('librarian'), 'librarian', setup.characters)!;
+	it('night 1: the Bookkeeper may be shown the Drunk, the Loner, or the Peeping Tom as an Outsider', () => {
+		const lib = infoPicker(setup.game, setup.seat('bookkeeper'), 'bookkeeper', setup.characters)!;
 		const s = setup;
 		expect(
-			isAllowed(lib, { seats: [s.seat('soldier'), s.seat('chef')], characterId: 'drunk' })
+			isAllowed(lib, { seats: [s.seat('sheriff'), s.seat('cardcounter')], characterId: 'impostor' })
 		).toBe(true);
 		expect(
-			isAllowed(lib, { seats: [s.seat('recluse'), s.seat('chef')], characterId: 'recluse' })
+			isAllowed(lib, { seats: [s.seat('loner'), s.seat('cardcounter')], characterId: 'loner' })
 		).toBe(true);
-		expect(isAllowed(lib, { seats: [s.seat('spy'), s.seat('chef')], characterId: 'butler' })).toBe(
-			true
-		);
 		expect(
-			isAllowed(lib, { seats: [s.seat('chef'), s.seat('virgin')], characterId: 'butler' })
+			isAllowed(lib, {
+				seats: [s.seat('peepingtom'), s.seat('cardcounter')],
+				characterId: 'hiredhand'
+			})
+		).toBe(true);
+		expect(
+			isAllowed(lib, {
+				seats: [s.seat('cardcounter'), s.seat('newlywed')],
+				characterId: 'hiredhand'
+			})
 		).toBe(false);
 	});
 
-	it('night 1: the Drunk Soldier and the Undertaker do not wake', () => {
+	it('night 1: the Drunk Sheriff and the Coroner do not wake', () => {
 		const ids = wakes(setup);
-		expect(ids).not.toContain('soldier');
-		expect(ids).not.toContain('undertaker');
-		expect(ids).toEqual(expect.arrayContaining(['spy', 'chef', 'investigator', 'librarian']));
+		expect(ids).not.toContain('sheriff');
+		expect(ids).not.toContain('coroner');
+		expect(ids).toEqual(
+			expect.arrayContaining(['peepingtom', 'cardcounter', 'privateeye', 'bookkeeper'])
+		);
 	});
 
-	// ── Day 1: the Drunk nominates the Virgin (nothing happens); then the Chef does, and dies ──
+	// ── Day 1: the Drunk nominates the Newlywed (nothing happens); then the Card Counter does, and dies ──
 	const day1 = setup.newDay();
 
-	it('day 1: the Virgin executes the Chef, a Townsfolk, but not the Drunk', () => {
-		const byDrunk = { nominator: day1.seat('soldier'), nominee: day1.seat('virgin') };
+	it('day 1: the Newlywed executes the Card Counter, a Townsfolk, but not the Drunk', () => {
+		const byDrunk = { nominator: day1.seat('sheriff'), nominee: day1.seat('newlywed') };
 		expect(characterNominationPrompts(day1.game, byDrunk, day1.characters)).toEqual([]);
-		const byChef = { nominator: day1.seat('chef'), nominee: day1.seat('virgin') };
+		const byChef = { nominator: day1.seat('cardcounter'), nominee: day1.seat('newlywed') };
 		expect(characterNominationPrompts(day1.game, byChef, day1.characters)).toMatchObject([
-			{ kind: 'execute-nominator', characterId: 'virgin' }
+			{ kind: 'execute-nominator', characterId: 'newlywed' }
 		]);
 	});
 
-	const executed = day1.nominate('chef', 'virgin').execute('chef');
+	const executed = day1.nominate('cardcounter', 'newlywed').execute('cardcounter');
 	const night2 = executed.dusk();
 
-	it('night 2: the Undertaker wakes and is shown the Chef executed today', () => {
-		expect(wakes(night2)).toContain('undertaker');
+	it('night 2: the Coroner wakes and is shown the Card Counter executed today', () => {
+		expect(wakes(night2)).toContain('coroner');
 		expect(
-			nightAnswer(night2.game, night2.seat('undertaker'), 'undertaker', night2.characters)
-		).toMatchObject({ kind: 'character', value: 'chef' });
+			nightAnswer(night2.game, night2.seat('coroner'), 'coroner', night2.characters)
+		).toMatchObject({ kind: 'character', value: 'cardcounter' });
 	});
 
-	it('night 2: the Imp kills itself and the Scarlet Woman is the one to catch the star', () => {
-		const starred = night2.dies('imp', 'imp');
+	it('night 2: the Outlaw kills itself and the Right Hand is the one to catch the star', () => {
+		const starred = night2.dies('outlaw', 'outlaw');
 		expect(starPass(starred.game, starred.characters)).toMatchObject({
-			characterId: 'imp',
-			preferred: starred.seat('scarletwoman'),
-			preferredBy: 'scarletwoman'
+			characterId: 'outlaw',
+			preferred: starred.seat('righthand'),
+			preferredBy: 'righthand'
 		});
-		const caught = starred.becomes('scarletwoman', 'imp');
+		const caught = starred.becomes('righthand', 'outlaw');
 		expect(gameEnds(caught.game, caught.characters)).toEqual([]);
-		// Day 2: the new Imp is executed, and good wins.
-		const day2 = caught.newDay().execute('scarletwoman');
+		// Day 2: the new Outlaw is executed, and good wins.
+		const day2 = caught.newDay().execute('righthand');
 		expect(gameEnds(day2.game, day2.characters)[0]).toMatchObject({ winner: 'good' });
 	});
 });

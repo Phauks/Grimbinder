@@ -172,7 +172,7 @@ describe('the live room', () => {
 		let room = roomWith('alex', 'sam');
 		room = setLook(room, 'alex', {
 			avatar: 'initials',
-			tagline: '  Always   the Empath ',
+			tagline: '  Always   the Piano Player ',
 			details: [
 				{ label: 'Favorite script', text: 'Trouble Brewing' },
 				{ label: 'No text', text: ' ' },
@@ -182,14 +182,14 @@ describe('the live room', () => {
 		expect(room.members[0]).toEqual({
 			memberId: 'alex',
 			avatar: 'initials',
-			tagline: 'Always the Empath',
+			tagline: 'Always the Piano Player',
 			details: [{ label: 'Favorite script', text: 'Trouble Brewing' }]
 		});
 		// The same words again change nothing; new ones replace the old.
 		expect(
 			setLook(room, 'alex', {
 				avatar: 'initials',
-				tagline: 'Always the Empath',
+				tagline: 'Always the Piano Player',
 				details: [{ label: 'Favorite script', text: 'Trouble Brewing' }]
 			})
 		).toBe(room);
@@ -203,7 +203,7 @@ describe('the live room', () => {
 		room = seated(room, 'alex', 'Alex', 'a');
 		room = seated(room, 'sam', 'Sam', 'b');
 		const words = {
-			tagline: 'Always the Empath',
+			tagline: 'Always the Piano Player',
 			details: [{ label: 'Favorite script', text: 'Trouble Brewing' }]
 		};
 		expect(playerView(room, 'sam').profiles).toEqual({ a: words });
@@ -223,7 +223,7 @@ describe('the live room', () => {
 	});
 
 	it('shares the achievements a seated player shows on their profile (2026-12-18)', () => {
-		const shown = { name: 'Good listener', set: 'Firsts', game: 'botc', character: 'empath' };
+		const shown = { name: 'Good listener', set: 'Firsts', game: 'botc', character: 'pianoplayer' };
 		let room = roomWith('alex', 'sam');
 		room = setLook(room, 'alex', { avatar: 'initials', achievements: [shown, { name: 'x' }] });
 		expect(room.members[0]).toEqual({
@@ -477,7 +477,7 @@ describe('the script a room relays', () => {
 			isScript({
 				meta: { name: 'Mine' },
 				entries: [
-					{ kind: 'official', id: 'washerwoman' },
+					{ kind: 'official', id: 'barkeep' },
 					{ kind: 'custom', character: { id: 'x' } }
 				]
 			})
@@ -486,10 +486,10 @@ describe('the script a room relays', () => {
 
 	it('refuses anything else', () => {
 		expect(isScript(null)).toBe(false);
-		expect(isScript(['washerwoman'])).toBe(false);
+		expect(isScript(['barkeep'])).toBe(false);
 		expect(isScript({ entries: [{ kind: 'official' }] })).toBe(false);
 		expect(isScript({ entries: [{ kind: 'custom', character: null }] })).toBe(false);
-		expect(isScript({ entries: ['washerwoman'] })).toBe(false);
+		expect(isScript({ entries: ['barkeep'] })).toBe(false);
 	});
 });
 
@@ -509,7 +509,7 @@ describe('what a phone sees before it joins', () => {
 			roomPreview(room, {
 				meta: { name: 'Storm Front', author: 'Kim', logo: 'https://logo.example/s.png' },
 				entries: [
-					{ kind: 'official', id: 'washerwoman' },
+					{ kind: 'official', id: 'barkeep' },
 					{ kind: 'custom', character: { id: 'x' } as never }
 				]
 			})
@@ -529,7 +529,7 @@ describe('what a phone sees before it joins', () => {
 	it('names the game the script plays, so its teams can be named', () => {
 		const preview = roomPreview(newRoom('hash'), {
 			meta: { name: 'Village', ruleset: 'werewolf' },
-			entries: [{ kind: 'official', id: 'washerwoman' }]
+			entries: [{ kind: 'official', id: 'barkeep' }]
 		});
 		expect(preview.script?.ruleset).toBe('werewolf');
 	});
@@ -544,7 +544,7 @@ describe('what a phone sees before it joins', () => {
 		expect(
 			roomPreview(newRoom('hash'), {
 				meta: { name: 'Trouble Brewing' },
-				entries: [{ kind: 'official', id: 'washerwoman' }]
+				entries: [{ kind: 'official', id: 'barkeep' }]
 			}).script
 		).toEqual({ name: 'Trouble Brewing', official: true });
 	});
@@ -578,8 +578,8 @@ describe('a spectators’ vote', () => {
 
 	it('carries what the vote is for to spectators, trimmed and capped', () => {
 		let room = roomWith('x');
-		room = openVote(room, 'v1', ['a'], '  Gains the Wizard ability  ');
-		expect(playerView(room, 'x').vote?.ability).toBe('Gains the Wizard ability');
+		room = openVote(room, 'v1', ['a'], '  Gains the Wish Seller ability  ');
+		expect(playerView(room, 'x').vote?.ability).toBe('Gains the Wish Seller ability');
 		expect(openVote(room, 'v2', ['a'], 'z'.repeat(900)).vote?.ability).toHaveLength(500);
 		expect(openVote(room, 'v3', ['a'], 7).vote?.ability).toBeUndefined();
 	});
@@ -639,7 +639,10 @@ describe('Back to town', () => {
 });
 
 describe('a script’s languages in a room', () => {
-	const script = { meta: { name: 'Dusk' }, entries: [{ kind: 'official' as const, id: 'chef' }] };
+	const script = {
+		meta: { name: 'Dusk' },
+		entries: [{ kind: 'official' as const, id: 'cardcounter' }]
+	};
 	const word = { text: 'Ocaso', of: '0a1b2c3d' };
 	const languages = { original: 'en', words: { es: { name: word } } };
 

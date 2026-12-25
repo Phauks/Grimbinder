@@ -32,8 +32,8 @@ describe('guessScriptKind', () => {
 	it('reads script details or official ids as a script', () => {
 		const script = { kind: 'script', reason: 'script' };
 		expect(guessScriptKind([{ id: '_meta', name: 'Pack?' }, homebrew('baker')])).toEqual(script);
-		expect(guessScriptKind(['washerwoman', homebrew('baker'), homebrew('miller')])).toEqual(script);
-		expect(guessScriptKind([{ id: 'imp' }, homebrew('baker')])).toEqual(script);
+		expect(guessScriptKind(['barkeep', homebrew('baker'), homebrew('miller')])).toEqual(script);
+		expect(guessScriptKind([{ id: 'outlaw' }, homebrew('baker')])).toEqual(script);
 		expect(guessScriptKind([])).toEqual(script);
 		expect(guessScriptKind('not json')).toEqual(script);
 	});

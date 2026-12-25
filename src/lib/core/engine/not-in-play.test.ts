@@ -1,7 +1,7 @@
 /**
  * Seats not in play yet (Trevor, 2026-10-31): a Traveller who arrives mid-game sits down
  * before the night they join at, and counts for nothing until then. The wiki lets Travellers
- * join "at any time" (https://wiki.bloodontheclocktower.com/Travellers); waiting for the night
+ * join "at any time"; waiting for the night
  * is the table's choice, so the Storyteller can put a seat in play or take it out at will.
  */
 import { describe, expect, it } from 'vitest';
@@ -52,7 +52,7 @@ describe('seats not in play', () => {
 		const traveller = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: fay,
-			characterId: 'scapegoat',
+			characterId: 'fallguy',
 			alignment: 'good'
 		});
 		// Not in play: no living Traveller yet, so nobody can be exiled.
@@ -88,7 +88,7 @@ describe('seats not in play', () => {
 		const named = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[0],
-			characterId: 'chef'
+			characterId: 'cardcounter'
 		});
 		expect(warned(named, ctx, { type: 'SetInPlay', seatIds: [seats[0]], inPlay: false })).toEqual([
 			'not-traveller'
@@ -100,16 +100,20 @@ describe('seats not in play', () => {
 
 	it('puts a seat in play when it is given a character other than a Traveller', () => {
 		const { session, ctx, fay } = withArrival();
-		const chef = run(session, ctx, { type: 'AssignCharacter', seatId: fay, characterId: 'chef' });
-		expect(chef.game.seats[fay].notInPlay).toBeUndefined();
-		// One change: Undo takes the character and the change of status back together.
-		expect(undo(chef).game.seats[fay].notInPlay).toBe(true);
-		const thief = run(session, ctx, {
+		const cardcounter = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: fay,
-			characterId: 'thief'
+			characterId: 'cardcounter'
 		});
-		expect(thief.game.seats[fay].notInPlay).toBe(true);
+		expect(cardcounter.game.seats[fay].notInPlay).toBeUndefined();
+		// One change: Undo takes the character and the change of status back together.
+		expect(undo(cardcounter).game.seats[fay].notInPlay).toBe(true);
+		const votesnatcher = run(session, ctx, {
+			type: 'AssignCharacter',
+			seatId: fay,
+			characterId: 'votesnatcher'
+		});
+		expect(votesnatcher.game.seats[fay].notInPlay).toBe(true);
 	});
 
 	it('offers a night step to bring each Traveller not in play into play', () => {
@@ -117,14 +121,14 @@ describe('seats not in play', () => {
 		// No character yet: nothing to offer.
 		expect(travellersNotInPlay(session.game, ctx.characters)).toEqual([]);
 		expect(withTravellerJoinsStep([], session.game, ctx.characters)).toEqual([]);
-		const thief = run(session, ctx, {
+		const votesnatcher = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: fay,
-			characterId: 'thief'
+			characterId: 'votesnatcher'
 		});
-		const [step] = withTravellerJoinsStep([], thief.game, ctx.characters);
+		const [step] = withTravellerJoinsStep([], votesnatcher.game, ctx.characters);
 		expect(step).toMatchObject({ id: TRAVELLER_JOINS_STEP, travellers: [fay] });
-		const joined = run(thief, ctx, { type: 'SetInPlay', seatIds: [fay], inPlay: true });
+		const joined = run(votesnatcher, ctx, { type: 'SetInPlay', seatIds: [fay], inPlay: true });
 		expect(withTravellerJoinsStep([], joined.game, ctx.characters)).toEqual([]);
 	});
 });

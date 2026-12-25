@@ -1,7 +1,7 @@
 /**
- * Wake steps for changed characters: the new Imp is woken and shown "You are" and the Imp
- * token (https://wiki.bloodontheclocktower.com/Imp); a player the Pit-Hag changes learns
- * their new character (https://wiki.bloodontheclocktower.com/Pit-Hag).
+ * Wake steps for changed characters: the new Outlaw is woken and shown "You are" and the Outlaw
+ * token; a player the Taxidermist changes learns
+ * their new character.
  */
 import { describe, expect, it } from 'vitest';
 import { plainGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
@@ -20,21 +20,27 @@ const marker = (id: string, afterDawn = false): NightStep => ({
 
 describe('withCharacterChangeSteps', () => {
 	it('adds a wake step before Dawn for each changed seat, in the order given', () => {
-		const steps = [marker('dusk'), marker('dawn'), marker('leviathan', true)];
+		const steps = [marker('dusk'), marker('dawn'), marker('doomsdaytrain', true)];
 		const out = withCharacterChangeSteps(
 			plainGame(),
 			steps,
 			[
-				{ seatId: 's1', characterId: 'imp' },
-				{ seatId: 's4', characterId: 'fanggu' }
+				{ seatId: 's1', characterId: 'outlaw' },
+				{ seatId: 's4', characterId: 'bodyhopper' }
 			],
 			characters
 		);
-		expect(out.map((s) => s.id)).toEqual(['dusk', 'changed@s1', 'changed@s4', 'dawn', 'leviathan']);
+		expect(out.map((s) => s.id)).toEqual([
+			'dusk',
+			'changed@s1',
+			'changed@s4',
+			'dawn',
+			'doomsdaytrain'
+		]);
 		expect(out[1]).toMatchObject({
 			kind: 'custom',
-			character: { id: 'imp' },
-			changed: { seatId: 's1', characterId: 'imp' }
+			character: { id: 'outlaw' },
+			changed: { seatId: 's1', characterId: 'outlaw' }
 		});
 	});
 
@@ -42,12 +48,12 @@ describe('withCharacterChangeSteps', () => {
 		const [step] = withCharacterChangeSteps(
 			plainGame(),
 			[],
-			[{ seatId: 's1', characterId: 'imp' }],
+			[{ seatId: 's1', characterId: 'outlaw' }],
 			characters
 		);
 		expect(
 			nightTextPlain(nightTextSegments(step.reminder ?? '', { reminders: [], remindersGlobal: [] }))
-		).toBe('Wake this player. Show the «You are» info token, then the Imp token.');
+		).toBe('Wake this player. Show the «You are» info token, then the Outlaw token.');
 	});
 
 	it('changes nothing without changes, and skips unknown characters', () => {

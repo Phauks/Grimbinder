@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/index.ts';
 import { convertPlan, keptCharacter, otherKinds, type ConvertSource } from './library-convert.ts';
 
-const chef = { id: 'chef', name: 'Chef' } as Character;
+const cardcounter = { id: 'cardcounter', name: 'Card Counter' } as Character;
 const lamp = { id: 'lamplighter', name: 'Lamp Lighter' } as Character;
 
 describe('changing an item’s kind', () => {
@@ -14,7 +14,7 @@ describe('changing an item’s kind', () => {
 		const set: ConvertSource = {
 			kind: 'collection',
 			name: 'Set',
-			characters: [chef, lamp],
+			characters: [cardcounter, lamp],
 			homebrew: [lamp]
 		};
 		expect(convertPlan(set, 'script')).toEqual({ possible: true, losses: [] });
@@ -35,7 +35,7 @@ describe('changing an item’s kind', () => {
 		const script: ConvertSource = {
 			kind: 'script',
 			name: 'Storm',
-			characters: [chef, lamp],
+			characters: [cardcounter, lamp],
 			homebrew: [lamp],
 			details: true
 		};

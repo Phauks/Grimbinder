@@ -14,7 +14,7 @@ import {
 	newGame,
 	run as runCommands,
 	testCharacters
-} from '#lib/core/model/fixtures.test-support.ts';
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import { impairmentOfLabel } from '#lib/core/rules/abilities/ability.ts';
 import {
 	aliveWords,
