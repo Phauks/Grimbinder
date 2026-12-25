@@ -591,6 +591,18 @@ describe('which providers run', () => {
 		expect(yearly.covering).toBeUndefined();
 	});
 
+	it('sells a plan for 4 people, but never as a gift', async () => {
+		const STRIPE_PRICES = 'monthly=price_m,yearly=price_y,monthly-4=price_y';
+		const env = { ...keys, STRIPE_KEY: 'sk_test_1', STRIPE_PRICES };
+		vi.stubGlobal('fetch', fakeStripe().send);
+		const [provider] = paymentProviders(env, live);
+		const names = (offers: { plan: string }[]) => offers.map(({ plan }) => plan);
+		const [sold, given] = [await provider.offers(), await provider.giftOffers()];
+		vi.unstubAllGlobals();
+		expect(names(sold)).toEqual(['monthly', 'yearly', 'monthly-4']);
+		expect(names(given)).toEqual(['monthly', 'yearly']);
+	});
+
 	it('tells a sandbox’s keys from real ones', () => {
 		expect(isTestProvider(stripe(undefined, false, 'sk_live_1').id)).toBe(false);
 		expect(isTestProvider(stripe(undefined, false, 'sk_test_1').id)).toBe(true);

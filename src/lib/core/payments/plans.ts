@@ -14,6 +14,8 @@ export const PLANS_OPEN: boolean = false;
 
 /** What Pro costs a month before tax, in cents: the same as the provider's own price. */
 export const PRO_MONTH = { amount: 500, currency: 'USD' } as const;
+/** And the plan four people share (shared-plan.ts). */
+export const SHARED_MONTH = { amount: 1400, people: 4 } as const;
 
 /**
  * The most bytes one account keeps, by plan (Trevor, 2026-12-22): its own pictures and sounds and
