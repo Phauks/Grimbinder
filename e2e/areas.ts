@@ -218,6 +218,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-card.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'guest-terms.e2e.ts',
 			'room-lobby.e2e.ts',
 			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',

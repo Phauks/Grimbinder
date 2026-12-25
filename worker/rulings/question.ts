@@ -25,6 +25,8 @@ export interface KeptQuestion extends RulingQuestion {
 	ruling: string;
 	board: boolean;
 	asked: string[];
+	/** Those of `asked` chosen from the general public. Who they are is never sent to the asker. */
+	strangers: string[];
 	answers: KeptAnswer[];
 }
 
@@ -56,6 +58,7 @@ export class RulingQuestionBox extends DurableObject {
 				ruling TEXT NOT NULL
 			);
 			CREATE TABLE IF NOT EXISTS asked (id TEXT PRIMARY KEY);
+			CREATE TABLE IF NOT EXISTS stranger (id TEXT PRIMARY KEY);
 			CREATE TABLE IF NOT EXISTS answer (
 				line INTEGER PRIMARY KEY AUTOINCREMENT,
 				writer TEXT NOT NULL UNIQUE,
@@ -69,7 +72,7 @@ export class RulingQuestionBox extends DurableObject {
 	async ask(
 		by: string,
 		words: RulingQuestion,
-		to: string[],
+		{ to, strangers }: { to: string[]; strangers: string[] },
 		{ room, board, now }: { room: string; board: string | null; now: number }
 	): Promise<void> {
 		this.sql.exec(
@@ -81,12 +84,15 @@ export class RulingQuestionBox extends DurableObject {
 			JSON.stringify(words),
 			board
 		);
-		await this.askMore(to);
+		await this.askMore({ to, strangers });
 		await this.ctx.storage.setAlarm(now + RULING_TTL_MS);
 	}
 
-	async askMore(to: string[]): Promise<void> {
-		for (const id of to) this.sql.exec('INSERT OR IGNORE INTO asked (id) VALUES (?)', id);
+	async askMore({ to, strangers }: { to: string[]; strangers: string[] }): Promise<void> {
+		for (const id of [...to, ...strangers]) {
+			this.sql.exec('INSERT OR IGNORE INTO asked (id) VALUES (?)', id);
+		}
+		for (const id of strangers) this.sql.exec('INSERT OR IGNORE INTO stranger (id) VALUES (?)', id);
 	}
 
 	async read(): Promise<KeptQuestion | undefined> {
@@ -114,6 +120,10 @@ export class RulingQuestionBox extends DurableObject {
 				.exec<{ id: string }>('SELECT id FROM asked ORDER BY rowid')
 				.toArray()
 				.map(({ id }) => id),
+			strangers: this.sql
+				.exec<{ id: string }>('SELECT id FROM stranger')
+				.toArray()
+				.map(({ id }) => id),
 			answers: this.sql
 				.exec<{ line: number; by: string; pick: string; why: string; at: number }>(
 					'SELECT line, writer AS by, pick, why, at FROM answer ORDER BY line'
@@ -126,6 +136,16 @@ export class RulingQuestionBox extends DurableObject {
 	async board(): Promise<string | undefined> {
 		const row = this.sql.exec<{ board: string | null }>('SELECT board FROM question').toArray()[0];
 		return row?.board ?? undefined;
+	}
+
+	/** It goes to the general public too, so what they may not see is gone from now on. */
+	async openUp(game: string, board: string | null): Promise<void> {
+		const { words } = this.sql.exec<{ words: string }>('SELECT words FROM question').one();
+		this.sql.exec(
+			'UPDATE question SET words = ?, board = ?',
+			JSON.stringify({ ...(JSON.parse(words) as RulingQuestion), game }),
+			board
+		);
 	}
 
 	/** `by`'s answer, in place of their earlier one. */
@@ -153,6 +173,8 @@ export class RulingQuestionBox extends DurableObject {
 	/** `id` is out of it: they were in the game, blocked its asker, or their account is gone. */
 	async drop(id: string): Promise<void> {
 		this.sql.exec('DELETE FROM asked WHERE id = ?', id);
+		// Counted still, by no one's id: a question goes to only so many of the general public.
+		this.sql.exec('UPDATE stranger SET id = ? WHERE id = ?', `gone-${crypto.randomUUID()}`, id);
 		this.sql.exec('DELETE FROM answer WHERE writer = ?', id);
 	}
 

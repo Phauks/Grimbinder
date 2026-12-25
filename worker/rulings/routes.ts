@@ -16,7 +16,7 @@ import { isSuspended, userStub } from '../account/objects.ts';
 import { fail, friendBook, json, type FriendsEnv } from '../friends/routes.ts';
 import { tellAll, type MessagesRoutesEnv } from '../messages/routes.ts';
 import { pushToPhones, type PushTarget } from '../push.ts';
-import type { RulingPush, RulingRoom } from './rulings.ts';
+import type { RulingPushes, RulingRoom } from './rulings.ts';
 
 export type RulingsRoutesEnv = MessagesRoutesEnv & FriendsEnv;
 
@@ -43,13 +43,17 @@ async function roomIn(
 async function pushQuestion(
 	env: RulingsRoutesEnv,
 	from: string,
-	{ to, game }: { to: RulingPush; game: string }
+	{ to, game, strangers }: RulingPushes
 ): Promise<void> {
-	if (!to.length) return;
+	if (!to.length && !strangers.length) return;
 	const sender = await userStub(env, from).profile();
-	const message = rulingPushMessage(sender?.username ?? null, game);
+	const named = rulingPushMessage(sender?.username ?? null, game);
+	const unnamed = rulingPushMessage(null, '');
 	await Promise.allSettled(
-		to.map(async ({ account, devices }) => {
+		[
+			...to.map((push) => ({ ...push, message: named })),
+			...strangers.map((push) => ({ ...push, message: unnamed }))
+		].map(async ({ account, devices, message }) => {
 			const targets = devices.map((device): PushTarget => [device.endpoint, device, account]);
 			const gone = await pushToPhones(env, targets, message, RULING_PUSH_TTL_SECONDS);
 			if (gone.length) await friendBook(env, account).dropPushDevices(gone, 'rulings');

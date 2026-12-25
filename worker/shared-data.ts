@@ -94,6 +94,8 @@ export interface DataBinding {
 		body: Record<string, unknown>,
 		room?: RulingRoom
 	): Promise<RulingsAnswer>;
+	/** They took back that they are 18 or over, so no more of the general public's questions. */
+	closeToPublic(account: string): Promise<void>;
 	forgetRulings(account: string): Promise<void>;
 	exportRulings(account: string): Promise<object>;
 }

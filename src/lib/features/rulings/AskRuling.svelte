@@ -31,8 +31,14 @@
 	let choosing = $state(false);
 	let busy = $state(false);
 	const ready = $derived(
-		!!cleanRulingText(draft.text, MAX_QUESTION) && !!picks && draft.to.length > 0
+		!!cleanRulingText(draft.text, MAX_QUESTION) &&
+			!!picks &&
+			(draft.to.length > 0 || draft.strangers > 0)
 	);
+	const names = $derived([
+		...(draft.strangers ? [t('rulings.public')] : []),
+		...draft.to.map(nameOf)
+	]);
 
 	async function ask(): Promise<void> {
 		if (!ready || busy) return;
@@ -41,7 +47,7 @@
 		try {
 			await rulings.ask(
 				{ text: draft.text, picks: picks ?? [], ...gameFacts(game) },
-				draft.to.map(({ id }) => id),
+				{ to: draft.to.map(({ id }) => id), public: draft.strangers > 0 },
 				roomHost().code,
 				draft.grim && !tooBig ? board : undefined
 			);
@@ -95,15 +101,15 @@
 			aria-describedby="ruling-to"
 			data-testid="ruling-choose-people"
 			onclick={() => (choosing = true)}
-			><span class="names"
-				>{draft.to.length ? intl.list(draft.to.map(nameOf)) : t('rulings.to.none')}</span
-			></Button
+			><span class="names">{names.length ? intl.list(names) : t('rulings.to.none')}</span></Button
 		>
 	</div>
 	<Button type="submit" variant="accent" icon="shareGrim" disabled={!ready || busy}
-		>{draft.to.length
-			? t('rulings.ask', { count: draft.to.length })
-			: t('rulings.askNobody')}</Button
+		>{draft.strangers
+			? t('rulings.askUpTo', { count: draft.to.length + draft.strangers })
+			: draft.to.length
+				? t('rulings.ask', { count: draft.to.length })
+				: t('rulings.askNobody')}</Button
 	>
 </form>
 
@@ -112,8 +118,12 @@
 	{wide}
 	room={roomHost().code}
 	picked={draft.to}
+	strangers={draft.strangers}
 	confirmLabel={t('rulings.people.done')}
-	onPick={(people) => (draft.to = people)}
+	onPick={(people, strangers) => {
+		draft.to = people;
+		draft.strangers = strangers;
+	}}
 />
 
 <style>
