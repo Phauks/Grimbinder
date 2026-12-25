@@ -300,6 +300,7 @@ test('a quick emoji shows on its sender for everyone, then goes', async ({
 	test.setTimeout(90_000);
 	const code = await openRoom(page, 'Ann');
 	const bob = await joins(browser, testInfo, code, 'Bob');
+	await startRoomCall(page);
 	const button = bob.getByTestId('call-react');
 	await expect(button).toBeEnabled();
 	const box = (await button.boundingBox())!;
