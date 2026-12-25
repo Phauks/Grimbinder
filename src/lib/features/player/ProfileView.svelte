@@ -200,8 +200,10 @@
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />
-		<!-- Achievements from the sets in the Library (Trevor, 2026-12-18), last: it only grows. -->
-		<ProfileAchievements />
+		<!-- The achievements they show, and the way to all of them (Trevor, 2026-12-24: their own
+		     page), last: it only grows. -->
+		<svelte:element this={group} class="group">{t('achievements.title')}</svelte:element>
+		<ProfileAchievements onleave={() => (profileDialog.open = false)} />
 	</div>
 </div>
 

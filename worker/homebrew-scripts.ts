@@ -5,10 +5,10 @@
  * a slug in the site's own format, and caches the answers so repeated taps don't reach it.
  */
 import {
-	HOMEBREW_ORIGIN,
 	HOMEBREW_SLUG,
 	readHomebrewScripts
 } from '../src/lib/features/scripts/homebrew-scripts-api.ts';
+import { HOMEBREW_ORIGIN } from '../src/lib/features/scripts/site-addresses.ts';
 import { fetchOutside } from './outside-fetch.ts';
 
 const CACHE_SECONDS = 3600;

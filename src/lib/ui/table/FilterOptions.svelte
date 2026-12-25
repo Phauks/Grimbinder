@@ -86,7 +86,9 @@
 		gap: var(--space-3);
 		min-height: var(--tap-target);
 	}
+	/* Keeps its size beside a label that wraps. */
 	.option input {
+		flex: none;
 		width: calc(1.25 * var(--u));
 		height: calc(1.25 * var(--u));
 	}

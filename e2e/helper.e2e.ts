@@ -78,6 +78,28 @@ test('an admin has a character and a game written, changed and undone', async ({
 	const name = page.getByTestId('character-name');
 	const given = await name.inputValue();
 
+	// The Helper's button beside the title leaves it on one line, a narrow phone included.
+	const size = page.viewportSize()!;
+	await expect(page.getByRole('button', { name: 'Helper' })).toBeVisible();
+	for (const width of [size.width, Math.min(size.width, 360)]) {
+		await page.setViewportSize({ ...size, width });
+		await expect
+			.poll(
+				() =>
+					page
+						.getByRole('heading', { level: 1, name: 'Character builder' })
+						.locator('.title-text')
+						.evaluate((el) => {
+							const words = document.createRange();
+							words.selectNodeContents(el);
+							return new Set([...words.getClientRects()].map((line) => line.top)).size;
+						}),
+				{ message: `lines of the title at ${width}` }
+			)
+			.toBe(1);
+	}
+	await page.setViewportSize(size);
+
 	// Phones and tablets: a sheet over the form.
 	await page.getByRole('button', { name: 'Helper' }).tap();
 	const helper = page.getByTestId('helper');

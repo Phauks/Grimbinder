@@ -29,14 +29,15 @@ import { aimCamera, qrSrc } from './camera.ts';
 import {
 	closePane,
 	closeTimerSheet,
-	openPlayerSheet,
+	playerAction,
+	playerRow,
 	paneButton,
 	sessionSection,
 	paneIsSheet,
 	openPane,
-	timerControls,
-	storytellerPane
+	timerControls
 } from './players.ts';
+import { playerChat } from './storyteller-chat.ts';
 import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
@@ -51,19 +52,11 @@ const OLIVE_DEMON = oliveFrame('demon');
 // approval step (Trevor, 2026-10-26: "we don't approve anymore").
 
 /**
- * Gives a spectator's phone Grim view from Players (Trevor, 2026-11-16: a switch per person,
- * under Give a seat), past the choices dialog, then past the phone's promise not to spoil.
+ * Gives a spectator's phone Grim view from their ⋯ in Players (Trevor, 2026-11-16: per person;
+ * 2026-12-24: harder to reach), past the choices dialog, then past the phone's promise not to spoil.
  */
 async function giveGrimView(page: Page, viewer: Page, name: string) {
-	const sheet = await openPlayerSheet(page, name);
-	const grimView = sheet.getByTestId('grim-view');
-	await expect(
-		grimView.getByRole('checkbox', { name: 'Grim view', includeHidden: true })
-	).not.toBeChecked();
-	// What's shared waits for Grim view (Trevor, 2026-11-16, option B).
-	const whatsShared = grimView.getByRole('button', { name: 'What’s shared' });
-	await expect(whatsShared).toBeDisabled();
-	await grimView.getByText('Grim view', { exact: true }).tap();
+	const players = await playerAction(page, name, 'Grim view');
 	const ask = page.getByRole('alertdialog', { name: 'Share the grimoire?' });
 	await expect(ask).toContainText(name);
 	// What goes besides the grimoire, as Share grim asks: History on, notes off.
@@ -75,11 +68,9 @@ async function giveGrimView(page: Page, viewer: Page, name: string) {
 		choices.getByRole('checkbox', { name: 'Seat notes', includeHidden: true })
 	).not.toBeChecked();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(
-		grimView.getByRole('checkbox', { name: 'Grim view', includeHidden: true })
-	).toBeChecked();
+	await expect(playerRow(players, name).getByTestId('has-grim-view')).toBeVisible();
 	// Then it changes what goes at once, for everyone with Grim view: here the Demon's bluffs.
-	await whatsShared.tap();
+	await playerAction(page, name, 'What’s shared');
 	const live = page.getByRole('dialog', { name: 'What Grim view shares' });
 	const bluffs = live.getByRole('checkbox', { name: 'Demon bluffs', includeHidden: true });
 	await expect(bluffs).not.toBeChecked();
@@ -209,10 +200,8 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	// The phone is a symbol, not words (Trevor, 2026-10-30).
 	await expect(alex.getByTestId('room-player-phone')).toHaveAttribute('data-phone', 'here');
 	await expect(alex.getByRole('img', { name: 'Device: Here' })).toBeVisible();
-	// The avatar opens the player's profile, as on the board (Trevor, 2026-10-29), from their
-	// details beside the list (Trevor, 2026-11-01).
-	await alex.getByRole('button').tap();
-	await page.getByTestId('room-player-sheet').getByTestId('sheet-avatar').tap();
+	// The avatar opens the player's profile, as on the board (Trevor, 2026-10-29).
+	await alex.getByTestId('sheet-avatar').tap();
 	const profile = page.getByRole('dialog', { name: 'Alex', exact: true });
 	await expect(profile.getByTestId('player-profile')).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -346,11 +335,11 @@ test('End game keeps the room open and tells its phones the game is over', async
 	await phoneContext.close();
 });
 
-test('once the game has ended the Storyteller can close the room, which sends every phone out', async ({
+test('the Storyteller can close the room from Session, which sends every phone out', async ({
 	page,
 	browser
 }, testInfo) => {
-	// Trevor, 2026-10-26: Close room beside New game in ⋯, only after the game has ended.
+	// Trevor, 2026-12-24: "Needs to be a way to close a room from session", at any time.
 	const board = await startGame(page);
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
@@ -362,17 +351,7 @@ test('once the game has ended the Storyteller can close the room, which sends ev
 	await expectInRoom(phone);
 
 	await page.goto(board);
-	let menu = await openPane(page, 'Session');
-	await expect(menu.getByRole('button', { name: 'Close room' })).toHaveCount(0);
-	await menu.getByRole('button', { name: 'End game' }).tap();
-	const end = page.getByRole('alertdialog', { name: 'End game?' });
-	await end.getByRole('combobox', { name: 'Winner' }).tap();
-	await page.getByRole('option', { name: 'Good', exact: true }).tap();
-	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
-
-	menu = await sessionSection(page, 'Online room');
-	await expect(menu.getByRole('button', { name: 'New game' })).toBeVisible();
+	let menu = await sessionSection(page, 'Online room');
 	await menu.getByRole('button', { name: 'Close room' }).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Close the room?' })
@@ -382,8 +361,9 @@ test('once the game has ended the Storyteller can close the room, which sends ev
 	// The room is gone: its code opens nothing, and the menu has no Close room.
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByRole('alert')).toHaveText('This room is closed, or the code is wrong.');
+	// The game goes on here without it.
 	menu = await openPane(page, 'Session');
-	await expect(menu.getByRole('button', { name: 'Add rule' })).toBeVisible();
+	await expect(menu.getByRole('button', { name: 'End game' })).toBeVisible();
 	await expect(menu.getByRole('button', { name: 'Online room' })).toHaveCount(0);
 	await phoneContext.close();
 });
@@ -1974,8 +1954,7 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	await expect(page.getByTestId('connection-dot')).toBeVisible();
 	await page.goto(board);
-	const pat = await openPlayerSheet(page, 'Pat');
-	await pat.getByTestId('grim-view').getByText('Grim view', { exact: true }).tap();
+	await playerAction(page, 'Pat', 'Stop Grim view');
 	await expect(viewer.getByTestId('grim-view-board')).toHaveCount(0);
 	await expect(viewer.getByTestId('grim-tools').getByText('Grim view')).toHaveCount(0);
 	await closePane(page);
@@ -3355,8 +3334,7 @@ test("a player's own picture goes on their seat, and a report lets the Storytell
 	// The report waits in Alex's chat with the Storyteller (Trevor, 2026-10-27: "Combine into a
 	// communication menu"; 2026-12-17: chat takes over messaging), where the picture is removed
 	// for this game.
-	await (await openPlayerSheet(page, 'Alex Kim')).getByTestId('player-chat').tap();
-	const report = storytellerPane(page).getByTestId('chat-report');
+	const report = (await playerChat(page, 'Alex Kim')).getByTestId('chat-report');
 	await expect(report).toContainText('Picture reported by 1 player');
 	await expect(report.getByRole('img', { name: "Alex Kim's picture" })).toBeVisible();
 	await report.getByRole('button', { name: "Remove Alex Kim's picture for this game" }).tap();
