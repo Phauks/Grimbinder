@@ -2,6 +2,8 @@
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { nameOf } from '#lib/features/messages/chat-view.ts';
 	import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
+	import { gameName } from '#lib/features/workshop/workshop-names.ts';
+	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
 	import MessagesPanel from '#lib/features/messages/MessagesPanel.svelte';
 	import { AGES } from '#lib/core/ages.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
@@ -15,8 +17,8 @@
 
 	/**
 	 * Who a question goes to (Trevor, 2026-12-23: "make sure people sign off, and storytellers
-	 * should choose who it goes out to"): everyone who said yes to questions and isn't in this
-	 * game, by name, with a tick for each and one for a whole group. The general public is one tick
+	 * should choose who it goes out to"): everyone who said yes to questions, knows this game
+	 * (Trevor, 2026-12-25) and isn't in it, by name, with a tick for each and one for a whole group. The general public is one tick
 	 * (Trevor, 2026-12-25): the server chooses who, and names nobody. Nobody is ticked to begin with.
 	 */
 	interface Props {
@@ -24,6 +26,8 @@
 		wide: boolean;
 		/** The game's room, whose people are never listed. */
 		room?: string;
+		/** The game it is about (`RulingQuestion.gameId`); none for one that isn't on the Workshop. */
+		gameId?: string;
 		picked: readonly ChatPerson[];
 		/** How many of the general public are picked, at most; 0 for none. */
 		strangers?: number;
@@ -38,6 +42,7 @@
 		open = $bindable(),
 		wide,
 		room,
+		gameId,
 		picked,
 		strangers = 0,
 		without = [],
@@ -60,7 +65,7 @@
 		everyone = strangers > 0;
 		ticked = new Set(picked.map(({ id }) => id));
 		let current = true;
-		rulings.people(room).then(
+		rulings.people(room, gameId).then(
 			(found) => current && (audience = found),
 			(e: unknown) => current && (problem = e instanceof Error ? e.message : String(e))
 		);
@@ -128,6 +133,11 @@
 			placeholder={t('rulings.people.find')}
 			bind:value={query}
 		/>
+		<p class="line">
+			{gameId
+				? t('rulings.people.game', { game: gameName(gameId, workshopList.games) })
+				: t('rulings.people.anyGame')}
+		</p>
 		<div class="people" {@attach moreGlow} data-testid="ruling-people">
 			{#if !sections}
 				<p class="line">{problem || t('friends.loading')}</p>
@@ -146,7 +156,7 @@
 						{reach
 							? t('rulings.people.publicLine', { count: reach, age: AGES['public-rulings'] })
 							: left > 0
-								? t('rulings.people.publicNone')
+								? t(gameId ? 'rulings.people.publicNone' : 'rulings.people.publicNoGame')
 								: t('rulings.people.publicFull', { count: strangersAsked })}
 					</p>
 				</section>

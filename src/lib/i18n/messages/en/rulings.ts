@@ -2,7 +2,8 @@
 export const rulings = {
 	'rulings.title': 'Rulings',
 	'rulings.signIn': 'Sign in',
-	'rulings.signedOut': 'Sign in to ask friends and groups how they would rule, and to answer them.',
+	'rulings.signedOut':
+		'Sign in to ask friends, groups and the general public how they’d rule, and to answer them.',
 	'rulings.failed': 'Something went wrong',
 	'rulings.question': 'Question',
 	'rulings.picks': 'Answers to choose from',
@@ -23,20 +24,26 @@ export const rulings = {
 	'rulings.public': 'General public',
 	'rulings.people.public': 'Ask the general public',
 	'rulings.people.publicLine': {
-		one: '{count} person you don’t know, {age} or over, who said yes. They’ll see your username.',
+		one: '{count} person you don’t know, {age} or over, who knows this game. They’ll see your username.',
 		other:
-			'Up to {count} people you don’t know, {age} or over, who said yes. They’ll see your username.'
+			'Up to {count} people you don’t know, {age} or over, who know this game. They’ll see your username.'
 	},
 	'rulings.people.publicFull':
 		'This question has gone to {count} people you don’t know, which is as many as it can.',
-	'rulings.people.publicNone': 'Nobody you don’t know is taking questions right now.',
+	'rulings.people.publicNone':
+		'Nobody you don’t know is taking questions about this game right now.',
+	'rulings.people.publicNoGame':
+		'You can only ask the general public about a game on the Workshop.',
+	'rulings.people.game': 'Only people who know {game} are listed.',
+	'rulings.people.anyGame':
+		'This game isn’t on the Workshop, so everyone who takes questions is listed.',
 	'rulings.people.find': 'Find a person',
 	'rulings.people.friends': 'Friends',
 	'rulings.people.pick': 'Ask {name}',
 	'rulings.people.all': 'Ask everyone in {name}',
 	'rulings.people.done': 'Done',
 	'rulings.people.nobody':
-		'There’s nobody you can ask yet. Friends and groups choose to take questions on their own Rulings page.',
+		'There’s nobody you can ask yet. Friends and groups choose to take questions, and about which games, on their own Rulings page.',
 	'rulings.asked.people': { one: 'Asked {count} person', other: 'Asked {count} people' },
 	'rulings.asked.more': 'Ask more',
 	'rulings.answers': 'Answers',
@@ -69,7 +76,9 @@ export const rulings = {
 	'rulings.board': 'The grim, without names',
 	'rulings.who': 'Who can ask me',
 	'rulings.who.text':
-		'Storytellers can send you a question about their game. They’ll see your name when they choose who to ask, and they’ll see your answer.',
+		'Storytellers can send you a question about a game you know. They’ll see your name when they choose who to ask, and they’ll see your answer.',
+	'rulings.who.games': 'Games I know',
+	'rulings.who.chooseGames': 'Choose games',
 	'rulings.who.friends': 'Friends',
 	'rulings.who.public':
 		'Storytellers you don’t know, {age} or over. They only see your name if you answer.',

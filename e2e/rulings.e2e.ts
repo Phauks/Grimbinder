@@ -16,6 +16,16 @@ async function paneView(page: Page, view: string, subject: string) {
 	await tab.tap();
 }
 
+/** Says which game you know, the first thing "Who can ask me" asks. */
+async function knowClocktower(page: Page) {
+	const games = page.getByTestId('who-can-ask').getByRole('combobox', { name: 'Games I know' });
+	await expect(games).toHaveText('Choose games');
+	await games.tap();
+	await page.getByRole('option', { name: 'Blood on the Clocktower' }).tap();
+	await page.keyboard.press('Escape');
+	await expect(games).toHaveText('Blood on the Clocktower');
+}
+
 test('a Storyteller asks a friend who said yes, and rules on the answer', async ({ browser }) => {
 	test.slow();
 	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
@@ -39,6 +49,18 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	await expect(who.getByRole('checkbox', { name: 'Friends' })).not.toBeChecked();
 	await who.getByText('Friends', { exact: true }).tap();
 	await expect(who.getByRole('checkbox', { name: 'Friends' })).toBeChecked();
+
+	// He hasn't said which games he knows, so he isn't listed yet, and his page asks him again.
+	await pane.getByTestId('ruling-choose-people').tap();
+	await expect(people).toContainText('Only people who know Blood on the Clocktower are listed.');
+	await expect(people).toContainText('There’s nobody you can ask yet.');
+	await people.getByRole('button', { name: 'Cancel' }).tap();
+	await bob.page.reload();
+	await expect(who.getByRole('checkbox', { name: 'Friends' })).toBeChecked();
+	await knowClocktower(bob.page);
+	await bob.page.reload();
+	await expect(bob.page.getByTestId('rulings-inbox')).toBeVisible();
+	await expect(who).toHaveCount(0);
 
 	// Now Ann can pick Bob, who isn't ticked until she does it.
 	await pane.getByTestId('ruling-choose-people').tap();
@@ -110,6 +132,7 @@ test('a Storyteller asks the general public, who are named only when they answer
 	const open = bob.page.getByTestId('who-can-ask');
 	const yes = open.getByRole('checkbox', { name: /^General public/ });
 	await expect(yes).not.toBeChecked();
+	await knowClocktower(bob.page);
 	await open.getByText('General public', { exact: true }).tap();
 	await sayAdult(bob.page);
 	await expect(yes).toBeChecked();
@@ -156,7 +179,7 @@ test('signed out during a game, Rulings signs in and comes back to the board', a
 	await page.goto(board);
 	await paneView(page, 'Rulings', 'More');
 	const pane = page.getByTestId('pane-rulings');
-	await expect(pane).toContainText('Sign in to ask friends and groups');
+	await expect(pane).toContainText('Sign in to ask friends, groups and the general public');
 	await pane.getByRole('button', { name: 'Sign in' }).tap();
 	await expect(page).toHaveURL(/\/sign-in#\/game\//);
 	const email = `rulings-${crypto.randomUUID().slice(0, 12)}@example.com`;
