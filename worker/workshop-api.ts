@@ -1,4 +1,5 @@
 /** How the app Worker reaches the Workshop (worker/workshop.ts) in the shared data Worker. */
+import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
 import type {
 	WorkshopDownload,
 	WorkshopItem,
@@ -138,6 +139,8 @@ export interface WorkshopApi {
 	follows(account: string, creator: string): Promise<boolean>;
 	/** Follows a creator or stops; false when the account follows as many as it may. */
 	follow(account: string, creator: Named, on: boolean): Promise<boolean>;
+	/** What these accounts published and reviewed, for one that blocks them (workshop-written.ts). */
+	madeBy(accounts: string[]): Promise<BlockedWork>;
 	/** New items by the creators the account follows, newest first. */
 	newFromFollowed(account: string, now: number): Promise<WorkshopItem[]>;
 	/** `invitee` is who an invitation names, looked up; undefined when there is nobody to ask. */

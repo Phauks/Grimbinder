@@ -481,6 +481,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/friends' }
 			},
 			{
+				// In a game's chat and the Workshop too (Trevor, 2026-12-25).
+				id: 'blocking',
+				icon: 'block',
+				title: 'showcase.blocking',
+				line: 'showcase.blockingLine',
+				target: { page: '/friends' }
+			},
+			{
 				// One list for everyone (Trevor, 2026-12-23).
 				id: 'forum',
 				icon: 'forum',

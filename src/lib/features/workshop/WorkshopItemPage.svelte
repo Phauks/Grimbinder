@@ -65,6 +65,7 @@
 		releaseVersion,
 		setFavourite
 	} from './workshop-api.ts';
+	import { workshopBlocked } from './workshop-blocked.svelte.ts';
 	import { downloads } from './workshop-downloads.svelte.ts';
 	import {
 		addDownload,
@@ -85,6 +86,8 @@
 	let { id }: { id: string } = $props();
 
 	let page = $state.raw<WorkshopPage | undefined>();
+	/** Its author is someone you block, and you asked to see it anyway. */
+	let showBlocked = $state(false);
 	/** Why the page can't be shown; empty while it loads or once it has. */
 	let problem = $state('');
 	/**
@@ -122,7 +125,7 @@
 
 	async function load() {
 		try {
-			const found = await fetchItemPage(id);
+			const [found] = await Promise.all([fetchItemPage(id), workshopBlocked.load()]);
 			page = found;
 			problem = found ? '' : t('workshop.notHere');
 			if (found && !view) {
@@ -508,7 +511,14 @@
 				{t('workshop.hiddenNote')}
 			</p>
 		{/if}
-		<Tabs bind:value={tab} {tabs} {panel} label={t('workshop.tabs')} />
+		{#if workshopBlocked.item(id) && !showBlocked}
+			<div class="blocked" data-testid="workshop-blocked">
+				<p>{t('workshop.blocked')}</p>
+				<Button onclick={() => (showBlocked = true)}>{t('workshop.blocked.show')}</Button>
+			</div>
+		{:else}
+			<Tabs bind:value={tab} {tabs} {panel} label={t('workshop.tabs')} />
+		{/if}
 	{/if}
 </Page>
 
@@ -599,6 +609,11 @@
 		max-width: 6rem;
 		margin-inline-end: var(--space-3);
 		object-fit: contain;
+	}
+	.blocked {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
 	}
 	.hidden-note {
 		display: flex;
