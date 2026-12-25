@@ -2247,7 +2247,9 @@ test('a collection links to scripts that load from their own sites', async ({ br
 	// Two accounts sign in.
 	test.slow();
 	const { page, name, contents, opened } = await linkedCup(browser);
-	await expect(contents.getByRole('button', { name: /Boozling/ })).toContainText('Lau · Winner');
+	const boozling = contents.getByRole('button', { name: /Boozling/ });
+	await expect(boozling).toContainText('Lau');
+	await expect(boozling.getByTestId('item-note')).toHaveText('Winner');
 	await expect(contents.getByRole('button', { name: /Contempt/ })).toContainText('Unknown author');
 	await contents.getByRole('button', { name: /Boozling/ }).tap();
 	await expect(opened).toContainText('Mayor');

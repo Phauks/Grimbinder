@@ -16,6 +16,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
 	import ItemNote from '../ItemNote.svelte';
@@ -39,8 +40,8 @@
 	let scripts = $state.raw<ReturnType<typeof linkedScripts>>();
 	/** What its collector wrote about each item it holds (Trevor, 2026-12-25), by the item's id. */
 	let notes = $state.raw(new Map<string, string>());
-	/** Its page says how much it lists, so what it holds waits for the scripts above it. */
-	const waits = $derived(!hidden && !scripts && (item.count ?? 0) > item.needs.length);
+	/** What it holds waits for its file, which has the notes and the scripts above it, so no row moves. */
+	const waits = $derived(!hidden && !scripts);
 	onMount(() => {
 		if (hidden) return;
 		fetchItemFile(id).then(
@@ -181,7 +182,11 @@
 				{/if}
 			</section>
 		{:else}
-			{#if !waits}<NoneState icon="bundle" text={t('none.items')} />{/if}
+			{#if waits}
+				<WaitingRows label={t('workshop.loading')} rows={Math.max(1, item.count ?? 0)} />
+			{:else}
+				<NoneState icon="bundle" text={t('none.items')} />
+			{/if}
 		{/each}
 	</div>
 </PageSection>
