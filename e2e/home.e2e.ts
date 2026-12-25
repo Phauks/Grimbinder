@@ -95,6 +95,24 @@ test('a word game still going is the last game, and in Join game', async ({ page
 	await expect(page.getByTestId('word-game-add-player')).toBeVisible();
 });
 
+// First-time walkthrough (Trevor, 2026-12-23): a first visit was a page of None.
+test('Home says how a first game goes until this device has a name', async ({ page }) => {
+	await page.goto('/');
+	const main = page.getByRole('main');
+	const steps = main.getByTestId('first-visit');
+	await expect(steps.getByRole('listitem')).toHaveCount(3);
+	await expect(main.getByRole('heading', { name: 'On now' })).toBeVisible();
+	await expect(main.getByRole('heading', { name: 'Your games' })).toHaveCount(0);
+	await expect(main.getByRole('link', { name: 'See a game in progress' })).toHaveAttribute(
+		'href',
+		/\/features$/
+	);
+	await page.evaluate(() => localStorage.setItem('grim-games-room-name', JSON.stringify('Ann')));
+	await page.reload();
+	await expect(main.getByRole('heading', { name: 'Your games' })).toBeVisible();
+	await expect(steps).toHaveCount(0);
+});
+
 /** Home with a signed-in account's invite and group game, and a public game. */
 async function gamesOn(page: Page) {
 	const account = (id: string, username: string) => ({ id, username, icon: null, at: 0 });
