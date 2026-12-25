@@ -356,7 +356,6 @@ export const showcase = {
 	'showcase.laurels': 'Laurels',
 	'showcase.motions': 'Laurel motions',
 	'showcase.motionsLine': 'Ways for your laurel to move, from the Workshop or a file of your own.',
-	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.laurelsLine':
 		'Put a wreath from the Workshop around your seat, in any colour and with any motion.',
 	'showcase.sampleOnly': 'These are made-up people, so this does nothing here.',
