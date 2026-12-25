@@ -7,6 +7,7 @@ import {
 import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import type { Character, GameData, Script } from '#lib/core/data/index.ts';
 import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { libraryGames } from '#lib/core/data/ruleset/moved-games.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
@@ -62,7 +63,7 @@ export function testTable(script: Script, data: GameData): TestTable {
 	return { forms: BOARD_FORMS, ruleset, characters, choices };
 }
 
-interface BundledScript {
+interface TestableScript {
 	key: string;
 	name: string;
 	game: string;
@@ -72,42 +73,55 @@ interface BundledScript {
 const fieldOf = (entry: unknown, key: string): unknown =>
 	typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>)[key] : undefined;
 
+function testable(key: string, game: string, json: readonly unknown[]): TestableScript {
+	const meta = json.find((e) => fieldOf(e, 'id') === '_meta');
+	return {
+		key,
+		name: String(fieldOf(meta, 'name') ?? key),
+		game,
+		types: new Set(
+			json.flatMap((e) => {
+				const team = fieldOf(e, 'team');
+				return typeof team === 'string' ? [team] : [];
+			})
+		)
+	};
+}
+
 /**
  * The bundled scripts a test can play on, by the key a tests file names them with. A script in
  * two collections is listed once, as the first, which is the one a test plays.
  */
-export const BUNDLED_SCRIPTS: readonly BundledScript[] = SCRIPT_COLLECTIONS.flatMap((collection) =>
-	collectionScripts(collection).map((script) => {
-		const meta = script.json.find((e) => fieldOf(e, 'id') === '_meta');
-		const key = collectionScriptKey(script);
-		return {
-			key,
-			name: String(fieldOf(meta, 'name') ?? key),
-			game: collectionGame(collection),
-			types: new Set(
-				script.json.flatMap((e) => {
-					const team = fieldOf(e, 'team');
-					return typeof team === 'string' ? [team] : [];
-				})
-			)
-		};
-	})
-).filter((script, at, all) => all.findIndex((s) => s.key === script.key) === at);
+const BUNDLED_SCRIPTS: readonly TestableScript[] = SCRIPT_COLLECTIONS.flatMap((collection) =>
+	collectionScripts(collection).map((script) =>
+		testable(collectionScriptKey(script), collectionGame(collection), script.json)
+	)
+);
 
-/** The name of the game a bundled script plays, its heading in the Script drop-down. */
-export function scriptGameName(script: BundledScript): string {
+/** Those and the scripts of the Library's games (`testsContext` finds both). */
+export function testScripts(): TestableScript[] {
+	const library = libraryGames().flatMap(({ ruleset, scripts }) =>
+		scripts.map(({ id, json }) => testable(id, ruleset.id, json))
+	);
+	return [...BUNDLED_SCRIPTS, ...library].filter(
+		(script, at, all) => all.findIndex((s) => s.key === script.key) === at
+	);
+}
+
+/** The name of the game a script plays, its heading in the Script drop-down. */
+export function scriptGameName(script: TestableScript): string {
 	return rulesetById(script.game)?.name ?? script.game;
 }
 
 /**
- * The bundled script a new test plays on: the first of the game the file is for, or, for a
+ * The script a new test plays on: the first of the game the file is for, or, for a
  * game of one's own, the first whose characters are all of its types. None for Clocktower
  * types, whose characters need no script.
  */
 export function startingScript(game: string | undefined, ruleset: TestGame): string | undefined {
 	if (game === DEFAULT_GAME) return undefined;
 	const types = new Set<string>(ruleset.types.map((type) => type.id));
-	return BUNDLED_SCRIPTS.find((s) =>
+	return testScripts().find((s) =>
 		game ? s.game === game : s.types.size > 0 && [...s.types].every((type) => types.has(type))
 	)?.key;
 }

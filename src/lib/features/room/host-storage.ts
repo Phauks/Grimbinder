@@ -43,6 +43,8 @@ export interface StoredRoom {
 	grimChoices?: ShareChoices;
 	/** The game whose players may see their own characters now (Trevor, 2026-10-26). */
 	rolesShown?: string;
+	/** The last game whose players were shown their characters, their minute over or not. */
+	rolesShownFor?: string;
 	/** When rolesShown turns itself off, in Date.now() ms (roles-shown.svelte.ts). */
 	rolesShownUntil?: number;
 }

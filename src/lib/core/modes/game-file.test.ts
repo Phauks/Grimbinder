@@ -4,8 +4,6 @@
  * a game of its own; a file that names a game and changes one of its parts is a game mode.
  */
 import { describe, expect, it } from 'vitest';
-import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { STANDARD, standardFor } from './registry.ts';
 import { fileKind, gamePartsOf } from './file-kind.ts';
@@ -13,6 +11,7 @@ import { currentGame, gameFileRuleset } from './games.ts';
 import { readGame } from '#lib/core/data/ruleset/read.ts';
 import { GAME_MODE_FORMAT } from './types.ts';
 import { parseGame, parseModeOrRule } from './validate.ts';
+import { WEREWOLF, werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
 
 const header = {
 	format: GAME_MODE_FORMAT,

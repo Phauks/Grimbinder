@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { openModesAndRules, pickOption } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 
@@ -192,6 +193,7 @@ test('Request feature opens the Report form with the mode being built', async ({
 // and switching one on changes it, which makes the file a game mode; choosing none makes the file
 // a game of its own, saved on this device.
 test('changes a part of a game, and makes a whole game of its own', async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-game');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Id/ }).fill('block-werewolf');
@@ -233,6 +235,7 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 // Trevor, 2026-12-18: the builders choose the game they are built for, so a mode for Werewolf
 // names Werewolf's characters.
 test("a mode for another game chooses from that game's characters", async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-game');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
@@ -252,6 +255,7 @@ test("a mode for another game chooses from that game's characters", async ({ pag
 // it, and the final product on the right"; the nav goes through one page, not separate pages).
 // How it plays draws the game as a flowchart, and each step goes to its settings.
 async function designWerewolf(page: Page) {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-game');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();

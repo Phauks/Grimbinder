@@ -2,11 +2,13 @@
  * The characters a game offers to the builders (Trevor, 2026-12-18: the Script builder,
  * Character builder, Game designer and Character analyzer each "choose the game it is built
  * for"). Blood on the Clocktower's are TPI's characters; another game's are the ones its bundled
- * scripts write, as a script's own characters, so they keep their game's words and rules.
+ * scripts write, or its file holds when it is the Library's, as a script's own characters, so
+ * they keep their game's words and rules.
  */
 import type { GameData } from './game-data.ts';
 import { BOTC } from './ruleset/botc.ts';
 import { rulesetById } from './ruleset/index.ts';
+import { libraryGame } from './ruleset/moved-games.ts';
 import { MAIN_GAME } from './ruleset/main-game.ts';
 import type { Ruleset } from './ruleset/types.ts';
 import { loadScript } from './script.ts';
@@ -21,13 +23,13 @@ export function builderRuleset(game: string | undefined): Ruleset {
 	return (game && rulesetById(game)) || MAIN_GAME;
 }
 
-/** A game id the app plays, else `undefined` (a stored draft from another build, say). */
+/** The id of a game this device has, else `undefined` (a stored draft from another build, say). */
 export function knownGame(raw: unknown): string | undefined {
-	return typeof raw === 'string' && rulesetById(raw) ? raw : undefined;
+	return typeof raw === 'string' ? rulesetById(raw)?.id : undefined;
 }
 
 /**
- * A game's own characters as its bundled scripts write them, by id, first one written wins:
+ * A game's own characters as its file or its bundled scripts write them, by id, the first wins:
  * what a builder puts on a script so the character reads as the game's own (`isBundledGameCharacter`).
  * None for Blood on the Clocktower, whose characters are TPI's.
  */
@@ -36,7 +38,8 @@ export function gameCharacterEntries(
 ): ReadonlyMap<CharacterId, Readonly<Record<string, unknown>>> {
 	const entries = new Map<CharacterId, Readonly<Record<string, unknown>>>();
 	if (game === BOTC.id) return entries;
-	for (const json of bundledScriptsOf(game)) {
+	const library = libraryGame(game);
+	for (const json of library ? [library.characters] : bundledScriptsOf(game)) {
 		for (const entry of json) {
 			if (typeof entry !== 'object' || entry === null) continue;
 			const id = (entry as { id?: unknown }).id;
