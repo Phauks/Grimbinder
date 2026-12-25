@@ -10,6 +10,7 @@
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { messagesWaiting } from '#lib/features/messages/waiting.svelte.ts';
+	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
 	import BuildLine from '#lib/features/about/BuildLine.svelte';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -26,6 +27,7 @@
 		MESSAGES_ITEM,
 		navHref,
 		REPORTS_ITEM,
+		RULINGS_ITEM,
 		sectionOf,
 		SERVER_ITEM,
 		type NavSection
@@ -70,6 +72,7 @@
 		[FRIENDS_ITEM.id]: { count: friends.waiting, testid: 'friend-requests-count' },
 		[MESSAGES_ITEM.id]: { count: messagesWaiting.count, warn: true, testid: 'messages-count' },
 		[REPORTS_ITEM.id]: { count: adminStatus.reportCount, warn: true, testid: 'reports-count' },
+		[RULINGS_ITEM.id]: { count: rulingsWaiting.questions, warn: true, testid: 'rulings-count' },
 		[FORUM_ITEM.id]: { count: adminStatus.hiddenPosts, warn: true, testid: 'forum-count' },
 		[SERVER_ITEM.id]: {
 			count: adminStatus.serverCount + (maintenance.plan ? 1 : 0),

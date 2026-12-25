@@ -46,7 +46,11 @@
 			// Messages between accounts, one object a chat (worker/messages/chat.ts).
 			{ "name": "ACCOUNT_CHATS", "class_name": "AccountChatRoom" },
 			// The forum's posts and replies (worker/forum/forum.ts).
-			{ "name": "FORUMS", "class_name": "Forum" }
+			{ "name": "FORUMS", "class_name": "Forum" },
+			// Questions about a ruling in a live game (worker/rulings/): each account's side, and
+			// one object a question.
+			{ "name": "RULING_DESKS", "class_name": "RulingDesk" },
+			{ "name": "RULING_QUESTIONS", "class_name": "RulingQuestionBox" }
 		]
 	},
 	"migrations": [
@@ -67,6 +71,7 @@
 		{ "tag": "v6", "new_sqlite_classes": ["Workshop"] },
 		{ "tag": "v7", "new_sqlite_classes": ["ScheduledGame", "ScheduleList"] },
 		{ "tag": "v8", "new_sqlite_classes": ["AccountChatRoom"] },
-		{ "tag": "v9", "new_sqlite_classes": ["Forum"] }
+		{ "tag": "v9", "new_sqlite_classes": ["Forum"] },
+		{ "tag": "v10", "new_sqlite_classes": ["RulingDesk", "RulingQuestionBox"] }
 	]
 }

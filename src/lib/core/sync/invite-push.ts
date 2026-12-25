@@ -70,7 +70,7 @@ export const INVITE_PUSH_PATH = '/friends';
  * language): `{name}` is the Storyteller, `{title}` the script.
  */
 export function inviteNotification(
-	message: InvitePushMessage,
+	message: Pick<InvitePushMessage, 'from' | 'title'>,
 	words: { title: string; body: string; bodyWithScript: string; someone: string }
 ): { title: string; body: string } {
 	const name = message.from || words.someone;
@@ -131,6 +131,28 @@ export function groupGameNotification(
 		)
 	};
 }
+
+/**
+ * A question about a ruling (plan M159), pushed to the devices its account turned that on for: who
+ * asks and the game, never the question, which the lock screen would show. A tap opens Rulings.
+ */
+export interface RulingPushMessage {
+	type: 'ruling';
+	/** The Storyteller's username; null when their account has none. */
+	from: string | null;
+	/** The script's name; empty when there was none. */
+	title: string;
+}
+
+/** The game waits minutes for a ruling, not hours: a phone off for longer finds it in the app. */
+export const RULING_PUSH_TTL_SECONDS = 15 * 60;
+
+export function rulingPushMessage(from: string | null, title: string): RulingPushMessage {
+	return { type: 'ruling', from, title: title.trim().slice(0, MAX_PUSH_TITLE) };
+}
+
+/** Where a tap on a question's notification opens. */
+export const RULING_PUSH_PATH = '/rulings';
 
 /**
  * What the service worker tells the app's open windows when it shows one of these

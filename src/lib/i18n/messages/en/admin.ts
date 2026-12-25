@@ -118,9 +118,9 @@ export const admin = {
 	'act.title.nothing': 'Close this report?',
 
 	'act.what.suspend':
-		"They can't send messages to other accounts, join calls, use Public games or post in the Workshop. They'll get a notice and an email.",
+		"They can't send messages to other accounts, ask for or answer rulings, join calls, use Public games or post in the Workshop. They'll get a notice and an email.",
 	'act.what.lift':
-		"They'll be able to send messages, join calls, use Public games and post in the Workshop again.",
+		"They'll be able to send messages, ask for and answer rulings, join calls, use Public games and post in the Workshop again.",
 	'act.what.clear-profile':
 		'Their picture, pronouns, tag-line, details, links and flags go for good.',
 	'act.what.remove-username': 'Anyone can take it. The account keeps everything else.',
@@ -139,7 +139,7 @@ export const admin = {
 		'It broke no rule. The person who sent it is told so, if they were signed in. Something hidden in the forum shows again.',
 
 	// The same under each row, short enough for a phone.
-	'act.line.suspend': 'No messages, calls, public games or posts',
+	'act.line.suspend': 'No messages, rulings, calls, public games or posts',
 	'act.line.clear-profile': 'Picture, tag-line and details',
 	'act.line.remove-username': 'Anyone can take it',
 	'act.line.delete-message': 'Deleted for everyone who can see it',

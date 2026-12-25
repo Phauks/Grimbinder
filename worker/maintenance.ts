@@ -21,7 +21,7 @@ import type { AccountEnv } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { noStore } from './http.ts';
 import { liveGameIndex } from './live-games.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 import { readStored, type MaintenanceEnv } from './room-maintenance.ts';
 
 /**
