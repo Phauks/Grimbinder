@@ -31,6 +31,8 @@ export const room = {
 	'room.lobby.game': 'Game',
 	'room.lobby.gameOn': 'A game is being played',
 	'room.lobby.choose': 'Choose game',
+	/** After the name of whoever chooses the game. */
+	'room.lobby.choosing': 'is choosing',
 	'room.lobby.change': 'Change game',
 	'room.lobby.changeTitle': 'Stop the game everyone is playing?',
 	'room.lobby.changeText': 'Everyone comes back to the Room, where you can choose another.',
@@ -669,5 +671,15 @@ export const room = {
 	'room.own.notLoaded': '{sites}, won’t load until you add it',
 	'room.own.copy': 'Copy the file',
 	'room.own.download': 'Download the file',
-	'room.own.loadFailed': 'Couldn’t load {name} from the room'
+	'room.own.loadFailed': 'Couldn’t load {name} from the room',
+	// Connection in Game info: this device's own.
+	'room.connection': 'Connection',
+	'room.connection.test': 'Test speed',
+	'room.connection.ping': 'Ping',
+	'room.connection.latency': 'Latency',
+	'room.connection.download': 'Download',
+	'room.connection.upload': 'Upload',
+	'room.connection.ms': 'ms',
+	'room.connection.mbps': 'Mbps',
+	'room.connection.failed': 'The speed test didn’t finish. Try again in a minute.'
 } as const;

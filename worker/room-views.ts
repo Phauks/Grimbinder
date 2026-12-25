@@ -1,6 +1,12 @@
 /** The room as each device in it may see it, sent to them all (public-projection.ts builds each). */
-import { hostView, playerView, townView, type RoomState } from '../src/lib/core/sync/room.ts';
-import { presentMembers, sendText, type Attachment } from './room-sockets.ts';
+import {
+	grimViewersOf,
+	hostView,
+	playerView,
+	townView,
+	type RoomState
+} from '../src/lib/core/sync/room.ts';
+import { presentMembers, sendText, sendToRoles, type Attachment } from './room-sockets.ts';
 
 /** Sends every device in the room its own view of it. */
 export function tellViewsOf(ctx: DurableObjectState, room: RoomState): void {
@@ -24,4 +30,20 @@ export function tellPlayers(ctx: DurableObjectState, room: RoomState, going: Web
 		if (who?.role === 'player' && socket !== going)
 			sendText(socket, JSON.stringify(playerView(room, who.memberId, present)));
 	}
+}
+
+/** Sends the Storyteller's device its view, without storing anything. */
+export function tellHost(ctx: DurableObjectState, room: RoomState, going?: WebSocket): void {
+	sendToRoles(ctx, ['host'], hostView(room, presentMembers(ctx, going)));
+}
+
+/** Phones with Grim view connected now, leaving out one that is going. */
+export function watchersOf(ctx: DurableObjectState, room: RoomState, going?: WebSocket): number {
+	const viewers = grimViewersOf(room);
+	return [...presentMembers(ctx, going)].filter((id) => viewers.includes(id)).length;
+}
+
+/** Sends the Storyteller's device how many are watching. */
+export function tellWatchers(ctx: DurableObjectState, room: RoomState, going?: WebSocket): void {
+	sendToRoles(ctx, ['host'], { type: 'watchers', count: watchersOf(ctx, room, going) });
 }

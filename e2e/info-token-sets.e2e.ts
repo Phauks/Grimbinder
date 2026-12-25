@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 
 // Trevor (2026-12-18): info tokens become Workshop items, an "info token set" for one game;
 // "botc has default cards, but you can also add custom ones" (several sets in play at once).
@@ -30,6 +31,7 @@ const section = (page: Page, name: string) =>
 test('an added card set is kept in the Library and its cards join the game’s own', async ({
 	page
 }) => {
+	await addGameFiles(page, 'bar-the-doors');
 	await addSet(page, tableCards);
 	const pane = page
 		.getByRole('dialog', { name: 'Table cards' })
@@ -71,7 +73,7 @@ test('an added card set is kept in the Library and its cards join the game’s o
 
 	// Another game has none of these cards, nor Blood on the Clocktower's.
 	await page.getByTestId('info-tokens-game').tap();
-	await page.getByRole('option', { name: 'Ultimate Werewolf', exact: true }).tap();
+	await page.getByRole('option', { name: 'Bar the Doors', exact: true }).tap();
 	await expect(sets).toHaveText('No card sets');
 	await expect(section(page, 'Info').getByText('No info tokens', { exact: true })).toBeVisible();
 });

@@ -1,10 +1,14 @@
 /** The payments API shared by the app and the Worker (worker/payments/routes.ts). */
 import type { PlanOffer, SubscriptionState } from './payment-provider.ts';
 import type { RefundQuote } from './refunds.ts';
+import type { TrialOffer } from './trials.ts';
 
 /** `GET`: the signed-in account's `PaymentsStatus`. The whole API is 404 while payments are off. */
 export const PAYMENTS_API = '/api/payments';
-/** `POST` `{ plan, coversFees? }`: starts a purchase; answers `PaymentsPage`. */
+/**
+ * `POST` `{ plan, coversFees?, trial? }`: starts a purchase, or with `trial` the free trial that
+ * turns into it; answers `PaymentsPage`.
+ */
 export const CHECKOUT_API = `${PAYMENTS_API}/checkout`;
 /**
  * `POST` `{ coversFees }`: starts or stops covering the payment fees from the next renewal;
@@ -34,6 +38,8 @@ export const NOTICES_API = `${PAYMENTS_API}/notices/`;
 export const PAID_HASH = '#paid';
 /** The same after paying for a gift. */
 export const GAVE_HASH = '#gave';
+/** Ends the address in an email that opens "Cancel" on the Account page. */
+export const CANCEL_HASH = '#cancel-plan';
 
 export interface PaymentsStatus {
 	/** The account has the paid tier now. */
@@ -43,11 +49,15 @@ export interface PaymentsStatus {
 	 * while new purchases are off.
 	 */
 	plans: readonly PlanOffer[];
+	/** Whether they can have the free trial; missing where there are none. */
+	trial?: TrialOffer;
 	/** The newest subscription, for the account's page. */
 	subscription: {
 		plan: string;
 		state: SubscriptionState;
 		paidUntil: number;
+		/** Nothing is paid for it yet (`FoundSubscription.trial`). */
+		trial: boolean;
 		cancels: boolean;
 		/** It covers the payment fees too. */
 		coversFees: boolean;

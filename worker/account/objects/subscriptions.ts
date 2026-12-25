@@ -4,6 +4,7 @@
  */
 import type { SubscriptionState } from '../../../src/lib/core/payments/payment-provider.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
+import type { TrialYes } from '../../../src/lib/core/payments/trials.ts';
 
 const TABLE = `
 	CREATE TABLE IF NOT EXISTS subscription (
@@ -16,7 +17,17 @@ const TABLE = `
 		covers_fees INTEGER NOT NULL DEFAULT 0,
 		customer_id TEXT,
 		asked_at INTEGER NOT NULL,
+		trial INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (provider, id)
+	);
+	-- What they said yes to when they last went to start a free trial.
+	CREATE TABLE IF NOT EXISTS trial_yes (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		at INTEGER NOT NULL,
+		plan TEXT NOT NULL,
+		amount INTEGER NOT NULL,
+		currency TEXT NOT NULL,
+		first_payment INTEGER NOT NULL
 	);
 `;
 
@@ -24,8 +35,10 @@ export function createSubscriptions(sql: SqlStorage): void {
 	sql.exec(TABLE);
 	// Newer than the table itself.
 	const columns = sql.exec<{ name: string }>('PRAGMA table_info(subscription)').toArray();
-	if (!columns.some(({ name }) => name === 'covers_fees')) {
-		sql.exec('ALTER TABLE subscription ADD COLUMN covers_fees INTEGER NOT NULL DEFAULT 0');
+	for (const added of ['covers_fees', 'trial']) {
+		if (!columns.some(({ name }) => name === added)) {
+			sql.exec(`ALTER TABLE subscription ADD COLUMN ${added} INTEGER NOT NULL DEFAULT 0`);
+		}
 	}
 }
 
@@ -40,8 +53,9 @@ export function readSubscriptions(sql: SqlStorage): KeptSubscription[] {
 			cancels: number;
 			covers_fees: number;
 			customer_id: string | null;
+			trial: number;
 		}>(
-			'SELECT provider, id, plan, state, paid_until, cancels, covers_fees, customer_id FROM subscription ORDER BY paid_until DESC'
+			'SELECT provider, id, plan, state, paid_until, cancels, covers_fees, customer_id, trial FROM subscription ORDER BY paid_until DESC'
 		)
 		.toArray()
 		.map((row) => ({
@@ -52,19 +66,20 @@ export function readSubscriptions(sql: SqlStorage): KeptSubscription[] {
 			paidUntil: row.paid_until,
 			cancels: row.cancels === 1,
 			coversFees: row.covers_fees === 1,
-			customerId: row.customer_id ?? undefined
+			customerId: row.customer_id ?? undefined,
+			trial: row.trial === 1
 		}));
 }
 
 /** Keeps the subscription unless an answer asked for later is already kept. */
 export function writeSubscription(sql: SqlStorage, kept: KeptSubscription, askedAt: number): void {
 	sql.exec(
-		`INSERT INTO subscription (provider, id, plan, state, paid_until, cancels, covers_fees, customer_id, asked_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO subscription (provider, id, plan, state, paid_until, cancels, covers_fees, customer_id, asked_at, trial)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT (provider, id) DO UPDATE SET plan = excluded.plan, state = excluded.state,
 		   paid_until = excluded.paid_until, cancels = excluded.cancels,
 		   covers_fees = excluded.covers_fees,
-		   customer_id = excluded.customer_id, asked_at = excluded.asked_at
+		   customer_id = excluded.customer_id, asked_at = excluded.asked_at, trial = excluded.trial
 		 WHERE excluded.asked_at >= subscription.asked_at`,
 		kept.provider,
 		kept.id,
@@ -74,6 +89,25 @@ export function writeSubscription(sql: SqlStorage, kept: KeptSubscription, asked
 		kept.cancels ? 1 : 0,
 		kept.coversFees ? 1 : 0,
 		kept.customerId ?? null,
-		askedAt
+		askedAt,
+		kept.trial ? 1 : 0
 	);
 }
+
+export function keepTrialYes(sql: SqlStorage, yes: TrialYes): void {
+	sql.exec(
+		'INSERT OR REPLACE INTO trial_yes (id, at, plan, amount, currency, first_payment) VALUES (1, ?, ?, ?, ?, ?)',
+		yes.at,
+		yes.plan,
+		yes.amount,
+		yes.currency,
+		yes.firstPayment
+	);
+}
+
+export const readTrialYes = (sql: SqlStorage): TrialYes | undefined =>
+	sql
+		.exec<TrialYes & Record<string, SqlStorageValue>>(
+			'SELECT at, plan, amount, currency, first_payment AS firstPayment FROM trial_yes'
+		)
+		.toArray()[0];

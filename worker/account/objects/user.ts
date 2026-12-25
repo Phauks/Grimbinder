@@ -7,7 +7,6 @@ import {
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS,
 	type AccountUser as User,
-	MAX_SYNC_BYTES,
 	type DevicePlace,
 	type DeviceSession,
 	type DocKind,
@@ -20,6 +19,7 @@ import {
 import type { AccountKey, KeyRequest } from '../../../src/lib/features/account/account-keys.ts';
 import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
+import type { TrialYes } from '../../../src/lib/core/payments/trials.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
@@ -31,7 +31,14 @@ import {
 	saveAccount,
 	type AccountSummary
 } from '../../copies/account.ts';
-import { exportedDocs, toDoc, withFeedback, type DocKey, type DocRow } from './docs.ts';
+import {
+	changedDocs,
+	exportedDocs,
+	toDoc,
+	withFeedback,
+	type DocKey,
+	type DocRow
+} from './docs.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
 import { checkKey, createKey, endAdminKeys, listKeys, updateKey, type KeyReach } from './keys.ts';
@@ -49,13 +56,14 @@ import {
 	GIFT_TABLES,
 	giftsGiven,
 	giftsReceived,
+	giftOrders,
 	giftTo,
 	type GiftChange
 } from './gifts.ts';
 import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
-import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
+import * as subscriptions from './subscriptions.ts';
 import { adultSince, USER_TABLES } from './user-tables.ts';
 import * as votes from './votes.ts';
 import {
@@ -113,7 +121,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				GIFT_TABLES
 			].join(';')
 		);
-		createSubscriptions(this.sql);
+		subscriptions.createSubscriptions(this.sql);
 		this.files.createTable();
 		this.sql.exec(SECOND_STEP_TABLES);
 	}
@@ -351,6 +359,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	/** The nightly job (worker/time-limits.ts): old ratings go, and it hears of the last use. */
 	async use(now: number): Promise<AccountUse> {
 		votes.dropOldVotes(this.sql, now);
+		changeGift(this.sql, { over: now }, () => {});
 		return readUse(this.sql, now);
 	}
 
@@ -612,38 +621,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 						: { kind, id, status: result.reason }
 			);
 		}
-		const changes: ProfileDoc[] = [];
-		let cursor = request.since;
-		let more = false;
-		if (request.kinds.length > 0) {
-			const rows = this.sql.exec<DocRow & { seq: number }>(
-				`SELECT d.kind, d.id, d.rev, d.updated_at, d.deleted, d.body, s.seq
-				FROM doc_seq s JOIN doc d ON d.kind = s.kind AND d.id = s.id
-				WHERE s.seq > ? AND s.kind IN (${request.kinds.map(() => '?').join(', ')})
-				ORDER BY s.seq`,
-				request.since,
-				...request.kinds
-			);
-			let bytes = 0;
-			for (const row of rows) {
-				bytes += (row.body?.length ?? 0) + 200;
-				// Always at least one, so a single large document still gets through.
-				if (changes.length > 0 && bytes > MAX_SYNC_BYTES) {
-					more = true;
-					break;
-				}
-				changes.push(toDoc(row));
-				cursor = row.seq;
-			}
-		}
-		if (!more) {
-			// Nothing further of these kinds: the device can start from the newest value.
-			cursor = Math.max(
-				cursor,
-				this.sql.exec<{ value: number }>('SELECT value FROM sync_counter WHERE id = 1').one().value
-			);
-		}
-		return { results, changes, cursor, more };
+		return { results, ...changedDocs(this.sql, request) };
 	}
 
 	/** Keeps one of the account's pictures or sounds; why not, when it can't. */
@@ -680,6 +658,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			privacy: this.privacy(),
 			sessions: storedSessions(await this.sessions('')),
 			subscriptions: await this.subscriptions(),
+			trialAgreed: subscriptions.readTrialYes(this.sql),
 			gifts: { given: giftsGiven(this.sql), received: giftsReceived(this.sql) },
 			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
@@ -691,13 +670,17 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** The account's paid subscriptions (core/payments/subscriptions.ts `SubscriptionStore`). */
 	async subscriptions(): Promise<KeptSubscription[]> {
-		return readSubscriptions(this.sql);
+		return subscriptions.readSubscriptions(this.sql);
 	}
 
 	async keepSubscription(subscription: KeptSubscription, askedAt: number): Promise<boolean> {
 		if (!this.user()) return false;
-		writeSubscription(this.sql, subscription, askedAt);
+		subscriptions.writeSubscription(this.sql, subscription, askedAt);
 		return true;
+	}
+
+	async trialAgreed(yes: TrialYes): Promise<void> {
+		if (this.user()) subscriptions.keepTrialYes(this.sql, yes);
 	}
 
 	/** Pro a friend bought it, or it bought a friend (gifts.ts); false when it doesn't exist. */
@@ -705,6 +688,10 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!this.user()) return false;
 		changeGift(this.sql, change, (tell) => moderate(this.sql, { tell }));
 		return true;
+	}
+
+	async giftOrders(): Promise<string[]> {
+		return giftOrders(this.sql);
 	}
 
 	async giftTo(id: string, order: string): Promise<string | undefined> {

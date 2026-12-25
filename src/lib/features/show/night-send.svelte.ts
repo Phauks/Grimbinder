@@ -132,7 +132,7 @@ export class NightSend {
 	}
 
 	grimoire(key: string): void {
-		const grimoire = this.#host.sharedGrimoire(this.#step().open, NIGHT_GRIMOIRE);
+		const grimoire = this.#host.grimoire.shared(this.#step().open, NIGHT_GRIMOIRE);
 		this.#give(key, this.holders, () => ({ kind: 'grimoire' }), grimoire);
 	}
 

@@ -377,6 +377,12 @@ export const account = {
 	'account.notice.give-proGroupHow':
 		'The group’s owner and our admins can see that you have it. You can give it back on the group’s page.',
 	'account.notice.take-proGroup': 'Your Pro from {group} has ended',
+	'account.notice.trialEnds': 'Your free trial ends soon',
+	'account.notice.trialEndsText':
+		'From {date}, Pro is {price} a month before tax. If you don’t want to pay, cancel before then.',
+	'account.notice.trialUsed': 'Your free trial has ended',
+	'account.notice.trialUsedText':
+		'This card or email address has already had a free trial. Your card wasn’t charged, and you can still get Pro on the Plans page.',
 	'account.notice.give-proGift': '{name} gave you Pro',
 	'account.notice.take-proGift': 'The Pro from {name} has ended',
 	'account.notice.giftUntil': '{length}, until {date}',

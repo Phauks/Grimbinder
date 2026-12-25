@@ -107,7 +107,7 @@
 	// Players' phones and the room's call follow the night and the day, as from a Storyteller's
 	// board: the night is on from Start until Start the day.
 	$effect(() => {
-		roomHost().showPhase(
+		roomHost().phase.show(
 			game.gameId,
 			gamePhase(game.pastDays.length, {
 				begun: !!narrator,

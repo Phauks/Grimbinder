@@ -374,6 +374,11 @@ export class RoomPlayer {
 		return this.#socket.status;
 	}
 
+	/** The trip to the room and back, in ms (Ping in Game info). */
+	get roundTrip() {
+		return this.#socket.roundTrip;
+	}
+
 	get refusedReason() {
 		return this.#socket.refusedReason;
 	}

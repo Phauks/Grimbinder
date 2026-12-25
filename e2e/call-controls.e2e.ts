@@ -286,3 +286,39 @@ test('on a laptop, the top bar runs to the pane over the faces beside the board'
 	for (const [i, edge] of edges.slice(1).entries())
 		expect(edge.left).toBeGreaterThanOrEqual(edges[i].right - 1);
 });
+
+// Trevor (2026-12-24): "In game I want ability to see ping, latency, and upload/download speeds
+// as part of game info".
+test('Game info says how this device’s connection is, for the Storyteller and a player', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const { code } = await gameWithCall(page);
+	await closePane(page);
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	await phone.goto(`/join/${code}`);
+	await openTab(phone, 'Grim');
+	await phone.getByTestId('grim-game-info').tap();
+	await page.getByTestId('mode-menu').tap();
+	for (const [who, device] of Object.entries({ st: page, me: phone })) {
+		const connection = device.getByTestId('connection');
+		await expect(connection.locator('dt')).toHaveText(['Ping', 'Latency', 'Download', 'Upload']);
+		const figures = connection.locator('dd');
+		// The room is asked every 10 seconds; the call isn't running here, so it has no latency.
+		await expect(figures.nth(0)).toHaveText(/^\s*\d+ ms$/, { timeout: 25_000 });
+		for (const at of [1, 2, 3]) await expect(figures.nth(at)).toHaveText('None');
+		await connection.getByRole('button', { name: 'Test speed' }).tap();
+		for (const at of [2, 3])
+			await expect(figures.nth(at)).toHaveText(/^[\d.,]+ Mbps$/, { timeout: 25_000 });
+		// Every figure stays inside its own column.
+		for (const figure of await figures.all())
+			expect(await figure.evaluate((dd) => dd.scrollWidth <= dd.clientWidth)).toBe(true);
+		if (process.env.SHOTS)
+			await device.screenshot({
+				path: `${process.env.SHOTS}/${testInfo.project.name}-info-${who}.png`
+			});
+	}
+	await context.close();
+});

@@ -14,7 +14,9 @@ import {
 	scriptOrder,
 	usualScriptCounts
 } from './script-builder.ts';
-import { WEREWOLF } from '#lib/core/testing/games/index.ts';
+import { WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const data = committedGameData();
 
@@ -49,18 +51,12 @@ describe('builtScriptJson', () => {
 	});
 
 	// Trevor, 2026-12-18: the Script builder chooses the game it is built for.
-	it('names the game in _meta, except Blood on the Clocktower, and it loads back', () => {
-		const villager = { id: 'villager', name: 'Villager', team: 'townsfolk', ability: 'None.' };
-		const json = builtScriptJson(
-			['villager'],
-			{ name: 'W', author: '', game: 'ultimate-werewolf' },
-			data,
-			{
-				villager
-			}
-		);
-		expect(json[0]).toEqual({ id: '_meta', name: 'W', ruleset: 'ultimate-werewolf' });
-		expect(loadScript(json, data).script?.meta.ruleset).toBe('ultimate-werewolf');
+	it('carries a game from the Library whole, and names none for the main game', () => {
+		const settler = { id: 'settler', name: 'Settler', team: 'villager', ability: 'None.' };
+		const details = { name: 'W', author: '', game: BAR_THE_DOORS.id };
+		const json = builtScriptJson(['settler'], details, data, { settler });
+		expect(json[0]).toEqual({ id: '_meta', name: 'W', game: BAR_THE_DOORS });
+		expect(loadScript(json, data).script?.meta.ruleset).toBe(BAR_THE_DOORS.id);
 		expect(builtScriptJson(['chef'], { name: 'B', author: '', game: 'botc' }, data)[0]).toEqual({
 			id: '_meta',
 			name: 'B'

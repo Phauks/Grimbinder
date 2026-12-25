@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	addLine,
+	catchUp,
 	editLine,
 	pinLine,
 	privatePartner,
@@ -66,5 +67,30 @@ describe('chat lines on a phone (Trevor, 2026-12-17: replies, reactions, edits w
 		expect(privatePartner(whisper, 'ann')).toBe('bob');
 		expect(privatePartner(whisper, 'bob')).toBe('ann');
 		expect(privatePartner(line('b'), 'ann')).toBeUndefined();
+	});
+});
+
+describe('catching up on what the room kept', () => {
+	const said = (id: string, at: number, text = id) => ({
+		id,
+		from: 'ann',
+		text,
+		at,
+		scope: 'town'
+	});
+
+	it('puts missed lines where they were said, and none twice', () => {
+		const mine = [said('a', 1), said('d', 4)];
+		const kept = [said('a', 1), said('b', 2), said('c', 3), said('d', 4)];
+		expect(catchUp(mine, kept, 200).map((line) => line.id)).toEqual(['a', 'b', 'c', 'd']);
+		expect(catchUp(mine, kept, 2).map((line) => line.id)).toEqual(['c', 'd']);
+	});
+
+	it('takes a missed edit and reaction, and keeps the old words this device saw', () => {
+		const now = { ...said('a', 1, 'new'), reactions: { '👍': ['bob'] } } as ChatLine;
+		const [line] = catchUp([said('a', 1, 'old')], [now], 200);
+		expect(line).toMatchObject({ text: 'new', reactions: { '👍': ['bob'] } });
+		expect(line.history?.map((old) => old.text)).toEqual(['old']);
+		expect(catchUp([], [now], 200)[0].history).toBeUndefined();
 	});
 });

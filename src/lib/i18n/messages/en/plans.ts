@@ -53,6 +53,33 @@ export const plans = {
 	'plans.buy.fixed': 'Fixed fee',
 	'plans.buy.pay': 'Continue to payment',
 	'plans.buy.failed': "The payment page didn't open",
+	'plans.trial.title': {
+		one: 'Try Pro free for {count} day',
+		other: 'Try Pro free for {count} days'
+	},
+	'plans.trial.full': 'No free trials left this month',
+	'plans.trial.video': 'Video',
+	'plans.trial.videoFor': 'HD, for everyone in your games',
+	'plans.trial.record': 'Recording',
+	'plans.trial.helper': 'AI Helper',
+	'plans.trial.asks': { one: '{count} ask', other: '{count} asks' },
+	'plans.trial.from': 'From {date}, each month, before tax',
+	'plans.trial.today': 'To pay today',
+	'plans.trial.stop': {
+		one: 'Cancel before {date} and you won’t pay anything. We’ll remind you by email and in the app {count} day before.',
+		other:
+			'Cancel before {date} and you won’t pay anything. We’ll remind you by email and in the app {count} days before.'
+	},
+	'plans.trial.agree': 'Agree and add a card',
+	'plans.trial.small':
+		'One trial for each person and each card. Your storage stays at {size} until your first payment.',
+	'plans.trial.name': 'Pro trial',
+	'plans.trial.then': 'Free until {date}, then {price} a month before tax',
+	'plans.trial.cancel': 'Cancel trial',
+	'plans.trial.ask': 'Cancel your trial?',
+	'plans.trial.askText': 'You’ll keep Pro until {date}, and your card won’t be charged.',
+	'plans.trial.stopped': 'Your trial is cancelled. Your card won’t be charged.',
+	'plans.trial.seePlan': 'See your plan',
 	'plans.gift.title': 'Give Pro to a friend',
 	'plans.gift.friend': 'Friend',
 	'plans.gift.choose': 'Choose a friend',
@@ -64,7 +91,7 @@ export const plans = {
 	'plans.gift.small': 'It won’t renew. You can get a full refund within 14 days.',
 	'plans.gifts': 'Gifts',
 	'plans.gifts.line': '{length}, {price}, {date}',
-	'plans.gifts.gone': 'Someone whose account is gone',
+	'plans.gifts.unnamed': 'A friend',
 	'plans.gifts.friend': 'a friend',
 	'plans.gifts.refund': 'Refund',
 	'plans.gifts.refundOf': 'Refund the gift to {name}',
