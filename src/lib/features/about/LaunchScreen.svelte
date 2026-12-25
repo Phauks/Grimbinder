@@ -4,9 +4,13 @@
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { launchUpdate } from './launch-update.svelte.ts';
 	import { updateCheck } from './update-check.svelte.ts';
+	import UpdateChanges from './UpdateChanges.svelte';
 
 	interface Props {
 		/** The app opened at a game or a room (shell.ts `showsAppShell`). */
@@ -18,13 +22,22 @@
 	onMount(() => launchUpdate.start(gamePage));
 	$effect(() => launchUpdate.follow(updateCheck.result, updateCheck.ready));
 
-	const percent = $derived(launchUpdate.taking ? 100 : (updateCheck.percent ?? 0));
+	const percent = $derived(
+		launchUpdate.taking || launchUpdate.held ? 100 : (updateCheck.percent ?? 0)
+	);
 	const bytes = $derived(updateCheck.bytes);
+	const news = $derived(launchUpdate.news);
+	const read = () => launchUpdate.read();
 </script>
 
 <!-- Over the whole page while a new build downloads at launch (launch-update.svelte.ts). -->
 {#if launchUpdate.showing}
-	<div class="screen" data-testid="launch-update">
+	<!-- `data-holds-update`: coming back to the app doesn't reload it either (auto-update). -->
+	<div
+		class="screen"
+		data-testid="launch-update"
+		data-holds-update={launchUpdate.held ? '' : undefined}
+	>
 		<div class="column">
 			<img src={BRAND.icons.large} alt="" />
 			<p class="name"><AppName /></p>
@@ -40,7 +53,9 @@
 					<span style:width="{percent}%"></span>
 				</div>
 				<p class="line">
-					<span role="status">{t('shell.updating')}</span>
+					<span role="status"
+						>{launchUpdate.held ? t('shell.updateReady') : t('shell.updating')}</span
+					>
 					<span
 						>{bytes
 							? t('shell.updateSize', {
@@ -51,12 +66,41 @@
 					>
 				</p>
 			</div>
-			<Button
-				variant="quiet"
-				data-way-back
-				disabled={launchUpdate.taking}
-				onclick={() => launchUpdate.open()}>{t('shell.updateOpenNow')}</Button
-			>
+			<!-- Always its full height, so nothing moves when the list arrives. -->
+			<section class="news" aria-labelledby="launch-news">
+				<h2 id="launch-news">
+					{t('shell.updateNews')}
+					{#if news?.complete}<CountBadge count={news.commits.length} />{/if}
+				</h2>
+				<!-- Any of these means the list is being read (launch-update.svelte.ts). -->
+				<div
+					class="scroll"
+					role="presentation"
+					onpointerdown={read}
+					onwheel={read}
+					onfocusin={read}
+				>
+					<div class="list" onscroll={read} {@attach moreGlow}>
+						{#if news}
+							<UpdateChanges changes={news} />
+						{:else if news === null}
+							<NoneState icon="changes" text={t('shell.updateNewsFailed')} />
+						{/if}
+					</div>
+				</div>
+			</section>
+			{#if launchUpdate.held}
+				<Button variant="accent" data-way-back onclick={() => launchUpdate.update()}
+					>{t('shell.updateNow')}</Button
+				>
+			{:else}
+				<Button
+					variant="quiet"
+					data-way-back
+					disabled={launchUpdate.taking}
+					onclick={() => launchUpdate.open()}>{t('shell.updateOpenNow')}</Button
+				>
+			{/if}
 		</div>
 	</div>
 {/if}
@@ -77,11 +121,11 @@
 	.column {
 		display: grid;
 		justify-items: center;
-		gap: var(--space-5);
-		width: min(100%, calc(20 * var(--u)));
+		gap: var(--space-4);
+		width: min(100%, calc(34 * var(--u)));
 	}
 	img {
-		width: calc(7 * var(--u));
+		width: calc(4.5 * var(--u));
 	}
 	.name {
 		margin: 0;
@@ -105,6 +149,32 @@
 		height: 100%;
 		border-radius: inherit;
 		background: var(--accent-edge);
+	}
+	.news {
+		width: 100%;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+	}
+	h2 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		/* Room for the count, so the heading doesn't grow when it arrives. */
+		min-height: calc(2 * var(--u));
+		margin: 0;
+		padding: var(--space-1) var(--space-3);
+		border-bottom: 1px solid var(--border);
+		font-size: 1rem;
+	}
+	.scroll {
+		position: relative;
+	}
+	.list {
+		height: min(38dvh, calc(22 * var(--u)));
+		overflow-y: auto;
+		padding-inline: var(--space-3);
+		font-size: 0.95rem;
 	}
 	.line {
 		display: flex;
