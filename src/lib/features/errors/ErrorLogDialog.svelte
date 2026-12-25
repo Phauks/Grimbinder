@@ -7,7 +7,8 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { errorDetails, type AppError } from './app-error.ts';
 	import { errorLog } from './report.svelte.ts';

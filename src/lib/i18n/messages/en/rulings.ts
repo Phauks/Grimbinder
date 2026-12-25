@@ -18,7 +18,18 @@ export const rulings = {
 	'rulings.to.none': 'Choose people',
 	'rulings.to.count': { one: '{count} person', other: '{count} people' },
 	'rulings.ask': { one: 'Ask {count} person', other: 'Ask {count} people' },
+	'rulings.askUpTo': { one: 'Ask {count} person', other: 'Ask up to {count} people' },
 	'rulings.askNobody': 'Ask',
+	'rulings.public': 'General public',
+	'rulings.people.public': 'Ask the general public',
+	'rulings.people.publicLine': {
+		one: '{count} person you don’t know, {age} or over, who said yes. They’ll see your username.',
+		other:
+			'Up to {count} people you don’t know, {age} or over, who said yes. They’ll see your username.'
+	},
+	'rulings.people.publicFull':
+		'This question has gone to {count} people you don’t know, which is as many as it can.',
+	'rulings.people.publicNone': 'Nobody you don’t know is taking questions right now.',
 	'rulings.people.find': 'Find a person',
 	'rulings.people.friends': 'Friends',
 	'rulings.people.pick': 'Ask {name}',
@@ -60,6 +71,8 @@ export const rulings = {
 	'rulings.who.text':
 		'Storytellers can send you a question about their game. They’ll see your name when they choose who to ask, and they’ll see your answer.',
 	'rulings.who.friends': 'Friends',
+	'rulings.who.public':
+		'Storytellers you don’t know, {age} or over. They only see your name if you answer.',
 	'rulings.who.notify': 'Notify me on this device',
 	'rulings.who.notifyFailed': 'Couldn’t turn on notifications',
 	'rulings.push.title': 'How would you rule?',

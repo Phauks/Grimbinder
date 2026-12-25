@@ -32,6 +32,8 @@ export interface KeepOfflineMessage {
 	urls: string[];
 }
 
+/** Where the character icons are (core/data/icons.ts `ICONS_PATH`). */
+const ICONS_AT = '/data/icons/';
 /** Character icon folders whose icons are cached on first use (`/data/icons/<edition>/`). */
 const ICONS = /^\/data\/icons\/(?!generic\/)[^/]+\//;
 /** Country flags (about 260), stored once one is seen (core/profile/country-flags.ts). */
@@ -84,7 +86,7 @@ export function cachedOnUse(path: string): boolean {
 	// Already in the captions' own cache, and too big to keep twice.
 	if (path.endsWith('.wasm') && CAPTIONS.test(path)) return false;
 	return (
-		path.startsWith('/data/icons/') ||
+		path.startsWith(ICONS_AT) ||
 		path.startsWith(FLAGS) ||
 		path.startsWith('/_app/immutable/') ||
 		path.startsWith(SOUNDS) ||
@@ -141,6 +143,11 @@ export function parseHashes(raw: unknown): FileHashes {
 	if (!raw || typeof raw !== 'object') return hashes;
 	for (const [path, hash] of Object.entries(raw)) if (typeof hash === 'string') hashes[path] = hash;
 	return hashes;
+}
+
+/** The character icons' part of a build's hashes, to tell which stored icons a build changed. */
+export function iconHashes(hashes: FileHashes): FileHashes {
+	return Object.fromEntries(Object.entries(hashes).filter(([path]) => path.startsWith(ICONS_AT)));
 }
 
 /**

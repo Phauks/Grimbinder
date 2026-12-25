@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
+import { ACCEPTED_TERMS } from './e2e/accepted-terms.ts';
 
 // Touch-first (ROADMAP.md Phase 0): every e2e test runs on an emulated phone and tablet, except
 // rule checks (Trevor, 2026-12-17: run e2e tests that only check a game rule on the phone only).
@@ -108,13 +109,15 @@ export default defineConfig({
 		screenshot: 'only-on-failure',
 		// Every test's phone has said yes to the Storyteller's sounds, so the join question
 		// (features/sound/storyteller-sounds.svelte.ts) doesn't cover the screen;
-		// e2e/storyteller-sounds.e2e.ts starts with no answer to test the question itself.
+		// e2e/storyteller-sounds.e2e.ts starts with no answer to test the question itself. It has
+		// accepted the Terms too, which joining a room asks without an account; e2e/guest-terms.e2e.ts
+		// tests that question.
 		storageState: {
 			cookies: [],
 			origins: [
 				{
 					origin: `http://localhost:${PORT}`,
-					localStorage: [{ name: 'grim-games:storyteller-sounds:v1', value: 'on' }]
+					localStorage: [{ name: 'grim-games:storyteller-sounds:v1', value: 'on' }, ACCEPTED_TERMS]
 				}
 			]
 		}
@@ -138,7 +141,7 @@ export default defineConfig({
 		// ADMIN_EMAILS: admins from the start, as Trevor is in Cloudflare (e2e/reports.e2e.ts).
 		// ADMINS_TRUST_PREVIEW_SIGN_IN: admin accounts count although local sign-in shows its code.
 		// PAYMENT_PROVIDER: the pretend one, which takes no money (worker/payments/adapters/practice.ts).
-		// STREAM_VIEW: streaming a game, as on test builds (e2e/streaming.e2e.ts).
+		// STREAM_VIEW: streaming a game (e2e/streaming.e2e.ts).
 		// quiet-server-log: leaves out workerd's report of each browser that hung up mid-reply.
 		// --local: nothing of Cloudflare's own, which would need signing in to start at all.
 		// Both configs: the app's DATA binding needs the shared data Worker running beside it.

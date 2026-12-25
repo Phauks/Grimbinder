@@ -88,6 +88,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'connectors added (kind library-item)'
 	},
+	'grim-games:converters:library:v1': {
+		home: 'synced',
+		why: 'converters added (kind library-item)'
+	},
 	'grim-games:workshop:languages:v1': {
 		home: 'synced',
 		why: 'Library items’ words in other languages (kind library-item)'
@@ -186,6 +190,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
+	'grim-games:terms-accepted:v1': {
+		home: 'device',
+		why: 'which Terms and privacy policy someone without an account accepted here'
+	},
 	'grim-games:age-said:v1': {
 		home: 'device',
 		why: 'the age someone without an account said they are at least'
@@ -310,6 +318,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:push-uses': { home: 'device', why: "this device's push subscription" },
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },
+	'grim-games:room-blocks:v1': {
+		home: 'device',
+		why: 'people blocked in rooms this device joined, who have no account to block'
+	},
 	'grim-games:room-rules:v1': {
 		home: 'device',
 		why: 'rules accepted for rooms this device joined'

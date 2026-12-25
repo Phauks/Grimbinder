@@ -1,3 +1,4 @@
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import {
@@ -671,6 +672,13 @@ describe('validRandomSelection', () => {
 		expect(listMoreTravellers(TB, 1)).toBe(true);
 		expect(listMoreTravellers([...TB, scapegoat], 1)).toBe(false);
 		expect(listMoreTravellers([...TB, scapegoat], 2)).toBe(true);
+	});
+
+	it('a game whose types all come from the bag has no one to add beyond the table', () => {
+		const all = [...data.byId.values()];
+		const scapegoat = data.byId.get('scapegoat')!;
+		expect(recommendedTravellers([scapegoat], 'tb', all, WEREWOLF)).toEqual([]);
+		expect(moreTravellers([], all, WEREWOLF)).toEqual([]);
 	});
 
 	it("lists the recommended Travellers: the script's own, then its edition's", () => {

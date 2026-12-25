@@ -13,6 +13,7 @@ import {
 	FRIENDS_API,
 	FRIEND_PRESENCE_API,
 	FRIEND_RECENT_API,
+	FRIEND_ROOM_BLOCKS_API,
 	FRIEND_SEAT_API,
 	isFriendAction,
 	type RecentPlayer,
@@ -44,6 +45,7 @@ import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
 import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
+import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
 import { endSharing } from './shared-plan.ts';
 
@@ -320,7 +322,7 @@ export async function blockAccount(
 }
 
 /** Runs one action on another account already on this account's book. */
-async function act(env: FriendsEnv, accountId: string, action: string, other: string) {
+export async function act(env: FriendsEnv, accountId: string, action: string, other: string) {
 	const mine = friendBook(env, accountId);
 	const theirs = () => friendBook(env, other);
 	const now = Date.now();
@@ -409,6 +411,18 @@ export async function handleFriends(
 		}
 		const answer = path === FRIEND_SEAT_API ? seatFriend : recentFriend;
 		return json(await answer(env, accountId, auth.user.username !== null, body));
+	}
+
+	if (path === FRIEND_ROOM_BLOCKS_API && method === 'POST') {
+		const body = await readBody(request);
+		if (
+			body?.speaker !== undefined &&
+			env.FRIEND_LOOKUPS &&
+			!(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success
+		) {
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
+		}
+		return json(await roomBlocks(env, accountId, body));
 	}
 
 	if (path === FRIEND_SETTINGS_API && method === 'PUT') {

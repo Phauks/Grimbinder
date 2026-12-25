@@ -25,6 +25,7 @@ import type { WorkshopInvitation } from '#lib/core/workshop/workshop-people.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { published } from './workshop-downloads.svelte.ts';
+import { rememberItems } from './known-items.ts';
 
 let mine = $state.raw<WorkshopMine | undefined>();
 
@@ -65,6 +66,7 @@ export async function loadMine(): Promise<void> {
 	myItems.status = 'loading';
 	try {
 		mine = await call<WorkshopMine>(WORKSHOP_MINE_API);
+		rememberItems([...mine.published, ...mine.shared, ...mine.given]);
 		myItems.status = 'ready';
 	} catch (e) {
 		myItems.error = errorMessage(e);

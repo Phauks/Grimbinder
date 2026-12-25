@@ -26,7 +26,8 @@
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import StatCards from '#lib/ui/layout/StatCards.svelte';
-	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import FilterOptions from '#lib/ui/table/FilterOptions.svelte';
 	import { summarizeFeedback } from '#lib/core/feedback/index.ts';
 	import FeedbackDialog from '#lib/features/room/FeedbackDialog.svelte';

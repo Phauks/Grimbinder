@@ -1,4 +1,4 @@
-import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+import { withoutReactionsOf, type ChatLine } from '#lib/core/sync/chat-lines.ts';
 
 /**
  * `lines` without what the people in `blocked` wrote and how they reacted: someone you block
@@ -12,13 +12,5 @@ export function withoutBlocked(
 	if (!blocked.size) return [...lines];
 	return lines
 		.filter((line) => !blocked.has(line.from))
-		.map((line) => {
-			if (!line.reactions) return line;
-			const reactions = Object.fromEntries(
-				Object.entries(line.reactions)
-					.map(([emoji, who]) => [emoji, who.filter((id) => !blocked.has(id))])
-					.filter(([, who]) => who.length)
-			);
-			return { ...line, reactions };
-		});
+		.map((line) => withoutReactionsOf(line, blocked));
 }

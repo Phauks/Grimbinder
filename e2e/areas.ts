@@ -218,6 +218,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-card.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'guest-terms.e2e.ts',
 			'room-lobby.e2e.ts',
 			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
@@ -364,6 +365,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Scripts and builders',
 		jobs: 2,
 		files: [
+			'converters.e2e.ts',
 			'achievements.e2e.ts',
 			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
@@ -402,11 +404,13 @@ export const E2E_AREAS: E2eArea[] = [
 			'scripts.e2e.ts',
 			'sound-packs.e2e.ts',
 			'workshop.e2e.ts',
+			'workshop-loading.e2e.ts',
 			'workshop-pictures.e2e.ts'
 		],
 		features: [
 			'scripts',
 			'library',
+			'converters',
 			'art',
 			'achievements',
 			'script-builder',

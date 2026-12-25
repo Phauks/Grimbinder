@@ -28,6 +28,7 @@ export const workshop = {
 	'workshop.useForMoments': 'Use for game moments',
 	'workshop.usedForMoments': 'Its sounds will now play at the game moments they’re named after',
 	'workshop.kind.connector': 'Connector',
+	'workshop.kind.converter': 'Converter',
 	'workshop.kinds.all': 'All kinds',
 	'workshop.kinds.game': 'Games',
 	'workshop.kinds.game-mode': 'Game modes',
@@ -45,6 +46,7 @@ export const workshop = {
 	'workshop.kinds.nomination-clock': 'Nomination clocks',
 	'workshop.kinds.background': 'Backgrounds',
 	'workshop.kinds.connector': 'Connectors',
+	'workshop.kinds.converter': 'Converters',
 	// The File guide (Trevor, 2026-12-22): how to write a file of each kind, a page per kind.
 	'workshop.guide.title': 'File guide',
 	'workshop.guide.about': 'How to write each kind of file you can publish in the Workshop',
@@ -97,9 +99,12 @@ export const workshop = {
 	'workshop.column.lineCount': '{kind} with {count} by {author}',
 	'workshop.column.updated': 'Updated',
 	'workshop.loading': 'Loading',
+	'workshop.itemPage': 'Workshop item',
 	'workshop.gone': 'Not available',
 	'workshop.notHere':
 		'This isn’t in the Workshop, or its author hasn’t shared it with you. If they added you to it, sign in to see it.',
+	'workshop.blocked': 'You blocked this item’s author, so it isn’t in your lists.',
+	'workshop.blocked.show': 'Show it',
 	'workshop.sharedSignIn': 'Sign in to see items shared with you.',
 	'workshop.download': 'Add to Library',
 	'workshop.inLibrary': 'In your Library',
