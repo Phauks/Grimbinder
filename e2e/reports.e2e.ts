@@ -20,7 +20,8 @@ test('a report sent signed out reaches the inbox, where it can be triaged and de
 	await expect(page.getByRole('option')).toHaveText([
 		'Harmful or private content',
 		'Security problem',
-		'Workshop item'
+		'Workshop item',
+		'Word stopped by mistake'
 	]);
 	await page.getByRole('option', { name: 'Security problem' }).tap();
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
