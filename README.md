@@ -49,7 +49,7 @@ If Chromium is already installed somewhere (for example a sandbox), set `PLAYWRI
 
 ## Rules tests
 
-A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Werewolf, Mafia, Crooked Council and Dry County keep theirs beside the game's file (`<game>.tests.json`).
+A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Crooked Council and Dry County keep theirs beside the game's file (`<game>.tests.json`), as do the games that are Workshop items (`src/lib/core/testing/games/`, which the app never loads).
 
 A test names its `source` (the wiki page) and `quote` (the wiki text it encodes, word for word; tests never show in the app), sets a `cast`, runs `steps` (deaths, reminders, nominations, votes, or any engine command with `do`), then checks answers from the probes in `src/lib/core/item-tests/probes/` (one file per engine question, named after the engine function). The format is in `src/lib/core/item-tests/format.ts`. A question no probe asks yet is a new probe file. A game of elections has steps and probes of its own, in `src/lib/core/item-tests/elections.ts`. A test still to be written carries `waits` with the reason.
 
@@ -113,14 +113,15 @@ A new provider is one adapter, one entry in `worker/payments/providers.ts` and o
 
 ## Discord bot
 
-The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its three secrets are set. Its page and menu row are for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
+The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its first three secrets are set. Its page and menu row are for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
 
 To turn it on:
 
 1. On [Discord's developer site](https://discord.com/developers/applications), make an application and give it a name and picture.
 2. Under OAuth2, add the redirect `https://<the app's address>/api/discord/added`.
 3. Under Bot, turn on Public Bot (so other people can add it) and Requires OAuth2 Code Grant (so it only joins a server through the app). Leave the privileged intents off.
-4. Set the secrets with `npx wrangler secret put`: `DISCORD_APP_ID` (Application ID), `DISCORD_CLIENT_SECRET` (OAuth2, Client Secret) and `DISCORD_BOT_TOKEN` (Bot, Token).
+4. Set the secrets with `npx wrangler secret put`: `DISCORD_APP_ID` (Application ID), `DISCORD_CLIENT_SECRET` (OAuth2, Client Secret), `DISCORD_BOT_TOKEN` (Bot, Token) and `DISCORD_PUBLIC_KEY` (General Information, Public Key).
+5. After that, under General Information, set the Interactions Endpoint URL to `https://<the app's address>/api/discord/commands`. Discord checks it before saving. This is for `/games`; the command itself is added the next time a group connects.
 
 Removing the secrets stops new posts and hides the settings.
 

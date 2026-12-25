@@ -22,7 +22,7 @@ import { SoundView } from './sound-view.svelte.ts';
 import SoundsSection from './SoundsSection.svelte';
 
 export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
-	game: {},
+	game: { playable: true },
 	'game-mode': { playable: true },
 	'special-rule': { playable: true },
 	script: { playable: true },

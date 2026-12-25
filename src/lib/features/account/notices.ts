@@ -28,7 +28,9 @@ export const TOLD_ACTIONS = [
 	'end-listing',
 	'close-room',
 	'give-pro',
-	'take-pro'
+	'take-pro',
+	'rename-group',
+	'delete-group'
 ] as const;
 export type ToldAction = (typeof TOLD_ACTIONS)[number];
 
@@ -46,7 +48,9 @@ export type NewNotice =
 	/** A report they sent: whether it led to anything, never what was done to someone else. */
 	| { at: number; report: number; acted: boolean }
 	/** Reports hid a post or reply of theirs in the forum (`REPORTS_TO_HIDE`): its post's number. */
-	| { at: number; hidden: number };
+	| { at: number; hidden: number }
+	/** A group they were in that an admin deleted, never why or whose fault. */
+	| { at: number; closedGroup: string };
 export type AccountNotice = NewNotice & { id: number };
 
 /** `POST` with `{ id }`: they read the notice, and it goes. */

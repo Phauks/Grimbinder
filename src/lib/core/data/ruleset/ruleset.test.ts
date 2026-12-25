@@ -24,12 +24,11 @@ import {
 	isNightKillType
 } from './ports.ts';
 import { bundledGame } from './read.ts';
-import werewolf from './werewolf.json' with { type: 'json' };
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { dealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { rulesetOf } from './index.ts';
-import { WEREWOLF } from './werewolf.ts';
 import { ULTIMATE_WEREWOLF } from './ultimate-werewolf.ts';
+import { WEREWOLF, werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
 
 describe('Blood on the Clocktower ruleset', () => {
 	it('deals characters to 5 to 15 players by the setup sheet', () => {
@@ -115,7 +114,7 @@ describe('Werewolf ruleset', () => {
 
 describe('rulesetOf', () => {
 	it('is the game a script names, else Blood on the Clocktower', () => {
-		expect(rulesetOf({ meta: { ruleset: 'werewolf' } }).id).toBe('werewolf');
+		expect(rulesetOf({ meta: { ruleset: 'ultimate-werewolf' } }).id).toBe('ultimate-werewolf');
 		expect(rulesetOf({ meta: {} }).id).toBe('botc');
 		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe('botc');
 		expect(rulesetOf(undefined).id).toBe('botc');

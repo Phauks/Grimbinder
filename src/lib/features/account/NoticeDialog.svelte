@@ -38,6 +38,7 @@
 			return t(notice.acted ? 'account.notice.reportActed' : 'account.notice.reportNothing');
 		}
 		if ('hidden' in notice) return t('account.notice.hidden');
+		if ('closedGroup' in notice) return t('account.notice.groupClosed');
 		return t(`account.notice.${notice.action}`);
 	});
 
@@ -67,6 +68,8 @@
 				</p>
 			{:else if 'hidden' in notice}
 				<p>{t('account.notice.hiddenText', { count: REPORTS_TO_HIDE })}</p>
+			{:else if 'closedGroup' in notice}
+				<p>{t('account.notice.groupClosedText', { name: notice.closedGroup })}</p>
 			{:else}
 				<p>
 					{#if notice.action === 'suspend'}<strong>{untilWords(notice.until ?? null)}</strong>{/if}

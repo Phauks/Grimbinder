@@ -32,6 +32,12 @@
 					{ action: 'close-room', icon: 'callRemove', name: about.name }
 				] as const)
 			: []),
+		...(about?.kind === 'group'
+			? ([
+					{ action: 'rename-group', icon: 'edit', name: about.name },
+					{ action: 'delete-group', icon: 'remove', name: about.name }
+				] as const)
+			: []),
 		...(account
 			? ([
 					{ action: 'suspend', icon: 'block', name: who },
@@ -43,11 +49,12 @@
 
 	function ask({ action, name = '' }: Row) {
 		const room = action === 'end-listing' || action === 'close-room';
+		const group = action === 'rename-group' || action === 'delete-group';
 		onAsk({
 			action,
 			name,
 			report: report.id,
-			...(room ? { room: about?.id } : { account: account?.id }),
+			...(room ? { room: about?.id } : group ? { group: about?.id } : { account: account?.id }),
 			...(action === 'suspend' && withMessage ? { withMessage } : {})
 		});
 	}

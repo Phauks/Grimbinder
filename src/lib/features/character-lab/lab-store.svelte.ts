@@ -6,6 +6,8 @@
  * and jinx filter, and every locked character after the first, which becomes the core one
  * (Trevor, 2026-11-05: "the whole lock system is weird").
  */
+// The Library's games, which what is read here may name.
+import '#lib/features/modes/custom-games.svelte.ts';
 import type { LabFiller } from '#lib/core/lab/lab-game.ts';
 import { OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';

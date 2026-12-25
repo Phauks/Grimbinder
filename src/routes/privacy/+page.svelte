@@ -456,11 +456,12 @@
 				A group keeps its name, its join code, who owns it, who is in it and who asked to join,
 				until its owner deletes it or its last member leaves. An owner who leaves, or deletes their
 				account, hands it to a member they chose or the one in it longest. Only the owner sees the
-				members' and askers' usernames; others see how many members there are. Asking to join waits
-				for the owner, who approves or declines it; cancelling or leaving removes it. When a
-				Storyteller shows their live game in a group, the group keeps the room's code, the script's
-				name and the Storyteller's username for up to 12 hours, and its members can see them and
-				join the game.
+				members' and askers' usernames; others see how many members there are. Anyone with the
+				group's join code can see its name, its rules, how many members it has and its owner's
+				username before asking to join. Asking to join waits for the owner, who approves or declines
+				it; cancelling or leaving removes it. When a Storyteller shows their live game in a group,
+				the group keeps the room's code, the script's name and the Storyteller's username for up to
+				12 hours, and its members can see them and join the game.
 			</li>
 			<li>
 				A group's polls: the question, its answers, who posted it, when it ends, and which answers
