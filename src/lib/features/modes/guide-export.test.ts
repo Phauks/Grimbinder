@@ -10,7 +10,7 @@ describe('guideText', () => {
 		for (const p of GUIDE_SECTIONS) expect(md).toContain(`(\`${p.part}\`)`);
 		for (const o of ELECTION_GUIDE) expect(md).toContain(`### \`${o.path}\``);
 		expect(md).toContain('| Field | Type | Required | About |');
-		expect(md).toContain('```json\n{\n  "format": 2');
+		expect(md).toContain('```json\n{\n  "revision": ');
 	});
 
 	it('writes the same guide as plain text, with no Markdown marks', () => {

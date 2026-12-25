@@ -10,7 +10,7 @@ import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 import { modeFileText } from '#lib/features/modes/mode-share.ts';
-import { shownAbout } from '#lib/features/modes/own-wording.svelte.ts';
+import { shownAbout } from '#lib/features/modes/shown-about.ts';
 import { gameKey, modeKey, ruleKey, type LibraryItem } from './library-items.ts';
 
 /** What the Game designer makes: a game, a game mode or a special rule. */

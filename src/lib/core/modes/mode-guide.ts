@@ -242,7 +242,6 @@ export const MINIMAL_EXAMPLE = {
 
 /** A mode of our own that uses several parts: the guide's long example. */
 export const FULL_EXAMPLE = {
-	format: GAME_MODE_FORMAT,
 	revision: GAME_MODE_REVISION,
 	id: 'pick-your-part',
 	name: 'Pick your part',
