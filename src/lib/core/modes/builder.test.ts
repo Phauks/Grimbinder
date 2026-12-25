@@ -131,8 +131,13 @@ describe('telling a mode file from a script', () => {
 		// One with parts missing still reads as one, so its problems are listed.
 		expect(modeFileKind({ format: 2, id: 'Bad Id' })).toBe('special-rule');
 		expect(modeFileKind({ format: 2, id: 'g', game: { types: [] } })).toBe('game');
+		// Its revision or its kind is enough: `format` is only in older files.
+		expect(modeFileKind({ revision: 48, id: 'x' })).toBe('special-rule');
+		expect(modeFileKind({ kind: 'special-rule', id: 'x' })).toBe('special-rule');
 		// Another kind of file says so.
-		expect(modeFileKind({ kind: 'sound-pack', format: 1, id: 'harbour' })).toBeUndefined();
+		expect(
+			modeFileKind({ kind: 'sound-pack', format: 1, revision: 48, id: 'harbour' })
+		).toBeUndefined();
 	});
 });
 

@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "binary-supernovae",
 	"name": "Binary Supernovae",
 	"games": [
@@ -9,7 +8,6 @@
 			"version": 14
 		}
 	],
-	"about": "One extra Demon is in play. Good wins as soon as any Demon dies by execution; a Demon killed any other way doesn’t end the game.",
 	"sources": [
 		{
 			"title": "Binary Supernovae (Beardy on the Clocktower)",

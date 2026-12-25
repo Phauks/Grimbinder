@@ -26,7 +26,6 @@ import {
 	FILE_SECTIONS,
 	GAME_MODE_FORMAT,
 	RULE_SECTIONS,
-	SPECIAL_RULE_FORMAT,
 	type AskFile,
 	type BluffFile,
 	type CombinedSetup,
@@ -66,7 +65,7 @@ export function parseGameMode(
 	const issues: string[] = [];
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	if (!KIND_HINTS.includes(value.kind)) add('kind', 'must be game-mode or special-rule');
-	if (value.format !== GAME_MODE_FORMAT) add('format', `must be ${GAME_MODE_FORMAT}`);
+	checkFormat(value, add);
 	checkConflicts(value, add);
 	checkFile(value, FILE_SECTIONS, add, known, named);
 	checkGameParts(value, add, named);
@@ -152,7 +151,7 @@ function checkGameHeader(
 	add: (path: string, message: string) => void
 ): string[] | undefined {
 	if (value.kind !== undefined && value.kind !== 'game') add('kind', 'must be game');
-	if (value.format !== GAME_MODE_FORMAT) add('format', `must be ${GAME_MODE_FORMAT}`);
+	checkFormat(value, add);
 	if (!Number.isInteger(value.version) || (value.version as number) < 1)
 		add('version', 'must be a whole number above 0');
 	if (value.games !== undefined) add('games', 'a game of its own changes no other game');
@@ -284,7 +283,7 @@ export function parseSpecialRule(
 	const issues: string[] = [];
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	if (!KIND_HINTS.includes(value.kind)) add('kind', 'must be game-mode or special-rule');
-	if (value.format !== SPECIAL_RULE_FORMAT) add('format', `must be ${SPECIAL_RULE_FORMAT}`);
+	checkFormat(value, add);
 	const parts = isObject(value.setup) ? value.setup : {};
 	for (const key of Object.keys(parts)) {
 		const reason = MODE_ONLY[key as ModeSection];
@@ -483,6 +482,12 @@ export function checkFileFields(
 	for (const key of Object.keys(value)) if (!isFileField(key)) add(key, 'unknown field');
 }
 
+/** The old file number: a file may leave it out, since `revision` says how to read it. */
+function checkFormat(value: Record<string, unknown>, add: (path: string, message: string) => void) {
+	if (value.format !== undefined && value.format !== GAME_MODE_FORMAT)
+		add('format', `must be ${GAME_MODE_FORMAT}`);
+}
+
 /** The header every kind of file shares. */
 function checkHeader(
 	value: Record<string, unknown>,
@@ -526,6 +531,9 @@ function checkHeader(
 	}
 }
 
+/** Parts that are only instructions, so an item without any says nothing. */
+const WORDS_ONLY: ReadonlySet<string> = new Set(['ruleChanges', 'information']);
+
 /** The header and parts both kinds share; `allowed` is the parts this kind may set. */
 function checkFile(
 	value: Record<string, unknown>,
@@ -549,6 +557,7 @@ function checkFile(
 		add('setup', 'must be an object');
 		return;
 	}
+	const hasText = Array.isArray(setup.text) && setup.text.length > 0;
 	for (const [key, raw] of Object.entries(setup)) {
 		const path = `setup.${key}`;
 		if (!allowed.includes(key)) {
@@ -573,6 +582,8 @@ function checkFile(
 				add(`${at}.instructions`, 'must be text');
 			else if (
 				item.instructions === undefined &&
+				// A rule with its own text has said it, unless the part is nothing but instructions.
+				(!hasText || WORDS_ONLY.has(key)) &&
 				!runsSection({ setup: setup as CombinedSetup }, key as ModeSection)
 			)
 				add(`${at}.instructions`, 'the Storyteller runs this section, so say what they do');

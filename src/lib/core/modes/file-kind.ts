@@ -62,7 +62,6 @@ export function modeRule(mode: GameMode): SpecialRule | undefined {
 	if (Object.keys(setup).length === 0 && !mode.rules) return undefined;
 	return {
 		kind: 'special-rule',
-		format: mode.format,
 		id: mode.id,
 		name: mode.name,
 		games: mode.games,
@@ -74,15 +73,17 @@ export function modeRule(mode: GameMode): SpecialRule | undefined {
 
 /**
  * Whether loaded JSON is a game, mode or rule file, and which kind (Import takes them beside
- * scripts): an object with a numeric `format`, no other kind named, labelled by its parts
- * (`fileKind`). One with no `setup` yet still reads as one, so its problems are listed. A script
- * is a list, and a single character has no `format`, so neither reads as one.
+ * scripts): an object that names its kind or carries a `revision` (or the older `format`), with no
+ * other kind named, labelled by its parts (`fileKind`). One with no `setup` yet still reads as
+ * one, so its problems are listed. A script is a list, and a single character has none of the
+ * three, so neither reads as one.
  */
 export function modeFileKind(json: unknown): FileKind | undefined {
 	if (typeof json !== 'object' || json === null || Array.isArray(json)) return undefined;
 	const file = json as Record<string, unknown>;
-	if (typeof file.format !== 'number' || Array.isArray(file.setup)) return undefined;
-	if (file.kind !== undefined && !FILE_KINDS.includes(file.kind)) return undefined;
+	if (Array.isArray(file.setup)) return undefined;
+	const numbered = typeof file.revision === 'number' || typeof file.format === 'number';
+	if (file.kind === undefined ? !numbered : !FILE_KINDS.includes(file.kind)) return undefined;
 	return fileKind(file);
 }
 

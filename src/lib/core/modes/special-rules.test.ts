@@ -42,8 +42,10 @@ describe('reading a special rule file', () => {
 			expect(parseSpecialRule(r, known), r.id).toEqual({ ok: true, rule: r });
 	});
 
-	it('gives every library rule a description for the picker (Trevor, 2026-10-19)', () => {
-		const missing = SPECIAL_RULES.filter((rule) => !rule.about?.trim()).map((rule) => rule.id);
+	it('gives every library rule words for the picker (Trevor, 2026-10-19), and says them once', () => {
+		const missing = SPECIAL_RULES.filter(
+			(rule) => !rule.about?.trim() === !rule.setup.text?.length
+		).map((rule) => rule.id);
 		expect(missing).toEqual([]);
 	});
 
@@ -126,11 +128,23 @@ describe('reading a special rule file', () => {
 			'setup.text[1]: expected string, got number',
 			'setup.travellers.inBag: expected a whole number, 0 or more, got -1',
 			'setup.travellers.announced: expected boolean, got string',
-			'setup.travellers.instructions: the Storyteller runs this section, so say what they do',
 			'setup.seats.count: expected a whole number above 0, got 0',
-			'setup.seats.instructions: the Storyteller runs this section, so say what they do',
-			'setup.deaths: expected one of: private',
-			'setup.deaths.instructions: the Storyteller runs this section, so say what they do'
+			'setup.deaths: expected one of: private'
+		]);
+	});
+
+	it('needs instructions only where the rule’s own text hasn’t said it (Trevor, 2026-12-25)', () => {
+		const seats = { kind: 'storyteller-seat', count: 1, speaks: 'once-per-game' };
+		const issues = (setup: object) => {
+			const parsed = parseSpecialRule({ ...rule('x', {}), setup }, known);
+			return parsed.ok ? [] : parsed.issues;
+		};
+		const missing = 'the Storyteller runs this section, so say what they do';
+		expect(issues({ text: ['No one plays one seat.'], seats })).toEqual([]);
+		expect(issues({ seats })).toEqual([`setup.seats.instructions: ${missing}`]);
+		// A change with nothing in it says nothing, whatever the text says.
+		expect(issues({ text: ['One change.'], ruleChanges: [{}] })).toEqual([
+			`setup.ruleChanges[0].instructions: ${missing}`
 		]);
 	});
 

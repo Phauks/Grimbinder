@@ -1058,13 +1058,14 @@ test("a special rule's page lists its choices, what it changes and its credits",
 
 	const { page } = await signedIn(browser, 'listener');
 	await page.goto(`/workshop/${published.body.id}`);
-	const choices = page.getByTestId('workshop-rule-choices').getByRole('listitem');
+	const choices = page.getByTestId('rule-choices').getByRole('listitem');
 	await expect(choices).toHaveCount(4);
 	await expect(choices.first()).toContainText('A Terrifying Whisper');
 	await expect(choices.first()).toContainText('Starts off');
+	await expect(choices.first()).toContainText('Once privately and once publicly');
+	await expect(choices.nth(1)).toContainText('you may add its vote to one nomination');
 	const seats = page.getByRole('main').locator('[data-part="seats"]');
 	await expect(seats).toContainText('Run by the Storyteller');
-	await expect(seats).toContainText('Make its choices arbitrarily');
 	await expect(page.getByTestId('workshop-rule-credits').getByRole('link')).toHaveAttribute(
 		'href',
 		/^https:\/\/beardytas\.com\//
@@ -1910,6 +1911,8 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 });
 
 // The Files tab (round 2, Trevor 2026-12-18): a version's files, looked at without downloading.
+// A rule's file opens as Inspect shows it, the raw file closed at the end (Trevor, 2026-12-25, on
+// the raw one: "Lots of weird data in here").
 test("an item's Files tab shows each kept version's file without downloading it", async ({
 	browser,
 	page
@@ -1931,17 +1934,42 @@ test("an item's Files tab shows each kept version's file without downloading it"
 	);
 	await openTab(page, 'Files');
 	const files = page.getByTestId('workshop-files');
-	const text = page.getByTestId('workshop-file-text');
+	const rawFile = page.getByRole('dialog').getByRole('button', { name: 'Rule file' });
+	const text = page.getByTestId('mode-file-view');
 	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
-	await expect(text).toContainText('Whispers allowed.');
+	await expect(page.getByTestId('inspect-about')).toContainText('Whispers allowed.');
+	await expect(text).toBeHidden();
+	await rawFile.tap();
+	await expect(text).toContainText('"text": ["Whispers allowed."]');
 	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
 
 	await files.getByRole('combobox', { name: 'Version' }).tap();
 	await page.getByRole('option', { name: /^Version 1\.0 / }).tap();
 	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
-	await expect(text).toContainText('No talking at night.');
+	await expect(page.getByRole('dialog')).toContainText('No talking at night.');
 	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
 	await expect(page.getByTestId('workshop-downloads')).toHaveText('0');
+
+	// A game mode opens the same way.
+	const mode = (
+		await post(author.page, '/api/workshop/publish', {
+			...rule,
+			kind: 'game-mode',
+			name: 'Filed Mode',
+			file: {
+				id: 'filed-mode',
+				name: 'Filed Mode',
+				revision: 50,
+				games: [{ id: 'botc', version: 1 }],
+				sources: [],
+				setup: { pool: { kind: 'all-characters', instructions: 'Any character may be in play.' } }
+			}
+		})
+	).body;
+	await page.goto(`/workshop/${mode.id}`);
+	await openTab(page, 'Files');
+	await files.getByRole('button', { name: 'View filed-mode.json' }).tap();
+	await expect(page.getByRole('dialog').locator('li[data-part="pool"]')).toBeVisible();
 });
 
 // Reviews like Steam's (round 2, approved by Trevor 2026-12-18): one per account, never the
