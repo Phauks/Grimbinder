@@ -8,11 +8,11 @@ import { scenario } from '#lib/core/testing/scenario.ts';
 import { readGame } from '#lib/core/data/ruleset/read.ts';
 import { dayName, nightName, startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import werewolf from '#lib/core/data/ruleset/werewolf.json';
 import { gameNightNumber, opensWithDay } from './game-phase.ts';
 import { tonight } from './night/board-steps.ts';
 import { counterDay } from './reminders/counters.ts';
 import { effectNight, stopsKillingTonight } from './reminders/reminder-effects.ts';
+import { werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
 
 const dayFirst = (() => {
 	const read = readGame({

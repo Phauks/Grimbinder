@@ -1,18 +1,19 @@
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { knownGameName } from '#lib/features/modes/game-names.ts';
 import { tableGame, type TableTeam } from '#lib/features/modes/table-games.ts';
 
 /** History's Game drop-down: every game together, or one game's id (`GameRecord.game`). */
 export const ALL_GAMES = 'all';
 export type GameChoice = string;
 
-/** A game's name, as New game's Game drop-down gives it; its id if the app no longer plays it. */
+/** A game's name, as New game's Game drop-down gives it; its id if this device has never heard of it. */
 export function gameName(game: string): string {
-	return rulesetById(game)?.name ?? tableGame(game)?.name ?? game;
+	return knownGameName(game) ?? game;
 }
 
 /**
- * A game's teams in its own words, each in the colour its file gives it; none for a game the app no longer plays.
+ * A game's teams in its own words, each in the colour its file gives it; none for a game this device doesn't have.
  */
 export function gameTeams(game: string): readonly TableTeam[] {
 	const ruleset = rulesetById(game);
