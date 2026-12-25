@@ -103,7 +103,9 @@
 	button.what {
 		align-self: stretch;
 		justify-content: center;
-		margin-block: calc(-1 * var(--space-2));
+		margin-block: calc(
+			-1 * var(--space-2)
+		); /* overlap-ok: gives back the row's own padding, so it covers no neighbour */
 		padding-block: var(--space-2);
 	}
 	button.what:focus-visible {
