@@ -31,6 +31,8 @@ export const room = {
 	'room.lobby.game': 'Game',
 	'room.lobby.gameOn': 'A game is being played',
 	'room.lobby.choose': 'Choose game',
+	/** After the name of whoever chooses the game. */
+	'room.lobby.choosing': 'is choosing',
 	'room.lobby.change': 'Change game',
 	'room.lobby.changeTitle': 'Stop the game everyone is playing?',
 	'room.lobby.changeText': 'Everyone comes back to the Room, where you can choose another.',

@@ -81,7 +81,11 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	}
 	// Whoever opened the room chooses the game until there is a Storyteller.
 	await expect(page.getByTestId('room-choose-game')).toBeEnabled();
-	await expect(bob.getByTestId('room-choose-game')).toBeDisabled();
+	// The others are told who, and have nothing to press (Trevor, 2026-12-23).
+	for (const device of [bob, cat]) {
+		await expect(device.getByTestId('room-game')).toHaveText(/^Ann\s+is choosing$/);
+		await expect(device.getByTestId('room-choose-game')).toHaveCount(0);
+	}
 
 	await bob.getByTestId('room-become').tap();
 	await dialog(bob, 'Become the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
@@ -90,7 +94,7 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	await expect(bob.getByTestId('room-choose-game')).toBeEnabled();
 	// Ann's device stays, as one of the people here.
 	await expect(page).toHaveURL(new RegExp(`/room#${code}$`));
-	await expect(page.getByTestId('room-choose-game')).toBeDisabled();
+	await expect(page.getByTestId('room-game')).toHaveText(/^Bob\s+is choosing$/);
 	await expect(page.getByTestId('room-become')).toBeDisabled();
 
 	// The game is chosen over the Room, and everyone goes to it, each in a seat of their own.
