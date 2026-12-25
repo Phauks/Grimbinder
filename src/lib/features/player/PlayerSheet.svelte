@@ -7,6 +7,8 @@
 	import PlayerNightOrder from './PlayerNightOrder.svelte';
 	import { gameSheetCharacters, playerNight } from './player-script.ts';
 	import { playerSettings } from './player-settings.svelte.ts';
+	import HowToWin from '#lib/features/modes/HowToWin.svelte';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import ScriptCopy from './ScriptCopy.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
 
@@ -30,6 +32,11 @@
 	}
 
 	let { view, script, players, inPlay, travellers, rules, ruleCharacters }: Props = $props();
+
+	/** The mode's and special rules' own ways to win, beside the game's. */
+	const modeWins = $derived(
+		(rules ?? []).flatMap(({ name, win }) => (win ? [{ name, text: win }] : []))
+	);
 
 	$effect(() => {
 		if (!officialData.current) void loadOfficialData();
@@ -57,7 +64,10 @@
 			{ruleCharacters}
 			byline={false}
 			backgroundChoice={false}
-		/>
+		>
+			<!-- New players had nowhere to see how to win (Trevor, 2026-12-23). -->
+			{#snippet lead()}<HowToWin {script} ruleset={rulesetOf(script)} {modeWins} />{/snippet}
+		</ScriptCopy>
 	</div>
 {:else}
 	<!-- The night order takes the same light background as the script (Trevor, 2026-10-23: "Sun
