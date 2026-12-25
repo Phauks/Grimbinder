@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Frame, FrameShape } from '#lib/core/frames/index.ts';
+	import { LAUREL_COLOURS, type Frame, type FrameShape } from '#lib/core/frames/index.ts';
 
 	/**
 	 * A frame's drawing (`core/frames`), filling the box it is placed in, and its motion
@@ -23,16 +23,24 @@
 
 	let { frame, once = false }: Props = $props();
 
-	/** Where Twinkle's sparkles sit round the ring: degrees from the top, and a delay. */
-	const SPARKLES = [20, 95, 150, 215, 270, 330].map((degrees, i) => {
-		const radians = (degrees * Math.PI) / 180;
-		return {
-			left: 50 + 46 * Math.sin(radians),
-			top: 50 - 46 * Math.cos(radians),
-			delay: (i * 0.37) % 1.8
-		};
+	/** How it moves (core/frames/motion.ts): the app's own or a Workshop motion's settings. */
+	const moves = $derived(frame.moves);
+	/** How far each sparkle sits past its even place, in shares of the gap, so they look scattered. */
+	const SCATTER = [0, 0.25, 1 / 6, 0.25, 1 / 6, 1 / 6];
+	/** Where Twinkle's sparkles sit round the ring, and each one's delay. */
+	const sparkles = $derived.by(() => {
+		if (moves?.move !== 'twinkle') return [];
+		const { count = 0, seconds } = moves;
+		return Array.from({ length: count }, (_, i) => {
+			const radians = ((20 + ((i + SCATTER[i % 6]) * 360) / count) * Math.PI) / 180;
+			return {
+				left: 50 + 46 * Math.sin(radians),
+				top: 50 - 46 * Math.cos(radians),
+				delay: (i * 0.37) % seconds
+			};
+		});
 	});
-	const shimmer = $derived(frame.motion?.startsWith('shimmer') ? frame.motion : undefined);
+	const light = $derived(moves?.move === 'sweep' || moves?.move === 'orbit');
 	const id = $props.id();
 	/** Where a mask lets the light through; never seen itself. */
 	const SHOW = 'white'; // colour-ok: a mask's paint, read only for where it is
@@ -79,9 +87,18 @@
 <span
 	class="frame-drawing"
 	data-motion={frame.motion}
+	data-move={moves?.move}
+	data-reverse={moves?.reverse}
+	style:--motion-seconds={moves && `${moves.seconds}s`}
+	style:--motion-strength={moves?.strength}
 	data-once={once || undefined}
 	aria-hidden="true"
 >
+	{#if moves?.glow}<span
+			class="glow"
+			style:--glow={frame.colour && LAUREL_COLOURS[frame.colour][1]}
+			style:opacity={moves.glow}
+		></span>{/if}
 	<svg class="frame" viewBox="0 0 100 100" data-frame={frame.id}>
 		{#each frame.drawing as part, index (index)}
 			{#if part.shape === 'circle'}
@@ -118,7 +135,7 @@
 				/>
 			{/if}
 		{/each}
-		{#if shimmer}
+		{#if light}
 			<defs>
 				<mask id="{id}-outline" maskUnits="userSpaceOnUse" x="-50" y="-50" width="200" height="200">
 					{#each frame.drawing as part, index (index)}{@render outline(part)}{/each}
@@ -129,8 +146,8 @@
 					<stop offset="0.6" style:stop-color="var(--frame-shine)" stop-opacity="0" />
 				</linearGradient>
 			</defs>
-			<g class="shine" data-shimmer={shimmer} mask="url(#{id}-outline)">
-				{#if shimmer === 'shimmer'}<rect
+			<g class="shine" data-shimmer mask="url(#{id}-outline)">
+				{#if moves?.move === 'sweep'}<rect
 						class="band"
 						x="-10"
 						y="-10"
@@ -147,12 +164,12 @@
 			</g>
 		{/if}
 	</svg>
-	{#if frame.motion === 'twinkle'}{#each SPARKLES as sparkle, i (i)}<span
-				class="sparkle"
-				style:left="{sparkle.left}%"
-				style:top="{sparkle.top}%"
-				style:animation-delay="{sparkle.delay}s"
-			></span>{/each}{/if}
+	{#each sparkles as sparkle, i (i)}<span
+			class="sparkle"
+			style:left="{sparkle.left}%"
+			style:top="{sparkle.top}%"
+			style:animation-delay="{sparkle.delay}s"
+		></span>{/each}
 </span>
 
 <style>
@@ -169,16 +186,22 @@
 		height: 100%;
 		overflow: visible;
 	}
-	/* Turns slowly round its centre, either way. */
-	.frame-drawing:is([data-motion='rotate-cw'], [data-motion='rotate-ccw']) {
-		animation: frame-turn 24s linear infinite;
+	/* A soft light past the ring's edge, clear of the face. */
+	.glow {
+		position: absolute;
+		inset: -14%;
+		background: radial-gradient(closest-side, transparent 72%, var(--glow) 78%, transparent);
 	}
-	.frame-drawing[data-motion='rotate-ccw'] {
+	/* Turns slowly round its centre, either way. */
+	.frame-drawing[data-move='turn'] {
+		animation: frame-turn var(--motion-seconds) linear infinite;
+	}
+	.frame-drawing[data-move='turn'][data-reverse] {
 		animation-direction: reverse;
 	}
 	/* A heartbeat: two quick swells, then rest. */
-	.frame-drawing[data-motion='pulse'] {
-		animation: frame-pulse 1.8s ease-in-out infinite;
+	.frame-drawing[data-move='pulse'] {
+		animation: frame-pulse var(--motion-seconds) ease-in-out infinite;
 	}
 	@keyframes frame-pulse {
 		0%,
@@ -187,27 +210,27 @@
 			scale: 1;
 		}
 		15% {
-			scale: 1.05;
+			scale: calc(1 + var(--motion-strength));
 		}
 		28% {
-			scale: 1.025;
+			scale: calc(1 + var(--motion-strength) / 2);
 		}
 	}
 	/* Slowly brightening and dimming. */
-	.frame-drawing[data-motion='breathe'] {
-		animation: frame-breathe 4s ease-in-out infinite alternate;
+	.frame-drawing[data-move='breathe'] {
+		animation: frame-breathe var(--motion-seconds) ease-in-out infinite alternate;
 	}
 	@keyframes frame-breathe {
 		from {
-			opacity: 0.55;
+			opacity: calc(1 - var(--motion-strength));
 		}
 		to {
 			opacity: 1;
 		}
 	}
 	/* An uneven glow, like a candle. */
-	.frame-drawing[data-motion='flicker'] {
-		animation: frame-flicker 2.6s linear infinite;
+	.frame-drawing[data-move='flicker'] {
+		animation: frame-flicker var(--motion-seconds) linear infinite;
 	}
 	@keyframes frame-flicker {
 		0%,
@@ -215,25 +238,25 @@
 			opacity: 1;
 		}
 		8% {
-			opacity: 0.78;
+			opacity: calc(1 - 0.65 * var(--motion-strength));
 		}
 		12% {
-			opacity: 0.95;
+			opacity: calc(1 - 0.15 * var(--motion-strength));
 		}
 		31% {
-			opacity: 0.7;
+			opacity: calc(1 - 0.88 * var(--motion-strength));
 		}
 		36% {
 			opacity: 1;
 		}
 		58% {
-			opacity: 0.85;
+			opacity: calc(1 - 0.44 * var(--motion-strength));
 		}
 		63% {
-			opacity: 0.66;
+			opacity: calc(1 - var(--motion-strength));
 		}
 		70% {
-			opacity: 0.97;
+			opacity: calc(1 - 0.09 * var(--motion-strength));
 		}
 	}
 	/* The unlock draw-in again every few seconds: two arcs up from the foot. */
@@ -242,16 +265,16 @@
 		inherits: false;
 		initial-value: 180deg;
 	}
-	.frame-drawing[data-motion='regrow'] {
+	.frame-drawing[data-move='regrow'] {
 		mask-image: conic-gradient(
 			from 180deg,
 			currentColor 0deg var(--regrow-sweep),
 			transparent var(--regrow-sweep) calc(360deg - var(--regrow-sweep)),
 			currentColor calc(360deg - var(--regrow-sweep))
 		);
-		animation: frame-regrow 7s ease-out infinite;
+		animation: frame-regrow var(--motion-seconds) ease-out infinite;
 	}
-	.frame-drawing[data-motion='regrow'][data-once] {
+	.frame-drawing[data-move='regrow'][data-once] {
 		animation-iteration-count: 1;
 	}
 	@keyframes frame-regrow {
@@ -272,7 +295,7 @@
 		background: var(--frame-shine);
 		clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
 		opacity: 0;
-		animation: frame-twinkle 1.8s ease-in-out infinite;
+		animation: frame-twinkle var(--motion-seconds) ease-in-out infinite;
 	}
 	@keyframes frame-twinkle {
 		0%,
@@ -294,7 +317,7 @@
 	/* A band of light crossing the frame, cut to its outline. */
 	.band {
 		transform-box: fill-box;
-		animation: frame-shine 2.8s linear infinite;
+		animation: frame-shine var(--motion-seconds) linear infinite;
 	}
 	@keyframes frame-shine {
 		from {
@@ -308,9 +331,12 @@
 	.wedge {
 		transform-box: view-box;
 		transform-origin: 50% 50%;
-		animation: frame-turn 3.2s linear infinite;
+		animation: frame-turn var(--motion-seconds) linear infinite;
 	}
-	.shine[data-shimmer='shimmer-ccw'] .wedge {
+	[data-reverse] .band {
+		animation-direction: reverse;
+	}
+	[data-reverse] .wedge {
 		scale: -1 1;
 		animation-direction: reverse;
 	}
@@ -319,7 +345,7 @@
 	:global(:root[data-motion-off]) .wedge {
 		animation: none;
 	}
-	:global(:root[data-motion-off]) .frame-drawing[data-motion='regrow'] {
+	:global(:root[data-motion-off]) .frame-drawing[data-move='regrow'] {
 		mask-image: none;
 	}
 	:global(:root[data-motion-off]) .shine,
