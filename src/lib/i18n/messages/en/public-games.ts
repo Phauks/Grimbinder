@@ -4,6 +4,8 @@
  */
 export const publicGames = {
 	'public-games.title': 'Public games',
+	/** The name other sites see on the list of open games (open-games-feed.ts). */
+	'public-games.feedTitle': 'Open public games',
 	'public-games.host': 'Host a public game',
 	'public-games.search': 'Search games',
 	'public-games.searchHint': 'Name, code, script or host',

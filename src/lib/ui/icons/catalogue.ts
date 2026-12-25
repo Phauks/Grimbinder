@@ -102,7 +102,7 @@ export const ICON_SLOTS = {
 	/** Plays the sound picked in the pane's Sounds, and stops it (Trevor, 2026-11-19). */
 	soundPlay: { label: 'Play sound', choices: ['ph:play-circle', 'ph:play'] },
 	soundStop: { label: 'Stop sound', choices: ['ph:stop-circle', 'ph:stop'] },
-	/** A game's recording (Pro, test builds only), on the Recordings page and its player. */
+	/** A game's recording (Pro), on the Recordings page and its player. */
 	recording: { label: 'Recording', choices: ['ph:record', 'ph:film-reel'] },
 	recordingPlay: { label: 'Play recording', choices: ['ph:play', 'ph:play-circle'] },
 	recordingPause: { label: 'Pause recording', choices: ['ph:pause', 'ph:pause-circle'] },
