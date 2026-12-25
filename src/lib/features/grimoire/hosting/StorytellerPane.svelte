@@ -10,7 +10,6 @@
 	import { nightTalkOf } from '#lib/features/voice/night-talk.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import type { Snippet } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import { stageStarts } from '#lib/features/board/device-notes.ts';
@@ -216,7 +215,11 @@
 			<div class="phase">{@render sounds?.()}</div>
 		{:else if view === 'theme'}
 			<!-- The board's looks beside the board, their preview (Trevor, 2026-11-18). -->
-			<div class="notes" {@attach moreGlow} data-testid="pane-theme"><ThemePanel /></div>
+			<div class="notes" {@attach moreGlow} data-testid="pane-theme">
+				{#await import('#lib/features/settings/ThemePanel.svelte') then { default: ThemePanel }}
+					<ThemePanel />
+				{/await}
+			</div>
 		{:else if view === 'history'}
 			<div class="phase">{@render history()}</div>
 		{:else}
