@@ -60,15 +60,6 @@
 <SettingHeading title={t('settings.groupNight')} first />
 {#each shown(STORYTELLER_GROUPS.night) as key (key)}{@render toggle(key)}{/each}
 
-<!-- Setup: how game modes are described (Trevor, 2026-11-06: moved out of Bag draw). -->
-<SettingHeading title={t('settings.groupSetupPhase')} />
-<SettingToggle
-	label={t('settings.ownWording')}
-	description={t('settings.ownWordingHelp')}
-	checked={prefs.ownWording}
-	onChange={(ownWording) => update({ ownWording })}
-/>
-
 <SettingHeading title={t('settings.groupSetup')} />
 <!-- What face-down bag tiles show (Trevor, 2026-10-16: a dropdown, not a switch). -->
 <SettingSelect
