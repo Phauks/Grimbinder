@@ -642,6 +642,12 @@
 				sees our server, not you.
 			</li>
 			<li>
+				<strong>Connectors from the Workshop.</strong> A connector you add reads scripts from the site
+				its page names. Our server asks that site and keeps the answer for up to an hour. If the connector
+				searches the site, your search words and filters are sent too, and they appear in our request
+				logs. The site sees our server, not you.
+			</li>
+			<li>
 				<strong>Other script and character lists.</strong> For the Official custom scripts, the Carousel
 				Script Collection, the BotC Homebrew Wiki and Bloodstar Clocktica, our server reads bloodontheclocktower.com,
 				the collection's Google Doc and the files it links on Google Drive, botchomebrew.wiki and bloodstar.clocktica.com,

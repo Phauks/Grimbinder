@@ -65,6 +65,9 @@ describe('saved scripts', () => {
 			'BotC Scripts 1.2.0'
 		);
 		expect(describeSource({ kind: 'file', fileName: 'my.json' })).toBe('my.json');
+		const connector = { kind: 'connector', item: 'abc', name: 'Lists' } as const;
+		expect(describeSource(connector)).toBe('Lists');
+		expect(describeSource({ ...connector, version: '1.2.0' })).toBe('Lists 1.2.0');
 	});
 });
 

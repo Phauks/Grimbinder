@@ -227,6 +227,9 @@ export const showcase = {
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine':
 		'Each Workshop item says if AI helped create it or only added it to the app. You can filter by this in Search.',
+	'showcase.connectors': 'Connectors',
+	'showcase.connectorsLine':
+		"Add a connector from the Workshop, and another site's scripts show up in Search.",
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share a Workshop item with chosen people, and let testers try the next version first.',
