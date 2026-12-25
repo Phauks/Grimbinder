@@ -19,6 +19,8 @@ export const AGES = {
 	'profile-flags': 18,
 	/** A recording can be downloaded and shared. */
 	recording: 18,
+	/** Streaming a game, or being seen or heard on its stream: anyone can watch and keep it. */
+	streaming: 18,
 	/** Reading and writing in it: whoever is there may be a stranger. */
 	forum: 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */

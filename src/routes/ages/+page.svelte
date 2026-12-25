@@ -47,6 +47,11 @@
 			age: AGES['profile-flags'],
 			name: 'Show your flags to everyone',
 			text: 'The flags on your profile. Your friends can see them at any age, if you like.'
+		},
+		{
+			age: AGES.streaming,
+			name: 'Live streams',
+			text: 'Streaming a game, or being seen or heard on one. Anyone can watch.'
 		}
 	];
 

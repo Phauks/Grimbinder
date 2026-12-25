@@ -349,6 +349,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="call-setup-open"]'
 			},
 			{
+				// Room Settings > Streaming, then Stream this game (plan M175), in a room's own call.
+				id: 'stream',
+				icon: 'stream',
+				title: 'showcase.stream',
+				line: 'showcase.streamLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
 				id: 'discord-call',
 				icon: 'callOpen',
 				title: 'showcase.discordCall',

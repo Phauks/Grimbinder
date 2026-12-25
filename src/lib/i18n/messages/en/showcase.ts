@@ -336,6 +336,9 @@ export const showcase = {
 	'showcase.achievementsLine':
 		'Sets from the Workshop that you earn by playing. You can show them on your profile.',
 	'showcase.sharedThemes': 'Themes to share',
+	'showcase.stream': 'Stream a game',
+	'showcase.streamLine':
+		'A page for OBS with the table, the timer and the votes, round the table or as faces in rows. Viewers see and hear only the people who say yes.',
 	'showcase.streamerMode': 'Streamer mode',
 	'showcase.streamerModeLine':
 		'Hides join codes, share links, your email address and notifications while you stream your screen. Turn it on in Settings > Streaming.',

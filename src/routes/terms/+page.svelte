@@ -78,6 +78,9 @@
 			</li>
 			<li>Share someone's private details, or record a call without telling everyone in it.</li>
 			<li>
+				Stream or post the app's own screen, sound or video of people who haven't agreed to it.
+			</li>
+			<li>
 				Add links to your profile that aren't your own pages, that lead to anything on this list, or
 				that mislead people about where they go. An admin can remove them.
 			</li>

@@ -67,7 +67,7 @@ export const workerTests: TestProjectConfiguration = {
 					// Local sign-in shows its code, so admins count only with this (admins.ts).
 					ADMINS_TRUST_PREVIEW_SIGN_IN: 'on',
 					OTHER_SITES: 'off',
-					// Streaming a game, which only test builds have so far (room-stream.ts).
+					// Streaming a game (room-stream.ts).
 					STREAM_VIEW: 'on',
 					// The pretend one, which takes no money (payments/adapters/practice.ts).
 					PAYMENT_PROVIDER: 'practice-test',

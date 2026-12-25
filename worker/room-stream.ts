@@ -3,7 +3,7 @@
  * streams it and who said yes, and tells everyone. The page a streamer opens in OBS joins with
  * the link's secret, gets the view stream-view.ts builds for it, and is sent sound and pictures
  * on a call session of its own, kept apart from the call's people so nobody there sees it.
- * Hidden until STREAM_VIEW is on, which only test builds have (wrangler.jsonc `previews`).
+ * Off without STREAM_VIEW (wrangler.jsonc), so a server can go without streaming.
  */
 import {
 	followRoom,

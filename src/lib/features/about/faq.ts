@@ -44,7 +44,15 @@ export function faqGroups(): readonly QuestionGroup[] {
 						make: t('room.lobby.make')
 					})
 				},
-				{ question: t('faq.offline'), answer: t('faq.offline.answer') }
+				{ question: t('faq.offline'), answer: t('faq.offline.answer') },
+				{
+					question: t('faq.stream'),
+					answer: t('faq.stream.answer', {
+						streaming: t('stream.switch'),
+						settings: t('voice.call.roomSettings'),
+						stream: t('stream.this')
+					})
+				}
 			]
 		},
 		{

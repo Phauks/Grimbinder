@@ -33,7 +33,8 @@
 			with no names in it (below), a report only when you send one, and your account only if you sign
 			in, with the messages you write to friends and groups, the questions you ask them about rulings
 			and what you write in the forum. Voice, video and room chat in online play are passed on, never
-			recorded or stored. If you turn on Caption my voice, the devices of people who hear you can write
+			recorded or stored. Your voice or camera goes on a live stream of a game only if you turn that on
+			yourself (below). If you turn on Caption my voice, the devices of people who hear you can write
 			what you say as text, and neither the sound nor the text goes to our server for it (below). On test
 			copies of the app, if you agree to be recorded, what you say is kept for 30 days for the people
 			who heard you (below). The app also counts games and errors without saying who or which device they
@@ -342,6 +343,29 @@
 			keeps a key for it. You can delete everything you said from a recording at any time, and every
 			recording is deleted 30 days after it was made. The Storyteller can add the game's timeline to
 			their recording, which only they can read.
+		</p>
+	</PageSection>
+	<PageSection title="Live streams">
+		<p>
+			Whoever runs a room can allow streaming. Someone in the game can then stream it to a site such
+			as Twitch or YouTube, through a page made for that. Everyone in the call sees a Live stream
+			mark. The join screen, and the game's page in Public games, say so before you join, with the
+			name in the game of whoever streams it.
+		</p>
+		<p>
+			Your voice or camera goes on that page only if you turn on Stream my voice or Stream my camera
+			yourself, for that game. Both start off, and you must be {AGES.streaming} or over. Your name and
+			picture in the game show with either one. With both off, the page shows only your seat number and
+			what the table can see of it, such as whether you are dead or how you voted.
+		</p>
+		<p>
+			Nothing goes out at night, from a private talk or from the waiting room. We don't store the
+			picture or sound. We keep a note of each yes, with the time, for 30 days.
+		</p>
+		<p>
+			You can turn the switches off at any time, but what already went out can't be taken back. The
+			person streaming is responsible for their stream, and the site they use has its own rules.
+			Others may still say your name, and their microphones may pick you up.
 		</p>
 	</PageSection>
 	<PageSection title="The app reads the night">
