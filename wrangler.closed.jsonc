@@ -1,0 +1,11 @@
+// The backup maintenance page (worker/closed/index.ts), for when the app's own server is what
+// broke. It has no address until a route is added to it in Cloudflare's dashboard (README,
+// Maintenance). The app's build deploys it when it changes (scripts/deploy-beside.ts).
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "grim-games-closed",
+	"main": "worker/closed/index.ts",
+	"compatibility_date": "2026-10-01",
+	"workers_dev": false,
+	"preview_urls": false
+}
