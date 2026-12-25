@@ -17,10 +17,19 @@
 	{#each shown as group (group.title)}
 		<PageSection title={group.title} card>
 			<dl>
-				{#each group.questions as { question, answer } (question)}
+				{#each group.questions as { question, answer, more } (question)}
 					<div>
 						<dt>{question}</dt>
-						<dd>{answer}</dd>
+						<dd>
+							{answer}
+							{#if more}
+								<div class="more">
+									<Button variant="quiet" icon={more.icon} href={resolve(more.path)}
+										>{more.label}</Button
+									>
+								</div>
+							{/if}
+						</dd>
 					</div>
 				{/each}
 			</dl>
@@ -65,6 +74,9 @@
 	dd,
 	p {
 		margin: 0;
+	}
+	.more {
+		padding-block-start: var(--space-2);
 	}
 	ul {
 		display: flex;

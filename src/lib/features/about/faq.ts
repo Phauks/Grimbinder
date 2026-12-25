@@ -1,4 +1,5 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
+import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
 /**
  * The FAQ's questions and answers (Trevor, 2026-12-22), their words in i18n/messages/en/faq.ts.
@@ -8,6 +9,8 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 export interface Question {
 	question: string;
 	answer: string;
+	/** A page with more, as a button under the answer. */
+	more?: { label: string; icon: IconSlot; path: '/stream-setup' };
 }
 
 export interface QuestionGroup {
@@ -51,7 +54,8 @@ export function faqGroups(): readonly QuestionGroup[] {
 						streaming: t('stream.switch'),
 						settings: t('voice.call.roomSettings'),
 						stream: t('stream.this')
-					})
+					}),
+					more: { label: t('obs.title'), icon: 'stream', path: '/stream-setup' }
 				}
 			]
 		},
