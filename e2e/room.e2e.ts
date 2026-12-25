@@ -2003,6 +2003,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	page,
 	browser
 }, testInfo) => {
+	test.slow(); // 20 s alone, over the 30 s limit on a busy runner.
 	// Trevor (2026-10-19): "only publicly known information, such as who is alive, who is
 	// dead, who has dead votes", and "players can tap a player and put what they think they are".
 	const board = await startGame(page);
