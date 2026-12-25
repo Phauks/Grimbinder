@@ -13,6 +13,10 @@ export const joinRules = {
 	'join-rules.updated': 'Updated {date}',
 	'join-rules.accept': 'Accept and join',
 	'join-rules.acceptAsk': 'Accept and ask to join',
+	'join-rules.agree': 'Agree and join',
+	'join-rules.recordedTitle': 'Recorded or streamed',
+	'join-rules.recorded':
+		'This game may be recorded or streamed. The app asks you before it records or streams your voice or camera, and you can say no. It can’t stop someone recording their own screen. Join only if you are happy with that.',
 	'join-rules.saveFailed': 'Couldn’t save the rules. Check the connection and try again.',
 	'join-rules.changed': 'The rules have changed. Read them again before you join.',
 	'join-rules.loadFailed': 'Couldn’t load the rules. Check the connection and try again.',

@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_SAYS, parseCallHostSays } from './call-host.ts';
+
+const says = (said: unknown) => parseCallHostSays(JSON.stringify(said));
+
+describe('what the program on the host computer says', () => {
+	it('is a beat or an answer', () => {
+		expect(says({ type: 'beat' })).toEqual({ type: 'beat' });
+		expect(says({ type: 'answer', id: 3, status: 201, body: { sessionId: 'a' } })).toEqual({
+			type: 'answer',
+			id: 3,
+			status: 201,
+			body: { sessionId: 'a' }
+		});
+	});
+
+	it('is dropped when it is neither', () => {
+		for (const said of [null, 1, 'beat', {}, { type: 'town' }, { type: 'answer', id: 'a' }])
+			expect(says(said)).toBeNull();
+		expect(parseCallHostSays('{')).toBeNull();
+		expect(says({ type: 'answer', id: 1, status: 200, body: 'x'.repeat(MAX_SAYS) })).toBeNull();
+	});
+
+	it('is a failure when its status is one no answer with a body can have', () => {
+		for (const status of [undefined, 'ok', 101, 204, 304, 700])
+			expect(says({ type: 'answer', id: 1, status })).toMatchObject({ status: 502, body: {} });
+	});
+});

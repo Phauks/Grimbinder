@@ -7,7 +7,6 @@ import {
 	FACE_RADIUS,
 	FRAME_REACH,
 	FRAME_FORMS,
-	FRAME_MOTIONS,
 	frameById,
 	frameChoices,
 	frameId,
@@ -18,6 +17,7 @@ import {
 	seatFrame,
 	type Frame
 } from './frames.ts';
+import { FRAME_MOTIONS } from './motion.ts';
 
 /** A Wildheart laurel, as read from its Workshop file. */
 function laurel(id: string): LaurelFile {
@@ -121,10 +121,10 @@ describe('frames', () => {
 	});
 
 	it('moves only when asked, and keeps its look when the motion changes', () => {
-		expect(FRAME_MOTIONS[0]).toBe('none');
+		expect(FRAME_MOTIONS[0].id).toBe('none');
 		// Trevor (2026-10-28): "add the additional motion settings".
 		for (const motion of ['pulse', 'breathe', 'twinkle', 'regrow', 'flicker'] as const) {
-			expect(FRAME_MOTIONS).toContain(motion);
+			expect(FRAME_MOTIONS.map(({ id }) => id)).toContain(motion);
 			expect(parseFrameId(`vines-gold~${motion}`)).toBe(`vines-gold~${motion}`);
 		}
 		const still = frameById(laurelId(myrtle, 'silver')) as Frame;
