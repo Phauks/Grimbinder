@@ -16,6 +16,7 @@
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import type { AmbienceScene } from './ambience.ts';
+import { parseSoundTags, type SoundTag } from './sound-tags.ts';
 import { isSoundMoment, packSoundId, type SoundMoment } from './soundboard.ts';
 
 export { isPackSoundId, packSoundId, parsePackSoundId } from './soundboard.ts';
@@ -72,6 +73,8 @@ export interface PackSound {
 	music?: PackMusic;
 	/** Plays until stopped, as a heartbeat does. */
 	loop?: true;
+	/** What it holds that a listener may choose to skip (`sound-tags.ts`). */
+	tags?: SoundTag[];
 	/** Its licence, as the recording's source gives it (CC0, CC BY 4.0, Public domain). */
 	licence?: string;
 	/** Who made or recorded it, and where it is from. */
@@ -137,6 +140,8 @@ function readSound(value: unknown): PackSound | undefined {
 		if (!(PACK_MUSIC as readonly unknown[]).includes(value.music) || value.moment) return undefined;
 	}
 	if (value.loop !== undefined && value.loop !== true) return undefined;
+	if (value.tags !== undefined && !Array.isArray(value.tags)) return undefined;
+	const tags = parseSoundTags(value.tags);
 	const licence = optionalText(value.licence, MAX_SOUND_LICENCE);
 	const credit = optionalText(value.credit, MAX_SOUND_CREDIT);
 	if (licence === false || credit === false) return undefined;
@@ -147,6 +152,7 @@ function readSound(value: unknown): PackSound | undefined {
 		...(value.moment ? { moment: value.moment } : {}),
 		...(value.music ? { music: value.music as PackMusic } : {}),
 		...(value.loop ? { loop: true as const } : {}),
+		...(tags.length ? { tags } : {}),
 		...(licence ? { licence } : {}),
 		...(credit ? { credit } : {})
 	};

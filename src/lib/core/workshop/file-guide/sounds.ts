@@ -13,6 +13,7 @@ import {
 	type PackSound,
 	type SoundPack
 } from '#lib/core/sound/sound-pack.ts';
+import { SOUND_TAGS } from '#lib/core/sound/sound-tags.ts';
 import { SOUND_MOMENTS } from '#lib/core/sound/soundboard.ts';
 import {
 	aboutRow,
@@ -77,6 +78,12 @@ export const SOUND_PACK_GUIDE: FileGuide = {
 					values: PACK_MUSIC
 				},
 				loop: { type: 'true', optional: true, about: 'Plays until it is stopped.' },
+				tags: {
+					type: 'list of text',
+					optional: true,
+					about: 'What it holds that a listener may choose to skip on their device.',
+					values: SOUND_TAGS
+				},
 				licence: {
 					type: 'text',
 					optional: true,
