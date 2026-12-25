@@ -26,7 +26,7 @@ describe('MessageLimit', () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		// Not one the room knows: it counts too, and takes no time to answer.
 		for (let i = 0; i < 400; i++) phone.sendRaw('{"type":"nothing"}');
-		await vi.waitFor(() => expect(phone.closed).toBeDefined(), { timeout: 15_000 });
+		await vi.waitFor(() => expect(phone.closed).toBeDefined(), { timeout: 50_000 });
 		expect(host.closed).toBeUndefined();
-	}, 20_000);
+	}, 60_000); // 6 s alone, over 15 beside the rest of the suite.
 });

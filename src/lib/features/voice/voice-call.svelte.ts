@@ -30,6 +30,7 @@ import {
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
+import type { StreamClientMessage, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
@@ -42,7 +43,6 @@ import {
 	openMedia,
 	openTrack,
 	problemText,
-	resizeCamera,
 	thisPlatform,
 	UNAVAILABLE
 } from './call-media.ts';
@@ -54,7 +54,7 @@ import { heardRecording, noRecording } from './recordings.ts';
 import { SentVoice } from './sent-voice.svelte.ts';
 import { PlacedFaces } from './placed-faces.svelte.ts';
 import { UnseenFaces } from './unseen-faces.ts';
-import { camerasHere, sendFrom, sendMedia, stopCopies, type Senders } from './send-media.ts';
+import { camerasHere, sendMedia, stopCopies, type Senders } from './send-media.ts';
 import { SentCamera } from './sent-camera.ts';
 
 /** What the call needs of a room socket. */
@@ -156,6 +156,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly captions: CallCaptions;
 	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
 	recording = $state(noRecording());
+	/** The game's live stream; none on a server that can't. */
+	stream = $state.raw<StreamStatus>();
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
 	mirrored = $state<string[]>([]);
 	/**
@@ -232,8 +234,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 		return this.#send(message);
 	}
 
+	/** This person's own choice about the stream: from who they are in the call, not the room's host. */
+	streamOwn(message: StreamClientMessage): void {
+		this.#send(message);
+	}
+
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
-	#send(message: VoiceClientMessage | ModerationClientMessage): boolean {
+	#send(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): boolean {
 		const locked = message.type === 'voice-join' && this.route.lock && { locked: true };
 		return this.#socket.send({ ...message, ...locked } as unknown as ClientMessage);
 	}
@@ -251,7 +258,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	);
 
 	/** Storyteller and player controls that change the voice room, sent as they are. */
-	control(message: VoiceClientMessage | ModerationClientMessage): void {
+	control(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): void {
 		this.#switches.send(message as unknown as ClientMessage);
 	}
 
@@ -526,19 +533,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send({ type: 'voice-camera', on: !off });
 	}
 
-	/**
-	 * The game gained Pro with this camera on: it grows to HD's size while open. Closing it and
-	 * opening it again raced a call that moved at the same moment. Its copies go first, as one
-	 * holds the camera to its old size.
-	 */
-	async #enlargeCamera(): Promise<void> {
-		const [camera] = this.local?.getVideoTracks() ?? [];
-		if (!camera || this.muted.video) return;
-		await sendFrom(this.#senders.video, null);
-		await resizeCamera(camera, this.pro);
-		await this.#picture.send();
-	}
-
 	/** Push to talk: the microphone stays on but `hushed`, sending silence, until it is held. */
 	hush(hushed = this.#hushed): void {
 		this.#hushed = hushed;
@@ -656,7 +650,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	}
 
 	#receive(raw: ServerMessage): void {
-		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage;
+		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage | StreamStatus;
 		if (this.chatMessage(message)) return;
 		switch (message.type) {
 			case 'voice-moderation':
@@ -726,7 +720,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
-				if (gained && this.status === 'in') this.#queue(() => this.#enlargeCamera());
+				if (gained && this.status === 'in') this.#queue(() => this.#picture.grow());
 				const before = this.maySend;
 				const may = (kind: MediaKind) => media && !message.cantSend?.includes(kind);
 				this.#carry('audio', () => (this.voiceOn = may('audio') && !message.noVoice));
@@ -776,6 +770,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			case 'voice-recording':
 				this.recording = heardRecording(message);
+				return;
+			case 'stream-status':
+				this.stream = message;
 				return;
 			case 'voice-react':
 				this.reactions.show(message.from, message.emoji);

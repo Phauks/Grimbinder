@@ -2,7 +2,7 @@
 	import { FRAME_REACH, frameById, type FrameId, type LaurelFile } from '#lib/core/frames/index.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import { laurelFrame } from './laurel-frame.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';

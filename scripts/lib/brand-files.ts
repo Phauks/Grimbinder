@@ -54,7 +54,10 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 			place: /"ENVIRONMENT": "production", "EMAIL_FROM": "(?<value>[^"]*)"/,
 			value: BRAND.signInEmail
 		},
-		{ place: /"ENVIRONMENT": "preview", "EMAIL_FROM": "(?<value>[^"]*)"/, value: BRAND.signInEmail }
+		{
+			place: /"ENVIRONMENT": "preview",\s+"EMAIL_FROM": "(?<value>[^"]*)"/,
+			value: BRAND.signInEmail
+		}
 	],
 	'.github/workflows/room-bots.yml': [
 		{ place: /options: \[(?<value>[^\]]*)\]/, value: SITE_URL },

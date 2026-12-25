@@ -12,7 +12,6 @@
  * A page reads its place once, as it loads, so a store never sees it change: moving to another
  * account's place is a reload (`moveTo`, from the root layout).
  */
-import { PHONE_FRAME_PREFIX } from './phone-frame.ts';
 
 export const SLOTS_KEY = 'grim-games:slots:v1';
 
@@ -68,17 +67,11 @@ export function writeSlots(slots: Slots): boolean {
 	}
 }
 
-/** A phone frame on the Test room page is a device of its own already (stored.ts). */
-function inPhoneFrame(): boolean {
-	const { name } = globalThis as { name?: unknown };
-	return typeof name === 'string' && name.startsWith(PHONE_FRAME_PREFIX);
-}
-
 /** The account whose place these slots say; empty for the device's own. */
 const placeOf = ({ first, now }: Slots): string => (now && now !== first ? now : '');
 
 /** This page's place, for as long as it is open. */
-export const place = inPhoneFrame() ? '' : placeOf(readSlots());
+export const place = placeOf(readSlots());
 
 /** What the names of an account's keys and databases start with. */
 export const prefix = (userId: string) => `@${userId}:`;
@@ -96,7 +89,6 @@ export function inPlace(name: string): string {
  * first account ever signed in here takes the device's own place.
  */
 export function isPlaceOf(userId: string | undefined): boolean {
-	if (inPhoneFrame()) return true;
 	const slots = readSlots();
 	// Only from the device's own place, so no account's things are left behind in another.
 	if (userId && !slots.first && !place) {

@@ -5,7 +5,7 @@
 	import { HistorySummary } from '#lib/features/history/history-summary.svelte.ts';
 	import PlayerNameRow from '#lib/features/room/PlayerNameRow.svelte';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import StatCards from '#lib/ui/layout/StatCards.svelte';
@@ -198,8 +198,10 @@
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />
-		<!-- Achievements from the sets in the Library (Trevor, 2026-12-18), last: it only grows. -->
-		<ProfileAchievements />
+		<!-- The achievements they show, and the way to all of them (Trevor, 2026-12-24: their own
+		     page), last: it only grows. -->
+		<svelte:element this={group} class="group">{t('achievements.title')}</svelte:element>
+		<ProfileAchievements onleave={() => (profileDialog.open = false)} />
 	</div>
 </div>
 

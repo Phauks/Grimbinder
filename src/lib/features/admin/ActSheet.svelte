@@ -6,7 +6,8 @@
 		ActRequest,
 		'account' | 'room' | 'post' | 'group' | 'report'
 	> {
-		action: AdminAction;
+		/** Pro is given in a sheet of its own (features/account/GiveProSheet.svelte). */
+		action: Exclude<AdminAction, 'give-pro'>;
 		/** The account's, game's or group's name; '' when there is none. */
 		name: string;
 		/** The report is about a message that is still there, so it can go too. */

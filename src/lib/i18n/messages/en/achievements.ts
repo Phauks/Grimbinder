@@ -1,6 +1,6 @@
 /**
- * Achievements (src/lib/features/achievements): sets from the Workshop, a set's Library pane,
- * the Profile's Achievements and the ones a player shows on their profile (Trevor, 2026-12-18).
+ * Achievements (src/lib/features/achievements): the Achievements page, sets from the Workshop, a
+ * set's Library pane and the ones a player shows on their profile (Trevor, 2026-12-18).
  * How each is earned is written here from its check, never by the set's author.
  */
 export const achievements = {
@@ -9,6 +9,34 @@ export const achievements = {
 	'achievements.show': 'Show on your profile',
 	'achievements.shown': 'Shown on your profile',
 	'achievements.locked': 'Not earned yet',
+	'achievements.hidden': 'Hidden achievement',
+	'achievements.hiddenHow': 'Earn it to find out what it is, or reveal it now.',
+	'achievements.reveal': 'Reveal',
+	'achievements.sets': 'Sets',
+	'achievements.allSets': 'All sets',
+	'achievements.search': 'Search achievements',
+	'achievements.status': 'Status',
+	'achievements.status.all': 'Earned or not',
+	'achievements.status.earned': 'Earned',
+	'achievements.status.locked': 'Not earned yet',
+	'achievements.order': 'Order',
+	'achievements.order.set': "Set's order",
+	'achievements.order.newest': 'Newest first',
+	'achievements.order.nearest': 'Nearly earned first',
+	'achievements.order.rarest': 'Rarest first',
+	'achievements.share.exact': '{percent}%',
+	'achievements.share.under': 'Under {percent}%',
+	'achievements.share.over': 'Over {percent}%',
+	'achievements.share.of': 'of people',
+	'achievements.share.note':
+		'Percentages are of people who share theirs. They show once {count} people do, and update once a day.',
+	'achievements.count.on': 'Count my achievements',
+	'achievements.count.about':
+		'Adds which ones you have to the percentages everyone sees. Nobody sees they are yours.',
+	'achievements.count.signIn': 'Sign in to have your achievements counted.',
+	'achievements.count.failed': "Couldn't change whether you're counted",
+	'achievements.find': 'Find sets in the Workshop',
+	'achievements.all': 'All achievements',
 	'achievements.author': 'Author',
 	'achievements.game': 'Game',
 	'achievements.delete': 'Delete {name}',
@@ -20,8 +48,8 @@ export const achievements = {
 	},
 	'achievements.list': 'Achievements',
 	'achievements.how.playedAs': 'Play a game as the {character}',
-	'achievements.how.playedType': 'Play a game as a {type}',
-	'achievements.how.playedTypeWon': 'Win a game while you are a {type}',
+	'achievements.how.playedType': 'Play a game as {type}',
+	'achievements.how.playedTypeWon': "Win a game while you're {type}",
 	'achievements.how.playedTeam': 'Play a game on the {team} team',
 	'achievements.how.playedTeamWon': 'Win a game on the {team} team',
 	'achievements.how.changedCharacter': 'Your {role} changes during a game',

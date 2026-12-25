@@ -11,6 +11,7 @@
  * The large picture goes back from HD to its usual size on a device that can't keep up with it,
  * for the rest of the call (Trevor, 2026-12-24): people look a little softer, and nothing stalls.
  */
+import { resizeCamera } from './call-media.ts';
 import { fitPictures } from './call-pictures.ts';
 import { HdWatch } from './hd-watch.ts';
 import { sendFrom, stopCopies } from './send-media.ts';
@@ -61,7 +62,27 @@ export class SentCamera {
 
 	/** Sends the camera as it is now, or nothing while it is off. */
 	send(): Promise<void> {
-		const turn = this.#turn.then(() => this.#send());
+		return this.#next(() => this.#send());
+	}
+
+	/**
+	 * The game gained Pro: a camera that is on grows to HD's size while open. Closing it and
+	 * opening it again raced a call that moved at the same moment. Its copies go first, as one
+	 * holds the camera to its old size.
+	 */
+	grow(): Promise<void> {
+		return this.#next(async () => {
+			const { muted, local } = this.#call;
+			const camera = local?.getVideoTracks()[0];
+			if (!camera || muted.video) return;
+			await sendFrom(this.#senders(), null);
+			await resizeCamera(camera, true);
+			await this.#send();
+		});
+	}
+
+	#next(step: () => Promise<void>): Promise<void> {
+		const turn = this.#turn.then(step);
 		this.#turn = turn.catch(() => {});
 		return turn;
 	}

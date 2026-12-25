@@ -11,9 +11,10 @@
 		readersLanguage
 	} from '#lib/core/workshop/languages/item-languages.ts';
 	import { withIssue } from '#lib/core/workshop/workshop-issues.ts';
+	import { picturePath } from '#lib/core/workshop/workshop-pictures.ts';
 	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -21,7 +22,7 @@
 	import { playFile } from '#lib/features/library/play-file.ts';
 	import { playScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import { languageName } from '#lib/i18n/language-name.ts';
-	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -33,13 +34,13 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ItemFiles from './ItemFiles.svelte';
-	import AiFact from './AiFact.svelte';
-	import AuthorLink from './AuthorLink.svelte';
 	import CollectDialog from './CollectDialog.svelte';
+	import ItemFacts from './ItemFacts.svelte';
 	import ItemFeedback from './ItemFeedback.svelte';
 	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
+	import ItemPictures from './ItemPictures.svelte';
 	import ItemPeople from './ItemPeople.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import NewIssueDialog from './NewIssueDialog.svelte';
@@ -75,8 +76,8 @@
 		setFollowsBeta,
 		unsubscribe
 	} from './workshop-library.svelte.ts';
-	import { gameName, typeName } from './workshop-names.ts';
-	import { countLabel, kindIcon, playersText } from './workshop-text.ts';
+	import { gameName } from './workshop-names.ts';
+	import { kindIcon } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
@@ -196,10 +197,6 @@
 		chosenLanguage ?? readersLanguage(languages, navigator.languages) ?? languages[0]
 	);
 	const words = $derived(item && itemIn(item, language));
-	/** Who accepted working on it; those still invited show only in the dialog. */
-	const collaborators = $derived(
-		(page?.people ?? []).filter((person) => person.accepted && person.role === 'collaborator')
-	);
 	const manages = $derived(managesItem(page?.role));
 
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
@@ -256,8 +253,6 @@
 		}
 	}
 
-	const date = (at: number) => intl.date(at, { dateStyle: 'medium' });
-
 	/** Adds it, and what it needs unless switched off, to the Library: needs first. */
 	async function download(replace = false): Promise<boolean> {
 		if (!item || busy) return false;
@@ -307,13 +302,13 @@
 		if (added) await playFile(added.mode);
 	}
 
-	let signIn = $state(false);
+	/** One that isn't public shows to the people added to it. */
+	async function signInToSee() {
+		if (await ensureSignedIn(t('workshop.sharedSignIn'))) void load();
+	}
 	async function toggleFavourite() {
 		if (!page) return;
-		if (account.status !== 'signed-in') {
-			signIn = true;
-			return;
-		}
+		if (!(await ensureSignedIn(t('workshop.favouriteSignIn'))) || !page) return;
 		const on = !page.favourite;
 		try {
 			const { favourites } = await setFavourite(page.item.id, on);
@@ -332,80 +327,6 @@
 
 	const shareUrl = $derived(typeof location === 'undefined' ? undefined : itemLink(id));
 </script>
-
-{#snippet facts(i: WorkshopItem)}
-	<dl class="facts">
-		<dt>{t('workshop.fact.author')}</dt>
-		<dd><AuthorLink name={i.author} /></dd>
-		{#if collaborators.length}
-			<dt>{t('workshop.people.title')}</dt>
-			<dd data-testid="workshop-collaborators">
-				{#each collaborators as { name }, index (name)}{index ? ', ' : ''}<AuthorLink
-						{name}
-					/>{/each}
-			</dd>
-		{/if}
-		{#if i.kind !== 'game'}
-			<dt>{t('workshop.fact.game')}</dt>
-			<!-- A laurel or background fits any game. -->
-			<dd>{i.game ? itemGameName(i.game) : t('workshop.playersAny')}</dd>
-		{/if}
-		{#if i.type !== undefined}
-			<dt>{t('workshop.filter.type')}</dt>
-			<dd>{typeName(i.game, i.type)}</dd>
-		{/if}
-		{#if i.count !== undefined}
-			<dt>{countLabel(i.kind)}</dt>
-			<dd class="num">{intl.number(i.count)}</dd>
-		{/if}
-		{#each (page && kindPage?.facts?.(page)) ?? [] as fact (fact.testid)}
-			<dt>{fact.label}</dt>
-			<dd class="num" data-testid={fact.testid}>{fact.value}</dd>
-		{/each}
-		{#if i.kind !== 'info-tokens'}
-			<dt>{t('workshop.fact.players')}</dt>
-			<dd>{playersText(i)}</dd>
-		{/if}
-		{#if manages || i.access !== 'everyone'}
-			<dt>{t('workshop.access')}</dt>
-			<dd data-testid="workshop-access">{t(`workshop.access.${i.access}`)}</dd>
-		{/if}
-		<dt>{t('languages.title')}</dt>
-		<dd data-testid="workshop-languages">
-			{#if languages.length}
-				{intl.list(languages.map(languageName))}
-			{:else}
-				<NoneState inline />
-			{/if}
-		</dd>
-		<dt>{t('workshop.fact.version')}</dt>
-		<dd class="num" data-testid="workshop-version">{intl.number(wanted)}</dd>
-		<dt>{t('workshop.fact.updated')}</dt>
-		<dd>{date(i.updated)}</dd>
-		<dt>{t('workshop.fact.published')}</dt>
-		<dd>{date(i.published)}</dd>
-		<dt>{t('workshop.fact.downloads')}</dt>
-		<dd class="num" data-testid="workshop-downloads">{intl.number(i.downloads)}</dd>
-		<dt>{t('workshop.ai')}</dt>
-		<dd>
-			<AiFact
-				item={i}
-				mayChange={account.admin || (page?.role !== undefined && !i.ai?.admin)}
-				onChanged={load}
-			/>
-		</dd>
-		<dt>{t('workshop.fact.tags')}</dt>
-		<dd>
-			{#if i.tags.length === 0}
-				<NoneState inline />
-			{:else}
-				<span class="tags">
-					{#each i.tags as tag (tag)}<span class="tag">{tag}</span>{/each}
-				</span>
-			{/if}
-		</dd>
-	</dl>
-{/snippet}
 
 {#snippet panel(which: ItemTab)}
 	{#if page}
@@ -462,6 +383,7 @@
 				{:else}
 					<NoneState icon="info" text={t('none.about')} />
 				{/if}
+				<ItemPictures item={shown.item} />
 			</PageSection>
 
 			{#if kindPage?.below}
@@ -489,6 +411,14 @@
 {/snippet}
 
 <Page title={words?.name ?? (problem ? t('workshop.gone') : t('workshop.loading'))}>
+	{#snippet lead()}
+		{#if item?.logo}<img
+				class="logo"
+				src={picturePath(item.id, item.logo)}
+				alt=""
+				data-testid="workshop-logo"
+			/>{/if}
+	{/snippet}
 	{#snippet subtitle()}
 		<!-- Always there, so the title doesn't move when the item arrives. -->
 		<Crumbs crumbs={[{ label: t('scripts.heading'), href: resolve('/scripts') }]}>
@@ -567,7 +497,13 @@
 					>
 				{/if}
 			</div>
-			{#if item}{@render facts(item)}{/if}
+			{#if page}<ItemFacts
+					{page}
+					{wanted}
+					{languages}
+					gameNameOf={itemGameName}
+					onChanged={load}
+				/>{/if}
 			{#if page}
 				<ItemFeedback
 					{page}
@@ -609,6 +545,9 @@
 		{#if !page}
 			<!-- A private one opens with its beta code. -->
 			<Button onclick={() => (entering = true)}>{t('workshop.beta.enter')}</Button>
+			{#if account.status === 'signed-out'}
+				<Button icon="account" onclick={signInToSee}>{t('account.signIn.title')}</Button>
+			{/if}
 		{/if}
 	{:else if page}
 		{#if page.hidden}
@@ -713,11 +652,6 @@
 	onConfirm={() => void confirmTakeDown()}
 />
 
-<SignInSheet
-	bind:open={signIn}
-	reason={t('workshop.favouriteSignIn')}
-	onSignedIn={() => void toggleFavourite()}
-/>
 <Dialog bind:open={showLink} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
 		url={shareUrl}
@@ -728,6 +662,13 @@
 </Dialog>
 
 <style>
+	.logo {
+		flex: none;
+		height: 2.6rem;
+		max-width: 6rem;
+		margin-inline-end: var(--space-3);
+		object-fit: contain;
+	}
 	.manage {
 		display: flex;
 		align-items: center;
@@ -751,37 +692,6 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: var(--space-2);
-	}
-	.facts {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: var(--space-2) var(--space-3);
-		margin: 0;
-	}
-	.facts dt,
-	.facts dd {
-		align-self: center;
-	}
-	.facts dt {
-		color: var(--on-surface-muted);
-	}
-	.facts dd {
-		margin: 0;
-	}
-	.num {
-		font-variant-numeric: tabular-nums;
-	}
-	.tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3em;
-	}
-	.tag {
-		padding: 0.05em 0.55em;
-		border-radius: var(--radius-full);
-		border: var(--card-border);
-		font-size: 0.85em;
-		white-space: nowrap;
 	}
 	.about {
 		margin: 0;

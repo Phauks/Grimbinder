@@ -31,6 +31,8 @@ export interface GameSettings {
 	 * follows the game's call, so it has no default in Settings.
 	 */
 	phoneVotes?: boolean;
+	/** Calling the town opens the day's nominations on players' devices too. */
+	nominationsWithTown: boolean;
 	/**
 	 * What players may do at night in the game's call, where the Storyteller changed what the
 	 * game says (Room Settings). It has no default in Settings either.
@@ -65,6 +67,7 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 		trackNominations: prefs.assistance.trackNominations,
 		setupForPlayers: prefs.setupForPlayers,
 		dayForPlayers: prefs.dayForPlayers,
+		nominationsWithTown: prefs.nominationsWithTown,
 		timerPerPlayer: prefs.timerPerPlayer,
 		timerMinutes: prefs.timerMinutes,
 		timerShowTime: prefs.timerShowTime,
@@ -106,6 +109,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		dayForPlayers: bool(r.dayForPlayers, fallback.dayForPlayers),
 		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
 		...(atNight ? { atNight } : {}),
+		nominationsWithTown: bool(r.nominationsWithTown, fallback.nominationsWithTown),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&
 			(seconds as number) >= DAY_SECONDS_PER_ALIVE_MIN &&

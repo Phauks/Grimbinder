@@ -34,6 +34,7 @@ import {
 } from '#lib/core/model/index.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { shownCharacters } from '#lib/features/scripts/shown-script.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { allowedOffScriptIn, duplicatesAllowedIn } from '#lib/features/modes/game-mode.ts';
 import { gameStore } from './game-store.ts';
@@ -47,6 +48,10 @@ export class OpenGame {
 	readonly #characters: CharacterLookup;
 	/** Bumped when the script's own characters change, so what reads `characters` updates. */
 	#charactersVersion = $state(0);
+	readonly #shown = $derived.by(() => {
+		void this.#charactersVersion;
+		return shownCharacters(this.#characters, this.#session.game.script);
+	});
 	#script: unknown;
 	readonly #ctx: EngineContext;
 	readonly #store: GameStore;
@@ -165,10 +170,14 @@ export class OpenGame {
 		this.#followScript(next.game.script);
 	}
 
-	/** Characters for the game: official ones plus its script's own. */
+	/**
+	 * Characters for the game: official ones plus its script's own, these in the reader's
+	 * language. The engine keeps the script's own words (`#ctx`).
+	 */
 	get characters(): CharacterLookup {
+		// Read here too: with nothing translated `#shown` is the same lookup after a change.
 		void this.#charactersVersion;
-		return this.#characters;
+		return this.#shown;
 	}
 
 	/**
