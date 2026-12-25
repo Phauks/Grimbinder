@@ -106,6 +106,9 @@ export const showcase = {
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
+	'showcase.reactions': 'Emoji reactions',
+	'showcase.reactionsLine':
+		'Send a quick emoji in the call. It shows on your face or seat for a few seconds, and nothing passes among the table at night.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
@@ -224,6 +227,9 @@ export const showcase = {
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine':
 		'Each Workshop item says if AI helped create it or only added it to the app. You can filter by this in Search.',
+	'showcase.connectors': 'Connectors',
+	'showcase.connectorsLine':
+		"Add a connector from the Workshop, and another site's scripts show up in Search.",
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share a Workshop item with chosen people, and let testers try the next version first.',

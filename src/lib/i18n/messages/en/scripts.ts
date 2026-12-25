@@ -25,6 +25,7 @@ export const scripts = {
 	'scripts.from.built': 'Script builder',
 	'scripts.from.scriptTool': 'Script Tool',
 	'scripts.from.botcscripts': 'BotC Scripts {version}',
+	'scripts.from.connector': '{name} {version}',
 	'scripts.from.share': 'Shared link',
 	'scripts.from.campaign': 'Campaign, game {number}',
 	'scripts.from.workshop': 'Workshop, version {version}',
@@ -196,8 +197,8 @@ export const scripts = {
 	'scripts.botc.sort.match': 'Best match',
 	'scripts.botc.searching': 'Searching…',
 	'scripts.botc.count': {
-		one: '{count} on BotC Scripts · {sort}',
-		other: '{count} on BotC Scripts · {sort}'
+		one: '{count} on {name} · {sort}',
+		other: '{count} on {name} · {sort}'
 	},
 	'scripts.botc.scriptType': 'Script type',
 	'scripts.botc.type.any': 'Any',

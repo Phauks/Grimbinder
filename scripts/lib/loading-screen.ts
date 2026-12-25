@@ -5,16 +5,18 @@
  * marker comments; `loading-screen.test.ts` fails while it is out of date.
  *
  * Styles alone move it, so each move is written out as steps of the same poses the app draws.
- * The shadow is a disc in the page's own colour over a lit moon, as nothing is behind it here.
+ * A style can stretch a shape but not redraw one, so a moon here is a dark disc, its lit half
+ * (turned over at new and full moon) and two ellipses: a dark one that takes from the half while
+ * the moon is a crescent, and a lit one that adds to it past the quarters.
  */
 import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
 import { LOGO_ART } from '../../src/lib/features/shell/logo-art.ts';
 import {
+	lightOn,
 	moonTransform,
 	poseAt,
-	shadowOffset,
 	standing,
-	type Moon
+	type Pose
 } from '../../src/lib/features/shell/moons/draw.ts';
 import { moveAt, type MoonMove } from '../../src/lib/features/shell/moons/moves.ts';
 
@@ -23,25 +25,42 @@ const WAIT = 0.4;
 /** How many steps a move is written out in. */
 const STEPS = 20;
 
-const still = standing(false);
-/** How far a moon's shadow is from where the crescent has it. */
-const slide = (moon: Moon, pose: ReturnType<typeof poseAt>) =>
-	`translateX(${(moon.shadow * (shadowOffset(pose) - shadowOffset(still))).toFixed(1)}px)`;
+/** The three shapes that make a moon's light, and how wide each is drawn at a phase. */
+const LIGHT = {
+	half: (phase: number) => (lightOn(phase).waxing ? 1 : -1),
+	dark: (phase: number) => Math.max(0, lightOn(phase).bulge),
+	lit: (phase: number) => Math.max(0, -lightOn(phase).bulge)
+};
+const widthOf = (shape: keyof typeof LIGHT, phase: number) =>
+	Number(LIGHT[shape](phase).toFixed(3));
 
-/** One move as keyframes: `transform` says how a pose is drawn. */
+/** Both sides of each new and full moon in a move, where the lit half turns over at once. */
+function turnovers(move: MoonMove, index: number): number[] {
+	const parts = Array.from({ length: 2001 }, (_, step) => step / 2000);
+	const waxing = parts.map((part) => lightOn(phaseAt(move, part, index)).waxing);
+	return parts.flatMap((part, step) =>
+		step > 0 && waxing[step] !== waxing[step - 1] ? [parts[step - 1], part] : []
+	);
+}
+
+/** How moon `index` stands a part of the way through its own move, whatever its stagger. */
+const poseIn = (move: MoonMove, part: number, index: number): Pose =>
+	poseAt({ ...move, stagger: 0 }, move.ms * part, index);
+const phaseAt = (move: MoonMove, part: number, index: number) => poseIn(move, part, index).phase;
+
+/** One move as keyframes, or nothing when it leaves this shape as it is. */
 function keyframes(
 	name: string,
-	move: MoonMove,
-	transform: (pose: ReturnType<typeof poseAt>) => string
-): string {
-	const values = Array.from({ length: STEPS + 1 }, (_, step) =>
-		transform(poseAt(move, (move.ms * step) / STEPS, 0))
-	);
+	parts: number[],
+	transform: (part: number) => string
+): string | undefined {
+	const values = parts.map(transform);
+	if (values.every((value) => value === 'none')) return undefined;
 	const steps = values.flatMap((value, step) =>
 		// A stretch where nothing changes needs only its two ends.
 		value === values[step - 1] && value === values[step + 1]
 			? []
-			: `${(step * 100) / STEPS}%{transform:${value}}`
+			: `${Number((parts[step] * 100).toFixed(2))}%{transform:${value}}`
 	);
 	return `@keyframes ${name}{${steps.join('')}}`;
 }
@@ -49,22 +68,31 @@ function keyframes(
 /** The styles of the moons' moves. */
 export function loadingStyles(): string {
 	const [opens, waits] = [moveAt('appOpens'), moveAt('appStillLoading')];
+	const after = WAIT + (opens ? (opens.ms + opens.stagger) / 1000 : 0);
+	const even = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS);
 	const rules: string[] = [];
 	LOGO_ART.moons.forEach((moon, index) => {
-		const parts = { moon: (pose: typeof still) => moonTransform(moon, pose) };
-		const all = { ...parts, shadow: (pose: typeof still) => slide(moon, pose) };
-		for (const [part, transform] of Object.entries(all)) {
+		for (const shape of ['moon', 'half', 'dark', 'lit'] as const) {
 			const animations: string[] = [];
 			const add = (kind: string, move: MoonMove, start: number, rest: string) => {
-				rules.push(keyframes(`${kind}-${part}-${index}`, move, transform));
+				const name = `${kind}-${shape}-${index}`;
+				const written = keyframes(
+					name,
+					shape === 'half' ? [0, ...turnovers(move, index), 1] : even,
+					(part) =>
+						shape === 'moon'
+							? moonTransform(moon, poseIn(move, part, index))
+							: `scaleX(${widthOf(shape, phaseAt(move, part, index))})`
+				);
+				if (!written) return;
+				rules.push(written);
 				const delay = (start + (index * move.stagger) / 1000).toFixed(2);
-				animations.push(`${kind}-${part}-${index} ${move.ms / 1000}s ${delay}s linear ${rest}`);
+				animations.push(`${name} ${move.ms / 1000}s ${delay}s linear ${rest}`);
 			};
 			if (opens) add('opens', opens, WAIT, 'both');
-			const after = WAIT + (opens ? (opens.ms + opens.stagger) / 1000 : 0);
 			if (waits) add('waits', waits, after, 'infinite');
 			if (animations.length)
-				rules.push(`#boot-${part}-${index}{animation:${animations.join(',')}}`);
+				rules.push(`#boot-${shape}-${index}{animation:${animations.join(',')}}`);
 		}
 	});
 	return rules.join('\n');
@@ -72,18 +100,22 @@ export function loadingStyles(): string {
 
 /** The logo's shapes. A name the logo doesn't say leaves the moons alone. */
 export function loadingLogo(): string {
-	const { moons, moonsY: y, moonRadius: r, shadowRadius: s, moonsBox: box } = LOGO_ART;
+	const { moons, moonsY: y, moonRadius: r, moonsBox: box } = LOGO_ART;
 	const named = BRAND.logoSays === APP_NAME;
 	const view = named
 		? `0 0 ${LOGO_ART.width} ${LOGO_ART.height}`
 		: `${box.left} ${box.top} ${box.width} ${box.height}`;
 	const clip = `y="-20" width="${LOGO_ART.width}" height="${LOGO_ART.wordFoot + 20}"`;
 	const drawn = moons.map((moon, index) => {
-		const shadowX = moon.x + moon.shadow * LOGO_ART.shadowOffset;
+		const { phase } = standing(false, moon);
+		const wide = (shape: keyof typeof LIGHT) =>
+			`id="boot-${shape}-${index}" transform="scale(${widthOf(shape, phase)} 1)"`;
 		return [
-			`<clipPath id="boot-disc-${index}"><circle cx="${moon.x}" cy="${y}" r="${r + 0.5}" /></clipPath>`,
-			`<g id="boot-moon-${index}"><circle cx="${moon.x}" cy="${y}" r="${r}" />`,
-			`<g clip-path="url(#boot-disc-${index})"><circle id="boot-shadow-${index}" class="shadow" cx="${shadowX}" cy="${y}" r="${s}" /></g></g>`
+			`<g id="boot-moon-${index}"><g transform="translate(${moon.x} ${y})">`,
+			`<circle class="dark" r="${r}" /><path ${wide('half')} d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}Z" />`,
+			// A hair larger, so no light shows round a new moon.
+			`<circle ${wide('dark')} class="dark" r="${r + 0.4}" /><circle ${wide('lit')} r="${r}" />`,
+			'</g></g>'
 		].join('');
 	});
 	return [

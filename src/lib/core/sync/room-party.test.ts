@@ -48,7 +48,7 @@ const started = () =>
 describe('party games in the room', () => {
 	it('opens a lobby that lists the named phones', () => {
 		const r = lobby();
-		expect(playerView(r, 'm0').party).toEqual({
+		expect(playerView(r, 'm0').party).toMatchObject({
 			kind: 'two-rooms',
 			lobby: ['P0', 'P1', 'P2', 'P3', 'P4', 'P5']
 		});
@@ -80,6 +80,15 @@ describe('party games in the room', () => {
 		expect(JSON.stringify(hostView(r).party)).not.toContain('"president"');
 	});
 
+	it('has its table from the first person in it, before anyone else joins', () => {
+		let r = openParty(newRoom('hash'), 'crooked-council');
+		expect(playerView(join(r, 'm0')!, 'm0').party).toMatchObject({ lobby: [], people: [] });
+		r = setName(join(r, 'm0')!, 'm0', { name: 'P0' });
+		expect(playerView(r, 'm0').party?.people).toEqual([
+			expect.objectContaining({ id: 'm0', name: 'P0' })
+		]);
+	});
+
 	it('goes back to its lobby when the game it holds is in another format', () => {
 		const three = IDS.slice(0, 3);
 		const cards = { werewolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 };
@@ -92,7 +101,10 @@ describe('party games in the room', () => {
 			...r,
 			party: { ...party!, game: { ...party!.game!, state: { format: 1, players: ['P0'] } } }
 		};
-		expect(playerView(old, 'm0').party).toEqual({ kind: 'one-night', lobby: ['P0', 'P1', 'P2'] });
+		expect(playerView(old, 'm0').party).toMatchObject({
+			kind: 'one-night',
+			lobby: ['P0', 'P1', 'P2']
+		});
 		expect(partyAct(old, { memberId: 'm0' }, { type: 'done' }, random, 1)).toBe(old);
 	});
 
@@ -269,10 +281,10 @@ describe('the room’s call in a party game', () => {
 	const hears = (room: RoomState, a: string, b: string) =>
 		receives(newVoiceState(), rosterOf(room), a, b, 'audio');
 
-	it('has everyone named in the lobby, with no seat yet', () => {
+	it('has everyone named in the lobby, each their own seat until the game gives one', () => {
 		const r = join(lobby(), 'watcher')!;
 		expect(partySeats(r)?.get('m1')).toEqual({});
-		expect(seatsOf(r)).toEqual({});
+		expect(seatsOf(r)).toEqual({ m0: 'm0', m1: 'm1', m2: 'm2', m3: 'm3', m4: 'm4', m5: 'm5' });
 		expect(rosterOf(r).find((m) => m.memberId === 'm1')?.seated).toBe(true);
 		expect(rosterOf(r).find((m) => m.memberId === 'watcher')?.seated).toBe(false);
 		expect(hears(r, 'm0', 'm5')).toBe(true);
