@@ -4,6 +4,7 @@ export const none = {
 	'none.accolades': 'No accolades',
 	'none.accounts': 'No accounts',
 	'none.givenPro': 'Nobody has been given Pro',
+	'none.licenseHolders': 'No license is in use',
 	'none.achievements': 'No achievements',
 	'none.actions': 'No actions',
 	'none.announcements': 'No announcements',

@@ -41,6 +41,39 @@ describe('reportError', () => {
 	});
 });
 
+describe('requests cut off by leaving the page', () => {
+	afterEach(() => {
+		window.dispatchEvent(new Event('pageshow'));
+		errorLog.clear();
+	});
+
+	it.each(['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed'])(
+		'are not problems: %s',
+		(message) => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			window.dispatchEvent(new Event('pagehide'));
+			reportError(new TypeError(message), { area: 'scripts' });
+			expect(errorLog.entries).toEqual([]);
+		}
+	);
+
+	it('are problems while the page stays, or once Back returns to it', () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		reportError(new TypeError('Failed to fetch'), { area: 'before' });
+		window.dispatchEvent(new Event('pagehide'));
+		window.dispatchEvent(new Event('pageshow'));
+		reportError(new TypeError('Failed to fetch'), { area: 'after' });
+		expect(errorLog.entries).toHaveLength(2);
+	});
+
+	it('never hide a real error thrown while leaving', () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		window.dispatchEvent(new Event('pagehide'));
+		reportError(new TypeError('x is undefined'), { area: 'scripts' });
+		expect(errorLog.entries).toHaveLength(1);
+	});
+});
+
 describe('pages that could not open', () => {
 	afterEach(() => errorLog.clear());
 

@@ -19,6 +19,7 @@ import { openTheme, saveTheme } from './theme.ts';
 import { chooseGame, pickOption } from './new-game.ts';
 import { partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
+import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
 /** Version n.0's number: each publish here is for everyone unless it says otherwise. */
 const V = (n: number) => n * FIRST_VERSION;
@@ -358,6 +359,19 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 		game: wolves.body.id
 	});
 	expect(calm.body.ok).toBe(true);
+	// Kind Scripts lists it: with nothing to list, Search offers the script sites instead.
+	const script = await post(author.page, '/api/workshop/publish', {
+		kind: 'script',
+		name: `${mark} Harvest`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'lister' }, 'washerwoman', 'imp']
+	});
+	expect(script.body.ok).toBe(true);
 
 	const { page } = await signedIn(browser, 'browser');
 	await page.goto('/scripts');
@@ -823,6 +837,7 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	const admin = await adminContext.newPage();
 	await signIn(admin, listedAdmin(testInfo, 6));
 	await admin.goto(itemPage);
+	await openTab(admin, 'Admin');
 	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Hide' }).tap();
 	await expect(admin.getByTestId('workshop-hidden')).toBeVisible();
 
@@ -840,7 +855,14 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	await expect(admin.getByTestId('workshop-hidden')).toHaveCount(0);
 	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(200);
 
+	// Taking it down is on the Admin tab, which nobody else has (Trevor, 2026-12-25).
+	await page.goto(itemPage);
+	await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	await author.page.reload();
+	await expect(author.page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(author.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
+	await openTab(author.page, 'Admin');
 	await author.page.getByRole('button', { name: `Take down ${name}` }).tap();
 	const confirm = author.page.getByRole('alertdialog', { name: `Take down ${name}?` });
 	await expect(confirm.getByTestId('confirm-phrase')).toHaveText(name);
@@ -1034,8 +1056,6 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	});
 	await page.goto('/scripts');
 	await page.getByRole('button', { name: /^Sources/ }).tap();
-	const sources = page.getByTestId('search-sources');
-	await sources.getByRole('button', { name: 'Connectors', exact: true }).tap();
 	await expect(
 		page.getByTestId('search-connectors').getByRole('checkbox', { name: `${mark} Lists` })
 	).toBeChecked();
@@ -1053,7 +1073,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 
 // A connector that searches its site page by page (Trevor, 2026-12-24: BotC Scripts and the other
 // script sites become connectors): the words go to the site, the next page adds to the end, and
-// the site's likes, number and version show as BotC Scripts' own do.
+// the site's likes, number and version show.
 test('a connector that searches asks its site for the words and the next page', async ({
 	browser
 }) => {
@@ -2019,20 +2039,10 @@ async function linkedCup(browser: Browser) {
 		last,
 		'imp'
 	];
-	await page.route('**/api/botcscripts/script/42', (route) =>
-		route.fulfill({
-			json: {
-				scriptId: 42,
-				versionId: 900,
-				version: '1.0.0',
-				name: 'Boozling',
-				author: 'Lau',
-				content: script('Boozling', 'mayor')
-			}
-		})
-	);
-	await page.route('**/api/botcscripts/versions/42', (route) =>
-		route.fulfill({ json: { scriptId: 42, latest: '1.0.0', versions: ['1.0.0'] } })
+	// BotC Scripts isn't in the Library: the app asks its public connector.
+	const versions = { '1.0.0': script('Boozling', 'mayor') };
+	await answerSite(page, BOTC, (asked) =>
+		botcAnswer(asked, [{ number: 42, name: 'Boozling', author: 'Lau', versions }])
 	);
 	await page.route(
 		(url) => url.pathname === `/api/workshop/items/${id}/versions/${V(1)}/linked`,
@@ -2078,11 +2088,16 @@ test('New game offers the scripts a collection links to, without saving them', a
 
 	await page.goto('/new');
 	const menu = page.getByTestId('script-collection').filter({ visible: true });
+	const list = page.getByTestId('script-list');
+	const before = await list.boundingBox();
 	await menu.tap();
 	await page.getByRole('option', { name }).tap();
 	const chosen = page.getByTestId('script-choice').filter({ visible: true });
 	await expect(chosen).toHaveText('Boozling');
 	await expect(menu).toContainText(name);
+	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText('by Lau');
+	// The list keeps its height in every collection, so nothing under it moves.
+	expect((await list.boundingBox())?.height).toBe(before?.height);
 	await page.getByTestId('script-list').getByText('Contempt').tap();
 	await expect(chosen).toHaveText('Contempt');
 	await expect(menu).toContainText(name);
@@ -2168,6 +2183,8 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	await openTab(helper.page, 'Versions');
 	const latest = helper.page.getByTestId('workshop-versions').getByRole('listitem').first();
 	await expect(latest).toContainText(helper.username);
+	await openTab(helper.page, 'Admin');
+	await expect(helper.page.getByRole('button', { name: 'Collaborators' })).toBeVisible();
 	await expect(helper.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
 	expect((await post(helper.page, `/api/workshop/items/${id}/remove`)).status).toBe(404);
 	expect(
@@ -2189,6 +2206,7 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(share).toHaveCount(0);
+	await openTab(owner.page, 'Admin');
 	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
 	const people = owner.page.getByRole('dialog', { name: 'Collaborators' });
 	const old = people.getByRole('listitem').filter({ hasText: owner.username });
@@ -2202,7 +2220,8 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(people).toHaveCount(0);
-	await expect(owner.page.getByRole('button', { name: 'Collaborators' })).toHaveCount(0);
+	await expect(owner.page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+	await expect(owner.page.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	expect((await get(helper.page, `/api/workshop/items/${id}`)).body).toMatchObject({
 		item: { author: helper.username, version: V(2) },
 		role: 'owner',
@@ -2442,6 +2461,7 @@ test('a team member publishes as the team, and manages what it published', async
 
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await expect(page.getByRole('link', { name: team.username })).toBeVisible();
+	await openTab(page, 'Admin');
 	await expect(page.getByRole('button', { name: `Take down ${title}` })).toBeVisible();
 	const id = page.url().split('/').pop()!;
 	expect((await get(team.page, '/api/workshop/mine')).body.published).toMatchObject([
@@ -2604,8 +2624,9 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	// Only who works on it changes it, from its page.
 	await reader.goto(itemUrl);
 	await expect(reader.getByTestId('workshop-ai')).toContainText('AI helped create it');
-	await expect(reader.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
+	await expect(reader.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 	const change = async (on: Page, use: string) => {
+		await openTab(on, 'Admin');
 		await on.getByRole('button', { name: 'Change AI use' }).tap();
 		const dialog = on.getByRole('dialog', { name: 'AI use' });
 		await pickOption(on, dialog.getByRole('combobox', { name: 'AI use' }), use);
@@ -2637,7 +2658,8 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await adminContext.close();
 	await page.reload();
 	await expect(said).toContainText('AI helped create it: rules');
-	await expect(page.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
+	await openTab(page, 'Admin');
+	await expect(page.getByRole('button', { name: 'Change AI use' })).toBeDisabled();
 	await page.goto('/library');
 	await page
 		.getByRole('button', { name: new RegExp(`^${name}`) })

@@ -258,7 +258,6 @@ export const account = {
 	'account.scripts.newerVersion': 'Newer version',
 	'account.scripts.version': 'Version {version}',
 	'account.scripts.linkChanged': 'The link has changed',
-	'account.scripts.botcScripts': 'BotC Scripts #{id}, version {version}',
 	'account.scripts.latest': 'This is the latest version.',
 	'account.scripts.updated': 'Updated to the latest version.',
 	'account.scripts.unlinked':
@@ -311,6 +310,19 @@ export const account = {
 	'account.admin.findPeople': 'Find people',
 	'account.admin.addPeople': 'Add people',
 	'account.admin.endsDiffer': 'Different end dates',
+	'account.admin.proTo': 'Who gets it',
+	'account.admin.proTo.people': 'People',
+	'account.admin.proTo.group': 'A player group',
+	'account.admin.groupCode': 'The group’s join code',
+	'account.admin.groupFacts': 'Owner: {owner}. Members: {members}',
+	'account.admin.groupAsk': 'Its owner can read you the code, or send its link.',
+	'account.admin.licenses': 'Licenses',
+	'account.admin.licensesHow': 'The group’s owner chooses who has one.',
+	'account.admin.licensesHeld': '{held} of {count} in use. {howLong}',
+	'account.admin.givenDays.keep': 'As now',
+	'account.admin.giveLicenses': { one: 'Give {count} license', other: 'Give {count} licenses' },
+	'account.admin.changeLicenses': 'Change',
+	'account.admin.takeGroupTitle': 'Take back all the licenses of {name}?',
 	'account.admin.takeAll': 'Take all back',
 	'account.admin.takeFrom': 'Take Pro back from {name}',
 	'account.admin.takeTitle': {
@@ -361,6 +373,10 @@ export const account = {
 	'account.notice.give-pro': 'You have Pro, on us',
 	'account.notice.give-proText':
 		'Everyone in your games gets HD, and you have {size} for your Workshop items, pictures and sounds. There is nothing to pay.',
+	'account.notice.give-proGroup': 'You have Pro from {group}',
+	'account.notice.give-proGroupHow':
+		'The group’s owner and our admins can see that you have it. You can give it back on the group’s page.',
+	'account.notice.take-proGroup': 'Your Pro from {group} has ended',
 	'account.notice.thanks': 'Thank you for',
 	'account.notice.howLong': 'How long',
 	'account.notice.take-pro': 'The Pro we gave you has ended',

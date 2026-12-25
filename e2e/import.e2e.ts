@@ -62,8 +62,7 @@ test('Collections or Custom: nothing moves, and each side comes back as it was',
 	page
 }) => {
 	await page.goto('/new');
-	await chooseCollection(page, 'Crowd favourites');
-	await chooseScript(page, 'Catfishing');
+	await chooseScript(page, 'Bad Moon Rising');
 	const side = page.getByTestId('script-side');
 	const top = async () => (await list(page).boundingBox())!.y - (await side.boundingBox())!.y;
 	await page.evaluate(() => document.fonts.ready);
@@ -89,8 +88,8 @@ test('Collections or Custom: nothing moves, and each side comes back as it was',
 	await expect(field(page)).toHaveValue('');
 	expect(await top()).toBeCloseTo(before, 0);
 
-	await chooseCollection(page, 'Crowd favourites');
-	await expect(page.getByTestId('script-choice')).toHaveText('Catfishing');
+	await chooseCollection(page, 'Starter');
+	await expect(page.getByTestId('script-choice')).toHaveText('Bad Moon Rising');
 	await chooseCustom(page);
 	await expect(page.getByTestId('script-choice')).toHaveText('Dry Gulch');
 });
