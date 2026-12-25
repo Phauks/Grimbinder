@@ -7,15 +7,13 @@
 		REMINDER_NUMBER_MIN,
 		SYMBOL_COLOURS,
 		characterSymbol,
-		isPresetColour,
 		isSymbolColour,
 		isNumberSymbol,
 		numberSymbol,
 		symbolCharacter,
 		symbolNumber,
 		type GenericLook,
-		type SymbolColour,
-		type SymbolColourPreset
+		type SymbolColour
 	} from '#lib/core/model/index.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import type { CounterTime } from '#lib/core/data/parts/counter.ts';
@@ -27,6 +25,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import ColourSwatches from '#lib/ui/primitives/ColourSwatches.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import { named, TILE_EMOJI, TILE_SYMBOLS } from '#lib/features/setup/tile-face.ts';
@@ -139,26 +138,18 @@
 	// Opens on the tab of the symbol it has.
 	let tab = $state<SymbolTab>(untrack(() => shownTab(look.symbol ?? '')));
 
-	const colours = SYMBOL_COLOURS.map((c) => ({ value: c, label: SYMBOL_COLOUR_LOOKS[c].label }));
+	const colours = SYMBOL_COLOURS.map((c) => ({ value: c, ...SYMBOL_COLOUR_LOOKS[c] }));
 	const iconSymbol = $derived(symbol.startsWith('ph:'));
 	const number = $derived(isNumberSymbol(look.symbol) ? symbolNumber(look.symbol) : undefined);
 	// Only an icon or a number takes a colour: an emoji and a character's icon keep their own.
 	const colourable = $derived(iconSymbol || number !== undefined);
 	const colour = $derived(look.symbolColour);
-	const custom = $derived(colour !== undefined && !isPresetColour(colour) ? colour : undefined);
 	const NEVER = 'never';
 	const countsUpOptions = [
 		{ value: NEVER, label: 'Never' },
 		{ value: 'dusk', label: 'Each night' },
 		{ value: 'dawn', label: 'Each day' }
 	];
-
-	/** The picked colour: a tap while it is chosen clears it, as a preset's does. */
-	function customTap(event: MouseEvent) {
-		if (custom === undefined) return;
-		event.preventDefault();
-		onColour(undefined);
-	}
 </script>
 
 <div class="top">
@@ -251,41 +242,17 @@
 {#if number !== undefined}{@render colourRow()}{/if}
 
 {#snippet colourRow()}
-	<div class="colours">
-		<ChoiceGroup
-			label={number !== undefined ? 'Colour' : 'Symbol colour'}
-			layout="row"
-			clearable
-			value={colour !== undefined && isPresetColour(colour) ? colour : ''}
-			options={colours}
-			onChange={(v) => onColour(v ? (v as SymbolColour) : undefined)}
-			disabled={!colourable}
-		>
-			{#snippet item(option)}{@render swatch(option)}{/snippet}
-		</ChoiceGroup>
-		<!-- Any colour (Trevor, 2026-11-10: "at least option for full custom"), in the browser's
-		 own colour picker, as Settings' colours are (SettingColor). -->
-		<label
-			class="custom"
-			data-chosen={custom !== undefined || undefined}
-			data-disabled={!colourable || undefined}
-			title="Custom colour"
-		>
-			<span class="visually-hidden">Custom colour</span>
-			<span class="swatch wheel" style:background={custom}></span>
-			<input
-				type="color"
-				value={custom}
-				disabled={!colourable}
-				onclick={customTap}
-				oninput={(event) => {
-					const picked = event.currentTarget.value.toLowerCase();
-					if (isSymbolColour(picked)) onColour(picked);
-				}}
-				data-testid="custom-colour"
-			/>
-		</label>
-	</div>
+	<ColourSwatches
+		label={number !== undefined ? 'Colour' : 'Symbol colour'}
+		customLabel="Custom colour"
+		clearable
+		value={colour}
+		options={colours}
+		onChange={(v) => {
+			if (v === undefined || isSymbolColour(v)) onColour(v);
+		}}
+		disabled={!colourable}
+	/>
 {/snippet}
 
 {#snippet fillToggle()}
@@ -296,14 +263,6 @@
 		onChange={onFill}
 		disabled={!iconSymbol}
 	/>
-{/snippet}
-
-{#snippet swatch(option: { value: string; label: string })}
-	<span
-		class="swatch"
-		style:background={SYMBOL_COLOUR_LOOKS[option.value as SymbolColourPreset].colour}
-		><span class="visually-hidden">{option.label}</span></span
-	>
 {/snippet}
 
 {#snippet choice(option: { value: string; label: string })}
@@ -370,54 +329,5 @@
 	.grid.grid :global([data-scope='radio-group'][data-part='root']),
 	.grid.grid :global([data-scope='radio-group'] .options) {
 		display: contents;
-	}
-	.colours {
-		display: flex;
-		align-items: end;
-		gap: var(--space-2);
-	}
-	.colours :global(.options) {
-		flex-wrap: nowrap;
-	}
-	.swatch {
-		display: inline-block;
-		width: 1.4em;
-		height: 1.4em;
-		border: 0.0625rem solid var(--border);
-		border-radius: 50%;
-		vertical-align: middle;
-	}
-	/* Every hue until one is picked, then the picked colour. */
-	.wheel {
-		background: var(--colour-wheel);
-	}
-	.custom {
-		position: relative;
-		display: grid;
-		place-items: center;
-		min-width: var(--tap-target);
-		min-height: var(--tap-target);
-		border: var(--card-border);
-		border-radius: var(--card-radius);
-		background: var(--choice-background);
-		cursor: pointer;
-	}
-	.custom[data-chosen] {
-		border-color: var(--choice-selected-border);
-		background: var(--choice-selected-background);
-		box-shadow: inset 0 0 0 1px var(--choice-selected-border);
-	}
-	.custom[data-disabled] {
-		opacity: 0.5;
-		cursor: default;
-	}
-	/* The browser's picker opens from the whole cell; its own swatch isn't drawn. */
-	.custom input {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		opacity: 0;
-		cursor: inherit;
 	}
 </style>

@@ -32,6 +32,8 @@ const allowed = [
 	'src/lib/core/themes/',
 	'src/lib/core/nomination-clock/',
 	'src/lib/core/avatars/ready-made.ts',
+	// Checks that the icon shows on any colour a person can pick.
+	'src/lib/features/player/ready-made-pictures.test.ts',
 	'src/lib/core/profile/flag-art.ts',
 	'src/lib/core/data/image-colour.ts'
 ];
