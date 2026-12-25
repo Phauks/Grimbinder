@@ -8,6 +8,7 @@ import type { CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
 import type { Command } from '#lib/core/engine/index.ts';
 import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import type { Game, SeatId } from '#lib/core/model/index.ts';
+import type { GuessResult } from '#lib/core/sync/room-guesses.ts';
 
 /** The edition the demo game plays. */
 export const DEMO_EDITION = 'tb';
@@ -36,6 +37,22 @@ export const DEMO_END: { winner: 'good'; reason: EndReason } = {
 	winner: 'good',
 	reason: 'demon-dead'
 };
+
+/** What people watching the finished copy guessed, each pick by its seat's place in the list. */
+const DEMO_GUESSES = [
+	{ name: 'Mina', picks: [5, 6], lead: 6, day: 1 },
+	{ name: 'Theo', picks: [5, 6], lead: 5, day: 2 },
+	{ name: 'Casey', picks: [3, 6], lead: 6, day: 2 }
+];
+
+export function demoGuesses(seats: readonly SeatId[]): GuessResult[] {
+	return DEMO_GUESSES.map(({ name, picks, lead, day }) => ({
+		name,
+		picks: picks.map((i) => seats[i]),
+		lead: seats[lead],
+		since: { kind: 'day', number: day }
+	}));
+}
 
 const reminder = (characterId: CharacterId, label: ReminderLabel) => ({ characterId, label });
 

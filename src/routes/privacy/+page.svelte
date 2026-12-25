@@ -88,10 +88,12 @@
 				For each script you shared with a code, a random key kept for deleting it (localStorage).
 			</li>
 			<li>
-				Up to 200 finished games you joined as a player: who won and your character, which also go
-				to your account if you sign in (localStorage), and the game's history with the players'
-				names, and its grimoire if the Storyteller shared it, which stay on this device (IndexedDB).
-				You can delete each one in <a href={resolve('/history')}>History</a>.
+				Up to 200 finished games you joined as a player: who won, your character and team, and what
+				achievements ask about, which also go to your account if you sign in (localStorage), and the
+				game's history with the players' names, and its grimoire if the Storyteller shared it, which
+				stay on this device (IndexedDB). You can delete each one in <a href={resolve('/history')}
+					>History</a
+				>.
 			</li>
 			<li>
 				For a live room, its code, your device's key for it and the name you joined with
@@ -223,6 +225,12 @@
 			it to the Storyteller: the room keeps who reported which picture until the next game, and
 			never tells the Storyteller or anyone else who it was. If the Storyteller removes it, the room
 			deletes the copy at once.
+		</p>
+		<p>
+			A spectator can guess who is evil. The room keeps their guesses with their name, and shows
+			them to nobody else, the Storyteller included, until the game is over. Then everyone in the
+			room can see them, and the Storyteller's device keeps a copy with the finished game. The room
+			deletes them when the next game starts, or with the room.
 		</p>
 		<p>
 			The view-only link lets spectators watch the whole grimoire live: the game and its history,

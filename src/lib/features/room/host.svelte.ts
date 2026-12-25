@@ -10,6 +10,7 @@
  * player's name, avatar and frame (plan R6) go on their seat as they change them, also as
  * ordinary commands.
  */
+import { programHere } from '#lib/features/call-host/program-here.svelte.ts';
 import { untrack } from 'svelte';
 import { buildInfo } from '#lib/build-info.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
@@ -40,6 +41,7 @@ import type { BoardNotes } from './board-notes.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameFeedback } from './game-feedback.svelte.ts';
+import { spectatorGuesses } from './spectator-guesses.svelte.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
@@ -301,7 +303,7 @@ export class RoomHost {
 
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
-		if (this.waiting.receive(message)) return;
+		if (this.waiting.receive(message) || programHere.receive(message)) return;
 		if (message.type === 'host-view') {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
@@ -329,9 +331,8 @@ export class RoomHost {
 			this.#linked.viewed = true;
 			this.#linked.run(this.code, this.table.game);
 			// Saved with the ended game, as the room forgets it once a game runs again.
-			if (message.feedback && message.feedbackGameId) {
-				gameFeedback.save(message.feedbackGameId, message.feedback);
-			}
+			gameFeedback.receive(message);
+			spectatorGuesses.receive(message);
 		} else if (message.type === 'sit') {
 			if (this.table.game)
 				grantSit(this.table.game, this.members, message, boardPlaces(this.table.game));

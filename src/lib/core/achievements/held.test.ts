@@ -13,6 +13,7 @@ import { toSavedGame } from '#lib/core/engine/index.ts';
 import { gameData, newGame, run } from '#lib/core/model/fixtures.test-support.ts';
 import { deriveGameRecord } from '#lib/core/stats/index.ts';
 import { charactersOf, earned } from './engine.ts';
+import { takenPart } from './taken-part.ts';
 import type { Achievement, AchievementSet, TakenPart } from './types.ts';
 
 const set = (...achievements: Achievement[]): AchievementSet => ({
@@ -54,14 +55,14 @@ describe('characters and alignments held mid-game', () => {
 		expect(cat?.start?.characterId).toBe('chef');
 		expect(cat?.end?.characterId).toBe('chef');
 		expect(cat?.held?.map((c) => c.characterId)).toEqual(['chef', 'monk', 'chef']);
-		expect(charactersOf({ record, seatId: seats[2] })).toEqual(['chef', 'monk']);
+		expect(charactersOf(takenPart(record, seats[2]))).toEqual(['chef', 'monk']);
 		// A seat that never changed keeps no list.
 		expect(record.seats[0].held).toBeUndefined();
 	});
 
 	it('counts the middle character for "played as"', () => {
 		const { record, seats } = playedGame();
-		const cat: TakenPart = { record, seatId: seats[2] };
+		const cat: TakenPart = takenPart(record, seats[2]);
 		const asMonk: Achievement = {
 			id: 'as-monk',
 			name: 'Monk',
@@ -72,7 +73,7 @@ describe('characters and alignments held mid-game', () => {
 
 	it('earns "changed alignment" and a win as a Townsfolk on the evil team', () => {
 		const { record, seats } = playedGame();
-		const dev: TakenPart = { record, seatId: seats[3] };
+		const dev: TakenPart = takenPart(record, seats[3]);
 		const turned: Achievement = {
 			id: 'turned',
 			name: 'Turned',
@@ -88,7 +89,7 @@ describe('characters and alignments held mid-game', () => {
 			'won-townsfolk'
 		]);
 		// Fay stayed a good Washerwoman, so evil's win is not hers.
-		const fay: TakenPart = { record, seatId: seats[5] };
+		const fay: TakenPart = takenPart(record, seats[5]);
 		expect(earned(set(turned, wonTownsfolk), [fay])).toEqual([]);
 	});
 });

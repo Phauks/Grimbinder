@@ -7,7 +7,6 @@ import {
 	receiveFeedback,
 	reportPicture,
 	roleSeen,
-	sendMessage,
 	setLook,
 	setName,
 	sitWish,
@@ -19,9 +18,10 @@ import {
 import { setRoomPushAddress } from './push.ts';
 import { cryptoRandom } from './random.ts';
 import { keepFeedback } from './room-accounts.ts';
-import { writesSuspended } from './room-listing.ts';
+import { guessMessage } from './room-guesses.ts';
 import type { LiveRoom } from './room-live.ts';
-import { closeSocket, memberSockets, send, sendToRoles, type Attachment } from './room-sockets.ts';
+import { playerMessage } from './room-message.ts';
+import { closeSocket, memberSockets, sendToRoles, type Attachment } from './room-sockets.ts';
 
 /** Player `id`'s message. */
 export async function playerSays(
@@ -50,7 +50,9 @@ export async function playerSays(
 		case 'report-picture':
 			return change(reportPicture(room, id, message.seatId, Date.now()));
 		case 'message':
-			return messageStoryteller(live, ws, id, message, room);
+			return playerMessage(live, ws, room, id, message);
+		case 'guess':
+			return guessMessage(ctx, room, id, message);
 		case 'vote':
 			return live.save(castVote(room, id, message.voteId, message.choice));
 		case 'feedback': {
@@ -87,25 +89,4 @@ export async function playerSays(
 			ws.serializeAttachment({ ...now, showing: message.on === true } satisfies Attachment);
 		}
 	}
-}
-
-/**
- * Sends a message on to the Storyteller. The phone hears only whether it arrived, never what it
- * said (Trevor, 2026-10-28: "no message log", but "a confirmation message that a message has
- * been sent").
- */
-async function messageStoryteller(
-	live: LiveRoom,
-	ws: WebSocket,
-	id: string,
-	message: Extract<ClientMessage, { type: 'message' }>,
-	room: RoomState
-): Promise<void> {
-	const { text, consult, replyTo } = message;
-	const next = (await writesSuspended(live, ws))
-		? room
-		: sendMessage(room, id, text, Date.now(), crypto.randomUUID(), consult, replyTo);
-	const delivered = next !== room;
-	if (delivered) await live.save(next);
-	send(ws, { type: 'message-delivered', delivered });
 }

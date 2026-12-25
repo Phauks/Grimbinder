@@ -9,7 +9,7 @@
 	import { achievementSets } from './achievement-sets.svelte.ts';
 	import { howEarned } from './achievement-text.ts';
 	import { justEarned, type JustEarned } from './just-earned.ts';
-	import { myGames } from './my-achievements.svelte.ts';
+	import { countedGame, myGames } from './my-achievements.svelte.ts';
 	import { setCharacters } from './set-characters.ts';
 	import { itemOfSet, recount } from './share-counts.svelte.ts';
 	import UnlockCard from './UnlockCard.svelte';
@@ -76,7 +76,7 @@
 		}
 	}
 
-	async function follow({ ended, tried }: UnlockCue): Promise<void> {
+	async function follow({ ended, before, tried }: UnlockCue): Promise<void> {
 		if (tried) {
 			// Another one tried replaces it at once.
 			cards = [];
@@ -87,7 +87,12 @@
 				how: t('achievements.tryHow')
 			});
 		} else if (ended && achievementSets.list.length > 0) {
-			const earned = justEarned(achievementSets.list, await myGames(), ended);
+			const earned = justEarned(
+				achievementSets.counted,
+				await myGames(),
+				ended,
+				before && countedGame(before)
+			);
 			showEarned(earned);
 			if (earned.some(({ set }) => itemOfSet(set.id))) await recount();
 		}

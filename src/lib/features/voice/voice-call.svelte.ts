@@ -14,7 +14,7 @@ import {
 import { SCREEN } from '#lib/core/sync/room-voice-pulls.ts';
 import { discordLink } from '#lib/core/sync/call-link.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
-import { CallChat } from './chat/call-chat.svelte.ts';
+import { CallNotices } from './call-notices.svelte.ts';
 import type {
 	ModerationAction,
 	ModerationClientMessage,
@@ -32,7 +32,6 @@ import {
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { StreamClientMessage, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
-import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
@@ -47,11 +46,11 @@ import {
 	UNAVAILABLE
 } from './call-media.ts';
 import { withoutStoryteller, withStoryteller } from './call-faces.ts';
+import { CallRoute } from './call-route.svelte.ts';
 import { CallWatch } from './call-watch.svelte.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { CallReactions } from './call-reactions.svelte.ts';
 import { CallScreen } from './call-screen.svelte.ts';
-import { heardRecording, noRecording } from './recordings.ts';
 import { SentVoice } from './sent-voice.svelte.ts';
 import { PlacedFaces } from './placed-faces.svelte.ts';
 import { UnseenFaces } from './unseen-faces.ts';
@@ -68,7 +67,7 @@ export interface RemoteMedia extends RemoteTrack {
 	stream: MediaStream;
 }
 
-export class VoiceCall extends CallChat implements KeptCall {
+export class VoiceCall extends CallNotices implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
 	/** Why voice can't be used here, when `status` is `unavailable` or `failed`. */
 	problem = $state<string>();
@@ -113,8 +112,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#tracks = $state.raw<RemoteTracks<RemoteMedia>>(NO_TRACKS);
 	local = $state<MediaStream>();
 	muted = $state<Record<MediaKind, boolean>>({ audio: false, video: false });
-	/** Who went where by day (the Storyteller's only), oldest first. */
-	moves = $state<VoiceMove[]>([]);
 	/**
 	 * What the Storyteller did in the call (room-voice-moderation.ts): to this device, or to
 	 * everyone and the camera reports when this is the Storyteller's.
@@ -158,14 +155,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	reported = $state<string[]>([]);
 	/** Captions of what this device hears (call-captions.svelte.ts). */
 	readonly captions: CallCaptions;
-	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
-	recording = $state(noRecording());
-	/** The game's live stream; none on a server that can't. */
-	stream = $state.raw<StreamStatus>();
-	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
-	mirrored = $state<string[]>([]);
-	/** People whose connection is slow, yours too (signal bars by their name), by speaker id. */
-	slow = $state.raw<readonly string[]>([]);
 	/**
 	 * Keeps this device in the call through network changes, sleep and headsets coming and going,
 	 * and holds the microphone and camera choice (call-keeper.svelte.ts).
@@ -188,12 +177,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 		(on) => this.status === 'in' && this.#send({ type: 'voice-camera', on })
 	);
 
+	/** What carries the call, and how this device connects to it. */
+	readonly route: CallRoute;
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
 	#pc: RTCPeerConnection | undefined;
 	/** What sends this device's microphone and camera, to take their tracks away when off. */
 	#senders: Senders = { audio: [], video: [] };
-	#ice: RTCIceServer[] = [];
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
@@ -222,6 +212,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.screen = new CallScreen({ send: this.#send.bind(this), control, unseen: this.unseen });
 		this.keeper = new CallKeeper(this);
 		this.code = code;
+		this.route = new CallRoute(code, () => role === 'host' || this.#switches !== socket);
 		this.captions = new CallCaptions(
 			(message) => this.#send(message),
 			code,
@@ -247,7 +238,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
 	#send(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): boolean {
-		return this.#socket.send(message as unknown as ClientMessage);
+		const locked = message.type === 'voice-join' && this.route.lock && { locked: true };
+		return this.#socket.send({ ...message, ...locked } as unknown as ClientMessage);
 	}
 
 	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
@@ -324,7 +316,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 * (refused, or none) it listens only and says why, rather than asking again.
 	 */
 	async join({ mic, camera }: { mic: boolean; camera: boolean }): Promise<void> {
-		if (this.status !== 'ready' || this.moderation.removed) return;
+		if (this.status !== 'ready' || this.moderation.removed || this.route.asks) return;
 		this.status = 'joining';
 		this.problem = undefined;
 		// What the call doesn't carry starts off, and comes on with it.
@@ -456,6 +448,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const sending = sendMedia(pc, audio, sentVideo);
 		this.#senders = sending.senders;
 		this.screen.sender = sending.screen;
+		this.route.lock?.lock(sending);
 		await this.voice.send();
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
@@ -628,15 +621,16 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#connection(keep?: MediaStream): RTCPeerConnection {
 		this.#closeConnection(keep);
-		const pc = new RTCPeerConnection({ iceServers: this.#ice, bundlePolicy: 'max-bundle' });
+		const pc = new RTCPeerConnection(this.route.connection);
 		pc.addEventListener('track', (event) => {
 			if (pc !== this.#pc) return;
 			const mid = event.transceiver.mid;
 			const incoming = mid ? this.#incoming[mid] : undefined;
 			if (!mid || !incoming) return;
 			const stream = new MediaStream([event.track]);
-			if (incoming.track === SCREEN) return this.screen.arrived(mid, stream);
 			const kind = event.track.kind as MediaKind;
+			this.route.lock?.open(event.receiver, incoming, kind);
+			if (incoming.track === SCREEN) return this.screen.arrived(mid, stream);
 			const media: RemoteMedia = { mid, speaker: incoming.speaker, kind, stream };
 			this.#tracks = arrived(this.#tracks, media, !event.track.muted);
 			event.track.addEventListener('unmute', () => {
@@ -662,7 +656,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#receive(raw: ServerMessage): void {
 		const message = raw as unknown as VoiceServerMessage | ModerationServerMessage | StreamStatus;
-		if (this.chatMessage(message)) return;
+		if (this.chatMessage(message) || this.noticed(message)) return;
 		switch (message.type) {
 			case 'voice-moderation':
 				this.#moderated(message.view);
@@ -688,11 +682,17 @@ export class VoiceCall extends CallChat implements KeptCall {
 					.catch((error) => console.warn('large picture', error));
 				return;
 			case 'voice-ice':
-				this.#ice = message.iceServers;
-				if (this.status === 'connecting') this.status = 'ready';
+				this.route.take(message);
+				// Turned down where the call was (no data left, no way to lock), it may be let in here.
+				if (this.status === 'unavailable') this.problem = undefined;
+				if (['connecting', 'unavailable'].includes(this.status)) this.status = 'ready';
+				// Moved to the Storyteller's computer: out of it until this person says yes.
+				if (this.route.asks) return this.#want && this.leave();
 				// Sent after every (re)connect of the room socket: the room forgot this device's session.
 				this.keeper.signal({ type: 'socket-back' });
 				return;
+			case 'voice-keys':
+				return this.route.lock?.keys(message);
 			case 'voice-view': {
 				// The call is voice or video: with only chat on, phones don't connect.
 				const media = message.on && !(message.noVoice && message.noVideo);
@@ -703,7 +703,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.status = 'ready';
 				}
 				// Started again after the room turned this device down while it was off: in again.
-				if (media && this.status === 'unavailable' && this.#ice.length) {
+				if (media && this.status === 'unavailable' && this.route.known) {
 					this.status = 'ready';
 					this.problem = undefined;
 				}
@@ -718,8 +718,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
-				if (gained && this.status === 'in')
-					void this.#picture.letGo(() => this.keeper.reopen('video'));
+				if (gained && this.status === 'in') this.#queue(() => this.#picture.grow());
 				const before = this.maySend;
 				const may = (kind: MediaKind) => media && !message.cantSend?.includes(kind);
 				this.#carry('audio', () => (this.voiceOn = may('audio') && !message.noVoice));
@@ -763,26 +762,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.#send({ type: 'voice-answer', sdp: pc.localDescription?.sdp ?? '' });
 				});
 				return;
-			case 'voice-history':
-				this.moves = message.moves;
-				return;
 			case 'voice-transcribing':
 				this.captions.receive(message);
 				return;
-			case 'voice-recording':
-				this.recording = heardRecording(message);
-				return;
-			case 'stream-status':
-				this.stream = message;
-				return;
 			case 'voice-react':
 				this.reactions.show(message.from, message.emoji);
-				return;
-			case 'voice-mirrors':
-				this.mirrored = message.speakers;
-				return;
-			case 'voice-slows':
-				this.slow = message.speakers;
 				return;
 			case 'voice-closed':
 				this.#tracks = closedTracks(this.#tracks, message.mids);

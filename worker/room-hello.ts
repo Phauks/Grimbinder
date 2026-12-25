@@ -93,7 +93,7 @@ async function playerHello(
 ): Promise<void> {
 	// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 	if (isRemoved(before, memberId)) return refuseRemoved(ws);
-	if (await refusesNewcomer(live, ws, before, memberId, message.rules)) return;
+	if (await refusesNewcomer(live, ws, before, memberId, message)) return;
 	const runsRoom = await holdsHostKey(before, message.host);
 	// Others may have joined while that asked this phone's account: read again, so they stay.
 	const room = await live.load();
