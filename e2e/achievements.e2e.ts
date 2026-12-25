@@ -82,6 +82,12 @@ test('an achievement is earned from games, and the Achievements page shows it on
 	await page.getByRole('option', { name: 'Evil', exact: true }).tap();
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toBeVisible();
+	// What the game unlocked comes up over the board, until it's pressed or has been read.
+	const card = page.getByTestId('unlock-card');
+	await expect(card).toContainText('Achievement unlocked');
+	await expect(card).toContainText('First night');
+	await card.tap();
+	await expect(card).toBeHidden();
 
 	// The Profile counts them and leads to the page, closing on the way.
 	const profile = await openProfile(page);
@@ -207,4 +213,25 @@ test('each achievement says what share of people have it, counting only who turn
 	await page.reload();
 	await expect(share(0)).toBeVisible();
 	await expect(count).not.toBeChecked();
+});
+
+test.describe('with animations on', () => {
+	test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+	test('the animation chosen for unlocking plays as it is chosen, and stays chosen', async ({
+		page
+	}) => {
+		await addSet(page);
+		await page.goto('/achievements');
+		await choose(page, 'When you unlock one', 'Saloon doors');
+		const card = page.getByTestId('unlock-card');
+		await expect(card).toHaveAttribute('data-motion', 'doors');
+		await expect(card).toBeInViewport({ ratio: 0.95 });
+		// It leaves by itself.
+		await expect(card).toBeHidden({ timeout: 10_000 });
+
+		await page.reload();
+		await page.getByRole('button', { name: 'Play it' }).tap();
+		await expect(card).toHaveAttribute('data-motion', 'doors');
+	});
 });

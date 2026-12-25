@@ -24,7 +24,7 @@
 	} from '#lib/core/sync/vote-choice.ts';
 	import { choiceName, mixesGames } from './choice-name.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { readEntries } from '#lib/features/scripts/botcscripts-api.ts';
+	import { readEntries } from '#lib/features/scripts/site-scripts.ts';
 	import { voteShareHash } from '#lib/features/scripts/share-codes.ts';
 	import type { ScriptChoiceOption } from '#lib/features/modes/script-choices.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';

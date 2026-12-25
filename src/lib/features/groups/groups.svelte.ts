@@ -17,8 +17,10 @@ import {
 	GROUP_DISCORD_CONNECT_API,
 	GROUP_DISCORD_DISCONNECT_API,
 	GROUP_DISCORD_SET_API,
+	GROUP_HAND_BACK_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
+	GROUP_LICENSE_API,
 	GROUP_MEMBERS_API,
 	GROUP_NOTIFY_API,
 	GROUP_PREVIEW_API,
@@ -103,6 +105,10 @@ export const groups = {
 	async leave(code: string): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_LEAVE_API, 'POST', { code }));
 	},
+	/** A member hands back the Pro license they hold. */
+	async handBack(code: string): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_HAND_BACK_API, 'POST', { code }));
+	},
 	/** Its owner deletes the group for everyone in it. */
 	async delete(code: string): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_DELETE_API, 'POST', { code }));
@@ -141,6 +147,10 @@ export const groups = {
 	},
 	remove(code: string, id: string): Promise<GroupMembersResponse> {
 		return call<GroupMembersResponse>(GROUP_REMOVE_API, 'POST', { code, id });
+	},
+	/** The owner gives a member one of the group's Pro licenses, or takes it back. */
+	license(code: string, id: string, on: boolean): Promise<GroupMembersResponse> {
+		return call<GroupMembersResponse>(GROUP_LICENSE_API, 'POST', { code, id, on });
 	},
 	/** The owner answers a request to join. */
 	answer(code: string, id: string, approve: boolean): Promise<GroupMembersResponse> {

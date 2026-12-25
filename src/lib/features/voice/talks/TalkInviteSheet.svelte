@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -9,8 +10,8 @@
 	import { talkName } from './talk-names.ts';
 
 	/**
-	 * Who else to ask into the talk this device is in: every seated player not in it, each with
-	 * Invite. Someone already in another talk is listed like anyone else, as saying so would give
+	 * Who else to ask into the talk this device is in: the Storyteller, then every seated player,
+	 * who isn't in it, each with Invite. Someone already in another talk is listed like anyone else, as saying so would give
 	 * away a hidden one.
 	 */
 	interface Props {
@@ -20,9 +21,10 @@
 	let { open = $bindable(), call }: Props = $props();
 	const mine = $derived(call.view?.talks?.mine);
 	const people = $derived(
-		Object.keys(call.seats)
-			.filter((id) => id !== call.you && !mine?.people.includes(id))
-			.sort((a, b) => intl.compare(talkName(call, a), talkName(call, b)))
+		[
+			...(call.noStoryteller ? [] : [STORYTELLER]),
+			...Object.keys(call.seats).sort((a, b) => intl.compare(talkName(call, a), talkName(call, b)))
+		].filter((id) => id !== call.you && !mine?.people.includes(id))
 	);
 </script>
 

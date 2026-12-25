@@ -801,7 +801,8 @@
 				{/snippet}
 			</BoardToolbar>{/if}
 		<div class="under-bar">
-			{#if toolbar}<CallBeside>{@render table()}</CallBeside>{:else}{@render table()}{/if}
+			{#if toolbar}<CallBeside middle={!watching}>{@render table()}</CallBeside
+				>{:else}{@render table()}{/if}
 			{#if !plain}<BoardInfoLine
 					{game}
 					{watching}

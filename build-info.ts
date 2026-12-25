@@ -147,6 +147,11 @@ export function readHistory(
 				}
 			];
 		});
+	// Workers Builds deploys what it builds. An empty list there is a broken read, so the build
+	// stops and the last good one stays live. A fetch that only stopped short still lists the newest
+	// change and deploys (fetchFullHistory).
+	if (env.WORKERS_CI && changes.length === 0)
+		throw new Error('build-info: the Changelog would be empty, so this build stops');
 	return { complete: log !== '' && !isShallow(cwd), changes: groupDirectCommits(changes) };
 }
 

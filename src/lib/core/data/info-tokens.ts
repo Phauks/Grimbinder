@@ -163,6 +163,20 @@ export function standardInfoTokens(ruleset: Ruleset): readonly StandardInfoToken
 /** The built-in cards in the main game's words. */
 export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = standardInfoTokens(MAIN_GAME);
 
+/** What a rule writes before the id of a card its own game holds (`Ruleset.infoTokens`). */
+export const GAME_CARD = 'game:';
+
+/** The card a rule names for `ruleset`: a built-in one, or with `game:` one of the game's own. */
+export function infoTokenOf(name: string, ruleset: Ruleset): InfoToken | undefined {
+	if (!name.startsWith(GAME_CARD)) return standardInfoTokens(ruleset).find((t) => t.id === name);
+	const id = name.slice(GAME_CARD.length);
+	return ruleset.infoTokens?.find((t) => t.id === id);
+}
+
+/** What a rule calls `token`. */
+export const infoTokenName = ({ id, source }: InfoToken) =>
+	source === 'custom' ? GAME_CARD + id : id;
+
 /** A card's words for matching: case, spaces and a closing "?" or "." don't count. */
 export const cardWords = (text: string) =>
 	text
@@ -172,7 +186,8 @@ export const cardWords = (text: string) =>
 		.trim();
 
 /**
- * The info tokens a character's night text names, in the order it names them, each once.
+ * The info tokens a character's night text names, in the order it names them, each once: the
+ * built-in ones and the game's own.
  * TPI's night text marks tokens as `*WORD*` (botc-release roles.json), info tokens among
  * them: the Snake Charmer's "Show the *YOU ARE* & Demon tokens". The night step offers
  * these ready to show (Trevor, 2026-10-19).
@@ -183,9 +198,13 @@ export function infoTokensNamedIn(
 ): InfoToken[] {
 	if (!text) return [];
 	const found: InfoToken[] = [];
+	const cards: readonly InfoToken[] = [
+		...standardInfoTokens(ruleset),
+		...(ruleset.infoTokens ?? [])
+	];
 	for (const match of text.matchAll(/\*([^*]+)\*/g)) {
 		const words = cardWords(match[1]);
-		const token = standardInfoTokens(ruleset).find((t) => cardWords(t.text) === words);
+		const token = cards.find((t) => cardWords(t.text) === words);
 		if (token && !found.includes(token)) found.push(token);
 	}
 	return found;

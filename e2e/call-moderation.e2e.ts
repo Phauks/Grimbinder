@@ -37,7 +37,7 @@ async function joinAs(
 }
 
 /**
- * Sends the room what `phone` would when its owner reports a camera: CI has no faces to flag, so
+ * Sends the room what `phone` would when its owner reports a camera, or a shared `screen`: CI has no faces to flag, so
  * the flag itself is tested in features/voice/moderation/ReportCameraButton.svelte.test.ts.
  */
 async function withReports(phone: Page) {
@@ -52,10 +52,10 @@ async function withReports(phone: Page) {
 			ws.send(raw);
 		});
 	});
-	return async (name: string) => {
+	return async (name: string, screen?: true) => {
 		const idOf = () => Object.keys(names).find((id) => names[id] === name);
 		await expect.poll(idOf).toBeTruthy();
-		send!(JSON.stringify({ type: 'voice-camera-report', member: idOf() }));
+		send!(JSON.stringify({ type: 'voice-camera-report', member: idOf(), screen }));
 	};
 }
 
@@ -70,7 +70,7 @@ test("in the game, the Storyteller moderates from Players; a reported camera wai
 	const code = await hostRoom(page);
 	await page.getByRole('link', { name: 'Grimoire' }).tap();
 	const alex = await joinAs(browser, testInfo, code, 'Alex');
-	let report!: (name: string) => Promise<void>;
+	let report!: (name: string, screen?: true) => Promise<void>;
 	await joinAs(browser, testInfo, code, 'Bea', async (phone) => {
 		report = await withReports(phone);
 	});
@@ -92,6 +92,15 @@ test("in the game, the Storyteller moderates from Players; a reported camera wai
 	await report('Alex');
 	const players = await openPlayers(page);
 	const waiting = playerRow(players, 'Alex').getByTestId('room-player-waiting');
+	await expect(waiting).toHaveText('1');
+	// The screen they share is a report of its own, beside the camera's.
+	await report('Alex', true);
+	await expect(waiting).toHaveText('2');
+	await playerAction(page, 'Alex', 'Reported screen');
+	const screen = page.getByRole('dialog', { name: 'Reported screen' });
+	await expect(screen).toContainText('Reported by 1 player');
+	await screen.getByRole('button', { name: 'Let it stand' }).tap();
+	await expect(screen).toBeHidden();
 	await expect(waiting).toHaveText('1');
 	await playerAction(page, 'Alex', 'Reported camera');
 	const opened = page.getByRole('dialog', { name: 'Reported camera' });
