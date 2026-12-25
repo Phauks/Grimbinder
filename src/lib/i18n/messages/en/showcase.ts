@@ -136,6 +136,9 @@ export const showcase = {
 		'One font for the whole app, with its size, spacing and boldness, under Text.',
 	'showcase.over': 'Game over',
 	'showcase.overLine': 'Who won and why once the game is over, and how players rated it.',
+	'showcase.spectatorGuesses': 'Spectator guesses',
+	'showcase.spectatorGuessesLine':
+		'People watching guess who is evil. Everyone sees the guesses once the game is over.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
 		'Get together with voice and video before you choose a game. Anyone can become the {Host}.',

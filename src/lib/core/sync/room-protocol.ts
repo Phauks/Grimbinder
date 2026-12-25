@@ -13,6 +13,7 @@ import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
+import type { Guess, GuessResult } from './room-guesses.ts';
 import type {
 	ScriptVoteKind,
 	ScriptVoteOption,
@@ -142,6 +143,8 @@ export type ClientMessage =
 	| { type: 'vote'; voteId: string; choice: SeatId }
 	/** Feedback on the ended game `gameId`; a new one replaces the member's last. */
 	| { type: 'feedback'; gameId: string; feedback: GameFeedback }
+	/** A spectator's guess at who is evil, for the night or day it is now (room-guesses.ts). */
+	| { type: 'guess'; gameId: string; picks: SeatId[]; lead?: SeatId }
 	/**
 	 * A player's ballot in the script vote; a new one replaces the last, and an empty one
 	 * withdraws it (Trevor, 2026-10-26).
@@ -376,6 +379,8 @@ export interface HostView {
 	feedback?: FeedbackView[];
 	/** The ended game that feedback is on, so the device saves it with that game. */
 	feedbackGameId?: string;
+	guessed?: GuessResult[]; // What spectators guessed, once the game is over (room-guesses.ts).
+	guessedGameId?: string; // The ended game those guesses are on.
 	/** The script vote's count, while one is open. */
 	scriptVote?: ScriptVoteTally;
 	/**
@@ -438,6 +443,8 @@ export interface PlayerView {
 	ended?: Omit<GameOver, 'gameId'>;
 	/** The feedback this phone sent on the ended game. */
 	feedback?: GameFeedback;
+	guesses?: Guess[]; // This spectator's own guesses, while it may guess (room-guesses.ts).
+	guessed?: GuessResult[]; // Every spectator's, once the game is over.
 	/**
 	 * The game that ended, for the feedback a phone sends on it. It stays while the Storyteller
 	 * chooses the next script (Trevor, 2026-12-03: "Storyteller ended game and was picking a new

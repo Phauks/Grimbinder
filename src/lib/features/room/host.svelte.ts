@@ -58,6 +58,7 @@ import { drawnLayout, parseSeatLayout, spotsPlaced } from '#lib/ui/seating/seat-
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameFeedback } from './game-feedback.svelte.ts';
+import { spectatorGuesses } from './spectator-guesses.svelte.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { BoardLook } from './board-look.svelte.ts';
@@ -640,9 +641,8 @@ export class RoomHost {
 			this.#linked.viewed = true;
 			this.#linked.run(this.code, this.#game);
 			// Saved with the ended game, as the room forgets it once a game runs again.
-			if (message.feedback && message.feedbackGameId) {
-				gameFeedback.save(message.feedbackGameId, message.feedback);
-			}
+			gameFeedback.receive(message);
+			spectatorGuesses.receive(message);
 		} else if (message.type === 'sit') {
 			if (this.#game) grantSit(this.#game, this.members, message, boardPlaces(this.#game));
 		} else if (message.type === 'watchers') {
