@@ -18,9 +18,9 @@ async function hostGame(page: Page): Promise<string> {
 	await expect(page.getByTestId('two-rooms-rounds')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/two-rooms$/);
-	await expect(page.getByTestId('two-rooms-code')).toHaveText(/^\d{3} \d{3}$/);
+	await expect(page.getByTestId('room-code')).toHaveText(/^\d{3} \d{3}$/);
 	await join(page, 'Alex');
-	return (await page.getByTestId('two-rooms-code').textContent())!.replace(/\s/g, '');
+	return (await page.getByTestId('room-code').textContent())!.replace(/\s/g, '');
 }
 
 async function join(phone: Page, name: string): Promise<void> {
@@ -70,7 +70,7 @@ test('the host sets up on the game’s own screen and the phones play three roun
 	);
 	for (const i of [0, 1, 2]) await lengths.nth(i).fill('0:10');
 	await expect(page.getByTestId('word-game-problem')).toHaveText('');
-	await page.getByRole('button', { name: 'Create game' }).tap();
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 
 	// Every phone has a card to hold and a room; nobody else's card is on it.
 	for (const phone of phones) {

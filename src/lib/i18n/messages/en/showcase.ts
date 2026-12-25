@@ -106,6 +106,9 @@ export const showcase = {
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
+	'showcase.reactions': 'Emoji reactions',
+	'showcase.reactionsLine':
+		'Send a quick emoji in the call. It shows on your face or seat for a few seconds, and nothing passes among the table at night.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
@@ -200,6 +203,9 @@ export const showcase = {
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a game for a day and time and see who is going. A full one has a waiting list, and it can remind you before it starts.',
+	'showcase.gameAlerts': 'Game alerts',
+	'showcase.gameAlertsLine':
+		'Pick games, languages, days and times, and hear when a public game that suits you opens.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine':
 		'Find games, game modes, rules, scripts and characters that people have published.',
@@ -296,7 +302,7 @@ export const showcase = {
 	'showcase.analyzerLine':
 		'Look up any character, and choose a game to check it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',
-	'showcase.gamesHistoryLine': 'The games you’ve played on this device, with totals.',
+	'showcase.gamesHistoryLine': 'The games you ran and the games you played in, with totals.',
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
@@ -324,6 +330,7 @@ export const showcase = {
 		'Give the voting clock your own face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.sampleOnly': 'These are made-up people, so this does nothing here.',
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':
 		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',

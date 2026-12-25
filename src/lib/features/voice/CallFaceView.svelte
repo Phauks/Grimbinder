@@ -2,10 +2,12 @@
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import ReactionMark from './ReactionMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import RecordMark from './recording/RecordMark.svelte';
 	import type { CallFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
+	import { showPicture } from './show-picture.svelte.ts';
 
 	/**
 	 * One face in the call: their camera, or while it is off their own picture, or their initial
@@ -27,7 +29,7 @@
 		 * loading information"): joining the call, or joining again after it dropped.
 		 */
 		waiting?: string;
-		/** The picture alone in a circle, for a place that names it itself (the clock of a vote). */
+		/** The picture and a quick emoji alone in a circle, for a place that names it (a vote's clock). */
 		bare?: boolean;
 		/** It fills the box it is in, whatever frame this device picked (the small call window). */
 		fill?: boolean;
@@ -59,15 +61,6 @@
 		const video = event.currentTarget as HTMLVideoElement;
 		if (video.videoWidth && video.videoHeight) ratio = video.videoWidth / video.videoHeight;
 	}
-
-	function show(stream: MediaStream) {
-		return (video: HTMLVideoElement) => {
-			video.srcObject = stream;
-			return () => {
-				video.srcObject = null;
-			};
-		};
-	}
 </script>
 
 <span
@@ -88,7 +81,7 @@
 			class:mirror={face.mirrored}
 			onloadedmetadata={measure}
 			onresize={measure}
-			{@attach show(face.video)}
+			{@attach showPicture(face.video)}
 		></video>
 	{:else if face.picture}
 		<img src={face.picture} alt="" data-testid="call-face-picture" />
@@ -105,12 +98,11 @@
 			onclick={onRename}><span class="name">{name}<Icon name="edit" /></span></button
 		>
 	{:else}<span class="name">{name}</span>{/if}
-	{#if !bare}<span class="marks"
-			><RecordMark who={face.id} />{#if muted || cameraOff}<CallMarks
-					{muted}
-					{cameraOff}
-				/>{/if}</span
-		>{/if}
+	<span class="marks"
+		>{#if !bare}<RecordMark who={face.id} />{/if}<ReactionMark
+			who={face.id}
+		/>{#if !bare && (muted || cameraOff)}<CallMarks {muted} {cameraOff} />{/if}</span
+	>
 	<span class="waiting" role="status" data-testid="call-waiting">{waiting ?? ''}</span>
 </span>
 
