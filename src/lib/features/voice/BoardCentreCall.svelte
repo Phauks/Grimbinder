@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { facesFor, ownFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
 	import OwnFace from './OwnFace.svelte';
-	import StorytellerSheet from './talks/StorytellerSheet.svelte';
 	import TalkCentre from './talks/TalkCentre.svelte';
 	import TalkStage from './talks/TalkStage.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
@@ -60,7 +60,11 @@
 		{#if !own.seatId}<span class="tile"><OwnFace {call} face={own} /></span>{/if}
 	</div>
 {/if}
-{#if call && !runs}<StorytellerSheet bind:open={asking} />{/if}
+{#if call && !runs}<LazyDialog
+		load={() => import('./talks/StorytellerSheet.svelte')}
+		bind:open={asking}
+		soon
+	/>{/if}
 
 <style>
 	.centre {
