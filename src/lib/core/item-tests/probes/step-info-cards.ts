@@ -17,6 +17,7 @@ export const probe: Probe = {
 		if (!found) throw new Error(`no character "${String(character)}"`);
 		const text = night === 'first' ? found.firstNightReminder : found.otherNightReminder;
 		const context: FillContext = {
+			script: input.script,
 			...(input.at ? { game: input.at.game, characters: input.at.characters } : {}),
 			...(changed === undefined ? {} : { changed: changed as string[] }),
 			...(prepValues === undefined ? {} : { prepValues: prepValues as Record<string, string> })

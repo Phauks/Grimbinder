@@ -13,8 +13,18 @@ export interface HelperModelEnv {
 
 const DEFAULT_MODEL = 'workers-ai/@cf/thinkingmachines/inkling-2-small';
 
-/** `about`: what the ask is for, the same for everyone who is sent the same instructions. */
-export function helperModel(env: HelperModelEnv, about: string): HelperModel | undefined {
+/** The longest draft in our test was 1,900 tokens, thinking included. */
+const MOST_TOKENS = 6000;
+
+/**
+ * `about`: what the ask is for, the same for everyone who is sent the same instructions.
+ * `mostTokens`: the longest answer it may give.
+ */
+export function helperModel(
+	env: HelperModelEnv,
+	about: string,
+	mostTokens = MOST_TOKENS
+): HelperModel | undefined {
 	const [, id] = /^workers-ai\/(.+)$/.exec(env.HELPER_MODEL ?? DEFAULT_MODEL) ?? [];
-	return id && env.AI ? new WorkersAiChat(env.AI, id, about) : undefined;
+	return id && env.AI ? new WorkersAiChat(env.AI, id, about, mostTokens) : undefined;
 }

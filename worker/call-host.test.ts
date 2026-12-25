@@ -152,6 +152,34 @@ describe('the call on the Storyteller’s own computer', () => {
 		expect(since(player, from, 'voice-view')?.onHost).toBeUndefined();
 	});
 
+	it('stops a shared screen as it moves, and only who sees the screen has its key', async () => {
+		const { host, player, say, move } = await call();
+		say(host, { type: 'voice-screens', on: true });
+		const program = await move();
+		await player.until(() => player.last('voice-view')?.onHost, 'the call moving');
+		const tracks = ['mic', 'screen'].map((name, i) => {
+			const kind = i ? 'video' : 'audio';
+			return { mid: String(i), name, kind, ...(i && { idle: true }) };
+		});
+		for (const phone of [host, player]) {
+			say(phone, { type: 'voice-join', sdp: 'offer', tracks, locked: true });
+			await phone.until(() => phone.last('voice-joined'), 'joining');
+		}
+		type Keys = { from: Record<string, { screen?: { key: string } }> };
+		const theirs = () =>
+			Object.values((player.last('voice-keys') as unknown as Keys | undefined)?.from ?? {});
+		await player.until(() => theirs().length === 1, 'the keys to the Storyteller');
+		expect(theirs()[0].screen).toBeUndefined();
+		say(host, { type: 'voice-screen', on: true });
+		await player.until(() => player.last('voice-view')?.screen, 'the shared screen');
+		await player.until(() => theirs()[0]?.screen, 'its key');
+		expect(JSON.stringify(program.heard)).not.toContain(theirs()[0].screen!.key);
+
+		program.close();
+		await player.until(() => !player.last('voice-view')?.onHost, 'the call moving back');
+		expect(player.last('voice-view')?.screen).toBeUndefined();
+	});
+
 	it('goes back to our servers when the Storyteller says so, and the key stops working', async () => {
 		const { code, host, player, key, say, move } = await call();
 		const program = await move();

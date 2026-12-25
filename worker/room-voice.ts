@@ -35,6 +35,7 @@ import {
 	loadModeration,
 	moderationIn,
 	moderationMessage,
+	screenStarted,
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
@@ -49,6 +50,8 @@ import {
 } from './call-host.ts';
 import { changed } from './room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
+import { isScreenMessage, screenChange, screenView } from './room-screens.ts';
+import { settleScreen, stopScreen } from '../src/lib/core/sync/room-screens.ts';
 import { sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
@@ -154,6 +157,7 @@ async function tellViews(
 ): Promise<void> {
 	const onHost = callHostId(ctx) !== undefined;
 	const pro = await sendsHd(ctx);
+	const mod = voice?.screens ? await loadModeration(ctx) : undefined;
 	const roster = rosterOf(room);
 	const names = namesOf(room);
 	const pictures = picturesOf(room);
@@ -178,6 +182,7 @@ async function tellViews(
 			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
 			...(canReact(voice, roster, speaker) && { react: true as const }),
+			...screenView(voice, roster, mod, speaker),
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),
 			...(voice.noChat && { noChat: true as const }),
@@ -350,6 +355,12 @@ async function drop(
 	delete state.mirrored?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
 	if (wasMirrored) tellMirrors(host.ctx, state);
+	const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+	if (voice?.screen === speaker) {
+		const next = stopScreen(voice, speaker);
+		await host.ctx.storage.put(VOICE_KEY, next);
+		await tellViews(host.ctx, next, room);
+	}
 	if (sfu) await syncAll(host, sfu, room);
 }
 
@@ -371,7 +382,7 @@ export function voiceMessage(
 				drop: (member) => drop(host, sfu, room, member),
 				resync: async () => {
 					const voice = await loadVoice(host.ctx);
-					if (voice?.talks)
+					if (voice?.talks || voice?.screens)
 						await tellViews(host.ctx, await settledTalks(host.ctx, rosterOf(room), voice), room);
 					if (sfu) await syncAll(host, sfu, room);
 				}
@@ -409,14 +420,15 @@ export function voiceMessage(
 	return serial(host.ctx, () => voiceStep(host, ws, speaker, message, room));
 }
 
-/** The call goes from `voice` to `next`: its voice, video or chat turned on or off. */
+/** The call goes from `voice` to `to`: its voice, video or chat turned on or off. */
 async function switchedCall(
 	host: VoiceHost,
 	voice: VoiceState | undefined,
-	next: VoiceState | undefined,
+	to: VoiceState | undefined,
 	room: RoomState
 ): Promise<void> {
 	const { ctx } = host;
+	const next = to && settleScreen(to, rosterOf(room));
 	const sfu = callSfu(host);
 	// No voice or video left: recording's streams stop with the call.
 	if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
@@ -488,6 +500,17 @@ async function voiceStep(
 						? switchCall(voice, message.on, message.kind)
 						: callOnDiscord(voice, message.link);
 				return await switchedCall(host, voice, next, room);
+			}
+			if (voice && isScreenMessage(message)) {
+				const state = await loadSfu(ctx);
+				const [roster, mod] = [rosterOf(room), await loadModeration(ctx)];
+				const next = screenChange(voice, roster, mod, state.pubs, speaker, message);
+				if (!next) return send(ws, { type: 'voice-error', reason: message.type });
+				await ctx.storage.put({ [VOICE_KEY]: next, [SFU_KEY]: state });
+				if (message.type === 'voice-screen' && message.on) await screenStarted(ctx, speaker);
+				await tellViews(ctx, next, room);
+				if (sfu && hasMedia(next)) await syncAll(host, sfu, room);
+				return;
 			}
 			// Night, the Storyteller's talks and moves are the room's own to keep: they hold with no
 			// call service, and while only chat is on (its night rule needs the night too).
@@ -610,7 +633,11 @@ async function voiceStep(
 				if (!state.pubs[speaker]) return;
 				const unseen = { ...state.unseen };
 				if (message.all) unseen[speaker] = { all: true, ...(message.but && { but: message.but }) };
-				else if (message.speakers?.length) unseen[speaker] = { speakers: message.speakers };
+				else if (message.speakers?.length || message.screen)
+					unseen[speaker] = {
+						speakers: message.speakers ?? [],
+						...(message.screen && { screen: true as const })
+					};
 				else delete unseen[speaker];
 				state.unseen = unseen;
 				await ctx.storage.put(SFU_KEY, state);
@@ -747,7 +774,11 @@ export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 		// Recording listens on our call service, so its streams there stop with the call.
 		if (ours && callHostId(host.ctx)) await streamsFor(host, ours, room, true);
 		await host.ctx.storage.delete(SFU_KEY);
-		await tellViews(host.ctx, await host.ctx.storage.get<VoiceState>(VOICE_KEY), room);
+		// A shared screen went over the connections that just ended.
+		const before = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+		const voice = before?.screen ? stopScreen(before, before.screen) : before;
+		if (voice && voice !== before) await host.ctx.storage.put(VOICE_KEY, voice);
+		await tellViews(host.ctx, voice, room);
 		const ready = await callReady(host);
 		for (const { ws } of voiceSockets(host.ctx)) send(ws, ready);
 	});

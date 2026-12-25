@@ -3,14 +3,13 @@
  * the Storyteller's own computer carries the call (core/sync/call-locks.ts). A frame it has no key
  * for is dropped, on its way out as well: nothing ever leaves unlocked.
  */
-import type { DeviceKeys } from '#lib/core/sync/call-locks.ts';
+import type { DeviceKeys, LockKind } from '#lib/core/sync/call-locks.ts';
 import { frameKey, keyIdOf, lockFrame, unlockFrame } from '#lib/core/sync/locked-frame.ts';
-import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 
 /** What one sender or receiver does: `stream` is the sender's number, `speaker` whose it receives. */
 export type LockJob =
-	| { way: 'lock'; kind: MediaKind; stream: number }
-	| { way: 'open'; kind: MediaKind; speaker: string };
+	| { way: 'lock'; kind: LockKind; stream: number }
+	| { way: 'open'; kind: LockKind; speaker: string };
 
 type Key = { id: number; key: CryptoKey };
 
@@ -22,10 +21,10 @@ const SETTLE_MS = 300;
 /** How often a picture that can't be opened asks for a whole new one. */
 const ASK_AGAIN_MS = 1000;
 
-const own = new Map<MediaKind, Key>();
+const own = new Map<LockKind, Key>();
 /** By speaker and kind: the key now, after the one before it, which frames on their way still use. */
 const theirs = new Map<string, Key[]>();
-const slot = (speaker: string, kind: MediaKind) => `${kind} ${speaker}`;
+const slot = (speaker: string, kind: LockKind) => `${kind} ${speaker}`;
 
 async function take({ own: mine, from }: DeviceKeys): Promise<void> {
 	const made = async ({ id, key }: { id: number; key: string }) => ({
@@ -35,7 +34,7 @@ async function take({ own: mine, from }: DeviceKeys): Promise<void> {
 	const next = new Map<string, Key>();
 	for (const [speaker, kinds] of Object.entries(from))
 		for (const [kind, key] of Object.entries(kinds))
-			next.set(slot(speaker, kind as MediaKind), await made(key));
+			next.set(slot(speaker, kind as LockKind), await made(key));
 	for (const at of theirs.keys()) if (!next.has(at)) theirs.delete(at);
 	for (const [at, key] of next) {
 		const before = (theirs.get(at) ?? []).filter(({ id }) => id !== key.id);
@@ -44,7 +43,8 @@ async function take({ own: mine, from }: DeviceKeys): Promise<void> {
 	if (!mine) return;
 	const keys = [
 		['audio', await made(mine.audio)],
-		['video', await made(mine.video)]
+		['video', await made(mine.video)],
+		['screen', await made(mine.screen)]
 	] as const;
 	setTimeout(() => {
 		for (const [kind, key] of keys) own.set(kind, key);

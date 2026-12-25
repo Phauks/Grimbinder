@@ -6,7 +6,7 @@ import { sendMedia } from './send-media.ts';
 
 const key = (byte: string, id = 0) => ({ id, key: byte.repeat(16) });
 const speaking = (voice: string, camera: string, id = 0): DeviceKeys => ({
-	own: { audio: key(voice, id), video: key(camera, id) },
+	own: { audio: key(voice, id), video: key(camera, id), screen: key('ff', id) },
 	from: {}
 });
 
@@ -44,7 +44,7 @@ async function call(from: CallLock, to: CallLock | undefined) {
 	a.onicecandidate = ({ candidate }) => void b.addIceCandidate(candidate ?? undefined);
 	b.onicecandidate = ({ candidate }) => void a.addIceCandidate(candidate ?? undefined);
 	b.ontrack = ({ receiver, track }) => {
-		to?.open(receiver, 'ann', track.kind as 'audio' | 'video');
+		to?.open(receiver, { speaker: 'ann', track: 'any' }, track.kind as 'audio' | 'video');
 		// Heard and seen by an element, or the browser may not decode it.
 		const element = Object.assign(document.createElement(track.kind as 'audio' | 'video'), {
 			srcObject: new MediaStream([track]),
@@ -55,7 +55,7 @@ async function call(from: CallLock, to: CallLock | undefined) {
 		ends.push(() => element.remove());
 	};
 	const { voice, camera } = media();
-	from.lock(sendMedia(a, voice, camera).senders);
+	from.lock(sendMedia(a, voice, camera));
 	await a.setLocalDescription();
 	await b.setRemoteDescription(a.localDescription!);
 	await b.setLocalDescription();

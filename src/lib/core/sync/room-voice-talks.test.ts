@@ -160,6 +160,32 @@ describe('private talks', () => {
 		expect(act(on, STORYTELLER, { do: 'end', talk: idOf(on) }).talks).toBeUndefined();
 	});
 
+	it('can be asked of the Storyteller, who joins or declines like anyone', () => {
+		const asked = act(game(), 'ana', { do: 'invite', members: [STORYTELLER] });
+		expect(talksView(asked, members, STORYTELLER)?.invites).toEqual([
+			{ id: idOf(asked), by: 'ana', people: ['ana'] }
+		]);
+		// Until they answer, everyone still hears both.
+		expect(hears(asked, 'cat')).toEqual(['ana', 'ben', 'dev', STORYTELLER]);
+		const no = act(asked, STORYTELLER, { do: 'decline', talk: idOf(asked) });
+		expect(no.talks).toBeUndefined();
+		const on = act(asked, STORYTELLER, { do: 'join', talk: idOf(asked) });
+		expect(hears(on, 'ana')).toEqual([STORYTELLER]);
+		expect(hears(on, STORYTELLER)).toEqual(['ana']);
+		expect(hears(on, 'cat')).toEqual(['ben', 'dev']);
+		expect(act(on, 'ana', { do: 'leave' }).talks).toBeUndefined();
+	});
+
+	it('takes the Storyteller out of a word they were having with someone', () => {
+		const calling = setCall(game(), members, ['cat']);
+		expect(calling.call).toBeDefined();
+		const asked = act(calling, 'ana', { do: 'invite', members: [STORYTELLER] });
+		const on = act(asked, STORYTELLER, { do: 'join', talk: idOf(asked) });
+		expect(on.call).toBeUndefined();
+		expect(asked.call).toBeDefined();
+		expect(hears(on, STORYTELLER)).toEqual(['ana']);
+	});
+
 	it('is watched by spectators, a hidden one too, and its people are told by whom', () => {
 		// Trevor, 2026-12-22: "Hidden talks not hidden from viewers, but show that number of viewers
 		// or names are watching".

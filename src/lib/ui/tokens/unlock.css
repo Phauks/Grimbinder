@@ -1,0 +1,28 @@
+/*
+ * The unlock animations' own paints (features/achievements/UnlockCard.svelte): wood, hot iron
+ * and sparks are pictures of things, not parts of a theme. Loaded with the card.
+ */
+:root {
+	--unlock-wood: oklch(0.5 0.088 50);
+	--unlock-wood-side: oklch(0.41 0.075 48);
+	--unlock-wood-frame: oklch(0.35 0.065 48);
+	--unlock-slat: oklch(0 0 0 / 0.4);
+	--unlock-shadow: oklch(0 0 0 / 0.65);
+	--unlock-card-back: oklch(0.38 0.125 27);
+	--unlock-card-back-2: oklch(0.31 0.1 27);
+	--unlock-ember: oklch(0.75 0.17 55);
+	--unlock-flame: oklch(0.7 0.2 45);
+	--unlock-iron: oklch(0.39 0.01 40);
+	--unlock-iron-end: oklch(0.27 0.01 40);
+	--unlock-smoke: oklch(0.86 0.02 80 / 0.65);
+	--unlock-spark-1: oklch(0.85 0.11 88);
+	--unlock-spark-2: oklch(0.64 0.17 27);
+	--unlock-spark-3: oklch(0.72 0.11 250);
+	--unlock-moon: oklch(0.2 0.02 20);
+	--unlock-moon-edge: oklch(0.36 0.03 70 / 0.6);
+	--unlock-glint: oklch(1 0 0 / 0.85);
+	--unlock-corona-0: color-mix(in oklab, var(--heading) 0%, transparent);
+	--unlock-corona-1: color-mix(in oklab, var(--heading) 65%, transparent);
+	--unlock-corona-2: color-mix(in oklab, var(--heading) 80%, transparent);
+	--unlock-corona-3: color-mix(in oklab, var(--heading) 40%, transparent);
+}

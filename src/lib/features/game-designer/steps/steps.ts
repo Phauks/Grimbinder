@@ -86,7 +86,7 @@ export const STEPS = [
 		cards: [WINS, 'setup.winConditions'],
 		flow: 'alignments'
 	},
-	{ id: 'talking', icon: 'messages', cards: ['game.communication'] },
+	{ id: 'talking', icon: 'messages', cards: ['game.communication', 'setup.privateMessages'] },
 	{
 		id: 'whole',
 		icon: 'timer',

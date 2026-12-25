@@ -21,9 +21,24 @@ describe('the keys to a call on the Storyteller’s computer', () => {
 		expect(keysFor(locks, 'cat').from.ann).toBeUndefined();
 		expect(keysFor(locks, 'ann').own).toEqual({
 			audio: { id: 0, key: locks.ann.audio.key },
-			video: { id: 0, key: locks.ann.video.key }
+			video: { id: 0, key: locks.ann.video.key },
+			screen: { id: 0, key: locks.ann.screen.key }
 		});
 		expect(keysFor(locks, 'dan')).toEqual({ from: {} });
+	});
+
+	it('to a shared screen are apart from those to the camera', () => {
+		const { locks } = start();
+		const shared = start(
+			(listener, speaker, kind) => kind !== 'screen' || (speaker === 'ann' && listener === 'bob'),
+			locks
+		);
+		expect(shared.locks.ann.screen.for).toEqual(['bob']);
+		expect(shared.locks.ann.video).toEqual(locks.ann.video);
+		expect(keysFor(shared.locks, 'cat').from.ann).toEqual({
+			audio: { id: 0, key: locks.ann.audio.key },
+			video: { id: 0, key: locks.ann.video.key }
+		});
 	});
 
 	it('stay while nothing changes', () => {

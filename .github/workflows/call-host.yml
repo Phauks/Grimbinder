@@ -78,6 +78,6 @@ jobs:
             programs/call-host/app/target/${{ matrix.target }}/release/bundle/**/*.exe
             programs/call-host/app/target/${{ matrix.target }}/release/bundle/**/*.dmg
             programs/call-host/app/target/${{ matrix.target }}/release/bundle/**/*.deb
-            programs/call-host/app/target/${{ matrix.target }}/release/bundle/**/*.AppImage
+            programs/call-host/app/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
           if-no-files-found: error
           retention-days: 14

@@ -3,6 +3,8 @@
  * (core/sync/call-locks.ts) in line with who may hear and see whom, and tells each device its own.
  * The program is never told any of them.
  */
+import { SCREEN } from '../src/lib/core/sync/room-voice-pulls.ts';
+import { screenOf } from '../src/lib/core/sync/room-screens.ts';
 import { toHex } from '../src/lib/core/codes/hash.ts';
 import { keysFor, nextLocks } from '../src/lib/core/sync/call-locks.ts';
 import { heardBy, type VoiceMember, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
@@ -32,8 +34,11 @@ export function syncLocks(
 		state.locks ?? {},
 		sessions,
 		(listener, speaker, kind) =>
-			moderationAllows(rules.mod, listener, speaker, kind) &&
-			heardBy(rules.voice, rules.roster, listener, [speaker], kind).length > 0,
+			kind === SCREEN
+				? moderationAllows(rules.mod, listener, speaker, 'video') &&
+					screenOf(rules.voice, rules.roster, listener) === speaker
+				: moderationAllows(rules.mod, listener, speaker, kind) &&
+					heardBy(rules.voice, rules.roster, listener, [speaker], kind).length > 0,
 		newKey
 	);
 	state.locks = locks;
