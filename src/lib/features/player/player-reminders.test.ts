@@ -14,8 +14,8 @@ import {
 	toggleReminder
 } from './player-reminders.ts';
 
-const poisoned = { characterId: 'poisoner', label: 'Poisoned' };
-const dead = { characterId: 'imp', label: 'Dead' };
+const poisoned = { characterId: 'apothecary', label: 'Poisoned' };
+const dead = { characterId: 'outlaw', label: 'Dead' };
 
 describe("reminder tokens on a player's own grim", () => {
 	it('puts a reminder on a seat, and a second tap takes it off', () => {
@@ -106,7 +106,7 @@ describe("reminder tokens on a player's own grim", () => {
 					label: '',
 					id: 'g',
 					note: 'Poisoned',
-					like: { characterId: 'poisoner', label: 'Poisoned' },
+					like: { characterId: 'apothecary', label: 'Poisoned' },
 					countsUp: 'dusk'
 				},
 				{ characterId: 'generic', label: '', id: 'h', countsUp: 'sometimes' }

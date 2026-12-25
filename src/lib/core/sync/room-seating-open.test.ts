@@ -207,7 +207,7 @@ describe('sitCommands onto a seat', () => {
 			{ type: 'RenameSeat', seatId: 'e', playerName: 'Seat 4' }
 		]);
 		// An empty seat with a character keeps its name, which moves with the character.
-		const dealt = { ...named, c: { playerName: 'Seat 3', characterId: 'chef' } };
+		const dealt = { ...named, c: { playerName: 'Seat 3', characterId: 'cardcounter' } };
 		expect(sitCommands(seating, dealt, 'Ana', { onto: s('c') })).toEqual([
 			{ type: 'MoveSeat', seatId: 'a', position: 2 },
 			{ type: 'MoveSeat', seatId: 'c', position: 0 }

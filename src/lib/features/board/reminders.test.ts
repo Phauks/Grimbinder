@@ -3,7 +3,7 @@ import { editionScript, loadScript, toScript } from '#lib/core/data/index.ts';
 import { createGame, dispatch, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
 import type { ReminderLabel } from '#lib/core/data/index.ts';
-import { committedCharacters, committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameCharacters, testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import {
 	bankOwners,
@@ -28,7 +28,7 @@ import {
 import { placingAlignment } from '#lib/features/grimoire/board.ts';
 import { GENERIC_REMINDER_ID } from '#lib/core/model/index.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const script = toScript(editionScript('tb', data)!);
 const characters = characterLookup(data, script);
 let n = 0;
@@ -40,7 +40,7 @@ function game() {
 	const seat = session.session.game.seating[0];
 	session = dispatch(
 		session.session,
-		{ type: 'AssignCharacter', seatId: seat, characterId: 'poisoner' },
+		{ type: 'AssignCharacter', seatId: seat, characterId: 'apothecary' },
 		ctx
 	);
 	if (!session.ok) throw new Error();
@@ -48,18 +48,18 @@ function game() {
 }
 
 describe('reminderGroups', () => {
-	// https://wiki.bloodontheclocktower.com/Drunk : "Is The Drunk" is a global reminder.
+	// Drunk : "Is The Impostor" is a global reminder.
 	it('offers characters in play, and only global reminders of those never in the bag', () => {
 		const groups = reminderGroups(game(), characters);
 		const ids = groups.map((g) => g.character.id);
-		// Trouble Brewing lists the Drunk (an Outsider) before the Poisoner (a Minion).
-		expect(ids.indexOf('drunk')).toBeLessThan(ids.indexOf('poisoner'));
-		expect(groups.find((g) => g.character.id === 'poisoner')?.labels).toEqual(['Poisoned']);
+		// Trouble Brewing lists the Drunk (an Outsider) before the Apothecary (a Minion).
+		expect(ids.indexOf('impostor')).toBeLessThan(ids.indexOf('apothecary'));
+		expect(groups.find((g) => g.character.id === 'apothecary')?.labels).toEqual(['Poisoned']);
 		// Tokens given out by hand: any player may secretly be the Drunk.
-		expect(groups.find((g) => g.character.id === 'drunk')?.labels).toEqual(['Is The Drunk']);
-		expect(groups.some((g) => g.character.id === 'washerwoman')).toBe(false);
+		expect(groups.find((g) => g.character.id === 'impostor')?.labels).toEqual(['Is The Impostor']);
+		expect(groups.some((g) => g.character.id === 'barkeep')).toBe(false);
 	});
-	// https://wiki.bloodontheclocktower.com/Drunk : the Drunk's player is shown a Townsfolk, so
+	// Drunk : the Drunk's player is shown a Townsfolk, so
 	// the Drunk is in play only when the Storyteller chose it (Trevor, 2026-10-18: "Is The
 	// Drunk" was offered before the bag was set up).
 	it('offers no Drunk on an empty board, or when the bag has none', () => {
@@ -67,19 +67,25 @@ describe('reminderGroups', () => {
 		if (!created.ok) throw new Error();
 		const empty = created.session.game;
 		const has = (g: typeof empty) =>
-			reminderGroups(g, characters).some((x) => x.character.id === 'drunk');
+			reminderGroups(g, characters).some((x) => x.character.id === 'impostor');
 		expect(has(empty)).toBe(false);
 		const bag = { tiles: {}, order: [], includeTravellers: false };
 		expect(has({ ...game(), bag })).toBe(false);
-		const drunk = { characterId: 'drunk', label: 'Is The Drunk' } as const;
+		const drunk = { characterId: 'impostor', label: 'Is The Impostor' } as const;
 		expect(has({ ...empty, bag: { ...bag, unseated: [drunk] } })).toBe(true);
 	});
-	// Trevor (2026-10-16): Catfishing offered "Is The Philosopher" with no Philosopher in play.
-	// https://wiki.bloodontheclocktower.com/Philosopher : the reminder marks a Philosopher who
+	// Trevor (2026-10-16): Catfishing offered "Is The Jack of All Trades" with no Jack of All Trades in play.
+	// Jack of All Trades : the reminder marks a Jack of All Trades who
 	// has gained an ability, so it only matters once one is in play.
-	it('offers no "Is The Philosopher" for a Philosopher only on the script', () => {
+	it('offers no "Is The Jack of All Trades" for a Jack of All Trades only on the script', () => {
 		const loaded = loadScript(
-			[{ id: '_meta', name: 'Catfishing' }, 'philosopher', 'lilmonsta', 'chef', 'imp'],
+			[
+				{ id: '_meta', name: 'Catfishing' },
+				'jackofalltrades',
+				'babyinthebasket',
+				'cardcounter',
+				'outlaw'
+			],
 			data
 		).script!;
 		const cat = toScript(loaded);
@@ -89,20 +95,22 @@ describe('reminderGroups', () => {
 		);
 		if (!created.ok) throw new Error();
 		const groups = reminderGroups(created.session.game, characterLookup(data, cat));
-		expect(groups.some((g) => g.character.id === 'philosopher')).toBe(false);
-		// https://wiki.bloodontheclocktower.com/Lil%27_Monsta : never in the bag and no player is
+		expect(groups.some((g) => g.character.id === 'jackofalltrades')).toBe(false);
+		// Baby in the Basket : never in the bag and no player is
 		// dealt it, so its "Is The Demon" babysitter reminder stays on offer.
-		expect(groups.find((g) => g.character.id === 'lilmonsta')?.labels).toContain('Is The Demon');
+		expect(groups.find((g) => g.character.id === 'babyinthebasket')?.labels).toContain(
+			'Is The Beast'
+		);
 	});
 	it('counts a true character under another token as in play', () => {
 		let g = game();
 		const seat = g.seating[1];
 		for (const command of [
-			{ type: 'AssignCharacter', seatId: seat, characterId: 'washerwoman' },
+			{ type: 'AssignCharacter', seatId: seat, characterId: 'barkeep' },
 			{
 				type: 'AddReminder',
 				seatId: seat,
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			}
 		] as const) {
 			const result = dispatch({ log: { entries: [], cursor: 0 }, game: g }, command, ctx);
@@ -110,20 +118,17 @@ describe('reminderGroups', () => {
 			g = result.session.game;
 		}
 		const groups = reminderGroups(g, characters);
-		expect(groups.find((x) => x.character.id === 'washerwoman')?.labels).toEqual([
-			'Townsfolk',
-			'Wrong'
-		]);
-		expect(groups.some((x) => x.character.id === 'drunk')).toBe(true);
-		expect(groups.some((x) => x.character.id === 'chef')).toBe(false);
+		expect(groups.find((x) => x.character.id === 'barkeep')?.labels).toEqual(['Citizen', 'Wrong']);
+		expect(groups.some((x) => x.character.id === 'impostor')).toBe(true);
+		expect(groups.some((x) => x.character.id === 'cardcounter')).toBe(false);
 	});
 });
 
 describe('reminderCopiesLeft', () => {
-	// Reminder tokens come in the numbers TPI lists them: "Poisoned" once per Poisoner.
-	it('uses a token up once placed, and gives a second Poisoner its own', () => {
+	// Reminder tokens come in the numbers TPI lists them: "Poisoned" once per Apothecary.
+	it('uses a token up once placed, and gives a second Apothecary its own', () => {
 		let g = game();
-		const key = reminderKey({ characterId: 'poisoner', label: 'Poisoned' });
+		const key = reminderKey({ characterId: 'apothecary', label: 'Poisoned' });
 		expect(reminderCopiesLeft(g, characters).get(key)).toBe(1);
 		const run = (command: Parameters<typeof dispatch>[1]) => {
 			const result = dispatch({ log: { entries: [], cursor: 0 }, game: g }, command, ctx);
@@ -133,19 +138,19 @@ describe('reminderCopiesLeft', () => {
 		run({
 			type: 'AddReminder',
 			seatId: g.seating[2],
-			reminder: { characterId: 'poisoner', label: 'Poisoned' }
+			reminder: { characterId: 'apothecary', label: 'Poisoned' }
 		});
 		expect(reminderCopiesLeft(g, characters).get(key)).toBe(0);
-		run({ type: 'AssignCharacter', seatId: g.seating[3], characterId: 'poisoner' });
+		run({ type: 'AssignCharacter', seatId: g.seating[3], characterId: 'apothecary' });
 		expect(reminderCopiesLeft(g, characters).get(key)).toBe(1);
 	});
 	it('counts an extra copy while it is on the board, and never goes below none left', () => {
 		let g = game();
-		const key = reminderKey({ characterId: 'poisoner', label: 'Poisoned' });
+		const key = reminderKey({ characterId: 'apothecary', label: 'Poisoned' });
 		for (const seatId of [g.seating[2], g.seating[3]]) {
 			const result = dispatch(
 				{ log: { entries: [], cursor: 0 }, game: g },
-				{ type: 'AddReminder', seatId, reminder: { characterId: 'poisoner', label: 'Poisoned' } },
+				{ type: 'AddReminder', seatId, reminder: { characterId: 'apothecary', label: 'Poisoned' } },
 				ctx
 			);
 			if (!result.ok) throw new Error(result.error.message);
@@ -157,7 +162,7 @@ describe('reminderCopiesLeft', () => {
 	// Trevor (2026-10-20): a duplicate lands in the bank, as one more copy left to place.
 	it('adds the copies the Storyteller put in the bank', () => {
 		const g = game();
-		const key = reminderKey({ characterId: 'poisoner', label: 'Poisoned' });
+		const key = reminderKey({ characterId: 'apothecary', label: 'Poisoned' });
 		const bank = new Map([[key, 2]]);
 		expect(reminderCopies(g, characters, undefined, bank).get(key)).toBe(3);
 		expect(reminderCopiesLeft(g, characters, undefined, bank).get(key)).toBe(3);
@@ -170,15 +175,15 @@ describe('reminderCopiesLeft', () => {
 	// Trevor (2026-10-18): Duplicate reminder makes a new token; it never takes the bank's.
 	it("leaves the bank's copies alone for a duplicate, which is always extra", () => {
 		let g = game();
-		const key = reminderKey({ characterId: 'poisoner', label: 'Poisoned' });
+		const key = reminderKey({ characterId: 'apothecary', label: 'Poisoned' });
 		const run = (command: Parameters<typeof dispatch>[1]) => {
 			const result = dispatch({ log: { entries: [], cursor: 0 }, game: g }, command, ctx);
 			if (!result.ok) throw new Error(result.error.message);
 			g = result.session.game;
 		};
-		// A second Poisoner: the game gives two Poisoned tokens.
-		run({ type: 'AssignCharacter', seatId: g.seating[3], characterId: 'poisoner' });
-		const poisoned = { characterId: 'poisoner', label: 'Poisoned' };
+		// A second Apothecary: the game gives two Poisoned tokens.
+		run({ type: 'AssignCharacter', seatId: g.seating[3], characterId: 'apothecary' });
+		const poisoned = { characterId: 'apothecary', label: 'Poisoned' };
 		run({ type: 'AddReminder', seatId: g.seating[2], reminder: poisoned });
 		run({ type: 'AddReminder', seatId: g.seating[2], reminder: poisoned });
 		const copy = g.seats[g.seating[2]].reminders.at(-1)!.reminderId;
@@ -194,8 +199,8 @@ describe('reminderCopiesLeft', () => {
 
 describe('canAddCopy', () => {
 	it("offers extra copies for a script's own characters only", () => {
-		expect(canAddCopy(characters.get('poisoner'))).toBe(false);
-		expect(canAddCopy({ ...characters.get('poisoner')!, edition: undefined })).toBe(true);
+		expect(canAddCopy(characters.get('apothecary'))).toBe(false);
+		expect(canAddCopy({ ...characters.get('apothecary')!, edition: undefined })).toBe(true);
 		expect(canAddCopy(undefined)).toBe(false);
 	});
 });
@@ -208,44 +213,50 @@ describe('bankReminders', () => {
 	};
 	it('holds every reminder still off the board, and loses one once it is placed', () => {
 		let g = game();
-		const poisoned = { characterId: 'poisoner', label: 'Poisoned', left: 1, extra: 0, now: false };
+		const poisoned = {
+			characterId: 'apothecary',
+			label: 'Poisoned',
+			left: 1,
+			extra: 0,
+			now: false
+		};
 		expect(bankReminders(g, characters)).toContainEqual(poisoned);
 		g = run(g, {
 			type: 'AddReminder',
 			seatId: g.seating[2],
-			reminder: { characterId: 'poisoner', label: 'Poisoned' }
+			reminder: { characterId: 'apothecary', label: 'Poisoned' }
 		});
 		expect(bankReminders(g, characters)).not.toContainEqual(poisoned);
 	});
 	it("puts the walked-through character's reminders first", () => {
 		let g = game();
-		g = run(g, { type: 'AssignCharacter', seatId: g.seating[1], characterId: 'monk' });
-		// Script order otherwise: the Monk (a Townsfolk) before the Poisoner.
-		expect(bankReminders(g, characters)[0].characterId).toBe('monk');
+		g = run(g, { type: 'AssignCharacter', seatId: g.seating[1], characterId: 'deputy' });
+		// Script order otherwise: the Deputy (a Townsfolk) before the Apothecary.
+		expect(bankReminders(g, characters)[0].characterId).toBe('deputy');
 		expect(bankReminders(g, characters)[0].now).toBe(false);
 		expect(
-			bankReminders(g, characters, stepReminders('monk', 'other', characters.get('monk')))[0]
+			bankReminders(g, characters, stepReminders('deputy', 'other', characters.get('deputy')))[0]
 		).toMatchObject({
-			characterId: 'monk',
+			characterId: 'deputy',
 			label: 'Safe',
 			now: true
 		});
 	});
 	it("can mark the step's reminders in their usual place instead (Trevor, 2026-10-17)", () => {
 		let g = game();
-		g = run(g, { type: 'AssignCharacter', seatId: g.seating[1], characterId: 'monk' });
-		g = run(g, { type: 'AssignCharacter', seatId: g.seating[2], characterId: 'poisoner' });
-		const focus = stepReminders('poisoner', 'other', characters.get('poisoner'));
-		expect(bankReminders(g, characters, focus)[0].characterId).toBe('poisoner');
+		g = run(g, { type: 'AssignCharacter', seatId: g.seating[1], characterId: 'deputy' });
+		g = run(g, { type: 'AssignCharacter', seatId: g.seating[2], characterId: 'apothecary' });
+		const focus = stepReminders('apothecary', 'other', characters.get('apothecary'));
+		expect(bankReminders(g, characters, focus)[0].characterId).toBe('apothecary');
 		const kept = bankReminders(g, characters, focus, false);
-		expect(kept[0]).toMatchObject({ characterId: 'monk', now: false });
-		expect(kept.find((r) => r.characterId === 'poisoner')?.now).toBe(true);
+		expect(kept[0]).toMatchObject({ characterId: 'deputy', now: false });
+		expect(kept.find((r) => r.characterId === 'apothecary')?.now).toBe(true);
 	});
-	// https://wiki.bloodontheclocktower.com/Grandmother : her grandchild's death kills her,
+	// Godparent : her grandchild's death kills her,
 	// which can only happen after the first night.
 	it("marks every reminder of a script's own character, which has no night data", () => {
 		const merchant = {
-			...characters.get('poisoner')!,
+			...characters.get('apothecary')!,
 			id: 'merchant',
 			edition: undefined,
 			rules: undefined,
@@ -254,13 +265,15 @@ describe('bankReminders', () => {
 		};
 		expect(stepReminders('merchant', 'other', merchant).labels).toEqual(['Chosen', 'Paid']);
 		// An official character keeps its night data even when given.
-		expect(stepReminders('monk', 'first', characters.get('monk')).labels).toEqual([]);
+		expect(stepReminders('deputy', 'first', characters.get('deputy')).labels).toEqual([]);
 	});
 	it('marks only the reminders the step can use that night', () => {
-		expect(stepReminders('grandmother', 'first', characters.get('grandmother')).labels).toEqual([]);
-		expect(stepReminders('grandmother', 'other', characters.get('grandmother')).labels).toEqual([
-			'Dead'
-		]);
+		expect(stepReminders('cattlerustler', 'first', characters.get('cattlerustler')).labels).toEqual(
+			[]
+		);
+		expect(stepReminders('cattlerustler', 'other', characters.get('cattlerustler')).labels).toEqual(
+			['Dead']
+		);
 	});
 });
 
@@ -283,7 +296,7 @@ describe('extraReminders', () => {
 		for (const seatId of [g.seating[2], g.seating[3]]) {
 			const result = dispatch(
 				{ log: { entries: [], cursor: 0 }, game: g },
-				{ type: 'AddReminder', seatId, reminder: { characterId: 'poisoner', label: 'Poisoned' } },
+				{ type: 'AddReminder', seatId, reminder: { characterId: 'apothecary', label: 'Poisoned' } },
 				ctx
 			);
 			if (!result.ok) throw new Error(result.error.message);
@@ -317,13 +330,13 @@ describe('the generic reminder', () => {
 		expect(isGeneric(placed)).toBe(true);
 		expect(tokenLabel(placed)).toBe('∞');
 		expect(tokenLabel({ ...placed, note: 'Chose Sam' })).toBe('Chose Sam');
-		expect(tokenLabel({ characterId: 'poisoner', label: 'Poisoned' } as never)).toBe('Poisoned');
+		expect(tokenLabel({ characterId: 'apothecary', label: 'Poisoned' } as never)).toBe('Poisoned');
 	});
 });
 
 describe('bankOwners', () => {
 	// Trevor (2026-10-19): two Imps, one good and one evil, each have their own "Dead" token,
-	// in their own colour (https://wiki.bloodontheclocktower.com/Imp lists one "Dead" token).
+	// in their own colour (Outlaw lists one "Dead" token).
 	it("gives each seat holding the character its own copies, in that seat's colour", () => {
 		let g = game();
 		const run = (command: Parameters<typeof dispatch>[1]) => {
@@ -332,10 +345,10 @@ describe('bankOwners', () => {
 			g = result.session.game;
 		};
 		const [, evil, , good] = g.seating;
-		run({ type: 'AssignCharacter', seatId: evil, characterId: 'imp' });
-		run({ type: 'AssignCharacter', seatId: good, characterId: 'imp' });
+		run({ type: 'AssignCharacter', seatId: evil, characterId: 'outlaw' });
+		run({ type: 'AssignCharacter', seatId: good, characterId: 'outlaw' });
 		run({ type: 'SetAlignment', seatId: good, alignment: 'good' });
-		const dead = { characterId: 'imp', label: 'Dead' } as const;
+		const dead = { characterId: 'outlaw', label: 'Dead' } as const;
 		const left = () => reminderCopiesLeft(g, characters).get(reminderKey(dead)) ?? 0;
 		expect(bankOwners(g, characters, dead, left())).toEqual([
 			{ ownerSeatId: evil, count: 1 },
@@ -344,7 +357,7 @@ describe('bankOwners', () => {
 		expect(placingAlignment(g, { ...dead, ownerSeatId: good }, characters)).toBe('good');
 		expect(placingAlignment(g, { ...dead, ownerSeatId: evil }, characters)).toBe('evil');
 
-		// The good Imp's token is placed: only the evil Imp's is left, and the placed one keeps
+		// The good Outlaw's token is placed: only the evil Outlaw's is left, and the placed one keeps
 		// its owner.
 		run({ type: 'AddReminder', seatId: g.seating[4], reminder: { ...dead, ownerSeatId: good } });
 		expect(g.seats[g.seating[4]].reminders[0].ownerSeatId).toBe(good);
@@ -352,7 +365,7 @@ describe('bankOwners', () => {
 	});
 	it('belongs to no one with the character on one seat, and drops an unknown owner', () => {
 		let g = game();
-		const poisoned = { characterId: 'poisoner', label: 'Poisoned' } as const;
+		const poisoned = { characterId: 'apothecary', label: 'Poisoned' } as const;
 		expect(bankOwners(g, characters, poisoned, 1)).toEqual([{ count: 1 }]);
 		const result = dispatch(
 			{ log: { entries: [], cursor: 0 }, game: g },
@@ -385,7 +398,7 @@ describe('copiedLook', () => {
 			symbolColour: 'gold',
 			symbolFill: true
 		});
-		const poisoned = { characterId: 'poisoner', label: 'Poisoned' as ReminderLabel };
+		const poisoned = { characterId: 'apothecary', label: 'Poisoned' as ReminderLabel };
 		expect(copiedLook(poisoned)).toEqual({ note: 'Poisoned', like: poisoned });
 		// A copy of a copy keeps the character reminder it stands for.
 		const copy = { characterId: GENERIC_REMINDER_ID, label: '' as ReminderLabel, like: poisoned };
@@ -396,50 +409,47 @@ describe('copiedLook', () => {
 });
 
 describe('stepTokenCharacter (M50)', () => {
-	const data = committedGameData();
+	const data = testGameData();
 	const characters = characterLookup(data, toScript(editionScript('tb', data)!));
 	it("places the borrowed character's tokens on a gained step, the holder's otherwise", () => {
-		const chef = characters.get('chef')!;
-		const step = { character: chef, gained: { characterId: 'monk' } } as Parameters<
+		const cardcounter = characters.get('cardcounter')!;
+		const step = { character: cardcounter, gained: { characterId: 'deputy' } } as Parameters<
 			typeof stepTokenCharacter
 		>[0];
-		expect(stepTokenCharacter(step, characters)?.id).toBe('monk');
-		expect(stepFocusOf(step, 'other', characters)?.characterId).toBe('monk');
-		expect(stepTokenCharacter({ character: chef }, characters)?.id).toBe('chef');
+		expect(stepTokenCharacter(step, characters)?.id).toBe('deputy');
+		expect(stepFocusOf(step, 'other', characters)?.characterId).toBe('deputy');
+		expect(stepTokenCharacter({ character: cardcounter }, characters)?.id).toBe('cardcounter');
 	});
 });
 
 describe('a placed ∞ copy that still looks like its token', () => {
 	// Trevor (2026-11-10, option B): deleting a token can take its copies off the seats too.
-	const token = { note: 'Claims Chef', symbol: 'ph:star', symbolColour: 'blue' as const };
+	const token = { note: 'Claims Card Counter', symbol: 'ph:star', symbolColour: 'blue' as const };
 	it('matches words, symbol, colour and fill', () => {
 		expect(looksLike({ ...token }, token)).toBe(true);
 		expect(looksLike({ ...token, symbolFill: undefined }, token)).toBe(true);
 	});
 	it('leaves a copy changed since it was placed', () => {
-		expect(looksLike({ ...token, note: 'Claims Empath' }, token)).toBe(false);
+		expect(looksLike({ ...token, note: 'Claims Piano Player' }, token)).toBe(false);
 		expect(looksLike({ ...token, symbolColour: 'red' }, token)).toBe(false);
 		expect(looksLike({ ...token, symbolFill: true }, token)).toBe(false);
 		expect(looksLike({}, token)).toBe(false);
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Barista
+// Coffee Wagon
 describe('a player who acts twice has a second set of tokens', () => {
-	// Wiki: "A player marked ACTS TWICE acts twice at the appropriate time. (If the ability is
-	// optional, they may use it twice. If it is mandatory, they must use it twice.) Use the
-	// Barista's ? reminders if needed, to substitute for the character's own reminders."
-	const all = committedCharacters();
+	const all = testGameCharacters();
 	const placing = [...all.values()].filter(
 		(c) =>
 			c.edition &&
-			c.id !== 'barista' &&
+			c.id !== 'coffeewagon' &&
 			// Its numbered tokens stand for the Outsiders' abilities it has, never in the bank.
-			c.id !== 'hermit' &&
+			c.id !== 'mountainman' &&
 			c.type !== 'fabled' &&
 			c.type !== 'loric' &&
 			(['first', 'other'] as const).some((night) =>
-				// Its own tokens: the Hermit's step places those of the Outsiders it has.
+				// Its own tokens: the Mountain Man's step places those of the Outsiders it has.
 				stepReminders(c.id, night, c).labels.some((l) =>
 					[...c.reminders, ...c.remindersGlobal].includes(l)
 				)
@@ -447,14 +457,18 @@ describe('a player who acts twice has a second set of tokens', () => {
 	);
 
 	it('covers every official character whose night step places its tokens', () => {
-		expect(placing.map((c) => c.id)).toContain('cerenovus');
+		expect(placing.map((c) => c.id)).toContain('stagemanager');
 		expect(placing.length).toBeGreaterThan(50);
 	});
 
 	it.each(placing.map((c) => [c.id, c] as const))('%s', (id, c) => {
-		const cast = [id, 'barista', ...['chef', 'empath', 'monk'].filter((x) => x !== id)];
+		const cast = [
+			id,
+			'coffeewagon',
+			...['cardcounter', 'pianoplayer', 'deputy'].filter((x) => x !== id)
+		];
 		const s = scenario(cast);
-		const twice = s.reminder(id, 'barista', 'Acts Twice');
+		const twice = s.reminder(id, 'coffeewagon', 'Acts Twice');
 		const labels = new Set(
 			(['first', 'other'] as const).flatMap((night) => stepReminders(id, night, c).labels)
 		);
@@ -466,29 +480,29 @@ describe('a player who acts twice has a second set of tokens', () => {
 	});
 
 	it('loses the second set once the Acts Twice token is gone', () => {
-		const s = scenario(['cerenovus', 'barista', 'chef', 'empath', 'monk']);
-		const key = reminderKey({ characterId: 'cerenovus', label: 'Mad' });
-		const twice = s.reminder('cerenovus', 'barista', 'Acts Twice');
+		const s = scenario(['stagemanager', 'coffeewagon', 'cardcounter', 'pianoplayer', 'deputy']);
+		const key = reminderKey({ characterId: 'stagemanager', label: 'Bluffing' });
+		const twice = s.reminder('stagemanager', 'coffeewagon', 'Acts Twice');
 		expect(reminderCopies(twice.game, twice.characters).get(key)).toBe(2);
 		expect(reminderCopies(twice.newDay().dusk().game, s.characters).get(key)).toBe(1);
 	});
 
 	it('keeps a second token that is already on the board', () => {
-		const s = scenario(['cerenovus', 'barista', 'chef', 'empath', 'monk'])
-			.reminder('cerenovus', 'barista', 'Acts Twice')
-			.reminder('chef', 'cerenovus', 'Mad')
-			.reminder('empath', 'cerenovus', 'Mad')
+		const s = scenario(['stagemanager', 'coffeewagon', 'cardcounter', 'pianoplayer', 'deputy'])
+			.reminder('stagemanager', 'coffeewagon', 'Acts Twice')
+			.reminder('cardcounter', 'stagemanager', 'Bluffing')
+			.reminder('pianoplayer', 'stagemanager', 'Bluffing')
 			.newDay()
 			.dusk();
-		const key = reminderKey({ characterId: 'cerenovus', label: 'Mad' });
+		const key = reminderKey({ characterId: 'stagemanager', label: 'Bluffing' });
 		expect(reminderCopies(s.game, s.characters).get(key)).toBe(2);
 	});
 
-	it('is not given to a player whose Barista is poisoned', () => {
-		const s = scenario(['cerenovus', 'barista', 'chef', 'empath', 'poisoner'])
-			.reminder('cerenovus', 'barista', 'Acts Twice')
-			.poisoned('barista');
-		const key = reminderKey({ characterId: 'cerenovus', label: 'Mad' });
+	it('is not given to a player whose Coffee Wagon is poisoned', () => {
+		const s = scenario(['stagemanager', 'coffeewagon', 'cardcounter', 'pianoplayer', 'apothecary'])
+			.reminder('stagemanager', 'coffeewagon', 'Acts Twice')
+			.poisoned('coffeewagon');
+		const key = reminderKey({ characterId: 'stagemanager', label: 'Bluffing' });
 		expect(reminderCopies(s.game, s.characters).get(key)).toBe(1);
 	});
 });
@@ -505,7 +519,10 @@ describe('a character that chooses several players', () => {
 			reminders,
 			rules: { chooses }
 		};
-		const loaded = loadScript([{ id: '_meta', name: 'Lane' }, entry, 'chef', 'imp'], data);
+		const loaded = loadScript(
+			[{ id: '_meta', name: 'Lane' }, entry, 'cardcounter', 'outlaw'],
+			data
+		);
 		if (!loaded.script) throw new Error();
 		const custom = toScript(loaded.script);
 		const lookup = characterLookup(data, custom);

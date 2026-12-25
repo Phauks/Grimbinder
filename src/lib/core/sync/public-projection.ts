@@ -35,6 +35,7 @@ import type { ProfileWords } from '#lib/core/profile/index.ts';
 import { isImageHash } from './room-images.ts';
 import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
 import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
+import type { SlowGame } from './slow-game.ts';
 
 export interface PublicSeat {
 	seatId: SeatId;
@@ -259,6 +260,8 @@ export interface PublicGameState {
 	setupLook?: SetupLook;
 	/** The day or night sound and the timer's sound, for the devices that play them. */
 	sound?: PublicSound;
+	/** Played slowly, by text (slow-game.ts); left out at the usual pace. */
+	slow?: SlowGame;
 }
 
 /** The corner's lines only, field by field, like everything else here. */

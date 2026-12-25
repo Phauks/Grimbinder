@@ -33,7 +33,7 @@ describe('recentDeaths', () => {
 		);
 		expect(recentDeaths(s.log, s.game)).toEqual([{ seatId: seats[2], cause: 'demon' }]);
 		// A death during the day is not announced at dawn (Trevor, 2026-10-18).
-		const later = run(s, ctx, dead(seats[4], 'slayer'));
+		const later = run(s, ctx, dead(seats[4], 'gunfighter'));
 		expect(recentDeaths(later.log, later.game).map((d) => d.seatId)).toEqual([seats[2]]);
 	});
 
@@ -82,7 +82,7 @@ describe('recentRevivals', () => {
 			dead(seats[1], 'demon'),
 			{ type: 'NewDay' }, // day 1
 			{ type: 'Execute', seatId: seats[2] },
-			alive(seats[1]), // night 2: the Professor, say
+			alive(seats[1]), // night 2: the Doctor, say
 			alive(seats[0]),
 			{ type: 'NewDay' } // day 2
 		);

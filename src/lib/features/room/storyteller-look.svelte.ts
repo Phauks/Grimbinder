@@ -9,15 +9,14 @@ import type { PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
-import { readStored } from '#lib/ui/stored.ts';
-import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { hostRoom } from './host-storage.ts';
 import { uploadRoomImage } from './room-images.ts';
 
 /** The picture's name in the room it went up to, for the picture it was. */
 let uploaded = $state.raw<{ url: string; code: string; hash: string }>();
 
 function upload(url: string, code: string): void {
-	const stored = readStored<StoredRoom>(STORAGE_KEY);
+	const stored = hostRoom.read();
 	const blob = avatarPicture.blob();
 	if (!blob || stored?.code !== code) return;
 	blob

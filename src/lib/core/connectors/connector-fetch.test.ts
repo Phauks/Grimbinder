@@ -3,7 +3,7 @@ import { MAX_CONNECTOR_BYTES } from './connector-file.ts';
 import { fetchConnector } from './connector-fetch.ts';
 import { EMPTY_SCRIPT_QUERY } from './script-query.ts';
 
-const script = [{ id: '_meta', name: 'Harvest', author: 'Ana' }, 'imp'];
+const script = [{ id: '_meta', name: 'Harvest', author: 'Ana' }, 'outlaw'];
 
 function site(response: Response | Error) {
 	return vi.fn(async () => {

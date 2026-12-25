@@ -35,9 +35,7 @@ import {
 	type SyncResponse,
 	type StartResponse,
 	type UserResponse,
-	usernameKey,
-	USERNAME_MAX,
-	USERNAME_MIN
+	usernameKey
 } from '../../src/lib/features/account/account-protocol.ts';
 import { NOTICE_SEEN_API } from '../../src/lib/features/account/notices.ts';
 import {
@@ -91,7 +89,7 @@ import {
 	type Authenticated,
 	type PutResult
 } from './objects.ts';
-import { claimUsername } from './usernames.ts';
+import { claimUsername, refuseUsername, setUsername, usernameTaken } from './usernames.ts';
 
 export type Env = AccountEnv &
 	EmailEnv &
@@ -111,8 +109,6 @@ export type Env = AccountEnv &
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */
 const WRONG_PASSWORD = 'That email and password don’t match. Check them, or sign in with a code.';
-const USERNAME_RULE = `A username is ${USERNAME_MIN} to ${USERNAME_MAX} letters A-Z, digits, dots, dashes or underscores.`;
-const USERNAME_TAKEN = 'That username is taken.';
 const PASSWORD_RULE = `A password is ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`;
 /** For an app from before sign-up asked for one: a refreshed one has the field. */
 const PASSWORD_NEEDED =
@@ -442,10 +438,9 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	const email = cleanEmail(body?.email);
 	if (!email) return fail(400, 'Enter a valid email address.');
 	const username = normaliseUsername(body?.username);
-	if (body?.username !== undefined && !username) return fail(400, USERNAME_RULE);
-	if (username && !(await nameStub(env, usernameKey(username)).isFree())) {
-		return fail(409, USERNAME_TAKEN);
-	}
+	const refused = body?.username !== undefined && refuseUsername(username);
+	if (refused) return refused;
+	if (username && !(await nameStub(env, usernameKey(username)).isFree())) return usernameTaken();
 	// Checked here so it can still be changed, and not kept: the code brings it again. Kept with
 	// the code, whoever asked for one for somebody else's address would have picked its password.
 	if (username) {
@@ -603,20 +598,6 @@ async function setPassword(
 	await user.endOtherSessions(auth.sessionId);
 	logSecurity('password-changed', { account: auth.userId });
 	return json({ user: await withGiverNames(env, changed!) } satisfies UserResponse);
-}
-
-/** `PUT /api/account/username`. */
-async function setUsername(
-	request: Request,
-	env: Env,
-	auth: Authenticated & { userId: string }
-): Promise<Response> {
-	const name = normaliseUsername((await readBody(request))?.username);
-	if (!name) return fail(400, USERNAME_RULE);
-	const user = await claimUsername(env, auth.userId, name, auth.user.username);
-	return user
-		? json({ user: await withGiverNames(env, user) } satisfies UserResponse)
-		: fail(409, USERNAME_TAKEN);
 }
 
 /** Handles `/api/auth/*` and `/api/account/*`. Undefined for any other path. */

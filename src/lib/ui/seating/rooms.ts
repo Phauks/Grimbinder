@@ -5,7 +5,7 @@
  * them, or None. Pure functions over the stored list; the store is `rooms` in
  * `features/board/device-notes.ts`.
  */
-import { parseRoomMap, type RoomMap } from './room-map.ts';
+import { isEmptyMap, parseRoomMap, type RoomMap } from './room-map.ts';
 
 export const MIN_ROOM_SEATS = 5;
 export const MAX_ROOM_SEATS = 20;
@@ -16,7 +16,7 @@ const NAME_MAX = 60;
 export interface Room {
 	id: string;
 	name: string;
-	/** How many seats the room's page lays out; spots for more seats stay on the map. */
+	/** How many seats the room's page and pictures show; the map fits any number (room-counts.ts). */
 	seats: number;
 	map: RoomMap;
 }
@@ -34,11 +34,6 @@ export const NO_ROOMS: RoomList = { rooms: [] };
 
 const clampSeats = (n: number) => Math.min(MAX_ROOM_SEATS, Math.max(MIN_ROOM_SEATS, Math.round(n)));
 
-/** The seats a room is laid out for: enough for every spot on its map, at least `seats`. */
-export function seatsFor(map: RoomMap, seats = NEW_ROOM_SEATS): number {
-	return clampSeats(Math.max(seats, ...map.spots.map((s) => s.seat)));
-}
-
 /** Seats 1 to `seats` of a room with no game in it, in seating order. */
 export const roomSeating = (seats: number): string[] =>
 	Array.from({ length: seats }, (_, i) => `seat-${i + 1}`);
@@ -48,11 +43,13 @@ function parseRoom(value: unknown): Room | undefined {
 	const raw = value as Record<string, unknown>;
 	if (typeof raw.id !== 'string' || !raw.id) return undefined;
 	const seats = typeof raw.seats === 'number' && Number.isFinite(raw.seats) ? raw.seats : 0;
+	const map = parseRoomMap(raw.map);
 	return {
 		id: raw.id,
 		name: typeof raw.name === 'string' ? raw.name.slice(0, NAME_MAX) : '',
 		seats: clampSeats(seats),
-		map: parseRoomMap(raw.map)
+		// A map that doesn't say is arranged for the seats its room shows.
+		map: map.template || map.seats || isEmptyMap(map) ? map : { ...map, seats: clampSeats(seats) }
 	};
 }
 

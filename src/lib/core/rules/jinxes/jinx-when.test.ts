@@ -9,28 +9,34 @@ import type { JinxCondition } from '#lib/core/data/jinx-rules.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { aboutHolder, jinxApplies, type JinxBoard } from './jinx-when.ts';
 
-const s = scenario(['chef', 'empath', 'imp', 'monk']);
+const s = scenario(['cardcounter', 'pianoplayer', 'outlaw', 'deputy']);
 const holds = (when: JinxCondition[], game: JinxBoard = s.game, at = {}) =>
-	jinxApplies(game, 'chef', 'imp', { when }, s.characters, at);
+	jinxApplies(game, 'cardcounter', 'outlaw', { when }, s.characters, at);
 
 describe('jinxApplies', () => {
 	it('holds with no conditions, and only when every one holds', () => {
 		expect(holds([])).toBe(true);
-		expect(jinxApplies(s.game, 'chef', 'imp', undefined, s.characters)).toBe(true);
+		expect(jinxApplies(s.game, 'cardcounter', 'outlaw', undefined, s.characters)).toBe(true);
 		expect(holds(['self-in-play', 'partner-in-play'])).toBe(true);
-		expect(holds(['self-in-play', 'partner-alive'], s.dies('imp').game)).toBe(false);
+		expect(holds(['self-in-play', 'partner-alive'], s.dies('outlaw').game)).toBe(false);
 	});
 
 	it('reads alive and in play for each character, and for the player in question', () => {
-		const dead = s.dies('imp');
+		const dead = s.dies('outlaw');
 		expect(holds(['partner-in-play'], dead.game)).toBe(true);
 		expect(holds(['partner-alive'], dead.game)).toBe(false);
-		expect(jinxApplies(s.game, 'chef', 'baron', { when: ['partner-in-play'] }, s.characters)).toBe(
-			false
-		);
-		const chefDead = s.dies('chef');
+		expect(
+			jinxApplies(
+				s.game,
+				'cardcounter',
+				'railroadtycoon',
+				{ when: ['partner-in-play'] },
+				s.characters
+			)
+		).toBe(false);
+		const chefDead = s.dies('cardcounter');
 		expect(holds(['self-alive'], chefDead.game)).toBe(false);
-		expect(holds(['self-alive'], s.game, { seatId: s.seat('chef') })).toBe(true);
+		expect(holds(['self-alive'], s.game, { seatId: s.seat('cardcounter') })).toBe(true);
 	});
 
 	it('counts days and nights from the past days', () => {
@@ -46,13 +52,17 @@ describe('jinxApplies', () => {
 	it('holds after an execution today only', () => {
 		const day = s.newDay();
 		expect(holds(['after-execution'], day.game)).toBe(false);
-		expect(holds(['after-execution'], day.execute('monk').game)).toBe(true);
+		expect(holds(['after-execution'], day.execute('deputy').game)).toBe(true);
 	});
 
 	it('reads a reminder on the self player, or on the partner player', () => {
 		expect(holds([{ marked: 'Dead' }])).toBe(false);
-		expect(holds([{ marked: 'Dead' }], s.reminder('chef', 'imp', 'Dead').game)).toBe(true);
-		expect(holds([{ partnerMarked: 'Dead' }], s.reminder('imp', 'chef', 'Dead').game)).toBe(true);
+		expect(holds([{ marked: 'Dead' }], s.reminder('cardcounter', 'outlaw', 'Dead').game)).toBe(
+			true
+		);
+		expect(
+			holds([{ partnerMarked: 'Dead' }], s.reminder('outlaw', 'cardcounter', 'Dead').game)
+		).toBe(true);
 	});
 
 	it('reads the alignment of the self player, or of a partner player', () => {
@@ -60,14 +70,14 @@ describe('jinxApplies', () => {
 			({ type: 'SetAlignment', seatId: s.seat(on), alignment: 'evil' }) as const;
 		expect(holds([{ alignment: 'good' }])).toBe(true);
 		expect(holds([{ alignment: 'evil' }])).toBe(false);
-		expect(holds([{ alignment: 'evil' }], s.do(evil('chef')).game)).toBe(true);
+		expect(holds([{ alignment: 'evil' }], s.do(evil('cardcounter')).game)).toBe(true);
 		expect(holds([{ partnerAlignment: 'evil' }])).toBe(true);
 		expect(holds([{ partnerAlignment: 'good' }])).toBe(false);
 	});
 
 	it('reads the final day as 3 or fewer living players', () => {
 		expect(holds(['final-day'])).toBe(false);
-		expect(holds(['final-day'], s.dies('monk').game)).toBe(true);
+		expect(holds(['final-day'], s.dies('deputy').game)).toBe(true);
 	});
 
 	it('holds a partner ability only where the reader found one, and the board unread', () => {
@@ -83,26 +93,32 @@ describe('jinxApplies', () => {
 });
 
 describe('jinxApplies: negation, deaths, executions and third characters (M44)', () => {
-	const t = scenario(['chef', 'empath', 'imp', 'monk', 'saint']);
+	const t = scenario(['cardcounter', 'pianoplayer', 'outlaw', 'deputy', 'folkhero']);
 	const at = (when: JinxCondition[], game: JinxBoard = t.game, more = {}) =>
-		jinxApplies(game, 'chef', 'imp', { when }, t.characters, more);
+		jinxApplies(game, 'cardcounter', 'outlaw', { when }, t.characters, more);
 
 	it('reads a dead player of either character, which needs one in play', () => {
 		expect(at(['self-dead'])).toBe(false);
-		expect(at(['self-dead'], t.dies('chef').game)).toBe(true);
-		expect(at(['partner-dead'], t.dies('imp').game)).toBe(true);
-		// No Baron in play: not dead, though not alive either.
-		expect(jinxApplies(t.game, 'chef', 'baron', { when: ['partner-dead'] }, t.characters)).toBe(
-			false
-		);
+		expect(at(['self-dead'], t.dies('cardcounter').game)).toBe(true);
+		expect(at(['partner-dead'], t.dies('outlaw').game)).toBe(true);
+		// No Railroad Tycoon in play: not dead, though not alive either.
 		expect(
-			jinxApplies(t.game, 'chef', 'baron', { when: [{ not: 'partner-alive' }] }, t.characters)
+			jinxApplies(t.game, 'cardcounter', 'railroadtycoon', { when: ['partner-dead'] }, t.characters)
+		).toBe(false);
+		expect(
+			jinxApplies(
+				t.game,
+				'cardcounter',
+				'railroadtycoon',
+				{ when: [{ not: 'partner-alive' }] },
+				t.characters
+			)
 		).toBe(true);
 	});
 
 	it('turns any condition round with not, unchecked when the board is unknown', () => {
 		expect(at([{ not: 'self-alive' }])).toBe(false);
-		expect(at([{ not: 'self-alive' }], t.dies('chef').game)).toBe(true);
+		expect(at([{ not: 'self-alive' }], t.dies('cardcounter').game)).toBe(true);
 		expect(at([{ not: { night: 1 } }])).toBe(false);
 		expect(at([{ not: { not: 'self-in-play' } }])).toBe(true);
 		expect(at([{ not: 'partner-alive' }], { script: t.game.script })).toBe(true);
@@ -111,38 +127,40 @@ describe('jinxApplies: negation, deaths, executions and third characters (M44)',
 	it("reads an execution of either character's player today", () => {
 		const day = t.newDay();
 		expect(at(['partner-executed'], day.game)).toBe(false);
-		expect(at(['partner-executed'], day.execute('imp').game)).toBe(true);
-		expect(at(['self-executed'], day.execute('imp').game)).toBe(false);
-		expect(at(['self-executed'], day.execute('chef').game)).toBe(true);
+		expect(at(['partner-executed'], day.execute('outlaw').game)).toBe(true);
+		expect(at(['self-executed'], day.execute('outlaw').game)).toBe(false);
+		expect(at(['self-executed'], day.execute('cardcounter').game)).toBe(true);
 	});
 
 	it("reads a nomination today between the two characters' players, either way (M46)", () => {
 		const day = t.newDay();
 		expect(at(['nominated-partner'], day.game)).toBe(false);
-		expect(at(['nominated-partner'], day.nominate('chef', 'imp').game)).toBe(true);
-		expect(at(['nominated-by-partner'], day.nominate('chef', 'imp').game)).toBe(false);
-		expect(at(['nominated-by-partner'], day.nominate('imp', 'chef').game)).toBe(true);
+		expect(at(['nominated-partner'], day.nominate('cardcounter', 'outlaw').game)).toBe(true);
+		expect(at(['nominated-by-partner'], day.nominate('cardcounter', 'outlaw').game)).toBe(false);
+		expect(at(['nominated-by-partner'], day.nominate('outlaw', 'cardcounter').game)).toBe(true);
 		// Someone else's nomination, or yesterday's, is not one.
-		expect(at(['nominated-partner'], day.nominate('monk', 'imp').game)).toBe(false);
-		expect(at(['nominated-partner'], day.nominate('chef', 'imp').newDay().game)).toBe(false);
-	});
-
-	it('reads a third character on the script, alive or in play, from either side', () => {
-		expect(at([{ alive: 'saint' }])).toBe(true);
-		expect(at([{ alive: 'saint' }], t.dies('saint').game)).toBe(false);
-		expect(at([{ inPlay: 'saint' }], t.dies('saint').game)).toBe(true);
-		expect(at([{ inPlay: 'baron' }])).toBe(false);
-		expect(at([{ not: { inPlay: 'baron' } }])).toBe(true);
-		expect(jinxApplies(t.game, 'imp', 'chef', { when: [{ alive: 'saint' }] }, t.characters)).toBe(
-			true
+		expect(at(['nominated-partner'], day.nominate('deputy', 'outlaw').game)).toBe(false);
+		expect(at(['nominated-partner'], day.nominate('cardcounter', 'outlaw').newDay().game)).toBe(
+			false
 		);
 	});
 
+	it('reads a third character on the script, alive or in play, from either side', () => {
+		expect(at([{ alive: 'folkhero' }])).toBe(true);
+		expect(at([{ alive: 'folkhero' }], t.dies('folkhero').game)).toBe(false);
+		expect(at([{ inPlay: 'folkhero' }], t.dies('folkhero').game)).toBe(true);
+		expect(at([{ inPlay: 'railroadtycoon' }])).toBe(false);
+		expect(at([{ not: { inPlay: 'railroadtycoon' } }])).toBe(true);
+		expect(
+			jinxApplies(t.game, 'outlaw', 'cardcounter', { when: [{ alive: 'folkhero' }] }, t.characters)
+		).toBe(true);
+	});
+
 	it('reads alive, executions and the day at an event, not now', () => {
-		const later = t.dies('saint').newDay();
-		const event = { day: 0, entries: [], alive: [t.seat('saint'), t.seat('chef')] };
-		expect(at([{ alive: 'saint' }], later.game)).toBe(false);
-		expect(at([{ alive: 'saint' }, { night: 1 }], later.game, { event })).toBe(true);
+		const later = t.dies('folkhero').newDay();
+		const event = { day: 0, entries: [], alive: [t.seat('folkhero'), t.seat('cardcounter')] };
+		expect(at([{ alive: 'folkhero' }], later.game)).toBe(false);
+		expect(at([{ alive: 'folkhero' }, { night: 1 }], later.game, { event })).toBe(true);
 		expect(at(['after-execution'], later.game, { event })).toBe(false);
 		expect(at(['final-day'], later.game, { event })).toBe(true);
 	});
@@ -155,7 +173,7 @@ describe('flipCondition', () => {
 		expect(flipCondition('nominated-partner')).toBe('nominated-by-partner');
 		expect(flipCondition('nominated-by-partner')).toBe('nominated-partner');
 		expect(flipCondition({ not: 'self-alive' })).toEqual({ not: 'partner-alive' });
-		expect(flipCondition({ alive: 'saint' })).toEqual({ alive: 'saint' });
-		expect(flipCondition({ not: { inPlay: 'saint' } })).toEqual({ not: { inPlay: 'saint' } });
+		expect(flipCondition({ alive: 'folkhero' })).toEqual({ alive: 'folkhero' });
+		expect(flipCondition({ not: { inPlay: 'folkhero' } })).toEqual({ not: { inPlay: 'folkhero' } });
 	});
 });

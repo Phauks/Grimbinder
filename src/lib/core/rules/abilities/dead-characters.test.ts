@@ -8,7 +8,7 @@ import {
 	testCharacters,
 	testCharacters as characters
 } from '#lib/core/model/fixtures.test-support.ts';
-import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
+import { testGameData, testGameCharacters } from '#lib/core/testing/game-data.ts';
 import { abilityState } from './ability.ts';
 import {
 	actsWhenDead,
@@ -17,7 +17,7 @@ import {
 	reminderOwnerDead
 } from './dead-characters.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 const game = (seats: [string, boolean][]) =>
 	({
@@ -28,47 +28,47 @@ const game = (seats: [string, boolean][]) =>
 
 describe('actsWhenDead', () => {
 	it('is true for abilities that act on or after their death', () => {
-		// The Sweetheart's drunkenness starts when they die
-		// (https://wiki.bloodontheclocktower.com/Sweetheart); the Barber's swap happens on the
-		// day or night they died (https://wiki.bloodontheclocktower.com/Barber); the Moonchild
-		// chooses once they learn they died (https://wiki.bloodontheclocktower.com/Moonchild);
-		// the Zombuul only seems dead (https://wiki.bloodontheclocktower.com/Zombuul).
-		for (const id of ['sweetheart', 'barber', 'moonchild', 'zombuul', 'plaguedoctor'])
-			expect(actsWhenDead(plainGame(), id, committedCharacters())).toBe(true);
+		// The Heartbreaker's drunkenness starts when they die
+		// (Heartbreaker); the Dentist's swap happens on the
+		// day or night they died; the Duellist
+		// chooses once they learn they died;
+		// the Revenant only seems dead.
+		for (const id of ['heartbreaker', 'dentist', 'duellist', 'revenant', 'quack'])
+			expect(actsWhenDead(plainGame(), id, testGameCharacters())).toBe(true);
 	});
 
 	it('is false for abilities that end when their player dies', () => {
-		// A dead Poisoner poisons no one (https://wiki.bloodontheclocktower.com/Poisoner); a
-		// dead Monk protects no one (https://wiki.bloodontheclocktower.com/Monk).
-		for (const id of ['poisoner', 'monk', 'washerwoman', 'imp'])
-			expect(actsWhenDead(plainGame(), id, committedCharacters())).toBe(false);
+		// A dead Apothecary poisons no one; a
+		// dead Deputy protects no one.
+		for (const id of ['apothecary', 'deputy', 'barkeep', 'outlaw'])
+			expect(actsWhenDead(plainGame(), id, testGameCharacters())).toBe(false);
 	});
 
 	it('only lists characters whose ability speaks of their death', () => {
 		const abilities = new Map(data.characters.map((c) => [c.id, c.ability]));
 		for (const id of [
-			'atheist',
-			'banshee',
-			'barber',
-			'farmer',
-			'hatter',
-			'heretic',
-			'klutz',
-			'mayor',
-			'moonchild',
-			'plaguedoctor',
-			'politician',
-			'poppygrower',
-			'puzzlemaster',
-			'ravenkeeper',
-			'recluse',
-			'sage',
-			'saint',
-			'spy',
-			'sweetheart',
-			'zombuul'
+			'sceptic',
+			'ghostrider',
+			'dentist',
+			'homesteader',
+			'tailor',
+			'jinxedcoin',
+			'bungler',
+			'saloonowner',
+			'duellist',
+			'quack',
+			'carpetbagger',
+			'fogbank',
+			'puzzlebox',
+			'telegraphoperator',
+			'loner',
+			'retiredranger',
+			'folkhero',
+			'peepingtom',
+			'heartbreaker',
+			'revenant'
 		]) {
-			expect(actsWhenDead(plainGame(), id, committedCharacters())).toBe(true);
+			expect(actsWhenDead(plainGame(), id, testGameCharacters())).toBe(true);
 			expect(abilities.get(id)).toMatch(/die|dead|kills you/i);
 		}
 	});
@@ -79,59 +79,59 @@ describe('deadCharacters', () => {
 		expect(
 			deadCharacters(
 				game([
-					['poisoner', true],
-					['monk', false],
-					['sweetheart', true],
-					['imp', true],
-					['imp', false]
+					['apothecary', true],
+					['deputy', false],
+					['heartbreaker', true],
+					['outlaw', true],
+					['outlaw', false]
 				]),
 				testCharacters
 			)
-		).toEqual(new Set(['poisoner']));
+		).toEqual(new Set(['apothecary']));
 	});
 });
 
 describe('reminderOwnerDead', () => {
 	// Trevor (2026-10-20): placing a reminder of a character that is already dead asks first.
-	// A dead Poisoner poisons no one (https://wiki.bloodontheclocktower.com/Poisoner); the
-	// Sweetheart's Drunk goes down once she dies (https://wiki.bloodontheclocktower.com/Sweetheart).
+	// A dead Apothecary poisons no one; the
+	// Heartbreaker's Drunk goes down once she dies.
 	const g = game([
-		['poisoner', true],
-		['sweetheart', true],
-		['imp', true],
-		['imp', false]
+		['apothecary', true],
+		['heartbreaker', true],
+		['outlaw', true],
+		['outlaw', false]
 	]);
 	const [poisoner, , deadImp, liveImp] = Object.keys(g.seats);
 
 	it("asks for a dead character's reminder, never one that acts when dead", () => {
-		expect(reminderOwnerDead(g, { characterId: 'poisoner' }, testCharacters)).toBe(true);
-		expect(reminderOwnerDead(g, { characterId: 'sweetheart' }, testCharacters)).toBe(false);
-		expect(reminderOwnerDead(g, { characterId: 'monk' }, testCharacters)).toBe(false);
+		expect(reminderOwnerDead(g, { characterId: 'apothecary' }, testCharacters)).toBe(true);
+		expect(reminderOwnerDead(g, { characterId: 'heartbreaker' }, testCharacters)).toBe(false);
+		expect(reminderOwnerDead(g, { characterId: 'deputy' }, testCharacters)).toBe(false);
 		expect(
-			reminderOwnerDead(g, { characterId: 'poisoner', ownerSeatId: poisoner }, testCharacters)
+			reminderOwnerDead(g, { characterId: 'apothecary', ownerSeatId: poisoner }, testCharacters)
 		).toBe(true);
 	});
 
 	it("follows the copy's owner when two players share the character", () => {
-		expect(reminderOwnerDead(g, { characterId: 'imp' }, testCharacters)).toBe(false);
-		expect(reminderOwnerDead(g, { characterId: 'imp', ownerSeatId: deadImp }, testCharacters)).toBe(
-			true
-		);
-		expect(reminderOwnerDead(g, { characterId: 'imp', ownerSeatId: liveImp }, testCharacters)).toBe(
-			false
-		);
+		expect(reminderOwnerDead(g, { characterId: 'outlaw' }, testCharacters)).toBe(false);
+		expect(
+			reminderOwnerDead(g, { characterId: 'outlaw', ownerSeatId: deadImp }, testCharacters)
+		).toBe(true);
+		expect(
+			reminderOwnerDead(g, { characterId: 'outlaw', ownerSeatId: liveImp }, testCharacters)
+		).toBe(false);
 	});
 });
 
 describe('keepsAbilityWhenDead', () => {
-	// https://wiki.bloodontheclocktower.com/Vigormortis : a Minion the Vigormortis kills keeps
+	// Bone Rancher : a Minion the Bone Rancher kills keeps
 	// their ability (its Has Ability token marks them); other players it kills are just dead.
 	const cast: [string, boolean, string[]][] = [
-		['poisoner', true, ['Dead', 'Has Ability']],
-		['poisoner', true, ['Dead']],
-		['monk', true, ['Has Ability']],
-		['widow', false, ['Has Ability']],
-		['vigormortis', false, []]
+		['apothecary', true, ['Dead', 'Has Ability']],
+		['apothecary', true, ['Dead']],
+		['deputy', true, ['Has Ability']],
+		['blacklace', false, ['Has Ability']],
+		['bonerancher', false, []]
 	];
 	const { session, ctx, seats } = newGame(cast.length);
 	const g = run(
@@ -143,7 +143,7 @@ describe('keepsAbilityWhenDead', () => {
 			...labels.map((label): Command => ({
 				type: 'AddReminder',
 				seatId: seats[i],
-				reminder: { characterId: 'vigormortis', label }
+				reminder: { characterId: 'bonerancher', label }
 			}))
 		])
 	).game;
@@ -159,13 +159,13 @@ describe('keepsAbilityWhenDead', () => {
 	it('keeps the ability working, its reminders off the dead list and unasked', () => {
 		expect(abilityState(g, kept, characters)).toMatchObject({ works: true, dead: false });
 		expect(abilityState(g, killed, characters)).toMatchObject({ works: false, dead: true });
-		expect(deadCharacters(g, characters).has('poisoner')).toBe(false);
-		expect(reminderOwnerDead(g, { characterId: 'poisoner', ownerSeatId: kept }, characters)).toBe(
+		expect(deadCharacters(g, characters).has('apothecary')).toBe(false);
+		expect(reminderOwnerDead(g, { characterId: 'apothecary', ownerSeatId: kept }, characters)).toBe(
 			false
 		);
-		expect(reminderOwnerDead(g, { characterId: 'poisoner', ownerSeatId: killed }, characters)).toBe(
-			true
-		);
-		expect(deadCharacters(g, characters).has('monk')).toBe(true);
+		expect(
+			reminderOwnerDead(g, { characterId: 'apothecary', ownerSeatId: killed }, characters)
+		).toBe(true);
+		expect(deadCharacters(g, characters).has('deputy')).toBe(true);
 	});
 });

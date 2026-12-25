@@ -13,7 +13,7 @@ import {
 } from '#lib/core/engine/persistence.ts';
 import { newGame } from '#lib/core/model/fixtures.test-support.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { addTestGames, WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { gameCharacterEntries, gameCharacters, knownGame } from '#lib/core/data/game-characters.ts';
 import { scriptGame } from '#lib/core/data/script-game.ts';
@@ -25,7 +25,7 @@ afterEach(() => setLibraryGames(() => []));
 
 const wolf = { id: 'fang', name: 'Fang', team: 'werewolf', ability: 'Each night, bite.' };
 const script = [{ id: '_meta', name: 'Old hunt', ruleset: 'werewolf' }, wolf];
-const load = () => loadScript(script, committedGameData());
+const load = () => loadScript(script, testGameData());
 
 /** A game saved while the app still brought Werewolf. */
 function savedBefore() {
@@ -72,7 +72,7 @@ describe('a game the app no longer brings', () => {
 });
 
 describe('a game the Library has', () => {
-	const data = committedGameData();
+	const data = testGameData();
 	const details = { name: 'New moon', author: '', game: WEREWOLF.id };
 	const seer = 'seer' as CharacterId;
 	const build = (entry = gameCharacterEntries(WEREWOLF.id).get(seer)!) =>

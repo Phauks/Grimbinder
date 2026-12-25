@@ -29,7 +29,9 @@ describe('locale store', () => {
 	});
 
 	it('formats with Intl for the current language', () => {
-		expect(intl.list(['Imp', 'Baron', 'Spy'])).toBe('Imp, Baron, and Spy');
+		expect(intl.list(['Outlaw', 'Railroad Tycoon', 'Peeping Tom'])).toBe(
+			'Outlaw, Railroad Tycoon, and Peeping Tom'
+		);
 		expect(intl.number(1234)).toBe('1,234');
 		expect(['b', 'a'].sort(intl.compare)).toEqual(['a', 'b']);
 	});

@@ -11,11 +11,11 @@ import { onBoard } from '#lib/features/board/reminders.ts';
 import { deadOwner, freshAsks, type ReminderLook } from './reminder-ask.ts';
 
 const script: Script = {
-	entries: ['fanggu', 'poisoner', 'chef'].map((id) => ({ kind: 'official', id }))
+	entries: ['bodyhopper', 'apothecary', 'cardcounter'].map((id) => ({ kind: 'official', id }))
 };
 
 /**
- * Three seats (the Fang Gu, the Poisoner, the Chef) looked at once, then `then` run. Returns
+ * Three seats (the Body Hopper, the Apothecary, the Card Counter) looked at once, then `then` run. Returns
  * the game after, the look from before, and `more` to run further commands.
  */
 function setup(then: (seats: SeatId[]) => Command[]) {
@@ -23,9 +23,9 @@ function setup(then: (seats: SeatId[]) => Command[]) {
 	const cast = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'fanggu' },
-		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'poisoner' },
-		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'chef' }
+		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'bodyhopper' },
+		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'apothecary' },
+		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'cardcounter' }
 	);
 	const before: ReminderLook = freshAsks(cast.game, characters, undefined).look;
 	const after = run(cast, ctx, ...then(seats));
@@ -36,7 +36,7 @@ function setup(then: (seats: SeatId[]) => Command[]) {
 const fangGuDead = (seatId: SeatId): Command => ({
 	type: 'AddReminder',
 	seatId,
-	reminder: { characterId: 'fanggu', label: 'Dead' }
+	reminder: { characterId: 'bodyhopper', label: 'Dead' }
 });
 
 describe('freshAsks', () => {
@@ -46,20 +46,20 @@ describe('freshAsks', () => {
 		expect([first.asks, first.dead]).toEqual([[], []]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Fang_Gu: the Fang Gu kills, so its Dead reminder
+	// Body Hopper: the Body Hopper kills, so its Dead reminder
 	// names it as the cause.
 	it('asks to mark a living player dead when a Dead reminder is placed, with its cause', () => {
 		const { game, before, seats } = setup((seats) => [fangGuDead(seats[2])]);
 		expect(freshAsks(game, characters, before).asks).toEqual([
-			{ seatId: seats[2], prompt: 'markDead', cause: 'fanggu' }
+			{ seatId: seats[2], prompt: 'markDead', cause: 'bodyhopper' }
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Vortox: the Vortox kills each night*, so its Dead
+	// Liar King: the Liar King kills each night*, so its Dead
 	// reminder asks too. A copy made on "+ New token" shows the same words and art, so it asks
-	// as the reminder it copies (M21; Trevor, 2026-11-02: a Vortox Dead didn't ask).
+	// as the reminder it copies (M21; Trevor, 2026-11-02: a Liar King Dead didn't ask).
 	it('asks for a copy of a Dead reminder as for the reminder itself, and for an ∞ token saying Dead', () => {
-		const like = { characterId: 'fanggu', label: 'Dead' };
+		const like = { characterId: 'bodyhopper', label: 'Dead' };
 		const generic = { characterId: GENERIC_REMINDER_ID, label: '' };
 		const { game, before, seats, more } = setup(() => [
 			{ type: 'AddGenericToken', look: { note: 'Dead', like } },
@@ -73,7 +73,7 @@ describe('freshAsks', () => {
 			{ type: 'AddReminder', seatId: seats[2], reminder: generic, tokenId: renamed.tokenId }
 		);
 		expect(freshAsks(placed, characters, before).asks).toEqual([
-			{ seatId: seats[0], prompt: 'markDead', cause: 'fanggu' },
+			{ seatId: seats[0], prompt: 'markDead', cause: 'bodyhopper' },
 			{ seatId: seats[1], prompt: 'markDead', cause: undefined }
 		]);
 	});
@@ -90,7 +90,7 @@ describe('freshAsks', () => {
 			{
 				type: 'AddReminder',
 				seatId: seats[2],
-				reminder: { characterId: 'poisoner', label: 'Poisoned' }
+				reminder: { characterId: 'apothecary', label: 'Poisoned' }
 			}
 		]);
 		const placed = freshAsks(game, characters, before);

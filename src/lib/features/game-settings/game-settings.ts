@@ -21,6 +21,7 @@ import {
 	cleanPrivateWith,
 	type TalkChoices
 } from '#lib/core/sync/night-talk.ts';
+import { parseSlowGame, type SlowGame } from '#lib/core/sync/slow-game.ts';
 import type { Preferences } from '#lib/ui/preferences.ts';
 
 /**
@@ -57,6 +58,8 @@ export interface GameSettings extends TalkChoices {
 	 * the narrator, never the grimoire. Chosen on New game only, never in Settings.
 	 */
 	narrated: boolean;
+	/** Played slowly, by text (plan M198). Chosen on New game only, never in Settings. */
+	slow?: SlowGame;
 }
 
 export type GameSettingKey = keyof GameSettings;
@@ -88,7 +91,7 @@ export function asPreferences(
 	prefs: Preferences
 ): Partial<Preferences> {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- one game's own, never Settings'
-	const { trackNominations, narrated, phoneVotes, atNight, privateWith, ...rest } = change;
+	const { trackNominations, narrated, slow, phoneVotes, atNight, privateWith, ...rest } = change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -105,6 +108,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 	const seconds = r.timerPerPlayer;
 	const atNight = cleanNightChoices(r.atNight);
 	const privateWith = cleanPrivateWith(r.privateWith);
+	const slow = parseSlowGame(r.slow);
 	return {
 		trackNominations: bool(r.trackNominations, fallback.trackNominations),
 		setupForPlayers: (SETUP_LOOKS as readonly unknown[]).includes(r.setupForPlayers)
@@ -128,6 +132,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		holdToReveal: bool(r.holdToReveal, fallback.holdToReveal),
 		tileOrderRandom: bool(r.tileOrderRandom, fallback.tileOrderRandom),
 		slotMachine: bool(r.slotMachine, fallback.slotMachine),
-		narrated: bool(r.narrated, fallback.narrated)
+		narrated: bool(r.narrated, fallback.narrated),
+		...(slow ? { slow } : {})
 	};
 }

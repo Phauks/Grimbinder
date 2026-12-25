@@ -9,11 +9,11 @@ import {
 	type GameSession
 } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { swapDealt } from '#lib/core/rules/setup/bag-plan.ts';
 import { historyItems, historyStage, itemSeats, seatChanges, type HistoryPart } from './history.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const script = toScript(editionScript('tb', data)!);
 const characters = characterLookup(data, script);
 let n = 0;
@@ -43,7 +43,7 @@ describe('historyItems', () => {
 		const session = play(
 			() => ({
 				type: 'BuildBag',
-				tiles: [{ shows: 'chef', grimoire: 'chef', reminders: [] }],
+				tiles: [{ shows: 'cardcounter', grimoire: 'cardcounter', reminders: [] }],
 				includeTravellers: false,
 				shuffle: false
 			}),
@@ -57,7 +57,7 @@ describe('historyItems', () => {
 		expect(items[0].parts).toEqual([
 			{ kind: 'seat', seatId: first(session), name: 'Seat 1' },
 			{ kind: 'text', text: ' drew ' },
-			{ kind: 'character', characterId: 'chef' }
+			{ kind: 'character', characterId: 'cardcounter' }
 		]);
 		// Not yet confirmed: the draw has its own line.
 		const drawn = historyItems(session.log.entries.slice(0, 3), 3, characters);
@@ -69,7 +69,7 @@ describe('historyItems', () => {
 	it('words each change with the seat as it was, newest first', () => {
 		const session = play(
 			(s) => ({ type: 'RenameSeat', seatId: first(s), playerName: 'Ana' }),
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'imp' }),
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'outlaw' }),
 			(s) => ({ type: 'SwapSeats', seatA: first(s), seatB: second(s) })
 		);
 		const items = historyItems(session.log.entries, session.log.cursor, characters);
@@ -77,13 +77,13 @@ describe('historyItems', () => {
 		expect(items.map((i) => i.cursor)).toEqual([4, 3, 1]);
 		expect(items[0].parts).toEqual([
 			{ kind: 'text', text: 'Swapped ' },
-			{ kind: 'seat', seatId: ana, name: 'Ana', characterId: 'imp', alignment: 'evil' },
+			{ kind: 'seat', seatId: ana, name: 'Ana', characterId: 'outlaw', alignment: 'evil' },
 			{ kind: 'text', text: ' and ' },
 			{ kind: 'seat', seatId: first(session), name: 'Seat 2' }
 		]);
 		expect(items[1].parts).toEqual([
 			{ kind: 'text', text: 'Seat 1: ' },
-			{ kind: 'seat', seatId: ana, name: 'Ana', characterId: 'imp', alignment: 'evil' }
+			{ kind: 'seat', seatId: ana, name: 'Ana', characterId: 'outlaw', alignment: 'evil' }
 		]);
 		expect(items[2].parts).toEqual([{ kind: 'text', text: 'New game: Trouble Brewing, 5 seats' }]);
 	});
@@ -158,17 +158,17 @@ describe('historyItems', () => {
 		expect(voted.parts.at(-1)).toEqual({ kind: 'text', text: ': 2 votes, 2 needed, on the block' });
 	});
 
-	// Who a day ability was used on (Trevor, 2026-10-30): whom the Slayer chose
-	// (https://wiki.bloodontheclocktower.com/Slayer), who nominated the Virgin
-	// (https://wiki.bloodontheclocktower.com/Virgin).
+	// Who a day ability was used on (Trevor, 2026-10-30): whom the Gunfighter chose
+	// (Gunfighter), who nominated the Newlywed
+	// (Newlywed).
 	it('names the player a day ability was used on', () => {
 		const session = play(
 			(s) => ({ type: 'RenameSeat', seatId: first(s), playerName: 'Ana' }),
 			(s) => ({ type: 'RenameSeat', seatId: second(s), playerName: 'Ben' }),
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'slayer' }),
-			(s) => ({ type: 'AssignCharacter', seatId: second(s), characterId: 'virgin' }),
-			(s) => ({ type: 'UseAbility', seatId: first(s), characterId: 'slayer', on: second(s) }),
-			(s) => ({ type: 'UseAbility', seatId: second(s), characterId: 'virgin', on: first(s) })
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'gunfighter' }),
+			(s) => ({ type: 'AssignCharacter', seatId: second(s), characterId: 'newlywed' }),
+			(s) => ({ type: 'UseAbility', seatId: first(s), characterId: 'gunfighter', on: second(s) }),
+			(s) => ({ type: 'UseAbility', seatId: second(s), characterId: 'newlywed', on: first(s) })
 		);
 		const [virgin, slayer] = historyItems(session.log.entries, session.log.cursor, characters);
 		const text = (parts: typeof slayer.parts) =>
@@ -199,8 +199,8 @@ describe('historyItems: steps that are one thing that happened', () => {
 			entryId: s.game.today.entries.findLast((e) => e.kind === 'nomination')!.entryId,
 			voters: count.map((i) => s.game.seating[i])
 		});
-	const poisoned = { characterId: 'poisoner', label: 'Poisoned' };
-	const dead = { characterId: 'imp', label: 'Dead' };
+	const poisoned = { characterId: 'apothecary', label: 'Poisoned' };
+	const dead = { characterId: 'outlaw', label: 'Dead' };
 
 	it('tells a nomination with its votes, what they needed and what came of them', () => {
 		const session = play(nominate, votes(0, 1));
@@ -283,40 +283,40 @@ describe('historyItems: steps that are one thing that happened', () => {
 
 	it('keeps a later character change apart from a new name', () => {
 		const session = play(
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'chef' }),
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'cardcounter' }),
 			(s) => ({ type: 'RenameSeat', seatId: first(s), playerName: 'Ana' }),
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'imp' })
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'outlaw' })
 		);
 		expect(lines(session)).toHaveLength(4);
 	});
 });
 
 describe('historyItems: swapped characters', () => {
-	// A Demon swapping with the player who chose it (https://wiki.bloodontheclocktower.com/Snake_Charmer)
+	// A Demon swapping with the player who chose it
 	// is one line naming both players with the characters they had, not "is" lines.
 	it('words a character swap as one line with both players as they were', () => {
 		const session = play(
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'chef' }),
-			(s) => ({ type: 'AssignCharacter', seatId: second(s), characterId: 'imp' }),
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'cardcounter' }),
+			(s) => ({ type: 'AssignCharacter', seatId: second(s), characterId: 'outlaw' }),
 			(s) => ({ type: 'SwapCharacters', seatId: second(s), withSeatId: first(s) })
 		);
 		const [swap] = historyItems(session.log.entries, session.log.cursor, characters);
 		expect(swap.parts).toEqual([
 			{ kind: 'text', text: 'Swapped the characters of ' },
-			expect.objectContaining({ kind: 'seat', seatId: second(session), characterId: 'imp' }),
+			expect.objectContaining({ kind: 'seat', seatId: second(session), characterId: 'outlaw' }),
 			{ kind: 'text', text: ' and ' },
-			expect.objectContaining({ kind: 'seat', seatId: first(session), characterId: 'chef' })
+			expect.objectContaining({ kind: 'seat', seatId: first(session), characterId: 'cardcounter' })
 		]);
 	});
 });
 
 describe('itemSeats', () => {
-	// Trevor (2026-10-19): a Mayor turned Imp, beside an Imp, is filtered as two players.
+	// Trevor (2026-10-19): a Saloon Owner turned Outlaw, beside an Outlaw, is filtered as two players.
 	it('names the seats an entry is about, whatever character each had', () => {
 		const session = play(
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'mayor' }),
-			(s) => ({ type: 'AssignCharacter', seatId: second(s), characterId: 'imp' }),
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'imp' }),
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'saloonowner' }),
+			(s) => ({ type: 'AssignCharacter', seatId: second(s), characterId: 'outlaw' }),
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'outlaw' }),
 			(s) => ({ type: 'SwapSeats', seatA: first(s), seatB: second(s) })
 		);
 		const [swapped, turned, imp, mayor] = historyItems(
@@ -334,17 +334,17 @@ describe('itemSeats', () => {
 
 describe('seatChanges', () => {
 	it("lists a seat's character and alignment changes, not its first character", () => {
-		// The Fang Gu jumps into an Outsider, who becomes the evil Fang Gu
-		// (https://wiki.bloodontheclocktower.com/Fang_Gu); here shown as a Recluse turned evil.
+		// The Body Hopper jumps into an Outsider, who becomes the evil Body Hopper
+		// (Body Hopper); here shown as a Loner turned evil.
 		const session = play(
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'recluse' }),
-			(s) => ({ type: 'AssignCharacter', seatId: second(s), characterId: 'imp' }),
-			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'imp' }),
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'loner' }),
+			(s) => ({ type: 'AssignCharacter', seatId: second(s), characterId: 'outlaw' }),
+			(s) => ({ type: 'AssignCharacter', seatId: first(s), characterId: 'outlaw' }),
 			(s) => ({ type: 'SetAlignment', seatId: first(s), alignment: 'evil' })
 		);
 		const seatId = first(session);
 		expect(seatChanges(session.log.entries, session.log.cursor, seatId)).toEqual([
-			{ kind: 'character', at: 0, from: 'recluse', to: 'imp' },
+			{ kind: 'character', at: 0, from: 'loner', to: 'outlaw' },
 			{ kind: 'alignment', at: 0, from: 'good', to: 'evil' }
 		]);
 		expect(seatChanges(session.log.entries, session.log.cursor, second(session))).toEqual([]);
@@ -354,7 +354,7 @@ describe('seatChanges', () => {
 
 	// Trevor, 2026-12-22: the deal is checked before anyone sees theirs.
 	it('tells a swap of the deal in one line, and as no change of character', () => {
-		const tiles = ['empath', 'imp'] as const;
+		const tiles = ['pianoplayer', 'outlaw'] as const;
 		const dealt = play(
 			() => ({
 				type: 'BuildBag',
@@ -369,7 +369,7 @@ describe('seatChanges', () => {
 			(s) => ({ type: 'MoveDealtTiles', moves: swapDealt(s.game, first(s), second(s)) })
 		);
 		const { entries, cursor } = dealt.log;
-		expect(dealt.game.seats[first(dealt)].characterId).toBe('imp');
+		expect(dealt.game.seats[first(dealt)].characterId).toBe('outlaw');
 		expect(seatChanges(entries, cursor, first(dealt))).toEqual([]);
 		const [line] = historyItems(entries, cursor, characters);
 		expect(line.parts[0]).toMatchObject({ text: 'Swapped the characters of ' });

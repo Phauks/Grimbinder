@@ -4,7 +4,7 @@
  * checked with the file, and play as the game's own.
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import { startingRuleCharacters } from '#lib/core/data/script-rules.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
@@ -23,7 +23,7 @@ import { WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/i
 
 addTestGames();
 
-const data = committedGameData();
+const data = testGameData();
 const seer = { id: 'seer', name: 'Seer', team: 'villager', ability: 'Each night, check a player.' };
 const wolf = { id: 'wolf', name: 'Wolf', team: 'werewolf', ability: 'Each night, kill.' };
 const header = {
@@ -153,7 +153,7 @@ describe('a game’s scripts', () => {
 		expect(script?.meta.game?.infoTokens?.map((c) => c.text)).toEqual(['This is your pack']);
 	});
 
-	it('start with nobody beside the game, as its types have no Bootlegger', () => {
+	it('start with nobody beside the game, as its types have no House Brew', () => {
 		const { script } = loadScript(gameScriptJson(game(full), gameScripts(game(full))[0]), data);
 		const played = toScript(script!);
 		expect(startingRuleCharacters(played, characterLookup(data, played))).toEqual([]);
@@ -283,11 +283,11 @@ describe('copying a character into a game', () => {
 	it('reads a script, a collection, a list or one character', () => {
 		const names = (json: unknown) => readSource(json, data)?.characters.map((c) => c.character.id);
 		const mine = { id: 'My_Seer', name: 'My Seer', team: 'townsfolk', ability: 'Learns.' };
-		const script = readSource([{ id: '_meta', name: 'Mine', author: 'Ann' }, mine, 'imp'], data);
+		const script = readSource([{ id: '_meta', name: 'Mine', author: 'Ann' }, mine, 'outlaw'], data);
 		expect(script).toMatchObject({ name: 'Mine', author: 'Ann' });
 		expect(script?.characters.map((c) => [c.entry.id, c.alignment])).toEqual([
 			['myseer', 'good'],
-			['imp', 'evil']
+			['outlaw', 'evil']
 		]);
 		expect(names({ id: 'c', name: 'C', characters: [mine] })).toEqual(['myseer']);
 		expect(names([mine])).toEqual(['myseer']);

@@ -162,6 +162,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.importLine',
 				target: { page: '/new' },
 				spot: '[data-testid="script-side"]'
+			},
+			{
+				// A Bloodstar script keeps its almanacs and credit (2026-12-25).
+				id: 'almanacs',
+				icon: 'glossary',
+				title: 'showcase.almanacs',
+				line: 'showcase.almanacsLine',
+				target: { page: '/new' },
+				spot: '[data-testid="script-side"]'
 			}
 		]
 	},
@@ -487,6 +496,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.blocking',
 				line: 'showcase.blockingLine',
 				target: { page: '/friends' }
+			},
+			{
+				// Said where people read what is allowed (Trevor, 2026-12-25).
+				id: 'stopped-words',
+				icon: 'protected',
+				title: 'showcase.stoppedWords',
+				line: 'showcase.stoppedWordsLine',
+				target: { page: '/terms' }
 			},
 			{
 				// One list for everyone (Trevor, 2026-12-23).

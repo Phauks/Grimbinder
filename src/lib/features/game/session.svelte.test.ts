@@ -13,9 +13,9 @@ import { carryFrom, setNextGame } from './next-game.ts';
 import { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import { OpenGame } from './session.svelte.ts';
 
-const chef: Character = {
-	id: 'chef',
-	name: 'Chef',
+const cardcounter: Character = {
+	id: 'cardcounter',
+	name: 'Card Counter',
 	type: 'townsfolk',
 	ability: '',
 	setup: false,
@@ -23,13 +23,16 @@ const chef: Character = {
 	remindersGlobal: [],
 	special: []
 };
-const data = { characters: [chef] };
-const script = { meta: { name: 'Test' }, entries: [{ kind: 'official' as const, id: 'chef' }] };
+const data = { characters: [cardcounter] };
+const script = {
+	meta: { name: 'Test' },
+	entries: [{ kind: 'official' as const, id: 'cardcounter' }]
+};
 
 function context(): EngineContext {
 	let id = 0;
 	return {
-		characters: new Map([['chef', chef]]),
+		characters: new Map([['cardcounter', cardcounter]]),
 		newId: () => `id-${++id}`,
 		now: () => 1_000 + id,
 		random: () => 0.5
@@ -45,11 +48,14 @@ describe('OpenGame', () => {
 			ok: true,
 			warnings: []
 		});
-		expect(game.run({ type: 'AssignCharacter', seatId, characterId: 'chef' }).ok).toBe(true);
+		expect(game.run({ type: 'AssignCharacter', seatId, characterId: 'cardcounter' }).ok).toBe(true);
 		await game.save();
 
 		const reopened = await OpenGame.open(data, game.game.gameId, store, context());
-		expect(reopened?.game.seats[seatId]).toMatchObject({ playerName: 'Ana', characterId: 'chef' });
+		expect(reopened?.game.seats[seatId]).toMatchObject({
+			playerName: 'Ana',
+			characterId: 'cardcounter'
+		});
 		expect((await store.list()).games).toHaveLength(1);
 	});
 
@@ -70,21 +76,24 @@ describe('OpenGame', () => {
 		// The first write has started; these three wait for it, then go as one.
 		game.run({ type: 'RenameSeat', seatId, playerName: 'Ben' });
 		game.run({ type: 'RenameSeat', seatId, playerName: 'Cat' });
-		game.run({ type: 'AssignCharacter', seatId, characterId: 'chef' });
+		game.run({ type: 'AssignCharacter', seatId, characterId: 'cardcounter' });
 		await game.save();
 		expect(writes).toEqual([2, 5]);
 		const reopened = await OpenGame.open(data, game.game.gameId, store, context());
-		expect(reopened?.game.seats[seatId]).toMatchObject({ playerName: 'Cat', characterId: 'chef' });
+		expect(reopened?.game.seats[seatId]).toMatchObject({
+			playerName: 'Cat',
+			characterId: 'cardcounter'
+		});
 	});
 
 	it("tells a screen when one of its script's own characters is corrected", async () => {
-		const own: Character = { ...chef, id: 'lamplighter', name: 'Lamplighter' };
+		const own: Character = { ...cardcounter, id: 'lamplighter', name: 'Lamplighter' };
 		const withOwn = (character: Character) => ({
 			...script,
 			entries: [...script.entries, { kind: 'custom' as const, character }]
 		});
 		const store = new MemoryGameStore();
-		const ctx = { ...context(), characters: new Map([chef, own].map((c) => [c.id, c])) };
+		const ctx = { ...context(), characters: new Map([cardcounter, own].map((c) => [c.id, c])) };
 		const game = await OpenGame.create(data, withOwn(own), 5, store, ctx);
 		const abilities: (string | undefined)[] = [];
 		const stop = $effect.root(() => {
@@ -180,8 +189,8 @@ describe('the room a new game starts in', () => {
 	}
 	// Trevor, 2026-12-18: "you should be able to design a room so that certain seats always
 	// show up on a couch or chair": seat 2's spot, and a table. 2026-12-19: several rooms.
-	const map = addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 50, y: 80 }, 2), 'box');
-	const pub = addBlocker(EMPTY_ROOM_MAP, 'round');
+	const map = { ...addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 50, y: 80 }, 2), 'box'), seats: 8 };
+	const pub = { ...addBlocker(EMPTY_ROOM_MAP, 'round'), seats: 8 };
 
 	it('starts a new game in the room picked, each seat with a spot on it', async () => {
 		const store = new MemoryGameStore();

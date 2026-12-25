@@ -188,6 +188,9 @@ export const showcase = {
 	'showcase.import': 'Import',
 	'showcase.importLine':
 		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
+	'showcase.almanacs': 'Character almanacs',
+	'showcase.almanacsLine':
+		'A script from Bloodstar Clocktica brings how to run each character, and who made it.',
 	'showcase.scriptRules': 'Rules in a script',
 	'showcase.scriptRulesLine':
 		'Add rules to a script in Script builder. They’ll be on in every game that uses the script.',
@@ -307,6 +310,9 @@ export const showcase = {
 	'showcase.blocking': 'Block someone',
 	'showcase.blockingLine':
 		'Someone you block can’t message you, what they write in a game is covered, and their Workshop items leave your lists.',
+	'showcase.stoppedWords': 'Words we stop',
+	'showcase.stoppedWordsLine':
+		'Slurs and sexual words are stopped before anyone else sees them. The Terms say which kinds.',
 	'showcase.forum': 'Forum',
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.requests': 'Ask for a fix or a new feature',
@@ -321,6 +327,9 @@ export const showcase = {
 	'showcase.achievementsLine':
 		'Sets from the Workshop that you earn by playing. You can show them on your profile.',
 	'showcase.sharedThemes': 'Themes to share',
+	'showcase.stream': 'Stream a game',
+	'showcase.streamLine':
+		'A page for OBS with the table, the timer and the votes, round the table or as faces in rows. Viewers see and hear only the people who say yes.',
 	'showcase.streamerMode': 'Streamer mode',
 	'showcase.streamerModeLine':
 		'Hides join codes, share links, your email address and notifications while you stream your screen. Turn it on in Settings > Streaming.',

@@ -38,6 +38,7 @@ import {
 	sentWithPost,
 	type RequestsEnv
 } from './request-routes.ts';
+import { refuseWords } from '../stopped-words.ts';
 
 export type ForumRoutesEnv = FriendsEnv &
 	AdminsEnv &
@@ -161,6 +162,8 @@ export async function handleForum(
 		const asked = readPost(body);
 		if (!asked) return fail(400, 'This post can’t be posted.');
 		if (asked.board === 'news' && !admin) return fail(403, NEWS);
+		const refused = refuseWords(asked);
+		if (refused) return refused;
 		const by = await writing(env, auth);
 		if (by instanceof Response) return by;
 		const now = Date.now();
@@ -173,6 +176,8 @@ export async function handleForum(
 		return thread(started);
 	}
 	if (!target?.action) return fail(404, 'Not found');
+	const refused = refuseWords(body.text, body.title);
+	if (refused) return refused;
 	const failed = await act(env, store, auth, reader, target.n, target.action, body);
 	// Who blocks the writer of a post no longer sees it, and a deleted post may be gone.
 	return failed ?? ((await store.thread(target.n, reader)) ? thread(target.n) : json(null));

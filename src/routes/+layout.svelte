@@ -65,6 +65,7 @@
 	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
+	import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
 	import { moveTo } from '#lib/ui/storage-slot.ts';
 	import { applyZoom } from '#lib/ui/page-zoom.ts';
@@ -360,6 +361,10 @@
 		bind:open={installApp.dialog}
 	/>
 	<AdultDialog />
+	<LazyDialog
+		load={() => import('#lib/features/words/StoppedWordsDialog.svelte')}
+		bind:open={stoppedWords.open}
+	/>
 	<LazyDialog
 		load={() => import('#lib/features/account/NoticeDialog.svelte')}
 		open={!!account.user?.notices?.length}

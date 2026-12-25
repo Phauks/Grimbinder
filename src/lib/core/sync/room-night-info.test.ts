@@ -44,7 +44,7 @@ const send = (r: RoomState, by: string, message: ClientMessage) =>
 	nightInfoMessage(r, by, message) ?? r;
 const give = (r: RoomState, info: NightInfoGiven, seatId = SEATS[0], id = 'i1') =>
 	send(r, STORYTELLER, { type: 'night-info', id, seatId, info });
-const ASK: NightInfoGiven = { kind: 'ask', count: 2, from: 'fortuneteller' };
+const ASK: NightInfoGiven = { kind: 'ask', count: 2, from: 'cardreader' };
 const CARD: NightInfoGiven = { kind: 'cards', cards: [{ title: 'Your number is', detail: '2' }] };
 const shown = (r: RoomState, by: string) => playerView(r, by).nightInfo;
 const status = (r: RoomState) => hostView(r).nightInfo;
@@ -168,7 +168,7 @@ describe('what the Storyteller gives one player', () => {
 			title: 'This is the Demon',
 			html: '<b>x</b>',
 			font: 'nope',
-			characters: [{ id: 'imp', alignment: 'evil', secret: 1 }, { id: 4 }],
+			characters: [{ id: 'outlaw', alignment: 'evil', secret: 1 }, { id: 4 }],
 			seats: [SEATS[2], 'nobody']
 		};
 		const r = give(room(), { kind: 'cards', cards: [card] } as unknown as NightInfoGiven);
@@ -178,7 +178,7 @@ describe('what the Storyteller gives one player', () => {
 			cards: [
 				{
 					title: 'This is the Demon',
-					characters: [{ id: 'imp', alignment: 'evil' }],
+					characters: [{ id: 'outlaw', alignment: 'evil' }],
 					seats: [SEATS[2]]
 				}
 			]
@@ -186,8 +186,8 @@ describe('what the Storyteller gives one player', () => {
 	});
 
 	it('names whose device a Grimoire goes to until it is closed', () => {
-		const r = give(room(), { kind: 'grimoire', from: 'spy' }, SEATS[1]);
-		expect(shown(r, 'bo')).toEqual({ id: 'i1', kind: 'grimoire', from: 'spy' });
+		const r = give(room(), { kind: 'grimoire', from: 'peepingtom' }, SEATS[1]);
+		expect(shown(r, 'bo')).toEqual({ id: 'i1', kind: 'grimoire', from: 'peepingtom' });
 		expect(openNightGrimoires(r)).toEqual([{ id: 'i1', memberId: 'bo' }]);
 		expect(openNightGrimoires(send(r, 'bo', { type: 'night-close', id: 'i1' }))).toEqual([]);
 	});

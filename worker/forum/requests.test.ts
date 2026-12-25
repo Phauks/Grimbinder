@@ -102,6 +102,13 @@ describe('a request everyone reads', () => {
 		expect(await box().reportIds()).not.toContain(row!.id);
 	});
 
+	it('is refused for a stopped word others would read, not for one only admins do', async () => {
+		const bad = { board: 'requests', ask: 'fix', ...words, text: 'you f4ggot', sent };
+		expect((await ann.post(FORUM_POSTS_API, bad)).status).toBe(422);
+		const n = await post(ann, { sent: { ...sent, details: 'Typed: f4ggot' } });
+		expect((await open(ann, postPath(n))).sent?.details).toBe('Typed: f4ggot');
+	});
+
 	it('takes its status from an admin, and is found by it', async () => {
 		const n = await post(ann, { title: 'Almost there' });
 		expect((await ann.post(postPath(n, 'status'), { status: 'done' })).status).toBe(403);

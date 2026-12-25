@@ -177,16 +177,18 @@ export interface OfflineCode {
 }
 
 /**
- * The script as it goes into an offline code: characters' flavour text left out, since no one
- * needs it to play and it is a sixth of a homebrew script (Trevor, 2026-10-27: "make this
- * faster"; Fall of Rome's flavour is 3.7 KB of 22 KB).
+ * The script as it goes into an offline code: characters' flavour text and almanacs left out,
+ * since no one needs them to play and they are much of a homebrew script (Trevor, 2026-10-27:
+ * "make this faster"; Fall of Rome's flavour is 3.7 KB of 22 KB).
  */
 export function withoutFlavour(json: unknown): unknown {
 	if (!Array.isArray(json)) return json;
 	return json.map((entry) => {
-		if (typeof entry !== 'object' || entry === null || !('flavor' in entry)) return entry;
+		if (typeof entry !== 'object' || entry === null) return entry;
+		if (!('flavor' in entry) && !('almanac' in entry)) return entry;
 		const rest: Record<string, unknown> = { ...entry };
 		delete rest.flavor;
+		delete rest.almanac;
 		return rest;
 	});
 }
@@ -235,7 +237,7 @@ export const PRINT_LINK_MAX = 600;
 /**
  * The link a printed sheet's QR code holds (Trevor, 2026-11-05), the same kind as Share's so a
  * phone camera and Take a Photo both open it: an edition or BotC Scripts link, else the whole
- * script without its flavour text, never a share code (one goes after 30 days unopened).
+ * script without its flavour text or almanacs, never a share code (one goes after 30 days unopened).
  * Undefined when the script is too long for a code small enough to print; `printLinkFor` in
  * share-codes.ts then falls back to a share code.
  */

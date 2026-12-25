@@ -154,6 +154,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:reminder-spots:v1:*': { home: 'game', why: "a game's reminder places" },
 	'grim-games:seat-layout:v1:*': { home: 'game', why: "a game's seat layout" },
 	'grim-games:game-room:v1:*': { home: 'game', why: 'the room a game started in' },
+	'grim-games:slow-room:v1:*': { home: 'game', why: "a slow game's own room" },
 	'grim-games:specters-ability:v1:*': { home: 'game', why: "a game's Specters state" },
 	'grim-games:spectator-guesses:v1:*': { home: 'game', why: 'what spectators of a game guessed' },
 	'grim-games:upside-down:v1:': { home: 'game', why: "a game's upside-down tokens" },

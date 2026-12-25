@@ -3,7 +3,7 @@
  * out of the engine): its file, a script for it, and the bag all go by the game's ids.
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { readGame } from '#lib/core/data/ruleset/read.ts';
 import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 import { loadScript } from '#lib/core/data/script.ts';
@@ -13,9 +13,9 @@ import { analyseSetup } from './setup.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { baseCounts, dealtTypes, gameDealtTypes, typeCountRange } from './distribution.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
-/** Villagers, Wolves and a lone Hermit, with a table for 5 to 7 players. */
+/** Villagers, Wolves and a lone Mountain Man, with a table for 5 to 7 players. */
 const GAME = {
 	id: 'wolf-hollow',
 	name: 'Wolf Hollow',
@@ -24,7 +24,7 @@ const GAME = {
 	terms: { host: 'Host', elimination: 'Banish', role: 'Role', board: 'Board' },
 	types: [
 		{ id: 'villager', one: 'Villager', many: 'Villagers', alignment: 'village' },
-		{ id: 'hermit', one: 'Hermit', many: 'Hermits', alignment: 'village' },
+		{ id: 'mountainman', one: 'Mountain Man', many: 'Hermits', alignment: 'village' },
 		{ id: 'wolf', one: 'Wolf', many: 'Wolves', alignment: 'pack' }
 	],
 	alignments: [
@@ -36,7 +36,7 @@ const GAME = {
 		max: 7,
 		counts: {
 			villager: { kind: 'rest' },
-			hermit: { kind: 'same', count: 1 },
+			mountainman: { kind: 'same', count: 1 },
 			wolf: { kind: 'steps', start: 1, from: 7 }
 		}
 	}
@@ -55,11 +55,11 @@ function wolfHollow() {
 	const loaded = loadScript(
 		[
 			{ id: '_meta', name: 'Wolf Hollow', game: GAME },
-			entry('farmer', 'villager'),
+			entry('homesteader', 'villager'),
 			entry('miller', 'villager'),
 			entry('smith', 'villager'),
 			entry('baker', 'villager'),
-			entry('hermit', 'hermit'),
+			entry('mountainman', 'mountainman'),
 			entry('alpha', 'wolf'),
 			entry('cub', 'Wolves')
 		],
@@ -73,7 +73,7 @@ function wolfHollow() {
 describe('a game with its own character types', () => {
 	it('reads ids of its own, and refuses one that is not lower-case', () => {
 		const { ruleset } = wolfHollow();
-		expect(typeOrder(ruleset).slice(0, 3)).toEqual(['villager', 'hermit', 'wolf']);
+		expect(typeOrder(ruleset).slice(0, 3)).toEqual(['villager', 'mountainman', 'wolf']);
 		const bad = readGame({ ...GAME, types: [{ ...GAME.types[0], id: 'Villager' }] });
 		expect(bad.ok).toBe(false);
 		const lost = readGame({ ...GAME, types: [{ ...GAME.types[0], shownWith: 'elk' }] });
@@ -82,10 +82,10 @@ describe('a game with its own character types', () => {
 
 	it('deals its own types by its table, the first filling past it', () => {
 		const { ruleset } = wolfHollow();
-		expect(gameDealtTypes(ruleset)).toEqual(['villager', 'hermit', 'wolf']);
-		expect(dealtTypes(ruleset)).toEqual(['villager', 'hermit', 'wolf']);
-		expect(baseCounts(7, ruleset)).toEqual({ villager: 4, hermit: 1, wolf: 2 });
-		expect(baseCounts(9, ruleset)).toEqual({ villager: 6, hermit: 1, wolf: 2 });
+		expect(gameDealtTypes(ruleset)).toEqual(['villager', 'mountainman', 'wolf']);
+		expect(dealtTypes(ruleset)).toEqual(['villager', 'mountainman', 'wolf']);
+		expect(baseCounts(7, ruleset)).toEqual({ villager: 4, mountainman: 1, wolf: 2 });
+		expect(baseCounts(9, ruleset)).toEqual({ villager: 6, mountainman: 1, wolf: 2 });
 	});
 
 	it('loads a script whose characters name the game’s types, with no Demon asked for', () => {
@@ -96,7 +96,7 @@ describe('a game with its own character types', () => {
 			'villager',
 			'villager',
 			'villager',
-			'hermit',
+			'mountainman',
 			'wolf',
 			'wolf'
 		]);
@@ -122,16 +122,16 @@ describe('a game with its own character types', () => {
 		const right = analyseSelection({
 			...base,
 			players: 6,
-			selection: { farmer: 1, miller: 1, smith: 1, baker: 1, hermit: 1, alpha: 1 }
+			selection: { homesteader: 1, miller: 1, smith: 1, baker: 1, mountainman: 1, alpha: 1 }
 		});
-		expect(right.expected).toEqual({ villager: [4], hermit: [1], wolf: [1] });
-		expect(right.chosen).toEqual({ villager: 4, hermit: 1, wolf: 1 });
+		expect(right.expected).toEqual({ villager: [4], mountainman: [1], wolf: [1] });
+		expect(right.chosen).toEqual({ villager: 4, mountainman: 1, wolf: 1 });
 		expect(right.warnings.filter((w) => w.code === 'count-mismatch')).toEqual([]);
 
 		const wrong = analyseSelection({
 			...base,
 			players: 6,
-			selection: { farmer: 1, miller: 1, smith: 1, hermit: 1, alpha: 1, cub: 1 }
+			selection: { homesteader: 1, miller: 1, smith: 1, mountainman: 1, alpha: 1, cub: 1 }
 		});
 		expect(wrong.warnings.filter((w) => w.code === 'count-mismatch')).toHaveLength(2);
 	});
@@ -139,7 +139,7 @@ describe('a game with its own character types', () => {
 	it('takes any count the host may pick, and gives everyone else the seats left', () => {
 		const picks = {
 			villager: { kind: 'rest' },
-			hermit: { kind: 'range', min: 0, max: 1 },
+			mountainman: { kind: 'range', min: 0, max: 1 },
 			wolf: { kind: 'range', min: 1, max: 2 }
 		};
 		const read = readGame({ ...GAME, setup: { ...GAME.setup, counts: picks } });
@@ -152,11 +152,11 @@ describe('a game with its own character types', () => {
 				inPlay: ids.flatMap((id) => lookup(id) ?? []),
 				ruleset: read.ruleset
 			});
-		const some = check('farmer', 'miller', 'smith', 'baker', 'alpha', 'cub');
-		expect(some.expected).toEqual({ villager: [3, 4, 5], hermit: [0, 1], wolf: [1, 2] });
+		const some = check('homesteader', 'miller', 'smith', 'baker', 'alpha', 'cub');
+		expect(some.expected).toEqual({ villager: [3, 4, 5], mountainman: [0, 1], wolf: [1, 2] });
 		expect(some.usual).toEqual(some.expected);
 		expect(some.warnings.filter((w) => w.code === 'count-mismatch')).toEqual([]);
-		const none = check('farmer', 'miller', 'smith', 'baker', 'hermit');
+		const none = check('homesteader', 'miller', 'smith', 'baker', 'mountainman');
 		expect(none.warnings.filter((w) => w.code === 'count-mismatch')).not.toEqual([]);
 	});
 
@@ -177,7 +177,7 @@ describe('a game with its own character types', () => {
 		const counts: Record<string, number> = {};
 		for (const [id, n] of Object.entries(selection))
 			counts[lookup(id)!.type] = (counts[lookup(id)!.type] ?? 0) + n;
-		expect(counts).toEqual({ villager: 4, hermit: 1, wolf: 2 });
+		expect(counts).toEqual({ villager: 4, mountainman: 1, wolf: 2 });
 	});
 });
 
@@ -186,7 +186,7 @@ describe('how many of a type a game deals', () => {
 		const read = readGame(GAME);
 		if (!read.ok) throw new Error(read.issues.join('; '));
 		expect(typeCountRange(read.ruleset, 'villager')).toEqual({ least: 3, most: 4 });
-		expect(typeCountRange(read.ruleset, 'hermit')).toEqual({ least: 1, most: 1 });
+		expect(typeCountRange(read.ruleset, 'mountainman')).toEqual({ least: 1, most: 1 });
 		expect(typeCountRange(BOTC, 'minion')).toEqual({ least: 1, most: 3 });
 	});
 

@@ -49,6 +49,7 @@ import { groupDiscord, handleGroupDiscord, leaveDiscord } from '../discord/route
 import { handlePolls } from './poll-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
+import { refuseWords } from '../stopped-words.ts';
 
 /** A group by its code: the shared data Worker's when bound, else this Worker's own. */
 export function friendGroup(
@@ -381,6 +382,8 @@ export async function handleGroups(
 	if (writes.includes(path) && (await isSuspended(env, accountId))) {
 		return fail(403, 'Your account is suspended, so you can’t start or change groups.');
 	}
+	const refused = writes.includes(path) && refuseWords(body?.name, body?.rules);
+	if (refused) return refused;
 	const discord = await handleGroupDiscord(request, env, path, accountId, body);
 	if (discord) return discord;
 	switch (path) {

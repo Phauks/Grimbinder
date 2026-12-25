@@ -26,7 +26,7 @@ function game(withCharacter: boolean): Game {
 	const g = made.session.game;
 	if (!withCharacter) return g;
 	const first = g.seating[0];
-	return { ...g, seats: { ...g.seats, [first]: { ...g.seats[first], characterId: 'imp' } } };
+	return { ...g, seats: { ...g.seats, [first]: { ...g.seats[first], characterId: 'outlaw' } } };
 }
 
 /** A NightWalk on a board whose saved view is `saved`, with `over` in its context. */
@@ -104,7 +104,7 @@ describe('NightWalk', () => {
 		};
 		const { walk, stop } = setup({ bank }, {}, hand);
 		walk.guideOpen = true;
-		expect(walk.placeOnBoard({ characterId: 'imp', label: 'Dead' })).toBe(true);
+		expect(walk.placeOnBoard({ characterId: 'outlaw', label: 'Dead' })).toBe(true);
 		flushSync();
 		expect(held).toEqual(['Dead']);
 		expect(walk.guideOpen).toBe(false);
@@ -120,7 +120,7 @@ describe('NightWalk', () => {
 		const hand = new ReminderHand();
 		const { walk, stop } = setup({}, {}, hand);
 		walk.guideOpen = true;
-		walk.placeOnBoard({ characterId: 'imp', label: 'Dead' }, { reminderId: 'r1', seatId: 's1' });
+		walk.placeOnBoard({ characterId: 'outlaw', label: 'Dead' }, { reminderId: 'r1', seatId: 's1' });
 		flushSync();
 		expect(hand.held).toEqual({ kind: 'placed', reminderId: 'r1', from: 's1' });
 		expect(walk.guideOpen).toBe(false);
@@ -131,10 +131,10 @@ describe('NightWalk', () => {
 		const hand = new ReminderHand();
 		const { walk, stop } = setup({}, {}, hand);
 		const at = { reminderId: 'r1', seatId: 's1' };
-		walk.placeOnBoard({ characterId: 'imp', label: 'Dead' }, at);
+		walk.placeOnBoard({ characterId: 'outlaw', label: 'Dead' }, at);
 		flushSync();
 		walk.guideOpen = true;
-		expect(walk.placeOnBoard({ characterId: 'imp', label: 'Dead' }, at)).toBe(true);
+		expect(walk.placeOnBoard({ characterId: 'outlaw', label: 'Dead' }, at)).toBe(true);
 		flushSync();
 		expect(hand.held).toBeUndefined();
 		expect(walk.guideOpen).toBe(true);
@@ -144,7 +144,7 @@ describe('NightWalk', () => {
 	it('keeps the step open when the bank has no such token, for the list of players', () => {
 		const { walk, stop } = setup({ bank: { hold: () => false } });
 		walk.guideOpen = true;
-		expect(walk.placeOnBoard({ characterId: 'imp', label: 'Dead' })).toBe(false);
+		expect(walk.placeOnBoard({ characterId: 'outlaw', label: 'Dead' })).toBe(false);
 		expect(walk.guideOpen).toBe(true);
 		stop();
 	});

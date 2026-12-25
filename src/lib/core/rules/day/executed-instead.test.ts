@@ -1,7 +1,7 @@
 /**
- * Executed instead (`execution.insteadOf`): the Scapegoat may be executed in place of a player
+ * Executed instead (`execution.insteadOf`): the Fall Guy may be executed in place of a player
  * of its alignment, only while it lives and its ability works
- * (https://wiki.bloodontheclocktower.com/Scapegoat).
+ * (Fall Guy).
  */
 import { describe, expect, it } from 'vitest';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
@@ -10,25 +10,27 @@ import { scenario } from '#lib/core/testing/scenario.ts';
 import { executedInstead, insteadCandidates } from './executed-instead.ts';
 
 describe('executedInstead', () => {
-	const base = scenario(['chef', 'empath', 'poisoner', 'imp', 'scapegoat']).becomes(
-		'scapegoat',
-		'scapegoat',
+	const base = scenario(['cardcounter', 'pianoplayer', 'apothecary', 'outlaw', 'fallguy']).becomes(
+		'fallguy',
+		'fallguy',
 		'good'
 	);
 
-	it('lists a living Scapegoat, and none once it is dead', () => {
+	it('lists a living Fall Guy, and none once it is dead', () => {
 		expect(insteadCandidates(base.game, base.characters)).toEqual([
-			{ seatId: base.seat('scapegoat'), characterId: 'scapegoat' }
+			{ seatId: base.seat('fallguy'), characterId: 'fallguy' }
 		]);
-		const dead = base.dies('scapegoat');
+		const dead = base.dies('fallguy');
 		expect(insteadCandidates(dead.game, dead.characters)).toEqual([]);
-		expect(executedInstead(dead.game, dead.seat('chef'), dead.characters)).toEqual([]);
+		expect(executedInstead(dead.game, dead.seat('cardcounter'), dead.characters)).toEqual([]);
 	});
 
-	it('offers nothing for the Scapegoat itself, or while it is poisoned', () => {
-		expect(executedInstead(base.game, base.seat('scapegoat'), base.characters)).toEqual([]);
-		const poisoned = base.poisoned('scapegoat');
-		expect(executedInstead(poisoned.game, poisoned.seat('chef'), poisoned.characters)).toEqual([]);
+	it('offers nothing for the Fall Guy itself, or while it is poisoned', () => {
+		expect(executedInstead(base.game, base.seat('fallguy'), base.characters)).toEqual([]);
+		const poisoned = base.poisoned('fallguy');
+		expect(
+			executedInstead(poisoned.game, poisoned.seat('cardcounter'), poisoned.characters)
+		).toEqual([]);
 	});
 
 	it('reads insteadOf', () => {

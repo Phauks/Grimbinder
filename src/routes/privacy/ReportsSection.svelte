@@ -60,11 +60,12 @@
 		a request you post on the forum's App requests board: everyone in the forum can read its title
 		and words under your username. Your contact, the page, the app version, your device, problem
 		details and any script or game you send with it stay with the admins. When a report of harmful
-		or private content, of a security problem or of a Workshop item arrives, the admins get an email
-		with its number and nothing it says. Your IP address is used to limit how many reports can be
-		sent each minute and is not stored with the report. A report is deleted a year after we close
-		it, or sooner when storage fills. What only admins see of a request goes at the same time, when
-		you delete the request, or two years after you sent it if we never closed it.
+		or private content, of a security problem, of a word stopped by mistake or of a Workshop item
+		arrives, the admins get an email with its number and nothing it says. Your IP address is used to
+		limit how many reports can be sent each minute and is not stored with the report. A report is
+		deleted a year after we close it, or sooner when storage fills. What only admins see of a
+		request goes at the same time, when you delete the request, or two years after you sent it if we
+		never closed it.
 	</p>
 </PageSection>
 
