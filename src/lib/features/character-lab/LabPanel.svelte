@@ -9,7 +9,7 @@
 	import LabFrame from './LabFrame.svelte';
 	import ReportButton from '#lib/features/reports/ReportButton.svelte';
 	import PlayerCountSheet from '#lib/features/setup/PlayerCountSheet.svelte';
-	import { STORYTELLER_SCREENS } from '#lib/features/test-room/devices.ts';
+	import { STORYTELLER_SCREENS } from '#lib/features/shell/devices.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';

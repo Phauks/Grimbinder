@@ -51,6 +51,8 @@ export interface PhaseFlowContext {
 	notStarted: boolean;
 	/** The reminder in hand: put down when Execution asks, and picking one up ends the ask. */
 	hand: ReminderHand;
+	/** Opens the day's nominations, while players are waiting for that (BoardNominations). */
+	openNominations: (() => void) | undefined;
 	/** The first night started (the board rereads when the game started). */
 	started(): void;
 	/** Offers the Savant's information before Dawn, then runs `next` (the dawn). */
@@ -335,7 +337,7 @@ export class PhaseFlow {
 	 * during a day; a walk-through stopped mid-night offers Run night to pick it up again.
 	 */
 	readonly run = $derived.by(() => {
-		const { grimoire, game, nw, showSetup, ended, busy } = this.#context();
+		const { grimoire, game, nw, showSetup, ended, busy, openNominations } = this.#context();
 		// While the board asks for the executed player, the bank's button is its Confirm, beside
 		// the bar's Cancel (Trevor, 2026-11-06).
 		if (this.picking)
@@ -401,6 +403,14 @@ export class PhaseFlow {
 				}
 			};
 		}
+		if (openNominations)
+			return {
+				label: t('nomination-vote.open'),
+				text: t('nomination-vote.open'),
+				icon: 'nominated' as const,
+				disabled: ended || grimoire.open.viewOnly || busy,
+				onclick: openNominations
+			};
 		// Execution in place of End day (Trevor, 2026-10-22): ending a day asks who was executed.
 		return {
 			label: t('day.execution'),

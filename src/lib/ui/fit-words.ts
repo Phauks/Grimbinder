@@ -2,6 +2,8 @@ import type { Attachment } from 'svelte/attachments';
 
 /** The smallest share of its size the text shrinks to; below it, a word breaks after all. */
 const FIT_WORDS_MIN = 0.6;
+/** The smallest share a title shrinks to for one line, about the size of the page's own text. */
+const FIT_TITLE_MIN = 0.65;
 
 /**
  * Shrinks a title's text until its longest word fits the room left for it, so a narrow
@@ -13,6 +15,20 @@ const FIT_WORDS_MIN = 0.6;
  */
 export function fitWords(...layout: unknown[]): Attachment<HTMLElement> {
 	void layout;
+	return fitText(false);
+}
+
+/**
+ * fitWords for a page's title beside its icon buttons: shrunk to stay on one line where that
+ * takes little enough (FIT_TITLE_MIN), so a button more never makes the header taller; else it
+ * wraps, with its longest word whole.
+ */
+export function fitTitle(...layout: unknown[]): Attachment<HTMLElement> {
+	void layout;
+	return fitText(true);
+}
+
+function fitText(oneLine: boolean): Attachment<HTMLElement> {
 	return (node) => {
 		const room = node.parentElement;
 		if (!room) return;
@@ -26,7 +42,25 @@ export function fitWords(...layout: unknown[]): Attachment<HTMLElement> {
 			const left = box.right - parseFloat(getComputedStyle(room).paddingRight) - text.left;
 			return text.width === 0 ? 1 : text.width / left;
 		};
+		/** Shrinks the text until all of it is on one line; false where that takes too much. */
+		const fitLine = () => {
+			const { whiteSpace } = node.style;
+			node.style.whiteSpace = 'nowrap';
+			let share = 1;
+			let ratio = over();
+			// A row that hugs its text measures as exactly full, which is a fit.
+			for (let step = 0; step < 4 && ratio > 1.001; step++) {
+				share = Math.floor((share / ratio) * 0.99 * 100) / 100;
+				if (share < FIT_TITLE_MIN) break;
+				node.style.setProperty('--fit', String(share));
+				ratio = over();
+			}
+			node.style.whiteSpace = whiteSpace;
+			return ratio <= 1.001;
+		};
 		const fit = () => {
+			node.style.removeProperty('--fit');
+			if (oneLine && fitLine()) return;
 			node.style.removeProperty('--fit');
 			let share = 1;
 			// The text's width follows its size, but letter spacing and rounding don't quite;
@@ -48,6 +82,8 @@ export function fitWords(...layout: unknown[]): Attachment<HTMLElement> {
 		// the text that loads after it. Fitting again gives the same size, so this settles.
 		const observer = new ResizeObserver(later);
 		for (const el of [room, ...room.children]) observer.observe(el);
+		// The title's row may hug its text, so it doesn't grow when the page gets wider.
+		if (oneLine && room.parentElement) observer.observe(room.parentElement);
 		let live = true;
 		void document.fonts?.ready.then(() => {
 			if (live) fit();

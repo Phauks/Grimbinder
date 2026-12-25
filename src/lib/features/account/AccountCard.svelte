@@ -3,11 +3,12 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { account } from './account.svelte.ts';
+	import { ensureSignedIn } from './sign-in-page.ts';
 
 	/**
 	 * Who this device is signed in as, under the Profile's seat (Trevor, 2026-12-18: Profile and
 	 * Account on one page, the account one tap away since it changes far less often). Account
-	 * opens the account's settings; signed out, Sign in does.
+	 * opens the account's settings; signed out, it goes to the sign-in page.
 	 */
 	let { onOpen }: { onOpen: () => void } = $props();
 	const user = $derived(account.status === 'signed-in' ? account.user : undefined);
@@ -25,7 +26,12 @@
 	{#if user}
 		<Button variant="quiet" icon="account" onclick={onOpen}>{t('account.title')}</Button>
 	{:else}
-		<Button variant="accent" icon="account" onclick={onOpen}>{t('account.signIn.orUp')}</Button>
+		<Button
+			variant="accent"
+			icon="account"
+			onclick={() => void ensureSignedIn(t('account.switch.signInReason'))}
+			>{t('account.signIn.orUp')}</Button
+		>
 	{/if}
 </div>
 

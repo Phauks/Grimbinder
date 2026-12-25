@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -15,7 +15,7 @@
 	{#if forumAccess.bar === 'closed'}
 		<p>{t('forum.notOpen')}</p>
 	{:else if forumAccess.bar === 'signed-out'}
-		<SignInPanel reason={t('forum.signedOut')} />
+		<SignInNeeded reason={t('forum.signedOut')} />
 	{:else if forumAccess.bar === 'age'}
 		<div class="age">
 			<p>{t('forum.adults', { age: forumAge })}</p>
