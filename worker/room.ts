@@ -25,7 +25,13 @@ import {
 	type RoomFriendsView
 } from './room-friends.ts';
 import { closeAll, tellAdminWatching, refuseNoRoom, type Attachment } from './room-sockets.ts';
-import { accountsAtTable, notePresence, seatAccount, type SeatTarget } from './room-accounts.ts';
+import {
+	accountsAtTable,
+	notePresence,
+	seatAccount,
+	speakerAccounts,
+	type SeatTarget
+} from './room-accounts.ts';
 import { tellDiscord } from './discord/group-posts.ts';
 import { claimGone, claimMessage } from './room-transfer.ts';
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
@@ -174,6 +180,11 @@ export class Room extends DurableObject<RoomEnv> {
 	/** The account in a seat or the Storyteller's, for `requester` to friend (room-accounts.ts). */
 	async friendSeat(requester: string, target: SeatTarget): Promise<string | 'self' | undefined> {
 		return seatAccount(this.ctx, await this.load(), requester, target);
+	}
+
+	/** Each speaker's account, for `requester` to block them (friends/room-blocks.ts). */
+	async speakerAccounts(requester: string): Promise<Record<string, string> | undefined> {
+		return (await this.load()) ? speakerAccounts(this.ctx, requester) : undefined;
 	}
 
 	/** The room's name on Public games, and the account a report of it is about (report-about.ts). */

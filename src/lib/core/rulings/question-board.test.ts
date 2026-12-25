@@ -13,6 +13,7 @@ import {
 import { characterLookup } from '#lib/core/model/characters.ts';
 import type { Game, GameId } from '#lib/core/model/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { publicBoard } from './public-question.ts';
 import { questionBoard } from './question-board.ts';
 
 // The board sent with a question (plan M159): what the people asked may see of a live game.
@@ -101,6 +102,10 @@ describe('the board sent with a question', () => {
 	it("doesn't say which game it is", () => {
 		expect(text).not.toContain(live.game.gameId);
 		expect(sent.gameId).toBe('question');
+	});
+
+	it('is the same board to people you do not know, when it has no pictures of its own', () => {
+		expect(JSON.parse(publicBoard(text)!)).toEqual(JSON.parse(text));
 	});
 
 	// A new kind of change to a game must be looked at before any of it is sent to others.

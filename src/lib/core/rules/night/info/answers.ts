@@ -4,6 +4,7 @@
  * (`answer-groups.ts`, `answer-records.ts`); this one picks the answer and lists its options.
  */
 import type { Answers } from '#lib/core/data/character-rules.ts';
+import { askedFirst } from '#lib/core/data/parts/answers.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { AbnormalCause, Game, SeatId } from '#lib/core/model/types.ts';
@@ -69,7 +70,7 @@ export function nightAnswer(
 	const rule = rulesFor(game, characterId, characters)?.answers;
 	if (!rule) return undefined;
 	const asked: Answers =
-		night === 'first' && rule.firstNight ? { ...rule, ...rule.firstNight } : rule;
+		night === 'first' && rule.firstNight ? { ...rule, ...askedFirst(rule.firstNight) } : rule;
 	return QUESTIONS[asked.question](game, seatId, characterId, characters, asked, today, basis);
 }
 

@@ -25,6 +25,35 @@ export interface ChatLine extends ChatMessage {
 	report?: { picture: string; count: number };
 	/** A script, game invite or Workshop item, in an account's chat (features/messages). */
 	card?: ChatCard;
+	/** From someone this device's person blocked: its words show only when asked for. */
+	covered?: true;
+}
+
+/** `line` without how the people in `blocked` reacted. */
+export function withoutReactionsOf(line: ChatLine, blocked: ReadonlySet<string>): ChatLine {
+	if (!line.reactions) return line;
+	const reactions = Object.fromEntries(
+		Object.entries(line.reactions)
+			.map(([emoji, who]) => [emoji, who.filter((id) => !blocked.has(id))])
+			.filter(([, who]) => who.length)
+	);
+	return { ...line, reactions };
+}
+
+/**
+ * `lines` in a game's chat, with what the people in `blocked` wrote covered (Trevor, 2026-12-25:
+ * "Covered, press to read"): who's lying may turn on it, so it never goes missing unseen.
+ */
+export function coverBlocked(
+	lines: readonly ChatLine[],
+	blocked: ReadonlySet<string> | undefined
+): readonly ChatLine[] {
+	if (!blocked?.size) return lines;
+	return lines.map((line) => {
+		const seen = withoutReactionsOf(line, blocked);
+		// A reported picture is for the Storyteller to judge, whoever it is of.
+		return blocked.has(line.from) && !line.report ? { ...seen, covered: true } : seen;
+	});
 }
 
 /** `lines` with `message` added at the end, keeping at most `max`. */
