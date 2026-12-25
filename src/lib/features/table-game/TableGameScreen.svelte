@@ -383,6 +383,10 @@
 	.ring:has(:global([data-tall-middle])) {
 		min-height: max(24rem, calc(var(--seats) * 1.4rem));
 	}
+	/* Less by the height of a field with its label, which is under the ring then (PartyTable). */
+	.ring:has(:global([data-tall-middle='low'])) {
+		min-height: max(18.5rem, calc(var(--seats) * 1.4rem));
+	}
 	/* Nothing in the middle: the ring gives its room to the turn, so a short phone shows it all. */
 	.ring:not(:has(:global(.middle > *))) {
 		min-height: max(12rem, calc(var(--seats) * 1.4rem));
