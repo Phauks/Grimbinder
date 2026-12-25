@@ -128,11 +128,12 @@
 	</PageSection>
 	<PageSection title="What we may do">
 		<p>
-			When something breaks these terms, we may remove it, remove a username, end a public listing,
-			close a room, or suspend or close the account, depending on how serious it is and whether it
-			keeps happening. A person decides, never a program alone. We tell you what we did and why when
-			we have a way to reach you, unless the law stops us, and you can answer with a report or by
-			email if you think we got it wrong. We then look at it again. You can also go to court.
+			When something breaks these terms, we may remove it, remove a username, rename or delete a
+			group, end a public listing, close a room, or suspend or close the account, depending on how
+			serious it is and whether it keeps happening. A person decides, never a program alone. We tell
+			you what we did and why when we have a way to reach you, unless the law stops us, and you can
+			answer with a report or by email if you think we got it wrong. We then look at it again. You
+			can also go to court.
 		</p>
 		<p>
 			A Storyteller or a group's owner runs their own room or group: they can remove people from it

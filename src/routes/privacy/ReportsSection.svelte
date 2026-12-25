@@ -73,8 +73,8 @@
 <PageSection title="When an admin acts on an account">
 	<p>
 		When something breaks the terms, an admin may suspend or delete an account, clear a profile,
-		take away a username, delete a reported message or recording, take a game off Public games or
-		close a room. A person decides each one.
+		take away a username, rename or delete a group, delete a reported message or recording, take a
+		game off Public games or close a room. A person decides each one.
 	</p>
 	<ul>
 		<li>
