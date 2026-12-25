@@ -80,6 +80,7 @@ function streaming(yes: { voices?: string[]; cameras?: string[] }, gone = false)
 		ctx,
 		net,
 		kept,
+		call,
 		room,
 		pulled,
 		stopped,
@@ -114,6 +115,13 @@ afterEach(() => {
 });
 
 describe('what the call server sends a stream’s page', () => {
+	it('is never a shared screen, also of someone who said yes to their camera', async () => {
+		const s = streaming({ cameras: ['bob'] });
+		s.call.pubs.bob.tracks = [{ name: 'screen', kind: 'video' }];
+		await s.sync();
+		expect(s.pulled).toEqual([]);
+	});
+
 	it('is only the voice and camera of those who said yes to each', async () => {
 		const none = streaming({});
 		await none.sync();

@@ -17,7 +17,11 @@ import {
 } from '../src/lib/core/stream/stream-rules.ts';
 import type { StreamServerMessage, StreamStatus } from '../src/lib/core/stream/stream-protocol.ts';
 import { streamView, townAsleep } from '../src/lib/core/stream/stream-view.ts';
-import { nextUnclosedRetry, unclosedAgain } from '../src/lib/core/sync/room-voice-pulls.ts';
+import {
+	isCamera,
+	nextUnclosedRetry,
+	unclosedAgain
+} from '../src/lib/core/sync/room-voice-pulls.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { hasMedia, STORYTELLER, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
@@ -327,7 +331,8 @@ function forgetPage(pages: Pages, page: string): void {
 
 /**
  * What a page may be sent now: only those who said yes, by day, in the open. It is night when
- * the call or the Storyteller's board says so, whichever the room hears first.
+ * the call or the Storyteller's board says so, whichever the room hears first. Of a picture, only
+ * the camera they said yes to: nothing else they send, such as a shared screen, is ever streamed.
  */
 function streamed(
 	saved: StreamState | undefined,
@@ -340,7 +345,8 @@ function streamed(
 	const cameras = new Set(state ? streamedSpeakers(state, voice, roster, 'video') : []);
 	return ({ speaker, track }) => {
 		const kind = pubs[speaker]?.tracks.find((t) => t.name === track)?.kind;
-		return kind !== undefined && (kind === 'audio' ? voices : cameras).has(speaker);
+		if (kind === 'audio') return voices.has(speaker);
+		return kind === 'video' && isCamera(track) && cameras.has(speaker);
 	};
 }
 
