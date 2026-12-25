@@ -32,7 +32,7 @@
 	The shared page header (Trevor, 2026-12-18: one header on every page): the hamburger before
 	the title, and the board as an icon on the title row in place of a Back button.
 -->
-<Page title={players ? t('room.players.title') : t('room.title')} gameMenu fill={players}>
+<Page title={players ? t('room.players.title') : t('room.title')} fill={players}>
 	{#snippet actions()}<IconButton
 			icon="grimoire"
 			label={t('room.board')}

@@ -47,6 +47,12 @@ export const FAMILY_CATEGORY: Readonly<Record<TableFamily, PlainMessageKey>> = {
 	party: 'modes.game.partyGames'
 };
 
+/** How many people a game can start with. */
+export interface PlayerRange {
+	readonly min: number;
+	readonly max: number;
+}
+
 /** A team in its game's words, in its colour when it has one. */
 export interface TableTeam {
 	id: string;
@@ -59,6 +65,8 @@ export interface TableGame {
 	family: TableFamily;
 	/** Its name, in the app's language. */
 	readonly name: string;
+	/** How many can play it. */
+	readonly players: PlayerRange;
 	/** Its teams as History counts them; none for a game History doesn't keep. */
 	readonly teams: readonly TableTeam[];
 	/** It counts rounds (clue rounds, elections), so History gives their average. */
@@ -155,6 +163,9 @@ function election(id: string, screen: () => string): TableGame {
 		get name() {
 			return rules()?.name ?? id;
 		},
+		get players() {
+			return rules()?.setup ?? { min: 0, max: 0 };
+		},
 		get teams() {
 			const game = rules();
 			return game ? teamsOf(game) : [];
@@ -185,6 +196,7 @@ function oneNight(rules: NightRules, screen: () => string): TableGame {
 		id,
 		family: 'one-night',
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		// With cards, no one can win, and anyone can be voted out; dice always leave a winner.
 		deaths: cards,
@@ -207,6 +219,7 @@ function secretWord(rules: WordRules, screen: () => string): TableGame {
 		id,
 		family: 'word',
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		rounds: goesOn,
 		deaths: goesOn,
@@ -226,6 +239,7 @@ function questions(rules: AskRules, screen: () => string): TableGame {
 		id,
 		family: 'word',
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		// Where no one is looked for once the word is missed, everyone loses.
 		nobody: !rules.ending.missed,
@@ -245,6 +259,7 @@ function places(rules: PlaceRules, screen: () => string): TableGame {
 		id,
 		family: 'word',
 		name,
+		players: rules.setup,
 		teams: teamsOf(rules),
 		screen,
 		clear: async () => (await store()).set(undefined),
@@ -258,13 +273,14 @@ const forThemselves = (): TableTeam[] => [{ id: 'players', name: t('history.team
 
 /** The entry of a game everyone plays for themselves, whose points say who won. */
 const forPoints = (
-	{ id, name }: Pick<BluffRules, 'id' | 'name'>,
+	{ id, name, setup }: Pick<BluffRules, 'id' | 'name' | 'setup'>,
 	store: () => Promise<KeptSeats & { set(game: undefined): void }>,
 	screen: () => string
 ): TableGame => ({
 	id,
 	family: 'word',
 	name,
+	players: setup,
 	get teams() {
 		return forThemselves();
 	},
@@ -296,10 +312,11 @@ const quick = (rules: QuickRules, screen: () => string): TableGame =>
  * The entry of a game of two rooms, its name read from its file. It keeps no game on this device
  * (the room server holds it), so there is none to clear, and History keeps none.
  */
-const twoRooms = ({ id, name }: RoomsRules, screen: () => string): TableGame => ({
+const twoRooms = ({ id, name, setup }: RoomsRules, screen: () => string): TableGame => ({
 	id,
 	family: 'party',
 	name,
+	players: setup,
 	teams: [],
 	screen
 });

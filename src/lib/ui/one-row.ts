@@ -12,6 +12,12 @@ interface OneRowParts {
 	 * (Message, once the phone is in a room) never moves the title to another row.
 	 */
 	slots?: number;
+	/**
+	 * Something on the row is only decoration (the logo beside the hamburger), so it leaves
+	 * before the title goes under the buttons: the node's CSS drops it, and the room kept for
+	 * it, at `data-no-spare`. It stays when the title goes under them anyway.
+	 */
+	spare?: boolean;
 }
 
 /**
@@ -20,7 +26,8 @@ interface OneRowParts {
  * is space in the front row where there would not be reflow, we do that, otherwise, put it
  * beneath"). Decided by the row's width and the title's words alone, never by which buttons
  * happen to show, so nothing moves while a screen is in use. Measured again when the row
- * changes size, when the title or buttons change, and once the fonts have loaded.
+ * changes size, when the title or buttons change, and once the fonts have loaded. With `spare`,
+ * `data-no-spare` says the title fits only once the row's decoration is gone.
  */
 export function oneRow(parts: OneRowParts, ...layout: unknown[]): Attachment<HTMLElement> {
 	void layout;
@@ -31,6 +38,10 @@ export function oneRow(parts: OneRowParts, ...layout: unknown[]): Attachment<HTM
 		 * /play). The title stays under the buttons at that width, whatever the measure says.
 		 */
 		let squeezedAt: number | undefined;
+		/** The same with the row's decoration still on it, which leaves the row without it to try. */
+		let crowdedAt: number | undefined;
+		/** The title last placed: until a new one is placed, how it shows says nothing of its fit. */
+		let placed: string | undefined;
 		/** Its one-line width at full size, and whether it now wraps or is shrunk to fit. */
 		const titleWidth = (title: HTMLElement) => {
 			// Every fitWords share set inside, put back to full size for the measure.
@@ -45,7 +56,10 @@ export function oneRow(parts: OneRowParts, ...layout: unknown[]): Attachment<HTM
 			const pieces = children.length ? children : [title];
 			let wraps = false;
 			const widths = pieces.map((el) => {
-				const shown = el.getBoundingClientRect().height;
+				const box = el.getBoundingClientRect();
+				// A picture (a script's logo) has the size it shows at, and none of its own.
+				if (!el.textContent?.trim()) return box.width;
+				const shown = box.height;
 				const { width, whiteSpace } = el.style;
 				el.style.width = 'max-content';
 				el.style.whiteSpace = 'nowrap';
@@ -86,6 +100,7 @@ export function oneRow(parts: OneRowParts, ...layout: unknown[]): Attachment<HTM
 			const actions = parts.actions();
 			if (!title || !actions) {
 				delete node.dataset.oneRow;
+				delete node.dataset.noSpare;
 				return;
 			}
 			const others = (parts.others?.() ?? []).filter((el): el is HTMLElement => !!el);
@@ -94,11 +109,28 @@ export function oneRow(parts: OneRowParts, ...layout: unknown[]): Attachment<HTM
 			const measured = titleWidth(title);
 			// Checked on the screen as well as measured: beside the buttons, the title must show
 			// on one line at full size, or it goes under them for as long as the row keeps this width.
-			if (squeezedAt !== room) squeezedAt = undefined;
-			if (node.dataset.oneRow !== undefined && measured.squeezed) squeezedAt = room;
-			const items = [measured.width, actionsWidth(actions)].concat(others.map(widthOf));
-			const needed = items.reduce((sum, w) => sum + w, 0) + gap * (items.length - 1);
-			const fits = needed <= room - 1 && squeezedAt === undefined;
+			const words = `${title.children.length} ${title.textContent}`;
+			const same = placed === words;
+			if (squeezedAt !== room || !same) squeezedAt = undefined;
+			if (crowdedAt !== room || !same) crowdedAt = undefined;
+			if (same && node.dataset.oneRow !== undefined && measured.squeezed) {
+				if (parts.spare && node.dataset.noSpare === undefined) crowdedAt = room;
+				else squeezedAt = room;
+			}
+			const beside = actionsWidth(actions);
+			const fitsNow = () => {
+				const items = [measured.width, beside].concat(others.map(widthOf));
+				const needed = items.reduce((sum, w) => sum + w, 0) + gap * (items.length - 1);
+				return needed <= room - 1 && squeezedAt === undefined;
+			};
+			delete node.dataset.noSpare;
+			let fits = crowdedAt === undefined && fitsNow();
+			if (!fits && parts.spare) {
+				node.dataset.noSpare = '';
+				fits = fitsNow();
+				if (!fits) delete node.dataset.noSpare;
+			}
+			placed = words;
 			if (fits) node.dataset.oneRow = '';
 			else delete node.dataset.oneRow;
 		};
@@ -112,6 +144,8 @@ export function oneRow(parts: OneRowParts, ...layout: unknown[]): Attachment<HTM
 		resize.observe(node);
 		const changes = new MutationObserver(later);
 		changes.observe(node, { childList: true, subtree: true, characterData: true });
+		// A script's logo in the title has its width once its picture is in.
+		node.addEventListener('load', later, true);
 		let live = true;
 		void document.fonts?.ready.then(() => {
 			if (live) measure();
@@ -121,7 +155,9 @@ export function oneRow(parts: OneRowParts, ...layout: unknown[]): Attachment<HTM
 			cancelAnimationFrame(frame);
 			resize.disconnect();
 			changes.disconnect();
+			node.removeEventListener('load', later, true);
 			delete node.dataset.oneRow;
+			delete node.dataset.noSpare;
 		};
 	};
 }

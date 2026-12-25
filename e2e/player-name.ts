@@ -74,6 +74,8 @@ const PANE_VIEWS = new Set(['Script', 'Night', 'History', 'Notes', 'Theme', 'Ses
 
 export async function expectSettingsNamed(phone: Page, name: string) {
 	const named = phone.getByRole('button', { name: `Settings: ${name}`, exact: true });
+	// The room's script may still be turning the page into the game screen.
+	await expect(playerFrame(phone).or(named).first()).toBeVisible();
 	if (!(await playerFrame(phone).count())) return expect(named).toBeVisible();
 	const shown = (await phone.getByRole('tab', { selected: true }).allTextContents()).map((n) =>
 		n.trim()
