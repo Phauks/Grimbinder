@@ -57,12 +57,7 @@
 {#snippet roleMore(id: string, i: number)}
 	{@const role = game.types[i]}
 	{#if cards}
-		<BuilderRow
-			label={modeLabel('field', 'most')}
-			name="most"
-			path="game.types[{i}].most"
-			onGuide={() => designer.guideTo('game.types.most')}
-		>
+		<BuilderRow label={modeLabel('field', 'most')} path="game.types[{i}].most">
 			<NumberSelect
 				label={modeLabel('field', 'most')}
 				hideLabel
@@ -76,10 +71,8 @@
 	{:else}
 		<BuilderRow
 			label={modeLabel('field', 'optional')}
-			name="optional"
 			path="game.types[{i}].optional"
 			labelId="night-optional-{id}"
-			onGuide={() => designer.guideTo('game.types.optional')}
 		>
 			<div class="optional">
 				<Select
@@ -163,13 +156,7 @@
 				: (counts) => designer.changeNight((g) => ({ ...g, setup: { ...g.setup, counts } }))}
 		/>
 		{#if cards}
-			<BuilderRow
-				label={modeLabel('field', 'first')}
-				name="first"
-				path="game.night.cards.first"
-				wide
-				onGuide={() => designer.guideTo('game.night.cards.first')}
-			>
+			<BuilderRow label={modeLabel('field', 'first')} path="game.night.cards.first" wide>
 				<div class="first" data-testid="designer-first">
 					{#each game.types as role (role.id)}
 						<NumberSelect

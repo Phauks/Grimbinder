@@ -70,6 +70,14 @@ class Bundles {
 		});
 	}
 
+	/** Takes a script on another site out of one of the user's own. */
+	removeScript(id: string, link: string): void {
+		this.#change(id, ({ scripts, ...bundle }) => {
+			const rest = scripts?.filter((script) => script.link !== link) ?? [];
+			return { ...bundle, ...(rest.length ? { scripts: rest } : {}) };
+		});
+	}
+
 	/** Keeps a downloaded one by its Workshop item, in place of an older version; its id. */
 	subscribe(item: string, file: BundleFile): string {
 		const id = `workshop-${item}`;

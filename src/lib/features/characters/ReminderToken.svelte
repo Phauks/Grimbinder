@@ -4,7 +4,11 @@
 	import type { Alignment, Character, CharacterType, ReminderLabel } from '#lib/core/data/index.ts';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
-	import { gameTypeTone, gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		gameTypeTone,
+		gameTeamTone,
+		reminderWord
+	} from '#lib/features/reference/game-words.svelte.ts';
 
 	interface Props {
 		/** The token's text; leave out for "a reminder" when it is not known which. */
@@ -68,8 +72,8 @@
 			referrerpolicy="no-referrer"
 			{@attach iconFallback(character && FALLBACK_ICON_URL)}
 		/>{/if}<span class="words"
-		>{label ?? t('characters.reminder')}{#if count > 1}<span class="count"
-				><CountBadge {count} times /></span
+		>{label ? reminderWord(character, label) : t('characters.reminder')}{#if count > 1}<span
+				class="count"><CountBadge {count} times /></span
 			>{/if}{#if done}<span class="tick" aria-label={t('characters.reminderPlaced')}>✓</span
 			>{/if}</span
 	></span

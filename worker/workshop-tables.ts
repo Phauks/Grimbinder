@@ -16,6 +16,9 @@ export function fileKey(id: string, version: number): string {
 	return `items/${id}/${version}`;
 }
 
+/** Where one of an item's pictures is kept in R2, by the SHA-256 of its bytes. */
+export const pictureKey = (id: string, hash: string): string => `pictures/${id}/${hash}`;
+
 /** Columns added since the first Workshop, by table. */
 const ADDED: Readonly<Record<string, readonly (readonly [name: string, type: string])[]>> = {
 	item: [
@@ -28,7 +31,9 @@ const ADDED: Readonly<Record<string, readonly (readonly [name: string, type: str
 		// Whether AI was used (Trevor, 2026-12-22, workshop-ai.ts); unknown for those before it.
 		['ai', 'TEXT'],
 		// The languages it is in (Trevor, 2026-12-23); unknown for those before it.
-		['languages', 'TEXT']
+		['languages', 'TEXT'],
+		// Its logo and pictures, `ItemPictures` as JSON (Trevor, 2026-12-24).
+		['pictures', 'TEXT']
 	],
 	version: [
 		// Each version's tests file (M100, 2026-12-18).
@@ -71,6 +76,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			facets TEXT NOT NULL DEFAULT '{}',
 			ai TEXT,
 			languages TEXT,
+			pictures TEXT,
 			hidden INTEGER NOT NULL DEFAULT 0
 		);
 		CREATE INDEX IF NOT EXISTS item_author ON item (author);
@@ -88,6 +94,13 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			beta INTEGER NOT NULL DEFAULT 0,
 			details TEXT,
 			PRIMARY KEY (item, version)
+		);
+		CREATE TABLE IF NOT EXISTS picture (
+			item TEXT NOT NULL,
+			hash TEXT NOT NULL,
+			type TEXT NOT NULL,
+			bytes INTEGER NOT NULL,
+			PRIMARY KEY (item, hash)
 		);
 		CREATE TABLE IF NOT EXISTS favourite (
 			account TEXT NOT NULL,

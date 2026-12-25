@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { fieldControl } from '#lib/core/modes/builder.ts';
+	import { fieldControl, newFields, setAt } from '#lib/core/modes/builder.ts';
 	import { type GuideField } from '#lib/core/modes/format-guide.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { fieldLabel, modeLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
@@ -14,15 +15,16 @@
 	import { gameRuleset, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import BuilderRow from './BuilderRow.svelte';
 	import CharactersField from './CharactersField.svelte';
+	import BuilderField from './BuilderField.svelte';
+	import EntryHead from './EntryHead.svelte';
 	import JsonField from './JsonField.svelte';
 	import LinksField from './LinksField.svelte';
 	import { secondsText } from './seconds-text.ts';
 
 	/**
-	 * One field of a mode file as a setting on its card: its name and the file's key for it, its control
-	 * chosen from the type the format guide gives it (core/modes/builder.ts), and a link to the
-	 * guide's row for it (Trevor, 2026-11-01: "each setting should have a link to the specific
-	 * part of the mode creation guide"), which stands in for a description under the label.
+	 * One field of a file as a setting on its card: its name and its control, chosen from the type
+	 * the format guide gives it (core/modes/builder.ts). An object of settings, or a list of them,
+	 * is each of its own settings in turn.
 	 * Problems are listed in the output beside the form, so nothing here moves as they come
 	 * and go.
 	 */
@@ -35,13 +37,13 @@
 		value: unknown;
 		/** `undefined` leaves an optional field out of the file. */
 		onChange: (value: unknown) => void;
-		/** Opens the format guide at this field. */
-		onGuide: () => void;
 		/** What a text, or a list of text, may be: ids the file gives elsewhere, by name. */
 		choices?: readonly { value: string; label: string }[];
+		/** Its name where it stands away from its card. */
+		label?: string;
 	}
 
-	let { field, parent, path, value, onChange, onGuide, choices }: Props = $props();
+	let { field, parent, path, value, onChange, choices, label: named }: Props = $props();
 	const labelId = $props.id();
 
 	/** A choice's option, in the app's words for the format's own values. */
@@ -53,7 +55,7 @@
 		if (!choices) return own;
 		return { kind: own.kind === 'texts' ? 'choices' : 'choice', options: choices } as const;
 	});
-	const label = $derived(fieldLabel(parent, field.name));
+	const label = $derived(named ?? fieldLabel(parent, field.name));
 	/** Whole numbers offered in a drop-down (Trevor: number steppers are drop-downs). */
 	const WHOLE_MAX = 20;
 	const NONE = '';
@@ -94,20 +96,36 @@
 		ctl.kind === 'text' && (field.name === 'about' || field.name === 'instructions')
 	);
 	/** Lists and blocks of text take the card's whole width. */
-	const WIDE_KINDS = new Set(['texts', 'characters', 'links', 'json', 'counts']);
+	const WIDE_KINDS = new Set([
+		'texts',
+		'characters',
+		'links',
+		'json',
+		'counts',
+		'object',
+		'objects'
+	]);
 	const wide = $derived(multiline || WIDE_KINDS.has(ctl.kind));
 </script>
 
-<BuilderRow
-	{label}
-	name={field.name}
-	{path}
-	{labelId}
-	{onGuide}
-	field={field.name}
-	{wide}
-	inline={ctl.kind === 'boolean'}
->
+{#snippet held(
+	fields: readonly GuideField[],
+	of: unknown,
+	at: string,
+	change: (next: unknown) => void
+)}
+	{#each fields as inner (inner.name)}
+		<BuilderField
+			field={inner}
+			parent={field.name}
+			path="{at}.{inner.name}"
+			value={object(of)[inner.name]}
+			onChange={(v) => change(setAt(of, [inner.name], v))}
+		/>
+	{/each}
+{/snippet}
+
+<BuilderRow {label} {path} {labelId} field={field.name} {wide} inline={ctl.kind === 'boolean'}>
 	{#if ctl.kind === 'boolean'}
 		<Toggle
 			{label}
@@ -220,6 +238,25 @@
 				/>
 			{/each}
 		</div>
+	{:else if ctl.kind === 'object'}
+		<div class="fields">{@render held(ctl.fields, value, path, onChange)}</div>
+	{:else if ctl.kind === 'objects'}
+		{@const entries = list(value)}
+		<div class="fields">
+			{#each entries as entry, i (i)}
+				{@const name = t('modes.builder.item', { part: label, number: i + 1 })}
+				<EntryHead
+					path="{path}[{i}]"
+					{name}
+					removeLabel={t('modes.builder.removeItem', { part: label, number: i + 1 })}
+					onRemove={() => onChange(entries.filter((_, n) => n !== i))}
+				/>
+				{@render held(ctl.fields, entry, `${path}[${i}]`, (v) => onChange(entries.with(i, v)))}
+			{/each}
+		</div>
+		<Button icon="add" onclick={() => onChange([...entries, newFields(ctl.fields)])}>
+			{t('modes.builder.addItem', { part: label })}
+		</Button>
 	{:else if ctl.kind === 'json'}
 		<JsonField {label} {value} {onChange} />
 	{:else}
@@ -236,6 +273,15 @@
 </BuilderRow>
 
 <style>
+	/* Its own settings side by side, as a card's are. */
+	.fields {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: var(--space-3);
+	}
+	.fields:not(:empty) + :global(button) {
+		margin-top: var(--space-3);
+	}
 	.counts {
 		display: flex;
 		flex-wrap: wrap;

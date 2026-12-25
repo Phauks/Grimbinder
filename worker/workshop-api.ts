@@ -34,6 +34,7 @@ import type {
 	CountRequest
 } from '../src/lib/core/workshop/workshop-achievements.ts';
 import type { Reader } from './workshop-share.ts';
+import type { ServedPicture } from './workshop-files.ts';
 import type { TakesRoom } from './workshop-room.ts';
 
 export interface WorkshopEnv {
@@ -62,6 +63,8 @@ export interface WorkshopApi {
 	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
 	download(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
 	file(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
+	/** One of its pictures; `admin` opens a hidden item's. */
+	picture(id: string, hash: string, reader?: Reader): Promise<ServedPicture | undefined>;
 	publish(
 		author: string,
 		authorName: string,
