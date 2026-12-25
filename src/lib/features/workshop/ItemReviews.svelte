@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import type { WorkshopReview, WorkshopReviews } from '#lib/core/workshop/workshop-reviews.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -63,7 +64,7 @@
 {#snippet words(review: WorkshopReview)}
 	<p class="text">{review.text}</p>
 	<p class="muted">
-		{t('workshop.versionName', { version: review.version })} · {review.edited
+		{t('workshop.versionName', { version: versionLabel(review.version) })} · {review.edited
 			? t('workshop.review.edited', { when: sinceText(review.at) })
 			: sinceText(review.at)}
 	</p>

@@ -617,6 +617,7 @@ export const room = {
 	'room.needs.version': 'Version {version}',
 	'room.needs.have': 'In your Library',
 	'room.needs.haveOther': 'You have version {version} in your Library',
+	'room.needs.haveOld': 'You have version {version}, which is too old for this game',
 	'room.needs.missing': 'Not in your Library',
 	'room.needs.offered': 'Optional',
 	'room.needs.plays': 'Plays in this game',

@@ -7,6 +7,7 @@
  * migrations, Trevor 2026-11-10); `scriptId` and `revision` are there for 0.99 cloud sync.
  */
 // The Library's games, which what is read here may name.
+import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 import '#lib/features/modes/custom-games.svelte.ts';
 import { BLOODSTAR_ORIGIN } from './bloodstar-api.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -174,7 +175,7 @@ export function describeSource(source: ScriptSource): string {
 		case 'campaign':
 			return t('scripts.from.campaign', { number: source.game });
 		case 'workshop':
-			return t('scripts.from.workshop', { version: source.workshopVersion });
+			return t('scripts.from.workshop', { version: versionLabel(source.workshopVersion) });
 	}
 }
 
