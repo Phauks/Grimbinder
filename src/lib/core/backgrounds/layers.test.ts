@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { readBackgroundFile } from './background-file.ts';
+import {
+	LAYER_KINDS,
+	LAYERS,
+	layersMove,
+	MAX_LAYERS,
+	MAX_PARTICLES,
+	readLayers,
+	type LayerKind
+} from './layers.ts';
+import { paramOff } from './params.ts';
+
+const DOT =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const layer = (kind: string, params: object = {}, rest: object = {}) => ({ kind, params, ...rest });
+const problem = (layers: unknown) => {
+	const read = readLayers(layers);
+	return read.ok ? undefined : `${read.where} ${read.problem}`;
+};
+
+describe('readLayers', () => {
+	it('fills in what a layer leaves out and keeps every setting inside its limits', () => {
+		const read = readLayers([
+			layer('colour', { top: 'red', bottom: '#ABCDEF' }),
+			layer('clouds', { where: 'sideways', detail: 99, rise: -4 }, { name: '  Storm  ' })
+		]);
+		if (!read.ok) throw new Error(read.problem);
+		const [colour, clouds] = read.layers;
+		expect(colour).toEqual({
+			kind: 'colour',
+			name: 'Colour',
+			params: { top: '#2b3f5e', bottom: '#abcdef', round: false }
+		});
+		expect(clouds.name).toBe('Storm');
+		expect(clouds.params).toMatchObject({ where: 'all', detail: 6, rise: -1 });
+	});
+
+	it('carries nothing a layer has no setting for', () => {
+		const read = readLayers([layer('colour', { code: 'run()' }, { shader: 'void main(){}' })]);
+		expect(JSON.stringify(read)).not.toMatch(/run|main/);
+	});
+
+	it('refuses what it cannot draw, and says which layer', () => {
+		expect(problem({})).toBe('layers must be a list');
+		expect(problem([])).toBe('layers needs at least one layer');
+		expect(problem([layer('colour'), layer('laser')])).toBe(
+			'layers[1] is not a kind of layer this app draws'
+		);
+		expect(problem(Array(MAX_LAYERS + 1).fill(layer('colour')))).toMatch('10 layers at most');
+	});
+
+	it('takes a picture only when the file holds it', () => {
+		expect(problem([layer('picture', {}, { picture: DOT })])).toBeUndefined();
+		for (const picture of [undefined, 'https://example.org/a.png', 'data:image/svg+xml,<svg/>'])
+			expect(problem([layer('picture', {}, { picture })])).toMatch(
+				'needs a picture held in the file'
+			);
+	});
+
+	it('keeps lightning to 12 a minute from one layer, for people who flashes make ill', () => {
+		const read = readLayers([layer('lightning', { perMinute: 500 })]);
+		expect(read.ok && read.layers[0].params.perMinute).toBe(12);
+		expect(problem([layer('lightning'), layer('lightning')])).toMatch('1 of Lightning at most');
+	});
+
+	it('refuses more particles than a slow device can draw', () => {
+		const many = layer('particles', { count: MAX_PARTICLES });
+		expect(problem([many])).toBeUndefined();
+		expect(problem([many, layer('particles')])).toMatch('12000 particles in all');
+		expect(problem([layer('particles', { count: 12_000, size: 200, look: 'dot' })])).toMatch(
+			'too big for how many'
+		);
+	});
+});
+
+describe('the settings of each kind of layer', () => {
+	it.each(LAYER_KINDS)('%s: every id once, every default inside its limits', (kind) => {
+		const { params } = LAYERS[kind as LayerKind];
+		expect(new Set(params.map((p) => p.id)).size).toBe(params.length);
+		const read = readLayers([layer(kind, {}, { picture: DOT })]);
+		expect(read.ok && read.layers[0].params).toEqual(
+			Object.fromEntries(params.map((p) => [p.id, p.value]))
+		);
+		for (const p of params) if (p.when) expect(params.some((q) => q.id === p.when)).toBe(true);
+	});
+
+	it('turns off a setting that goes with another choice', () => {
+		const towards = LAYERS.particles.params.find((p) => p.id === 'towards')!;
+		expect(paramOff(towards, { path: 'straight' })).toBe(false);
+		expect(paramOff(towards, { path: 'drift' })).toBe(true);
+	});
+});
+
+describe('layersMove', () => {
+	const moves = (...layers: object[]) => {
+		const read = readLayers(layers);
+		return read.ok && layersMove(read.layers);
+	};
+	it('is false for a background that never changes, so it is drawn once', () => {
+		expect(moves(layer('colour'), layer('clouds', { churn: 0 }), layer('grain'))).toBe(false);
+		expect(moves(layer('colour'), layer('clouds', { churn: 0.1 }))).toBe(true);
+		expect(moves(layer('clouds', { churn: 0, spin: 1 }))).toBe(false);
+		expect(moves(layer('clouds', { churn: 0, spin: 1, spiral: true }))).toBe(true);
+	});
+});
+
+it('a background file of layers reads, and names the layer that is wrong', () => {
+	const file = (layers: unknown) => ({ id: 'x', name: 'X', scene: { kind: 'layers', layers } });
+	expect(readBackgroundFile(file([layer('colour')])).ok).toBe(true);
+	expect(readBackgroundFile(file([layer('laser')]))).toMatchObject({
+		ok: false,
+		where: 'scene.layers[0]'
+	});
+});

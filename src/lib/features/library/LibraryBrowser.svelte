@@ -30,6 +30,7 @@
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
 	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
+	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
@@ -99,6 +100,7 @@
 		void restoreScripts();
 		void characterArt.load();
 		void nominationClocks.load();
+		void libraryBackgrounds.load();
 		loadOfficialData().then(
 			(d) => (data = d),
 			(e) => reportError(e, { area: 'library', notify: false })

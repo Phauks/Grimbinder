@@ -3,32 +3,33 @@
 	import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
 	import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 	import BackgroundParams from '#lib/features/board/BackgroundParams.svelte';
+	import { drawnScene } from '#lib/features/board/backgrounds.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import type { BackgroundView } from './background-view.svelte.ts';
 	import type { KindSectionProps } from './kind-view.ts';
 
-	/** A background's preview on its page, with its settings to change before downloading. */
+	/** A background's preview on its page, with a built-in scene's settings to change before downloading. */
 	let { view }: KindSectionProps = $props();
 	const bg = $derived(view as BackgroundView);
 	const scene = $derived(bg.scene);
 	const sceneSet = $derived(
-		scene && (scene.kind === 'moving' ? MOVING_BACKGROUNDS[scene.id] : STILL_BACKGROUNDS[scene.id])
+		scene?.kind === 'moving'
+			? MOVING_BACKGROUNDS[scene.id]
+			: scene?.kind === 'preset'
+				? STILL_BACKGROUNDS[scene.id]
+				: undefined
 	);
 </script>
 
 <PageSection title={t('workshop.preview')}>
 	<div class="backdrop" data-testid="background-preview">
 		{#if scene}
-			<BoardBackdrop
-				contained
-				preset={scene.kind === 'preset' ? scene : undefined}
-				moving={scene.kind === 'moving' ? scene : undefined}
-			/>
+			<BoardBackdrop contained {...drawnScene(scene)} />
 		{/if}
 	</div>
-	{#if scene && sceneSet}
+	{#if scene && scene.kind !== 'layers' && sceneSet}
 		{@const shown = scene}
 		<BackgroundParams
 			background={sceneSet}
