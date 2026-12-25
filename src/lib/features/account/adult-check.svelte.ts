@@ -30,8 +30,16 @@ export const adultCheck = {
 	}
 };
 
-/** Keeps or takes back the account's answer; false, with the reason shown, when it couldn't. */
+/**
+ * Keeps or takes back the answer, on the account or, without one, on this device; false, with the
+ * reason shown, when it couldn't.
+ */
 export async function saveAdult(adult: boolean): Promise<boolean> {
+	if (!account.user) {
+		if (adult) deviceAge.say(ADULT_AGE);
+		else deviceAge.forget();
+		return true;
+	}
 	try {
 		account.updated(await accountApi.setAdult(adult));
 		return true;
@@ -55,7 +63,5 @@ async function askAdult(feature: AdultFeature): Promise<boolean> {
 	if (account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE)) return true;
 	adultCheck.answer(false);
 	if (!(await new Promise<boolean>((answer) => (question = { feature, answer })))) return false;
-	if (account.user) return saveAdult(true);
-	deviceAge.say(ADULT_AGE);
-	return true;
+	return saveAdult(true);
 }

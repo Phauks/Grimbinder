@@ -315,7 +315,7 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
-		'The app updates itself as it opens, unless you choose to open it now. You can also update from the menu any time.',
+		'The app updates itself as it opens and shows what’s new meanwhile. You can also open it now, or update from the menu any time.',
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':
@@ -325,6 +325,8 @@ export const showcase = {
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',
+	'showcase.forum': 'Forum',
+	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat so that everyone can find it at the top.',
 	'showcase.profileLine':

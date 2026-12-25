@@ -1,6 +1,7 @@
 /**
  * Who is an admin: a sign-in email in the ADMIN_EMAILS secret (report-box.ts), and nothing else
- * (Trevor, 2026-10-22: no admin key, no admin list in the app). Kept apart
+ * (Trevor, 2026-10-22: no admin list in the app). An admin's API key reaches a short list of its
+ * own (admin-keys.ts, Trevor, 2026-12-24) and is never an admin here. Kept apart
  * from reports.ts so the account routes can ask too (Trevor, 2026-10-18: Account settings
  * shows the plan, and Admin) without importing it.
  */
@@ -37,7 +38,7 @@ export async function isAdminAccount(env: AdminsEnv, url: URL, email: string): P
 /**
  * Whether this session has admin rights: an admin's account that passed its second step
  * (account/objects/second-step.ts; Trevor, 2026-12-22). Every admin route asks this one
- * function. The local server lets an admin in who hasn't set the step up.
+ * function, which no API key passes. The local server lets an admin in who hasn't set the step up.
  */
 export async function isAdmin(env: AdminsEnv, url: URL, auth: Authenticated): Promise<boolean> {
 	const passed =

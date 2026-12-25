@@ -9,8 +9,10 @@
 import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '../../core/payments/given-plan.ts';
 import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
+import type { KeyScope } from '../account/account-keys.ts';
 import { normaliseGroupCode, normaliseGroupName } from '../groups/groups-protocol.ts';
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
+import type { ReportStatus } from '../reports/reports-protocol.ts';
 import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
 import { normaliseRoomCode } from '../../core/sync/room-code.ts';
 
@@ -27,6 +29,12 @@ export const ADMIN_ACTIONS = [
 	'nothing'
 ] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
+
+/**
+ * What the log also holds: an admin key made, changed or revoked (worker/account/key-routes.ts),
+ * and a report's status changed with one (worker/admin-keys.ts).
+ */
+export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status';
 
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
@@ -45,6 +53,7 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'pos
 	'delete-recording': 'report',
 	'give-group': 'group',
 	'take-group': 'group',
+	'end-stream': 'report',
 	'delete-post': 'post',
 	'put-back': 'post',
 	nothing: 'report'
@@ -97,7 +106,7 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction;
+	action: AdminAction | KeyAction;
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
@@ -107,6 +116,10 @@ export interface StoredLogLine {
 	rule?: ActReason;
 	reason?: string;
 	days?: SuspendDays | GivenDays;
+	/** With a `KeyAction`: the key's name, what it may do now, and the status it set. */
+	key?: string;
+	scopes?: KeyScope[];
+	status?: ReportStatus;
 }
 /** With the usernames of today; `null` for an account that is gone. */
 export interface LogLine extends StoredLogLine {

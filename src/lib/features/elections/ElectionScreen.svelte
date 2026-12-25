@@ -94,13 +94,13 @@
 	{#snippet centre(wide)}
 		{#if wide}
 			<div class="tracks" class:two={!!rules.election.policies}>
-				<ElectionTracks {rules} {table} />
+				<ElectionTracks {rules} {table} players={table.names.length} />
 			</div>
 		{:else}{@render counts()}{/if}
 	{/snippet}
 	{#snippet turn(wide)}
 		{@render yourTurn(picks)}
-		{#if !wide}<ElectionTracks {rules} {table} />{/if}
+		{#if !wide}<ElectionTracks {rules} {table} players={table.names.length} />{/if}
 	{/snippet}
 </TableGameScreen>
 

@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
+	import { MIN_SHARING } from '#lib/core/workshop/workshop-achievements.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { arrivedGames } from '#lib/features/game/sync/arrived-games.svelte.ts';
 	import { gameName } from '#lib/features/history/history-games.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -11,6 +14,8 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import AchievementList from './AchievementList.svelte';
 	import { achievementSets } from './achievement-sets.svelte.ts';
 	import { howEarned } from './achievement-text.ts';
@@ -23,6 +28,7 @@
 		type StatusFilter
 	} from './my-set.ts';
 	import { setCharacters } from './set-characters.ts';
+	import { itemOfSet, ShareCounts } from './share-counts.svelte.ts';
 
 	/**
 	 * Every achievement in the sets this person has (Trevor, 2026-12-24: "Create separate
@@ -44,6 +50,30 @@
 	let status = $state<StatusFilter>('all');
 	let order = $state<AchievementOrder>('set');
 	let search = $state('');
+
+	const counts = new ShareCounts();
+	const items = $derived(mine.sets.flatMap(({ set }) => itemOfSet(set.id) ?? []).join(' '));
+	$effect(() => {
+		// Again as someone signs in or out: whether they are counted is theirs.
+		if (account.status === 'checking') return;
+		void counts.load(items ? items.split(' ') : []);
+	});
+	$effect(() => {
+		if (mine.loaded && counts.on) void counts.update(mine.sets);
+	});
+
+	let turning = $state(false);
+	async function count(on: boolean) {
+		if (!(await ensureSignedIn(t('achievements.count.signIn')))) return;
+		turning = true;
+		try {
+			await counts.turn(on, mine.sets);
+		} catch (e) {
+			toast(t('achievements.count.failed'), e instanceof Error ? e.message : undefined);
+		} finally {
+			turning = false;
+		}
+	}
 
 	/** The chosen set; every set together when none is, or once it has left the Library. */
 	const current = $derived(mine.sets.find((s) => s.set.id === chosen));
@@ -69,7 +99,7 @@
 				(status === 'all' || (status === 'earned') === (row.at !== undefined)) &&
 				(!term || words(row).toLocaleLowerCase().includes(term))
 		);
-		return inOrder(found, order, secret);
+		return inOrder(found, order, secret, (row) => counts.of(row.set.id, row.achievement.id));
 	});
 
 	const setOptions = $derived([
@@ -84,7 +114,8 @@
 	const orders = $derived<{ value: AchievementOrder; label: string }[]>([
 		{ value: 'set', label: t('achievements.order.set') },
 		{ value: 'newest', label: t('achievements.order.newest') },
-		{ value: 'nearest', label: t('achievements.order.nearest') }
+		{ value: 'nearest', label: t('achievements.order.nearest') },
+		{ value: 'rarest', label: t('achievements.order.rarest') }
 	]);
 </script>
 
@@ -114,6 +145,20 @@
 			{/each}
 		</ul>
 	</nav>
+	{@render counting()}
+{/snippet}
+
+{#snippet counting()}
+	<div class="counting" class:beside={wide.current}>
+		<Toggle
+			label={t('achievements.count.on')}
+			description={t('achievements.count.about')}
+			checked={counts.on}
+			disabled={turning || !mine.loaded}
+			onChange={(on) => void count(on)}
+		/>
+		<p>{t('achievements.share.note', { count: MIN_SHARING })}</p>
+	</div>
 {/snippet}
 
 {#snippet list()}
@@ -159,10 +204,11 @@
 			/>
 		</div>
 		{#if shown.length}
-			<AchievementList mine={shown} from={!current} />
+			<AchievementList mine={shown} from={!current} {counts} />
 		{:else}
 			<NoneState icon="achievement" text={t('none.achievements')} />
 		{/if}
+		{#if !wide.current}{@render counting()}{/if}
 	</div>
 {/snippet}
 
@@ -172,6 +218,8 @@
 	{/snippet}
 	{#if !mine.sets.length}
 		<NoneState fill icon="achievement" text={t('none.achievements')} />
+		<!-- Whoever is counted can always turn it off. -->
+		{#if counts.on}{@render counting()}{/if}
 	{:else if wide.current}
 		<Columns template="minmax(0, 20rem) minmax(0, 1fr)" on joined start={sets}>
 			{@render list()}
@@ -223,6 +271,15 @@
 	.entry .game,
 	.bar {
 		grid-column: 1 / -1;
+	}
+	.counting.beside {
+		padding: var(--space-3) var(--space-5);
+		border-top: var(--control-border);
+	}
+	.counting p {
+		margin: var(--space-2) 0 0;
+		color: var(--on-surface-muted);
+		font-size: 0.9em;
 	}
 	.main {
 		display: grid;

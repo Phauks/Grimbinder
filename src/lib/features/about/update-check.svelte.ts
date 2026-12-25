@@ -246,10 +246,11 @@ async function waitingWorker(): Promise<ServiceWorker | null> {
 }
 
 /**
- * The commits since the running build, from notes the waiting build kept, else the newest
- * deployed build's notes (a waiting build from before builds kept their own), else GitHub.
+ * The commits since the running build, from the newest deployed build's notes, else GitHub.
+ * It asks the network, so it answers while a build is still downloading (the update screen),
+ * and for a waiting build from before builds kept their own notes.
  */
-async function fetchChanges(): Promise<Changes | null> {
+export async function fetchChanges(): Promise<Changes | null> {
 	try {
 		// Past every cache: the network has the newest build's notes.
 		const response = await fetch(BUILD_NOTES_PATH, { cache: 'no-store' });
