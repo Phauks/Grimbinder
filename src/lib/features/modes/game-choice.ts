@@ -1,7 +1,7 @@
 /**
  * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
  * the first row, above Host): the bundled games, then the games in this device's Library,
- * made in the Mode builder (Trevor, 2026-12-17: one builder makes games and modes) or added from
+ * made in the Game designer (Trevor, 2026-12-17: one builder makes games and modes) or added from
  * the Workshop. A game's scripts are the collections whose scripts play it
  * (`collectionGame`); a game of one's own has those in its file, and plays a saved script too.
  */

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { shownFlags } from '#lib/core/profile/flags.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
 	import { avatarPicture } from './avatar-picture.svelte.ts';
 	import { playerSettings } from './player-settings.svelte.ts';

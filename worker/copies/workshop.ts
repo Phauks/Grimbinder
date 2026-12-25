@@ -4,6 +4,7 @@
  * names it.
  */
 import { COPY_KEPT_MS } from '../../src/lib/features/account/admin-copies-protocol.ts';
+import type { ItemPictures } from '../../src/lib/core/workshop/workshop-pictures.ts';
 import { itemPlace } from '../workshop-people.ts';
 import { addRows, rowsOf, type Row } from './rows.ts';
 import { readFile, writeFile } from './files.ts';
@@ -13,7 +14,7 @@ const DONE_TABLES = ['favourite', 'review', 'issue', 'reply'] as const;
 
 /** A copy made before a table was added has no rows for it. */
 type WorkshopCopy = Record<'item' | 'version', Row[]> &
-	Partial<Record<(typeof DONE_TABLES)[number] | 'person', Row[]>>;
+	Partial<Record<(typeof DONE_TABLES)[number] | 'person' | 'picture', Row[]>>;
 
 export interface ItemSummary {
 	id: string;
@@ -109,7 +110,8 @@ export async function saveWorkshop(
 		item: rowsOf(sql, 'item'),
 		version: rowsOf(sql, 'version')
 	};
-	for (const table of [...DONE_TABLES, 'person'] as const) copy[table] = rowsOf(sql, table);
+	for (const table of [...DONE_TABLES, 'person', 'picture'] as const)
+		copy[table] = rowsOf(sql, table);
 	await writeFile(copies, path, copy);
 	return copy.item.map((row) => ({
 		id: String(row.id),
@@ -117,6 +119,16 @@ export async function saveWorkshop(
 		author: String(row.author_name),
 		account: String(row.author)
 	}));
+}
+
+/** An item's `pictures` column with only those whose files are still kept. */
+function stillThere(names: SqlStorageValue, kept: ReadonlySet<SqlStorageValue>): SqlStorageValue {
+	if (typeof names !== 'string') return null;
+	const { logo, pictures } = JSON.parse(names) as ItemPictures;
+	return JSON.stringify({
+		...(logo && kept.has(logo) ? { logo } : {}),
+		pictures: pictures.filter((hash) => kept.has(hash))
+	} satisfies ItemPictures);
 }
 
 /**
@@ -129,10 +141,14 @@ export async function putBackItems(
 	path: string,
 	sql: SqlStorage,
 	files: R2Bucket,
-	fileKey: (id: string, version: number) => string,
+	keys: {
+		fileKey: (id: string, version: number) => string;
+		pictureKey: (id: string, hash: string) => string;
+	},
 	ids: readonly string[],
 	accounts: readonly string[]
 ): Promise<string[]> {
+	const { fileKey, pictureKey } = keys;
 	const copy = await readFile<WorkshopCopy>(copies, path);
 	const back: string[] = [];
 	for (const id of ids) {
@@ -150,7 +166,18 @@ export async function putBackItems(
 				(row) => row.item === id && accounts.includes(String(row.account))
 			);
 		const issues = new Set(done('issue').map((row) => row.n));
-		addRows(sql, 'item', [{ ...item, favourites: done('favourite').length }]);
+		const pictures: Row[] = [];
+		for (const row of (copy.picture ?? []).filter((p) => p.item === id)) {
+			if (await files.head(pictureKey(id, String(row.hash)))) pictures.push(row);
+		}
+		addRows(sql, 'item', [
+			{
+				...item,
+				favourites: done('favourite').length,
+				pictures: stillThere(item.pictures ?? null, new Set(pictures.map((p) => p.hash)))
+			}
+		]);
+		addRows(sql, 'picture', pictures);
 		addRows(sql, 'version', versions);
 		addRows(sql, 'favourite', done('favourite'));
 		addRows(sql, 'review', done('review'));
@@ -168,8 +195,11 @@ export async function putBackItems(
 				(row) => row.place === itemPlace(id) && accounts.includes(String(row.account))
 			)
 		);
-		for (const { version } of versions) {
-			sql.exec('DELETE FROM retired_file WHERE key = ?', fileKey(id, Number(version)));
+		for (const key of [
+			...versions.map(({ version }) => fileKey(id, Number(version))),
+			...pictures.map(({ hash }) => pictureKey(id, String(hash)))
+		]) {
+			sql.exec('DELETE FROM retired_file WHERE key = ?', key);
 		}
 		back.push(id);
 	}

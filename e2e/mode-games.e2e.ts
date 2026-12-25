@@ -113,7 +113,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	await picks.getByRole('button', { name: 'Inspect Werewolf on the block' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Werewolf on the block' });
 	const day = inspect.locator('[data-part="game.day"]');
-	await expect(day).toContainText('Day vote');
+	await expect(day).toContainText('How the day votes');
 	await expect(day).toContainText('block');
 });
 
@@ -123,7 +123,7 @@ const botc = JSON.parse(
 );
 const botcParts = partsOf(botc);
 
-// A game made in the Mode builder is in New game's Game drop-down (Trevor, 2026-12-17: one
+// A game made in the Game designer is in New game's Game drop-down (Trevor, 2026-12-17: one
 // builder makes games and modes), and the game started in it plays its parts.
 test('a game of one’s own is in the Game drop-down and plays its own counts', async ({ page }) => {
 	const minion = { kind: 'steps', start: 0, from: 6 };
