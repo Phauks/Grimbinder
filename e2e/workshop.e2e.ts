@@ -1089,7 +1089,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	);
 	await page.goto(`/workshop/${published.body.id}`);
 	await expect(page.getByTestId('connector-reaches')).toContainText('Sends what you search for');
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
@@ -1233,7 +1233,8 @@ test('someone follows a creator, and downloads their new item from Updates', asy
 	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
 	await stranger.goto(profile);
 	await stranger.getByRole('button', { name: 'Follow', exact: true }).tap();
-	await expect(stranger.getByRole('dialog')).toContainText('Sign in to follow creators.');
+	await expect(stranger).toHaveURL(new RegExp(`/sign-in#${profile}$`));
+	await expect(stranger.getByText('Sign in to follow creators.')).toBeVisible();
 });
 
 /** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
