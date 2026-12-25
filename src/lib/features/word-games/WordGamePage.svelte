@@ -40,7 +40,7 @@
 </script>
 
 {#if !shown}
-	<Page {title} gameMenu>
+	<Page {title}>
 		<p class="missing" data-testid="word-game-missing">{t('elections.missing')}</p>
 	</Page>
 {:else if on === 'devices'}
@@ -56,7 +56,7 @@
 {:else if store.game}
 	{@render one()}
 {:else}
-	<Page {title} gameMenu>{@render setup()}</Page>
+	<Page {title}>{@render setup()}</Page>
 {/if}
 
 <style>

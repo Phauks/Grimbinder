@@ -3,6 +3,7 @@
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import {
+		drawnLayout,
 		inRoom,
 		seatPoints,
 		seatTokenSize,
@@ -22,7 +23,8 @@
 	 * seat puts its spot there, so seat N sits there in every game started in this room; spots
 	 * and blockers are arranged as in a game's Seating (`SeatArranging`, `RoomMapTools`). A spot
 	 * for a seat past the number of seats shown stays on the map, empty. Every change is
-	 * `onchange`'s to keep.
+	 * `onchange`'s to keep. A room from a ready-made layout is laid out again for another number
+	 * of seats, until something in it is moved.
 	 */
 	interface Props {
 		room: Room;
@@ -59,11 +61,10 @@
 	const table: SeatTable = {
 		setLayout: (next) => save(next),
 		swap: (a, b) => {
-			const spot = spotFor(layout.map, seating.indexOf(a) + 1);
-			const other = spotFor(layout.map, seating.indexOf(b) + 1);
-			if (spot) save({ ...layout, map: spotSeat(layout.map, spot.id, seating.indexOf(b) + 1) });
-			else if (other)
-				save({ ...layout, map: spotSeat(layout.map, other.id, seating.indexOf(a) + 1) });
+			const spot = spotFor(laid.map, seating.indexOf(a) + 1);
+			const other = spotFor(laid.map, seating.indexOf(b) + 1);
+			if (spot) save({ ...laid, map: spotSeat(laid.map, spot.id, seating.indexOf(b) + 1) });
+			else if (other) save({ ...laid, map: spotSeat(laid.map, other.id, seating.indexOf(a) + 1) });
 			return false;
 		},
 		move: () => {}
@@ -80,7 +81,9 @@
 	}));
 	arrange.arranging = true;
 
-	const shown = $derived(arrange.room.shown(layout));
+	/** The room as it is drawn here: a ready-made layout still its own is laid out for the seats. */
+	const laid = $derived(drawnLayout(layout, seating, board));
+	const shown = $derived(arrange.room.shown(laid));
 	const points = $derived(seatPoints(seating, shown, board));
 	const size = $derived(width && height ? seatTokenSize(seating, shown, board) : 0);
 </script>

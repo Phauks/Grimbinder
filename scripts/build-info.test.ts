@@ -89,6 +89,8 @@ describe('readHistory', () => {
 		dirs.push(cwd);
 		run(cwd, 'git init --quiet');
 		expect(readHistory({}, 'beta', { cwd })).toEqual({ complete: false, changes: [] });
+		// The build that deploys stops instead of publishing an empty Changelog.
+		expect(() => readHistory({ WORKERS_CI: '1' }, 'beta', { cwd })).toThrow(/would be empty/);
 	});
 });
 
