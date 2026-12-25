@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signedIn } from './friends.ts';
 import { itemAction, libraryItem } from './library-actions.ts';
-import { pickOption } from './new-game.ts';
+import { join } from './demo-room.ts';
+import { pickOption, toBoard } from './new-game.ts';
+import { openTab } from './tabs.ts';
 import { sayNoAi } from './publish-dialog.ts';
 import { expectWayBack } from './shell.ts';
 
@@ -29,7 +31,7 @@ async function keepCharacter(page: Page, ability = ABOUT) {
 }
 
 const line = (page: Page, text: string) =>
-	page.getByTestId('languages-line').filter({ hasText: text });
+	page.getByTestId('languages-line').filter({ has: page.getByText(text, { exact: true }) });
 
 async function openLanguages(page: Page) {
 	await page.goto('/library');
@@ -112,4 +114,75 @@ test('an original that changed asks for its translation again', async ({ page })
 	await expect(tick).not.toBeChecked();
 	await tick.tap();
 	await expect(page.getByTestId('languages-progress')).toHaveText('1 of 3 checked');
+});
+
+test('a table reads one script in two languages', async ({ page, browser }) => {
+	test.slow(); // Three devices.
+	const lantern = {
+		id: 'lanternkeeper',
+		name: NAME,
+		team: 'townsfolk',
+		ability: ABOUT,
+		reminders: ['Lit']
+	};
+	const others = ['Baker', 'Smith', 'Miller', 'Cooper'].map((name) => ({
+		id: name.toLowerCase(),
+		name,
+		team: 'townsfolk',
+		ability: 'Nothing special.'
+	}));
+	const file = JSON.stringify([
+		{ id: '_meta', name: 'Lanterns at Dusk' },
+		lantern,
+		...others,
+		'poisoner',
+		'imp'
+	]);
+	await page.goto('/library');
+	await page
+		.locator('input[type=file]')
+		.first()
+		.setInputFiles({ name: 'dusk.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+	const item = libraryItem(page, 'Lanterns at Dusk');
+	await (await itemAction(item, 'Languages')).tap();
+	await pickOption(page, page.getByTestId('languages-language'), 'Español');
+	const write = (original: string, words: string) =>
+		line(page, original).first().getByRole('textbox').fill(words);
+	await write('Lanterns at Dusk', 'Faroles al anochecer');
+	await write(NAME, 'Guardián');
+	await write(ABOUT, 'Cada noche, cuenta los faroles.');
+	await write('Lit', 'Encendido');
+	await expect(page.getByTestId('languages-progress')).toContainText('4 of');
+
+	// Played from the Library: this device reads English, so nothing on it changes.
+	await page.goto('/library');
+	await page
+		.getByRole('button', { name: /^Lanterns at Dusk/ })
+		.first()
+		.tap();
+	await item.getByRole('button', { name: 'Play', exact: true }).tap();
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	const share = page.getByTestId('share-code');
+	await expect(share).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await share.textContent())!.replace(/\s/g, '');
+
+	const spanish = { ...test.info().project.use, locale: 'es-MX' };
+	const theirs = await join(browser, spanish, code, 'Ana', { trust: true });
+	await expect(theirs.getByText('Encendido').first()).toBeVisible();
+	await openTab(theirs, 'Script');
+	await expect(theirs.locator('[data-character="lanternkeeper"]').first()).toContainText(
+		'Guardián'
+	);
+	await expect(theirs.getByText('Cada noche, cuenta los faroles.').first()).toBeVisible();
+	await expect(theirs.getByRole('heading', { name: 'Faroles al anochecer' })).toBeAttached();
+
+	const english = await join(browser, test.info().project.use, code, 'Bo', { trust: true });
+	await expect(english.getByText('Lit', { exact: true }).first()).toBeVisible();
+	await openTab(english, 'Script');
+	await expect(english.locator('[data-character="lanternkeeper"]').first()).toContainText(ABOUT);
+	await theirs.context().close();
+	await english.context().close();
 });

@@ -20,7 +20,10 @@ import {
 	playerView,
 	publish,
 	receiveFeedback,
+	relayedScript,
 	reopenGame,
+	scriptToSend,
+	MAX_SCRIPT_BYTES,
 	seat,
 	ROOM_PROTOCOL,
 	roomPreview,
@@ -632,5 +635,25 @@ describe('Back to town', () => {
 		expect(canCallTown(undefined, 1000)).toBe(true);
 		expect(canCallTown(1000, 1000 + CALL_TOWN_GAP_MS - 1)).toBe(false);
 		expect(canCallTown(1000, 1000 + CALL_TOWN_GAP_MS)).toBe(true);
+	});
+});
+
+describe('a script’s languages in a room', () => {
+	const script = { meta: { name: 'Dusk' }, entries: [{ kind: 'official' as const, id: 'chef' }] };
+	const word = { text: 'Ocaso', of: '0a1b2c3d' };
+	const languages = { original: 'en', words: { es: { name: word } } };
+
+	it('are passed on whole, and left out when any part of them is wrong', () => {
+		expect(relayedScript({ ...script, languages })).toEqual({ ...script, languages });
+		expect(relayedScript(script)).toEqual(script);
+		const wrong = { original: 'en', words: { es: { name: { text: 3 } } } };
+		expect(relayedScript({ ...script, languages: wrong as never })).toEqual(script);
+	});
+
+	it('stay behind when the script would be too large to send with them', () => {
+		expect(scriptToSend({ ...script, languages })).toEqual({ ...script, languages });
+		const long = { text: 'a'.repeat(MAX_SCRIPT_BYTES), of: word.of };
+		const big = { original: 'en', words: { es: { name: long } } };
+		expect(scriptToSend({ ...script, languages: big })).toEqual(script);
 	});
 });

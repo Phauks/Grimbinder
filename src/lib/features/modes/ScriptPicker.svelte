@@ -11,7 +11,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
 	import ScriptSourceButton from '#lib/features/scripts/ScriptSourceButton.svelte';
-	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import ImportBoxLater from '#lib/features/scripts/ImportBoxLater.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -220,7 +220,7 @@
 		);
 	}
 
-	let importer = $state<ImportBox>();
+	let importer = $state<ImportBoxLater>();
 	let importing = $state(false);
 	let typed = $state('');
 	async function bringIn(text: string) {
@@ -459,13 +459,7 @@
 	{onimported}
 />
 {#if list}
-	<ImportBox
-		bind:this={importer}
-		bind:busy={importing}
-		button={false}
-		{onsaved}
-		onadded={onimported}
-	/>
+	<ImportBoxLater bind:this={importer} bind:busy={importing} {onsaved} onadded={onimported} />
 {/if}
 
 <style>
