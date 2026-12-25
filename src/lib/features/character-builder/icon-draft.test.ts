@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_OWN_COLOUR } from '#lib/core/data/image-colour.ts';
+import { FIRST_OWN_COLOUR, ICON_COLOURS, type ImageColour } from '#lib/core/data/image-colour.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import {
@@ -9,21 +9,67 @@ import {
 	previewCharacter
 } from '#lib/core/rules/character-builder.ts';
 import { parseCharacterDraft } from './draft.ts';
-import { colourOf, ICON_LOOKS, iconTeams, lookOf, withIcon } from './icon-draft.ts';
+import {
+	colourFrom,
+	ICON_LOOKS,
+	iconTeams,
+	picksFrom,
+	withIcon,
+	type IconLook
+} from './icon-draft.ts';
 
 const FOX = '/data/icons/emoji/fox.svg';
 const fields = { ...emptyCharacterFields(), id: 'fox', name: 'Fox', ability: 'You are a fox.' };
 
-describe('looks', () => {
-	it('come back as they were saved', () => {
-		for (const look of ICON_LOOKS) expect(lookOf(colourOf(look, FIRST_OWN_COLOUR, 0.5))).toBe(look);
+const NONE = { id: undefined, tone: undefined };
+const GOOD = { id: 'good', tone: 'good' } as const;
+const EVIL = { id: 'evil', tone: 'evil' } as const;
+const LONERS = { id: 'loners', tone: undefined };
+const pick = (look: IconLook, own = FIRST_OWN_COLOUR) => ({ look, own });
+
+describe('the teams’ picks', () => {
+	it('come back as they were saved, whatever each team has', () => {
+		const teams = [NONE, GOOD, EVIL, LONERS];
+		for (const a of ICON_LOOKS)
+			for (const b of ICON_LOOKS)
+				for (const picks of [
+					[a, a, a, a],
+					[a, b, b, b],
+					[b, a, b, b],
+					[b, b, b, a],
+					[a, b, a, b]
+				].map((looks) => looks.map((look) => pick(look))))
+					expect(picksFrom(colourFrom(picks, teams, 0.5), teams)).toEqual(picks);
 	});
-	it('keep the original colours with no team only in the team’s look', () => {
-		expect(colourOf('team', FIRST_OWN_COLOUR, 1, true)).toEqual({
-			colour: 'team',
-			noTeam: 'original'
+	it('are saved as one colour when they agree, and as nothing for the picture’s own', () => {
+		const teams = [GOOD, EVIL];
+		expect(colourFrom([pick('team'), pick('team')], teams, 1)).toEqual({ colour: 'team' });
+		expect(colourFrom([pick('red'), pick('red')], teams, 0.5)).toEqual({
+			colour: ICON_COLOURS.red,
+			strength: 0.5
 		});
-		expect(colourOf('red', FIRST_OWN_COLOUR, 1, true)).not.toHaveProperty('noTeam');
+		expect(colourFrom([pick('none'), pick('none')], teams, 0.5)).toBeUndefined();
+	});
+	it('name only the teams that differ from their team’s colour', () => {
+		expect(colourFrom([pick('team'), pick('own', '#336699')], [GOOD, EVIL], 1)).toEqual({
+			colour: 'team',
+			teams: { evil: '#336699' }
+		});
+		const some = [pick('none'), pick('team'), pick('team')];
+		expect(colourFrom(some, [NONE, GOOD, EVIL], 1)).toEqual({ colour: 'team', noTeam: 'original' });
+		// `noTeam` would change the Loners too.
+		expect(colourFrom(some, [NONE, GOOD, LONERS], 1)).toEqual({
+			colour: 'team',
+			noTeam: 'original',
+			teams: { loners: 'team' }
+		});
+	});
+	it('read a colour saved before teams could differ', () => {
+		const looks = (colour: ImageColour | undefined) =>
+			picksFrom(colour, [NONE, GOOD, LONERS]).map(({ look }) => look);
+		expect(looks({ colour: 'team', noTeam: 'original' })).toEqual(['none', 'team', 'none']);
+		expect(looks({ colour: ICON_COLOURS.gold })).toEqual(['gold', 'gold', 'gold']);
+		expect(looks(undefined)).toEqual(['none', 'none', 'none']);
 	});
 });
 
@@ -31,7 +77,7 @@ describe('withIcon', () => {
 	it('keeps the picture and its colour through saving, editing and the draft', () => {
 		const next = withIcon(fields, {
 			image: FOX,
-			imageColour: { colour: 'team', strength: 0.6, noTeam: 'original' }
+			imageColour: { colour: 'team', strength: 0.6, noTeam: 'original', teams: { evil: '#336699' } }
 		});
 		const entry = characterEntry(next);
 		expect(entry).toMatchObject({ image: FOX, imageColour: next.imageColour });
@@ -51,15 +97,15 @@ describe('withIcon', () => {
 });
 
 describe('iconTeams', () => {
-	const ids = (type: string, ruleset = MAIN_GAME) => iconTeams(type, ruleset).map((a) => a?.id);
+	const ids = (type: string, ruleset = MAIN_GAME) => iconTeams(type, ruleset).map(({ id }) => id);
 	it('are good and evil in Clocktower, with no team where a character may have none', () => {
 		expect(ids('demon')).toEqual(['good', 'evil']);
 		expect(ids('traveller')).toEqual([undefined, 'good', 'evil']);
 		expect(ids('fabled')).toEqual([undefined]);
 	});
-	it('always hold the type’s own team', () => {
+	it('are every team of the game, whichever the type starts on', () => {
 		const game = rulesetById('ultimate-werewolf')!;
 		for (const type of game.types.filter((t) => t.alignment && t.role !== 'rule'))
-			expect(ids(type.id, game)).toContain(type.alignment);
+			expect(ids(type.id, game)).toEqual(game.alignments.map(({ id }) => id));
 	});
 });
