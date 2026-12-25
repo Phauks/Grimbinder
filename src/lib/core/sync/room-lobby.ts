@@ -23,6 +23,8 @@ export interface RoomLobby {
 	place: RoomPlace;
 	/** The member who is the Storyteller; none until someone becomes it. */
 	storyteller?: string;
+	/** The member whose device runs the room, so chooses its game. */
+	runner?: string;
 	/** The member the room was offered to as its Storyteller, until they answer. */
 	offered?: string;
 }
@@ -43,6 +45,8 @@ export interface LobbyView {
 	/** Everyone here with a name, in the order they joined; none while a game is on. */
 	people: LobbyPerson[];
 	storyteller?: string;
+	/** Who chooses the game. */
+	runner?: string;
 	/** To its host and the member asked only: who was asked to be the Storyteller. */
 	offered?: string;
 }
@@ -51,9 +55,9 @@ export interface LobbyView {
 export type LobbyHostMessage =
 	/**
 	 * Opens the lobby, or says where its people are now. A game still being played stays, unless
-	 * `clear`: the host changes the game, so it leaves the room first.
+	 * `clear`: the host changes the game, so it leaves the room first. `by` is its own member.
 	 */
-	| { type: 'lobby'; place: unknown; clear?: true }
+	| { type: 'lobby'; place: unknown; clear?: true; by?: unknown }
 	/** This device's own member is the Storyteller now, or with `null` nobody is. */
 	| { type: 'lobby-storyteller'; memberId: unknown }
 	/** Asks a member to be the Storyteller, or with `null` takes the question back. */
@@ -122,21 +126,28 @@ export function lobbyHostMessage(
 		case 'lobby': {
 			const place = ROOM_PLACES.find((p) => p === message.place);
 			if (!place) return room;
+			const runner =
+				room.members.find((m) => m.memberId === message.by)?.memberId ?? room.lobby?.runner;
 			if (playing(room))
 				return message.clear === true
-					? withLobby(cleared(room, present), { open: true, place })
+					? withLobby(cleared(room, present), { open: true, place, runner })
 					: room;
-			if (room.lobby?.open && room.lobby.place === place) return room;
+			if (room.lobby?.open && room.lobby.place === place && room.lobby.runner === runner)
+				return room;
 			// A party game's lobby with no game yet gives way: its people are here.
 			const { party: _party, ...rest } = room;
 			void _party;
-			return withLobby(rest, { open: true, place });
+			return withLobby(rest, { open: true, place, runner });
 		}
 		case 'lobby-storyteller': {
 			if (!room.lobby) return room;
 			const storyteller = named(room, message.memberId)?.memberId;
 			if (message.memberId !== null && !storyteller) return room;
-			return withLobby(room, { storyteller, offered: undefined });
+			return withLobby(room, {
+				storyteller,
+				offered: undefined,
+				...(storyteller ? { runner: storyteller } : {})
+			});
 		}
 		case 'lobby-offer': {
 			if (!room.lobby?.open) return room;
@@ -169,7 +180,11 @@ export function becomeStoryteller(
 ): RoomState | undefined {
 	if (typeof keyHash !== 'string' || !HASH.test(keyHash)) return undefined;
 	if (!mayBecomeStoryteller(room, memberId)) return undefined;
-	return withLobby(completeTransfer(room, keyHash), { storyteller: memberId, offered: undefined });
+	return withLobby(completeTransfer(room, keyHash), {
+		storyteller: memberId,
+		runner: memberId,
+		offered: undefined
+	});
 }
 
 /** The phone that was asked says no; from any other, nothing changes. */
@@ -195,11 +210,16 @@ export function withoutLobbyMember(room: RoomState): RoomState {
 	const here = (id?: string) => (room.members.some((m) => m.memberId === id) ? id : undefined);
 	const lobby = room.lobby;
 	if (!lobby) return room;
-	if (here(lobby.storyteller) === lobby.storyteller && here(lobby.offered) === lobby.offered)
+	if (
+		here(lobby.storyteller) === lobby.storyteller &&
+		here(lobby.offered) === lobby.offered &&
+		here(lobby.runner) === lobby.runner
+	)
 		return room;
 	return withLobby(room, {
 		storyteller: here(lobby.storyteller),
-		offered: here(lobby.offered)
+		offered: here(lobby.offered),
+		runner: here(lobby.runner)
 	});
 }
 

@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { PRIVATE_WITH, type PrivateWith } from '#lib/core/data/ruleset/parts/communication.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
@@ -17,9 +19,11 @@
 	 * not the other, ex) charades, audio only games"). The call is on while either is; both off
 	 * ends it for everyone. Typed chat is a third switch (Trevor, 2026-12-17: "even if voice and
 	 * video is on, having chat on is still a storyteller decision"), and works with both off.
-	 * Record is a fourth: each person still says yes for themselves (RecordYou).
+	 * Record is a fourth and Streaming a fifth: each person still says yes for themselves
+	 * (RecordYou, StreamedYou).
 	 * Then who can talk in each part of a nomination (WhoCanTalk); everyone by default. Last,
-	 * what players may do at night (NightSwitches).
+	 * whom players may message privately (Trevor's pick, 2026-12-24: "A: one choice") and what
+	 * they may do at night (NightSwitches), which follows it.
 	 *
 	 * Everyone else sees them as they are set, and can't change them (Trevor, 2026-12-23:
 	 * "Players should be allowed to see this, but not edit"); the room refuses it too
@@ -40,7 +44,7 @@
 		 * a game with none, which has no switch for them.
 		 */
 		nominations?: boolean;
-		/** What players may do at night; left out by a game with no Storyteller to say so. */
+		/** Whom players may message and what they may do at night; left out by a game with no Storyteller to say so. */
 		night?: NightTalk;
 	}
 	let { call, offline = false, readOnly = false, nominations, night }: Props = $props();
@@ -81,13 +85,34 @@
 		disabled={off}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'chat' })}
 	/>
-	<!-- Recording (Trevor, 2026-12-22: "should be pro"): only where the room can record. -->
+	<!-- Off until chosen: it is more to send, and a screen can show more than its owner meant. -->
+	<Toggle
+		label={t('voice.screen.switch')}
+		checked={!!call?.screen.allowed}
+		disabled={off || !call?.on}
+		onChange={(on) => call?.control({ type: 'voice-screens', on })}
+	/>
+	<!-- Recording (Trevor, 2026-12-22: "should be pro"): where the room can record, in a game
+	with Pro; the server refuses a start without it too (room-record.ts). -->
 	<Toggle
 		label={t('voice.record.switch')}
 		checked={!!call?.recording.on}
-		disabled={off || !call?.recording.available}
+		disabled={off || !call?.recording.available || (!call.pro && !call.recording.on)}
+		note={call?.recording.available && !call.pro && !call.recording.on
+			? t('voice.record.needsPro')
+			: undefined}
 		onChange={(on) => call?.control({ type: 'voice-record', on })}
 	/>
+	<!--
+		Streaming a game (plan M175): only on a server that can (STREAM_VIEW). The waiting
+		room's call has no stream, so stepping into it takes this one's away.
+	-->
+	{#if call?.stream}<Toggle
+			label={t('stream.switch')}
+			checked={!!call?.stream?.on}
+			disabled={off}
+			onChange={(on) => call?.control({ type: 'stream-allow', on })}
+		/>{/if}
 	<span class="place"
 		><Button
 			variant="quiet"
@@ -105,7 +130,16 @@
 					call?.control({ type: 'voice-nomination-talk', part, ...(choice && { choice }) })}
 			/>
 		</div>{/if}
-	{#if night}<NightSwitches {call} {night} disabled={off} />{/if}
+	{#if night}<div class="talk" data-testid="private-with">
+			<Select
+				label={t('voice.private.title')}
+				value={night.privateWith}
+				options={PRIVATE_WITH.map((who) => ({ value: who, label: t(`voice.private.${who}`) }))}
+				disabled={off || !night.changePrivateWith || !call?.chatOn}
+				onChange={(who) => night.changePrivateWith?.(who as PrivateWith)}
+			/>
+		</div>
+		<NightSwitches {call} {night} disabled={off} />{/if}
 </span>
 {#if call}<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />{/if}
 

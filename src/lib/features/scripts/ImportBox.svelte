@@ -20,7 +20,9 @@
 		backgroundKey,
 		bundleKey,
 		clockKey,
+		converterKey,
 		laurelKey,
+		motionKey,
 		themeKey,
 		cardSetKey,
 		gameKey,
@@ -38,13 +40,21 @@
 	import { themeProblem } from '#lib/features/themes/theme-text.ts';
 	import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
 	import { isClockFile, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
+	import { isConverterFile, readConverterFile } from '#lib/core/converters/converter-file.ts';
+	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { isBackgroundFile, readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { isSoundPackFile, readSoundPack } from '#lib/core/sound/sound-pack.ts';
 	import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
-	import { isLaurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
+	import {
+		isLaurelFile,
+		isMotionFile,
+		readLaurelFile,
+		readMotionFile
+	} from '#lib/core/frames/index.ts';
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+	import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type FileKind } from '#lib/core/modes/file-kind.ts';
@@ -60,21 +70,15 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { parseBotcScriptsRef } from './botcscripts-api.ts';
 	import { chooseScript } from './current-script.svelte.ts';
-	import {
-		fetchLinkTarget,
-		readScriptFile,
-		ScriptFetchError,
-		type FetchedScript
-	} from './fetch-script.ts';
+	import type { FetchedScript } from './fetch-script.ts';
+	import { ScriptFetchError } from './script-fetch-error.ts';
 	import type { Imported } from './imported.ts';
-	import { relaxJson } from './relaxed-json.ts';
+	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
 	import type { ScriptSource } from './saved-scripts.ts';
 	import TakePhotoButton from './TakePhotoButton.svelte';
 	import { isPdf } from './pdf-reader.ts';
 	import { describeFile, failureText, importLog } from './import-log.svelte.ts';
-	import ScriptCheckDialog from './ScriptCheckDialog.svelte';
 	import { resolveLink } from './script-links.ts';
 
 	/**
@@ -197,10 +201,12 @@
 			if (isArtPackFile(json)) return addArt(json);
 			if (isAchievementsFile(json)) return addAchievements(json);
 			if (isLaurelFile(json)) return addLaurel(json);
+			if (isMotionFile(json)) return addMotion(json);
 			if (isBundleFile(json)) return addBundle(json);
 			if (isInfoTokenSetFile(json)) return addCards(json);
 			if (isThemeFile(json)) return addTheme(json);
 			if (isClockFile(json)) return addClock(json);
+			if (isConverterFile(json)) return addConverter(json);
 			if (isSoundPackFile(json)) return addSounds(json, fetched.text.length);
 			if (isBackgroundFile(json)) return addBackground(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
@@ -291,6 +297,18 @@
 		onadded?.({ kind: 'item', key: laurelKey(read.laurel.id) });
 	}
 
+	/** A laurel motion goes into this device's motions and opens in the Library (2026-12-24). */
+	function addMotion(json: unknown) {
+		const read = readMotionFile(json);
+		if (!read.ok) {
+			fail([t(`motions.problem.${read.problem}`)]);
+			return;
+		}
+		libraryMotions.add(read.motion);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: motionKey(read.motion.id) });
+	}
+
 	/** A theme goes into this device's themes and opens in the Library (2026-12-22). */
 	function addTheme(json: unknown) {
 		const read = readThemeFile(json);
@@ -313,6 +331,18 @@
 		await nominationClocks.add(read.clock);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: clockKey(read.clock.id) });
+	}
+
+	/** A converter goes into this device's converters and opens in the Library (2026-12-24). */
+	function addConverter(json: unknown) {
+		const read = readConverterFile(json);
+		if (!read.ok) {
+			fail([t(`converters.problem.${read.problem}`, { where: read.where ?? '' })]);
+			return;
+		}
+		libraryConverters.add(read.converter);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: converterKey(read.converter.id) });
 	}
 
 	/** A sound pack goes into this device's packs and opens in the Library, as Settings' Add does. */
@@ -422,14 +452,17 @@
 		}
 	}
 
+	/** Loaded when a link or file is first given, so New game opens without it. */
+	const fetching = () => import('./fetch-script.ts');
+
 	function isLink(typed: string): boolean {
-		return /^https?:\/\//i.test(typed.trim()) || parseBotcScriptsRef(typed) !== undefined;
+		return /^https?:\/\//i.test(typed.trim()) || resolveLink(typed).kind === 'connector';
 	}
 
-	function fromText(typed: string): Promise<FetchedScript> {
+	async function fromText(typed: string): Promise<FetchedScript> {
 		return isLink(typed)
-			? fetchLinkTarget(resolveLink(typed), typed)
-			: Promise.resolve({ text: typed, source: { kind: 'paste' } });
+			? (await fetching()).fetchLinkTarget(resolveLink(typed), typed)
+			: { text: typed, source: { kind: 'paste' } };
 	}
 
 	async function pasteFromClipboard() {
@@ -449,7 +482,7 @@
 		if (file && (isPdf(file) || file.type.startsWith('image/'))) photo?.read(file);
 		else if (file) {
 			importLog.start(`File received: ${describeFile(file)}`);
-			void run(() => readScriptFile(file));
+			void run(async () => (await fetching()).readScriptFile(file));
 		}
 	}
 
@@ -519,7 +552,7 @@
 			return;
 		}
 		if (file) {
-			void run(() => readScriptFile(file));
+			void run(async () => (await fetching()).readScriptFile(file));
 			return;
 		}
 		const dropped = data.getData('text/uri-list').split('\n')[0] || data.getData('text/plain');
@@ -570,7 +603,7 @@
 				label={t('modes.builder.create')}
 				onclick={() => {
 					addOpen = false;
-					void goto(resolve('/build-mode'));
+					void goto(resolve('/build-game'));
 				}}
 			/>
 		{:else if fileGuide}
@@ -672,7 +705,8 @@
 	onconfirm={(script, source) => void save(script, source)}
 />
 
-<ScriptCheckDialog
+<LazyDialog
+	load={() => import('./ScriptCheckDialog.svelte')}
 	bind:open={checkOpen}
 	result={checking?.result}
 	onconfirm={() => {

@@ -84,7 +84,7 @@
 	});
 	const final = $derived.by(() => {
 		const host = roomHost();
-		const shared = host.revealed;
+		const shared = host.grimoire.revealed;
 		if (shared?.gameId !== game.gameId) return undefined;
 		const { winner, reason } = ended ?? {};
 		return {
@@ -120,6 +120,7 @@
 	town={{
 		seats: town.seats,
 		history: town.history,
+		block: town.block,
 		now: town.now,
 		layout: town.layout,
 		storytellerName: town.storytellerName,

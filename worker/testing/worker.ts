@@ -14,7 +14,6 @@ export {
 	Room,
 	RoomTranscriber,
 	ScheduleRinger,
-	ScriptMirror,
 	SharedRecap
 } from '../index.ts';
 export {
@@ -30,6 +29,7 @@ export {
 	GameLedger,
 	ReportBox,
 	RulingDesk,
+	RulingPool,
 	RulingQuestionBox,
 	ScheduledGame,
 	ScheduleList,

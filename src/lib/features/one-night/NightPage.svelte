@@ -6,7 +6,7 @@
 	import PlayersSection from '#lib/features/word-games/PlayersSection.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import CheesePlay from './CheesePlay.svelte';
+	import DicePlay from './DicePlay.svelte';
 	import { cardNight, diceNight } from './night-games.svelte.ts';
 	import NightRoom from './NightRoom.svelte';
 	import NightSetup from './NightSetup.svelte';
@@ -43,15 +43,15 @@
 {:else if cards}
 	<OneNightPlay game={cards} />
 {:else if dice}
-	<CheesePlay game={dice} />
+	<DicePlay game={dice} />
 {:else if rules}
-	<Page title={rules.name} gameMenu>
+	<Page title={rules.name}>
 		<NightSetup {rules} players={names}>
 			{#snippet seats()}<PlayersSection bind:players={names} />{/snippet}
 		</NightSetup>
 	</Page>
 {:else}
-	<Page title={t('modes.game.oneNightGames')} gameMenu>
+	<Page title={t('modes.game.oneNightGames')}>
 		<p class="line" data-testid="night-missing">{t('elections.missing')}</p>
 	</Page>
 {/if}

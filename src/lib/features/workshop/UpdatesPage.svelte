@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { resolve } from '$app/paths';
 	import { onMount, untrack } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -7,6 +8,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -77,7 +79,7 @@
 		{#if updates.status === 'failed'}
 			<p class="muted" role="alert">{t('workshop.updates.failed')}: {updates.error}</p>
 		{:else if updates.status !== 'ready'}
-			<p class="muted">{t('workshop.loading')}</p>
+			<WaitingRows label={t('workshop.loading')} />
 		{:else if updates.rows.length === 0}
 			<NoneState icon="refresh" text={t('none.updates')} />
 		{:else}
@@ -90,8 +92,8 @@
 							<span class="name">{row.name}</span>
 							<span class="muted">
 								{t(`workshop.kind.${row.kind}`)} · {t('workshop.updates.line', {
-									have: row.have,
-									newest: row.newest
+									have: versionLabel(row.have),
+									newest: versionLabel(row.newest)
 								})}{row.notes ? ` · ${row.notes}` : ''}
 							</span>
 						</a>
@@ -102,7 +104,10 @@
 								value={kept ? 'kept' : 'latest'}
 								options={[
 									{ value: 'latest', label: t('workshop.updates.latest') },
-									{ value: 'kept', label: t('workshop.updates.keep', { version: row.have }) }
+									{
+										value: 'kept',
+										label: t('workshop.updates.keep', { version: versionLabel(row.have) })
+									}
 								]}
 								onChange={(value) => setKept(row.id, value === 'kept')}
 							/>

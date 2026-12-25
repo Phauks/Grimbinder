@@ -38,8 +38,8 @@ describe('script logos', () => {
 
 	it('reads _meta.logo from listed script JSON', () => {
 		const logo = 'https://example.com/logo.png';
-		expect(logoInScriptJson([{ id: '_meta', name: 'A', logo }, 'imp'])).toBe(logo);
-		expect(logoInScriptJson(['imp'])).toBeUndefined();
+		expect(logoInScriptJson([{ id: '_meta', name: 'A', logo }, 'outlaw'])).toBe(logo);
+		expect(logoInScriptJson(['outlaw'])).toBeUndefined();
 		expect(logoInScriptJson({ id: '_meta', logo })).toBeUndefined();
 	});
 });

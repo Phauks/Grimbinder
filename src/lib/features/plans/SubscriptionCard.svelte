@@ -1,18 +1,28 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { PAID_HASH, type PaymentsStatus } from '#lib/core/payments/payments-api.ts';
+	import {
+		CANCEL_HASH,
+		GAVE_HASH,
+		PAID_HASH,
+		type GiftsStatus,
+		type PaymentsStatus
+	} from '#lib/core/payments/payments-api.ts';
 	import type { RefundQuote } from '#lib/core/payments/refunds.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import CancelPlanSheet from './CancelPlanSheet.svelte';
+	import GiftsSheet from './GiftsSheet.svelte';
+	import SharePlanSheet from './SharePlanSheet.svelte';
 	import { money, payments, priceOf } from './payments-client.ts';
-	import { planName } from './plan-names.ts';
+	import { givenWords } from '#lib/features/admin/act-words.ts';
+	import { giftLength, planName } from './plan-names.ts';
 
 	/** The account's plan, on the Account page. Every row is always in place, so none moves. */
 	let status = $state.raw<PaymentsStatus>();
@@ -20,6 +30,11 @@
 	let busy = $state(false);
 	let canceling = $state(false);
 	let quote = $state.raw<RefundQuote | null>(null);
+	/** What it bought for friends (Trevor, 2026-12-24). */
+	let gifts = $state.raw<GiftsStatus>();
+	let showingGifts = $state(false);
+	let sharing = $state(false);
+	let leaving = $state(false);
 
 	/** The account's type follows the plan, beside this card and wherever else it shows. */
 	function take(newest: PaymentsStatus | undefined): void {
@@ -28,20 +43,57 @@
 	}
 
 	const mine = $derived(status?.subscribed ? status.subscription : undefined);
+	/** Pro an admin gave it, which nothing is paid for. */
+	const given = $derived(account.user?.given);
+	/** A friend's plan it is on, which it can leave whatever other Pro it has. */
+	const onPlan = $derived(account.user?.onPlan);
+	/** That plan is the Pro it has now, so the first row is about it; otherwise the second is. */
+	const leaveFirst = $derived(!mine && given?.shared === true);
 	const offer = $derived(status?.plans.find(({ plan }) => plan === mine?.plan));
-	const every = $derived(offer?.every ?? (mine?.plan === 'yearly' ? 'year' : 'month'));
+	const every = $derived(offer?.every ?? (mine?.plan.startsWith('yearly') ? 'year' : 'month'));
 	const day = (at: number) => intl.date(at, { day: 'numeric', month: 'short', year: 'numeric' });
 
 	const next = $derived.by(() => {
-		if (!mine) return line;
+		if (!mine) return given ? givenWords(given) : line;
 		const date = day(mine.paidUntil);
 		if (mine.state === 'late') return t('plans.mine.late');
 		if (mine.cancels) return t('plans.mine.ends', { date });
+		if (mine.trial && offer) {
+			const price = money(priceOf(offer, mine.coversFees), offer.currency);
+			return t('plans.trial.then', { date, price });
+		}
 		if (!offer) return t('plans.mine.renews', { date });
 		return t('plans.mine.next', {
 			price: money(priceOf(offer, mine.coversFees), offer.currency),
 			date
 		});
+	});
+
+	/** Everyone on the plan it shares, itself first. */
+	const sharedLine = $derived.by(() => {
+		const shared = status?.shared;
+		if (!shared) {
+			if (!onPlan || leaveFirst) return t('common.none');
+			return t('plans.given.shared', { name: onPlan.from || t('plans.gifts.friend') });
+		}
+		const names = shared.people.map(({ username }) => username || t('friends.noUsername'));
+		return t('plans.share.line', {
+			names: intl.list([t('plans.share.you'), ...names]),
+			count: shared.places - names.length
+		});
+	});
+
+	/** A friend's gift that waits its turn, or how many it gave. */
+	const giftsLine = $derived.by(() => {
+		const waiting = account.user?.gift;
+		if (waiting) {
+			return t('plans.gifts.waiting', {
+				length: giftLength(waiting.months),
+				name: waiting.from || t('plans.gifts.friend')
+			});
+		}
+		const count = gifts?.given.length;
+		return count ? t('plans.gifts.given', { count }) : t('common.none');
 	});
 
 	/** The payment company says a moment after someone comes back that they paid. */
@@ -50,7 +102,10 @@
 	onMount(() => {
 		let gone = false;
 		const paid = location.hash.startsWith(PAID_HASH);
-		if (paid) history.replaceState(history.state, '', location.pathname);
+		const gave = location.hash.startsWith(GAVE_HASH);
+		if (gave) toast(t('plans.gifts.paid'));
+		const cancels = location.hash === CANCEL_HASH;
+		if (paid || gave || cancels) history.replaceState(history.state, '', location.pathname);
 		async function load(waits: readonly number[]): Promise<void> {
 			try {
 				take(await payments.status());
@@ -64,7 +119,20 @@
 			await new Promise((done) => setTimeout(done, waits[0]));
 			if (!gone) await load(waits.slice(1));
 		}
-		void load(paid ? RECHECKS_MS : []);
+		/** Read again for a while after a payment, until the new gift is there. */
+		async function loadGifts(waits: readonly number[]): Promise<void> {
+			// Left as it is when payments can't be reached: the row says None.
+			const newest = await payments.gifts().catch(() => undefined);
+			if (gone) return;
+			gifts = newest ?? gifts;
+			if (!waits.length) return;
+			await new Promise((done) => setTimeout(done, waits[0]));
+			if (!gone) await loadGifts(waits.slice(1));
+		}
+		void load(paid ? RECHECKS_MS : []).then(() => {
+			if (cancels && !gone && mine && !(mine.trial && mine.cancels)) void askCancel();
+		});
+		void loadGifts(gave ? RECHECKS_MS : []);
 		return () => (gone = true);
 	});
 
@@ -82,12 +150,24 @@
 	/** Asked before the sheet opens, so its amounts are there from the start. */
 	const askCancel = () =>
 		act(async () => {
-			quote = (await payments.refund()).refund;
+			// Nothing was paid for a trial, so there is nothing to give back.
+			quote = mine?.trial ? null : (await payments.refund()).refund;
 			canceling = true;
+		});
+	const endTrial = () =>
+		act(async () => {
+			take(await payments.stopRenewing());
+			toast(t('plans.trial.stopped'));
 		});
 	const cover = (covers: boolean) =>
 		act(async () => {
 			take(await payments.coverFees(covers));
+		});
+	const leave = () =>
+		act(async () => {
+			take(await payments.leaveShared());
+			await account.refresh();
+			toast(t('plans.share.gone'));
 		});
 	const manage = () =>
 		act(async () => {
@@ -95,19 +175,52 @@
 		});
 </script>
 
+{#snippet leaveButton()}
+	<Button variant="quiet" onclick={() => (leaving = true)} disabled={busy}
+		>{t('plans.share.leave')}</Button
+	>
+{/snippet}
+
 <PageSection title={t('plans.mine.title')} card>
 	<div class="rows">
 		<SettingRow
-			label={mine ? planName(every) : t('plans.free')}
+			label={mine?.trial
+				? t('plans.trial.name')
+				: mine
+					? planName({ plan: mine.plan, every })
+					: t(given ? 'plans.pro' : 'plans.free')}
 			description={next}
 			descriptionTestid="account-plan"
 		>
 			{#snippet control()}
 				{#if mine}
-					<Button variant="quiet" onclick={askCancel} disabled={busy}>{t('plans.end.title')}</Button
+					<Button
+						variant="quiet"
+						onclick={askCancel}
+						disabled={busy || (mine.trial && mine.cancels)}
+						>{mine.trial ? t('plans.trial.cancel') : t('plans.end.title')}</Button
 					>
+				{:else if leaveFirst}
+					{@render leaveButton()}
 				{:else}
 					<Button variant="quiet" href={resolve('/plans')}>{t('plans.mine.see')}</Button>
+				{/if}
+			{/snippet}
+		</SettingRow>
+		<SettingRow
+			label={t('plans.share.title')}
+			description={sharedLine}
+			descriptionTestid="account-shared"
+		>
+			{#snippet control()}
+				{#if onPlan && !leaveFirst}{@render leaveButton()}{/if}
+				{#if status?.shared || !onPlan || leaveFirst}
+					<Button
+						variant="quiet"
+						aria-label={t('plans.share.title')}
+						onclick={() => (sharing = true)}
+						disabled={!status?.shared}>{t('plans.share.choose')}</Button
+					>
 				{/if}
 			{/snippet}
 		</SettingRow>
@@ -141,10 +254,45 @@
 				>
 			{/snippet}
 		</SettingRow>
+		<SettingRow label={t('plans.gifts')} description={giftsLine} descriptionTestid="account-gifts">
+			{#snippet control()}
+				<Button
+					variant="quiet"
+					aria-label={t('plans.gifts')}
+					onclick={() => (showingGifts = true)}
+					disabled={!gifts?.given.length}>{t('plans.mine.open')}</Button
+				>
+			{/snippet}
+		</SettingRow>
 	</div>
 </PageSection>
 
-{#if mine}
+<GiftsSheet
+	bind:open={showingGifts}
+	given={gifts?.given ?? []}
+	onDone={(newest) => (gifts = newest)}
+/>
+{#if status?.shared}
+	<SharePlanSheet bind:open={sharing} shared={status.shared} onDone={take} />
+{/if}
+{#if onPlan}
+	<ConfirmDialog
+		bind:open={leaving}
+		title={t('plans.share.ask')}
+		description={t('plans.share.askText', { name: onPlan.from || t('plans.gifts.friend') })}
+		danger
+		onConfirm={leave}
+	/>
+{/if}
+{#if mine?.trial}
+	<ConfirmDialog
+		bind:open={canceling}
+		title={t('plans.trial.ask')}
+		description={t('plans.trial.askText', { date: day(mine.paidUntil) })}
+		danger
+		onConfirm={endTrial}
+	/>
+{:else if mine}
 	{#key quote}
 		<CancelPlanSheet bind:open={canceling} subscription={mine} {quote} onDone={take} />
 	{/key}

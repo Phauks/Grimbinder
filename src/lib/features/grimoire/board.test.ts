@@ -15,6 +15,9 @@ import {
 	pickerGroups,
 	tableCheck
 } from './board.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const data = committedGameData();
 const tb = toScript(editionScript('tb', data)!);
@@ -62,7 +65,7 @@ describe('isOrphan', () => {
 	it('flags a Traveller in a game with no type that joins beyond the table (Werewolf)', () => {
 		const werewolf = {
 			...tb,
-			meta: { ...tb.meta, id: '_meta' as const, name: 'TB', ruleset: 'ultimate-werewolf' }
+			meta: { ...tb.meta, id: '_meta' as const, name: 'TB', ruleset: BAR_THE_DOORS.id }
 		};
 		expect(isOrphan(seat('gunslinger'), werewolf, characters)).toBe(true);
 		expect(recommendedTravellers(werewolf, characters)).toEqual([]);

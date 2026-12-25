@@ -3,7 +3,7 @@
  * (Trevor, 2026-12-17).
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { askFileValue } from './ask-file.test-support.ts';
 import { bluffFileValue } from './bluff-file.test-support.ts';
 import { quickFileValue } from './quick-file.test-support.ts';
@@ -18,7 +18,7 @@ import { fileKind } from './file-kind.ts';
 import { GAME_MODES, STANDARD } from './registry.ts';
 import { checkSharedFile } from './shared-file.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const WHOLE = GAME_MODES.find((m) => fileKind(m) === 'game-mode');
 
 describe('checking a shared file', () => {
@@ -81,7 +81,7 @@ describe('checking a shared file', () => {
 		expect(issues({ ...game, game: { ...game.game, day: {} } })).toContain('Refresh the app');
 	});
 
-	it.each(['imposter', 'crossed-wires', 'fake-artist'] as const)(
+	it.each(['imposter', 'crossed-wires', 'sketchy-character'] as const)(
 		'reads a secret word game like %s by its own parts',
 		(like) => {
 			const game = wordFileValue(like);
@@ -157,7 +157,7 @@ describe('checking a shared file', () => {
 		expect(issues({ day: {} })).toContain('Refresh the app');
 	});
 
-	it.each(['insider', 'werewords'] as const)(
+	it.each(['leading-question', 'moonword'] as const)(
 		'reads a secret word game of questions like %s by its own parts',
 		(like) => {
 			const game = askFileValue(like);
@@ -175,14 +175,12 @@ describe('checking a shared file', () => {
 	);
 
 	it('reads scripts, characters and collections as the script loader does', () => {
-		expect(checkSharedFile('script', [{ id: '_meta', name: 'S' }, 'washerwoman'], data).ok).toBe(
-			true
-		);
+		expect(checkSharedFile('script', [{ id: '_meta', name: 'S' }, 'barkeep'], data).ok).toBe(true);
 		expect(checkSharedFile('script', { id: 'x' }, data).ok).toBe(false);
 		const character = { id: 'mychar', name: 'My Char', team: 'townsfolk', ability: 'Something.' };
 		expect(checkSharedFile('character', character, data).ok).toBe(true);
-		expect(checkSharedFile('character', 'washerwoman', data).ok).toBe(false);
-		const collection = { id: 'c', name: 'C', characters: ['washerwoman', character] };
+		expect(checkSharedFile('character', 'barkeep', data).ok).toBe(false);
+		const collection = { id: 'c', name: 'C', characters: ['barkeep', character] };
 		expect(checkSharedFile('collection', collection, data).ok).toBe(true);
 		expect(checkSharedFile('collection', { ...collection, characters: [] }, data).ok).toBe(false);
 	});
@@ -193,10 +191,10 @@ describe('checking a shared file', () => {
 			format: 1,
 			id: 'inked',
 			name: 'Inked',
-			pictures: { imp: { evil: 'https://art.test/imp.png' } }
+			pictures: { outlaw: { evil: 'https://art.test/imp.png' } }
 		};
 		expect(checkSharedFile('art-pack', pack, data)).toEqual({ ok: true, file: pack });
-		const script = { imp: { evil: 'javascript:alert(1)' } };
+		const script = { outlaw: { evil: 'javascript:alert(1)' } };
 		expect(checkSharedFile('art-pack', { ...pack, pictures: script }, data).ok).toBe(false);
 	});
 

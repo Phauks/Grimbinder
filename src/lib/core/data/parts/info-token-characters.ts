@@ -13,7 +13,7 @@ import {
 	worded,
 	type SpecValue
 } from '../field-spec.ts';
-import { MAX_ASKED_CHARACTERS, STANDARD_INFO_TOKENS } from '../info-tokens.ts';
+import { GAME_CARD, MAX_ASKED_CHARACTERS, STANDARD_INFO_TOKENS } from '../info-tokens.ts';
 import { readSpec } from '../read-spec.ts';
 import type { CharacterId } from '../types.ts';
 import type { Issues } from '../validate.ts';
@@ -95,7 +95,10 @@ function cardProblem(
 	return undefined;
 }
 
-/** Checks each card against its info token; keys must be info tokens. */
+/**
+ * Checks each card against its info token; keys must be info tokens. One of the game's own is
+ * known only to the game's file, which checks that it holds it (`modes/game-contents.ts`).
+ */
 function checkCards(
 	value: SpecValue<typeof SPEC>,
 	path: string,
@@ -105,12 +108,13 @@ function checkCards(
 	for (const [id, entry] of Object.entries(value)) {
 		const at = `${path}.${id}`;
 		const info = STANDARD_INFO_TOKENS.find((t) => t.id === id);
-		if (!info) {
+		const own = id.startsWith(GAME_CARD) && id.length > GAME_CARD.length;
+		if (!info && !own) {
 			issues.add(at, 'not an info token');
 			continue;
 		}
 		// A card shown without characters takes only `characters: []` (offered or left out).
-		const count = info.asks?.characters ?? 0;
+		const count = own ? MAX_ASKED_CHARACTERS : (info?.asks?.characters ?? 0);
 		if (Array.isArray(entry) && entry.length === 0) issues.add(at, 'expected at least one card');
 		const cards = Array.isArray(entry)
 			? entry.map((c, i) => [c, `${at}[${i}]`] as const)
@@ -138,7 +142,8 @@ export function readInfoTokenCharacters(
  * (Trevor, 2026-10-24: the Harpy's and Cerenovus's "This character selected you" always shows
  * their own token), used by `rules/night/info-token-characters.ts` and the night walk-through.
  *
- * Keyed by the info token's id (`info-tokens.ts`), for a token the character's night text
+ * Keyed by the info token's id (`info-tokens.ts`), or `game:` and the id of a card the
+ * character's own game holds (`infoTokens`), for a token the character's night text
  * names (or its step offers, `offer`). A list instead of one entry is one card each, in the
  * order the text names them (the Snake Charmer shows "You are" twice: the Demon, then itself).
  * - `characters`: the characters filled in, in order, or none (the card is filled by hand, or

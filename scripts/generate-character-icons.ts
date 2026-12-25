@@ -12,37 +12,11 @@
  * disk are stale.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import {
-	characterIcon,
-	emojiIcon,
-	collectionScripts,
-	GENERIC_ICON,
-	ICONS_PATH,
-	loadScript,
-	SCRIPT_COLLECTIONS,
-	type Character
-} from '../src/lib/core/data/index.ts';
+import { characterIcon, emojiIcon, GENERIC_ICON, ICONS_PATH } from '../src/lib/core/data/index.ts';
 import ICON_EMOJI from '../src/lib/core/data/icon-emoji.json' with { type: 'json' };
 import { loadGameData } from '../src/lib/core/data/game-data.ts';
-import { NIGHT_GAMES } from '../src/lib/core/one-night/rules.ts';
-
-/**
- * Roles of games played without a script (One Night and Cheese Thief, Trevor 2026-12-18), which
- * get an emoji each as a game's own characters do: `character-emoji.json` names them
- * `<game>/<role>`, as `characterIcon` names a game's own character's icon.
- */
-const TABLE_GAME_ROLES: readonly string[] = NIGHT_GAMES.flatMap((game) =>
-	game.types.map((role) => `${game.id}/${role.id}`)
-);
-
-/**
- * Games of ours that are Workshop files, not in the app (Trevor, 2026-12-23: "All games are
- * workshop items"): their files name these pictures, so the app keeps them.
- */
-const WORKSHOP_GAMES: readonly string[] = ['before-sunup', 'pie-thief', 'bar-the-doors'];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'static', 'data');
@@ -86,43 +60,25 @@ function emojiSvg(set: IconSet, name: string, sized = false): string {
 	return `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="0 0 ${width} ${height}">${icon.body}</svg>\n`;
 }
 
-/** Every icon file, by path under `static/data/icons/`, plus `index.json` naming their hash. */
+/** Every icon file, by path under `static/data/icons/`. */
 export function generatedIcons(): Map<string, string> {
 	const set = notoSet();
 	const emoji = characterEmoji();
 	const files = new Map<string, string>();
 	const data = gameData();
-	// Each game's own characters too, keyed `game/id` (Trevor, 2026-12-17: emoji for our games' roles).
-	const ownGame = SCRIPT_COLLECTIONS.flatMap(collectionScripts).flatMap((script) =>
-		(loadScript(script.json, data).script?.characters ?? []).filter((c) => c.game)
-	);
-	const key = (c: Character) => (c.game ? `${c.game}/${c.id}` : c.id);
-	for (const character of [...data.characters, ...ownGame]) {
-		const name = emoji[key(character)];
+	for (const character of data.characters) {
+		const name = emoji[character.id];
 		const file = characterIcon(character);
-		if (!name) throw new Error(`No emoji for ${key(character)} in character-emoji.json`);
+		if (!name) throw new Error(`No emoji for ${character.id} in character-emoji.json`);
 		if (file) files.set(file, emojiSvg(set, name));
 	}
-	// Roles of games played without a script (One Night, Cheese Thief), keyed `game/role` too.
-	const workshopRoles = Object.keys(emoji).filter((id) =>
-		WORKSHOP_GAMES.includes(id.split('/')[0])
-	);
-	for (const role of [...TABLE_GAME_ROLES, ...workshopRoles]) {
-		const name = emoji[role];
-		if (!name) throw new Error(`No emoji for ${role} in character-emoji.json`);
-		files.set(`${role}.svg`, emojiSvg(set, name));
-	}
-	// Those of the games on the Workshop, whose files name the app's own pictures.
+	// The roles of our games on the Workshop, keyed `game/role`: their files name these pictures
+	// (Trevor, 2026-12-23: "All games are workshop items"), so the app keeps them.
 	for (const [role, name] of Object.entries(emoji))
 		if (role.includes('/')) files.set(`${role}.svg`, emojiSvg(set, name));
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));
 	for (const name of Object.values(ICON_EMOJI).flat())
 		files.set(emojiIcon(name).slice(ICONS_PATH.length + 1), emojiSvg(set, name, true));
-	const hash = createHash('sha256');
-	for (const [file, content] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
-		hash.update(file).update(content);
-	}
-	files.set('index.json', `${JSON.stringify({ hash: hash.digest('hex').slice(0, 16) })}\n`);
 	return files;
 }
 

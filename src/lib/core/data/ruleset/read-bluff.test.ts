@@ -3,14 +3,14 @@
  * (`read.ts`), then by those of its own parts: each problem that would leave a table stuck is
  * named by its path.
  */
+import { FOOLS_GOLD } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import foolsGold from './fools-gold.json' with { type: 'json' };
 import { readBluff } from './read-bluff.ts';
 import { readGame } from './read.ts';
 import { changed } from './read.test-support.ts';
 
 function issues(changes: Record<string, unknown> = {}): readonly string[] {
-	const read = readBluff(changed(foolsGold, changes));
+	const read = readBluff(changed(FOOLS_GOLD, changes));
 	return read.ok ? [] : read.issues;
 }
 
@@ -20,7 +20,7 @@ describe('the file of a game of made-up answers', () => {
 	});
 
 	it('is not a game for the board', () => {
-		expect(readGame(foolsGold).ok).toBe(false);
+		expect(readGame(FOOLS_GOLD).ok).toBe(false);
 	});
 
 	it.each<[string, Record<string, unknown>, string]>([

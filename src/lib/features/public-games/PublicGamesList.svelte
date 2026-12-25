@@ -23,15 +23,17 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Meter from '#lib/ui/primitives/Meter.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
-	import GameAlertsDialog from './GameAlertsDialog.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import ListingTags from './ListingTags.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
 	import PingBars from './PingBars.svelte';
@@ -69,12 +71,10 @@
 	let tags = $state<ShownTag[]>([]);
 	let filters = $state(false);
 	let alerts = $state(false);
-	let signIn = $state(false);
 
 	/** Alerts are the account's, so they ask for one first. */
-	function openAlerts() {
-		if (account.status === 'signed-out') signIn = true;
-		else alerts = true;
+	async function openAlerts() {
+		if (await ensureSignedIn(t('public-games.alerts.signIn'))) alerts = true;
 	}
 
 	const shown = $derived(
@@ -128,7 +128,6 @@
 	const hostHref = `${resolve('/new')}#public` as ResolvedPathname;
 	const gameHref = (g: PublicGame) => resolve('/public-games/[code]', { code: g.code });
 	const subline = (g: PublicGame) => [g.script, g.game.name].filter(Boolean).join(' · ');
-	const fill = (g: PublicGame) => (g.seats.length ? seatedCount(g) / g.seats.length : 0);
 
 	type Column =
 		'name' | 'language' | 'spectators' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
@@ -317,7 +316,7 @@
 							{:else if column.id === 'code'}<span class="num">{formatRoomCode(g.code)}</span>
 							{:else if column.id === 'seats'}<span class="stack"
 									><span class="num">{seatsText(g)}</span><span class="meter"
-										><span style:inline-size="{fill(g) * 100}%"></span></span
+										><Meter have={seatedCount(g)} of={g.seats.length} /></span
 									></span
 								>
 							{:else if column.id === 'starts'}
@@ -340,12 +339,7 @@
 	{/if}
 </div>
 
-<GameAlertsDialog bind:open={alerts} />
-<SignInSheet
-	bind:open={signIn}
-	reason={t('public-games.alerts.signIn')}
-	onSignedIn={() => (alerts = true)}
-/>
+<LazyDialog load={() => import('./GameAlertsDialog.svelte')} bind:open={alerts} />
 <BottomSheet bind:open={filters} title={t('public-games.filters')}>
 	<div class="sheet-filters">
 		<Select
@@ -521,15 +515,6 @@
 	.meter {
 		display: block;
 		inline-size: 4rem;
-		block-size: 0.25rem;
-		border-radius: var(--radius-full);
-		background: var(--surface-hover);
-		overflow: hidden;
-	}
-	.meter > span {
-		display: block;
-		block-size: 100%;
-		background: var(--heading);
 	}
 	.sheet-filters {
 		display: grid;

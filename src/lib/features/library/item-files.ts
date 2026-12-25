@@ -1,19 +1,22 @@
 /**
  * The file Download saves for a Library item kept in its own store (everything but scripts,
  * whose file is their listing's): a character's script entry, a collection in the Library's
- * collections format, a mode or rule file, an art pack, an achievements set, a laurel, an info
+ * collections format, a mode or rule file, an art pack, an achievements set, a laurel, a laurel motion, an info
  * token set, a theme, a nomination clock, a sound pack, a background, a connector or a collection
  * of Workshop items.
  */
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { achievementsAt, achievementsItems, achievementsJson } from './achievement-items.ts';
 import { artAt, artItems, artJson } from './art-items.ts';
+import { motionFile } from '#lib/core/frames/index.ts';
 import { laurelAt, laurelItems, laurelJson } from './laurel-items.ts';
+import { motionAt, motionItems } from './motion-items.ts';
 import { backgroundAt, backgroundItems } from './background-items.ts';
 import { bundleAt, bundleItems, bundleJson } from './bundle-items.ts';
 import { cardSetAt, cardSetItems, cardSetJson } from './card-set-items.ts';
 import { clockAt, clockItems, clockJson } from './clock-items.ts';
 import { connectorAt, connectorItems } from './connector-items.ts';
+import { converterAt, converterItems } from './converter-items.ts';
 import { emptyCollections } from './library-collections.ts';
 import { characterCollections } from './library-collections.svelte.ts';
 import { characterKey, collectionKey } from './library-items.ts';
@@ -29,8 +32,10 @@ export {
 	cardSetAt,
 	clockAt,
 	connectorAt,
+	converterAt,
 	laurelAt,
 	modeAt,
+	motionAt,
 	soundAt,
 	themeAt
 };
@@ -42,12 +47,14 @@ export const storeItemAt = (key: string | undefined): boolean =>
 		artAt(key) ||
 		achievementsAt(key) ||
 		laurelAt(key) ||
+		motionAt(key) ||
 		cardSetAt(key) ||
 		themeAt(key) ||
 		clockAt(key) ||
 		soundAt(key) ||
 		backgroundAt(key) ||
 		connectorAt(key) ||
+		converterAt(key) ||
 		bundleAt(key)
 	);
 
@@ -60,12 +67,14 @@ export const storeItems = () => [
 	...artItems(),
 	...achievementsItems(),
 	...laurelItems(),
+	...motionItems(),
 	...cardSetItems(),
 	...themeItems(),
 	...clockItems(),
 	...soundItems(),
 	...backgroundItems(),
 	...connectorItems(),
+	...converterItems(),
 	...bundleItems()
 ];
 
@@ -83,13 +92,15 @@ export function itemJson(key: string): unknown {
 	if (set) return achievementsJson(set);
 	const laurel = laurelAt(key);
 	if (laurel) return laurelJson(laurel);
+	const motion = motionAt(key);
+	if (motion) return motionFile(motion);
 	const bundle = bundleAt(key);
 	if (bundle) return bundleJson(bundle);
 	const theme = themeAt(key);
 	if (theme) return themeJson(theme);
 	const clock = clockAt(key);
 	if (clock) return clockJson(clock);
-	const other = soundAt(key) ?? backgroundAt(key) ?? connectorAt(key)?.file;
+	const other = soundAt(key) ?? backgroundAt(key) ?? connectorAt(key)?.file ?? converterAt(key);
 	if (other) return other;
 	const cards = cardSetAt(key);
 	return cards && cardSetJson(cards.set);

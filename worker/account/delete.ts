@@ -1,5 +1,6 @@
 import { usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import { forgetFriends } from '../friends/routes.ts';
+import { forgetShared } from '../friends/shared-plan.ts';
 import { endSubscriptions } from '../payments/providers.ts';
 import { reportBox } from '../report-box.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
@@ -24,6 +25,17 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return false;
 	// The reports it sent.
 	await reportBox(env).forget(userId);
+	// Its name on the Pro it bought for friends, who keep that.
+	const given = await userStub(env, userId).giftsGiven();
+	await Promise.all(
+		[...new Set(given.map(({ toId }) => toId))].map((toId) =>
+			userStub(env, toId).gift({ forget: userId })
+		)
+	);
+	// The Pro plan it shares, or is on.
+	await forgetShared(env, userId);
+	// Those it hasn't paid for yet: a payment that still comes through goes back (payments/gifts.ts).
+	await reportBox(env).leaveGifts(await userStub(env, userId).giftOrders(), Date.now());
 	// What it wrote to others, before its friend book, which knows where, is gone.
 	await env.DATA?.forgetMessages(userId);
 	// The rulings it asked about, and its answers.
@@ -38,7 +50,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await workshop(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
-	// A game still recording it stops: its yes goes, and a recording it owns ends.
+	// A game still recording or streaming it stops: its yes goes, and a recording it owns or a
+	// stream it made ends.
 	for (const room of await recordingRooms(env.RECORDINGS, userId))
 		await env.ROOMS.get(env.ROOMS.idFromString(room))
 			.recordTakenDown({ account: userId })

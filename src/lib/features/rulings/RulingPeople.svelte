@@ -2,37 +2,51 @@
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { nameOf } from '#lib/features/messages/chat-view.ts';
 	import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
+	import { gameName } from '#lib/features/workshop/workshop-names.ts';
+	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
 	import MessagesPanel from '#lib/features/messages/MessagesPanel.svelte';
+	import { AGES } from '#lib/core/ages.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
-	import { MAX_ASKED, type RulingAudience } from './rulings-protocol.ts';
+	import { MAX_ASKED, MAX_PUBLIC, type RulingAudience } from './rulings-protocol.ts';
 	import { rulings } from './rulings.svelte.ts';
 
 	/**
 	 * Who a question goes to (Trevor, 2026-12-23: "make sure people sign off, and storytellers
-	 * should choose who it goes out to"): everyone who said yes to questions and isn't in this
-	 * game, by name, with a tick for each and one for a whole group. Nobody is ticked to begin with.
+	 * should choose who it goes out to"): everyone who said yes to questions, knows this game
+	 * (Trevor, 2026-12-25) and isn't in it, by name, with a tick for each and one for a whole group. The general public is one tick
+	 * (Trevor, 2026-12-25): the server chooses who, and names nobody. Nobody is ticked to begin with.
 	 */
 	interface Props {
 		open: boolean;
 		wide: boolean;
 		/** The game's room, whose people are never listed. */
 		room?: string;
+		/** The game it is about (`RulingQuestion.gameId`); none for one that isn't on the Workshop. */
+		gameId?: string;
 		picked: readonly ChatPerson[];
+		/** How many of the general public are picked, at most; 0 for none. */
+		strangers?: number;
 		/** Asked already: not offered. */
 		without?: readonly ChatPerson[];
+		/** How many of the general public were asked already. */
+		strangersAsked?: number;
 		confirmLabel: string;
-		onPick: (people: ChatPerson[]) => void;
+		onPick: (people: ChatPerson[], strangers: number) => void;
 	}
 	let {
 		open = $bindable(),
 		wide,
 		room,
+		gameId,
 		picked,
+		strangers = 0,
 		without = [],
+		strangersAsked = 0,
 		confirmLabel,
 		onPick
 	}: Props = $props();
@@ -40,6 +54,7 @@
 	let audience = $state.raw<RulingAudience>();
 	let problem = $state('');
 	let query = $state('');
+	let everyone = $state(false);
 	let ticked = $state.raw<ReadonlySet<string>>(new Set());
 
 	$effect(() => {
@@ -47,9 +62,10 @@
 		query = '';
 		problem = '';
 		audience = undefined;
+		everyone = strangers > 0;
 		ticked = new Set(picked.map(({ id }) => id));
 		let current = true;
-		rulings.people(room).then(
+		rulings.people(room, gameId).then(
 			(found) => current && (audience = found),
 			(e: unknown) => current && (problem = e instanceof Error ? e.message : String(e))
 		);
@@ -78,9 +94,16 @@
 				.map((person) => [person.id, person])
 		).values()
 	]);
+	/** How many of the general public it could go to, and does once ticked. */
+	const left = $derived(MAX_PUBLIC - strangersAsked);
+	const reach = $derived(Math.max(0, Math.min(audience?.public ?? 0, left)));
+	const sent = $derived(everyone ? reach : 0);
 	const matching = (people: ChatPerson[]) =>
 		people.filter((person) => nameOf(person).toLowerCase().includes(query.trim().toLowerCase()));
 
+	async function tickPublic(on: boolean): Promise<void> {
+		everyone = on && (await ensureAdult('public-rulings'));
+	}
 	function tick(people: readonly ChatPerson[], on: boolean): void {
 		const ids = people.map(({ id }) => id);
 		ticked = new Set(on ? [...ticked, ...ids] : [...ticked].filter((id) => !ids.includes(id)));
@@ -101,7 +124,7 @@
 		class="form"
 		onsubmit={(event) => {
 			event.preventDefault();
-			onPick(chosen);
+			onPick(chosen, sent);
 			open = false;
 		}}
 	>
@@ -110,10 +133,33 @@
 			placeholder={t('rulings.people.find')}
 			bind:value={query}
 		/>
+		<p class="line">
+			{gameId
+				? t('rulings.people.game', { game: gameName(gameId, workshopList.games) })
+				: t('rulings.people.anyGame')}
+		</p>
 		<div class="people" {@attach moreGlow} data-testid="ruling-people">
 			{#if !sections}
 				<p class="line">{problem || t('friends.loading')}</p>
 			{:else}
+				<section aria-label={t('rulings.public')}>
+					<header>
+						<h3>{t('rulings.public')}</h3>
+						<TickButton
+							label={t('rulings.people.public')}
+							checked={sent > 0}
+							disabled={!reach}
+							onChange={(on) => void tickPublic(on)}
+						/>
+					</header>
+					<p class="line about">
+						{reach
+							? t('rulings.people.publicLine', { count: reach, age: AGES['public-rulings'] })
+							: left > 0
+								? t(gameId ? 'rulings.people.publicNone' : 'rulings.people.publicNoGame')
+								: t('rulings.people.publicFull', { count: strangersAsked })}
+					</p>
+				</section>
 				{#each sections as { key, name, people } (key)}
 					{@const all = people.every(({ id }) => ticked.has(id))}
 					<section aria-label={name}>
@@ -142,7 +188,8 @@
 		</div>
 		<ModalActions
 			{confirmLabel}
-			disabled={chosen.length > MAX_ASKED || (!chosen.length && !picked.length)}
+			disabled={chosen.length + sent > MAX_ASKED ||
+				(!chosen.length && !sent && !picked.length && !strangers)}
 			onCancel={() => (open = false)}
 			submit
 		/>
@@ -172,6 +219,9 @@
 		margin: 0;
 		color: var(--heading);
 		font-size: 1rem;
+	}
+	.about {
+		padding-block: var(--space-2);
 	}
 	.line {
 		margin: 0;

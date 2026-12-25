@@ -4,7 +4,11 @@
  */
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import { allowedTracks, type VoiceModeration } from '../src/lib/core/sync/room-voice-moderation.ts';
-import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import type {
+	VoiceClientMessage,
+	VoiceServerMessage
+} from '../src/lib/core/sync/room-voice-protocol.ts';
+import type { CallLocks } from '../src/lib/core/sync/call-locks.ts';
 import {
 	CAMERA,
 	canReceive,
@@ -46,6 +50,10 @@ export interface SfuState {
 	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
+	/** The Storyteller's program that holds these sessions (call-host.ts); none on our servers. */
+	onHost?: string;
+	/** Who can open whose voice and camera there (room-voice-locks.ts). */
+	locks?: CallLocks;
 }
 
 /** Who is synced, and what decides what they may receive. */
@@ -56,6 +64,8 @@ export interface SyncFor {
 	/** The Storyteller's moderation (room-voice-moderation.ts), on top of who would hear whom. */
 	mod: VoiceModeration | undefined;
 	level: BudgetLevel;
+	/** Of what they would receive, only this: what a page may stream (room-stream.ts). */
+	only?: (track: WantedTrack) => boolean;
 }
 
 /**
@@ -88,7 +98,11 @@ export function nextRetry(state: SfuState, now: number): number | undefined {
  * Asks the SFU to stop sending `mids`. An answer that never came, or a refusal, stopped none;
  * a session the SFU has ended (410) sends nothing any more.
  */
-async function stopSending(sfu: Sfu, sessionId: string, mids: string[]): Promise<CloseResult> {
+export async function stopSending(
+	sfu: Sfu,
+	sessionId: string,
+	mids: string[]
+): Promise<CloseResult> {
 	try {
 		return await sfu.close(sessionId, mids);
 	} catch (error) {
@@ -143,6 +157,24 @@ export function largeStarted(pub: Publication): boolean {
 	return true;
 }
 
+/** What a device says it can't see now, which it isn't sent until it can. */
+export function noteUnseen(
+	state: SfuState,
+	speaker: string,
+	{ all, but, speakers, faces, screen }: Extract<VoiceClientMessage, { type: 'voice-unseen' }>
+): void {
+	const unseen = { ...state.unseen };
+	if (all) unseen[speaker] = { all, ...(but && { but }) };
+	else if (speakers?.length || faces || screen)
+		unseen[speaker] = {
+			speakers: speakers ?? [],
+			...(faces && { faces }),
+			...(screen && { screen })
+		};
+	else delete unseen[speaker];
+	state.unseen = unseen;
+}
+
 /** Whose face someone shows big: those a device should get the large picture of, or still does. */
 export function facesShownBig(state: SfuState, rules: Omit<SyncFor, 'speaker'>): Set<string> {
 	const wanted = Object.keys(state.pubs).flatMap((speaker) =>
@@ -153,7 +185,10 @@ export function facesShownBig(state: SfuState, rules: Omit<SyncFor, 'speaker'>):
 }
 
 /** Every track `speaker`'s device should receive now. */
-function wantedBy(state: SfuState, { speaker, voice, roster, mod, level }: SyncFor): WantedTrack[] {
+function wantedBy(
+	state: SfuState,
+	{ speaker, voice, roster, mod, level, only = () => true }: SyncFor
+): WantedTrack[] {
 	const wanted = wantedTracks(
 		voice,
 		roster,
@@ -162,7 +197,7 @@ function wantedBy(state: SfuState, { speaker, voice, roster, mod, level }: SyncF
 		state.spotlight?.[speaker],
 		state.unseen?.[speaker]
 	);
-	return allowedTracks(mod, state.pubs, speaker, affordable(wanted, state, level));
+	return allowedTracks(mod, state.pubs, speaker, affordable(wanted, state, level)).filter(only);
 }
 
 /**

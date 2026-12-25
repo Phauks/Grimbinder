@@ -32,11 +32,11 @@
 		onAddCopy?: () => void;
 		onRemoveCopy?: () => void;
 		/**
-		 * The icon opens the character's page; off for a game with no page for it (One Night's
+		 * The icon opens the character's page; off for a game with no page for it (Before Sunup's
 		 * cards, which have no wiki).
 		 */
 		info?: boolean;
-		/** Off once the game allows no more copies (One Night's two Werewolves). */
+		/** Off once the game allows no more copies (Before Sunup's two Outlaws). */
 		canAdd?: boolean;
 	}
 

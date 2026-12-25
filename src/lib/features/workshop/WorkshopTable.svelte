@@ -17,10 +17,13 @@
 		type WorkshopSort,
 		type WorkshopSortColumn
 	} from '#lib/core/workshop/workshop-search.ts';
+	import { picturePath } from '#lib/core/workshop/workshop-pictures.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
+	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { gameName } from './workshop-names.ts';
 	import { countText, kindIcon, playersText, sinceText } from './workshop-text.ts';
@@ -142,12 +145,11 @@
 		}
 	);
 
+	/** How much of its line each waiting name takes: uneven, as names are. */
+	const NAME_WIDTHS = [34, 48, 27, 41, 55, 30, 38];
+
 	const none = $derived<ComponentProps<typeof DataTable>['none']>(
-		list.status === 'failed'
-			? { text: list.error }
-			: list.status === 'ready'
-				? { icon: 'library', text: t('none.items') }
-				: { text: t('workshop.loading') }
+		list.status === 'failed' ? { text: list.error } : { icon: 'library', text: t('none.items') }
 	);
 </script>
 
@@ -164,8 +166,24 @@
 		hideKey="workshop"
 		pageSize={50}
 		{none}
+		waiting={list.status === 'ready' || list.status === 'failed'
+			? undefined
+			: t('workshop.loading')}
 		testid="workshop-table"
 	>
+		{#snippet waitingCell(column, row)}
+			{#if column.id === 'name'}
+				<span class="lead">
+					<span class="icon"></span>
+					<span class="name"><Placeholder width="{NAME_WIDTHS[row % NAME_WIDTHS.length]}%" /></span>
+					<span class="line"
+						><Placeholder width="{NAME_WIDTHS[(row + 2) % NAME_WIDTHS.length] + 14}%" /></span
+					>
+				</span>
+			{:else}
+				<Placeholder width={column.id === 'game' ? '65%' : '2.5rem'} />
+			{/if}
+		{/snippet}
 		{#snippet cell(item, column)}
 			<!-- Every cell opens the item's page, so a tap anywhere on the row does; only the
 			     name is in the tab order. -->
@@ -177,7 +195,16 @@
 			>
 				{#if column.id === 'name'}
 					<span class="lead">
-						<span class="icon"><Icon name={kindIcon(item.kind)} /></span>
+						<!-- One box for every row, so names line up with or without a logo. -->
+						<span class="icon" class:logo={item.logo}
+							>{#if item.logo}<img
+									src={picturePath(item.id, item.logo)}
+									alt=""
+									loading="lazy"
+									decoding="async"
+									draggable="false"
+								/>{:else}<Icon name={kindIcon(item.kind)} />{/if}</span
+						>
 						<span class="name">{item.name}</span>
 						<span class="line">{line(item)}</span>
 					</span>
@@ -227,8 +254,24 @@
 	}
 	.icon {
 		grid-row: span 2;
-		font-size: 1.3em;
+		display: grid;
+		place-items: center;
+		width: 4.6rem;
+		aspect-ratio: 16 / 9;
+		border-radius: var(--radius-sm);
+		background: var(--setting-card-background);
+		overflow: hidden;
+		font-size: 1.3rem;
 		color: var(--on-surface-muted);
+	}
+	.icon.logo {
+		background: var(--artwork-ground);
+	}
+	.icon img {
+		width: 100%;
+		height: 100%;
+		min-height: 0;
+		object-fit: contain;
 	}
 	.name {
 		font-weight: 600;

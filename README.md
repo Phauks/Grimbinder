@@ -5,7 +5,7 @@ A touch-first Storyteller grimoire for Blood on the Clocktower, written in TypeS
 ## Stack
 
 - SvelteKit 3 + Svelte 5 (runes) + TypeScript 6, built with `@sveltejs/adapter-static` as a client-rendered SPA.
-- One Cloudflare Worker (`worker/index.ts`) serves the static build and the `/api/*` routes. Its SQLite Durable Objects are `Room` (live sync), `SharedScript` (share links), `AccountUser` and `AccountEmail` (accounts), `ReportBox` (in-app reports) and `ScriptMirror` (script sources, refreshed by a daily cron through `scheduled()`). Config: `wrangler.jsonc`.
+- One Cloudflare Worker (`worker/index.ts`) serves the static build and the `/api/*` routes. Its SQLite Durable Objects are `Room` (live sync), `SharedScript` (share links), `AccountUser` and `AccountEmail` (accounts) and `ReportBox` (in-app reports), among others. Config: `wrangler.jsonc`.
 - Vitest for unit and component tests; Playwright for touch e2e tests on an emulated phone and tablet against the real Worker under `wrangler dev`.
 
 ## Layout
@@ -63,7 +63,7 @@ The server has its own tests, `worker/**/*.test.ts`: the `worker` Vitest project
 
 ## Room bots
 
-`scripts/room-bots.ts` fakes players' phones to test live rooms with up to a room's 40 phones (`MAX_MEMBERS`). The bots live in `src/lib/core/sync/room-bots` (what a bot answers, the checks) and `src/lib/features/test-room` (the connection and the fake Storyteller), so the app's **Test room** page (`/test-room`, in the menu's Admin group) runs the same bots: you storytell in the real app in a framed screen (iPad, laptop or phone sized), and up to 40 fake players follow its room (or a typed code), each on a device you pick, with any of them shown as that phone's real screen. Fast tools make every player sit, count off, see their character, vote, rate, message or lock their screen at once, and a switch lets them answer by themselves. Each bot speaks the room protocol (`src/lib/core/sync/room-protocol.ts`) over its own WebSocket, as the app does, and answers like a player: it names itself, claims an open seat (or moves its own while seating is open), taps its number in a count off, holds to see its character, votes as a spectator or on the next script, and rates the game when it ends. Every few seconds it checks what all the phones see together (two phones in one seat, a character sent to a phone with no seat).
+`scripts/room-bots.ts` fakes players' phones to test live rooms with up to a room's 40 phones (`MAX_MEMBERS`). The bots live in `scripts/lib/room-bots` (the connection, what a bot answers, the checks and the fake Storyteller). Each bot speaks the room protocol (`src/lib/core/sync/room-protocol.ts`) over its own WebSocket, as the app does, and answers like a player: it names itself, claims an open seat (or moves its own while seating is open), taps its number in a count off, holds to see its character, votes as a spectator or on the next script, and rates the game when it ends. Every few seconds it checks what all the phones see together (two phones in one seat, a character sent to a phone with no seat).
 
 - `npm run bots -- 482913 --players 15` joins bots to a room you run from your own Storyteller device, until Ctrl+C or `--minutes`. A join link works in place of the code.
 - `npm run bots -- --storyteller --players 40 --seats 15` also fakes the Storyteller: it opens a room, plays a whole game through it, prints each step with ✓ or ✗ and exits 1 if one fails. Players past `--seats` stay spectators.
@@ -78,7 +78,8 @@ Cloudflare [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/buil
 - `main` is the one branch (Trevor, 2026-12-18): every change lands on it through a pull request, and every push to it deploys production. The `grim-games` Worker's build command is `if [ "$WORKERS_CI_BRANCH" = main ]; then npm run build; else echo "Skipped: only main builds"; fi` and its deploy command `npx wrangler deploy`;
 - each of those builds starts with the core's tests (`scripts/test-before-deploy.ts`) and stops there when one fails, so a `main` with broken rules isn't deployed. The version before stays live until `main` is fixed;
 - the end of each of those builds puts its app files in the `grim-games-build-files` bucket (`scripts/keep-build-files.ts`), so the old version and the new can hand out each other's while the deploy arrives (`worker/kept-build-files.ts`);
-- the shared data Worker `grim-games-data` deploys at the end of the same build, before the app, and only when its bundled code or its config differs from what is live (`scripts/deploy-data-server.ts`); it has no Workers Build of its own. To deploy it by hand: `npx wrangler deploy -c wrangler.data.jsonc`;
+- the shared data Worker `grim-games-data` deploys at the end of the same build, before the app, and only when its bundled code or its config differs from what is live (`scripts/deploy-beside.ts`); it has no Workers Build of its own. To deploy it by hand: `npx wrangler deploy -c wrangler.data.jsonc`;
+- the backup maintenance page `grim-games-closed` (`wrangler.closed.jsonc`, `worker/closed/`) deploys the same way and has no address until it is needed (Maintenance, below);
 - the voice Worker `grim-games-voice` (`wrangler.voice.jsonc`, `worker/voice/`) makes the narrator's lines in Bella's voice in a [Container](https://developers.cloudflare.com/containers/) and keeps each in the `grim-games-voice` bucket, which deletes them after 90 days. It deploys from `main` with `npx wrangler deploy -c wrangler.voice.jsonc`, only when `worker/voice/`, `src/lib/core/voice/` or its config changes, because that build also builds the container's image. The app's own deploy names it in a service binding, so it has to exist first. `npm run preview` runs without it, and the narrator uses the device's own voice. To try the container alone: `docker build -t voice worker/voice/container && docker run -p 8080:8080 voice`, then POST `{"voice":"af_bella","speed":0.95,"text":"Night falls."}` to `/line`;
 - other branches build and deploy nothing. The `previews` block in `wrangler.jsonc` is kept for a [Worker Preview](https://developers.cloudflare.com/workers/previews/) made by hand (`npx wrangler preview`), which gets its own URL and its own Durable Object storage on the same Worker.
 
@@ -93,21 +94,39 @@ Undo a broken deploy with a new commit that reverts the change, merged like any 
 - Phones keep the build they have for hours, and saved games are never converted. An older build refuses a game a newer one saved, and its Refresh finds nothing newer, so `SAVED_GAME_VERSION` (`src/lib/core/engine/saved-game-version.ts`), `ROOM_PROTOCOL` and `MIN_ROOM_PROTOCOL` (`src/lib/core/sync/room-version.ts`) never go down. A revert keeps them as they are; CI fails a pull request that lowers one (`scripts/check-versions.ts`).
 - Cloudflare refuses a rollback to a version before a Durable Object migration ([Rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)), and `wrangler.jsonc` has several.
 
+### Maintenance
+
+An admin closes the site for a while in the app: Server, then Maintenance. Everyone else gets a message over the whole app instead, with Continue offline for what works without the server, and games on one device are never interrupted. The Worker refuses `/api/` with a 503, except for signing in, admins, payment notices and, unless they are paused, online games already going (`worker/maintenance.ts`).
+
+The plan is the `maintenance` entry of the KV namespace `grim-games-site`. When the app's own admin page is what broke, add that entry in Cloudflare's dashboard (Storage & Databases, Workers KV) with any value, such as `on`, and delete it to open again. A change takes up to a minute to reach everywhere ([How KV works](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency)). Previews have no such namespace, so a fix can be tried on one meanwhile.
+
+When the whole server is broken, so that even that does nothing, put the backup page in front of it. It is a Worker of its own that uses nothing of the app's, and a route goes before the app's Custom Domain ([Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)):
+
+1. In Cloudflare's dashboard, open Workers & Pages, then `grim-games-closed`, Settings, Domains & Routes, Add, Route.
+2. Choose the zone `themidnightsaloon.com`, type the route `themidnightsaloon.com/*` and add it. Everyone gets the page, admins too, and an app already on a device opens with its own message.
+3. Delete that route to open the site again.
+
 ## Payments
 
 Paid subscriptions sit behind one interface, `PaymentProvider` (`src/lib/core/payments/payment-provider.ts`), and each payment company is an adapter in `worker/payments/adapters/`. They are off, and `/api/payments` answers 404, until a provider's settings are on the `grim-games` Worker. No card number reaches the app: people pay on the provider's own page.
 
 To turn Stripe on, with a [sandbox](https://docs.stripe.com/sandboxes)'s keys first:
 
-1. In Stripe, make a product with a price per plan, and an event destination (webhook) at `https://<the app's address>/api/payments/notices/stripe-test` (`/stripe` with live keys) for the `customer.subscription.*` events.
-2. Set the secrets with `npx wrangler secret put`: `STRIPE_KEY` (Checkout Sessions, Customer portal, Subscriptions and Refunds: write; Invoices, Payment Intents and Charges: read) and `STRIPE_NOTICE_SECRET` (the destination's signing secret).
-3. Set the vars in `wrangler.jsonc`: `STRIPE_PRICES` (`monthly=price_...,yearly=price_...`), `STRIPE_FEES` (below), `STRIPE_MANAGED` (`on` makes Stripe the seller, which handles sales tax) and, last, `PAYMENT_PROVIDER` (`stripe-test`, or `stripe` with live keys). Removing `PAYMENT_PROVIDER` stops new purchases and leaves the ones made running.
+1. In Stripe, make a product with a price per plan, and an event destination (webhook) with the **Snapshot** payload at `https://<the app's address>/api/payments/notices/stripe-test` (`/stripe` with live keys) for the `customer.subscription.*` events, and `payment_intent.succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` for gifts.
+2. Set the secrets with `npx wrangler secret put`: `STRIPE_KEY` (Checkout Sessions, Customer portal, Subscriptions and Refunds: write; Prices, Invoices, Payment Intents and Charges: read) and `STRIPE_NOTICE_SECRET` (the destination's signing secret).
+3. Set the vars in `wrangler.jsonc`: `STRIPE_PRICES` (`monthly=price_...,yearly=price_...`), `STRIPE_FEES` and `STRIPE_GIFT_FEES` (below), `STRIPE_MANAGED` (`on` makes Stripe the seller, which handles sales tax: Trevor's choice, 2026-12-24) and, last, `PAYMENT_PROVIDER` (`stripe-test`, or `stripe` with live keys). Removing `PAYMENT_PROVIDER` stops new purchases and leaves the ones made running.
 
 People can choose to cover the payment fees, which is a second, higher price for the same plan rather than a card surcharge: the same whatever they pay with, and off unless they turn it on. Set `STRIPE_FEES` to what Stripe takes (`7.1%+30` is 2.9% + 30 cents for the card, 3.5% for Managed Payments and 0.7% for subscriptions), make a second price in Stripe that leaves the plan's price after them ($5.70 for $5.00, $54.14 for $50.00), and add it after a slash: `monthly=price_.../price_...`. A second price that isn't exactly the sum people see is never offered, and the Worker's log says what it should be. It isn't offered in the UK or the European Economic Area, which ban charging for paying by card (`src/lib/core/payments/covered-fees.ts`).
 
+A plan shared by 4 people (`src/lib/core/payments/shared-plan.ts`) is two more prices, $14.00 a month and $140.00 a year ($15.39 and $151.02 with the fees covered), named with how many it is for: `monthly-4=price_.../price_...,yearly-4=price_.../price_...`. Left out, it isn't offered. Whoever pays chooses the friends on it, up to 9 times in 30 days, and Pro ends for them with the plan. It has no free trial and can't be a gift.
+
+Pro for a friend (`src/lib/core/payments/gifts.ts`) is one payment at the same plan's price, so it needs no price of its own. `STRIPE_GIFT_FEES` is what Stripe takes from it, `6.4%+30`: the same without the 0.7% for subscriptions. Left out, covering the fees isn't offered on gifts.
+
+The free trial of Pro (`src/lib/core/payments/trials.ts`, `worker/payments/trials.ts`) is 7 days with a card, then the monthly plan. It needs one more secret, `TRIAL_KEY`: any long random text, such as from `openssl rand -hex 32`. It turns email addresses and cards into codes that show who has had a trial without keeping either, so changing it lets everyone have one again. Without it a real site offers no trials. The var `TRIALS_A_MONTH` changes how many can start each month (100). Stripe sends no reminder before a trial this short, so the nightly job sends ours 2 days before the first payment, by email and in the app.
+
 Ending a plan early gives back what `src/lib/core/payments/refunds.ts` says: all of a payment for 14 days, a renewal's too, and after that the whole months left of a yearly one, with sales tax and covered fees included. It goes back to the card it came from, and Stripe emails the receipt.
 
-A sandbox's subscriptions are kept under another provider id, so they never count on a site that runs the live keys. Locally, `--var PAYMENT_PROVIDER:practice-test` sells pretend subscriptions with no other company involved.
+A sandbox's subscriptions are kept under another provider id, so they never count on a site that runs the live keys. Its card numbers are public, so on a real site only an admin can buy with one. Locally, `--var PAYMENT_PROVIDER:practice-test` sells pretend subscriptions with no other company involved.
 
 A new provider is one adapter, one entry in `worker/payments/providers.ts` and one in the list in `adapters.test.ts`, which runs the interface's promises against every adapter. Subscriptions remember their provider, so after a switch the earlier one's go on renewing and cancelling there as long as its keys stay set.
 

@@ -25,6 +25,8 @@ export interface RoomBefore extends OwnRoom {
 	readonly me: string | undefined;
 	/** Who the Storyteller is, by member id. */
 	readonly storyteller: string | undefined;
+	/** Who chooses the game, by name; none while the room hasn't said, or they aren't here. */
+	readonly runner: LobbyPerson | undefined;
 	/** This device was asked to be the Storyteller. */
 	readonly asked: boolean;
 	/** On the device that asked: who was asked, until they answer. */
@@ -74,7 +76,12 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 	}
 	function open(to: RoomPlace, clear = false): void {
 		if (clear) host.clearGame();
-		host.send({ type: 'lobby', place: to, ...(clear ? { clear: true as const } : {}) });
+		host.send({
+			type: 'lobby',
+			place: to,
+			by: untrack(() => view?.me.memberId),
+			...(clear ? { clear: true as const } : {})
+		});
 		tuneCall(to);
 	}
 
@@ -169,6 +176,10 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 		},
 		get storyteller() {
 			return view?.lobby?.storyteller;
+		},
+		get runner() {
+			const id = view?.lobby?.runner;
+			return people.find((p) => p.id === id);
 		},
 		get asked() {
 			return !!view?.lobby?.offered && view.lobby.offered === view.me.memberId;

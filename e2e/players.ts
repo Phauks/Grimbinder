@@ -1,3 +1,4 @@
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
@@ -100,8 +101,11 @@ export async function closePane(page: Page) {
 	const bar = paneBar(page);
 	if (!(await bar.isVisible())) return;
 	const grim = bar.getByRole('tab', { name: 'Grim', exact: true });
-	if ((await grim.getAttribute('aria-selected')) !== 'true') await press(grim);
-	await expect(storytellerPane(page)).toBeHidden();
+	// Pressed again when the bar was still changing under the tap, as `choose` does.
+	await expect(async () => {
+		if ((await grim.getAttribute('aria-selected')) !== 'true') await press(grim, 2_000);
+		await expect(storytellerPane(page)).toBeHidden({ timeout: 2_000 });
+	}).toPass();
 }
 
 /** The pane's Day tab (Trevor, 2026-11-16: the Day sheet's place). */
@@ -128,24 +132,20 @@ export async function openPlayers(page: Page) {
 	return openPane(page, 'Players');
 }
 
-/** A player's row in Players: its header opens their messages and notes beneath it. */
-export function playerRow(players: Locator, name: string) {
-	const row = players.getByTestId('room-player').filter({ hasText: name });
-	return { row, toggle: row.getByRole('button').first() };
+/** A player's row in Players. */
+export function playerRow(players: Locator, name: string): Locator {
+	return players.getByTestId('room-player').filter({ hasText: name });
 }
 
 /**
- * Opens Players at one player: their row opened, so their messages and notes show beneath it
- * (Trevor, 2026-11-18).
+ * Chooses `item` in a player's ⋯ on Players, which holds all that can be done about them (Trevor,
+ * 2026-12-24), and gives back Players.
  */
-export async function openPlayerSheet(page: Page, name: string) {
+export async function playerAction(page: Page, name: string, item: string): Promise<Locator> {
 	const players = await openPlayers(page);
-	const { row, toggle } = playerRow(players, name);
-	if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.tap();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	const sheet = row.getByTestId('room-player-sheet');
-	await expect(sheet).toBeVisible();
-	return sheet;
+	await press(players.getByRole('button', { name: `More for ${name}`, exact: true }));
+	await press(page.getByRole('menuitem', { name: item }));
+	return players;
 }
 
 /**
@@ -242,4 +242,21 @@ export async function roomAboveBar(page: Page) {
 	if (test.info().project.name !== 'phone') return;
 	const size = page.viewportSize()!;
 	await page.setViewportSize({ width: size.width, height: size.height + 72 });
+}
+
+/** Turns a switch in Settings > Storyteller, which the game on screen takes too. */
+export async function storytellerSetting(page: Page, label: string) {
+	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
+	await page
+		.getByRole('dialog', { name: APP_NAME })
+		.getByRole('button', { name: 'Settings' })
+		.tap();
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	await settings
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Blood on the Clocktower' })
+		.tap();
+	await settings.getByText(label, { exact: true }).tap();
+	await settings.getByRole('button', { name: 'Close' }).first().tap();
+	await expect(settings).toBeHidden();
 }

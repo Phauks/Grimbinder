@@ -1,16 +1,23 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 	import ClearableField from '#lib/ui/primitives/ClearableField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { unlockSound } from '#lib/features/sound/sound.ts';
+	import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import { playerName, type RoomPlayer } from './player.svelte.ts';
+	import type { RoomPlayer } from './player.svelte.ts';
+	import { playerName } from './room-memory.svelte.ts';
 
 	/**
 	 * The small modal that sets this phone's name, with Save (Trevor, 2026-10-27: "It should
 	 * be a modal instead to match behaviour of other stuff"). The Profile's name row opens it,
 	 * and so does count off when a phone with no name taps a number (Trevor, 2026-11-16: "one
-	 * person tried clicking the button and it never worked").
+	 * person tried clicking the button and it never worked"). In a room, a device that hasn't said
+	 * whether it plays the Storyteller's sounds is asked here too, so joining asks once (Trevor,
+	 * 2026-12-23); Save is also the tap a browser needs before it plays sound.
 	 */
 	interface Props {
 		open: boolean;
@@ -18,14 +25,25 @@
 		player?: RoomPlayer;
 		/** After the name is sent, for what the player was doing when it was asked for. */
 		onSaved?: (name: string) => void;
+		/** False on the device that runs the room, which plays no one else's sounds. */
+		askSounds?: boolean;
 	}
 
-	let { open = $bindable(), player, onSaved }: Props = $props();
+	let { open = $bindable(), player, onSaved, askSounds = true }: Props = $props();
 
 	let name = $state('');
+	let field = $state<HTMLInputElement>();
+	/** Fixed as it opens, so the switch doesn't leave while the dialog closes. */
+	let asksSounds = $state(false);
+	let sounds = $state(true);
 	// Filled each time the modal opens; a view arriving later must not wipe a name being typed.
 	$effect(() => {
-		if (open) name = untrack(() => player?.view?.me.name ?? playerName.current);
+		if (!open) return;
+		untrack(() => {
+			name = player?.view?.me.name ?? playerName.current;
+			asksSounds = askSounds && !!player && !storytellerSounds.answer;
+			sounds = true;
+		});
 	});
 	/** Saving the same name again changes nothing. */
 	const unchanged = $derived(
@@ -39,17 +57,23 @@
 		event.preventDefault();
 		const n = name.trim();
 		if (!n) return;
+		if (!stoppedWords.allow(n)) return;
 		if (player) player.setName(n);
 		else playerName.set(n);
+		if (asksSounds) {
+			if (sounds) unlockSound();
+			storytellerSounds.set(sounds ? 'on' : 'off');
+		}
 		open = false;
 		onSaved?.(n);
 	}
 </script>
 
-<Dialog bind:open title={t('room.yourName')}>
+<Dialog bind:open title={t('room.yourName')} initialFocus={() => field ?? null}>
 	<form onsubmit={save}>
 		<ClearableField bind:value={name}>
 			<input
+				bind:this={field}
 				aria-label={t('room.yourName')}
 				bind:value={name}
 				maxlength="40"
@@ -57,6 +81,11 @@
 				enterkeyhint="done"
 			/>
 		</ClearableField>
+		{#if asksSounds}<Toggle
+				label={t('room.playSounds')}
+				checked={sounds}
+				onChange={(on) => (sounds = on)}
+			/>{/if}
 		<ModalActions
 			onCancel={() => (open = false)}
 			submit

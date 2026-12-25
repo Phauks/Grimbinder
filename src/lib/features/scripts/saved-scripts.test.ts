@@ -1,24 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import { botcScriptSource } from '#lib/core/testing/site-source.ts';
 import { loadScriptText, scriptToJson } from '#lib/core/data/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	almanacPage,
 	describeSource,
 	readSavedScript,
+	readSource,
 	reloadSavedScript,
 	SAVED_SCRIPT_VERSION,
 	sameScript,
 	type SavedScript
 } from './saved-scripts.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 function record(overrides: Partial<SavedScript> = {}): SavedScript {
 	return {
 		schemaVersion: SAVED_SCRIPT_VERSION,
 		scriptId: 'a',
 		name: 'Test',
-		json: ['chef', 'empath', 'poisoner', 'imp', 'saint'],
+		json: ['cardcounter', 'pianoplayer', 'apothecary', 'outlaw', 'folkhero'],
 		source: { kind: 'paste' },
 		addedAt: 1,
 		lastUsedAt: 1,
@@ -37,7 +39,7 @@ describe('saved scripts', () => {
 
 	it('matches the same script whatever its source', () => {
 		expect(sameScript(record(), record({ scriptId: 'b', source: { kind: 'share' } }))).toBe(true);
-		expect(sameScript(record(), record({ json: ['chef'] }))).toBe(false);
+		expect(sameScript(record(), record({ json: ['cardcounter'] }))).toBe(false);
 		expect(sameScript(record({ edition: 'tb' }), record({ edition: 'tb', json: [] }))).toBe(true);
 		expect(sameScript(record({ edition: 'tb' }), record())).toBe(false);
 	});
@@ -46,14 +48,14 @@ describe('saved scripts', () => {
 		expect(reloadSavedScript(record({ edition: 'bmr' }), data)?.name).toBe('Bad Moon Rising');
 		const text = JSON.stringify([
 			{ id: '_meta', name: 'Brew' },
-			'chef',
+			'cardcounter',
 			{ id: 'stormwarden', name: 'Storm Warden', team: 'townsfolk', ability: 'Protect.' },
-			'imp'
+			'outlaw'
 		]);
 		const loaded = loadScriptText(text, data).script!;
 		const again = reloadSavedScript(record({ json: scriptToJson(loaded) }), data);
 		expect(again?.name).toBe('Brew');
-		expect(again?.characters.map((c) => c.id)).toEqual(['chef', 'stormwarden', 'imp']);
+		expect(again?.characters.map((c) => c.id)).toEqual(['cardcounter', 'stormwarden', 'outlaw']);
 		expect(again?.homebrew).toEqual(['stormwarden']);
 	});
 
@@ -61,13 +63,21 @@ describe('saved scripts', () => {
 		expect(describeSource({ kind: 'link', url: 'https://www.example.com/a.json' })).toBe(
 			'example.com'
 		);
-		expect(describeSource({ kind: 'botcscripts', scriptId: 1, version: '1.2.0' })).toBe(
-			'BotC Scripts 1.2.0'
-		);
+		expect(describeSource(botcScriptSource(1, '1.2.0'))).toBe('BotC Scripts 1.2.0');
 		expect(describeSource({ kind: 'file', fileName: 'my.json' })).toBe('my.json');
 		const connector = { kind: 'connector', item: 'abc', name: 'Lists' } as const;
 		expect(describeSource(connector)).toBe('Lists');
 		expect(describeSource({ ...connector, version: '1.2.0' })).toBe('Lists 1.2.0');
+	});
+});
+
+describe('readSource', () => {
+	it('keeps a source it knows, and calls any other script pasted', () => {
+		const source = botcScriptSource(1, '1.2.0');
+		expect(readSource(source)).toEqual(source);
+		expect(readSource({ kind: 'a site no longer built in', scriptId: 1 })).toEqual({
+			kind: 'paste'
+		});
 	});
 });
 
@@ -88,6 +98,14 @@ describe('almanacPage', () => {
 				page: bloodstar
 			})
 		).toBe(bloodstar);
-		expect(almanacPage({}, { kind: 'botcscripts', scriptId: 1, version: '1' })).toBeUndefined();
+		// The same page, from Bloodstar's connector.
+		const connector = {
+			kind: 'connector',
+			item: 'abc',
+			name: 'Bloodstar',
+			page: bloodstar
+		} as const;
+		expect(almanacPage(undefined, connector)).toBe(bloodstar);
+		expect(almanacPage({}, botcScriptSource(1, '1'))).toBeUndefined();
 	});
 });

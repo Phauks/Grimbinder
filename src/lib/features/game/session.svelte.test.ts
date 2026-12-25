@@ -2,19 +2,27 @@
  * Runs in the Vitest browser project. The open game saves after every command, so a
  * reopened game (a reload, or a PWA update) is exactly where the Storyteller left it.
  */
+import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/index.ts';
 import { MemoryGameStore, type EngineContext } from '#lib/core/engine/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
-import { addBlocker, addSpot, EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
+import {
+	addBlocker,
+	addSpot,
+	EMPTY_ROOM_MAP,
+	moveGroup,
+	nameSpot
+} from '#lib/ui/seating/room-map.ts';
 import { carryFrom, setNextGame } from './next-game.ts';
 import { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
+import { RoomMoves } from '#lib/features/grimoire/room-moves.svelte.ts';
 import { OpenGame } from './session.svelte.ts';
 
-const chef: Character = {
-	id: 'chef',
-	name: 'Chef',
+const cardcounter: Character = {
+	id: 'cardcounter',
+	name: 'Card Counter',
 	type: 'townsfolk',
 	ability: '',
 	setup: false,
@@ -22,13 +30,16 @@ const chef: Character = {
 	remindersGlobal: [],
 	special: []
 };
-const data = { characters: [chef] };
-const script = { meta: { name: 'Test' }, entries: [{ kind: 'official' as const, id: 'chef' }] };
+const data = { characters: [cardcounter] };
+const script = {
+	meta: { name: 'Test' },
+	entries: [{ kind: 'official' as const, id: 'cardcounter' }]
+};
 
 function context(): EngineContext {
 	let id = 0;
 	return {
-		characters: new Map([['chef', chef]]),
+		characters: new Map([['cardcounter', cardcounter]]),
 		newId: () => `id-${++id}`,
 		now: () => 1_000 + id,
 		random: () => 0.5
@@ -44,11 +55,14 @@ describe('OpenGame', () => {
 			ok: true,
 			warnings: []
 		});
-		expect(game.run({ type: 'AssignCharacter', seatId, characterId: 'chef' }).ok).toBe(true);
+		expect(game.run({ type: 'AssignCharacter', seatId, characterId: 'cardcounter' }).ok).toBe(true);
 		await game.save();
 
 		const reopened = await OpenGame.open(data, game.game.gameId, store, context());
-		expect(reopened?.game.seats[seatId]).toMatchObject({ playerName: 'Ana', characterId: 'chef' });
+		expect(reopened?.game.seats[seatId]).toMatchObject({
+			playerName: 'Ana',
+			characterId: 'cardcounter'
+		});
 		expect((await store.list()).games).toHaveLength(1);
 	});
 
@@ -69,11 +83,40 @@ describe('OpenGame', () => {
 		// The first write has started; these three wait for it, then go as one.
 		game.run({ type: 'RenameSeat', seatId, playerName: 'Ben' });
 		game.run({ type: 'RenameSeat', seatId, playerName: 'Cat' });
-		game.run({ type: 'AssignCharacter', seatId, characterId: 'chef' });
+		game.run({ type: 'AssignCharacter', seatId, characterId: 'cardcounter' });
 		await game.save();
 		expect(writes).toEqual([2, 5]);
 		const reopened = await OpenGame.open(data, game.game.gameId, store, context());
-		expect(reopened?.game.seats[seatId]).toMatchObject({ playerName: 'Cat', characterId: 'chef' });
+		expect(reopened?.game.seats[seatId]).toMatchObject({
+			playerName: 'Cat',
+			characterId: 'cardcounter'
+		});
+	});
+
+	it("tells a screen when one of its script's own characters is corrected", async () => {
+		const own: Character = { ...cardcounter, id: 'lamplighter', name: 'Lamplighter' };
+		const withOwn = (character: Character) => ({
+			...script,
+			entries: [...script.entries, { kind: 'custom' as const, character }]
+		});
+		const store = new MemoryGameStore();
+		const ctx = { ...context(), characters: new Map([cardcounter, own].map((c) => [c.id, c])) };
+		const game = await OpenGame.create(data, withOwn(own), 5, store, ctx);
+		const abilities: (string | undefined)[] = [];
+		const stop = $effect.root(() => {
+			$effect(() => {
+				abilities.push(game.characters.get('lamplighter')?.ability);
+			});
+		});
+		try {
+			flushSync();
+			const corrected = withOwn({ ...own, ability: 'Each night, light a lamp.' });
+			expect(game.run({ type: 'ChangeScript', script: corrected }).ok).toBe(true);
+			flushSync();
+			expect(abilities).toEqual(['', 'Each night, light a lamp.']);
+		} finally {
+			stop();
+		}
 	});
 
 	it('refuses bad commands without changing or saving anything', async () => {
@@ -153,8 +196,8 @@ describe('the room a new game starts in', () => {
 	}
 	// Trevor, 2026-12-18: "you should be able to design a room so that certain seats always
 	// show up on a couch or chair": seat 2's spot, and a table. 2026-12-19: several rooms.
-	const map = addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 50, y: 80 }, 2), 'box');
-	const pub = addBlocker(EMPTY_ROOM_MAP, 'round');
+	const map = { ...addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 50, y: 80 }, 2), 'box'), seats: 8 };
+	const pub = { ...addBlocker(EMPTY_ROOM_MAP, 'round'), seats: 8 };
 
 	it('starts a new game in the room picked, each seat with a spot on it', async () => {
 		const store = new MemoryGameStore();
@@ -209,6 +252,63 @@ describe('the room a new game starts in', () => {
 			expect(rooms.ofGame(gameId)).toBeUndefined();
 			expect(rooms.get(living.id)?.map).toEqual(map);
 			expect(rooms.get(back.id)?.map).toEqual(pub);
+		} finally {
+			rooms.remove(living.id);
+			rooms.remove(back.id);
+		}
+	});
+
+	// Trevor, 2026-12-25: "allow editing rooms on the spot (for example, a chair of couch is moved
+	// for some purpose mid-game)", option A.
+	it('moves a couch in this game only, until it is undone or saved to the room', async () => {
+		const spots = [1, 2, 3, 4, 5].reduce(
+			(m, seat) => addSpot(m, { x: 10 + seat * 10, y: seat < 3 ? 20 : 70 }, seat),
+			EMPTY_ROOM_MAP
+		);
+		const couch = { ...['s1', 's2'].reduce((m, id) => nameSpot(m, id, 'Couch'), spots), seats: 5 };
+		const living = rooms.add('Living room', couch);
+		const back = rooms.add('Pub back room', pub);
+		try {
+			const open = await OpenGame.create(
+				data,
+				script,
+				5,
+				new MemoryGameStore(),
+				named('room-couch'),
+				undefined,
+				{ room: living.id }
+			);
+			const grimoire = new Grimoire(open);
+			const moves = new RoomMoves(() => grimoire);
+			const drag = (x: number) =>
+				moves.move(
+					{ ...grimoire.layout, map: moveGroup(grimoire.layout.map, 'Couch', { x, y: 0 }) },
+					{ kind: 'group', id: 'Couch' }
+				);
+			const first = () => grimoire.layout.map.spots[0].at.x;
+			expect(moves.last).toBeUndefined();
+			drag(10);
+			drag(5);
+			expect(first()).toBe(35);
+			expect(moves.last?.text).toBe('You moved the Couch, in this game only');
+			expect(rooms.get(living.id)?.map).toEqual(couch);
+			moves.undo();
+			expect(first()).toBe(30);
+			moves.undo();
+			expect(first()).toBe(20);
+			expect(moves.last).toBeUndefined();
+
+			drag(10);
+			expect(moves.save()).toBe('Living room');
+			expect(moves.last).toBeUndefined();
+			expect(rooms.get(living.id)?.map.spots[0].at.x).toBe(30);
+
+			// Another room leaves nothing to undo.
+			drag(10);
+			grimoire.useRoom(rooms.get(back.id));
+			expect(moves.last).toBeUndefined();
+			moves.undo();
+			expect(grimoire.layout.map).toEqual(pub);
 		} finally {
 			rooms.remove(living.id);
 			rooms.remove(back.id);

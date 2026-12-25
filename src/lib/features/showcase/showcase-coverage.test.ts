@@ -31,10 +31,11 @@ const NOT_FEATURES: Record<string, string> = {
 	'/faq': 'about the app, not a feature of it',
 	'/credits': 'about the app, not a feature of it',
 	'/plans': 'about the app, not a feature of it',
+	'/sponsor': 'about the app, not a feature of it',
 	'/changelog': 'about the app, not a feature of it',
 	'/roadmap': 'about the app, not a feature of it',
 	'/privacy': 'about the app, not a feature of it',
-	'/terms': 'about the app, not a feature of it',
+	'/sign-in': 'opened by whatever needs an account',
 	'/ages': 'about the app, not a feature of it',
 	'/security': 'about the app, not a feature of it',
 	'/character-lab': 'opens the Character Analyzer, which is shown',
@@ -45,30 +46,21 @@ const NOT_FEATURES: Record<string, string> = {
 	'/live-games': 'admins only',
 	'/live-games/[code]': 'admins only',
 	'/game-history': 'admins only',
-	'/test-room': 'admins only',
+	'/stream': 'what viewers of a stream see, opened from its link; Stream a game is shown',
 	'/accounts': 'admins only',
 	'/server': 'admins only',
-	'/forum': 'admins only until it opens (FORUM_OPEN), then a row',
 	'/discord': 'admins only until it opens (DISCORD_BOT_OPEN), then a row',
-	'/forum/[n]': 'one post, opened from the Forum',
+	'/forum/[n]': 'one post, opened from the Forum, which is shown',
 	'/join/[code]': "a room's link; Join game is shown",
 	'/public-games/[code]': "a listed game's page; Join game's Public tab is shown",
-	'/one-night/[game]':
-		'a one night game from the Workshop; One Night, Cheese Thief and the Workshop are shown',
-	'/word-games/[game]':
-		'a secret word game from the Workshop; Imposter, Crossed Wires and the Workshop are shown',
-	'/question-games/[game]':
-		'a secret word game of questions from the Workshop; Insider, Werewords and the Workshop are shown',
-	'/place-games/[game]':
-		'a secret word game of places from the Workshop; Spyfall and the Workshop are shown',
-	'/bluff-games/[game]':
-		'a game of made-up answers from the Workshop; Fool’s Gold and the Workshop are shown',
-	'/quick-games/[game]':
-		'a quick guessing game from the Workshop; Heads Up! and the Workshop are shown',
-	'/two-rooms/[game]':
-		'a game of two rooms from the Workshop; Two Rooms and a Boom and the Workshop are shown',
-	'/elections/[game]':
-		'an election game from the Workshop; Crooked Council, Dry County and the Workshop are shown',
+	'/one-night/[game]': 'a one night game from the Workshop, which is shown',
+	'/word-games/[game]': 'a secret word game from the Workshop, which is shown',
+	'/question-games/[game]': 'a secret word game of questions from the Workshop, which is shown',
+	'/place-games/[game]': 'a secret word game of places from the Workshop, which is shown',
+	'/bluff-games/[game]': 'a game of made-up answers from the Workshop, which is shown',
+	'/quick-games/[game]': 'a quick guessing game from the Workshop, which is shown',
+	'/two-rooms/[game]': 'a game of two rooms from the Workshop, which is shown',
+	'/elections/[game]': 'an election game from the Workshop, which is shown',
 	'/scheduled/[id]': "a scheduled game's page; Join game's Coming up is shown",
 	'/groups/[code]': "one group's page, opened from Groups; Groups is shown",
 	'/u/[username]': "someone's profile; Account is shown",
@@ -86,8 +78,8 @@ const NOT_FEATURES: Record<string, string> = {
 	'/towns/[groupId]/review': 'needs two games side by side; Several towns is shown',
 	'/campaigns/[campaignId]': 'needs a campaign under way; Campaigns shows where one starts',
 	'/recap/[id]': 'a shared link; Game recap shows the finished game it is made from',
-	'/recordings': 'recording games, on test builds only until it goes public',
-	'/recordings/[id]': 'recording games, on test builds only until it goes public'
+	'/recordings': 'Your recordings, opened from Call; Recording games is shown there',
+	'/recordings/[id]': 'one recording, opened from Your recordings; Recording games is shown'
 };
 
 /**
@@ -100,8 +92,7 @@ const NOT_SHOWN_TODO: Record<string, string> = {
 	'/game/[gameId]/deal': 'the start flow (the demo game is past it)',
 	'/game/[gameId]/draw': 'the start flow (the demo game is past it)',
 	'/game/[gameId]/extras': 'the start flow (the demo game is past it)',
-	'/game/[gameId]/room': 'the start flow (the demo game is past it)',
-	'pane:session': "the pane's Session view (late players before the game starts)"
+	'/game/[gameId]/room': 'the start flow (the demo game is past it)'
 };
 
 const items = SHOWCASE_GROUPS.flatMap((g) => g.items);

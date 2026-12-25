@@ -7,6 +7,8 @@
  */
 export const AGES = {
 	account: 13,
+	/** Joining a room without an account. */
+	guest: 13,
 	/** Voice and video in a room, with or without an account. */
 	call: 13,
 	/** Listing or joining one: the others may be strangers. */
@@ -19,8 +21,12 @@ export const AGES = {
 	'profile-flags': 18,
 	/** A recording can be downloaded and shared. */
 	recording: 18,
-	/** Writing in it: anyone may read what is there. Reading asks no age beyond the account's. */
+	/** Streaming a game, or being seen or heard on its stream: anyone can watch and keep it. */
+	streaming: 18,
+	/** Reading and writing in it: whoever is there may be a stranger. */
 	forum: 18,
+	/** Asking the general public how to rule, and answering them: both are strangers. */
+	'public-rulings': 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
 	pro: 18
 } as const;
@@ -32,7 +38,9 @@ export type AdultFeature =
 	| 'profile-links'
 	| 'profile-flags'
 	| 'recording'
+	| 'streaming'
 	| 'forum'
+	| 'public-rulings'
 	| 'pro';
 
 /** The age that yes is about. */

@@ -1,13 +1,46 @@
 import type { Page } from '@playwright/test';
+import barTheDoors from '../src/lib/core/testing/games/bar-the-doors.game.json' with { type: 'json' };
+import beforeSunup from '../src/lib/core/testing/games/before-sunup.game.json' with { type: 'json' };
+import crookedCouncil from '../src/lib/core/testing/games/crooked-council.game.json' with { type: 'json' };
+import crossedWires from '../src/lib/core/testing/games/crossed-wires.game.json' with { type: 'json' };
+import dryCounty from '../src/lib/core/testing/games/dry-county.game.json' with { type: 'json' };
+import foolsGold from '../src/lib/core/testing/games/fools-gold.game.json' with { type: 'json' };
+import imposter from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
+import leadingQuestion from '../src/lib/core/testing/games/leading-question.game.json' with { type: 'json' };
 import mafia from '../src/lib/core/testing/games/mafia.game.json' with { type: 'json' };
+import moonword from '../src/lib/core/testing/games/moonword.game.json' with { type: 'json' };
+import outOfPlace from '../src/lib/core/testing/games/out-of-place.game.json' with { type: 'json' };
+import pieThief from '../src/lib/core/testing/games/pie-thief.game.json' with { type: 'json' };
+import sketchyCharacter from '../src/lib/core/testing/games/sketchy-character.game.json' with { type: 'json' };
+import twoCabins from '../src/lib/core/testing/games/two-cabins.game.json' with { type: 'json' };
+import underYourHat from '../src/lib/core/testing/games/under-your-hat.game.json' with { type: 'json' };
 import werewolf from '../src/lib/core/testing/games/werewolf.game.json' with { type: 'json' };
 
 /** Werewolf's file, for a test that makes something of its parts. */
 export const WEREWOLF_FILE = werewolf;
 
-const FILES = { werewolf, mafia };
-/** Workshop items they were downloaded as; no such items are on the test server. */
-const ITEMS = { werewolf: 'werewolf00', mafia: 'mafia00000' };
+const FILES = {
+	werewolf,
+	mafia,
+	'bar-the-doors': barTheDoors,
+	imposter,
+	'crooked-council': crookedCouncil,
+	'crossed-wires': crossedWires,
+	'dry-county': dryCounty,
+	'fools-gold': foolsGold,
+	'before-sunup': beforeSunup,
+	'pie-thief': pieThief,
+	'sketchy-character': sketchyCharacter,
+	'leading-question': leadingQuestion,
+	moonword,
+	'out-of-place': outOfPlace,
+	'under-your-hat': underYourHat,
+	'two-cabins': twoCabins
+};
+
+/** The Workshop item each was downloaded as; no such items are on the test server. */
+const itemOf = (game: keyof typeof FILES): string =>
+	game.replaceAll('-', '').padEnd(10, '0').slice(0, 10);
 
 /**
  * Puts a game that comes from the Workshop (Trevor, 2026-12-23: "Werewolf and Mafia should not
@@ -16,7 +49,7 @@ const ITEMS = { werewolf: 'werewolf00', mafia: 'mafia00000' };
 export const addGameFiles = (page: Page, ...games: (keyof typeof FILES)[]): Promise<void> =>
 	addToLibrary(
 		page,
-		games.map((game) => ({ file: FILES[game], item: ITEMS[game] }))
+		games.map((game) => ({ file: FILES[game], item: itemOf(game) }))
 	);
 
 /** Classic Mafia keeping numbers for each player (its `playerStats` part). */
@@ -24,7 +57,7 @@ export const addMafiaWithStats = (page: Page, playerStats: readonly object[]): P
 	addToLibrary(page, [
 		{
 			file: { ...FILES.mafia, game: { ...FILES.mafia.game, playerStats } },
-			item: ITEMS.mafia
+			item: itemOf('mafia')
 		}
 	]);
 

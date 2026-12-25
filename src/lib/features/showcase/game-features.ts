@@ -148,6 +148,23 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="game-over"]'
 			},
 			{
+				id: 'replay',
+				icon: 'stageBack',
+				title: 'showcase.replay',
+				line: 'showcase.replayLine',
+				target: { demo: 'over', view: 'board' },
+				spot: '[data-testid="history-strip"]'
+			},
+			{
+				// A spectator's own pane has it while the game runs (plan M174).
+				id: 'spectator-guesses',
+				icon: 'watchers',
+				title: 'showcase.spectatorGuesses',
+				line: 'showcase.spectatorGuessesLine',
+				target: { demo: 'over', view: 'session' },
+				spot: '[data-testid="spectator-guesses"]'
+			},
+			{
 				id: 'narrator',
 				icon: 'soundPlay',
 				title: 'showcase.narrator',
@@ -212,6 +229,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.nightInfoLine',
 				target: { demo: 'day', view: 'night' },
 				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
+			},
+			{
+				id: 'screens',
+				icon: 'shareScreen',
+				title: 'showcase.screens',
+				line: 'showcase.screensLine',
+				target: { demo: 'day', view: 'call' }
 			},
 			{
 				id: 'reactions',
@@ -302,6 +326,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="seat"]'
 			},
 			{
+				// Room Settings > Streaming, then Stream this game (plan M175), in a room's own call.
+				id: 'stream',
+				icon: 'stream',
+				title: 'showcase.stream',
+				line: 'showcase.streamLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
 				id: 'captions',
 				icon: 'mic',
 				title: 'showcase.captions',
@@ -315,6 +348,16 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.transcript',
 				line: 'showcase.transcriptLine',
 				target: { demo: 'day', view: 'transcript' }
+			},
+			{
+				// Pro (Trevor, 2026-12-22): each person says yes for themselves before anything
+				// of them is recorded; kept 30 days.
+				id: 'recording',
+				icon: 'recording',
+				title: 'showcase.recording',
+				line: 'showcase.recordingLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="record-own"]'
 			},
 			{
 				id: 'signing',
@@ -347,6 +390,22 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.pushToTalkLine',
 				target: { demo: 'day', view: 'call' },
 				spot: '[data-testid="call-setup-open"]'
+			},
+			{
+				id: 'slow-connection',
+				icon: 'callOpen',
+				title: 'showcase.slowConnection',
+				line: 'showcase.slowConnectionLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="seat"]:has([data-testid="signal-bars"])'
+			},
+			{
+				id: 'connection',
+				icon: 'info',
+				title: 'showcase.connection',
+				line: 'showcase.connectionLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-testid="mode-menu"]'
 			},
 			{
 				id: 'discord-call',

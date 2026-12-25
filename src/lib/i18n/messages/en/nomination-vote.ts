@@ -1,8 +1,16 @@
 /** Voting on a nomination from players' phones (src/lib/features/nomination-vote). */
 export const nominationVote = {
 	'nomination-vote.title': 'Vote',
+	'nomination-vote.open': 'Open nominations',
+	'nomination-vote.opened': 'Nominations are open',
+	'nomination-vote.notOpen': 'Nominations aren’t open yet',
 	'nomination-vote.nominate': 'Nominate',
+	'nomination-vote.ask': 'Nominate {name}?',
+	'nomination-vote.askEveryone': 'Everyone sees it at once.',
+	'nomination-vote.askOnce': 'Everyone sees it at once. You can nominate once a day.',
+	'nomination-vote.nominated': 'nominated',
 	'nomination-vote.raise': 'Raise hand',
+	'nomination-vote.ghost': 'Use ghost vote',
 	'nomination-vote.lower': 'Lower hand',
 	'nomination-vote.count': '{votes} votes, {needed} needed',
 	'nomination-vote.countOnly': '{votes} votes',
@@ -13,6 +21,12 @@ export const nominationVote = {
 	'nomination-vote.reveal': 'Reveal',
 	'nomination-vote.save': 'Save the votes',
 	'nomination-vote.needed': 'of {needed}',
+	'nomination-vote.outcome.on': '{name} is on the block',
+	'nomination-vote.outcome.off': '{name} is off the block',
+	'nomination-vote.outcome.failed': 'The nomination of {name} failed',
+	'nomination-vote.outcome.still': '{name} is still on the block',
+	'nomination-vote.outcome.tied': '{name} tied for the most votes',
+	'nomination-vote.outcome.nobody': 'Nobody is on the block',
 	'nomination-vote.talk.title': 'Who can talk in a nomination',
 	'nomination-vote.talk.part.accusation': 'Accusation',
 	'nomination-vote.talk.part.defence': 'Defence',
@@ -40,6 +54,9 @@ export const nominationVote = {
 	'nomination-vote.log.result.short': 'Not enough',
 	'nomination-vote.log.result.passed': 'Passed over',
 	'nomination-vote.log.result.executed': '{Eliminated}',
+	'nomination-vote.withTown': 'Open nominations when you call the town',
+	'nomination-vote.withTownHelp':
+		'The day timer calls the town when it ends. When this is off, players can nominate once you press Open nominations.',
 	'nomination-vote.setting': 'Votes on players’ devices',
 	'nomination-vote.settingHelp':
 		'Each nomination opens a vote, and players raise their hands on their own devices. In some games, players can nominate too. This turns on by itself when the game has a call.'

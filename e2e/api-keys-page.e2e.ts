@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { signIn } from './admin.ts';
+import { listedAdmin, signIn } from './admin.ts';
+import { openTab } from './tabs.ts';
 
 // The API keys page (Trevor, 2026-12-19): made, shown once, edited and revoked from its own
 // page under Account, with Read and Write for each category and its parts. What a key may
@@ -25,6 +26,7 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await page.getByRole('link', { name: 'API keys', exact: true }).tap();
 	await expect(page).toHaveURL(/\/account\/api-keys$/);
 	await expect(page.getByTestId('no-keys')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Admin keys' })).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'New API key' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'New API key' });
@@ -91,4 +93,49 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	// Account is the way back.
 	await page.getByRole('link', { name: 'Account' }).tap();
 	await expect(page).toHaveURL(/\/account$/);
+});
+
+test('an admin makes an admin key apart from other keys, and the admin log has it', async ({
+	page
+}, testInfo) => {
+	// Shared with helper.e2e.ts, which CI runs in another area, on a server of its own.
+	await signIn(page, listedAdmin(testInfo, 13));
+	await page.goto('/account/api-keys');
+	await page.getByRole('button', { name: 'New admin key' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'New admin key' });
+	const name = `Agent ${Date.now() % 1e6}`;
+	await dialog.getByLabel('Name').fill(name);
+	// Admin parts alone, of which only feedback can be written, and it always ends.
+	await expect(dialog.getByRole('checkbox', { name: 'All of Library, read' })).toHaveCount(0);
+	await expect(dialog.getByRole('checkbox', { name: 'Admin Server, write' })).toBeDisabled();
+	await expect(dialog.getByRole('checkbox', { name: 'Expires' })).toBeDisabled();
+	const make = dialog.getByRole('button', { name: 'Make key' });
+	await flip(dialog, 'Admin Server, read');
+	await flip(dialog, 'Admin Feedback, write');
+	const end = dialog.getByTestId('key-end');
+	const suggested = await end.inputValue();
+	await end.fill('2099-01-01');
+	await expect(make).toBeDisabled();
+	await end.fill(suggested);
+	await make.tap();
+
+	const made = page.getByRole('dialog', { name });
+	await expect(made).toContainText('It works without your second step');
+	await expect(made).toContainText("Don't pass it to another company");
+	await made.getByRole('button', { name: 'Done' }).tap();
+	const card = page.getByTestId('key-card').filter({ hasText: name });
+	await expect(card.getByRole('row', { name: 'Admin Server and Feedback Feedback' })).toBeVisible();
+
+	await card.getByRole('button', { name: `Revoke ${name}` }).tap();
+	await page
+		.getByRole('alertdialog', { name: `Revoke ${name}?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(card).toHaveCount(0);
+	await page.goto('/server');
+	await openTab(page, 'Admin log');
+	const log = page.getByTestId('admin-log');
+	await expect(log.getByRole('row').filter({ hasText: name })).toHaveCount(2);
+	await expect(log).toContainText('Admin key made');
+	await expect(log).toContainText('Admin key revoked');
 });

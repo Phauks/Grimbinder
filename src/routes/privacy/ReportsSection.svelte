@@ -35,19 +35,23 @@
 		<li>
 			When you report a chat message, its words and who sent it, and the room's code, only if you
 			leave them in. A report of a message between accounts always goes with that message's words,
-			one of a channel's name with that name, and one of a group's poll with its question and
-			answers, so an admin can check it and delete it.
+			one of a forum post or reply with its words, one of a channel's name with that name, and one
+			of a group's poll with its question and answers, so an admin can check it and delete it.
 		</li>
 		<li>
-			When you report a message, a poll, a profile, a player, a group, a public game or a Workshop
-			item, which one it is, what you say is wrong, and the account behind it, found by our server,
-			so an admin can open it. You don't see that account, and the report stops naming it when the
-			account is deleted.
+			When you report a message, a forum post, a poll, a profile, a player, a group, a public game
+			or a Workshop item, which one it is, what you say is wrong, and the account behind it, found
+			by our server, so an admin can open it. You don't see that account, and the report stops
+			naming it when the account is deleted.
 		</li>
 		<li>
 			When you report someone's profile, the names of the flags and a copy of the links to other
 			sites you see on it, only if you leave them in, so an admin can judge what only friends or
 			players see.
+		</li>
+		<li>
+			When you report a recording, which one it is, when it started and what you say is wrong.
+			Admins can't play it. They can delete it.
 		</li>
 		<li>
 			Otherwise a report never holds player names, notes, games or room codes, and web addresses are
@@ -58,19 +62,19 @@
 		Reports are stored on our server (Cloudflare Durable Object storage) for the app's maintainer to
 		read. If you send one while signed in, other signed-in people can see its title and description
 		with your username on the Reports page, so leave out anything private. Reports of harmful or
-		private content, of security problems and of Workshop items are the exception: only the admins
-		and you can read them. When one of those arrives, the admins get an email with its number and
-		nothing it says. Your IP address is used to limit how many reports can be sent each minute and
-		is not stored with the report. A report is deleted a year after we close it, or sooner when
-		storage fills.
+		private content, of security problems, of words stopped by mistake and of Workshop items are the
+		exception: only the admins and you can read them. When one of those arrives, the admins get an
+		email with its number and nothing it says. Your IP address is used to limit how many reports can
+		be sent each minute and is not stored with the report. A report is deleted a year after we close
+		it, or sooner when storage fills.
 	</p>
 </PageSection>
 
 <PageSection title="When an admin acts on an account">
 	<p>
 		When something breaks the terms, an admin may suspend or delete an account, clear a profile,
-		take away a username, rename or delete a group, delete a reported message, take a game off
-		Public games or close a room. A person decides each one.
+		take away a username, rename or delete a group, delete a reported message or recording, delete a
+		forum post, take a game off Public games or close a room. A person decides each one.
 	</p>
 	<ul>
 		<li>
@@ -82,7 +86,7 @@
 		<li>
 			While an account is suspended it can't send messages to other accounts, ask for or answer
 			rulings, join calls, list or join public games, write in a public game's chat, or post in the
-			Workshop. You can still download your data and delete the account.
+			forum or the Workshop. You can still download your data and delete the account.
 		</li>
 		<li>
 			We keep a log of what admins did: the id of the account, the room's code or the report's
@@ -94,6 +98,10 @@
 		<li>
 			If you sent the report while signed in, the app tells you whether we acted on it, never what
 			was done to someone else.
+		</li>
+		<li>
+			A recording we delete is gone from the app for everyone who was in it. We can't delete a copy
+			its owner already downloaded.
 		</li>
 		<li>To have a decision looked at again, write to <SupportEmail />.</li>
 	</ul>

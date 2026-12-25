@@ -5,7 +5,7 @@
 import type { GameData } from '#lib/core/data/index.ts';
 import { errorMessage } from '#lib/features/errors/app-error.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
-import { ScriptFetchError } from './fetch-script.ts';
+import { ScriptFetchError } from './script-fetch-error.ts';
 import type { RemotePage, RemoteProvider, ScriptListing } from './script-providers.ts';
 
 /** One page's rows, and when it came among every search's later pages; 0 for a first page. */

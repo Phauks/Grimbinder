@@ -2,11 +2,11 @@
  * A blank card for information that may be false (Trevor, 2026-12-17: "any role that receives
  * multi-faceted information, when they could or would receive posioned/drunk information,
  * needs a blank card"): every step that shows a player characters offers "Any other", which
- * the night step opens as a blank card. https://wiki.bloodontheclocktower.com/Glossary
+ * the night step opens as a blank card. Glossary
  */
 import { describe, expect, it } from 'vitest';
 import type { CharacterId } from '#lib/core/data/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import { blankCharacters } from '#lib/core/rules/night/info-token-characters.ts';
 import { nightOrder } from '#lib/core/rules/night/night-order.ts';
@@ -15,7 +15,7 @@ import { answerOptions } from './answers.ts';
 import { learnedRoles } from './learned-roles.ts';
 import { withNightInfo } from './steps.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 function steps(s: Scenario, night: Night) {
 	const inPlay = s.game.seating.map((seat) => data.byId.get(s.game.seats[seat].characterId!)!);
@@ -24,23 +24,23 @@ function steps(s: Scenario, night: Night) {
 }
 
 /**
- * `id` poisoned, with the player its information is about marked (the Grandmother's
- * Grandchild) and an Outsider executed today (the Undertaker's and Godfather's information).
+ * `id` poisoned, with the player its information is about marked (the Godparent's
+ * Grandchild) and an Outsider executed today (the Coroner's and Cattle Rustler's information).
  */
 function poisonedGame(id: CharacterId): Scenario {
 	const cast = [
 		id,
-		...['poisoner', 'imp', 'chef', 'butler', 'slayer', 'monk'].filter((c) => c !== id)
+		...['apothecary', 'outlaw', 'cardcounter', 'hiredhand', 'gunfighter', 'deputy'].filter(
+			(c) => c !== id
+		)
 	];
 	let s = scenario(cast).poisoned(id);
 	const target = data.byId.get(id)?.rules?.learns?.reminders?.target;
-	if (target) s = s.reminder('chef', id, target);
-	return s.execute('butler');
+	if (target) s = s.reminder('cardcounter', id, target);
+	return s.execute('hiredhand');
 }
 
 describe('a blank card for every character shown characters', () => {
-	// Wiki: "If their ability would give them information, the Storyteller may give them false
-	// information."
 	it('offers "Any other" wherever a poisoned player would be shown characters', () => {
 		const shown = new Set<CharacterId>();
 		const missing: string[] = [];
@@ -68,16 +68,16 @@ describe('a blank card for every character shown characters', () => {
 		// The sweep reaches the characters Trevor's games show characters to.
 		expect([...shown]).toEqual(
 			expect.arrayContaining([
-				'washerwoman',
-				'librarian',
-				'investigator',
-				'grandmother',
-				'dreamer',
-				'undertaker',
-				'ravenkeeper',
-				'king',
-				'pixie',
-				'harlot'
+				'barkeep',
+				'bookkeeper',
+				'privateeye',
+				'godparent',
+				'hypnotist',
+				'coroner',
+				'telegraphoperator',
+				'cattlebaron',
+				'understudy',
+				'latecaller'
 			])
 		);
 	});

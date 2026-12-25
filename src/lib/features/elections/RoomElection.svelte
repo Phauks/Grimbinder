@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { Action, SeatView, TableView } from '#lib/core/elections/game.ts';
-	import { electionRules } from '#lib/core/elections/rules.ts';
 	import { electionGame } from '#lib/features/modes/table-games.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
@@ -36,8 +35,8 @@
 	const room = partyRoom<TableView, SeatView>(
 		untrack(() => game),
 		() => joined,
-		// A game the app doesn't bring goes to the room as its file, for every phone to play from.
-		() => (electionRules(game) ? undefined : electionGame(game))
+		// The game goes to the room as its file, for every phone to play from.
+		() => electionGame(game)
 	);
 	const rules = $derived(room.file && 'election' in room.file ? room.file : electionGame(game));
 
@@ -91,7 +90,7 @@
 	</PartyTable>
 {:else}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
-	<Page title={t('modes.game.electionGames')} gameMenu>
+	<Page title={t('modes.game.electionGames')}>
 		<p class="line" data-testid="election-missing">
 			{joined ? t('elections.lobbyWait') : t('elections.missing')}
 		</p>

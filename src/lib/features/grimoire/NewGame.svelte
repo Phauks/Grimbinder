@@ -21,6 +21,7 @@
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import CreateGame from '#lib/features/modes/CreateGame.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import GameModesPanel from '#lib/features/modes/GameModesPanel.svelte';
 	import { setupHref, startInMode } from '#lib/features/modes/start.ts';
@@ -36,7 +37,6 @@
 		scriptChoiceSource,
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
-	import { openPlayersOnly } from '#lib/features/player/open-players-only.ts';
 	import GamePicker from '#lib/features/modes/GamePicker.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { holdChoosing } from '#lib/features/room/choosing.ts';
@@ -57,7 +57,6 @@
 		type NextGame
 	} from '#lib/features/game/next-game.ts';
 	import { isSideGame } from '#lib/features/game/side-games.ts';
-	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -110,6 +109,8 @@
 			names: (appRuns: boolean) => string[] | undefined;
 			/** Everyone here has their own device. */
 			devices: boolean;
+			/** How many are here, for the games they are too few to play; 0 when it can't be known. */
+			people: number;
 			/**
 			 * Whether the game can start with `runs` running it. One a person runs needs this device
 			 * to be the Storyteller's (Trevor, 2026-12-22: Clocktower "could not be run by an
@@ -247,7 +248,7 @@
 		keepSearchKind('game');
 		void goto(resolve('/scripts'));
 	}
-	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
+	/** A game made in the Game designer: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));
 	const playing = (loaded: LoadedScript): LoadedScript => playedAs(loaded, ownGame);
 	function chooseGame(next: string) {
@@ -256,12 +257,18 @@
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 		// Another game's own script is no script of this one.
-		else if (ownGameFile(edition)) edition = firstChoiceOf(MAIN_GAME.id) ?? 'tb';
+		else if (gameOfChoice(edition) !== MAIN_GAME.id) edition = mainScript();
+	}
+	/** Chooses a script; one made for a game in the Library brings that game with it. */
+	function pickScript(next: ScriptChoice) {
+		edition = next;
+		const made = gameOfChoice(next);
+		if (made !== MAIN_GAME.id) game = made;
 	}
 	/** Plays what was imported here: a game, or a script on Standard's own picker. */
 	function imported(added: ImportedForGame) {
 		if (added.kind === 'game') chooseGame(ownGameValue(added.id));
-		else if (added.kind === 'script') edition = added.choice;
+		else if (added.kind === 'script') pickScript(added.choice);
 	}
 	/** The seats the game starts with: the game it replaces, or 8 until Character selection. */
 	let players = $state<number | undefined>();
@@ -393,8 +400,10 @@
 	});
 
 	async function findLastSeats() {
-		lastTown = lastLocalTown();
 		try {
+			// The player's notes and reminders come with it, so it isn't part of opening this screen.
+			const { lastLocalTown } = await import('#lib/features/player/local-town.svelte.ts');
+			lastTown = lastLocalTown();
 			foundSeats = await lastGameSeats(gameStore(), isSideGame);
 		} catch (e) {
 			reportError(e, { area: 'grimoire', notify: false });
@@ -447,6 +456,7 @@
 		saveDraft({ edition, players });
 		try {
 			const loaded = playing(loadScriptChoice(choice, await loadOfficialData()));
+			const { openPlayersOnly } = await import('#lib/features/player/open-players-only.ts');
 			await openPlayersOnly(loaded, scriptChoiceSource(choice), {
 				fresh: true,
 				...(seatsKept && lastTown ? { keepSeats: lastTown } : {})
@@ -527,7 +537,7 @@
 	     lines (Trevor, 2026-12-18): the category, which loads the list of its games, then the
 	     game's version. -->
 	<div class="game-pick">
-		<GamePicker {game} onChoose={chooseGame} />
+		<GamePicker {game} people={gathered?.people} onChoose={chooseGame} />
 		<!-- A Workshop game offers Latest and each version it keeps; any other game has the one
 		     version it carries, so the drop-down is shown but not choosable. -->
 		<Select
@@ -550,7 +560,7 @@
 	     for each game"). A row a game can't do yet stays in place, off and disabled, as for Local.
 	     Host and Visibility aren't over a game's board: that sheet starts the Storyteller's next
 	     game. The game is there too, so a game the room voted for can start from over the board. -->
-	<PageSection title={t('modes.game')} card aside={gameStar}>
+	<PageSection title={t('modes.game')} card aside={gameAside}>
 		{@render gameSelect()}
 		<!-- What the game is, as the Game mode card says what the mode is (Trevor, 2026-12-18,
 		     option A). -->
@@ -615,15 +625,28 @@
 	</span>
 {/snippet}
 
-{#snippet gameStar()}
-	<!-- Stars the game for the Favourites category (Trevor, 2026-12-18). -->
-	<IconButton
-		icon="favourite"
-		label={t(starred ? 'modes.game.unfavourite' : 'modes.game.favourite', { name: gameName })}
-		aria-pressed={starred}
-		onclick={() => favouriteGames.set(game, !starred)}
-		data-testid="new-game-favourite"
-	/>
+{#snippet gameAside()}
+	<!-- The room votes on what to play before anything here is chosen, the game too, so it is at
+	     the top and there for every game (Trevor, 2026-12-24: "Room vote needs to be moved up
+	     higher, since it doesn't relate only to scripts"). It opens this device's room if it has
+	     none (2026-10-23), on a screen of its own (2026-10-26: "Not a popup"). -->
+	<span class="game-aside">
+		<Button
+			variant="quiet"
+			icon="vote"
+			href={onRoomVote ? undefined : resolve('/vote')}
+			onclick={onRoomVote}
+			data-testid="new-game-vote">{t('room.scriptVote.button')}</Button
+		>
+		<!-- Stars the game for the Favourites category (Trevor, 2026-12-18). -->
+		<IconButton
+			icon="favourite"
+			label={t(starred ? 'modes.game.unfavourite' : 'modes.game.favourite', { name: gameName })}
+			aria-pressed={starred}
+			onclick={() => favouriteGames.set(game, !starred)}
+			data-testid="new-game-favourite"
+		/>
+	</span>
 {/snippet}
 
 <!-- The page's title is the route's (Page); this is its content. -->
@@ -662,22 +685,10 @@
 			{#snippet standard(use)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
 				<PageSection title="Script" card>
-					{#snippet aside()}
-						<!-- Opens this device's room if it has none, so the table can gather and vote
-					     before any script is chosen (Trevor, 2026-10-23). -->
-						<!-- The vote is its own screen (Trevor, 2026-10-26: "Not a popup"). -->
-						<Button
-							variant="quiet"
-							icon="vote"
-							href={onRoomVote ? undefined : resolve('/vote')}
-							onclick={onRoomVote}
-							data-testid="new-game-vote">{t('room.scriptVote.button')}</Button
-						>
-					{/snippet}
 					<ScriptPicker
 						label="Script"
 						value={edition}
-						onChange={(v) => (edition = v)}
+						onChange={pickScript}
 						{game}
 						onimported={use}
 						list
@@ -685,20 +696,22 @@
 				</PageSection>
 			{/snippet}
 			{#snippet standardStart(rules, begin, asPlayed)}
-				<Button
-					variant="accent"
-					icon="grimoire"
+				<CreateGame
 					disabled={starting}
 					onclick={() =>
 						host === 'local' ? void startPlayersOnly() : begin(() => start(rules, asPlayed))}
-					>{t('modes.start')}</Button
-				>
+				/>
 			{/snippet}
 		</GameModesPanel>
 	{/if}
 </section>
 
 <style>
+	.game-aside {
+		display: flex;
+		align-items: center;
+	}
+
 	.kept {
 		display: flex;
 		align-items: center;

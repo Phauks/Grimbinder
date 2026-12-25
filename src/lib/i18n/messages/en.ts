@@ -25,9 +25,11 @@ import { history } from '#lib/i18n/messages/en/history.ts';
 import { scriptBuilder } from '#lib/i18n/messages/en/script-builder.ts';
 import { characterBuilder } from '#lib/i18n/messages/en/character-builder.ts';
 import { modes } from '#lib/i18n/messages/en/modes.ts';
+import { maintenance } from '#lib/i18n/messages/en/maintenance.ts';
 import { savant } from '#lib/i18n/messages/en/savant.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { guesses } from '#lib/i18n/messages/en/guesses.ts';
 import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { playerStats } from '#lib/i18n/messages/en/player-stats.ts';
@@ -35,6 +37,7 @@ import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
 import { helper } from '#lib/i18n/messages/en/helper.ts';
 import { plans } from '#lib/i18n/messages/en/plans.ts';
+import { support } from '#lib/i18n/messages/en/support.ts';
 import { about } from '#lib/i18n/messages/en/about.ts';
 import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
@@ -57,13 +60,17 @@ import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
+import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
+import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
+import { words } from '#lib/i18n/messages/en/words.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
+import { converters } from '#lib/i18n/messages/en/converters.ts';
 import { nominationClock } from '#lib/i18n/messages/en/nomination-clock.ts';
 import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { languages } from '#lib/i18n/messages/en/languages.ts';
@@ -111,7 +118,9 @@ export const en = {
 	...history,
 	...friends,
 	...groups,
+	...guesses,
 	...messages,
+	...callHost,
 	...rulings,
 	...discord,
 	...forum,
@@ -119,6 +128,7 @@ export const en = {
 	...scriptBuilder,
 	...characterBuilder,
 	...modes,
+	...maintenance,
 	...savant,
 	...storytellers,
 	...lab,
@@ -126,6 +136,7 @@ export const en = {
 	...faq,
 	...helper,
 	...plans,
+	...support,
 	...showcase,
 	...publicGames,
 	...schedule,
@@ -146,12 +157,15 @@ export const en = {
 	...none,
 	...narrator,
 	...voice,
+	...stream,
+	...words,
 	...workshop,
 	...art,
 	...achievements,
 	...languages,
 	...laurels,
 	...themes,
+	...converters,
 	...nominationClock,
 	...apiKeys,
 	...twoRooms,

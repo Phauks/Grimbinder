@@ -203,7 +203,7 @@ test('someone turned away may ask again, and someone blocked may not', async ({
 	await page.getByRole('button', { name: 'More for Bob' }).tap();
 	await page.getByRole('menuitem', { name: 'Turn away' }).tap();
 	await expect(page.getByTestId('waiting-person')).toHaveCount(0);
-	await expect(bob.getByRole('alert')).toHaveText('The Storyteller did not let you in this time.');
+	await expect(bob.getByRole('alert')).toHaveText('The Storyteller didn’t let you in this time.');
 	await bob.getByRole('button', { name: 'Ask again' }).tap();
 	await expect(bob.getByRole('heading', { name: 'Waiting room' })).toBeVisible();
 
@@ -246,7 +246,8 @@ test(
 		test.setTimeout(90_000);
 		const sent = await withCallService(page);
 		const code = await openWaitingRoom(page, true);
-		await expect.poll(() => sent.at(-1)).toMatch(/^room voice-/);
+		// The waiting room's own call may ask to be ready after it, so not only the last one counts.
+		await expect.poll(() => sent).toContain('room voice-join');
 		const bob = await arrives(browser, testInfo, code, 'Bob', withCallService);
 		const mic = bob.getByTestId('call-mic').first();
 		await expect(mic).toBeVisible();

@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { deviceAccounts } from '#lib/features/account/device-accounts.ts';
 	import { DOC_KINDS, type DocKind } from '#lib/features/account/account-protocol.ts';
 	import { accountSync } from '#lib/features/account/sync/sync.svelte.ts';
@@ -14,7 +15,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
-	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { reloadApp, storageUse } from '../data/device-data.ts';
 	import { needsHomeScreen, thisBrowser } from '../data/keep-data.ts';
 	import { installApp } from '../install-app.svelte.ts';
@@ -35,6 +37,9 @@
 	const itemHelp = (id: StorageItemId) => text(`settings.storage.${id}Help`);
 	const syncLabel = (kind: DocKind) => text(`settings.sync.${kind}`);
 	const signedIn = $derived(account.status === 'signed-in');
+	async function syncKind(kind: DocKind, on: boolean) {
+		if (await ensureSignedIn(t('settings.syncSignedOut'))) await accountSync.setEnabled(kind, on);
+	}
 
 	// Rows are in place before they are measured, so nothing moves when the sizes arrive.
 	let items = $state<StorageItem[]>(
@@ -151,8 +156,7 @@
 		label={syncLabel(kind)}
 		description={signedIn ? undefined : t('settings.syncSignedOut')}
 		checked={signedIn && accountSync.enabled(kind)}
-		disabled={!signedIn}
-		onChange={(on) => void accountSync.setEnabled(kind, on)}
+		onChange={(on) => void syncKind(kind, on)}
 	/>
 {/each}
 <SettingToggle

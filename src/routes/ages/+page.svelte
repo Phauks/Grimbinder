@@ -1,22 +1,24 @@
 <script lang="ts">
 	import { AGES } from '#lib/core/ages.ts';
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import AdultRow from '#lib/features/account/AdultRow.svelte';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 
 	// Every age rule in one place (Trevor, 2026-12-22: "a consolidated space to identify age
 	// requirements", its own page, option A). A part of the app that isn't live yet gets its row
-	// when it is: the forum, being recorded and paying (core/ages.ts has their ages already).
+	// when it is: paying (core/ages.ts has its age already).
 	const RULES = [
 		{
 			age: AGES.account,
 			name: 'Make an account',
 			text: 'An account lets you add friends, join groups and publish in the Workshop.'
+		},
+		{
+			age: AGES.guest,
+			name: 'Join a game without an account',
+			text: 'We ask once on each device, before you join your first game.'
 		},
 		{
 			age: AGES.call,
@@ -27,6 +29,21 @@
 			age: AGES['public-games'],
 			name: 'Public games',
 			text: 'Listing or joining one, because you may not know the other players.'
+		},
+		{
+			age: AGES.forum,
+			name: 'The forum',
+			text: 'Reading and writing in it, because you may not know the others.'
+		},
+		{
+			age: AGES['public-rulings'],
+			name: 'Rulings with the general public',
+			text: "Asking people you don't know how to rule, or answering them. Friends and groups can ask you at any age."
+		},
+		{
+			age: AGES.recording,
+			name: 'Be recorded in a game',
+			text: 'Your voice or camera, as you choose, because a recording can be downloaded and shared.'
 		},
 		{
 			age: AGES['storyteller-rating'],
@@ -42,17 +59,20 @@
 			age: AGES['profile-flags'],
 			name: 'Show your flags to everyone',
 			text: 'The flags on your profile. Your friends can see them at any age, if you like.'
+		},
+		{
+			age: AGES.streaming,
+			name: 'Live streams',
+			text: 'Streaming a game, or being seen or heard on one. Anyone can watch.'
 		}
 	];
-
-	let signingIn = $state(false);
 </script>
 
 <svelte:head>
 	<title>Age requirements · {APP_NAME}</title>
 </svelte:head>
 
-<Page title="Age requirements">
+<Page title="Age requirements" legal>
 	<Panel first>
 		<PageSection title="How old you must be" card>
 			<ul class="rules">
@@ -68,13 +88,8 @@
 			</ul>
 		</PageSection>
 		{#snippet second()}
-			<PageSection title="Your account" card>
-				{#if account.user}
-					<AdultRow user={account.user} />
-				{:else}
-					<p>Sign in to see or change your answer.</p>
-					<Button variant="quiet" icon="account" onclick={() => (signingIn = true)}>Sign in</Button>
-				{/if}
+			<PageSection title="Your answer" card>
+				<AdultRow />
 			</PageSection>
 			<PageSection title="If you're younger" card>
 				<ul class="younger">
@@ -97,8 +112,6 @@
 		{/snippet}
 	</Panel>
 </Page>
-
-<SignInSheet bind:open={signingIn} reason="Sign in to see or change your answer." />
 
 <style>
 	ul {

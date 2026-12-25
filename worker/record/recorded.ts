@@ -11,6 +11,7 @@ import {
 	recordedPrefix,
 	type RecordingPeople
 } from '../../src/lib/core/record/recording.ts';
+import { streamedPrefix } from '../../src/lib/core/stream/stream-files.ts';
 import { deletePart, type Part } from './parts.ts';
 
 /** The most index files read for one account: 30 days of games hold far fewer. */
@@ -30,10 +31,10 @@ export async function indexRecorded(
 	await bucket.put(recordedKey(account, id, hash), '', { customMetadata: { room } });
 }
 
-/** The rooms that recorded this account or made a recording it owns (their index's `room`). */
+/** The rooms that recorded or streamed this account, or made a recording it owns (their index's `room`). */
 export async function recordingRooms(bucket: R2Bucket | undefined, account: string) {
 	const rooms = new Set<string>();
-	for (const prefix of [recordedPrefix(account), ownedPrefix(account)]) {
+	for (const prefix of [recordedPrefix(account), ownedPrefix(account), streamedPrefix(account)]) {
 		let cursor: string | undefined;
 		let seen = 0;
 		do {
@@ -87,7 +88,8 @@ export function partsOf(people: RecordingPeople, hashes: readonly string[]): Par
 
 /**
  * An account is deleted: what was recorded of it comes out of every recording, each in its own
- * key's part of the game, and the index goes. A recording already deleted is passed over.
+ * key's part of the game, and the index goes, with that of the rooms that streamed it. A
+ * recording already deleted is passed over.
  */
 export async function forgetRecorded(bucket: R2Bucket | undefined, account: string): Promise<void> {
 	if (!bucket) return;
@@ -97,5 +99,10 @@ export async function forgetRecorded(bucket: R2Bucket | undefined, account: stri
 		for (const { speaker, span } of people ? partsOf(people, hashes) : [])
 			await deletePart(bucket, id, speaker, span);
 		await bucket.delete(hashes.map((hash) => recordedKey(account, id, hash)));
+	}
+	for (let more = true; more;) {
+		const page = await bucket.list({ prefix: streamedPrefix(account) });
+		if (page.objects.length) await bucket.delete(page.objects.map(({ key }) => key));
+		more = page.truncated;
 	}
 }

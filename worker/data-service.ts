@@ -2,9 +2,8 @@
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
  * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts), messages between
- * accounts (worker/messages/), questions about rulings (worker/rulings/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
- * the script mirror stay in each build: a room only lasts one game and its protocol can
- * differ between builds, and the mirror is a cache.
+ * accounts (worker/messages/), questions about rulings (worker/rulings/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms
+ * stay in each build: a room only lasts one game and its protocol can differ between builds.
  *
  * It has no public address: the app Worker reaches it only through the `DATA` service
  * binding and keeps the routes, cookies, rate limits and sign-in email itself.
@@ -41,6 +40,7 @@ import * as messages from './messages/messages.ts';
 import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
 import { RulingDesk } from './rulings/desk.ts';
+import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
 import * as rulings from './rulings/rulings.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
@@ -58,6 +58,7 @@ export {
 	GameLedger,
 	ReportBox,
 	RulingDesk,
+	RulingPool,
 	RulingQuestionBox,
 	ScheduledGame,
 	ScheduleList,
@@ -76,6 +77,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
 		ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
 		RULING_DESKS: DurableObjectNamespace<RulingDesk>;
+		RULING_POOLS: DurableObjectNamespace<RulingPool>;
 		RULING_QUESTIONS: DurableObjectNamespace<RulingQuestionBox>;
 		FORUMS: DurableObjectNamespace<Forum>;
 		WORKSHOP_FILES: R2Bucket;
@@ -255,6 +257,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		room?: rulings.RulingRoom
 	) {
 		return rulings.runRulings(this.env, account, action, body, room);
+	}
+
+	closeToPublic(account: string) {
+		return rulings.closeToPublic(this.env, account);
 	}
 
 	forgetRulings(account: string) {

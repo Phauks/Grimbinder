@@ -6,6 +6,7 @@
 	 * shows what every game shares, and one game shows its own.
 	 */
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 	import type { GameRecord } from '#lib/core/stats/index.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -28,7 +29,7 @@
 		// Again whenever the account brings games.
 		void arrivedGames.count;
 		loadGameRecords()
-			.then((r) => (records = r))
+			.then((r) => (records = r.map((record) => ({ ...record, game: currentGameId(record.game) }))))
 			.catch((e: unknown) => reportError(e, { area: 'history' }));
 	});
 

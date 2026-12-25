@@ -4,6 +4,7 @@
  * camera there, and the room adds and closes the other people's tracks on it as people move,
  * night falls or the Storyteller calls someone. A phone never names what it receives.
  */
+import { screenOf } from './room-screens.ts';
 import { heardBy, type MediaKind, type VoiceMember, type VoiceState } from './room-voice.ts';
 
 /**
@@ -20,7 +21,10 @@ export const CAMERA = { small: 'cam', large: 'cam-large' } as const;
  */
 export const SPARE = 'spare';
 
-const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
+/** The name of the track a shared screen goes out as (room-screens.ts). */
+export const SCREEN = 'screen';
+
+export const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
 
 /** The one picture of a camera to send: the large one when `big`, or whichever there is. */
 function onePicture(tracks: PublishedTrack[], big: boolean): PublishedTrack[] {
@@ -37,10 +41,15 @@ export interface Unseen {
 	all?: true;
 	but?: string;
 	speakers?: string[];
+	/** Its connection is too slow for anyone's face; the shared screen still comes. */
+	faces?: true;
+	/** It shows the board instead of the shared screen, so gets no picture of that either. */
+	screen?: true;
 }
 
 function hidden(unseen: Unseen | undefined, speaker: string, spotlight?: string): boolean {
 	if (!unseen) return false;
+	if (unseen.faces) return true;
 	if (unseen.all) return speaker !== unseen.but;
 	return speaker !== spotlight && (unseen.speakers?.includes(speaker) ?? false);
 }
@@ -86,6 +95,10 @@ export interface Publication {
 	empty?: Record<string, Retry>;
 	/** Its large picture was asked for (`voice-large`), and it is `sending` it: only then is it sent on. */
 	large?: { hd: boolean; sending?: true };
+	/** Its connection is too slow (`voice-slow`), so only its small picture is asked of it. */
+	slow?: true;
+	/** It sends its screen now. */
+	screenOn?: true;
 }
 
 /** Something to ask the SFU again: when, and how often it was refused. */
@@ -109,6 +122,7 @@ export function sendsNothing(
 	const published = publication.tracks.find((t) => t.name === track);
 	if (published?.idle || (published?.kind === 'audio' && publication.micOff)) return true;
 	if (track === CAMERA.large && !publication.large?.sending) return true;
+	if (track === SCREEN && !publication.screenOn) return true;
 	const empty = publication.empty?.[track];
 	return empty !== undefined && now < empty.until;
 }
@@ -118,6 +132,7 @@ export function startedTracks(publication: Publication): PublishedTrack[] {
 	return publication.tracks.filter(({ name, kind, idle }) => {
 		if (!idle) return false;
 		if (name === CAMERA.large) return publication.large?.sending === true;
+		if (name === SCREEN) return publication.screenOn === true;
 		return !(kind === 'audio' ? publication.micOff : publication.cameraOff);
 	});
 }
@@ -206,7 +221,7 @@ export interface WantedTrack {
  * small, except the large picture of `spotlight`, the one face `listener` shows big. No camera
  * comes that `listener` can't see now (`unseen`, Trevor 2026-12-18: "I wanna reduce that"):
  * faces scrolled out of view, or every face while the app is in the background; their voices
- * still come.
+ * still come. Last, the shared screen, unless `listener` shows the board instead.
  */
 export function wantedTracks(
 	voice: VoiceState,
@@ -223,16 +238,21 @@ export function wantedTracks(
 		for (const speaker of speakers) {
 			const publication = publications[speaker];
 			if (!heard.has(speaker) || !publication.connected) continue;
-			let tracks = publication.tracks.filter((track) => track.kind === kind);
+			let tracks = publication.tracks.filter(({ name, kind: k }) => k === kind && name !== SCREEN);
 			if (kind === 'video') {
 				if (publication.cameraOff || hidden(unseen, speaker, spotlight)) continue;
-				// The small window never needs the large picture.
-				tracks = onePicture(tracks, speaker === spotlight && !unseen?.all);
+				// The small window never needs the large picture, and a slow connection can't send it.
+				const large = speaker === spotlight && !unseen?.all && !publication.slow;
+				tracks = onePicture(tracks, large);
 			}
 			for (const track of tracks)
 				wanted.push({ speaker, track: track.name, sessionId: publication.sessionId });
 		}
 	}
+	const sharer = screenOf(voice, members, listener);
+	const from = sharer && sharer !== listener ? publications[sharer] : undefined;
+	if (sharer && from?.connected && from.screenOn && !unseen?.all && !unseen?.screen)
+		wanted.push({ speaker: sharer, track: SCREEN, sessionId: from.sessionId });
 	return wanted;
 }
 

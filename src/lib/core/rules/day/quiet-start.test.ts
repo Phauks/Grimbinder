@@ -1,6 +1,6 @@
 /**
- * M15b: a quiet start to each day (`quietStart`: the Buddhist,
- * https://wiki.bloodontheclocktower.com/Buddhist). The veterans may not talk for the first two
+ * M15b: a quiet start to each day (`quietStart`: the Quiet Veterans,
+ * Quiet Veterans). The veterans may not talk for the first two
  * minutes of each day; the day timer counts that down from its time used.
  */
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { Issues } from '#lib/core/data/validate.ts';
 import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
 import { quietLeft, quietStartRule } from './quiet-start.ts';
 
-const cast = ['imp', 'washerwoman', 'empath', 'monk', 'soldier'];
+const cast = ['outlaw', 'barkeep', 'pianoplayer', 'deputy', 'sheriff'];
 
 describe('quietStart part', () => {
 	it('reads seconds and who stays quiet', () => {
@@ -32,14 +32,14 @@ describe('quietStart part', () => {
 });
 
 describe('quietStartRule', () => {
-	it('none without the Buddhist in play', () => {
+	it('none without the Quiet Veterans in play', () => {
 		expect(quietStartRule(castGame(cast).game, characters)).toBeUndefined();
 	});
 
-	it('the Buddhist in play: two minutes for the veterans', () => {
-		const g = castGame(cast, { type: 'AddRuleCharacter', characterId: 'buddhist' });
+	it('the Quiet Veterans in play: two minutes for the veterans', () => {
+		const g = castGame(cast, { type: 'AddRuleCharacter', characterId: 'quietveterans' });
 		expect(quietStartRule(g.game, characters)).toEqual({
-			characterId: 'buddhist',
+			characterId: 'quietveterans',
 			seconds: 120,
 			players: 'veterans'
 		});

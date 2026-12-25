@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { editionScript, toScript, type Script } from '#lib/core/data/index.ts';
 import { createGame, dispatch, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup, GENERIC_REMINDER_ID } from '#lib/core/model/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import {
 	FIXED_GENERIC_ITEMS,
@@ -15,20 +15,20 @@ import {
 } from './bank-items.ts';
 import { extraReminders, hasUnlimitedReminders, reminderCopies, tokenRows } from './reminders.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const script = toScript(editionScript('tb', data)!);
 const characters = characterLookup(data, script);
 let n = 0;
 const ctx: EngineContext = { characters, newId: () => `id${++n}`, now: () => 0, random: () => 0 };
 
-/** A five-player game with a Poisoner on the first seat. */
+/** A five-player game with a Apothecary on the first seat. */
 function game() {
 	let session = createGame({ type: 'CreateGame', script, playerCount: 5 }, ctx);
 	if (!session.ok) throw new Error();
 	const seat = session.session.game.seating[0];
 	session = dispatch(
 		session.session,
-		{ type: 'AssignCharacter', seatId: seat, characterId: 'poisoner' },
+		{ type: 'AssignCharacter', seatId: seat, characterId: 'apothecary' },
 		ctx
 	);
 	if (!session.ok) throw new Error();
@@ -48,7 +48,7 @@ describe('bankItems', () => {
 		const items = bankItems(game(), characters, options);
 		const groups = [...new Set(items.map((i) => i.group))];
 		expect(groups).toEqual(['reminders', 'generic']);
-		expect(items.filter((i) => i.characterId === 'poisoner').length).toBeGreaterThan(0);
+		expect(items.filter((i) => i.characterId === 'apothecary').length).toBeGreaterThan(0);
 		expect(items.at(-3)).toMatchObject({ characterId: GENERIC_REMINDER_ID, key: 'generic' });
 		// The # token, only for numbers (plan M35): a copy lands showing 1.
 		const number = items.at(-2)!;
@@ -63,11 +63,11 @@ describe('bankItems', () => {
 	it('keeps only the walked step and the ∞ tokens under "Only this character"', () => {
 		const items = bankItems(game(), characters, {
 			...options,
-			focus: { characterId: 'washerwoman', labels: ['Townsfolk'] },
+			focus: { characterId: 'barkeep', labels: ['Townsfolk'] },
 			focusMode: 'only'
 		});
 		expect(items.every((i) => i.now || i.group === 'generic')).toBe(true);
-		expect(items.some((i) => i.characterId === 'poisoner')).toBe(false);
+		expect(items.some((i) => i.characterId === 'apothecary')).toBe(false);
 	});
 });
 
@@ -75,7 +75,7 @@ describe('counting runs in the bank (plan M53)', () => {
 	// Trevor (2026-11-04): "should we also bundle incrementing reminder tokens together in the
 	// bank?" Each run is one stacked token, the next still off the board on top.
 	const levScript: Script = {
-		entries: ['leviathan', 'chef', 'empath', 'monk', 'soldier'].map((id) => ({
+		entries: ['doomsdaytrain', 'cardcounter', 'pianoplayer', 'deputy', 'sheriff'].map((id) => ({
 			kind: 'official' as const,
 			id
 		}))
@@ -89,14 +89,14 @@ describe('counting runs in the bank (plan M53)', () => {
 		const seat = made.session.game.seating[0];
 		made = dispatch(
 			made.session,
-			{ type: 'AssignCharacter', seatId: seat, characterId: 'leviathan' },
+			{ type: 'AssignCharacter', seatId: seat, characterId: 'doomsdaytrain' },
 			levCtx
 		);
 		for (const label of labels) {
 			if (!made.ok) throw new Error();
 			made = dispatch(
 				made.session,
-				{ type: 'AddReminder', seatId: seat, reminder: { characterId: 'leviathan', label } },
+				{ type: 'AddReminder', seatId: seat, reminder: { characterId: 'doomsdaytrain', label } },
 				levCtx
 			);
 		}
@@ -105,7 +105,7 @@ describe('counting runs in the bank (plan M53)', () => {
 	}
 	const days = (items: ReturnType<typeof bankItems>) =>
 		items
-			.filter((i) => i.characterId === 'leviathan' && i.label.startsWith('Day'))
+			.filter((i) => i.characterId === 'doomsdaytrain' && i.label.startsWith('Day'))
 			.map((i) => i.label);
 
 	it('stacks the run as one token, the next day on top', () => {
@@ -119,17 +119,14 @@ describe('counting runs in the bank (plan M53)', () => {
 	});
 });
 
-describe("bankItems with a countdown run (the Courtier's Drunk 1, 2, 3)", () => {
-	// Wiki (https://wiki.bloodontheclocktower.com/Courtier#How_to_Run): "Tonight, mark them with
-	// the Courtier’s DRUNK 1 reminder. The next night, replace the DRUNK 1 reminder with the
-	// DRUNK 2 reminder. The next night, replace the DRUNK 2 reminder with the DRUNK 3 reminder."
-	// Trevor (2026-11-19): "Courtier drunkenness does not stack?" The run stacks as one token,
+describe("bankItems with a countdown run (the Distiller's Drunk 1, 2, 3)", () => {
+	// Trevor (2026-11-19): "Distiller drunkenness does not stack?" The run stacks as one token,
 	// as a counting run does, the next one on top.
 	const drunk = (items: ReturnType<typeof bankItems>) =>
-		items.filter((i) => i.characterId === 'courtier' && i.label.startsWith('Drunk'));
+		items.filter((i) => i.characterId === 'distiller' && i.label.startsWith('Drunk'));
 
 	it('stacks the run as one token, Drunk 1 on top', () => {
-		const s = scenario(['courtier', 'chef', 'shabaloth', 'monk', 'poisoner']);
+		const s = scenario(['distiller', 'cardcounter', 'twogundevil', 'deputy', 'apothecary']);
 		const items = drunk(bankItems(s.game, s.characters, options));
 		expect(items).toHaveLength(1);
 		expect(items[0]).toMatchObject({ label: 'Drunk 1', count: 3 });
@@ -137,11 +134,13 @@ describe("bankItems with a countdown run (the Courtier's Drunk 1, 2, 3)", () => 
 	});
 
 	it('puts the next one on top once Drunk 1 is on the board', () => {
-		const s = scenario(['courtier', 'chef', 'shabaloth', 'monk', 'poisoner']).reminder(
-			'shabaloth',
-			'courtier',
-			'Drunk 1'
-		);
+		const s = scenario([
+			'distiller',
+			'cardcounter',
+			'twogundevil',
+			'deputy',
+			'apothecary'
+		]).reminder('twogundevil', 'distiller', 'Drunk 1');
 		const items = drunk(bankItems(s.game, s.characters, options));
 		expect(items).toHaveLength(1);
 		expect(items[0]).toMatchObject({ label: 'Drunk 2', count: 2 });
@@ -150,33 +149,30 @@ describe("bankItems with a countdown run (the Courtier's Drunk 1, 2, 3)", () => 
 
 describe('bankItems with borrowed abilities (M50)', () => {
 	it("offers a gained character's reminders, with the living while someone living has it", () => {
-		// Wiki (https://wiki.bloodontheclocktower.com/Philosopher): "During the first night, the
-		// Philosopher chooses to gain the Dreamer's ability. They gain the Dreamer's ability from
-		// now on and act when the Dreamer normally acts."
-		const s = scenario(['philosopher', 'monk', 'chef', 'witch', 'nodashii']);
-		const dead = s.dies('monk');
+		const s = scenario(['jackofalltrades', 'deputy', 'cardcounter', 'hexer', 'plaguerider']);
+		const dead = s.dies('deputy');
 		const monkGroup = (game: typeof s.game) =>
-			bankItems(game, s.characters, options).find((i) => i.characterId === 'monk')?.group;
+			bankItems(game, s.characters, options).find((i) => i.characterId === 'deputy')?.group;
 		expect(monkGroup(dead.game)).toBe('dead');
 		const gained = dead.do((x) => ({
 			type: 'GiveAbility',
-			seatId: x.seat('philosopher'),
-			ability: { characterId: 'monk', via: 'philosopher' }
+			seatId: x.seat('jackofalltrades'),
+			ability: { characterId: 'deputy', via: 'jackofalltrades' }
 		}));
 		expect(monkGroup(gained.game)).toBe('reminders');
 	});
 
 	it('offers the reminders of a character no one is, once someone has its ability', () => {
-		const s = scenario(['chef', 'imp', 'empath', 'poisoner', 'saint']);
+		const s = scenario(['cardcounter', 'outlaw', 'pianoplayer', 'apothecary', 'folkhero']);
 		const has = (game: typeof s.game) =>
 			bankItems(game, s.characters, options).some(
-				(i) => i.characterId === 'monk' && i.label === 'Safe'
+				(i) => i.characterId === 'deputy' && i.label === 'Safe'
 			);
 		expect(has(s.game)).toBe(false);
 		const given = s.do((x) => ({
 			type: 'GiveAbility',
-			seatId: x.seat('chef'),
-			ability: { characterId: 'monk' }
+			seatId: x.seat('cardcounter'),
+			ability: { characterId: 'deputy' }
 		}));
 		expect(has(given.game)).toBe(true);
 	});
@@ -192,37 +188,38 @@ describe('each holder has its own copies (M68)', () => {
 			.filter((i) => i.characterId === characterId && i.label === label)
 			.map((i) => i.ownerSeatId);
 
-	it("gives the Hermit its own Master beside the Butler's, and never the 1, 2 and 3", () => {
-		// Wiki (https://wiki.bloodontheclocktower.com/Hermit): "If the Hermit duplicates an in-play
-		// Outsider, use the Hermit’s 1, 2 and 3 reminders instead."
-		// Trevor (2026-11-06) replaced the 1, 2 and 3 with the Hermit's own copies.
+	it("gives the Mountain Man its own Master beside the Hired Hand's, and never the 1, 2 and 3", () => {
+		// Trevor (2026-11-06) replaced the 1, 2 and 3 with the Mountain Man's own copies.
 		const hermitScript: Script = {
-			entries: ['hermit', 'butler', 'imp', 'empath', 'monk'].map((id) => ({
+			entries: ['mountainman', 'hiredhand', 'outlaw', 'pianoplayer', 'deputy'].map((id) => ({
 				kind: 'official' as const,
 				id
 			}))
 		};
-		const s = scenario(['hermit', 'butler', 'imp', 'empath', 'monk'], { script: hermitScript });
-		expect(owners(s, 'butler', 'Master')).toEqual([s.seat('butler'), s.seat('hermit')]);
-		expect(bankItems(s.game, s.characters, options).some((i) => i.characterId === 'hermit')).toBe(
-			false
-		);
+		const s = scenario(['mountainman', 'hiredhand', 'outlaw', 'pianoplayer', 'deputy'], {
+			script: hermitScript
+		});
+		expect(owners(s, 'hiredhand', 'Master')).toEqual([s.seat('hiredhand'), s.seat('mountainman')]);
+		expect(
+			bankItems(s.game, s.characters, options).some((i) => i.characterId === 'mountainman')
+		).toBe(false);
 	});
 
-	it("marks the only copy of a Boffin's Virgin as the Demon's", () => {
-		// Wiki (https://wiki.bloodontheclocktower.com/Boffin): "The Imp has the Virgin ability."
-		const s = scenario(['boffin', 'imp', 'alsaahir', 'chef', 'empath']).do((x) => ({
-			type: 'SetHeldAbility',
-			seatId: x.seat('imp'),
-			via: 'boffin',
-			characterId: 'virgin'
-		}));
-		expect(owners(s, 'virgin', 'No Ability')).toEqual([s.seat('imp')]);
+	it("marks the only copy of a Gunsmith's Newlywed as the Demon's", () => {
+		const s = scenario(['gunsmith', 'outlaw', 'starwitness', 'cardcounter', 'pianoplayer']).do(
+			(x) => ({
+				type: 'SetHeldAbility',
+				seatId: x.seat('outlaw'),
+				via: 'gunsmith',
+				characterId: 'newlywed'
+			})
+		);
+		expect(owners(s, 'newlywed', 'No Ability')).toEqual([s.seat('outlaw')]);
 	});
 
 	it("leaves a character's only player's copies no one's", () => {
-		const s = scenario(['monk', 'imp', 'chef', 'empath', 'poisoner']);
-		expect(owners(s, 'monk', 'Safe')).toEqual([undefined]);
+		const s = scenario(['deputy', 'outlaw', 'cardcounter', 'pianoplayer', 'apothecary']);
+		expect(owners(s, 'deputy', 'Safe')).toEqual([undefined]);
 	});
 });
 
@@ -230,7 +227,7 @@ describe("a player's tray, built as the bank is", () => {
 	// Trevor (2026-11-06): "I want them to use the same components for parity". The player's
 	// tray is `playerBankItems`: the bank's own counting stacks and generic stretch.
 	const levScript: Script = {
-		entries: ['leviathan', 'chef', 'empath', 'monk', 'washerwoman'].map((id) => ({
+		entries: ['doomsdaytrain', 'cardcounter', 'pianoplayer', 'deputy', 'barkeep'].map((id) => ({
 			kind: 'official' as const,
 			id
 		}))
@@ -241,9 +238,11 @@ describe("a player's tray, built as the bank is", () => {
 	const token = { tokenId: 't1', note: 'Chose' };
 
 	it('lists guesses first, the rest of the script, then the generic stretch', () => {
-		const items = playerBankItems(cast, ['monk'], [token]);
+		const items = playerBankItems(cast, ['deputy'], [token]);
 		expect([...new Set(items.map((i) => i.group))]).toEqual(['guesses', 'reminders', 'generic']);
-		expect(items.filter((i) => i.group === 'guesses').map((i) => i.characterId)).toEqual(['monk']);
+		expect(items.filter((i) => i.group === 'guesses').map((i) => i.characterId)).toEqual([
+			'deputy'
+		]);
 		// The ∞, the #, the phone's own ∞ token, then "+ New token", as in the bank.
 		expect(items.filter((i) => i.group === 'generic').map((i) => i.key)).toEqual([
 			...FIXED_GENERIC_ITEMS.map((i) => i.key),
@@ -254,23 +253,25 @@ describe("a player's tray, built as the bank is", () => {
 
 	it('stacks a counting run as one token, every day of it under the first', () => {
 		const items = playerBankItems(cast, [], []);
-		const days = items.filter((i) => i.characterId === 'leviathan' && i.label.startsWith('Day'));
+		const days = items.filter(
+			(i) => i.characterId === 'doomsdaytrain' && i.label.startsWith('Day')
+		);
 		expect(days.map((i) => i.label)).toEqual(['Day 1']);
 		expect(days[0].count).toBe(5);
 		expect(days[0].run).toEqual(['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5']);
 	});
 
-	it("never offers the Hermit's stand-in 1, 2 and 3", () => {
-		// Trevor (2026-11-19): "remove the hermit tokens". The real Outsiders' tokens stand in
+	it("never offers the Mountain Man's stand-in 1, 2 and 3", () => {
+		// Trevor (2026-11-19): "remove the mountainman tokens". The real Outsiders' tokens stand in
 		// (own-reminders.ts), as in the bank.
-		const hermit = data.byId.get('hermit')!;
-		const items = playerBankItems([...cast, hermit], [], []);
-		expect(items.filter((i) => i.characterId === 'hermit')).toEqual([]);
+		const mountainman = data.byId.get('mountainman')!;
+		const items = playerBankItems([...cast, mountainman], [], []);
+		expect(items.filter((i) => i.characterId === 'mountainman')).toEqual([]);
 	});
 
 	it('narrows to a search, without the generic stretch', () => {
-		const items = playerBankItems(cast, [], [token], 'washer');
-		expect(new Set(items.map((i) => i.characterId))).toEqual(new Set(['washerwoman']));
+		const items = playerBankItems(cast, [], [token], 'barke');
+		expect(new Set(items.map((i) => i.characterId))).toEqual(new Set(['barkeep']));
 	});
 
 	it('gives a copy no label for an ∞ or # token', () => {
@@ -279,8 +280,8 @@ describe("a player's tray, built as the bank is", () => {
 	});
 });
 
-// Trevor (2026-11-12): "Bootlegger tokens should be considered infinite. Place them in that
-// area. Do not limit to 2 tokens." The Bootlegger's rules say `unlimitedReminders`.
+// Trevor (2026-11-12): "House Brew tokens should be considered infinite. Place them in that
+// area. Do not limit to 2 tokens." The House Brew's rules say `unlimitedReminders`.
 describe('tokens that never run out', () => {
 	function withBootlegger(placed: number) {
 		const created = createGame({ type: 'CreateGame', script, playerCount: 5 }, ctx);
@@ -291,20 +292,20 @@ describe('tokens that never run out', () => {
 			if (!result.ok) throw new Error(result.error.code);
 			session = result.session;
 		};
-		run({ type: 'AddRuleCharacter', characterId: 'bootlegger' });
+		run({ type: 'AddRuleCharacter', characterId: 'housebrew' });
 		for (let i = 0; i < placed; i++)
 			run({
 				type: 'AddReminder',
 				seatId: session.game.seating[i],
-				reminder: { characterId: 'bootlegger', label: '?' as never }
+				reminder: { characterId: 'housebrew', label: '?' as never }
 			});
 		return session.game;
 	}
 
-	it("keeps one of the Bootlegger's in the ∞ stretch, however many are placed", () => {
+	it("keeps one of the House Brew's in the ∞ stretch, however many are placed", () => {
 		for (const placed of [0, 3]) {
 			const g = withBootlegger(placed);
-			const items = bankItems(g, characters, options).filter((i) => i.characterId === 'bootlegger');
+			const items = bankItems(g, characters, options).filter((i) => i.characterId === 'housebrew');
 			expect(items.map((i) => [i.label, i.group, i.count])).toEqual([['?', 'generic', 1]]);
 		}
 	});
@@ -312,14 +313,14 @@ describe('tokens that never run out', () => {
 	it('puts them first in the ∞ stretch, before the plain ∞', () => {
 		const items = bankItems(withBootlegger(0), characters, options);
 		const generic = items.filter((i) => i.group === 'generic').map((i) => i.key);
-		expect(generic[0]).toBe('bank:bootlegger:?');
+		expect(generic[0]).toBe('bank:housebrew:?');
 		expect(generic[1]).toBe('generic');
 	});
 
-	// Trevor (2026-11-19): "Amnesiac night order shows three night tokens, when none have been
+	// Trevor (2026-11-19): "Stranger to Myself night order shows three night tokens, when none have been
 	// created yet."
 	it('lists the placed copies and one row to place, not the listed count', () => {
-		const bootlegger = characters.get('bootlegger' as never)!;
+		const bootlegger = characters.get('housebrew' as never)!;
 		const rows = (placed: number) => {
 			const g = withBootlegger(placed);
 			return tokenRows(g, bootlegger, reminderCopies(g, characters)).map((r) => !!r.at);
@@ -332,11 +333,9 @@ describe('tokens that never run out', () => {
 		expect(extraReminders(withBootlegger(3), characters).size).toBe(0);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Amnesiac
-	// Wiki: "The Storyteller decides what the Amnesiac's ability is. It may be the same ability as another character in Blood On The Clocktower, something similar, or something original."
-	// Wiki: "Use the Amnesiac's "?" reminders if you need to."
+	// Stranger to Myself
 	// Trevor (2026-11-16): "Making amnesiac an infinite reminder token."
-	it("never runs out of the Amnesiac's, whose ability the Storyteller makes up", () => {
-		expect(hasUnlimitedReminders('amnesiac' as never, characters)).toBe(true);
+	it("never runs out of the Stranger to Myself's, whose ability the Storyteller makes up", () => {
+		expect(hasUnlimitedReminders('strangertomyself' as never, characters)).toBe(true);
 	});
 });

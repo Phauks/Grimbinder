@@ -12,7 +12,7 @@
  * Official editions are built into the app, so they aren't saved.
  */
 import type { SavedScript, ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
-import { sameScript } from '#lib/features/scripts/saved-scripts.ts';
+import { readSource, sameScript } from '#lib/features/scripts/saved-scripts.ts';
 
 const PROFILE_SCRIPT_VERSION = 1;
 
@@ -36,9 +36,13 @@ export interface ProfileScriptEntry {
 	script: ProfileScript;
 }
 
-/** Only scripts from BotC Scripts or a link have an online version to follow. */
+/** Only scripts from a connector's site with versions or a link have an online version to follow. */
 export function canBeOnline(source: ScriptSource): boolean {
-	return source.kind === 'botcscripts' || source.kind === 'link';
+	return (
+		source.kind === 'link' ||
+		(source.kind === 'connector' &&
+			(source.id !== undefined || (source.number !== undefined && !!source.version)))
+	);
 }
 
 /** The profile record for a script just added on this device; undefined for an official edition. */
@@ -65,13 +69,13 @@ export function readProfileScript(raw: unknown): ProfileScript | undefined {
 		return undefined;
 	}
 	if (typeof raw.source.kind !== 'string' || typeof raw.addedAt !== 'number') return undefined;
-	const script = raw as unknown as ProfileScript;
+	const script = { ...(raw as unknown as ProfileScript), source: readSource(raw.source) };
 	return { ...script, online: script.online === true && canBeOnline(script.source) };
 }
 
 /**
  * The profile entry `script` should update rather than be added as a new one: an online
- * script from the same BotC Scripts entry or link (it may be a newer version), or any script
+ * script from the same entry on a connector's site or link (it may be a newer version), or any script
  * with exactly the same characters and settings.
  */
 export function findMatch(
@@ -82,8 +86,12 @@ export function findMatch(
 	return (
 		entries.find(({ script: other }) => {
 			if (!other.online) return false;
-			if (source.kind === 'botcscripts' && other.source.kind === 'botcscripts') {
-				return source.scriptId === other.source.scriptId;
+			if (source.kind === 'connector' && other.source.kind === 'connector') {
+				return (
+					source.item === other.source.item &&
+					source.number === other.source.number &&
+					source.id === other.source.id
+				);
 			}
 			return (
 				source.kind === 'link' && other.source.kind === 'link' && source.url === other.source.url

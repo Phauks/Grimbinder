@@ -27,6 +27,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 import {
 	MediaOpenError,
 	micPermission,
+	openMedia,
 	openTrack,
 	problemText,
 	setCallAudio,
@@ -113,7 +114,7 @@ export class CallKeeper {
 	/** The call joined (or joined again): watch the network, the screen and the devices. */
 	joined(): void {
 		this.problem = undefined;
-		this.#watchTracks();
+		this.watchTracks();
 		void this.#refreshDevices();
 		if (this.#watching) return;
 		this.#watching = true;
@@ -185,6 +186,12 @@ export class CallKeeper {
 	/** The device to open for `kind`: the picked one while it is connected. */
 	deviceFor(kind: MediaKind): string | undefined {
 		return inputToOpen(kind === 'audio' ? this.mics : this.cameras, this.picked[kind]);
+	}
+
+	/** The microphone, and the camera when `video`, each the device the person picked. */
+	open(video: boolean): ReturnType<typeof openMedia> {
+		const [mic, camera] = [this.deviceFor('audio'), this.deviceFor('video')];
+		return openMedia({ audio: true, video, mic, camera, pro: this.#call.pro });
 	}
 
 	/**
@@ -278,7 +285,7 @@ export class CallKeeper {
 	}
 
 	/** Listens to each new microphone and camera track for being stopped by the system. */
-	#watchTracks(): void {
+	watchTracks(): void {
 		for (const track of this.#call.local?.getTracks() ?? []) {
 			if (this.#tracks.has(track)) continue;
 			this.#tracks.add(track);
@@ -312,7 +319,7 @@ export class CallKeeper {
 			const track = await openTrack(kind, this.deviceFor(kind), this.#call.pro);
 			await this.#call.replaceTrack(track);
 			this.problem = undefined;
-			this.#watchTracks();
+			this.watchTracks();
 		} catch (error) {
 			this.problem =
 				error instanceof MediaOpenError

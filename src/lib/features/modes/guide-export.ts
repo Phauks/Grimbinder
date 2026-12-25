@@ -11,7 +11,7 @@ import { modeLabel } from './labels.ts';
 import { TABLE_GUIDES } from './table-guides.ts';
 
 /**
- * The whole "Writing a mode file" guide as one file to download, Markdown or plain text
+ * The whole file guide as one file to download, Markdown or plain text
  * (Trevor, 2026-10-18), drawn from the same format guide the dialog shows so the two never
  * drift apart.
  */

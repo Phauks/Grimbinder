@@ -1,5 +1,5 @@
 /**
- * Who is recorded in a room's call (recording, hidden on test builds; design:
+ * Who is recorded in a room's call (Pro; design:
  * https://claude.ai/artifact/25n6EwDJzSQS6aK4qLBRkM, Trevor picked A on 2026-12-18: the server
  * records voices from the call). The Storyteller turns recording on for the game; each person
  * opts in for their own voice. Like transcription, a stretch of speech is only ever played to
@@ -13,7 +13,7 @@ import { spaceFull } from './playback.ts';
  * The consent wording a yes was given to (GDPR thread, /mnt/project-files/online-play/
  * recording/consent-wording.md): kept with each yes, so we can show what was agreed to.
  */
-export const CONSENT_WORDING = '2026-12-23';
+export const CONSENT_WORDING = '2026-12-24';
 
 /** One person's own choice, as given: kept with the recording and deleted with it. */
 export interface Consent {
@@ -26,15 +26,24 @@ export interface Consent {
 	wording: string;
 }
 
-export interface RecordState {
-	/** The Storyteller turned recording on. */
-	on: boolean;
-	/** People who agreed to have their own voice recorded. */
+/** Who said yes to their own voice and camera, for a recording or a live stream (core/stream). */
+export interface OwnChoices {
+	/** People who agreed to their own voice. */
 	optedIn: string[];
-	/** People who agreed to have their own camera recorded (on their own device). */
+	/** People who agreed to their own camera (recorded on their own device). */
 	cameras: string[];
 	/** Every choice made this game, oldest first. */
 	consents: Consent[];
+	/**
+	 * The Storyteller's device as the room knows it (room.ts `hostKeyHash`). When another takes
+	 * over, the Storyteller's yes doesn't pass to them (`handOver`).
+	 */
+	host?: string;
+}
+
+export interface RecordState extends OwnChoices {
+	/** The Storyteller turned recording on. */
+	on: boolean;
 	/**
 	 * The recording this game writes to, made the first time recording is turned on; `owner` is
 	 * the paying member's account id at that moment (room-pro.ts proPayer), kept on the server.
@@ -44,11 +53,6 @@ export interface RecordState {
 	game?: string;
 	/** When the game ended (Game over or the room closing): the owner's download opens then. */
 	endedAt?: number;
-	/**
-	 * The Storyteller's device as the room knows it (room.ts `hostKeyHash`). When another takes
-	 * over, the Storyteller's yes doesn't pass to them (`handOver`).
-	 */
-	host?: string;
 	/**
 	 * When the Storyteller last tried to start a recording while its owner's recordings already
 	 * filled their space (playback.ts `spaceFull`). Nothing starts until the owner deletes one;
@@ -69,15 +73,16 @@ export interface OwnChoice {
 }
 
 /**
- * One person's own switches. Nothing of them is recorded without a yes that says they are 18 or
+ * One person's own switches. Nothing of them is recorded or streamed without a yes that says they are 18 or
  * over; a no always lands. Every choice is kept as given (`consents`).
  */
-export function chooseOwn(
-	state: RecordState,
+export function chooseOwn<State extends OwnChoices>(
+	state: State,
 	speaker: string,
 	choice: OwnChoice,
-	now: number
-): RecordState {
+	now: number,
+	wording = CONSENT_WORDING
+): State {
 	const yes = choice.adult;
 	const voice = yes && choice.voice;
 	const camera = yes && choice.camera;
@@ -91,7 +96,7 @@ export function chooseOwn(
 		cameras: camera ? [...without(state.cameras), speaker] : without(state.cameras),
 		consents: [
 			...state.consents.filter((c) => c !== dropped),
-			{ speaker, voice, camera, adult: choice.adult, at: now, wording: CONSENT_WORDING }
+			{ speaker, voice, camera, adult: choice.adult, at: now, wording }
 		]
 	};
 }
@@ -144,9 +149,9 @@ export function forGame(
 /**
  * The room's Storyteller device is `host`. The first one is noted; when another takes over (a
  * transfer), whoever is Storyteller now hasn't agreed to anything, so the Storyteller's voice
- * and camera are no longer recorded until they say yes themselves (consent wording 4.12).
+ * and camera are no longer recorded or streamed until they say yes themselves (consent wording 4.12).
  */
-export function handOver(state: RecordState, host: string): RecordState {
+export function handOver<State extends OwnChoices>(state: State, host: string): State {
 	if (state.host === host) return state;
 	if (state.host === undefined) return { ...state, host };
 	const others = (list: string[]) => list.filter((speaker) => speaker !== STORYTELLER);

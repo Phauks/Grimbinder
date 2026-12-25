@@ -2,8 +2,8 @@
  * Tokens that take each other's place (Trevor, 2026-11-06: "placing has should request taking
  * mad off").
  *
- * Wiki: https://wiki.bloodontheclocktower.com/Pixie,
- * https://wiki.bloodontheclocktower.com/Shabaloth, https://wiki.bloodontheclocktower.com/Pukka
+ * Wiki: Understudy,
+ * Two-Gun Devil, Rattlesnake
  */
 import { describe, expect, it } from 'vitest';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
@@ -21,40 +21,33 @@ const replaced = (s: Scenario, on: string, characterId: string, label: string) =
 };
 
 describe('replacedByFlow', () => {
-	it("takes the Pixie's Mad off when Has Ability goes on", () => {
-		// Wiki: "If the Townsfolk marked MAD dies, and you feel that the Pixie player has been
-		// sufficiently mad that they were this character, replace the MAD reminder with the HAS
-		// ABILITY reminder."
-		const s = scenario(['pixie', 'monk', 'chef', 'imp', 'poisoner'])
-			.reminder('monk', 'pixie', 'Mad')
-			.dies('monk', 'execution')
-			.reminder('monk', 'pixie', 'Has Ability');
-		expect(replaced(s, 'monk', 'pixie', 'Has Ability')).toEqual(['Mad']);
+	it("takes the Understudy's Mad off when Has Ability goes on", () => {
+		const s = scenario(['understudy', 'deputy', 'cardcounter', 'outlaw', 'apothecary'])
+			.reminder('deputy', 'understudy', 'Bluffing')
+			.dies('deputy', 'execution')
+			.reminder('deputy', 'understudy', 'Has Ability');
+		expect(replaced(s, 'deputy', 'understudy', 'Has Ability')).toEqual(['Bluffing']);
 	});
 
-	it("takes the Shabaloth's Dead off when Alive goes on", () => {
-		// Wiki: "the chosen player becomes alive again—replace the DEAD reminder with the
-		// Shabaloth’s ALIVE reminder, and remove their shroud."
-		const s = scenario(['shabaloth', 'monk', 'chef', 'empath', 'poisoner'])
-			.reminder('monk', 'shabaloth', 'Dead')
-			.reminder('monk', 'shabaloth', 'Alive');
-		expect(replaced(s, 'monk', 'shabaloth', 'Alive')).toEqual(['Dead']);
+	it("takes the Two-Gun Devil's Dead off when Alive goes on", () => {
+		const s = scenario(['twogundevil', 'deputy', 'cardcounter', 'pianoplayer', 'apothecary'])
+			.reminder('deputy', 'twogundevil', 'Dead')
+			.reminder('deputy', 'twogundevil', 'Alive');
+		expect(replaced(s, 'deputy', 'twogundevil', 'Alive')).toEqual(['Dead']);
 	});
 
-	it("takes the Pukka's Poisoned off when Dead goes on", () => {
-		// Wiki: "Each night except the first, the other player marked POISONED dies—mark them with
-		// a DEAD reminder, then remove their POISONED reminder."
-		const s = scenario(['pukka', 'monk', 'chef', 'empath', 'poisoner'])
-			.reminder('monk', 'pukka', 'Poisoned')
-			.reminder('monk', 'pukka', 'Dead');
-		expect(replaced(s, 'monk', 'pukka', 'Dead')).toEqual(['Poisoned']);
+	it("takes the Rattlesnake's Poisoned off when Dead goes on", () => {
+		const s = scenario(['rattlesnake', 'deputy', 'cardcounter', 'pianoplayer', 'apothecary'])
+			.reminder('deputy', 'rattlesnake', 'Poisoned')
+			.reminder('deputy', 'rattlesnake', 'Dead');
+		expect(replaced(s, 'deputy', 'rattlesnake', 'Dead')).toEqual(['Poisoned']);
 	});
 
 	it('takes nothing off for the first token, or from another player', () => {
-		const s = scenario(['pukka', 'monk', 'chef', 'empath', 'poisoner'])
-			.reminder('monk', 'pukka', 'Poisoned')
-			.reminder('chef', 'pukka', 'Dead');
-		expect(replaced(s, 'chef', 'pukka', 'Dead')).toEqual([]);
-		expect(replaced(s, 'monk', 'pukka', 'Poisoned')).toEqual([]);
+		const s = scenario(['rattlesnake', 'deputy', 'cardcounter', 'pianoplayer', 'apothecary'])
+			.reminder('deputy', 'rattlesnake', 'Poisoned')
+			.reminder('cardcounter', 'rattlesnake', 'Dead');
+		expect(replaced(s, 'cardcounter', 'rattlesnake', 'Dead')).toEqual([]);
+		expect(replaced(s, 'deputy', 'rattlesnake', 'Poisoned')).toEqual([]);
 	});
 });

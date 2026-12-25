@@ -60,12 +60,12 @@
 				hidden: true
 			});
 		});
-	const askMore = (people: ChatPerson[]) =>
+	const askMore = (people: ChatPerson[], strangers: number) =>
 		during(async () => {
-			if (!people.length) return;
+			if (!people.length && !strangers) return;
 			await rulings.askMore(
 				asked.id,
-				people.map(({ id }) => id),
+				{ to: people.map(({ id }) => id), public: strangers > 0 },
 				roomHost().code
 			);
 		});
@@ -79,7 +79,7 @@
 <section data-testid="open-ruling">
 	<p class="question">{asked.text}</p>
 	<div class="people">
-		<span>{t('rulings.asked.people', { count: asked.people.length })}</span>
+		<span>{t('rulings.asked.people', { count: asked.people.length + asked.strangers })}</span>
 		<Button variant="quiet" icon="add" disabled={busy} onclick={() => (choosing = true)}
 			>{t('rulings.asked.more')}</Button
 		>
@@ -114,10 +114,12 @@
 	bind:open={choosing}
 	{wide}
 	room={roomHost().code}
+	gameId={asked.gameId}
 	picked={[]}
 	without={asked.people}
+	strangersAsked={asked.strangers}
 	confirmLabel={t('rulings.askNobody')}
-	onPick={(people) => void askMore(people)}
+	onPick={(people, strangers) => void askMore(people, strangers)}
 />
 
 <style>

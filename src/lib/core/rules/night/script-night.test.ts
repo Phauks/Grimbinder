@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { committedCharacters, committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameCharacters, testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import type { Night } from '#lib/core/model/overrides.ts';
 import type { Game } from '#lib/core/model/types.ts';
@@ -7,9 +7,18 @@ import { boardNightSteps } from './board-steps.ts';
 import type { NightStep } from './night-order.ts';
 import { scriptNight } from './script-night.ts';
 
-const data = committedGameData();
-const characters = committedCharacters();
-const SCRIPT = ['chef', 'empath', 'monk', 'ravenkeeper', 'butler', 'thief', 'poisoner', 'imp'];
+const data = testGameData();
+const characters = testGameCharacters();
+const SCRIPT = [
+	'cardcounter',
+	'pianoplayer',
+	'deputy',
+	'telegraphoperator',
+	'hiredhand',
+	'votesnatcher',
+	'apothecary',
+	'outlaw'
+];
 
 function rows(
 	inPlay: string[],
@@ -31,49 +40,66 @@ const brief = (list: ReturnType<typeof rows>['rows']) =>
 
 describe('scriptNight', () => {
 	it('puts the rest of the script in its place among the steps in play', () => {
-		const { rows: list } = rows(['monk', 'imp', 'chef', 'chef', 'chef'], 'other');
+		const { rows: list } = rows(
+			['deputy', 'outlaw', 'cardcounter', 'cardcounter', 'cardcounter'],
+			'other'
+		);
 		expect(brief(list)).toEqual([
 			'dusk wakes',
-			'poisoner notInPlay',
-			'monk wakes',
-			'imp wakes',
-			'ravenkeeper notInPlay',
-			'empath notInPlay',
-			'butler notInPlay',
+			'apothecary notInPlay',
+			'deputy wakes',
+			'outlaw wakes',
+			'telegraphoperator notInPlay',
+			'pianoplayer notInPlay',
+			'hiredhand notInPlay',
 			'dawn wakes'
 		]);
 	});
 
 	it('keeps every step of the game itself, in its own order', () => {
 		// Two Empaths wake one by one, on steps of their own.
-		const { steps, rows: list } = rows(['empath', 'empath', 'imp', 'chef', 'monk'], 'other');
+		const { steps, rows: list } = rows(
+			['pianoplayer', 'pianoplayer', 'outlaw', 'cardcounter', 'deputy'],
+			'other'
+		);
 		const own = list.filter((r) => r.state !== 'notInPlay').map((r) => r.step);
 		expect(own).toEqual(steps);
-		expect(brief(list)).not.toContain('empath notInPlay');
+		expect(brief(list)).not.toContain('pianoplayer notInPlay');
 	});
 
 	it('says who is dead, and who is in play but wakes for nothing tonight', () => {
-		const asleep = (step: NightStep) => step.kind === 'marker' || step.character?.id === 'imp';
-		const { rows: list } = rows(['monk', 'imp', 'empath', 'chef', 'chef'], 'other', asleep, (g) => {
-			const monk = g.seating[0];
-			return {
-				...g,
-				seats: { ...g.seats, [monk]: { ...g.seats[monk], dead: true } }
-			} as Game;
-		});
-		expect(brief(list)).toContain('monk dead');
-		expect(brief(list)).toContain('empath asleep');
-		expect(brief(list)).toContain('imp wakes');
+		const asleep = (step: NightStep) => step.kind === 'marker' || step.character?.id === 'outlaw';
+		const { rows: list } = rows(
+			['deputy', 'outlaw', 'pianoplayer', 'cardcounter', 'cardcounter'],
+			'other',
+			asleep,
+			(g) => {
+				const deputy = g.seating[0];
+				return {
+					...g,
+					seats: { ...g.seats, [deputy]: { ...g.seats[deputy], dead: true } }
+				} as Game;
+			}
+		);
+		expect(brief(list)).toContain('deputy dead');
+		expect(brief(list)).toContain('pianoplayer asleep');
+		expect(brief(list)).toContain('outlaw wakes');
 	});
 
 	it('lists Minion info left out of a small game, though it is no one’s character', () => {
-		const { rows: list } = rows(['monk', 'imp', 'empath', 'chef', 'poisoner'], 'first');
+		const { rows: list } = rows(
+			['deputy', 'outlaw', 'pianoplayer', 'cardcounter', 'apothecary'],
+			'first'
+		);
 		expect(brief(list)).toContain('minioninfo asleep');
 		expect(brief(list)).toContain('demoninfo asleep');
 	});
 
 	it('leaves out a Traveller who is not in play', () => {
-		const { rows: list } = rows(['monk', 'imp', 'empath', 'chef', 'poisoner'], 'other');
-		expect(list.some((r) => r.step.character?.id === 'thief')).toBe(false);
+		const { rows: list } = rows(
+			['deputy', 'outlaw', 'pianoplayer', 'cardcounter', 'apothecary'],
+			'other'
+		);
+		expect(list.some((r) => r.step.character?.id === 'votesnatcher')).toBe(false);
 	});
 });

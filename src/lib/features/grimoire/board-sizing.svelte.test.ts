@@ -26,7 +26,7 @@ function game(): Game {
 	const first = g.seating[0];
 	const reminders = ['r1', 'r2'].map((reminderId) => ({
 		reminderId,
-		characterId: 'poisoner',
+		characterId: 'apothecary',
 		label: 'Poisoned'
 	}));
 	return { ...g, seats: { ...g.seats, [first]: { ...g.seats[first], reminders } } };
@@ -41,7 +41,7 @@ function setup() {
 	const sizing: BoardSizing = new BoardSizing(() => ({
 		game: g,
 		characters: new Map(),
-		layout: DEFAULT_SEAT_LAYOUT,
+		layout: () => DEFAULT_SEAT_LAYOUT,
 		spacedFor: undefined,
 		walking: context.walking,
 		offScriptOk: new Set(),

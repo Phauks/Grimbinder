@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import {
 		MAX_ISSUE_TEXT,
@@ -60,7 +61,9 @@
 			rows={5}
 			maxlength={MAX_ISSUE_TEXT}
 		/>
-		<p class="note">{t('workshop.issue.note', { author: item.author, version })}</p>
+		<p class="note">
+			{t('workshop.issue.note', { author: item.author, version: versionLabel(version) })}
+		</p>
 	</div>
 	{#snippet actions()}
 		<ModalActions

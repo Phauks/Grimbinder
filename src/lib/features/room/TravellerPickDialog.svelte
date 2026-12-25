@@ -3,7 +3,8 @@
 	import { untrack } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, CharacterId, PlayerName } from '#lib/core/data/index.ts';
-	import { fromScript } from '#lib/core/data/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { shownGameScript } from '#lib/features/scripts/shown-script.ts';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import { moreTravellers, recommendedTravellers } from '#lib/core/rules/setup/bag-plan.ts';
@@ -38,11 +39,14 @@
 
 	$effect(() => void loadOfficialData());
 	const data = $derived(officialData.current);
-	const script = $derived(data ? fromScript(game.game.script, data).script : undefined);
+	const script = $derived(data ? shownGameScript(game.game.script, data) : undefined);
+	const ruleset = $derived(rulesetOf(game.game.script));
 	const recommended = $derived(
-		data && script ? recommendedTravellers(script.characters, script.edition, data.characters) : []
+		data && script
+			? recommendedTravellers(script.characters, script.edition, data.characters, ruleset)
+			: []
 	);
-	const others = $derived(data ? moreTravellers(recommended, data.characters) : []);
+	const others = $derived(data ? moreTravellers(recommended, data.characters, ruleset) : []);
 	const byId = $derived(new Map([...recommended, ...others].map((c) => [c.id, c] as const)));
 
 	type Allowed = 'recommended' | 'any' | 'chosen';

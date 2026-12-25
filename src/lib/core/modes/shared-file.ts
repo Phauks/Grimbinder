@@ -2,7 +2,7 @@
  * Shared files are data, never code (Trevor, 2026-12-17, from Tabletop Simulator, whose
  * Workshop mods are Lua scripts that run on every player's computer): a game, game mode, special
  * rule, script, character, character collection, art pack, background, achievements set, laurel,
- * info token set, theme or nomination clock someone else made is read by the app's own
+ * info token set, theme, nomination clock or converter someone else made is read by the app's own
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
@@ -12,9 +12,11 @@ import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { motionFile, readMotionFile } from '#lib/core/frames/motion-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
+import { readConverterFile } from '#lib/core/converters/converter-file.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { readGameParts } from '#lib/core/data/ruleset/read.ts';
@@ -146,6 +148,13 @@ export function checkSharedFile(
 				? { ok: true, file: laurelFile(read.laurel) }
 				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
+		case 'laurel-motion': {
+			// The settings of a motion the app draws itself, each within its limits.
+			const read = readMotionFile(file);
+			return read.ok
+				? { ok: true, file: motionFile(read.motion) }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
 		case 'theme': {
 			// Hex colours and the names of the app's own fonts and icons, never CSS or a link.
 			const read = readThemeFile(file);
@@ -168,6 +177,13 @@ export function checkSharedFile(
 			// A link to a list of scripts our server fetches; each script is checked when listed.
 			const read = readConnectorFile(file);
 			return read.ok ? { ok: true, file: read.file } : failed(`${read.where}: ${read.problem}`);
+		}
+		case 'converter': {
+			// Pairs of character ids, looked up when a script is converted.
+			const read = readConverterFile(file);
+			return read.ok
+				? { ok: true, file: read.converter }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
 	}
 }

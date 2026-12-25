@@ -7,7 +7,8 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import jsQR from 'jsqr';
-import { toCall } from './table-rooms.ts';
+import { addGameFiles } from './game-files.ts';
+import { closesForEveryone, toCall } from './table-rooms.ts';
 import { expectAccessible } from './accessible.ts';
 import { startRoomCall, toRoomCall } from './call-service.ts';
 
@@ -55,6 +56,8 @@ async function joins(
 const dialog = (page: Page, name: string | RegExp) =>
 	page.getByRole('alertdialog', { name }).or(page.getByRole('dialog', { name }));
 
+test.beforeEach(({ page }) => addGameFiles(page, 'two-cabins', 'imposter', 'leading-question'));
+
 test('people gather in the Room, and one of them becomes the Storyteller and starts the game', async ({
 	page,
 	browser
@@ -78,7 +81,11 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	}
 	// Whoever opened the room chooses the game until there is a Storyteller.
 	await expect(page.getByTestId('room-choose-game')).toBeEnabled();
-	await expect(bob.getByTestId('room-choose-game')).toBeDisabled();
+	// The others are told who, and have nothing to press (Trevor, 2026-12-23).
+	for (const device of [bob, cat]) {
+		await expect(device.getByTestId('room-game')).toHaveText(/^Ann\s+is choosing$/);
+		await expect(device.getByTestId('room-choose-game')).toHaveCount(0);
+	}
 
 	await bob.getByTestId('room-become').tap();
 	await dialog(bob, 'Become the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
@@ -87,7 +94,7 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	await expect(bob.getByTestId('room-choose-game')).toBeEnabled();
 	// Ann's device stays, as one of the people here.
 	await expect(page).toHaveURL(new RegExp(`/room#${code}$`));
-	await expect(page.getByTestId('room-choose-game')).toBeDisabled();
+	await expect(page.getByTestId('room-game')).toHaveText(/^Bob\s+is choosing$/);
 	await expect(page.getByTestId('room-become')).toBeDisabled();
 
 	// The game is chosen over the Room, and everyone goes to it, each in a seat of their own.
@@ -276,8 +283,8 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	const choose = dialog(page, 'Choose game');
 	await choose.getByTestId('new-game-category').tap();
 	await page.getByRole('option', { name: 'Party games' }).tap();
-	await choose.getByTestId('table-game-create').tap();
-	await expect(bob).toHaveURL(new RegExp(`/two-rooms#${code}$`));
+	await choose.getByTestId('create-game').tap();
+	await expect(bob).toHaveURL(new RegExp(`/two-rooms/wildheart-two-cabins#${code}$`));
 	for (const device of [page, bob])
 		await expect(device.getByTestId('call-discord')).toHaveAttribute('href', link);
 
@@ -300,6 +307,7 @@ test('a quick emoji shows on its sender for everyone, then goes', async ({
 	test.setTimeout(90_000);
 	const code = await openRoom(page, 'Ann');
 	const bob = await joins(browser, testInfo, code, 'Bob');
+	await startRoomCall(page);
 	const button = bob.getByTestId('call-react');
 	await expect(button).toBeEnabled();
 	const box = (await button.boundingBox())!;
@@ -347,9 +355,9 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	const choose = dialog(page, 'Choose game');
 	await choose.getByTestId('new-game-category').tap();
 	await page.getByRole('option', { name: 'Party games' }).tap();
-	await choose.getByTestId('table-game-create').tap();
-	await expect(page).toHaveURL(/\/two-rooms$/);
-	await expect(bob).toHaveURL(new RegExp(`/two-rooms#${code}$`));
+	await choose.getByTestId('create-game').tap();
+	await expect(page).toHaveURL(/\/two-rooms\/wildheart-two-cabins$/);
+	await expect(bob).toHaveURL(new RegExp(`/two-rooms/wildheart-two-cabins#${code}$`));
 	for (const name of ['Ann', 'Bob'])
 		await expect(page.getByTestId('two-rooms-lobby')).toContainText(name);
 });
@@ -360,8 +368,8 @@ test('a game on its own screen goes back to the Room, with it still picked', asy
 	const choose = dialog(page, 'Choose game');
 	await choose.getByTestId('new-game-category').tap();
 	await page.getByRole('option', { name: 'Party games' }).tap();
-	await choose.getByTestId('table-game-create').tap();
-	await expect(page).toHaveURL(/\/two-rooms$/);
+	await choose.getByTestId('create-game').tap();
+	await expect(page).toHaveURL(/\/two-rooms\/wildheart-two-cabins$/);
 	await page
 		.getByRole('navigation', { name: 'Setup', exact: true })
 		.getByRole('button', { name: 'Room' })
@@ -370,4 +378,39 @@ test('a game on its own screen goes back to the Room, with it still picked', asy
 	await expect(choose.getByTestId('new-game-category')).toContainText('Party games');
 	await choose.getByRole('button', { name: 'Close' }).tap();
 	await expect(page.getByTestId('room-status')).toHaveText('1 person');
+});
+
+test('closing the Room moves everyone to Join game, which says why and stays', async ({
+	page,
+	browser
+}, testInfo) => {
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	await expect(page.getByTestId('room-status')).toHaveText('2 people');
+	await closesForEveryone(page, [bob]);
+});
+
+// First-time walkthrough (Trevor, 2026-12-23): Create game was two screens down, and nothing
+// said how many a game takes.
+test('Create game stays in reach in Choose game, which says how many play each game', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openRoom(page, 'Ann');
+	for (const name of ['Bob', 'Cat']) await joins(browser, testInfo, code, name);
+	await expect(page.getByTestId('room-status')).toHaveText('3 people');
+	await page.getByTestId('room-choose-game').tap();
+	const choose = dialog(page, 'Choose game');
+	await expect(choose.getByTestId('create-game')).toBeInViewport({ ratio: 1 });
+	await choose.getByTestId('new-game-category').tap();
+	await page.getByRole('option', { name: 'All games' }).tap();
+	const line = (name: string) =>
+		choose.getByTestId('new-game-games').locator('.game-line').filter({ hasText: name });
+	await expect(line('Imposter')).toContainText('3 to 20');
+	// Three people are enough for one and too few for the other.
+	await expect(line('Imposter')).not.toHaveClass(/too-few/);
+	await expect(line('Leading Question')).toHaveClass(/too-few/);
+	await choose.getByRole('heading', { name: 'Script' }).first().scrollIntoViewIfNeeded();
+	await expect(choose.getByTestId('create-game')).toBeInViewport({ ratio: 1 });
 });

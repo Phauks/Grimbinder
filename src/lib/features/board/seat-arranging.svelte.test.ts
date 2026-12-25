@@ -125,7 +125,7 @@ describe('SeatArranging', () => {
 		expect(arrange.drag).toBeUndefined();
 	});
 
-	it('swaps two players when one is dropped on the other (https://wiki.bloodontheclocktower.com/Matron)', () => {
+	it('swaps two players when one is dropped on the other', () => {
 		const { arrange, runs } = setup();
 		arrange.dragStart(pointer(40, 100), seating[0], points[0]);
 		arrange.dragMove(pointer(158, 100));

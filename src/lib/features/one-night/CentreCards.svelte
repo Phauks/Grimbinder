@@ -3,7 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**
-	 * One Night's three centre cards, face down in the middle of the table: tapped when a turn
+	 * Before Sunup's three centre cards, face down in the middle of the table: tapped when a turn
 	 * asks for them (the Seer two, the Drunk one), and only shown otherwise.
 	 */
 	interface Props {

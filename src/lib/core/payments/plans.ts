@@ -14,6 +14,8 @@ export const PLANS_OPEN: boolean = false;
 
 /** What Pro costs a month before tax, in cents: the same as the provider's own price. */
 export const PRO_MONTH = { amount: 500, currency: 'USD' } as const;
+/** And the plan four people share (shared-plan.ts). */
+export const SHARED_MONTH = { amount: 1400, people: 4 } as const;
 
 /**
  * The most bytes one account keeps, by plan (Trevor, 2026-12-22): its own pictures and sounds and
@@ -21,5 +23,7 @@ export const PRO_MONTH = { amount: 500, currency: 'USD' } as const;
  */
 export const FILE_ROOM = { free: 300_000_000, pro: 5_000_000_000 } as const;
 
-/** How often a Pro member may ask the Helper a month (core/helper/): at most about $0.50. */
+/** How often a Pro member may ask the Helper a month (core/helper/): at most about $0.65. */
 export const HELPER_ASKS = 100;
+/** And while a free trial runs (trials.ts), when nothing is paid yet. */
+export const TRIAL_HELPER_ASKS = 10;

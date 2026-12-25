@@ -7,20 +7,14 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import { lastUpdated } from '#lib/features/account/policy-dates.ts';
 	import ReportsSection from './ReportsSection.svelte';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
+	import ForumSection from './ForumSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
 	import RulingsSection from './RulingsSection.svelte';
-
-	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
 </script>
 
 <svelte:head>
@@ -28,9 +22,8 @@
 </svelte:head>
 
 <!-- One column across the page width, not a narrow reading strip (Trevor, 2026-10-16). -->
-<Page title="Privacy policy">
-	<!-- The date is the policy's version: changing it asks every account to accept again. -->
-	{#snippet subtitle()}Last updated {updated}{/snippet}
+<Page title="Privacy policy" legal>
+	{#snippet subtitle()}Last updated {lastUpdated('privacy')}{/snippet}
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
@@ -38,12 +31,15 @@
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
-			in, with the messages you write to friends and groups and the questions you ask them about rulings.
-			Voice, video and room chat in online play are passed on, never recorded or stored. If you turn on
-			Caption my voice, the devices of people who hear you can write what you say as text, and neither
-			the sound nor the text goes to our server for it (below). On test copies of the app, if you agree
-			to be recorded, what you say is kept for 30 days for the people who heard you (below). The app also
-			counts games and errors without saying who or which device they came from (below).
+			in, with the messages you write to friends and groups, the questions you ask about rulings and what
+			you write in the forum. Voice and video in online play are passed on, and not stored, unless you
+			agree to be recorded (below). Room chat is passed on too, and only what is written to everyone in
+			Town is kept, until the game ends, for people who lost their connection (below). Your voice or camera
+			goes on a live stream of a game only if you turn that on yourself (below). If you turn on Caption
+			my voice, the devices of people who hear you can write what you say as text, and neither the sound
+			nor the text goes to our server for it (below). If you turn on Record my voice or Record my camera
+			in a game, what is recorded of you is kept for 30 days (below). The app also counts games and errors
+			without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -94,13 +90,19 @@
 				For each script you shared with a code, a random key kept for deleting it (localStorage).
 			</li>
 			<li>
-				Up to 200 finished games you joined as a player: who won and your character, which also go
-				to your account if you sign in (localStorage), and the game's history with the players'
-				names, and its grimoire if the Storyteller shared it, which stay on this device (IndexedDB).
-				You can delete each one in <a href={resolve('/history')}>History</a>.
+				Up to 200 finished games you joined as a player: who won, your character and team, and what
+				achievements ask about, which also go to your account if you sign in (localStorage), and the
+				game's history with the players' names, and its grimoire if the Storyteller shared it, which
+				stay on this device (IndexedDB). You can delete each one in <a href={resolve('/history')}
+					>History</a
+				>.
 			</li>
 			<li>
 				For a live room, its code, your device's key for it and the name you joined with
+				(localStorage).
+			</li>
+			<li>
+				For a recorded game you were in, a key for playing back what you heard, for 30 days
 				(localStorage).
 			</li>
 			<li>
@@ -231,6 +233,12 @@
 			deletes the copy at once.
 		</p>
 		<p>
+			A spectator can guess who is evil. The room keeps their guesses with their name, and shows
+			them to nobody else, the Storyteller included, until the game is over. Then everyone in the
+			room can see them, and the Storyteller's device keeps a copy with the finished game. The room
+			deletes them when the next game starts, or with the room.
+		</p>
+		<p>
 			The view-only link lets spectators watch the whole grimoire live: the game and its history,
 			and where the Storyteller's device draws the seats and reminders. While it is on, the room
 			holds a copy of all of it. Turning the link off deletes that copy and stops the link, and so
@@ -287,8 +295,11 @@
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
 			them on, encrypted on the way, to the devices the room allows: the people in the same room as
 			you, or in the Storyteller's call. The room decides this, not the other devices. We do not
-			record voice or video, store it, or ask Cloudflare to. Cloudflare sees each device's IP
-			address to connect the call (<a
+			record voice or video, store it, or ask Cloudflare to, unless you turn on recording of
+			yourself (below). If whoever runs the room allows it, you can also share your screen, a window
+			or a tab. It goes the same way, to everyone who can see or hear you at that moment, and we
+			don't record or store it. The room holds only who is sharing, until they stop. Cloudflare sees
+			each device's IP address to connect the call (<a
 				href="https://www.cloudflare.com/privacypolicy/"
 				target="_blank"
 				rel="noreferrer">Cloudflare's privacy policy</a
@@ -297,11 +308,16 @@
 		</p>
 		<p>
 			Room chat goes through the room to the same people who would hear you speak at that moment.
-			Our server passes each message on and keeps none of them. Your device keeps the messages only
-			while you stay where they were said, and forgets them when you move to another room, join or
-			leave the Storyteller's call, or close the app. While you write, the people who would get your
-			message see that you are typing, not what. We don't keep that. The same goes for a quick emoji
-			you send in a call: it shows for a few seconds and we don't keep it.
+			Our server passes each message on. Of these it keeps only the last 200 written to everyone in
+			Town, with who wrote each, when, its reactions and who it was for, so people who lose their
+			connection or close the app get the ones they missed. They are deleted when the game ends or a
+			new one starts, when the Storyteller turns Chat off or closes the room, and after a day with
+			nobody in it, and leave Cloudflare's own history of our storage within 30 days. Our server
+			keeps no other room chat. Your device keeps the messages only while you stay where they were
+			said, and forgets them when you move to another room, join or leave the Storyteller's call, or
+			close the app. While you write, the people who would get your message see that you are typing,
+			not what. We don't keep that. The same goes for a quick emoji you send in a call: it shows for
+			a few seconds and we don't keep it.
 		</p>
 		<ul>
 			<li>
@@ -339,15 +355,62 @@
 			them there.
 		</p>
 		<p>
-			Recording is a test, offered only on test copies of the app and not on this site. It is off
-			until the Storyteller turns it on, everyone in the call sees that it is on, and your voice is
-			recorded only if you turn on Record my voice yourself. While it is on, Cloudflare's Realtime
-			service also sends your microphone to our server, which leaves out the silence, and each thing
-			you say is stored as a sound file in Cloudflare R2 storage, with who heard it live. You can
-			play back only what you heard live, and only from the device you were in the call on, which
-			keeps a key for it. You can delete everything you said from a recording at any time, and every
-			recording is deleted 30 days after it was made. The Storyteller can add the game's timeline to
-			their recording, which only they can read.
+			Recording. A Storyteller can turn on recording when someone at the table has Pro. Everyone in
+			the call sees a Recording mark. You are recorded only if you turn on Record my voice or Record
+			my camera yourself, for that game. Both start off, and you must be 18 or over. A recording can
+			also pick up anyone near a person who is recorded, such as another player in the same room,
+			even if they said no. If that was you, use Report this recording or write to us, and we delete
+			it.
+		</p>
+		<p>
+			While Record my voice is on, your microphone reaches our server, which stores what you say as
+			sound files. While Record my camera is on, your own device records your camera and sends it to
+			us. Both are kept in Cloudflare R2 storage, with the times, who heard you live, and the game's
+			timeline: who sat where, by name, the characters, and what happened when. It leaves out the
+			Storyteller's notes. We keep what each person agreed to, when, and to which wording, with the
+			recording.
+		</p>
+		<p>
+			During and after the game, everyone in the call can play back, on the device they used, what
+			they heard live, and the camera clips, which are only filmed in Town by day. After the game,
+			the Pro member whose plan was used can play and download everything recorded, including
+			private and night talks they didn't hear. They may keep or share their copy, and what they do
+			with it is their responsibility. The Storyteller can also open the game's timeline, and so can
+			the Pro member after the game.
+		</p>
+		<p>
+			You can turn recording off at any time, and delete what was recorded of you until we delete
+			the whole recording, 30 days after the game. If you are signed in, we also note which
+			recordings you are in, so that you can find and delete them on any device. That note goes
+			after 30 days too, and nobody else in the game sees it. We can't delete a copy the Pro member
+			already downloaded; ask them, or write to us if it was posted somewhere and you need help.
+			When a public game says it may be recorded or streamed, you agree to that before you join.
+			Your device remembers that you agreed for that room and tells the room when you join. This is
+			not your consent to the app recording or streaming you, which it asks for separately.
+		</p>
+	</PageSection>
+	<PageSection title="Live streams">
+		<p>
+			Whoever runs a room can allow streaming. Someone in the game can then stream it to a site such
+			as Twitch or YouTube, through a page made for that. Everyone in the call sees a Live stream
+			mark. The join screen, and the game's page in Public games, say so before you join, with the
+			name in the game of whoever streams it.
+		</p>
+		<p>
+			Your voice or camera goes on that page only if you turn on Stream my voice or Stream my camera
+			yourself, for that game. Both start off, and you must be {AGES.streaming} or over. Your name and
+			picture in the game show with either one. With both off, the page shows only your seat number and
+			what the table can see of it, such as whether you are dead or how you voted.
+		</p>
+		<p>
+			Nothing goes out at night, from a private talk or from the waiting room. We don't store the
+			picture or sound. We keep a note of each yes for 30 days, with the time, the game and your
+			account if you're signed in.
+		</p>
+		<p>
+			You can turn the switches off at any time, but what already went out can't be taken back. The
+			person streaming is responsible for their stream, and the site they use has its own rules.
+			Others may still say your name, and their microphones may pick you up.
 		</p>
 	</PageSection>
 	<PageSection title="The app reads the night">
@@ -366,8 +429,9 @@
 		<p>
 			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
 			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
-			over. So is showing your Storyteller rating. We take your word for it and ask for no proof. Without
-			an account, what you say before a call stays on your device. If we learn that a child under {AGES.account}
+			over. So are reading and writing in the forum, and showing your Storyteller rating. We take your
+			word for it and ask for no proof. Without an account, what you say about your age stays on your
+			device. If we learn that a child under {AGES.account}
 			made an account, we delete it; if you know of one, tell us through Submit feedback.
 			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>
@@ -464,6 +528,11 @@
 				12 hours, and its members can see them and join the game.
 			</li>
 			<li>
+				A group can have Pro licenses to give its members. The group keeps who holds one, and its
+				owner and our admins see that. It forgets when the license ends. Your account keeps the
+				license you hold like other Pro an admin gave you.
+			</li>
+			<li>
 				A group's polls: the question, its answers, who posted it, when it ends, and which answers
 				you picked. Other members see how many picked each answer, not who. In a small group, the
 				counts can still show who picked what. Who posted a poll, or the group's owner, can delete
@@ -504,7 +573,7 @@
 	<PageSection title="Messages">
 		<p>
 			With an account you can write to a friend, to several friends together, and in the chat of a
-			group you are in. This is apart from room chat, which we don't keep. Our server keeps:
+			group you are in. This is apart from room chat. Our server keeps:
 		</p>
 		<ul>
 			<li>
@@ -558,6 +627,7 @@
 		</p>
 	</PageSection>
 	<RulingsSection />
+	<ForumSection />
 	<ReportsSection />
 	<PageSection title="Counts of games and errors">
 		<p>
@@ -596,9 +666,10 @@
 		<ul>
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version, any
-				suspension and synced data, but not its pictures and sounds. It never holds passwords,
-				sign-in sessions, API keys, friends, groups, messages or rulings.
+				suspension, any Pro we gave it and synced data, but not its pictures and sounds. It never
+				holds passwords, sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
+			<li>The copies hold nothing you wrote in the forum.</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it
 				leaves the app straight away and leaves the copies within 30 days. We put a deleted account
@@ -638,29 +709,20 @@
 				the password, and nothing about you.
 			</li>
 			<li>
-				<strong>BotC Scripts.</strong> When you search or browse botcscripts.com, or load a script from
-				it, the app sends your search words and filters (such as characters, author or edition) or the
-				script's public number to our server, which asks botcscripts.com and keeps the answer for a few
-				minutes. These appear in our request logs, but never anything about your games. botcscripts.com
-				sees our server, not you.
-			</li>
-			<li>
 				<strong>Connectors from the Workshop.</strong> A connector you add reads scripts from the site
 				its page names. Our server asks that site and keeps the answer for up to an hour. If the connector
 				searches the site, your search words and filters are sent too, and they appear in our request
 				logs. The site sees our server, not you.
 			</li>
 			<li>
-				<strong>Other script and character lists.</strong> For the Official custom scripts, the Carousel
-				Script Collection, the BotC Homebrew Wiki and Bloodstar Clocktica, our server reads bloodontheclocktower.com,
-				the collection's Google Doc and the files it links on Google Drive, botchomebrew.wiki and bloodstar.clocktica.com,
-				and keeps the answers for up to a day. Bloodstar links you paste are read the same way. Those
-				sites see our server, not you, and nothing about you is sent.
+				<strong>The BotC Homebrew Wiki.</strong> When you add characters from it in the Script builder,
+				our server reads botchomebrew.wiki and keeps the answers for up to a day. The site sees our server,
+				not you, and nothing about you is sent.
 			</li>
 			<li>
 				<strong>A link you load a script from.</strong> "Load from a link" downloads the script straight
-				from the site you name (without cookies), so that site sees your request like any page visit (BotC
-				Scripts and Bloodstar links go through our server instead, as above). Pasted and uploaded scripts
+				from the site you name (without cookies), so that site sees your request like any page visit (links
+				to the sites of connectors go through our server instead, as above). Pasted and uploaded scripts
 				never leave your device unless you share them.
 			</li>
 			<li>

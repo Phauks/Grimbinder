@@ -13,6 +13,7 @@ import {
 	FRIENDS_API,
 	FRIEND_PRESENCE_API,
 	FRIEND_RECENT_API,
+	FRIEND_ROOM_BLOCKS_API,
 	FRIEND_SEAT_API,
 	isFriendAction,
 	type RecentPlayer,
@@ -44,7 +45,9 @@ import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
 import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
+import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
+import { endSharing } from './shared-plan.ts';
 
 export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
@@ -301,16 +304,25 @@ async function friendState(
 	return { state: answer.outcome === 'friends' ? 'friends' : 'requested' };
 }
 
-/** Blocks another account, whoever checked that this one may: the friendship and requests end. */
-export async function blockAccount(env: BookEnv, me: string, other: string): Promise<void> {
+/**
+ * Blocks another account, whoever checked that this one may: the friendship and requests end, and
+ * neither shares the other's Pro plan any more.
+ */
+export async function blockAccount(
+	env: AccountEnv & BookEnv,
+	me: string,
+	other: string
+): Promise<void> {
 	await friendBook(env, me).block(other, Date.now());
 	const theirs = friendBook(env, other);
 	await theirs.drop(me);
 	await theirs.blockedBy(me, true);
+	// Last, so a plan that can't be reached never stops a block.
+	await endSharing(env, me, other);
 }
 
 /** Runs one action on another account already on this account's book. */
-async function act(env: FriendsEnv, accountId: string, action: string, other: string) {
+export async function act(env: FriendsEnv, accountId: string, action: string, other: string) {
 	const mine = friendBook(env, accountId);
 	const theirs = () => friendBook(env, other);
 	const now = Date.now();
@@ -325,7 +337,9 @@ async function act(env: FriendsEnv, accountId: string, action: string, other: st
 		case 'cancel':
 		case 'remove':
 			await (action === 'cancel' ? mine.cancel(other) : mine.unfriend(other));
-			return theirs().drop(accountId);
+			await theirs().drop(accountId);
+			if (action === 'remove') await endSharing(env, accountId, other);
+			return;
 		case 'block':
 			return blockAccount(env, accountId, other);
 		case 'unblock':
@@ -397,6 +411,18 @@ export async function handleFriends(
 		}
 		const answer = path === FRIEND_SEAT_API ? seatFriend : recentFriend;
 		return json(await answer(env, accountId, auth.user.username !== null, body));
+	}
+
+	if (path === FRIEND_ROOM_BLOCKS_API && method === 'POST') {
+		const body = await readBody(request);
+		if (
+			body?.speaker !== undefined &&
+			env.FRIEND_LOOKUPS &&
+			!(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success
+		) {
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
+		}
+		return json(await roomBlocks(env, accountId, body));
 	}
 
 	if (path === FRIEND_SETTINGS_API && method === 'PUT') {

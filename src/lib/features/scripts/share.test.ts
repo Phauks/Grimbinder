@@ -12,17 +12,16 @@ import {
 	printedLink,
 	sharedRefFromHash,
 	sharedRefHash,
-	type SharedRef
+	type LinkedRef
 } from './share.ts';
 import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
-import { bundledScript } from '#lib/core/data/bundled-scripts.ts';
 
 const script = [
 	{ id: '_meta', name: 'Ünïcode & “quotes”', author: 'Trevor' },
-	'washerwoman',
-	'chef',
+	'barkeep',
+	'cardcounter',
 	{ id: 'stormwarden', name: 'Storm Warden', team: 'townsfolk', ability: 'Each night…' },
-	'imp'
+	'outlaw'
 ];
 
 describe('share links', () => {
@@ -49,16 +48,22 @@ describe('share links', () => {
 	});
 
 	it('reads short links: an edition, a BotC Scripts script or a share code', () => {
-		const refs: SharedRef[] = [
+		const refs: LinkedRef[] = [
 			{ kind: 'edition', edition: 'tb' },
-			{ kind: 'botcscripts', ref: { kind: 'script', scriptId: 1234 } },
-			{ kind: 'botcscripts', ref: { kind: 'script', scriptId: 1234, version: '1.0.0' } },
+			{ kind: 'botcscripts', ref: { number: 1234 } },
+			{ kind: 'botcscripts', ref: { number: 1234, version: '1.0.0' } },
 			{ kind: 'code', code: '482913' },
 			{ kind: 'code', code: 'poisoned-drunk-imp-bell' },
 			{ kind: 'inline', payload: '1.abc' }
 		];
 		for (const ref of refs) expect(sharedRefFromHash(sharedRefHash(ref))).toEqual(ref);
 		expect(sharedRefHash(refs[3])).toBe('#c=482913');
+	});
+
+	it('reads the links of scripts the app once came with', () => {
+		// A community script's was named by its BotC Scripts number.
+		expect(sharedRefFromHash('#k=42')).toEqual({ kind: 'botcscripts', ref: { number: 42 } });
+		expect(sharedRefFromHash('#k=ultimate-werewolf')).toEqual({ kind: 'moved' });
 	});
 
 	it('ignores hashes that are not share links, or are malformed', () => {
@@ -138,14 +143,14 @@ describe('offline codes', () => {
 		const json = [
 			{ id: '_meta', name: 'Flavoured' },
 			{ id: 'own', name: 'Own', team: 'townsfolk', ability: 'Learn.', flavor: 'Once upon a time.' },
-			'chef'
+			'cardcounter'
 		];
 		const code = await offlineCode(origin, { json });
 		const ref = sharedRefFromHash(new URL(code.url).hash) as { payload: string };
 		expect(await decodeSharedScript(ref.payload)).toEqual([
 			json[0],
 			{ id: 'own', name: 'Own', team: 'townsfolk', ability: 'Learn.' },
-			'chef'
+			'cardcounter'
 		]);
 	});
 
@@ -177,16 +182,6 @@ describe('offline codes', () => {
 		expect(offlineRoomFrom('#r=12345&o=1')).toBeUndefined();
 	});
 
-	it('names a bundled script by its key, as an edition is named', async () => {
-		// Trevor, 2026-12-17: "assume all ppl on latest version", so every phone has Ultimate Werewolf.
-		const mafia = bundledScript('ultimate-werewolf')!;
-		const code = await offlineCode(origin, { bundled: 'ultimate-werewolf', json: mafia.json });
-		expect(code).toEqual({ url: `${origin}/play#k=ultimate-werewolf&o=1` });
-		const hash = new URL(code.url).hash;
-		expect(isOfflineHash(hash)).toBe(true);
-		expect(sharedRefFromHash(hash)).toEqual({ kind: 'bundled', key: 'ultimate-werewolf' });
-	});
-
 	it('is not offline without the mark', () => {
 		expect(isOfflineHash('#s=1.abc')).toBe(false);
 		expect(isOfflineHash('#e=tb&o=1')).toBe(true);
@@ -198,15 +193,8 @@ describe('printed QR code links (M56)', () => {
 	it('prints an edition or a BotC Scripts script as its short link', async () => {
 		expect(await printedLink(origin, { edition: 'tb', json: ['tb'] })).toBe(`${origin}/play#e=tb`);
 		expect(
-			await printedLink(origin, { botcscripts: { scriptId: 123, version: '1.0' }, json: [] })
+			await printedLink(origin, { botcscripts: { number: 123, version: '1.0' }, json: [] })
 		).toBe(`${origin}/play#bs=123/1.0`);
-	});
-
-	it('prints a bundled script as its short link', async () => {
-		const werewolf = bundledScript('ultimate-werewolf')!;
-		expect(await printedLink(origin, { bundled: 'ultimate-werewolf', json: werewolf.json })).toBe(
-			`${origin}/play#k=ultimate-werewolf`
-		);
 	});
 
 	it('prints a custom script whole, without flavour text, so it never expires', async () => {

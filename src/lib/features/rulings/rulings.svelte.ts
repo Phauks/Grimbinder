@@ -6,7 +6,7 @@
 import { account } from '#lib/features/account/account.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
-import { onRulingsChanged } from './rulings-changed.ts';
+import { rulingsLine } from './rulings-line.svelte.ts';
 import {
 	RULINGS_API,
 	rulingActionApi,
@@ -32,6 +32,7 @@ const act = <T>(action: RulingAction, body: object): Promise<T> =>
 function keep(answer: RulingsResponse, started: number): void {
 	if (started !== generation) return;
 	data = answer;
+	rulingsLine.need(answer.public || !!rulings.open);
 	error = '';
 }
 
@@ -44,6 +45,12 @@ async function change(action: RulingAction, body: object): Promise<void> {
 		if (e instanceof AccountApiError && e.status === 409) void rulings.load();
 		throw e;
 	}
+}
+
+/** Who a question goes to: people by account id, and the general public or not. */
+interface Whom {
+	to: string[];
+	public: boolean;
 }
 
 export const rulings = {
@@ -88,12 +95,16 @@ export const rulings = {
 			if (!(e instanceof AccountApiError)) reportError(e, { area: 'friends', notify: false });
 		}
 	},
-	/** Whether you get questions from your friends, or from a group by its chat. */
+	/** Whether you get questions from your friends, the general public, or a group by its chat. */
 	agree: (from: string, on: boolean) => change('agree', { from, on }),
-	people: (room: string | undefined) => act<RulingAudience>('people', { room }),
-	ask: (question: RulingQuestion, to: string[], room?: string, board?: string) =>
-		change('ask', { question, to, room, board }),
-	askMore: (id: string, to: string[], room?: string) => change('ask-more', { id, to, room }),
+	/** The games you know, in place of the ones before. */
+	know: (games: string[]) => change('games', { games }),
+	/** Who you may ask about `gameId`, `RulingQuestion.gameId`. */
+	people: (room: string | undefined, gameId: string | undefined) =>
+		act<RulingAudience>('people', { room, gameId }),
+	ask: (question: RulingQuestion, whom: Whom, room?: string, board?: string) =>
+		change('ask', { question, ...whom, room, board }),
+	askMore: (id: string, whom: Whom, room?: string) => change('ask-more', { id, ...whom, room }),
 	answer: (id: string, pick: string, why: string) => change('answer', { id, pick, why }),
 	/** Empty closes it without a ruling. */
 	rule: (id: string, ruling: string) => change('rule', { id, ruling }),
@@ -106,10 +117,11 @@ if (typeof document !== 'undefined') {
 		if (document.visibilityState === 'visible') void rulings.load();
 	});
 }
-onRulingsChanged(() => void rulings.load());
+rulingsLine.onChanged(() => void rulings.load());
 account.onChange((user) => {
 	generation++;
 	data = undefined;
+	rulingsLine.need(false);
 	seen = {};
 	error = '';
 	if (user) void rulings.load();

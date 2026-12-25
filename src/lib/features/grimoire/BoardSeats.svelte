@@ -15,6 +15,7 @@
 	import { votesWithoutToken } from '#lib/core/rules/day/voting.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { RoomMap } from '#lib/ui/seating/room-map.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 	import BoardReminderChip from '#lib/features/board/BoardReminderChip.svelte';
 	import { reminderPlacing, seatIssues } from './board.ts';
@@ -57,6 +58,8 @@
 		size: number;
 		chip: number;
 		boardSize: { width: number; height: number };
+		/** The room as it is drawn on this board. */
+		map: RoomMap;
 		seatArr: SeatArranging;
 		remDrag: ReminderDragging;
 		hints: SeatHints;
@@ -97,6 +100,7 @@
 		size,
 		chip,
 		boardSize,
+		map,
 		seatArr,
 		remDrag,
 		hints,
@@ -222,10 +226,11 @@
      (Trevor, 2026-11-18). -->
 <!-- The room map, under everything else on the ring (plan M105). -->
 <RoomMapLayer
-	map={seatArr.room.shown(grimoire.layout).map}
+	{map}
 	board={boardSize}
 	seats={seats.length}
 	room={seatArr.arranging && !watching ? seatArr.room : undefined}
+	hold={seatArr.arranging || watching ? undefined : seatArr.room}
 	target={seatArr.spotTarget}
 	{size}
 />

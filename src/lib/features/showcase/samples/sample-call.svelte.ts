@@ -101,6 +101,9 @@ class SampleSocket implements VoiceSocket {
 			chat: true,
 			...(hand ? { hands: [hand] } : {})
 		});
+		// Whose sound dropped, in what is typed below.
+		const slow = this.#speaker(TYPED[0][0]);
+		if (slow) this.#tell?.({ type: 'voice-slows', speakers: [slow] });
 		this.#caption(this.#me);
 		TYPED.forEach(([place, text], at) => {
 			const from = this.#speaker(place);

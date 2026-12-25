@@ -1,10 +1,10 @@
+import { roomsRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { roomsRules } from '#lib/core/two-rooms/rules.ts';
 import { roomsParty, type RoomIndex } from '#lib/core/two-rooms/two-rooms.ts';
 import TwoRoomsPlay from './TwoRoomsPlay.svelte';
 
-const rules = roomsRules('two-rooms');
+const rules = roomsRules();
 const { seatView, start, tableView } = roomsParty(rules);
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay'];
 

@@ -33,24 +33,32 @@
  */
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
 import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
-import { gameData, testCharacters, testScript } from '#lib/core/model/fixtures.test-support.ts';
+import * as fixtures from '#lib/core/model/fixtures.test-support.ts';
+import type { tablesFor } from '#lib/core/model/tables.test-support.ts';
 import { castScenario, type Scenario } from '#lib/core/item-tests/table.ts';
 
 export { Scenario, type SeatRef } from '#lib/core/item-tests/table.ts';
+
+type Tables = Pick<ReturnType<typeof tablesFor>, 'gameData' | 'testCharacters' | 'testScript'>;
+
+/** {@link scenario} on another set of characters. */
+export const scenarioOn =
+	({ gameData, testCharacters, testScript }: Tables) =>
+	(
+		cast: CharacterId[],
+		options: { script?: Script; characters?: CharacterLookup } = {}
+	): Scenario => {
+		const characters =
+			options.characters ??
+			(options.script ? characterLookup(gameData, options.script) : testCharacters);
+		return castScenario(cast, options.script ?? testScript, characters);
+	};
 
 /**
  * A scenario: one named seat per character in `cast`, in seating order, on the test script
  * (or `options.script`, whose characters are used unless `options.characters` is given).
  */
-export function scenario(
-	cast: CharacterId[],
-	options: { script?: Script; characters?: CharacterLookup } = {}
-): Scenario {
-	const characters =
-		options.characters ??
-		(options.script ? characterLookup(gameData, options.script) : testCharacters);
-	return castScenario(cast, options.script ?? testScript, characters);
-}
+export const scenario = scenarioOn(fixtures);
 
 /**
  * Ends an `it.fails` example whose rule the engine doesn't have yet: `gap` is its roadmap ID

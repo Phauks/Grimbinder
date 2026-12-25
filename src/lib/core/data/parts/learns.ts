@@ -6,6 +6,7 @@ import {
 	oneOf,
 	opt,
 	optObj,
+	presetName,
 	TOKEN,
 	typeOf,
 	typesOf
@@ -199,7 +200,8 @@ export const learns = partWords(
 			killer: opt(B),
 			differsFromToken: opt(TOKEN),
 			notCharacters: opt(CHARACTERS),
-			neighbours: opt(B)
+			neighbours: opt(B),
+			preset: opt(presetName(PRESETS.names))
 		}),
 		(value, path, issues): Learns | undefined => {
 			const before = issues.list.length;
@@ -243,6 +245,10 @@ export const learns = partWords(
 			if (value.woke) out.woke = true;
 			if (isLearnsBlock(block)) checkBlock(out, path, issues);
 			if (value.reminders) out.reminders = value.reminders;
+			if (value.preset) {
+				if (!isLearnsBlock(measure)) issues.add(`${path}.preset`, 'only a block has one');
+				else out.preset = value.preset;
+			}
 			return issues.list.length > before ? undefined : out;
 		}
 	),

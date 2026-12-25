@@ -1,5 +1,6 @@
+import { goldRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import { bluffRules, usualTurns } from './bluff-rules.ts';
+import { usualTurns } from './bluff-rules.ts';
 import { QUESTION_KINDS } from './questions.ts';
 import {
 	answered,
@@ -18,7 +19,7 @@ import {
 	type BluffGame
 } from './bluff.ts';
 
-const GOLD = bluffRules('fools-gold');
+const GOLD = goldRules();
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dev', 'Eve'];
 const setup = { players: PLAYERS, turns: 1, kind: 'all' };
 
@@ -29,8 +30,8 @@ function guessing(): BluffGame {
 	return answering(game).reduce((g, seat) => answered(g, seat, `fake ${seat}`), game);
 }
 
-// Points and turns, by Fool's Gold's rules
-describe('a game of made-up answers, by the Fool’s Gold file', () => {
+// Points and turns, by Rodeo Clown's Gold's rules
+describe('a game of made-up answers, by the Rodeo Clown’s Gold file', () => {
 	it('plays two turns each at 4 or 5 players and one from 6', () => {
 		expect([4, 5, 6, 10].map((players) => usualTurns(GOLD, players))).toEqual([2, 2, 1, 1]);
 	});
@@ -73,7 +74,7 @@ describe('a game of made-up answers, by the Fool’s Gold file', () => {
 		expect(answerProblem(game, 'A plausible fib')).toBeUndefined();
 	});
 
-	it('gives the Prospector a point for each Fool’s Gold and one more for them all', () => {
+	it('gives the Prospector a point for each Rodeo Clown’s Gold and one more for them all', () => {
 		const done = [2, 3, 4].reduce(called, guessing());
 		expect(done.turn.outcome).toBe('caught');
 		expect(done.points).toEqual([4, 0, 0, 0, 0]);
@@ -82,7 +83,7 @@ describe('a game of made-up answers, by the Fool’s Gold file', () => {
 	it('gives the Prospector nothing once the Real Gold is caught too early', () => {
 		const done = [2, 1].reduce(called, guessing());
 		expect(done.turn.outcome).toBe('lost');
-		// The Real Gold: one for each of the two not caught. Uncaught Fool's Gold: two caught, the
+		// The Real Gold: one for each of the two not caught. Uncaught Rodeo Clown's Gold: two caught, the
 		// Real Gold among them.
 		expect(done.points).toEqual([0, 2, 0, 2, 2]);
 	});

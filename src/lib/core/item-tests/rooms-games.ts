@@ -2,7 +2,7 @@
  * The tests of a game of two rooms (`format.ts`), kept beside its file as a board game's are
  * (M100): what can happen in one, what a check may ask, and how a test plays it. The cast is the
  * card each seat holds, in order. A seat is its place or a card, the first seat cast with it,
- * written "@2" or "@bomber" in a free-form value; answers name seats by place, as the game does.
+ * written "@2" or "@dynamiter" in a free-form value; answers name seats by place, as the game does.
  *
  * The first half of the cast starts in Room 1 and the rest in Room 2, unless `inRoom1` says who.
  * A step's move is made by the seat it belongs to, as from their own device.

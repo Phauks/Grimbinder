@@ -3,7 +3,7 @@
  */
 import { aiUse, type AiStatement } from '#lib/core/workshop/workshop-ai.ts';
 import { recommendedShare, type WorkshopReviews } from '#lib/core/workshop/workshop-reviews.ts';
-import type { WorkshopItem, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import type { WorkshopItem, WorkshopKind, WorkshopPage } from '#lib/core/workshop/workshop.ts';
 import { sinceUnit } from '#lib/features/friends/friend-rules.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -49,10 +49,12 @@ const KIND_TEXT: Readonly<Record<WorkshopKind, KindText>> = {
 		countText: (count) => t('workshop.achievementCount', { count })
 	},
 	laurel: { icon: 'laurel' },
+	'laurel-motion': { icon: 'motion' },
 	'info-tokens': { icon: 'info', ...CARDS },
 	theme: { icon: 'appearance' },
 	'nomination-clock': { icon: 'timer' },
-	connector: { icon: 'connector' }
+	connector: { icon: 'connector' },
+	converter: { icon: 'convert' }
 };
 
 /** Each kind's icon: the one its builder or Library list uses. */
@@ -99,4 +101,11 @@ export function countLabel(kind: WorkshopKind): string {
 /** An item's count in words: "9 cards", "12 characters". */
 export function countText(kind: WorkshopKind, count: number): string {
 	return KIND_TEXT[kind].countText?.(count) ?? t('library.characterCount', { count });
+}
+
+/** Why the reader can't review an item; undefined when they may. */
+export function cantReview({ role, hidden }: Pick<WorkshopPage, 'role' | 'hidden'>) {
+	if (role === 'owner') return t('workshop.review.cant.owner');
+	if (role) return t('workshop.review.cant.worker');
+	return hidden ? t('workshop.review.cant.hidden') : undefined;
 }

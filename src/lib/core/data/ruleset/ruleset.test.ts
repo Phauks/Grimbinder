@@ -1,7 +1,7 @@
 /**
  * The Blood on the Clocktower ruleset answers its ports with the base game's rules, paraphrased
- * from https://wiki.bloodontheclocktower.com/Rules_Explanation and the setup sheet
- * (https://wiki.bloodontheclocktower.com/Setup points to the sheet for the counts).
+ * from Rules Explanation and the setup sheet
+ * (Setup points to the sheet for the counts).
  */
 import { describe, expect, it } from 'vitest';
 import { BOTC } from './botc.ts';
@@ -27,8 +27,14 @@ import { bundledGame } from './read.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { dealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { rulesetOf } from './index.ts';
-import { ULTIMATE_WEREWOLF } from './ultimate-werewolf.ts';
-import { WEREWOLF, werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
+import {
+	WEREWOLF,
+	werewolfJson as werewolf,
+	addTestGames,
+	BAR_THE_DOORS
+} from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 describe('Blood on the Clocktower ruleset', () => {
 	it('deals characters to 5 to 15 players by the setup sheet', () => {
@@ -39,7 +45,7 @@ describe('Blood on the Clocktower ruleset', () => {
 
 	it('starts with 5 players, and more than 15 when the rest join as Travellers', () => {
 		// Players past the setup sheet's 15 join as Travellers
-		// (https://wiki.bloodontheclocktower.com/Travellers); New game goes up to 20.
+		// (Travellers); New game goes up to 20.
 		expect(playerRange(BOTC, 20)).toEqual({ min: 5, max: 20 });
 		// Werewolf has no Travellers, so it starts within its own table.
 		expect(playerRange(WEREWOLF, 20)).toEqual({ min: 6, max: 15 });
@@ -70,7 +76,7 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(finalAlive(BOTC)).toBe(3);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Character_Types: Townsfolk and Outsiders start good,
+	// Character Types: Townsfolk and Outsiders start good,
 	// Minions and Demons start evil, and a Traveller's alignment is the Storyteller's choice.
 	it('each character type starts good or evil, and Travellers start with neither', () => {
 		expect(startingAlignment(BOTC, 'townsfolk')).toBe('good');
@@ -114,7 +120,7 @@ describe('Werewolf ruleset', () => {
 
 describe('rulesetOf', () => {
 	it('is the game a script names, else Blood on the Clocktower', () => {
-		expect(rulesetOf({ meta: { ruleset: 'ultimate-werewolf' } }).id).toBe('ultimate-werewolf');
+		expect(rulesetOf({ meta: { ruleset: BAR_THE_DOORS.id } }).id).toBe(BAR_THE_DOORS.id);
 		expect(rulesetOf({ meta: {} }).id).toBe('botc');
 		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe('botc');
 		expect(rulesetOf(undefined).id).toBe('botc');
@@ -122,13 +128,12 @@ describe('rulesetOf', () => {
 });
 
 describe('types shown together', () => {
-	it("lists Ultimate Werewolf's Werewolf team with the Werewolves, as one group", () => {
-		// Trevor, 2026-12-18: the Werewolves and the Werewolf team "are the same" team. The
-		// rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook) still tells
-		// them apart for the Seer and the Villagers' win, so only the grouping changes.
-		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'werewolf-team')).toBe('werewolf');
-		expect(shownTypeOf(ULTIMATE_WEREWOLF, 'werewolf')).toBe('werewolf');
-		expect(shownGroups(ULTIMATE_WEREWOLF)).toEqual([
+	it("lists Bar the Doors' Helpers with the Werewolves, as one group", () => {
+		// Trevor, 2026-12-18: the Werewolves and the Werewolf team "are the same" team. The game
+		// still tells them apart for the Seer and the Settlers' win, so only the grouping changes.
+		expect(shownTypeOf(BAR_THE_DOORS, 'werewolf-team')).toBe('werewolf');
+		expect(shownTypeOf(BAR_THE_DOORS, 'werewolf')).toBe('werewolf');
+		expect(shownGroups(BAR_THE_DOORS)).toEqual([
 			{ type: 'villager', members: ['villager'] },
 			{ type: 'werewolf', members: ['werewolf-team', 'werewolf'] },
 			{ type: 'vampire', members: ['vampire'] },
@@ -179,7 +184,7 @@ describe('a game with every optional part left out', () => {
 
 describe('when a team learns its own players', () => {
 	it('is from 7 players in Blood on the Clocktower, the game file says', () => {
-		// https://wiki.bloodontheclocktower.com/Teensyville: below 7 players the Minions and Demon
+		// Teensyville: below 7 players the Minions and Demon
 		// don't learn each other.
 		expect(teamInfoFrom(BOTC)).toBe(7);
 	});
@@ -191,7 +196,7 @@ describe('when a team learns its own players', () => {
 
 describe('how each type comes into the game', () => {
 	it('is the role its game file gives it, dealt when it gives none', () => {
-		// https://wiki.bloodontheclocktower.com/Travellers: Travellers join beyond the table.
+		// Travellers: Travellers join beyond the table.
 		expect(typeRole(BOTC, 'townsfolk')).toBe('dealt');
 		expect(typeRole(BOTC, 'traveller')).toBe('joins');
 		expect(typeRole(BOTC, 'fabled')).toBe('rule');

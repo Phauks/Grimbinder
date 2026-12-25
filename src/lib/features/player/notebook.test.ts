@@ -50,11 +50,11 @@ describe('player notebook', () => {
 	it('adds, edits and deletes titled notes with ids that never repeat', () => {
 		let book = oneNote();
 		const first = addNote(book);
-		book = updateNote(first.book, first.noteId, { title: 'Bluffs', text: 'Chef, Monk' });
+		book = updateNote(first.book, first.noteId, { title: 'Bluffs', text: 'Card Counter, Deputy' });
 		expect(book.notes[1]).toEqual({
 			noteId: 'n2',
 			title: 'Bluffs',
-			text: 'Chef, Monk',
+			text: 'Card Counter, Deputy',
 			hidden: false
 		});
 		book = deleteNote(book, 'n1');
@@ -74,7 +74,7 @@ describe('player notebook', () => {
 	it('keeps when a note was written', () => {
 		const time = { at: 7, stage: { kind: 'day', number: 1 } as const };
 		const { book, noteId } = addNote(emptyNotebook('edition:tb', 0), time);
-		const edited = updateNote(book, noteId, { text: 'Chef: 0' });
+		const edited = updateNote(book, noteId, { text: 'Card Counter: 0' });
 		expect(edited.notes[0]).toMatchObject(time);
 		expect(readNotebook(JSON.parse(JSON.stringify(edited)))).toEqual(edited);
 	});

@@ -11,6 +11,7 @@
  *
  * No email ever travels in the URL, since Worker logs keep query strings.
  */
+import type { GivenPlan } from '../../core/payments/given-plan.ts';
 import type { StoredLogLine } from '../admin/act-protocol.ts';
 import type { ReportStatus } from '../reports/reports-protocol.ts';
 import { isLegacyAccountId, isWordAccountId } from './account-id.ts';
@@ -34,8 +35,10 @@ export interface AdminAccount {
 	lastSeenAt?: number;
 	/** Named in ADMIN_EMAILS. */
 	admin: boolean;
-	/** Has Pro now. */
+	/** Has Pro now, paid for or given. */
 	pro: boolean;
+	/** The Pro an admin gave it, while it lasts. */
+	given?: GivenPlan;
 	suspended?: Suspension;
 }
 

@@ -5,6 +5,8 @@
  * a component starts, as it runs effects for as long as that component is shown.
  */
 import { untrack } from 'svelte';
+import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { PARTY_COMMUNICATION } from '#lib/core/sync/room-party.ts';
 import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
@@ -41,6 +43,13 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 		};
 	});
 
+	// The room closed, or this device was put out of it: Join game, which says why.
+	$effect(() => {
+		const status = player?.status;
+		if (!current || hosting || (status !== 'refused' && status !== 'closed')) return;
+		void goto(resolve('/join/[code]', { code: current }), { replaceState: true });
+	});
+
 	// The room's call, over this phone's own place in the room; the device that opened the room
 	// also holds its Voice, Video and Chat switches, as a Storyteller does.
 	/** Let in, this device gets the room's call in place of the waiting room's. */
@@ -58,8 +67,8 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 		'player',
 		() => {
 			if (hosting) return host.listing.current?.rules && { rules: host.listing.current.rules };
-			const kept = current && acceptedRoomRules(current);
-			return kept ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
+			const kept = current ? acceptedRoomRules(current) : undefined;
+			return kept?.rules ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
 		},
 		// The device is told what is on the table, as every player's is.
 		undefined,

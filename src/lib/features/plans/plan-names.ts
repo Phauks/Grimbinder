@@ -1,4 +1,5 @@
 import type { PlanOffer } from '#lib/core/payments/payment-provider.ts';
+import { peopleOn } from '#lib/core/payments/shared-plan.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** An account's type is its plan (Trevor, 2026-12-23), and an admin's says so too. */
@@ -7,10 +8,23 @@ export function accountType({ admin, pro }: { admin: boolean; pro: boolean }): s
 	return admin ? t('account.you.typeAdmin', { plan }) : plan;
 }
 
-/** "Monthly plan". */
-export const planName = (every: PlanOffer['every']): string =>
-	every === 'year' ? t('plans.yearly') : t('plans.monthly');
+/** "Monthly plan", or "Monthly plan for 4 people". */
+export function planName({ plan, every }: Pick<PlanOffer, 'plan' | 'every'>): string {
+	const name = every === 'year' ? t('plans.yearly') : t('plans.monthly');
+	const count = peopleOn(plan);
+	return count > 1 ? t('plans.forPeople', { plan: name, count }) : name;
+}
 
 /** What its price is for: "Each month, before tax". */
 export const everyPlan = (every: PlanOffer['every']): string =>
 	every === 'year' ? t('plans.eachYear') : t('plans.eachMonth');
+
+/** What a gift is, on its receipt: "Pro for 1 month". */
+export const giftName = (every: PlanOffer['every']): string =>
+	t('plans.gift.what', { length: giftLength(every === 'year' ? 12 : 1) });
+
+/** How long a gift is: "1 year". */
+export const giftLength = (months: number): string =>
+	months % 12 === 0
+		? t('plans.gift.years', { count: months / 12 })
+		: t('plans.gift.months', { count: months });

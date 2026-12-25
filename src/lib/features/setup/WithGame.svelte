@@ -11,6 +11,7 @@
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
+	import { drawLock } from './draw-lock.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import type { SetupGamePort } from './game-port.ts';
 	import { openGamePort } from './open-game-port.ts';
@@ -39,7 +40,7 @@
 		},
 		'host',
 		() => host.listing.current?.rules && { rules: host.listing.current.rules },
-		() => ({ game: gameId, phase: host.playersPhase(gameId) })
+		() => ({ game: gameId, phase: host.phase.forPlayers(gameId) })
 	);
 	watchModeration(() => gameCall.call);
 
@@ -60,7 +61,7 @@
 <!-- Opens a saved game for the setup screens (character selection and the draw). -->
 <WithSavedGame {gameId} area="setup" {prepare} {children}>
 	{#snippet fallback({ kind, message })}
-		<Page {title}>
+		<Page {title} locked={drawLock.isLocked(gameId)}>
 			<p aria-busy={kind === 'loading'} role={kind === 'error' ? 'alert' : undefined}>
 				{#if kind === 'loading'}<Spinner />{/if}
 				{message}

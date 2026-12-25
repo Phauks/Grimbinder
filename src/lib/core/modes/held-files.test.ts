@@ -3,7 +3,7 @@
  * Try"): checked with the game's file, and played as files of its own.
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
 import { combineRules } from './combine.ts';
 import { gameFit, gameFileRuleset } from './games.ts';
@@ -62,7 +62,7 @@ describe('a game’s own modes and rules', () => {
 	it('are kept in its file, and left out when it has none', () => {
 		expect(read().modesAndRules).toEqual([silent, restless, moon]);
 		expect(read({ ...file, modesAndRules: [] })).not.toHaveProperty('modesAndRules');
-		expect(checkSharedFile('game', file, committedGameData()).ok).toBe(true);
+		expect(checkSharedFile('game', file, testGameData()).ok).toBe(true);
 	});
 
 	it('name each problem inside the one it is in', () => {

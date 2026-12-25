@@ -27,7 +27,7 @@ import {
 } from '#lib/core/rules/game-phase.ts';
 import { parsePublicTimer, type PublicDayTimer } from '#lib/core/rules/day/day-timer.ts';
 import { CORNER_LINES, type CornerLine } from './corner-lines.ts';
-import type { PublicHistory } from './public-history.ts';
+import type { PublicBlock, PublicHistory } from './public-history.ts';
 import { parsePublicSound, type PublicSound } from './room-sound.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
@@ -35,6 +35,7 @@ import type { ProfileWords } from '#lib/core/profile/index.ts';
 import { isImageHash } from './room-images.ts';
 import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
 import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
+import type { SlowGame } from './slow-game.ts';
 
 export interface PublicSeat {
 	seatId: SeatId;
@@ -201,6 +202,8 @@ export interface PublicRule {
 	id: string;
 	name: string;
 	text?: string;
+	/** The win conditions it writes for itself, for the players' How to win. */
+	win?: string;
 }
 
 /**
@@ -227,6 +230,8 @@ export interface PublicGameState {
 	 * it off players' phones (Game settings), nor in a projection made without the game's log.
 	 */
 	history?: PublicHistory;
+	/** Who is on the block today and their votes, as the table heard them; none after a secret vote. */
+	block?: PublicBlock;
 	/** Left out while the board draws its seats on the plain ring. */
 	layout?: PublicSeatLayout;
 	/** Left out until the Storyteller's board is open. */
@@ -255,6 +260,8 @@ export interface PublicGameState {
 	setupLook?: SetupLook;
 	/** The day or night sound and the timer's sound, for the devices that play them. */
 	sound?: PublicSound;
+	/** Played slowly, by text (slow-game.ts); left out at the usual pace. */
+	slow?: SlowGame;
 }
 
 /** The corner's lines only, field by field, like everything else here. */

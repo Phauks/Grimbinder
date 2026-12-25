@@ -23,7 +23,9 @@ import {
 } from '#lib/core/workshop/workshop.ts';
 import type { WorkshopInvitation } from '#lib/core/workshop/workshop-people.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { published } from './workshop-downloads.svelte.ts';
+import { rememberItems } from './known-items.ts';
 
 let mine = $state.raw<WorkshopMine | undefined>();
 
@@ -64,6 +66,7 @@ export async function loadMine(): Promise<void> {
 	myItems.status = 'loading';
 	try {
 		mine = await call<WorkshopMine>(WORKSHOP_MINE_API);
+		rememberItems([...mine.published, ...mine.shared, ...mine.given]);
 		myItems.status = 'ready';
 	} catch (e) {
 		myItems.error = errorMessage(e);
@@ -121,12 +124,14 @@ export async function publishItem(
 ): Promise<{ id: string; version: number }> {
 	const file = await sharedFile(item);
 	const checksum = await workshopChecksum(file, item.tests, item.languages);
-	const result = await call<WorkshopPublishResult>(WORKSHOP_PUBLISH_API, 'POST', {
-		...item,
-		file,
-		checksum,
-		...(as ? { as } : {})
-	} satisfies WorkshopPublishRequest);
+	// Its file and pictures may be several megabytes.
+	const result = await call<WorkshopPublishResult>(
+		WORKSHOP_PUBLISH_API,
+		'POST',
+		{ ...item, file, checksum, ...(as ? { as } : {}) } satisfies WorkshopPublishRequest,
+		{},
+		SLOW_FETCH_TIMEOUT_MS
+	);
 	if (!result.ok) throw new Error(t(`workshop.publish.refused.${result.reason}`));
 	published.set(itemKey, result.id);
 	await loadMine();

@@ -19,6 +19,7 @@ import {
 	spotSeat,
 	type RoomMap
 } from './room-map.ts';
+import { laidOut, PICTURE_BOARD } from './room-templates.ts';
 import { reachBelow, tokenShare, type StatsRoom } from './stats-room.ts';
 
 export type SeatShape = 'oval' | 'circle';
@@ -319,7 +320,31 @@ export function clearOfCorner(
 	return points.map((p, i) => (onRing[i] ? { x: p.x, y: t + p.y * (1 - t / 100) } : p));
 }
 
-/** A token size in pixels that keeps neighbours on the ring from overlapping. */
+/**
+ * The token size that fits seats on the room's spots, in pixels: a couch seats people closer
+ * than the ring does. The closest quarter of the seats decide, so two spots pushed together
+ * by hand don't shrink the whole table.
+ */
+function spotSpacing(
+	seatIds: readonly string[],
+	layout: SeatLayout,
+	board: BoardSize,
+	stats: StatsRoom | undefined
+): number {
+	if (!seatIds.some((_, i) => spotFor(layout.map, i + 1))) return Infinity;
+	const px = seatPoints(seatIds, layout, board).map((p) => ({
+		x: (p.x / 100) * board.width,
+		y: (p.y / 100) * board.height
+	}));
+	const nearest = px
+		.map((p) => Math.min(...px.filter((q) => q !== p).map((q) => Math.hypot(p.x - q.x, p.y - q.y))))
+		.sort((a, b) => a - b);
+	// Side by side, tokens need no room between them for a name, only for a second row of stats.
+	const share = Math.min(0.95, tokenShare(stats) + 0.23);
+	return (nearest[Math.floor(nearest.length / 4)] ?? Infinity) * share;
+}
+
+/** A token size in pixels that keeps neighbours on the ring and on the room's spots from overlapping. */
 export function seatTokenSize(
 	seatIds: readonly string[],
 	layout: SeatLayout,
@@ -339,7 +364,8 @@ export function seatTokenSize(
 	// room for the name under each token.
 	const h = ((a - b) / (a + b)) ** 2;
 	const perimeter = Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
-	const bySpacing = (perimeter / Math.max(total, 1)) * tokenShare(stats);
+	const ringSpacing = (perimeter / Math.max(total, 1)) * tokenShare(stats);
+	const bySpacing = Math.min(ringSpacing, spotSpacing(seatIds, layout, board, stats));
 	const byBoard = Math.min(width, height) * 0.2;
 	const fit = Math.max(44, Math.min(96, bySpacing, byBoard));
 	return Math.round(Math.max(44, Math.min(fit * scale, Math.max(fit, bySpacing))));
@@ -439,6 +465,19 @@ export function spotsPlaced(layout: SeatLayout, seating: readonly string[]): Sea
 	return { ...layout, placed, map: EMPTY_ROOM_MAP };
 }
 
+/**
+ * The layout as it is drawn on `board`: a room that still has its ready-made layout is laid
+ * out for these seats (room-templates.ts). Every screen that draws a layout draws this one.
+ */
+export function drawnLayout(
+	layout: SeatLayout,
+	seating: readonly string[],
+	board: BoardSize
+): SeatLayout {
+	const map = laidOut(layout.map, seating.length, board);
+	return map === layout.map ? layout : { ...layout, map };
+}
+
 /** A new game's layout in a remembered room: every seat on its spot. */
 export function inRoom(map: RoomMap): SeatLayout {
 	return { ...DEFAULT_SEAT_LAYOUT, map };
@@ -453,8 +492,10 @@ export function movedInto(
 	map: RoomMap,
 	seating: readonly string[]
 ): SeatLayout {
+	// As drawn for these seats: a ready-made layout, or a room grown to fit, has a place for all.
+	const drawn = laidOut(map, seating.length, PICTURE_BOARD);
 	const placed = Object.fromEntries(
-		Object.entries(layout.placed).filter(([id]) => !spotFor(map, seating.indexOf(id) + 1))
+		Object.entries(layout.placed).filter(([id]) => !spotFor(drawn, seating.indexOf(id) + 1))
 	);
 	return { ...layout, map, placed };
 }

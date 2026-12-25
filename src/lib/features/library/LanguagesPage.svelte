@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { GameData } from '#lib/core/data/index.ts';
+	import { asksNeeded } from '#lib/core/helper/translate.ts';
+	import { HELPER_ASKS } from '#lib/core/payments/plans.ts';
 	import {
 		DEFAULT_LANGUAGE,
 		directionOf,
@@ -18,9 +20,11 @@
 	} from '#lib/core/workshop/languages/item-languages.ts';
 	import { itemTexts, type ItemText } from '#lib/core/workshop/languages/item-texts.ts';
 	import { MAX_ABOUT, MAX_NAME } from '#lib/core/workshop/workshop.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
+	import { helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import { itemLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
@@ -28,15 +32,19 @@
 	import { loadMine, publishedItem } from '#lib/features/workshop/workshop-publish.svelte.ts';
 	import { languageChoices, languageName } from '#lib/i18n/language-name.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
+	import { helperWords } from './helper-words.svelte.ts';
 	import { fieldLabel, partTitle } from './language-text.ts';
 	import { LibraryContents } from './library-contents.svelte.ts';
 	import { sharedItem } from './shared-item.ts';
@@ -89,7 +97,9 @@
 	function change(next: ItemLanguages) {
 		changed = next;
 		clearTimeout(timer);
-		timer = setTimeout(store, 400);
+		// The Helper's words join what is stored, so what is typed meanwhile is stored at once.
+		if (helperWords.busy) store();
+		else timer = setTimeout(store, 400);
 	}
 	onMount(() => {
 		addEventListener('pagehide', store);
@@ -171,18 +181,50 @@
 		picked = language;
 		change(withTranslation(languages, language, text.place, next));
 	}
+	/** A person's change to the Helper's words doesn't make them all theirs. */
+	const byHelper = (now: Translation | undefined) => (now?.helper ? { helper: true as const } : {});
 	/** Someone wrote it, so it is checked until they say otherwise. */
 	const write = (text: ItemText, value: string) =>
 		setWord(
 			text,
-			value.trim() ? { text: value, of: fingerprint(text.text), checked: true } : undefined
+			value.trim()
+				? { text: value, of: fingerprint(text.text), checked: true, ...byHelper(typed(text)) }
+				: undefined
 		);
 	function tick(text: ItemText, checked: boolean) {
 		const now = typed(text);
 		if (!now) return;
 		// Checked against the original as it is now.
-		const next = { text: now.text, of: checked ? fingerprint(text.text) : now.of };
+		const of = checked ? fingerprint(text.text) : now.of;
+		const next = { text: now.text, of, ...byHelper(now) };
 		setWord(text, checked ? { ...next, checked } : next);
+	}
+
+	/** The Helper fills what is empty (Trevor, 2026-12-24); for Pro, as the rest of it is. */
+	const helper = $derived(helperOn());
+	$effect(() => {
+		if (helper && account.user?.id) void helperWords.load();
+	});
+	const status = $derived(helperWords.status);
+	const asks = $derived(language === undefined ? 0 : asksNeeded(languages, language, texts));
+	const translating = $derived(
+		helperWords.busy?.itemKey === itemKey && helperWords.busy.language === language
+	);
+	const canTranslate = $derived(
+		!helperWords.busy && !!status?.allowed && asks > 0 && asks <= status.left
+	);
+	const helperNote = $derived.by(() => {
+		if (helperWords.problem) return helperWords.problem;
+		if (translating) return t('languages.helper.busy');
+		const left = status?.left ?? 0;
+		if (!status || !asks) return t('languages.helper.note');
+		if (asks > left) return t('languages.helper.tooFew', { count: asks, left, most: HELPER_ASKS });
+		return t('languages.helper.takes', { count: asks, left });
+	});
+	function translate() {
+		if (language === undefined || !canTranslate) return;
+		store();
+		void helperWords.translate(itemKey, language, texts);
 	}
 
 	/** A sentence gets a field that grows; a name gets one line. */
@@ -219,7 +261,7 @@
 	{#if loaded && !item}
 		<NoneState icon="library" text={itemKey ? t('languages.gone') : t('none.open')} fill />
 	{:else if item}
-		<div class="bar">
+		<div class="bar" class:four={helper}>
 			<Select
 				label={t('languages.original')}
 				value={languages.original}
@@ -246,6 +288,24 @@
 				onChange={show}
 				testid="languages-show"
 			/>
+			{#if helper}
+				<Button
+					variant="accent"
+					icon="assistance"
+					disabled={!canTranslate}
+					onclick={translate}
+					data-testid="languages-translate">{t('languages.helper.translate')}</Button
+				>
+				<p class="helper muted" role="status" data-testid="languages-helper">
+					{#if status && !status.allowed}
+						{t('languages.helper.pro')}
+						<a href={resolve('/plans')}>{t('helper.pro.plans')}</a>
+					{:else}
+						{#if translating}<Spinner />{/if}
+						{helperNote}
+					{/if}
+				</p>
+			{/if}
 		</div>
 		<Panel>
 			<div class="cols">
@@ -283,6 +343,10 @@
 								/>
 								{#if now && !translationOf(words, line)}
 									<span class="muted" lang={undefined}>{t('languages.changed')}</span>
+								{:else if now?.helper}
+									<span class="muted by" lang={undefined}
+										><Icon name="assistance" /> {t('languages.helper.by')}</span
+									>
 								{/if}
 							</div>
 							<TickButton
@@ -319,7 +383,22 @@
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: var(--space-3);
+		align-items: end;
 		margin-bottom: var(--space-3);
+	}
+	.bar.four {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+	}
+	/* Room for its longest line, so nothing moves as it changes. */
+	.helper {
+		grid-column: 1 / -1;
+		min-height: 1lh;
+		margin: 0;
+	}
+	.by {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
 	}
 	.cols,
 	.line {
@@ -351,8 +430,15 @@
 		gap: var(--space-1);
 	}
 	@media (max-width: 48rem) {
-		.bar {
+		.bar,
+		.bar.four {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+		.four > :global(:nth-child(4)) {
+			grid-column: 1 / -1;
+		}
+		.helper {
+			min-height: 3lh;
 		}
 		.bar > :global(:first-child) {
 			grid-column: 1 / -1;

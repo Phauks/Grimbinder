@@ -3,14 +3,14 @@
  * (`read.ts`), then by those of its own parts: each problem that would leave a table stuck is
  * named by its path.
  */
+import { TWO_CABINS } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { readRooms } from './read-rooms.ts';
 import { readGame } from './read.ts';
 import { changed } from './read.test-support.ts';
-import twoRooms from './two-rooms.json' with { type: 'json' };
 
 function issues(changes: Record<string, unknown> = {}): readonly string[] {
-	const read = readRooms(changed(twoRooms, changes));
+	const read = readRooms(changed(TWO_CABINS, changes));
 	return read.ok ? [] : read.issues;
 }
 
@@ -20,7 +20,7 @@ describe('the file of a game of two rooms', () => {
 	});
 
 	it('is not a game for the board', () => {
-		expect(readGame(twoRooms).ok).toBe(false);
+		expect(readGame(TWO_CABINS).ok).toBe(false);
 	});
 
 	it.each<[string, Record<string, unknown>, string]>([
@@ -59,7 +59,7 @@ describe('the file of a game of two rooms', () => {
 		],
 		[
 			'a card that needs one not always dealt',
-			{ 'types.5.wins': { with: 'rival' } },
+			{ 'types.5.wins': { with: 'challenger' } },
 			'types[5].wins.with: must be one of the two who decide the game'
 		],
 		['no rounds', { 'rooms.plans': [] }, 'rooms.plans: must hold at least one'],
@@ -70,7 +70,7 @@ describe('the file of a game of two rooms', () => {
 		],
 		[
 			'two plans as long',
-			{ 'rooms.plans.1': twoRooms.rooms.plans[0] },
+			{ 'rooms.plans.1': TWO_CABINS.rooms.plans[0] },
 			'rooms.plans[1].seconds: another has as many rounds already'
 		],
 		[

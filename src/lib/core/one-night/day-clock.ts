@@ -1,5 +1,5 @@
 /**
- * The day clock both One Night games share: any length the host sets (Trevor, 2026-12-18:
+ * The day clock both one night games share: any length the host sets (Trevor, 2026-12-18:
  * "Clock for these games should be any amount of time deemed okay"), none at 0. It keeps the
  * time left and since when it has run, so a reload shows the same time.
  */

@@ -213,3 +213,141 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await ann.context().close();
 	await ben.context().close();
 });
+
+test(
+	'someone who closed the app gets the Town messages they missed',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		// Trevor, 2026-12-24: "Messages sent in town don't arrive for everyone"; his pick "Yes, kept
+		// until the game ends". Who gets which, and when they go: worker/room-town-chat.test.ts.
+		test.setTimeout(90_000);
+		const code = await hostRoom(page);
+		const session = await openPane(page, 'Call');
+		await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+		await closePane(page);
+		const phone = await joinSeated(browser, testInfo, code, 'Ann', 1);
+		await openTab(phone, 'Chat');
+		await openChat(phone, { id: 'room' });
+		const room = phone.url();
+		await phone.goto('about:blank');
+
+		await openPane(page, 'Chat');
+		const town = await openChat(page, { id: 'room' });
+		await town.getByRole('textbox').fill('Meet by the well');
+		await town.getByRole('button', { name: 'Send', exact: true }).tap();
+		await expect(lineOf(page, 'Meet by the well')).toBeVisible();
+
+		await phone.goto(room);
+		await openTab(phone, 'Chat');
+		await openChat(phone, { id: 'room' });
+		await expect(lineOf(phone, 'Meet by the well')).toHaveCount(1);
+		await phone.context().close();
+	}
+);
+
+test('someone you block in a game is covered, and pressing Show message reads it', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(150_000);
+	const code = await hostRoom(page);
+	const ann = await joinSeated(browser, testInfo, code, 'Ann', 1);
+	const ben = await joinSeated(browser, testInfo, code, 'Ben', 2);
+	const session = await openPane(page, 'Call');
+	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(session.getByRole('checkbox', { name: 'Chat', exact: true })).toBeChecked();
+	for (const phone of [ann, ben]) {
+		await openTab(phone, 'Chat');
+		await expect(phone.getByTestId('chat-panel')).toBeVisible();
+		await openChat(phone, { id: 'room' });
+	}
+	const wide = (await ann.getByTestId('chat-panel').getAttribute('class'))!.includes('wide');
+	const says = async (text: string) => {
+		await ben.getByTestId('chat-thread').getByRole('textbox').fill(text);
+		await ben.getByTestId('chat-thread').getByRole('button', { name: 'Send', exact: true }).tap();
+	};
+	/** Chooses `name` among the first line's actions. */
+	const choose = async (name: string) => {
+		const first = ann.getByTestId('chat-line').first();
+		await first.getByRole('button', { name: /^Message from Ben/ }).tap();
+		if (wide) {
+			await first.getByRole('button', { name: 'More' }).tap();
+			await ann.getByRole('menuitem', { name, exact: true }).tap();
+		} else await ann.getByRole('button', { name, exact: true }).tap();
+	};
+	await says('I am the Chef');
+	await expect(lineOf(ann, 'I am the Chef')).toBeVisible();
+	await choose('Block');
+	const asked = ann.getByRole('alertdialog', { name: 'Block Ben?' });
+	await asked.getByRole('button', { name: 'Confirm' }).tap();
+	const covered = ann.getByTestId('chat-covered');
+	await expect(covered).toHaveText('You blocked this person');
+	await says('Trust me');
+	await expect(covered).toHaveCount(2);
+	await expect(ann.getByText('Trust me')).toHaveCount(0);
+
+	// One message at a time, and covered again.
+	const last = ann.getByTestId('chat-line').last();
+	await last.getByRole('button', { name: 'Show message' }).tap();
+	await expect(lineOf(ann, 'Trust me')).toBeVisible();
+	await expect(covered).toHaveCount(1);
+	await last.getByRole('button', { name: 'Hide message' }).tap();
+	await expect(covered).toHaveCount(2);
+
+	// It lasts on this device, and unblocking brings the words back.
+	await ann.reload();
+	await openTab(ann, 'Chat');
+	await openChat(ann, { id: 'room' });
+	await says('Still here');
+	await expect(covered.first()).toBeVisible();
+	await choose('Unblock');
+	await expect(lineOf(ann, 'Still here')).toBeVisible();
+	await expect(covered).toHaveCount(0);
+
+	await ann.context().close();
+	await ben.context().close();
+});
+
+test('a slur is stopped before it is sent, and the window says which word and where to read more', async ({
+	page,
+	browser
+}, testInfo) => {
+	const code = await hostRoom(page);
+	const ann = await joinSeated(browser, testInfo, code, 'Ann', 1);
+	const session = await openPane(page, 'Call');
+	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(session.getByRole('checkbox', { name: 'Chat', exact: true })).toBeChecked();
+	await openTab(ann, 'Chat');
+	await openChat(ann, { id: 'room' });
+	const thread = ann.getByTestId('chat-thread');
+	const send = () => thread.getByRole('button', { name: 'Send', exact: true }).tap();
+	await thread.getByRole('textbox').fill('Ben is a f4ggot');
+	await send();
+	const stopped = ann.getByRole('dialog', { name: "You can't send that" });
+	await expect(stopped.getByTestId('stopped-word')).toContainText('“f4ggot”');
+
+	const opened = ann.context().waitForEvent('page');
+	await stopped.getByRole('link', { name: 'Words we stop' }).tap();
+	const terms = await opened;
+	await expect(terms.getByRole('heading', { name: 'Words we stop' })).toBeInViewport();
+	await terms.close();
+
+	// What it sends to an admin is there to read first.
+	await stopped.getByRole('button', { name: 'This is a mistake' }).tap();
+	const report = ann.getByTestId('report-form');
+	await expect(report.getByRole('textbox', { name: 'Description' })).toHaveValue(
+		'I wrote: Ben is a f4ggot'
+	);
+	await expect(report.getByRole('combobox', { name: 'Kind' })).toContainText(
+		'Word stopped by mistake'
+	);
+	await escapeFrom(ann.getByRole('dialog', { name: 'Report' }));
+
+	// Nothing went, and the words are still in the field to change.
+	await expect(ann.getByTestId('chat-line')).toHaveCount(0);
+	await expect(thread.getByRole('textbox')).toHaveValue('Ben is a f4ggot');
+	await thread.getByRole('textbox').fill('Ben is a damn liar');
+	await send();
+	await expect(lineOf(ann, 'Ben is a damn liar')).toBeVisible();
+	await ann.context().close();
+});

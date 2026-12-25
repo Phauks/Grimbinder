@@ -53,17 +53,18 @@ describe('navigation', () => {
 		// Player view is reached from a join code, not the menu (Trevor, 2026-10-19).
 		expect(NAV_ITEMS.some((item) => item.id === 'play')).toBe(false);
 		// Join game and Resume game are one page (Trevor, 2026-10-28).
-		// Public games are Join game's Public tab (Trevor, 2026-12-18). Groups follow Join game,
-		// apart from Friends (plan M119).
-		expect(NAV_SECTIONS[0].items.map((item) => item.id)).toEqual(['home', 'new', 'join', 'groups']);
+		// Public games are Join game's Public tab (Trevor, 2026-12-18).
+		expect(NAV_SECTIONS[0].items.map((item) => item.id)).toEqual(['home', 'new', 'join']);
 	});
 
 	it('opens the menu on the section of the page (Trevor, 2026-12-23)', () => {
-		const closed = { plans: false, forum: false, discord: false };
+		const closed = { plans: false, support: false, forum: false, discord: false };
 		const groups = menuGroups(false, closed);
 		expect(sectionOf(groups, '/')).toBe('games');
 		expect(sectionOf(groups, '/library')).toBe('workshop');
-		expect(sectionOf(groups, '/messages/abc')).toBe('you');
+		expect(sectionOf(groups, '/workshop/abc123')).toBe('workshop');
+		expect(sectionOf(groups, '/messages/abc')).toBe('social');
+		expect(sectionOf(groups, '/history')).toBe('you');
 		expect(sectionOf(groups, '/privacy')).toBe('app');
 		// Pages the menu doesn't list open it on Play.
 		expect(sectionOf(groups, '/sheet/tb/chef')).toBe('games');
@@ -71,22 +72,46 @@ describe('navigation', () => {
 		expect(sectionOf(menuGroups(true, closed), '/reports')).toBe('admin');
 	});
 
+	it('sets Admin apart by a line, as You is from Create (Trevor, 2026-12-25)', () => {
+		const rail = (admin: boolean) =>
+			menuGroups(admin, { plans: false, support: false, forum: false, discord: false }).map(
+				(group) => group.map((section) => section.id)
+			);
+		expect(rail(true)).toEqual([
+			['games', 'workshop', 'build'],
+			['social', 'you', 'app'],
+			['admin']
+		]);
+		// No line left hanging for everyone else.
+		expect(rail(false)).toEqual([
+			['games', 'workshop', 'build'],
+			['social', 'you', 'app']
+		]);
+	});
+
 	it('shows Admin to admins alone, with what isn’t open yet in it until it opens to everyone', () => {
 		const ids = (admin: boolean, open: boolean, section: string) =>
-			menuGroups(admin, { plans: open, forum: open, discord: open })
+			menuGroups(admin, { plans: open, support: open, forum: open, discord: open })
 				.flat()
 				.find((s) => s.id === section)
 				?.items.map((item) => item.id);
 		expect(ids(false, false, 'admin')).toBeUndefined();
 		expect(ids(true, false, 'admin')).toEqual(
-			expect.arrayContaining(['plans', 'forum', 'discord'])
+			expect.arrayContaining(['plans', 'support', 'forum', 'discord'])
 		);
 		expect(ids(false, false, 'app')).not.toContain('plans');
-		expect(ids(false, false, 'games')).not.toContain('forum');
+		expect(ids(false, false, 'social')).toEqual(['messages', 'friends', 'groups', 'rulings']);
 		expect(ids(true, true, 'admin')).not.toContain('plans');
 		expect(ids(true, true, 'admin')).not.toContain('forum');
-		expect(ids(false, true, 'app')?.[0]).toBe('plans');
+		expect(ids(false, true, 'app')?.slice(0, 2)).toEqual(['plans', 'support']);
 		expect(ids(true, true, 'admin')).not.toContain('discord');
-		expect(ids(false, true, 'games')?.slice(-3)).toEqual(['groups', 'discord', 'forum']);
+		expect(ids(false, true, 'social')).toEqual([
+			'messages',
+			'friends',
+			'groups',
+			'discord',
+			'rulings',
+			'forum'
+		]);
 	});
 });

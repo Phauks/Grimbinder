@@ -7,7 +7,7 @@
 	/**
 	 * The table's vote, recorded on the phone: everyone points at once, then whoever holds it
 	 * taps the seats that got the most votes, everyone tied. With `noOne`, a chip says no one got
-	 * that many (One Night: with two votes on no one, no one dies).
+	 * that many (Before Sunup: with two votes on no one, no one dies).
 	 */
 	interface Props {
 		picks: SeatPicks;

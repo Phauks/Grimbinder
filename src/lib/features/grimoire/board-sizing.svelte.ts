@@ -46,7 +46,8 @@ const UNIT = 16;
 export interface BoardSizingContext {
 	game: Game;
 	characters: CharacterLookup;
-	layout: SeatLayout;
+	/** A function, as a ready-made room is laid out for `sizingHeight`: read only to size and place. */
+	layout: () => SeatLayout;
 	/** A watched board spaces its seats for the Storyteller's board shape. */
 	spacedFor: number | undefined;
 	/**
@@ -111,7 +112,7 @@ export class BoardSizing {
 	readonly board = $derived.by(() => ({ width: this.width, height: this.height }));
 
 	/** What each seat's stats take under its name, in a game that keeps some. */
-	readonly #stats = $derived.by((): StatsRoom => {
+	readonly stats = $derived.by((): StatsRoom => {
 		const { game, rootFont } = this.#context();
 		const { nameSize, nameOffset } = boardLooks.current;
 		return { count: playerStatsOf(game).length, nameSize, nameOffset, rootFont };
@@ -133,10 +134,10 @@ export class BoardSizing {
 		const { game, layout } = this.#context();
 		return seatTokenSize(
 			game.seating,
-			layout,
+			layout(),
 			{ width: this.width, height: this.sizingHeight },
 			preferences.current.tokenAppearance.tokenScale,
-			this.#stats
+			this.stats
 		);
 	});
 
@@ -149,7 +150,8 @@ export class BoardSizing {
 	 * buttons beside it (Trevor, 2026-10-27: Soundboard beside the timer), tappable on a phone.
 	 */
 	readonly points = $derived.by(() => {
-		const { game, layout, spacedFor, nominations } = this.#context();
+		const { game, spacedFor, nominations, ...context } = this.#context();
+		const layout = context.layout();
 		const board = this.board;
 		const edge = this.size / 2 + UNIT;
 		// The nomination marks reach out past a token's left: on a phone they ran off the screen
@@ -157,7 +159,7 @@ export class BoardSizing {
 		const pill = nominationPill({ x: 0, y: 0 }, this.size, UNIT);
 		const across = nominations ? Math.max(edge, pill.w / 2 - pill.x) : edge;
 		// The stats under the lowest seat stay clear of the bank and its handle.
-		const below = Math.max(edge, reachBelow(this.size, this.#stats) + UNIT);
+		const below = Math.max(edge, reachBelow(this.size, this.stats) + UNIT);
 		const onBoard = (l: SeatLayout) =>
 			keepInside(seatPoints(game.seating, l, board, spacedFor), board, edge, across, below);
 		return clearOfCorner(
@@ -201,7 +203,7 @@ export class BoardSizing {
 			hasFace: seat?.characterId !== undefined,
 			name: this.nameBoxes[i]?.box,
 			nameOffset: boardLooks.current.nameOffset,
-			stats: statsBox(centre, this.size, this.#stats)
+			stats: statsBox(centre, this.size, this.stats)
 		});
 	}
 

@@ -13,9 +13,14 @@ import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { readMotionFile } from '#lib/core/frames/motion-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
+import { readConverterFile } from '#lib/core/converters/converter-file.ts';
+import { readUpdate, type VersionUpdate } from './workshop-version.ts';
+import { type ItemPictures, MAX_PICTURES_CHARS, readPictures } from './workshop-pictures.ts';
+import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
 import { isItemId } from './item-id.ts';
@@ -79,10 +84,12 @@ export const WORKSHOP_TAGS = {
 	'sound-pack': [],
 	achievements: [],
 	laurel: [],
+	'laurel-motion': [],
 	'info-tokens': [],
 	theme: ['Dark', 'Light', 'Colourful', 'Calm'],
 	'nomination-clock': ['Painted', 'Simple', 'Dark', 'Light'],
-	connector: []
+	connector: [],
+	converter: []
 } as const satisfies Record<WorkshopKind, readonly string[]>;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
 
@@ -110,13 +117,17 @@ export const fileBytes = (file: unknown): number =>
 	new TextEncoder().encode(JSON.stringify(file)).length;
 /** The largest tests file one version may hold, in characters of JSON. */
 export const MAX_TESTS = 256_000;
-/** The longest request to publish: the largest file of any kind, its tests, words and languages. */
+/**
+ * The longest request to publish: the largest file of any kind, its tests, words, languages and
+ * pictures.
+ */
 export const maxPublish = (): number =>
 	Math.max(...WORKSHOP_KINDS.map(maxFile)) +
 	MAX_TESTS +
 	MAX_ITEM_LANGUAGES +
 	MAX_ABOUT +
 	MAX_NOTES +
+	MAX_PICTURES_CHARS +
 	10_000;
 /** The most items one account may have published. */
 export const MAX_ITEMS_PER_AUTHOR = 100;
@@ -153,6 +164,8 @@ export interface WorkshopPublish {
 	access: WorkshopAccess;
 	/** A new version for beta testers only, until it is released; never a new item. */
 	beta?: boolean;
+	/** Who needs a new version, which its number says; an item's first is always 1.0. */
+	update: VersionUpdate;
 	/** Item ids it needs, which download with it. */
 	needs: string[];
 	/** The item itself, as the Library would save it to a file. */
@@ -162,6 +175,8 @@ export interface WorkshopPublish {
 	 * the file and never part of it. Left out when the author has none.
 	 */
 	tests?: unknown;
+	/** Its logo and pictures; left out, a new version keeps the item's own. */
+	pictures?: ItemPictures;
 	/**
 	 * The language it is written in and its words in others, kept beside the file as its tests
 	 * are. Left out, the item doesn't say.
@@ -191,7 +206,7 @@ export interface WorkshopItem {
 	languages?: ListedLanguages;
 	/** The author's username when they last published. */
 	author: string;
-	/** The newest version for everyone: whole numbers, one more for each version published. */
+	/** The newest version for everyone, which `versionLabel` writes out (workshop-version.ts). */
 	version: number;
 	/** Milliseconds since the epoch. */
 	published: number;
@@ -202,6 +217,10 @@ export interface WorkshopItem {
 	lately?: { downloads: number; favourites: number };
 	access: WorkshopAccess;
 	needs: string[];
+	/** The hash of its logo, loaded at `picturePath`. */
+	logo?: string;
+	/** Its other pictures' hashes; not in Search's list, and left out when it never had any said. */
+	pictures?: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
 	/**
@@ -209,10 +228,12 @@ export interface WorkshopItem {
 	 * a sound pack sounds.
 	 */
 	count?: number;
+	/** A game the app always runs, so it has no Storyteller. */
+	byApp?: true;
 }
 
 /** What Search filters a kind by beyond its game and tags, read from the newest file. */
-export type WorkshopFacets = Pick<WorkshopItem, 'type' | 'count'>;
+export type WorkshopFacets = Pick<WorkshopItem, 'type' | 'count' | 'byApp'>;
 
 /** One version's number, date and notes. */
 export interface WorkshopVersion {
@@ -310,7 +331,9 @@ export type WorkshopPublishResult =
 				/** No space left for its file. */
 				| 'no-room'
 				| 'needs-missing'
-				| 'needs-private';
+				| 'needs-private'
+				/** A picture the Workshop couldn't read, or no longer has. */
+				| 'picture';
 	  };
 
 /** The version of an item someone gets: its newest beta when they follow it and may, else Latest. */
@@ -329,6 +352,8 @@ export type WorkshopAction =
 	| 'download'
 	| 'file'
 	| 'connector'
+	/** A script a collection links to, where only our server can ask its site. */
+	| 'linked'
 	| 'favourite'
 	| 'review'
 	| 'remove-review'
@@ -341,7 +366,7 @@ export type WorkshopAction =
 	| 'hide';
 
 /** Actions that read one version's file, the newest or a kept older one. */
-const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector'];
+const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector', 'linked'];
 
 /** A path below an item: what it does and, for a download or a look, which version. */
 export interface ItemTarget {
@@ -360,7 +385,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|ai|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,9})\/(download|file|connector|linked)|(?:\/(download|file|connector|linked|favourite|review|remove-review|people|share|release|code|ai|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -406,6 +431,11 @@ const hasId = (file: unknown): file is Record<string, unknown> =>
 const listed = (list: unknown): WorkshopFacets =>
 	Array.isArray(list) ? { count: list.length } : {};
 
+/** Whether the app always runs a game with these parts: it says so, or has a screen of its own. */
+const runByApp = (parts: unknown): boolean =>
+	tableKindOf(parts) !== undefined ||
+	(isObject(parts) && isObject(parts.host) && parts.host.by === 'app');
+
 /** A character type id as files write it. */
 const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
 
@@ -415,7 +445,10 @@ const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
  */
 const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 	// A game file sets the game's parts.
-	game: { fits: (file) => hasId(file) && isObject(file.game) },
+	game: {
+		fits: (file) => hasId(file) && isObject(file.game),
+		facets: ({ game }) => (runByApp(game) ? { byApp: true } : {})
+	},
 	// A game mode or special rule names the games it fits; a mode may also set parts of its game.
 	'game-mode': {
 		fits: (file) => hasId(file) && (file.game === undefined || Array.isArray(file.games))
@@ -441,9 +474,10 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		// One published holds something; an empty one stays in the Library.
 		fits: (file) => {
 			const read = readBundleFile(file);
-			return read.ok && read.file.items.length > 0;
+			return read.ok && read.file.items.length + (read.file.scripts?.length ?? 0) > 0;
 		},
-		facets: (file) => listed(file.items),
+		facets: (file) =>
+			listed([file.items, file.scripts].flatMap((list) => (Array.isArray(list) ? list : []))),
 		anyGame: true,
 		maxNeeds: MAX_BUNDLE_ITEMS,
 		needsFit: needsMatchBundle
@@ -469,6 +503,7 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		facets: (file) => listed(file.achievements)
 	},
 	laurel: { fits: (file) => readLaurelFile(file).ok, anyGame: true },
+	'laurel-motion': { fits: (file) => readMotionFile(file).ok, anyGame: true },
 	'info-tokens': {
 		fits: (file) => readInfoTokenSet(file).ok,
 		facets: (file) => listed(file.cards)
@@ -479,7 +514,12 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		maxBytes: MAX_CLOCK_CHARS,
 		anyGame: true
 	},
-	connector: { fits: (file) => readConnectorFile(file).ok }
+	connector: { fits: (file) => readConnectorFile(file).ok },
+	converter: {
+		fits: (file) => readConverterFile(file).ok,
+		facets: (file) => (isObject(file.pairs) ? { count: Object.keys(file.pairs).length } : {}),
+		anyGame: true
+	}
 };
 
 /** Whether an item of `kind` fits any game, so it may name a game or none. */
@@ -512,7 +552,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (body.id !== undefined && !isItemId(body.id)) return undefined;
 	const ai = readAiParts(body.ai);
 	const access = readAccess(body.access);
-	if (!ai || !access || (body.beta !== undefined && typeof body.beta !== 'boolean'))
+	const update = readUpdate(body.update);
+	if (!ai || !access || !update || (body.beta !== undefined && typeof body.beta !== 'boolean'))
 		return undefined;
 	// A beta is a version of something people already have.
 	if (body.beta === true && body.id === undefined) return undefined;
@@ -553,6 +594,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	}
 	if (KIND_RULES[kind].needsFit?.(needs, body.file) === false) return undefined;
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
+	const pictures = body.pictures === undefined ? undefined : readPictures(body.pictures);
+	if (body.pictures !== undefined && !pictures) return undefined;
 	const languages = body.languages === undefined ? undefined : readItemLanguages(body.languages);
 	if (body.languages !== undefined && !languages) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
@@ -572,9 +615,11 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		notes,
 		access,
 		...(body.beta === true ? { beta: true } : {}),
+		update,
 		needs: needs as string[],
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),
+		...(pictures ? { pictures } : {}),
 		...(languages ? { languages } : {}),
 		checksum: body.checksum,
 		...(as ? { as } : {})

@@ -22,7 +22,7 @@ import {
 	putEarlier,
 	putLine
 } from './chat-changes.ts';
-import { rulingsChanged } from '#lib/features/rulings/rulings-changed.ts';
+import { rulingsLine } from '#lib/features/rulings/rulings-line.svelte.ts';
 import { LiveMessages } from './live.ts';
 import {
 	chatAndChannel,
@@ -52,7 +52,7 @@ let generation = 0;
 
 const live = new LiveMessages(onEvent, () => {
 	void messages.load();
-	rulingsChanged();
+	rulingsLine.changed();
 	if (shown) void messages.open(shown);
 });
 
@@ -66,10 +66,11 @@ let typing = $state.raw<Readonly<Record<string, ChatPerson>>>({});
 
 const visible = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
 
-/** Someone with nobody to write to has no line open. */
+/** Someone with nobody to write to, and no rulings to wait for, has no line open. */
 function listenOrNot(): void {
 	// The Features page's made-up friends never write.
-	const someone = !inSampleFrame() && (!!chats?.length || !!friends.data?.friends.length);
+	const someone =
+		!inSampleFrame() && (!!chats?.length || !!friends.data?.friends.length || rulingsLine.needed);
 	if (account.status === 'signed-in' && visible() && someone) live.start();
 	else live.stop();
 }
@@ -91,7 +92,7 @@ async function forNow<T>(task: Promise<T>, then: (answer: T) => void): Promise<T
 
 function onEvent(event: LiveEvent): void {
 	if (event.type === 'list') return void messages.load();
-	if (event.type === 'rulings') return rulingsChanged();
+	if (event.type === 'rulings') return rulingsLine.changed();
 	const open = opened[event.chat];
 	const came = (one: Came) => {
 		for (const page of opening) if (page.chat === event.chat) page.came.push(one);

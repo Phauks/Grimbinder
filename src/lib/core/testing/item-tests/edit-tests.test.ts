@@ -31,21 +31,31 @@ import { WORD_FORMS, type WordFormId } from '#lib/core/item-tests/word-forms.ts'
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import {
-	BOARD_TESTS,
-	bundledContext,
-	ELECTION_TESTS,
-	electionOf,
-	NIGHT_TESTS,
-	nightOf,
-	WORD_TESTS,
-	wordOf
-} from './bundled.ts';
+import { BUNDLED_TESTS, bundledContext, GAME_TESTS } from './bundled.ts';
+import councilTests from '../games/crooked-council.tests.json' with { type: 'json' };
+import countyTests from '../games/dry-county.tests.json' with { type: 'json' };
+import crossedTests from '../games/crossed-wires.tests.json' with { type: 'json' };
+import pieTests from '../games/pie-thief.tests.json' with { type: 'json' };
+import sketchyTests from '../games/sketchy-character.tests.json' with { type: 'json' };
+import sunupTests from '../games/before-sunup.tests.json' with { type: 'json' };
+import imposterTests from '../games/imposter.tests.json' with { type: 'json' };
+import { electionRules, nightRules, wordRules } from '../games/game-files.test-support.ts';
 
-const FILES = Object.entries(BOARD_TESTS);
-const ELECTION_FILES = Object.entries(ELECTION_TESTS);
-const NIGHT_FILES = Object.entries(NIGHT_TESTS);
-const WORD_FILES = Object.entries(WORD_TESTS);
+const FILES = Object.entries({ ...BUNDLED_TESTS, ...GAME_TESTS });
+/** The election games' own tests, by their game. */
+const ELECTION_FILES = [
+	['crooked-council', councilTests],
+	['dry-county', countyTests]
+] as const;
+const NIGHT_FILES = [
+	['before-sunup', sunupTests],
+	['pie-thief', pieTests]
+] as const;
+const WORD_FILES = [
+	['imposter', imposterTests],
+	['crossed-wires', crossedTests],
+	['sketchy-character', sketchyTests]
+] as const;
 
 describe("a test's entries as forms", () => {
 	it('reads every bundled step and check into a form that writes it back the same', () => {
@@ -61,7 +71,7 @@ describe("a test's entries as forms", () => {
 	});
 
 	it('writes the entry a parsed file holds as the file had it', () => {
-		const file = BOARD_TESTS['/src/lib/core/data/ruleset/ultimate-werewolf.tests.json'];
+		const file = GAME_TESTS['/src/lib/core/testing/games/bar-the-doors.tests.json'];
 		const parsed = parseItemTests(file).file!;
 		expect(parsed.tests.map((test) => test.steps.map(rawEntry))).toEqual(
 			rawTests(file).map((test) => test.steps)
@@ -72,6 +82,11 @@ describe("a test's entries as forms", () => {
 		['dies', { seat: 1 }, { dies: 1 }],
 		['dies', { seat: 1, cause: 'execution' }, { dies: [1, 'execution'] }],
 		['becomes', { seat: 1, character: 'seer' }, { becomes: [1, 'seer'] }],
+		[
+			'becomes',
+			{ seat: 1, character: 'seer', alignment: 'vampires' },
+			{ becomes: [1, 'seer', 'vampires'] }
+		],
 		['alive', { seat: 2, state: 'dead' }, { probe: 'game.at', path: 'seats.@2.dead', is: true }],
 		['wins', { team: 'evil' }, { probe: 'game.ends', includes: { winner: 'evil' } }],
 		['goesOn', {}, { probe: 'game.ends', is: [] }],
@@ -141,7 +156,7 @@ describe("an election game's entries as forms", () => {
 			const outcomes = (tests: unknown[]) => {
 				const read = parseItemTests({ ...file, tests }, ELECTION_KIT);
 				expect(read.problems).toEqual([]);
-				return runElectionTests(electionOf(path)!, read.file!).map((r) => [r.name, r.outcome]);
+				return runElectionTests(electionRules(path), read.file!).map((r) => [r.name, r.outcome]);
 			};
 			const tests = rawTests(file);
 			expect(outcomes(tests.map((t) => byPlace(t, ELECTION_FORMS)))).toEqual(outcomes(tests));
@@ -153,7 +168,7 @@ describe("a one night game's entries as forms", () => {
 	it.each(NIGHT_FILES)(
 		'reads every bundled entry and writes it back the same: %s',
 		(path, file) => {
-			const forms = nightForms(nightOf(path)!);
+			const forms = nightForms(nightRules(path));
 			for (const test of rawTests(file)) {
 				for (const entry of test.steps as RawEntry[]) {
 					const form = formOf(entry, forms);
@@ -185,7 +200,7 @@ describe("a one night game's entries as forms", () => {
 	it.each(NIGHT_FILES)(
 		'names seats by place without changing what a test comes to: %s',
 		(path, raw) => {
-			const rules = nightOf(path)!;
+			const rules = nightRules(path);
 			const file = raw as Record<string, unknown>;
 			const outcomes = (tests: unknown[]) => {
 				const read = parseItemTests({ ...file, tests }, NIGHT_KIT);
@@ -279,7 +294,7 @@ describe("a secret word game's entries as forms", () => {
 			const outcomes = (tests: unknown[]) => {
 				const read = parseItemTests({ ...file, tests }, WORD_KIT);
 				expect(read.problems).toEqual([]);
-				return runWordTests(wordOf(path)!, read.file!).map((r) => [r.name, r.outcome]);
+				return runWordTests(wordRules(path), read.file!).map((r) => [r.name, r.outcome]);
 			};
 			const tests = rawTests(file);
 			expect(outcomes(tests.map((t) => byPlace(t, WORD_FORMS)))).toEqual(outcomes(tests));
@@ -287,7 +302,7 @@ describe("a secret word game's entries as forms", () => {
 	);
 
 	it('gives a new player a vote and points, and the one who writes the word no vote', () => {
-		const test = { cast: ['artist', 'fake'], steps: [{ votes: [1, 0] }, { points: [2, 1] }] };
+		const test = { cast: ['artist', 'phony'], steps: [{ votes: [1, 0] }, { points: [2, 1] }] };
 		const three = withPlayer(test, 'artist', WORD_FORMS);
 		expect(three.steps).toEqual([{ votes: [1, 0, 0] }, { points: [2, 1, 0] }]);
 		expect(withPlayer(test, 'master', WORD_FORMS).steps).toEqual([

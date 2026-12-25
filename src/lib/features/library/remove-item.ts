@@ -1,9 +1,10 @@
-import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
+import { removeSet } from '#lib/features/achievements/share-counts.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
@@ -22,6 +23,7 @@ import {
 	clockAt,
 	connectorAt,
 	laurelAt,
+	motionAt,
 	modeAt,
 	soundAt,
 	themeAt
@@ -74,9 +76,11 @@ export async function removeItem(key: string, contents: LibraryContents): Promis
 	const sounds = soundAt(key);
 	if (sounds) return void (await soundPacks.remove(sounds.id));
 	const achievements = achievementsAt(key);
-	if (achievements) return achievementSets.remove(achievements.id);
+	if (achievements) return removeSet(achievements.id);
 	const laurel = laurelAt(key);
 	if (laurel) return libraryLaurels.remove(laurel.id);
+	const motion = motionAt(key);
+	if (motion) return libraryMotions.remove(motion.id);
 	const theme = themeAt(key);
 	if (theme) return libraryThemes.remove(theme.id);
 	const background = backgroundAt(key);

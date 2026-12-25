@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import spyfall from '../src/lib/core/data/ruleset/spyfall.json' with { type: 'json' };
+import outOfPlace from '../src/lib/core/testing/games/out-of-place.game.json' with { type: 'json' };
 import { addPlayers, chooseGame, pickOption } from './new-game.ts';
 import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
@@ -10,7 +10,7 @@ import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
 
-const { alignments, setup, questions, points } = spyfall;
+const { alignments, setup, questions, points } = outOfPlace.game;
 /** Two places of its own, one with no roles, and roles under names of their own. */
 const WHERE_ARE_WE = {
 	kind: 'game',
@@ -22,12 +22,12 @@ const WHERE_ARE_WE = {
 	game: {
 		alignments,
 		types: [
-			{ id: 'local', one: 'Local', many: 'Locals', alignment: 'players', rest: true },
+			{ id: 'local', one: 'Local', many: 'Locals', alignment: 'locals', rest: true },
 			{
 				id: 'stranger',
 				one: 'Stranger',
 				many: 'Strangers',
-				alignment: 'spy',
+				alignment: 'stranger',
 				called: 'the Stranger'
 			}
 		],
@@ -55,7 +55,7 @@ test('a game added to the Library is played on one phone', async ({ page }) => {
 	await addToLibrary(page);
 	await page.goto('/new');
 	await chooseGame(page, 'Where Are We (Custom)');
-	await page.getByTestId('table-game-create').tap();
+	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/place-games\/where-are-we$/);
 	await addPlayers(page, PLAYERS);
 	await expect(page.getByTestId('word-game-problem')).toHaveText('');

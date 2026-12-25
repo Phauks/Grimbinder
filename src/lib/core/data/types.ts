@@ -5,6 +5,7 @@
  * The one rename: TPI's files call the character type `team`; here it is `type`, because
  * alignment (good/evil) is the team (04-architecture.md §3).
  */
+import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import type { MadeFonts } from './fonts.ts';
 import type { ImageColour } from './image-colour.ts';
 import type { CharacterRules } from './character-rules.ts';
@@ -151,6 +152,21 @@ export interface Special {
 	global?: SpecialGlobal;
 }
 
+/** A custom character's almanac, as plain text with one paragraph a line (`character-about.ts`). */
+export interface CharacterAlmanac {
+	overview?: string;
+	howToRun?: string;
+	examples?: string;
+	tips?: string;
+}
+
+/** Who made a custom character, whose art it uses and the page it came from. */
+export interface CharacterCredit {
+	by?: string;
+	art?: string;
+	page?: string;
+}
+
 export interface Character {
 	id: CharacterId;
 	name: CharacterName;
@@ -189,6 +205,10 @@ export interface Character {
 	 * characters' blocks are our overlay files, read with `rulesOf`.
 	 */
 	rules?: CharacterRules;
+	/** Only from custom scripts (an app extension): what its maker wrote about it. */
+	almanac?: CharacterAlmanac;
+	/** Only from custom scripts (an app extension): who made it. */
+	credit?: CharacterCredit;
 }
 
 /** One jinx between two characters, in the order TPI lists them (`jinxes.json`). */
@@ -297,6 +317,8 @@ export interface Script {
 	entries: ScriptEntry[];
 	/** Jinxes declared by homebrew characters on this script. Absent means none. */
 	jinxes?: Jinx[];
+	/** Its words in other languages, so each device in its game shows its reader's own. */
+	languages?: ItemLanguages;
 }
 
 export type ScriptEntry =

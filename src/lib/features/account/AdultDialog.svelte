@@ -14,7 +14,9 @@
 		'profile-links': 'account.adult.profileLinks',
 		'profile-flags': 'account.adult.profileFlags',
 		recording: 'account.adult.recording',
+		streaming: 'account.adult.streaming',
 		forum: 'account.adult.forum',
+		'public-rulings': 'account.adult.publicRulings',
 		pro: 'account.adult.pro'
 	} as const satisfies Record<AdultFeature, MessageKey>;
 

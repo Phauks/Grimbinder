@@ -13,9 +13,12 @@ import { keepIconsOffline } from '#lib/features/offline/keep-offline.ts';
 import {
 	readSavedScript,
 	reloadSavedScript,
+	withLanguages,
 	type SavedScript,
 	type ScriptSource
 } from './saved-scripts.ts';
+import { libraryKey } from '#lib/features/library/library-labels.ts';
+import { itemLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import { IdbScriptLibrary } from './script-library.ts';
 
 let library: IdbScriptLibrary | undefined;
@@ -131,9 +134,12 @@ export async function chooseScript(chosen: LoadedScript, source: ScriptSource): 
 	try {
 		if (!lib) throw new Error('No storage');
 		const saved = await lib.use(record);
+		// A script a room sent comes with its languages; the Library's own win.
+		const key = libraryKey(saved);
+		if (script.languages && !itemLanguages.get(key)) itemLanguages.set(key, script.languages);
 		// Signed in: also keep it in the account's scripts (no-op otherwise; never throws).
 		void saveScriptToProfile(saved);
-		current = { saved, script };
+		current = { saved, script: withLanguages(script, saved) };
 		recent = await lib.list();
 	} catch (e) {
 		// Storage full, blocked or missing: still usable for this visit.
@@ -182,11 +188,13 @@ export const quickPlayScript = {
 	}
 };
 
-/** Keeps `script` as the one to play next, without saving it to the Library. */
-export function playScript(chosen: LoadedScript, source: ScriptSource): void {
+/**
+ * Keeps `script` as the one New game offers without saving it to the Library; its choice there is
+ * `recent:` and `QUICK_PLAY_ID`.
+ */
+export function offerScript(chosen: LoadedScript, source: ScriptSource): void {
 	const script = $state.snapshot(chosen) as LoadedScript;
 	quick = { ...unsaved(recordFor(script, source)), scriptId: QUICK_PLAY_ID };
-	quickRequested = true;
 	try {
 		localStorage.setItem(inPlace(QUICK_PLAY_KEY), JSON.stringify(quick));
 	} catch {
@@ -195,6 +203,12 @@ export function playScript(chosen: LoadedScript, source: ScriptSource): void {
 	void loadOfficialData()
 		.then((data) => keepScriptOffline(script, data))
 		.catch(() => {});
+}
+
+/** Offers `script` and has New game open with it chosen (Play). */
+export function playScript(chosen: LoadedScript, source: ScriptSource): void {
+	offerScript(chosen, source);
+	quickRequested = true;
 }
 
 /** Removes a script from Recent. Removing the current one makes the next one current. */

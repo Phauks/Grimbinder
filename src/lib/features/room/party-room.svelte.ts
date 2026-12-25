@@ -17,7 +17,6 @@ import { roomHost } from './host.svelte.ts';
 import { roomSetup } from './room-setup.svelte.ts';
 import { ownRoom } from './own-room.svelte.ts';
 import { roomHref } from './party-route.ts';
-import { playerName } from './player.svelte.ts';
 
 export interface PartyRoom<Table, Mine> {
 	/** This device opened the room, so it starts the game. */
@@ -25,7 +24,7 @@ export interface PartyRoom<Table, Mine> {
 	readonly code: string | undefined;
 	/** The host's room could not be opened. */
 	readonly offline: boolean;
-	/** The file the room plays the game from, when the app doesn't bring the game. */
+	/** The file the room plays the game from. */
 	readonly file: PartyFile | undefined;
 	/** In the lobby: who is at the table, as every device sees them. */
 	readonly people: readonly LobbyPerson[];
@@ -60,12 +59,12 @@ export interface PartyRoom<Table, Mine> {
 
 /**
  * `joined` is the room code a phone came with (the URL hash); none on the host's device. `own`
- * is the game's file on the host's device, for a game the app doesn't bring.
+ * is the game's file on the host's device.
  */
 export function partyRoom<Table, Mine>(
 	kind: string,
 	joined: () => string | undefined,
-	own: () => PartyFile | undefined = () => undefined
+	own: () => PartyFile | undefined
 ): PartyRoom<Table, Mine> {
 	const host = roomHost();
 	const hosting = $derived(!joined() || joined() === host.code);
@@ -82,7 +81,7 @@ export function partyRoom<Table, Mine>(
 
 	function openLobby() {
 		const file = own();
-		host.send(file ? { type: 'party', file } : { type: 'party', kind });
+		if (file) host.send({ type: 'party', file });
 	}
 
 	const room = ownRoom(() => code);
@@ -150,7 +149,6 @@ export function partyRoom<Table, Mine>(
 		join(name) {
 			const trimmed = name.trim();
 			if (!trimmed || !player) return;
-			playerName.set(trimmed);
 			player.setName(trimmed);
 		},
 		start(setup) {

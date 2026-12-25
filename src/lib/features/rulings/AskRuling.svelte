@@ -25,14 +25,21 @@
 	let { game, wide }: { game: OpenGame; wide: boolean } = $props();
 
 	const draft = $derived(draftFor(game.game.gameId));
+	const facts = $derived(gameFacts(game));
 	const board = $derived(boardToSend(game));
 	const tooBig = $derived(board.length > MAX_BOARD);
 	const picks = $derived(cleanPicks(draft.picks));
 	let choosing = $state(false);
 	let busy = $state(false);
 	const ready = $derived(
-		!!cleanRulingText(draft.text, MAX_QUESTION) && !!picks && draft.to.length > 0
+		!!cleanRulingText(draft.text, MAX_QUESTION) &&
+			!!picks &&
+			(draft.to.length > 0 || draft.strangers > 0)
 	);
+	const names = $derived([
+		...(draft.strangers ? [t('rulings.public')] : []),
+		...draft.to.map(nameOf)
+	]);
 
 	async function ask(): Promise<void> {
 		if (!ready || busy) return;
@@ -40,8 +47,8 @@
 		const { gameId } = game.game;
 		try {
 			await rulings.ask(
-				{ text: draft.text, picks: picks ?? [], ...gameFacts(game) },
-				draft.to.map(({ id }) => id),
+				{ text: draft.text, picks: picks ?? [], ...facts },
+				{ to: draft.to.map(({ id }) => id), public: draft.strangers > 0 },
 				roomHost().code,
 				draft.grim && !tooBig ? board : undefined
 			);
@@ -95,15 +102,15 @@
 			aria-describedby="ruling-to"
 			data-testid="ruling-choose-people"
 			onclick={() => (choosing = true)}
-			><span class="names"
-				>{draft.to.length ? intl.list(draft.to.map(nameOf)) : t('rulings.to.none')}</span
-			></Button
+			><span class="names">{names.length ? intl.list(names) : t('rulings.to.none')}</span></Button
 		>
 	</div>
 	<Button type="submit" variant="accent" icon="shareGrim" disabled={!ready || busy}
-		>{draft.to.length
-			? t('rulings.ask', { count: draft.to.length })
-			: t('rulings.askNobody')}</Button
+		>{draft.strangers
+			? t('rulings.askUpTo', { count: draft.to.length + draft.strangers })
+			: draft.to.length
+				? t('rulings.ask', { count: draft.to.length })
+				: t('rulings.askNobody')}</Button
 	>
 </form>
 
@@ -111,9 +118,14 @@
 	bind:open={choosing}
 	{wide}
 	room={roomHost().code}
+	gameId={facts.gameId}
 	picked={draft.to}
+	strangers={draft.strangers}
 	confirmLabel={t('rulings.people.done')}
-	onPick={(people) => (draft.to = people)}
+	onPick={(people, strangers) => {
+		draft.to = people;
+		draft.strangers = strangers;
+	}}
 />
 
 <style>

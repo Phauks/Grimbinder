@@ -1,11 +1,12 @@
 /**
  * The chats of a device in its room's call (Trevor, 2026-12-17: "chats are separate, not one
  * long chain"): room chat, the spectators' chat and private messages, with replies, reactions
- * and edits. The room keeps none of it (core/sync/room-chat.ts): this device builds its lines
- * from what reaches it. VoiceCall extends it, so the call's socket carries chat too.
+ * and edits. This device builds its lines from what reaches it; the room keeps only Town's, for
+ * the ones it missed (worker/room-town-chat.ts). VoiceCall extends it, so the call's socket carries chat too.
  */
 import {
 	addLine,
+	catchUp,
 	editLine,
 	pinLine,
 	privatePartner,
@@ -16,6 +17,7 @@ import { CALL, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
 import { STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
+import { roomBlocks, type RoomBlocks } from './room-blocks.svelte.ts';
 import { Typists } from './typists.svelte.ts';
 import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
 
@@ -38,8 +40,18 @@ interface ChatAllowed {
 export abstract class CallChat {
 	/** This device's own speaker id, from the room. */
 	abstract you: string | undefined;
+	/** The room's code. */
+	abstract readonly code: string | undefined;
+	/** Who this device's person blocked in the room, and blocking them. */
+	get blocks(): RoomBlocks | undefined {
+		return this.code ? roomBlocks(this.code) : undefined;
+	}
+	/** The people blocked, by speaker id. */
+	get blocked(): ReadonlySet<string> | undefined {
+		return this.blocks?.people;
+	}
 	/**
-	 * Room chat said where this device is now, oldest first. Nothing is kept anywhere else: it
+	 * Room chat said where this device is now, oldest first. It
 	 * empties when this device moves to another room, the call or Town.
 	 */
 	chat = $state<ChatLine[]>([]);
@@ -253,6 +265,9 @@ export abstract class CallChat {
 				else this.chat = addLine(this.chat, line, CHAT_KEPT);
 				return true;
 			}
+			case 'voice-chat-kept':
+				this.chat = catchUp(this.chat, chat.lines, CHAT_KEPT);
+				return true;
 			case 'voice-chat-typing':
 				this.typists[chat.stop ? 'remove' : 'add'](
 					chat.chat === 'private' ? chat.from : chat.chat === ROOM ? this.#roomChat : chat.chat,

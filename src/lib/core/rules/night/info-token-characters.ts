@@ -6,8 +6,10 @@
  * character). The Storyteller can still change them.
  */
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { onNightKillTeam, startingAlignment } from '#lib/core/data/ruleset/ports.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import {
-	defaultAlignment,
 	type Alignment,
 	type Character,
 	type CharacterId,
@@ -18,7 +20,8 @@ import {
 	infoTokensNamedIn,
 	MAX_ASKED_CHARACTERS,
 	NUMBER_INFO_TOKEN,
-	standardInfoTokens,
+	infoTokenName,
+	infoTokenOf,
 	type InfoToken
 } from '#lib/core/data/info-tokens.ts';
 import {
@@ -61,6 +64,8 @@ export interface FillContext {
 	/** The game, for a `demon` or `marked` place. */
 	game?: Game;
 	characters?: CharacterLookup;
+	/** The script played, for its game's words and cards, when there is no game yet. */
+	script?: Game['script'];
 	/** The characters the step changed players into tonight, the latest last (`changed`). */
 	changed?: readonly CharacterId[];
 }
@@ -92,11 +97,11 @@ export function stepInfoTokens(
 	text: string | undefined,
 	context: FillContext = {}
 ): InfoToken[] {
-	const ruleset = rulesetOf(context.game?.script);
+	const ruleset = rulesetOf(context.game?.script ?? context.script);
 	const named = infoTokensNamedIn(text, ruleset);
 	const offered = Object.entries(infoTokenCharacterRulesOf(character, context) ?? {}).flatMap(
 		([id, rule]) => {
-			const token = standardInfoTokens(ruleset).find((t) => t.id === id);
+			const token = infoTokenOf(id, ruleset);
 			const offers = ruleEntries(rule).some((e) => e.offer);
 			return offers && token && !named.includes(token) ? [token] : [];
 		}
@@ -124,14 +129,14 @@ export function stepInfoCards(
 	const fill = (token: InfoToken, entry: InfoTokenCharacters) =>
 		token.asks?.characters ? fillCard(character, entry, token.asks.characters, context) : undefined;
 	return tokens.flatMap((token) => {
-		const entries = ruleEntries(rules[token.id]);
+		const entries = ruleEntries(rules[infoTokenName(token)]);
 		if (entries.length === 0) return [{ token }];
 		if (entries.every((e) => e.omit)) return [];
 		return entries.flatMap((entry): StepCard[] => {
 			if (entry.whileMarked && !marks(character.id, entry.whileMarked, context.game)) return [];
 			const filled = fill(token, entry);
 			const lead = entry.after
-				? standardInfoTokens(rulesetOf(context.game?.script)).find((t) => t.id === entry.after)
+				? infoTokenOf(entry.after, rulesetOf(context.game?.script ?? context.script))
 				: undefined;
 			if (!lead) return [filled ? { token, filled } : { token }];
 			const leadEntry = ruleEntries(rules[lead.id])[0];
@@ -315,22 +320,23 @@ export function fillCard(
 export function withChosen(
 	filled: FilledInfoToken,
 	chosen: Character,
-	mustBeFalse = false
+	mustBeFalse = false,
+	ruleset: Ruleset = MAIN_GAME
 ): FilledInfoToken {
 	if (filled.chosenAt === undefined) return filled;
 	if (mustBeFalse) return blankCard(filled);
 	const ids = [...filled.characterIds];
 	ids.splice(filled.chosenAt, 0, chosen.id);
-	const alignment = defaultAlignment(chosen.type);
+	const alignment = startingAlignment(ruleset, chosen.type);
+	// The first other team its dealt types start on: evil for good in Clocktower, and good for evil.
+	const opposite = ruleset.types.find((t) => t.alignment && t.alignment !== alignment)?.alignment;
 	return {
 		characterIds: ids,
 		upTo: filled.upTo,
 		...(filled.before ? { before: filled.before } : {}),
 		...(filled.shuffle ? { shuffle: true as const } : {}),
 		...(filled.goodFirst ? { goodFirst: true as const } : {}),
-		...(filled.othersOpposite && alignment
-			? { othersAlignment: alignment === 'good' ? ('evil' as const) : ('good' as const) }
-			: {})
+		...(filled.othersOpposite && alignment && opposite ? { othersAlignment: opposite } : {})
 	};
 }
 
@@ -394,13 +400,14 @@ export function shownOrder(
 	filled: FilledInfoToken | undefined,
 	ids: readonly CharacterId[],
 	typeOf: (id: CharacterId) => CharacterType | undefined,
-	random: () => number = Math.random
+	random: () => number = Math.random,
+	ruleset: Ruleset = MAIN_GAME
 ): CharacterId[] {
 	if (filled?.shuffle) return shuffled(ids, random);
 	if (!filled?.goodFirst) return [...ids];
 	const evil = (id: CharacterId) => {
 		const type = typeOf(id);
-		return type !== undefined && defaultAlignment(type) === 'evil';
+		return type !== undefined && onNightKillTeam(ruleset, type);
 	};
 	return [...ids.filter((id) => !evil(id)), ...ids.filter(evil)];
 }

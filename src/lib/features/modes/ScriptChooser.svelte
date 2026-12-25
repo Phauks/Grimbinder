@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { loadScriptText, type LoadedScript } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -9,11 +10,12 @@
 	import ScriptCheckDialog from '#lib/features/scripts/ScriptCheckDialog.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { chooseScript, currentScript } from '#lib/features/scripts/current-script.svelte.ts';
-	import { ScriptFetchError } from '#lib/features/scripts/fetch-script.ts';
-	import { relaxJson } from '#lib/features/scripts/relaxed-json.ts';
+	import { ScriptFetchError } from '#lib/features/scripts/script-fetch-error.ts';
+	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
 	import { reloadSavedScript, type ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 	import type { ScriptListing } from '#lib/features/scripts/script-providers.ts';
-	import { GROUPED_SOURCES, type PageSource } from '#lib/features/scripts/search-sources.ts';
+	import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
+	import ScriptSites from '#lib/features/scripts/ScriptSites.svelte';
 	import { targetText } from '#lib/features/scripts/target-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -28,7 +30,7 @@
 	 * Choose a script (Trevor, 2026-11-06, option B of "Custom script picker"): one sheet for
 	 * every custom script, wherever a script is chosen (New game, a mode's script, a room
 	 * vote's choice, /play). Where says what is searched: this device's scripts (Recent, then
-	 * the Library) or one of Search's online sources, so nothing sends the Storyteller off
+	 * the Library), the Workshop, or a script site in the Library, with a way to add a site, so nothing sends the Storyteller off
 	 * the screen they were on. Import (link, JSON, Upload File, Take a Photo) is the + in
 	 * its header. A script picked online is saved to Recent, as Search saves it.
 	 */
@@ -47,24 +49,27 @@
 	let { open = $bindable(false), value, onpick, onimported, online = false }: Props = $props();
 
 	const DEVICE = 'device';
-	type Where = typeof DEVICE | PageSource;
-	let where = $state<Where>(DEVICE);
+	const WORKSHOP = 'workshop';
+	/** The script sites to add. */
+	const SITES = 'sites';
+	/** One of those, or a connector's item. */
+	let where = $state<string>(DEVICE);
 	let term = $state('');
 	let busy = $state(false);
 	let adder: ImportBox | undefined = $state();
 
 	const whereOptions = $derived([
-		{ value: DEVICE as Where, label: t('modes.scriptSheet.device') },
-		...GROUPED_SOURCES.map((s) => ({
-			value: s as Where,
-			label: t(`scripts.picker.source.${s}`)
-		}))
+		{ value: DEVICE, label: t('modes.scriptSheet.device') },
+		{ value: WORKSHOP, label: t('scripts.sources.workshop') },
+		...libraryConnectors.list.map((c) => ({ value: c.item, label: c.file.name })),
+		{ value: SITES, label: t('scripts.sites.title') }
 	]);
 
 	// Each time it opens: this device's scripts, nothing typed.
 	$effect.pre(() => {
 		if (!open) return;
-		where = online ? GROUPED_SOURCES[0] : DEVICE;
+		// Untracked: a site added here must not close the list it was added from.
+		where = online ? untrack(() => libraryConnectors.list[0]?.item ?? SITES) : DEVICE;
 		term = '';
 	});
 
@@ -181,6 +186,8 @@
 					</section>
 				{/if}
 			{/each}
+		{:else if where === SITES}
+			<ScriptSites />
 		{:else}
 			{#key where}
 				<OnlineScripts source={where} {term} disabled={busy} onpick={(l) => void pickListing(l)} />
@@ -226,7 +233,7 @@
 	}
 	.where {
 		flex: 0 0 auto;
-		width: calc(11 * var(--u));
+		width: calc(14 * var(--u));
 		max-width: 50%;
 	}
 	.find > :global(:last-child) {

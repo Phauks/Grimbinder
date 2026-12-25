@@ -3,10 +3,12 @@
  * asks (NominationChooser), what a recorded nomination sets off (NominationAsk), and the vote it
  * opens on players' phones (NominationCount).
  */
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { CharacterLookup, SeatId } from '#lib/core/model/index.ts';
 import {
 	characterNominationPrompts,
 	nominationMarks,
+	storytellerNominates,
 	type CharacterNominationPrompt,
 	type NominationPair
 } from '#lib/core/rules/day/nominations.ts';
@@ -20,6 +22,7 @@ import { partsApart } from '#lib/core/sync/nomination-talk.ts';
 import { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
 import { nominationsTracked, phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 import { playerNominations } from '#lib/features/room/player-nominations.svelte.ts';
+import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 import type { Grimoire } from './grimoire.svelte.ts';
 
@@ -63,6 +66,27 @@ export class BoardNominations {
 		});
 	}
 
+	/**
+	 * Opens today's nominations for the players, while they nominate for themselves and it hasn't
+	 * been done: the board's next step then (Trevor's pick, 2026-12-24: "The next step button").
+	 */
+	readonly toOpen = $derived.by((): (() => void) | undefined => {
+		const { grimoire, characters } = this.#context();
+		const { game } = grimoire;
+		const { gameId } = game;
+		const phase = roomHost().phase.forPlayers(gameId);
+		if (
+			playerNominations.gameId !== gameId ||
+			!phase ||
+			phase.kind === 'setup' ||
+			rulesetOf(game.script).nominations.by !== 'players' ||
+			playerNominations.stage(game, phase) !== 'closed' ||
+			storytellerNominates(game, characters).length
+		)
+			return undefined;
+		return () => playerNominations.open(gameId, phase.number);
+	});
+
 	/** Whether this game's nominations are tracked, so the seats keep room for the marks day and night. */
 	readonly tracked = $derived.by(() =>
 		nominationsTracked(this.#context().grimoire.game.gameId, this.#call)
@@ -78,7 +102,7 @@ export class BoardNominations {
 	nominated = (pair: NominationPair): void => {
 		const { grimoire, day } = this.#context();
 		// A nomination put right at night opens no vote.
-		if (day && phoneVotesOn(grimoire.game.gameId, this.#call)) this.votes.open(pair);
+		if (day && phoneVotesOn(grimoire.game.gameId, this.#call)) this.votes.start(pair);
 		this.#setOff(pair);
 	};
 

@@ -1,0 +1,172 @@
+import {
+	DEFAULT_SHARE_CHOICES as GRIM_CHOICES,
+	sharedSave,
+	toSavedGame,
+	type SavedGame,
+	type ShareChoices
+} from '#lib/core/engine/index.ts';
+import type { GameId } from '#lib/core/model/index.ts';
+import { seatPictures } from '#lib/core/sync/room-pictures.ts';
+import { MAX_GRIMOIRE_BYTES, type SharedGrimoire } from '#lib/core/sync/room.ts';
+import { watchedParts } from '#lib/core/sync/watched-table.ts';
+import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
+import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { storedNotes, type BoardNotes } from './board-notes.ts';
+import { hostRoom } from './host-storage.ts';
+import type { RoomHost } from './host.svelte.ts';
+
+/** Changes are gathered for this long before the grimoire is sent to Grim view again. */
+const DELAY_MS = 300;
+
+/**
+ * The grimoire itself, which only leaves this device for those who may see it: members the
+ * Storyteller gave Grim view, everyone once the final one is shared, the device a Room transfer
+ * brings the game to, and an admin watching.
+ */
+export class HostGrimoire {
+	/**
+	 * Members the Storyteller gave Grim view (Trevor, 2026-11-16: a switch per person on
+	 * Players), and what of the game goes to them (`ShareChoices`, as Share grim's).
+	 */
+	viewers = $state.raw<readonly string[]>([]);
+	choices = $state.raw<ShareChoices>(GRIM_CHOICES);
+	tooLarge = $state(false); // Too large to send to Grim view.
+	watchers = $state(0); // Phones with Grim view connected now (Trevor, 2026-10-20).
+	toTransfer = $state(false); // It goes to the room: a Room transfer brings the game.
+	/**
+	 * An admin is watching from Live games (plan J31): the whole grimoire goes to the room,
+	 * but nothing on this device says so, and the room keeps no copy.
+	 */
+	#wanted = $state(false);
+	#made: { whole: SharedGrimoire; shared: SharedGrimoire } | undefined;
+	#timer: ReturnType<typeof setTimeout> | undefined;
+	#host: RoomHost;
+
+	constructor(host: RoomHost) {
+		this.#host = host;
+	}
+
+	/**
+	 * Gives one member Grim view, sending `choices` of the game to everyone who has it, or
+	 * takes it away (Trevor, 2026-11-16: a switch per person on Players). False when offline.
+	 */
+	setViewer(memberId: string, on: boolean, choices?: ShareChoices): boolean {
+		const others = this.viewers.filter((id) => id !== memberId);
+		const members = on ? [...others, memberId] : others;
+		if (!this.#host.send({ type: 'grim-viewers', members })) return false;
+		this.viewers = members;
+		if (choices) this.setChoices(choices);
+		return true;
+	}
+
+	/**
+	 * The final grimoire the room's phones were sent (Share grim, R5), for the player view too,
+	 * and what went with it, for changing that live (Trevor, 2026-11-16, option B).
+	 */
+	revealed = $state.raw<{ gameId: string; grimoire: SharedGrimoire; choices: ShareChoices }>();
+
+	/**
+	 * Share grim (R5): sends the whole grimoire to the room's phones once the game is over.
+	 * False when it is too large or the room is offline. `choices` picks what else goes
+	 * (`sharedSave`; Trevor, 2026-11-15: "we don't always want to share everything").
+	 */
+	reveal(game: OpenGame, choices: ShareChoices, notes?: BoardNotes): boolean {
+		const gameId = game.game.gameId;
+		const message = {
+			type: 'reveal',
+			gameId,
+			grimoire: this.shared(game, choices, notes)
+		} as const;
+		if (JSON.stringify(message).length > MAX_GRIMOIRE_BYTES) return false;
+		if (!this.#host.send(message)) return false;
+		this.revealed = { gameId, grimoire: message.grimoire, choices };
+		return true;
+	}
+
+	/** The Grimoire for another device to draw, with only what `choices` lets through. */
+	shared({ session, game }: OpenGame, choices: ShareChoices, notes?: BoardNotes) {
+		const saved = sharedSave(toSavedGame(session, Date.now()), choices);
+		return this.drawn(game.gameId, saved, notes ?? storedNotes(game.gameId));
+	}
+
+	/**
+	 * Stops sharing the final grimoire (Trevor, 2026-11-16, option B: "allow for letting more or
+	 * less"): the room drops it and its phones stop showing it. False when offline.
+	 */
+	unreveal(gameId: GameId): boolean {
+		if (!this.#host.send({ type: 'unreveal', gameId })) return false;
+		if (this.revealed?.gameId === gameId) this.revealed = undefined;
+		return true;
+	}
+
+	/** Changes what goes to everyone with Grim view, sent at once, and remembers it. */
+	setChoices(choices: ShareChoices): void {
+		this.choices = choices;
+		const stored = hostRoom.read();
+		if (stored) hostRoom.write({ ...stored, grimChoices: choices });
+	}
+
+	/** A grimoire drawn on another device: the game, its notes, look and shape, and watchedParts. */
+	drawn(gameId: string, saved: SavedGame, notes: BoardNotes): SharedGrimoire {
+		const { table, members } = this.#host;
+		const state = table.published?.gameId === gameId ? table.published.state : undefined;
+		const over = table.ended?.gameId === gameId ? table.ended : undefined;
+		return {
+			saved: saved as unknown as Record<string, unknown>,
+			...notes,
+			...table.lookOf(gameId),
+			...table.board.aspectOf(gameId),
+			...watchedParts(seatPictures(members), state, over)
+		};
+	}
+
+	/** Sends `game`'s grimoire again as it changes, while anyone may see it; runs in an effect. */
+	follow(game: OpenGame, notes?: () => BoardNotes): void {
+		if (!this.viewers.length && !this.#wanted && !this.toTransfer) return;
+		const { gameId } = game.game;
+		const saved = toSavedGame(game.session, Date.now());
+		const board = notes?.() ?? storedNotes(gameId);
+		const timer = liveDayTimer.shared;
+		this.#queue({
+			whole: { ...this.drawn(gameId, saved, board), timer },
+			shared: { ...this.drawn(gameId, sharedSave(saved, this.choices), board), timer }
+		});
+	}
+
+	/** The room says whether an admin is watching. */
+	setWanted(on: boolean): void {
+		this.#wanted = on;
+		// After a reconnect it may already be on, with the grimoire made: send it again.
+		if (on) this.send();
+	}
+
+	#queue(made: { whole: SharedGrimoire; shared: SharedGrimoire }): void {
+		this.#made = made;
+		clearTimeout(this.#timer);
+		this.#timer = setTimeout(() => this.send(), DELAY_MS);
+	}
+
+	send(): void {
+		if (!this.#made) return;
+		const fits = (m: unknown) => JSON.stringify(m).length <= MAX_GRIMOIRE_BYTES;
+		if (this.#wanted || this.toTransfer) {
+			const whole = { type: 'grimoire', grimoire: this.#made.whole } as const;
+			if (fits(whole)) this.#host.send(whole);
+		}
+		if (!this.viewers.length) return;
+		const shared = { type: 'grim-view', grimoire: this.#made.shared } as const;
+		// Said only for Grim view: an admin's watching shows nowhere here.
+		this.tooLarge = !fits(shared);
+		if (!this.tooLarge) this.#host.send(shared);
+	}
+
+	/** The room is gone, and everyone who could see the grimoire with it. */
+	clear(): void {
+		this.watchers = 0;
+		this.viewers = [];
+		this.revealed = undefined;
+		this.toTransfer = this.#wanted = false;
+		this.#made = undefined;
+		clearTimeout(this.#timer);
+	}
+}

@@ -29,9 +29,10 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       # The runner's own DejaVu, read-only, so the font needs no download (see Prepare container).
       options: --ipc=host -v /usr/share/fonts/truetype/dejavu:/opt/runner-dejavu:ro
-    # Linting every file from cold takes about 8 minutes (see Restore lint cache). main always
+    # Linting every file from cold took about 8 minutes at first (see Restore lint cache). main always
     # does, and a PR does when it finds no cache: on 2026-12-22 that took PRs past 15 minutes.
-    timeout-minutes: 25
+    # On 2026-12-25 it took 17, and 25 minutes ended main's own run during the unit tests.
+    timeout-minutes: 40
     steps:
       # A PR's checkout is its merge commit, whose first parent is the base branch.
       - uses: actions/checkout@v6
@@ -158,7 +159,11 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.e2e-plan.outputs.matrix) }}
     steps:
+      # Two commits deep: the Changelog the app is built with needs a change before the newest
+      # one, to test what's marked as new since the last update.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       # The container runs as root over a checkout owned by the runner user, so git refuses
       # the repo without safe.directory and the changelog and update notes come out empty.
       # DejaVu is the runner's monospace font; the image lacks it, and its fallback monospace

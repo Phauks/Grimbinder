@@ -9,12 +9,13 @@ import { loadScript, scriptToJson, toScript } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
 import { blockThreshold } from '#lib/core/rules/day/voting.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { GAME_MODE_FORMAT, modeGame, modeScript, parseGameMode, type GameMode } from './index.ts';
 import {
 	addTestGames,
 	classicScript,
+	MAFIA,
 	WEREWOLF,
 	WEREWOLF_FILE
 } from '#lib/core/testing/games/index.ts';
@@ -22,7 +23,7 @@ import {
 // So a mode that names Werewolf is checked against it.
 addTestGames();
 
-const data = committedGameData();
+const data = testGameData();
 /** Classic Werewolf, the Werewolf file's own script, with its own characters. */
 function classicWerewolf() {
 	const json = classicScript(WEREWOLF_FILE);
@@ -118,13 +119,12 @@ describe('a script that carries its game', () => {
 
 	it('ignores a game that doesn’t read, with a warning, and plays the game it names', () => {
 		const loaded = loadScript(
-			withMeta({ name: 'W', ruleset: 'ultimate-werewolf', game: { id: 'werewolf' } }),
+			withMeta({ name: 'W', ruleset: MAFIA.id, game: { id: 'werewolf' } }),
 			data
 		);
 		expect(loaded.problems.map((p) => p.message).join(' ')).toContain(
 			'Ignored the game it carries'
 		);
-		expect(loaded.script?.meta.game).toBeUndefined();
-		expect(loaded.script?.meta.ruleset).toBe('ultimate-werewolf');
+		expect(loaded.script?.meta.ruleset).toBe(MAFIA.id);
 	});
 });

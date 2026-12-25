@@ -355,7 +355,6 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([
 		'Hosting',
 		'Blood on the Clocktower',
-		'Ultimate Werewolf',
 		// The Library's games come after the app's own.
 		'Werewolf'
 	]);
@@ -405,8 +404,8 @@ test("each game's tab keeps its own settings", async ({ page }) => {
 });
 
 test('text alignment switches body text between left aligned and justified', async ({ page }) => {
-	await page.goto('/privacy');
-	const paragraph = page.locator('main p').nth(1);
+	await page.goto('/faq');
+	const paragraph = page.locator('main p').last();
 	const align = () => paragraph.evaluate((el) => getComputedStyle(el).textAlign);
 	expect(await align()).toBe('start');
 
@@ -421,6 +420,23 @@ test('text alignment switches body text between left aligned and justified', asy
 	expect(await align()).toBe('justify');
 	const button = menuButton(page);
 	expect(await button.evaluate((el) => getComputedStyle(el).textAlign)).toBe('center');
+});
+
+// Trevor (2026-12-25): "On pages with important legal info like terms and conditions, use
+// justified text format". Left aligned for someone who gave their text more room.
+test('legal pages are justified, unless the reader spaced their text out', async ({ page }) => {
+	for (const route of ['/terms', '/privacy', '/security', '/ages']) {
+		await page.goto(route);
+		const text = page.locator('main').locator('section p, section li').first();
+		await expect(text).toHaveCSS('text-align', 'justify');
+		await expect(text).toHaveCSS('hyphens', 'auto');
+		for (const heading of await page.locator('main :is(h2, h3)').all())
+			await expect(heading).not.toHaveCSS('text-align', 'justify');
+	}
+	const dialog = await openSettings(page, 'Text');
+	await dialog.getByRole('slider', { name: 'Line spacing' }).press('ArrowRight');
+	await dialog.getByRole('button', { name: 'Close' }).tap();
+	await expect(page.locator('main section p').first()).toHaveCSS('text-align', 'start');
 });
 
 test('text size is a percentage slider that applies while it moves', async ({ page }) => {
@@ -642,6 +658,7 @@ test('buttons, tabs and headings each take a style of their own, kept when saved
 test('two fingers zoom a page, and a game only with Pinch to zoom in games on', async ({
 	page
 }) => {
+	await addGameFiles(page, 'imposter');
 	// Chromium's emulated touch pinch never zooms, even when allowed, so this pinches the way a
 	// trackpad does, which obeys the same viewport limits as Android. iOS ignores those limits;
 	// there base.css's touch-action and the cancelled gesture events stop it (not testable here).
@@ -668,11 +685,13 @@ test('two fingers zoom a page, and a game only with Pinch to zoom in games on', 
 
 	// A game opened from a zoomed page is back at its own size, and stays there.
 	await page.evaluate(() => {
-		const link = Object.assign(document.createElement('a'), { href: '/imposter' });
+		const link = Object.assign(document.createElement('a'), {
+			href: '/word-games/wildheart-imposter'
+		});
 		document.body.append(link);
 		link.click();
 	});
-	await expect(page).toHaveURL(/\/imposter$/);
+	await expect(page).toHaveURL(/\/word-games\/wildheart-imposter$/);
 	await expect(page.locator('html')).toHaveAttribute('data-zoom', 'off');
 	await expect.poll(scale).toBe(1);
 	expect(await pinch()).toBe(1);
@@ -690,7 +709,7 @@ test('two fingers zoom a page, and a game only with Pinch to zoom in games on', 
 	await expect(zoom).not.toBeChecked();
 	await dialog.getByText('Pinch to zoom in games', { exact: true }).tap();
 	await expect(zoom).toBeChecked();
-	await page.goto('/imposter');
+	await page.goto('/word-games/wildheart-imposter');
 	await expect(page.locator('html')).toHaveAttribute('data-zoom', 'on');
 	expect(await pinch()).toBeGreaterThan(1.5);
 });

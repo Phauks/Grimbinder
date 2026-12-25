@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import { privacyConsent } from './privacy-consent.svelte.ts';
+	import { privacyConsent, type PolicyAsk } from './privacy-consent.svelte.ts';
 
 	let accepted = $state(false);
 
@@ -12,6 +12,12 @@
 	$effect(() => {
 		void privacyConsent.question;
 		accepted = false;
+	});
+
+	/** The one last asked: the words stay as they are while the dialog closes. */
+	let asked = $state<PolicyAsk>('signIn');
+	$effect.pre(() => {
+		if (privacyConsent.question) asked = privacyConsent.question.asked;
 	});
 
 	/**
@@ -26,18 +32,15 @@
 	}
 </script>
 
-<!-- Before an account is made, or when the policy changed since it was accepted. -->
+<!-- Before an account is made, when the policy changed since it was accepted, and before someone
+     without an account joins a room (guest-terms.svelte.ts). -->
 <ConfirmDialog
 	bind:open={isOpen, setOpen}
-	title={t('account.privacy.title')}
+	title={t(asked === 'guest' ? 'account.privacy.joinTitle' : 'account.privacy.title')}
 	disabled={!accepted}
 	onConfirm={() => privacyConsent.answer(true)}
 >
-	<p>
-		{privacyConsent.question?.creating
-			? t('account.privacy.creating')
-			: t('account.privacy.signIn')}
-	</p>
+	<p>{t(`account.privacy.${asked}`)}</p>
 	<p>
 		<a href={resolve('/terms')} target="_blank" rel="noopener">{t('account.privacy.readTerms')}</a>
 	</p>

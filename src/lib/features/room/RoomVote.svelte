@@ -4,7 +4,6 @@
 	import { modeOptions } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import {
-		collectionChoices,
 		ownGameChoices,
 		scriptChoices,
 		searchableScripts
@@ -40,16 +39,11 @@
 	});
 
 	/**
-	 * New game's own scripts: the base three, recent and saved, search results, and every
-	 * collection's, so another game's scripts are named on the ballot too.
+	 * New game's own scripts: the base three, recent and saved, search results, and the Library's
+	 * games', so another game's scripts are named on the ballot too.
 	 */
 	const choices = $derived.by(() => {
-		const all = [
-			...scriptChoices(),
-			...searchableScripts(),
-			...collectionChoices(),
-			...ownGameChoices()
-		];
+		const all = [...scriptChoices(), ...searchableScripts(), ...ownGameChoices()];
 		return all.filter((c, i) => all.findIndex((d) => d.value === c.value) === i);
 	});
 	/** New game's modes, Standard first (Trevor, 2026-10-23). */

@@ -15,6 +15,7 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { storytellerGameLine, storytellerGames } from '#lib/features/game/storyteller-games.ts';
 import { localTownVisits } from '#lib/features/player/local-town-visits.svelte.ts';
 import type { PlayersOnlyGame } from '#lib/features/player/players-only-games.svelte.ts';
+import { recentRoomWhen } from '#lib/features/room/recent-room-when.ts';
 import { recentRooms } from '#lib/features/room/recent-rooms.ts';
 import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -29,80 +30,62 @@ export type LastGame =
 			logo?: string;
 			line: string;
 	  }
-	| { kind: 'room'; at: number; code: string; town: boolean; name?: string }
+	| { kind: 'room'; at: number; code: string; town: boolean; slow?: true; name?: string }
 	| { kind: 'local'; at: number; game: PlayersOnlyGame; line: string }
 	| { kind: 'table'; at: number; play: TablePlay; name: string; href: string };
 
-/** The newest of each list's first game. */
-export function newestGame(candidates: (LastGame | undefined)[]): LastGame | undefined {
-	return candidates.reduce<LastGame | undefined>(
-		(best, game) => (game && (!best || game.at > best.at) ? game : best),
-		undefined
-	);
-}
-
-async function storytellerCandidate(): Promise<LastGame | undefined> {
+async function storytellerCandidates(): Promise<LastGame[]> {
 	const { all, ended } = await storytellerGames();
-	const newest = all
+	return all
 		.filter((g) => !ended[g.gameId])
-		.reduce<(typeof all)[number] | undefined>(
-			(a, g) => (!a || g.savedAt > a.savedAt ? g : a),
-			undefined
-		);
-	if (!newest) return undefined;
-	return {
-		kind: 'storyteller',
-		at: newest.savedAt,
-		gameId: newest.gameId,
-		...(newest.scriptName ? { name: newest.scriptName } : {}),
-		...(newest.scriptLogo ? { logo: newest.scriptLogo } : {}),
-		line: storytellerGameLine(newest.gameId, newest.days, newest.seatCount, newest.dayFirst)
-	};
+		.map((g) => ({
+			kind: 'storyteller',
+			at: g.savedAt,
+			gameId: g.gameId,
+			...(g.scriptName ? { name: g.scriptName } : {}),
+			...(g.scriptLogo ? { logo: g.scriptLogo } : {}),
+			line: storytellerGameLine(g.gameId, g.days, g.seatCount, g.dayFirst)
+		}));
 }
 
-function roomCandidate(): LastGame | undefined {
-	const room = recentRooms()[0];
-	if (!room) return undefined;
-	return {
+const roomCandidates = (): LastGame[] =>
+	recentRooms().map((room) => ({
 		kind: 'room',
 		at: room.at,
 		code: room.code,
 		town: !!room.town,
+		...(room.slow ? { slow: true as const } : {}),
 		...(room.script ? { name: room.script } : {})
-	};
-}
+	}));
 
-async function localCandidate(): Promise<LastGame | undefined> {
+async function localCandidates(): Promise<LastGame[]> {
 	const visits = localTownVisits();
 	// Every screen asks this, so the towns only download on a device that has opened one.
-	if (!visits.length) return undefined;
+	if (!visits.length) return [];
 	const [{ keptLocalTown }, { playersOnlyGames, playersOnlyLine }] = await Promise.all([
 		import('#lib/features/player/local-town.svelte.ts'),
 		import('#lib/features/player/players-only-games.svelte.ts')
 	]);
 	// The character data is only fetched when there is a town to name.
-	if (!visits.some((v) => keptLocalTown(v.key)?.seats.length)) return undefined;
+	if (!visits.some((v) => keptLocalTown(v.key)?.seats.length)) return [];
 	await loadOfficialData();
-	const game = playersOnlyGames()[0];
-	if (!game) return undefined;
-	return {
+	return playersOnlyGames().map((game) => ({
 		kind: 'local',
 		at: game.visit.at,
 		game,
 		line: playersOnlyLine(game.seats, game.dead)
-	};
+	}));
 }
 
-async function tableCandidate(): Promise<LastGame | undefined> {
+async function tableCandidates(): Promise<LastGame[]> {
 	const plays = tablePlays();
 	// Every screen asks this, so the games only download when there is one to name.
-	if (!plays.length) return undefined;
+	if (!plays.length) return [];
 	const { tablePlayRow } = await import('#lib/features/history/table-play-links.ts');
-	for (const play of plays) {
+	return plays.flatMap((play) => {
 		const row = tablePlayRow(play);
-		if (row) return { kind: 'table', at: play.at, play, ...row };
-	}
-	return undefined;
+		return row ? [{ kind: 'table' as const, at: play.at, play, ...row }] : [];
+	});
 }
 
 /** Which game it is, and when it was last played: hiding lasts until it is played again. */
@@ -121,16 +104,18 @@ export function lastGameId(game: LastGame): string {
 const HIDDEN_KEY = 'grim-games:last-game-hidden';
 
 let current = $state.raw<LastGame | undefined>();
+let all = $state.raw<readonly LastGame[] | undefined>();
 let running: Promise<void> | undefined;
 
 async function find(): Promise<void> {
 	try {
 		const [storyteller, local, table] = await Promise.all([
-			storytellerCandidate(),
-			localCandidate(),
-			tableCandidate()
+			storytellerCandidates(),
+			localCandidates(),
+			tableCandidates()
 		]);
-		const newest = newestGame([storyteller, roomCandidate(), local, table]);
+		all = [...storyteller, ...roomCandidates(), ...local, ...table].sort((a, b) => b.at - a.at);
+		const [newest] = all;
 		// Hidden from the menu (its ⋯ Hide): nothing shows until another game is played.
 		current = newest && readStored(HIDDEN_KEY) === lastGameId(newest) ? undefined : newest;
 	} catch (e) {
@@ -142,6 +127,10 @@ export const lastGame = {
 	/** The last value found, kept while a refresh runs so the menu shows it at once. */
 	get current(): LastGame | undefined {
 		return current;
+	},
+	/** Every game to go back to, newest first, for Home's Your games; undefined until looked for. */
+	get all(): readonly LastGame[] | undefined {
+		return all;
 	},
 	/** Looks again, as the lists may have changed (a game left, saved or ended). */
 	refresh(): Promise<void> {
@@ -189,7 +178,7 @@ export function lastGameCard(
 		return {
 			name: game.name,
 			line: formatRoomCode(game.code),
-			when: game.town ? `${at} · ${t('room.town.title')}` : at
+			when: recentRoomWhen(game, when)
 		};
 	if (game.kind === 'table')
 		return {

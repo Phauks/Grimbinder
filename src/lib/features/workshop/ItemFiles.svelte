@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { ownFilePreview } from '#lib/core/sync/room-art.ts';
 	import type { WorkshopItem, WorkshopVersion } from '#lib/core/workshop/workshop.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import FileView from '#lib/ui/primitives/FileView.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -36,7 +38,10 @@
 	const version = $derived(picked ?? item.version);
 	const options = $derived(
 		kept.map((v) => {
-			const words = { version: v.version, date: intl.date(v.at, { dateStyle: 'medium' }) };
+			const words = {
+				version: versionLabel(v.version),
+				date: intl.date(v.at, { dateStyle: 'medium' })
+			};
 			return {
 				value: String(v.version),
 				label:
@@ -93,7 +98,7 @@
 		onChange={(value) => (picked = Number(value))}
 	/>
 	{#await files}
-		<NoneState text={t('workshop.loading')} />
+		<WaitingRows label={t('workshop.loading')} rows={1} />
 	{:then list}
 		<ul class="rows">
 			{#each list as file (file.name)}

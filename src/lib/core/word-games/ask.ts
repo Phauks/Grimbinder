@@ -2,7 +2,7 @@
  * The rounds of a secret word game of questions, played by its file (`ask-rules.ts`): cards are
  * dealt, then the table asks the one player known to have the word until someone says it, or time
  * or the answers run out. Then someone is looked for among those who knew it in secret: whoever
- * found the word may be voted on first (Insider), and a role that shows itself (Werewords' hunt
+ * found the word may be voted on first (Leading Question), and a role that shows itself (Moonword's hunt
  * for the Seer) or the whole table names them. Everyone tied for the most votes is named, and
  * naming the one looked for wins it.
  *
@@ -23,12 +23,9 @@ import {
 	type RoundClock
 } from './table.ts';
 import {
-	ASK_GAMES,
 	askRest,
 	askRole,
-	askRules,
 	dealtOf,
-	isAskGame,
 	type AskRole,
 	type AskRules,
 	type AskSearch
@@ -77,8 +74,8 @@ export interface AskGame {
 	format: typeof ASK_FORMAT;
 	/** The game, by its file's id. */
 	game: string;
-	/** The file it is played from, when the app doesn't bring the game: it keeps the one it began with. */
-	rules?: AskRules;
+	/** The file it is played from: a game keeps the one it began with. */
+	rules: AskRules;
 	players: string[];
 	list: string;
 	ownWords: string[];
@@ -98,9 +95,6 @@ export interface AskSetup {
 
 /** 3: played from its game's file (Trevor, 2026-12-22, every game in one format). */
 export const ASK_FORMAT = 3;
-
-export const askRulesOf = (game: Pick<AskGame, 'game' | 'rules'>): AskRules =>
-	game.rules ?? askRules(game.game);
 
 export type AskProblem = 'players' | 'names' | 'words' | 'list' | 'clock';
 
@@ -144,7 +138,7 @@ function dealRoles(
 }
 
 function newRound(table: Omit<AskGame, 'round'>, answerer: number, random: Random): AskGame {
-	const rules = askRulesOf(table);
+	const rules = table.rules;
 	const drawn = drawWords(sourceWords(table.list, table.ownWords) ?? [], table.used, 1, random);
 	const category = sourceName(table.list);
 	const { answers } = rules.questions;
@@ -173,8 +167,7 @@ export function startAsk(rules: AskRules, setup: AskSetup, random: Random = Math
 		{
 			format: ASK_FORMAT,
 			game: rules.id,
-			// Its file is kept with it only when the app doesn't bring the game.
-			...(ASK_GAMES.includes(rules) ? {} : { rules }),
+			rules,
 			players,
 			list: setup.list,
 			ownWords: setup.list === OWN_WORDS ? cleanWords(setup.ownWords ?? []) : [],
@@ -194,12 +187,12 @@ const withRound = (game: AskGame, round: Partial<AskRound>): AskGame => ({
 /** The role a seat was dealt; none for the one who answers, where they have none. */
 export function askRoleAt(game: AskGame, seat: number): AskRole | undefined {
 	const id = game.round.roles[seat];
-	return id ? askRole(askRulesOf(game), id) : undefined;
+	return id ? askRole(game.rules, id) : undefined;
 }
 
 /** The side a seat is on: its role's, or the rest's for one who answers without a role. */
 export const sideAt = (game: AskGame, seat: number): string =>
-	(askRoleAt(game, seat) ?? askRest(askRulesOf(game))).alignment;
+	(askRoleAt(game, seat) ?? askRest(game.rules)).alignment;
 
 /** The seats that hold a role. */
 export const seatsWith = ({ round }: AskGame, role: string): number[] =>
@@ -220,7 +213,7 @@ export function askCard(game: AskGame, seat: number): AskCard {
 	const { answerer, roles, word } = game.round;
 	const role = askRoleAt(game, seat);
 	const answers = seat === answerer;
-	const side = askRulesOf(game).alignments.find((a) => a.id === role?.alignment);
+	const side = game.rules.alignments.find((a) => a.id === role?.alignment);
 	const others = roles.flatMap((r, other) =>
 		side?.informed && r && other !== seat && askRoleAt(game, other)?.alignment === side.id
 			? [other]
@@ -273,7 +266,7 @@ export function answered(game: AskGame, answer: Answer, now: number): AskGame {
 }
 
 /** Whether it counts who found the word: they are voted on first. */
-export const finderCounts = (game: AskGame): boolean => !!askRulesOf(game).ending.found.finder;
+export const finderCounts = (game: AskGame): boolean => !!game.rules.ending.found.finder;
 
 /** Who may find the word: anyone but the one who answers. */
 export const canFind = ({ round, players }: AskGame): number[] =>
@@ -283,7 +276,7 @@ export const canFind = ({ round, players }: AskGame): number[] =>
 export function searchOf(game: AskGame): AskSearch | undefined {
 	const { phase, ranOut } = game.round;
 	if (phase === 'deal' || phase === 'ask') return undefined;
-	const { found, missed } = askRulesOf(game).ending;
+	const { found, missed } = game.rules.ending;
 	return ranOut ? missed : found;
 }
 
@@ -297,7 +290,7 @@ function naming(game: AskGame, { seconds }: AskSearch, now: number): AskGame {
 
 /** The word is found, by `finder` where that counts: the clock stops. */
 export function foundWord(game: AskGame, now: number, finder?: number): AskGame {
-	const { found } = askRulesOf(game).ending;
+	const { found } = game.rules.ending;
 	const next = withRound(game, { clock: stoppedClock(game.round.clock, now) });
 	if (!found.finder) return naming(next, found, now);
 	if (finder === undefined) throw new Error('someone found the word');
@@ -306,7 +299,7 @@ export function foundWord(game: AskGame, now: number, finder?: number): AskGame 
 
 /** The word was not found: whoever is looked for then is named, or everyone loses. */
 function missedWord(game: AskGame, ranOut: 'time' | 'answers', now: number): AskGame {
-	const { missed } = askRulesOf(game).ending;
+	const { missed } = game.rules.ending;
 	const clock = ranOut === 'time' ? { left: 0 } : stoppedClock(game.round.clock, now);
 	const next = withRound(game, { clock, ranOut });
 	return missed ? naming(next, missed, now) : withRound(next, { outcome: 'lost', phase: 'done' });
@@ -358,7 +351,7 @@ export function canName(game: AskGame): number[] {
 	const search = game.round.phase === 'name' ? searchOf(game) : undefined;
 	if (!search) return [];
 	const { answerer, finder, roles } = game.round;
-	const rules = askRulesOf(game);
+	const rules = game.rules;
 	const cleared = !rules.questions.answerer.hasRole || !!askRole(rules, search.seek).neverAnswers;
 	return game.players.flatMap((_, seat) => {
 		const known =
@@ -374,7 +367,7 @@ export function askWinner(game: AskGame): string | undefined {
 	const { outcome } = game.round;
 	const search = searchOf(game);
 	if (!search || !outcome || outcome === 'lost') return undefined;
-	const rules = askRulesOf(game);
+	const rules = game.rules;
 	const namedBy = search.by === undefined ? askRest(rules) : askRole(rules, search.by);
 	return (outcome === 'named' ? namedBy : askRole(rules, search.seek)).alignment;
 }
@@ -390,7 +383,7 @@ export function readAskGame(raw: unknown, id: string): AskGame | undefined {
 	const reads =
 		game.format === ASK_FORMAT &&
 		game.game === id &&
-		(isAskGame(id) || !!game.rules) &&
+		!!game.rules &&
 		Array.isArray(game.players) &&
 		!!game.round;
 	return reads ? (game as AskGame) : undefined;

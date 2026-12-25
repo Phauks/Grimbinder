@@ -25,17 +25,17 @@ describe('readAchievementSet', () => {
 				{
 					id: 'as',
 					name: 'Listener',
-					character: 'empath',
-					check: { kind: 'playedAs', character: 'empath' }
+					character: 'pianoplayer',
+					check: { kind: 'playedAs', character: 'pianoplayer' }
 				},
 				{ id: 'type', name: 'Demon', check: { kind: 'playedType', type: 'demon', won: true } },
 				{ id: 'team', name: 'Evil', check: { kind: 'playedTeam', team: 'evil' } },
 				{ id: 'turned', name: 'Turned', check: { kind: 'changed', what: 'alignment' } },
 				{
-					id: 'saint',
-					name: 'Saint',
+					id: 'folkhero',
+					name: 'Folk Hero',
 					about: 'Be there when it happens.',
-					check: { kind: 'inGame', where: { endReason: 'character:saint', finalThree: true } }
+					check: { kind: 'inGame', where: { endReason: 'character:folkhero', finalThree: true } }
 				}
 			])
 		);
@@ -60,11 +60,25 @@ describe('readAchievementSet', () => {
 			problem: 'bad-achievement',
 			where: 'x'
 		});
-		expect(bad({ kind: 'playedAs', character: 'imp', run: 'alert(1)' }).ok).toBe(false);
+		expect(bad({ kind: 'playedAs', character: 'outlaw', run: 'alert(1)' }).ok).toBe(false);
 		expect(bad({ kind: 'inGame', where: { votes: 3 } }).ok).toBe(false);
 		expect(bad({ kind: 'inGame', where: {} }).ok).toBe(false);
 		expect(bad({ kind: 'gamesPlayed', count: 0 }).ok).toBe(false);
 		expect(bad({ kind: 'playedType', type: 'demon', won: false }).ok).toBe(false);
+	});
+
+	// Trevor, 2026-12-24: "Allow achievements to be hidden".
+	it('keeps an achievement its maker hid, and leaves out one that says it is not', () => {
+		const read = readAchievementSet(
+			file([
+				{ ...regular, hidden: true },
+				{ ...regular, id: 'open', hidden: false }
+			])
+		);
+		if (!read.ok) throw new Error(read.problem);
+		expect(read.set.achievements.map((a) => a.hidden)).toEqual([true, undefined]);
+		expect(readAchievementSet(achievementSetFile(read.set))).toEqual(read);
+		expect(readAchievementSet(file([{ ...regular, hidden: 'yes' }])).ok).toBe(false);
 	});
 
 	it('names what is wrong with the file itself', () => {

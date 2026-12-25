@@ -1,28 +1,36 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import {
+		drawnLayout,
 		inRoom,
 		seatPoints,
 		seatTokenSize,
 		type SeatLayout
 	} from '#lib/ui/seating/seat-layout.ts';
 	import { addSpot, moveSpot, spotFor, spotSeat, type RoomMap } from '#lib/ui/seating/room-map.ts';
+	import { canFollow, follow, setEach } from '#lib/ui/seating/room-counts.ts';
 	import RoomMapLayer from '#lib/features/board/RoomMapLayer.svelte';
 	import { SeatArranging, type SeatTable } from '#lib/features/board/seat-arranging.svelte.ts';
 	import RoomMapTools from '#lib/features/grimoire/seats/RoomMapTools.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import { MAX_ROOM_SEATS, MIN_ROOM_SEATS, roomSeating, type Room } from '#lib/ui/seating/rooms.ts';
+	import { roomSeating, type Room } from '#lib/ui/seating/rooms.ts';
+	import RoomCounts from './RoomCounts.svelte';
 
 	/**
 	 * One room's page (Trevor, 2026-12-18: "you should be able to create a game space without
 	 * going inside of a game"; 2026-12-19: several rooms, each configured on its own): its name,
-	 * how many seats it is laid out for, and its map on a board with numbered seats. Dragging a
+	 * its map on a board with numbered seats, and a picture of it for each number of players,
+	 * which opens that number (Trevor, 2026-12-25: "show how different player counts may affect
+	 * where things should go"). Dragging a
 	 * seat puts its spot there, so seat N sits there in every game started in this room; spots
 	 * and blockers are arranged as in a game's Seating (`SeatArranging`, `RoomMapTools`). A spot
 	 * for a seat past the number of seats shown stays on the map, empty. Every change is
-	 * `onchange`'s to keep.
+	 * `onchange`'s to keep. A room from a ready-made layout is laid out again for another number
+	 * of seats, until something in it is moved. Then it grows to fit, or each number is arranged
+	 * on its own, whichever is chosen here (room-counts.ts).
 	 */
 	interface Props {
 		room: Room;
@@ -51,19 +59,27 @@
 			// The seat just dragged: its spot is picked, to name it or give it another seat.
 			arrange.room.picked = spotFor(map, seat)?.id;
 		}
-		layout = { ...next, placed: {}, gaps: {}, map };
+		keep({ ...map, seats: room.seats });
+	}
+
+	function keep(map: RoomMap) {
+		layout = { ...layout, placed: {}, gaps: {}, map };
 		onchange({ ...room, map });
+	}
+
+	function show(seats: number) {
+		arrange.room.picked = undefined;
+		onchange({ ...room, seats });
 	}
 
 	// No game here: a seat dropped on another swaps their spots, as the order is only numbers.
 	const table: SeatTable = {
 		setLayout: (next) => save(next),
 		swap: (a, b) => {
-			const spot = spotFor(layout.map, seating.indexOf(a) + 1);
-			const other = spotFor(layout.map, seating.indexOf(b) + 1);
-			if (spot) save({ ...layout, map: spotSeat(layout.map, spot.id, seating.indexOf(b) + 1) });
-			else if (other)
-				save({ ...layout, map: spotSeat(layout.map, other.id, seating.indexOf(a) + 1) });
+			const spot = spotFor(laid.map, seating.indexOf(a) + 1);
+			const other = spotFor(laid.map, seating.indexOf(b) + 1);
+			if (spot) save({ ...laid, map: spotSeat(laid.map, spot.id, seating.indexOf(b) + 1) });
+			else if (other) save({ ...laid, map: spotSeat(laid.map, other.id, seating.indexOf(a) + 1) });
 			return false;
 		},
 		move: () => {}
@@ -80,7 +96,9 @@
 	}));
 	arrange.arranging = true;
 
-	const shown = $derived(arrange.room.shown(layout));
+	/** The room as it is drawn here: a ready-made layout still its own is laid out for the seats. */
+	const laid = $derived(drawnLayout(layout, seating, board));
+	const shown = $derived(arrange.room.shown(laid));
 	const points = $derived(seatPoints(seating, shown, board));
 	const size = $derived(width && height ? seatTokenSize(seating, shown, board) : 0);
 </script>
@@ -118,19 +136,33 @@
 			{/each}
 		{/if}
 	</div>
+	<RoomCounts map={layout.map} seats={room.seats} onpick={show} />
 	<aside class="tools">
 		<TextField
 			label={t('room.rooms.name')}
 			value={room.name}
 			oninput={(name: string) => onchange({ ...room, name })}
 		/>
-		<NumberSelect
-			label={t('room.map.seats')}
-			value={room.seats}
-			min={MIN_ROOM_SEATS}
-			max={MAX_ROOM_SEATS}
-			onchange={(seats) => onchange({ ...room, seats })}
-		/>
+		<div class="fit">
+			<Select
+				label={t('room.counts.label')}
+				value={layout.map.each ? 'each' : 'grow'}
+				options={[
+					{ value: 'grow', label: t('room.counts.grow') },
+					{ value: 'each', label: t('room.counts.each') }
+				]}
+				onChange={(way) => keep(setEach(layout.map, way === 'each', room.seats))}
+			/>
+			<Button
+				variant="quiet"
+				icon="undo"
+				disabled={!canFollow(layout.map, room.seats)}
+				onclick={() => {
+					arrange.room.picked = undefined;
+					keep(follow(layout.map, room.seats));
+				}}>{t('room.counts.reset', { n: room.seats })}</Button
+			>
+		</div>
 		<RoomMapTools room={arrange.room} />
 	</aside>
 </div>
@@ -158,6 +190,7 @@
 		.editor {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) calc(var(--u) * 22);
+			grid-template-rows: minmax(0, 1fr) auto;
 			overflow: hidden;
 		}
 		.board {
@@ -189,8 +222,14 @@
 		padding: var(--space-3) var(--page-gutter);
 		border-top: var(--card-border);
 	}
+	.fit {
+		display: grid;
+		gap: var(--space-2);
+	}
 	@media (min-width: 900px) {
 		.tools {
+			grid-column: 2;
+			grid-row: 1 / 3;
 			padding: var(--space-3);
 			border-top: 0;
 			border-inline-start: var(--card-border);

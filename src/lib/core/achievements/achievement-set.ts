@@ -30,7 +30,7 @@ export const MAX_GAMES = 10_000;
 /** The most players or days a fact may ask for. */
 const MAX_FACT_NUMBER = 1000;
 /** An achievement id: lower-case letters, digits and hyphens. */
-const ACHIEVEMENT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
+export const ACHIEVEMENT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 /** A game (ruleset) id, as the Workshop writes them. */
 const GAME_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 /** A character, type or team id as scripts and rulesets write them. */
@@ -167,6 +167,7 @@ function readAchievement(value: unknown): Achievement | undefined {
 	const about = text(value.about, MAX_ACHIEVEMENT_ABOUT);
 	if (!name || about === false) return undefined;
 	if (value.character !== undefined && !term(value.character)) return undefined;
+	if (value.hidden !== undefined && typeof value.hidden !== 'boolean') return undefined;
 	const check = readCheck(value.check);
 	if (!check) return undefined;
 	return {
@@ -174,6 +175,7 @@ function readAchievement(value: unknown): Achievement | undefined {
 		name,
 		...(about ? { about } : {}),
 		...(value.character === undefined ? {} : { character: value.character }),
+		...(value.hidden ? { hidden: true } : {}),
 		check
 	};
 }

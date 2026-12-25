@@ -1,5 +1,6 @@
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	newGame,
 	run,
@@ -8,7 +9,7 @@ import {
 } from '#lib/core/model/fixtures.test-support.ts';
 import type { PlayerName } from '#lib/core/data/index.ts';
 import { loadScript } from '#lib/core/data/script.ts';
-import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
+import { BAR_THE_DOORS_FILE, classicScript } from '#lib/core/testing/games/index.ts';
 import type { ReminderId } from '#lib/core/model/types.ts';
 import { trueCharacter } from '#lib/core/model/selectors.ts';
 import { placeableSetupReminders, setupReminders } from './setup-reminders.ts';
@@ -35,33 +36,33 @@ import {
 } from './bag-plan.ts';
 import { scriptFacts } from './script-facts.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const lookup = (id: string) => data.byId.get(id);
 const script = (ids: string[]) => ids.map((id) => data.byId.get(id)!);
 
 const TB = script([
-	'washerwoman',
-	'librarian',
-	'investigator',
-	'chef',
-	'empath',
-	'fortuneteller',
-	'undertaker',
-	'monk',
-	'ravenkeeper',
-	'virgin',
-	'slayer',
-	'soldier',
-	'mayor',
-	'butler',
-	'drunk',
-	'recluse',
-	'saint',
-	'poisoner',
-	'spy',
-	'scarletwoman',
-	'baron',
-	'imp'
+	'barkeep',
+	'bookkeeper',
+	'privateeye',
+	'cardcounter',
+	'pianoplayer',
+	'cardreader',
+	'coroner',
+	'deputy',
+	'telegraphoperator',
+	'newlywed',
+	'gunfighter',
+	'sheriff',
+	'saloonowner',
+	'hiredhand',
+	'impostor',
+	'loner',
+	'folkhero',
+	'apothecary',
+	'peepingtom',
+	'righthand',
+	'railroadtycoon',
+	'outlaw'
 ]);
 const pick = (...ids: string[]): BagSelection => Object.fromEntries(ids.map((id) => [id, 1]));
 const plan = (selection: BagSelection, extra: Partial<Parameters<typeof planBag>[0]> = {}) =>
@@ -78,125 +79,130 @@ const sequence =
 
 describe('planBag', () => {
 	it('puts one tile per selected character, showing itself', () => {
-		const result = plan(pick('chef', 'empath', 'monk', 'poisoner', 'imp'));
+		const result = plan(pick('cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw'));
 		expect(result.tiles).toEqual([
-			{ shows: 'chef', grimoire: 'chef' },
-			{ shows: 'empath', grimoire: 'empath' },
-			{ shows: 'monk', grimoire: 'monk' },
-			{ shows: 'poisoner', grimoire: 'poisoner' },
-			{ shows: 'imp', grimoire: 'imp' }
+			{ shows: 'cardcounter', grimoire: 'cardcounter' },
+			{ shows: 'pianoplayer', grimoire: 'pianoplayer' },
+			{ shows: 'deputy', grimoire: 'deputy' },
+			{ shows: 'apothecary', grimoire: 'apothecary' },
+			{ shows: 'outlaw', grimoire: 'outlaw' }
 		]);
 		expect(result.issues).toEqual([]);
 		expect(result.includeTravellers).toBe(false);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Drunk: the Drunk's token is never in the bag; the
+	// Drunk: the Drunk's token is never in the bag; the
 	// Drunk's player holds a Townsfolk token. The Storyteller adds that Townsfolk like any
 	// other and decides who is the Drunk after the draw (Trevor, 2026-10-16).
-	it('Drunk: no tile of its own, and "Is The Drunk" waits for the draw', () => {
-		const result = plan(pick('chef', 'empath', 'monk', 'drunk', 'poisoner', 'imp'));
+	it('Drunk: no tile of its own, and "Is The Impostor" waits for the draw', () => {
+		const result = plan(
+			pick('cardcounter', 'pianoplayer', 'deputy', 'impostor', 'apothecary', 'outlaw')
+		);
 		expect(result.tiles.map((t) => t.grimoire)).toEqual([
-			'chef',
-			'empath',
-			'monk',
-			'poisoner',
-			'imp'
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'apothecary',
+			'outlaw'
 		]);
 		expect(result.tiles.every((t) => t.shows === t.grimoire)).toBe(true);
-		expect(result.unseated).toEqual([{ characterId: 'drunk', label: 'Is The Drunk' }]);
+		expect(result.unseated).toEqual([{ characterId: 'impostor', label: 'Is The Impostor' }]);
 		expect(result.standIns).toEqual([]);
 		expect(result.issues).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Philosopher: the Philosopher's own token is in the
-	// bag; "Is The Philosopher" only matters once they gain an ability, so nothing waits on it.
-	it('Philosopher: an ordinary tile, and no "Is The …" token waits for the draw', () => {
+	// Jack of All Trades: the Jack of All Trades's own token is in the
+	// bag; "Is The Jack of All Trades" only matters once they gain an ability, so nothing waits on it.
+	it('Jack of All Trades: an ordinary tile, and no "Is The …" token waits for the draw', () => {
 		const result = planBag({
-			selection: pick('philosopher', 'imp'),
-			scriptCharacters: script(['philosopher', 'chef', 'imp']),
+			selection: pick('jackofalltrades', 'outlaw'),
+			scriptCharacters: script(['jackofalltrades', 'cardcounter', 'outlaw']),
 			lookup
 		});
 		expect(result.tiles).toEqual([
-			{ shows: 'philosopher', grimoire: 'philosopher' },
-			{ shows: 'imp', grimoire: 'imp' }
+			{ shows: 'jackofalltrades', grimoire: 'jackofalltrades' },
+			{ shows: 'outlaw', grimoire: 'outlaw' }
 		]);
 		expect(result.unseated).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Marionette: the Marionette thinks they are a good
+	// Patsy: the Patsy thinks they are a good
 	// character and neighbours the Demon; their token is not in the bag.
-	it('Marionette: no tile of its own, and "Is The Marionette" waits for the draw', () => {
+	it('Patsy: no tile of its own, and "Is The Patsy" waits for the draw', () => {
 		const result = planBag({
-			selection: pick('chef', 'saint', 'marionette', 'imp'),
-			scriptCharacters: script(['chef', 'empath', 'saint', 'marionette', 'imp']),
+			selection: pick('cardcounter', 'folkhero', 'patsy', 'outlaw'),
+			scriptCharacters: script(['cardcounter', 'pianoplayer', 'folkhero', 'patsy', 'outlaw']),
 			lookup
 		});
-		expect(result.tiles.map((t) => t.grimoire)).toEqual(['chef', 'saint', 'imp']);
-		expect(result.unseated).toEqual([{ characterId: 'marionette', label: 'Is The Marionette' }]);
+		expect(result.tiles.map((t) => t.grimoire)).toEqual(['cardcounter', 'folkhero', 'outlaw']);
+		expect(result.unseated).toEqual([{ characterId: 'patsy', label: 'Is The Patsy' }]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Lunatic: the Lunatic is shown a Demon token.
-	it('Lunatic: shown the Demon in play, with the Lunatic in the grimoire', () => {
+	// Pretender: the Pretender is shown a Demon token.
+	it('Pretender: shown the Demon in play, with the Pretender in the grimoire', () => {
 		const result = planBag({
-			selection: pick('lunatic', 'nodashii'),
-			scriptCharacters: script(['chef', 'lunatic', 'imp', 'nodashii']),
+			selection: pick('pretender', 'plaguerider'),
+			scriptCharacters: script(['cardcounter', 'pretender', 'outlaw', 'plaguerider']),
 			lookup
 		});
-		expect(result.tiles[0]).toEqual({ shows: 'nodashii', grimoire: 'lunatic' });
-		expect(result.standIns[0]).toMatchObject({ kind: 'demon', options: ['imp', 'nodashii'] });
+		expect(result.tiles[0]).toEqual({ shows: 'plaguerider', grimoire: 'pretender' });
+		expect(result.standIns[0]).toMatchObject({ kind: 'demon', options: ['outlaw', 'plaguerider'] });
 	});
 
-	// https://wiki.bloodontheclocktower.com/Hermit, second example: a Hermit with the Drunk's
+	// Mountain Man, second example: a Mountain Man with the Drunk's
 	// ability thinks they are a Townsfolk (M22).
-	it('Hermit with the Drunk on the script: shown a Townsfolk not in play, Hermit in the grimoire', () => {
+	it('Mountain Man with the Drunk on the script: shown a Townsfolk not in play, Mountain Man in the grimoire', () => {
 		const result = planBag({
-			selection: pick('chef', 'hermit', 'imp'),
-			scriptCharacters: script(['chef', 'empath', 'hermit', 'drunk', 'imp']),
+			selection: pick('cardcounter', 'mountainman', 'outlaw'),
+			scriptCharacters: script(['cardcounter', 'pianoplayer', 'mountainman', 'impostor', 'outlaw']),
 			lookup
 		});
-		expect(result.tiles[1]).toEqual({ shows: 'empath', grimoire: 'hermit' });
-		expect(result.standIns[0]).toMatchObject({ kind: 'townsfolk', options: ['chef', 'empath'] });
+		expect(result.tiles[1]).toEqual({ shows: 'pianoplayer', grimoire: 'mountainman' });
+		expect(result.standIns[0]).toMatchObject({
+			kind: 'townsfolk',
+			options: ['cardcounter', 'pianoplayer']
+		});
 	});
 
-	it('Hermit without the Drunk on the script: its own tile', () => {
+	it('Mountain Man without the Drunk on the script: its own tile', () => {
 		const result = planBag({
-			selection: pick('chef', 'hermit', 'imp'),
-			scriptCharacters: script(['chef', 'empath', 'hermit', 'saint', 'imp']),
+			selection: pick('cardcounter', 'mountainman', 'outlaw'),
+			scriptCharacters: script(['cardcounter', 'pianoplayer', 'mountainman', 'folkhero', 'outlaw']),
 			lookup
 		});
-		expect(result.tiles[1]).toEqual({ shows: 'hermit', grimoire: 'hermit' });
+		expect(result.tiles[1]).toEqual({ shows: 'mountainman', grimoire: 'mountainman' });
 		expect(result.standIns).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Lil%27_Monsta: no Demon is dealt.
-	it("Lil' Monsta: no tile, and an issue says so", () => {
+	// Baby in the Basket: no Demon is dealt.
+	it('Baby in the Basket: no tile, and an issue says so', () => {
 		const result = planBag({
-			selection: pick('chef', 'poisoner', 'lilmonsta'),
-			scriptCharacters: script(['chef', 'poisoner', 'lilmonsta']),
+			selection: pick('cardcounter', 'apothecary', 'babyinthebasket'),
+			scriptCharacters: script(['cardcounter', 'apothecary', 'babyinthebasket']),
 			lookup
 		});
-		expect(result.tiles.map((t) => t.shows)).toEqual(['chef', 'poisoner']);
+		expect(result.tiles.map((t) => t.shows)).toEqual(['cardcounter', 'apothecary']);
 		expect(result.issues.map((i) => i.code)).toEqual(['not-dealt']);
 	});
 
 	it('Fabled and Loric never go in the bag; Travellers set includeTravellers', () => {
 		const result = planBag({
-			selection: pick('chef', 'gunslinger', 'sentinel'),
-			scriptCharacters: script(['chef', 'gunslinger', 'sentinel']),
+			selection: pick('cardcounter', 'quickdraw', 'looseheadcount'),
+			scriptCharacters: script(['cardcounter', 'quickdraw', 'looseheadcount']),
 			lookup
 		});
-		expect(result.tiles.map((t) => t.shows)).toEqual(['chef', 'gunslinger']);
+		expect(result.tiles.map((t) => t.shows)).toEqual(['cardcounter', 'quickdraw']);
 		expect(result.includeTravellers).toBe(true);
 		expect(result.issues.map((i) => i.code)).toEqual(['rule-character']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Village_Idiot: up to two extra Village Idiots.
+	// Tumbleweed: up to two extra Village Idiots.
 	it('copies are separate tiles', () => {
-		expect(selectedIds({ villageidiot: 3, chef: 1 }, ['chef', 'villageidiot'])).toEqual([
-			'chef',
-			'villageidiot',
-			'villageidiot',
-			'villageidiot'
+		expect(selectedIds({ tumbleweed: 3, cardcounter: 1 }, ['cardcounter', 'tumbleweed'])).toEqual([
+			'cardcounter',
+			'tumbleweed',
+			'tumbleweed',
+			'tumbleweed'
 		]);
 	});
 });
@@ -206,27 +212,43 @@ describe('analyseSelection', () => {
 		analyseSelection({ players, selection, scriptOrder: order, lookup });
 
 	it('counts the selection against the setup sheet', () => {
-		const result = analyse(5, pick('chef', 'empath', 'monk', 'poisoner', 'imp'));
+		const result = analyse(5, pick('cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw'));
 		expect(result.chosen).toEqual({ townsfolk: 3, outsider: 0, minion: 1, demon: 1 });
 		expect(result.warnings).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Lil%27_Monsta
-	it("Lil' Monsta changes the counts without being counted", () => {
+	// Baby in the Basket
+	it('Baby in the Basket changes the counts without being counted', () => {
 		const result = analyse(
 			8,
-			pick('chef', 'empath', 'monk', 'soldier', 'mayor', 'saint', 'poisoner', 'spy', 'lilmonsta'),
-			[...TB.map((c) => c.id), 'lilmonsta']
+			pick(
+				'cardcounter',
+				'pianoplayer',
+				'deputy',
+				'sheriff',
+				'saloonowner',
+				'folkhero',
+				'apothecary',
+				'peepingtom',
+				'babyinthebasket'
+			),
+			[...TB.map((c) => c.id), 'babyinthebasket']
 		);
 		expect(result.chosen.demon).toBe(0);
 		expect(result.warnings).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Travellers: a Traveller joins on top of the players
+	// Travellers: a Traveller joins on top of the players
 	// and leaves the setup counts alone.
 	it('a selected Traveller is one more player, leaving the counts as they are', () => {
-		const without = analyse(7, pick('chef', 'empath', 'monk', 'poisoner', 'imp'));
-		const result = analyse(7, pick('chef', 'empath', 'monk', 'poisoner', 'imp', 'gunslinger'));
+		const without = analyse(
+			7,
+			pick('cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw')
+		);
+		const result = analyse(
+			7,
+			pick('cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw', 'quickdraw')
+		);
 		expect(result.dealt).toBe(7);
 		expect(result.travellers).toBe(1);
 		expect(result.players).toBe(8);
@@ -234,9 +256,9 @@ describe('analyseSelection', () => {
 	});
 
 	it('players beyond 15 are the Travellers, and only extra Travellers add players', () => {
-		const travellers = pick('gunslinger', 'beggar', 'thief');
+		const travellers = pick('quickdraw', 'panhandler', 'votesnatcher');
 		expect(analyse(17, travellers)).toMatchObject({ dealt: 15, travellers: 3, players: 18 });
-		expect(analyse(17, pick('gunslinger'))).toMatchObject({
+		expect(analyse(17, pick('quickdraw'))).toMatchObject({
 			dealt: 15,
 			travellers: 2,
 			players: 17
@@ -247,7 +269,7 @@ describe('analyseSelection', () => {
 	it('with Stowed Away, selected Travellers are counted among the players', () => {
 		const result = analyseSelection({
 			players: 8,
-			selection: pick('chef', 'empath', 'monk', 'poisoner', 'imp', 'gunslinger'),
+			selection: pick('cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw', 'quickdraw'),
 			scriptOrder: TB.map((c) => c.id),
 			lookup,
 			travellersInBag: 2
@@ -255,16 +277,24 @@ describe('analyseSelection', () => {
 		expect(result).toMatchObject({ dealt: 7, travellers: 1, players: 8 });
 	});
 
-	// https://wiki.bloodontheclocktower.com/Bootlegger: the script's rules can change setup, as
+	// House Brew: the script's rules can change setup, as
 	// Binary Supernovae's "[+1 Demon]" does (https://beardytas.com/garden-of-djinn/binary-supernovae/).
-	it("applies a bracket in the script's rules, carried by the Bootlegger", () => {
-		const bootlegger = { ...lookup('bootlegger')!, ability: 'Two Demons. [+1 Demon]' };
+	it("applies a bracket in the script's rules, carried by the House Brew", () => {
+		const bootlegger = { ...lookup('housebrew')!, ability: 'Two Demons. [+1 Demon]' };
 		const result = analyseSelection({
 			players: 7,
-			selection: pick('chef', 'empath', 'monk', 'soldier', 'poisoner', 'imp', 'nodashii'),
-			ruleCharacters: ['bootlegger'],
-			scriptOrder: [...TB.map((c) => c.id), 'nodashii'],
-			lookup: (id) => (id === 'bootlegger' ? bootlegger : lookup(id))
+			selection: pick(
+				'cardcounter',
+				'pianoplayer',
+				'deputy',
+				'sheriff',
+				'apothecary',
+				'outlaw',
+				'plaguerider'
+			),
+			ruleCharacters: ['housebrew'],
+			scriptOrder: [...TB.map((c) => c.id), 'plaguerider'],
+			lookup: (id) => (id === 'housebrew' ? bootlegger : lookup(id))
 		});
 		expect(result.expected.demon).toEqual([2]);
 		expect(result.warnings).toEqual([]);
@@ -294,10 +324,10 @@ describe('randomSelection', () => {
 	});
 
 	it('keeps what was already selected', () => {
-		const selection = fill(9, pick('baron', 'virgin'));
-		expect(selection.baron).toBe(1);
-		expect(selection.virgin).toBe(1);
-		// https://wiki.bloodontheclocktower.com/Baron: +2 Outsiders.
+		const selection = fill(9, pick('railroadtycoon', 'newlywed'));
+		expect(selection.railroadtycoon).toBe(1);
+		expect(selection.newlywed).toBe(1);
+		// Railroad Tycoon: +2 Outsiders.
 		const result = analyseSelection({
 			players: 9,
 			selection,
@@ -309,7 +339,7 @@ describe('randomSelection', () => {
 	});
 
 	it('fills players beyond 15 with Travellers from the script', () => {
-		const withTravellers = [...TB, ...script(['gunslinger', 'beggar', 'thief'])];
+		const withTravellers = [...TB, ...script(['quickdraw', 'panhandler', 'votesnatcher'])];
 		const selection = randomSelection({
 			players: 17,
 			selection: {},
@@ -329,7 +359,7 @@ describe('randomSelection', () => {
 		[0.5, 1],
 		[0.9, 2]
 	])('with Stowed Away, a draw of %f puts %i Travellers in the bag', (first, expected) => {
-		const withTravellers = [...TB, ...script(['gunslinger', 'beggar', 'thief'])];
+		const withTravellers = [...TB, ...script(['quickdraw', 'panhandler', 'votesnatcher'])];
 		const input = {
 			players: 8,
 			scriptOrder: withTravellers.map((c) => c.id),
@@ -350,22 +380,22 @@ describe('randomSelection', () => {
 	});
 
 	it('with Stowed Away, Travellers already chosen count toward the 2', () => {
-		const withTravellers = [...TB, ...script(['gunslinger', 'beggar', 'thief'])];
+		const withTravellers = [...TB, ...script(['quickdraw', 'panhandler', 'votesnatcher'])];
 		const selection = randomSelection({
 			players: 8,
-			selection: pick('gunslinger', 'beggar'),
+			selection: pick('quickdraw', 'panhandler'),
 			scriptCharacters: withTravellers,
 			scriptOrder: withTravellers.map((c) => c.id),
 			lookup,
 			travellersInBag: 2,
 			random: sequence(0.9, 0.3)
 		});
-		expect(selection.thief).toBeUndefined();
+		expect(selection.votesnatcher).toBeUndefined();
 	});
 });
 
 describe('travellerRange', () => {
-	// https://wiki.bloodontheclocktower.com/Setup: players beyond 15 are Travellers.
+	// Setup: players beyond 15 are Travellers.
 	it('needs a Traveller for each player beyond 15', () => {
 		expect(travellerRange(10)).toEqual({ min: 0, max: 0 });
 		expect(travellerRange(17)).toEqual({ min: 2, max: 2 });
@@ -378,14 +408,12 @@ describe('travellerRange', () => {
 	});
 });
 
-// The holder also has a dealt role (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook,
-// The Charm), so the character is on no seat and its token comes from what the bag noted.
+// The holder also has a dealt role (Bar the Doors' Lucky Horseshoe), so the character is on no seat and its token comes from what the bag noted.
 describe('a character picked and never dealt that has its own setup token', () => {
-	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
-	const { script: werewolf } = loadScript(collectionScripts(collection)[0].json, data);
+	const { script: werewolf } = loadScript(classicScript(BAR_THE_DOORS_FILE), data);
 	const characters = new Map(werewolf!.characters.map((c) => [c.id, c]));
 	const bag = planBag({
-		selection: pick('werewolf', 'seer', 'villager', 'charm'),
+		selection: pick('werewolf', 'seer', 'settler', 'luckyhorseshoe'),
 		scriptCharacters: werewolf!.characters,
 		lookup: (id) => characters.get(id)
 	});
@@ -396,9 +424,11 @@ describe('a character picked and never dealt that has its own setup token', () =
 	};
 
 	it('is offered to any player once', () => {
-		expect(bag.unseated).toEqual([{ characterId: 'charm', label: 'Charm' }]);
-		const offered = setupReminders(game, characters).filter((r) => r.characterId === 'charm');
-		expect(offered).toMatchObject([{ label: 'Charm', candidates: seats }]);
+		expect(bag.unseated).toEqual([{ characterId: 'luckyhorseshoe', label: 'Horseshoe' }]);
+		const offered = setupReminders(game, characters).filter(
+			(r) => r.characterId === 'luckyhorseshoe'
+		);
+		expect(offered).toMatchObject([{ label: 'Horseshoe', candidates: seats }]);
 	});
 
 	it('is not offered again once a player holds it', () => {
@@ -407,7 +437,9 @@ describe('a character picked and never dealt that has its own setup token', () =
 			reminderId: 'r1' as ReminderId,
 			...bag.unseated[0]
 		});
-		expect(setupReminders(held, characters).filter((r) => r.characterId === 'charm')).toEqual([]);
+		expect(
+			setupReminders(held, characters).filter((r) => r.characterId === 'luckyhorseshoe')
+		).toEqual([]);
 	});
 });
 
@@ -415,7 +447,9 @@ describe('the draw', () => {
 	// A 5-player Trouble Brewing-style bag with a Drunk, built with BuildBag.
 	function drawGame() {
 		const { session, ctx, seats } = newGame(5, { ctx: testContext({ seed: 7 }) });
-		const bag = plan(pick('chef', 'empath', 'monk', 'drunk', 'poisoner', 'imp'));
+		const bag = plan(
+			pick('cardcounter', 'pianoplayer', 'deputy', 'impostor', 'apothecary', 'outlaw')
+		);
 		const built = run(session, ctx, {
 			type: 'BuildBag',
 			tiles: bag.tiles,
@@ -544,7 +578,7 @@ describe('the draw', () => {
 		expect(bagSlots(confirmed.game.bag!)[2].state).toBe('drawn');
 	});
 
-	// https://wiki.bloodontheclocktower.com/Drunk: the Drunk's player believes they are the
+	// Drunk: the Drunk's player believes they are the
 	// Townsfolk they hold; the grimoire records the truth once the Storyteller marks them.
 	it('drawing every tile seats everyone, with the Drunk marked', () => {
 		const { session: start, ctx } = drawGame();
@@ -558,34 +592,44 @@ describe('the draw', () => {
 		}
 		// The Drunk's token is suggested for any Townsfolk; the Storyteller picks who.
 		const suggested = setupReminders(session.game, testCharacters).filter(
-			(r) => r.label === 'Is The Drunk'
+			(r) => r.label === 'Is The Impostor'
 		);
 		expect(suggested).toHaveLength(1);
 		expect(suggested[0].seatId).toBeUndefined();
 		const townsfolk = session.game.seating.filter((id) =>
-			['chef', 'empath', 'monk'].includes(session.game.seats[id].characterId!)
+			['cardcounter', 'pianoplayer', 'deputy'].includes(session.game.seats[id].characterId!)
 		);
 		expect([...suggested[0].candidates].sort()).toEqual([...townsfolk].sort());
 		expect(placeableSetupReminders(suggested)).toEqual([]);
-		const empath = townsfolk.find((id) => session.game.seats[id].characterId === 'empath')!;
+		const pianoplayer = townsfolk.find(
+			(id) => session.game.seats[id].characterId === 'pianoplayer'
+		)!;
 		session = run(session, ctx, {
 			type: 'ApplySetupReminders',
-			placements: [{ seatId: empath, reminder: { characterId: 'drunk', label: 'Is The Drunk' } }]
+			placements: [
+				{ seatId: pianoplayer, reminder: { characterId: 'impostor', label: 'Is The Impostor' } }
+			]
 		});
 		expect(
-			setupReminders(session.game, testCharacters).some((r) => r.label === 'Is The Drunk')
+			setupReminders(session.game, testCharacters).some((r) => r.label === 'Is The Impostor')
 		).toBe(false);
 		const truths = session.game.seating.map((id) =>
 			trueCharacter(session.game, id, testCharacters)
 		);
-		expect([...truths].sort()).toEqual(['chef', 'drunk', 'imp', 'monk', 'poisoner']);
+		expect([...truths].sort()).toEqual([
+			'apothecary',
+			'cardcounter',
+			'deputy',
+			'impostor',
+			'outlaw'
+		]);
 		expect(session.game.bag!.order).toEqual([]);
 	});
 });
 
 // Trevor, 2026-10-19: Random never lands on a selection the page would warn about, whatever
-// the setup changes (https://wiki.bloodontheclocktower.com/Baron,
-// https://wiki.bloodontheclocktower.com/Huntsman) or exclusive jinxes in play.
+// the setup changes (Railroad Tycoon,
+// Pony Express Rider) or exclusive jinxes in play.
 describe('validRandomSelection', () => {
 	const editions = ['tb', 'bmr', 'snv'] as const;
 	const seeded = (seed: number) => () => {
@@ -614,8 +658,8 @@ describe('validRandomSelection', () => {
 	}
 
 	// Trevor, 2026-10-31: everyone past 15 is a Traveller
-	// (https://wiki.bloodontheclocktower.com/Setup), from any edition
-	// (https://wiki.bloodontheclocktower.com/Travellers): a script listing none still gets them.
+	// (Setup), from any edition
+	// (Travellers): a script listing none still gets them.
 	it.each([16, 18, 20])('a script with no Travellers still fills %i players', (players) => {
 		const travellers = [...data.byId.values()].filter((c) => c.type === 'traveller');
 		const tb = travellers.filter((c) => c.edition === 'tb');
@@ -641,11 +685,11 @@ describe('validRandomSelection', () => {
 	});
 
 	it("uses the script's own Travellers before any other", () => {
-		const scapegoat = data.byId.get('scapegoat')!;
+		const fallguy = data.byId.get('fallguy')!;
 		const others = [...data.byId.values()].filter(
-			(c) => c.type === 'traveller' && c.id !== 'scapegoat'
+			(c) => c.type === 'traveller' && c.id !== 'fallguy'
 		);
-		const characters = [...TB, scapegoat];
+		const characters = [...TB, fallguy];
 		const result = validRandomSelection({
 			players: 17,
 			selection: {},
@@ -656,26 +700,33 @@ describe('validRandomSelection', () => {
 			fallbackTravellers: [others]
 		});
 		expect(result.ok).toBe(true);
-		if (result.ok) expect(result.selection.scapegoat).toBe(1);
+		if (result.ok) expect(result.selection.fallguy).toBe(1);
 	});
 
 	it('lists every other Traveller only when the recommended ones are too few', () => {
 		const all = [...data.byId.values()];
-		const scapegoat = data.byId.get('scapegoat')!;
-		const more = moreTravellers([...TB, scapegoat], all);
-		expect(more.some((c) => c.id === 'scapegoat')).toBe(false);
+		const fallguy = data.byId.get('fallguy')!;
+		const more = moreTravellers([...TB, fallguy], all);
+		expect(more.some((c) => c.id === 'fallguy')).toBe(false);
 		expect(more.every((c) => c.type === 'traveller')).toBe(true);
 		expect(listMoreTravellers(TB, 0)).toBe(false);
 		expect(listMoreTravellers(TB, 1)).toBe(true);
-		expect(listMoreTravellers([...TB, scapegoat], 1)).toBe(false);
-		expect(listMoreTravellers([...TB, scapegoat], 2)).toBe(true);
+		expect(listMoreTravellers([...TB, fallguy], 1)).toBe(false);
+		expect(listMoreTravellers([...TB, fallguy], 2)).toBe(true);
+	});
+
+	it('a game whose types all come from the bag has no one to add beyond the table', () => {
+		const all = [...data.byId.values()];
+		const fallguy = data.byId.get('fallguy')!;
+		expect(recommendedTravellers([fallguy], 'tb', all, WEREWOLF)).toEqual([]);
+		expect(moreTravellers([], all, WEREWOLF)).toEqual([]);
 	});
 
 	it("lists the recommended Travellers: the script's own, then its edition's", () => {
 		const all = [...data.byId.values()];
-		const harlot = data.byId.get('harlot')!;
-		const ids = recommendedTravellers([...TB, harlot], 'tb', all).map((c) => c.id);
-		expect(ids[0]).toBe('harlot');
+		const latecaller = data.byId.get('latecaller')!;
+		const ids = recommendedTravellers([...TB, latecaller], 'tb', all).map((c) => c.id);
+		expect(ids[0]).toBe('latecaller');
 		expect(ids.slice(1).sort()).toEqual(
 			all
 				.filter((c) => c.type === 'traveller' && c.edition === 'tb')
@@ -686,12 +737,12 @@ describe('validRandomSelection', () => {
 	});
 
 	it('says why instead of choosing when nothing fits', () => {
-		// Two Townsfolk and an Imp can't fill seven seats.
+		// Two Townsfolk and an Outlaw can't fill seven seats.
 		const result = validRandomSelection({
 			players: 7,
 			selection: {},
-			scriptCharacters: script(['washerwoman', 'chef', 'imp']),
-			scriptOrder: ['washerwoman', 'chef', 'imp'],
+			scriptCharacters: script(['barkeep', 'cardcounter', 'outlaw']),
+			scriptOrder: ['barkeep', 'cardcounter', 'outlaw'],
 			lookup,
 			random: sequence(0.3),
 			tries: 5
@@ -706,7 +757,7 @@ describe('validRandomSelection', () => {
 			(c) => c.edition === 'tb' && c.type !== 'traveller'
 		);
 		const scriptOrder = characters.map((c) => c.id);
-		const locked = { baron: 1, drunk: 1, empath: 1 };
+		const locked = { railroadtycoon: 1, impostor: 1, pianoplayer: 1 };
 		for (let i = 0; i < 60; i++) {
 			const input = { players: 9, scriptCharacters: characters, scriptOrder, lookup };
 			const result = validRandomSelection({ ...input, selection: locked, random: seeded(i + 3) });
@@ -721,7 +772,7 @@ describe('validRandomSelection', () => {
 		const characters = [...data.byId.values()].filter((c) => c.edition === 'tb');
 		const result = validRandomSelection({
 			players: 7,
-			selection: { imp: 1, poisoner: 1, spy: 1 },
+			selection: { outlaw: 1, apothecary: 1, spy: 1 },
 			scriptCharacters: characters,
 			scriptOrder: characters.map((c) => c.id),
 			lookup,
@@ -732,18 +783,18 @@ describe('validRandomSelection', () => {
 		if (!result.ok) expect(result.problems.length).toBeGreaterThan(0);
 	});
 
-	it('finds the Damsel for a Huntsman, or leaves the Huntsman out', () => {
+	it('finds the Runaway Heiress for a Pony Express Rider, or leaves the Pony Express Rider out', () => {
 		const characters = script([
-			'huntsman',
-			'chef',
-			'empath',
-			'monk',
-			'soldier',
-			'mayor',
-			'damsel',
-			'saint',
-			'poisoner',
-			'imp'
+			'ponyexpressrider',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'sheriff',
+			'saloonowner',
+			'runawayheiress',
+			'folkhero',
+			'apothecary',
+			'outlaw'
 		]);
 		const scriptOrder = characters.map((c) => c.id);
 		for (let i = 0; i < 40; i++) {
@@ -756,25 +807,26 @@ describe('validRandomSelection', () => {
 				random: seeded(i + 7)
 			});
 			expect(result.ok).toBe(true);
-			if (result.ok && result.selection.huntsman) expect(result.selection.damsel).toBe(1);
+			if (result.ok && result.selection.ponyexpressrider)
+				expect(result.selection.runawayheiress).toBe(1);
 		}
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Lunatic: the Lunatic is shown a Demon token.
+// Pretender: the Pretender is shown a Demon token.
 describe('standInKind (its believesType rule)', () => {
-	it('asks for a Demon for the Lunatic, nothing for others', () => {
-		expect(standInKind(data.byId.get('lunatic')!)).toBe('demon');
-		expect(standInKind(data.byId.get('chef')!)).toBeUndefined();
+	it('asks for a Demon for the Pretender, nothing for others', () => {
+		expect(standInKind(data.byId.get('pretender')!)).toBe('demon');
+		expect(standInKind(data.byId.get('cardcounter')!)).toBeUndefined();
 	});
 
 	it('asks for a Demon for a custom character with the same rule', () => {
-		const dreamer = {
-			...data.byId.get('chef')!,
+		const hypnotist = {
+			...data.byId.get('cardcounter')!,
 			id: 'daydreamer',
 			type: 'outsider' as const,
 			rules: { believesType: 'demon' as const }
 		};
-		expect(standInKind(dreamer)).toBe('demon');
+		expect(standInKind(hypnotist)).toBe('demon');
 	});
 });

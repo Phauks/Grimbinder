@@ -4,21 +4,26 @@
  * checked with the file, and play as the game's own.
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import { startingRuleCharacters } from '#lib/core/data/script-rules.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
-import { madeFontsOf, readScriptGame } from '#lib/core/data/ruleset/index.ts';
-import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
+import { madeFontsOf, readScriptGame, rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { partsOfGame, readGame } from '#lib/core/data/ruleset/read.ts';
 import { freeId, gameScriptJson, gameScripts, scriptsWithout } from './game-contents.ts';
+import { nightOrder } from '#lib/core/rules/night/night-order.ts';
+import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
+import { stepInfoCards } from '#lib/core/rules/night/info-token-characters.ts';
 import { copiedEntry, gameSource, readSource, typeInGame } from './game-copy.ts';
 import { gameFileRuleset } from './games.ts';
 import { checkSharedFile } from './shared-file.ts';
 import type { GameFile } from './types.ts';
 import { parseGame, parseModeOrRule } from './validate.ts';
-import { WEREWOLF } from '#lib/core/testing/games/index.ts';
+import { WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
-const data = committedGameData();
+addTestGames();
+
+const data = testGameData();
 const seer = { id: 'seer', name: 'Seer', team: 'villager', ability: 'Each night, check a player.' };
 const wolf = { id: 'wolf', name: 'Wolf', team: 'werewolf', ability: 'Each night, kill.' };
 const header = {
@@ -148,7 +153,7 @@ describe('a game’s scripts', () => {
 		expect(script?.meta.game?.infoTokens?.map((c) => c.text)).toEqual(['This is your pack']);
 	});
 
-	it('start with nobody beside the game, as its types have no Bootlegger', () => {
+	it('start with nobody beside the game, as its types have no House Brew', () => {
 		const { script } = loadScript(gameScriptJson(game(full), gameScripts(game(full))[0]), data);
 		const played = toScript(script!);
 		expect(startingRuleCharacters(played, characterLookup(data, played))).toEqual([]);
@@ -179,6 +184,74 @@ it('carries its cards in a script and reads them back', () => {
 	expect(read.game?.infoTokens).toEqual(gameFileRuleset(game(full)).infoTokens);
 });
 
+it('lets a character show one of the game’s own cards at night, and no other', () => {
+	const packed = (card: string) => ({
+		...full,
+		characters: [
+			seer,
+			{
+				...wolf,
+				otherNightReminder: 'Show the pack.',
+				rules: { infoTokenCharacters: { [card]: { characters: ['self'], offer: true } } }
+			}
+		]
+	});
+	expect(issues(packed('game:pack'))).toEqual([]);
+	expect(issues(packed('game:herd')).join()).toContain('not one of the game’s info tokens');
+	const file = game(packed('game:pack'));
+	const { script } = loadScript(gameScriptJson(file, gameScripts(file)[0]), data);
+	const shown = script!.characters.find((c) => c.id === 'wolf')!;
+	const cards = stepInfoCards(shown, shown.otherNightReminder, { script: toScript(script!) });
+	expect(cards.map((c) => [c.token.id, c.filled?.characterIds])).toEqual([['pack', ['wolf']]]);
+});
+
+describe('a game’s night order', () => {
+	const wakes = (id: string, after?: string) => ({
+		...seer,
+		id,
+		name: id,
+		otherNightReminder: 'Wakes.',
+		rules: { nightOrder: { other: { stage: 'learns', ...(after ? { after } : {}) } } }
+	});
+	// Written out of order, each after the one before it.
+	const file = game({
+		...header,
+		characters: [wakes('third', 'second'), wakes('second', 'first'), wakes('first')],
+		scripts: [{ id: 'two', name: 'Two', characters: ['third', 'first'] }]
+	});
+
+	it('is of every character it holds, and none when none says where it wakes', () => {
+		expect(gameFileRuleset(file).nightSheet?.otherNight).toEqual([
+			'dusk',
+			'first',
+			'second',
+			'third',
+			'dawn'
+		]);
+		expect(gameFileRuleset(game(full)).nightSheet).toBeUndefined();
+	});
+
+	it('stays right on a script that leaves out the character another follows', () => {
+		const { script } = loadScript(gameScriptJson(file, file.scripts![0]), data);
+		const { steps } = nightOrder({
+			night: 'other',
+			sheet: nightSheetOf(rulesetOf(toScript(script!)), data),
+			inPlay: script!.characters,
+			players: 7
+		});
+		expect(steps.map((s) => s.id)).toEqual(['dusk', 'first', 'third', 'dawn']);
+	});
+
+	it('is read back from a script, and refused when it isn’t two lists of ids', () => {
+		const carried = JSON.parse(JSON.stringify(gameFileRuleset(file)));
+		const read = readGame(carried);
+		expect(read.ok && read.ruleset.nightSheet).toEqual(gameFileRuleset(file).nightSheet);
+		expect(readGame({ ...carried, nightSheet: { firstNight: [1], otherNight: [] } }).ok).toBe(
+			false
+		);
+	});
+});
+
 describe('copying a character into a game', () => {
 	const types = WEREWOLF.types;
 	it('keeps its type when the game has it, else takes the first dealt one on its side', () => {
@@ -188,19 +261,19 @@ describe('copying a character into a game', () => {
 	});
 
 	it('writes it out whole, with its rules and its icon', () => {
-		const seer = gameSource('ultimate-werewolf', data).find((s) => s.character.id === 'seer');
+		const seer = gameSource(BAR_THE_DOORS.id, data).find((s) => s.character.id === 'seer');
 		if (!seer) throw new Error('no Seer');
 		const entry = copiedEntry(seer, types);
 		expect(entry).toMatchObject({
 			id: 'seer',
 			team: 'villager',
-			image: '/data/icons/ultimate-werewolf/seer.svg'
+			image: '/data/icons/bar-the-doors/seer.svg'
 		});
 		expect(entry.rules).toBeDefined();
 	});
 
 	it('reads cleanly for every character of every game', () => {
-		for (const id of ['botc', 'ultimate-werewolf']) {
+		for (const id of ['botc', BAR_THE_DOORS.id]) {
 			const characters = gameSource(id, data).map((c) => copiedEntry(c, types));
 			expect(characters.length, id).toBeGreaterThan(2);
 			expect(issues({ ...header, characters }), id).toEqual([]);
@@ -210,11 +283,11 @@ describe('copying a character into a game', () => {
 	it('reads a script, a collection, a list or one character', () => {
 		const names = (json: unknown) => readSource(json, data)?.characters.map((c) => c.character.id);
 		const mine = { id: 'My_Seer', name: 'My Seer', team: 'townsfolk', ability: 'Learns.' };
-		const script = readSource([{ id: '_meta', name: 'Mine', author: 'Ann' }, mine, 'imp'], data);
+		const script = readSource([{ id: '_meta', name: 'Mine', author: 'Ann' }, mine, 'outlaw'], data);
 		expect(script).toMatchObject({ name: 'Mine', author: 'Ann' });
 		expect(script?.characters.map((c) => [c.entry.id, c.alignment])).toEqual([
 			['myseer', 'good'],
-			['imp', 'evil']
+			['outlaw', 'evil']
 		]);
 		expect(names({ id: 'c', name: 'C', characters: [mine] })).toEqual(['myseer']);
 		expect(names([mine])).toEqual(['myseer']);

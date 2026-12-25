@@ -91,34 +91,6 @@ test('Join game opens though the connection dropped as it loaded', async ({ page
 	expect(failed).toBeGreaterThan(0);
 });
 
-test('a script built into the app goes across as its short name', async ({
-	page,
-	browser
-}, testInfo) => {
-	// Trevor, 2026-12-17: "assume all ppl on latest version", so every phone has Ultimate Werewolf.
-	await page.goto('/play#k=ultimate-werewolf');
-	await expect(page.getByRole('heading', { name: 'Ultimate Werewolf', level: 1 })).toBeVisible();
-
-	await page.getByRole('button', { name: 'Share script' }).tap();
-	const share = page.getByRole('dialog', { name: 'Share', exact: true });
-	// Its link needs no share code either.
-	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#k=ultimate-werewolf$/);
-	await share.getByText('Offline code', { exact: true }).tap();
-	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#k=ultimate-werewolf&o=1$/);
-	const url = await share.getByTestId('share-url').inputValue();
-
-	const { context: phoneContext, phone } = await scanOffline(
-		browser,
-		testInfo,
-		qrSrc(renderSVG(url, { border: 2 }))
-	);
-	await expect(phone.getByRole('heading', { name: 'Ultimate Werewolf', level: 1 })).toBeVisible({
-		timeout: 15_000
-	});
-	await expect(phone.getByTestId('offline-game')).toBeVisible();
-	await phoneContext.close();
-});
-
 test('a long script goes across as an animated code', async ({ page, browser }, testInfo) => {
 	await page.goto(`/play#s=${await encodeSharedScript(long)}`);
 	await expect(page.getByRole('heading', { name: 'Long Homebrew', level: 1 })).toBeVisible();

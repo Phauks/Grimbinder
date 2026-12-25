@@ -20,7 +20,7 @@ import {
 	run,
 	testCharacters as characters,
 	testContext
-} from '#lib/core/model/fixtures.test-support.ts';
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import {
 	becomesOffer,
 	changeableSeats,
@@ -79,7 +79,7 @@ const SCENARIOS: Record<
 
 /**
  * `carrier-character` is offered when the carrier dies, not when a token moves: its tests are in
- * the game that has one (`ultimate-werewolf.tests.json`, the Doppelganger).
+ * the game that has one (`bar-the-doors.tests.json`, the Heir).
  */
 const BECOMES = [...OFFICIAL_RULES].flatMap(([id, r]) =>
 	r.becomes && r.becomes.into !== 'carrier-character'

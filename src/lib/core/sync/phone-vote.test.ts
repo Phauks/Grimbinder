@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
-import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
 import type { ReminderLabel } from '#lib/core/data/types.ts';
 import type { Game, ReminderId } from '#lib/core/model/types.ts';
-import { nominationOffer, phoneVote } from './phone-vote.ts';
+import { nominationOffer, phoneVote, spendsGhostVote, type NominationStage } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
-import { WEREWOLF } from '#lib/core/testing/games/index.ts';
+import { BAR_THE_DOORS_FILE, classicScript, WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
 	const traveller = (seat: { characterId?: string }) =>
@@ -17,28 +16,27 @@ const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
 };
 const seats = (s: Scenario, ...who: SeatRef[]) => who.map((w) => s.seat(w));
 
-/** `s` with `seat` sent out of the village by Ultimate Werewolf's Old Hag. */
+/** `s` with `seat` sent out of the village by Bar the Doors' Coach Driver. */
 function sentAway(s: Scenario, seat: SeatRef) {
-	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
-	const { script } = loadScript(collectionScripts(collection)[0].json, committedGameData());
+	const { script } = loadScript(classicScript(BAR_THE_DOORS_FILE), testGameData());
 	const characters = new Map(script!.characters.map((c) => [c.id, c]));
 	const game = structuredClone({ ...s.game, script: toScript(script!) });
 	game.seats[s.seat(seat)].reminders.push({
 		reminderId: 'r1' as ReminderId,
-		characterId: 'oldhag',
-		label: 'Banished' as ReminderLabel
+		characterId: 'coachdriver',
+		label: 'Out Of Town' as ReminderLabel
 	});
 	return { game, characters };
 }
 
 describe('opening a vote on players’ phones', () => {
-	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
+	const cast = ['cardcounter', 'pianoplayer', 'deputy', 'folkhero', 'outlaw'];
 
 	it('counts one at a time round the table, ending with the nominated player', () => {
-		const s = scenario(cast).nominate('chef', 'monk');
-		expect(vote(s, 'monk')).toEqual({
+		const s = scenario(cast).nominate('cardcounter', 'deputy');
+		expect(vote(s, 'deputy')).toEqual({
 			counting: 'sequence',
-			order: seats(s, 'saint', 'imp', 'chef', 'empath', 'monk'),
+			order: seats(s, 'folkhero', 'outlaw', 'cardcounter', 'pianoplayer', 'deputy'),
 			barred: [],
 			needed: 3,
 			secret: false
@@ -47,43 +45,50 @@ describe('opening a vote on players’ phones', () => {
 
 	it('bars a dead player whose vote is spent, not one who still has it', () => {
 		const s = scenario(cast)
-			.dies('chef', 'imp')
-			.dies('empath', 'imp')
-			.do((g) => ({ type: 'SpendGhostVote', seatId: g.seat('chef') }));
-		expect(vote(s, 'imp').barred).toEqual(seats(s, 'chef'));
+			.dies('cardcounter', 'outlaw')
+			.dies('pianoplayer', 'outlaw')
+			.do((g) => ({ type: 'SpendGhostVote', seatId: g.seat('cardcounter') }));
+		expect(vote(s, 'outlaw').barred).toEqual(seats(s, 'cardcounter'));
 	});
 
 	it('asks a later nominee for more votes than the most so far, once that was enough', () => {
-		const first = scenario(cast).nominate('chef', 'monk');
+		const first = scenario(cast).nominate('cardcounter', 'deputy');
 		const voted = (...who: SeatRef[]) =>
 			first.do((g) => ({
 				type: 'RecordVotes',
 				entryId: g.game.today.entries.at(-1)!.entryId,
 				voters: who.map((w) => g.seat(w))
 			}));
-		expect(vote(voted('chef', 'empath'), 'imp').needed).toBe(3);
-		expect(vote(voted('chef', 'empath', 'saint'), 'imp').needed).toBe(4);
+		expect(vote(voted('cardcounter', 'pianoplayer'), 'outlaw').needed).toBe(3);
+		expect(vote(voted('cardcounter', 'pianoplayer', 'folkhero'), 'outlaw').needed).toBe(4);
 	});
 
-	it('follows the Voudon the town knows, whether or not its ability works', () => {
-		const s = scenario(['voudon', 'chef', 'empath', 'monk', 'saint', 'imp']).dies('chef', 'imp');
-		for (const game of [s, s.poisoned('voudon')]) {
-			expect(vote(game, 'imp')).toMatchObject({
+	it('follows the Seance Leader the town knows, whether or not its ability works', () => {
+		const s = scenario([
+			'seanceleader',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'folkhero',
+			'outlaw'
+		]).dies('cardcounter', 'outlaw');
+		for (const game of [s, s.poisoned('seanceleader')]) {
+			expect(vote(game, 'outlaw')).toMatchObject({
 				needed: 1,
-				barred: seats(s, 'empath', 'monk', 'saint', 'imp')
+				barred: seats(s, 'pianoplayer', 'deputy', 'folkhero', 'outlaw')
 			});
 		}
 	});
 
-	it('says what the Bureaucrat’s and the Thief’s marked votes are worth', () => {
-		// https://wiki.bloodontheclocktower.com/Bureaucrat and /Thief.
-		const s = scenario(['bureaucrat', 'thief', ...cast]);
-		expect(vote(s, 'imp').worth).toBeUndefined();
+	it('says what the Election Official’s and the Vote Snatcher’s marked votes are worth', () => {
+		// Election Official and /Vote Snatcher.
+		const s = scenario(['electionofficial', 'votesnatcher', ...cast]);
+		expect(vote(s, 'outlaw').worth).toBeUndefined();
 		const marked = s
-			.reminder('chef', 'bureaucrat', '3 Votes')
-			.reminder('monk', 'thief', 'Negative Vote');
-		const worth = { [s.seat('chef')]: 3, [s.seat('monk')]: -1 };
-		expect(vote(marked, 'imp').worth).toEqual(worth);
+			.reminder('cardcounter', 'electionofficial', '3 Votes')
+			.reminder('deputy', 'votesnatcher', 'Negative Vote');
+		const worth = { [s.seat('cardcounter')]: 3, [s.seat('deputy')]: -1 };
+		expect(vote(marked, 'outlaw').worth).toEqual(worth);
 		const { seats: town } = publicProjection(
 			marked.game,
 			() => false,
@@ -91,65 +96,66 @@ describe('opening a vote on players’ phones', () => {
 			undefined,
 			s.characters
 		);
-		expect(nominationOffer(marked.game, town, true, s.characters)?.worth).toEqual(worth);
+		expect(nominationOffer(marked.game, town, 'open', s.characters)?.worth).toEqual(worth);
 	});
 
 	it('asks a later nominee for more than the votes counted, not the hands', () => {
-		const s = scenario(['bureaucrat', ...cast])
-			.reminder('chef', 'bureaucrat', '3 Votes')
-			.nominate('empath', 'monk')
+		const s = scenario(['electionofficial', ...cast])
+			.reminder('cardcounter', 'electionofficial', '3 Votes')
+			.nominate('pianoplayer', 'deputy')
 			.do((g) => ({
 				type: 'RecordVotes',
 				entryId: g.game.today.entries.at(-1)!.entryId,
-				voters: [g.seat('chef'), g.seat('empath')]
+				voters: [g.seat('cardcounter'), g.seat('pianoplayer')]
 			}));
-		expect(vote(s, 'imp').needed).toBe(5);
+		expect(vote(s, 'outlaw').needed).toBe(5);
 	});
 
-	it('keeps an Organ Grinder’s votes secret', () => {
-		expect(vote(scenario(['organgrinder', ...cast]), 'imp').secret).toBe(true);
+	it('keeps an Ballot Burner’s votes secret', () => {
+		expect(vote(scenario(['ballotburner', ...cast]), 'outlaw').secret).toBe(true);
 	});
 
 	it('counts every hand together in a game that votes at once, where the dead have none', () => {
-		const s = scenario(cast).dies('chef', 'imp');
+		const s = scenario(cast).dies('cardcounter', 'outlaw');
 		const game = {
 			...s.game,
 			script: { ...s.game.script, meta: { name: 'Classic', game: WEREWOLF } }
 		};
-		expect(vote(s, 'imp', game)).toMatchObject({
+		expect(vote(s, 'outlaw', game)).toMatchObject({
 			counting: 'together',
-			barred: seats(s, 'chef'),
+			barred: seats(s, 'cardcounter'),
 			needed: 3
 		});
 	});
 
-	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
-	// away can't vote that day.
+	// Bar the Doors' Coach Driver: the player sent out of town can't vote that day.
 	it('bars a living player sent away for the day, as the Moderator told the town', () => {
 		const s = scenario(cast);
-		const { game, characters } = sentAway(s, 'empath');
+		const { game, characters } = sentAway(s, 'pianoplayer');
 		const { seats: town } = publicProjection(game, () => false, undefined, undefined, characters);
-		expect(phoneVote(game, town, s.seat('imp'), characters)?.barred).toEqual(seats(s, 'empath'));
+		expect(phoneVote(game, town, s.seat('outlaw'), characters)?.barred).toEqual(
+			seats(s, 'pianoplayer')
+		);
 	});
 });
 
 // Trevor, 2026-12-22: "Clocktower should allow nominations and view without storyteller".
 describe('whom players may nominate from their own devices', () => {
-	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
-	const offer = (s: Scenario, game = s.game, day = true) => {
+	const cast = ['cardcounter', 'pianoplayer', 'deputy', 'folkhero', 'outlaw'];
+	const offer = (s: Scenario, game = s.game, stage: NominationStage = 'open') => {
 		const traveller = (seat: { characterId?: string }) =>
 			s.characters.get(seat.characterId ?? '')?.type === 'traveller';
 		const { seats } = publicProjection(game, traveller, undefined, undefined, s.characters);
-		return nominationOffer(game, seats, day, s.characters);
+		return nominationOffer(game, seats, stage, s.characters);
 	};
 
 	it('lets each living player nominate once a day, and each player be nominated once', () => {
 		// Each player nominates once a day and is nominated once a day
-		// (https://wiki.bloodontheclocktower.com/Rules_Explanation).
-		const s = scenario(cast).dies('chef', 'imp').nominate('empath', 'chef');
+		// (Rules Explanation).
+		const s = scenario(cast).dies('cardcounter', 'outlaw').nominate('pianoplayer', 'cardcounter');
 		expect(offer(s)).toMatchObject({
-			by: seats(s, 'monk', 'saint', 'imp'),
-			of: seats(s, 'empath', 'monk', 'saint', 'imp'),
+			by: seats(s, 'deputy', 'folkhero', 'outlaw'),
+			of: seats(s, 'pianoplayer', 'deputy', 'folkhero', 'outlaw'),
 			seats: seats(s, ...cast),
 			counting: 'sequence',
 			needed: 2
@@ -158,27 +164,36 @@ describe('whom players may nominate from their own devices', () => {
 
 	it('lets nobody nominate out of the day', () => {
 		const s = scenario(cast);
-		expect(offer(s, s.game, false)?.by).toEqual([]);
+		expect(offer(s, s.game, 'not-day')?.by).toEqual([]);
+		expect(offer(s, s.game, 'not-day')).not.toHaveProperty('closed');
 	});
 
-	it('leaves nominating to the Storyteller while a Bishop the town knows is alive', () => {
-		// https://wiki.bloodontheclocktower.com/Bishop: "Only the Storyteller can nominate."
-		const s = scenario(['bishop', ...cast]);
+	// Trevor, 2026-12-24: "Do not allow nominations until storyteller has opened nominations".
+	it('lets nobody nominate before the Storyteller opens nominations, and says so', () => {
+		const s = scenario(cast);
+		expect(offer(s, s.game, 'closed')).toMatchObject({ by: [], closed: true });
+		expect(offer(s)).not.toHaveProperty('closed');
+	});
+
+	it('leaves nominating to the Storyteller while a Presiding Officer the town knows is alive', () => {
+		// Presiding Officer: "Only the Storyteller can nominate."
+		const s = scenario(['presidingofficer', ...cast]);
 		expect(offer(s)?.by).toEqual([]);
-		expect(offer(s.dies('bishop', 'imp'))?.by).toEqual(seats(s, ...cast));
+		// They never open to players, so none is told to wait.
+		expect(offer(s, s.game, 'closed')).not.toHaveProperty('closed');
+		expect(offer(s.dies('presidingofficer', 'outlaw'))?.by).toEqual(seats(s, ...cast));
 	});
 
 	it('lets a Traveller nominate, but not be nominated, as they are exiled instead', () => {
-		const s = scenario(['beggar', ...cast]);
-		expect(offer(s)).toMatchObject({ by: seats(s, 'beggar', ...cast), of: seats(s, ...cast) });
+		const s = scenario(['panhandler', ...cast]);
+		expect(offer(s)).toMatchObject({ by: seats(s, 'panhandler', ...cast), of: seats(s, ...cast) });
 	});
 
-	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
-	// away takes no part in the day.
+	// Bar the Doors' Coach Driver: the player sent out of town takes no part in the day.
 	it('leaves out a player sent away for the day, both ways', () => {
 		const s = scenario(cast);
-		const { game, characters } = sentAway(s, 'empath');
-		const meta = { ...game.script.meta, ruleset: undefined };
+		const { game, characters } = sentAway(s, 'pianoplayer');
+		const meta = { ...game.script.meta, ruleset: undefined, game: undefined };
 		const byPlayers = { ...game, script: { ...game.script, meta } } as Game;
 		const { seats: town } = publicProjection(
 			byPlayers,
@@ -187,8 +202,8 @@ describe('whom players may nominate from their own devices', () => {
 			undefined,
 			characters
 		);
-		const others = seats(s, 'chef', 'monk', 'saint', 'imp');
-		expect(nominationOffer(byPlayers, town, true, characters)).toMatchObject({
+		const others = seats(s, 'cardcounter', 'deputy', 'folkhero', 'outlaw');
+		expect(nominationOffer(byPlayers, town, 'open', characters)).toMatchObject({
 			by: others,
 			of: others
 		});
@@ -198,5 +213,40 @@ describe('whom players may nominate from their own devices', () => {
 		const s = scenario(cast);
 		const meta = { name: 'Classic', game: WEREWOLF };
 		expect(offer(s, { ...s.game, script: { ...s.game.script, meta } })).toBeUndefined();
+	});
+});
+
+// Trevor, 2026-12-24: "Show special / different vote button when a player is dead and using
+// their ghost vote".
+describe('spendsGhostVote', () => {
+	const town = (s: Scenario) =>
+		publicProjection(
+			s.game,
+			(seat) => s.characters.get(seat.characterId ?? '')?.type === 'traveller',
+			undefined,
+			undefined,
+			s.characters
+		).seats;
+
+	it('is a dead player with their ghost vote left', () => {
+		const s = scenario(['cardcounter', 'pianoplayer', 'deputy', 'folkhero', 'outlaw']).dies(
+			'cardcounter',
+			'outlaw'
+		);
+		expect(spendsGhostVote(town(s), s.seat('cardcounter'), s.characters)).toBe(true);
+		expect(spendsGhostVote(town(s), s.seat('deputy'), s.characters)).toBe(false);
+		const used = town(s).map((seat) =>
+			seat.dead ? { ...seat, ghostVote: 'used' as const } : seat
+		);
+		expect(spendsGhostVote(used, s.seat('cardcounter'), s.characters)).toBe(false);
+	});
+
+	it('is nobody while a Seance Leader lets the dead vote without one', () => {
+		// Seance Leader
+		const s = scenario(['seanceleader', 'cardcounter', 'pianoplayer', 'deputy', 'outlaw']).dies(
+			'cardcounter',
+			'outlaw'
+		);
+		expect(spendsGhostVote(town(s), s.seat('cardcounter'), s.characters)).toBe(false);
 	});
 });

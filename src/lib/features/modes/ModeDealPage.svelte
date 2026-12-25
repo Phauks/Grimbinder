@@ -1,9 +1,13 @@
 <script lang="ts">
+	import { scriptCharacters as scriptCharactersOf } from './script-characters.ts';
 	import { untrack } from 'svelte';
 	import SetupNav from '#lib/features/setup/SetupNav.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { fromScript, type Character, type CharacterId } from '#lib/core/data/index.ts';
+	import { type Character, type CharacterId } from '#lib/core/data/index.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { typeRole } from '#lib/core/data/ruleset/ports.ts';
+	import { shownGameScript } from '#lib/features/scripts/shown-script.ts';
 	import {
 		answerAbility,
 		answerAsk,
@@ -77,21 +81,17 @@
 	const record = $derived(readGameMode(gameId));
 	const mode = $derived(gameModeOf(game) ?? STANDARD);
 	const assignment = $derived(mode.setup.assignment);
-	const split = $derived(splitPlayers(game.seating.length));
+	const ruleset = $derived(rulesetOf(game.script));
+	const split = $derived(splitPlayers(game.seating.length, undefined, ruleset));
 	const seats = $derived(game.seating.slice(0, split.dealt));
 	// The game's script is already the mode's (start.ts): its pool, less restricted characters.
-	const characters = $derived(
-		game.script.entries.flatMap((e): Character[] => {
-			const c = e.kind === 'custom' ? e.character : port.lookup?.get(e.id);
-			return c ? [c] : [];
-		})
-	);
+	const characters = $derived(scriptCharactersOf(game.script, port.lookup));
 	const byId = $derived(new Map(characters.map((c) => [c.id, c])));
 	// TPI's jinxes and the script's own, among the draft's characters (Jinxed pairs on New game).
 	const jinxes = $derived.by(() => {
 		const data = officialData.current;
 		if (!data) return [];
-		const script = fromScript(game.script, data).script;
+		const script = shownGameScript(game.script, data);
 		return scriptJinxes(data.jinxes, byId.keys(), script.homebrewJinxes, byId);
 	});
 	/**
@@ -100,11 +100,7 @@
 	 * any draw is (Trevor, 2026-10-23).
 	 */
 	const slotMachine = $derived(gameSettings.current.slotMachine);
-	const reel = $derived(
-		characters.filter((c) =>
-			(['townsfolk', 'outsider', 'minion', 'demon'] as const).some((type) => type === c.type)
-		)
-	);
+	const reel = $derived(characters.filter((c) => typeRole(ruleset, c.type) === 'dealt'));
 	let offerSpinning = $state(false);
 
 	const fresh = () => freshDeal(mode, record, characters, split.counts, jinxes);

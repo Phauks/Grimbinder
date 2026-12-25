@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScriptName } from '#lib/features/scripts/shown-script.ts';
 	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
@@ -47,6 +48,7 @@
 	import PaneSeats from './hosting/PaneSeats.svelte';
 	import PaneSession from './hosting/PaneSession.svelte';
 	import PlayerFeedbackSection from '#lib/features/room/PlayerFeedbackSection.svelte';
+	import SpectatorGuessesSection from '#lib/features/room/SpectatorGuessesSection.svelte';
 	import SessionDialogs from './hosting/SessionDialogs.svelte';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import { showableBluffSets } from '#lib/features/bluffs/bluffs.ts';
@@ -57,6 +59,7 @@
 		isDefaultLayout,
 		isRotation,
 		boardAspect,
+		drawnLayout,
 		spotsPlaced
 	} from '#lib/ui/seating/seat-layout.ts';
 	import { rememberBoard } from '#lib/ui/seating/last-board.svelte.ts';
@@ -77,7 +80,6 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { endGameRequest } from './end-game-request.svelte.ts';
-	import BoardScriptDialog from './BoardScriptDialog.svelte';
 	import BoardSeats from './BoardSeats.svelte';
 	import BoardRules from './BoardRules.svelte';
 	import CoverButton from '#lib/features/show/CoverButton.svelte';
@@ -134,8 +136,8 @@
 	import { BoardStatus } from './board-status.svelte.ts';
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import RuleAsks from './RuleAsks.svelte';
-	import ExecutionPickBar from './ExecutionPickBar.svelte';
-	import DealCheckBar from './DealCheckBar.svelte';
+	import BankAsks from './BankAsks.svelte';
+	import { RoomMoves } from './room-moves.svelte.ts';
 	import { SeatAsks } from './seat-asks.svelte.ts';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
 	import BoardMiddle from './BoardMiddle.svelte';
@@ -181,7 +183,7 @@
 		boxHeight
 	}: Props = $props();
 	/** Spectators on this game's view-only link, as the room reports them; none for a viewer. */
-	const watcherCount = $derived(!watching && roomHost().code ? roomHost().watchers : 0);
+	const watcherCount = $derived(!watching && roomHost().code ? roomHost().grimoire.watchers : 0);
 
 	const game = $derived(grimoire.game);
 	/** Characters a special rule put in play from off the script, not flagged (+1). */
@@ -193,8 +195,10 @@
 	let board = $state<HTMLElement>();
 	/** The pane's Seats is open: a seat drags on the board at once (Trevor, 2026-12-23). */
 	const loose = $derived(!watching && seatsBeside());
+	/** What was dragged about the room during this game, until Done. */
+	const roomMoves = new RoomMoves(() => grimoire);
 	const seatArr: SeatArranging = new SeatArranging(() => ({
-		table: grimoire,
+		table: roomMoves.table(layout, () => seatArr.arranging),
 		seating: game.seating,
 		layout,
 		points,
@@ -209,7 +213,7 @@
 	const sizing: BoardSizing = new BoardSizing((): BoardSizingContext => ({
 		game,
 		characters,
-		layout,
+		layout: () => layout,
 		spacedFor: watching ? grimoire.aspect : undefined,
 		// Shown to a player, the board looks as it does with the night closed (Trevor, 2026-10-30);
 		// beside the pane, which has the step, there is no strip to make room for.
@@ -227,7 +231,11 @@
 	const boardSize = $derived(sizing.board);
 	const fan = $derived(sizing.fan);
 	$effect(() => (board ? sizing.follow(board) : undefined));
-	const layout = $derived(seatArr.room.shown(grimoire.layout));
+	// Laid out for the board's shape without the strip, as tokens are sized.
+	const roomLayout = $derived(
+		drawnLayout(grimoire.layout, game.seating, { width, height: sizing.sizingHeight })
+	);
+	const layout = $derived(seatArr.room.shown(roomLayout));
 	/**
 	 * The walk-through strip under the board takes this much of its height (measured, as it
 	 * scales with text). Tokens are sized as if it weren't there, so starting the night only
@@ -239,7 +247,7 @@
 	// Every shared grim keeps each seat at this board's place round the ring (Trevor, 2026-10-27).
 	const aspect = $derived(boardAspect({ width, height }));
 	$effect(() => {
-		if (!watching) roomHost().showAspect(game.gameId, aspect);
+		if (!watching) roomHost().table.showAspect(game.gameId, aspect);
 	});
 
 	/** The game's info under the bank, for Export's picture. */
@@ -384,7 +392,7 @@
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
 		else if (part === 'nominate') nominations.ask(seatId);
-		else if (votes.vote) votes.hand(seatId);
+		else if (votes.open) votes.hand(seatId);
 		else if (part === 'note') editNote(seatId, true);
 		else openSeat(seatId);
 	}
@@ -516,6 +524,7 @@
 		closeSeat: () => (sheetOpen = false),
 		notStarted: phaseNow.kind === 'setup',
 		hand,
+		openNominations: nominations.toOpen,
 		started: () => status.started(),
 		askSavant: (next) => (savant ? savant.ask(next) : next())
 	}));
@@ -538,7 +547,7 @@
 			...(ended.winner ? { winner: ended.winner } : {}),
 			...(ended.reason ? { reason: ended.reason } : {})
 		};
-		if (!watching) roomHost().setEnded(game.gameId, over || undefined);
+		if (!watching) roomHost().table.setEnded(game.gameId, over || undefined);
 	});
 	// Phones in the room get the game's name-free result page to share (plan R4).
 	$effect(() => {
@@ -546,7 +555,7 @@
 		const gameId = game.gameId;
 		void untrack(exportGame)
 			.then(gameResult)
-			.then((id) => roomHost().setResult(gameId, id))
+			.then((id) => roomHost().table.setResult(gameId, id))
 			// Offline: the phones get no link, and their Share result stays off.
 			.catch(() => undefined);
 	});
@@ -586,10 +595,12 @@
 		!watching && roomHost().status === 'open' && roomHost().ended?.gameId === game.gameId
 			? {
 					shared:
-						roomHost().revealed?.gameId === game.gameId ? roomHost().revealed?.choices : undefined,
+						roomHost().grimoire.revealed?.gameId === game.gameId
+							? roomHost().grimoire.revealed?.choices
+							: undefined,
 					share: (choices: ShareChoices) =>
-						roomHost().reveal(grimoire.open, choices) || toast(t('room.shareGrim.failed')),
-					stop: () => roomHost().unreveal(game.gameId) || toast(t('room.shareGrim.failed'))
+						roomHost().grimoire.reveal(grimoire.open, choices) || toast(t('room.shareGrim.failed')),
+					stop: () => roomHost().grimoire.unreveal(game.gameId) || toast(t('room.shareGrim.failed'))
 				}
 			: undefined
 	);
@@ -619,7 +630,7 @@
 	// it shows (2026-11-02); disabled only on a spectator's board and once the game is over.
 	const town = $derived({
 		can: !watching && !ended,
-		called: roomHost().playersPhase(game.gameId)?.kind === 'town'
+		called: roomHost().phase.forPlayers(game.gameId)?.kind === 'town'
 	});
 	let scriptOpen = $state(false); // The players' copy of the script.
 	const loadedScript = $derived(
@@ -695,7 +706,7 @@
 	/** What the grim cover shows: nothing from the grimoire (Trevor, 2026-10-26). */
 	const coverDetails = $derived<CoverDetails>({
 		logo: boardLogo || undefined,
-		name: game.script.meta?.name || undefined,
+		name: shownScriptName(game.script) || undefined,
 		hideTitle: !showTitle,
 		author: showTitle ? game.script.meta?.author : undefined,
 		storyteller: game.storytellerName?.trim() || undefined,
@@ -794,7 +805,8 @@
 				{/snippet}
 			</BoardToolbar>{/if}
 		<div class="under-bar">
-			{#if toolbar}<CallBeside>{@render table()}</CallBeside>{:else}{@render table()}{/if}
+			{#if toolbar}<CallBeside middle={!watching}>{@render table()}</CallBeside
+				>{:else}{@render table()}{/if}
 			{#if !plain}<BoardInfoLine
 					{game}
 					{watching}
@@ -832,12 +844,12 @@
 		{#if lookNow.logoOpacity !== undefined}
 			<BoardLogo
 				src={boardLogo || undefined}
-				name={showTitle ? game.script.meta?.name : undefined}
+				name={showTitle ? shownScriptName(game.script) : undefined}
 				opacity={lookNow.logoOpacity}
 				height={sizing.sizingHeight > 0 ? `${Math.round(0.42 * sizing.sizingHeight)}px` : undefined}
 			/>
 		{/if}
-		{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
+		{#if !watching}<BoardMiddle {game} {votes} points={shown} {sizing} />{/if}
 		<BoardSeats
 			{grimoire}
 			{shown}
@@ -845,6 +857,7 @@
 			{size}
 			{chip}
 			{boardSize}
+			map={layout.map}
 			{seatArr}
 			{remDrag}
 			{hints}
@@ -891,11 +904,10 @@
 				focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
 				focusMode={stepFocus.current.mode}
 				onHints={(h) => (hints.tray = h)}
-				run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
+				run={votes.open && asks.run ? { ...asks.run, disabled: true } : asks.run}
 				disabled={watching}
 			>
-				{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
-				{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
+				<BankAsks {grimoire} {flow} {asks} moves={roomMoves} />
 			</ReminderBank>
 			{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
 		{/if}
@@ -936,7 +948,10 @@
 {#snippet seatsView()}
 	<PaneSeats {grimoire} {seatArr} {onAddSeat} />
 {/snippet}
-{#snippet playerFeedback()}<PlayerFeedbackSection game={grimoire.open} ended />{/snippet}
+{#snippet playerFeedback()}<PlayerFeedbackSection
+		game={grimoire.open}
+		ended
+	/><SpectatorGuessesSection game={grimoire.open} />{/snippet}
 {#snippet sessionView()}
 	<PaneSession
 		{watching}
@@ -1060,7 +1075,13 @@
 	<GameFeedbackSheet bind:open={feedbackOpen} {game} />
 {/if}
 
-<BoardScriptDialog bind:open={scriptOpen} {...playerView} testid="script-scroll" />
+<LazyDialog
+	load={() => import('./BoardScriptDialog.svelte')}
+	soon
+	bind:open={scriptOpen}
+	{...playerView}
+	testid="script-scroll"
+/>
 
 <!-- Over the board, so the Storyteller never leaves the game (Trevor, 2026-10-17). -->
 <Dialog bind:open={phonesOpen} title={t('room.title')} size="full" shownToPlayers>

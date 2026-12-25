@@ -1,35 +1,55 @@
 <script lang="ts">
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
-	import { callFaces, facesFor, ownFace } from './call-faces.ts';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import { facesFor, ownFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import { facesOf } from './faces-of.ts';
 	import CallFaceView from './CallFaceView.svelte';
+	import { clearMiddle } from './clear-middle.ts';
 	import OwnFace from './OwnFace.svelte';
+	import ScreenMiddle from './ScreenMiddle.svelte';
+	import type { BoardSize, SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 	import TalkCentre from './talks/TalkCentre.svelte';
 	import TalkStage from './talks/TalkStage.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
+	import { facesOnBoard, storytellerToPress } from './storyteller-face.ts';
 
 	/**
 	 * The middle of the board in the On the seats view (Trevor's pick, 2026-12-17: "A"): the
-	 * Storyteller's face, who has no seat, and your own until you have one. On the Storyteller's
+	 * Storyteller's face, who has no seat, and your own until you have one. On a player's board a
+	 * press on the Storyteller asks for a private talk or writes to them, so where the game has
+	 * private talks they are there with nothing arriving too (Trevor, 2026-12-24). On the Storyteller's
 	 * own board, only theirs. Everyone seated is on their seat, you too (SeatCamera). Its
 	 * parent is the board's own box, positioned; it moves nothing beneath it. In a private talk, in
-	 * any view, the talk instead. Nothing without a call (a game with no room).
+	 * any view, the talk instead; or a screen someone shares, for those who have it here (ScreenMiddle). Nothing without a call (a game with no room).
 	 */
+	interface Props {
+		/** The board's seats, which a shared screen keeps clear of. */
+		points: readonly SeatPoint[];
+		size: number;
+		board: BoardSize;
+	}
+	let { points, size, board }: Props = $props();
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
-	const shown = $derived(call?.on === true && callSettings.current.view === 'seats');
-	const storyteller = $derived(
-		call && callFaces(facesOf(call), false).find((face) => face.id === STORYTELLER)
-	);
+	const shown = $derived(facesOnBoard(call));
+	const runs = $derived(call?.you === STORYTELLER);
+	const storyteller = $derived(storytellerToPress(call));
+	let asking = $state(false);
 	const talk = $derived(gameCall?.privateTalk);
 	/** Who in the talk has no seat to be on: the Storyteller. */
 	const seatless = $derived(talk?.others.filter((id) => !call?.seats[id]) ?? []);
 	const own = $derived(call && ownFace(facesOf(call)));
+	let bar = $state(0);
+	const clear = $derived(clearMiddle(points, size, board, bar));
 </script>
 
-{#if call && own && talk && callSettings.current.talkLook === 'big'}<TalkStage {call} {talk} />
+{#if call && own && gameCall?.screenInMiddle}
+	<div class="centre screen" style:inline-size="{clear}px">
+		<ScreenMiddle {call} faces={shown && storyteller ? [storyteller] : []} bind:bar />
+	</div>
+{:else if call && own && talk && callSettings.current.talkLook === 'big'}<TalkStage {call} {talk} />
 {:else if call && own && talk}<TalkCentre
 		{call}
 		{talk}
@@ -40,17 +60,27 @@
 {:else if call && own && shown && (storyteller || !own.seatId)}
 	<div class="centre" data-testid="board-centre-call">
 		{#if storyteller}
-			<span class="tile"
+			<button
+				type="button"
+				class="tile"
+				aria-haspopup="dialog"
+				data-testid="storyteller-face"
+				onclick={() => (asking = true)}
 				><CallFaceView
 					face={storyteller}
 					speaking={call.speaking.includes(STORYTELLER)}
 					{...heldOf(call.moderation, STORYTELLER)}
-				/></span
+				/></button
 			>
 		{/if}
 		{#if !own.seatId}<span class="tile"><OwnFace {call} face={own} /></span>{/if}
 	</div>
 {/if}
+{#if call && !runs}<LazyDialog
+		load={() => import('./talks/StorytellerSheet.svelte')}
+		bind:open={asking}
+		soon
+	/>{/if}
 
 <style>
 	.centre {
@@ -62,6 +92,15 @@
 		gap: var(--space-1);
 		z-index: var(--z-above);
 		pointer-events: none;
+	}
+	button {
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-md);
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
 	}
 	/* A quarter of the board, and never too small to tap its name; its frame's shape sets its height. */
 	.tile {

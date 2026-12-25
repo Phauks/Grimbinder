@@ -30,21 +30,26 @@ const saved = (page: Page) =>
 test('an emoji takes the colour of its player’s team', async ({ page }) => {
 	await page.goto('/build-character');
 	const window = await openIcon(page);
-	const looks = window.getByRole('radiogroup', { name: 'Colour' });
+	const looks = window.getByTestId('icon-looks');
 	// Nothing to colour yet.
 	await expect(looks.getByRole('radio', { name: 'Team' })).toBeDisabled();
 
 	await window.getByRole('searchbox', { name: 'Search emoji' }).fill('fox');
 	await window.getByRole('img', { name: 'fox', exact: true }).tap();
-	const before = await window.getByTestId('icon-emoji').boundingBox();
-	await looks.getByText('Team').tap();
+	// How far the colours are below the emoji, as a phone's sheet scrolls to what is pressed.
+	const apart = async () => {
+		const [emoji, colours] = [window.getByTestId('icon-emoji'), looks];
+		return (await colours.boundingBox())!.y - (await emoji.boundingBox())!.y;
+	};
+	const before = await apart();
+	await looks.getByText('Team', { exact: true }).tap();
 	const tokens = window.getByTestId('icon-tokens').locator('img, image');
 	await expect(tokens).toHaveCount(2);
 	const shown = () =>
 		tokens.evaluateAll((all) => all.map((i) => i.getAttribute('src') ?? i.getAttribute('href')));
 	await expect.poll(async () => new Set(await shown()).size).toBe(2);
 	// Choosing a colour moves nothing.
-	expect(await window.getByTestId('icon-emoji').boundingBox()).toEqual(before);
+	expect(await apart()).toBeCloseTo(before);
 
 	await window.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(window).toBeHidden();
@@ -55,8 +60,8 @@ test('an emoji takes the colour of its player’s team', async ({ page }) => {
 
 	// It opens again as it was left, and Cancel changes nothing.
 	const again = await openIcon(page);
-	await expect(again.getByRole('radio', { name: 'Team' })).toBeChecked();
-	await again.getByRole('radiogroup', { name: 'Colour' }).getByText('Red').tap();
+	await expect(again.getByTestId('icon-looks').getByRole('radio', { name: 'Team' })).toBeChecked();
+	await again.getByTestId('icon-looks').getByText('Red').tap();
 	await again.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(again).toBeHidden();
 	expect((await saved(page)).colour).toEqual({ colour: 'team' });
@@ -68,9 +73,9 @@ test('an uploaded picture, then no icon', async ({ page }) => {
 	await window.getByRole('tab', { name: 'Upload' }).tap();
 	const file = window.locator('input[type="file"]');
 	await file.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('no') });
-	await expect(window.getByText('That picture couldn’t be read. Try another one.')).toBeVisible();
+	await expect(window.getByText('Couldn’t read that picture. Try another one.')).toBeVisible();
 	await file.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
-	await window.getByRole('radiogroup', { name: 'Colour' }).getByText('Custom').tap();
+	await window.getByTestId('icon-looks').getByText('Custom').tap();
 	await expect(window.getByLabel('Custom colour')).toBeEnabled();
 	await window.getByLabel('Custom colour').fill('#336699');
 	await window.getByRole('button', { name: 'Confirm' }).tap();
@@ -97,7 +102,7 @@ test('a linked picture is copied once coloured, where its site allows it', async
 	const window = await openIcon(page);
 	await window.getByRole('tab', { name: 'Link' }).tap();
 	const link = window.getByTestId('icon-link');
-	const looks = window.getByRole('radiogroup', { name: 'Colour' });
+	const looks = window.getByTestId('icon-looks');
 
 	await link.fill('https://pictures.example.test/closed.png');
 	await expect(window.getByText('This site doesn’t let other apps')).toBeVisible();
@@ -114,31 +119,53 @@ test('a linked picture is copied once coloured, where its site allows it', async
 	expect(kept.colour).toEqual({ colour: '#1f6fb8' });
 });
 
-test('an icon with no team may keep its original colours', async ({ page }) => {
+test('each team has its own colour, and so does having no team', async ({ page }) => {
 	await page.goto('/build-character');
-	const label = 'Original colours when there’s no team';
+	await pickOption(page, page.getByRole('combobox', { name: 'Character type' }), 'Traveller');
 	const window = await openIcon(page);
+	const teams = window.getByRole('radiogroup', { name: 'Colour for' });
+	const looks = window.getByTestId('icon-looks');
+	await expect(teams.getByRole('radio', { name: 'Evil' })).toBeDisabled();
 	await window.getByRole('searchbox', { name: 'Search emoji' }).fill('fox');
 	await window.getByRole('img', { name: 'fox', exact: true }).tap();
-	await window.getByRole('radiogroup', { name: 'Colour' }).getByText('Team').tap();
-	// A Townsfolk always has a team.
-	await expect(window.getByRole('checkbox', { name: label, includeHidden: true })).toBeDisabled();
-	await window.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(window).toBeHidden();
-
-	await pickOption(page, page.getByRole('combobox', { name: 'Character type' }), 'Traveller');
-	const again = await openIcon(page);
-	const tokens = again.getByTestId('icon-tokens');
+	const tokens = window.getByTestId('icon-tokens');
 	await expect(tokens.locator('figcaption')).toHaveText(['No team', 'Good', 'Evil']);
 	const shown = () =>
 		tokens
 			.locator('img, image')
 			.evaluateAll((all) => all.map((i) => i.getAttribute('src') ?? i.getAttribute('href')));
-	const [grey, good, evil] = await shown();
-	await again.getByText(label).tap();
-	await expect.poll(shown).toEqual(['/data/icons/emoji/fox.svg', good, evil]);
-	expect(grey).not.toBe('/data/icons/emoji/fox.svg');
+
+	await looks.getByText('Team', { exact: true }).tap();
+	await expect.poll(async () => new Set(await shown()).size).toBe(3);
+	const [purple, blue, red] = await shown();
+	const apart = async () => (await looks.boundingBox())!.y - (await teams.boundingBox())!.y;
+	const before = await apart();
+	await teams.getByText('No team').tap();
+	await looks.getByText('Original').tap();
+	await expect.poll(shown).toEqual(['/data/icons/emoji/fox.svg', blue, red]);
+	await teams.getByText('Evil').tap();
+	await expect(looks.getByRole('radio', { name: 'Team' })).toBeChecked();
+	await looks.getByText('Purple').tap();
+	await expect.poll(shown).toEqual(['/data/icons/emoji/fox.svg', blue, purple]);
+	// They differ, so none is everyone's.
+	await teams.getByText('All teams').tap();
+	await expect(looks.getByRole('radio', { checked: true })).toHaveCount(0);
+	expect(await apart()).toBeCloseTo(before);
+	await window.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(window).toBeHidden();
+	expect((await saved(page)).colour).toEqual({
+		colour: 'team',
+		noTeam: 'original',
+		teams: { evil: '#7d3f98' }
+	});
+
+	// It opens again as it was left, and one colour for all teams replaces theirs.
+	const again = await openIcon(page);
+	await again.getByRole('radiogroup', { name: 'Colour for' }).getByText('Evil').tap();
+	await expect(again.getByRole('radio', { name: 'Purple' })).toBeChecked();
+	await again.getByRole('radiogroup', { name: 'Colour for' }).getByText('All teams').tap();
+	await again.getByTestId('icon-looks').getByText('Green').tap();
 	await again.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(again).toBeHidden();
-	expect((await saved(page)).colour).toEqual({ colour: 'team', noTeam: 'original' });
+	expect((await saved(page)).colour).toEqual({ colour: '#2e7d3a' });
 });

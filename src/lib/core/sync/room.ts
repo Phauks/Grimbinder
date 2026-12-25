@@ -7,6 +7,7 @@
  * link (`SharedGrimoire`) or players' own characters (`RoomRoles`). Phones ask (a name, a seat); the Storyteller approves, and only
  * then does the grimoire change, through its own commands.
  */
+import { readItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
@@ -34,6 +35,7 @@ import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { MAX_MEMBERS } from './room-presence.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
+import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
@@ -52,6 +54,7 @@ import {
 } from './room-nomination-vote.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import type { RoomWaiting } from './room-waiting.ts';
+import { withoutStoppedNames } from './room-words.ts';
 import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
 	keepNightInfo,
@@ -146,6 +149,8 @@ export interface RoomState {
 	scriptVote?: ScriptVote;
 	/** Players' feedback on the ended game, one per member; cleared with `ended`. */
 	feedback?: MemberFeedback[];
+	/** Spectators' guesses at who is evil, seen by nobody else until the game is over. */
+	guesses?: RoomGuesses;
 	/** Each seat's own character, for its own phone (Trevor, 2026-10-26); per game. */
 	roles?: RoomRoles;
 	/** When the Storyteller's app was built (room-version.ts). */
@@ -296,6 +301,25 @@ export function isScript(value: unknown): value is Script {
 	);
 }
 
+/**
+ * A script as the room passes it on: its languages are read whole here, or left out when any
+ * part of them is wrong, so each device can show them as they come.
+ */
+export function relayedScript(script: Script): Script {
+	const { languages, ...rest } = script;
+	const read = readItemLanguages(languages);
+	return read ? { ...rest, languages: read } : rest;
+}
+
+/** A script the Storyteller's device sends: without its languages when they don't fit. */
+export function scriptToSend(script: Script): Script {
+	// Room for the message around it.
+	if (!script.languages || JSON.stringify(script).length < MAX_SCRIPT_BYTES - 1024) return script;
+	const rest = { ...script };
+	delete rest.languages;
+	return rest;
+}
+
 export function newRoom(hostKeyHash: string): RoomState {
 	return { hostKeyHash, members: [] };
 }
@@ -309,7 +333,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	const members = withNumberedNames(room, present).filter(
 		(m) => m.seatId || !isStorytellersOwn(room, m.memberId)
 	);
-	const view: HostView = { type: 'host-view', members };
+	const view: HostView = { ...guessView(room), type: 'host-view', members };
+	if (view.guessed) view.guessedGameId = room.gameId;
 	const here = (m: RoomMember, voted: boolean) => !present || present.has(m.memberId) || voted;
 	if (room.vote) {
 		const votes = room.vote.votes;
@@ -403,6 +428,7 @@ export function playerView(
 ): PlayerView {
 	const me = room.members.find((m) => m.memberId === memberId) ?? { memberId };
 	const view: PlayerView = {
+		...guessView(room, memberId),
 		type: 'player-view',
 		me,
 		takenSeats: room.members.flatMap((m) => (m.seatId ? [m.seatId] : [])),
@@ -436,6 +462,7 @@ export function playerView(
 	if (nominationVote) view.nominationVote = nominationVote;
 	const nominate = nominationsFor(room, me.seatId);
 	if (nominate) view.nominate = nominate;
+	if (nominate && room.nominating?.closed === true && !room.ended) view.nominationsClosed = true;
 	const party = partyPlayerView(room, memberId, Date.now(), present);
 	if (party) view.party = party;
 	const lobby = lobbyView(room, present, memberId);
@@ -605,7 +632,7 @@ export function publish(
 			)
 		: room;
 	// A game the room wasn't on takes the lobby's people to it (room-lobby.ts).
-	const next = newGame ? closeTravellerPick(endCountOff(base)) : base;
+	const next = keepGuessesOf(newGame ? closeTravellerPick(endCountOff(base)) : base, gameId);
 	return keepNominationVote({
 		...(room.gameId !== gameId ? closeLobby(next) : next),
 		gameId,
@@ -626,7 +653,8 @@ export function publishTable(
 	{ gameId, state, nominating, flags, stats }: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
-	const table = withSeatStats(keepNightInfo(publish(room, gameId, state, present)), stats);
+	const named = { ...state, seats: withoutStoppedNames(state.seats) };
+	const table = withSeatStats(keepNightInfo(publish(room, gameId, named, present)), stats);
 	const { nominating: _was, ...next } = withStorytellerFlags(table, flags);
 	void _was;
 	return nominating ? { ...next, nominating } : next;

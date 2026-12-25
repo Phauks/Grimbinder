@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScriptName } from '#lib/features/scripts/shown-script.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
@@ -15,6 +16,7 @@
 	import * as gameClock from '#lib/core/rules/game-clock.ts';
 	import { optionalRuleChoices } from '#lib/core/rules/optional-rules.ts';
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
+	import ConnectionFigures from '#lib/features/room/ConnectionFigures.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { fromScript, scriptToJson } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -130,7 +132,7 @@
 	const tokenLook = $derived(preferences.current.tokenAppearance);
 	let numbersOpen = $state(false);
 	const info = $derived<GameInfo>({
-		script: game.script.meta?.name,
+		script: shownScriptName(game.script),
 		scriptPage,
 		author: game.script.meta?.author,
 		version: scriptVersion(undefined, game.script.meta) ?? savedChoice?.version,
@@ -312,6 +314,7 @@
 		</Button>
 	{/if}
 {/snippet}
+{#snippet connection()}<ConnectionFigures ping={roomHost().roundTrip} />{/snippet}
 <!-- What the numbers on the tokens mean, while Theme shows any (Trevor, 2026-12-22). -->
 <GameInfoSheet
 	bind:open
@@ -319,6 +322,7 @@
 	{children}
 	onDownload={() => void downloadScript()}
 	{onShare}
+	connection={onShare && roomCode ? connection : undefined}
 	onTokens={tokenLook.nightBadges ? () => (numbersOpen = true) : undefined}
 	footer={hasActions ? actions : undefined}
 />

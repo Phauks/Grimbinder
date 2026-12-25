@@ -2,11 +2,10 @@
  * The Scripts page table's columns (`ScriptPicker.svelte`); its rows are in `picker-rows.ts`.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { DataColumn } from '#lib/ui/table/DataTable.svelte';
-import { filterCount } from './botcscripts-api.ts';
+import type { DataColumn } from '#lib/ui/table/data-column.ts';
 import type { SortColumn } from './picker-rows.ts';
 import type { ScriptListing } from './script-providers.ts';
-import type { BotcFilters } from './script-search.svelte.ts';
+import type { ScriptFilters } from './script-search.svelte.ts';
 import type { PickerRow } from './picker-rows.ts';
 
 /** A row's Source, as the table and details name it. */
@@ -23,9 +22,13 @@ export function rowSourceLabel(row: Pick<PickerRow, 'source' | 'sourceName'>): s
  */
 export function pickerColumns(
 	voted: boolean,
-	botcFilters: BotcFilters
+	filters: ScriptFilters
 ): DataColumn<SortColumn, ScriptListing>[] {
-	const characterFilters = filterCount({ ...botcFilters, term: '', type: '', author: '' });
+	const byCharacter =
+		filters.include.length > 0 ||
+		filters.exclude.length > 0 ||
+		filters.oneDemon ||
+		filters.officialOnly;
 	return [
 		{
 			id: 'name',
@@ -42,7 +45,7 @@ export function pickerColumns(
 			width: 'minmax(5rem, 2fr)',
 			secondLine: true,
 			filterable: true,
-			filtered: botcFilters.author !== ''
+			filtered: filters.author !== ''
 		},
 		{
 			id: 'source',
@@ -60,7 +63,7 @@ export function pickerColumns(
 			width: '5.5rem',
 			secondLine: true,
 			filterable: true,
-			filtered: botcFilters.type !== ''
+			filtered: filters.type !== ''
 		},
 		{
 			id: 'characters',
@@ -70,7 +73,7 @@ export function pickerColumns(
 			wide: true,
 			width: '4.5rem',
 			filterable: true,
-			filtered: characterFilters > 0
+			filtered: byCharacter
 		},
 		...(voted
 			? ([

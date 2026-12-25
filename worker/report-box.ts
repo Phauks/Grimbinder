@@ -22,6 +22,7 @@ import type { ReportRule } from '../src/lib/features/reports/report-rules.ts';
 import { normaliseEmail } from '../src/lib/features/account/account-protocol.ts';
 import { readFile, writeFile } from './copies/files.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
+import * as trials from './payments/trial-records.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 
 export interface ReportBoxEnv {
@@ -147,6 +148,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				line TEXT NOT NULL
 			);
 		`);
+		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
+		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
+		this.sql.exec(trials.TRIAL_RECORD_TABLES);
+		// Gifts of Pro not paid for yet when their buyer's account went, by our own random id for
+		// the order and nothing else, for a month (account/delete.ts, payments/gifts.ts).
+		this.sql.exec(
+			'CREATE TABLE IF NOT EXISTS gift_left (id TEXT PRIMARY KEY, at INTEGER NOT NULL)'
+		);
 		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
 		// before it, and those sent signed out, have none.
 		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(reports)').toArray();
@@ -269,6 +278,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	 * Reports about the account stay too, and no longer say which account it was.
 	 */
 	async forget(userId: string): Promise<void> {
+		trials.endTrial(this.sql, userId);
 		this.sql.exec(
 			`DELETE FROM reports WHERE user_id = ?
 			 AND (kind NOT IN ('workshop', 'removal') OR status IN ('done', 'declined'))`,
@@ -313,7 +323,11 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			)
 			.toArray();
 		const isNew = recent.some((row) => row.id === id && row.created_at === now);
-		if (!isNew || recent.length > ALERTS_PER_HOUR) return [];
+		return !isNew || recent.length > ALERTS_PER_HOUR ? [] : this.adminEmails();
+	}
+
+	/** Every admin's address, to tell them of an admin key. */
+	async adminEmails(): Promise<string[]> {
 		const listed = (this.env.ADMIN_EMAILS ?? '').split(',').map(normaliseEmail);
 		return listed.filter((email): email is string => !!email);
 	}
@@ -457,6 +471,66 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		);
 	}
 
+	/** Lists a group as given Pro licenses, or no longer. */
+	async groupLicensed(code: string, on: boolean): Promise<void> {
+		this.sql.exec(
+			on
+				? 'INSERT OR IGNORE INTO licensed_group (code) VALUES (?)'
+				: 'DELETE FROM licensed_group WHERE code = ?',
+			code
+		);
+	}
+
+	async licensedGroups(): Promise<string[]> {
+		return this.sql
+			.exec<{ code: string }>('SELECT code FROM licensed_group')
+			.toArray()
+			.map(({ code }) => code);
+	}
+
+	/** Whether the email address behind `mail` had a free trial, and how many started since. */
+	async trialsOf(mail: string, since: number): Promise<{ used: boolean; started: number }> {
+		return {
+			used: trials.hadTrial(this.sql, mail),
+			started: trials.trialsSince(this.sql, since)
+		};
+	}
+
+	async startTrial(trial: trials.NewTrial): Promise<'started' | 'known' | 'used'> {
+		return trials.startTrial(this.sql, trial);
+	}
+
+	async markTrialEmail(account: string, email: trials.TrialEmail, sent: boolean): Promise<boolean> {
+		return trials.markTrialEmail(this.sql, account, email, sent);
+	}
+
+	async runningTrials(): Promise<trials.RunningTrial[]> {
+		return trials.runningTrials(this.sql);
+	}
+
+	async endTrial(account: string): Promise<void> {
+		trials.endTrial(this.sql, account);
+	}
+
+	async dropTrialRecords(now: number): Promise<void> {
+		trials.dropTrialRecords(this.sql, now);
+	}
+
+	async leaveGifts(orders: string[], now: number): Promise<void> {
+		for (const id of orders) {
+			this.sql.exec('INSERT OR IGNORE INTO gift_left (id, at) VALUES (?, ?)', id, now);
+		}
+	}
+
+	/** Whether a gift was left behind like that, so its payment has to go back. */
+	async giftLeftOver(order: string): Promise<boolean> {
+		return this.sql.exec('SELECT 1 FROM gift_left WHERE id = ?', order).toArray().length > 0;
+	}
+
+	async dropLeftGifts(before: number): Promise<void> {
+		this.sql.exec('DELETE FROM gift_left WHERE at < ?', before);
+	}
+
 	async addLog(line: StoredLogLine): Promise<void> {
 		this.sql.exec('INSERT INTO admin_log (at, line) VALUES (?, ?)', line.at, JSON.stringify(line));
 	}
@@ -476,6 +550,12 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	/** Deletes what admins did before `before` (worker/time-limits.ts). */
 	async dropLog(before: number): Promise<void> {
 		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
+	}
+
+	/** `setStatus` for an admin key, which reaches no report only the admins read. */
+	async setFeedbackStatus(id: number, status: ReportStatus): Promise<boolean> {
+		const open = this.#rows(`WHERE id = ? AND kind NOT IN (${PRIVATE_KINDS})`, [id], false, false);
+		return open.length > 0 && this.setStatus(id, status);
 	}
 
 	async setStatus(id: number, status: ReportStatus): Promise<boolean> {

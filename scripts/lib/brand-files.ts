@@ -51,14 +51,24 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 	'wrangler.jsonc': [
 		// Production's and the previews' vars each name the sender.
 		{
-			place: /"ENVIRONMENT": "production", "EMAIL_FROM": "(?<value>[^"]*)"/,
+			place: /"ENVIRONMENT": "production",\s+"EMAIL_FROM": "(?<value>[^"]*)"/,
 			value: BRAND.signInEmail
 		},
-		{ place: /"ENVIRONMENT": "preview", "EMAIL_FROM": "(?<value>[^"]*)"/, value: BRAND.signInEmail }
+		{
+			place: /"ENVIRONMENT": "preview",\s+"EMAIL_FROM": "(?<value>[^"]*)"/,
+			value: BRAND.signInEmail
+		}
 	],
 	'.github/workflows/room-bots.yml': [
 		{ place: /options: \[(?<value>[^\]]*)\]/, value: SITE_URL },
 		{ place: /options: \[[^\]]*\]\n\s*default: (?<value>\S+)/, value: SITE_URL }
+	],
+	'programs/call-host/app/tauri.conf.json': [
+		{ place: /"productName": "(?<value>[^"]*)"/, value: `${BRAND.shortName} Host` },
+		{ place: /"title": "(?<value>[^"]*)"/, value: `${BRAND.shortName} Host` }
+	],
+	'programs/call-host/app/src/main.rs': [
+		{ place: /const SITE: &str = "(?<value>[^"]*)"; \/\/ brand: site/, value: SITE_URL }
 	],
 	'.github/ISSUE_TEMPLATE/question.yml': [
 		{ place: /description: How do I do something in (?<value>[^?]+)\?/, value: BRAND.name }

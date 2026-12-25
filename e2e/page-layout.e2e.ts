@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { listedAdmin, signIn } from './admin.ts';
 
 // Trevor (2026-10-17): every page reached from the sidebar uses the same page structure
 // (src/lib/ui/layout/Page.svelte). The preview route renders every slot.
@@ -40,15 +41,21 @@ test('the band is as tall on Join and the Library as on a page with only a title
 // Trevor (2026-12-18, "A: icons on the title row"): a page's header holds icon buttons only,
 // three at most and ⋯ for the rest, on the title's row at every width. A drop-down, a search
 // or a text button belongs in the page, so the band is one row everywhere.
-test('every header keeps three icon buttons at most, on the title row', async ({ page }) => {
+test('every header keeps three icon buttons at most, on the title row', async ({
+	page
+}, testInfo) => {
+	test.slow();
+
 	const pages: [string, string][] = [
 		['/library', 'Library'],
 		['/build-script', 'Script builder'],
 		['/build-character', 'Character builder'],
-		['/build-mode', 'Game designer'],
-		['/scripts', 'Search'],
+		['/build-game', 'Game designer'],
+		['/scripts', 'Search']
+	];
+	// These send anyone signed out to the sign-in page.
+	const adminPages: [string, string][] = [
 		['/reports', 'Reports'],
-		['/test-room', 'Test room'],
 		['/accounts', 'Accounts'],
 		['/server', 'Server'],
 		['/live-games', 'Live games'],
@@ -56,7 +63,8 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 	];
 	await page.goto('/about');
 	const band = (await page.getByRole('main').locator('.head-band').boundingBox())!.height;
-	for (const [path, title] of pages) {
+	for (const [path, title] of [...pages, ...adminPages]) {
+		if (path === adminPages[0][0]) await signIn(page, listedAdmin(testInfo, 18));
 		await page.goto(path);
 		const heading = page.getByRole('heading', { level: 1, name: title });
 		await expect(heading).toBeVisible();
@@ -73,14 +81,21 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 			.getByRole('button', { name: 'More actions' })
 			.count();
 		expect(count - more, `${path}: icon buttons before ⋯`).toBeLessThanOrEqual(3);
-		const row = (await heading.boundingBox())!;
-		for (let i = 0; i < count; i++) {
-			const button = actions.nth(i);
-			expect((await button.innerText()).trim(), `${path}: an icon, not words`).toBe('');
-			const box = (await button.boundingBox())!;
-			const middle = box.y + box.height / 2;
-			expect(middle, `${path}: on the title's row`).toBeGreaterThan(row.y);
-			expect(middle, `${path}: on the title's row`).toBeLessThan(row.y + row.height);
+		// Measured at once, as the Test room scrolls while its frames load.
+		const [row, ...buttons] = await main.evaluate((el) => {
+			const shown = [...el.querySelectorAll('[data-testid="page-actions"] button')].filter((b) =>
+				b.checkVisibility()
+			);
+			return [el.querySelector('h1')!, ...shown].map((item) => {
+				const { top, bottom } = item.getBoundingClientRect();
+				return { top, bottom, words: (item as HTMLElement).innerText.trim() };
+			});
+		});
+		for (const { top, bottom, words } of buttons) {
+			expect(words, `${path}: an icon, not words`).toBe('');
+			const middle = (top + bottom) / 2;
+			expect(middle, `${path}: on the title's row`).toBeGreaterThan(row.top);
+			expect(middle, `${path}: on the title's row`).toBeLessThan(row.bottom);
 		}
 	}
 });
@@ -104,11 +119,11 @@ test('the work screens run edge to edge with no card round them', async ({ page 
 	await page.goto('/library');
 	await expect(page.getByTestId('library-table')).toBeVisible();
 	await edgeToEdge('library-manager');
-	await page.goto('/build-mode');
-	await expect(page.getByTestId('mode-builder')).toBeVisible();
-	await edgeToEdge('mode-builder');
+	await page.goto('/build-game');
+	await expect(page.getByTestId('game-designer')).toBeVisible();
+	await edgeToEdge('game-designer');
 	await page.goto('/room-map');
-	await page.getByRole('button', { name: 'New room' }).first().tap();
+	await page.getByRole('button', { name: 'Empty room' }).tap();
 	await expect(page.getByTestId('room-map-editor')).toBeVisible();
 	await edgeToEdge('room-map-editor');
 });

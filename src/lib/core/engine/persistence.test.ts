@@ -12,6 +12,9 @@ import {
 	toSavedGame,
 	withGameId
 } from './persistence.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
 
@@ -20,7 +23,7 @@ function savedGame(savedAt = 5000) {
 	const s = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
+		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
 		{ type: 'AddSeat', playerName: 'Fay' },
 		{ type: 'AddSeat', playerName: 'Gus' },
 		{ type: 'RemoveSeat', seatId: seats[4] }
@@ -76,8 +79,8 @@ describe('saved games', () => {
 		const copy = structuredClone(saved);
 		const created = copy.log.entries[0].events.find((e) => e.type === 'GameCreated');
 		if (created?.type !== 'GameCreated') throw new Error('no GameCreated');
-		created.script = { ...created.script, meta: { name: 'Classic', ruleset: 'ultimate-werewolf' } };
-		expect(summariseSavedGame(copy).game).toBe('ultimate-werewolf');
+		created.script = { ...created.script, meta: { name: 'Classic', ruleset: BAR_THE_DOORS.id } };
+		expect(summariseSavedGame(copy).game).toBe(BAR_THE_DOORS.id);
 	});
 
 	it("reads the script's logo for the list: an edition's own, else the author's link", () => {
@@ -118,7 +121,7 @@ describe('saved games', () => {
 			ctx,
 			{ type: 'AddRule', rule: rule('plus-one', '+1') },
 			{ type: 'AddRule', rule: rule('specters', 'Specters') },
-			{ type: 'AddRule', rule: rule('angel', 'Angel', 'fabled') },
+			{ type: 'AddRule', rule: rule('luckyhorseshoe', 'Lucky Horseshoe', 'fabled') },
 			{ type: 'RemoveRule', ruleId: 'specters' }
 		);
 		expect(summariseSavedGame(toSavedGame(session, 1)).ruleNames).toBeUndefined();

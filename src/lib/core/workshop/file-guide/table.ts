@@ -4,8 +4,11 @@ import {
 	BUNDLE_KIND,
 	MAX_BUNDLE_ITEMS,
 	MAX_BUNDLE_NAME,
+	MAX_BUNDLE_SCRIPTS,
+	MAX_SCRIPT_NOTE,
 	type BundleFile,
-	type BundleItem
+	type BundleItem,
+	type BundleScript
 } from '../bundle-file.ts';
 import {
 	ACHIEVEMENTS_FORMAT,
@@ -28,6 +31,7 @@ import type {
 import {
 	MAX_CONNECTOR_BYTES,
 	MAX_CONNECTOR_NAME,
+	MAX_CONNECTOR_NAMED,
 	MAX_CONNECTOR_PAGE_BYTES,
 	MAX_CONNECTOR_SCRIPTS,
 	MAX_CONNECTOR_URL,
@@ -38,6 +42,7 @@ import type {
 	ConnectorFields,
 	ConnectorSearch
 } from '#lib/core/connectors/connector-search.ts';
+import type { ConnectorVersions } from '#lib/core/connectors/connector-versions.ts';
 import {
 	MAX_CARD_TEXT,
 	MAX_CHOICE_TEXT,
@@ -154,7 +159,7 @@ export const INFO_TOKENS_GUIDE: FileGuide = {
 		format: INFO_TOKEN_SET_FORMAT,
 		id: 'table-cards',
 		name: 'Table cards',
-		game: 'ultimate-werewolf',
+		game: '8jp6ct4jc3',
 		cards: [
 			{ id: 'sure', text: 'Are you sure?', group: 'questions' },
 			{
@@ -279,6 +284,12 @@ export const ACHIEVEMENTS_GUIDE: FileGuide = {
 					optional: true,
 					about: 'A character of the game, drawn in its medallion.'
 				},
+				hidden: {
+					type: 'true or false',
+					optional: true,
+					about:
+						'Keeps its name, picture and how it is earned secret until it is earned. Anyone can choose to reveal it sooner.'
+				},
 				check: { type: 'object', about: 'What earns it: one of the checks below.' }
 			})
 		),
@@ -325,7 +336,7 @@ export const ACHIEVEMENTS_GUIDE: FileGuide = {
 		format: ACHIEVEMENTS_FORMAT,
 		id: 'milestones',
 		name: 'Milestones',
-		game: 'ultimate-werewolf',
+		game: '8jp6ct4jc3',
 		achievements: [
 			{ id: 'regular', name: 'Regular', check: { kind: 'gamesPlayed', count: 10 } },
 			{
@@ -353,6 +364,10 @@ export const CONNECTOR_GUIDE: FileGuide = {
 	],
 	limits: [
 		{ name: 'Scripts read', value: `${MAX_CONNECTOR_SCRIPTS} at most, or on each page` },
+		{
+			name: 'Scripts named',
+			value: `${MAX_CONNECTOR_NAMED} at most, when each is loaded as it’s opened`
+		},
 		{ name: 'List size', value: `${MAX_CONNECTOR_BYTES / 1_000_000} MB at most` },
 		{ name: 'Page size', value: `${MAX_CONNECTOR_PAGE_BYTES / 1_000_000} MB at most` }
 	],
@@ -377,6 +392,18 @@ export const CONNECTOR_GUIDE: FileGuide = {
 					type: 'object',
 					optional: true,
 					about: 'How to ask the site for a page of a search. Left out, the link is one list.'
+				},
+				versions: {
+					type: 'object',
+					optional: true,
+					about:
+						'Where the site keeps a script’s other versions. Needs number and version in fields. A link to a script’s page then opens that script too.'
+				},
+				open: {
+					type: 'https link',
+					optional: true,
+					about:
+						'For a list that only names its scripts: the address of one script, with {id} where its id goes. It is asked when someone opens the script, and answers with the script’s JSON. Needs id in fields.'
 				}
 			})
 		),
@@ -399,6 +426,17 @@ export const CONNECTOR_GUIDE: FileGuide = {
 				},
 				name: { type: FIELD, optional: true, about: 'Its name. "name" if left out.' },
 				author: { type: FIELD, optional: true, about: 'Its author. "author" if left out.' },
+				id: {
+					type: FIELD,
+					optional: true,
+					about:
+						'Its id, for open. An id that is the path to the script works too, and names the script when nothing else does.'
+				},
+				characters: {
+					type: FIELD,
+					optional: true,
+					about: 'The ids of its characters, for a list that only names its scripts.'
+				},
 				version: { type: FIELD, optional: true, about: 'Its version, as text.' },
 				likes: { type: FIELD, optional: true, about: 'Its votes, a whole number.' },
 				number: { type: FIELD, optional: true, about: 'Its number on the site.' },
@@ -408,6 +446,27 @@ export const CONNECTOR_GUIDE: FileGuide = {
 					optional: true,
 					about:
 						'Its page on the site: the field holding the link, or a link with fields in braces, such as https://example.org/script/{id}. "page" if left out.'
+				}
+			})
+		),
+		one(
+			'versions',
+			'Two addresses on the same site as the connector’s own link.',
+			rows<ConnectorVersions>({
+				url: {
+					type: 'https link',
+					about:
+						'The versions of one script, with {number} where its number goes, such as https://example.org/versions/{number}.'
+				},
+				list: {
+					type: FIELD,
+					about:
+						'The versions in that answer: an object with each version’s name and its own number, or a link ending in it.'
+				},
+				script: {
+					type: 'https link',
+					about:
+						'One version, with {id} where its own number goes. It answers with one script, named by fields.'
 				}
 			})
 		),
@@ -472,10 +531,13 @@ export const CONNECTOR_GUIDE: FileGuide = {
 export const BUNDLE_GUIDE: FileGuide = {
 	about: 'Workshop items kept together under one name, which download together.',
 	notes: [
-		'A collection holds only the ids of items already in the Workshop, so publish those first. People who subscribe also get what a later version adds.',
+		'For items, a collection holds only the ids of ones already in the Workshop, so publish those first. People who subscribe also get what a later version adds.',
 		'A collection never holds another collection. For a set of characters, write a Character Collection.'
 	],
-	limits: [{ name: 'Items', value: `0 to ${MAX_BUNDLE_ITEMS}` }],
+	limits: [
+		{ name: 'Items', value: `0 to ${MAX_BUNDLE_ITEMS}` },
+		{ name: 'Scripts', value: `0 to ${MAX_BUNDLE_SCRIPTS}` }
+	],
 	objects: [
 		one(
 			'',
@@ -488,7 +550,33 @@ export const BUNDLE_GUIDE: FileGuide = {
 				},
 				id: { type: 'text', about: 'Its own among your collections.' },
 				name: nameRow(MAX_BUNDLE_NAME),
-				items: { type: 'list of items', about: 'What it holds, each item once.' }
+				items: { type: 'list of items', about: 'What it holds, each item once.' },
+				scripts: {
+					type: 'list of scripts',
+					optional: true,
+					about: 'Scripts on other sites, each link once. Each loads from its site when opened.'
+				}
+			})
+		),
+		many(
+			'scripts',
+			'One script on another site. Link to it and credit its author; never paste the script here.',
+			rows<BundleScript>({
+				name: nameRow(MAX_BUNDLE_NAME),
+				link: {
+					type: 'https link',
+					about: 'The script’s page, or its file.'
+				},
+				author: {
+					type: 'text',
+					optional: true,
+					about: 'Who made it. Leave it out when nobody knows.'
+				},
+				note: {
+					type: 'text',
+					optional: true,
+					about: `A few words shown beside the author, up to ${MAX_SCRIPT_NOTE} characters.`
+				}
 			})
 		),
 		many(
@@ -512,6 +600,7 @@ export const BUNDLE_GUIDE: FileGuide = {
 		kind: BUNDLE_KIND,
 		id: 'game-night',
 		name: 'Game night',
-		items: [{ id: 'a1b2c3d4e5', kind: 'script', name: 'First hunt' }]
+		items: [{ id: 'a1b2c3d4e5', kind: 'script', name: 'First hunt' }],
+		scripts: [{ name: 'Long night', link: 'https://example.com/scripts/1', author: 'Ana' }]
 	}
 };

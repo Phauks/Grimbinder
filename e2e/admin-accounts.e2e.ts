@@ -2,8 +2,10 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import type { AdminStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { goTo, menuAt } from './shell.ts';
+import { accountMade } from './sign-in.ts';
 import { totpCode, totpStep } from '../worker/account/totp.ts';
 import { crampedTables, openFilter } from './tables.ts';
+import { openTab } from './tabs.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
 // and clicking into an account opens a modal for the details"): an admin sees every account in a
@@ -149,7 +151,7 @@ test('an admin clears a profile and suspends its account, and the person is told
 		.tap();
 	await expect(details.getByTestId('admin-account-suspended')).toHaveCount(0);
 
-	// A nightly copy that failed: its warning beside Copies leaves all four tabs on the row.
+	// A nightly copy that failed: its warning stays on the row, and the log is still in reach.
 	await admin.route('**/api/admin/status', async (route) => {
 		const answer = await route.fetch();
 		const status = (await answer.json()) as AdminStatus;
@@ -157,12 +159,131 @@ test('an admin clears a profile and suspends its account, and the person is told
 	});
 	await admin.goto('/server');
 	await expect(admin.getByRole('tab', { name: 'Backups 1' })).toBeVisible();
-	await admin.getByRole('tab', { name: 'Admin log' }).tap();
+	await openTab(admin, 'Admin log');
 	const log = admin.getByTestId('admin-log');
 	await expect(log.locator('tr', { hasText: name }).first()).toBeVisible();
 	expect(await crampedTables(admin)).toEqual([]);
 
 	await admin.context().close();
+});
+
+// Trevor, 2026-12-23: "reward community members or certain groups of members for contributing with
+// free access to higher level tiers". What given Pro is worth is tested in worker/admin.test.ts.
+test('an admin gives two people Pro for the same thing, and takes it back from the group', async ({
+	page,
+	browser
+}, testInfo) => {
+	const other = `oth${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`;
+	await page.goto('/account');
+	await accountMade(page, `${testInfo.project.name}-${other}@example.com`, other);
+	const { name } = await someone(page, testInfo);
+	const thanks = `Testing ${name}`;
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 18));
+	await admin.goto('/accounts');
+	await admin.getByRole('tab', { name: 'Given Pro' }).tap();
+	const given = admin.getByTestId('given-pro');
+	await given.getByRole('button', { name: 'Give Pro', exact: true }).tap();
+	const sheet = admin.getByTestId('give-pro');
+	await sheet.getByRole('combobox', { name: 'What it thanks them for' }).fill(thanks);
+	await sheet.getByText('1 year', { exact: true }).tap();
+	for (const each of [other, name]) {
+		await sheet.getByLabel('Find people', { exact: true }).fill(each.toUpperCase());
+		await sheet.getByRole('checkbox', { name: each }).tap();
+	}
+	await sheet.getByRole('button', { name: 'Give 2 people Pro' }).tap();
+	await expect(sheet).toBeHidden();
+	const group = given.getByRole('button', { name: thanks });
+	await expect(group).toContainText('2');
+
+	// The person is told once, and their Account page has the plan and its last day.
+	await page.goto('/account');
+	const told = page.getByRole('dialog', { name: 'You have Pro, on us' });
+	await expect(told).toContainText(thanks);
+	await told.getByRole('button', { name: 'Done' }).tap();
+	await expect(told).toBeHidden();
+	await expect(page.getByTestId('account-type')).toContainText('Pro. Free until');
+
+	// The whole group at once: it leaves the list, and the plan leaves the account.
+	await group.tap();
+	await expect(admin.getByTestId('given-pro-people').getByRole('listitem')).toHaveCount(2);
+	await admin.getByRole('button', { name: 'Take all back' }).tap();
+	await admin
+		.getByRole('alertdialog', { name: 'Take Pro back from 2 people?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(group).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByRole('dialog', { name: 'The Pro we gave you has ended' })).toBeVisible();
+	await expect(page.getByTestId('account-type')).toContainText('Free Forever');
+
+	await admin.context().close();
+});
+
+// Trevor, 2026-12-24: "Player groups as well, but we can limit number of free licenses they have".
+// Who may do what is tested in worker/friends/licenses.test.ts; here, the screens of all three.
+test('an admin gives a player group licenses, its owner gives one out, and the member gives it back', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const owner = await someone(page, testInfo);
+	const from = (at: Page) => ({ Origin: new URL(at.url()).origin });
+	const ask = async (at: Page, action: string, data: object) =>
+		(await at.request.post(`/api/friends/groups/${action}`, { headers: from(at), data })).json();
+	const { code } = await ask(page, 'create', { name: `Cafe ${owner.name}` });
+	const theirs = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+	const member = await someone(theirs, testInfo);
+	await ask(theirs, 'join', { code });
+	const { requests } = await ask(page, 'members', { code });
+	await ask(page, 'approve', { code, id: requests[0].id });
+
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 15));
+	await admin.goto('/accounts');
+	await admin.getByRole('tab', { name: 'Given Pro' }).tap();
+	const given = admin.getByTestId('given-pro');
+	await given.getByRole('button', { name: 'Give Pro', exact: true }).tap();
+	const sheet = admin.getByTestId('give-pro');
+	await sheet.getByText('A player group', { exact: true }).tap();
+	await sheet.getByRole('combobox', { name: 'What it thanks them for' }).fill('Testing');
+	await sheet.getByLabel('The group’s join code').fill(code);
+	await expect(sheet.getByTestId('give-pro-group')).toContainText(`Owner: ${owner.name}`);
+	await sheet.getByRole('button', { name: 'Give 1 license' }).tap();
+	await expect(sheet).toBeHidden();
+	const listed = given.getByRole('button', { name: `Cafe ${owner.name}` });
+	await expect(listed).toContainText('0 of 1 in use');
+
+	// The owner gives it to the member, and has none left for themselves.
+	await page.goto(`/groups/${code}`);
+	const pro = (name: string) => page.getByRole('checkbox', { name: `Pro for ${name}` });
+	const row = page
+		.getByTestId('group-members')
+		.getByRole('listitem')
+		.filter({ hasText: member.name });
+	await row.locator('[data-scope="switch"][data-part="control"]').tap();
+	await expect(page.getByTestId('group-licenses')).toContainText('1 of 1 in use');
+	await expect(pro(member.name)).toBeChecked();
+	await expect(pro(owner.name)).toBeDisabled();
+
+	// The member is told whose it is and who sees it, and gives it back on the group's page.
+	await theirs.goto(`/groups/${code}`);
+	const told = theirs.getByRole('dialog', { name: `You have Pro from Cafe ${owner.name}` });
+	await expect(told).toContainText('can see that you have it');
+	await told.getByRole('button', { name: 'Done' }).tap();
+	const mine = theirs.getByTestId('group-pro');
+	await mine.getByRole('button', { name: 'Give it back' }).tap();
+	await theirs.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(mine).toHaveCount(0);
+	await page.reload();
+	await expect(pro(member.name)).not.toBeChecked();
+
+	// The admin takes them all back.
+	await listed.tap();
+	await admin.getByRole('button', { name: 'Take all back' }).tap();
+	await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(listed).toHaveCount(0);
+	await Promise.all([admin.context().close(), theirs.context().close()]);
 });
 
 test('an account that is not an admin gets no Accounts', async ({ page }, testInfo) => {

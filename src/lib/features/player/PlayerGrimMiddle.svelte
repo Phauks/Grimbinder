@@ -1,10 +1,15 @@
 <script lang="ts">
 	import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
+	import type { SeatId } from '#lib/core/model/index.ts';
+	import { spendsGhostVote } from '#lib/core/sync/phone-vote.ts';
+	import { watchNominationsOpen } from '#lib/features/nomination-vote/open-notice.svelte.ts';
 	import { roomClock } from '#lib/features/nomination-clock/room-clock.svelte.ts';
 	import RaiseHand from '#lib/features/nomination-vote/RaiseHand.svelte';
+	import OnTheBlock from '#lib/features/nomination-vote/OnTheBlock.svelte';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import { boardFirst } from '#lib/features/voice/board-first.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import CharacterCard from './CharacterCard.svelte';
@@ -12,16 +17,23 @@
 	import type { NightPick } from './night-pick.svelte.ts';
 	import { characterShowing } from './character-showing.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+	import type { StatsRoom } from '#lib/ui/seating/stats-room.ts';
 
 	/**
 	 * What the middle of the players' grim holds: the vote on a nomination while the
 	 * Storyteller has one open, with this player's own hand to raise, what the Storyteller gave
 	 * this player for their night step (NightInfo), their own character while they may see it
-	 * (CharacterCard), or else the call's faces. A
+	 * (CharacterCard), or else the call's faces.
+	 * Who is on the block is marked on their seat all day. A
 	 * Public Town or a spectator only watches the vote.
 	 */
 	interface Props {
-		ring: { seats: readonly PublicSeat[]; points: readonly SeatPoint[]; size: number };
+		ring: {
+			seats: readonly PublicSeat[];
+			points: readonly SeatPoint[];
+			size: number;
+			stats: StatsRoom;
+		};
 		board: { width: number; height: number };
 		nameOf: (seat: PublicSeat) => string;
 		display: boolean;
@@ -51,19 +63,36 @@
 	}: Props = $props();
 
 	const vote = $derived(town ? town.vote : player?.view?.nominationVote);
+	const night = $derived(!!player?.view?.nightInfo && player.view.nightInfo.kind !== 'grimoire');
+	const block = $derived(town ? town.block : player?.view?.public?.block);
 	/** Loaded before a vote opens, so its clock is there at once. */
 	const look = $derived(roomClock.of(clock.room, clock.hash));
 	/** This phone's own seat. */
 	const mine = $derived(player?.view?.me.seatId);
 
+	/** A hand up spends their ghost vote. */
+	const ghost = (seatId: SeatId) => spendsGhostVote(ring.seats, seatId, { get: characterOf });
+
+	watchNominationsOpen(() => (display ? undefined : player?.view));
+
 	/** The showing of this player's character: Show characters again, or a new one, is another. */
 	const showing = $derived(characterShowing(player?.view));
 	/** The showing this player closed. */
 	let closed = $state<string>();
+	const character = $derived(!!showing && showing !== closed);
+	boardFirst(() => !!vote || night || character);
 
 	const seats = $derived(ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s) })));
 </script>
 
+<OnTheBlock
+	{block}
+	seats={ring.seats}
+	points={ring.points}
+	size={ring.size}
+	stats={ring.stats}
+	width={board.width}
+/>
 {#if vote}
 	<VoteOnBoard
 		{vote}
@@ -76,10 +105,15 @@
 		bind:box
 	>
 		{#snippet controls()}
-			{#if player && mine}<RaiseHand {vote} {mine} onHand={(up) => player.raiseHand(up)} />{/if}
+			{#if player && mine && !vote.outcome}<RaiseHand
+					{vote}
+					{mine}
+					ghost={ghost(mine)}
+					onHand={(up) => player.raiseHand(up)}
+				/>{/if}
 		{/snippet}
 	</VoteOnBoard>
-{:else if player?.view?.nightInfo && player.view.nightInfo.kind !== 'grimoire'}
+{:else if player && night}
 	<NightInfo
 		{player}
 		{pick}
@@ -90,7 +124,7 @@
 		{characterOf}
 		bind:box
 	/>
-{:else if player && showing && showing !== closed}
+{:else if player && character}
 	<CharacterCard
 		{player}
 		points={ring.points}
@@ -99,4 +133,4 @@
 		onClose={() => (closed = showing)}
 		bind:box
 	/>
-{:else if !display}<BoardCentreCall />{/if}
+{:else if !display}<BoardCentreCall points={ring.points} size={ring.size} {board} />{/if}

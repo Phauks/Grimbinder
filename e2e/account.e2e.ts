@@ -581,17 +581,14 @@ test('Profile in the menu shows who is signed in, and Account opens its settings
 
 	await signOut(page);
 	await expect(page.getByLabel('Email address')).toBeVisible();
-	// Signed out, the same card offers Sign in.
+	// Signed out, the same card offers Sign in, on the sign-in page.
 	await page.goto('/profile');
 	await page
 		.getByTestId('profile-account')
 		.getByRole('button', { name: 'Sign in or sign up' })
 		.tap();
-	await expect(
-		page
-			.getByRole('dialog', { name: 'Sign in or sign up', exact: true })
-			.getByLabel('Email address')
-	).toBeVisible();
+	await expect(page).toHaveURL(/\/sign-in#\/profile$/);
+	await expect(page.getByTestId('sign-in').getByLabel('Email address')).toBeVisible();
 });
 
 test('my data downloads with the account name and the time in its file name', async ({ page }) => {
@@ -647,7 +644,7 @@ test('a password typed for an address that got an account since is said not to b
 		{ times: 1 }
 	);
 	await signInWith(page, email);
-	await expect(page.getByText('Its password has not changed.')).toBeVisible();
+	await expect(page.getByText("Its password hasn't changed.")).toBeVisible();
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 });
 

@@ -100,7 +100,7 @@ function distanceFromFresh(from: number, target: TypeCounts, seen: number, trial
 	return distance / 2;
 }
 
-// Counts per player count from the setup sheet (https://wiki.bloodontheclocktower.com/Setup).
+// Counts per player count from the setup sheet.
 describe('planLateSeat', () => {
 	it('deals drawn players exactly as a fresh draw would, at every count from 5 to 15', () => {
 		for (let from = 5; from < 15; from++) {
@@ -126,7 +126,7 @@ describe('planLateSeat', () => {
 		}
 	});
 
-	it('stays fair with the Sentinel keeping the old Outsider count', () => {
+	it('stays fair with the Loose Headcount keeping the old Outsider count', () => {
 		// 10 → 11 with one Outsider fewer than the sheet: one more Townsfolk only.
 		const target = { townsfolk: 8, outsider: 0, minion: 2, demon: 1 };
 		expect(distanceFromFresh(10, target, 10)).toBeLessThan(0.02);

@@ -1,4 +1,5 @@
 /** Scripts, characters and character collections: the kinds written with character entries. */
+import { ALMANAC_SECTION_MAX } from '#lib/core/data/character-about.ts';
 import { ICON_COLOURS } from '#lib/core/data/image-colour.ts';
 import {
 	SPECIAL_GLOBALS,
@@ -52,9 +53,9 @@ const ENTRY = rows<Entry>({
 		about: 'Its picture, or one each for its own team and the other.'
 	},
 	imageColour: {
-		type: '{ colour, strength, noTeam }',
+		type: '{ colour, strength, noTeam, teams }',
 		optional: true,
-		about: `A colour to show its picture in. colour is "team" for its player’s team’s, or one such as "${ICON_COLOURS.blue}". strength is 0.1 to 1, or left out for all of it. noTeam is "original" to keep its own colours for a player with no team, or a team with no colour, which are purple and grey otherwise.`
+		about: `A colour to show its picture in. colour is "team" for its player’s team’s, or one such as "${ICON_COLOURS.blue}". strength is 0.1 to 1, or left out for all of it. noTeam is for a player with no team, or a team with no colour, which are purple and grey otherwise: "original" to keep the picture’s own colours, or a colour. teams sets some teams apart, each by its id: "team", "original" or a colour, such as { "evil": "${ICON_COLOURS.purple}" }.`
 	},
 	flavor: { type: 'text', optional: true, about: 'A line of story, shown with its details.' },
 	setup: {
@@ -102,6 +103,17 @@ const ENTRY = rows<Entry>({
 		type: 'rules block',
 		optional: true,
 		about: 'What the app does for it in play, below. Left out, the host runs it by hand.'
+	},
+	almanac: {
+		type: '{ overview, howToRun, examples, tips }',
+		optional: true,
+		about: `What its maker wrote about it, shown with its details. Each section is plain text of up to ${ALMANAC_SECTION_MAX} characters, a new line for each paragraph, and may be left out.`
+	},
+	credit: {
+		type: '{ by, art, page }',
+		optional: true,
+		about:
+			'Who made it (by), whose art it uses (art) and the https page it came from (page), shown with its details.'
 	}
 });
 
@@ -163,7 +175,7 @@ const RULES_NOTE =
 const SEER = {
 	id: 'seer',
 	name: 'Seer',
-	team: 'villager',
+	team: 'townsfolk',
 	ability: 'Each night, choose a player: you learn if they are a Werewolf.',
 	firstNight: 2,
 	firstNightReminder: 'The Seer chooses a player. Nod or shake your head.',
@@ -179,7 +191,7 @@ export const CHARACTER_GUIDE: FileGuide = {
 	],
 	limits: [],
 	objects: entryObjects('', 'The character itself.', false),
-	example: { ...SEER, team: 'townsfolk' }
+	example: SEER
 };
 
 export const COLLECTION_GUIDE: FileGuide = {
@@ -204,7 +216,7 @@ export const COLLECTION_GUIDE: FileGuide = {
 	example: {
 		id: 'night-watch',
 		name: 'Night watch',
-		characters: [{ ...SEER, team: 'townsfolk' }]
+		characters: [SEER]
 	}
 };
 
@@ -217,7 +229,7 @@ const META = rows<Omit<ScriptMeta, 'textOff'> & { id: string }>({
 	ruleset: {
 		type: 'game id',
 		optional: true,
-		about: 'The game it plays, such as ultimate-werewolf.'
+		about: 'The id of the game it plays, for a game that comes with the app.'
 	},
 	game: {
 		type: 'object',
@@ -278,13 +290,13 @@ export const SCRIPT_GUIDE: FileGuide = {
 		...entryObjects('<character>', 'A character of its own, written out.', true)
 	],
 	example: [
-		{ id: '_meta', name: 'First hunt', author: 'You', ruleset: 'ultimate-werewolf' },
+		{ id: '_meta', name: 'First hunt', author: 'You' },
 		SEER,
 		{
 			id: 'werewolf',
 			name: 'Werewolf',
-			team: 'werewolf',
-			ability: 'Each night, the Werewolves choose a player to die.'
+			team: 'demon',
+			ability: 'Each night, choose a player: they die.'
 		}
 	]
 };

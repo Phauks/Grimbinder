@@ -4,13 +4,16 @@ import { page } from '$app/state';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import {
 	APP_ITEMS,
+	FORUM_ITEM,
 	FRIENDS_ITEM,
+	GROUPS_ITEM,
 	HISTORY_ITEM,
 	MESSAGES_ITEM,
 	NAV_SECTIONS,
 	navHref,
 	PROFILE_ITEM,
 	RULINGS_ITEM,
+	type MenuItem,
 	type NavItem
 } from '#lib/features/shell/nav.ts';
 import {
@@ -35,79 +38,25 @@ const READY = 'grimbinder:lab-ready';
  * Where the frame goes: a game's board, with its pane turned to `view` (`board` closes a
  * phone's sheet), or a page of the menu.
  */
-export type FrameTarget = { gameId: string; view?: PaneView | 'board' } | { page: FramePage };
+export type FrameTarget =
+	{ gameId: string; view?: PaneView | 'board' } | { page: FramePage | MenuItem['path'] };
 
-/** A page a frame may show: the menu's, a game's own screen, or a page one of them opens. */
-export type FramePage = NavItem['path'] | GamePage | SubPage;
+/** A page a frame may show: the menu's, or a page one of them opens. */
+export type FramePage = NavItem['path'] | SubPage;
 
-/** A game's own screen that is not in the menu: a word, election or party game's, which New game opens. */
-export type GamePage =
-	| '/imposter'
-	| '/crossed-wires'
-	| '/spyfall'
-	| '/insider'
-	| '/werewords'
-	| '/fake-artist'
-	| '/heads-up'
-	| '/fools-gold'
-	| '/crooked-council'
-	| '/dry-county'
-	| '/two-rooms'
-	| '/one-night'
-	| '/cheese-thief';
-const GAME_PAGES: readonly GamePage[] = [
-	'/imposter',
-	'/crossed-wires',
-	'/spyfall',
-	'/insider',
-	'/werewords',
-	'/fake-artist',
-	'/heads-up',
-	'/fools-gold',
-	'/crooked-council',
-	'/dry-county',
-	'/two-rooms',
-	'/one-night',
-	'/cheese-thief'
-];
-
-/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game. */
-export type SubPage = '/account' | '/account/api-keys' | '/new';
-const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new'];
+/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game. Achievements is in the menu, but past what NavItem's paths hold. */
+export type SubPage = '/account' | '/account/api-keys' | '/new' | '/achievements';
+const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new', '/achievements'];
 
 /** A frame page's address. */
-export function pagePath(to: FramePage): string {
+export function pagePath(to: FramePage | MenuItem['path']): string {
 	switch (to) {
 		case '/account/api-keys':
 			return resolve('/account/api-keys');
+		case '/achievements':
+			return resolve('/achievements');
 		case '/new':
 			return resolve('/new');
-		case '/imposter':
-			return resolve('/imposter');
-		case '/crossed-wires':
-			return resolve('/crossed-wires');
-		case '/spyfall':
-			return resolve('/spyfall');
-		case '/insider':
-			return resolve('/insider');
-		case '/werewords':
-			return resolve('/werewords');
-		case '/fake-artist':
-			return resolve('/fake-artist');
-		case '/heads-up':
-			return resolve('/heads-up');
-		case '/fools-gold':
-			return resolve('/fools-gold');
-		case '/crooked-council':
-			return resolve('/crooked-council');
-		case '/dry-county':
-			return resolve('/dry-county');
-		case '/two-rooms':
-			return resolve('/two-rooms');
-		case '/one-night':
-			return resolve('/one-night');
-		case '/cheese-thief':
-			return resolve('/cheese-thief');
 		default:
 			return navHref(to);
 	}
@@ -122,17 +71,17 @@ const VIEWS: readonly string[] = Object.values(PANE_VIEWS).flat();
 const PAGES: ReadonlySet<string> = new Set(
 	[
 		...NAV_SECTIONS.flatMap((s) => s.items),
-		// The menu's You group, whose items stand on their own in nav.ts.
+		// The menu's Social and You sections, whose items stand on their own in nav.ts.
 		PROFILE_ITEM,
 		MESSAGES_ITEM,
 		RULINGS_ITEM,
+		FORUM_ITEM,
 		FRIENDS_ITEM,
+		GROUPS_ITEM,
 		HISTORY_ITEM,
 		...APP_ITEMS
 	].map((item) => item.path as string)
-)
-	.union(new Set(GAME_PAGES))
-	.union(new Set(SUB_PAGES));
+).union(new Set(SUB_PAGES));
 
 /** Whether a frame opens `path` when asked; it does nothing for any other address. */
 export const opensInFrame = (path: string): boolean => PAGES.has(path);

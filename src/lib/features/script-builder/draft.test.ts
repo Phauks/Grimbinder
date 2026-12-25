@@ -8,6 +8,9 @@ import {
 	metaRules,
 	parseDraft
 } from './draft.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 describe('script builder draft', () => {
 	it('reads a stored draft', () => {
@@ -19,7 +22,7 @@ describe('script builder draft', () => {
 			description: 'A **fast** script.',
 			mode: 'teensyville',
 			expected: { demon: 1, outsider: 6 },
-			ids: ['chef', 'lantern'],
+			ids: ['cardcounter', 'lantern'],
 			homebrew: { lantern: { id: 'lantern', team: 'outsider' } },
 			credits: { lantern: { creator: 'DJ', url: 'https://botchomebrew.wiki/c/lantern' } },
 			editing: 'x',
@@ -41,11 +44,9 @@ describe('script builder draft', () => {
 
 	// Trevor, 2026-12-18: the builder chooses the game it is built for.
 	it('keeps a game the app plays, and drops any other', () => {
-		expect(parseDraft({ version: 3, ids: [], game: 'ultimate-werewolf' }).game).toBe(
-			'ultimate-werewolf'
-		);
+		expect(parseDraft({ version: 3, ids: [], game: BAR_THE_DOORS.id }).game).toBe(BAR_THE_DOORS.id);
 		expect(parseDraft({ version: 3, ids: [], game: 'chess' })).not.toHaveProperty('game');
-		expect(emptyDraft('ultimate-werewolf').game).toBe('ultimate-werewolf');
+		expect(emptyDraft(BAR_THE_DOORS.id).game).toBe(BAR_THE_DOORS.id);
 		expect(emptyDraft()).not.toHaveProperty('game');
 	});
 
@@ -71,41 +72,49 @@ describe('script builder draft', () => {
 	});
 
 	it('reads a version 2 draft, which has no variation', () => {
-		expect(parseDraft({ version: 2, name: 'Two', ids: ['chef'] })).toEqual({
+		expect(parseDraft({ version: 2, name: 'Two', ids: ['cardcounter'] })).toEqual({
 			...emptyDraft(),
 			name: 'Two',
-			ids: ['chef']
+			ids: ['cardcounter']
 		});
 	});
 
 	it('drops a variation it cannot read', () => {
-		const draft = parseDraft({ version: 3, ids: ['chef'], variationOf: { name: 'X', json: [] } });
+		const draft = parseDraft({
+			version: 3,
+			ids: ['cardcounter'],
+			variationOf: { name: 'X', json: [] }
+		});
 		expect(draft.variationOf).toBeUndefined();
 	});
 
 	it('brings a version 1 draft (official characters only) up to date', () => {
-		expect(parseDraft({ version: 1, name: 'Old', author: '', ids: ['chef'] })).toEqual({
+		expect(parseDraft({ version: 1, name: 'Old', author: '', ids: ['cardcounter'] })).toEqual({
 			...emptyDraft(),
 			name: 'Old',
-			ids: ['chef']
+			ids: ['cardcounter']
 		});
 	});
 
 	it('starts empty when the draft is missing, damaged or from a newer build', () => {
 		expect(parseDraft(null)).toEqual(emptyDraft());
 		expect(parseDraft('nonsense')).toEqual(emptyDraft());
-		expect(parseDraft({ version: 4, name: 'Later', ids: ['chef'] })).toEqual(emptyDraft());
+		expect(parseDraft({ version: 4, name: 'Later', ids: ['cardcounter'] })).toEqual(emptyDraft());
 	});
 
 	it('drops ids that are not text, repeats, and homebrew that is not an object', () => {
-		const draft = parseDraft({ version: 2, ids: ['chef', 3, 'chef'], homebrew: { x: 'no' } });
-		expect(draft.ids).toEqual(['chef']);
+		const draft = parseDraft({
+			version: 2,
+			ids: ['cardcounter', 3, 'cardcounter'],
+			homebrew: { x: 'no' }
+		});
+		expect(draft.ids).toEqual(['cardcounter']);
 		expect(draft.homebrew).toEqual({});
 	});
 
 	it('counts blank details as empty', () => {
 		expect(isEmptyDraft({ ...emptyDraft(), name: '  ' })).toBe(true);
-		expect(isEmptyDraft({ ...emptyDraft(), ids: ['chef'] })).toBe(false);
+		expect(isEmptyDraft({ ...emptyDraft(), ids: ['cardcounter'] })).toBe(false);
 		expect(isEmptyDraft({ ...emptyDraft(), scriptVersion: '2' })).toBe(false);
 		expect(isEmptyDraft({ ...emptyDraft(), description: 'Mine' })).toBe(false);
 	});

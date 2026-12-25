@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import type { CardSeatView, CardTableView } from '#lib/core/one-night/cards-party.ts';
 	import type { DiceSeatView, DiceTableView } from '#lib/core/one-night/dice-party.ts';
-	import { isNightGame } from '#lib/core/one-night/rules.ts';
 	import { seatNames } from '#lib/core/one-night/table-votes.ts';
 	import { nightGame } from '#lib/features/modes/table-games.ts';
 	import { partyRoom, type PartyRoom } from '#lib/features/room/party-room.svelte.ts';
@@ -10,7 +9,7 @@
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import CheeseRoomPlay from './CheeseRoomPlay.svelte';
+	import DiceRoomPlay from './DiceRoomPlay.svelte';
 	import NightSetup from './NightSetup.svelte';
 	import OneNightRoomPlay from './OneNightRoomPlay.svelte';
 
@@ -31,17 +30,16 @@
 	const room = partyRoom<CardTableView | DiceTableView, CardSeatView | DiceSeatView>(
 		untrack(() => game),
 		() => joined,
-		() => (isNightGame(game) ? undefined : nightGame(game))
+		() => nightGame(game)
 	);
 	const rules = $derived(room.file && 'night' in room.file ? room.file : nightGame(game));
 	const table = $derived(room.table);
-	const testid = $derived(rules?.night.dice ? 'cheese-thief' : 'one-night');
 </script>
 
 <GameCallSound />
 {#if !rules}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
-	<Page title={t('modes.game.oneNightGames')} gameMenu>
+	<Page title={t('modes.game.oneNightGames')}>
 		<p class="waiting" data-testid="night-missing">
 			{joined ? t('one-night.waitingDeal') : t('elections.missing')}
 		</p>
@@ -54,14 +52,14 @@
 			table={table as CardTableView}
 		/>
 	{:else}
-		<CheeseRoomPlay
+		<DiceRoomPlay
 			{rules}
 			room={room as PartyRoom<DiceTableView, DiceSeatView>}
 			table={table as DiceTableView}
 		/>
 	{/if}
 {:else}
-	<PartyTable {room} name={rules.name} waiting={t('one-night.waitingDeal')} {testid}>
+	<PartyTable {room} name={rules.name} waiting={t('one-night.waitingDeal')} testid={rules.id}>
 		{#snippet setup()}
 			<NightSetup
 				{rules}

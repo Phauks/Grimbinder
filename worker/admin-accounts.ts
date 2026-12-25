@@ -9,11 +9,12 @@ import {
 	type AdminAccountList,
 	type AdminAccountResponse
 } from '../src/lib/features/account/admin-accounts-protocol.ts';
+import { withGiverNames } from './account/gift-names.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { reportBox } from './report-box.ts';
-import { paysNow } from './payments/providers.ts';
+import { hasPlan } from './payments/providers.ts';
 
 /**
  * Every account in the directory (objects/directory.ts), each as it is now. An id whose
@@ -35,13 +36,14 @@ async function listAccounts(env: Env, url: URL): Promise<AdminAccount[]> {
 
 async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccount | null> {
 	const user = userStub(env, id);
-	const profile = await user.profile();
-	if (!profile) return null;
+	const found = await user.profile();
+	if (!found) return null;
+	const profile = await withGiverNames(env, found);
 	const [sessions, hasLook, admin, pro] = await Promise.all([
 		user.sessions(''),
 		user.hasLook(),
 		isAdminAccount(env, url, profile.email),
-		paysNow(env, url, user)
+		hasPlan(env, url, user)
 	]);
 	return {
 		id,
@@ -54,7 +56,8 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		...(sessions.length ? { lastSeenAt: Math.max(...sessions.map((s) => s.lastSeenAt)) } : {}),
 		admin,
 		pro,
-		...(profile.suspended && { suspended: profile.suspended })
+		...(profile.suspended && { suspended: profile.suspended }),
+		...(profile.given && { given: profile.given })
 	};
 }
 

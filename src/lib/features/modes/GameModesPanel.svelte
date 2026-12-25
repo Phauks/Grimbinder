@@ -2,7 +2,7 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
-	import { playerRange } from '#lib/core/data/ruleset/ports.ts';
+	import { dealtRange, playerRange } from '#lib/core/data/ruleset/ports.ts';
 	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -40,12 +40,13 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Columns from '#lib/ui/layout/Columns.svelte';
+	import CreateGame from './CreateGame.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import CampaignChoice from './CampaignChoice.svelte';
-	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import ImportBoxLater from '#lib/features/scripts/ImportBoxLater.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
 	import DraftSettings from './DraftSettings.svelte';
@@ -115,7 +116,7 @@
 		 * screen"); a mode with no single script to open keeps Create game in place, but off.
 		 */
 		local?: (script: ScriptChoice) => void;
-		/** A game made in the Mode builder, picked in New game's Game drop-down: what is played. */
+		/** A game made in the Game designer, picked in New game's Game drop-down: what is played. */
 		ownGame?: Ruleset;
 		/**
 		 * Just before any game starts, given its player count: false holds the start (New game's
@@ -150,7 +151,7 @@
 	 * where they are restated. A room vote's rules come with the game too.
 	 */
 	function startKeepingDraft(go: () => void) {
-		const count = modeId === STANDARD.id ? standardPlayers : players;
+		const count = modeId === STANDARD.id ? standardPlayers : total;
 		if (beforeStart && !beforeStart(count, () => startKeepingDraft(go))) return;
 		// Kept so Back from the next step brings New game back as it is now (Trevor, 2026-10-23).
 		saveDraft(
@@ -162,7 +163,7 @@
 				...(picks.off ? { rulesOff: picks.off } : {}),
 				banned: restrictions.banned,
 				allowed: restrictions.allowed,
-				modePlayers: players,
+				...(picked !== undefined ? { modePlayers: picked } : {}),
 				townScripts,
 				townPlayers,
 				draftChoices,
@@ -202,14 +203,14 @@
 		picks.off = draft.rulesOff;
 		if (draft.banned || draft.allowed)
 			restrictions = { banned: draft.banned ?? [], allowed: draft.allowed ?? [] };
-		if (draft.modePlayers) players = draft.modePlayers;
+		if (draft.modePlayers) picked = draft.modePlayers;
 		if (draft.townScripts) townScripts = draft.townScripts;
 		if (draft.townPlayers) townPlayers = draft.townPlayers;
 		if (draft.draftChoices) draftChoices = draft.draftChoices;
 	});
 
 	const storyteller = $derived(storytellerName.current);
-	let importer = $state<ImportBox>();
+	let importer = $state<ImportBoxLater>();
 	let picking = $state(false);
 	const mode = $derived<GameMode>(findMode(modeId) ?? STANDARD);
 	/** The game modes picked after the first, each stacked on it like a rule. */
@@ -281,7 +282,8 @@
 	const draft = $derived(
 		played.setup.assignment?.kind === 'draft' ? played.setup.assignment : undefined
 	);
-	let players = $state(8);
+	/** The player count picked; none until one is, so each mode opens at its own (`opensAt`). */
+	let picked = $state<number>();
 	let starting = $state(false);
 	let restricting = $state(false);
 	let restrictPool = $state.raw<readonly Character[]>([]);
@@ -344,7 +346,9 @@
 	const maxPlayers = $derived(
 		split > 1 ? MAX_PLAYERS * split : (towns?.count ?? 1) > 1 ? MAX_SEATS : range.max
 	);
-	const total = $derived(Math.min(maxPlayers, Math.max(minPlayers, players)));
+	/** A new game's usual 8, or fewer where the mode's own table is smaller (Teensyville: 6). */
+	const opensAt = $derived.by(() => Math.min(8, dealtRange({ ...ruleset, ...played.game }).max));
+	const total = $derived(Math.min(maxPlayers, Math.max(minPlayers, picked ?? opensAt)));
 	/**
 	 * Separate towns each set their own count, with the setup sheet once per town (Trevor,
 	 * 2026-10-19: "show the player count setup twice to account for the two different
@@ -622,7 +626,7 @@
 						players={total}
 						min={minPlayers}
 						max={maxPlayers}
-						onChange={(n) => (players = n)}
+						onChange={(n) => (picked = n)}
 					/>
 				{/if}
 			{/if}
@@ -643,14 +647,10 @@
 				</p>
 			{/if}
 
-			<Button
-				variant="accent"
-				icon="grimoire"
+			<CreateGame
 				disabled={starting || (!!local && scriptKind !== 'one')}
 				onclick={() => (local ? local(script) : startKeepingDraft(start))}
-			>
-				{t('modes.start')}
-			</Button>
+			/>
 		{/if}
 	</div>
 </Columns>
@@ -696,9 +696,8 @@
 	onSwitch={(c) => (picks.switches = c)}
 	onadd={() => importer?.open()}
 />
-<ImportBox
+<ImportBoxLater
 	bind:this={importer}
-	button={false}
 	guide
 	onsaved={() => {
 		const saved = currentScript.saved;

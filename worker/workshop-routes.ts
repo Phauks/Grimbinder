@@ -3,7 +3,8 @@
  * page and download it; publishing, favourites, reviews, issues and taking an item down
  * need an account, and publishing, reviews and issues a username, since the app names who wrote them. Admins hide an item after a report, or
  * take any item down; a hidden item lists nowhere and downloads for nobody. A connector's list
- * is read from its site here (`workshop-connector.ts`).
+ * is read from its site here (`workshop-connector.ts`), as is a script a collection links to in
+ * Google Drive (`workshop-linked.ts`).
  */
 import {
 	maxPublish,
@@ -17,7 +18,9 @@ import {
 	type WorkshopList,
 	type WorkshopMine
 } from '../src/lib/core/workshop/workshop.ts';
+import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
+import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
 import {
 	type IssueTarget,
 	parseIssuePath,
@@ -59,7 +62,10 @@ import {
 } from '../src/lib/core/workshop/workshop-share.ts';
 import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';
+import { linkedScript } from './workshop-linked.ts';
 import { fileProblem } from './workshop-check.ts';
+import { handleAchievements } from './workshop-achievement-routes.ts';
+import { refuseWords } from './stopped-words.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
@@ -110,6 +116,14 @@ export async function handleWorkshop(
 		return json({ items: await store.list() } satisfies WorkshopList);
 	}
 
+	const counts = await handleAchievements(request, env, path, store);
+	if (counts) return counts;
+	const wanted = parsePicturePath(path);
+	if (wanted) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		return picture(request, env, url, store, wanted);
+	}
+
 	const target = parseItemPath(path);
 	const issue = parseIssuePath(path);
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
@@ -145,12 +159,13 @@ export async function handleWorkshop(
 		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
 	}
 
-	if (target?.action === 'connector') {
+	if (target?.action === 'connector' || target?.action === 'linked') {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		// Tests fake this answer, as they do the other sites'.
 		if (env.OTHER_SITES === 'off') return fail(503, 'Other sites are off');
 		const account = (await getUser(request, env))?.userId;
-		return connectorScripts(store, target, { account, code }, url.searchParams, () =>
+		const ask = target.action === 'connector' ? connectorScripts : linkedScript;
+		return ask(store, target, { account, code }, url.searchParams, () =>
 			allowed(env, env.CONNECTOR_ASKS, caller)
 		);
 	}
@@ -242,6 +257,9 @@ export async function handleWorkshop(
 		// The same checks the app runs before publishing, so the API can't list what it refuses.
 		const problem = await fileProblem(env.ASSETS, url, item.kind, item.file);
 		if (problem) return fail(400, `This can’t be published: ${problem}`);
+		const { name, about, notes, file, languages } = item;
+		const words = refuseWords(name, about, notes, file, languages);
+		if (words) return words;
 		const { id, as } = item;
 		const room = await roomForItems(env, url, { to: 'publish', account: accountId, id, as });
 		return json(await store.publish(accountId, auth.user.username, item, Date.now(), room));
@@ -271,6 +289,11 @@ export async function handleWorkshop(
 
 	const follows = await handleFollows(request, env, path, store, accountId);
 	if (follows) return follows;
+
+	if (path === WORKSHOP_BLOCKED_API && method === 'GET') {
+		const { blocked } = await friendBook(env, accountId).contents(Date.now());
+		return json(await store.madeBy(blocked.map(({ id }) => id)));
+	}
 
 	if (path === WORKSHOP_TEAM_API && method === 'GET') return json(await store.team(accountId));
 
@@ -332,7 +355,7 @@ export async function handleWorkshop(
 		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
 		const review = readReview(await readBody(request));
 		if (!review) return fail(400, 'This review can’t be posted.');
-		const refused = await refuseSuspended(env, accountId);
+		const refused = refuseWords(review) ?? (await refuseSuspended(env, accountId));
 		if (refused) return refused;
 		const after = await store.review(accountId, auth.user.username, target.id, review, Date.now());
 		if (after === 'gone') return fail(404, 'This is no longer in the Workshop.');
@@ -370,6 +393,37 @@ export async function handleWorkshop(
 	}
 
 	return fail(404, 'Not found');
+}
+
+/** One of an item's pictures; a hidden item's only for who works on it and admins. */
+async function picture(
+	request: Request,
+	env: WorkshopRoutesEnv,
+	url: URL,
+	store: WorkshopApi,
+	{ id, hash }: { id: string; hash: string }
+): Promise<Response> {
+	let found = await store.picture(id, hash);
+	if (!found) {
+		const auth = await getUser(request, env);
+		if (auth) {
+			found =
+				(await store.picture(id, hash, { account: auth.userId })) ??
+				((await isAdmin(env, url, auth))
+					? await store.picture(id, hash, { admin: true })
+					: undefined);
+		}
+	}
+	if (!found) return fail(404, 'This picture is no longer in the Workshop.');
+	return new Response(found.bytes, {
+		headers: {
+			'Content-Type': found.type,
+			'X-Content-Type-Options': 'nosniff',
+			'Content-Security-Policy': "default-src 'none'",
+			// Its address names its bytes, so it never changes; a day, so a hidden one goes.
+			'Cache-Control': found.open ? 'public, max-age=86400' : 'private, no-store'
+		}
+	});
 }
 
 /** What each change to a published item needs of a key. */
@@ -471,7 +525,7 @@ async function handleIssue(
 	if (n === undefined || action === 'reply') {
 		if (!user.username) return fail(409, 'Choose a username first.');
 		if (!(await allowed(env, env.SHARE_CREATES, userId))) return fail(429, TOO_MANY);
-		const refused = await refuseSuspended(env, userId);
+		const refused = refuseWords(body?.title, body?.text) ?? (await refuseSuspended(env, userId));
 		if (refused) return refused;
 		if (n === undefined) {
 			const issue = readIssue(body);

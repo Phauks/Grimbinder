@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -70,6 +70,27 @@ describe('readHistory', () => {
 		const history = readHistory({ WORKERS_CI: '1' }, 'beta', { cwd, remote: 'file:///nowhere' });
 		expect(history.complete).toBe(false);
 		expect(history.changes.map((c) => c.pr)).toEqual([3]);
+	});
+
+	// Trevor (2026-12-24): "Changelog shows with no entries". The messages had outgrown the 1 MiB
+	// that Node reads from a command by default.
+	it('lists every PR when the messages run past a mebibyte', () => {
+		const cwd = upstream();
+		const message = path.join(cwd, 'message.txt');
+		writeFileSync(message, `Merge pull request #4 from a/b\n\nChange 4\n\n${'x'.repeat(2 ** 20)}`);
+		run(cwd, `git commit --quiet --allow-empty -F "${message}"`);
+		const history = readHistory({}, 'beta', { cwd });
+		expect(history.complete).toBe(true);
+		expect(history.changes.map((c) => c.pr)).toEqual([4, 3, 2, 1]);
+	});
+
+	it('does not call the list complete when git cannot read the history', () => {
+		const cwd = mkdtempSync(path.join(tmpdir(), 'build-empty-'));
+		dirs.push(cwd);
+		run(cwd, 'git init --quiet');
+		expect(readHistory({}, 'beta', { cwd })).toEqual({ complete: false, changes: [] });
+		// The build that deploys stops instead of publishing an empty Changelog.
+		expect(() => readHistory({ WORKERS_CI: '1' }, 'beta', { cwd })).toThrow(/would be empty/);
 	});
 });
 

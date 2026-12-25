@@ -1,5 +1,5 @@
 /**
- * The lines of a shared drawing (A Fake Artist Goes to New York): each turn's one line, as it is
+ * The lines of a shared drawing (Sketchy Character): each turn's one line, as it is
  * kept and sent.
  */
 

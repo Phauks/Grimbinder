@@ -14,7 +14,9 @@
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import { shownEmail } from '#lib/ui/streamer-mode.ts';
+	import type { GivenPlan } from '#lib/core/payments/given-plan.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
+	import { givenWords } from '#lib/features/admin/act-words.ts';
 	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import SubscriptionCard from '#lib/features/plans/SubscriptionCard.svelte';
 	import HandOverList from '#lib/features/workshop/HandOverList.svelte';
@@ -40,7 +42,7 @@
 	// Scripts are shown in the Library now, but signing in here still saves the device's
 	// scripts to the profile, which this module does when the user changes.
 	import './profile-scripts.svelte.ts';
-	import SignInPanel from './SignInPanel.svelte';
+	import SignInNeeded from './SignInNeeded.svelte';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
 	import { startAccount } from './start.ts';
 	import UsernameDialog from './UsernameDialog.svelte';
@@ -248,6 +250,15 @@
 			if (next) await deviceAccounts.switchTo(next.id);
 			toast(t('account.data.deleted'));
 		});
+
+	/** Its plan, and until when if that was given to it free. */
+	function typeOf(given: GivenPlan | undefined): string {
+		const type = accountType({
+			admin: account.admin || account.secondStep !== undefined,
+			pro: account.pro
+		});
+		return given ? t('plans.given.type', { type, howLong: givenWords(given) }) : type;
+	}
 </script>
 
 <ConfirmDialog
@@ -289,7 +300,10 @@
 						>{t('account.signOut')}</Button
 					>
 				</div>
-				{#if PLANS_OPEN || account.admin}<SubscriptionCard />{/if}
+				<!-- Someone on a friend's plan can always leave it. -->
+				{#if PLANS_OPEN || account.admin || account.user?.onPlan}
+					<SubscriptionCard />
+				{/if}
 				<PageSection title={t('account.you.signingIn')} card>
 					<div class="rows">
 						<SettingRow
@@ -343,16 +357,13 @@
 										copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
 								/>{/snippet}
 						</SettingRow>
-						<AdultRow user={account.user} />
+						<AdultRow />
 						{#if account.secondStep}<SecondStepRow step={account.secondStep} />{/if}
 						<!-- Set by admins in the reports inbox, not here. Every account reads reports from
 						     here (Trevor, 2026-10-19); admins also have them in the menu. -->
 						<SettingRow
 							label={t('account.you.type')}
-							description={accountType({
-								admin: account.admin || account.secondStep !== undefined,
-								pro: account.pro
-							})}
+							description={typeOf(account.user?.given)}
 							descriptionTestid="account-type"
 						>
 							{#snippet control()}<IconButton
@@ -471,8 +482,7 @@
 				{/snippet}
 			</Panel>
 		{:else}
-			<!-- In the sheet the sheet's frame is the card; on the page the form brings its own. -->
-			<SignInPanel notice={linkError} bare={inSheet} />
+			<SignInNeeded notice={linkError || undefined} />
 		{/if}
 	</ErrorBoundary>
 </div>

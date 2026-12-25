@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -14,7 +14,8 @@
 
 	/**
 	 * Rulings (plan M159, Trevor 2026-12-23): the questions Storytellers asked you about their
-	 * games, and who may ask. Until you say yes to someone, saying so is the whole page.
+	 * games, and who may ask. Until you say yes to someone, saying so is the whole page. Someone who
+	 * said yes but not which games they know gets no questions, so the page opens by asking.
 	 */
 	const signedIn = $derived(account.status === 'signed-in');
 	const data = $derived(rulings.data);
@@ -23,7 +24,10 @@
 	let starting = $state<boolean>();
 	$effect(() => {
 		if (!data) starting = undefined;
-		else starting ??= !data.friends && !data.groups.some(({ on }) => on) && !data.received.length;
+		else {
+			const agreed = data.friends || data.public || data.groups.some(({ on }) => on);
+			starting ??= agreed ? !data.games.length : !data.received.length;
+		}
 	});
 
 	onMount(() => void rulings.load());
@@ -40,10 +44,7 @@
 	{/snippet}
 	<ErrorBoundary area="friends">
 		{#if !signedIn}
-			<PageSection title={t('rulings.signIn')} card>
-				<p>{t('rulings.signedOut')}</p>
-				<SignInPanel />
-			</PageSection>
+			<SignInNeeded reason={t('rulings.signedOut')} />
 		{:else if !data}
 			<p>{rulings.error || t('friends.loading')}</p>
 		{:else}

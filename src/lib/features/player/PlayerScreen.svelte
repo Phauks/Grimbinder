@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScript } from '#lib/features/scripts/shown-script.ts';
 	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { madeFontsOf, rulesetOf } from '#lib/core/data/ruleset/index.ts';
@@ -11,6 +12,7 @@
 	import PlayerGrim from './PlayerGrim.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import PlayerHistory from './PlayerHistory.svelte';
@@ -57,7 +59,7 @@
 	}
 
 	let {
-		script,
+		script: written,
 		players,
 		inPlay,
 		travellers,
@@ -75,6 +77,9 @@
 		history
 	}: Props = $props();
 
+	/** In this reader's language. */
+	const script = $derived(shownScript(written));
+
 	// The room's game has its chat beside the player's notes (Trevor, 2026-12-17: messages are
 	// foundational), on a phone and in the Storyteller's player view alike.
 	const gameCall = gameCallOf();
@@ -91,7 +96,10 @@
 		return sent && !sent.live ? sent : undefined;
 	});
 	// Players' phones say the game's own words too.
-	useGameWords(() => rulesetOf(script));
+	useGameWords(
+		() => rulesetOf(written),
+		() => written.languages
+	);
 	useMadeFonts(() => madeFontsOf(script));
 </script>
 
@@ -131,7 +139,7 @@
 
 {#snippet grim()}
 	<!-- The call's faces (online play) are on the seats, or in a column beside the board. -->
-	<CallBeside
+	<CallBeside middle
 		>{#if looking?.nightGrimoire}{#await import('./NightGrimoire.svelte') then { default: NightGrimoire }}<NightGrimoire
 					player={looking}
 					given={looking.nightGrimoire}
@@ -145,7 +153,7 @@
 	>
 {/snippet}
 {#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
-{#snippet chatView()}<ChatHere />{/snippet}
+{#snippet chatView()}<ChatHere bind:open={playersDialog.chatWith} />{/snippet}
 {#snippet historyView()}{#if final}{#await import('#lib/features/grimoire/SharedStory.svelte') then { default: SharedStory }}<SharedStory
 				grimoire={final.grimoire}
 				ended={final.ended}

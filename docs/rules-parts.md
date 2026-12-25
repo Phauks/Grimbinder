@@ -277,7 +277,7 @@ Every key a character's rules block may have. Each is one file in
 **Game end.** How the ability ends the game, keeps it going, or changes who wins.
 
 - Part: `src/lib/core/data/parts/game-end.ts`
-- Read by: `core/model/selectors.ts`, `core/rules/day/nominations.ts`, `core/rules/game-end/contest.ts`, `core/rules/game-end/dead-without-demon.ts`, `core/rules/game-end/end-reason.ts`, `core/rules/game-end/game-end-helpers.ts`, `core/rules/game-end/game-end.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/savant/savant-facts.ts`, `features/mode-builder/flow-pages.ts`, `features/modes/HowToWin.svelte`
+- Read by: `core/model/selectors.ts`, `core/rules/day/nominations.ts`, `core/rules/game-end/contest.ts`, `core/rules/game-end/dead-without-demon.ts`, `core/rules/game-end/end-reason.ts`, `core/rules/game-end/game-end-helpers.ts`, `core/rules/game-end/game-end.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/savant/savant-facts.ts`, `features/game-designer/flow-pages.ts`, `features/modes/HowToWin.svelte`
 
 ### givesAbility
 
@@ -305,7 +305,7 @@ Every key a character's rules block may have. Each is one file in
 **Drunk, poisoned or no ability.** How the ability leaves players drunk, poisoned or with no ability.
 
 - Part: `src/lib/core/data/parts/impairs.ts`
-- Read by: `core/rules/abilities/ability.ts`, `core/rules/abilities/gained-abilities.ts`, `core/rules/day/day-claims.ts`, `core/rules/day/day-reminders.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/jinxes/jinx-partner-alerts.ts`, `core/rules/jinxes/jinx-setup.ts`
+- Read by: `core/item-tests/table.ts`, `core/rules/abilities/ability.ts`, `core/rules/abilities/gained-abilities.ts`, `core/rules/day/day-claims.ts`, `core/rules/day/day-reminders.ts`, `core/rules/jinxes/jinx-effects.ts`, `core/rules/jinxes/jinx-partner-alerts.ts`, `core/rules/jinxes/jinx-setup.ts`
 
 ### infoCard
 
@@ -333,7 +333,7 @@ Every key a character's rules block may have. Each is one file in
 **Info token characters.** The characters its night step’s info tokens show, filled in.
 
 - Part: `src/lib/core/data/parts/info-token-characters.ts`
-- Read by: `core/rules/night/info-token-characters.ts`
+- Read by: `core/modes/game-contents.ts`, `core/rules/night/info-token-characters.ts`
 
 ### jinxes
 
@@ -571,7 +571,7 @@ Every key a character's rules block may have. Each is one file in
 **Reminders that come off.** Its reminders that come off by themselves at dawn, at dusk, at a nomination or when its player dies.
 
 - Part: `src/lib/core/data/parts/reminder-ends.ts`
-- Read by: `core/rules/reminders/reminder-ends.ts`
+- Read by: `core/item-tests/table.ts`, `core/rules/reminders/reminder-ends.ts`
 
 ### reminderMovement
 
@@ -620,7 +620,7 @@ Every key a character's rules block may have. Each is one file in
 **Setup preparation.** Tokens and steps to prepare before the first night.
 
 - Part: `src/lib/core/data/parts/setup-prep.ts`
-- Read by: `core/rules/setup/bag-plan.ts`, `core/rules/setup/custom-check.ts`, `core/rules/setup/setup-reminders.ts`, `features/mode-builder/flow-pages.ts`
+- Read by: `core/rules/setup/bag-plan.ts`, `core/rules/setup/custom-check.ts`, `core/rules/setup/setup-reminders.ts`, `features/game-designer/flow-pages.ts`
 
 ### shownTo
 

@@ -6,8 +6,6 @@
  */
 import type { HelperModel, ModelMessage } from '../../../src/lib/core/helper/helper.ts';
 
-/** The longest answer in our test was 1,900 tokens, thinking included. */
-const MOST_TOKENS = 6000;
 /** For one ask, its second try included; under load a try took up to 35 seconds. */
 const TIMEOUT_MS = 50_000;
 
@@ -20,12 +18,14 @@ export class WorkersAiChat implements HelperModel {
 	readonly #ai: Ai;
 	readonly #id: string;
 	readonly #about: string;
+	readonly #mostTokens: number;
 	readonly #deadline = AbortSignal.timeout(TIMEOUT_MS);
 
-	constructor(ai: Ai, id: string, about: string) {
+	constructor(ai: Ai, id: string, about: string, mostTokens: number) {
 		this.#ai = ai;
 		this.#id = id;
 		this.#about = about;
+		this.#mostTokens = mostTokens;
 		this.model = `workers-ai/${id}`;
 	}
 
@@ -36,7 +36,7 @@ export class WorkersAiChat implements HelperModel {
 				messages,
 				reasoning_effort: 'low',
 				response_format: { type: 'json_object' },
-				max_tokens: MOST_TOKENS
+				max_tokens: this.#mostTokens
 			} as never,
 			{
 				// Sends the same instructions to the machine that has read them already, which costs a

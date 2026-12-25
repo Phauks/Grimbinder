@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -18,7 +18,7 @@
 	import { groups } from './groups.svelte.ts';
 
 	/**
-	 * Groups (plans F6, M119), in the menu under Play, apart from Friends (Trevor, 2026-12-18:
+	 * Groups (plans F6, M119), in the menu under Social, apart from Friends (Trevor, 2026-12-18:
 	 * "different from the friend system"): each group with how many are in it, its games now and,
 	 * for its owner, the requests waiting; Open goes to its own page. A group asked to join waits
 	 * for its owner, with Cancel request. + offers Join a group and New group. A group link
@@ -131,7 +131,7 @@
 				{/if}
 			</PageSection>
 		{:else}
-			<SignInPanel reason={t('groups.signedOut')} />
+			<SignInNeeded reason={t('groups.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>

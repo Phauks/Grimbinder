@@ -3,9 +3,14 @@ import {
 	CANCEL_API,
 	CHECKOUT_API,
 	COVER_FEES_API,
+	GIFT_REFUND_API,
+	GIFTS_API,
 	MANAGE_API,
 	PAYMENTS_API,
 	REFUND_API,
+	SHARED_API,
+	SHARED_LEAVE_API,
+	type GiftsStatus,
 	type PaymentsPage,
 	type PaymentsRefund,
 	type PaymentsStatus
@@ -30,14 +35,35 @@ export const payments = {
 	status: () => unless(404, call<PaymentsStatus>(PAYMENTS_API)),
 	checkout: (plan: string, coversFees: boolean) =>
 		call<PaymentsPage>(CHECKOUT_API, 'POST', { plan, coversFees }),
+	/** Starts the free trial, which `plan` is paid for after. */
+	startTrial: (plan: string) =>
+		call<PaymentsPage>(CHECKOUT_API, 'POST', { plan, coversFees: false, trial: true }),
 	coverFees: (coversFees: boolean) => call<PaymentsStatus>(COVER_FEES_API, 'POST', { coversFees }),
 	stopRenewing: () => call<PaymentsStatus>(CANCEL_API, 'POST'),
 	refund: () => call<PaymentsRefund>(REFUND_API),
 	/** Undefined when `back` is no longer what comes back, with nothing done. */
 	refundAndEnd: (back: number) => unless(409, call<PaymentsStatus>(REFUND_API, 'POST', { back })),
+	/** Undefined while payments are off. */
+	gifts: () => unless(404, call<GiftsStatus>(GIFTS_API)),
+	/** Starts the payment for a friend's gift. */
+	give: (to: string, plan: string, coversFees: boolean) =>
+		call<PaymentsPage>(GIFTS_API, 'POST', { to, plan, coversFees }),
+	refundGift: (id: string) => call<GiftsStatus>(GIFT_REFUND_API, 'POST', { id }),
+	/** Puts a friend on the plan the account shares, or takes them off it. */
+	share: (id: string, on: boolean) => call<PaymentsStatus>(SHARED_API, 'POST', { id, on }),
+	/** Leaves a friend's plan. */
+	leaveShared: () => call<PaymentsStatus>(SHARED_LEAVE_API, 'POST'),
 	/** Asks first who is there, since the page shows cards and receipts. */
 	manage: () => withIdentity(() => call<PaymentsPage>(MANAGE_API, 'POST'))
 };
+
+/** The same, with no cents on a whole amount, such as "$25". */
+export const wholeMoney = (cents: number, currency: string): string =>
+	intl.number(cents / 100, {
+		style: 'currency',
+		currency,
+		minimumFractionDigits: cents % 100 ? 2 : 0
+	});
 
 /** What `offer` costs each time, before any tax. */
 export const priceOf = ({ amount, covering }: PlanOffer, coversFees: boolean): number =>

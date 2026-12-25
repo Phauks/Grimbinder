@@ -1,6 +1,6 @@
 import type { GameLog } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
-import { publicHistory, type PublicHistory } from '#lib/core/sync/public-history.ts';
+import { publicBlock, publicHistory, type PublicHistory } from '#lib/core/sync/public-history.ts';
 import {
 	publicProjection,
 	type PublicCorner,
@@ -19,7 +19,8 @@ import { storytellerLook } from './storyteller-look.svelte.ts';
 /** Each log's History, worked out once: it replays the game, and the table changes more often. */
 const told = new WeakMap<GameLog, PublicHistory>();
 
-function historyOf(log: GameLog, game: Game, characters: CharacterLookup): PublicHistory {
+/** The game so far as the town saw it. */
+export function historyOf(log: GameLog, game: Game, characters: CharacterLookup): PublicHistory {
 	let history = told.get(log);
 	if (!history) {
 		const { nights } = stageStarts.read(game.gameId);
@@ -46,7 +47,7 @@ export function tableState(
 	corner?: PublicCorner,
 	log?: GameLog
 ): PublicGameState {
-	const now = host.playersPhase(game.gameId);
+	const now = host.phase.forPlayers(game.gameId);
 	const state = publicProjection(
 		game,
 		publicTravellerTest(game, characters),
@@ -59,16 +60,19 @@ export function tableState(
 			? liveDayTimer.forPlayers(gameSettings.of(game.gameId).timerShowTime)
 			: undefined,
 		now,
-		host.lookOf(game.gameId).look,
+		host.table.lookOf(game.gameId).look,
 		// Beside Setup, the Storyteller's choice for this game (Trevor, 2026-10-28).
 		now?.kind === 'setup' ? gameSettings.of(game.gameId).setupForPlayers : undefined,
 		// Played by the Public Town and phones, never by the board (Trevor, 2026-10-30).
 		gameSound(now)
 	);
+	const block = log && now?.kind !== 'night' && publicBlock(historyOf(log, game, characters));
+	if (block) state.block = block;
 	// What the town saw only while the Storyteller shows it (Trevor, 2026-12-18: "some
 	// storytellers don't want this shown").
-	if (log && gameSettings.of(game.gameId).dayForPlayers)
-		state.history = historyOf(log, game, characters);
+	const { dayForPlayers, slow } = gameSettings.of(game.gameId);
+	if (slow) state.slow = slow;
+	if (log && dayForPlayers) state.history = historyOf(log, game, characters);
 	// The Storyteller's own avatar and laurel, as each phone shares its own (Trevor, 2026-10-30).
 	const storyteller = storytellerLook(host.code);
 	return storyteller ? { ...state, storyteller } : state;

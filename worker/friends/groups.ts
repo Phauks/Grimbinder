@@ -12,11 +12,13 @@ import {
 	GROUP_CREATE_API,
 	GROUP_DECLINE_API,
 	GROUP_DELETE_API,
+	GROUP_HAND_BACK_API,
 	GROUP_NOTIFY_API,
 	GROUP_PREVIEW_API,
 	GROUP_RENAME_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
+	GROUP_LICENSE_API,
 	GROUP_MEMBERS_API,
 	GROUP_OWNER_API,
 	GROUP_REMOVE_API,
@@ -41,11 +43,13 @@ import { readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup, GroupInfo } from './group.ts';
 import { unlistFromGroup } from '../schedule-routes.ts';
+import { dropLicenses, holdLicense } from './licenses.ts';
 import { tellDiscord } from '../discord/group-posts.ts';
 import { groupDiscord, handleGroupDiscord, leaveDiscord } from '../discord/routes.ts';
 import { handlePolls } from './poll-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
+import { refuseWords } from '../stopped-words.ts';
 
 /** A group by its code: the shared data Worker's when bound, else this Worker's own. */
 export function friendGroup(
@@ -99,9 +103,10 @@ async function memberView(
 ): Promise<GroupSummary> {
 	const group = friendGroup(env, code);
 	const owner = info.owner === accountId;
-	const [rules, notifies, games, discord] = await Promise.all([
+	const [rules, notifies, licenses, games, discord] = await Promise.all([
 		group.rules(),
 		group.notifies(accountId),
+		group.licenses(now),
 		groupGames(env, code, now),
 		groupDiscord(env, code, accountId, owner)
 	]);
@@ -114,6 +119,7 @@ async function memberView(
 		...(owner && info.requests ? { requests: info.requests } : {}),
 		...(notifies ? { notify: true as const } : {}),
 		...(rules ? { rules } : {}),
+		...(licenses?.holders.includes(accountId) ? { pro: { until: licenses.until } } : {}),
 		...(discord === undefined ? {} : { discord })
 	};
 }
@@ -251,7 +257,9 @@ async function preview(
 export async function eraseGroup(env: FriendsEnv, code: string): Promise<void> {
 	await unlistFromGroup(env, code);
 	await env.DATA?.endGroupChat(code);
-	const members = await friendGroup(env, code).erase();
+	const group = friendGroup(env, code);
+	await dropLicenses(env, code, await group.members());
+	const members = await group.erase();
 	await leaveDiscord(env, code);
 	await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
 }
@@ -262,6 +270,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	const info = await group.info();
 	if (info?.owner === accountId && !(await group.handOver(accountId))) return eraseGroup(env, code);
 	// Leaving, or cancelling a request to join.
+	await dropLicenses(env, code, [accountId]);
 	await group.leave(accountId);
 	await env.DATA?.leaveGroupChat(code, accountId);
 	await unlistFromGroup(env, code, accountId);
@@ -338,7 +347,11 @@ async function membersOf(
 	env: FriendsEnv,
 	group: DurableObjectStub<FriendGroup>
 ): Promise<GroupMembersResponse> {
-	const [ids, asked] = await Promise.all([group.members(), group.requests()]);
+	const [ids, asked, licenses] = await Promise.all([
+		group.members(),
+		group.requests(),
+		group.licenses(Date.now())
+	]);
 	const [members, requests] = await Promise.all([
 		describe(
 			env,
@@ -346,7 +359,7 @@ async function membersOf(
 		),
 		describe(env, asked)
 	]);
-	return { members, requests };
+	return { members, requests, ...(licenses && { licenses }) };
 }
 
 /** Handles the group paths for `accountId`; undefined for any other path. */
@@ -369,6 +382,8 @@ export async function handleGroups(
 	if (writes.includes(path) && (await isSuspended(env, accountId))) {
 		return fail(403, 'Your account is suspended, so you can’t start or change groups.');
 	}
+	const refused = writes.includes(path) && refuseWords(body?.name, body?.rules);
+	if (refused) return refused;
 	const discord = await handleGroupDiscord(request, env, path, accountId, body);
 	if (discord) return discord;
 	switch (path) {
@@ -421,6 +436,7 @@ export async function handleGroups(
 		}
 		case GROUP_MEMBERS_API:
 		case GROUP_REMOVE_API:
+		case GROUP_LICENSE_API:
 		case GROUP_APPROVE_API:
 		case GROUP_DECLINE_API: {
 			const code = normaliseGroupCode(body?.code);
@@ -430,11 +446,22 @@ export async function handleGroups(
 			}
 			const other = typeof body?.id === 'string' && body.id !== accountId ? body.id : undefined;
 			if (path === GROUP_REMOVE_API && other) {
+				await dropLicenses(env, code, [other]);
 				await group.leave(other);
 				await env.DATA?.leaveGroupChat(code, other);
 				await unlistFromGroup(env, code, other);
 				await leaveDiscord(env, code, other);
 				await friendBook(env, other).dropGroup(code);
+			}
+			// The owner may hold one too.
+			if (path === GROUP_LICENSE_API && typeof body?.id === 'string') {
+				const on = body.on === true;
+				if (on && (await isSuspended(env, accountId))) {
+					return fail(403, 'Your account is suspended, so you can’t give out licenses.');
+				}
+				const held = await holdLicense(env, code, body.id, on);
+				if (held === 'full') return fail(409, 'All the licenses are given out.');
+				if (!held) return fail(404, 'Not found');
 			}
 			// The asker's own list moves the group over when it next loads (accountGroups).
 			if (path === GROUP_APPROVE_API && other) {
@@ -444,6 +471,13 @@ export async function handleGroups(
 			}
 			if (path === GROUP_DECLINE_API && other) await group.answer(other, false, Date.now());
 			return json(await membersOf(env, group));
+		}
+		case GROUP_HAND_BACK_API: {
+			const code = normaliseGroupCode(body?.code);
+			if (!code || !(await holdLicense(env, code, accountId, false, 'holder'))) {
+				return fail(404, 'Not found');
+			}
+			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_NOTIFY_API: {
 			const code = normaliseGroupCode(body?.code);

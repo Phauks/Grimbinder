@@ -5,9 +5,11 @@
 import { NOTICE_SEEN_API } from './notices.ts';
 import type { RatingProgress } from '#lib/core/feedback/index.ts';
 import { HELPER_API } from '#lib/core/helper/helper.ts';
+import { HELPER_TRANSLATE_API } from '#lib/core/helper/translate.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
+import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { FILES_PATH } from './account-files.ts';
 import { ACCOUNT_HEADER } from './account-protocol.ts';
 import type {
@@ -25,7 +27,8 @@ import type {
 	StartResponse,
 	SyncRequest,
 	SyncResponse,
-	UserResponse
+	UserResponse,
+	WordRefusal
 } from './account-protocol.ts';
 import { STORYTELLER_RATING_API } from './account-protocol.ts';
 import type { AccountKey, KeyRequest, CreateKeyResponse, KeysResponse } from './account-keys.ts';
@@ -40,7 +43,8 @@ const EXPORT_TIMEOUT_MS = 10 * 60_000;
 const HELPER_TIMEOUT_MS = 65_000;
 const TIMEOUTS: Record<string, number> = {
 	[EXPORT_PATH]: EXPORT_TIMEOUT_MS,
-	[HELPER_API]: HELPER_TIMEOUT_MS
+	[HELPER_API]: HELPER_TIMEOUT_MS,
+	[HELPER_TRANSLATE_API]: HELPER_TIMEOUT_MS
 };
 
 /** A failed call, with a message to show. `status` is 0 when the server couldn't be reached. */
@@ -80,7 +84,9 @@ export async function call<T>(
 	path: string,
 	method = 'GET',
 	body?: unknown,
-	headers: Record<string, string> = {}
+	headers: Record<string, string> = {},
+	/** For a call that sends or reads much more than most. */
+	timeoutMs = TIMEOUTS[path]
 ): Promise<T> {
 	if (inSampleFrame()) {
 		const { answerSample, PASS } = await import('#lib/features/showcase/samples/answers.ts');
@@ -92,7 +98,7 @@ export async function call<T>(
 	try {
 		({ response, body: data } = await fetchJson(path, {
 			method,
-			timeoutMs: TIMEOUTS[path],
+			timeoutMs,
 			credentials: 'same-origin',
 			headers: {
 				...callerHeader(path),
@@ -108,6 +114,8 @@ export async function call<T>(
 		);
 	}
 	if (!response.ok) {
+		const stopped = (data as Partial<WordRefusal> | undefined)?.stopped;
+		if (response.status === 422 && stopped) stoppedWords.show(stopped);
 		if (response.status === 401 && callerHeader(path)[ACCOUNT_HEADER]) caller.refused?.();
 		const message =
 			typeof data === 'object' && data !== null && typeof (data as ApiError).error === 'string'

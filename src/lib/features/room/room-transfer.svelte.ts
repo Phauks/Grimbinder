@@ -24,7 +24,7 @@ import { toast } from '#lib/ui/primitives/toaster.ts';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import { keepGrimoire } from './board-notes.ts';
 import { roomHost } from './host.svelte.ts';
-import { deviceKey, playerName } from './player.svelte.ts';
+import { deviceKey, playerName } from './room-memory.svelte.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 
 /** The Storyteller's side: the open transfer's code and its switches, on this device only. */
@@ -79,7 +79,7 @@ class RoomTransferHost {
 		this.code = undefined;
 		this.#codeHash = await sha256Hex(randomKey());
 		this.joinAsPlayer = true;
-		roomHost().sendingGame = true;
+		roomHost().grimoire.toTransfer = true;
 		return roomHost().send({
 			type: 'open-transfer',
 			codeHash: this.#codeHash,
@@ -96,7 +96,7 @@ class RoomTransferHost {
 	#send(): boolean {
 		const host = roomHost();
 		if (!this.#codeHash) return false;
-		host.sendingGame = this.bringGame;
+		host.grimoire.toTransfer = this.bringGame;
 		return host.send({
 			type: 'open-transfer',
 			codeHash: this.#codeHash,
@@ -108,7 +108,7 @@ class RoomTransferHost {
 		this.code = undefined;
 		this.#codeHash = undefined;
 		this.#opened = false;
-		roomHost().sendingGame = false;
+		roomHost().grimoire.toTransfer = false;
 	}
 
 	#heard(message: ServerMessage): void {

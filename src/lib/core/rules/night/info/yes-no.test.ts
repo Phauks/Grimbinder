@@ -1,13 +1,13 @@
 /**
  * "Yes or no" answers for the two players chosen. Each scenario paraphrases the wiki pages
  * it encodes:
- * - https://wiki.bloodontheclocktower.com/Fortune_Teller: yes when either chosen player is
- *   the Demon or the red herring; the Fortune Teller may choose themselves;
- * - https://wiki.bloodontheclocktower.com/Seamstress: yes when both chosen players share an
+ * - Card Reader: yes when either chosen player is
+ *   the Demon or the red herring; the Card Reader may choose themselves;
+ * - Matchmaker: yes when both chosen players share an
  *   alignment;
- * - https://wiki.bloodontheclocktower.com/Recluse: may register as the Demon;
- * - https://wiki.bloodontheclocktower.com/Drunk: any information may be given;
- * - https://wiki.bloodontheclocktower.com/Vortox: a Townsfolk's information must be false.
+ * - Loner: may register as the Demon;
+ * - Drunk: any information may be given;
+ * - Liar King: a Townsfolk's information must be false.
  */
 import { describe, expect, it } from 'vitest';
 import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
@@ -23,8 +23,8 @@ function pickerFor(cast: string[], character: string, ...steps: CastStep[]) {
 describe('yesNoAnswers', () => {
 	it('answers yes for a pair holding the Demon, no otherwise', () => {
 		const { game, seats, picker } = pickerFor(
-			['fortuneteller', 'chef', 'imp', 'monk', 'poisoner'],
-			'fortuneteller'
+			['cardreader', 'cardcounter', 'outlaw', 'deputy', 'apothecary'],
+			'cardreader'
 		);
 		expect(yesNoAnswers(game, picker, [seats[1], seats[2]])).toEqual([
 			{ yes: true, reason: 'true' }
@@ -36,12 +36,12 @@ describe('yesNoAnswers', () => {
 
 	it('answers yes for the red herring', () => {
 		const { game, seats, picker } = pickerFor(
-			['fortuneteller', 'chef', 'imp', 'monk', 'poisoner'],
-			'fortuneteller',
+			['cardreader', 'cardcounter', 'outlaw', 'deputy', 'apothecary'],
+			'cardreader',
 			(s) => ({
 				type: 'AddReminder',
 				seatId: s[3],
-				reminder: { characterId: 'fortuneteller', label: 'Red Herring' }
+				reminder: { characterId: 'cardreader', label: 'Red Herring' }
 			})
 		);
 		expect(yesNoAnswers(game, picker, [seats[1], seats[3]])).toEqual([
@@ -49,17 +49,17 @@ describe('yesNoAnswers', () => {
 		]);
 	});
 
-	it('lets the Fortune Teller choose themselves; the Seamstress chooses others', () => {
-		const ft = pickerFor(['fortuneteller', 'chef', 'imp'], 'fortuneteller');
+	it('lets the Card Reader choose themselves; the Matchmaker chooses others', () => {
+		const ft = pickerFor(['cardreader', 'cardcounter', 'outlaw'], 'cardreader');
 		expect(yesNoSeats(ft.game, ft.picker)).toEqual(ft.seats);
-		const sm = pickerFor(['seamstress', 'chef', 'imp'], 'seamstress');
+		const sm = pickerFor(['matchmaker', 'cardcounter', 'outlaw'], 'matchmaker');
 		expect(yesNoSeats(sm.game, sm.picker)).toEqual(sm.seats.slice(1));
 	});
 
-	it('adds yes for a Recluse who may register as the Demon', () => {
+	it('adds yes for a Loner who may register as the Demon', () => {
 		const { game, seats, picker } = pickerFor(
-			['fortuneteller', 'recluse', 'imp', 'monk', 'poisoner'],
-			'fortuneteller'
+			['cardreader', 'loner', 'outlaw', 'deputy', 'apothecary'],
+			'cardreader'
 		);
 		expect(yesNoAnswers(game, picker, [seats[1], seats[3]])).toEqual([
 			{ yes: false, reason: 'true' },
@@ -67,14 +67,14 @@ describe('yesNoAnswers', () => {
 		]);
 	});
 
-	it('allows either answer for a drunk Seamstress, the true one first', () => {
+	it('allows either answer for a drunk Matchmaker, the true one first', () => {
 		const { game, seats, picker } = pickerFor(
-			['seamstress', 'chef', 'imp', 'monk', 'poisoner'],
-			'seamstress',
+			['matchmaker', 'cardcounter', 'outlaw', 'deputy', 'apothecary'],
+			'matchmaker',
 			(s) => ({
 				type: 'AddReminder',
 				seatId: s[0],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			})
 		);
 		expect(yesNoAnswers(game, picker, [seats[1], seats[3]])).toEqual([
@@ -83,24 +83,22 @@ describe('yesNoAnswers', () => {
 		]);
 	});
 
-	it('gives only the false answer under the Vortox', () => {
+	it('gives only the false answer under the Liar King', () => {
 		const { game, seats, picker } = pickerFor(
-			['seamstress', 'chef', 'vortox', 'monk', 'witch'],
-			'seamstress'
+			['matchmaker', 'cardcounter', 'liarking', 'deputy', 'hexer'],
+			'matchmaker'
 		);
 		expect(yesNoAnswers(game, picker, [seats[1], seats[3]])).toEqual([
 			{ yes: false, reason: 'false-info' }
 		]);
 	});
 
-	// Trevor (2026-11-19): an evil Fortune Teller who is neither drunk nor poisoned still gets
-	// true information. https://wiki.bloodontheclocktower.com/Glossary
-	it('gives only the true answer to a sober, healthy evil Fortune Teller', () => {
-		// Wiki: "If a player changes alignment, their character stays the same."
-		// Wiki: "The Storyteller may give false information when a character registers as a different character or alignment, or when a player is drunk or poisoned."
+	// Trevor (2026-11-19): an evil Card Reader who is neither drunk nor poisoned still gets
+	// true information. Glossary
+	it('gives only the true answer to a sober, healthy evil Card Reader', () => {
 		const { game, seats, picker } = pickerFor(
-			['fortuneteller', 'chef', 'imp', 'monk', 'poisoner'],
-			'fortuneteller',
+			['cardreader', 'cardcounter', 'outlaw', 'deputy', 'apothecary'],
+			'cardreader',
 			(s) => ({ type: 'SetAlignment', seatId: s[0], alignment: 'evil' })
 		);
 		expect(yesNoAnswers(game, picker, [seats[1], seats[3]])).toEqual([
@@ -108,23 +106,26 @@ describe('yesNoAnswers', () => {
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Fibbin: the Fibbin's may-be-false covers good
+	// Crossed Wire: the Crossed Wire's may-be-false covers good
 	// players only.
-	it('leaves an evil Fortune Teller out of the Fibbin', () => {
-		// Wiki: "Once per game, 1 good player might get incorrect information."
+	it('leaves an evil Card Reader out of the Crossed Wire', () => {
 		const evil = pickerFor(
-			['fortuneteller', 'chef', 'imp', 'monk', 'poisoner'],
-			'fortuneteller',
-			{ type: 'AddRuleCharacter', characterId: 'fibbin' },
+			['cardreader', 'cardcounter', 'outlaw', 'deputy', 'apothecary'],
+			'cardreader',
+			{ type: 'AddRuleCharacter', characterId: 'crossedwire' },
 			(s) => ({ type: 'SetAlignment', seatId: s[0], alignment: 'evil' })
 		);
 		expect(yesNoAnswers(evil.game, evil.picker, [evil.seats[1], evil.seats[3]])).toEqual([
 			{ yes: false, reason: 'true' }
 		]);
-		const good = pickerFor(['fortuneteller', 'chef', 'imp', 'monk', 'poisoner'], 'fortuneteller', {
-			type: 'AddRuleCharacter',
-			characterId: 'fibbin'
-		});
+		const good = pickerFor(
+			['cardreader', 'cardcounter', 'outlaw', 'deputy', 'apothecary'],
+			'cardreader',
+			{
+				type: 'AddRuleCharacter',
+				characterId: 'crossedwire'
+			}
+		);
 		expect(yesNoAnswers(good.game, good.picker, [good.seats[1], good.seats[3]])).toEqual([
 			{ yes: false, reason: 'true' },
 			{ yes: true, reason: 'unreliable' }
@@ -132,7 +133,10 @@ describe('yesNoAnswers', () => {
 	});
 
 	it('waits until both players are chosen', () => {
-		const { game, seats, picker } = pickerFor(['seamstress', 'chef', 'imp'], 'seamstress');
+		const { game, seats, picker } = pickerFor(
+			['matchmaker', 'cardcounter', 'outlaw'],
+			'matchmaker'
+		);
 		expect(yesNoAnswers(game, picker, [seats[1]])).toEqual([]);
 	});
 });

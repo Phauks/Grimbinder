@@ -15,22 +15,16 @@ import {
 	type GameData
 } from '#lib/core/data/index.ts';
 import type { ProfileScriptEntry } from '#lib/features/account/profile-scripts.ts';
-import type { BotcScriptsQuery, BotcScriptsRef, BotcScriptsSearchPage } from './botcscripts-api.ts';
-import { scriptPageUrl, withSiteDetails } from './botcscripts-api.ts';
-import type { CollectionScript } from './collection-api.ts';
-import type { BloodstarScript } from './bloodstar-api.ts';
-import type { HomebrewScript } from './homebrew-scripts-api.ts';
+import { withSiteDetails } from './site-scripts.ts';
+import { isFromLink, type LinkedScript } from './linked-scripts.ts';
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
-import type { ConnectorPage, ConnectorScript } from '#lib/core/connectors/connector-file.ts';
+import type { SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
+import type { ConnectorEntry, ConnectorPage } from '#lib/core/connectors/connector-file.ts';
 import { leftToFilter, type ConnectorSearch } from '#lib/core/connectors/connector-search.ts';
 import type { ScriptQuery } from '#lib/core/connectors/script-query.ts';
-import type { WorldCupStage, WorldCupYear } from './world-cup.ts';
-import type { WorldCupScript } from './world-cup.svelte.ts';
 import {
-	bloodstarRow,
-	botcRow,
+	connectorNamedRow,
 	filterRows,
-	homebrewRow,
 	pickerRow,
 	workshopRow,
 	type PickerRow,
@@ -49,13 +43,12 @@ export type LoadTarget =
 	| { kind: 'edition'; edition: string }
 	| { kind: 'saved'; saved: SavedScript }
 	| { kind: 'json'; json: unknown[]; source: ScriptSource }
-	| { kind: 'botcscripts'; ref: BotcScriptsRef }
-	/** A BOTC HomeBrew Wiki script, fetched by its slug (`homebrew-scripts-api.ts`). */
-	| { kind: 'homebrew'; slug: string }
-	/** A Bloodstar Clocktica script, fetched by its folders (`bloodstar-api.ts`). */
-	| { kind: 'bloodstar'; script: BloodstarScript }
+	/** A script on a connector's site (`site-versions.svelte.ts`); without a version, its latest. */
+	| ({ kind: 'connector'; item: string } & SiteScriptRef)
 	/** A Workshop script, fetched by its item id (`workshop-api.ts`). */
-	| { kind: 'workshop'; id: string };
+	| { kind: 'workshop'; id: string }
+	/** A script a Workshop collection links to on another site (`linked-scripts.ts`). */
+	| { kind: 'linked'; script: LinkedScript };
 
 /** One row of the picker, and how to load it. */
 export interface ScriptListing {
@@ -66,8 +59,6 @@ export interface ScriptListing {
 	 * is as saving writes it (`scriptToJson`), so a saved copy matches the row it came from.
 	 */
 	identity?: Pick<SavedScript, 'edition' | 'json'>;
-	/** A PDF of the script its source publishes, for Print: linked, never copied. */
-	pdf?: string;
 	/** Set for Recent rows, which can be removed. */
 	saved?: SavedScript;
 }
@@ -81,29 +72,19 @@ export interface ConnectorSource {
 /** Everything the local providers read. */
 export interface LocalContext {
 	data: GameData;
-	/** The Carousel Script Collection (`collection-api.ts`). */
-	collection?: readonly CollectionScript[];
-	/** The BOTC HomeBrew Wiki's scripts (`homebrew-scripts-api.ts`). */
-	homebrew?: readonly HomebrewScript[];
-	/** Bloodstar Clocktica's published scripts (`bloodstar-api.ts`). */
-	bloodstar?: readonly BloodstarScript[];
 	/** The Workshop's listed items; its scripts are a source. */
 	workshop?: readonly WorkshopItem[];
 	/** The connectors turned on, each with the scripts its list held (`library-connectors.svelte.ts`). */
-	connectors?: readonly (ConnectorSource & { scripts: readonly ConnectorScript[] })[];
+	connectors?: readonly (ConnectorSource & { scripts: readonly ConnectorEntry[] })[];
 	recent: readonly SavedScript[];
 	profile: readonly ProfileScriptEntry[];
 	/** Says where a saved script came from. */
 	describe: (source: ScriptSource) => string;
-	/** The World Cups' scripts loaded so far (`world-cup.svelte.ts`). */
-	worldCups?: Partial<Record<WorldCupYear, readonly WorldCupScript[]>>;
-	/** Says which World Cup and how far a script got, e.g. "World Cup 2025 · Winner". */
-	worldCupLabel?: (year: WorldCupYear, stage: WorldCupStage) => string;
 }
 
 export interface LocalProvider {
 	kind: 'local';
-	id: Exclude<PickerSource, 'botc'>;
+	id: PickerSource;
 	listings(context: LocalContext): ScriptListing[];
 }
 
@@ -118,7 +99,7 @@ export interface RemotePage {
 
 export interface RemoteProvider<Query> {
 	kind: 'remote';
-	id: Extract<PickerSource, 'botc' | 'connector'>;
+	id: Extract<PickerSource, 'connector'>;
 	search(query: Query, page: number, data: GameData, signal?: AbortSignal): Promise<RemotePage>;
 }
 
@@ -140,95 +121,6 @@ const officialProvider: LocalProvider = {
 		})
 };
 
-const collectionProvider: LocalProvider = {
-	kind: 'local',
-	id: 'collection',
-	listings: ({ data, collection = [] }) =>
-		collection.flatMap((entry) => {
-			const script = loadScript(entry.json, data).script;
-			return script
-				? [
-						{
-							row: {
-								...pickerRow(script, `collection:${entry.link}`, 'collection'),
-								page: entry.page
-							},
-							target: {
-								kind: 'json',
-								json: entry.json,
-								source: { kind: 'link', url: entry.link, page: entry.page }
-							},
-							identity: { json: scriptToJson(script) },
-							...(entry.pdf ? { pdf: entry.pdf } : {})
-						}
-					]
-				: [];
-		})
-};
-
-/** A Script World Cup's finalists, each loaded from BotC Scripts (`world-cup.ts`). */
-function worldCupProvider(year: WorldCupYear): LocalProvider {
-	return {
-		kind: 'local',
-		id: `worldcup${year}`,
-		listings: ({ data, worldCups, worldCupLabel }) =>
-			(worldCups?.[year] ?? []).flatMap(({ entry, version, json }) => {
-				const script = loadScript(json, data).script;
-				if (!script) return [];
-				const row = pickerRow(
-					script,
-					`worldcup${year}:${entry.scriptId}`,
-					`worldcup${year}`,
-					worldCupLabel?.(year, entry.stage) ?? ''
-				);
-				return [
-					{
-						row: {
-							...row,
-							// The World Cup's own names, as BotC Scripts lists them.
-							name: row.name || entry.name,
-							author: row.author || entry.author,
-							number: entry.scriptId,
-							version,
-							page: scriptPageUrl(entry.scriptId, version || undefined)
-						},
-						// Our stored copy already holds it (`worker/world-cups.ts`): nothing to fetch.
-						target: {
-							kind: 'json',
-							json,
-							source: { kind: 'botcscripts', scriptId: entry.scriptId, version }
-						},
-						identity: { json: scriptToJson(script) }
-					}
-				];
-			})
-	};
-}
-const worldCup2023Provider = worldCupProvider('2023');
-const worldCup2025Provider = worldCupProvider('2025');
-
-/** The BOTC HomeBrew Wiki: listed from its summaries, each script fetched when shown. */
-const homebrewProvider: LocalProvider = {
-	kind: 'local',
-	id: 'homebrew',
-	listings: ({ data, homebrew = [] }) =>
-		homebrew.map((script) => ({
-			row: homebrewRow(script, data),
-			target: { kind: 'homebrew', slug: script.slug }
-		}))
-};
-
-/** Bloodstar Clocktica: listed from its folder names, each script fetched when shown. */
-const bloodstarProvider: LocalProvider = {
-	kind: 'local',
-	id: 'bloodstar',
-	listings: ({ bloodstar = [] }) =>
-		bloodstar.map((script) => ({
-			row: bloodstarRow(script),
-			target: { kind: 'bloodstar', script }
-		}))
-};
-
 /** The Workshop's scripts (Trevor, 2026-12-17: Scripts in Search lists them with the sites'). */
 const workshopProvider: LocalProvider = {
 	kind: 'local',
@@ -245,10 +137,20 @@ const workshopProvider: LocalProvider = {
  */
 function connectorListing(
 	connector: ConnectorSource,
-	entry: ConnectorScript,
+	entry: ConnectorEntry,
 	key: string,
 	data: GameData
 ): ScriptListing | undefined {
+	if (!entry.json) {
+		const { id, number } = entry;
+		const ref = id !== undefined ? { id } : number !== undefined ? { number } : undefined;
+		return (
+			ref && {
+				row: connectorNamedRow(connector, entry, key, data),
+				target: { kind: 'connector', item: connector.item, ...ref }
+			}
+		);
+	}
 	const json = withSiteDetails({ ...entry, content: entry.json }) as unknown[];
 	const script = loadScript(json, data).script;
 	if (!script) return undefined;
@@ -393,14 +295,7 @@ const LOCAL_PROVIDERS: readonly LocalProvider[] = [
 /** The Scripts page leaves out the base three: they are always in New game (Trevor, 2026-10-16). */
 export const SCRIPTS_PAGE_PROVIDERS: readonly LocalProvider[] = [
 	workshopProvider,
-	connectorProvider,
-	collectionProvider,
-	worldCup2023Provider,
-	worldCup2025Provider,
-	homebrewProvider,
-	bloodstarProvider,
-	recentProvider,
-	profileProvider
+	connectorProvider
 ];
 
 /** Every local row, each script once (the first source to list it wins). */
@@ -421,47 +316,26 @@ export function localListings(
 	return list;
 }
 
-/** BotC Scripts (botcscripts.com), searched through our Worker. */
-export function botcProvider(
-	searchPage: (
-		query: BotcScriptsQuery,
-		page: number,
-		signal?: AbortSignal
-	) => Promise<BotcScriptsSearchPage>
-): RemoteProvider<BotcScriptsQuery> {
-	return {
-		kind: 'remote',
-		id: 'botc',
-		async search(query, page, data, signal) {
-			const found = await searchPage(query, page, signal);
-			return {
-				page: found.page,
-				count: found.count,
-				hasMore: found.hasMore,
-				listings: found.results.map((summary) => ({
-					row: botcRow(summary, data),
-					target: { kind: 'botcscripts', ref: { kind: 'version', versionId: summary.versionId } }
-				}))
-			};
-		}
-	};
-}
-
 /** Whether a row is the script `saved` holds. */
 export function matchesSaved(saved: SavedScript, listing: ScriptListing): boolean {
 	if (listing.identity) return sameScript(saved, listing.identity);
 	if (listing.target.kind === 'workshop') {
 		return saved.source.kind === 'workshop' && saved.source.id === listing.target.id;
 	}
-	if (listing.target.kind === 'homebrew' || listing.target.kind === 'bloodstar') {
-		return saved.source.kind === 'link' && saved.source.page === listing.row.page;
+	if (listing.target.kind === 'linked') {
+		return isFromLink(saved.source, listing.target.script.link);
 	}
-	return (
-		saved.source.kind === 'botcscripts' &&
-		listing.row.source === 'botc' &&
-		saved.source.scriptId === listing.row.number &&
-		saved.source.version === listing.row.version
-	);
+	if (listing.target.kind === 'connector') {
+		const { source } = saved;
+		const { target } = listing;
+		if (source.kind !== 'connector' || source.item !== target.item) return false;
+		if ('id' in target) return source.id === target.id;
+		// A row that names no version stands for the script, whichever version is saved.
+		return (
+			source.number === target.number && (!target.version || source.version === target.version)
+		);
+	}
+	return false;
 }
 
 /** The saved record for a row, if the row's script is in the user's saved scripts. */

@@ -4,6 +4,11 @@
  * 404 and nobody can buy anything.
  */
 import { readFees } from '../../src/lib/core/payments/covered-fees.ts';
+import {
+	givenNow,
+	type GivenPlan,
+	type WaitingGift
+} from '../../src/lib/core/payments/given-plan.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
 import {
@@ -33,6 +38,8 @@ export interface PaymentEnv {
 	STRIPE_PRICES?: string;
 	/** What Stripe takes from a payment, as `7.1%+30`: a share, and cents. */
 	STRIPE_FEES?: string;
+	/** The same for a gift, which is no subscription and costs less: `6.4%+30`. */
+	STRIPE_GIFT_FEES?: string;
 	/** `on` sells through Managed Payments, where Stripe is the seller and handles sales tax. */
 	STRIPE_MANAGED?: string;
 }
@@ -49,6 +56,9 @@ function pricesOf(setting = ''): Map<string, StripePrices> {
 	return prices;
 }
 
+/** By address, as the sign-in codes shown on screen are (account/email.ts). */
+export const isLocal = (url: URL) => url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
 /** Every provider this Worker can talk to, on sale or not. */
 export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 	const providers: PaymentProvider[] = [];
@@ -59,13 +69,12 @@ export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 				noticeSecret: env.STRIPE_NOTICE_SECRET,
 				prices: pricesOf(env.STRIPE_PRICES),
 				fees: readFees(env.STRIPE_FEES ?? ''),
+				giftFees: readFees(env.STRIPE_GIFT_FEES ?? ''),
 				managed: env.STRIPE_MANAGED === 'on'
 			})
 		);
 	}
-	// By address, as the sign-in codes shown on screen are (account/email.ts).
-	const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-	if (local && env.PAYMENT_PROVIDER === 'practice-test') {
+	if (isLocal(url) && env.PAYMENT_PROVIDER === 'practice-test') {
 		providers.push((practice ??= new PracticePayments()));
 	}
 	return providers;
@@ -79,29 +88,63 @@ export function onSale(
 	return providers.find(({ id }) => id === env.PAYMENT_PROVIDER);
 }
 
-/** Whether the account pays now; no while payments are switched off. */
-export async function paysNow(
+/**
+ * Whether what it sells is only for an admin to try: a sandbox takes card numbers anyone can look
+ * up, so on a real site they would buy Pro with no money.
+ */
+export const adminsOnly = ({ id }: Pick<PaymentProvider, 'id'>, url: URL): boolean =>
+	id.endsWith('-test') && !isLocal(url);
+
+/** An account's subscriptions, and the Pro it was given. */
+export interface PlanStore extends SubscriptionStore {
+	profile(): Promise<{ given?: GivenPlan; gift?: WaitingGift } | undefined>;
+	gift(change: { start: true; now: number }): Promise<boolean>;
+}
+
+/** `trial` is Pro with less of what costs us for each account, as nothing is paid for it yet. */
+export type AccountPlan = 'free' | 'trial' | 'pro';
+
+/**
+ * The plan the account has now. Pro is given to it, whether or not payments are on, or paid for.
+ * With neither, a friend's gift that waited for that starts (core/payments/gifts.ts).
+ */
+export async function planOf(env: PaymentEnv, url: URL, account: PlanStore): Promise<AccountPlan> {
+	const now = Date.now();
+	const profile = await account.profile();
+	if (givenNow(profile?.given, now)) return 'pro';
+	const paid = await paidPlan(env, url, account);
+	if (paid !== 'free' || !profile?.gift) return paid;
+	return (await account.gift({ start: true, now })) ? 'pro' : 'free';
+}
+
+/** Whether the account has Pro now, a free trial of it included. */
+export const hasPlan = async (env: PaymentEnv, url: URL, account: PlanStore): Promise<boolean> =>
+	(await planOf(env, url, account)) !== 'free';
+
+/** What the account's subscriptions make its plan; `free` while payments are switched off. */
+async function paidPlan(
 	env: PaymentEnv,
 	url: URL,
 	account: SubscriptionStore
-): Promise<boolean> {
+): Promise<AccountPlan> {
 	const providers = paymentProviders(env, url);
-	if (!providers.length) return false;
+	if (!providers.length) return 'free';
 	const now = Date.now();
 	// A provider that isn't answering takes nothing away: what it said last still counts.
 	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
 		ofProviders(await account.subscriptions(), providers)
 	);
-	return mine.some((each) => pays(each, now));
+	const paying = mine.filter((each) => pays(each, now));
+	if (!paying.length) return 'free';
+	return paying.every(({ trial }) => trial) ? 'trial' : 'pro';
 }
 
-/** How many bytes of pictures and sounds the account may keep, by the plan it has now. */
-export async function fileRoom(
-	env: PaymentEnv,
-	url: URL,
-	account: SubscriptionStore
-): Promise<number> {
-	return (await paysNow(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
+/**
+ * How many bytes of pictures and sounds the account may keep, by the plan it has now. A trial
+ * keeps the free space: files stay when Pro ends, so a free week would fill it for good.
+ */
+export async function fileRoom(env: PaymentEnv, url: URL, account: PlanStore): Promise<number> {
+	return (await planOf(env, url, account)) === 'pro' ? FILE_ROOM.pro : FILE_ROOM.free;
 }
 
 /**

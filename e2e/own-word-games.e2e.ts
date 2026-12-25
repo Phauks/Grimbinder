@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import imposter from '../src/lib/core/data/ruleset/imposter.json' with { type: 'json' };
-import crossedWires from '../src/lib/core/data/ruleset/crossed-wires.json' with { type: 'json' };
+import imposterFile from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
+import crossedWiresFile from '../src/lib/core/testing/games/crossed-wires.game.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
@@ -10,6 +10,9 @@ import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
  * phone or on phones that have no copy of the file.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal'];
+
+const imposter = imposterFile.game;
+const crossedWires = crossedWiresFile.game;
 
 /** `game` as a file of someone's own, its roles under names of their own. */
 function fileOf(game: typeof imposter | typeof crossedWires, id: string, name: string) {
@@ -52,7 +55,7 @@ test('a game added to the Library is played on one phone', async ({ page }) => {
 	await addToLibrary(page, fileOf(imposter, 'odd-one', 'Odd One'));
 	await page.goto('/new');
 	await chooseGame(page, 'Odd One (Custom)');
-	await page.getByTestId('table-game-create').tap();
+	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/word-games\/odd-one$/);
 	await addPlayers(page, PLAYERS);
 	await expect(page.getByTestId('word-game-problem')).toHaveText('');

@@ -3,13 +3,15 @@
  * by those of its own word, clues and vote: each problem that would leave a table stuck is named
  * by its path.
  */
+import {
+	CROSSED_WIRES,
+	IMPOSTER,
+	SKETCHY_CHARACTER
+} from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import fakeArtist from './fake-artist.json' with { type: 'json' };
-import imposter from './imposter.json' with { type: 'json' };
 import { readWord } from './read-word.ts';
 import { changed } from './read.test-support.ts';
 import { readGame } from './read.ts';
-import crossedWires from './crossed-wires.json' with { type: 'json' };
 
 function issues(file: unknown): readonly string[] {
 	const read = readWord(file);
@@ -18,85 +20,92 @@ function issues(file: unknown): readonly string[] {
 
 describe('a secret word game file', () => {
 	it('reads the bundled games', () => {
-		for (const game of [imposter, crossedWires, fakeArtist]) expect(issues(game)).toEqual([]);
+		for (const game of [IMPOSTER, CROSSED_WIRES, SKETCHY_CHARACTER])
+			expect(issues(game)).toEqual([]);
 	});
 
 	it('is not a game for the board', () => {
-		expect(readGame(imposter).ok).toBe(false);
+		expect(readGame(IMPOSTER).ok).toBe(false);
 	});
 
 	it.each<[string, unknown, Record<string, unknown>, string]>([
-		['its header', imposter, { version: 0 }, 'version: expected a whole number from 1'],
-		['a part left out', imposter, { vote: undefined }, 'vote: missing'],
-		['an unknown part', imposter, { night: {} }, 'night: unknown part'],
-		['a table far too large', imposter, { 'setup.max': 1000 }, 'setup.max: no more than 20'],
-		['a grid far too large', imposter, { 'word.grid': 100 }, 'word.grid: no more than 25'],
-		['a table with no vote', imposter, { 'setup.min': 2 }, 'setup.min: must be at least 3'],
+		['its header', IMPOSTER, { version: 0 }, 'version: expected a whole number from 1'],
+		['a part left out', IMPOSTER, { vote: undefined }, 'vote: missing'],
+		['an unknown part', IMPOSTER, { night: {} }, 'night: unknown part'],
+		['a table far too large', IMPOSTER, { 'setup.max': 1000 }, 'setup.max: no more than 20'],
+		['a grid far too large', IMPOSTER, { 'word.grid': 100 }, 'word.grid: no more than 25'],
+		['a table with no vote', IMPOSTER, { 'setup.min': 2 }, 'setup.min: must be at least 3'],
 		[
 			'no one who knows the word',
-			imposter,
+			IMPOSTER,
 			{ 'types.0.rest': undefined },
 			'types: exactly one must be the rest'
 		],
 		[
 			'two roles for one vote to find',
-			fakeArtist,
+			SKETCHY_CHARACTER,
 			{
-				'types.2': { id: 'critic', one: 'Critic', many: 'Critics', alignment: 'fake', card: 'none' }
+				'types.2': {
+					id: 'critic',
+					one: 'Critic',
+					many: 'Critics',
+					alignment: 'phony',
+					card: 'none'
+				}
 			},
 			'types: one vote finds one role, so only one beside the rest'
 		],
 		[
 			'more than one player for one vote to find',
-			imposter,
+			IMPOSTER,
 			{ 'types.1.count': { least: 1, most: 3, first: 1 } },
 			'types[1].count: one vote finds one player'
 		],
 		[
 			'a second role with the word',
-			imposter,
+			IMPOSTER,
 			{ 'types.1.card': 'word' },
 			'types[1].card: only the rest hold the word'
 		],
 		[
 			'a count that starts outside its own limits',
-			crossedWires,
+			CROSSED_WIRES,
 			{ 'types.2.count.first': 2 },
 			'types[2].count.first: must be from least to most'
 		],
 		[
 			'a count below none',
-			crossedWires,
+			CROSSED_WIRES,
 			{ 'types.2.count.least': -1 },
 			'types[2].count.least: must be at least 0'
 		],
 		[
 			'every other role the host’s to leave out',
-			crossedWires,
+			CROSSED_WIRES,
 			{ 'types.1.count.least': 0 },
 			'types: one beside the rest must always be dealt'
 		],
 		[
 			'more clues to start with than the most',
-			imposter,
+			IMPOSTER,
 			{ 'clues.rounds.first': 4 },
 			'clues.rounds.first: more than the most'
 		],
 		[
 			'a near word for a player who writes only one',
-			fakeArtist,
+			SKETCHY_CHARACTER,
 			{ 'types.1.card': 'near' },
 			'word.master: writes one word, so no role may hold a near one'
 		],
 		[
 			'points when votes go on until a side has won',
-			crossedWires,
+			CROSSED_WIRES,
 			{ 'vote.points': { escaped: 1, guessed: 1, caught: 1 } },
 			'vote.points: only with one vote'
 		],
 		[
 			'a side that wins with nothing to say',
-			crossedWires,
+			CROSSED_WIRES,
 			{ 'alignments.0.winLine': undefined },
 			'alignments[0].winLine: missing'
 		]

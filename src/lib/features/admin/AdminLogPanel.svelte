@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { loadLog } from './act-api.ts';
 	import type { LogLine } from './act-protocol.ts';
-	import { aboutWords, doneWords, reasonWords } from './act-words.ts';
+	import { aboutWords, doneWords, whyWords } from './act-words.ts';
 
 	/** What admins did in the last year, the newest first: who, about whom, and why. */
 
@@ -52,9 +53,6 @@
 			value: (line) => time(line.at)
 		}
 	];
-	function whyWords(line: LogLine): string {
-		return line.reason ? `${reasonWords(line.rule)}: ${line.reason}` : reasonWords(line.rule);
-	}
 
 	$effect(() => {
 		loadLog().then(

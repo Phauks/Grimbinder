@@ -18,9 +18,9 @@
 	interface Props {
 		id: PlayedOnGame;
 		title: string;
-		/** The game's file, for a room to play it from when the app doesn't bring the game. */
+		/** The game's file, for a room to play it from. */
 		file?: PartyFile;
-		/** This device has the game's file: the app brings it, or it is in the Library. */
+		/** This device has the game's file in its Library. */
 		held?: boolean;
 		/** The game this device keeps, and the setup it was last started with. */
 		store: { readonly game: unknown; remember(setup: S): void };
@@ -40,7 +40,7 @@
 </script>
 
 {#if !shown}
-	<Page {title} gameMenu>
+	<Page {title}>
 		<p class="missing" data-testid="word-game-missing">{t('elections.missing')}</p>
 	</Page>
 {:else if on === 'devices'}
@@ -56,7 +56,7 @@
 {:else if store.game}
 	{@render one()}
 {:else}
-	<Page {title} gameMenu>{@render setup()}</Page>
+	<Page {title}>{@render setup()}</Page>
 {/if}
 
 <style>
