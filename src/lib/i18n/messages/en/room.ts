@@ -282,6 +282,8 @@ export const room = {
 	'room.suspendedPublic':
 		'This game is in Public games, which your account can’t join while it is suspended.',
 	'room.rulesToAccept': 'This game has rules to accept before you join.',
+	'room.termsToAccept': 'To join a game, accept the Terms and Privacy policy.',
+	'room.termsRead': 'Read and accept',
 	'room.recordedToAgree': 'This game may be recorded or streamed. Agree to that before you join.',
 	'room.noSpectators':
 		'This game doesn’t allow spectators, and either every seat is taken or the game has started.',

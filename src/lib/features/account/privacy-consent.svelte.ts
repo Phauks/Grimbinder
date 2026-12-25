@@ -8,8 +8,11 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import { AccountApiError } from './account-api.ts';
 import { isPrivacyRequired } from './account-protocol.ts';
 
+/** Who is asked: someone making an account, signing in to theirs, or joining a room without one. */
+export type PolicyAsk = 'creating' | 'signIn' | 'guest';
+
 interface Question {
-	creating: boolean;
+	asked: PolicyAsk;
 	answer: (accepted: boolean) => void;
 }
 
@@ -33,10 +36,11 @@ export const privacyConsent = {
 	}
 };
 
-function ask(creating: boolean): Promise<boolean> {
+/** Asks someone to accept the Terms and privacy policy, in `PrivacyConsent.svelte`. */
+export function askPolicies(asked: PolicyAsk): Promise<boolean> {
 	question?.answer(false);
 	wanted = true;
-	return new Promise((resolve) => (question = { creating, answer: resolve }));
+	return new Promise((resolve) => (question = { asked, answer: resolve }));
 }
 
 /**
@@ -53,7 +57,8 @@ export async function withPrivacyConsent<T>(
 	} catch (e) {
 		if (!(e instanceof AccountApiError && e.status === 403 && isPrivacyRequired(e.body))) throw e;
 		const { version, creating } = e.body.privacy;
-		if (!(await ask(creating))) throw new Error(t('account.privacy.declined'), { cause: e });
+		if (!(await askPolicies(creating ? 'creating' : 'signIn')))
+			throw new Error(t('account.privacy.declined'), { cause: e });
 		return signIn(version);
 	}
 }
