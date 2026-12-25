@@ -188,6 +188,10 @@
 	--picture-ink: var(--on-surface);
 	--picture-ink-muted: var(--on-surface-muted);
 	--picture-halo: var(--surface);
+	/* Behind someone's own picture or logo (Workshop items), whose edges may be see-through: dark
+	   in every theme, as most are drawn for a dark board. */
+	--artwork-ground: color-mix(in srgb, black 95%, var(--accent));
+	--on-artwork-ground: color-mix(in srgb, white 92%, var(--accent));
 	/* The board's bars over the background (reminder bank, history strip, toolbar). */
 	--board-bar-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The room map's blockers under the seats (RoomMapLayer): faint, so seats stay in front. */
