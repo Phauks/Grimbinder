@@ -9,6 +9,7 @@ import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { shuffled } from '#lib/core/rules/night/info-token-characters.ts';
 import type { PartyFile } from '#lib/core/party/registry.ts';
+import type { LobbyPerson } from '#lib/core/sync/room-lobby.ts';
 import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
 import type { GameCall } from '#lib/features/voice/game-call.svelte.ts';
@@ -26,12 +27,16 @@ export interface PartyRoom<Table, Mine> {
 	readonly offline: boolean;
 	/** The file the room plays the game from, when the app doesn't bring the game. */
 	readonly file: PartyFile | undefined;
-	/** In the lobby: who joined, by name, as this phone sees it. */
-	readonly joined: readonly string[];
+	/** In the lobby: who is at the table, as every device sees them. */
+	readonly people: readonly LobbyPerson[];
+	/** This device's own member id, once the room has said. */
+	readonly me: string | undefined;
+	/** The people are each in their own place, not at one table, as the Room was told. */
+	readonly online: boolean;
 	/** In the lobby, on the host's device: who joined, by member id, in seat order. */
 	readonly lobby: readonly { memberId: string; name: string }[];
-	/** This phone has named itself in the room. */
-	readonly named: boolean;
+	/** This phone is in the room and has still to name itself. */
+	readonly nameless: boolean;
 	readonly table: Table | undefined;
 	/** This phone's own seat; none on a phone that joined after the deal. */
 	readonly mine: Mine | undefined;
@@ -115,14 +120,20 @@ export function partyRoom<Table, Mine>(
 		get file() {
 			return party?.file;
 		},
-		get joined() {
-			return party?.lobby ?? [];
+		get people() {
+			return party?.people ?? [];
+		},
+		get me() {
+			return player?.view?.me.memberId;
+		},
+		get online() {
+			return player?.view?.lobby?.place === 'online';
 		},
 		get lobby() {
 			return lobby;
 		},
-		get named() {
-			return !!player?.view?.me.name;
+		get nameless() {
+			return !!player?.view && !player.view.me.name;
 		},
 		get table() {
 			return table;
