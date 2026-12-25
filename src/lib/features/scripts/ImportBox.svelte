@@ -358,14 +358,15 @@
 	}
 
 	/** A board background goes into this device's backgrounds and opens in the Library. */
-	function addBackground(json: unknown) {
+	async function addBackground(json: unknown) {
 		const read = readBackgroundFile(json);
 		if (!read.ok) {
 			fail([`${read.where}: ${read.problem}`]);
 			return;
 		}
+		await libraryBackgrounds.add(read.file);
 		addOpen = false;
-		onadded?.({ kind: 'item', key: backgroundKey(libraryBackgrounds.save(read.file)) });
+		onadded?.({ kind: 'item', key: backgroundKey(read.file.id) });
 	}
 
 	/** A collection of Workshop items goes into this device's own and opens in the Library. */

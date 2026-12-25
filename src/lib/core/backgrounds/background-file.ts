@@ -1,16 +1,19 @@
 /**
  * A background someone shares in the Workshop (Trevor, 2026-12-18: "allow animations and
  * backgrounds for games to be workshop items"): one of the app's own scenes, still or moving,
- * with its settings. Only data: the app draws the scene it already has, so a shared background
- * can never carry code to run.
+ * with its settings, or layers of someone's own (layers.ts, M201). Only data: the app draws every
+ * scene and every kind of layer itself, so a shared background can never carry code to run.
  */
 import { isObject } from '#lib/core/data/validate.ts';
+import { readLayers, type Layer } from './layers.ts';
 import { parseMoving, type MovingChoice } from './moving.ts';
 import { parseStill, type StillChoice } from './still.ts';
 
 /** A scene and its settings, as the board's background choice names them. */
 export type BackgroundScene =
-	({ kind: 'preset' } & StillChoice) | ({ kind: 'moving' } & MovingChoice);
+	| ({ kind: 'preset' } & StillChoice)
+	| ({ kind: 'moving' } & MovingChoice)
+	| { kind: 'layers'; layers: Layer[] };
 
 export interface BackgroundFile {
 	id: string;
@@ -20,18 +23,27 @@ export interface BackgroundFile {
 
 export const MAX_BACKGROUND_NAME = 60;
 
-/** A scene cleaned up: a scene this build has, every setting inside its limits. */
-export function readScene(raw: unknown): BackgroundScene | undefined {
-	if (!isObject(raw)) return undefined;
-	if (raw.kind === 'moving') {
-		const moving = parseMoving(raw);
-		return moving && { kind: 'moving', ...moving };
+type SceneRead =
+	{ ok: true; scene: BackgroundScene } | { ok: false; where: string; problem: string };
+
+/** A scene cleaned up: one this build draws, every setting inside its limits. */
+function readScene(raw: unknown): SceneRead {
+	const unknown: SceneRead = {
+		ok: false,
+		where: 'scene',
+		problem: 'is not a background this app draws'
+	};
+	if (!isObject(raw)) return unknown;
+	if (raw.kind === 'layers') {
+		const read = readLayers(raw.layers);
+		return read.ok
+			? { ok: true, scene: { kind: 'layers', layers: read.layers } }
+			: { ...read, where: `scene.${read.where}` };
 	}
-	if (raw.kind === 'preset') {
-		const still = parseStill(raw);
-		return still && { kind: 'preset', ...still };
-	}
-	return undefined;
+	const moving = raw.kind === 'moving' ? parseMoving(raw) : undefined;
+	if (moving) return { ok: true, scene: { kind: 'moving', ...moving } };
+	const still = raw.kind === 'preset' ? parseStill(raw) : undefined;
+	return still ? { ok: true, scene: { kind: 'preset', ...still } } : unknown;
 }
 
 /** Whether parsed JSON looks like a background file, so Import can route it. */
@@ -51,7 +63,6 @@ export function readBackgroundFile(
 	if (!name || name.length > MAX_BACKGROUND_NAME) {
 		return { ok: false, where: 'name', problem: `must be 1 to ${MAX_BACKGROUND_NAME} characters` };
 	}
-	const scene = readScene(raw.scene);
-	if (!scene) return { ok: false, where: 'scene', problem: 'is not a background this app draws' };
-	return { ok: true, file: { id: raw.id, name, scene } };
+	const read = readScene(raw.scene);
+	return read.ok ? { ok: true, file: { id: raw.id, name, scene: read.scene } } : read;
 }

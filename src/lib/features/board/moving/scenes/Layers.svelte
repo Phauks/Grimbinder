@@ -1,0 +1,47 @@
+<script lang="ts">
+	// A background made of layers (core/backgrounds/layers.ts), bottom first. Neighbouring smooth
+	// layers are drawn together, and each layer of particles or picture on its own between them.
+	import { T, useTask } from '@threlte/core';
+	import type { Layer } from '#lib/core/backgrounds/layers.ts';
+	import { startSky, stepSky } from '#lib/core/backgrounds/sky.ts';
+	import { useClock } from '../gl/clock.ts';
+	import { isSmooth, skyUniforms } from '../gl/layer-shader.ts';
+	import ParticleLayer from './ParticleLayer.svelte';
+	import PictureLayer from './PictureLayer.svelte';
+	import SmoothLayers from './SmoothLayers.svelte';
+
+	let { layers }: { layers: readonly Layer[] } = $props();
+	const clock = useClock();
+	const sky = skyUniforms();
+
+	/** The layers in the groups they are drawn in: smooth ones side by side, others alone. */
+	const runs = $derived.by(() => {
+		const out: Layer[][] = [];
+		for (const layer of layers) {
+			const last = out.at(-1);
+			if (last && isSmooth(layer) && isSmooth(last[0])) last.push(layer);
+			else out.push([layer]);
+		}
+		return out;
+	});
+	const aMinute = (kind: Layer['kind']) =>
+		Number(layers.find((l) => l.kind === kind)?.params.perMinute ?? 0);
+
+	const now = startSky(clock.t);
+	useTask(
+		() => {
+			sky.uTime.value = clock.t;
+			stepSky(now, clock.t, aMinute('lightning'), aMinute('meteors'));
+			sky.uFlash.value.set(now.lit, now.bolt, now.at, now.shape);
+			sky.uMeteor.value.set(...now.meteor);
+		},
+		{ autoInvalidate: false }
+	);
+</script>
+
+<T.OrthographicCamera makeDefault position={[0, 0, 5]} />
+{#each runs as run, order (`${order}:${run[0].kind}`)}
+	{#if isSmooth(run[0])}<SmoothLayers layers={run} {sky} {order} />
+	{:else if run[0].kind === 'picture'}<PictureLayer layer={run[0]} {sky} {order} />
+	{:else}<ParticleLayer layer={run[0]} {sky} {order} />{/if}
+{/each}

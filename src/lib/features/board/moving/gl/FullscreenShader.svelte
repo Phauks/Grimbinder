@@ -5,8 +5,11 @@
 	// of what keeps phones at full frame rate. uRes (the buffer's size) is kept up to date here.
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import {
+		CustomBlending,
 		LinearFilter,
 		Mesh,
+		OneFactor,
+		OneMinusSrcAlphaFactor,
 		OrthographicCamera,
 		PlaneGeometry,
 		Scene,
@@ -23,8 +26,13 @@
 		uniforms: Record<string, IUniform>;
 		/** Always full resolution, for a scene with crisp edges. */
 		sharp?: boolean;
+		/**
+		 * Drawn over what is already there, in place `order`, its colours multiplied by their own
+		 * alpha; without it, behind everything.
+		 */
+		over?: { order: number };
 	}
-	let { fragment, uniforms, sharp = false }: Props = $props();
+	let { fragment, uniforms, sharp = false, over }: Props = $props();
 	const { renderer, shouldRender } = useThrelte();
 	const clock = useClock();
 	const res = new Vector2(1, 1);
@@ -55,6 +63,16 @@
 		fragmentShader:
 			'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }',
 		uniforms: { map: { value: target.texture } },
+		...untrack(() =>
+			over
+				? {
+						transparent: true,
+						blending: CustomBlending,
+						blendSrc: OneFactor,
+						blendDst: OneMinusSrcAlphaFactor
+					}
+				: {}
+		),
 		depthWrite: false,
 		depthTest: false
 	});
@@ -83,7 +101,7 @@
 	});
 </script>
 
-<T.Mesh frustumCulled={false} renderOrder={-10}>
+<T.Mesh frustumCulled={false} renderOrder={over?.order ?? -10}>
 	<T.PlaneGeometry args={[2, 2]} />
 	<T is={show} />
 </T.Mesh>

@@ -2,6 +2,7 @@
 	import {
 		formatParam,
 		matchingPreset,
+		paramOff,
 		paramPreset,
 		type ParamSet,
 		type ParamValue,
@@ -43,7 +44,7 @@
 	/>
 	{#each background.params as param (param.id)}
 		{@const value = params[param.id]}
-		{@const off = !!param.when && params[param.when] !== true}
+		{@const off = paramOff(param, params)}
 		{#if param.type === 'colour'}
 			<!-- A colour picker has no disabled state of its own: held in place, faded. -->
 			<div class="param" class:off inert={off}>
@@ -64,6 +65,14 @@
 				step={param.step}
 				defaultValue={param.value}
 				format={(v) => formatParam(param, v)}
+				disabled={off}
+				onChange={(v) => set(param.id, v)}
+			/>
+		{:else if param.type === 'choice'}
+			<SettingSelect
+				label={param.label}
+				value={String(value)}
+				options={Object.entries(param.options).map(([id, label]) => ({ value: id, label }))}
 				disabled={off}
 				onChange={(v) => set(param.id, v)}
 			/>

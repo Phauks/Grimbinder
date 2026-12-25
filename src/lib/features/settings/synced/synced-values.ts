@@ -58,11 +58,15 @@ type DevicePreference = (typeof DEVICE_PREFERENCES)[number];
 type DeviceToken = (typeof DEVICE_TOKEN_APPEARANCE)[number];
 type DeviceBoard = (typeof DEVICE_BOARD_LOOKS)[number];
 
-/** The background for all games, as the account keeps it: a picture is only marked. */
+/**
+ * The background for all games, as the account keeps it: a picture is only marked, and so are
+ * someone's own layers, which may hold some (library/media-parts.ts keeps both).
+ */
 export type BackgroundRef =
 	| { kind: 'none' }
 	| { kind: 'script' }
 	| { kind: 'image' }
+	| { kind: 'layers' }
 	| ({ kind: 'preset' } & StillChoice)
 	| ({ kind: 'moving' } & MovingChoice);
 
@@ -98,7 +102,8 @@ export function backgroundRef(choice: BackgroundChoice | undefined): BackgroundR
 
 function parseBackgroundRef(raw: unknown): BackgroundRef {
 	const value = record(raw);
-	if (value.kind === 'script' || value.kind === 'image') return { kind: value.kind };
+	if (value.kind === 'script' || value.kind === 'image' || value.kind === 'layers')
+		return { kind: value.kind };
 	const still = value.kind === 'preset' ? parseStill(value) : undefined;
 	if (still) return { kind: 'preset', ...still };
 	const moving = value.kind === 'moving' ? parseMoving(value) : undefined;
