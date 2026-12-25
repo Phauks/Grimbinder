@@ -156,12 +156,16 @@ export function largeStarted(pub: Publication): boolean {
 export function noteUnseen(
 	state: SfuState,
 	speaker: string,
-	{ all, but, speakers, screen }: Extract<VoiceClientMessage, { type: 'voice-unseen' }>
+	{ all, but, speakers, faces, screen }: Extract<VoiceClientMessage, { type: 'voice-unseen' }>
 ): void {
 	const unseen = { ...state.unseen };
 	if (all) unseen[speaker] = { all, ...(but && { but }) };
-	else if (speakers?.length || screen)
-		unseen[speaker] = { speakers: speakers ?? [], ...(screen && { screen }) };
+	else if (speakers?.length || faces || screen)
+		unseen[speaker] = {
+			speakers: speakers ?? [],
+			...(faces && { faces }),
+			...(screen && { screen })
+		};
 	else delete unseen[speaker];
 	state.unseen = unseen;
 }

@@ -11,6 +11,7 @@
  * The large picture goes back from HD to its usual size on a device that can't keep up with it,
  * for the rest of the call (Trevor, 2026-12-24): people look a little softer, and nothing stalls.
  */
+import type { Saving } from '#lib/core/sync/call-quality.ts';
 import { fitPictures } from './call-pictures.ts';
 import { HdWatch } from './hd-watch.ts';
 import { sendFrom, stopCopies } from './send-media.ts';
@@ -53,10 +54,29 @@ export class SentCamera {
 		this.#tell = tell;
 	}
 
+	/** What is being sent now that a slow connection could go without. */
+	get using(): readonly Saving[] {
+		if (this.#call.muted.video) return [];
+		return this.#large ? ['large', 'camera'] : ['camera'];
+	}
+
 	/** The room wants the large picture too, in HD or not, or no longer (undefined). */
 	async showLarge(large: { hd: boolean } | undefined): Promise<void> {
 		this.#large = large;
 		await this.send();
+	}
+
+	/**
+	 * The game gained Pro with this camera on: `reopen` opens it again, large enough for HD. It is
+	 * let go first, as a browser gives one camera one size however often it is opened.
+	 */
+	async letGo(reopen: () => Promise<void>): Promise<void> {
+		const { muted, local } = this.#call;
+		const [camera] = local?.getVideoTracks() ?? [];
+		if (!camera || muted.video) return;
+		await sendFrom(this.#senders(), null);
+		camera.stop();
+		await reopen();
 	}
 
 	/** Sends the camera as it is now, or nothing while it is off. */

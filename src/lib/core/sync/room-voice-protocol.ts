@@ -47,10 +47,17 @@ export type VoiceClientMessage =
 	| { type: 'voice-spotlight'; speaker?: string }
 	/**
 	 * Faces this device can't see now (scrolled away, or the app in the background): no camera of
-	 * theirs. With `all`, `but` is the one its small call window still shows (M186). `screen`: it
-	 * shows the board instead of the shared screen.
+	 * theirs. With `all`, `but` is the one its small call window still shows (M186). `faces`: its
+	 * connection is too slow for anyone's. `screen`: it shows the board instead of the shared screen.
 	 */
-	| { type: 'voice-unseen'; all?: true; but?: string; speakers?: string[]; screen?: true }
+	| {
+			type: 'voice-unseen';
+			all?: true;
+			but?: string;
+			speakers?: string[];
+			faces?: true;
+			screen?: true;
+	  }
 	/**
 	 * This device turned its camera off or back on: the room stops sending it to anyone while
 	 * off, so the others see their picture in its place (Trevor, 2026-12-17: "replace black
@@ -61,6 +68,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-mic'; on: boolean }
 	/** This device sends its large picture now, as the room asked (`voice-large`). */
 	| { type: 'voice-large' }
+	/** This device's connection is too slow for all it sends (call-quality.ts), or no longer. */
+	| { type: 'voice-slow'; on: boolean }
 	/** A quick emoji on this person's own face, for those who see them now (room-reactions.ts). */
 	| { type: 'voice-react'; emoji: Reaction }
 	/**
@@ -188,6 +197,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-closed'; mids: string[] }
 	/** Whose camera pictures to show mirrored (`voice-mirror`), by speaker id: all of them. */
 	| { type: 'voice-mirrors'; speakers: string[] }
+	/** Whose connection is slow (`voice-slow`), by speaker id: all of them, for a mark by their name. */
+	| { type: 'voice-slows'; speakers: string[] }
 	/** The voice room as this device may know it, with the names of the people in it. */
 	| {
 			type: 'voice-view';
@@ -276,6 +287,7 @@ const CLIENT_TYPES = new Set([
 	'voice-camera',
 	'voice-mic',
 	'voice-large',
+	'voice-slow',
 	'voice-react',
 	'voice-screen',
 	'voice-screens',
@@ -500,6 +512,7 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				? {
 						type: 'voice-unseen',
 						speakers: (speakers as string[]).slice(0, 40),
+						...(m.faces === true && { faces: true as const }),
 						...(m.screen === true && { screen: true as const })
 					}
 				: null;
@@ -580,6 +593,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-camera',
 		'voice-mic',
 		'voice-large',
+		'voice-slow',
 		'voice-react',
 		'voice-screen',
 		'voice-transcribe-me',

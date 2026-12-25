@@ -5,6 +5,7 @@ import { goTo, menuAt } from './shell.ts';
 import { accountMade } from './sign-in.ts';
 import { totpCode, totpStep } from '../worker/account/totp.ts';
 import { crampedTables, openFilter } from './tables.ts';
+import { openTab } from './tabs.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
 // and clicking into an account opens a modal for the details"): an admin sees every account in a
@@ -150,7 +151,7 @@ test('an admin clears a profile and suspends its account, and the person is told
 		.tap();
 	await expect(details.getByTestId('admin-account-suspended')).toHaveCount(0);
 
-	// A nightly copy that failed: its warning beside Copies leaves all four tabs on the row.
+	// A nightly copy that failed: its warning stays on the row, and the log is still in reach.
 	await admin.route('**/api/admin/status', async (route) => {
 		const answer = await route.fetch();
 		const status = (await answer.json()) as AdminStatus;
@@ -158,7 +159,7 @@ test('an admin clears a profile and suspends its account, and the person is told
 	});
 	await admin.goto('/server');
 	await expect(admin.getByRole('tab', { name: 'Backups 1' })).toBeVisible();
-	await admin.getByRole('tab', { name: 'Admin log' }).tap();
+	await openTab(admin, 'Admin log');
 	const log = admin.getByTestId('admin-log');
 	await expect(log.locator('tr', { hasText: name }).first()).toBeVisible();
 	expect(await crampedTables(admin)).toEqual([]);

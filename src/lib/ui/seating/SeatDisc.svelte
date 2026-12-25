@@ -48,6 +48,8 @@
 		 * chose. Only where the people playing see the seat: never a Public Town or a spectator's.
 		 */
 		flags?: ShownFlags;
+		/** Their connection is slow in the call (Trevor, 2026-12-24, picked "Small signal bars by the name"). */
+		slow?: boolean;
 		/**
 		 * At the table but not in play yet (Trevor, 2026-10-31): the token is greyed and this
 		 * label sits across it in a pill, over the token so nothing moves.
@@ -99,6 +101,7 @@
 		avatar,
 		picture,
 		flags,
+		slow,
 		notInPlay,
 		role,
 		misfit = false,
@@ -163,7 +166,7 @@
 		{#if camera}{@render camera(!face)}{/if}
 		<!-- Over the face, not in it, so the face's own size never moves the name. -->
 		<!-- One name badge for every seat, named or empty (Trevor, 2026-10-19). -->
-		{#if name.trim() && !nameBelow}<PlayerNameMark {name} {flags} />{/if}
+		{#if name.trim() && !nameBelow}<PlayerNameMark {name} {flags} {slow} />{/if}
 		<SeatStats {stats} press={pressStats} />
 		{#if dead}<DeadBadge {vote} usedLook={usedVote} testid="dead-mark" />{/if}
 		{#if marks}{@render marks()}{/if}

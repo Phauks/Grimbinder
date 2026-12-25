@@ -13,6 +13,7 @@ import {
 	facesShownBig,
 	largeStarted,
 	nextRetry,
+	noteUnseen,
 	syncLarge,
 	syncOne,
 	syncStarted,
@@ -70,6 +71,22 @@ beforeEach(() => {
 afterEach(() => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
+});
+
+describe('what a device says it cannot see', () => {
+	const told = (message: Omit<Parameters<typeof noteUnseen>[2], 'type'>) => {
+		const state: SfuState = { pubs: {}, pulls: {}, pending: {}, dirty: {}, unseen: {} };
+		noteUnseen(state, 'ann', { type: 'voice-unseen', ...message });
+		return state.unseen;
+	};
+
+	it('keeps each part of it, and forgets it once the device sees everything', () => {
+		expect(told({ speakers: ['bob'] })).toEqual({ ann: { speakers: ['bob'] } });
+		expect(told({ faces: true })).toEqual({ ann: { speakers: [], faces: true } });
+		expect(told({ screen: true })).toEqual({ ann: { speakers: [], screen: true } });
+		expect(told({ all: true, but: 'bob' })).toEqual({ ann: { all: true, but: 'bob' } });
+		expect(told({})).toEqual({});
+	});
 });
 
 describe('a track the SFU did not stop', () => {
@@ -308,6 +325,19 @@ describe('the large picture', () => {
 		expect(sync()).toEqual([['bob', { type: 'voice-large', on: false }]]);
 		expect(sendsNothing(bob, LARGE, 0)).toBe(true);
 		expect(largeStarted(bob)).toBe(false);
+	});
+
+	it('stops when its connection is slow, once the small one is there, and comes back after', () => {
+		const { state, bob, sync } = shown();
+		sync();
+		largeStarted(bob);
+		state.pulls.ann = [{ speaker: 'bob', track: LARGE, mid: '4' }];
+		bob.slow = true;
+		expect(sync()).toEqual([]);
+		state.pulls.ann = [{ speaker: 'bob', track: 'cam', mid: '5' }];
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: false }]]);
+		delete bob.slow;
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true }]]);
 	});
 
 	it('is asked of nobody whose face is only shown small, or whose camera is off', () => {
