@@ -114,24 +114,61 @@ test.describe(() => {
 	});
 });
 
-test('the menu links the changelog page, which lists merged changes by day', async ({ page }) => {
+test('the menu links the changelog page, where a day of changes opens in a sheet', async ({
+	page
+}) => {
 	await page.goto('/');
 	await goTo(page, 'App', 'Changelog');
 	await expect(page).toHaveURL(/\/changelog$/);
 	await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-	const main = page.getByRole('main');
-	await expect(main.getByRole('heading', { name: 'Unreleased', level: 2 })).toBeVisible();
-	// Each change opens its PR or commit on GitHub, under the day it landed.
-	await expect(main.getByRole('heading', { level: 3 }).first()).toBeVisible();
-	const change = main.getByTestId('update-changes').getByRole('link').first();
-	await expect(change).toHaveAttribute(
+	await page.getByTestId('changelog-days').getByRole('button').first().tap();
+	// A phone and an upright tablet have no room beside the days.
+	const changes = page.getByRole('dialog').getByTestId('update-changes');
+	// Each change opens its PR or commit on GitHub.
+	await expect(changes.getByRole('link').first()).toHaveAttribute(
 		'href',
 		new RegExp(`^${REPOSITORY_URL.replaceAll('.', '\\.')}/`)
 	);
 	// A line between changes, none above the first.
-	const rows = main.getByTestId('update-changes').first().getByRole('listitem');
+	const rows = changes.getByRole('listitem');
 	await expect(rows.first()).toHaveCSS('border-top-width', '0px');
 	if ((await rows.count()) > 1) await expect(rows.nth(1)).not.toHaveCSS('border-top-width', '0px');
+});
+
+test('a wide window shows a day beside the days, and marks what the last update brought', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/changelog');
+	const days = page.getByTestId('changelog-days');
+	const shown = page.getByTestId('changelog-changes');
+	// A device that never updated has nothing marked.
+	const since = days.getByRole('button', { name: /Since your last update/ });
+	await days.getByRole('button').last().tap();
+	const oldest = shown.getByRole('listitem').last();
+	const sha = await oldest.getAttribute('data-sha');
+	const title = (await oldest.getByRole('link').innerText()).split('\n')[0];
+	await expect(since).toHaveCount(0);
+
+	// As if the last update had come from the build of the oldest change.
+	await page.evaluate(
+		(current) => localStorage.setItem('grim-games:builds:v1', JSON.stringify({ current })),
+		sha
+	);
+	await page.reload();
+	await expect(since).toHaveAttribute('aria-pressed', 'true');
+	await expect(shown.locator(`li[data-sha="${sha}"]`)).toHaveCount(0);
+	const newestDay = days.getByRole('listitem').nth(1).getByRole('button');
+	await expect(newestDay).toContainText('New');
+	await newestDay.tap();
+	await expect(shown.getByRole('listitem').first()).toContainText('New');
+
+	// A search looks through every day.
+	await page.getByRole('searchbox', { name: 'Search changes' }).fill(title);
+	await expect(days.getByRole('button', { name: /All matches/ })).toBeVisible();
+	await expect(shown.locator(`li[data-sha="${sha}"]`)).toBeVisible();
+	await page.getByRole('searchbox', { name: 'Search changes' }).fill('nothing changed this way');
+	await expect(days).toContainText('No matches');
 });
 
 test('the menu links the roadmap, which is empty for now and says so', async ({ page }) => {
@@ -255,11 +292,27 @@ test('a game in progress hides the sidebar, so a stray tap cannot leave it', asy
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
 
-	// Character setup is part of the game too (Trevor, 2026-10-23): no sidebar or menu there.
-	await page.goto(`${new URL(page.url()).pathname}/setup`);
-	await expect(page.getByRole('heading', { name: 'Build the bag', level: 1 })).toBeVisible();
-	await expect(page.locator('.app-body.bare')).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+	// Every step of setting a game up is the same: no sidebar at any width (Trevor, 2026-10-23),
+	// and the menu button at the top left (Trevor, 2026-12-24: "A: Menu button on every step").
+	const board = new URL(page.url()).pathname;
+	for (const [step, title] of [
+		['setup', 'Build the bag'],
+		['draw', 'Draw'],
+		['extras', 'Special rules']
+	] as const) {
+		await page.goto(`${board}/${step}`);
+		await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+		await expect(page.locator('.app-body.bare')).toHaveCount(1);
+		// Asked again until the step itself is up in place of its loading screen.
+		await expect
+			.poll(async () => {
+				const menu = await menuButton(page).boundingBox();
+				return menu && [menu.x, menu.y];
+			})
+			.toEqual([8, 8]);
+		await theMenu(page);
+		await page.keyboard.press('Escape');
+	}
 });
 
 // Join game's code form is an app page, with the sidebar (Trevor, 2026-10-24: "join game page
