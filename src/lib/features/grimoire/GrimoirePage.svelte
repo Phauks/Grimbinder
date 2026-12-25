@@ -85,11 +85,10 @@
 					<h1 class="visually-hidden">{board.game.script.meta?.name ?? t('common.board')}</h1>
 					<GrimoireBoard grimoire={board} />
 				</main>
+				{#if gameCall.call}<TalkAskCard call={gameCall.call} />{/if}
 				<!-- Players, their notes, messages and reported pictures, from ⋯ (Trevor, 2026-10-29). -->
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
-				{#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard
-						call={gameCall.call}
-					/><RecordYou call={gameCall.call} />{/if}
+				{#if gameCall.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} />{/if}
 				<CallSetup {gameCall} />
 				{#if roomHost().waiting.inside}<HostWaitingRoom />{/if}
 			</ErrorBoundary>

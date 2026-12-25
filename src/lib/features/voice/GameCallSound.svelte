@@ -1,10 +1,10 @@
 <script lang="ts">
+	import TalkAskCard from './talks/TalkAskCard.svelte';
 	import CallAudio from './CallAudio.svelte';
 	import CallSetup from './CallSetup.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import HostWaitingRoom from '#lib/features/waiting-room/HostWaitingRoom.svelte';
 	import RecordYou from './recording/RecordYou.svelte';
-	import TalkAskCard from './talks/TalkAskCard.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
 
 	/**
@@ -16,8 +16,7 @@
 	const gameCall = gameCallOf();
 </script>
 
-{#if gameCall?.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} /><RecordYou
-		call={gameCall.call}
-	/>{/if}
+{#if gameCall?.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} />{/if}
 {#if gameCall}<CallSetup {gameCall} />{/if}
 {#if gameCall?.holdsSwitches && roomHost().waiting.inside}<HostWaitingRoom />{/if}
+{#if gameCall?.call}<TalkAskCard call={gameCall.call} />{/if}
