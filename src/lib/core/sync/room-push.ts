@@ -8,7 +8,7 @@ import type {
 	ScheduleOpenPushMessage
 } from '#lib/core/schedule/schedule-push.ts';
 import type { PublicGamePushMessage } from './game-alerts.ts';
-import type { GroupGamePushMessage, InvitePushMessage } from './invite-push.ts';
+import type { GroupGamePushMessage, InvitePushMessage, RulingPushMessage } from './invite-push.ts';
 import type { MessagePushMessage } from './message-push.ts';
 import type { PushAddress } from './web-push.ts';
 
@@ -22,13 +22,14 @@ export interface CallTownPushMessage {
 /**
  * Every push the Worker sends: Back to town, a friend's game invite (plan F8), a new game in
  * one of the account's groups (plan M119), a scheduled game opening (plan M117) or other
- * news of one (plan M171), a public game that suits a game alert (plan M173), or a message
- * between accounts.
+ * news of one (plan M171), a public game that suits a game alert (plan M173), a question about
+ * a ruling (plan M159), or a message between accounts.
  */
 export type PushMessage = (
 	| CallTownPushMessage
 	| InvitePushMessage
 	| GroupGamePushMessage
+	| RulingPushMessage
 	| ScheduleOpenPushMessage
 	| ScheduleNoticePushMessage
 	| PublicGamePushMessage
