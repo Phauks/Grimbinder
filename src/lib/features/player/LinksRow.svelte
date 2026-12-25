@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { linkFacts, MAX_LINKS, parseLink, type ProfileLink } from '#lib/core/profile/links.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -73,8 +73,9 @@
 				label={t('player.links.edit')}
 				aria-haspopup="dialog"
 				aria-describedby={labelId}
-				disabled={account.status !== 'signed-in'}
-				onclick={begin}
+				onclick={async () => {
+					if (await ensureSignedIn(t('player.signInToShare'))) begin();
+				}}
 			/>
 		</span>
 	{/snippet}

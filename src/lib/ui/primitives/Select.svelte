@@ -163,6 +163,14 @@
 	);
 	const chosen = $derived(multiple ? (values ?? []) : value === undefined ? [] : [value]);
 	const current = $derived(options.find((option) => option.value === chosen[0]));
+	// Ark moves the value it was given on a pick, so one the host turns down (a sign-in or a
+	// confirmation backed out of) is put back once the host has had its say. Else the list kept
+	// it ticked, and picking it again did nothing.
+	let arkValue = $derived(chosen);
+	function picked(next: T[]) {
+		change(next);
+		queueMicrotask(() => (arkValue = chosen));
+	}
 	/** What the closed control says: the chosen option, or every chosen one with `multiple`. */
 	const shown = $derived(
 		multiple
@@ -203,10 +211,10 @@
 	{collection}
 	{multiple}
 	closeOnSelect={!multiple}
-	value={chosen}
+	bind:value={arkValue}
 	{open}
 	onOpenChange={(details) => (open = details.open)}
-	onValueChange={(details) => change(details.value as T[])}
+	onValueChange={(details) => picked(details.value as T[])}
 	ids={labelledBy ? { label: labelledBy } : undefined}
 	{disabled}
 	positioning={{

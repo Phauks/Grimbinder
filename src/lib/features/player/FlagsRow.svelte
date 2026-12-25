@@ -13,6 +13,7 @@
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -80,7 +81,13 @@
 			: [...ids, id].slice(-MAX_FLAGS[place]);
 	}
 
+	/** Signed out, a switch asks to sign in first. */
+	async function showFriends(on: boolean) {
+		if (await ensureSignedIn(t('player.signInToShare'))) friends = on;
+	}
+
 	async function showEveryone(on: boolean) {
+		if (!(await ensureSignedIn(t('player.signInToShare')))) return;
 		// Everyone includes friends. Without a yes to 18 or over the switch goes back off.
 		if (on && !(await ensureAdult('profile-flags'))) return;
 		everyone = on;
@@ -167,14 +174,17 @@
 			<SettingToggle
 				label={t('player.flags.friends')}
 				checked={friends}
-				disabled={!signedIn || everyone}
-				onChange={(on) => (friends = on)}
+				disabled={everyone}
+				onChange={(on) => void showFriends(on)}
 			/>
 			<!-- Its page has to be open to everyone first ("Show my profile to everyone"). -->
 			<SettingToggle
 				label={t('player.flags.everyone')}
 				checked={everyone}
-				disabled={!signedIn || !playerSettings.current.publicProfile}
+				disabled={signedIn && !playerSettings.current.publicProfile}
+				note={signedIn && !playerSettings.current.publicProfile
+					? t('player.flags.everyoneNeeds')
+					: undefined}
 				onChange={(on) => void showEveryone(on)}
 			/>
 		</div>

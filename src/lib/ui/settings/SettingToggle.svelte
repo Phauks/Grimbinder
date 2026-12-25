@@ -7,6 +7,8 @@
 		checked: boolean;
 		onChange: (checked: boolean) => void;
 		disabled?: boolean;
+		/** Why it is off, beside the switch (Toggle's `note`). */
+		note?: string;
 		testid?: string;
 	}
 

@@ -65,12 +65,20 @@
 		none,
 		testid
 	}: Props = $props();
+
+	// Ark moves the value it was given on a pick, so one the host turns down (a sign-in or a
+	// confirmation backed out of) is put back once the host has had its say.
+	let arkValue = $derived(value || null);
+	function picked(next: string | null) {
+		if (next) onChange(next as T);
+		queueMicrotask(() => (arkValue = value || null));
+	}
 </script>
 
 <!-- A radio group of tappable cards: one choice, every option visible at once. -->
 <RadioGroup.Root
-	value={value || null}
-	onValueChange={(details) => details.value && onChange(details.value as T)}
+	bind:value={arkValue}
+	onValueChange={(details) => picked(details.value)}
 	aria-labelledby={labelledBy}
 	data-layout={layout}
 	data-testid={testid}

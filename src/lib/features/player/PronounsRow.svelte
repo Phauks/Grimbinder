@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MAX_PRONOUNS, parsePronouns, PRONOUN_SUGGESTIONS } from '#lib/core/profile/index.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
@@ -68,8 +68,9 @@
 		<SettingToggle
 			label={t('player.pronouns.share')}
 			checked={share}
-			disabled={account.status !== 'signed-in'}
-			onChange={(on) => (share = on)}
+			onChange={async (on) => {
+				if (await ensureSignedIn(t('player.signInToShare'))) share = on;
+			}}
 		/>
 		<ModalActions
 			onCancel={() => (open = false)}

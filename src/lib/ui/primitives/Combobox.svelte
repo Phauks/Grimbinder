@@ -103,6 +103,18 @@
 		}, [])
 	);
 
+	// Ark moves the value it was given on a pick, so one the host turns down (a sign-in or a
+	// confirmation backed out of) is put back once the host has had its say.
+	const held = () => (current ? [current.value] : []);
+	let arkValue = $derived(held());
+	function pick(next: string[]) {
+		change(next);
+		queueMicrotask(() => {
+			arkValue = held();
+			if (!free) text = current?.label ?? '';
+		});
+	}
+
 	function change(next: string[]) {
 		const picked = next[0];
 		if (!picked) return;
@@ -134,7 +146,7 @@
 
 <Combobox.Root
 	{collection}
-	value={current ? [current.value] : []}
+	bind:value={arkValue}
 	inputValue={text}
 	{open}
 	onOpenChange={(details) => (open = details.open)}
@@ -143,7 +155,7 @@
 		if (free) onChange?.(details.inputValue as T);
 	}}
 	allowCustomValue={free}
-	onValueChange={(details) => change(details.value)}
+	onValueChange={(details) => pick(details.value)}
 	openOnClick
 	selectionBehavior="replace"
 	positioning={{ strategy: 'fixed', sameWidth: true, fitViewport: true, gutter: 4 }}
