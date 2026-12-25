@@ -13,6 +13,7 @@ import {
 	type ClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
+import { storytellerBack } from '../src/lib/core/sync/room-stand-in.ts';
 import { linkAccount, notePresence } from './room-accounts.ts';
 import { refusesNewcomer, sendListing } from './room-listing.ts';
 import type { LiveRoom } from './room-live.ts';
@@ -73,7 +74,8 @@ async function storytellerHello(
 	ctx.waitUntil(notePresence(ctx, env, ws, true).catch(() => {}));
 	// Phones built before the Storyteller's app hear of it, and look for the update.
 	// Its app says whether it shows players' messages; phones offer to send one only then.
-	const built = setInbox(setStorytellerBuild(room, message.builtAt), message.inbox);
+	const back = storytellerBack(room);
+	const built = setInbox(setStorytellerBuild(back, message.builtAt), message.inbox);
 	if (built !== room) await live.save(built);
 	else live.followPro();
 	send(ws, hostView(built, presentMembers(ctx)));

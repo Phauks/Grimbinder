@@ -191,10 +191,16 @@ export class RoomPhone {
 
 	static async connect(
 		code: string,
-		role: 'host' | 'player' | 'town' | 'stream',
+		role: 'host' | 'player' | 'town' | 'stream' | 'claim',
 		key = newKey(),
 		device = new Device(),
-		hello: { host?: string; protocol?: number; rules?: number; recorded?: true } = {}
+		hello: {
+			host?: string;
+			protocol?: number;
+			rules?: number;
+			recorded?: true;
+			member?: string;
+		} = {}
 	): Promise<RoomPhone> {
 		const answer = await device.get(`/api/room/${code}`, { Upgrade: 'websocket' });
 		expect(answer.status).toBe(101);
