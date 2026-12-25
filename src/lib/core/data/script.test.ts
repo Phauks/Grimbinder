@@ -115,8 +115,11 @@ describe('TPI script shapes', () => {
 	});
 
 	it('reads the game a script plays, and ignores one the app does not play', () => {
-		const werewolf = loadScript([{ id: '_meta', name: 'W', ruleset: 'werewolf' }, 'imp'], data);
-		expect(werewolf.script?.meta.ruleset).toBe('werewolf');
+		const werewolf = loadScript(
+			[{ id: '_meta', name: 'W', ruleset: 'ultimate-werewolf' }, 'imp'],
+			data
+		);
+		expect(werewolf.script?.meta.ruleset).toBe('ultimate-werewolf');
 		const unknown = loadScript([{ id: '_meta', name: 'U', ruleset: 'chess' }, 'imp'], data);
 		expect(unknown.script?.meta.ruleset).toBeUndefined();
 		expect(unknown.problems.map((p) => p.message)).toContain(

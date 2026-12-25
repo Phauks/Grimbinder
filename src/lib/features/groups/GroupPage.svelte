@@ -20,6 +20,7 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import GroupDiscord from './GroupDiscord.svelte';
+	import GroupFormDialog from './GroupFormDialog.svelte';
 	import GroupPolls from './GroupPolls.svelte';
 	import GroupNotifyToggle from './GroupNotifyToggle.svelte';
 	import EditRulesSheet from '#lib/features/join-rules/EditRulesSheet.svelte';
@@ -55,6 +56,7 @@
 	>({ kind: 'leave' });
 	let confirmOpen = $state(false);
 	let editingRules = $state(false);
+	let renaming = $state(false);
 	let sharing = $state(false);
 
 	onMount(() => void groups.load());
@@ -225,6 +227,11 @@
 		...(owner
 			? [
 					{
+						value: 'rename',
+						label: t('groups.rename'),
+						onSelect: () => (renaming = true)
+					},
+					{
 						value: 'delete',
 						label: t('groups.delete'),
 						onSelect: () => ask({ kind: 'delete' })
@@ -327,10 +334,12 @@
 			pending={t('friends.loading')}
 			code={{ label: t('groups.code'), value: formatGroupCode(group.code) }}
 		/>
+		<p class="from">{t(`groups.shareWarning.${owner ? 'owner' : 'member'}`)}</p>
 	{/if}
 </Dialog>
 
 {#if group && owner}
+	<GroupFormDialog bind:open={renaming} mode="rename" group={group.code} initial={group.name} />
 	<EditRulesSheet
 		bind:open={editingRules}
 		title={t('join-rules.groupTitle')}

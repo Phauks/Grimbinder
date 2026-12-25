@@ -1,6 +1,4 @@
 /** Games, game modes and special rules: one format, told apart by the parts a file sets. */
-import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
 import { ASK_GUIDE } from '#lib/core/modes/ask-guide.ts';
 import { BLUFF_GUIDE } from '#lib/core/modes/bluff-guide.ts';
@@ -11,6 +9,7 @@ import { WORD_GUIDE } from '#lib/core/modes/word-guide.ts';
 import { PLACE_GUIDE } from '#lib/core/modes/place-guide.ts';
 import { QUICK_GUIDE } from '#lib/core/modes/quick-guide.ts';
 import { ROOMS_GUIDE } from '#lib/core/modes/rooms-guide.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { currentGame } from '#lib/core/modes/games.ts';
 import {
 	CITE,
@@ -27,6 +26,7 @@ import {
 	type FileSection
 } from '#lib/core/modes/types.ts';
 import { rulesObjects } from './characters.ts';
+import example from './example-game.json' with { type: 'json' };
 import { many, one, type FileGuide, type GuideField, type GuideObject } from './guide.ts';
 
 /** Fields of the file only some kinds have; every kind has the rest of `GUIDE_TOP`. */
@@ -139,8 +139,6 @@ const header = {
 };
 const HOUSE_RULES = [{ title: 'Our group’s house rules', url: 'https://example.com/house-rules' }];
 
-const { terms, types, alignments, setup, day, nominations, death, night } = werewolf;
-
 export const GAME_GUIDE: FileGuide = {
 	about: 'A whole game of its own: its teams, character types, days, nights and how it is won.',
 	notes: [
@@ -173,7 +171,7 @@ export const GAME_GUIDE: FileGuide = {
 		name: 'My Werewolf',
 		version: 1,
 		sources: [],
-		game: { terms, types, alignments, setup, day, nominations, death, night },
+		game: example,
 		setup: {}
 	}
 };
@@ -198,10 +196,10 @@ export const GAME_MODE_GUIDE: FileGuide = {
 		...header,
 		id: 'small-table',
 		name: 'Small table',
-		games: [currentGame(WEREWOLF)],
+		games: [currentGame(MAIN_GAME)],
 		sources: HOUSE_RULES,
 		setup: {},
-		game: { death }
+		game: { death: example.death }
 	}
 };
 
@@ -233,7 +231,7 @@ export const SPECIAL_RULE_GUIDE: FileGuide = {
 		...header,
 		id: 'house-rule',
 		name: 'House rule',
-		games: [currentGame(WEREWOLF)],
+		games: [currentGame(MAIN_GAME)],
 		sources: HOUSE_RULES,
 		setup: { text: ['Votes are cast with eyes closed.'] }
 	}

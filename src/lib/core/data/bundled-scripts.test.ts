@@ -25,7 +25,7 @@ describe('bundled scripts', () => {
 	it('knows no other script, an edited copy included', () => {
 		expect(bundledScript('no-such-script')).toBeUndefined();
 		expect(bundledScriptKey(['washerwoman', 'imp'], data)).toBeUndefined();
-		const mafia = bundledScript('classic-mafia')!;
-		expect(bundledScriptKey(mafia.json.slice(0, -1), data)).toBeUndefined();
+		const game = bundledScript('ultimate-werewolf')!;
+		expect(bundledScriptKey(game.json.slice(0, -1), data)).toBeUndefined();
 	});
 });

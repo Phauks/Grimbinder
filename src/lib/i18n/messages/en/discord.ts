@@ -27,9 +27,15 @@ export const discord = {
 	'discord.does.scheduled': 'Scheduled games',
 	'discord.does.scheduled.text':
 		'A post with the date in each reader’s own time zone, the host and how many are going. It changes when they do.',
+	'discord.does.events': 'Server events',
+	'discord.does.events.text':
+		'If you like, scheduled games also go in the server’s Events list, which everyone on the server can see.',
+	'discord.does.command': '/games',
+	'discord.does.command.text':
+		'Type it in the channel to see what’s open and coming up. Only you see the answer.',
 	'discord.does.choose': 'Your choice',
 	'discord.does.choose.text':
-		'Post open games, scheduled games or both, in one channel. Disconnect whenever you like.',
+		'You choose the channel and what goes there. Disconnect whenever you like.',
 	'discord.setUp': 'Setting it up',
 	'discord.setUp.choose': 'Choose one of your groups and press Add to Discord.',
 	'discord.setUp.server': 'Discord asks which server. You need permission to manage it.',
@@ -59,6 +65,9 @@ export const discord = {
 	'discord.otherOwner': 'Connect again to change the channel on {server}.',
 	'discord.postOpen': 'Post open games',
 	'discord.postScheduled': 'Post scheduled games',
+	'discord.postEvents': 'Add to the server’s Events',
+	'discord.postEvents.note': 'Everyone there can see them',
+	'discord.eventsRefused': 'The bot isn’t allowed to add events. Connect again to let it.',
 	'discord.postedTo': 'Games here are posted to #{channel} on {server}.',
 	'discord.alsoJoin': 'Also posted on Discord, where anyone can join',
 	'discord.alsoPosted': 'Also posted on Discord',

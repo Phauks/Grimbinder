@@ -180,7 +180,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 
 	// The Storyteller plays it from the Workshop and lists the game.
 	await host.page.goto(`/workshop/${id}`);
-	await host.page.getByRole('button', { name: 'Download' }).tap();
+	await host.page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(host.page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await host.page.goto('/new');
 	await chooseCustom(host.page);
@@ -218,7 +218,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	// Answered already, so the game doesn't ask again.
 	await expect(visitor.page.getByRole('dialog', { name: 'This game uses' })).toBeHidden();
 	await visitor.page.goto(`/workshop/${id}`);
-	await expect(visitor.page.getByRole('button', { name: 'Download' })).toBeVisible();
+	await expect(visitor.page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 
 	// Another joins by the code alone: the game asks on their phone, and they keep it.
 	const keeper = await signedIn(browser, 'keeper');

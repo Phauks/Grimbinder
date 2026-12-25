@@ -6,7 +6,14 @@ import {
 	testContext
 } from '#lib/core/model/fixtures.test-support.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
-import { noPhoneSeats, parseSeatRole, roleGaps, roleKey, seatRoles } from './seat-roles.ts';
+import {
+	noPhoneSeats,
+	parseSeatRole,
+	roleGaps,
+	roleKey,
+	seatRoles,
+	unseenSeats
+} from './seat-roles.ts';
 
 describe('the character each phone shows its player', () => {
 	it('is the seat’s character, with no alignment when it is the character’s own', () => {
@@ -211,5 +218,22 @@ describe('who sees their character on the Storyteller’s device', () => {
 		expect(noPhoneSeats(game, testCharacters, new Set([seats[1]]))).toEqual([seats[0]]);
 		expect(noPhoneSeats(game, testCharacters, new Set())).toEqual([seats[0], seats[1]]);
 		expect(noPhoneSeats(game, testCharacters, new Set(seats))).toEqual([]);
+	});
+});
+
+describe('who has yet to look at the character on their phone', () => {
+	it('is every seat with a phone and a character to show that the room says is unseen', () => {
+		const { session, ctx, seats } = newGame(4);
+		const game = run(
+			session,
+			ctx,
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'imp' },
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'monk' }
+		).game;
+		const phones = new Set([seats[0], seats[1], seats[3]]);
+		expect(unseenSeats(game, testCharacters, phones, [])).toEqual([seats[0], seats[1]]);
+		expect(unseenSeats(game, testCharacters, phones, [seats[0]])).toEqual([seats[1]]);
+		expect(unseenSeats(game, testCharacters, phones, [seats[0], seats[1]])).toEqual([]);
 	});
 });

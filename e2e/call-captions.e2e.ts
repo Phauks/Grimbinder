@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { joinCall } from './call-service.ts';
+import { joinCall, toRoomCall } from './call-service.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, createGame, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
@@ -192,9 +192,15 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
 	const room = await withCaptions(page);
 	await page.goto('/room');
+	await toRoomCall(page);
+	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
 	await download(setup);
 	await joinCall(page);
+	await page
+		.getByRole('tab', { name: /^(Table|Room)$/ })
+		.first()
+		.tap();
 	const strip = page.getByTestId('call-captions');
 	await expect(strip).toBeInViewport({ ratio: 0.99 });
 	await expect(strip).toHaveText('Nobody else has turned on captions for their voice yet');
@@ -361,6 +367,8 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	// What this device sends anywhere while it listens and writes.
 	const sent: string[] = [];
 	await page.goto('/room');
+	await toRoomCall(page);
+	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
 	await download(setup);
 	await expect(setup.getByTestId('captions-download')).toContainText('On this device');

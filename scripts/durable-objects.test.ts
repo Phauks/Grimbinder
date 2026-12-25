@@ -27,7 +27,8 @@ const KEPT = {
 		ROOM_TRANSCRIBERS: 'RoomTranscriber',
 		ACCOUNT_LINES: 'AccountLine',
 		SCHEDULE_RINGERS: 'ScheduleRinger',
-		DISCORD_GROUPS: 'DiscordGroup'
+		DISCORD_GROUPS: 'DiscordGroup',
+		DISCORD_SERVERS: 'DiscordServerGroups'
 	} as Record<string, string>,
 	migrationTags: [
 		'v1',
@@ -44,7 +45,8 @@ const KEPT = {
 		'v12',
 		'v13',
 		'v14',
-		'v15'
+		'v15',
+		'v16'
 	]
 };
 
@@ -106,8 +108,8 @@ describe('wrangler.jsonc keeps every Durable Object and its data', () => {
 // The shared data Worker holds accounts, share codes and reports (wrangler.data.jsonc, Trevor 2026-10-19),
 // each account's friends (plan F1, 2026-10-29) and groups (plan F6, 2026-10-31), and the admins'
 // game history (Trevor, 2026-11-12), the Workshop (Trevor, 2026-12-17) and scheduled games
-// (plan M117, Trevor 2026-12-18), messages between accounts (Trevor, 2026-12-22)
-// and the forum (Trevor, 2026-12-23).
+// (plan M117, Trevor 2026-12-18), messages between accounts (Trevor, 2026-12-22), the forum
+// (Trevor, 2026-12-23) and questions about rulings (plan M159, Trevor 2026-12-23).
 const DATA_KEPT = {
 	bindings: {
 		ACCOUNT_USERS: 'AccountUser',
@@ -123,9 +125,11 @@ const DATA_KEPT = {
 		SCHEDULED_GAMES: 'ScheduledGame',
 		SCHEDULE_LISTS: 'ScheduleList',
 		ACCOUNT_CHATS: 'AccountChatRoom',
+		RULING_DESKS: 'RulingDesk',
+		RULING_QUESTIONS: 'RulingQuestionBox',
 		FORUMS: 'Forum'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']
+	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10']
 };
 
 const dataText = readFileSync(new URL('../wrangler.data.jsonc', import.meta.url), 'utf8');
