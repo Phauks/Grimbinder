@@ -52,7 +52,8 @@ export function phoneVote(
 function tableVote(
 	game: Game,
 	all: readonly Seat[],
-	characters: CharacterLookup
+	characters: CharacterLookup,
+	slow = false
 ): TableVote | undefined {
 	const ruleset = rulesetOf(game.script);
 	if (ruleset.day.kind === 'none') return undefined;
@@ -75,7 +76,8 @@ function tableVote(
 	};
 	let { needed } = townCounts(seats, table, ruleset);
 	// A later nominee needs more votes than the most any had today, once that reached the block.
-	if (ruleset.day.kind === 'block' && needed !== undefined && !secret) {
+	// A slow game's votes are all open at once, so none is the later one.
+	if (!slow && ruleset.day.kind === 'block' && needed !== undefined && !secret) {
 		const most = Math.max(
 			0,
 			...todaysNominations(game).map((n) => n.votes?.count ?? n.votes?.voters.length ?? 0)
@@ -112,6 +114,22 @@ export function spendsGhostVote(
 	);
 }
 
+/** The limits a slow game's room keeps to while the Storyteller is away. */
+function alone(
+	seats: readonly Seat[],
+	{ perDay, nominatedOnce }: ReturnType<typeof rulesetOf>['nominations'],
+	deadVoteFreely: boolean | undefined
+): Pick<NominationOffer, 'perDay' | 'nominatedOnce' | 'left'> {
+	const dead = deadVoteFreely ? [] : seats.filter((s) => s.dead);
+	return {
+		...(perDay === undefined ? {} : { perDay }),
+		...(nominatedOnce ? { nominatedOnce } : {}),
+		left: Object.fromEntries(
+			dead.map((s) => [s.seatId, s.votes ?? (s.ghostVote === 'used' ? 0 : 1)])
+		)
+	};
+}
+
 /** Whether players may nominate: nobody may out of the day, nor before the Storyteller opens them. */
 export type NominationStage = 'open' | 'closed' | 'not-day';
 
@@ -122,15 +140,19 @@ export type NominationStage = 'open' | 'closed' | 'not-day';
  * one for the Butcher) has it recorded by the Storyteller, and so does an exile: Travellers are
  * exiled, not nominated, with a count of its own (`neededToExile`). Out of the day
  * nobody may, nor before the Storyteller opens nominations (Trevor, 2026-12-24).
+ *
+ * In a `slow` game players always nominate for themselves, as nobody is there to do it for them,
+ * and the offer has what the room needs to keep to the limits alone.
  */
 export function nominationOffer(
 	game: Game,
 	all: readonly Seat[],
 	stage: NominationStage,
-	characters: CharacterLookup
+	characters: CharacterLookup,
+	slow = false
 ): NominationOffer | undefined {
 	const limits = rulesetOf(game.script).nominations;
-	const vote = limits.by === 'players' ? tableVote(game, all, characters) : undefined;
+	const vote = slow || limits.by === 'players' ? tableVote(game, all, characters, slow) : undefined;
 	if (!vote) return undefined;
 	const seats = all.filter((s) => !s.notInPlay);
 	const today = todaysNominations(game);
@@ -148,6 +170,7 @@ export function nominationOffer(
 		keptFrom(game, id, what, characters) !== undefined;
 	return {
 		...vote,
+		...(slow ? alone(seats, limits, townVoting(seats, characters).deadNeedNoToken) : {}),
 		...(stage === 'closed' && !hostOnly ? { closed: true as const } : {}),
 		by: seats
 			.filter((s) => open && !(limits.livingOnly && s.dead))

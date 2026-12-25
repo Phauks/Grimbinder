@@ -83,10 +83,10 @@ export async function tellAdmins(
 }
 
 /**
- * The list as `reader` may see it: admins everything; any other signed-in account the reports
- * sent from an account (but no private kinds, `PRIVATE_REPORT_KINDS`), without what they were
- * sent with unless they sent them. Account ids
- * stay here: the reader gets the sender's username and whether it was them.
+ * The reports of harm, security problems and Workshop items (`PRIVATE_REPORT_KINDS`) `reader` may
+ * see: admins all of them, any other signed-in account its own. Requests for the app are in the
+ * forum (forum/request-routes.ts). Account ids stay here: the reader gets the sender's username
+ * and whether it was them.
  */
 async function reportList(
 	env: ReportsEnv,
@@ -100,7 +100,7 @@ async function reportList(
 		const { userId, about, ...rest } = stored;
 		const report: Report = rest;
 		const own = userId !== undefined && userId === reader.userId;
-		if (!reader.admin && !own && PRIVATE_REPORT_KINDS.includes(report.kind)) continue;
+		if ((!reader.admin && !own) || !PRIVATE_REPORT_KINDS.includes(report.kind)) continue;
 		if (userId !== undefined) {
 			if (!names.has(userId)) {
 				names.set(userId, (await userStub(env, userId).profile())?.username ?? undefined);
@@ -152,6 +152,10 @@ export async function handleReports(
 		if ('error' in draft) return text(draft.error, 400);
 		// Those come with their picture (pictures/routes.ts).
 		if (draft.kind === 'picture') return text('Unknown kind', 400);
+		// Someone's words, or someone or something of theirs: for Reports, whatever kind was sent.
+		if ((draft.message || draft.about) && !PRIVATE_REPORT_KINDS.includes(draft.kind)) {
+			draft.kind = 'removal';
+		}
 		// Sent while signed in: stored with the account, so it shows under its user.
 		const sender = await getUser(request, env);
 		// About a message they can read: with its words as they are now, so an admin who deletes it

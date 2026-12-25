@@ -21,7 +21,9 @@ import type { AccountReport } from '../src/lib/features/account/admin-accounts-p
 import type { ReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
 import { normaliseEmail } from '../src/lib/features/account/account-protocol.ts';
 import { readFile, writeFile } from './copies/files.ts';
+import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
+import * as requests from './requests.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
 import type {
@@ -76,6 +78,7 @@ interface Row extends Record<string, SqlStorageValue> {
 	message: string | null;
 	about: string | null;
 	rule: string | null;
+	post: number | null;
 }
 
 /** What a report is about, as it was when the report came (report-about.ts). */
@@ -85,7 +88,12 @@ export type StoredAbout = Omit<ReportSubject, 'account'> & {
 };
 
 /** A listed report before its accounts are looked up (reports.ts). */
-export type StoredReport = Omit<Report, 'about'> & { userId?: string; about?: StoredAbout };
+export type StoredReport = Omit<Report, 'about'> & {
+	userId?: string;
+	about?: StoredAbout;
+	/** The forum post it was sent with, which has its words (requests.ts). */
+	post?: number;
+};
 
 /** An account that is gone is no longer named in what a report is about. */
 function withoutAccount({ kind, id, name }: StoredAbout): StoredAbout {
@@ -198,6 +206,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		this.sql.exec(
 			'CREATE UNIQUE INDEX IF NOT EXISTS reports_send_id ON reports (send_id) WHERE send_id IS NOT NULL'
 		);
+		requests.requestTables(this.sql);
 	}
 
 	async add(
@@ -205,7 +214,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		now: number,
 		userId?: string,
 		message?: ReportedMessage,
-		about?: StoredAbout
+		about?: StoredAbout,
+		post?: number
 	): Promise<number | undefined> {
 		// Sent before, and the answer was lost on the way back: the same report, not a new one.
 		if (draft.sendId) {
@@ -221,17 +231,19 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				 WHERE status IN ('done', 'declined') ORDER BY id LIMIT ?)`,
 				count - MAX_STORED + 1
 			);
+			requests.dropReplies(this.sql);
 			const left = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM reports').one().n;
 			if (left >= MAX_STORED) return undefined;
 		}
 		return this.sql
 			.exec<{ id: number }>(
 				`INSERT INTO reports (kind, title, body, details, contact, page, build, device, created_at,
-				 user_id, script, script_name, send_id, game, message, about, rule)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+				 user_id, script, script_name, send_id, game, message, about, rule, post)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 				draft.kind,
-				draft.title,
-				draft.body,
+				// The forum has a post's words.
+				post === undefined ? draft.title : '',
+				post === undefined ? draft.body : '',
 				draft.details ?? null,
 				draft.contact ?? null,
 				draft.page ?? null,
@@ -245,7 +257,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				draft.game ?? null,
 				message ? JSON.stringify(message) : null,
 				about ? JSON.stringify(about) : null,
-				draft.rule ?? null
+				draft.rule ?? null,
+				post ?? null
 			)
 			.one().id;
 	}
@@ -295,6 +308,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			 WHERE user_id = ?`,
 			userId
 		);
+		this.sql.exec('DELETE FROM request_reply WHERE account = ?', userId);
+		requests.dropReplies(this.sql);
 		const named = this.sql
 			.exec<{ id: number; about: string }>(
 				"SELECT id, about FROM reports WHERE json_extract(about, '$.account') = ?",
@@ -351,7 +366,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			.exec<Row>(
 				`SELECT id, kind, title, body, details, contact, page, build, device, status, created_at,
 				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game,
-				 message, about, rule
+				 message, about, rule, post
 				 FROM reports ${where} ORDER BY id DESC`,
 				...values
 			)
@@ -384,6 +399,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				}
 				if (withMessages && row.about) report.about = JSON.parse(row.about) as StoredAbout;
 				if (row.user_id !== null) report.userId = row.user_id;
+				if (row.post !== null) report.post = row.post;
 				return report;
 			});
 	}
@@ -560,6 +576,58 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
 	}
 
+	/** The requests only their writer and the admins read, the latest first. */
+	async requests(asked: requests.RequestsAsked) {
+		return requests.listRequests(this.sql, asked);
+	}
+
+	async request(id: number) {
+		return requests.readRequest(this.sql, id);
+	}
+
+	async replyToRequest(
+		id: number,
+		by: ForumWriter & { account: string },
+		text: string,
+		now: number
+	): Promise<boolean> {
+		return requests.addReply(this.sql, id, by, text, now);
+	}
+
+	async editRequest(
+		id: number,
+		account: string,
+		words: Parameters<typeof requests.editRequest>[3],
+		now: number
+	): Promise<boolean> {
+		return requests.editRequest(this.sql, id, account, words, now);
+	}
+
+	async removeRequest(id: number, reply?: string, by?: string): Promise<boolean> {
+		return requests.removeRequest(this.sql, id, reply, by);
+	}
+
+	async requestRepliesBy(account: string) {
+		return requests.repliesBy(this.sql, account);
+	}
+
+	/** One report, with who sent it; for what a request was sent with. */
+	async sentWith(where: { id: number } | { post: number }): Promise<StoredReport | undefined> {
+		return 'post' in where
+			? this.#rows('WHERE post = ?', [where.post], true, true)[0]
+			: this.#rows('WHERE id = ?', [where.id], true, true)[0];
+	}
+
+	/** A post is gone from the forum: what it was sent with goes too. */
+	async removePost(post: number): Promise<void> {
+		this.sql.exec('DELETE FROM reports WHERE post = ?', post);
+	}
+
+	/** Deletes the requests nobody closed since `before` (worker/time-limits.ts). */
+	async dropUnclosed(before: number): Promise<void> {
+		requests.dropUnclosed(this.sql, before);
+	}
+
 	/** `setStatus` for an admin key, which reaches no report only the admins read. */
 	async setFeedbackStatus(id: number, status: ReportStatus): Promise<boolean> {
 		const open = this.#rows(`WHERE id = ? AND kind NOT IN (${PRIVATE_KINDS})`, [id], false, false);
@@ -586,11 +654,13 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			before
 		);
 		pictures.dropUnasked(this.sql);
+		requests.dropReplies(this.sql);
 	}
 
 	async remove(id: number): Promise<boolean> {
 		const gone = this.sql.exec('DELETE FROM reports WHERE id = ?', id).rowsWritten > 0;
 		pictures.dropUnasked(this.sql);
+		requests.dropReplies(this.sql);
 		return gone;
 	}
 
@@ -665,14 +735,17 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 
 	async reportIds(): Promise<number[]> {
 		return this.sql
-			.exec<{ id: number }>('SELECT id FROM reports')
+			.exec<{ id: number }>('SELECT id FROM reports WHERE post IS NULL')
 			.toArray()
 			.map((row) => row.id);
 	}
 
-	/** Writes the reports' part of a nightly copy (worker/copies/), and says what is in it. */
+	/**
+	 * Writes the reports' part of a nightly copy (worker/copies/), and says what is in it. What a
+	 * forum post was sent with is left out, like the forum: a copy can't bring back a deleted one.
+	 */
 	async saveCopy(path: string): Promise<{ id: number; title: string }[]> {
-		const rows = rowsOf(this.sql, 'reports');
+		const rows = rowsOf(this.sql, 'reports').filter((row) => row.post == null);
 		await writeFile(this.env.COPIES!, path, rows);
 		return rows.map((row) => ({ id: Number(row.id), title: String(row.title) }));
 	}

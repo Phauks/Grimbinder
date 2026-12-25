@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { untrack } from 'svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { buildInfo } from '#lib/build-info.ts';
@@ -19,8 +18,9 @@
 	import { reportGame, type ReportGame } from './report-game.svelte.ts';
 	import { reportOutbox } from './outbox.svelte.ts';
 	import ReportOutboxList from './ReportOutboxList.svelte';
+	import SentWith from './SentWith.svelte';
 	import {
-		REPORT_KINDS,
+		PRIVATE_REPORT_KINDS,
 		REPORT_LIMITS,
 		reportedThing,
 		RULE_REPORT_KINDS,
@@ -28,12 +28,14 @@
 	} from '#lib/core/protocol/reports/reports-protocol.ts';
 	import { REPORT_RULES, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
 
-	// The one Report form (Trevor, 2026-10-17: reports go to our Worker, not GitHub). Nothing
-	// leaves the device until Send, and "Metadata" shows everything sent besides the text.
+	// The one Report form (Trevor, 2026-10-17: reports go to our Worker, not GitHub), for harm,
+	// security problems and Workshop items; anything asked of the app itself has the Feedback
+	// window (forum/FeedbackDialog.svelte). Nothing
+	// leaves the device until Send, and "See what's sent" shows everything sent besides the text.
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
-	let kind = $state<ReportKind>('bug');
+	let kind = $state<ReportKind>('removal');
 	/** Which of the Terms' rules was broken, for the kinds that say so. */
 	let rule = $state<ReportRule>();
 	let title = $state('');
@@ -58,7 +60,7 @@
 	$effect(() => {
 		void reportDialog.opened;
 		const start = reportDialog.start;
-		kind = start.kind ?? 'bug';
+		kind = start.kind ?? 'removal';
 		rule = undefined;
 		title = start.title ?? '';
 		body = start.body ?? '';
@@ -94,7 +96,7 @@
 	);
 	const kinds = $derived(
 		// A picture is asked about where it was chosen (features/pictures).
-		REPORT_KINDS.filter((value) => value !== 'picture').map((value) => ({
+		PRIVATE_REPORT_KINDS.filter((value) => value !== 'picture').map((value) => ({
 			value,
 			label: t(`reports.kind.${value}`)
 		}))
@@ -200,14 +202,14 @@
 					onChange={(v) => (includeDetails = v)}
 				/>
 			{/if}
-			<Collapsible title={t('reports.metadata')} level={3}>
-				<dl class="sent-with">
-					<dt>{t('reports.page')}</dt>
-					<dd>{page}</dd>
-					<dt>{t('reports.build')}</dt>
-					<dd>{build}</dd>
-					<dt>{t('reports.device')}</dt>
-					<dd>{navigator.userAgent}</dd>
+			<Collapsible title={t('reports.whatIsSent')} level={3}>
+				<SentWith
+					{page}
+					{build}
+					script={script && { name: script.name, on: includeScript }}
+					game={typeof game === 'object' ? { name: game.name, on: includeGame } : undefined}
+					details={details ? { text: details, on: includeDetails } : undefined}
+				>
 					{#if message}
 						{@const thing = reportedThing(message)}
 						{#if thing === 'poll'}
@@ -234,28 +236,7 @@
 						<dt>{t('reports.about')}</dt>
 						<dd>{t(`reports.about.sent.${about.kind}`)}</dd>
 					{/if}
-					{#if script}
-						<dt>{t('reports.script')}</dt>
-						<dd class:excluded={!includeScript} data-testid="report-script">
-							{script.name || t('common.none')}
-						</dd>
-					{/if}
-					{#if typeof game === 'object'}
-						<dt>{t('reports.game')}</dt>
-						<dd class:excluded={!includeGame} data-testid="report-game">
-							{game.name || t('reports.game')}
-						</dd>
-					{/if}
-				</dl>
-				{#if details}
-					<!-- It scrolls, so the arrow keys need a way in. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<pre
-						class="details"
-						{@attach moreGlow}
-						class:excluded={!includeDetails}
-						tabindex="0">{details}</pre>
-				{/if}
+				</SentWith>
 			</Collapsible>
 			<ReportOutboxList />
 		</form>
@@ -276,32 +257,5 @@
 	}
 	.sent {
 		margin: 0;
-	}
-	.sent-with {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: var(--space-1) var(--space-3);
-		margin: 0;
-		font-size: 0.8rem;
-	}
-	.sent-with dt {
-		color: var(--on-surface-muted);
-	}
-	.sent-with dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-	.details {
-		max-height: 30vh;
-		margin: var(--space-2) 0 0;
-		overflow: auto;
-		font-size: 0.75rem;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	.details.excluded,
-	.sent-with .excluded {
-		opacity: 0.4;
-		text-decoration: line-through;
 	}
 </style>

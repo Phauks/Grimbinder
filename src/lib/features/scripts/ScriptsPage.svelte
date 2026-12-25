@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { boardGames } from '#lib/features/modes/board-games.ts';
@@ -9,11 +11,7 @@
 	import { usedTags } from '#lib/core/workshop/workshop-search.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
-	import {
-		keepSearchKind,
-		storedSearchKind,
-		type SearchKind
-	} from '#lib/features/workshop/search-kind.ts';
+	import { searchHref, searchKindIn, type SearchKind } from '#lib/features/workshop/search-kind.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
 	import { aiOptions, gameOptions } from '#lib/features/workshop/workshop-options.ts';
 	import WorkshopKindSelect from '#lib/features/workshop/WorkshopKindSelect.svelte';
@@ -40,7 +38,7 @@
 	let adder: ImportBox | undefined = $state();
 	let term = $state('');
 	let workshop = $state(storedWorkshop());
-	let kind = $state<SearchKind>(storedSearchKind());
+	let kind = $derived<SearchKind>(searchKindIn(page.url.hash));
 	let game = $state('all');
 	let tags = $state<WorkshopTag[]>([]);
 	/** Characters' Type: `<game>:<type>`, or `any`. */
@@ -94,7 +92,7 @@
 
 	function chooseKind(next: SearchKind) {
 		kind = next;
-		keepSearchKind(next);
+		void goto(searchHref(next), { replace: true, reset: false });
 	}
 
 	/** A share link (`/scripts#c=…` and the like) loads through the usual checks, then is cleared. */

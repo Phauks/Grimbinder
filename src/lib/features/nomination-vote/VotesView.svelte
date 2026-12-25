@@ -7,6 +7,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import NominationLog from './NominationLog.svelte';
+	import { setOpenVote, withOpenVotes } from './slow-count.svelte.ts';
 	import VotesDialog from './VotesDialog.svelte';
 
 	/**
@@ -22,7 +23,7 @@
 	let { game, run }: Props = $props();
 
 	const days = $derived(
-		[...game.game.pastDays, game.game.today]
+		[...game.game.pastDays, withOpenVotes(game.game, game.characters)]
 			.map((log, number) => ({ log, number, count: nominationLog(log).length }))
 			// Before the first day there is nothing to nominate in.
 			.filter(({ number, count }) => number > 0 || count > 0)
@@ -32,6 +33,11 @@
 
 	let editing = $state.raw<LoggedNomination>();
 	let open = $state(false);
+	/** An open vote's hands are the room's to keep, not the log's yet. */
+	const setVotes = (command: Command): boolean =>
+		(command.type === 'RecordVotes' &&
+			setOpenVote(game.game, command.entryId, command.voters ?? [])) ||
+		!!run?.(command);
 	function edit(nomination: LoggedNomination) {
 		editing = nomination;
 		open = true;
@@ -50,5 +56,11 @@
 {:else}<NoneState icon="vote" text={t('none.votes')} fill />{/each}
 
 {#if editing && run}
-	<VotesDialog bind:open nomination={editing} game={game.game} characters={game.characters} {run} />
+	<VotesDialog
+		bind:open
+		nomination={editing}
+		game={game.game}
+		characters={game.characters}
+		run={setVotes}
+	/>
 {/if}

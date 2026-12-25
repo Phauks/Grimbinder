@@ -952,7 +952,7 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 	});
 
 	// Saved from Search at 1.0.0.
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page
 		.getByRole('table', { name: 'Scripts' })
 		.getByRole('button', { name: /^Storm Front/ })

@@ -164,7 +164,7 @@ test('with no special rules, Modes and rules says No special rules and finds the
 	await expect(dialog.getByTestId('special-rules')).toHaveText('No special rules');
 	// The game modes' list has its own, above.
 	await dialog.getByRole('button', { name: 'Find in Workshop' }).last().tap();
-	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page).toHaveURL(/\/scripts#kind=special-rule$/);
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toContainText('Special rules');
 });
 
@@ -176,6 +176,6 @@ test('with no game modes added, Modes and rules says No modes and finds them in 
 	const dialog = await openModesAndRules(page);
 	await expect(dialog.getByTestId('game-modes')).toHaveText('No modes');
 	await dialog.getByRole('button', { name: 'Find in Workshop' }).first().tap();
-	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page).toHaveURL(/\/scripts#kind=game-mode$/);
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toContainText('Game modes');
 });

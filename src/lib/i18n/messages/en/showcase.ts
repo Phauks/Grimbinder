@@ -235,6 +235,9 @@ export const showcase = {
 	'showcase.collections': 'Collections',
 	'showcase.collectionsLine':
 		'Workshop items grouped together. Subscribe to a collection to get everything in it.',
+	'showcase.collectionNotes': 'Notes in collections',
+	'showcase.collectionNotesLine':
+		"Say what you like about each item in your collection, or keep a note that's only for you.",
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'Everything you’ve published to the Workshop, with its downloads.',
 	'showcase.fileGuide': 'File guide',
@@ -336,6 +339,9 @@ export const showcase = {
 		'Slurs and sexual words are stopped before anyone else sees them. The Terms say which kinds.',
 	'showcase.forum': 'Forum',
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
+	'showcase.requests': 'Ask for a fix or a new feature',
+	'showcase.requestsLine':
+		'Feedback goes to the forum, or only to the admins, and shows how far it is.',
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat so that everyone can find it at the top.',
 	'showcase.nameColour': 'Name colours',

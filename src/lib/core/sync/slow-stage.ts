@@ -12,12 +12,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_STAGE_MS = 7 * DAY_MS;
 
 export interface SlowStage {
+	/** The game it belongs to. */
+	gameId: string;
 	/** Town, once people are called back to it, is still the same day. */
 	kind: 'night' | 'day';
 	number: number;
 	/** Epoch ms, the room's clock. */
 	startedAt: number;
 	endsAt: number;
+	/** The last quarter of a day: no more nominations (slow-votes.ts). */
+	late?: true;
 	/** Its time is up, and the room has said so. */
 	over?: true;
 }
@@ -45,14 +49,22 @@ function withStage(room: RoomState, stage: SlowStage | undefined): RoomState {
 /** The table changed: a new day or night of a slow game starts its clock, and the same one goes on. */
 export function followStage(room: RoomState, now: number): RoomState {
 	const { slow, now: phase } = room.public ?? {};
-	const over = !!room.ended && room.ended.gameId === room.gameId;
-	if (!slow || !phase || phase.kind === 'setup' || over)
+	const { gameId } = room;
+	const over = !!room.ended && room.ended.gameId === gameId;
+	const stage = room.stage?.gameId === gameId ? room.stage : undefined;
+	if (!slow || !gameId || over || phase?.kind === 'setup' || (!phase && !stage))
 		return room.stage ? withStage(room, undefined) : room;
+	// Away from its board, the Storyteller's device doesn't say where the game is up to.
+	if (!phase)
+		return withStage(
+			{ ...room, public: { ...room.public!, now: { kind: stage!.kind, number: stage!.number } } },
+			stage
+		);
 	const kind = phase.kind === 'night' ? 'night' : 'day';
-	const { stage } = room;
 	if (stage?.kind === kind && stage.number === phase.number) return withStage(room, stage);
 	const days = kind === 'night' ? slow.nights : slow.days;
 	return withStage(room, {
+		gameId,
 		kind,
 		number: phase.number,
 		startedAt: now,
@@ -60,24 +72,37 @@ export function followStage(room: RoomState, now: number): RoomState {
 	});
 }
 
+/** When a day's last quarter starts. */
+const lateAt = ({ startedAt, endsAt }: SlowStage) => endsAt - (endsAt - startedAt) / 4;
+
+/** The stage as it is at `now`. */
+function stageAt(was: SlowStage, now: number): SlowStage {
+	const { gameId, kind, number, startedAt, endsAt } = was;
+	const stage = { gameId, kind, number, startedAt, endsAt };
+	return {
+		...stage,
+		...(kind === 'day' && now >= lateAt(stage) ? { late: true } : {}),
+		...(now >= endsAt ? { over: true } : {})
+	};
+}
+
 /** The Storyteller has it end at `endsAt`: later, sooner, or now. */
 export function moveStageEnd(room: RoomState, endsAt: unknown, now: number): RoomState {
 	const { stage } = room;
 	if (!stage || typeof endsAt !== 'number' || !Number.isFinite(endsAt)) return room;
-	const { over: _over, ...rest } = stage;
-	void _over;
 	const end = Math.min(Math.max(endsAt, now), stage.startedAt + MAX_STAGE_MS);
-	return withStage(room, { ...rest, endsAt: end, ...(end <= now ? { over: true } : {}) });
+	return withStage(room, stageAt({ ...stage, endsAt: end }, now));
 }
 
 /** When the room next has something of its own to do, if ever. */
 export function nextStageMoment({ stage }: Pick<RoomState, 'stage'>): number | undefined {
-	return stage && !stage.over ? stage.endsAt : undefined;
+	if (!stage || stage.over) return undefined;
+	return stage.kind === 'day' && !stage.late ? lateAt(stage) : stage.endsAt;
 }
 
-/** Ends the day or night whose time is up. */
-export function endStageOnTime(room: RoomState, now: number): RoomState {
+/** What the time alone changed: a day's last quarter began, or its time is up. */
+export function passStageMoment(room: RoomState, now: number): RoomState {
 	const { stage } = room;
-	if (!stage || stage.over || now < stage.endsAt) return room;
-	return withStage(room, { ...stage, over: true });
+	const at = nextStageMoment(room);
+	return stage && at !== undefined && now >= at ? withStage(room, stageAt(stage, now)) : room;
 }

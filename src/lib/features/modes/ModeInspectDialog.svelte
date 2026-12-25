@@ -2,6 +2,7 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import type { GameMode, SpecialRule } from '#lib/core/modes/index.ts';
+	import { shortJson } from '#lib/core/text/short-json.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
@@ -10,6 +11,7 @@
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import ModeParts from './ModeParts.svelte';
+	import RuleChoices from './RuleChoices.svelte';
 
 	/**
 	 * Inspect (Trevor, 2026-10-17: "allow transparency and inspection for each aspect"): every
@@ -20,12 +22,14 @@
 	interface Props {
 		open: boolean;
 		mode: GameMode | SpecialRule;
+		/** Its file as it was published, when that is what is looked at; else the mode's own. */
+		fileText?: string;
 	}
 
-	let { open = $bindable(), mode }: Props = $props();
+	let { open = $bindable(), mode, fileText }: Props = $props();
 
 	const isRule = $derived(mode.kind === 'special-rule');
-	const file = $derived(JSON.stringify(mode, null, '\t'));
+	const file = $derived(fileText ?? shortJson(mode));
 
 	/**
 	 * Only the parts this mode changes (Trevor, 2026-10-19: "only show items that have
@@ -58,6 +62,13 @@
 			</div>
 			<ModeParts {mode} {changedOnly} />
 		</section>
+
+		{#if 'switches' in mode && mode.switches?.length}
+			<section class="group" aria-labelledby="inspect-choices-title">
+				<h3 id="inspect-choices-title">{t('workshop.rule.choices')}</h3>
+				<RuleChoices switches={mode.switches} />
+			</section>
+		{/if}
 
 		<!-- Starts closed every time: the file is for writing modes, rarely needed when inspecting
 			(Trevor, 2026-10-18); shown as a file named as it downloads, with Copy and Download in

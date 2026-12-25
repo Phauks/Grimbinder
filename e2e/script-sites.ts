@@ -72,7 +72,6 @@ export async function haveSites(page: Page, ...sites: Site[]) {
 			if (localStorage.getItem(once)) return;
 			localStorage.setItem(once, '1');
 			localStorage.setItem(key, JSON.stringify(list));
-			localStorage.setItem('grim-games:search:kind:v1', 'script');
 			localStorage.setItem('grim-games:scripts:sources', '[]');
 		},
 		{ key: LIBRARY_KEY, list, once: `e2e:sites:${++calls}` }

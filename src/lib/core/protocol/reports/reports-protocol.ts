@@ -13,11 +13,16 @@
  *
  * Triage needs a signed-in admin, one whose sign-in email is in the ADMIN_EMAILS secret
  * (Trevor, 2026-10-22: no admin key, admin is inherent by user type); otherwise it answers 404.
- * Any signed-in account reads the reports sent from an account and filters them by Reporter
- * (Trevor, 2026-10-19 and 2026-10-22); what a report was sent with stays with its sender and the
- * admins.
+ * Any other signed-in account reads its own. Kinds that ask something of the app are sent here too
+ * when they are kept private, and read on the forum's App requests board (Trevor, 2026-12-25;
+ * worker/requests.ts).
  */
-import { FORUM_CHAT } from '#lib/core/forum/forum.ts';
+import {
+	FORUM_CHAT,
+	REQUEST_STATUSES,
+	type RequestAsk,
+	type RequestStatus
+} from '#lib/core/forum/forum.ts';
 import { isReportRule, type ReportRule } from './report-rules.ts';
 
 export const REPORTS_API = '/api/reports';
@@ -57,6 +62,18 @@ export const PRIVATE_REPORT_KINDS: readonly ReportKind[] = [
 	'picture'
 ];
 
+/** What a kind asks for on the forum's App requests board; errors in rules and data want a fix. */
+const ASK_OF: Partial<Record<ReportKind, RequestAsk>> = {
+	enhancement: 'feature',
+	question: 'answer'
+};
+export const askOf = (kind: ReportKind): RequestAsk => ASK_OF[kind] ?? 'fix';
+export const KIND_OF: Record<RequestAsk, ReportKind> = {
+	fix: 'bug',
+	feature: 'enhancement',
+	answer: 'question'
+};
+
 /** Kinds that say which of the Terms' rules was broken (`ReportDraft.rule`). */
 export const RULE_REPORT_KINDS: readonly ReportKind[] = ['removal', 'workshop'];
 
@@ -65,13 +82,11 @@ export const RULE_REPORT_KINDS: readonly ReportKind[] = ['removal', 'workshop'];
  * (not looked at yet), To do (`accepted`), In progress, Done, and Won't fix (`declined`).
  * The stored ids stay as they were, so reports and older apps keep reading them.
  */
-export const REPORT_STATUSES = ['new', 'accepted', 'in-progress', 'done', 'declined'] as const;
-export type ReportStatus = (typeof REPORT_STATUSES)[number];
+export const REPORT_STATUSES = REQUEST_STATUSES;
+export type ReportStatus = RequestStatus;
 
-/** Done and Won't fix: the report is closed and lists under Reports' Closed tab (Trevor, 2026-11-16). */
-export function isClosedStatus(status: ReportStatus): boolean {
-	return status === 'done' || status === 'declined';
-}
+/** Done and Won't fix: the report lists under Reports' Closed tab (Trevor, 2026-11-16). */
+export { isClosedStatus } from '#lib/core/forum/forum.ts';
 
 export const REPORT_LIMITS = {
 	title: 120,

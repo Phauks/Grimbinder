@@ -319,14 +319,15 @@ describe('keeping and ending a room', () => {
 		await host.until(() => hostView(host).stage, 'the day');
 		const alarm = () =>
 			runInDurableObject(roomObject(code), async (_room, { storage }) => storage.getAlarm());
-		expect(await alarm()).toBe(hostView(host).stage!.endsAt);
+		// First as nominations close, in the day's last quarter.
+		expect(await alarm()).toBe(hostView(host).stage!.endsAt - 12 * 3_600_000);
 		expect(view(phones[0])?.public?.timer).toMatchObject({ slow: true, mode: 'down' });
 
 		// The Storyteller has the day end an hour from now, and the hour passes.
 		const endsAt = Date.now() + 3_600_000;
 		host.send({ type: 'stage-ends', endsAt });
 		await host.until(() => hostView(host).stage?.endsAt === endsAt, 'the new end');
-		expect(await alarm()).toBe(endsAt);
+		expect(await alarm()).toBeLessThanOrEqual(endsAt);
 		vi.useFakeTimers({ toFake: ['Date'], now: endsAt });
 		expect(await runDurableObjectAlarm(roomObject(code))).toBe(true);
 		await host.until(() => hostView(host).stage?.over, 'the day to end');

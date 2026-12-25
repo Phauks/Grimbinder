@@ -5,7 +5,7 @@ import {
 	MAX_BUNDLE_ITEMS,
 	MAX_BUNDLE_NAME,
 	MAX_BUNDLE_SCRIPTS,
-	MAX_SCRIPT_NOTE,
+	MAX_ITEM_NOTE,
 	type BundleFile,
 	type BundleItem,
 	type BundleScript
@@ -528,6 +528,8 @@ export const CONNECTOR_GUIDE: FileGuide = {
 	}
 };
 
+const NOTE = `What you like or dislike about it, or why it’s here, shown under it. Up to ${MAX_ITEM_NOTE} characters.`;
+
 export const BUNDLE_GUIDE: FileGuide = {
 	about: 'Workshop items kept together under one name, which download together.',
 	notes: [
@@ -575,7 +577,7 @@ export const BUNDLE_GUIDE: FileGuide = {
 				note: {
 					type: 'text',
 					optional: true,
-					about: `A few words shown beside the author, up to ${MAX_SCRIPT_NOTE} characters.`
+					about: NOTE
 				}
 			})
 		),
@@ -592,7 +594,8 @@ export const BUNDLE_GUIDE: FileGuide = {
 					about: 'What the item is.',
 					values: SHARED_KINDS.filter((kind) => kind !== BUNDLE_KIND)
 				},
-				name: nameRow(MAX_BUNDLE_NAME)
+				name: nameRow(MAX_BUNDLE_NAME),
+				note: { type: 'text', optional: true, about: NOTE }
 			})
 		)
 	],
@@ -600,7 +603,7 @@ export const BUNDLE_GUIDE: FileGuide = {
 		kind: BUNDLE_KIND,
 		id: 'game-night',
 		name: 'Game night',
-		items: [{ id: 'a1b2c3d4e5', kind: 'script', name: 'First hunt' }],
+		items: [{ id: 'a1b2c3d4e5', kind: 'script', name: 'First hunt', note: 'Start with this one.' }],
 		scripts: [{ name: 'Long night', link: 'https://example.com/scripts/1', author: 'Ana' }]
 	}
 };

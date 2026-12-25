@@ -21,7 +21,7 @@
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import JsonDialog from '#lib/ui/builder/JsonDialog.svelte';
-	import { downloadFile, downloadJson, fileNameFor } from '#lib/ui/download.ts';
+	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import {
 		reportMarkdown,
 		reportFileName,
@@ -29,18 +29,10 @@
 		reportsMarkdown,
 		type ExportedReport
 	} from './report-export.ts';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { isSharedGrimoire } from '#lib/core/sync/room.ts';
 	import { isItemId } from '#lib/core/workshop/workshop.ts';
-	import { keepGrimoire } from '#lib/features/room/board-notes.ts';
-	import {
-		deleteReport,
-		fetchReportGame,
-		fetchReportScript,
-		listReports,
-		setReportStatus
-	} from './reports-api.ts';
+	import { deleteReport, fetchReportScript, listReports, setReportStatus } from './reports-api.ts';
+	import { downloadSentGame, openSentGame, sentScript } from './report-files.ts';
 	import { byDue, reportDue } from '#lib/core/protocol/reports/report-rules.ts';
 	import ActSheet from '#lib/features/admin/ActSheet.svelte';
 	import ReportAbout from './ReportAbout.svelte';
@@ -52,16 +44,16 @@
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import {
 		isClosedStatus,
-		PRIVATE_REPORT_KINDS,
 		REPORT_STATUSES,
 		RULE_REPORT_KINDS,
 		type Report,
 		type ReportStatus
 	} from '#lib/core/protocol/reports/reports-protocol.ts';
 
-	// In-app reports, at /reports. Admin accounts triage them (Trevor, 2026-10-18; no admin key
-	// since 2026-10-22). Any other signed-in account reads the reports sent from an account and
-	// filters them by who sent them (Trevor, 2026-10-19). The Worker decides what each may see.
+	// Reports of harm, security problems and Workshop items, at /reports. Admin accounts triage
+	// them (Trevor, 2026-10-18; no admin key since 2026-10-22), and any other signed-in account
+	// reads its own; the Worker decides what each may see. What is asked of the app itself is on
+	// the forum's App requests board (Trevor, 2026-12-25).
 
 	/**
 	 * How this device reads reports: still checking, signed out, a signed-in account that only
@@ -160,8 +152,8 @@
 		sent
 	]);
 
-	/** Safety says what each is about and how long is left, in place of its kind and status. */
-	const safetyColumns = $derived<DataColumn<Column, Report>[]>([
+	/** Open ones say what each is about and how long is left, in place of its kind and status. */
+	const openColumns = $derived<DataColumn<Column, Report>[]>([
 		{
 			id: 'title',
 			flush: true,
@@ -197,39 +189,27 @@
 		sent
 	]);
 
-	// Reports of harm apart from feedback (Trevor picked it, 2026-12-22), and Done and Won't fix
-	// ones of both under Closed (Trevor, 2026-11-16), not among those still to work on.
-	type Tab = 'safety' | 'feedback' | 'closed';
-	const TABS: readonly Tab[] = ['safety', 'feedback', 'closed'];
-	// Safety first, unless the menu already knows none wait there; `start` settles it.
-	let tab = $state<Tab>(adminStatus.current?.safetyReports === 0 ? 'feedback' : 'safety');
-	/** Someone picked a tab: the list arriving later must not move them off it. */
-	let tabChosen = false;
-	function chooseTab(next: Tab) {
-		tab = next;
-		tabChosen = true;
-	}
-	const tabOf = (report: Report): Tab => {
-		if (isClosedStatus(report.status)) return 'closed';
-		return PRIVATE_REPORT_KINDS.includes(report.kind) ? 'safety' : 'feedback';
-	};
+	// Done and Won't fix ones are under Closed (Trevor, 2026-11-16), not among those to work on.
+	type Tab = 'open' | 'closed';
+	const TABS: readonly Tab[] = ['open', 'closed'];
+	let tab = $state<Tab>('open');
+	const tabOf = (report: Report): Tab => (isClosedStatus(report.status) ? 'closed' : 'open');
 	const inTab = (which: Tab) => (reports ?? []).filter((r) => tabOf(r) === which);
-	const listed = $derived(tab === 'safety' ? byDue(inTab(tab)) : inTab(tab));
+	const listed = $derived(tab === 'open' ? byDue(inTab(tab)) : inTab(tab));
 	const tabs = $derived(
 		TABS.map((value) => ({
 			value,
 			label: t(`reports.tab.${value}`),
 			count: inTab(value).length,
-			warn: value === 'safety'
+			warn: value === 'open'
 		}))
 	);
 	/** Each tab keeps its own filters, as their columns differ. */
 	let filters = $state<Record<Tab, Partial<Record<Column, ColumnFilter>>>>({
-		safety: {},
-		feedback: {},
+		open: {},
 		closed: {}
 	});
-	const tabColumns = $derived(tab === 'safety' ? safetyColumns : columns);
+	const tabColumns = $derived(tab === 'open' ? openColumns : columns);
 
 	/** The rows the table shows after its filters: what Copy and Download take. */
 	const shown = $derived(
@@ -287,13 +267,12 @@
 		if (signedIn) untrack(() => void load().then(start));
 	});
 
-	/** An admin starts on Safety while any are open; the link in an email opens its report. */
+	/** The link in an email opens its report. */
 	function start() {
 		const linked = reports?.find((r) => String(r.id) === location.hash.slice(1));
-		if (linked) {
-			tab = tabOf(linked);
-			show(linked);
-		} else if (!tabChosen && !(allowed && inTab('safety').length > 0)) tab = 'feedback';
+		if (!linked) return;
+		tab = tabOf(linked);
+		show(linked);
 	}
 
 	function show(report: Report) {
@@ -345,48 +324,8 @@
 	}
 
 	async function openScript(report: Report) {
-		try {
-			scriptJson = await fetchReportScript(report.id);
-			if (scriptJson) scriptOpen = true;
-			else toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
-		} catch {
-			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
-		}
-	}
-
-	/** The game file it was sent with (Trevor, 2026-10-30), or undefined after saying why not. */
-	async function gameFile(report: Report): Promise<unknown> {
-		try {
-			const file = await fetchReportGame(report.id);
-			if (file === undefined) toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
-			return file;
-		} catch {
-			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
-			return undefined;
-		}
-	}
-
-	async function downloadGame(report: Report) {
-		const file = await gameFile(report);
-		if (file !== undefined) downloadJson(`report-${report.id}-game.json`, file);
-	}
-
-	/**
-	 * Opens the game on this device as a copy of its own, at the point it was sent, so its
-	 * History steps through everything that happened before (Trevor, 2026-10-30).
-	 */
-	async function openGame(report: Report) {
-		const file = await gameFile(report);
-		if (file === undefined) return;
-		const gameId = isSharedGrimoire(file)
-			? await keepGrimoire(file, crypto.randomUUID())
-			: undefined;
-		if (gameId === undefined) {
-			toast(t('reports.loadFailed'), t('reports.gameUnreadable'));
-			return;
-		}
-		dialogOpen = false;
-		await goto(resolve('/game/[gameId]', { gameId }));
+		scriptJson = await sentScript(report.id);
+		scriptOpen = scriptJson !== undefined;
 	}
 
 	async function remove(report: Report) {
@@ -451,7 +390,7 @@
 		<!-- Signed out: reports are read with an account. -->
 		<SignInNeeded reason={t('reports.needsAccount')} />
 	{:else}
-		<Tabs bind:value={() => tab, chooseTab} {tabs} label={t('reports.tabs')}>
+		<Tabs bind:value={tab} {tabs} label={t('reports.tabs')}>
 			{#snippet panel(shownTab)}
 				<!-- One table at a time: a tab seen before keeps its panel, which would list the
 				     other tab's rows. -->
@@ -464,7 +403,7 @@
 						bind:columnFilters={filters[shownTab]}
 						narrow="hide"
 						fit="container"
-						hideKey={shownTab === 'safety' ? 'reports-safety' : 'reports'}
+						hideKey={shownTab === 'open' ? 'reports-safety' : 'reports'}
 						pageSize={50}
 						none={reports
 							? { icon: 'report', text: t('none.reports') }
@@ -582,10 +521,14 @@
 						{t('reports.hidden')}
 					{:else if current.hasGame}
 						<div class="game" data-testid="report-game-actions">
-							<Button variant="quiet" icon="grimoire" onclick={() => openGame(current)}>
+							<Button variant="quiet" icon="grimoire" onclick={() => void openSentGame(current.id)}>
 								{t('reports.openGame')}
 							</Button>
-							<Button variant="quiet" icon="download" onclick={() => downloadGame(current)}>
+							<Button
+								variant="quiet"
+								icon="download"
+								onclick={() => void downloadSentGame(current.id)}
+							>
 								{t('reports.downloadGame')}
 							</Button>
 						</div>

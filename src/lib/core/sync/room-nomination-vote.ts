@@ -94,6 +94,13 @@ export interface NominationOffer {
 	needed?: number;
 	secret: boolean;
 	worth?: VoteWorths;
+	/**
+	 * A slow game's room keeps to the limits by itself, with the Storyteller away (slow-votes.ts):
+	 * nominations a day each, whether a player is nominated only once, and the votes the dead have left.
+	 */
+	perDay?: number;
+	nominatedOnce?: true;
+	left?: Record<SeatId, number>;
 }
 
 /** What every device is told of the 3, 2, 1: how much is left of it, as their clocks differ. */

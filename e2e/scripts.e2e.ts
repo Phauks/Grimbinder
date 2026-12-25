@@ -65,7 +65,7 @@ async function uploadThenSearch(page: Page, script: unknown[], mimeType = 'appli
 		buffer: Buffer.from(JSON.stringify(script))
 	});
 	await expect(libraryItem(page, (script[0] as { name: string }).name)).toBeVisible();
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 }
 
 async function noSidewaysScroll(page: Page) {
@@ -76,7 +76,7 @@ async function noSidewaysScroll(page: Page) {
 }
 
 test('Search finds scripts: saved ones stay in the Library, off its list', async ({ page }) => {
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(detailsName(page)).toHaveText('None');
 	// The base three are always in New game, so never here.
 	await expect(sourcePicker(page)).toContainText('BotC Scripts');
@@ -93,7 +93,7 @@ test('Search finds scripts: saved ones stay in the Library, off its list', async
 
 test('Save is one toggle: un-saving asks first, and the script stays shown', async ({ page }) => {
 	await listsHave(page, homebrew);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Storm Front/ }).tap();
 	await expect(detailsName(page)).toHaveText('Storm Front');
 	await expect(details(page)).toBeVisible();
@@ -185,7 +185,7 @@ test('hand-edited script JSON with comments and trailing commas is saved', async
 test('script checks name setup changes and partners missing from the script', async ({ page }) => {
 	const handMade = [{ id: '_meta', name: 'Hand Made' }, 'chef', 'choirboy', 'baron', 'imp'];
 	await listsHave(page, handMade);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Hand Made/ }).tap();
 	await expect(page.getByTestId('script-sheet')).toContainText('Chef');
 	// The Baron changes setup; the Choirboy needs the King, who isn't here.
@@ -276,7 +276,7 @@ test('a BotC Scripts link typed in Search is listed, then saved', async ({ page 
 			? botcAnswer(asked, [{ number: 42, name, author, versions: { '1.2.0': homebrew } }])
 			: listOf([])
 	);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByLabel('Search scripts').fill('https://botcscripts.com/script/42');
 	// It is listed as its own row; Save is in its details' header.
 	await page.getByRole('button', { name: /^Storm Front/ }).tap();
@@ -513,7 +513,7 @@ test('dropping a script file anywhere on the Library saves it; Search takes no d
 	};
 
 	// Search finds scripts, it doesn't add them (Trevor, 2026-10-17).
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(
 		drop('storm-front.json', 'application/json', JSON.stringify(homebrew))
 	).rejects.toThrow();
@@ -562,7 +562,7 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 		);
 	});
 
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(sourcePicker(page)).toContainText('BotC Scripts');
 	const status = page.getByTestId('picker-status');
 	await expect(status).toHaveText('2 on BotC Scripts · most votes');
@@ -679,7 +679,7 @@ const bigTown = [
 
 test('Play starts a new game with a found script, without saving it', async ({ page }) => {
 	await listsHave(page, bigTown);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Big Town/ }).tap();
 	await expect(detailsName(page)).toHaveText('Big Town');
 	await details(page).getByRole('button', { name: 'Play', exact: true }).tap();
@@ -703,7 +703,7 @@ test('Play starts a new game with a found script, without saving it', async ({ p
 	await expect(sheet.getByRole('button').filter({ hasText: 'Big Town' })).toHaveCount(1);
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Big Town/ }).tap();
 	await expect(saveToggle(page)).toHaveAttribute('aria-pressed', 'false');
 });
@@ -754,7 +754,7 @@ test('more BotC Scripts results load by themselves when the list end comes near'
 		});
 		return { ...listOf(scripts), count: 60, hasMore: n < 2 };
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(table).toContainText('Page 1 Script 30');
 	// No More button (Trevor, 2026-10-17): scrolling to the end loads the next page.
@@ -785,7 +785,7 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 		return answer;
 	});
 
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page
 		.getByRole('table', { name: 'Scripts' })
 		.getByRole('button', { name: /^Storm Front/ })
@@ -883,7 +883,7 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 
 test('a long list is drawn a page at a time as it scrolls', async ({ page }) => {
 	await manyNames(page, 250);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	// The count is the whole list; only the first page of rows is built.
 	await expect(page.getByTestId('picker-status')).toHaveText('250 scripts');
 	const rows = page
@@ -936,7 +936,7 @@ test('a site that only names its scripts loads each one when it is opened, and l
 		const json = [{ id: '_meta', name, author }, warden, 'chef', 'imp'];
 		return { version: 1, script: { id, name, author, json, page: link } };
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(page.getByTestId('picker-status')).toHaveText('2 scripts');
 	await page.getByLabel('Search scripts').fill('salt');
 	await expect(page.getByTestId('picker-status')).toHaveText('1 script');
@@ -967,7 +967,7 @@ test('a site that only names its scripts loads each one when it is opened, and l
 
 test('the results table headers never overlap, even on a phone', async ({ page }) => {
 	await botcHas(page, stormFront);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(page.getByRole('button', { name: /^Storm Front/ })).toBeVisible();
 	// Every sort and filter button in the header row: inside its own column, clear of the rest.
 	const problems = await page.locator('thead').evaluate((head) => {
@@ -1049,7 +1049,7 @@ test('a Search script shares before it is saved, and Save changes nothing but it
 	page
 }) => {
 	await botcHas(page, stormFront);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Storm Front/ }).tap();
 	const top = details(page).getByTestId('script-details-top');
 	await expect(top.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
@@ -1085,7 +1085,7 @@ test('a Search script shares before it is saved, and Save changes nothing but it
 
 test('Save in a Search script header puts the script in the Library', async ({ page }) => {
 	await botcHas(page, stormFront);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Storm Front/ }).tap();
 	// The controls are in the pinned header with the name (Trevor, 2026-10-18), not under the list.
 	const top = details(page).getByTestId('script-details-top');
@@ -1104,7 +1104,7 @@ test('a narrow table keeps its header to one line, with every filter behind Filt
 }, testInfo) => {
 	test.skip(testInfo.project.name !== 'phone', 'only phones drop columns');
 	await botcHas(page, stormFront);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(table.getByRole('button', { name: /^Storm Front/ })).toBeVisible();
 	// Trevor, 2026-10-18: Name, Chars, Likes, No. and Columns stacked on five lines. The header
@@ -1125,7 +1125,7 @@ test('the results table keeps room for each name and for Filters at every width'
 }, testInfo) => {
 	test.skip(testInfo.project.name !== 'tablet', 'it sets its own widths');
 	await botcHas(page, stormFront);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(table.getByRole('button', { name: /^Storm Front/ })).toBeVisible();
 	const cramped: string[] = [];
@@ -1143,7 +1143,7 @@ test('on a phone each Search row is two lines: the whole name, then Author and T
 	test.skip(testInfo.project.name !== 'phone', 'only phones split rows');
 	const name = 'The Storm Front Over Ravenswood';
 	await botcHas(page, { ...numbered(name, 'Andrew Nathenson'), type: 'Teensyville' });
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	const row = table.locator('tbody tr').filter({ hasText: name });
 	await expect(row).toBeVisible();
@@ -1180,7 +1180,7 @@ test('Sources: all of them by default, the Workshop and each connector a toggle'
 		if (!localStorage.getItem('e2e:first')) localStorage.removeItem('grim-games:scripts:sources');
 		localStorage.setItem('e2e:first', '1');
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(sourcePicker(page)).toContainText('All sources');
 	await sourcePicker(page).tap();
 	const menu = sourceMenu(page);
@@ -1226,7 +1226,7 @@ test('with no script site yet, the list offers the ones to add, and adding one l
 		route.fulfill({ json: { id, version: 1, file, checksum } })
 	);
 	await answerSite(page, BOTC, (asked) => botcAnswer(asked, [stormFront]));
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const sites = page.getByTestId('script-sites');
 	await expect(sites.getByRole('heading', { name: 'Add a script site' })).toBeVisible();
 	await expect(sites).toContainText(about);
@@ -1261,7 +1261,7 @@ test('Search lists every source on in one table, once they have all answered', a
 	const json = [{ id: '_meta', name: 'Little Hamlet' }, 'washerwoman', 'imp'];
 	await answerSite(page, LISTS, () => listOf([{ name: 'Little Hamlet', json }]));
 	await answerSite(page, NAMES, (_, route) => route.fulfill({ status: 503 }));
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(sourcePicker(page)).toContainText('3 sources');
 
 	// Nothing is listed while BotC Scripts is still searching.
@@ -1285,7 +1285,7 @@ test('Search lists every source on in one table, once they have all answered', a
 
 test('rows scrolled under the table header stay under it', async ({ page }) => {
 	await manyNames(page, 17);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(page.getByTestId('picker-status')).toHaveText('17 scripts');
 	// Trevor, 2026-10-18: names went over the column headers while scrolling.
 	await page.locator('.data-table .scroll').evaluate((box) => (box.scrollTop = 70));
@@ -1315,7 +1315,7 @@ test('saving and un-saving a found script leaves its source as it was', async ({
 		{ id: 'imp' }
 	];
 	await listsHave(page, json);
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Probe Script/ }).tap();
 	// The heading and every fact above the characters (Source among them).
 	const summary = async () => {
@@ -1340,7 +1340,7 @@ test('saving and un-saving a found script leaves its source as it was', async ({
 // Trevor, 2026-10-26: on a wide screen the list and details stopped well short of the bottom.
 // They now reach it. A phone's list keeps its smallest height, so there the page may scroll.
 async function reachesTheBottom(page: Page) {
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await expect(page.getByTestId('picker-table')).toBeVisible();
 	await expect
 		.poll(() =>
@@ -1382,7 +1382,7 @@ test.describe('beside the list', () => {
 		tb.push('undertaker', 'monk', 'ravenkeeper', 'virgin', 'slayer', 'soldier', 'mayor');
 		const json = [{ id: '_meta', name: 'Long Townsfolk', author: 'Someone' }, ...tb, 'imp'];
 		await listsHave(page, json);
-		await page.goto('/scripts');
+		await page.goto('/scripts#kind=script');
 		await page.getByRole('button', { name: /^Long Townsfolk/ }).click();
 		const band = page
 			.getByTestId('script-sheet')

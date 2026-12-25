@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "phantom-detectives",
 	"name": "The Phantom Detectives",
 	"games": [
@@ -10,7 +9,6 @@
 		}
 	],
 	"aliases": ["Phantom Detectives"],
-	"about": "Townsfolk have no ability while alive and gain it when they die. Every other dead player keeps their ability, except the Demon.",
 	"sources": [
 		{
 			"title": "The Phantom Detectives (Schnauzer Club)",
