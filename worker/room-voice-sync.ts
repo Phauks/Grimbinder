@@ -69,6 +69,13 @@ export interface SyncFor {
 }
 
 /**
+ * What this month's data allows `speaker`: all of it where the Storyteller's own computer sends
+ * them the call, unless they hide from it, as then it comes through Cloudflare's relay.
+ */
+export const levelFor = (state: SfuState, speaker: string, month: BudgetLevel): BudgetLevel =>
+	state.onHost && !state.pubs[speaker]?.hidden ? 'ok' : month;
+
+/**
  * What the account's data this month allows of `wanted` (voice-limits.ts): everything, voice
  * only, or nothing.
  */
@@ -197,7 +204,12 @@ function wantedBy(
 		state.spotlight?.[speaker],
 		state.unseen?.[speaker]
 	);
-	return allowedTracks(mod, state.pubs, speaker, affordable(wanted, state, level)).filter(only);
+	return allowedTracks(
+		mod,
+		state.pubs,
+		speaker,
+		affordable(wanted, state, levelFor(state, speaker, level))
+	).filter(only);
 }
 
 /**

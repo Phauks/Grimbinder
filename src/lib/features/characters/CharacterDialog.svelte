@@ -16,7 +16,8 @@
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
 	import CharacterSummary from './CharacterSummary.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
-	import { provideShownCharacter } from './character-context.ts';
+	import { contextRulesets, provideShownCharacter } from './character-context.ts';
+	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 
 	interface Props {
 		open?: boolean;
@@ -35,6 +36,8 @@
 	let { open = $bindable(false), character, alignment, sourcePage, seat }: Props = $props();
 	// Terms here open their popover, even when these details were opened from the Glossary.
 	clearTermHandler();
+	const rulesets = contextRulesets();
+	useGameWords(() => (open && character.game ? rulesets?.(character.game) : undefined));
 	// Its own badge in the text draws the eye back to the summary at the top (Trevor, 2026-10-20).
 	let summaryEl = $state<HTMLElement>();
 	/** The page shown beside or instead of the summary: an almanac section or the jinxes. */

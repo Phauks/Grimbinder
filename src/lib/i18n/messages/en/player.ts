@@ -160,6 +160,7 @@ export const player = {
 	'player.flags.countries': 'Countries and territories',
 	'player.flags.friends': 'Also show to friends',
 	'player.flags.everyone': 'Also show to everyone on my profile page',
+	'player.flags.everyoneNeeds': 'Your profile isn’t public',
 	'player.flags.show': { one: 'Show this flag', other: 'Show these flags' },
 	'player.flags.showNone': 'Show no flags',
 	'player.flag.label': '{name} flag',
@@ -193,6 +194,7 @@ export const player = {
 	'player.links.bad': 'We can’t add that link. Use the site’s full address, starting with https.',
 	'player.links.twice': 'You’ve already added that link.',
 	'player.publicProfile': 'Show my profile to everyone',
+	'player.signInToShare': 'Sign in to show this on your profile.',
 	'player.publicProfile.who':
 		'Anyone who opens your profile page can see your picture, laurel, tag-line, details and links. If it’s off, only your friends can.',
 	'player.shareRating': 'Show my {Host} rating',

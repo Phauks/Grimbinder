@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import UsernameDialog from '#lib/features/account/UsernameDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -71,6 +72,8 @@
 	});
 
 	async function add(): Promise<void> {
+		// Signed out, it asks to sign in; what they are to you shows once back.
+		if (!signedIn) return void (await ensureSignedIn(t('friends.signedOut')));
 		if (busy) return;
 		if (!account.user?.username) {
 			naming = true;
@@ -105,7 +108,7 @@
 		{label}
 		data-testid="seat-friend"
 		data-state={signedIn ? (seat ?? 'loading') : 'signed-out'}
-		disabled={!signedIn || seat !== 'add' || busy}
+		disabled={signedIn && (seat !== 'add' || busy)}
 		onclick={() => void add()}
 	/>
 {:else}
@@ -114,7 +117,7 @@
 		icon="add"
 		data-testid="seat-friend"
 		data-state={signedIn ? (seat ?? 'loading') : 'signed-out'}
-		disabled={!signedIn || seat !== 'add' || busy}
+		disabled={signedIn && (seat !== 'add' || busy)}
 		onclick={() => void add()}>{label}</Button
 	>
 {/if}

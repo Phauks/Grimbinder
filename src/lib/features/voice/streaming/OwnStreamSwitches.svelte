@@ -24,12 +24,14 @@
 <span class="own">
 	{#key refused}
 		<Toggle
+			fromRoom
 			label={t('stream.voice')}
 			checked={!!call?.stream?.me.voice}
 			disabled={!live}
 			onChange={(voice) => void choose({ voice })}
 		/>
 		<Toggle
+			fromRoom
 			label={t('stream.camera')}
 			checked={!!call?.stream?.me.camera}
 			disabled={!live}

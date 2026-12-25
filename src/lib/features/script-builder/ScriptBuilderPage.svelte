@@ -515,7 +515,7 @@
 							: []),
 						{ value: 'mine', label: t('script-builder.source.mine') }
 					]}
-					onChange={(value) => (value === 'homebrew' ? void showHomebrew() : (source = value))}
+					onChange={(value) => (value === 'homebrew' ? showHomebrew() : (source = value))}
 				/>
 				<!-- Always in place, so switching source never moves the page: Official's editions,
 				     or the Homebrew Wiki collection (disabled for My characters). A game with no
