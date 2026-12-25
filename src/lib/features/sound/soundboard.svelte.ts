@@ -185,7 +185,13 @@ class Soundboard {
 	preview(id: string): void {
 		this.#hear(true);
 		this.#endPause();
-		void this.#play(id);
+		void this.#play(id, undefined, true);
+	}
+
+	/** Stops the sound heard here when its tags are now ones this device skips. */
+	applySkips(): void {
+		if (this.#heard && this.playing !== undefined && soundPacks.skipped(this.playing))
+			this.#stopHere();
 	}
 
 	/** Plays what the Storyteller sent the room (plan U10). */
@@ -213,7 +219,8 @@ class Soundboard {
 		return this.#heard ? preferences.current.soundVolume : 0;
 	}
 
-	async #play(id: string, moment?: SoundMoment): Promise<void> {
+	/** `preview` is a sound tried on this device in Settings, heard whatever it is tagged. */
+	async #play(id: string, moment?: SoundMoment, preview = false): Promise<void> {
 		// Kept silent: what plays now goes on.
 		if (id === 'none') return;
 		// A sound pack's recording is held in its pack. A device without the pack plays the
@@ -221,7 +228,8 @@ class Soundboard {
 		if (isPackSoundId(id) && moment && !soundPacks.sound(id)) {
 			await soundPacks.load();
 			if (!(await this.#arrives(id, MOMENT_WAIT_MS))) return;
-			if (!soundPacks.sound(id)) return this.#play(DEFAULT_MOMENT_SOUNDS[moment]);
+			if (!soundPacks.sound(id))
+				return this.#play(DEFAULT_MOMENT_SOUNDS[moment], undefined, preview);
 		}
 		this.#stopHere();
 		if (isMadeSound(id)) {
@@ -233,6 +241,7 @@ class Soundboard {
 			await soundPacks.load();
 			if (!(await this.#arrives(id, PLAYED_WAIT_MS))) return;
 		}
+		if (this.#heard && !preview && soundPacks.skipped(id)) return;
 		const packed = soundPacks.sound(id)?.sound;
 		const sound = boardSound(id);
 		const url = packed ? packed.audio : sound && boardSoundUrl(sound);

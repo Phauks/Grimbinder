@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { withCallService } from './call-service.ts';
+import { openCogSettings } from './player-name.ts';
 
 // Day and night sound (plan U3, Trevor 2026-10-26: "Ambient sound during the day or night",
 // one recording at a time, Trevor's pick of the same day): off until turned on, and only once
@@ -146,6 +147,16 @@ test(
 		await withCallService(phone);
 		await phone.goto(`/join/${code}`);
 		await expectInRoom(phone);
+		// This player has day and night sound off on their device, to begin with.
+		const theirs = await openCogSettings(phone);
+		await theirs
+			.getByRole('navigation', { name: 'Settings sections' })
+			.getByRole('button', { name: 'Sound' })
+			.tap();
+		const device = theirs.getByText('Day and night sound on this device', { exact: true });
+		await device.tap();
+		await theirs.getByRole('button', { name: 'Close' }).first().tap();
+		await expect(theirs).toBeHidden();
 		await openTab(phone, 'Script');
 
 		await page.goto(board);
@@ -165,6 +176,15 @@ test(
 
 		const session = await openPane(page, 'Call');
 		await session.getByText('Voice', { exact: true }).tap();
+		// In the call they are apart, but their own switch is still off.
+		await phone.waitForTimeout(1000);
+		expect(fetched).toEqual([]);
+		const again = await openCogSettings(phone);
+		await again
+			.getByRole('navigation', { name: 'Settings sections' })
+			.getByRole('button', { name: 'Sound' })
+			.tap();
+		await again.getByText('Day and night sound on this device', { exact: true }).tap();
 		await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
 		await phoneContext.close();
 	}
