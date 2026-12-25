@@ -3,7 +3,7 @@ import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts'
 import type { SeatId } from '../src/lib/core/model/index.ts';
 import type { PublicGame } from '../src/lib/core/sync/public-games.ts';
 import type { PlayerView } from '../src/lib/core/sync/room-protocol.ts';
-import type { ProfileResponse } from '../src/lib/features/friends/friend-scripts-protocol.ts';
+import type { ProfileResponse } from '../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { emptyFeedback, type RatingProgress } from '../src/lib/core/feedback/index.ts';
 import { runInDurableObject } from 'cloudflare:test';
 import { VOTE_MS } from '../src/lib/core/feedback/index.ts';

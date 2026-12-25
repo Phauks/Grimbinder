@@ -6,7 +6,7 @@
 import {
 	FRIEND_ROOM_API,
 	type FriendPresence
-} from '../../src/lib/features/friends/friends-protocol.ts';
+} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import { readBody } from '../account/routes.ts';
 import { userStub } from '../account/objects.ts';

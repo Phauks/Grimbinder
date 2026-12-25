@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { WordRefusal } from '../src/lib/features/account/account-protocol.ts';
 import { FORUM_POSTS_API, FORUM_RULES_API, FORUM_RULES_AT } from '../src/lib/core/forum/forum.ts';
-import { messageActionApi } from '../src/lib/features/messages/messages-protocol.ts';
-import { RULINGS_API } from '../src/lib/features/rulings/rulings-protocol.ts';
+import { messageActionApi } from '../src/lib/core/protocol/messages/messages-protocol.ts';
+import { RULINGS_API } from '../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import { SCHEDULE_API } from '../src/lib/core/schedule/schedule.ts';
-import type { FriendsResponse } from '../src/lib/features/friends/friends-protocol.ts';
+import type { FriendsResponse } from '../src/lib/core/protocol/friends/friends-protocol.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import { itemPath } from '../src/lib/core/workshop/workshop.ts';
 import { openRoom, RoomPhone, signedIn } from './testing/client.ts';

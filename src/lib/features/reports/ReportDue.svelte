@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import { reportDue } from './report-rules.ts';
-	import type { Report } from './reports-protocol.ts';
+	import { reportDue } from '#lib/core/protocol/reports/report-rules.ts';
+	import type { Report } from '#lib/core/protocol/reports/reports-protocol.ts';
 
 	/** How long an admin has left to act on a report, for those the Terms put a limit on. */
 	let { report }: { report: Report } = $props();
