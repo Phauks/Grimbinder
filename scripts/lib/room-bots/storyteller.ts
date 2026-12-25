@@ -1,5 +1,5 @@
 /**
- * A fake Storyteller (scripts/room-bots.ts `--storyteller`, the Test room page): opens a room the way the app does
+ * A fake Storyteller (scripts/room-bots.ts `--storyteller`): opens a room the way the app does
  * (`POST /api/rooms` with the host key's hash, then `hello` as host; worker/room.ts) and plays
  * a whole game through it with the bots, checking at each step that every phone got there.
  * It sends only what the room accepts from a Storyteller (`ClientMessage`); the board, the
