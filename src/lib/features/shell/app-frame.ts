@@ -44,9 +44,16 @@ export type FrameTarget =
 /** A page a frame may show: the menu's, or a page one of them opens. */
 export type FramePage = NavItem['path'] | SubPage;
 
-/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game. Achievements is in the menu, but past what NavItem's paths hold. */
-export type SubPage = '/account' | '/account/api-keys' | '/new' | '/achievements';
-const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new', '/achievements'];
+/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game, My items' numbers. Achievements is in the menu, but past what NavItem's paths hold. */
+export type SubPage =
+	'/account' | '/account/api-keys' | '/new' | '/achievements' | '/workshop/mine/numbers';
+const SUB_PAGES: readonly SubPage[] = [
+	'/account',
+	'/account/api-keys',
+	'/new',
+	'/achievements',
+	'/workshop/mine/numbers'
+];
 
 /** A frame page's address. */
 export function pagePath(to: FramePage | MenuItem['path']): string {
@@ -57,6 +64,8 @@ export function pagePath(to: FramePage | MenuItem['path']): string {
 			return resolve('/achievements');
 		case '/new':
 			return resolve('/new');
+		case '/workshop/mine/numbers':
+			return resolve('/workshop/mine/numbers');
 		default:
 			return navHref(to);
 	}

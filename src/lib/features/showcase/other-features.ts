@@ -53,6 +53,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/charts' }
 			},
 			{
+				// A creator's downloads and favourites over time, from My items (2026-12-25).
+				id: 'numbers',
+				icon: 'charts',
+				title: 'showcase.numbers',
+				line: 'showcase.numbersLine',
+				target: { page: '/workshop/mine/numbers' }
+			},
+			{
 				// Version locking: each item on Latest or kept (2026-12-18).
 				id: 'updates',
 				icon: 'refresh',

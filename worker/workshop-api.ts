@@ -22,6 +22,7 @@ import type {
 	PeopleResult,
 	WorkshopPerson
 } from '../src/lib/core/workshop/workshop-people.ts';
+import type { WorkshopNumbers } from '../src/lib/core/workshop/workshop-numbers.ts';
 import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import { remote, type DataBinding } from './shared-data.ts';
@@ -62,7 +63,16 @@ export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
 	opens(id: string, reader: Reader): Promise<boolean>;
 	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
-	download(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
+	download(
+		id: string,
+		version?: number,
+		reader?: Reader,
+		held?: boolean
+	): Promise<WorkshopDownload | undefined>;
+	/** One item's numbers, for who works on it and admins. */
+	itemNumbers(id: string, account: string, admin: boolean): Promise<WorkshopNumbers | undefined>;
+	/** The numbers of every item the account published or works on. */
+	numbers(account: string): Promise<WorkshopNumbers>;
 	file(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
 	/** One of its pictures; `admin` opens a hidden item's. */
 	picture(id: string, hash: string, reader?: Reader): Promise<ServedPicture | undefined>;
