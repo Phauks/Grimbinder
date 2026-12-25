@@ -1528,7 +1528,7 @@ test('items and reviews by someone you block leave your lists', async ({ browser
 
 	await page.goto(`/workshop/${loud.body.id}`);
 	const note = page.getByTestId('workshop-blocked');
-	await expect(note).toContainText("You blocked this item's author");
+	await expect(note).toContainText('You blocked this item’s author');
 	await expect(page.getByRole('tab', { name: 'Overview' })).toHaveCount(0);
 	await note.getByRole('button', { name: 'Show it' }).tap();
 	await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
