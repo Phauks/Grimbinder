@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
-import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
 import type { ReminderLabel } from '#lib/core/data/types.ts';
 import type { Game, ReminderId } from '#lib/core/model/types.ts';
 import { nominationOffer, phoneVote } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
-import { WEREWOLF } from '#lib/core/testing/games/index.ts';
+import { BAR_THE_DOORS_FILE, classicScript, WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
 	const traveller = (seat: { characterId?: string }) =>
@@ -17,16 +16,15 @@ const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
 };
 const seats = (s: Scenario, ...who: SeatRef[]) => who.map((w) => s.seat(w));
 
-/** `s` with `seat` sent out of the village by Ultimate Werewolf's Old Hag. */
+/** `s` with `seat` sent out of the village by Bar the Doors' Coach Driver. */
 function sentAway(s: Scenario, seat: SeatRef) {
-	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
-	const { script } = loadScript(collectionScripts(collection)[0].json, committedGameData());
+	const { script } = loadScript(classicScript(BAR_THE_DOORS_FILE), committedGameData());
 	const characters = new Map(script!.characters.map((c) => [c.id, c]));
 	const game = structuredClone({ ...s.game, script: toScript(script!) });
 	game.seats[s.seat(seat)].reminders.push({
 		reminderId: 'r1' as ReminderId,
-		characterId: 'oldhag',
-		label: 'Banished' as ReminderLabel
+		characterId: 'coachdriver',
+		label: 'Out Of Town' as ReminderLabel
 	});
 	return { game, characters };
 }
@@ -123,8 +121,7 @@ describe('opening a vote on players’ phones', () => {
 		});
 	});
 
-	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
-	// away can't vote that day.
+	// Bar the Doors' Coach Driver: the player sent out of town can't vote that day.
 	it('bars a living player sent away for the day, as the Moderator told the town', () => {
 		const s = scenario(cast);
 		const { game, characters } = sentAway(s, 'empath');
@@ -173,12 +170,11 @@ describe('whom players may nominate from their own devices', () => {
 		expect(offer(s)).toMatchObject({ by: seats(s, 'beggar', ...cast), of: seats(s, ...cast) });
 	});
 
-	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
-	// away takes no part in the day.
+	// Bar the Doors' Coach Driver: the player sent out of town takes no part in the day.
 	it('leaves out a player sent away for the day, both ways', () => {
 		const s = scenario(cast);
 		const { game, characters } = sentAway(s, 'empath');
-		const meta = { ...game.script.meta, ruleset: undefined };
+		const meta = { ...game.script.meta, ruleset: undefined, game: undefined };
 		const byPlayers = { ...game, script: { ...game.script, meta } } as Game;
 		const { seats: town } = publicProjection(
 			byPlayers,

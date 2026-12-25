@@ -19,7 +19,9 @@ import {
 	type NightOrderInput
 } from './night-order.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { MAFIA, WEREWOLF } from '#lib/core/testing/games/index.ts';
+import { MAFIA, WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const data = committedGameData();
 const get = (...ids: string[]) => ids.map((id) => data.byId.get(id)!);
@@ -130,8 +132,8 @@ describe('the 7+ player rule', () => {
 		expect(ids()).toEqual(['minioninfo', 'demoninfo']);
 		expect(teamInfoOf(WEREWOLF)).toEqual(['werewolfinfo']);
 		expect(teamInfoOf(MAFIA)).toEqual(['mafiosoinfo']);
-		// Ultimate Werewolf's Werewolf team wakes with the Werewolves; its Vampires on their own.
-		expect(ids('ultimate-werewolf')).toEqual(['werewolfinfo', 'vampireinfo']);
+		// Bar the Doors' Helpers wake with the Werewolves; its Vampires on their own.
+		expect(ids(BAR_THE_DOORS.id)).toEqual(['werewolfinfo', 'vampireinfo']);
 	});
 
 	it("puts a game's own team info step where Minion info goes, in its words", () => {

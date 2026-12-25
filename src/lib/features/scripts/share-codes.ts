@@ -236,10 +236,7 @@ export async function fetchSharedRef(ref: SharedRef): Promise<FetchedScript> {
 			if (!script) throw new ScriptFetchError(t('scripts.error.shareMoved'));
 			return {
 				text: JSON.stringify(script.json),
-				source:
-					'scriptId' in script
-						? { kind: 'botcscripts', scriptId: script.scriptId, version: script.version }
-						: { kind: 'bundled' }
+				source: { kind: 'botcscripts', scriptId: script.scriptId, version: script.version }
 			};
 		}
 		case 'botcscripts':

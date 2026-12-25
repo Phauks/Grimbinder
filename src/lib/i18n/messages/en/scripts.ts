@@ -19,7 +19,6 @@ export const scripts = {
 
 	// Where a script came from
 	'scripts.from.official': 'Official',
-	'scripts.from.bundled': 'Built in',
 	'scripts.from.paste': 'Pasted',
 	'scripts.from.photo': 'Photo',
 	'scripts.from.built': 'Script builder',

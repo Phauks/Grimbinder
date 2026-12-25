@@ -8,6 +8,9 @@ import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { currentGame } from './games.ts';
 import { SPECIAL_RULE_FORMAT } from './types.ts';
 import { parseGameMode, parseSpecialRule } from './validate.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const houseFabled = {
 	kind: 'special-rule',
@@ -49,7 +52,7 @@ describe('a special rule’s group and token', () => {
 		expect(issues({ ...houseFabled, group: 'townsfolk' })).toEqual([
 			'group: Blood on the Clocktower has no rule type townsfolk'
 		]);
-		const werewolf = rulesetById('ultimate-werewolf')!;
+		const werewolf = rulesetById(BAR_THE_DOORS.id)!;
 		expect(issues({ ...houseFabled, games: [currentGame(werewolf)] })).toEqual([
 			`group: ${werewolf.name} has no rule type fabled`
 		]);

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { characterWithDraft, gameWithDraft } from './use-draft.ts';
 import { askHelper, readAsk } from './ask-helper.ts';
 import { HELPER_LIMITS, type HelperModel, type ModelMessage } from './helper.ts';
-import { helperInstructions, helperRules, NEW_GAME_FILE } from './instructions.ts';
+import { helperRules, NEW_GAME_FILE } from './draft-rules.ts';
+import { helperInstructions } from './instructions.ts';
 import { readAnswer } from './read-answer.ts';
 import { builderRuleset } from '#lib/core/data/game-characters.ts';
 import { aboutOf } from '#lib/core/data/guide-texts.ts';
@@ -11,8 +12,11 @@ import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
 import { COUNT_RULE } from '#lib/core/data/ruleset/parts/setup.ts';
 import { parseGame } from '#lib/core/modes/validate.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
-const game = builderRuleset('ultimate-werewolf');
+addTestGames();
+
+const game = builderRuleset(BAR_THE_DOORS.id);
 
 const LAMPLIGHTER = {
 	id: 'lamplighter',

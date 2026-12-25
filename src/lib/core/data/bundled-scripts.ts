@@ -2,7 +2,7 @@
  * The scripts built into the app (`script-collections.ts`), found by key or by their JSON. A
  * share link can name one by its key, as `#e=` names an edition, since every phone carries the
  * same collections (Trevor, 2026-12-17: "assume all ppl on latest version"). An offline code for
- * Classic Mafia is then a short link, not the whole script.
+ * one is then a short link, not the whole script.
  */
 import {
 	collectionScriptKey,

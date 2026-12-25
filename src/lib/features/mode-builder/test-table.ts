@@ -1,5 +1,4 @@
 import {
-	collectionGame,
 	collectionScriptKey,
 	collectionScripts,
 	SCRIPT_COLLECTIONS
@@ -92,11 +91,9 @@ function testable(key: string, game: string, json: readonly unknown[]): Testable
  * The bundled scripts a test can play on, by the key a tests file names them with. A script in
  * two collections is listed once, as the first, which is the one a test plays.
  */
-const BUNDLED_SCRIPTS: readonly TestableScript[] = SCRIPT_COLLECTIONS.flatMap((collection) =>
-	collectionScripts(collection).map((script) =>
-		testable(collectionScriptKey(script), collectionGame(collection), script.json)
-	)
-);
+const BUNDLED_SCRIPTS: readonly TestableScript[] = SCRIPT_COLLECTIONS.flatMap(
+	collectionScripts
+).map((script) => testable(collectionScriptKey(script), DEFAULT_GAME, script.json));
 
 /** Those and the scripts of the Library's games (`testsContext` finds both). */
 export function testScripts(): TestableScript[] {

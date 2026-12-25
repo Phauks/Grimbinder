@@ -10,6 +10,9 @@ import {
 } from '#lib/core/rules/character-builder.ts';
 import { parseCharacterDraft } from './draft.ts';
 import { colourOf, ICON_LOOKS, iconTeams, lookOf, withIcon } from './icon-draft.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const FOX = '/data/icons/emoji/fox.svg';
 const fields = { ...emptyCharacterFields(), id: 'fox', name: 'Fox', ability: 'You are a fox.' };
@@ -58,7 +61,7 @@ describe('iconTeams', () => {
 		expect(ids('fabled')).toEqual([undefined]);
 	});
 	it('always hold the type’s own team', () => {
-		const game = rulesetById('ultimate-werewolf')!;
+		const game = rulesetById(BAR_THE_DOORS.id)!;
 		for (const type of game.types.filter((t) => t.alignment && t.role !== 'rule'))
 			expect(ids(type.id, game)).toContain(type.alignment);
 	});

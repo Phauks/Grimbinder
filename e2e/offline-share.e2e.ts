@@ -95,16 +95,16 @@ test('a script built into the app goes across as its short name', async ({
 	page,
 	browser
 }, testInfo) => {
-	// Trevor, 2026-12-17: "assume all ppl on latest version", so every phone has Ultimate Werewolf.
-	await page.goto('/play#k=ultimate-werewolf');
-	await expect(page.getByRole('heading', { name: 'Ultimate Werewolf', level: 1 })).toBeVisible();
+	// Trevor, 2026-12-17: "assume all ppl on latest version", so every phone has the collections.
+	await page.goto('/play#k=42');
+	await expect(page.getByRole('heading', { name: 'Extension Cord', level: 1 })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Share script' }).tap();
 	const share = page.getByRole('dialog', { name: 'Share', exact: true });
 	// Its link needs no share code either.
-	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#k=ultimate-werewolf$/);
+	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#k=42$/);
 	await share.getByText('Offline code', { exact: true }).tap();
-	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#k=ultimate-werewolf&o=1$/);
+	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#k=42&o=1$/);
 	const url = await share.getByTestId('share-url').inputValue();
 
 	const { context: phoneContext, phone } = await scanOffline(
@@ -112,7 +112,7 @@ test('a script built into the app goes across as its short name', async ({
 		testInfo,
 		qrSrc(renderSVG(url, { border: 2 }))
 	);
-	await expect(phone.getByRole('heading', { name: 'Ultimate Werewolf', level: 1 })).toBeVisible({
+	await expect(phone.getByRole('heading', { name: 'Extension Cord', level: 1 })).toBeVisible({
 		timeout: 15_000
 	});
 	await expect(phone.getByTestId('offline-game')).toBeVisible();

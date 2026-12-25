@@ -6,45 +6,45 @@
  */
 import type { FieldSpec } from '#lib/core/data/field-spec.ts';
 import { gameCharacterEntries } from '#lib/core/data/game-characters.ts';
-import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { canonical } from '#lib/core/data/script-collections.ts';
-import { GAME_MODE_FORMAT } from '#lib/core/modes/types.ts';
-import { builderRules } from '#lib/core/rules/character-builder-rules.ts';
+import { helperRules } from './draft-rules.ts';
+import { EXAMPLE_CHARACTERS, EXAMPLE_GAMES } from './examples.ts';
 import type { HelperKind } from './helper.ts';
 import { meaningOf, shapeText } from './shape-text.ts';
 
-/** A rule about two characters at once, which a draft of one can't write. */
-const LEFT_OUT: ReadonlySet<string> = new Set(['jinxes']);
 /** Our own words for the host, and official data, which the model must not write. */
 const UNTAUGHT: ReadonlySet<string> = new Set(['note', 'special']);
-const EXAMPLE_CHARACTERS = 8;
-const EXAMPLE_GAMES = 2;
+const CHARACTERS_SHOWN = 8;
 
 type Entry = Readonly<Record<string, unknown>>;
 
-/** The rule parts the Helper may write for a character of `game`. */
-export const helperRules = (game: Ruleset) =>
-	builderRules(game).filter((rule) => !LEFT_OUT.has(rule.key));
+/** What the model may write of a character beside its rules, so all an example shows. */
+const TAUGHT_KEYS = [
+	'id',
+	'name',
+	'team',
+	'ability',
+	'reminders',
+	'firstNightReminder',
+	'otherNightReminder'
+];
 
 const rulesOf = (entry: Entry) => Object.keys((entry.rules as object | undefined) ?? {});
 
 /** The game's own characters whose rules use the most different parts, most parts first. */
 function exampleCharacters(game: Ruleset): string[] {
 	const own = [...gameCharacterEntries(game.id).values()];
-	// A game with none of its own learns from the game that has the most.
-	const pool = own.some((entry) => rulesOf(entry).length)
-		? own
-		: ALL_RULESETS.map((other) => [...gameCharacterEntries(other.id).values()]).reduce((a, b) =>
-				b.length > a.length ? b : a
-			);
+	// A game with none of its own learns from one of ours.
+	const pool = own.some((entry) => rulesOf(entry).length) ? own : EXAMPLE_CHARACTERS;
 	const taught = new Set(helperRules(game).map((rule) => rule.key));
 	const shown = new Set<string>();
 	const picked: Entry[] = [];
 	const news = (entry: Entry) =>
 		rulesOf(entry).filter((key) => taught.has(key) && !shown.has(key)).length;
-	while (picked.length < EXAMPLE_CHARACTERS) {
+	while (picked.length < CHARACTERS_SHOWN) {
 		const next = pool
 			.filter((entry) => !picked.includes(entry))
 			.reduce<Entry | undefined>((a, b) => (!a || news(b) > news(a) ? b : a), undefined);
@@ -56,7 +56,8 @@ function exampleCharacters(game: Ruleset): string[] {
 		const rules = Object.fromEntries(
 			Object.entries((entry.rules as object | undefined) ?? {}).filter(([key]) => taught.has(key))
 		);
-		return JSON.stringify({ ...entry, rules }, (key, value: unknown) =>
+		const taughtKeys = TAUGHT_KEYS.filter((key) => key in entry).map((key) => [key, entry[key]]);
+		return JSON.stringify({ ...Object.fromEntries(taughtKeys), rules }, (key, value: unknown) =>
 			UNTAUGHT.has(key) ? undefined : value
 		);
 	});
@@ -68,21 +69,14 @@ const playsAsLeftOut = (part: GamePartKey, value: unknown) => {
 	return value === undefined || canonical(value) === canonical(fallback);
 };
 
-/** The bundled games in the fewest words, as files. */
+/** Whole games in the fewest words, as files. */
 function exampleGames(): string[] {
-	return ALL_RULESETS.map((game) => {
+	return EXAMPLE_GAMES.map(({ id, name, about, game }) => {
 		const parts = (Object.keys(GAME_PARTS) as GamePartKey[])
 			.filter((part) => !playsAsLeftOut(part, game[part]))
 			.map((part) => [part, game[part]]);
-		return JSON.stringify({
-			id: game.id,
-			name: game.name,
-			about: game.about ?? '',
-			game: Object.fromEntries(parts)
-		});
-	})
-		.toSorted((a, b) => a.length - b.length)
-		.slice(0, EXAMPLE_GAMES);
+		return JSON.stringify({ id, name, about, game: Object.fromEntries(parts) });
+	});
 }
 
 const SHAPES =
@@ -172,12 +166,3 @@ export function helperInstructions(kind: HelperKind, game: Ruleset): string {
 	written.set(key, text);
 	return text;
 }
-
-/** The parts of a game file the Helper doesn't write, which every draft starts from. */
-export const NEW_GAME_FILE = {
-	kind: 'game',
-	format: GAME_MODE_FORMAT,
-	version: 1,
-	sources: [],
-	setup: {}
-} as const;

@@ -154,7 +154,7 @@ export const INFO_TOKENS_GUIDE: FileGuide = {
 		format: INFO_TOKEN_SET_FORMAT,
 		id: 'table-cards',
 		name: 'Table cards',
-		game: 'ultimate-werewolf',
+		game: '8jp6ct4jc3',
 		cards: [
 			{ id: 'sure', text: 'Are you sure?', group: 'questions' },
 			{
@@ -325,7 +325,7 @@ export const ACHIEVEMENTS_GUIDE: FileGuide = {
 		format: ACHIEVEMENTS_FORMAT,
 		id: 'milestones',
 		name: 'Milestones',
-		game: 'ultimate-werewolf',
+		game: '8jp6ct4jc3',
 		achievements: [
 			{ id: 'regular', name: 'Regular', check: { kind: 'gamesPlayed', count: 10 } },
 			{

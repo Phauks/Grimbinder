@@ -25,7 +25,7 @@ describe('bundled scripts', () => {
 	it('knows no other script, an edited copy included', () => {
 		expect(bundledScript('no-such-script')).toBeUndefined();
 		expect(bundledScriptKey(['washerwoman', 'imp'], data)).toBeUndefined();
-		const game = bundledScript('ultimate-werewolf')!;
+		const game = bundledScript('3')!;
 		expect(bundledScriptKey(game.json.slice(0, -1), data)).toBeUndefined();
 	});
 });

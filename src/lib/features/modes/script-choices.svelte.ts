@@ -143,12 +143,8 @@ export function collectionChoices(): ScriptChoiceOption[] {
 				value: collectionChoiceValue(s),
 				label: scriptJsonName(s.json) || collectionScriptKey(s),
 				...(author ? { author } : {}),
-				...('scriptId' in s
-					? {
-							version: s.version,
-							source: { kind: 'botcscripts', scriptId: s.scriptId, version: s.version } as const
-						}
-					: { source: { kind: 'bundled' } as const }),
+				version: s.version,
+				source: { kind: 'botcscripts', scriptId: s.scriptId, version: s.version } as const,
 				json: s.json
 			};
 		});

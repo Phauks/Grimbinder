@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import {
-		collectionGame,
 		collectionScripts,
 		loadScript,
 		OFFICIAL_EDITIONS,
@@ -46,8 +45,8 @@
 		value: ScriptChoice;
 		onChange: (value: ScriptChoice) => void;
 		/**
-		 * Only the collections whose scripts play this game (New game's Game drop-down, Trevor
-		 * 2026-12-17); a script of one's own plays any game. Left out, every collection.
+		 * The game chosen (New game's Game drop-down, Trevor 2026-12-17): one of one's own that
+		 * comes with scripts lists those in place of the collections. Left out, every collection.
 		 */
 		game?: string;
 		/**
@@ -79,16 +78,14 @@
 	const ownScripts = $derived(ownGame ? ownGameScripts(ownGame) : []);
 	const others = $derived(searchableScripts());
 	const bundled = collectionChoices();
-	/** The collections whose scripts play the game; every one for a game with none. */
-	const collections = $derived.by(() => {
-		const played = SCRIPT_COLLECTIONS.filter((c) => collectionGame(c) === game);
-		return played.length > 0 ? played : SCRIPT_COLLECTIONS;
-	});
 	const collectionOptions = $derived([
 		// A game of one's own that comes with scripts lists those, under its name.
 		...(ownScripts.length
 			? [{ value: OWN_SCRIPTS, label: ownGame?.name ?? '' }]
-			: collections.map((c) => ({ value: c.id as string, label: t(`modes.collection.${c.id}`) }))),
+			: SCRIPT_COLLECTIONS.map((c) => ({
+					value: c.id as string,
+					label: t(`modes.collection.${c.id}`)
+				}))),
 		...(list ? [] : [{ value: SAVED, label: t('modes.collection.saved') }])
 	]);
 	/** Each collection's scripts, as choices. */

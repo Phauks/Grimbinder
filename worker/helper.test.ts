@@ -19,7 +19,7 @@ const CHARACTER = {
 };
 const ASK = {
 	kind: 'character',
-	game: 'ultimate-werewolf',
+	game: WEREWOLF,
 	turns: [{ by: 'person', text: 'Someone with a lamp' }]
 };
 
@@ -71,7 +71,7 @@ it('answers with a draft the app reads, and counts the ask', async () => {
 	const [, input, options] = run.mock.calls[0];
 	expect(input.messages[0]).toMatchObject({ role: 'system' });
 	expect(input.messages[1]).toEqual({ role: 'user', content: 'Someone with a lamp' });
-	expect(options.extraHeaders).toEqual({ 'x-session-affinity': 'helper-ultimate-werewolf' });
+	expect(options.extraHeaders).toEqual({ 'x-session-affinity': 'helper-own-game' });
 	expect(JSON.stringify(run.mock.calls)).not.toContain(ADMIN_EMAIL);
 });
 
@@ -79,7 +79,7 @@ it('answers with a draft the app reads, and counts the ask', async () => {
 it('writes for a game from the Library, sent whole, and refuses one it can not read', async () => {
 	const device = await signedIn(ADMIN_EMAIL);
 	const library = WEREWOLF;
-	const { response, run } = await ask(device, good, { ...ASK, game: library });
+	const { response, run } = await ask(device, good);
 	expect(((await response.json()) as HelperResponse).answer.draft).toEqual(CHARACTER);
 	const [, input] = run.mock.calls[0];
 	expect(input.messages[0].content).toContain('THE GAME: Werewolf.');
