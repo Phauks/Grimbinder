@@ -1,31 +1,31 @@
 /** Saving a game as a table for Tabletop Simulator (features/tabletop-simulator). */
 export const tableExport = {
-	'tableExport.title': 'Download for Tabletop Simulator',
-	'tableExport.what':
+	'table-export.title': 'Download for Tabletop Simulator',
+	'table-export.what':
 		'You get a card for every character, a bag of reminder tokens, and a notebook with the characters and night order. You run the game by hand.',
-	'tableExport.online':
+	'table-export.online':
 		'Pictures of the cards and tokens go online, because Tabletop Simulator loads them from links. Anyone with the file can see them.',
-	'tableExport.opening': 'To open it',
-	'tableExport.step1':
+	'table-export.opening': 'To open it',
+	'table-export.step1':
 		'On your computer, move the file to Documents, My Games, Tabletop Simulator, Mods, Workshop.',
-	'tableExport.step2': 'In Tabletop Simulator, open Games, then Workshop, and choose the game.',
-	'tableExport.drawing': 'Making pictures, {done} of {all}',
-	'tableExport.saved': 'Table downloaded',
-	'tableExport.failed': 'Couldn’t make the table. Check your connection, then try again.',
-	'tableExport.full':
+	'table-export.step2': 'In Tabletop Simulator, open Games, then Workshop, and choose the game.',
+	'table-export.drawing': 'Making pictures, {done} of {all}',
+	'table-export.saved': 'Table downloaded',
+	'table-export.failed': 'Couldn’t make the table. Check your connection, then try again.',
+	'table-export.full':
 		'Your account is out of space for pictures. Delete some from your Library, then try again.',
-	'tableExport.signIn': 'Sign in to put your card pictures online.',
-	'tableExport.forget': 'Delete online pictures',
-	'tableExport.forgetAsk': 'Delete the pictures of every table you’ve downloaded?',
-	'tableExport.forgetLine':
+	'table-export.signIn': 'Sign in to put your card pictures online.',
+	'table-export.forget': 'Delete online pictures',
+	'table-export.forgetAsk': 'Delete the pictures of every table you’ve downloaded?',
+	'table-export.forgetLine':
 		'Cards and tokens will be blank in the tables you’ve already downloaded. You can download them again. This can’t be undone.',
-	'tableExport.forgotten': 'Online pictures deleted',
-	'tableExport.forgetFailed':
+	'table-export.forgotten': 'Online pictures deleted',
+	'table-export.forgetFailed':
 		'Couldn’t delete the pictures. Check your connection, then try again.',
-	'tableExport.about': 'About',
-	'tableExport.players': 'Players',
-	'tableExport.firstNight': 'First night',
-	'tableExport.otherNights': 'Other nights',
-	'tableExport.roles': 'Characters',
-	'tableExport.playerCount': { one: '{count} player', other: '{count} players' }
+	'table-export.about': 'About',
+	'table-export.players': 'Players',
+	'table-export.firstNight': 'First night',
+	'table-export.otherNights': 'Other nights',
+	'table-export.roles': 'Characters',
+	'table-export.playerCount': { one: '{count} player', other: '{count} players' }
 } as const;

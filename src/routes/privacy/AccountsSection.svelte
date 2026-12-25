@@ -103,7 +103,7 @@
 			The cards and tokens of a game you download for Tabletop Simulator, as pictures with the
 			game's own names and words. Tabletop Simulator loads them from links nobody can guess and that
 			don't say whose they are, but anyone who has the file or a link can see them. We keep them
-			until you choose Delete online pictures where you download a game, or delete your account.
+			until you delete them, with the trash can where you download a game, or delete your account.
 		</li>
 		<li>
 			The notes you write as a player, one set for each script, with whatever you write in them,

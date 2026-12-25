@@ -12,8 +12,8 @@
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Meter from '#lib/ui/primitives/Meter.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -70,10 +70,9 @@
 
 	async function picture(piece: Piece): Promise<Blob> {
 		await tick();
-		const element = root?.querySelector<HTMLElement>(
-			`[data-piece="${CSS.escape(piece.key)}"] > :first-child`
-		);
+		const element = root?.querySelector<HTMLElement>(`[data-piece="${CSS.escape(piece.key)}"]`);
 		if (!element) throw new Error('The card is not drawn');
+		// The box round the piece, as the pictured element's own background is replaced.
 		// Off screen, a picture that loads lazily never would.
 		const images = [...element.querySelectorAll('img')];
 		for (const image of images) image.loading = 'eager';
@@ -99,23 +98,23 @@
 	}
 
 	async function save(): Promise<void> {
-		if (drawing || !(await ensureSignedIn(t('tableExport.signIn')))) return;
+		if (drawing || !(await ensureSignedIn(t('table-export.signIn')))) return;
 		const { signal } = (work = new AbortController());
 		drawing = true;
 		done = 0;
 		failure = '';
-		const links = new Map<string, string>();
+		const links: Record<string, string> = {};
 		try {
 			await tick();
 			const waiting = [...pieces];
 			const next = async () => {
 				for (let piece = waiting.shift(); piece; piece = waiting.shift()) {
-					links.set(piece.key, await online(piece, signal));
+					links[piece.key] = await online(piece, signal);
 					done++;
 				}
 			};
 			await Promise.all(Array.from({ length: AT_ONCE }, next));
-			const link = (key: string) => links.get(key) ?? '';
+			const link = (key: string) => links[key];
 			const table = tableFromGame(
 				game,
 				{
@@ -124,20 +123,20 @@
 					reminder: (character, words) => link(tokenKey(character, words))
 				},
 				{
-					about: t('tableExport.about'),
-					players: t('tableExport.players'),
-					firstNight: t('tableExport.firstNight'),
-					otherNights: t('tableExport.otherNights'),
-					roles: t('tableExport.roles'),
-					playerCount: (count) => t('tableExport.playerCount', { count })
+					about: t('table-export.about'),
+					players: t('table-export.players'),
+					firstNight: t('table-export.firstNight'),
+					otherNights: t('table-export.otherNights'),
+					roles: t('table-export.roles'),
+					playerCount: (count) => t('table-export.playerCount', { count })
 				}
 			);
 			downloadFile(fileNameFor(game.name, 'table'), JSON.stringify(tableSave(table), null, 2));
-			toast(t('tableExport.saved'));
+			toast(t('table-export.saved'));
 		} catch (error) {
 			if (signal.aborted) return;
 			console.error('Tabletop Simulator export', error);
-			failure = t(error instanceof AccountFullError ? 'tableExport.full' : 'tableExport.failed');
+			failure = t(error instanceof AccountFullError ? 'table-export.full' : 'table-export.failed');
 		} finally {
 			// The others stop too, once one failed.
 			work.abort();
@@ -146,35 +145,37 @@
 	}
 
 	async function forget(): Promise<void> {
-		if (!(await ensureSignedIn(t('tableExport.signIn')))) return;
+		if (!(await ensureSignedIn(t('table-export.signIn')))) return;
 		try {
 			await deleteTablePictures();
-			toast(t('tableExport.forgotten'));
+			toast(t('table-export.forgotten'));
 		} catch {
-			toast(t('tableExport.forgetFailed'));
+			toast(t('table-export.forgetFailed'));
 		}
 	}
 </script>
 
-<Dialog bind:open title={t('tableExport.title')}>
+<Dialog bind:open title={t('table-export.title')}>
 	<div class="export" data-testid="table-export">
-		<p>{t('tableExport.what')}</p>
-		<p>{t('tableExport.online')}</p>
-		<div>
-			<Button variant="quiet" icon="remove" disabled={drawing} onclick={() => (forgetting = true)}
-				>{t('tableExport.forget')}</Button
-			>
+		<p>{t('table-export.what')}</p>
+		<div class="online">
+			<p>{t('table-export.online')}</p>
+			<DeleteButton
+				label={t('table-export.forget')}
+				disabled={drawing}
+				onclick={() => (forgetting = true)}
+			/>
 		</div>
-		<h3>{t('tableExport.opening')}</h3>
+		<h3>{t('table-export.opening')}</h3>
 		<ol>
-			<li>{t('tableExport.step1')}</li>
-			<li>{t('tableExport.step2')}</li>
+			<li>{t('table-export.step1')}</li>
+			<li>{t('table-export.step2')}</li>
 		</ol>
 		<!-- Always there, so nothing moves as it starts, ends or fails. -->
 		<div class="progress">
 			<Meter have={drawing ? done : 0} of={pieces.length} />
 			<p role="status" data-testid="table-export-status">
-				{failure || (drawing ? t('tableExport.drawing', { done, all: pieces.length }) : ' ')}
+				{failure || (drawing ? t('table-export.drawing', { done, all: pieces.length }) : ' ')}
 			</p>
 		</div>
 		<ModalActions
@@ -188,8 +189,8 @@
 </Dialog>
 <ConfirmDialog
 	bind:open={forgetting}
-	title={t('tableExport.forgetAsk')}
-	description={t('tableExport.forgetLine')}
+	title={t('table-export.forgetAsk')}
+	description={t('table-export.forgetLine')}
 	danger
 	onConfirm={() => void forget()}
 />
@@ -224,6 +225,12 @@
 	ol {
 		padding-inline-start: 1.4em;
 	}
+	.online {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-2);
+	}
 	.progress {
 		display: grid;
 		gap: var(--space-2);
@@ -233,6 +240,8 @@
 	}
 	/* Off screen, but not hidden: a picture of something hidden is blank. */
 	.drawn {
+		/* A token is cut out where its picture is see-through, so it has no soft edge. */
+		--shadow: none;
 		position: fixed;
 		top: 0;
 		left: -300vw;

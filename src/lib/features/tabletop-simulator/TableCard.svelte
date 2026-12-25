@@ -36,6 +36,7 @@
 		<!-- eslint-disable-next-line grim/names-as-badges -- the name printed on its own card -->
 		<strong class="name">{character.name}</strong>
 		<span class="type">{typeLabel(character.type)}</span>
+		<!-- eslint-disable-next-line grim/character-display -- a printed card, pictured: no glossary to open -->
 		<p class="words" {@attach fitWords}>{character.ability}</p>
 	{:else}
 		<p class="words title" {@attach fitWords}>{game}</p>
@@ -85,7 +86,7 @@
 		margin: 0.6rem 0 0;
 		overflow: hidden;
 		font-family: var(--font-ability);
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 	}
 	.back {
 		grid-template-rows: minmax(0, 1fr);
@@ -96,6 +97,6 @@
 		margin: 0;
 		color: var(--heading);
 		font-family: var(--font-heading);
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 </style>
