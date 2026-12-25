@@ -1,7 +1,7 @@
 /**
  * Every setup section a game mode or special rule file can set, as one field spec each
  * (`data/field-spec.ts`, refactor review A3): the reader checks a file against it
- * (`validate.ts`), the format guide and the Mode builder are drawn from it (`guideSection`),
+ * (`validate.ts`), the format guide and the Game designer are drawn from it (`guideSection`),
  * and each section's type is the value it reads (`types.ts`). A section or field added here
  * is read, typed and documented with no further work.
  *

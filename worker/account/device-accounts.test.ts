@@ -12,6 +12,7 @@ import {
 	type SignOutRequest
 } from '../../src/lib/features/account/account-protocol.ts';
 import { ADMIN_EMAIL, Device, FIRST_PASSWORD, goPro, signedIn } from '../testing/client.ts';
+import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 
 /** Moves the server's clock on; stored times and ages follow it. */
 function later(ms: number): void {
@@ -284,4 +285,38 @@ it("lets one of a full device's accounts sign in again", async () => {
 	const { device, ids } = await holding(...names);
 	expect(await device.signIn(names[0])).toBe(ids[0]);
 	expect(await listed(device)).toHaveLength(MAX_DEVICE_ACCOUNTS);
+});
+
+describe("a waiting account's Profile", () => {
+	const PNG =
+		'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+	async function keepPicture(device: Device) {
+		const text = JSON.stringify({ picture: PNG });
+		const body = { ref: 'picture:player', type: 'application/json', text };
+		const id = `picture-${(await sha256Hex(new TextEncoder().encode(text))).slice(0, 8)}`;
+		const put = await device.put(`/api/account/docs/media/${id}`, { baseRev: 0, body });
+		expect(put.status).toBe(200);
+	}
+
+	it('shows its picture in the list, to the device holding it alone', async () => {
+		const device = new Device();
+		await device.signIn('face-one@example.com');
+		await keepPicture(device);
+		const second = await device.signIn('face-two@example.com');
+
+		const rows = await accounts(device);
+		// The one in use is drawn from the Profile on the device.
+		expect(rows.find((row) => row.inUse)).toMatchObject({ id: second });
+		expect(rows.find((row) => row.inUse)?.look).toBeUndefined();
+		const picture = rows.find((row) => !row.inUse)!.look!.picture!;
+		const served = await device.get(picture);
+		expect(served.status).toBe(200);
+		expect(served.headers.get('Content-Type')).toBe('image/png');
+
+		expect((await new Device().get(picture)).status).toBe(404);
+		const stranger = new Device();
+		await stranger.signIn('face-stranger@example.com');
+		expect((await stranger.get(picture)).status).toBe(404);
+	});
 });

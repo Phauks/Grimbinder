@@ -568,7 +568,7 @@
 				label={t('modes.builder.create')}
 				onclick={() => {
 					addOpen = false;
-					void goto(resolve('/build-mode'));
+					void goto(resolve('/build-game'));
 				}}
 			/>
 		{:else if fileGuide}

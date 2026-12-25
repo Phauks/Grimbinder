@@ -5,7 +5,9 @@
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
+	import LiveMark from '#lib/features/voice/LiveMark.svelte';
 	import RecordYou from '#lib/features/voice/recording/RecordYou.svelte';
+	import StreamedYou from '#lib/features/voice/streaming/StreamedYou.svelte';
 	import { followSampleCall } from './hosting/sample-call.svelte.ts';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
 	import { resolve } from '$app/paths';
@@ -88,7 +90,9 @@
 				{#if gameCall.call}<TalkAskCard call={gameCall.call} />{/if}
 				<!-- Players, their notes, messages and reported pictures, from ⋯ (Trevor, 2026-10-29). -->
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
-				{#if gameCall.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} />{/if}
+				{#if gameCall.call}<CallAudio call={gameCall.call} /><RecordYou
+						call={gameCall.call}
+					/><StreamedYou call={gameCall.call} /><LiveMark floating />{/if}
 				<CallSetup {gameCall} />
 				{#if roomHost().waiting.inside}<HostWaitingRoom />{/if}
 			</ErrorBoundary>

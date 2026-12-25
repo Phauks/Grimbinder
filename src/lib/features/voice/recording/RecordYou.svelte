@@ -7,10 +7,9 @@
 	import OwnRecordSwitches from './OwnRecordSwitches.svelte';
 
 	/**
-	 * While a game is recorded, everyone in the call sees the Recording mark, spectators and late
-	 * joiners too, over the screen so nothing moves (consent-wording.md, section 4.8). When it
-	 * starts, each person is asked once, with both switches off, whether to be recorded; closing
-	 * it leaves them off (section 1). The same switches stay in Call.
+	 * When a recording starts, each person is asked once, with both switches off, whether to be recorded; closing
+	 * it leaves them off (section 1). The same switches stay in Call. That it is recorded shows
+	 * in LiveMark.
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -36,9 +35,6 @@
 </script>
 
 <CameraRecording {call} />
-{#if rec.on}<p class="mark" role="status" data-testid="recording-mark">
-		<span class="dot"></span>{t('voice.record.mark')}
-	</p>{/if}
 
 <Dialog bind:open title={t('voice.record.title')}>
 	<div class="ask" data-testid="record-you">
@@ -56,30 +52,6 @@
 </Dialog>
 
 <style>
-	.mark {
-		position: fixed;
-		z-index: var(--z-toast);
-		inset-block-start: max(var(--space-2), env(safe-area-inset-top));
-		inset-inline-start: 50%;
-		translate: -50% 0;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4em;
-		margin: 0;
-		padding: 0.3em 0.75em;
-		border-radius: var(--radius-full);
-		background: var(--danger);
-		color: var(--on-button);
-		font-size: 0.85rem;
-		font-weight: 700;
-		pointer-events: none;
-	}
-	.dot {
-		inline-size: 0.55em;
-		block-size: 0.55em;
-		border-radius: 50%;
-		background: currentColor;
-	}
 	.ask {
 		display: grid;
 		gap: var(--space-3);

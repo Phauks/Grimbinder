@@ -8,6 +8,8 @@
 		value?: string;
 		/** Earliest date that may be picked, `YYYY-MM-DD`. */
 		min?: string;
+		/** Latest date that may be picked, `YYYY-MM-DD`. */
+		max?: string;
 		disabled?: boolean;
 		hideLabel?: boolean;
 		onChange?: (value: string) => void;
@@ -18,6 +20,7 @@
 		label,
 		value = '',
 		min,
+		max,
 		disabled = false,
 		hideLabel = false,
 		onChange,
@@ -31,6 +34,7 @@
 		type="date"
 		{value}
 		{min}
+		{max}
 		{disabled}
 		data-testid={testid}
 		onchange={(e) => onChange?.(e.currentTarget.value)}

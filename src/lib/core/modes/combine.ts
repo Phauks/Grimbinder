@@ -201,7 +201,7 @@ export interface Clash {
 }
 
 /**
- * The picks among `others` that conflict with `pick` when both go on `base` (the Mode builder
+ * The picks among `others` that conflict with `pick` when both go on `base` (the Game designer
  * lists them, so an author sees what their file overlaps before sharing it).
  */
 export function clashes(
