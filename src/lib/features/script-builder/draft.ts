@@ -13,7 +13,7 @@ import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import { readMadeFonts, type MadeFonts } from '#lib/core/data/fonts.ts';
 import { loadBootlegger, loadSpecialRules } from '#lib/core/data/script-bootlegger.ts';
 import type { CharacterId, ScriptMeta } from '#lib/core/data/types.ts';
-import type { ScriptSource, VariationOf } from '#lib/features/scripts/saved-scripts.ts';
+import { readSource, type VariationOf } from '#lib/features/scripts/saved-scripts.ts';
 import { TEENSYVILLE_MAX_CHARACTERS } from '#lib/features/scripts/picker-rows.ts';
 import { knownGame } from '#lib/core/data/game-characters.ts';
 
@@ -137,7 +137,7 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '');
 function readVariationOf(raw: unknown): VariationOf | undefined {
 	if (!isObject(raw) || typeof raw.name !== 'string' || !Array.isArray(raw.json)) return undefined;
 	if (!isObject(raw.source) || typeof raw.source.kind !== 'string') return undefined;
-	return { name: raw.name, source: raw.source as unknown as ScriptSource, json: raw.json };
+	return { name: raw.name, source: readSource(raw.source), json: raw.json };
 }
 
 function readExpected(raw: unknown): Record<string, number> | undefined {

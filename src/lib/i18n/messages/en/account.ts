@@ -258,7 +258,6 @@ export const account = {
 	'account.scripts.newerVersion': 'Newer version',
 	'account.scripts.version': 'Version {version}',
 	'account.scripts.linkChanged': 'The link has changed',
-	'account.scripts.botcScripts': 'BotC Scripts #{id}, version {version}',
 	'account.scripts.latest': 'This is the latest version.',
 	'account.scripts.updated': 'Updated to the latest version.',
 	'account.scripts.unlinked':

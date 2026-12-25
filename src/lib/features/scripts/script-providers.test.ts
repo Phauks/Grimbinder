@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { botcScriptSource } from '#lib/core/testing/site-source.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { driveViewUrl } from '#lib/core/data/drive-file.ts';
-import { collectionHeadingUrl } from './collection-api.ts';
-import { CAROUSEL_COLLECTION } from './site-addresses.ts';
-import { WORLD_CUPS } from './world-cup.ts';
+import { BOTC_SCRIPTS } from '#lib/core/connectors/known-sites.ts';
 import {
 	isSpecificPage,
 	SAVED_SCRIPT_VERSION,
@@ -14,6 +12,7 @@ import {
 	findSaved,
 	localListings,
 	matchesSaved,
+	recentProvider,
 	SCRIPTS_PAGE_PROVIDERS,
 	type LocalContext,
 	type ScriptListing
@@ -45,28 +44,28 @@ function context(recent: SavedScript[]): LocalContext {
 }
 
 describe('script providers', () => {
-	it('leaves the base three off the Scripts page', () => {
+	it('leaves the base three out of the saved rows', () => {
 		const tb = record({ scriptId: 'tb', edition: 'tb', json: ['tb'], source: { kind: 'edition' } });
-		const listed = localListings(context([tb, record()]), SCRIPTS_PAGE_PROVIDERS);
+		const listed = localListings(context([tb, record()]), [recentProvider]);
 		expect(listed.map((l) => l.row.name)).toEqual(['Test']);
 	});
 
 	it('finds the saved record for a row from any source', () => {
 		const saved = record();
 		const listing: ScriptListing = {
-			...localListings(context([saved]), SCRIPTS_PAGE_PROVIDERS)[0],
+			...localListings(context([saved]), [recentProvider])[0],
 			saved: undefined
 		};
 		expect(findSaved([saved], listing)).toBe(saved);
 		expect(findSaved([record({ json: ['chef'] })], listing)).toBeUndefined();
 	});
 
-	it('matches a BotC Scripts row by script number and version', () => {
-		const saved = record({ source: { kind: 'botcscripts', scriptId: 42, version: '1.2.0' } });
-		const row = (version: string): ScriptListing => ({
+	it('matches a row of a site by script number and version', () => {
+		const saved = record({ source: botcScriptSource(42, '1.2.0') });
+		const row = (version?: string): ScriptListing => ({
 			row: {
-				key: 'botc:1',
-				source: 'botc',
+				key: 'connector:1',
+				source: 'connector',
 				name: 'Storm Front',
 				author: '',
 				kind: 'Full',
@@ -74,81 +73,38 @@ describe('script providers', () => {
 				note: '',
 				entries: [],
 				haystack: '',
-				number: 42,
-				version
+				number: 42
 			},
-			target: { kind: 'botcscripts', ref: { kind: 'version', versionId: 1 } }
+			target: { kind: 'connector', item: BOTC_SCRIPTS.item, number: 42, version }
 		});
 		expect(matchesSaved(saved, row('1.2.0'))).toBe(true);
 		expect(matchesSaved(saved, row('1.3.0'))).toBe(false);
+		expect(matchesSaved(saved, row())).toBe(true);
 	});
 });
 
 describe('source pages (Trevor, 2026-10-16: every script links to its own source page)', () => {
-	const json = [{ id: '_meta', name: 'Listed' }, 'chef', 'empath', 'poisoner', 'imp', 'saint'];
-	const doc = collectionHeadingUrl(CAROUSEL_COLLECTION, 'h.abc');
+	const page = 'https://www.botcscripts.com/script/42/1.2.0';
 
-	it('gives every listed script from a site a page of its own, never just the site', () => {
-		const listed = localListings(
-			{
-				...context([
-					record({ scriptId: 'link', source: { kind: 'link', url: 'https://example.com/s.json' } }),
-					record({
-						scriptId: 'botc',
-						json: [...json, 'saint'],
-						source: { kind: 'botcscripts', scriptId: 42, version: '1.2.0' }
-					})
-				]),
-				collection: [
-					{
-						link: driveViewUrl('1AVrIxWsrBMlATsoU-2M5X03jGeBaJYJb'),
-						page: doc,
-						json: [...json, 'monk']
-					}
-				],
-				worldCups: {
-					'2025': [
-						{ entry: WORLD_CUPS['2025'].entries[0], version: '1.0.1', json: [...json, 'mayor'] }
-					]
-				},
-				worldCupLabel: (year, stage) => `World Cup ${year} · ${stage}`
-			},
+	it('gives a script of a connector its own page, and saves it with the source', () => {
+		const json = [{ id: '_meta', name: 'Listed' }, 'chef', 'empath', 'poisoner', 'imp', 'saint'];
+		const scripts = [{ name: 'Listed', author: '', number: 42, version: '1.2.0', page, json }];
+		const [listed] = localListings(
+			{ ...context([]), connectors: [{ item: 'abc', name: 'Lists', scripts }] },
 			SCRIPTS_PAGE_PROVIDERS
 		);
-		const pages = Object.fromEntries(
-			listed.map((l) => [l.row.key.split(':')[0] + ':' + l.row.source, l.row.page])
-		);
-		expect(pages).toEqual({
-			'collection:collection': doc,
-			'worldcup2025:worldcup2025': 'https://botcscripts.com/script/6687/1.0.1',
-			'recent:recent': expect.any(String)
-		});
-		const worldCup = listed.find((l) => l.row.source === 'worldcup2025');
-		expect(worldCup?.row).toMatchObject({ note: 'World Cup 2025 · winner', number: 6687 });
-		// Loaded from our stored copy, remembered as that BotC Scripts version.
-		expect(worldCup?.target).toEqual({
-			kind: 'json',
-			json: [...json, 'mayor'],
-			source: { kind: 'botcscripts', scriptId: 6687, version: '1.0.1' }
-		});
-		for (const l of listed) {
-			expect(l.row.page, l.row.key).toBeDefined();
-			expect(isSpecificPage(l.row.page ?? ''), l.row.page).toBe(true);
-		}
-		expect(listed.map((l) => l.row.page)).toContain('https://botcscripts.com/script/42/1.2.0');
+		expect(listed.row).toMatchObject({ page, number: 42, sourceName: 'Lists' });
+		if (listed.target.kind !== 'json') throw new Error('json target');
+		expect(sourcePage(listed.target.source)).toBe(page);
 	});
 
-	it('saves the page with the source, so a saved script keeps linking there', () => {
-		const [collection] = localListings(
-			{
-				...context([]),
-				collection: [{ link: driveViewUrl('1AVrIxWsrBMlATsoU-2M5X03jGeBaJYJb'), page: doc, json }]
-			},
-			SCRIPTS_PAGE_PROVIDERS
-		);
-		expect(collection.target).toMatchObject({ kind: 'json', source: { kind: 'link', page: doc } });
-		if (collection.target.kind !== 'json') throw new Error('json target');
-		expect(sourcePage(collection.target.source)).toBe(doc);
+	it('gives a saved script the page it came from', () => {
+		const saved = [
+			record({ scriptId: 'link', source: { kind: 'link', url: 'https://example.com/s.json' } }),
+			record({ scriptId: 'site', json: ['chef', 'imp'], source: botcScriptSource(42, '1.2.0') })
+		];
+		const listed = localListings(context(saved), [recentProvider]);
+		expect(listed.map((l) => l.row.page)).toEqual(['https://example.com/s.json', page]);
 	});
 
 	it('has no page for pasted, file and shared scripts, and rejects bare sites', () => {
@@ -159,17 +115,5 @@ describe('source pages (Trevor, 2026-10-16: every script links to its own source
 		expect(sourcePage({ kind: 'link', url: 'https://drive.google.com/' })).toBeUndefined();
 		expect(isSpecificPage('https://drive.google.com')).toBe(false);
 		expect(isSpecificPage('https://docs.google.com/document/d/x/edit')).toBe(true);
-	});
-});
-
-describe('World Cups (Trevor, 2026-10-17)', () => {
-	it('lists each year in its own order, with BotC Scripts numbers and no repeats', () => {
-		for (const cup of Object.values(WORLD_CUPS)) {
-			const ids = cup.entries.map((e) => e.scriptId);
-			expect(new Set(ids).size, cup.year).toBe(ids.length);
-			expect(cup.entries[0].stage, cup.year).toBe('winner');
-			expect(isSpecificPage(cup.page), cup.page).toBe(true);
-		}
-		expect(WORLD_CUPS['2025'].entries).toHaveLength(16);
 	});
 });

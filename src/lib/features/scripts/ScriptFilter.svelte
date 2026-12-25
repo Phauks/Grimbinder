@@ -8,21 +8,15 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import FilterOptions from '#lib/ui/table/FilterOptions.svelte';
-	import {
-		BOTC_EDITION_GROUPS,
-		type BotcEditionGroup,
-		type BotcScriptsQuery
-	} from './botcscripts-api.ts';
+	import type { ScriptFilters } from './script-search.svelte.ts';
 
 	/**
-	 * One column's BotC Scripts filters, in the popover from its table header (filters sit in
+	 * One column's filters, in the popover from its table header (filters sit in
 	 * the header row, not a separate sheet). They apply as they change; typing waits for a pause.
 	 */
-	type Filters = Omit<BotcScriptsQuery, 'term'>;
-
 	interface Props {
 		column: string;
-		filters: Filters;
+		filters: ScriptFilters;
 		/** Characters are chosen in a full-screen list, which the picker opens. */
 		onchoose: (list: 'include' | 'exclude') => void;
 		close: () => void;
@@ -36,17 +30,7 @@
 		['Teensyville', 'scripts.kind.Teensyville']
 	] as const;
 
-	const chosenGroups = $derived(filters.editions ?? BOTC_EDITION_GROUPS);
-
-	function setGroup(group: BotcEditionGroup, on: boolean) {
-		const next = BOTC_EDITION_GROUPS.filter((g) => (g === group ? on : chosenGroups.includes(g)));
-		// Every group, or none, means no edition filter.
-		filters.editions =
-			next.length === 0 || next.length === BOTC_EDITION_GROUPS.length ? undefined : next;
-	}
-
 	function clearCharacters() {
-		filters.editions = undefined;
 		filters.include = [];
 		filters.exclude = [];
 		filters.oneDemon = false;
@@ -54,7 +38,7 @@
 	}
 </script>
 
-<div class="filter" data-testid="botc-filter-{column}">
+<div class="filter" data-testid="script-filter-{column}">
 	{#if column === 'author'}
 		<TextField
 			label={t('scripts.botc.author')}
@@ -66,7 +50,7 @@
 		<FilterOptions
 			legend={t('scripts.botc.scriptType')}
 			hideLegend
-			name="botc-kind"
+			name="script-kind"
 			options={KINDS.map(([value, key]) => ({ value, label: t(key) }))}
 			value={filters.type}
 			onpick={(value) => {
@@ -75,16 +59,6 @@
 			}}
 		/>
 	{:else}
-		<fieldset>
-			<legend>{t('scripts.botc.charactersFrom')}</legend>
-			{#each BOTC_EDITION_GROUPS as group (group)}
-				<Toggle
-					label={t(`scripts.botc.edition.${group}`)}
-					checked={chosenGroups.includes(group)}
-					onChange={(on) => setGroup(group, on)}
-				/>
-			{/each}
-		</fieldset>
 		{#each [['include', 'scripts.botc.includes'], ['exclude', 'scripts.botc.leavesOut']] as const as [list, key] (list)}
 			<section class="chosen" aria-label={t('scripts.botc.listCharacters', { list: t(key) })}>
 				<div class="chosen-head">
@@ -121,14 +95,6 @@
 		gap: var(--space-3);
 		margin-top: var(--space-2);
 	}
-	fieldset {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		display: grid;
-		gap: var(--space-1);
-	}
-	legend,
 	h3 {
 		margin: 0 0 var(--space-1);
 		font-size: 1rem;
