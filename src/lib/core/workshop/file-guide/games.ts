@@ -19,12 +19,7 @@ import {
 } from '#lib/core/modes/guide-fields.ts';
 import { GUIDE_TOP, SWITCH_FIELDS } from '#lib/core/modes/mode-guide.ts';
 import { SETUP_SPECS } from '#lib/core/modes/setup-spec.ts';
-import {
-	FILE_SECTIONS,
-	GAME_MODE_FORMAT,
-	WHOLE_GAME_SECTIONS,
-	type FileSection
-} from '#lib/core/modes/types.ts';
+import { FILE_SECTIONS, WHOLE_GAME_SECTIONS, type FileSection } from '#lib/core/modes/types.ts';
 import { rulesObjects } from './characters.ts';
 import example from './example-game.json' with { type: 'json' };
 import { many, one, type FileGuide, type GuideField, type GuideObject } from './guide.ts';
@@ -134,7 +129,6 @@ const KEPT = `This is revision ${GAME_MODE_REVISION} of the format. A file from 
 const SAME =
 	'Games, game modes and special rules share one format. The app tells them apart by the parts a file sets, so a file never has to say which it is.';
 const header = {
-	format: GAME_MODE_FORMAT,
 	revision: GAME_MODE_REVISION
 };
 const HOUSE_RULES = [{ title: 'Our group’s house rules', url: 'https://example.com/house-rules' }];

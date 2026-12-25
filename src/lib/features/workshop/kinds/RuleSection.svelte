@@ -2,6 +2,7 @@
 	import type { SpecialRule } from '#lib/core/modes/index.ts';
 	import { readSpecialRuleFile } from '#lib/core/modes/kept-files.ts';
 	import ModeValue from '#lib/features/modes/ModeValue.svelte';
+	import RuleChoices from '#lib/features/modes/RuleChoices.svelte';
 	import ModeParts from '#lib/features/modes/ModeParts.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -49,15 +50,7 @@
 <div class="sections">
 	<PageSection title={t('workshop.rule.choices')}>
 		{#if switches.length}
-			<ul class="choices" data-testid="workshop-rule-choices">
-				{#each switches as sw (sw.id)}
-					<li>
-						<span>{sw.name}</span>
-						<span class="starts">{sw.default ? t('workshop.rule.on') : t('workshop.rule.off')}</span
-						>
-					</li>
-				{/each}
-			</ul>
+			<RuleChoices {switches} />
 		{:else}
 			<NoneState icon="settings" text={rule ? t('none.choices') : unread} />
 		{/if}
@@ -94,22 +87,6 @@
 		gap: var(--space-4);
 		margin-block: var(--space-2);
 	}
-	.choices {
-		display: grid;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	li {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--space-3);
-		padding-block: var(--space-2);
-	}
-	li + li {
-		border-top: 1px solid var(--border);
-	}
 	dl {
 		display: grid;
 		gap: var(--space-3);
@@ -123,12 +100,8 @@
 	dd {
 		margin: 0;
 	}
-	dt,
-	.starts {
+	dt {
 		color: var(--on-surface-muted);
 		font-size: 0.9em;
-	}
-	.starts {
-		flex: none;
 	}
 </style>

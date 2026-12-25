@@ -3,6 +3,7 @@
 	import { ownFilePreview } from '#lib/core/sync/room-art.ts';
 	import type { WorkshopItem, WorkshopVersion } from '#lib/core/workshop/workshop.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { shortJson } from '#lib/core/text/short-json.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
@@ -12,6 +13,9 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
+	import { readGameModeFile, readSpecialRuleFile } from '#lib/core/modes/kept-files.ts';
+	import type { GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 	import { fetchItemFile } from './workshop-api.ts';
 	import { kindIcon } from './workshop-text.ts';
 
@@ -31,6 +35,8 @@
 		name: string;
 		what: string;
 		text: string;
+		/** The item itself, not the tests beside it. */
+		main?: true;
 	}
 
 	const kept = $derived(versions.filter((v) => v.kept));
@@ -60,8 +66,6 @@
 			.replace(/^-|-$/g, '') || item.kind
 	);
 
-	const laidOut = (value: unknown) => JSON.stringify(value, null, 2);
-
 	/** The version's files; an error's words once they can't load. */
 	async function load(id: string, wanted: number): Promise<ItemFile[]> {
 		const { file, tests } = await fetchItemFile(id, wanted);
@@ -69,13 +73,14 @@
 		const main = {
 			name: `${slug}.json`,
 			what: t('workshop.file.main', { kind }),
-			text: laidOut(file)
+			text: shortJson(file),
+			main: true as const
 		};
 		if (tests === undefined) return [main];
 		const own = {
 			name: `${slug}.tests.json`,
 			what: t('workshop.file.tests'),
-			text: laidOut(tests)
+			text: shortJson(tests)
 		};
 		return [main, own];
 	}
@@ -83,7 +88,30 @@
 
 	let viewing = $state.raw<ItemFile>();
 	let open = $state(false);
+	/** The rule or mode on show, its file as it was published. */
+	let inspected = $state.raw<{ mode: GameMode | SpecialRule; text: string }>();
+	let inspecting = $state(false);
+
+	/** A special rule or game mode, read; undefined for anything else, which shows as its file. */
+	function modeIn(file: ItemFile): GameMode | SpecialRule | undefined {
+		if (!file.main) return;
+		if (item.kind === 'special-rule') {
+			const read = readSpecialRuleFile(JSON.parse(file.text));
+			return read.ok ? read.rule : undefined;
+		}
+		if (item.kind !== 'game-mode') return;
+		const read = readGameModeFile(JSON.parse(file.text));
+		return read.ok ? read.mode : undefined;
+	}
+
+	/** A rule or mode opens as Inspect shows it, its file closed at the end (Trevor, 2026-12-25). */
 	function view(file: ItemFile) {
+		const mode = modeIn(file);
+		if (mode) {
+			inspected = { mode, text: file.text };
+			inspecting = true;
+			return;
+		}
 		viewing = file;
 		open = true;
 	}
@@ -127,6 +155,10 @@
 		<NoneState text={errorMessage(e)} />
 	{/await}
 </div>
+
+{#if inspected}
+	<ModeInspectDialog bind:open={inspecting} mode={inspected.mode} fileText={inspected.text} />
+{/if}
 
 <Dialog bind:open title={viewing?.name ?? ''} size="full">
 	{#if viewing}

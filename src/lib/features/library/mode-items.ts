@@ -10,6 +10,7 @@ import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 import { modeFileText } from '#lib/features/modes/mode-share.ts';
+import { shownAbout } from '#lib/features/modes/own-wording.svelte.ts';
 import { gameKey, modeKey, ruleKey, type LibraryItem } from './library-items.ts';
 
 /** What the Game designer makes: a game, a game mode or a special rule. */
@@ -41,7 +42,11 @@ function item(mode: DesignerFile): ModeItem {
 		key: designerKey(mode),
 		kind: kindOf(mode),
 		name: mode.name,
-		haystack: foldForSearch([mode.name, ...aliases, mode.about ?? ''].join(' ')),
+		haystack: foldForSearch(
+			[mode.name, ...aliases, (mode.kind === 'game' ? mode.about : shownAbout(mode)) ?? ''].join(
+				' '
+			)
+		),
 		sub: mode.authors?.[0]?.title ?? '',
 		mode
 	};
