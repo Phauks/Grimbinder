@@ -324,7 +324,7 @@ export const account = {
 	'account.notice.ok': 'Done',
 	'account.notice.suspend': 'Your account is suspended',
 	'account.notice.suspendText':
-		'While it lasts you can’t send messages to other accounts, join calls, list or join public games, write in a public game’s chat, or post in the Workshop. You can still play on this device, and download or delete your account.',
+		'While it lasts you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the Workshop. You can still play on this device, and download or delete your account.',
 	'account.notice.lift': 'Your account is no longer suspended',
 	'account.notice.liftText':
 		'You can send messages, join calls, use Public games and post in the Workshop again.',

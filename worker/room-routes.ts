@@ -12,7 +12,7 @@ import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { clientAddress } from './http.ts';
 import { withAccount } from './room-accounts.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
 
 /**
