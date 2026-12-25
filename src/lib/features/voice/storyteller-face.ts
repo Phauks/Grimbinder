@@ -1,5 +1,6 @@
+import { hasTalks } from '#lib/core/sync/room-voice-talks.ts';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
-import { callFaces, ownFace, type CallFace } from './call-faces.ts';
+import { callFaces, facesFor, ownFace, type CallFace } from './call-faces.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { facesOf } from './faces-of.ts';
 import type { VoiceCall } from './voice-call.svelte.ts';
@@ -13,6 +14,21 @@ export function storytellerFace(call: VoiceCall | undefined): CallFace | undefin
 	return call && facesOnBoard(call)
 		? callFaces(facesOf(call), false).find((face) => face.id === STORYTELLER)
 		: undefined;
+}
+
+/**
+ * The Storyteller in the middle of the board. On a player's board a press on them asks for a
+ * private talk, so where the game has those they are there with nothing arriving too (Trevor,
+ * 2026-12-24).
+ */
+export function storytellerToPress(call: VoiceCall | undefined): CallFace | undefined {
+	return call &&
+		facesOnBoard(call) &&
+		call.you !== STORYTELLER &&
+		!call.noStoryteller &&
+		hasTalks(call.view?.communication)
+		? facesFor(facesOf(call), [STORYTELLER])[0]
+		: storytellerFace(call);
 }
 
 /**
