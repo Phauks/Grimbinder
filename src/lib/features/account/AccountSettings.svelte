@@ -354,7 +354,7 @@
 										copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
 								/>{/snippet}
 						</SettingRow>
-						<AdultRow user={account.user} />
+						<AdultRow />
 						{#if account.secondStep}<SecondStepRow step={account.secondStep} />{/if}
 						<!-- Set by admins in the reports inbox, not here. Every account reads reports from
 						     here (Trevor, 2026-10-19); admins also have them in the menu. -->
