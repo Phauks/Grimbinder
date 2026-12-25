@@ -158,7 +158,11 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.e2e-plan.outputs.matrix) }}
     steps:
+      # Two commits deep: the Changelog the app is built with needs a change before the newest
+      # one, to test what's marked as new since the last update.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       # The container runs as root over a checkout owned by the runner user, so git refuses
       # the repo without safe.directory and the changelog and update notes come out empty.
       # DejaVu is the runner's monospace font; the image lacks it, and its fallback monospace

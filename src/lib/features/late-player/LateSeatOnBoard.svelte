@@ -11,7 +11,6 @@
 	import { resolve } from '$app/paths';
 	import { replaceState } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import LateSeatDialog from './LateSeatDialog.svelte';
 	import { LATE_PLAYER_HASH } from './late-player.ts';
 	import { lateDraft } from './late-draft.svelte.ts';
 
@@ -30,6 +29,11 @@
 	let { grimoire, place }: Props = $props();
 
 	let open = $state(false);
+	/** Opened once: its code downloads then, not with the board. */
+	let used = $state(false);
+	$effect(() => {
+		if (open) used = true;
+	});
 
 	const game = $derived(grimoire.game);
 	const script = $derived(
@@ -68,16 +72,16 @@
 	});
 </script>
 
-{#if script && officialData.current}
-	<LateSeatDialog
-		bind:open
-		bind:players={lateDraft.players}
-		{game}
-		onAddAnother={() => lateDraft.add()}
-		onPlace={choose}
-		scriptCharacters={script.characters}
-		official={officialData.current.characters}
-		{lookup}
-		send={(command) => grimoire.run(command)}
-	/>
+{#if used && script && officialData.current}
+	{#await import('./LateSeatDialog.svelte') then { default: LateSeatDialog }}<LateSeatDialog
+			bind:open
+			bind:players={lateDraft.players}
+			{game}
+			onAddAnother={() => lateDraft.add()}
+			onPlace={choose}
+			scriptCharacters={script.characters}
+			official={officialData.current.characters}
+			{lookup}
+			send={(command) => grimoire.run(command)}
+		/>{/await}
 {/if}
