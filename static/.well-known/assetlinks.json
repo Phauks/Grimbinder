@@ -1,0 +1,12 @@
+[
+	{
+		"relation": ["delegate_permission/common.handle_all_urls"],
+		"target": {
+			"namespace": "android_app",
+			"package_name": "com.grimgames.storetest",
+			"sha256_cert_fingerprints": [
+				"21:7F:5F:42:D3:A4:B0:EA:98:20:FC:8F:92:9B:77:4B:30:D3:73:30:8E:F1:D3:CB:90:A9:BD:DD:C6:B2:E1:46"
+			]
+		}
+	}
+]
