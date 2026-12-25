@@ -24,11 +24,12 @@ import {
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { toPx, type BoardSize } from '#lib/features/board/board-geometry.ts';
 import { moveSpot, spotFor } from '#lib/ui/seating/room-map.ts';
-import { MapArranging } from './map-arranging.svelte.ts';
+import { MapArranging, type MapGrip } from './map-arranging.svelte.ts';
 
 /** How a board keeps its seats: the Storyteller's game, or a players-only town. */
 export interface SeatTable {
-	setLayout(layout: SeatLayout): void;
+	/** `dragged`: the part of the room map that was moved on the board, if that is what changed. */
+	setLayout(layout: SeatLayout, dragged?: MapGrip): void;
 	/** Two players swap places; false when the swap didn't happen. */
 	swap(a: SeatId, b: SeatId): boolean;
 	/** A seat moves to `position` in the seating order. */
@@ -279,10 +280,14 @@ export class SeatArranging {
 		if (target) {
 			// Onto another seat: the two players swap places (the Matron), one History entry.
 			if (table.swap(drag.seatId, target)) table.setLayout(swapPlaces(layout, drag.seatId, target));
-		} else if (spotId) table.setLayout(withSpot(layout, drag.seatId, index, spotId));
+		} else if (spotId)
+			table.setLayout(withSpot(layout, drag.seatId, index, spotId), { kind: 'spot', id: spotId });
 		else if (drag.moved && spot) {
 			// A seat on its spot is the spot: the room changes.
-			table.setLayout(withMap(layout, moveSpot(layout.map, spot.id, toLayout(drag.at)), seating));
+			table.setLayout(withMap(layout, moveSpot(layout.map, spot.id, toLayout(drag.at)), seating), {
+				kind: 'spot',
+				id: spot.id
+			});
 			this.room.picked = spot.id;
 		} else if (drag.moved) table.setLayout(withPlaced(layout, drag.seatId, toLayout(drag.at)));
 		else if (spot && this.arranging) this.room.picked = spot.id;

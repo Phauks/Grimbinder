@@ -450,3 +450,80 @@ test('a room from a ready-made layout fits each number of players until somethin
 	expect(await near(32, 12)).toBe(0);
 	expect(await near(20, 20)).toBe(1);
 });
+
+// Trevor, 2026-12-25: "allow editing rooms on the spot (for example, a chair of couch is moved
+// for some purpose mid-game)", option A: "Hold it and drag it on the board".
+test('a couch or a table held on the board is dragged, in this game only unless saved', async ({
+	page
+}) => {
+	await page.goto('/room-map');
+	await page.getByTestId('room-layouts').getByRole('button', { name: 'Living room' }).tap();
+	await expect(page.getByTestId('room-map-editor')).toBeVisible();
+	await startGame(page);
+
+	const bar = page.getByTestId('room-moved');
+	const couch = page.getByTestId('spot-group').filter({ hasText: 'Couch' });
+	const table = blockers(page).first();
+	const board = (await page.locator('.board').first().boundingBox())!;
+	/** Holds `thing`, then drags it `x` and `y` % of the board. */
+	const holdAndDrag = async (thing: Locator, x: number, y: number) => {
+		const from = await centre(thing);
+		const to = { x: from.x + (board.width * x) / 100, y: from.y + (board.height * y) / 100 };
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		await page.waitForTimeout(700); // The hold itself: 500 ms.
+		await page.mouse.move(to.x, to.y, { steps: 8 });
+		await page.mouse.up();
+	};
+	const places = async () => ({
+		one: await onBoard(page, seat(page, 1)),
+		two: await onBoard(page, seat(page, 2)),
+		last: await onBoard(page, page.getByTestId('seat').last()),
+		table: await onBoard(page, table)
+	});
+	const before = await places();
+
+	// A press that moves at once is not a hold: nothing moves.
+	await drag(page, couch, { x: board.x + board.width / 2, y: board.y + board.height / 2 });
+	expect((await places()).one.x).toBeCloseTo(before.one.x, 0);
+	await expect(bar).toHaveCount(0);
+
+	// The couch moves with everyone on it, and nobody else.
+	await holdAndDrag(couch, -8, 8);
+	await expect(bar).toContainText('You moved the Couch, in this game only');
+	const moved = await places();
+	expect(moved.one.x - before.one.x).toBeLessThan(-4);
+	expect(moved.two.x - before.two.x).toBeCloseTo(moved.one.x - before.one.x, 0);
+	expect(moved.last.x).toBeCloseTo(before.last.x, 0);
+	expect(moved.table.x).toBeCloseTo(before.table.x, 0);
+
+	// So does the table. Undo takes back one move at a time.
+	await holdAndDrag(table, 6, 0);
+	await expect(bar).toContainText('You moved the Coffee table');
+	expect((await places()).table.x - before.table.x).toBeGreaterThan(3);
+	await bar.getByRole('button', { name: 'Undo' }).tap();
+	expect((await places()).table.x).toBeCloseTo(before.table.x, 0);
+	await expect(bar).toContainText('You moved the Couch');
+
+	// Done keeps it for this game: the next one starts with the room as it was.
+	await bar.getByRole('button', { name: 'Done' }).tap();
+	await expect(bar).toHaveCount(0);
+	expect((await places()).one.x).toBeCloseTo(moved.one.x, 0);
+	await startGame(page);
+	expect((await places()).one.x).toBeCloseTo(before.one.x, 0);
+
+	// One chair on its own, with whoever sits there.
+	await holdAndDrag(page.getByTestId('seat').last(), 0, 6);
+	await expect(bar).toContainText('You moved');
+	await expect(bar).toContainText('Seat 8');
+	await bar.getByRole('button', { name: 'Undo' }).tap();
+	await expect(bar).toHaveCount(0);
+
+	// Saved to the room, the next game starts with it moved.
+	await holdAndDrag(couch, -8, 8);
+	await bar.getByRole('button', { name: 'Save to room' }).tap();
+	await expect(page.getByText('Saved to Living room')).toBeVisible();
+	await expect(bar).toHaveCount(0);
+	await startGame(page);
+	expect((await places()).one.x).toBeCloseTo(moved.one.x, 0);
+});

@@ -230,6 +230,7 @@
 	board={boardSize}
 	seats={seats.length}
 	room={seatArr.arranging && !watching ? seatArr.room : undefined}
+	hold={seatArr.arranging || watching ? undefined : seatArr.room}
 	target={seatArr.spotTarget}
 	{size}
 />
