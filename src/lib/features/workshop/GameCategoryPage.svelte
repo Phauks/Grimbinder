@@ -10,7 +10,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import CategoryCards from './CategoryCards.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { categoryName } from './workshop-names.ts';
+	import { categoryTitle } from './workshop-names.ts';
 	import { kindIcon } from './workshop-text.ts';
 
 	/** One game's kinds of Workshop items, or the kinds that fit any game (`ANY_GAME`). */
@@ -27,7 +27,7 @@
 		return kind !== 'game' || !isBundledGame(game);
 	}
 
-	const name = $derived(categoryName(game, workshopList.games));
+	const name = $derived(categoryTitle(game, workshopList.games));
 	const cards = $derived(
 		[...kindTotals(workshopList.items, game)]
 			.filter(([kind]) => shown(kind))

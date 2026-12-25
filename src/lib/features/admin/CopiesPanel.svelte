@@ -21,7 +21,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import type { ColumnFilter } from '#lib/ui/table/column-filter.ts';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { adminStatus } from './admin-status.svelte.ts';
 	import CopyHealthLine from './CopyHealthLine.svelte';
 	import { canPutBack, copyRows, restoreRequest, type CopyRow } from './copy-rows.ts';

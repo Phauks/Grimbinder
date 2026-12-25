@@ -2,7 +2,8 @@
 	import type { Character } from '#lib/core/data/types.ts';
 	import type { ReferenceEntry } from '#lib/core/rules/reference.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import FieldValue from './FieldValue.svelte';
 	import { REFERENCE_FIELDS, type FieldId, type TableKey as Key } from './fields.ts';
 
