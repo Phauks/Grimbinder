@@ -466,6 +466,11 @@
 				12 hours, and its members can see them and join the game.
 			</li>
 			<li>
+				A group can have Pro licenses to give its members. The group keeps who holds one, and its
+				owner and admins see that. It forgets when the license ends. Your account keeps the license
+				you hold like other Pro an admin gave you.
+			</li>
+			<li>
 				A group's polls: the question, its answers, who posted it, when it ends, and which answers
 				you picked. Other members see how many picked each answer, not who. In a small group, the
 				counts can still show who picked what. Who posted a poll, or the group's owner, can delete
@@ -642,29 +647,20 @@
 				the password, and nothing about you.
 			</li>
 			<li>
-				<strong>BotC Scripts.</strong> When you search or browse botcscripts.com, or load a script from
-				it, the app sends your search words and filters (such as characters, author or edition) or the
-				script's public number to our server, which asks botcscripts.com and keeps the answer for a few
-				minutes. These appear in our request logs, but never anything about your games. botcscripts.com
-				sees our server, not you.
-			</li>
-			<li>
 				<strong>Connectors from the Workshop.</strong> A connector you add reads scripts from the site
 				its page names. Our server asks that site and keeps the answer for up to an hour. If the connector
 				searches the site, your search words and filters are sent too, and they appear in our request
 				logs. The site sees our server, not you.
 			</li>
 			<li>
-				<strong>Other script and character lists.</strong> For the Official custom scripts, the Carousel
-				Script Collection, the BotC Homebrew Wiki and Bloodstar Clocktica, our server reads bloodontheclocktower.com,
-				the collection's Google Doc and the files it links on Google Drive, botchomebrew.wiki and bloodstar.clocktica.com,
-				and keeps the answers for up to a day. Bloodstar links you paste are read the same way. Those
-				sites see our server, not you, and nothing about you is sent.
+				<strong>The BotC Homebrew Wiki.</strong> When you add characters from it in the Script builder,
+				our server reads botchomebrew.wiki and keeps the answers for up to a day. The site sees our server,
+				not you, and nothing about you is sent.
 			</li>
 			<li>
 				<strong>A link you load a script from.</strong> "Load from a link" downloads the script straight
-				from the site you name (without cookies), so that site sees your request like any page visit (BotC
-				Scripts and Bloodstar links go through our server instead, as above). Pasted and uploaded scripts
+				from the site you name (without cookies), so that site sees your request like any page visit (links
+				to the sites of connectors go through our server instead, as above). Pasted and uploaded scripts
 				never leave your device unless you share them.
 			</li>
 			<li>

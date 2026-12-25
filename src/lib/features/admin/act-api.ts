@@ -1,4 +1,5 @@
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
+import { ADMIN_GROUPS_API, type AdminGroup, type AdminGroups } from './admin-groups-protocol.ts';
 import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
@@ -25,4 +26,11 @@ export async function loadLog(): Promise<AdminLog> {
 	const response = await post(ADMIN_LOG_API, {});
 	if (!response.ok) throw new Error(`HTTP ${response.status}`);
 	return (await response.json()) as AdminLog;
+}
+
+/** The player groups with Pro licenses, or with `code` the one group that has it, if any. */
+export async function loadGroups(code?: string): Promise<AdminGroup[]> {
+	const response = await post(ADMIN_GROUPS_API, { code });
+	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	return ((await response.json()) as AdminGroups).groups;
 }

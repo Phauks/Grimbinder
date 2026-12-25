@@ -17,6 +17,14 @@ import type { RoomState } from './room.ts';
 /** `GET` the list; `GET /<code>` one listed game; `GET /<code>/ping` times the trip to it. */
 export const PUBLIC_GAMES_API = '/api/public-games';
 
+/**
+ * `GET` the few games there is room in now, for Home: an answer up to a minute old, as reading the
+ * list asks every listed room.
+ */
+export const PUBLIC_GAMES_NOW_API = `${PUBLIC_GAMES_API}/now`;
+/** How many of them there are at most. */
+export const GAMES_NOW = 3;
+
 /** Where one listed game is, and the round trip to time. */
 export const publicGamePath = (code: string) => `${PUBLIC_GAMES_API}/${code}`;
 export const publicGamePingPath = (code: string) => `${PUBLIC_GAMES_API}/${code}/ping`;
@@ -278,6 +286,16 @@ export const seatedCount = (game: PublicGame) => game.seats.filter((s) => s !== 
 /** A free seat to take: one is open and the game hasn't begun. */
 export const hasFreeSeat = (game: PublicGame) =>
 	game.playing === undefined && seatedCount(game) < game.seats.length;
+
+/** How far ahead a game may start and still be on now. */
+const SOON_MS = 60 * 60_000;
+
+/** The first of the listed games with a seat to take that start within the hour, for Home. */
+export const gamesNow = (games: readonly PublicGame[], now: number): PublicGame[] =>
+	sortPublicGames(
+		games.filter((g) => hasFreeSeat(g) && (g.listing.startsAt ?? now) <= now + SOON_MS),
+		now
+	).slice(0, GAMES_NOW);
 
 export interface PublicGameFilter {
 	search?: string;
