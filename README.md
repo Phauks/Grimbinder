@@ -49,7 +49,7 @@ If Chromium is already installed somewhere (for example a sandbox), set `PLAYWRI
 
 ## Rules tests
 
-A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Werewolf, Mafia, Crooked Council and Dry County keep theirs beside the game's file (`<game>.tests.json`).
+A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Crooked Council and Dry County keep theirs beside the game's file (`<game>.tests.json`), as do the games that are Workshop items (`src/lib/core/testing/games/`, which the app never loads).
 
 A test names its `source` (the wiki page) and `quote` (the wiki text it encodes, word for word; tests never show in the app), sets a `cast`, runs `steps` (deaths, reminders, nominations, votes, or any engine command with `do`), then checks answers from the probes in `src/lib/core/item-tests/probes/` (one file per engine question, named after the engine function). The format is in `src/lib/core/item-tests/format.ts`. A question no probe asks yet is a new probe file. A game of elections has steps and probes of its own, in `src/lib/core/item-tests/elections.ts`. A test still to be written carries `waits` with the reason.
 
@@ -63,7 +63,7 @@ The server has its own tests, `worker/**/*.test.ts`: the `worker` Vitest project
 
 ## Room bots
 
-`scripts/room-bots.ts` fakes players' phones to test live rooms with up to a room's 40 phones (`MAX_MEMBERS`). The bots live in `src/lib/core/sync/room-bots` (what a bot answers, the checks) and `src/lib/features/test-room` (the connection and the fake Storyteller), so the app's **Test room** page (`/test-room`, in the menu's Admin group) runs the same bots: you storytell in the real app in a framed screen (iPad, laptop or phone sized), and up to 40 fake players follow its room (or a typed code), each on a device you pick, with any of them shown as that phone's real screen. Fast tools make every player sit, count off, see their character, vote, rate, message or lock their screen at once, and a switch lets them answer by themselves. Each bot speaks the room protocol (`src/lib/core/sync/room-protocol.ts`) over its own WebSocket, as the app does, and answers like a player: it names itself, claims an open seat (or moves its own while seating is open), taps its number in a count off, holds to see its character, votes as a spectator or on the next script, and rates the game when it ends. Every few seconds it checks what all the phones see together (two phones in one seat, a character sent to a phone with no seat).
+`scripts/room-bots.ts` fakes players' phones to test live rooms with up to a room's 40 phones (`MAX_MEMBERS`). The bots live in `scripts/lib/room-bots` (the connection, what a bot answers, the checks and the fake Storyteller). Each bot speaks the room protocol (`src/lib/core/sync/room-protocol.ts`) over its own WebSocket, as the app does, and answers like a player: it names itself, claims an open seat (or moves its own while seating is open), taps its number in a count off, holds to see its character, votes as a spectator or on the next script, and rates the game when it ends. Every few seconds it checks what all the phones see together (two phones in one seat, a character sent to a phone with no seat).
 
 - `npm run bots -- 482913 --players 15` joins bots to a room you run from your own Storyteller device, until Ctrl+C or `--minutes`. A join link works in place of the code.
 - `npm run bots -- --storyteller --players 40 --seats 15` also fakes the Storyteller: it opens a room, plays a whole game through it, prints each step with ✓ or ✗ and exits 1 if one fails. Players past `--seats` stay spectators.
@@ -115,14 +115,15 @@ A new provider is one adapter, one entry in `worker/payments/providers.ts` and o
 
 ## Discord bot
 
-The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its three secrets are set. Its page and menu row are for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
+The bot posts a group's open and scheduled games in one channel of a Discord server its owner chose, and changes each post until the game is over. It runs in the `grim-games` Worker (`worker/discord/`): there is no program to keep connected to Discord. It is off, and groups show nothing about Discord, until its first three secrets are set. Its page and menu row are for admins only until `DISCORD_BOT_OPEN` (`src/lib/core/discord/open.ts`) is true.
 
 To turn it on:
 
 1. On [Discord's developer site](https://discord.com/developers/applications), make an application and give it a name and picture.
 2. Under OAuth2, add the redirect `https://<the app's address>/api/discord/added`.
 3. Under Bot, turn on Public Bot (so other people can add it) and Requires OAuth2 Code Grant (so it only joins a server through the app). Leave the privileged intents off.
-4. Set the secrets with `npx wrangler secret put`: `DISCORD_APP_ID` (Application ID), `DISCORD_CLIENT_SECRET` (OAuth2, Client Secret) and `DISCORD_BOT_TOKEN` (Bot, Token).
+4. Set the secrets with `npx wrangler secret put`: `DISCORD_APP_ID` (Application ID), `DISCORD_CLIENT_SECRET` (OAuth2, Client Secret), `DISCORD_BOT_TOKEN` (Bot, Token) and `DISCORD_PUBLIC_KEY` (General Information, Public Key).
+5. After that, under General Information, set the Interactions Endpoint URL to `https://<the app's address>/api/discord/commands`. Discord checks it before saving. This is for `/games`; the command itself is added the next time a group connects.
 
 Removing the secrets stops new posts and hides the settings.
 

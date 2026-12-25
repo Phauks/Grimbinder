@@ -27,7 +27,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import { sheetTheme } from '#lib/ui/themes/sheet-backgrounds.ts';
-	import { forgetRoom } from './player.svelte.ts';
+	import { forgetRoom } from './room-memory.svelte.ts';
 	import { rememberRoom } from './recent-rooms.ts';
 	import { RoomTown } from './town.svelte.ts';
 	import SharedBoard from './SharedBoard.svelte';
@@ -247,6 +247,7 @@
 							storyteller: table.storyteller,
 							corner: table.corner,
 							look: table.look,
+							block: table.block,
 							roomCode: room,
 							pictures: town?.view?.pictures,
 							profiles: town?.view?.profiles,

@@ -2,6 +2,7 @@
  * The app's side of the Workshop (src/lib/core/workshop/workshop.ts): reading items, which
  * needs no account, and favourites, reviews, issues, sharing and taking an item down, which do.
  */
+import type { SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import {
 	itemPath,
@@ -44,6 +45,10 @@ import {
 	WORKSHOP_FOLLOWS_API
 } from '#lib/core/workshop/workshop-follows.ts';
 import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
+import {
+	connectorScriptParams,
+	type ConnectorScriptAnswer
+} from '#lib/core/connectors/script-ask.ts';
 import { scriptQueryParams, type ScriptQuery } from '#lib/core/connectors/script-query.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { betaCodes } from './workshop-downloads.svelte.ts';
@@ -228,6 +233,11 @@ export function fetchConnectorScripts(id: string, version?: number): Promise<Con
 	return callItem<ConnectorList>(id, itemPath(id, 'connector', version));
 }
 
+/** The script a published collection links to in Google Drive, by its place in the list. */
+export function fetchDriveScript(id: string, version: number, place: number): Promise<unknown[]> {
+	return callItem<unknown[]>(id, `${itemPath(id, 'linked', version)}?script=${place}`);
+}
+
 /** One page of what a connector's site finds, for a connector that searches. */
 export function searchConnector(
 	id: string,
@@ -237,4 +247,17 @@ export function searchConnector(
 ): Promise<ConnectorList> {
 	const asked = scriptQueryParams(query, page);
 	return callItem<ConnectorList>(id, `${itemPath(id, 'connector', version)}?${asked}`);
+}
+
+/**
+ * One script on a connector's site: by its id, or by its number, which gives its versions and one
+ * of them (or `latest`) when asked for.
+ */
+export function fetchSiteScript(
+	id: string,
+	version: number,
+	ref: SiteScriptRef
+): Promise<ConnectorScriptAnswer> {
+	const asked = connectorScriptParams(ref);
+	return callItem<ConnectorScriptAnswer>(id, `${itemPath(id, 'connector', version)}?${asked}`);
 }

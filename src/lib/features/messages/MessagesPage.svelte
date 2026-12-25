@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { chatInHash } from '#lib/core/sync/message-push.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -58,7 +58,7 @@
 		{#if signedIn}
 			<Messages bind:composing />
 		{:else}
-			<SignInPanel reason={t('messages.signedOut')} />
+			<SignInNeeded reason={t('messages.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>

@@ -52,7 +52,6 @@ import {
 } from '../../src/lib/features/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
 import { withGiverNames } from './gift-names.ts';
-import { handleKeys } from './key-routes.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
 import type { AdminsEnv } from '../admins.ts';
@@ -69,6 +68,7 @@ import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
 import { roomForFiles } from '../storage-room.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';
+import { handleKeys } from './key-routes.ts';
 import {
 	activeCookie,
 	activeSession,
@@ -297,7 +297,7 @@ export async function getRequester(
 }
 
 /** The account and key of a request's valid API key, whatever it may do; else undefined. */
-async function keyRequester(
+export async function keyRequester(
 	request: Request,
 	env: AccountEnv
 ): Promise<
@@ -713,7 +713,7 @@ export async function handleAccount(
 		logSecurity('sessions-ended', { account: auth.userId });
 		return json({ ok: true });
 	}
-	const keys = await handleKeys(request, user, path, auth.userId);
+	const keys = await handleKeys(request, env, url, auth);
 	if (keys) return keys;
 	if (path === '/api/account/export' && method === 'GET') {
 		return exportAccount(user, await accountExport(env, auth.userId));

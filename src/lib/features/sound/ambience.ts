@@ -68,9 +68,11 @@ class Ambience {
 	 */
 	follow(cue: AmbienceCue | undefined): void {
 		this.#cue = cue;
-		const url = cue && urlOf(cue.id);
+		// Nothing for a device that leaves out day and night sound, or this recording's tags.
+		const wanted = preferences.current.deviceAmbience && cue && !soundPacks.skipped(cue.id);
+		const url = wanted ? urlOf(cue.id) : undefined;
 		const level = this.#paused || !cue ? 0 : cue.level * preferences.current.soundVolume;
-		if (this.#playing && this.#playing.id !== cue?.id) this.#fadeOut(this.#playing);
+		if (this.#playing && (this.#playing.id !== cue?.id || !url)) this.#fadeOut(this.#playing);
 		if (!cue || !url) return;
 		const ctx = audio();
 		if (!ctx) return;

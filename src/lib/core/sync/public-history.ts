@@ -20,11 +20,17 @@ import type {
 	Seat,
 	SeatId
 } from '#lib/core/model/types.ts';
-import { nominationLog, type NominationResult } from '#lib/core/rules/day/nomination-log.ts';
+import {
+	nominationLog,
+	onTheBlock,
+	voteOutcome,
+	type NominationResult
+} from '#lib/core/rules/day/nomination-log.ts';
 import { townCounts } from '#lib/core/rules/day/voting.ts';
 import { townVoting, votesSecret } from '#lib/core/rules/day/voting-table.ts';
 import { gameNightNumber, opensWithDay, playsNights } from '#lib/core/rules/game-phase.ts';
 import { appearsDead, publicProjection } from './public-projection.ts';
+import type { NominationOutcome } from './room-nomination-vote.ts';
 
 /** A seat by its place in `PublicHistory.seats`, so a long game stays a small message. */
 type SeatIndex = number;
@@ -65,6 +71,12 @@ export interface PublicHistory {
 	seats: SeatId[];
 	/** Every night that is over and every day begun, oldest first. */
 	stages: PublicStage[];
+}
+
+/** Who is about to be executed, unless someone gets more votes. */
+export interface PublicBlock {
+	seatId: SeatId;
+	votes: number;
 }
 
 /** A nomination's votes as the table saw them when they were counted. */
@@ -114,6 +126,29 @@ export function publicHistory(source: HistorySource): PublicHistory {
 				);
 	}
 	return game ? told(game, days, votes, characters) : { seats: [], stages: [] };
+}
+
+/** Today's nominations, or none once one of them was secret: nobody was told where that left the block. */
+function openly({ stages }: PublicHistory): PublicNomination[] {
+	const day = stages.at(-1);
+	return day?.kind === 'day' && !day.nominations.some((n) => n.secret) ? day.nominations : [];
+}
+
+/** Who is on the block, in a day under way. */
+export function publicBlock(history: PublicHistory): PublicBlock | undefined {
+	const nomination = onTheBlock(openly(history));
+	return nomination?.votes
+		? { seatId: history.seats[nomination.of], votes: nomination.votes.count }
+		: undefined;
+}
+
+/** What the votes on the day's nomination number `at`, from 0, came to, as the table saw it. */
+export function publicOutcome(history: PublicHistory, at: number): NominationOutcome | undefined {
+	const today = openly(history);
+	const outcome = at in today ? voteOutcome(today, today[at]) : undefined;
+	if (!outcome) return undefined;
+	const { result, before } = outcome;
+	return { result, ...(before ? { before: history.seats[before.of] } : {}) };
 }
 
 function deadIn(game: Game, characters: CharacterLookup): Dead {

@@ -67,6 +67,20 @@ describe('readAchievementSet', () => {
 		expect(bad({ kind: 'playedType', type: 'demon', won: false }).ok).toBe(false);
 	});
 
+	// Trevor, 2026-12-24: "Allow achievements to be hidden".
+	it('keeps an achievement its maker hid, and leaves out one that says it is not', () => {
+		const read = readAchievementSet(
+			file([
+				{ ...regular, hidden: true },
+				{ ...regular, id: 'open', hidden: false }
+			])
+		);
+		if (!read.ok) throw new Error(read.problem);
+		expect(read.set.achievements.map((a) => a.hidden)).toEqual([true, undefined]);
+		expect(readAchievementSet(achievementSetFile(read.set))).toEqual(read);
+		expect(readAchievementSet(file([{ ...regular, hidden: 'yes' }])).ok).toBe(false);
+	});
+
 	it('names what is wrong with the file itself', () => {
 		expect(readAchievementSet({ kind: 'art-pack' })).toEqual({
 			ok: false,

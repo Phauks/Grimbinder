@@ -16,7 +16,7 @@ import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import type { CharacterDraft } from '#lib/features/character-builder/draft.ts';
-import type { ModeDraft } from '#lib/features/mode-builder/draft.svelte.ts';
+import type { ModeDraft } from '#lib/features/game-designer/draft.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** Shown to everyone once Pro is sold; to admins until then, as the Plans page is. */
@@ -80,7 +80,7 @@ export class HelperTalk<Form> {
 	 * Sends what is typed with the draft it is about: what is in the form (`form`), unless the
 	 * Helper's last draft was never put there.
 	 */
-	async ask(form: Draft | undefined, game?: string): Promise<void> {
+	async ask(form: Draft | undefined, game?: HelperAsk['game']): Promise<void> {
 		const text = this.text.trim();
 		if (!text || this.#asking) return;
 		const at = this.#said.findLastIndex((said) => said.by === 'helper' && !!said.draft);

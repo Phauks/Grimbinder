@@ -7,7 +7,6 @@ import { loadScript } from '#lib/core/data/script.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { TEENSYVILLE } from '#lib/core/modes/library/teensyville.ts';
 import {
 	builtScriptJson,
@@ -15,12 +14,7 @@ import {
 	scriptOrder,
 	usualScriptCounts
 } from './script-builder.ts';
-
-const WEREWOLF = (() => {
-	const ruleset = rulesetById('werewolf');
-	if (!ruleset) throw new Error('no Werewolf');
-	return ruleset;
-})();
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const data = committedGameData();
 
@@ -57,11 +51,16 @@ describe('builtScriptJson', () => {
 	// Trevor, 2026-12-18: the Script builder chooses the game it is built for.
 	it('names the game in _meta, except Blood on the Clocktower, and it loads back', () => {
 		const villager = { id: 'villager', name: 'Villager', team: 'townsfolk', ability: 'None.' };
-		const json = builtScriptJson(['villager'], { name: 'W', author: '', game: 'werewolf' }, data, {
-			villager
-		});
-		expect(json[0]).toEqual({ id: '_meta', name: 'W', ruleset: 'werewolf' });
-		expect(loadScript(json, data).script?.meta.ruleset).toBe('werewolf');
+		const json = builtScriptJson(
+			['villager'],
+			{ name: 'W', author: '', game: 'ultimate-werewolf' },
+			data,
+			{
+				villager
+			}
+		);
+		expect(json[0]).toEqual({ id: '_meta', name: 'W', ruleset: 'ultimate-werewolf' });
+		expect(loadScript(json, data).script?.meta.ruleset).toBe('ultimate-werewolf');
 		expect(builtScriptJson(['chef'], { name: 'B', author: '', game: 'botc' }, data)[0]).toEqual({
 			id: '_meta',
 			name: 'B'

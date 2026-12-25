@@ -12,9 +12,12 @@
 	const about = $derived(report.about);
 	const account = $derived(about?.account);
 	const who = $derived(account?.username ?? t('reports.noUsername'));
-	const deletes = $derived(
-		report.message?.about === 'recording' ? 'delete-recording' : 'delete-message'
-	);
+	const takesDown = $derived.by(() => {
+		const kind = report.message?.about;
+		if (kind === 'recording') return { action: 'delete-recording', icon: 'remove' } as const;
+		if (kind === 'stream') return { action: 'end-stream', icon: 'callRemove' } as const;
+		return { action: 'delete-message', icon: 'remove' } as const;
+	});
 	const withMessage = $derived(!!report.message && !report.message.deleted);
 
 	/** `off`: said, but it can't be done (any more). */
@@ -25,11 +28,17 @@
 		off?: boolean;
 	};
 	const rows = $derived.by((): Row[] => [
-		...(report.message ? [{ action: deletes, icon: 'remove', off: !withMessage } as const] : []),
+		...(report.message ? [{ ...takesDown, off: !withMessage }] : []),
 		...(about?.kind === 'game'
 			? ([
 					{ action: 'end-listing', icon: 'hide', name: about.name, off: !about.name },
 					{ action: 'close-room', icon: 'callRemove', name: about.name }
+				] as const)
+			: []),
+		...(about?.kind === 'group'
+			? ([
+					{ action: 'rename-group', icon: 'edit', name: about.name },
+					{ action: 'delete-group', icon: 'remove', name: about.name }
 				] as const)
 			: []),
 		...(account
@@ -43,12 +52,15 @@
 
 	function ask({ action, name = '' }: Row) {
 		const room = action === 'end-listing' || action === 'close-room';
+		const group = action === 'rename-group' || action === 'delete-group';
 		onAsk({
 			action,
 			name,
 			report: report.id,
-			...(room ? { room: about?.id } : { account: account?.id }),
-			...(action === 'suspend' && withMessage ? { withMessage } : {})
+			...(room ? { room: about?.id } : group ? { group: about?.id } : { account: account?.id }),
+			...(action === 'suspend' && withMessage && takesDown.action === 'delete-message'
+				? { withMessage }
+				: {})
 		});
 	}
 </script>

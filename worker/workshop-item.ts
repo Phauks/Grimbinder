@@ -29,6 +29,8 @@ export interface ItemRow extends Record<string, SqlStorageValue> {
 	ai: string | null;
 	/** `ListedLanguages` as JSON; null when its author never said. */
 	languages: string | null;
+	/** `ItemPictures` as JSON; null when no publish said anything of pictures. */
+	pictures: string | null;
 	/** 1 when an admin hid it after a report. */
 	hidden: number;
 }
@@ -63,13 +65,15 @@ export function toItem(row: ItemRow): WorkshopItem {
 		favourites: row.favourites,
 		access: accessOf(row),
 		needs: JSON.parse(row.needs),
+		...(row.pictures === null ? {} : JSON.parse(row.pictures)),
 		...JSON.parse(row.facets)
 	};
 }
 
-/** The item as Search's list has it: its description in other languages is left to its page. */
+/** The item as Search's list has it: its pictures and other languages' text are left to its page. */
 export function toListed(row: ItemRow): WorkshopItem {
 	const item = toItem(row);
+	delete item.pictures;
 	if (!item.languages) return item;
 	const { original, others } = item.languages;
 	const names = Object.entries(others).map(([language, { name }]) => [

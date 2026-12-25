@@ -53,8 +53,10 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await bob.page.getByRole('menuitem', { name: 'Join a group' }).tap();
 	const join = bob.page.getByRole('dialog', { name: 'Join a group' });
 	await join.getByLabel('Join code').fill(code.toLowerCase());
-	await join.getByRole('button', { name: 'Ask to join' }).tap();
+	await join.getByRole('button', { name: 'Next' }).tap();
 	const rules = bob.page.getByRole('dialog', { name: 'Rules' });
+	// Who runs it shows before asking, so a copy of the name can be told apart.
+	await expect(rules).toContainText(`Board Game Cafe · Owner: ${ann.username}`);
 	await expect(rules.getByTestId('join-rules')).toContainText('Play to win, and lose with grace.');
 	await rules.getByRole('button', { name: 'Accept and ask to join' }).tap();
 	await expect(rules).toBeHidden();
@@ -111,6 +113,16 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await ann.page.goto('/new');
 	await expect(showIn).toBeChecked();
 
+	// Ann renames it.
+	await ann.page.goto(groupPage);
+	await ann.page.getByRole('button', { name: 'More actions' }).tap();
+	await ann.page.getByRole('menuitem', { name: 'Rename group' }).tap();
+	const renaming = ann.page.getByRole('dialog', { name: 'Rename group' });
+	await expect(renaming.getByLabel('Name')).toHaveValue('Board Game Cafe');
+	await renaming.getByLabel('Name').fill('Lantern Street');
+	await renaming.getByRole('button', { name: 'Save' }).tap();
+	await expect(ann.page.getByRole('heading', { name: 'Lantern Street', level: 1 })).toBeVisible();
+
 	// Ann makes Bob the owner (Trevor, 2026-12-22: "new group owners") and stays in it.
 	await ann.page.goto(groupPage);
 	await ann.page.getByRole('button', { name: `Actions for ${bob.username}` }).tap();
@@ -126,7 +138,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await expect(bob.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(2);
 	await bob.page.getByRole('button', { name: 'More actions' }).tap();
 	await bob.page.getByRole('menuitem', { name: 'Leave group' }).tap();
-	const leaving = bob.page.getByRole('alertdialog', { name: 'Leave Board Game Cafe?' });
+	const leaving = bob.page.getByRole('alertdialog', { name: 'Leave Lantern Street?' });
 	await expect(leaving).toContainText(`${ann.username} has been in it the longest`);
 	await leaving.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bob.page.getByTestId('groups-none')).toBeVisible();
@@ -169,7 +181,10 @@ test('a group link asks an account without a username for one before it joins', 
 	await naming.getByLabel('Username').fill(cat);
 	await naming.getByRole('button', { name: 'Confirm' }).tap();
 	await join.getByLabel('Join code').fill(code);
-	await join.getByRole('button', { name: 'Ask to join' }).tap();
+	await join.getByRole('button', { name: 'Next' }).tap();
+	const asking = page.getByRole('alertdialog', { name: 'Ask to join Board Game Cafe?' });
+	await expect(asking).toContainText(`Owner: ${ann.username}. Members: 1.`);
+	await asking.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('groups')).toContainText('Waiting for the owner to approve');
 	await ann.page.reload();
 	await expect(ann.page.getByTestId('group-requests')).toContainText(cat);
@@ -177,7 +192,7 @@ test('a group link asks an account without a username for one before it joins', 
 
 test('signed out, Groups asks to sign in', async ({ page }) => {
 	await page.goto('/groups');
-	await expect(page.getByRole('heading', { name: 'Groups', level: 1 })).toBeVisible();
+	await expect(page).toHaveURL(/\/sign-in#\/groups$/);
 	await expect(page.getByText('Sign in to start or join groups.')).toBeVisible();
 });
 

@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX } from '#lib/core/data/types.ts';
 	import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
 	import { scriptModes, STANDARD } from '#lib/core/modes/registry.ts';
 	import type { Character } from '#lib/core/data/types.ts';
 	import MadeFontsDialog from '#lib/features/fonts/MadeFontsDialog.svelte';
@@ -19,7 +19,7 @@
 
 	/**
 	 * The Script builder's details: the game the script is built for, first (Trevor picked a
-	 * Game drop-down first, as in the Mode builder, 2026-12-18), then its name, author, version,
+	 * Game drop-down first, as in the Game designer, 2026-12-18), then its name, author, version,
 	 * description, game mode and usual counts. The game mode and usual counts follow the game
 	 * (Trevor, 2026-12-18: Teensyville is a Clocktower mode), and a game without them has no row
 	 * for them.
@@ -44,7 +44,7 @@
 		...modes.map((m) => ({ value: m.id, label: m.name }))
 	]);
 	const types = $derived(Object.keys(expected));
-	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
+	const gameOptions = $derived(boardGameOptions());
 	let expectedOpen = $state(false);
 	let fontsOpen = $state(false);
 	/** The fonts' style, or a mix's fonts by name. */
@@ -71,7 +71,7 @@
 </script>
 
 <section class="details" aria-label={t('script-builder.details')}>
-	<!-- First, as in the Mode builder (Trevor picked A, 2026-12-18). -->
+	<!-- First, as in the Game designer (Trevor picked A, 2026-12-18). -->
 	<Select
 		label={t('script-builder.game')}
 		value={game}

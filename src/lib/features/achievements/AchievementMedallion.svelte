@@ -18,16 +18,18 @@
 </span>
 
 <style>
+	/* A row sets a smaller size on itself; the icon keeps its share of it. */
 	.medallion {
+		--size: var(--medallion-size, calc(var(--u) * 5.5));
 		display: grid;
 		flex: none;
 		place-items: center;
-		inline-size: calc(var(--u) * 5.5);
-		block-size: calc(var(--u) * 5.5);
+		inline-size: var(--size);
+		block-size: var(--size);
 		border: var(--control-border);
 		border-radius: 50%;
 		background: var(--surface-raised);
-		font-size: 1.1rem;
+		font-size: calc(var(--size) * 0.45);
 		overflow: hidden;
 	}
 	.medallion.earned {

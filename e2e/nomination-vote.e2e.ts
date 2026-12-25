@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demoRoom, join } from './demo-room.ts';
 import { openSoundSettings } from './board-menu.ts';
 import { closePane, openPane, sessionSection } from './players.ts';
+import { pickExecuted, startExecution } from './execution.ts';
 import { putReminder } from './reminder-bank.ts';
 
 // Votes on nominations from players' phones (plan M133; Trevor's pick for players, 2026-12-17:
@@ -60,6 +61,15 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	const chooser = page.getByRole('dialog', { name: 'Who did Eve nominate?' });
 	await chooser.getByText('Gus', { exact: true }).tap();
 	const clock = page.getByTestId('nomination-vote');
+	// It starts with 3, 2, 1 on every board, before the count can (Trevor, 2026-12-24), and one
+	// arrow shows who nominated whom (his pick the same day, "A").
+	for (const board of [page, cat, eve]) {
+		await expect(board.getByTestId('vote-countdown')).toBeVisible();
+		await expect(board.getByTestId('nomination-arrow')).toBeVisible();
+	}
+	await expect(clock.getByRole('button', { name: 'Start the count' })).toBeDisabled();
+	await expect(clock.getByTestId('vote-countdown')).toHaveCount(0);
+	await expect(clock.getByRole('button', { name: 'Start the count' })).toBeEnabled();
 	await expect(clock).toContainText('0 of 3');
 	// The day can't go on to the execution with a vote open.
 	await expect(page.getByRole('button', { name: 'Execution', exact: true })).toBeDisabled();
@@ -87,11 +97,18 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	await expect(cat.getByTestId('raise-hand')).toBeDisabled();
 	await clock.getByRole('button', { name: 'Start the count' }).tap();
 
-	// Everyone is counted, so the next tap saves the votes with the nomination, and the
-	// phones' boards are their own again.
+	// Everyone is counted, so the next tap saves the votes with the nomination. Every board says
+	// what came of it (Trevor, 2026-12-24), then is its own again.
 	const save = clock.getByRole('button', { name: 'Save the votes' });
 	await expect(save).toBeVisible({ timeout: 15_000 });
 	await save.tap();
+	for (const board of [page, cat, eve]) {
+		const outcome = board.getByTestId('vote-outcome');
+		await expect(outcome).toContainText(/The nomination of\s+Gus\s+failed/);
+		await expect(outcome).toContainText('Nobody is on the block');
+	}
+	await page.screenshot({ path: `test-results/outcome-${info.project.name}.png` });
+	await clock.getByRole('button', { name: 'Close' }).tap();
 	await expect(clock).toBeHidden();
 	await expect(vote).toBeHidden();
 	await expect(page.getByTestId('day-timer')).toBeVisible();
@@ -132,6 +149,8 @@ test('Votes lists every day, and a tap sets who voted by hand', async ({ page },
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog).toBeHidden();
 	await expect(fay).toContainText('On the block');
+	// Their seat says so too, for as long as they are (Trevor, 2026-12-24).
+	await expect(page.getByTestId('on-the-block')).toHaveText(/On the block\s*4/);
 	await expect(fay.getByTestId('player-badge')).toHaveText([
 		'Fay',
 		'Ana',
@@ -151,6 +170,7 @@ test('Votes lists every day, and a tap sets who voted by hand', async ({ page },
 	for (const name of ['Ben', 'Cat']) await dialog.getByRole('button', { name, exact: true }).tap();
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(fay).toContainText('Not enough');
+	await expect(page.getByTestId('on-the-block')).toHaveCount(0);
 });
 
 test(
@@ -221,7 +241,14 @@ test('a player nominates from their phone, everyone sees it, and each part says 
 	await cat.getByTestId('grim-seat').nth(6).tap();
 	await expect(nominate).toBeEnabled();
 	await cat.screenshot({ path: `test-results/nominate-${info.project.name}.png` });
+	// It asks first (Trevor, 2026-12-24), and Cancel sends nothing.
+	const ask = cat.getByRole('alertdialog', { name: 'Nominate Gus?' });
 	await nominate.tap();
+	await ask.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(ask).toBeHidden();
+	await expect(page.getByTestId('nomination-vote')).toHaveCount(0);
+	await nominate.tap();
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
 
 	// Its vote is on every board at once; the count waits for the Storyteller.
 	await expect(nominate).toBeHidden();
@@ -246,14 +273,79 @@ test('a player nominates from their phone, everyone sees it, and each part says 
 	const save = clock.getByRole('button', { name: 'Save the votes' });
 	await expect(save).toBeVisible({ timeout: 20_000 });
 	await save.tap();
-	await expect(dev.getByTestId('nomination-vote')).toBeHidden();
 	await expect(dev.getByText('People can hear you again')).toBeVisible();
+	await clock.getByRole('button', { name: 'Close' }).tap();
+	await expect(dev.getByTestId('nomination-vote')).toBeHidden();
 
 	// Recorded once, as if the Storyteller had: Cat has had today's nomination.
 	const history = await openPane(page, 'History');
 	await expect(history.getByText(/: 1 vote, \d needed/)).toHaveCount(1);
 	await cat.getByTestId('grim-seat').nth(0).tap();
 	await expect(nominate).toBeDisabled();
+});
+
+// Trevor, 2026-12-24: "Do not allow nominations until storyteller has opened nominations", from
+// the board's next step (his pick, "B"), and "Show special / different vote button when a player
+// is dead and using their ghost vote".
+test('players nominate once the Storyteller opens nominations, and a ghost vote says it is one', async ({
+	page,
+	browser
+}, info) => {
+	test.slow();
+	const code = await demoRoom(page);
+	const settings = await sessionSection(page, 'Players’ devices');
+	await settings.getByText('Votes on players’ devices', { exact: true }).tap();
+	const withTown = settings.getByRole('checkbox', {
+		name: 'Open nominations when you call the town',
+		includeHidden: true
+	});
+	await expect(withTown).not.toBeChecked();
+	await closePane(page);
+
+	// Someone has nominated today, so they are open; the next day starts with them closed.
+	const bank = page.locator('[data-tray]');
+	const step = (name: string) => bank.getByRole('button', { name, exact: true });
+	await expect(step('Execution')).toBeVisible();
+	await startExecution(page);
+	await pickExecuted(page, 'No execution');
+	await step('End night').tap();
+	await page
+		.getByRole('alertdialog', { name: 'End the night?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await closePane(page);
+	await expect(step('Open nominations')).toBeEnabled();
+
+	const [cat, hal] = await Promise.all(
+		['Cat', 'Hal'].map((name) => join(browser, info.project.use, code, name))
+	);
+	const nominate = cat.getByTestId('nominate');
+	await cat.getByTestId('grim-seat').nth(6).tap();
+	await expect(nominate).toBeDisabled();
+	await expect(nominate).toHaveText('Nominations are not open yet');
+	const before = await nominate.boundingBox();
+	await page.screenshot({ path: `test-results/open-nominations-${info.project.name}.png` });
+	await step('Open nominations').tap();
+	await expect(step('Execution')).toBeVisible();
+	await expect(cat.getByText('Nominations are open', { exact: true })).toBeVisible();
+	await expect(nominate).toHaveText('Nominate');
+	expect(await nominate.boundingBox()).toEqual(before);
+	// A reload keeps them open.
+	await page.reload();
+	await expect(step('Execution')).toBeVisible();
+	await nominate.tap();
+	await cat
+		.getByRole('alertdialog', { name: 'Nominate Gus?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+
+	const hand = hal.getByTestId('raise-hand');
+	await expect(hand).toContainText('Use ghost vote');
+	await hal.screenshot({ path: `test-results/ghost-vote-${info.project.name}.png` });
+	await expect(cat.getByTestId('raise-hand')).not.toContainText('ghost');
+	await hand.tap();
+	await expect(hal.getByRole('button', { name: 'Lower hand' })).toBeVisible();
+	await expect(page.getByTestId('vote-hand')).toHaveCount(1);
 });
 
 // Trevor, 2026-12-24: "Make sure thief and beurocrat properly work", "Make sure bishop

@@ -88,7 +88,12 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		gameAlert,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),
-			...(written ?? { reviews: [], issues: [], following: [] }),
+			...(written ?? {
+				reviews: [],
+				issues: [],
+				following: [],
+				countedAchievements: { since: null, sets: {} }
+			}),
 			team: team ?? []
 		},
 		reports,

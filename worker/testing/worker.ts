@@ -8,6 +8,7 @@ export { default } from '../index.ts';
 export {
 	AccountLine,
 	DiscordGroup,
+	DiscordServerGroups,
 	LiveGameIndex,
 	PushKeyStore,
 	Room,

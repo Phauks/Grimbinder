@@ -8,12 +8,8 @@
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import {
-		fromScript,
-		type Character,
-		type CharacterId,
-		type CharacterType
-	} from '#lib/core/data/index.ts';
+	import { type Character, type CharacterId, type CharacterType } from '#lib/core/data/index.ts';
+	import { shownGameScript } from '#lib/features/scripts/shown-script.ts';
 	import { surplusSeats, type Command } from '#lib/core/engine/index.ts';
 	import {
 		analyseSelection,
@@ -92,7 +88,7 @@
 	const towns = $derived(game && unbegun ? townsAround(game.gameId) : undefined);
 	const data = $derived(officialData.current);
 	// The game's own script, so a homebrew character is found even if the Scripts page moved on.
-	const script = $derived(game && data ? fromScript(game.script, data).script : undefined);
+	const script = $derived(game && data ? shownGameScript(game.script, data) : undefined);
 	$effect(() => {
 		if (game) setupSelection.open(game.gameId, game.seating.length);
 	});

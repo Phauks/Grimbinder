@@ -35,12 +35,15 @@ export function rolesMessage({ gameId, show, roles, open, until }: SentRoles) {
  */
 export class RolesShown {
 	gameId = $state<string>();
+	/** The last game whose players were shown theirs, their minute over or not. */
+	shownFor = $state<string>();
 	/** When it turns itself off (epoch ms), for the Storyteller's countdown. */
 	until = $state<number>();
 	#timer: ReturnType<typeof setTimeout> | undefined;
 
 	/** Picks up a minute still running in the stored room. */
 	restore(stored: StoredRoom): void {
+		this.shownFor = stored.rolesShownFor;
 		const left = (stored.rolesShownUntil ?? 0) - Date.now();
 		if (stored.rolesShown && left > 0) this.#show(stored.rolesShown, left);
 	}
@@ -56,7 +59,7 @@ export class RolesShown {
 		void [_old, _until];
 		writeStored(
 			STORAGE_KEY,
-			gameId ? { ...rest, rolesShown: gameId, rolesShownUntil: until } : rest
+			gameId ? { ...rest, rolesShown: gameId, rolesShownFor: gameId, rolesShownUntil: until } : rest
 		);
 	}
 
@@ -70,6 +73,7 @@ export class RolesShown {
 	#show(gameId: string, ms: number): void {
 		clearTimeout(this.#timer);
 		this.gameId = gameId;
+		this.shownFor = gameId;
 		this.until = Date.now() + ms;
 		this.#timer = setTimeout(() => {
 			if (this.gameId === gameId) this.set(undefined);

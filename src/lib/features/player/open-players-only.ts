@@ -5,7 +5,7 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { LoadedScript } from '#lib/core/data/index.ts';
-import { leaveLastRoom } from '#lib/features/room/player.svelte.ts';
+import { leaveLastRoom } from '#lib/features/room/room-memory.svelte.ts';
 import { chooseScript, currentScript } from '#lib/features/scripts/current-script.svelte.ts';
 import type { ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 import type { LocalTown } from '#lib/core/town/local-town.ts';

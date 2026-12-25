@@ -2,11 +2,14 @@
 	import type { ActRequest, AdminAction } from './act-protocol.ts';
 
 	/** What to ask about: the action on its target, and what to call who it is about. */
-	export interface Asked extends Pick<ActRequest, 'account' | 'room' | 'post' | 'report'> {
+	export interface Asked extends Pick<
+		ActRequest,
+		'account' | 'room' | 'post' | 'group' | 'report'
+	> {
 		/** Pro is given in a sheet of its own (features/account/GiveProSheet.svelte), and a group's
 		 * licenses taken back beside it. */
 		action: Exclude<AdminAction, 'give-pro' | 'give-group' | 'take-group'>;
-		/** The account's or game's name; '' when there is none. */
+		/** The account's, game's or group's name; '' when there is none. */
 		name: string;
 		/** The report is about a message that is still there, so it can go too. */
 		withMessage?: boolean;
@@ -15,6 +18,7 @@
 
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { MAX_GROUP_NAME } from '#lib/features/groups/groups-protocol.ts';
 	import { REPORT_RULES, type ReportRule } from '#lib/features/reports/report-rules.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
@@ -50,6 +54,8 @@
 	let rule = $state<ActReason>();
 	let reason = $state('');
 	let deleteMessage = $state(true);
+	/** With `rename-group`: the name the group gets. */
+	let newName = $state('');
 
 	/** `said`: the rule the report named, chosen to start with. */
 	export function ask(next: Asked, said?: ReportRule): void {
@@ -58,6 +64,7 @@
 		rule = said;
 		reason = '';
 		deleteMessage = true;
+		newName = next.name;
 		if (needsNoReason(next.action)) confirmOpen = true;
 		else sheetOpen = true;
 	}
@@ -71,20 +78,24 @@
 		}))
 	);
 	const lengths = SUSPEND_DAYS.map((each) => ({ value: String(each), label: daysWords(each) }));
-	const ready = $derived(!busy && !!rule && (rule === 'asked' || reason.trim() !== ''));
+	const renaming = $derived(action === 'rename-group');
+	const named = $derived(!renaming || (!!newName.trim() && newName.trim() !== asked?.name));
+	const ready = $derived(!busy && named && !!rule && (rule === 'asked' || reason.trim() !== ''));
 
 	async function confirm() {
 		const target = asked;
 		if (!target) return;
 		busy = true;
-		const { account, room, post, report } = target;
+		const { account, room, post, group, report } = target;
 		try {
 			const { emailed } = await act({
 				action,
 				account,
 				room,
 				post,
+				group,
 				report,
+				...(renaming ? { name: newName } : {}),
 				...(needsNoReason(action) ? {} : { rule, reason }),
 				...(action === 'suspend' ? { days } : {}),
 				...(target.withMessage ? { deleteMessage } : {})
@@ -111,6 +122,9 @@
 				options={lengths}
 				onChange={(value) => (days = SUSPEND_DAYS.find((each) => String(each) === value) ?? null)}
 			/>
+		{/if}
+		{#if renaming}
+			<TextField label={t('act.newName')} maxlength={MAX_GROUP_NAME} bind:value={newName} />
 		{/if}
 		<Select
 			label={t('act.rule')}
@@ -139,9 +153,9 @@
 			onCancel={() => (sheetOpen = false)}
 			onConfirm={() => void confirm()}
 			disabled={!ready}
-			danger
+			danger={!renaming}
 			confirmLabel={t(`act.button.${action}`)}
-			confirmIcon={action === 'suspend' ? 'block' : 'remove'}
+			confirmIcon={action === 'suspend' ? 'block' : renaming ? 'edit' : 'remove'}
 		/>
 	</div>
 </BottomSheet>

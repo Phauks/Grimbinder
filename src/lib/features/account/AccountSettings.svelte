@@ -42,7 +42,7 @@
 	// Scripts are shown in the Library now, but signing in here still saves the device's
 	// scripts to the profile, which this module does when the user changes.
 	import './profile-scripts.svelte.ts';
-	import SignInPanel from './SignInPanel.svelte';
+	import SignInNeeded from './SignInNeeded.svelte';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
 	import { startAccount } from './start.ts';
 	import UsernameDialog from './UsernameDialog.svelte';
@@ -354,7 +354,7 @@
 										copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
 								/>{/snippet}
 						</SettingRow>
-						<AdultRow user={account.user} />
+						<AdultRow />
 						{#if account.secondStep}<SecondStepRow step={account.secondStep} />{/if}
 						<!-- Set by admins in the reports inbox, not here. Every account reads reports from
 						     here (Trevor, 2026-10-19); admins also have them in the menu. -->
@@ -479,8 +479,7 @@
 				{/snippet}
 			</Panel>
 		{:else}
-			<!-- In the sheet the sheet's frame is the card; on the page the form brings its own. -->
-			<SignInPanel notice={linkError} bare={inSheet} />
+			<SignInNeeded notice={linkError || undefined} />
 		{/if}
 	</ErrorBoundary>
 </div>

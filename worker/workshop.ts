@@ -9,15 +9,13 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	allNeeds,
-	KEPT_FILES,
 	MAX_ITEMS_PER_AUTHOR,
 	type WorkshopDownload,
 	type WorkshopItem,
 	type WorkshopMine,
 	type WorkshopPage,
 	type WorkshopPublishRequest,
-	type WorkshopPublishResult,
-	type WorkshopVersion
+	type WorkshopPublishResult
 } from '../src/lib/core/workshop/workshop.ts';
 import type {
 	WorkshopReviewRequest,
@@ -37,14 +35,7 @@ import {
 	type WorkshopPerson,
 	type WorkshopRole
 } from '../src/lib/core/workshop/workshop-people.ts';
-import {
-	dropOldFiles,
-	putBackItems,
-	retireFiles,
-	saveWorkshop,
-	type ItemSummary,
-	type RetiredFile
-} from './copies/workshop.ts';
+import { dropOldFiles, putBackItems, saveWorkshop, type ItemSummary } from './copies/workshop.ts';
 import type { WorkshopApi, WorkshopWritten } from './workshop-api.ts';
 import {
 	followedBy,
@@ -67,6 +58,17 @@ import {
 } from './workshop-issues.ts';
 import { accessColumns, accessOf, type ItemRow, newId, toItem, toListed } from './workshop-item.ts';
 import {
+	bytesAdded,
+	dropItem,
+	keepPictures,
+	readPicture,
+	readSent,
+	retireOldVersions,
+	retirePictures,
+	type ServedPicture,
+	type Stores
+} from './workshop-files.ts';
+import {
 	betaCodeOf,
 	betasOf,
 	detailsOf,
@@ -79,7 +81,7 @@ import {
 	share,
 	stateAi
 } from './workshop-share.ts';
-import { fileKey, openTables } from './workshop-tables.ts';
+import { fileKey, openTables, pictureKey } from './workshop-tables.ts';
 import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
 import {
 	type ItemLanguages,
@@ -104,6 +106,20 @@ import {
 } from './workshop-people.ts';
 import { bytesHeld, itemBytes, whoseRoom, type TakesRoom } from './workshop-room.ts';
 import { count, forgetFavourites, withLately } from './workshop-lately.ts';
+import {
+	changeCount,
+	countedOf,
+	dropCounts,
+	dropPrivateCounts,
+	statsOf,
+	stopCounting
+} from './workshop-achievements.ts';
+import { keptVersion, versionsOf } from './workshop-versions.ts';
+import type {
+	AchievementStats,
+	Counted,
+	CountRequest
+} from '../src/lib/core/workshop/workshop-achievements.ts';
 import { deleteReview, reviewsBy, reviewsOf, writeReview } from './workshop-reviews.ts';
 
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
@@ -128,6 +144,10 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		this.copies = env.COPIES;
 		const moving = openTables(this.sql, this.files);
 		if (moving) void ctx.blockConcurrencyWhile(moving);
+	}
+
+	private get stores(): Stores {
+		return { storage: this.ctx.storage, files: this.files };
 	}
 
 	private row(id: string): ItemRow | undefined {
@@ -167,29 +187,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (!row || !may) return undefined;
 		const { role, tester } = may;
 		const { account } = reader;
-		const versions = this.sql
-			.exec<{
-				version: number;
-				at: number;
-				notes: string;
-				kept: number;
-				checksum: string | null;
-				by_name: string | null;
-				beta: number;
-			}>(
-				`SELECT version, at, notes, kept, checksum, by_name, beta FROM version
-					WHERE item = ? AND beta <= ? ORDER BY version DESC`,
-				id,
-				tester ? 1 : 0
-			)
-			.toArray()
-			.map(({ checksum, by_name, beta, ...v }): WorkshopVersion => ({
-				...v,
-				kept: v.kept === 1,
-				...(beta === 1 ? { beta: true as const } : {}),
-				...(by_name === null ? {} : { by: by_name }),
-				...(checksum === null ? {} : { checksum })
-			}));
+		const versions = versionsOf(this.sql, id, tester);
 		const rows = new Map<string, ItemRow | undefined>();
 		const needsOf = (need: string) => {
 			if (!rows.has(need)) rows.set(need, this.row(need));
@@ -213,6 +211,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			...(role ? { role } : {}),
 			people: peopleAt(this.sql, itemPlace(id), managesItem(role)),
 			tester,
+			...(row.beta_code === null ? {} : { takesCode: true as const }),
 			...(managesItem(role) ? { betaCode: betaCodeOf(row) } : {}),
 			reviews: reviewsOf(this.sql, id, account),
 			issues: issuesOf(this.sql, id),
@@ -243,16 +242,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	): Promise<WorkshopDownload | undefined> {
 		const may = this.open(this.row(id), reader);
 		if (!may) return undefined;
-		const found = this.sql
-			.exec<{ version: number; checksum: string; limited: number }>(
-				`SELECT version.version, version.checksum, version.beta OR item.people_only AS limited FROM item JOIN version
-					ON version.item = item.id AND version.version = COALESCE(?, item.version)
-					WHERE item.id = ? AND item.hidden = 0 AND version.kept = 1 AND version.beta <= ?`,
-				version ?? null,
-				id,
-				may.tester ? 1 : 0
-			)
-			.toArray()[0];
+		const found = keptVersion(this.sql, id, version, may.tester);
 		if (!found) return undefined;
 		const stored = await this.files.get(fileKey(id, found.version));
 		if (!stored) return undefined;
@@ -272,7 +262,21 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		};
 	}
 
-	/** The bytes of kept files an account's items hold. */
+	/**
+	 * One of an item's pictures. Its hash is only on pages the reader could open, so the address is
+	 * enough, but a hidden item's show only to who works on it and admins.
+	 */
+	async picture(
+		id: string,
+		hash: string,
+		{ account, admin = false }: Reader = {}
+	): Promise<ServedPicture | undefined> {
+		const row = this.row(id);
+		if (!row || (row.hidden === 1 && !admin && !this.role(row, account))) return undefined;
+		return readPicture(this.stores, row, hash);
+	}
+
+	/** The bytes of kept files and pictures an account's items hold. */
 	async bytesOf(account: string): Promise<number> {
 		return bytesHeld(this.sql, account);
 	}
@@ -298,6 +302,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		now: number,
 		room: number
 	): Promise<WorkshopPublishResult> {
+		const sent = await readSent(item.pictures);
 		const missing = item.needs.some((need) => !this.open(this.row(need), { account: author }));
 		if (missing) return { ok: false, reason: 'needs-missing' };
 		// Whose item it is: a new version's owner stays, whoever publishes it, and a new item is a
@@ -323,10 +328,15 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const { file, tests, languages } = item;
 		// A part the item doesn't have is left out.
 		const body = JSON.stringify({ file, tests, languages: withWords(languages) });
-		if (bytesHeld(this.sql, owner) + body.length > room) {
+		const added = sent && bytesAdded(this.sql, row?.id, sent);
+		if (!sent || added === undefined) return { ok: false, reason: 'picture' };
+		if (bytesHeld(this.sql, owner) + body.length + added > room) {
 			return { ok: false, reason: 'no-room' };
 		}
-		const details = detailsOf(item);
+		const details = detailsOf(
+			item,
+			sent.names ? JSON.stringify(sent.names) : (row?.pictures ?? null)
+		);
 
 		let id = item.id;
 		let version = 1;
@@ -337,8 +347,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			while (this.row(id));
 			this.sql.exec(
 				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets, ai,
-					languages, author_name, listed, people_only, author, version, published, updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+					languages, pictures, author_name, listed, people_only, author, version, published,
+					updated)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
 				id,
 				item.kind,
 				...details,
@@ -359,7 +370,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			// A beta changes nothing on the item until it is released.
 			if (!beta) setVersion(this.sql, id, version, details, now);
 		}
+		dropPrivateCounts(this.sql, id);
 		await this.files.put(fileKey(id, version), body);
+		await keepPictures(this.stores, id, sent);
 		this.sql.exec(
 			`INSERT INTO version (item, version, at, notes, checksum, kept, bytes, by_name, beta, details)
 				VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
@@ -373,20 +386,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			beta ? 1 : 0,
 			beta ? JSON.stringify(details) : null
 		);
-		// Older versions keep their notes; only the newest few keep their files and tests, and the
-		// one everyone gets does however many betas came after it.
-		const everyones = this.row(id)?.version ?? version;
-		const old = this.keptFiles(id, version - KEPT_FILES, everyones);
-		if (old.length) {
-			await retireFiles(this.ctx.storage, this.files, author, old, now);
-			this.sql.exec(
-				`UPDATE version SET kept = 0, bytes = 0, checksum = NULL
-					WHERE item = ? AND version <= ? AND version <> ?`,
-				id,
-				version - KEPT_FILES,
-				everyones
-			);
-		}
+		const kept = this.row(id);
+		await retireOldVersions(this.stores, id, owner, version, kept?.version ?? version, now);
+		if (kept) await retirePictures(this.stores, kept, now);
 		return { ok: true, id, version };
 	}
 
@@ -401,14 +403,18 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	async release(account: string, id: string, version: number, now: number): Promise<boolean> {
 		const row = this.row(id);
 		if (!row || !this.role(row, account)) return false;
-		return release(this.sql, row, (other) => this.row(other), version, now);
+		if (!release(this.sql, row, (other) => this.row(other), version, now)) return false;
+		await retirePictures(this.stores, this.row(id) as ItemRow, now);
+		return true;
 	}
 
 	/** Changes who an item shows to, or its beta code, for whoever manages it. */
 	async share(account: string, id: string, change: ShareChange): Promise<ShareResult | undefined> {
 		const row = this.row(id);
 		if (!row || !managesItem(this.role(row, account))) return undefined;
-		return share(this.sql, id, (other) => this.row(other), change);
+		const shared = share(this.sql, id, (other) => this.row(other), change);
+		dropPrivateCounts(this.sql, id);
+		return shared;
 	}
 
 	/** Says whether AI was used, for whoever works on the item; an admin's stays until an admin's. */
@@ -443,6 +449,18 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			count(this.sql, 'favourites', id, -1);
 		}
 		return this.row(id)?.favourites;
+	}
+
+	async achievementStats(
+		items: string[],
+		account: string | undefined,
+		now: number
+	): Promise<AchievementStats> {
+		return statsOf(this.sql, items, account, now, async (id) => (await this.file(id))?.file);
+	}
+
+	async countAchievements(account: string, change: CountRequest, now: number): Promise<Counted> {
+		return changeCount(this.sql, account, change, now);
 	}
 
 	/** Writes or changes an account's review; never of an item it works on, or a hidden one. */
@@ -599,7 +617,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return {
 			reviews: reviewsBy(this.sql, account),
 			issues: issuesBy(this.sql, account),
-			following: followedBy(this.sql, account)
+			following: followedBy(this.sql, account),
+			countedAchievements: countedOf(this.sql, account)
 		};
 	}
 
@@ -733,7 +752,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return team ? answerAt(this.sql, teamPlace(team.account), account, answer.accept) : false;
 	}
 
-	/** A deleted account: its items, team, favourites, follows, reviews and issues go, and it works on nothing. */
+	/** A deleted account: its items, team, favourites, counted achievements, follows, reviews and issues go, and it works on nothing. */
 	async forget(account: string): Promise<void> {
 		const own = this.sql
 			.exec<{ id: string }>('SELECT id FROM item WHERE author = ?', account)
@@ -743,21 +762,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		this.sql.exec('DELETE FROM review WHERE account = ?', account);
 		forgetIssues(this.sql, account);
 		forgetFollows(this.sql, account);
+		stopCounting(this.sql, account);
 		forgetPerson(this.sql, account);
-	}
-
-	/** The kept files of an item's versions, up to version `last` and without version `but`. */
-	private keptFiles(id: string, last = Number.MAX_SAFE_INTEGER, but = 0): RetiredFile[] {
-		return this.sql
-			.exec<{ version: number; bytes: number }>(
-				`SELECT version, bytes FROM version
-					WHERE item = ? AND version <= ? AND version <> ? AND kept = 1`,
-				id,
-				last,
-				but
-			)
-			.toArray()
-			.map(({ version, bytes }) => ({ key: fileKey(id, version), bytes }));
 	}
 
 	/** Files no item has used for 30 days go (worker/copies/workshop.ts). */
@@ -779,18 +785,13 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	/** Puts back these items from a copy, where they are gone; the ones put back. */
 	async putBack(path: string, ids: string[], accounts: string[]): Promise<string[]> {
-		return putBackItems(this.copies, path, this.sql, this.files, fileKey, ids, accounts);
+		const keys = { fileKey, pictureKey };
+		return putBackItems(this.copies, path, this.sql, this.files, keys, ids, accounts);
 	}
 
 	private async drop(id: string): Promise<void> {
-		const { ctx, files } = this;
-		const author = this.row(id)?.author ?? '';
-		await retireFiles(ctx.storage, files, author, this.keptFiles(id), Date.now());
-		this.sql.exec('DELETE FROM item WHERE id = ?', id);
-		this.sql.exec('DELETE FROM version WHERE item = ?', id);
-		this.sql.exec('DELETE FROM favourite WHERE item = ?', id);
-		this.sql.exec('DELETE FROM lately WHERE item = ?', id);
-		this.sql.exec('DELETE FROM review WHERE item = ?', id);
+		await dropItem(this.stores, id, this.row(id)?.author ?? '', Date.now());
+		dropCounts(this.sql, id);
 		dropIssues(this.sql, id);
 		clearPlace(this.sql, itemPlace(id));
 	}

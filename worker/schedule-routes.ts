@@ -338,10 +338,11 @@ async function act(
 		case 'cancel': {
 			const gone = await stub.cancel(accountId, now);
 			if (!gone) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
+			// First, and waited for: a post whose game is gone without this is deleted, not updated.
+			await tellDiscord(env, groupsIn(gone.visibility), id);
 			// It stays on the lists of those who were going, which say it is cancelled.
 			await unlist(env, id, [accountId], gone.visibility);
 			waitUntil(pushNotice(env, 'cancelled', { id, ...gone }));
-			waitUntil(tellDiscord(env, groupsIn(gone.visibility), id));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'going': {
