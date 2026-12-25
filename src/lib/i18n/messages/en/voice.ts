@@ -220,10 +220,10 @@ export const voice = {
 	'voice.captions.broken': 'Can’t run on this device',
 	// The Transcript (TranscriptView; Trevor, 2026-12-23: "We need a transcript tab as well").
 	'voice.transcript.title': 'Transcript',
-	'voice.transcript.hint': 'Writes down what you hear',
+	'voice.transcript.hint': 'Writes down what you hear and say',
 	'voice.transcript.noCall': 'Needs voice turned on',
 	'voice.transcript.search': 'Search names and words',
-	'voice.transcript.people': '{agreed} of {people} people have captions on for their voice.',
+	'voice.transcript.people': 'People with Caption my voice on: {agreed} of {people}.',
 	'voice.transcript.note': 'Captions can be wrong. They’re deleted when you leave the game.',
 	'voice.transcript.model': 'Captions are written by {name}, version {version}.',
 	// Push to talk, and how loud each person is here (Trevor, 2026-12-22).

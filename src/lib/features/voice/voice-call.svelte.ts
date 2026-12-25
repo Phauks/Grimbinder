@@ -208,11 +208,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 		this.keeper = new CallKeeper(this);
 		this.code = code;
 		this.route = new CallRoute(code, () => role === 'host' || this.#switches !== socket);
-		this.captions = new CallCaptions(
-			(message) => this.#send(message),
-			code,
-			() => this.names
-		);
+		this.captions = new CallCaptions((message) => this.#send(message), code, this);
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
