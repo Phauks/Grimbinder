@@ -108,6 +108,8 @@ describe('profile scripts', () => {
 				1
 			)!;
 		expect(findMatch([entry('a', from(1, json))], from(2, [...json, 'chef']))).toBeUndefined();
+		// The same script changed on its site is a newer version of it.
+		expect(findMatch([entry('a', from(1, json))], from(1, [...json, 'chef']))?.id).toBe('a');
 	});
 
 	it('matches the same script added again from anywhere', () => {

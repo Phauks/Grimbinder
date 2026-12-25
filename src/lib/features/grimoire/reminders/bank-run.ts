@@ -3,7 +3,7 @@ export interface BankRun {
 	/** Its accessible name, and the shorter words shown. */
 	label: string;
 	text: string;
-	icon: 'bag' | 'day' | 'night' | 'check' | 'forward' | 'show';
+	icon: 'bag' | 'day' | 'night' | 'check' | 'forward' | 'nominated' | 'show';
 	disabled: boolean;
 	onclick: () => void;
 	/** A count; each rise lights it up for a moment. */

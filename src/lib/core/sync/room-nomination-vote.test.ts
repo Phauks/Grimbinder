@@ -19,7 +19,7 @@ import {
 	voteOrder,
 	type RoomState
 } from './room.ts';
-import { votesOfHands } from './room-nomination-vote.ts';
+import { nominationVoteView, votesOfHands, type NominationOffer } from './room-nomination-vote.ts';
 import { STORYTELLER } from './room-voice.ts';
 
 const s = (id: string) => id as SeatId;
@@ -204,14 +204,15 @@ describe('a vote on a nomination', () => {
 
 	// Trevor, 2026-12-23: "Game allows nomination when not in day phase".
 	it('opens by day only, and ends as night falls', () => {
-		const vote = open().nominationVote!;
+		const opened = open();
+		const vote = opened.nominationVote!;
 		for (const now of [{ kind: 'setup' }, { kind: 'night', number: 1 }] as const) {
 			const r = publish(room(), 'g1', table(SEATS, now));
 			const again = send(r, STORYTELLER, { ...vote, type: 'open-nomination-vote', secret: false });
 			expect(again).toBe(r);
 			expect(publish(open(), 'g1', table(SEATS, now)).nominationVote).toBeUndefined();
 		}
-		const town = publish(open(), 'g1', table(SEATS, { kind: 'town', number: 1 }));
+		const town = publish(opened, 'g1', table(SEATS, { kind: 'town', number: 1 }));
 		expect(town.nominationVote).toEqual(vote);
 	});
 
@@ -226,6 +227,67 @@ describe('a vote on a nomination', () => {
 	});
 });
 
+describe('the 3, 2, 1 at the start of a nomination', () => {
+	it('tells each device how much of it is left, then no more of it', () => {
+		const r = open();
+		const { openedAt } = r.nominationVote!;
+		const left = (after: number) => nominationVoteView(r, undefined, openedAt + after)?.startsIn;
+		expect([0, 1200, 3000, 60_000].map(left)).toEqual([3000, 1800, undefined, undefined]);
+		// A clock put back never makes it longer.
+		expect(left(-5000)).toBe(3000);
+		expect(JSON.stringify([playerView(r, 'ana'), hostView(r)])).not.toContain('openedAt');
+	});
+});
+
+describe('what came of a vote', () => {
+	const outcome = { result: 'short', before: SEATS[2] } as const;
+	const said = (r: RoomState, by = STORYTELLER) =>
+		send(r, by, { type: 'nomination-outcome', voteId: 'v1', outcome });
+	const counted = (more = {}) => count(hand(open(more), 'cy'), 4);
+
+	it('is told to everyone once the count is over, with the hands as they were', () => {
+		const early = open();
+		expect(said(early)).toBe(early);
+		const r = counted();
+		expect(said(r, 'ana')).toBe(r);
+		const over = said(r);
+		for (const view of [playerView(over, 'bo'), townView(over), hostView(over)])
+			expect(view.nominationVote).toMatchObject({ outcome, hands: ['s3'] });
+		// It is over: nothing moves it on any more.
+		expect(count(over, 1)).toBe(over);
+	});
+
+	it('of a secret vote is the Storyteller’s alone', () => {
+		const over = said(counted({ secret: true }));
+		expect(hostView(over).nominationVote?.outcome).toEqual(outcome);
+		expect(JSON.stringify([playerView(over, 'bo'), townView(over)])).not.toContain('outcome');
+	});
+
+	it('makes room for the next nomination, and closing it leaves that one open', () => {
+		const offer = {
+			by: [SEATS[0]],
+			of: [SEATS[3]],
+			counting: 'sequence' as const,
+			seats: SEATS,
+			barred: [],
+			secret: false
+		};
+		const over = publishTable(
+			said(counted()),
+			{ type: 'publish', gameId: 'g1', state: table(), nominating: offer },
+			new Set()
+		);
+		expect(playerView(over, 'ana').nominate).toEqual(['s4']);
+		const next = send(over, 'ana', { type: 'nominate', voteId: 'v2', nominee: SEATS[3] });
+		expect(next.nominationVote).toMatchObject({ voteId: 'v2', counted: 0 });
+		expect(next.nominationVote).not.toHaveProperty('outcome');
+		const close = (voteId: string) =>
+			send(next, STORYTELLER, { type: 'close-nomination-vote', voteId });
+		expect(close('v1')).toBe(next);
+		expect(close('v2').nominationVote).toBeUndefined();
+	});
+});
+
 describe('a nomination a player makes from their own device', () => {
 	const offer = {
 		by: [SEATS[0], SEATS[2]],
@@ -236,7 +298,7 @@ describe('a nomination a player makes from their own device', () => {
 		needed: 2,
 		secret: false
 	};
-	const told = (r: RoomState, nominating?: typeof offer) =>
+	const told = (r: RoomState, nominating?: NominationOffer) =>
 		publishTable(
 			r,
 			{ type: 'publish', gameId: 'g1', state: table(), ...(nominating ? { nominating } : {}) },
@@ -256,7 +318,8 @@ describe('a nomination a player makes from their own device', () => {
 			barred: ['s4'],
 			needed: 2,
 			counted: 0,
-			hands: []
+			hands: [],
+			startsIn: expect.any(Number)
 		});
 		// The Storyteller's device records it, and only the Storyteller moves the count.
 		expect(hostView(r).nominationVote?.byPlayer).toBe(true);
@@ -269,6 +332,14 @@ describe('a nomination a player makes from their own device', () => {
 		expect(playerView(r, 'bo').nominate).toEqual([]);
 		expect(playerView(r, 'watcher').nominate).toBeUndefined();
 		expect(JSON.stringify([playerView(r, 'ana'), townView(r)])).not.toMatch(/secret|nominating/);
+	});
+
+	it('tells every seated player while the Storyteller has yet to open nominations', () => {
+		const r = told(room(), { ...offer, by: [], closed: true });
+		expect(playerView(r, 'ana')).toMatchObject({ nominate: [], nominationsClosed: true });
+		expect(playerView(r, 'watcher').nominationsClosed).toBeUndefined();
+		expect(nominate(r, 'ana', SEATS[1])).toBe(r);
+		expect(playerView(told(r, offer), 'ana').nominationsClosed).toBeUndefined();
 	});
 
 	it('is refused for a player who may not, for someone not offered, and during a vote', () => {

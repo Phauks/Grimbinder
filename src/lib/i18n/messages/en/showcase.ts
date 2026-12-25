@@ -71,7 +71,7 @@ export const showcase = {
 		'A timer or stopwatch for the day, with a sun that crosses every player’s screen.',
 	'showcase.phoneVotes': 'Nominations and votes from any device',
 	'showcase.phoneVotesLine':
-		'Players nominate and raise their hands on their own devices, and the count goes around the table.',
+		'You open nominations, players nominate and raise their hands on their own devices, and the count goes around the table.',
 	'showcase.votes': 'Votes',
 	'showcase.votesLine': 'Every nomination of the game: who voted, the count and what happened.',
 	'showcase.bluffs': '{demon_one} bluffs',
@@ -315,7 +315,7 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
-		'The app looks for the newest version when it opens, for up to 5 seconds. You can also update from the menu any time.',
+		'The app updates itself as it opens, unless you choose to open it now. You can also update from the menu any time.',
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':

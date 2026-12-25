@@ -255,7 +255,6 @@ export const voice = {
 	'voice.report.explain':
 		'The {Host} will look at the camera and decide if it stays on. We’ll never tell them who reported it.',
 	'voice.report.title': 'Reported camera',
-	'voice.report.list': 'Reported cameras',
 	'voice.report.count': {
 		one: 'Reported by {count} player',
 		other: 'Reported by {count} players'

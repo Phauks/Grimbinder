@@ -1,6 +1,6 @@
 import { libraryItem } from './library-actions.ts';
 import { expectInRoom } from './player-status.ts';
-import { notesToggle, openNotes, tabNames, openTab, expectOnGrim } from './tabs.ts';
+import { notesToggle, openNotes, tabNames, openTab, expectOnGrim, playerFrame } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	addNote,
@@ -1112,6 +1112,8 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	// /play itself shows the same room, while the phone is in it.
 	await page.goto('/play');
 	await expectInRoom(page);
+	// The room's script turns the page into the game screen a moment after it opens.
+	await expect(playerFrame(page).first()).toBeVisible();
 	await expectSettingsNamed(page, 'Alex');
 	await st.context().close();
 });

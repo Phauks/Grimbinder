@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { AvatarId } from '#lib/core/avatars/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { FrameId } from '#lib/core/frames/index.ts';
@@ -22,9 +23,23 @@
 		words?: ProfileWords;
 		/** The live room and seat, for Add friend (plan F2). */
 		friend?: { code: string; seatId: string };
+		/** What its picture says besides: its tooltip, read out after its name. */
+		state?: string;
+		/** Its picture, in place of their avatar (the Players list's disc). */
+		children?: Snippet;
 	}
 
-	let { name, avatar, picture, frame, flags, words, friend }: Props = $props();
+	let {
+		name,
+		avatar,
+		picture,
+		frame,
+		flags,
+		words,
+		friend,
+		state: says,
+		children
+	}: Props = $props();
 	let open = $state(false);
 </script>
 
@@ -33,8 +48,11 @@
 	class="seat-avatar"
 	data-testid="sheet-avatar"
 	aria-label={t('player.seatProfile.open', { name })}
+	title={says}
 	onclick={() => (open = true)}
-	><span class="face"><AvatarFace {avatar} {name} {picture} {flags} /></span></button
+	>{#if children}{@render children()}{:else}<span class="face"
+			><AvatarFace {avatar} {name} {picture} {flags} /></span
+		>{/if}</button
 >
 <LazyDialog
 	load={() => import('./PlayerProfileDialog.svelte')}

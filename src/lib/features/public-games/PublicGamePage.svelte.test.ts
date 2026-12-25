@@ -16,15 +16,14 @@ vi.mock('./public-games-api.ts', () => ({
 	pingPublicGame: () => Promise.resolve(undefined)
 }));
 
-// Join pressed while the page still asked who is signed in said "Sign in to play" to someone who
+// Join pressed while the page still asked who is signed in sent someone to sign in who
 // was (2026-12-23).
 it('waits to know who is signed in before asking them to sign in', async () => {
 	let answer: (info: SessionInfo) => void = () => {};
 	vi.spyOn(accountApi, 'session').mockReturnValue(new Promise((done) => (answer = done)));
 	const screen = render(PublicGamePage, { code: '123456' });
 	await screen.getByTestId('public-game-join').click();
-	const signIn = screen.getByRole('dialog', { name: 'Sign in to play' });
-	await expect.element(signIn).not.toBeInTheDocument();
+	const { href } = location;
 
 	answer({
 		user: {
@@ -40,5 +39,6 @@ it('waits to know who is signed in before asking them to sign in', async () => {
 		delivery: 'email'
 	});
 	await expect.poll(() => adultCheck.asking).toBe('public-games');
-	await expect.element(signIn).not.toBeInTheDocument();
+	// Never sent to the sign-in page.
+	expect(location.href).toBe(href);
 });

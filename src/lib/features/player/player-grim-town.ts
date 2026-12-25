@@ -7,7 +7,7 @@ import { roomHost } from '#lib/features/room/host.svelte.ts';
 import type { GameOver, NominationVoteView, SharedGrimoire } from '#lib/core/sync/room.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
-import type { PublicHistory } from '#lib/core/sync/public-history.ts';
+import type { PublicBlock, PublicHistory } from '#lib/core/sync/public-history.ts';
 import type {
 	PublicCorner,
 	PublicStoryteller,
@@ -44,6 +44,8 @@ export interface PlayerGrimTown {
 	pictures?: Partial<Record<string, string>>;
 	/** Each seat's player's tag-line and details (2026-11-01); else, on the board, its room's. */
 	profiles?: Partial<Record<string, ProfileWords>>;
+	/** Who is on the block today. */
+	block?: PublicBlock;
 	/** The vote on a nomination, as the whole table sees it. */
 	vote?: NominationVoteView;
 	/**

@@ -3,7 +3,6 @@
  * so the account sends it and the first sign-in sheet counts it, and the list's own stores
  * and readers come after (opening speed, Trevor 2026-12-22).
  */
-import { PHONE_FRAME_PREFIX } from '#lib/ui/phone-frame.ts';
 import type { DocKind } from '../account-protocol.ts';
 import { firstSignIn } from '../first-sign-in.svelte.ts';
 import { account } from '../account.svelte.ts';
@@ -19,16 +18,11 @@ interface LoadedList {
 
 const loads: (() => Promise<LoadedList>)[] = [];
 
-/** The Test room's phone frames are pretend players, who share one real person's account. */
-const inPhoneFrame = () =>
-	typeof window !== 'undefined' && window.name.startsWith(PHONE_FRAME_PREFIX);
-
 export function lazyList(
 	kind: DocKind,
 	conflict: ConflictRules,
 	load: () => Promise<LoadedList>
 ): void {
-	if (inPhoneFrame()) return;
 	accountSync.register(kind, conflict);
 	loads.push(load);
 	firstSignIn.register(kind, {

@@ -475,7 +475,7 @@
 				/>
 			{/if}
 			<PlayerGrimMiddle
-				ring={{ seats, points: arrange.shown, size }}
+				ring={{ seats, points: arrange.shown, size, stats: stats.room }}
 				{board}
 				{nameOf}
 				{display}
@@ -656,7 +656,7 @@
 	actions={player && chosen ? pictureMenu : undefined}
 	lead={chosen?.avatar ? seatAvatar : undefined}
 >
-	<NominateButton {player} seatId={chosen?.seatId} onNominated={() => (open = false)} />
+	<NominateButton {player} seat={current} {nameOf} onNominated={() => (open = false)} />
 	<!-- This seat's guesses, newest first, at the top (Trevor, 2026-10-25). A tap on one takes
 	     it off, the same toggle as the picker below (Trevor, 2026-11-10). Then the note, a row
 	     of its own, so the two never read as one. -->
@@ -708,7 +708,7 @@
 </BottomSheet>
 
 <BottomSheet bind:open={nominateOpen} title={seatTitle}>
-	<NominateButton {player} seatId={chosen?.seatId} onNominated={() => (nominateOpen = false)} />
+	<NominateButton {player} seat={current} {nameOf} onNominated={() => (nominateOpen = false)} />
 </BottomSheet>
 
 <SeatNotesDialog
