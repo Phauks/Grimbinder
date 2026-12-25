@@ -6,7 +6,7 @@
 import { linkedScript, type SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { parseBloodstarLink, type BloodstarScript } from './bloodstar-api.ts';
-import { parseBotcScriptsRef, type BotcScriptsRef } from './botcscripts-api.ts';
+import { parseBotcScriptsRef, type BotcScriptsRef } from './botcscripts-address.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
 import { scriptToolPayload } from './script-tool-link.ts';
 

@@ -6,6 +6,7 @@
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchJson, fetchWithTimeout } from '#lib/ui/fetch.ts';
+import type { BotcScriptsRef } from './botcscripts-address.ts';
 import {
 	proxyPath,
 	readProxiedSearchPage,
@@ -14,7 +15,6 @@ import {
 	searchPath,
 	withSiteDetails,
 	type BotcScriptsQuery,
-	type BotcScriptsRef,
 	type BotcScriptsSearchPage
 } from './botcscripts-api.ts';
 import { bloodstarPage, bloodstarScriptPath, type BloodstarScript } from './bloodstar-api.ts';

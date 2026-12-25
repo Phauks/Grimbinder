@@ -16,7 +16,7 @@ import {
 	type GameData,
 	type LoadedScript
 } from '#lib/core/data/index.ts';
-import { scriptPageUrl } from './botcscripts-api.ts';
+import { scriptPageUrl } from './botcscripts-address.ts';
 import { CAROUSEL_COLLECTION, collectionDocUrl, HOMEBREW_ORIGIN } from './site-addresses.ts';
 import { SCRIPT_TOOL_HOST } from './script-tool-link.ts';
 import { workshopItemHref } from '#lib/core/workshop/workshop.ts';

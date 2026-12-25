@@ -29,7 +29,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { rowSourceLabel } from './picker-columns.ts';
 	import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
-	import { scriptPageUrl } from './botcscripts-api.ts';
+	import { scriptPageUrl } from './botcscripts-address.ts';
 	import { fetchRemote, isRemote, remotePreviews } from './remote-previews.svelte.ts';
 	import { siteScript, siteTarget, siteVersions } from './site-versions.svelte.ts';
 	import { playScript, recentScripts } from './current-script.svelte.ts';

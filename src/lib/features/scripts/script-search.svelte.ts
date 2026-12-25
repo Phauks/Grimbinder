@@ -14,10 +14,9 @@ import {
 import { linkedScript } from '#lib/core/connectors/connector-open.ts';
 import type { ConnectorPage } from '#lib/core/connectors/connector-file.ts';
 import { fetchSiteScript, searchConnector } from '#lib/features/workshop/workshop-api.ts';
+import { parseBotcScriptsRef, scriptPageUrl } from './botcscripts-address.ts';
 import {
 	EMPTY_QUERY,
-	parseBotcScriptsRef,
-	scriptPageUrl,
 	searchPath,
 	type BotcScriptsQuery,
 	type BotcScriptsSort

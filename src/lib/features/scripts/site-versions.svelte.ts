@@ -13,7 +13,6 @@
  */
 import { fetchJson } from '#lib/ui/fetch.ts';
 import { fetchSiteScript } from '#lib/features/workshop/workshop-api.ts';
-import { readProxiedVersionList, versionsPath } from './botcscripts-api.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
 import type { ScriptSource } from './saved-scripts.ts';
 import type { LinkTarget } from './script-links.ts';
@@ -62,6 +61,7 @@ export function siteTarget(
 
 async function ask(ref: SiteRef): Promise<SiteVersions | undefined> {
 	if (ref.site === 'botc') {
+		const { readProxiedVersionList, versionsPath } = await import('./botcscripts-api.ts');
 		const { response, body } = await fetchJson(versionsPath(ref.number));
 		return response.ok ? readProxiedVersionList(body) : undefined;
 	}

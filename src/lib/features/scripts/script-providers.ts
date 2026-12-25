@@ -15,8 +15,10 @@ import {
 	type GameData
 } from '#lib/core/data/index.ts';
 import type { ProfileScriptEntry } from '#lib/features/account/profile-scripts.ts';
-import type { BotcScriptsQuery, BotcScriptsRef, BotcScriptsSearchPage } from './botcscripts-api.ts';
-import { scriptPageUrl, withSiteDetails } from './botcscripts-api.ts';
+import type { BotcScriptsRef } from './botcscripts-address.ts';
+import type { BotcScriptsQuery, BotcScriptsSearchPage } from './botcscripts-api.ts';
+import { scriptPageUrl } from './botcscripts-address.ts';
+import { withSiteDetails } from './botcscripts-api.ts';
 import type { CollectionScript } from './collection-api.ts';
 import type { BloodstarScript } from './bloodstar-api.ts';
 import type { HomebrewScript } from './homebrew-scripts-api.ts';

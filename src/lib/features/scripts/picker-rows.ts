@@ -11,11 +11,8 @@ import {
 	type GameData,
 	type LoadedScript
 } from '#lib/core/data/index.ts';
-import {
-	scriptPageUrl,
-	type BotcScriptsEntry,
-	type BotcScriptsSummary
-} from './botcscripts-api.ts';
+import { scriptPageUrl } from './botcscripts-address.ts';
+import type { BotcScriptsEntry, BotcScriptsSummary } from './botcscripts-api.ts';
 import { botcCard, looseId } from './botcscripts-cards.ts';
 import { bloodstarName, bloodstarPage, type BloodstarScript } from './bloodstar-api.ts';
 import { homebrewScriptPage, type HomebrewScript } from './homebrew-scripts-api.ts';

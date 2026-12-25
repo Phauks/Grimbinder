@@ -60,7 +60,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { parseBotcScriptsRef } from './botcscripts-api.ts';
+	import { parseBotcScriptsRef } from './botcscripts-address.ts';
 	import { chooseScript } from './current-script.svelte.ts';
 	import type { FetchedScript } from './fetch-script.ts';
 	import { ScriptFetchError } from './script-fetch-error.ts';
