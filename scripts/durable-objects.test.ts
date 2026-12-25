@@ -1,7 +1,8 @@
 /**
- * Guards stored data: every Durable Object holds accounts, reports, rooms or script copies,
+ * Guards stored data: every Durable Object holds accounts, reports, rooms or the like,
  * and wrangler deletes a class's storage when a migration lists it in `deleted_classes` or
- * when a deploy drops a class that earlier migrations created. So the config may only grow.
+ * when a deploy drops a class that earlier migrations created. So the config only
+ * grows, except for the classes in `deleted`.
  *
  * KEPT lists what beta carries. Adding a Durable Object means adding it here as well; nothing
  * here is ever removed or renamed without Trevor's say-so, because that wipes its data.
@@ -18,7 +19,6 @@ const KEPT = {
 		ACCOUNT_EMAILS: 'AccountEmail',
 		ACCOUNT_NAMES: 'AccountName',
 		REPORTS: 'ReportBox',
-		SCRIPT_MIRROR: 'ScriptMirror',
 		RECAPS: 'SharedRecap',
 		LIVE_GAMES: 'LiveGameIndex',
 		PUSH_KEYS: 'PushKeyStore',
@@ -46,8 +46,11 @@ const KEPT = {
 		'v13',
 		'v14',
 		'v15',
-		'v16'
-	]
+		'v16',
+		'v17'
+	],
+	// The only classes ever deleted, each on Trevor's word: ScriptMirror, 2026-12-25.
+	deleted: { v17: ['ScriptMirror'] }
 };
 
 type Binding = { name: string; class_name: string };
@@ -83,9 +86,11 @@ describe('wrangler.jsonc keeps every Durable Object and its data', () => {
 		expect(tags.slice(0, KEPT.migrationTags.length)).toEqual(KEPT.migrationTags);
 	});
 
-	it('never deletes a class', () => {
+	it('deletes only the classes Trevor said to', () => {
 		const deleting = (wrangler.migrations ?? []).filter((m) => 'deleted_classes' in m);
-		expect(deleting.map((m) => m.tag)).toEqual([]);
+		expect(Object.fromEntries(deleting.map((m) => [m.tag, m.deleted_classes]))).toEqual(
+			KEPT.deleted
+		);
 	});
 
 	it('every bound class is created by a migration', () => {
@@ -127,9 +132,10 @@ const DATA_KEPT = {
 		ACCOUNT_CHATS: 'AccountChatRoom',
 		RULING_DESKS: 'RulingDesk',
 		RULING_QUESTIONS: 'RulingQuestionBox',
+		RULING_POOLS: 'RulingPool',
 		FORUMS: 'Forum'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10']
+	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11']
 };
 
 const dataText = readFileSync(new URL('../wrangler.data.jsonc', import.meta.url), 'utf8');

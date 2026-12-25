@@ -15,7 +15,8 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
-	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { reloadApp, storageUse } from '../data/device-data.ts';
 	import { needsHomeScreen, thisBrowser } from '../data/keep-data.ts';
 	import { installApp } from '../install-app.svelte.ts';

@@ -1,62 +1,9 @@
 <script lang="ts" module>
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { rootFontPx } from '#lib/ui/root-font.svelte.ts';
-	import type { FilterKind, FilterValue } from '#lib/ui/table/column-filter.ts';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 
 	export type SortDirection = 'ascending' | 'descending';
-
-	interface ColumnBase<K extends string> {
-		id: K;
-		label: string;
-		/** A CSS grid track. Fixed widths keep columns the same whichever rows are drawn. */
-		width?: string;
-		sortable?: boolean;
-		/** With `filterable`: its own filter is set (Filters says so). */
-		filtered?: boolean;
-		/** With `value`: the filter to use instead of the one its values suggest. */
-		filterKind?: FilterKind;
-		/** The rows' first cell: a row header (`th scope="row"`), always built. */
-		rowHeader?: boolean;
-		align?: 'start' | 'end';
-		/** The header shows no visible label (it stays the accessible name). */
-		hideLabel?: boolean;
-		/** `narrow="hide"`: dropped on a narrow table; Filters keeps its filter. */
-		wide?: boolean;
-		/** `wide`, and also dropped on a medium table (under 57rem, e.g. Search on a tablet). */
-		wider?: boolean;
-		/** The cell has no padding: its content (a full-size button) fills it. */
-		flush?: boolean;
-		/** `narrow="stack"`: stays on the row's first line, beside the row header, unlabelled. */
-		stackHead?: boolean;
-		/**
-		 * `narrow="hide"`: a narrow table gives the first column the row's whole first line and
-		 * puts the `secondLine` columns side by side on a second line under it (Trevor,
-		 * 2026-10-19: Search's names were cut to three letters on a phone). Set it on every
-		 * column a narrow table keeps but the first.
-		 */
-		secondLine?: boolean;
-		/** With `resizeKey`: this column keeps its width (no drag handle). */
-		fixed?: boolean;
-		/** With `resizeKey`: the narrowest it can be dragged, in --u (default MIN_WIDTH). */
-		minWidth?: number;
-		/** Can't be hidden from the Columns list (a row's own controls, such as a tick box). */
-		alwaysShown?: boolean;
-		/** The last column, a tap target wide and `hideLabel`: the header's tools stand over it. */
-		underTools?: boolean;
-	}
-
-	/**
-	 * Every column filters (Trevor, 2026-10-18: all columns get the same filter and search).
-	 * Most give a plain `value` per row and the table builds the filter (column-filter.ts); a
-	 * column with its own filter sets `filterable` and the table's `filter` snippet draws it;
-	 * a column with no filter says why in `noFilter`.
-	 */
-	export type DataColumn<K extends string = string, T = unknown> = ColumnBase<K> &
-		(
-			| { value(row: T): FilterValue; filterable?: never; noFilter?: never }
-			| { filterable: true; value?: never; noFilter?: never }
-			| { noFilter: string; value?: never; filterable?: never }
-		);
 
 	export interface DataSort<K extends string = string> {
 		column: K;
@@ -66,6 +13,7 @@
 
 <script lang="ts" generics="T, K extends string">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -128,6 +76,13 @@
 		rowSelected?: (row: T) => boolean;
 		/** What the table has none of, when it has no rows; no icon while they load or can't. */
 		none: { icon?: IconSlot; text: string };
+		/**
+		 * Its rows are on their way, in words for screen readers: while there are none, soft bars
+		 * hold their shape under the header in place of `none`.
+		 */
+		waiting?: string;
+		/** With `waiting`: a cell's bars, where one bar isn't the shape of its content. */
+		waitingCell?: Snippet<[column: DataColumn<K, T>, row: number]>;
 		testid?: string;
 		/**
 		 * Columns can be resized by dragging their header's edge; the widths are remembered on
@@ -181,6 +136,8 @@
 		rowAttrs,
 		rowSelected,
 		none,
+		waiting,
+		waitingCell,
 		testid,
 		resizeKey,
 		rowLabel,
@@ -195,6 +152,9 @@
 		hideKey,
 		controls = true
 	}: Props = $props();
+
+	/** Enough to fill a laptop's window under the header. */
+	const WAITING_ROWS = 12;
 
 	/** The row header, else the first column: it names the row, so it can't be hidden. */
 	const fixedColumn = $derived(allColumns.find((c) => c.rowHeader) ?? allColumns[0]);
@@ -386,6 +346,7 @@
 	style:--row-estimate-two-line={twoLineRowEstimate}
 	{@attach watchWidth}
 >
+	{#if waiting}<p class="visually-hidden" role="status">{waiting}</p>{/if}
 	<div
 		class="scroll"
 		{@attach moreGlow}
@@ -393,7 +354,7 @@
 		aria-label={fit === 'content' ? `${label} table` : undefined}
 		bind:this={scroller}
 	>
-		<table aria-label={label} data-testid={testid}>
+		<table aria-label={label} aria-busy={waiting ? true : undefined} data-testid={testid}>
 			<thead>
 				<tr>
 					{#each columns as column, i (column.id)}
@@ -525,7 +486,28 @@
 						{/each}
 					</tr>
 				{:else}
-					<tr class="empty"><NoneState as="td" colspan={columns.length} {...none} /></tr>
+					{#if waiting}
+						{#each { length: WAITING_ROWS }, row (row)}
+							<tr class="waiting" aria-hidden="true">
+								{#each columns as column (column.id)}
+									<td
+										data-col={column.id}
+										class:wide={column.wide}
+										class:wider={column.wider}
+										class:end={column.align === 'end'}
+										class:lead={column === kept[0]}
+										class:tail={column === secondLine.at(-1)}
+									>
+										{#if waitingCell}{@render waitingCell(column, row)}{:else}<Placeholder
+												width="60%"
+											/>{/if}
+									</td>
+								{/each}
+							</tr>
+						{/each}
+					{:else}
+						<tr class="empty"><NoneState as="td" colspan={columns.length} {...none} /></tr>
+					{/if}
 				{/each}
 				{#if paging.undrawn > 0}
 					<!-- Comes near the screen: more rows are drawn (a new watcher each time). -->

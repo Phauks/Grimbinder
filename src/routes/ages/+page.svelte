@@ -36,6 +36,11 @@
 			text: 'Reading and writing in it, because you may not know the others.'
 		},
 		{
+			age: AGES['public-rulings'],
+			name: 'Rulings with the general public',
+			text: "Asking people you don't know how to rule, or answering them. Friends and groups can ask you at any age."
+		},
+		{
 			age: AGES['storyteller-rating'],
 			name: 'Show your Storyteller rating',
 			text: 'On your profile and beside your name, where anyone can see it.'
@@ -49,6 +54,11 @@
 			age: AGES['profile-flags'],
 			name: 'Show your flags to everyone',
 			text: 'The flags on your profile. Your friends can see them at any age, if you like.'
+		},
+		{
+			age: AGES.streaming,
+			name: 'Live streams',
+			text: 'Streaming a game, or being seen or heard on one. Anyone can watch.'
 		}
 	];
 </script>

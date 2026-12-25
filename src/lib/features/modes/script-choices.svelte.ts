@@ -20,6 +20,8 @@ import {
 	type GameFile,
 	type SourceLink
 } from '#lib/core/modes/index.ts';
+import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
+import { scriptGame } from '#lib/core/data/script-game.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { resolveLink } from '#lib/features/scripts/script-links.ts';
 import {
@@ -130,6 +132,12 @@ export function ownGameFile(choice: string): GameFile | undefined {
 	if (!choice.startsWith(OWN_GAME)) return undefined;
 	const [id] = choice.slice(OWN_GAME.length).split(':');
 	return customGames.list.find((g) => g.id === id);
+}
+
+/** The Library's game a saved script plays; none for a script of the app's main game. */
+export function savedScriptGame(choice: ScriptChoice): GameFile | undefined {
+	const id = scriptGame(searchableScripts().find((o) => o.value === choice)?.json ?? []);
+	return id === undefined ? undefined : customGames.list.find((g) => g.id === currentGameId(id));
 }
 
 /** The scripts a game of one's own comes with (`GameFile.scripts`), each carrying the game. */

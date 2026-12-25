@@ -8,6 +8,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -78,7 +79,7 @@
 		{#if updates.status === 'failed'}
 			<p class="muted" role="alert">{t('workshop.updates.failed')}: {updates.error}</p>
 		{:else if updates.status !== 'ready'}
-			<p class="muted">{t('workshop.loading')}</p>
+			<WaitingRows label={t('workshop.loading')} />
 		{:else if updates.rows.length === 0}
 			<NoneState icon="refresh" text={t('none.updates')} />
 		{:else}

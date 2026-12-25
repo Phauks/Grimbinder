@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_COMMUNICATION, STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
-import { conversationsOf, latestFirst, unreadCount, type ChatSource } from './conversations.ts';
+import {
+	conversationsOf,
+	latestFirst,
+	lineWords,
+	unreadCount,
+	type ChatSource
+} from './conversations.ts';
 
 const line = (id: string, from: string, at: number): ChatLine => ({
 	id,
@@ -104,5 +110,39 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 		expect([room.title, room.subtitle]).toEqual(['Room', 'Everyone in this room']);
 		expect(room.people).toEqual(['ben', 'dee']);
 		expect([spectators.subtitle, spectators.people]).toEqual(['Everyone watching', []]);
+	});
+});
+
+describe('someone you blocked in a game (Trevor, 2026-12-25: "Covered, press to read")', () => {
+	const blocked: ReadonlySet<string> = new Set(['ben']);
+	const chat: ChatLine[] = [
+		{ ...line('a', 'ben', 10), text: 'I am the Chef' },
+		{ ...line('c', 'dee', 12), reactions: { '👍': ['ben', 'cal'] } },
+		{ ...line('r', 'ben', 13), report: { picture: 'x', count: 1 } }
+	];
+
+	it('has their messages covered, never missing, and their reactions left out', () => {
+		const [town] = conversationsOf({ ...source, chat, blocked });
+		expect(town.lines.map((l) => [l.id, l.covered ?? false])).toEqual([
+			['a', true],
+			['c', false],
+			// A reported picture is for the Storyteller to judge, whoever it is of.
+			['r', false]
+		]);
+		expect(lineWords(town.lines[0])).toBe('You blocked this person');
+		expect(town.lines[1].reactions).toEqual({ '👍': ['cal'] });
+	});
+
+	it('doesn’t count their messages as unread', () => {
+		expect(unreadCount({ ...source, chat })).toBe(3);
+		expect(unreadCount({ ...source, chat, blocked })).toBe(2);
+	});
+
+	it('covers a private chat with them too', () => {
+		const privateChats = { ben: [line('p', 'ben', 5), line('q', 'ann', 6)] };
+		const chats = conversationsOf({ ...source, privateChats, blocked });
+		const withBen = chats.find((c) => c.id === 'ben')!;
+		expect(withBen.lines.map((l) => !!l.covered)).toEqual([true, false]);
+		expect(withBen.canSend).toBe(true);
 	});
 });

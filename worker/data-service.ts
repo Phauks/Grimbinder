@@ -40,6 +40,7 @@ import * as messages from './messages/messages.ts';
 import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
 import { RulingDesk } from './rulings/desk.ts';
+import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
 import * as rulings from './rulings/rulings.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
@@ -57,6 +58,7 @@ export {
 	GameLedger,
 	ReportBox,
 	RulingDesk,
+	RulingPool,
 	RulingQuestionBox,
 	ScheduledGame,
 	ScheduleList,
@@ -75,6 +77,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
 		ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
 		RULING_DESKS: DurableObjectNamespace<RulingDesk>;
+		RULING_POOLS: DurableObjectNamespace<RulingPool>;
 		RULING_QUESTIONS: DurableObjectNamespace<RulingQuestionBox>;
 		FORUMS: DurableObjectNamespace<Forum>;
 		WORKSHOP_FILES: R2Bucket;
@@ -254,6 +257,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		room?: rulings.RulingRoom
 	) {
 		return rulings.runRulings(this.env, account, action, body, room);
+	}
+
+	closeToPublic(account: string) {
+		return rulings.closeToPublic(this.env, account);
 	}
 
 	forgetRulings(account: string) {

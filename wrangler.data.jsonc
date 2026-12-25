@@ -47,10 +47,11 @@
 			{ "name": "ACCOUNT_CHATS", "class_name": "AccountChatRoom" },
 			// The forum's posts and replies (worker/forum/forum.ts).
 			{ "name": "FORUMS", "class_name": "Forum" },
-			// Questions about a ruling in a live game (worker/rulings/): each account's side, and
-			// one object a question.
+			// Questions about a ruling in a live game (worker/rulings/): each account's side,
+			// one object a question, and one for everyone who takes the general public's.
 			{ "name": "RULING_DESKS", "class_name": "RulingDesk" },
-			{ "name": "RULING_QUESTIONS", "class_name": "RulingQuestionBox" }
+			{ "name": "RULING_QUESTIONS", "class_name": "RulingQuestionBox" },
+			{ "name": "RULING_POOLS", "class_name": "RulingPool" }
 		]
 	},
 	"migrations": [
@@ -72,6 +73,7 @@
 		{ "tag": "v7", "new_sqlite_classes": ["ScheduledGame", "ScheduleList"] },
 		{ "tag": "v8", "new_sqlite_classes": ["AccountChatRoom"] },
 		{ "tag": "v9", "new_sqlite_classes": ["Forum"] },
-		{ "tag": "v10", "new_sqlite_classes": ["RulingDesk", "RulingQuestionBox"] }
+		{ "tag": "v10", "new_sqlite_classes": ["RulingDesk", "RulingQuestionBox"] },
+		{ "tag": "v11", "new_sqlite_classes": ["RulingPool"] }
 	]
 }
