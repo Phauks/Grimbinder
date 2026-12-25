@@ -3,7 +3,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
 	import { playerRange } from '#lib/core/data/ruleset/ports.ts';
-	import { onMount, tick, type Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -45,7 +45,7 @@
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import CampaignChoice from './CampaignChoice.svelte';
-	import type ImportBoxType from '#lib/features/scripts/ImportBox.svelte';
+	import ImportBoxLater from '#lib/features/scripts/ImportBoxLater.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
 	import DraftSettings from './DraftSettings.svelte';
@@ -183,7 +183,7 @@
 			const file = await modeFileFromHash(location.hash);
 			if (file === undefined) return;
 			history.replaceState(history.state, '', location.pathname);
-			await openImport(file);
+			importer?.open(file);
 		} catch {
 			history.replaceState(history.state, '', location.pathname);
 			toast(t('modes.share.failed'));
@@ -209,16 +209,7 @@
 	});
 
 	const storyteller = $derived(storytellerName.current);
-	/** Downloads after the page: only its dialogs show here, and what is dropped on the page. */
-	const loadImporter = () => import('#lib/features/scripts/ImportBox.svelte');
-	let importer = $state<ImportBoxType>();
-	async function openImport(held?: string) {
-		if (!importer) {
-			await loadImporter();
-			await tick();
-		}
-		importer?.open(held);
-	}
+	let importer = $state<ImportBoxLater>();
 	let picking = $state(false);
 	const mode = $derived<GameMode>(findMode(modeId) ?? STANDARD);
 	/** The game modes picked after the first, each stacked on it like a rule. */
@@ -703,20 +694,17 @@
 	onChange={picks.pick}
 	choices={picks.switches}
 	onSwitch={(c) => (picks.switches = c)}
-	onadd={() => void openImport()}
+	onadd={() => importer?.open()}
 />
-{#await loadImporter() then { default: ImportBox }}
-	<ImportBox
-		bind:this={importer}
-		button={false}
-		guide
-		onsaved={() => {
-			const saved = currentScript.saved;
-			if (saved) use({ kind: 'script', choice: `recent:${saved.scriptId}` });
-		}}
-		onadded={use}
-	/>
-{/await}
+<ImportBoxLater
+	bind:this={importer}
+	guide
+	onsaved={() => {
+		const saved = currentScript.saved;
+		if (saved) use({ kind: 'script', choice: `recent:${saved.scriptId}` });
+	}}
+	onadded={use}
+/>
 <LazyDialog
 	load={() => import('./RestrictedDialog.svelte')}
 	bind:open={restricting}

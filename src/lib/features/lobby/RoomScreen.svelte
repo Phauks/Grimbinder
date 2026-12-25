@@ -48,15 +48,12 @@
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(`${resolve('/room')}#${passed}`, { replaceState: true });
 	});
-	// A phone goes where the room is: its game, or Join game, which says why, once it is closed.
+	// A phone goes where the room is: its game. Out of the room, `ownRoom` takes it to Join game.
 	const status = $derived(room.player?.status);
 	$effect(() => {
 		const { code, player } = room;
 		if (!code || !joined || room.hosting || !player) return;
-		if (status === 'refused' || status === 'closed') {
-			void goto(resolve('/join/[code]', { code }), { replaceState: true });
-			return;
-		}
+		if (status === 'refused' || status === 'closed') return;
 		const view = player.view;
 		if (!view || (view.lobby?.open && !view.party)) return;
 		let moved = false;

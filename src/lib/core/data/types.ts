@@ -5,6 +5,7 @@
  * The one rename: TPI's files call the character type `team`; here it is `type`, because
  * alignment (good/evil) is the team (04-architecture.md §3).
  */
+import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import type { MadeFonts } from './fonts.ts';
 import type { ImageColour } from './image-colour.ts';
 import type { CharacterRules } from './character-rules.ts';
@@ -297,6 +298,8 @@ export interface Script {
 	entries: ScriptEntry[];
 	/** Jinxes declared by homebrew characters on this script. Absent means none. */
 	jinxes?: Jinx[];
+	/** Its words in other languages, so each device in its game shows its reader's own. */
+	languages?: ItemLanguages;
 }
 
 export type ScriptEntry =

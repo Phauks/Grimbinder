@@ -1,17 +1,14 @@
 /**
- * What a test room's fake phone sends (features/test-room): the same messages a player's phone
- * sends (`ClientMessage` in room-protocol.ts), chosen the way a player at the table would. Each
- * action is one tap a player makes, for the Test room's fast tools; `replies` makes them all on
- * their own as the view asks, for bots left to play by themselves. Pure, so the choices are
- * tested; the bot that sends them is features/test-room/phone-bot.ts.
+ * What a fake player's phone sends (scripts/room-bots.ts): the same messages a player's phone
+ * sends (`ClientMessage` in room-protocol.ts), chosen the way a player at the table would.
+ * `action` is one tap a player makes; `replies` makes them all on their own as the view asks.
+ * Pure, so the choices are tested; the bot that sends them is phone-bot.ts.
  */
 import { ACCOLADES } from '#lib/core/feedback/feedback.ts';
 import type { ClientMessage, PlayerView } from '#lib/core/sync/room-protocol.ts';
-import { countOffLocked } from '#lib/core/sync/room-count-off.ts';
 
-/** The taps a fast tool makes every bot do at once. */
-export const BOT_ACTIONS = ['seat', 'count', 'role', 'vote', 'rate', 'message'] as const;
-export type BotAction = (typeof BOT_ACTIONS)[number];
+/** One tap a player makes. */
+export type BotAction = 'seat' | 'count' | 'role' | 'vote' | 'rate' | 'message';
 
 /** What one bot has already done, so a view that comes again doesn't send it twice. */
 export interface BotMemory {
@@ -67,7 +64,8 @@ export function action(kind: BotAction, view: PlayerView, self: BotSelf): Client
 		}
 		case 'count': {
 			const count = view.countOff;
-			if (!count || !countOffLocked(count) || count.tokens.some((t) => t.mine)) return null;
+			if (!count || !count.tokens.some((t) => t.number === 1) || count.tokens.some((t) => t.mine))
+				return null;
 			const held = new Set(count.tokens.map((t) => t.number));
 			const free = Array.from({ length: count.size }, (_, i) => i + 1).filter((n) => !held.has(n));
 			// Its own place round the table if free, as players count in order; else the first free.

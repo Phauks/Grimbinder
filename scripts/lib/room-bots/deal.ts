@@ -1,5 +1,5 @@
 /**
- * Characters for a test room's fake Storyteller (features/test-room): Trouble Brewing's setup by
+ * Characters for a fake Storyteller (scripts/room-bots.ts): Trouble Brewing's setup by
  * player count, with Travellers past 15. Only the room sees them; no rules run on them.
  */
 import type { SeatRole } from '#lib/core/sync/room-roles.ts';
