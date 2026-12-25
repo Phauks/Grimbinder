@@ -4,9 +4,10 @@
 		GUIDE_SECTIONS,
 		GUIDE_TOP,
 		MINIMAL_EXAMPLE,
+		FULL_EXAMPLE,
 		RULE_GUIDE_SECTIONS
 	} from '#lib/core/modes/format-guide.ts';
-	import { GAME_MODE_FORMAT, GAME_MODE_REVISION, gameModeById } from '#lib/core/modes/index.ts';
+	import { GAME_MODE_FORMAT, GAME_MODE_REVISION } from '#lib/core/modes/index.ts';
 	import { officialRuleFiles } from '#lib/core/modes/official-rule-files.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -21,8 +22,7 @@
 
 	/**
 	 * How to write a game, mode or special rule file, drawn from the format's own guide (core/modes/format-guide.ts),
-	 * which a test keeps in step with the format (Trevor, 2026-10-18). App documentation, so
-	 * it shows whatever the own-wording setting.
+	 * which a test keeps in step with the format (Trevor, 2026-10-18).
 	 */
 	interface Props {
 		open?: boolean;
@@ -32,7 +32,7 @@
 
 	let { open = $bindable(false), at }: Props = $props();
 
-	const full = JSON.stringify(gameModeById('whale-buffet'), null, 2);
+	const full = JSON.stringify(FULL_EXAMPLE, null, 2);
 
 	const items: ContentsItem[] = [
 		{ id: 'overview', label: t('modes.guide.overview') },
@@ -107,7 +107,7 @@
 				<FileView
 					title={t('modes.guide.full')}
 					text={full}
-					fileName="whale-buffet.json"
+					fileName="{FULL_EXAMPLE.id}.json"
 					copyLabel={t('modes.copyFile')}
 					downloadLabel={t('modes.downloadFile')}
 				/>

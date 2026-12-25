@@ -1,7 +1,6 @@
 <script lang="ts">
 	import {
 		clashes,
-		GAME_MODES,
 		STANDARD,
 		type Clash,
 		type GameMode,
@@ -81,11 +80,7 @@
 	}
 
 	let libraryOpen = $state(false);
-	const library = $derived<(GameMode | SpecialRule)[]>([
-		...customModes.list,
-		...customRules.list,
-		...GAME_MODES.filter((m) => m.id !== STANDARD.id)
-	]);
+	const library = $derived<(GameMode | SpecialRule)[]>([...customModes.list, ...customRules.list]);
 	function take(file: GameMode | SpecialRule) {
 		libraryOpen = false;
 		designer.addHeld(JSON.parse(modeFileText(file)) as Record<string, unknown>);

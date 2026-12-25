@@ -1,0 +1,27 @@
+{
+	"format": 2,
+	"id": "two-games-at-once",
+	"name": "Two games at once",
+	"games": [
+		{
+			"id": "botc",
+			"version": 15
+		}
+	],
+	"about": "The same players play two scripts at the same time, with a character in each game. No one may be the Demon in both.",
+	"sources": [],
+	"unconfirmed": ["pool", "counts", "winConditions"],
+	"setup": {
+		"pool": {
+			"kind": "per-town",
+			"scripts": []
+		},
+		"towns": {
+			"count": 2,
+			"storytellers": 1,
+			"samePlayers": true,
+			"notInEveryTown": ["demon"]
+		}
+	},
+	"revision": 50
+}

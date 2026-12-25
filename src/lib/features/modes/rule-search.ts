@@ -1,7 +1,7 @@
 import type { RuleConflict, StackedPick } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { modeLabel } from './labels.ts';
-import { shownAbout } from './own-wording.svelte.ts';
+import { shownAbout } from './shown-about.ts';
 
 /** Modes and rules whose name, other names or description hold the search term. */
 export function matchingRules<T extends StackedPick>(

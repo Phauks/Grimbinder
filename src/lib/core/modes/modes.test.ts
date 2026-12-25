@@ -1,12 +1,13 @@
 /**
  * Game modes: every shipped mode is valid and cites its source, and the character pool
- * follows each mode's rules. Sources per mode are in library/*.ts.
+ * follows each mode's rules. Sources per mode are in its file, core/testing/game-modes.
  */
 import { describe, expect, it } from 'vitest';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { withRules } from './combine.ts';
-import { GAME_MODES, STANDARD, gameModeById } from './registry.ts';
+import { STANDARD } from './registry.ts';
+import { ALL_MODES, modeById } from '#lib/core/testing/game-modes/index.ts';
 import { SPECIAL_RULES, specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 import {
 	bannedIn,
@@ -25,19 +26,19 @@ const data = committedGameData();
 const known = new Set(data.characters.map((c) => c.id));
 const tb = data.characters.filter((c) => c.edition === 'tb');
 const mode = (id: string) => {
-	const m = gameModeById(id);
+	const m = modeById(id);
 	if (!m) throw new Error(id);
 	return m;
 };
 
 describe('shipped modes', () => {
-	it.each(GAME_MODES.map((m) => [m.id, m] as const))('%s is valid', (_id, m) => {
+	it.each(ALL_MODES.map((m) => [m.id, m] as const))('%s is valid', (_id, m) => {
 		expect(parseGameMode(JSON.parse(JSON.stringify(m)), known)).toEqual({ ok: true, mode: m });
 	});
 
 	it('have unique ids and link only https sources', () => {
-		expect(new Set(GAME_MODES.map((m) => m.id)).size).toBe(GAME_MODES.length);
-		for (const m of GAME_MODES) for (const s of m.sources) expect(s.url).toMatch(/^https:\/\//);
+		expect(new Set(ALL_MODES.map((m) => m.id)).size).toBe(ALL_MODES.length);
+		for (const m of ALL_MODES) for (const s of m.sources) expect(s.url).toMatch(/^https:\/\//);
 	});
 
 	it('Two games at once names no source (Trevor, 2026-10-19: his notes aren’t one)', () => {
@@ -86,7 +87,7 @@ describe('parseGameMode', () => {
 describe('Storyteller instructions (Trevor, 2026-10-19: mode files "self-sufficient for the storyteller")', () => {
 	const read = (file: object) => parseModeOrRule(JSON.parse(JSON.stringify(file)), known);
 
-	it.each([...GAME_MODES, ...SPECIAL_RULES].map((m) => [m.id, m] as const))(
+	it.each([...ALL_MODES, ...SPECIAL_RULES].map((m) => [m.id, m] as const))(
 		'%s says what the Storyteller does for every part the app doesn’t run',
 		(_id, m) => {
 			expect(read(m).ok).toBe(true);
@@ -235,14 +236,14 @@ describe('Two games at once (Trevor, 2026-10-17)', () => {
 
 describe('about', () => {
 	it('describes every built-in mode but Standard', () => {
-		for (const m of GAME_MODES.filter((m) => m.id !== 'standard'))
+		for (const m of ALL_MODES.filter((m) => m.id !== 'standard'))
 			expect(m.about, m.id).toBeTruthy();
 	});
 });
 
 describe('Demon bluffs (Trevor, 2026-10-18)', () => {
 	it('are off in Sushi Buffet and Whale Buffet only', () => {
-		const off = GAME_MODES.filter((m) => !demonBluffs(m, BOTC)).map((m) => m.id);
+		const off = ALL_MODES.filter((m) => !demonBluffs(m, BOTC)).map((m) => m.id);
 		expect(off.sort()).toEqual(['sushi-buffet', 'whale-buffet']);
 	});
 
@@ -260,7 +261,7 @@ describe('Demon bluffs (Trevor, 2026-10-18)', () => {
 
 describe('authors (Trevor, 2026-10-18: only when properly attributed)', () => {
 	it('link every author to an https page that names them', () => {
-		for (const m of GAME_MODES)
+		for (const m of ALL_MODES)
 			for (const a of m.authors ?? []) expect(a.url, m.id).toMatch(/^https:\/\//);
 	});
 
