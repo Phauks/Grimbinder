@@ -1,0 +1,28 @@
+/** The window of the program that carries a call on the Storyteller's computer (plan M197). */
+export const callHost = {
+	'call-host.name': '{app} Host',
+	'call-host.now.idle': 'Ready',
+	'call-host.idle.what': 'Waiting for your game',
+	'call-host.now.connecting': 'Connecting to your game',
+	'call-host.now.connected': 'Connected to your game',
+	'call-host.connected.what': 'Choose Save there to move the call here',
+	'call-host.now.hosting': 'Your call is running here',
+	'call-host.hosting.what': 'Join code {code}',
+	'call-host.hosting.game': '{game}, join code {code}',
+	'call-host.low': 'Upload is running low',
+	'call-host.low.what': 'Voices or faces may freeze',
+	'call-host.now.ended': 'The call has moved to our servers',
+	'call-host.ended.what': 'You can start it here again from your game',
+	'call-host.now.outdated': 'This program is too old',
+	'call-host.outdated.what': 'Download the new one from your game',
+	'call-host.people': 'People',
+	'call-host.up': 'Mbps upload',
+	'call-host.have': 'Mbps you have',
+	'call-host.chart': 'Upload over the last two minutes',
+	'call-host.nobody': 'Nobody connected',
+	'call-host.someone': 'Someone',
+	'call-host.relay': 'Through our relay',
+	'call-host.awake': 'Keep this computer awake',
+	'call-host.awake.lid': 'Closing the lid still puts it to sleep.',
+	'call-host.move': 'Move to our servers'
+} as const;

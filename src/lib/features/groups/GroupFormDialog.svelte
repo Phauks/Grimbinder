@@ -146,5 +146,5 @@
 	rules={found?.rules}
 	ask
 	{busy}
-	onAccept={({ at }) => void ask(at)}
+	onAccept={(rules) => rules && void ask(rules.at)}
 />

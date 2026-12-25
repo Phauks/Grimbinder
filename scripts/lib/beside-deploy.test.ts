@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bundleMark, dataEnvironment, liveVersion, versionMark } from './data-server.ts';
+import { bundleMark, besideEnvironment, liveVersion, versionMark } from './beside-deploy.ts';
 
 /** A folder as `wrangler deploy --dry-run --outdir` writes it. */
 function bundle(code: string, { wasm = 'w', note = 'now' } = {}): string {
@@ -15,7 +15,7 @@ function bundle(code: string, { wasm = 'w', note = 'now' } = {}): string {
 	return folder;
 }
 
-describe('the data server is deployed when what it is made of changed', () => {
+describe('a Worker beside the app is deployed when what it is made of changed', () => {
 	const mark = bundleMark(bundle('code'), 'config');
 
 	it('has one mark for the same code and config, whenever and wherever it was bundled', () => {
@@ -45,8 +45,8 @@ describe('the data server is deployed when what it is made of changed', () => {
 	});
 });
 
-it("never deploys the data server under the app's name", () => {
+it("never deploys another Worker under the app's name", () => {
 	// Set by Workers Builds to the Worker a build belongs to, and obeyed over the config's name.
 	const env = { WRANGLER_CI_OVERRIDE_NAME: 'app', WRANGLER_CI_MATCH_TAG: 't', PATH: '/bin' };
-	expect(dataEnvironment(env)).toEqual({ PATH: '/bin' });
+	expect(besideEnvironment(env)).toEqual({ PATH: '/bin' });
 });

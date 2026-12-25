@@ -5,6 +5,7 @@
  * misbehaves can be reported and blocked.
  */
 import {
+	asksRecordingConsent,
 	parseListing,
 	publicGame,
 	type PublicGame,
@@ -40,16 +41,17 @@ export interface ListingRoom {
  * Turns away a phone new to a room that keeps spectators out once it could only watch
  * (`spectators`, core/sync/room-spectators.ts), and one new to a listed room that isn't
  * signed in (`sign-in`), whose account hasn't said it is 18 or over (`age`) or is suspended
- * (`suspended`), or that didn't
- * accept the listing's rules as they are now (`rules`, core/join-rules: `accepted` is the time
- * of the rules it accepted); true when it did. Members already in the room keep coming back.
+ * (`suspended`), or that didn't accept the listing's rules as they are now (`rules`,
+ * core/join-rules: `accepted.rules` is the time of the rules it accepted) or agree to being
+ * recorded when the listing says it is (`recorded`); true when it did. Members already in the
+ * room keep coming back.
  */
 export async function refusesNewcomer(
 	{ ctx, env }: ListingRoom,
 	ws: WebSocket,
 	room: RoomState,
 	memberId: string,
-	accepted: unknown
+	accepted: { rules?: unknown; recorded?: unknown }
 ): Promise<boolean> {
 	// Someone waiting was let through this when they asked: the Storyteller decides now.
 	if (room.members.some((m) => m.memberId === memberId) || isWaiting(room, memberId)) return false;
@@ -72,9 +74,14 @@ export async function refusesNewcomer(
 		closeSocket(ws, 4403, refusal === 'age' ? 'Age' : 'Suspended');
 		return true;
 	}
-	if (acceptsJoinRules(listing.rules, accepted)) return false;
-	send(ws, { type: 'refused', reason: 'rules' });
-	closeSocket(ws, 4403, 'Rules');
+	if (!acceptsJoinRules(listing.rules, accepted.rules)) {
+		send(ws, { type: 'refused', reason: 'rules' });
+		closeSocket(ws, 4403, 'Rules');
+		return true;
+	}
+	if (!asksRecordingConsent(listing) || accepted.recorded === true) return false;
+	send(ws, { type: 'refused', reason: 'recorded' });
+	closeSocket(ws, 4403, 'Recorded');
 	return true;
 }
 
@@ -96,12 +103,22 @@ export async function listedName(storage: DurableObjectStorage): Promise<string 
 	return (await storage.get<PublicListing>(LISTING_KEY))?.name;
 }
 
-/** A listed room's name and rules, for the join screen to show before joining. */
+/**
+ * A listed room's name, rules and whether it is recorded, for the join screen to show before
+ * joining; undefined when there is nothing to agree to.
+ */
 export async function listingJoinRules(
 	storage: DurableObjectStorage
 ): Promise<RoomPreview['joinRules']> {
 	const listing = await storage.get<PublicListing>(LISTING_KEY);
-	return listing?.rules ? { name: listing.name, rules: listing.rules } : undefined;
+	if (!listing) return undefined;
+	const recorded = asksRecordingConsent(listing);
+	if (!listing.rules && !recorded) return undefined;
+	return {
+		name: listing.name,
+		...(listing.rules ? { rules: listing.rules } : {}),
+		...(recorded ? { recorded: true } : {})
+	};
 }
 
 /**

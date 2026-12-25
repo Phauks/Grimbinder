@@ -304,6 +304,8 @@ import ph_video_camera_light from '~icons/ph/video-camera-light';
 import ph_video_camera_slash_light from '~icons/ph/video-camera-slash-light';
 import ph_warning_light from '~icons/ph/warning-light';
 import ph_warning_circle_light from '~icons/ph/warning-circle-light';
+import ph_waves_light from '~icons/ph/waves-light';
+import ph_wind_light from '~icons/ph/wind-light';
 import ph_wine_light from '~icons/ph/wine-light';
 import ph_wrench_light from '~icons/ph/wrench-light';
 import ph_x_light from '~icons/ph/x-light';
@@ -617,6 +619,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-light': ph_video_camera_slash_light,
 	'ph:warning-light': ph_warning_light,
 	'ph:warning-circle-light': ph_warning_circle_light,
+	'ph:waves-light': ph_waves_light,
+	'ph:wind-light': ph_wind_light,
 	'ph:wine-light': ph_wine_light,
 	'ph:wrench-light': ph_wrench_light,
 	'ph:x-light': ph_x_light,

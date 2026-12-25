@@ -21,6 +21,7 @@ const WORKSHOP_KIND: Readonly<Record<ItemKind, SharedKind>> = {
 	art: 'art-pack',
 	achievements: 'achievements',
 	laurel: 'laurel',
+	motion: 'laurel-motion',
 	'info-tokens': 'info-tokens',
 	theme: 'theme',
 	clock: 'nomination-clock',

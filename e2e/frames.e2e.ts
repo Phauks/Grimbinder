@@ -463,3 +463,44 @@ test('Find in Workshop opens Search on the Workshop laurels', async ({ page }) =
 	await expect(page).toHaveURL(/\/scripts$/);
 	await expect(page.getByTestId('search-kind')).toContainText('Laurels');
 });
+
+// Motions are Workshop items too (Trevor, 2026-12-24): one in the Library joins the app's own,
+// works with any laurel, and its settings travel in the frame.
+test('a laurel motion from the Library is offered with the others, and Find leads to more', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const motion = { move: 'twinkle', seconds: 3, count: 10, glow: 0.6 };
+		const head = { kind: 'laurel-motion', format: 1 };
+		localStorage.setItem(
+			'grim-games:laurel-motions:v1',
+			JSON.stringify([
+				{ ...head, id: 'fireflies', name: 'Fireflies', motion },
+				// The same settings as the app's Pulse, which stays one tile.
+				{
+					...head,
+					id: 'heartbeat',
+					name: 'Heartbeat',
+					motion: { move: 'pulse', seconds: 1.8, strength: 0.05 }
+				}
+			])
+		);
+	});
+	await page.goto('/');
+	const dialog = await openProfile(page);
+	await choose(page, 'Your laurel', 'Olive');
+	await choose(page, 'Motion', 'Fireflies');
+	const drawing = dialog.getByTestId('profile-preview').locator('.frame-drawing');
+	await expect(drawing.locator('svg')).toHaveAttribute(
+		'data-frame',
+		oliveFrame('gold', 'm_twinkle_3___10_0.6')
+	);
+	await expect(drawing.locator('.sparkle')).toHaveCount(10);
+	await expect(drawing.locator('.glow')).toBeAttached();
+	await expect(dialog.getByTestId('player-frame-setting')).toContainText('Fireflies');
+	await expect(tiles(page, 'Motion').getByRole('button', { name: 'Heartbeat' })).toHaveCount(0);
+
+	await tiles(page, 'Motion').getByRole('button', { name: 'Find in Workshop' }).tap();
+	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page.getByTestId('search-kind')).toContainText('Laurel motions');
+});

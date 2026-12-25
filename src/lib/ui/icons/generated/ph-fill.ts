@@ -304,6 +304,8 @@ import ph_video_camera_fill from '~icons/ph/video-camera-fill';
 import ph_video_camera_slash_fill from '~icons/ph/video-camera-slash-fill';
 import ph_warning_fill from '~icons/ph/warning-fill';
 import ph_warning_circle_fill from '~icons/ph/warning-circle-fill';
+import ph_waves_fill from '~icons/ph/waves-fill';
+import ph_wind_fill from '~icons/ph/wind-fill';
 import ph_wine_fill from '~icons/ph/wine-fill';
 import ph_wrench_fill from '~icons/ph/wrench-fill';
 import ph_x_fill from '~icons/ph/x-fill';
@@ -617,6 +619,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-fill': ph_video_camera_slash_fill,
 	'ph:warning-fill': ph_warning_fill,
 	'ph:warning-circle-fill': ph_warning_circle_fill,
+	'ph:waves-fill': ph_waves_fill,
+	'ph:wind-fill': ph_wind_fill,
 	'ph:wine-fill': ph_wine_fill,
 	'ph:wrench-fill': ph_wrench_fill,
 	'ph:x-fill': ph_x_fill,

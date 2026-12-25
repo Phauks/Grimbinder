@@ -12,6 +12,7 @@ import { readArtPack } from '#lib/core/art/art-pack.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { motionFile, readMotionFile } from '#lib/core/frames/motion-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
@@ -144,6 +145,13 @@ export function checkSharedFile(
 			const read = readLaurelFile(file);
 			return read.ok
 				? { ok: true, file: laurelFile(read.laurel) }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
+		}
+		case 'laurel-motion': {
+			// The settings of a motion the app draws itself, each within its limits.
+			const read = readMotionFile(file);
+			return read.ok
+				? { ok: true, file: motionFile(read.motion) }
 				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
 		case 'theme': {
