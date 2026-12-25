@@ -246,7 +246,8 @@ test(
 		test.setTimeout(90_000);
 		const sent = await withCallService(page);
 		const code = await openWaitingRoom(page, true);
-		await expect.poll(() => sent.at(-1)).toMatch(/^room voice-/);
+		// The two calls open side by side, so the waiting room's own message can come after this one.
+		await expect.poll(() => sent).toContain('room voice-join');
 		const bob = await arrives(browser, testInfo, code, 'Bob', withCallService);
 		const mic = bob.getByTestId('call-mic').first();
 		await expect(mic).toBeVisible();
