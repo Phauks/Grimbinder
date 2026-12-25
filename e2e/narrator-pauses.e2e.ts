@@ -36,7 +36,7 @@ async function openGame(page: Page) {
 		const key = 'grim-games:mode-builder:v1';
 		if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ file: f }));
 	}, file);
-	await page.goto('/build-mode');
+	await page.goto('/build-game');
 	await addRule(page, 'Night', 'Narrator');
 	await expect(page.getByTestId('narrator-lines')).toBeVisible();
 }

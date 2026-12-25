@@ -61,12 +61,14 @@ export const workerTests: TestProjectConfiguration = {
 				bindings: {
 					ENVIRONMENT: 'test',
 					// One for most tests, and more for those that sign in often (5 codes an hour each).
-					ADMIN_EMAILS: ['admin', ...Array.from({ length: 9 }, (_, n) => `admin-${n + 1}`)]
+					ADMIN_EMAILS: ['admin', ...Array.from({ length: 10 }, (_, n) => `admin-${n + 1}`)]
 						.map((name) => `${name}@example.com`)
 						.join(','),
 					// Local sign-in shows its code, so admins count only with this (admins.ts).
 					ADMINS_TRUST_PREVIEW_SIGN_IN: 'on',
 					OTHER_SITES: 'off',
+					// Streaming a game, which only test builds have so far (room-stream.ts).
+					STREAM_VIEW: 'on',
 					// The pretend one, which takes no money (payments/adapters/practice.ts).
 					PAYMENT_PROVIDER: 'practice-test',
 					// The Discord bot; the tests that use it answer for Discord (discord/discord.test.ts).

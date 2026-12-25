@@ -30,6 +30,7 @@ import { eraseGroup, friendGroup } from './friends/groups.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
+import { endReportedStream } from './stream-report.ts';
 import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
 import type { RoomEnv } from './room-env.ts';
@@ -118,7 +119,8 @@ async function onGroup({ env, now, act }: Acting): Done {
 async function deleteMessage({ env, act }: Acting): Done {
 	const box = reportBox(env);
 	const message = await box.message(act.report!);
-	if (!message || message.deleted || reportedThing(message) === 'recording' || !env.DATA)
+	const thing = message && reportedThing(message);
+	if (!message || message.deleted || thing === 'recording' || thing === 'stream' || !env.DATA)
 		throw new Refused(GONE, 404);
 	const told = await env.DATA.takeDownMessage(message.chat, message.line);
 	await box.messageDeleted(act.report!);
@@ -139,6 +141,18 @@ async function deleteRecording({ env, act }: Acting): Done {
 	if (!taken) throw new Refused('Recordings are off on this server', 503);
 	await box.messageDeleted(act.report!);
 	return taken.owner;
+}
+
+/** Ends the stream a report is about; its account is the streamer's, when they had one. */
+async function endStream({ env, act }: Acting): Done {
+	const box = reportBox(env);
+	const message = await box.message(act.report!);
+	if (!message || message.deleted || reportedThing(message) !== 'stream')
+		throw new Refused(GONE, 404);
+	if (!(await endReportedStream(env, message.line)))
+		throw new Refused('That stream is over, or on another site', 409);
+	await box.messageDeleted(act.report!);
+	return (await box.answering(act.report!))?.account;
 }
 
 async function givePro({ env, now, act }: Acting): Done {
@@ -220,6 +234,7 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	'delete-group': onGroup,
 	'delete-message': deleteMessage,
 	'delete-recording': deleteRecording,
+	'end-stream': endStream,
 	'delete-post': deletePost,
 	'put-back': putBack,
 	nothing: async ({ env, act }) => {

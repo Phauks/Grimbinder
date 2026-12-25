@@ -38,7 +38,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await workshop(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
-	// A game still recording it stops: its yes goes, and a recording it owns ends.
+	// A game still recording or streaming it stops: its yes goes, and a recording it owns or a
+	// stream it made ends.
 	for (const room of await recordingRooms(env.RECORDINGS, userId))
 		await env.ROOMS.get(env.ROOMS.idFromString(room))
 			.recordTakenDown({ account: userId })

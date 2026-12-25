@@ -143,7 +143,7 @@ test.describe('on a laptop', () => {
 		['New game', '/new'],
 		['Script builder', '/build-script'],
 		['Character builder', '/build-character'],
-		['Game designer', '/build-mode'],
+		['Game designer', '/build-game'],
 		['Character Analyzer', '/character-analyzer'],
 		['a file guide', '/workshop/guide/script']
 	] as const) {

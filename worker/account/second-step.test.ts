@@ -6,6 +6,7 @@ import {
 	type SecondStepKey,
 	type SecondStepSetUp
 } from '../../src/lib/features/account/account-protocol.ts';
+import type { CreateKeyResponse } from '../../src/lib/features/account/account-keys.ts';
 import { Device, signedIn, testEnv } from '../testing/client.ts';
 import { localAccounts } from './objects.ts';
 import { totpCode, totpStep } from './totp.ts';
@@ -39,11 +40,13 @@ async function adminWithStep() {
 	return { device, ...(await setUp(device)) };
 }
 
-// An address of its own for each test.
+// An address of its own for each test, and a clock that moves only by `later`: an app's code
+// changes each half minute, which could fall between two steps of a test.
 let admins = 0;
 let email = '';
 beforeEach(() => {
 	email = `admin-${++admins}@example.com`;
+	later(0);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -64,6 +67,25 @@ describe('an admin’s second step', () => {
 		expect(await adminPage(device)).toBe(true);
 		expect(await other.session()).toMatchObject({ admin: false, secondStep: 'enter' });
 		expect(await adminPage(other)).toBe(false);
+	});
+
+	it('set up again ends the account’s admin keys', async () => {
+		const { device } = await adminWithStep();
+		const made = await device.post('/api/account/keys', {
+			name: 'Agent',
+			scopes: ['admin.server:read'],
+			expiresAt: Date.now() + 24 * 60 * MINUTE
+		});
+		const headers = {
+			Authorization: `Bearer ${((await made.json()) as CreateKeyResponse).key}`
+		};
+		const answers = async () => (await new Device().get('/api/admin/status', headers)).status;
+		expect(await answers()).toBe(200);
+		// Starting changes nothing yet: the old step still stands.
+		const { key } = (await (await device.post(`${STEP}/start`)).json()) as SecondStepKey;
+		expect(await answers()).toBe(200);
+		expect((await device.post(`${STEP}/finish`, { code: await appCode(key) })).status).toBe(200);
+		expect(await answers()).toBe(401);
 	});
 
 	it('takes each code of the app once', async () => {

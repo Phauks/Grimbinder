@@ -145,10 +145,17 @@ export interface ReportSubject {
  */
 export const RECORDING_CHAT = 'recording';
 
+/**
+ * What a live stream of a game has for its chat in a `MessageRef`, its room's code the line
+ * (hidden: test builds only, worker/stream-report.ts), so an admin can end it.
+ */
+export const STREAM_CHAT = 'stream';
+
 /** What a `MessageRef` names, when it isn't a message. */
-export type ReportedThing = 'channel' | 'poll' | 'post' | 'recording';
+export type ReportedThing = 'channel' | 'poll' | 'post' | 'recording' | 'stream';
 export function reportedThing({ chat, line }: MessageRef): ReportedThing | undefined {
 	if (chat === FORUM_CHAT) return 'post';
+	if (chat === STREAM_CHAT) return 'stream';
 	if (chat === RECORDING_CHAT) return 'recording';
 	if (chat.startsWith(POLL_CHAT)) return 'poll';
 	return line === CHANNEL_NAME_LINE ? 'channel' : undefined;

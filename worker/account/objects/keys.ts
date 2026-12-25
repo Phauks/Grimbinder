@@ -54,6 +54,14 @@ export function listKeys(sql: SqlStorage, now: number): AccountKey[] {
 		}));
 }
 
+/**
+ * Ends the account's admin keys: when its other devices are signed out, by its owner, an admin or
+ * a new password, and when it sets up a new second step. Each may be because someone else got in.
+ */
+export function endAdminKeys(sql: SqlStorage): void {
+	sql.exec("DELETE FROM api_keys WHERE scopes LIKE 'admin.%'");
+}
+
 /** An ended key is gone, like a revoked one. */
 function dropExpiredKeys(sql: SqlStorage, now: number): void {
 	sql.exec('DELETE FROM api_keys WHERE expires_at IS NOT NULL AND expires_at <= ?', now);
