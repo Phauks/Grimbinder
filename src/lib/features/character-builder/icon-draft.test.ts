@@ -21,6 +21,7 @@ import {
 const FOX = '/data/icons/emoji/fox.svg';
 const fields = { ...emptyCharacterFields(), id: 'fox', name: 'Fox', ability: 'You are a fox.' };
 
+const OWN = '#336699'; // colour-ok: saved with a character, and none of the offered ones
 const NONE = { id: undefined, tone: undefined };
 const GOOD = { id: 'good', tone: 'good' } as const;
 const EVIL = { id: 'evil', tone: 'evil' } as const;
@@ -51,9 +52,9 @@ describe('the teams’ picks', () => {
 		expect(colourFrom([pick('none'), pick('none')], teams, 0.5)).toBeUndefined();
 	});
 	it('name only the teams that differ from their team’s colour', () => {
-		expect(colourFrom([pick('team'), pick('own', '#336699')], [GOOD, EVIL], 1)).toEqual({
+		expect(colourFrom([pick('team'), pick('own', OWN)], [GOOD, EVIL], 1)).toEqual({
 			colour: 'team',
-			teams: { evil: '#336699' }
+			teams: { evil: OWN }
 		});
 		const some = [pick('none'), pick('team'), pick('team')];
 		expect(colourFrom(some, [NONE, GOOD, EVIL], 1)).toEqual({ colour: 'team', noTeam: 'original' });
@@ -77,7 +78,7 @@ describe('withIcon', () => {
 	it('keeps the picture and its colour through saving, editing and the draft', () => {
 		const next = withIcon(fields, {
 			image: FOX,
-			imageColour: { colour: 'team', strength: 0.6, noTeam: 'original', teams: { evil: '#336699' } }
+			imageColour: { colour: 'team', strength: 0.6, noTeam: 'original', teams: { evil: OWN } }
 		});
 		const entry = characterEntry(next);
 		expect(entry).toMatchObject({ image: FOX, imageColour: next.imageColour });
