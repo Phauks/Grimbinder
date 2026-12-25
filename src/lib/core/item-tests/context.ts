@@ -13,12 +13,13 @@ import {
 	type GameData,
 	type Script
 } from '#lib/core/data/index.ts';
+import { libraryGames } from '#lib/core/data/ruleset/moved-games.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { TestScript } from './format.ts';
 import type { ItemTestContext } from './run.ts';
 
 /**
- * A bundled script by id, a script of the characters listed (an id, or a custom character's
+ * A bundled script or a Library game's by id, a script of the characters listed (an id, or a custom character's
  * script entry), or `fallback` when none is named.
  */
 export function testsContext(
@@ -41,10 +42,13 @@ export function testsContext(
 		// A custom character is its script entry, read as the app reads a script file.
 		return scriptContext([{ id: '_meta', name: 'Test script' }, ...script], data);
 	}
-	const found = SCRIPT_COLLECTIONS.flatMap(collectionScripts).find(
-		(s) => collectionScriptKey(s) === script
-	);
-	if (!found) throw new Error(`no bundled script "${script}"`);
+	const found =
+		SCRIPT_COLLECTIONS.flatMap(collectionScripts).find((s) => collectionScriptKey(s) === script) ??
+		// The scripts of a game that moved to the Workshop kept their ids.
+		libraryGames()
+			.flatMap((game) => game.scripts)
+			.find((s) => s.id === script);
+	if (!found) throw new Error(`no script "${script}" in the app or the Library`);
 	return scriptContext(found.json, data);
 }
 

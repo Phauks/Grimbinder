@@ -28,10 +28,16 @@ import type {
 import {
 	MAX_CONNECTOR_BYTES,
 	MAX_CONNECTOR_NAME,
+	MAX_CONNECTOR_PAGE_BYTES,
 	MAX_CONNECTOR_SCRIPTS,
 	MAX_CONNECTOR_URL,
 	type ConnectorFile
 } from '#lib/core/connectors/connector-file.ts';
+import type {
+	ConnectorChoice,
+	ConnectorFields,
+	ConnectorSearch
+} from '#lib/core/connectors/connector-search.ts';
 import {
 	MAX_CARD_TEXT,
 	MAX_CHOICE_TEXT,
@@ -148,7 +154,7 @@ export const INFO_TOKENS_GUIDE: FileGuide = {
 		format: INFO_TOKEN_SET_FORMAT,
 		id: 'table-cards',
 		name: 'Table cards',
-		game: 'werewolf',
+		game: 'ultimate-werewolf',
 		cards: [
 			{ id: 'sure', text: 'Are you sure?', group: 'questions' },
 			{
@@ -325,7 +331,7 @@ export const ACHIEVEMENTS_GUIDE: FileGuide = {
 		format: ACHIEVEMENTS_FORMAT,
 		id: 'milestones',
 		name: 'Milestones',
-		game: 'werewolf',
+		game: 'ultimate-werewolf',
 		achievements: [
 			{ id: 'regular', name: 'Regular', check: { kind: 'gamesPlayed', count: 10 } },
 			{
@@ -338,16 +344,23 @@ export const ACHIEVEMENTS_GUIDE: FileGuide = {
 	}
 };
 
+const FIELD = 'field name';
+const PARAMETER = 'parameter name';
+/** What a choice adds to the address. */
+const ADDS = 'object of text';
+
 export const CONNECTOR_GUIDE: FileGuide = {
-	about: 'A link to another site’s list of scripts, which Search then lists too.',
+	about: 'A link to another site’s scripts, which Search then lists too.',
 	notes: [
-		'The link must answer with JSON: a list, or an object whose scripts field is one. Each entry is a script’s own JSON, or an object holding it under script beside a name, an author and a page.',
-		'Our server asks the site, so the site never learns who is searching. It can’t ask our own site, a bare number address, or anything but https on the usual port.',
-		'Every script the list brings back is checked before Search lists it.'
+		'The link must answer with JSON: a list, or an object whose scripts field is one. Each entry is a script’s own JSON, or an object holding it under script beside a name, an author and a page. A site that names these its own way says so in fields.',
+		'Without search, the whole list is read once an hour. With search, the site is asked for one page at a time, with the words and filters someone searches for.',
+		'Our server asks the site, so the site never learns who is searching. It can’t ask our own site, a bare number address, or anything but https on the usual port, and it doesn’t follow a site that sends it elsewhere.',
+		'Every script the site sends back is checked before Search lists it.'
 	],
 	limits: [
-		{ name: 'Scripts read', value: `${MAX_CONNECTOR_SCRIPTS} at most` },
-		{ name: 'List size', value: `${MAX_CONNECTOR_BYTES / 1_000_000} MB at most` }
+		{ name: 'Scripts read', value: `${MAX_CONNECTOR_SCRIPTS} at most, or on each page` },
+		{ name: 'List size', value: `${MAX_CONNECTOR_BYTES / 1_000_000} MB at most` },
+		{ name: 'Page size', value: `${MAX_CONNECTOR_PAGE_BYTES / 1_000_000} MB at most` }
 	],
 	objects: [
 		one(
@@ -356,11 +369,89 @@ export const CONNECTOR_GUIDE: FileGuide = {
 			rows<ConnectorFile>({
 				id: { type: 'text', about: 'Its own among your connectors.' },
 				name: nameRow(MAX_CONNECTOR_NAME),
-				reads: { type: 'text', about: 'What the list holds. Always "scripts" for now.' },
+				reads: { type: 'text', about: 'What the site holds. Always "scripts" for now.' },
 				url: {
 					type: 'https link',
-					about: `The list’s address, ${MAX_CONNECTOR_URL} characters at most.`
+					about: `The address of the list or the search, ${MAX_CONNECTOR_URL} characters at most.`
+				},
+				fields: {
+					type: 'object',
+					optional: true,
+					about: 'What the site calls each thing, when it isn’t what we look for.'
+				},
+				search: {
+					type: 'object',
+					optional: true,
+					about: 'How to ask the site for a page of a search. Left out, the link is one list.'
 				}
+			})
+		),
+		one(
+			'fields',
+			'What the site calls each thing. The first three are beside the list, the rest on each script.',
+			rows<ConnectorFields>({
+				list: { type: FIELD, optional: true, about: 'The list of scripts. "scripts" if left out.' },
+				count: { type: FIELD, optional: true, about: 'How many scripts match in all.' },
+				next: {
+					type: FIELD,
+					optional: true,
+					about:
+						'Holds something only while there is another page. Left out, pages are asked for until one is empty.'
+				},
+				script: {
+					type: FIELD,
+					optional: true,
+					about: 'The script’s JSON. "script", "json" or "content" if left out.'
+				},
+				name: { type: FIELD, optional: true, about: 'Its name. "name" if left out.' },
+				author: { type: FIELD, optional: true, about: 'Its author. "author" if left out.' },
+				version: { type: FIELD, optional: true, about: 'Its version, as text.' },
+				likes: { type: FIELD, optional: true, about: 'Its votes, a whole number.' },
+				number: { type: FIELD, optional: true, about: 'Its number on the site.' },
+				type: { type: FIELD, optional: true, about: 'Holds "Full" or "Teensyville".' },
+				page: {
+					type: 'field name or https link',
+					optional: true,
+					about:
+						'Its page on the site: the field holding the link, or a link with fields in braces, such as https://example.org/script/{id}. "page" if left out.'
+				}
+			})
+		),
+		one(
+			'search',
+			'What the address calls each thing Search can ask for. A filter left out is applied to each page that comes back.',
+			rows<ConnectorSearch>({
+				page: { type: PARAMETER, about: 'The page number, from 1.' },
+				words: { type: PARAMETER, about: 'The words typed in Search.' },
+				author: { type: PARAMETER, optional: true, about: 'The author to look for.' },
+				include: {
+					type: PARAMETER,
+					optional: true,
+					about: 'The ids of characters every script must have, with commas between.'
+				},
+				exclude: {
+					type: PARAMETER,
+					optional: true,
+					about: 'The ids of characters no script may have, with commas between.'
+				},
+				choices: {
+					type: 'object',
+					optional: true,
+					about: 'What to add to the address for each filter and order below.'
+				}
+			})
+		),
+		one(
+			'search.choices',
+			'What each filter or order adds to the address, such as { "sort": "newest" }.',
+			rows<Partial<Record<ConnectorChoice, Record<string, string>>>>({
+				full: { type: ADDS, optional: true, about: 'Only full scripts.' },
+				teensyville: { type: ADDS, optional: true, about: 'Only Teensyville scripts.' },
+				oneDemon: { type: ADDS, optional: true, about: 'Only scripts with exactly one Demon.' },
+				officialOnly: { type: ADDS, optional: true, about: 'Only official characters.' },
+				votes: { type: ADDS, optional: true, about: 'Most votes first, the usual order.' },
+				newest: { type: ADDS, optional: true, about: 'Newest first.' },
+				oldest: { type: ADDS, optional: true, about: 'Oldest first.' }
 			})
 		)
 	],
@@ -368,7 +459,19 @@ export const CONNECTOR_GUIDE: FileGuide = {
 		id: 'connector-example-org',
 		name: 'Example scripts',
 		reads: 'scripts',
-		url: 'https://example.org/scripts.json'
+		url: 'https://example.org/api/scripts',
+		fields: {
+			list: 'results',
+			count: 'count',
+			next: 'next',
+			likes: 'votes',
+			page: 'https://example.org/script/{id}'
+		},
+		search: {
+			page: 'page',
+			words: 'q',
+			choices: { newest: { sort: 'newest' } }
+		}
 	}
 };
 

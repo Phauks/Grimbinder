@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
-	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { boardGames } from '#lib/features/modes/board-games.ts';
+	import { gameOfItem, workshopGame } from '#lib/features/workshop/game-item.ts';
 	import type { AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import type { WorkshopTag } from '#lib/core/workshop/workshop.ts';
 	import { usedTags } from '#lib/core/workshop/workshop-search.ts';
@@ -13,7 +15,8 @@
 		type SearchKind
 	} from '#lib/features/workshop/search-kind.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
-	import { aiOptions, gameOptions, kindOptions } from '#lib/features/workshop/workshop-options.ts';
+	import { aiOptions, gameOptions } from '#lib/features/workshop/workshop-options.ts';
+	import WorkshopKindSelect from '#lib/features/workshop/WorkshopKindSelect.svelte';
 	import WorkshopTable from '#lib/features/workshop/WorkshopTable.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -56,13 +59,13 @@
 	 * own types): the chosen game's, or every game's under its name.
 	 */
 	const typeGames = $derived(
-		game === 'all' ? ALL_RULESETS : [rulesetById(game)].filter((r) => r !== undefined)
+		game === 'all' ? boardGames() : [rulesetById(gameOfItem(game))].filter((r) => r !== undefined)
 	);
 	const typeOptions = $derived([
 		{ value: 'any', label: t('workshop.types.any') },
 		...typeGames.flatMap((r) =>
 			r.types.map((type) => ({
-				value: `${r.id}:${type.id}`,
+				value: `${workshopGame(r.id)}:${type.id}`,
 				label: type.many,
 				...(typeGames.length > 1 ? { group: r.name } : {})
 			}))
@@ -124,14 +127,7 @@
 				bind:sources
 				placeholder={scripts ? undefined : t('workshop.searchPlaceholder')}
 			/>
-			<Select
-				label={t('workshop.filter.kind')}
-				hideLabel
-				value={kind}
-				options={kindOptions()}
-				onChange={chooseKind}
-				testid="search-kind"
-			/>
+			<WorkshopKindSelect value={kind} onChange={chooseKind} />
 			<!-- Game and Tags narrow the Workshop's items; scripts have their own filters. -->
 			<Select
 				label={t('workshop.filter.game')}

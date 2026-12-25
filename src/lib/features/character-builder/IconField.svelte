@@ -21,8 +21,7 @@
 	let { character, icon, ruleset, onchange }: Props = $props();
 	let open = $state(false);
 	const id = $props.id();
-	const teams = $derived(iconTeams(character.type, ruleset));
-	const looks = $derived(teams.length ? teams.map((team) => team.id) : [undefined]);
+	const looks = $derived(iconTeams(character.type, ruleset).map((team) => team?.id));
 </script>
 
 <div class="field" role="group" aria-labelledby={id} data-testid="character-icon">

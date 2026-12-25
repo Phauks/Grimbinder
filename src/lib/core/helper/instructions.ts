@@ -6,7 +6,7 @@
  */
 import type { FieldSpec } from '#lib/core/data/field-spec.ts';
 import { gameCharacterEntries } from '#lib/core/data/game-characters.ts';
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { canonical } from '#lib/core/data/script-collections.ts';
@@ -163,6 +163,8 @@ const written = new Map<string, string>();
 
 /** What the model is told before anything the person says. */
 export function helperInstructions(kind: HelperKind, game: Ruleset): string {
+	// A game sent with the ask is written out each time: its id says nothing about what is in it.
+	if (kind === 'character' && rulesetById(game.id) !== game) return characterInstructions(game);
 	const key = kind === 'game' ? kind : `${kind}:${game.id}`;
 	const known = written.get(key);
 	if (known) return known;

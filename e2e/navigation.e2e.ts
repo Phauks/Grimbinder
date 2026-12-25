@@ -38,7 +38,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		],
 		// History sits under You with Profile and Friends (Trevor, 2026-10-29), and Achievements
 		// has a page of its own there (Trevor, 2026-12-24).
-		You: ['Profile', 'Achievements', 'Messages', 'Friends', 'History']
+		You: ['Profile', 'Achievements', 'Messages', 'Rulings', 'Friends', 'History']
 	};
 	for (const [section, names] of Object.entries(places)) {
 		await drawer.getByRole('tab', { name: section }).tap();

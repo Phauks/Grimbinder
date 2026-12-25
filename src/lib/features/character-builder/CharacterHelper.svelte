@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { builderRuleset } from '#lib/core/data/game-characters.ts';
 	import { summaryOf } from '#lib/core/data/field-spec.ts';
-	import { characterToSend, characterWithDraft } from '#lib/core/helper/use-draft.ts';
+	import { characterToSend, characterWithDraft, gameForAsk } from '#lib/core/helper/use-draft.ts';
 	import { ruleRows } from '#lib/core/rules/character-builder-rules.ts';
 	import { fieldsFromEntry, previewCharacter } from '#lib/core/rules/character-builder.ts';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
@@ -33,7 +33,7 @@
 	talk={characterTalk}
 	form={$state.snapshot(now)}
 	sending={isEmptyCharacterDraft(now) ? undefined : characterToSend(now.fields, game)}
-	game={game.id}
+	game={gameForAsk(game)}
 	lines={(entry) => ({
 		runs: ruleRows(fieldsFromEntry(entry), game).map(({ rule, value }) => ({
 			text: rule.label,

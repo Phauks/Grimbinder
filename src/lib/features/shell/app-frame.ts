@@ -10,6 +10,7 @@ import {
 	NAV_SECTIONS,
 	navHref,
 	PROFILE_ITEM,
+	RULINGS_ITEM,
 	type NavItem
 } from '#lib/features/shell/nav.ts';
 import {
@@ -126,6 +127,7 @@ const PAGES: ReadonlySet<string> = new Set(
 		// The menu's You group, whose items stand on their own in nav.ts.
 		PROFILE_ITEM,
 		MESSAGES_ITEM,
+		RULINGS_ITEM,
 		FRIENDS_ITEM,
 		HISTORY_ITEM,
 		...APP_ITEMS

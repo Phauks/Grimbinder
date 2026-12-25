@@ -29,7 +29,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: var(--space-1);
+		row-gap: var(--space-1);
 	}
 	.emoji {
 		all: unset;

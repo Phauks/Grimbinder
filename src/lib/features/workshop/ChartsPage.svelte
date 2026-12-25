@@ -4,7 +4,8 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import type { SearchKind } from './search-kind.ts';
-	import { ageOptions, chartOptions, gameOptions, kindOptions } from './workshop-options.ts';
+	import { ageOptions, chartOptions, gameOptions } from './workshop-options.ts';
+	import WorkshopKindSelect from './WorkshopKindSelect.svelte';
 	import WorkshopTable from './WorkshopTable.svelte';
 
 	/**
@@ -41,13 +42,7 @@
 				options={ageOptions()}
 				onChange={(value) => (age = value)}
 			/>
-			<Select
-				label={t('workshop.filter.kind')}
-				hideLabel
-				value={kind}
-				options={kindOptions()}
-				onChange={(value) => (kind = value)}
-			/>
+			<WorkshopKindSelect value={kind} onChange={(value) => (kind = value)} />
 			<Select
 				label={t('workshop.filter.game')}
 				hideLabel

@@ -42,14 +42,15 @@ export const BRAND = {
 	/** The public GitHub repository, as owner/name: build links, the changelog and reports. */
 	githubRepo: 'Phauks/Grimbinder',
 	/**
-	 * The app icon in each size, under `static/`. A new logo replaces these files under the same
-	 * names; `src/app.html` names the Apple touch icon itself.
+	 * The app icon in each size, under `static/`, drawn from the logo's moons by `npm run
+	 * brand:pictures`. A new icon takes new file names: installed apps and chat apps keep the
+	 * picture they have for an address they know. Then `npm run brand:sync`.
 	 */
 	icons: {
-		small: '/icons/icon-192.png',
-		large: '/icons/icon-512.png',
-		maskable: '/icons/icon-maskable-512.png',
-		appleTouch: '/icons/apple-touch-icon.png'
+		small: '/icons/moons-192.png',
+		large: '/icons/moons-512.png',
+		maskable: '/icons/moons-maskable-512.png',
+		appleTouch: '/icons/moons-apple-touch.png'
 	}
 } as const;
 

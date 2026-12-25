@@ -4,7 +4,7 @@
 		achievementSetText,
 		type AchievementSet
 	} from '#lib/core/achievements/index.ts';
-	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { knownGameName } from '#lib/features/modes/game-names.ts';
 	import AchievementList from '#lib/features/achievements/AchievementList.svelte';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -23,7 +23,7 @@
 	}
 
 	let { open = $bindable(false), set, inline }: Props = $props();
-	const game = $derived(rulesetById(set.game)?.name ?? set.game);
+	const game = $derived(knownGameName(set.game) ?? set.game);
 </script>
 
 <FilePane
