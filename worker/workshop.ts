@@ -117,7 +117,7 @@ import type {
 	Counted,
 	CountRequest
 } from '../src/lib/core/workshop/workshop-achievements.ts';
-import { deleteReview, reviewsBy, reviewsOf, writeReview } from './workshop-reviews.ts';
+import { deleteReview, reviewsOf, writeReview } from './workshop-reviews.ts';
 
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
 interface FilesEnv {

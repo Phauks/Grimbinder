@@ -50,6 +50,7 @@ export class RoomBlocks {
 	#here = $state.raw<readonly string[]>([]);
 	/** Blocked by the account. */
 	#account = $state.raw<readonly string[]>([]);
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- made anew each time, never changed
 	readonly #all = $derived<ReadonlySet<string>>(new Set([...this.#here, ...this.#account]));
 	/** Who was in the room, and who the account blocks, when the server was last asked. */
 	#asked = '';
@@ -108,6 +109,7 @@ export class RoomBlocks {
 	}
 }
 
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only finds a room's blocks, never shown
 const made = new Map<string, RoomBlocks>();
 
 /** Room `code`'s blocks, the same ones for every screen that asks. */
