@@ -50,7 +50,7 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 		['/library', 'Library'],
 		['/build-script', 'Script builder'],
 		['/build-character', 'Character builder'],
-		['/build-mode', 'Game designer'],
+		['/build-game', 'Game designer'],
 		['/scripts', 'Search']
 	];
 	// These send anyone signed out to the sign-in page.

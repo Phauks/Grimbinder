@@ -32,10 +32,9 @@ import {
 } from './lib/word-lists.ts';
 import { option } from './lib/sync-utils.ts';
 import { readViews, sleep, wikidata } from './lib/wikimedia.ts';
-import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
 
-/** The largest word grid a game shows. */
-const GRID_SIZE = Math.max(...WORD_GAMES.map((game) => game.word.grid ?? 0));
+/** The largest word grid our own games show (Imposter's). */
+const GRID_SIZE = 16;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECIPE = path.join(ROOT, 'scripts', 'word-lists', 'recipe.json');

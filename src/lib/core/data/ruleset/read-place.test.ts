@@ -3,24 +3,24 @@
  * (`read.ts`), then by those of its own places and points: each problem that would leave a table
  * stuck is named by its path.
  */
+import { OUT_OF_PLACE } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { readPlace } from './read-place.ts';
 import { readGame } from './read.ts';
 import { changed } from './read.test-support.ts';
-import spyfall from './spyfall.json' with { type: 'json' };
 
 function issues(changes: Record<string, unknown> = {}): readonly string[] {
-	const read = readPlace(changed(spyfall, changes));
+	const read = readPlace(changed(OUT_OF_PLACE, changes));
 	return read.ok ? [] : read.issues;
 }
 
 describe('the file of a secret word game of places', () => {
-	it('reads the bundled game', () => {
+	it('reads one of ours', () => {
 		expect(issues()).toEqual([]);
 	});
 
 	it('is not a game for the board', () => {
-		expect(readGame(spyfall).ok).toBe(false);
+		expect(readGame(OUT_OF_PLACE).ok).toBe(false);
 	});
 
 	it('takes a place with no roles', () => {
@@ -35,7 +35,7 @@ describe('the file of a secret word game of places', () => {
 		['a table too small to accuse anyone', { 'setup.min': 2 }, 'setup.min: must be at least 3'],
 		[
 			'two roles on one side',
-			{ 'types.1.alignment': 'players' },
+			{ 'types.1.alignment': 'locals' },
 			'types[1].alignment: must be another side than the other role’s'
 		],
 		[
@@ -49,7 +49,7 @@ describe('the file of a secret word game of places', () => {
 				setup: {
 					min: 3,
 					max: 3,
-					counts: { player: { kind: 'rest' }, spy: { kind: 'same', count: 1 } }
+					counts: { local: { kind: 'rest' }, stranger: { kind: 'same', count: 1 } }
 				}
 			},
 			'setup.counts: must be left out: one player doesn’t know the place at every table'

@@ -1,5 +1,5 @@
 /**
- * What both One Night games share on each player's own device (core/party): the names the room
+ * What both one night games share on each player's own device (core/party): the names the room
  * gives the seats, everyone's vote, and the day clock as a phone shows it.
  */
 import { clockLeft, type RoundClock } from '../word-games/table.ts';
@@ -18,7 +18,7 @@ export function seatNames(names: readonly string[]): string[] {
 
 /**
  * Everyone tied for the most votes, once every seat has voted; no one when none got at least
- * `least` (One Night: no one is voted out on one vote each; Cheese Thief: every card is shown).
+ * `least` (Before Sunup: no one is voted out on one vote each; The Pie Thief: every card is shown).
  */
 export function mostVoted(votes: readonly (number | null)[], least: number): number[] | undefined {
 	if (votes.some((v) => v === null)) return undefined;

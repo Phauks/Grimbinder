@@ -9,14 +9,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
-import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
-import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
-import { BLUFF_GAMES } from '#lib/core/word-games/bluff-rules.ts';
-import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
-import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
-import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
-import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
 import { ALL_RULESETS } from './index.ts';
 
 /**
@@ -56,20 +48,7 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		10: '8a04334ac91944e3',
 		11: 'cba4ddaeddb4d5b2',
 		12: '296d07d9bd30ed08'
-	},
-	'crooked-council': { 1: '344e12ee6000253c', 2: 'a548c2468e41caf4' },
-	'dry-county': { 1: 'ac14badefbddff63', 2: 'ee2feb3c2481dcbb' },
-	'one-night': { 1: '6c3760f7b6c73e91', 2: '0c5c703a2c6ab0d3' },
-	'cheese-thief': { 1: '2ed343b8998e51b0', 2: '8e0e9694827571e3' },
-	imposter: { 1: 'e26971ba4da4d165', 2: '89147254fae2c455' },
-	'crossed-wires': { 1: '8f5e9b49679751f9' },
-	'fake-artist': { 1: '440985708ce4e92a', 2: 'f7a9aba81afc049c' },
-	insider: { 1: '5843b8c2c61fe50f' },
-	werewords: { 1: '2c90b6497384886e' },
-	spyfall: { 1: 'd399b23fc72f6c9d' },
-	'fools-gold': { 1: 'e8ac2990b0a5e804' },
-	'heads-up': { 1: 'd205e24dd6717038' },
-	'two-rooms': { 1: 'c6a3be61c2c362be' }
+	}
 };
 
 function fileHash(id: string): string {
@@ -81,20 +60,13 @@ function fileHash(id: string): string {
 }
 
 describe('ruleset versions', () => {
-	it.each(
-		[
-			...ALL_RULESETS,
-			...ELECTION_GAMES,
-			...NIGHT_GAMES,
-			...WORD_GAMES,
-			...ASK_GAMES,
-			...PLACE_GAMES,
-			...BLUFF_GAMES,
-			...QUICK_GAMES,
-			...ROOMS_GAMES
-		].map((r) => [r.id, r] as const)
-	)('%s goes up a version whenever its file changes', (id, ruleset) => {
-		expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);
-		expect(FILE_HASH[id]?.[ruleset.version], `${id} version ${ruleset.version}`).toBe(fileHash(id));
-	});
+	it.each(ALL_RULESETS.map((r) => [r.id, r] as const))(
+		'%s goes up a version whenever its file changes',
+		(id, ruleset) => {
+			expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);
+			expect(FILE_HASH[id]?.[ruleset.version], `${id} version ${ruleset.version}`).toBe(
+				fileHash(id)
+			);
+		}
+	);
 });

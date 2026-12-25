@@ -1,0 +1,73 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-imposter",
+	"name": "Imposter",
+	"sources": [
+		{
+			"title": "How to play Imposter, Game On Family",
+			"url": "https://play.gameonfamily.com/imposter/how-to-play/"
+		}
+	],
+	"about": "Everyone sees the same secret word but the Imposter. Each player says one clue, then the table votes for who they think is bluffing. A caught Imposter can still win by guessing the word.",
+	"version": 2,
+	"categories": ["Word games"],
+	"game": {
+		"alignments": [
+			{
+				"id": "players",
+				"name": "Players",
+				"colour": "blue"
+			},
+			{
+				"id": "imposter",
+				"name": "Imposter",
+				"colour": "red"
+			}
+		],
+		"types": [
+			{
+				"id": "player",
+				"one": "Player",
+				"many": "Players",
+				"alignment": "players",
+				"called": "a Player",
+				"card": "word",
+				"rest": true
+			},
+			{
+				"id": "imposter",
+				"one": "Imposter",
+				"many": "Imposters",
+				"alignment": "imposter",
+				"called": "the Imposter",
+				"card": "none",
+				"guess": true
+			}
+		],
+		"setup": {
+			"min": 3,
+			"max": 20
+		},
+		"word": {
+			"list": "places",
+			"grid": 16
+		},
+		"clues": {
+			"by": "say",
+			"rounds": {
+				"most": 3,
+				"first": 2
+			}
+		},
+		"vote": {
+			"until": "once",
+			"points": {
+				"escaped": 2,
+				"guessed": 1,
+				"caught": 1
+			}
+		}
+	}
+}

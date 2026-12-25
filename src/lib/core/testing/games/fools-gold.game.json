@@ -1,0 +1,51 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-fools-gold",
+	"name": "Fool’s Gold",
+	"sources": [],
+	"about": "A strange question is read out. Everyone but the Prospector makes up an answer, and one player gives the real one. The Prospector picks out the made-up answers one at a time, and stops before picking the real one.",
+	"version": 1,
+	"categories": ["Word games"],
+	"game": {
+		"types": [
+			{
+				"id": "real-gold",
+				"one": "Real Gold",
+				"many": "Real Gold",
+				"called": "the Real Gold"
+			},
+			{
+				"id": "fools-gold",
+				"one": "Fool’s Gold",
+				"many": "Fool’s Gold",
+				"called": "Fool’s Gold",
+				"rest": true
+			}
+		],
+		"setup": {
+			"min": 4,
+			"max": 10
+		},
+		"answers": {
+			"guesser": {
+				"one": "Prospector"
+			}
+		},
+		"turns": {
+			"most": 3,
+			"first": 1,
+			"small": {
+				"upTo": 5,
+				"first": 2
+			}
+		},
+		"points": {
+			"caught": 1,
+			"all": 1,
+			"away": 1,
+			"honest": 1
+		}
+	}
+}

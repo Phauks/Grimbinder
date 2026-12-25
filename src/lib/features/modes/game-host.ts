@@ -10,7 +10,7 @@ import { tableGame } from './table-games.ts';
 
 /**
  * Who can run the game `game`: a ruleset, or the id New game's Game drop-down names. A game with
- * a screen of its own (the word games, Crooked Council, One Night, Two Rooms) is run by the app; an
+ * a screen of its own (word, election and one night games, Two Cabins) is run by the app; an
  * id the app doesn't know needs a person, as a game file that doesn't say does.
  */
 export function gameHostBy(game: Pick<Ruleset, 'host'> | string | undefined): HostBy {

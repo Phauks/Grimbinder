@@ -3,7 +3,7 @@ import { withRoomHost } from './host-later.ts';
 let holders = 0;
 
 /** Says what is so once the room's code has loaded: it may all be closed again by then. */
-const tell = () => void withRoomHost((host) => host.setChoosing(holders > 0));
+const tell = () => void withRoomHost((host) => host.table.setChoosing(holders > 0));
 
 /**
  * The room's phones see the Storyteller choosing the next game (plan R1) while New game or the

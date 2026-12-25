@@ -35,6 +35,7 @@ import type {
 	VoiceClientMessage,
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
+import { fromWorkflow } from './github-proof.ts';
 import { iceServers, Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
 import { voiceBudget } from './voice-budget.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
@@ -48,7 +49,10 @@ import { gameName } from './link-preview.ts';
 /** The installers, one for each system, in the BUILD_FILES bucket under `call-host/`. */
 const INSTALLERS: Record<ProgramSystem, string> = { windows: 'exe', mac: 'dmg', linux: 'deb' };
 
-/** `/api/call-host/program/<system>`: the program's installer, for admins until it is signed. */
+/**
+ * `/api/call-host/program/<system>`: the program's installer, for admins until it is signed. The
+ * workflow that builds it puts it here (.github/workflows/call-host.yml).
+ */
 export async function handleCallProgram(
 	request: Request,
 	env: AccountEnv & AdminsEnv & { BUILD_FILES?: R2Bucket },
@@ -56,11 +60,19 @@ export async function handleCallProgram(
 ): Promise<Response | undefined> {
 	const system = PROGRAM_SYSTEMS.find((one) => programPath(one) === url.pathname);
 	if (!system) return undefined;
+	const key = `call-host/${INSTALLERS[system]}`;
+	if (request.method === 'PUT') {
+		if (!env.BUILD_FILES || !request.body) return text('Nothing to keep', 400);
+		if (!(await fromWorkflow(request, 'call-host.yml', url.origin)))
+			return text('Not allowed', 403);
+		await env.BUILD_FILES.put(key, request.body);
+		return new Response(null, { status: 204 });
+	}
 	if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
 	const auth = await getUser(request, env);
 	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
 	const name = `${BRAND.fileSlug}-host.${INSTALLERS[system]}`;
-	const file = await env.BUILD_FILES?.get(`call-host/${INSTALLERS[system]}`);
+	const file = await env.BUILD_FILES?.get(key);
 	if (!file) return text('Not found', 404);
 	return new Response(file.body, {
 		headers: {

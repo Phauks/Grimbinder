@@ -326,4 +326,13 @@ describe('a program that drops', () => {
 		beat(ws);
 		expect(moves).toEqual(['program', 'ours', 'program']);
 	});
+
+	it('takes its installers only from the workflow that builds them', async () => {
+		const put = await new Device().fetch('/api/call-host/program/windows', {
+			method: 'PUT',
+			headers: withKey('a.b.c'),
+			body: 'not the program'
+		});
+		expect(put.status).toBe(403);
+	});
 });

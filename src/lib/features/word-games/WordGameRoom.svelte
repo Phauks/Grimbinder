@@ -19,7 +19,7 @@
 		/** The game's party kind, which is its id everywhere. */
 		id: PlayedOnGame;
 		title: string;
-		/** The game's file, for the room to play it from when the app doesn't bring the game. */
+		/** The game's file, for the room to play it from. */
 		file?: PartyFile;
 		joined?: string;
 		/** Told what the game was started with, to offer it again. */

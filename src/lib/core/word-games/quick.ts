@@ -8,7 +8,7 @@
  * no more than that: each word got is a point, everyone guesses once a round, the turn's words can
  * be marked again after it (a word got on the buzzer), and the most points leads.
  */
-import { isQuickGame, QUICK_GAMES, quickRules, type QuickRules } from './quick-rules.ts';
+import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 import {
 	cleanWords,
 	clockLeft,
@@ -48,8 +48,8 @@ export interface QuickGame {
 	format: typeof QUICK_FORMAT;
 	/** The game, by its file's id. */
 	game: string;
-	/** The file it is played from, when the app doesn't bring the game: it keeps the one it began with. */
-	rules?: QuickRules;
+	/** The file it is played from: a game keeps the one it began with. */
+	rules: QuickRules;
 	players: string[];
 	/** Each turn's clock, in seconds. */
 	seconds: number;
@@ -69,9 +69,6 @@ export interface QuickSetup {
 	list: string;
 	ownWords?: readonly string[];
 }
-
-export const quickRulesOf = (game: Pick<QuickGame, 'game' | 'rules'>): QuickRules =>
-	game.rules ?? quickRules(game.game);
 
 /** What keeps the setup from starting, or none. */
 export function quickProblem(
@@ -101,8 +98,7 @@ export function startQuick(rules: QuickRules, setup: QuickSetup): QuickGame {
 	return {
 		format: QUICK_FORMAT,
 		game: rules.id,
-		// Its file is kept with it only when the app doesn't bring the game.
-		...(QUICK_GAMES.includes(rules) ? {} : { rules }),
+		rules,
 		players,
 		seconds: setup.seconds,
 		list: setup.list,
@@ -210,7 +206,7 @@ export function readQuickGame(raw: unknown, id: string): QuickGame | undefined {
 	const reads =
 		game.format === QUICK_FORMAT &&
 		game.game === id &&
-		(isQuickGame(id) || !!game.rules) &&
+		!!game.rules &&
 		Array.isArray(game.players) &&
 		!!game.turn;
 	return reads ? (game as QuickGame) : undefined;

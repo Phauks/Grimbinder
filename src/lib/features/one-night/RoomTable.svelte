@@ -26,7 +26,7 @@
 	import { phaseLine } from './table-words.ts';
 
 	/**
-	 * A One Night game on each player's own device (One Night, Cheese Thief; Trevor, 2026-12-18:
+	 * A one night game on each player's own device (Before Sunup, The Pie Thief; Trevor, 2026-12-18:
 	 * "Design for multiple options"): everyone takes their night turn at once on their own phone,
 	 * then the day clock runs, each votes on their own phone, and the end shows every card. The
 	 * room sends this phone its own seat only (core/party); the host's device runs the clock and
@@ -38,7 +38,7 @@
 		table: T;
 		testid: string;
 		picks: SeatPicks;
-		/** Tapping a seat, when the game has more to change with it (One Night's centre cards). */
+		/** Tapping a seat, when the game has more to change with it (Before Sunup's centre cards). */
 		onpick?: (seat: number) => void;
 		dead?: readonly number[];
 		/** The middle of the table outside the day. */

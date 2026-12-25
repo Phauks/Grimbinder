@@ -17,7 +17,7 @@ export const SCRATCH_COLOURS = ['ink', 'good', 'evil', 'highlight'] as const;
 export type ScratchColour = (typeof SCRATCH_COLOURS)[number];
 
 /**
- * One ink per player, for a drawing the table makes together (A Fake Artist Goes to New York,
+ * One ink per player, for a drawing the table makes together (Sketchy Character,
  * Trevor 2026-12-18): a player's lines keep their colour, so the table sees who drew what.
  * Seats past the last share an ink with an earlier one.
  */

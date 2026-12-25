@@ -6,15 +6,7 @@
  * picks out the made-up ones one by one, and may stop at any time, as picking the real one too
  * early loses the lot. Answers are typed, so it plays the same round a table and online.
  */
-import {
-	BLUFF_GAMES,
-	bluffingRole,
-	bluffRules,
-	honestRole,
-	isBluffGame,
-	type BluffRole,
-	type BluffRules
-} from './bluff-rules.ts';
+import { bluffingRole, honestRole, type BluffRole, type BluffRules } from './bluff-rules.ts';
 import { ALL_KINDS, QUESTION_KINDS, questionsOf, type Question } from './questions.ts';
 import { isBlank, pick, playersProblem, sameWord, type Random } from './table.ts';
 
@@ -47,8 +39,8 @@ export interface BluffGame {
 	format: typeof BLUFF_FORMAT;
 	/** The game, by its file's id. */
 	game: string;
-	/** The file it is played from, when the app doesn't bring the game: it keeps the one it began with. */
-	rules?: BluffRules;
+	/** The file it is played from: a game keeps the one it began with. */
+	rules: BluffRules;
 	players: string[];
 	/** How many times each player guesses. */
 	turns: number;
@@ -66,9 +58,6 @@ export interface BluffSetup {
 	turns: number;
 	kind: string;
 }
-
-export const bluffRulesOf = (game: Pick<BluffGame, 'game' | 'rules'>): BluffRules =>
-	game.rules ?? bluffRules(game.game);
 
 /** What keeps the setup from starting, or none. */
 export function bluffProblem(
@@ -123,8 +112,7 @@ export function startBluff(
 	const game = {
 		format: BLUFF_FORMAT,
 		game: rules.id,
-		// Its file is kept with it only when the app doesn't bring the game.
-		...(BLUFF_GAMES.includes(rules) ? {} : { rules }),
+		rules,
 		players,
 		turns: setup.turns,
 		at: 1,
@@ -150,7 +138,7 @@ export function tidyAnswer(text: string): string {
 export function bluffRoleAt(game: BluffGame, seat: number): BluffRole | undefined {
 	const { guesser, honest } = game.turn;
 	if (seat === guesser) return undefined;
-	return (seat === honest ? honestRole : bluffingRole)(bluffRulesOf(game));
+	return (seat === honest ? honestRole : bluffingRole)(game.rules);
 }
 
 /** Why a made-up answer won't do: blank, or the real one. */
@@ -193,7 +181,7 @@ export function closedAnswers(game: BluffGame): BluffGame {
 /** The turn's points for each seat, as the file gives them. */
 export function turnPoints(game: BluffGame): number[] {
 	const { guesser, honest, flipped, order, outcome } = game.turn;
-	const { points } = bluffRulesOf(game);
+	const { points } = game.rules;
 	return game.players.map((_, seat) => {
 		if (seat === guesser) {
 			if (outcome === 'lost') return 0;
@@ -253,7 +241,7 @@ export function readBluffGame(raw: unknown, id: string): BluffGame | undefined {
 	const reads =
 		game.format === BLUFF_FORMAT &&
 		game.game === id &&
-		(isBluffGame(id) || !!game.rules) &&
+		!!game.rules &&
 		Array.isArray(game.players) &&
 		!!game.turn;
 	return reads ? (game as BluffGame) : undefined;

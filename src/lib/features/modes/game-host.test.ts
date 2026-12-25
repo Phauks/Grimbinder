@@ -5,10 +5,7 @@ import { MAFIA, WEREWOLF } from '#lib/core/testing/games/index.ts';
 describe('who can run a game', () => {
 	it.each([
 		['botc', 'person'],
-		['ultimate-werewolf', 'either'],
-		['crooked-council', 'app'],
-		['dry-county', 'app'],
-		['imposter', 'app']
+		['ultimate-werewolf', 'either']
 	])('%s: %s', (id, by) => expect(gameHostBy(id)).toBe(by));
 
 	it('asks a game file itself, and takes a game it does not know to need a person', () => {

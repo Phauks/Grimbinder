@@ -30,6 +30,8 @@
 	const storyteller = $derived(room.people.find((p) => p.id === room.storyteller));
 	const mine = $derived(!!room.storyteller && room.storyteller === room.me);
 	const named = $derived(room.people.some((p) => p.id === room.me));
+	/** Someone else is choosing, so there is nothing to press here (Trevor, 2026-12-23). */
+	const waitingOn = $derived(game || room.runs ? undefined : room.runner);
 	const online = $derived(room.place === 'online');
 	const places = $derived(
 		LOCATIONS.map((value) => ({ value, label: t(`room.lobby.place.${value}`) }))
@@ -37,14 +39,16 @@
 </script>
 
 <div class="rows">
-	<div class="row">
+	<div class="row" class:alone={!!waitingOn}>
 		<span class="what">{t('room.lobby.game')}</span>
 		<span class="value" data-testid="room-game"
-			>{#if game}{game}{:else}<NoneState inline />{/if}</span
+			>{#if game}{game}{:else if waitingOn}<PlayerBadge name={waitingOn.name} />&nbsp;{t(
+					'room.lobby.choosing'
+				)}{:else}<NoneState inline />{/if}</span
 		>
 		{#if game}<Button disabled={!room.runs} onclick={() => (ending = true)}
 				>{t('room.lobby.change')}</Button
-			>{:else}<Button
+			>{:else if !waitingOn}<Button
 				variant="accent"
 				icon="add"
 				disabled={!room.runs}
@@ -62,6 +66,7 @@
 		{#if mine}<Button disabled={room.playing} onclick={() => room.stepDown()}
 				>{t('room.lobby.stepDown')}</Button
 			>{:else}<Button
+				variant="quiet"
 				disabled={!named || room.playing || !!room.storyteller}
 				onclick={onBecome}
 				data-testid="room-become">{t('room.lobby.become')}</Button
@@ -134,7 +139,7 @@
 		column-gap: var(--space-3);
 	}
 	/* The button beside both lines, every row's as wide, so they read as one column. */
-	.row > :global(:last-child) {
+	.row:not(.alone) > :global(:last-child) {
 		grid-column: 2;
 		grid-row: 1 / span 2;
 		min-inline-size: calc(13 * var(--u));
@@ -144,11 +149,15 @@
 		.row {
 			row-gap: var(--space-1);
 		}
-		.row > :global(:last-child) {
+		.row:not(.alone) > :global(:last-child) {
 			grid-column: 1 / -1;
 			grid-row: 2;
 			min-inline-size: 0;
 		}
+	}
+	/* Nothing to press: the name under its label, as in the rows below. */
+	.alone {
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.what {
 		color: var(--on-surface-muted);

@@ -51,13 +51,6 @@ export function readWordParts(raw: unknown, path: string, issues: Issues): WordP
 	return parts;
 }
 
-/** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */
-export function bundledWord(raw: unknown): WordRules {
-	const read = readWord(raw);
-	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
-	return read.rules;
-}
-
 /** Counts within `MOST`, checked first so no later check loops over a huge one. */
 function checkSize({ setup, types, word, clues }: WordParts, add: Add): void {
 	const most = (key: string, count: number, limit: number) => {

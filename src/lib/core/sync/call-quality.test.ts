@@ -4,6 +4,7 @@ import {
 	BACK_MS,
 	CAMERA_MS,
 	CLEAR_MS,
+	latencyOf,
 	newHealth,
 	nextHealth,
 	readCounts,
@@ -161,6 +162,24 @@ describe('the browser’s counts', () => {
 		const before = reading(1000, { received: 50, lost: 0, madeUp: 0 });
 		const now = reading(2000, { received: 140, lost: 10, madeUp: 4800 });
 		expect(sampleOf(now, before)).toEqual({ rtt: 80, lostOut: 0.5, lostIn: 0.1, hidden: 0.1 });
+	});
+
+	it('say how late voices are: the trip, and the wait before they play', () => {
+		const voices = (waited: number, played: number) =>
+			readCounts([
+				entry('candidate-pair', 'pair', 0, { nominated: true, currentRoundTripTime: 0.08 }),
+				entry('inbound-rtp', 'voice', 0, {
+					kind: 'audio',
+					jitterBufferDelay: waited,
+					jitterBufferEmittedCount: played
+				})
+			]);
+		// 96,000 samples that waited 60 ms each.
+		const sample = sampleOf(voices(10 + 5760, 1000 + 96_000), voices(10, 1000));
+		expect(sample).toEqual({ rtt: 80, wait: 60 });
+		expect(latencyOf(sample)).toBe(140);
+		expect(latencyOf({ rtt: 80 })).toBe(80);
+		expect(latencyOf({ wait: 60 })).toBeUndefined();
 	});
 
 	it('leave out a report from before, as a camera that is off keeps its last', () => {

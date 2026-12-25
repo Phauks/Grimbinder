@@ -26,7 +26,7 @@ describe('a new poll', () => {
 		['too many answers', { answers: Array.from({ length: MAX_POLL_ANSWERS + 1 }, String) }],
 		['a night gone by', { kind: 'times', answers: ['5', String(NOW + 5)] }],
 		['words for a night', { kind: 'times', answers: ['Friday', 'Saturday'] }],
-		['words for a game', { kind: 'games', answers: ['Two Rooms', 'mafia'] }],
+		['words for a game', { kind: 'games', answers: ['Two Cabins', 'mafia'] }],
 		['a length not offered', { days: 30 }],
 		['a kind not offered', { kind: 'pictures' }]
 	])('is refused with %s', (_, extra) => {

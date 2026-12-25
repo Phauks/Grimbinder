@@ -12,6 +12,7 @@ import {
 	type ChatMessage,
 	type Reaction
 } from './room-chat.ts';
+import type { ChatLine } from './chat-lines.ts';
 import type { TypingChat } from './chat-typing.ts';
 import type { DeviceKeys } from './call-locks.ts';
 import { discordLink } from './call-link.ts';
@@ -289,6 +290,11 @@ export type VoiceServerMessage =
 	  }
 	/** Recording: VoiceRecording. */
 	| ({ type: 'voice-recording' } & VoiceRecording)
+	/**
+	 * On connecting, the Town messages this device was meant to get while the game goes on
+	 * (worker/room-town-chat.ts), oldest first, the ones it has too.
+	 */
+	| { type: 'voice-chat-kept'; lines: ChatLine[] }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([

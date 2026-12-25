@@ -1,0 +1,108 @@
+/** A device's first message, its hello: the room checks who it is and lets it in, or doesn't. */
+import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
+import {
+	hostView,
+	isRemoved,
+	join,
+	mustWait,
+	setInbox,
+	setNewestBuild,
+	setStorytellerBuild,
+	setWaitingHost,
+	supportsProtocol,
+	type ClientMessage,
+	type RoomState
+} from '../src/lib/core/sync/room.ts';
+import { linkAccount, notePresence } from './room-accounts.ts';
+import { refusesNewcomer, sendListing } from './room-listing.ts';
+import type { LiveRoom } from './room-live.ts';
+import {
+	presentMembers,
+	refuse,
+	refuseNoRoom,
+	refuseRemoved,
+	send,
+	tellAdminWatching,
+	type Attachment
+} from './room-sockets.ts';
+import { pageHello } from './room-stream-messages.ts';
+import { tellTowns, welcomeTown } from './room-towns.ts';
+import { claimHello } from './room-transfer.ts';
+import { watchersOf } from './room-views.ts';
+import { holdsHostKey, tellWaiting, waitAtDoor } from './room-waiting.ts';
+import { welcomePlayers } from './room-welcome.ts';
+
+type Hello = Extract<ClientMessage, { type: 'hello' }>;
+
+const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
+
+export async function hello(
+	live: LiveRoom,
+	ws: WebSocket,
+	message: Hello,
+	room: RoomState
+): Promise<void> {
+	if (typeof message.key !== 'string' || !KEY_PATTERN.test(message.key)) return;
+	if (!supportsProtocol(message.protocol)) return refuse(ws, 'too-old', 4426, 'Update the app');
+	const hash = await sha256(message.key);
+	switch (message.role) {
+		case 'host':
+			return storytellerHello(live, ws, message, room, hash);
+		case 'claim':
+			return claimHello(ws, hash, message.member);
+		case 'stream':
+			return pageHello(live, ws, room, hash);
+		case 'town':
+			return welcomeTown(live.ctx, ws, room, hash, message);
+		default:
+			return playerHello(live, ws, message, room, hash.slice(0, 24));
+	}
+}
+
+async function storytellerHello(
+	live: LiveRoom,
+	ws: WebSocket,
+	message: Hello,
+	room: RoomState,
+	hash: string
+): Promise<void> {
+	const { ctx, env } = live;
+	if (hash !== room.hostKeyHash) return refuse(ws, 'not-host', 4403, 'Not the Storyteller');
+	ws.serializeAttachment({ role: 'host' } satisfies Attachment);
+	await linkAccount(ctx, ws, { host: true });
+	ctx.waitUntil(notePresence(ctx, env, ws, true).catch(() => {}));
+	// Phones built before the Storyteller's app hear of it, and look for the update.
+	// Its app says whether it shows players' messages; phones offer to send one only then.
+	const built = setInbox(setStorytellerBuild(room, message.builtAt), message.inbox);
+	if (built !== room) await live.save(built);
+	else live.followPro();
+	send(ws, hostView(built, presentMembers(ctx)));
+	ctx.waitUntil(tellWaiting(live, built));
+	send(ws, { type: 'watchers', count: watchersOf(ctx, built) });
+	await tellTowns(ctx, { to: ws });
+	tellAdminWatching(ctx, { to: ws });
+	await sendListing(ctx.storage, ws);
+}
+
+async function playerHello(
+	live: LiveRoom,
+	ws: WebSocket,
+	message: Hello,
+	before: RoomState,
+	memberId: string
+): Promise<void> {
+	// Removed by the Storyteller for this game (plan J37): turned away until let back in.
+	if (isRemoved(before, memberId)) return refuseRemoved(ws);
+	if (await refusesNewcomer(live, ws, before, memberId, message)) return;
+	const runsRoom = await holdsHostKey(before, message.host);
+	// Others may have joined while that asked this phone's account: read again, so they stay.
+	const room = await live.load();
+	if (!room) return refuseNoRoom(ws);
+	if (!runsRoom && mustWait(room, memberId)) return waitAtDoor(live, ws, room, memberId, message);
+	const joined = join(room, memberId, presentMembers(live.ctx));
+	if (!joined) return refuse(ws, 'room-full', 4429, 'Room full');
+	// A phone built after the Storyteller's app tells it there is an update to look for.
+	const known = runsRoom ? setWaitingHost(joined, memberId) : joined;
+	const here = setNewestBuild(known, message.builtAt);
+	return welcomePlayers(live, here, [{ ws, memberId }]);
+}

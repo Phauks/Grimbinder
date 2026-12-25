@@ -4,8 +4,6 @@
 		QuickTableSetup,
 		QuickTableView
 	} from '#lib/core/word-games/quick-party.ts';
-	import { isQuickGame } from '#lib/core/word-games/quick-rules.ts';
-	import { quickRulesOf } from '#lib/core/word-games/quick.ts';
 	import { quickGame } from '#lib/features/modes/table-games.ts';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -18,15 +16,15 @@
 	import WordGamePage from './WordGamePage.svelte';
 
 	/**
-	 * The own screen of a quick guessing game played by its file (Heads Up!, or one someone
-	 * made), however it is played. A page is for one game. A game in play keeps the file it
+	 * The own screen of a quick guessing game played by its file from the Library,
+	 * however it is played. A page is for one game. A game in play keeps the file it
 	 * started with, so it carries on once its file is gone from the Library, and a phone in a room
 	 * plays by the file the room sent.
 	 */
 	let { game }: { game: string } = $props();
 
 	const store = untrack(() => quickGameStore(game));
-	const playing = $derived(store.game && quickRulesOf(store.game));
+	const playing = $derived(store.game?.rules);
 	const held = $derived(quickGame(game));
 	const rules = $derived(held ?? playing);
 </script>
@@ -34,7 +32,7 @@
 <WordGamePage
 	id={game}
 	title={rules?.name ?? t('modes.game.wordGames')}
-	file={isQuickGame(game) ? undefined : rules}
+	file={rules}
 	held={!!held}
 	{store}
 >

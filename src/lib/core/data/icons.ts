@@ -24,9 +24,6 @@ export function emojiOfIcon(image: string): string | undefined {
 		: undefined;
 }
 
-/** The one night games in the app, whose roles have pictures here too, until they leave it. */
-const ONE_NIGHT: readonly string[] = ['one-night', 'cheese-thief'];
-
 /**
  * An official character's icon, relative to `ICONS_PATH`. Undefined for a character without
  * an edition (homebrew characters bring their own `image`).
@@ -36,7 +33,7 @@ export function characterIcon(character: Character): string | undefined {
 	// A game's own character (Classic Werewolf's Seer) has an emoji too (Trevor, 2026-12-17).
 	// One of a game from a file brings its own `image`, as a homebrew character does.
 	const { game } = character;
-	return game && (isBundledGame(game) || movedGame(game) || ONE_NIGHT.includes(game))
+	return game && (isBundledGame(game) || movedGame(game))
 		? `${character.game}/${character.id}.svg`
 		: undefined;
 }

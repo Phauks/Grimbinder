@@ -1,5 +1,5 @@
+import { DRY_COUNTY, TWO_CABINS } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import dryCounty from '#lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import type { SeatId } from '#lib/core/model/index.ts';
 import {
 	becomeStoryteller,
@@ -53,6 +53,18 @@ describe('the room before a game', () => {
 		expect(lobbyHostMessage(state, { type: 'lobby', place: 'moon' })).toBe(state);
 	});
 
+	it('says who chooses the game: who opened it, then the Storyteller, who may step down', () => {
+		let state = lobbyHostMessage(room('Ana', 'Ben'), { type: 'lobby', place: 'online', by: 'ana' });
+		expect(playerView(state, 'ben').lobby?.runner).toBe('ana');
+		state = becomeStoryteller(state, 'ben', KEY)!;
+		expect(playerView(state, 'ana').lobby?.runner).toBe('ben');
+		state = lobbyHostMessage(state, { type: 'lobby-storyteller', memberId: null });
+		expect(playerView(state, 'ana').lobby?.runner).toBe('ben');
+		expect(leaveRoom(state, 'ben').lobby?.runner).toBeUndefined();
+		const other = lobbyHostMessage(state, { type: 'lobby', place: 'phones', by: 'stranger' });
+		expect(other.lobby?.runner).toBe('ben');
+	});
+
 	it('numbers a name two people share, and leaves out a phone with no name yet', () => {
 		let state = lobby('Ana', 'Ben');
 		state = join(state, 'new')!;
@@ -67,6 +79,7 @@ describe('the room before a game', () => {
 		expect(playerView(state, 'ben').lobby).toEqual({
 			place: 'online',
 			people: [],
+			runner: 'ana',
 			storyteller: 'ana'
 		});
 		// The same game told again (a reconnect) after it is over changes nothing.
@@ -76,8 +89,8 @@ describe('the room before a game', () => {
 	});
 
 	it('closes when a game played from its own file opens', () => {
-		const file = { ...structuredClone(dryCounty), id: 'my-quests', name: 'My quests' };
-		const state = openParty(lobby(), undefined, file);
+		const file = { ...structuredClone(DRY_COUNTY), id: 'my-quests', name: 'My quests' };
+		const state = openParty(lobby(), file);
 		expect(state.party?.kind).toBe('my-quests');
 		expect(state.lobby?.open).toBeUndefined();
 	});
@@ -85,12 +98,12 @@ describe('the room before a game', () => {
 	it('closes when a party game opens its own', () => {
 		const state = partyHostMessage(
 			lobby('Ana'),
-			{ type: 'party', kind: 'two-rooms' },
+			{ type: 'party', file: TWO_CABINS },
 			() => 'g',
 			() => 0,
 			0
 		);
-		expect(state.party?.kind).toBe('two-rooms');
+		expect(state.party?.kind).toBe('two-cabins');
 		expect(state.lobby?.open).toBeUndefined();
 		const back = lobbyHostMessage(state, { type: 'lobby', place: 'online' });
 		expect(back.party).toBeUndefined();
@@ -130,7 +143,12 @@ describe('becoming the Storyteller', () => {
 		const state = lobby('Ana', 'Ben');
 		const next = becomeStoryteller(state, 'ben', KEY)!;
 		expect(next.hostKeyHash).toBe(KEY);
-		expect(next.lobby).toEqual({ open: true, place: 'online', storyteller: 'ben' });
+		expect(next.lobby).toEqual({
+			open: true,
+			place: 'online',
+			storyteller: 'ben',
+			runner: 'ben'
+		});
 		expect(becomeStoryteller(next, 'ana', KEY)).toBeUndefined();
 	});
 
