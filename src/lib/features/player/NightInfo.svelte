@@ -3,7 +3,6 @@
 	import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
-	import { ringMiddle } from '#lib/features/nomination-vote/vote-clock.ts';
 	import NightInfoCard from './NightInfoCard.svelte';
 	import type { NightPick } from './night-pick.svelte.ts';
 	import { tellSeen } from './night-seen.svelte.ts';
@@ -29,18 +28,10 @@
 		board,
 		nameOf,
 		characterOf,
-		// eslint-disable-next-line no-useless-assignment -- bindable: the grim's reminders keep clear of it
 		box = $bindable()
 	}: Props = $props();
 
 	const info = $derived(player.view?.nightInfo);
-	const centre = $derived(ringMiddle(points));
-	let w = $state(0);
-	let h = $state(0);
-	$effect(() => {
-		box = { x: (centre.x / 100) * board.width, y: (centre.y / 100) * board.height, w, h };
-	});
-	$effect(() => () => (box = undefined));
 	tellSeen(() => player);
 
 	const seatName = (seatId: string) => {
@@ -50,29 +41,15 @@
 </script>
 
 {#if info && info.kind !== 'grimoire'}
-	<div
-		class="middle"
-		style:left="{centre.x}%"
-		style:top="{centre.y}%"
-		style:--night-info-room="{board.height * 0.92}px"
-	>
-		<NightInfoCard
-			{info}
-			picked={pick.seats}
-			nameOf={seatName}
-			{characterOf}
-			onConfirm={(seats) => player.send({ type: 'night-answer', id: info.id, seats: [...seats] })}
-			onClose={() => player.send({ type: 'night-close', id: info.id })}
-			bind:width={w}
-			bind:height={h}
-		/>
-	</div>
+	<NightInfoCard
+		{info}
+		picked={pick.seats}
+		nameOf={seatName}
+		{characterOf}
+		onConfirm={(seats) => player.send({ type: 'night-answer', id: info.id, seats: [...seats] })}
+		onClose={() => player.send({ type: 'night-close', id: info.id })}
+		{points}
+		{board}
+		bind:box
+	/>
 {/if}
-
-<style>
-	.middle {
-		position: absolute;
-		z-index: var(--z-above-2);
-		translate: -50% -50%;
-	}
-</style>

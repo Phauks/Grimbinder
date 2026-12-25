@@ -29,10 +29,10 @@
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
-	import { OWN_GAME } from '#lib/features/modes/custom-games.svelte.ts';
 	import {
 		loadScriptChoice,
 		ownGameFile,
+		stillHere,
 		scriptChoiceSource,
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
@@ -65,6 +65,7 @@
 	import { rooms } from '#lib/features/board/device-notes.ts';
 	import type { Room } from '#lib/ui/seating/rooms.ts';
 	import RoomPick from '#lib/features/room-map/RoomPick.svelte';
+	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -180,9 +181,7 @@
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (back) {
 				const draft = readDraft();
-				// A game of one's own can be gone since, and its scripts with it.
-				if (draft.edition && (!draft.edition.startsWith(OWN_GAME) || ownGameFile(draft.edition)))
-					edition = draft.edition as ScriptChoice;
+				if (draft.edition && stillHere(draft.edition)) edition = draft.edition as ScriptChoice;
 				if (draft.players) players = draft.players;
 				if (draft.table && tableGame(draft.table)) ownScreen = draft.table;
 				// The players seated in the game Back dropped, offered by Keep seats as its last.
@@ -242,6 +241,11 @@
 		} catch (e) {
 			toast(t('workshop.downloadFailed'), errorMessage(e));
 		}
+	}
+	/** Search, open on the Workshop's games (Trevor, 2026-12-23: games are Workshop items). */
+	function findGames() {
+		keepSearchKind('game');
+		void goto(resolve('/scripts'));
 	}
 	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));
@@ -535,6 +539,7 @@
 			onChange={pickVersion}
 			testid="new-game-version"
 		/>
+		<Button icon="search" onclick={findGames}>{t('modes.game.find')}</Button>
 	</div>
 {/snippet}
 
