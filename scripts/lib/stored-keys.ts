@@ -112,6 +112,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'earned achievements shown on the Profile (kind profile)'
 	},
+	'grim-games:achievements-revealed:v1': {
+		home: 'synced',
+		why: 'hidden achievements this person chose to see (kind profile)'
+	},
 	'grim-games:storyteller-sounds:v1': {
 		home: 'synced',
 		why: "whether the Storyteller's sounds play (kind profile)"
