@@ -35,7 +35,7 @@ test('New game picks Crooked Council, then a council is elected and enacts a car
 	// Nothing but the game on New game (Trevor, 2026-12-18).
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
-	await page.getByTestId('table-game-create').tap();
+	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/crooked-council$/);
 	// Each player's own device is the first choice; this table passes one round.
 	await playElectionShared(page);

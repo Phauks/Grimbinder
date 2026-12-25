@@ -188,7 +188,7 @@ test('Session shows the room’s picture, and moves the game to another room', a
 	await page.goto('/room-map');
 	const editor = page.getByTestId('room-map-editor');
 	for (const name of ['Living room', 'Pub back room']) {
-		await page.getByRole('button', { name: 'New room' }).tap();
+		await page.getByRole('button', { name: 'Empty room' }).tap();
 		await editor.getByRole('textbox', { name: 'Room name' }).fill(name);
 		await editor.getByRole('button', { name: 'Add blocker' }).tap();
 		if (name === 'Pub back room') await editor.getByRole('button', { name: 'Add blocker' }).tap();
@@ -228,7 +228,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	await expect(cards).toHaveCount(0);
 
 	// The first room: named, for 10 seats, with a seat spot.
-	await page.getByRole('button', { name: 'New room' }).tap();
+	await page.getByRole('button', { name: 'Empty room' }).tap();
 	const editor = page.getByTestId('room-map-editor');
 	await expect(page.getByRole('heading', { level: 1, name: 'Room 1' })).toBeVisible();
 	await editor.getByRole('textbox', { name: 'Room name' }).fill('Living room');
@@ -246,7 +246,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	await expect(cards.first()).toContainText('1 seat spot · 0 blockers');
 
 	// A second room, with a blocker and its own 8 seats.
-	await page.getByRole('button', { name: 'New room' }).tap();
+	await page.getByRole('button', { name: 'Empty room' }).tap();
 	await editor.getByRole('textbox', { name: 'Room name' }).fill('Pub back room');
 	await expect(editor.getByTestId('seat')).toHaveCount(8);
 	await editor.getByRole('button', { name: 'Add blocker' }).tap();
@@ -298,7 +298,7 @@ test('a room built under Create sets where seats sit and draws blockers at exact
 	page
 }, testInfo) => {
 	await page.goto('/room-map');
-	await page.getByRole('button', { name: 'New room' }).tap();
+	await page.getByRole('button', { name: 'Empty room' }).tap();
 	const editor = page.getByTestId('room-map-editor');
 	const board = editor.locator('.board');
 	await expect(editor.getByTestId('seat')).toHaveCount(8);
@@ -357,4 +357,66 @@ test('a room built under Create sets where seats sit and draws blockers at exact
 	await expect(page.getByTestId('spot-group')).toHaveText('Black couch');
 	const inGame = await onBoard(page, seat(page, 3));
 	expect(Math.abs(inGame.x - 35)).toBeLessThan(2);
+});
+
+// Trevor, 2026-12-25: "create some templates for rooms to make it easier to understand and use",
+// with the layouts "On the Rooms page itself" (option B).
+test('a room from a ready-made layout fits each number of players until something is moved', async ({
+	page
+}, testInfo) => {
+	await page.goto('/room-map');
+	const layouts = page.getByTestId('room-layouts');
+	const long = layouts.getByRole('button', { name: 'Long table' });
+	await expect(layouts.getByRole('button')).toHaveCount(8);
+	await expect(long.locator('.seat')).toHaveCount(8);
+	const wide = await layouts.evaluate((e) => e.scrollWidth - e.clientWidth);
+	expect(wide).toBeLessThanOrEqual(1);
+	await page.screenshot({ path: `test-results/room-layouts-${testInfo.project.name}.png` });
+
+	// Every layout is drawn for the number of seats chosen, and its room starts with them.
+	await page.getByRole('main').getByRole('combobox', { name: 'Seats' }).tap();
+	await page.getByRole('option', { name: '12', exact: true }).tap();
+	await expect(long.locator('.seat')).toHaveCount(12);
+	await long.tap();
+	await expect(page.getByRole('heading', { level: 1, name: 'Long table' })).toBeVisible();
+	const editor = page.getByTestId('room-map-editor');
+	const spots = async () => {
+		const board = editor.locator('.board');
+		const seats = editor.getByTestId('seat');
+		return Promise.all((await seats.all()).map((s) => onBoard(page, s, board)));
+	};
+	await expect(editor.getByTestId('seat')).toHaveCount(12);
+	await expect(editor.locator('[data-blocker]')).toHaveCount(1);
+
+	// Another number lays the table out again.
+	const twelve = await spots();
+	const seats = async (n: number) => {
+		await editor.getByRole('combobox', { name: 'Seats' }).tap();
+		await page.getByRole('option', { name: String(n), exact: true }).tap();
+		await expect(editor.getByTestId('seat')).toHaveCount(n);
+	};
+	await seats(6);
+	const six = await spots();
+	expect(Math.hypot(six[0].x - twelve[0].x, six[0].y - twelve[0].y)).toBeGreaterThan(3);
+
+	// A game started in it has everyone at the table, however many play.
+	await startGame(page);
+	await expect(blockers(page)).toHaveCount(1);
+	await expect(page.getByTestId('room-map')).toContainText('Table');
+
+	// Something moved stays where it was put, for any number.
+	await page.goto('/room-map');
+	await page.getByTestId('room-card').tap();
+	await expect(editor.getByTestId('seat')).toHaveCount(6);
+	const box = (await editor.locator('.board').boundingBox())!;
+	await drag(page, editor.getByRole('button', { name: 'Seat 1' }), {
+		x: box.x + box.width * 0.2,
+		y: box.y + box.height * 0.2
+	});
+	const moved = await spots();
+	expect(Math.abs(moved[0].x - 20)).toBeLessThan(2);
+	await seats(8);
+	const after = await spots();
+	expect(Math.abs(after[0].x - moved[0].x)).toBeLessThan(1);
+	expect(Math.abs(after[3].x - moved[3].x)).toBeLessThan(1);
 });

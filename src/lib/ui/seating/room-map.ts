@@ -61,12 +61,36 @@ export interface Blocker {
 	name?: string;
 }
 
+/** The ready-made layouts a room can start from (room-templates.ts). */
+export const ROOM_TEMPLATES = [
+	'circle',
+	'round',
+	'long',
+	'square',
+	'living',
+	'corner',
+	'horseshoe'
+] as const;
+export type RoomTemplate = (typeof ROOM_TEMPLATES)[number];
+
 export interface RoomMap {
+	/**
+	 * The ready-made layout it still has, which places the spots and blockers for however many
+	 * play (`laidOut` in room-templates.ts); there are none here then. Gone once anything moves.
+	 */
+	template?: RoomTemplate;
 	spots: readonly SeatSpot[];
 	blockers: readonly Blocker[];
 }
 
 export const EMPTY_ROOM_MAP: RoomMap = { spots: [], blockers: [] };
+
+/** A room with the ready-made layout `template`. */
+export const roomFrom = (template: RoomTemplate): RoomMap => ({
+	template,
+	spots: [],
+	blockers: []
+});
 
 /** Turns and drawn edges snap to this many degrees: 15 gives 30°, 45°, 60° and right angles. */
 export const ANGLE_STEP = 15;
@@ -418,7 +442,7 @@ export function removeFromMap(map: RoomMap, id: string): RoomMap {
 }
 
 export function isEmptyMap(map: RoomMap): boolean {
-	return map.spots.length === 0 && map.blockers.length === 0;
+	return !map.template && map.spots.length === 0 && map.blockers.length === 0;
 }
 
 // ── Reading a saved map ────────────────────────────────────────────────────────
@@ -478,7 +502,9 @@ function parseBlocker(value: unknown): Blocker | undefined {
 
 /** Reads a saved map, keeping what is valid and dropping the rest. One spot a seat. */
 export function parseRoomMap(value: unknown): RoomMap {
-	const raw = value as { spots?: unknown; blockers?: unknown } | null;
+	const raw = value as { template?: unknown; spots?: unknown; blockers?: unknown } | null;
+	const template = ROOM_TEMPLATES.find((id) => id === raw?.template);
+	if (template) return roomFrom(template);
 	const spots: SeatSpot[] = [];
 	const blockers: Blocker[] = [];
 	const ids = new Set<string>();

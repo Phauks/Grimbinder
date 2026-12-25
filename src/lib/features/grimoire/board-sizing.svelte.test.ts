@@ -41,7 +41,7 @@ function setup() {
 	const sizing: BoardSizing = new BoardSizing(() => ({
 		game: g,
 		characters: new Map(),
-		layout: DEFAULT_SEAT_LAYOUT,
+		layout: () => DEFAULT_SEAT_LAYOUT,
 		spacedFor: undefined,
 		walking: context.walking,
 		offScriptOk: new Set(),
