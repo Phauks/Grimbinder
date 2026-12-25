@@ -139,8 +139,14 @@
 					checked={link.scheduled}
 					onChange={(scheduled) => set({ scheduled })}
 				/>
+				<Toggle
+					label={t('discord.postEvents')}
+					checked={link.events}
+					note={settings.eventsRefused ? t('discord.eventsRefused') : t('discord.postEvents.note')}
+					onChange={(events) => set({ events })}
+				/>
 			</div>
-		{:else if link?.channel && (link.open || link.scheduled)}
+		{:else if link?.channel && (link.open || link.scheduled || link.events)}
 			<p data-testid="group-discord">
 				{t('discord.postedTo', { channel: link.channel, server: link.server })}
 			</p>

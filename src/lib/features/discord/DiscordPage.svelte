@@ -34,6 +34,8 @@
 	const does = $derived<Fact[]>([
 		{ icon: 'join', name: t('discord.does.open'), text: t('discord.does.open.text') },
 		{ icon: 'timer', name: t('discord.does.scheduled'), text: t('discord.does.scheduled.text') },
+		{ icon: 'calendarAdd', name: t('discord.does.events'), text: t('discord.does.events.text') },
+		{ icon: 'search', name: t('discord.does.command'), text: t('discord.does.command.text') },
 		{ icon: 'settings', name: t('discord.does.choose'), text: t('discord.does.choose.text') }
 	]);
 	const sees = $derived<Fact[]>([

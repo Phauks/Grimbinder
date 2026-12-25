@@ -187,8 +187,10 @@ test(
 		await bob.page.getByRole('menuitem', { name: 'Join a group' }).tap();
 		const join = bob.page.getByRole('dialog', { name: 'Join a group' });
 		await join.getByLabel('Join code').fill(groupPage.slice(-8));
-		await join.getByRole('button', { name: 'Ask to join' }).tap();
-		await expect(join).toBeHidden();
+		await join.getByRole('button', { name: 'Next' }).tap();
+		const asking = bob.page.getByRole('alertdialog', { name: 'Ask to join Board Game Cafe?' });
+		await asking.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(asking).toBeHidden();
 		await ann.page.reload();
 		await ann.page.getByTestId('group-requests').getByRole('button', { name: 'Approve' }).tap();
 		await expect(ann.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(2);
