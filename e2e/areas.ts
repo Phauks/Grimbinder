@@ -365,6 +365,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Scripts and builders',
 		jobs: 2,
 		files: [
+			'almanac.e2e.ts',
 			'converters.e2e.ts',
 			'achievements.e2e.ts',
 			'art-packs.e2e.ts',
