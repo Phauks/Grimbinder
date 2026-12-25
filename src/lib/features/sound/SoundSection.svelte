@@ -12,6 +12,7 @@
 	import { momentGroupName } from './sound-names.svelte.ts';
 	import { previewSound } from './soundboard.svelte.ts';
 	import SoundPacksSetting from './SoundPacksSetting.svelte';
+	import SoundSkipSettings from './SoundSkipSettings.svelte';
 	import SpeakerSetting from './SpeakerSetting.svelte';
 	import StorytellerSoundsToggle from './StorytellerSoundsToggle.svelte';
 	import VibrateToggle from './VibrateToggle.svelte';
@@ -41,6 +42,8 @@
 />
 <!-- Whether this phone plays the Storyteller's sounds, as a player answered on joining. -->
 <StorytellerSoundsToggle />
+<!-- What this device leaves out of them. -->
+<SoundSkipSettings />
 <!-- Which speaker every sound plays on (plan U11); Chrome and Edge on a computer only. -->
 <SpeakerSetting />
 <!-- Which devices in the room play every Storyteller sound (plan U10): never this one (Trevor,

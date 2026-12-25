@@ -153,6 +153,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:play:town:*': { home: 'game', why: "a player's town in a game" },
 
 	// ---- This device only ----
+	'grim-games:ready-made-colour:v1': {
+		home: 'device',
+		why: 'the colour last chosen among the ready-made pictures; the picture itself is synced'
+	},
 	'grim-games-': { home: 'device', why: 'the prefix of the offline copies of the app' },
 	'grim-games-runtime-v1': { home: 'device', why: 'files cached for offline use' },
 	'grim-games-sync': { home: 'device', why: "sync's own outbox and copies" },
@@ -296,6 +300,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:table-plays:v1': {
 		home: 'device',
 		why: 'games without a board still going on this device'
+	},
+	'grim-games:ruling-asked:v1': {
+		home: 'device',
+		why: 'the game the open question about a ruling was asked from, for its note'
 	},
 	'grim-games:showcase:v1': { home: 'device', why: "the Features page's demo game" },
 	'grim-games:stale-build-reload': { home: 'device', why: "the app's update bookkeeping" },

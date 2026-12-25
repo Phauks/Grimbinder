@@ -104,6 +104,11 @@ export class FriendGroup extends DurableObject {
 		return { name: row.name, owner: row.owner, members, requests };
 	}
 
+	/** Gives the group another name, already checked (`normaliseGroupName`); false with no group. */
+	async rename(name: string): Promise<boolean> {
+		return this.sql.exec('UPDATE info SET name = ? WHERE id = 1', name).rowsWritten > 0;
+	}
+
 	async isMember(id: string): Promise<boolean> {
 		return this.sql.exec('SELECT 1 FROM member WHERE id = ?', id).toArray().length > 0;
 	}

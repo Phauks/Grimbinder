@@ -86,6 +86,7 @@
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
 	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
+	import { characterShowing } from './character-showing.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
@@ -451,6 +452,11 @@
 	const nightInfoId = $derived(held.player?.view?.nightInfo?.id);
 	$effect(() => {
 		if (nightInfoId) tab = 'grim';
+	});
+	// And their own character, once for each time the Storyteller shows it.
+	const showing = $derived(characterShowing(held.player?.view));
+	$effect(() => {
+		if (showing) tab = 'grim';
 	});
 	/**
 	 * The game so far as the town saw it, for the pane's History: what the room sends every

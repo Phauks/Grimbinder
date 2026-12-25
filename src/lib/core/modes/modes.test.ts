@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { withRules } from './combine.ts';
 import { GAME_MODES, STANDARD, gameModeById } from './registry.ts';
@@ -20,6 +19,7 @@ import {
 } from './pool.ts';
 import { parseGameMode, parseModeOrRule } from './validate.ts';
 import { MODE_SECTIONS } from './types.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const data = committedGameData();
 const known = new Set(data.characters.map((c) => c.id));

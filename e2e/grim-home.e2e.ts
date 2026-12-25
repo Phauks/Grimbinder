@@ -136,12 +136,12 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 		const at = (await rail.boundingBox())!;
 		expect((await pane.getByTestId(id).boundingBox())!.x).toBeGreaterThanOrEqual(at.x + at.width);
 	}
-	// Every view is on it, a whole tap target each. With the Transcript (Trevor, 2026-12-23) there
-	// are fifteen, which fit from 740 high; on a shorter laptop the rail scrolls to the last ones,
-	// and shows that there is more (board-pane.e2e.ts).
-	await page.setViewportSize({ width: 1280, height: 740 });
+	// Every view is on it, a whole tap target each. With the Transcript and Rulings (Trevor,
+	// 2026-12-23) there are sixteen, which fit from 768 high, a tablet on its side; on a shorter
+	// laptop the rail scrolls to the last ones, and shows that there is more (board-pane.e2e.ts).
+	await page.setViewportSize({ width: 1280, height: 768 });
 	const tabs = await rail.getByRole('tab').all();
-	expect(tabs).toHaveLength(15);
+	expect(tabs).toHaveLength(16);
 	for (const tab of tabs) {
 		await expect(tab).toBeInViewport({ ratio: 1 });
 		expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);

@@ -4,6 +4,7 @@ import { chooseExecution, toDayOne } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { withMotion } from './motion.ts';
 import {
 	addNote,
@@ -3769,6 +3770,7 @@ async function endAs(page: Page, winner: string) {
 test('History tells each game apart, in its own teams and numbers', async ({ page }) => {
 	await startGame(page);
 	await endAs(page, 'Evil');
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
@@ -5955,7 +5957,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 		pane.getByRole('tablist', { name: rail, exact: true }).getByRole('tab');
 	const game = ['Day', 'Night', 'Votes', 'Bluffs', 'Script', 'History'];
 	const players = [/^\s*Players/, /^\s*Chat/, 'Transcript', /^\s*Call/, 'Notes'];
-	const more = ['Seats', 'Sounds', 'Theme', 'Session'];
+	const more = ['Rulings', 'Seats', 'Sounds', 'Theme', 'Session'];
 	if (await paneIsSheet(page)) {
 		// On a phone the subjects are the bar's along the bottom, after Grim.
 		const subjects = page.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab');

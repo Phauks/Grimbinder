@@ -5,11 +5,11 @@
  */
 import type { Check, GameFacts } from '#lib/core/achievements/index.ts';
 import type { Character } from '#lib/core/data/index.ts';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { dayName } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { endReasonCharacter, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** What the words need: the set's game, and its characters by id when they are loaded. */

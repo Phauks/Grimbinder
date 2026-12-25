@@ -22,6 +22,7 @@ import {
 	putEarlier,
 	putLine
 } from './chat-changes.ts';
+import { rulingsChanged } from '#lib/features/rulings/rulings-changed.ts';
 import { LiveMessages } from './live.ts';
 import {
 	chatAndChannel,
@@ -51,6 +52,7 @@ let generation = 0;
 
 const live = new LiveMessages(onEvent, () => {
 	void messages.load();
+	rulingsChanged();
 	if (shown) void messages.open(shown);
 });
 
@@ -77,7 +79,6 @@ function keep(response: MessagesResponse): void {
 	error = '';
 	// A channel that was deleted while it was open leaves the group's first in its place.
 	if (shown && !chatOf(chats, shown)) shown = chatAndChannel(shown).chat;
-	listenOrNot();
 }
 
 /** Runs `task` for the account signed in now; its answer is dropped if that changes meanwhile. */
@@ -90,6 +91,7 @@ async function forNow<T>(task: Promise<T>, then: (answer: T) => void): Promise<T
 
 function onEvent(event: LiveEvent): void {
 	if (event.type === 'list') return void messages.load();
+	if (event.type === 'rulings') return rulingsChanged();
 	const open = opened[event.chat];
 	const came = (one: Came) => {
 		for (const page of opening) if (page.chat === event.chat) page.came.push(one);
@@ -293,6 +295,10 @@ if (typeof document !== 'undefined') {
 	document.addEventListener('visibilitychange', () => {
 		listenOrNot();
 		if (visible()) void messages.load();
+	});
+	// The friends can come after the chats, or be the first there are.
+	$effect.root(() => {
+		$effect(listenOrNot);
 	});
 }
 
