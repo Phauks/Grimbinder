@@ -1,6 +1,7 @@
 import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { defaultAlignment, type CharacterId } from '#lib/core/data/index.ts';
+import type { CharacterId } from '#lib/core/data/index.ts';
+import { canBluffAs, joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import {
 	isKnownReminder,
 	isOnScript,
@@ -59,6 +60,7 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 		// A character in play that lets good characters repeat (the Pope) lets the Demon be
 		// given duplicates of in-play ones as bluffs (https://wiki.bloodontheclocktower.com/Pope).
 		const playingCharacters = [...playing].flatMap((id) => ctx.characters.get(id) ?? []);
+		const ruleset = rulesetOf(game.script);
 		const seen = new Set<CharacterId>();
 		for (const character of characters) {
 			if (seen.has(character.id)) warn('bluff-duplicate', `${character.name} is listed twice`);
@@ -67,8 +69,8 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 			if (!lunaticSet && !duplicate && playing.has(character.id)) {
 				warn('bluff-in-play', `${character.name} is in play`);
 			}
-			if (defaultAlignment(character.type) !== 'good' || character.type === 'traveller') {
-				warn('bluff-not-good', `${character.name} is not a good character`);
+			if (!canBluffAs(ruleset, character.type)) {
+				warn('bluff-not-good', `${character.name} isn't a character to bluff as`);
 			}
 			if (!isOnScript(game.script, character.id)) {
 				warn('not-on-script', `${character.name} is not on the script`, [character.id]);
@@ -154,17 +156,18 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 				}
 			}
 		}
+		const ruleset = rulesetOf(game.script);
 		const tiles: Tile[] = command.tiles.map((spec) => {
 			const shows = seatableCharacter(game, ctx, spec.shows);
 			const grimoire = seatableCharacter(game, ctx, spec.grimoire);
-			if (!command.includeTravellers && grimoire.type === 'traveller') {
+			if (!command.includeTravellers && joinsGame(ruleset, grimoire.type)) {
 				warn(
 					'traveller-in-bag',
 					`${grimoire.name} is {traveller_a} in a bag without {traveller_many}`
 				);
 			}
 			for (const character of [shows, grimoire]) {
-				if (character.type !== 'traveller' && !isOnScript(game.script, character.id)) {
+				if (!joinsGame(ruleset, character.type) && !isOnScript(game.script, character.id)) {
 					warn('not-on-script', `${character.name} is not on the script`, [character.id]);
 				}
 			}
