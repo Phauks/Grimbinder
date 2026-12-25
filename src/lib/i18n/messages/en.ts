@@ -25,6 +25,7 @@ import { history } from '#lib/i18n/messages/en/history.ts';
 import { scriptBuilder } from '#lib/i18n/messages/en/script-builder.ts';
 import { characterBuilder } from '#lib/i18n/messages/en/character-builder.ts';
 import { modes } from '#lib/i18n/messages/en/modes.ts';
+import { maintenance } from '#lib/i18n/messages/en/maintenance.ts';
 import { savant } from '#lib/i18n/messages/en/savant.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
@@ -35,6 +36,7 @@ import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
 import { helper } from '#lib/i18n/messages/en/helper.ts';
 import { plans } from '#lib/i18n/messages/en/plans.ts';
+import { support } from '#lib/i18n/messages/en/support.ts';
 import { about } from '#lib/i18n/messages/en/about.ts';
 import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
@@ -120,6 +122,7 @@ export const en = {
 	...scriptBuilder,
 	...characterBuilder,
 	...modes,
+	...maintenance,
 	...savant,
 	...storytellers,
 	...lab,
@@ -127,6 +130,7 @@ export const en = {
 	...faq,
 	...helper,
 	...plans,
+	...support,
 	...showcase,
 	...publicGames,
 	...schedule,

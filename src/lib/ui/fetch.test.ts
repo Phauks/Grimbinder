@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchJson, fetchWithTimeout, FETCH_TIMEOUT_MS } from './fetch.ts';
+import { fetchJson, fetchWithTimeout, FETCH_TIMEOUT_MS, watchAnswers } from './fetch.ts';
 
 /** A fetch that answers `body`, or never answers until its signal aborts. */
 function stubFetch(body?: string) {
@@ -51,6 +51,15 @@ describe('fetchWithTimeout', () => {
 		controller.abort();
 		await expect(request).rejects.toMatchObject({ name: 'AbortError' });
 	});
+});
+
+it("takes a server closed for maintenance for one it can't reach", async () => {
+	stubFetch('{}');
+	const seen: number[] = [];
+	watchAnswers((answer) => seen.push(answer.status) > 1);
+	expect((await fetchWithTimeout('/x')).status).toBe(200);
+	await expect(fetchWithTimeout('/x')).rejects.toBeInstanceOf(TypeError);
+	watchAnswers(() => false);
 });
 
 describe('fetchJson', () => {

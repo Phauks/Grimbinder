@@ -26,6 +26,8 @@ export interface SeatLabelParts {
 	stats?: readonly SeatStat[];
 	/** The flags the player shows, where this phone is sent them. */
 	flags?: ShownFlags;
+	/** Their connection is slow in the call. */
+	slow?: boolean;
 }
 
 export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
@@ -44,5 +46,6 @@ export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
 	if (parts.reminders.length)
 		words.push(t('player.grim.hasReminders', { labels: parts.reminders.join(', ') }));
 	if (parts.note) words.push(t('player.grim.hasNote'));
+	if (parts.slow) words.push(t('common.slowConnection'));
 	return [...words, ...flagLabels(parts.flags)].join(', ');
 }

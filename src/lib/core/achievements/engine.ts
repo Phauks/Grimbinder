@@ -3,78 +3,46 @@
  * like History's stats, it is worked out again from the records each time, so a changed or
  * new achievement also counts games played before it existed.
  */
-import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
-import { playerCount, type RecordCharacter } from '#lib/core/stats/index.ts';
+import type { CharacterId } from '#lib/core/data/index.ts';
 import type { Achievement, AchievementSet, Check, Earned, GameFacts, TakenPart } from './types.ts';
-
-/**
- * Everything the player's seat had during the game, each once: a character or alignment it
- * was changed to counts as much as the one it started with (Trevor, 2026-10-27).
- */
-function heldBy(game: TakenPart): RecordCharacter[] {
-	if (game.seatId === undefined) return [];
-	const seat = game.record.seats.find((s) => s.seatId === game.seatId);
-	if (!seat) return [];
-	return [seat.start, ...(seat.held ?? []), seat.end].filter((c) => c !== undefined);
-}
 
 /** The characters the player's seat had during the game. */
 export function charactersOf(game: TakenPart): CharacterId[] {
-	return [...new Set(heldBy(game).map((c) => c.characterId))];
+	return [...new Set(game.seat?.held.map((c) => c.characterId))];
 }
 
 /**
  * Whether the player's seat had the character a set names. A game played without a board records
- * its roles as `<game>/<role>` (`stats/table-record.ts`); a set names the role alone.
+ * its roles as `<game>/<role>` (`stats/table-record.ts`), by the id the game had then; a set
+ * names the role alone.
  */
 const played = (game: TakenPart, character: CharacterId) =>
-	charactersOf(game).some((id) => id === character || id === `${game.record.game}/${character}`);
-
-/** The character types the player's seat had during the game. */
-export function typesOf(game: TakenPart): string[] {
-	const types = charactersOf(game).map((id) => game.record.characters[id]?.type);
-	// A game without character types (a word game) types its roles by team: none of these.
-	return [...new Set(types.filter((t): t is string => t !== undefined))];
-}
-
-/** The teams (alignments) the player's seat was on during the game. */
-export function teamsOf(game: TakenPart): Alignment[] {
-	const teams = heldBy(game).map((c) => c.alignment);
-	return [...new Set(teams.filter((t) => t !== undefined))];
-}
+	charactersOf(game).some(
+		(id) => id === character || id.slice(id.lastIndexOf('/') + 1) === character
+	);
 
 /** Whether the player's team at the end was the team that won. */
-export function wonGame(game: TakenPart): boolean {
-	const seat = game.record.seats.find((s) => s.seatId === game.seatId);
-	const team = seat?.end?.alignment;
-	return team !== undefined && team === game.record.winner;
-}
+const wonGame = ({ seat, winner }: TakenPart): boolean =>
+	seat?.team !== undefined && seat.team === winner;
 
 /** Whether the player's seat changed character, or alignment, during the game. */
 function changed(game: TakenPart, what: 'character' | 'alignment'): boolean {
-	const values = heldBy(game).map((c) => (what === 'character' ? c.characterId : c.alignment));
-	return new Set(values.filter((v) => v !== undefined)).size > 1;
+	const values = game.seat?.held.map((c) => (what === 'character' ? c.characterId : c.alignment));
+	return new Set(values?.filter((v) => v !== undefined)).size > 1;
 }
 
 /** True when every fact given holds for the game. */
-export function factsHold(facts: GameFacts, game: TakenPart): boolean {
-	const r = game.record;
-	if (facts.ruleCharacter !== undefined && !r.ruleCharacters.includes(facts.ruleCharacter)) {
-		return false;
-	}
-	if (facts.characterInPlay !== undefined) {
-		const id = facts.characterInPlay;
-		const inPlay = r.seats.some((s) => s.start?.characterId === id || s.end?.characterId === id);
-		if (!inPlay) return false;
-	}
-	if (facts.endReason !== undefined && r.endReason !== facts.endReason) return false;
-	if (facts.finalThree && !r.finalThree) return false;
-	if (facts.minPlayers !== undefined && playerCount(r) < facts.minPlayers) return false;
-	if (facts.minDays !== undefined && r.days < facts.minDays) return false;
-	return true;
+function factsHold(facts: GameFacts, game: TakenPart): boolean {
+	const { ruleCharacter, characterInPlay, endReason, minPlayers, minDays } = facts;
+	if (ruleCharacter !== undefined && !game.ruleCharacters.includes(ruleCharacter)) return false;
+	if (characterInPlay !== undefined && !game.inPlay.includes(characterInPlay)) return false;
+	if (endReason !== undefined && game.endReason !== endReason) return false;
+	if (facts.finalThree && !game.finalThree) return false;
+	if (minPlayers !== undefined && game.players < minPlayers) return false;
+	return minDays === undefined || game.days >= minDays;
 }
 
-const asPlayer = (game: TakenPart) => game.seatId !== undefined;
+const asPlayer = (game: TakenPart) => game.seat !== undefined;
 
 /** Whether one game counts towards the check. */
 function counts(check: Check, game: TakenPart): boolean {
@@ -84,11 +52,13 @@ function counts(check: Check, game: TakenPart): boolean {
 		case 'playedType':
 			// A game without a board has no types past its roles: a set may name one here too.
 			return (
-				(typesOf(game).includes(check.type) || played(game, check.type)) &&
+				(!!game.seat?.types.includes(check.type) || played(game, check.type)) &&
 				(!check.won || wonGame(game))
 			);
 		case 'playedTeam':
-			return teamsOf(game).includes(check.team) && (!check.won || wonGame(game));
+			return (
+				!!game.seat?.held.some((c) => c.alignment === check.team) && (!check.won || wonGame(game))
+			);
 		case 'changed':
 			return changed(game, check.what);
 		case 'inGame':
@@ -105,12 +75,11 @@ function counts(check: Check, game: TakenPart): boolean {
 const needed = (check: Check) => (check.kind === 'gamesPlayed' ? check.count : 1);
 
 /** Games in the order they ended. */
-const byEnd = (games: readonly TakenPart[]) =>
-	[...games].sort((a, b) => a.record.endedAt - b.record.endedAt);
+const byEnd = (games: readonly TakenPart[]) => [...games].sort((a, b) => a.endedAt - b.endedAt);
 
 /** Only the games of the set's own game count towards it. */
 const ofGame = (set: AchievementSet, games: readonly TakenPart[]) =>
-	games.filter((game) => game.record.game === set.game);
+	games.filter((game) => game.game === set.game);
 
 /** Progress towards one of the set's achievements: matching games so far, out of those it needs. */
 export function progress(
@@ -132,6 +101,6 @@ export function earned(set: AchievementSet, games: readonly TakenPart[]): Earned
 	return set.achievements.flatMap((achievement) => {
 		const matching = ordered.filter((game) => counts(achievement.check, game));
 		const completing = matching[needed(achievement.check) - 1];
-		return completing ? [{ id: achievement.id, earnedAt: completing.record.endedAt }] : [];
+		return completing ? [{ id: achievement.id, earnedAt: completing.endedAt }] : [];
 	});
 }

@@ -103,12 +103,10 @@ import {
 } from './room-sockets.ts';
 import {
 	accountsAtTable,
-	accountTags,
 	linkAccount,
 	restartStorytellers,
 	keepFeedback,
 	notePresence,
-	requestAccount,
 	roomPlayers,
 	seatAccount,
 	type SeatTarget
@@ -147,8 +145,9 @@ import {
 } from './room-waiting.ts';
 import { welcomePlayers } from './room-welcome.ts';
 import { actOnRoom, adminHello, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
+import { tellRoom } from './room-maintenance.ts';
+import type { Maintenance } from '../src/lib/core/maintenance/maintenance.ts';
 import { DeviceSockets } from './device-sockets.ts';
-import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 import type { RoomEnv } from './room-env.ts';
 
@@ -171,8 +170,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private lastCallTown: number | undefined;
 	/** What this file's split-off modules act on. */
 	private readonly parts = { ctx: this.ctx, env: this.env };
-	private readonly messageLimit = new MessageLimit();
-	private readonly sockets = new DeviceSockets(this.ctx);
+	private readonly sockets = new DeviceSockets(this.ctx, this.env);
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -281,6 +279,11 @@ export class Room extends DurableObject<RoomEnv> {
 		return actOnRoom(this.parts, await this.load(), act, () => this.close());
 	}
 
+	/** Maintenance is planned, changed or over (worker/maintenance.ts). */
+	async maintenance(now: Maintenance | undefined): Promise<void> {
+		tellRoom(this.ctx, now);
+	}
+
 	/** The room as its Storyteller's friends tools see it (plan F4-F6, room-friends.ts). */
 	async friendsRoom(
 		requester: string,
@@ -309,11 +312,7 @@ export class Room extends DurableObject<RoomEnv> {
 		// checking the account. An admin's watching doesn't keep the room alive.
 		const admin = new URL(request.url).pathname.startsWith('/api/admin/');
 		if (!admin) await Promise.all([room && this.touch(), noteOrigin(this.ctx, request.url)]);
-		const pair = new WebSocketPair();
-		const [client, server] = Object.values(pair);
-		this.ctx.acceptWebSocket(server, admin ? [] : accountTags(requestAccount(request)));
-		if (admin) server.serializeAttachment({ role: 'admin' } satisfies Attachment);
-		return new Response(null, { status: 101, webSocket: client });
+		return this.sockets.open(request, admin);
 	}
 
 	async listeners(speaker: string): Promise<string[]> {
@@ -321,8 +320,6 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
-		if (!this.messageLimit.allows(ws, Date.now()))
-			return closeSocket(ws, 4429, 'Too many messages');
 		return this.sockets.take(ws, () => this.receive(ws, raw));
 	}
 

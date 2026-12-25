@@ -28,7 +28,7 @@ export const characterBuilder = {
 	'character-builder.icon.link': 'Link',
 	'character-builder.icon.search': 'Search emoji',
 	'character-builder.icon.choose': 'Choose a picture',
-	'character-builder.icon.unread': 'That picture couldn’t be read. Try another one.',
+	'character-builder.icon.unread': 'Couldn’t read that picture. Try another one.',
 	'character-builder.icon.address': 'Picture’s web address',
 	'character-builder.icon.uncolourable':
 		'This site doesn’t let other apps change its pictures. To add colour, save the picture and upload it.',

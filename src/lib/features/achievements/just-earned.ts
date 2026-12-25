@@ -12,25 +12,26 @@ export interface JustEarned {
 	achievement: Achievement;
 }
 
-/** The achievements that `gameId` completed, set by set. */
+/**
+ * The achievements that `gameId` completed, set by set; with `before`, what this device knew of
+ * the game until now, only those it completes with what it knows since.
+ */
 export function justEarned(
 	sets: readonly AchievementSet[],
 	games: readonly TakenPart[],
-	gameId: GameId
+	gameId: GameId,
+	before?: TakenPart
 ): JustEarned[] {
-	const last = games.find(({ record }) => record.gameId === gameId);
+	const last = games.find((game) => game.gameId === gameId);
 	if (!last) return [];
+	const others = games.filter((game) => game !== last);
+	const until = before ? [...others, before] : others;
 	return sets.flatMap((set) => {
-		if (set.game !== last.record.game) return [];
-		const before = new Set(
-			earned(
-				set,
-				games.filter((game) => game !== last)
-			).map((e) => e.id)
-		);
+		if (set.game !== last.game) return [];
+		const had = new Set(earned(set, until).map((e) => e.id));
 		const now = new Set(earned(set, games).map((e) => e.id));
 		return set.achievements
-			.filter(({ id }) => now.has(id) && !before.has(id))
+			.filter(({ id }) => now.has(id) && !had.has(id))
 			.map((achievement) => ({ set, achievement }));
 	});
 }
