@@ -58,9 +58,12 @@ describe('a slow game’s days and nights', () => {
 		expect(passStageMoment(room, 36 * HOUR - 1)).toBe(room);
 		const late = passStageMoment(room, 36 * HOUR);
 		expect(late.stage).toMatchObject({ late: true });
-		expect(nextStageMoment(late)).toBe(48 * HOUR);
-		expect(passStageMoment(late, 48 * HOUR - 1)).toBe(late);
-		const ended = passStageMoment(late, 48 * HOUR);
+		// Then its last three hours, for whoever hasn't voted, and its end.
+		expect(nextStageMoment(late)).toBe(45 * HOUR);
+		const soon = passStageMoment(late, 45 * HOUR);
+		expect(nextStageMoment(soon)).toBe(48 * HOUR);
+		expect(passStageMoment(soon, 48 * HOUR - 1)).toBe(soon);
+		const ended = passStageMoment(soon, 48 * HOUR);
 		expect(ended.stage?.over).toBe(true);
 		expect(nextStageMoment(ended)).toBeUndefined();
 		expect(at(ended, day, 49 * HOUR).stage?.over).toBe(true);

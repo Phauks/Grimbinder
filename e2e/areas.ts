@@ -229,6 +229,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'room-seating.e2e.ts',
 			'room-transfer.e2e.ts',
 			'slow-games.e2e.ts',
+			'slow-news.e2e.ts',
 			'scheduled-games.e2e.ts',
 			'share.e2e.ts',
 			'show-grimoire.e2e.ts',

@@ -11,6 +11,8 @@
 	import NominationRow from './NominationRow.svelte';
 	import PlanDialog, { type PlanAbout } from './PlanDialog.svelte';
 	import SlowPlans from './SlowPlans.svelte';
+	import RoomPushToggle from '#lib/features/room/RoomPushToggle.svelte';
+	import { slowGamePush } from '#lib/features/room/call-town-push.svelte.ts';
 
 	/**
 	 * A slow game's votes on a player's device (plan M198): today's nominations, all open until the
@@ -106,6 +108,7 @@
 		onAnswer={() => (planning = { kind: 'answer' })}
 		onDrop={(id) => player.dropPlan(id)}
 	/>
+	<RoomPushToggle push={slowGamePush} label={t('slow.notify')} />
 	{#if planning}
 		<PlanDialog
 			about={planning}

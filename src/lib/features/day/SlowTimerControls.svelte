@@ -2,6 +2,8 @@
 	import type { SlowStage } from '#lib/core/sync/slow-stage.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import RoomPushToggle from '#lib/features/room/RoomPushToggle.svelte';
+	import { slowGamePush } from '#lib/features/room/call-town-push.svelte.ts';
 	import { whenText } from '#lib/features/schedule/schedule-text.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -53,6 +55,7 @@
 	<Button variant="quiet" icon="callTown" disabled={!canCallTown} onclick={onTown}
 		>{t('room.callTown')}</Button
 	>
+	<RoomPushToggle push={slowGamePush} label={t('slow.notify')} />
 </div>
 
 <style>

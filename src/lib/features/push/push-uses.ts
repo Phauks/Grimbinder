@@ -6,6 +6,7 @@
 
 const PUSH_USES = [
 	'call-town',
+	'slow-games',
 	'invites',
 	'groups',
 	'messages',
