@@ -39,6 +39,7 @@ export const DEVICE_WIDE: readonly string[] = [
 	'grim-games:nav-collapsed',
 	'grim-games:table-hidden:',
 	'grim-games:table-widths:',
+	'grim-games:terms-accepted:v1',
 	'grim-games:update-checked'
 ];
 

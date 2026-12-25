@@ -143,3 +143,36 @@ it('gives a device that slept a second look before it connects again', () => {
 	vi.advanceTimersByTime(2_000);
 	expect(QuietSocket.all).toHaveLength(2);
 });
+
+it('says nothing to the room until what comes before is answered, and never after a no', async () => {
+	const joining = (before: () => Promise<boolean>) =>
+		new RoomSocket(
+			'ABCD',
+			{ type: 'hello', role: 'player', key: 'k', protocol: 1 },
+			() => {},
+			undefined,
+			undefined,
+			before
+		);
+	const connections = QuietSocket.all.length;
+	let answer!: (yes: boolean) => void;
+	const yes = joining(() => new Promise((resolve) => (answer = resolve)));
+	// Back from reading the Terms in another tab.
+	document.dispatchEvent(new Event('visibilitychange'));
+	dispatchEvent(new Event('online'));
+	const waited = QuietSocket.all.slice(connections).filter((s) => s.sent.length);
+	expect(waited).toHaveLength(0);
+	expect(yes.status).toBe('connecting');
+	const before = QuietSocket.all.length;
+	answer(true);
+	await vi.advanceTimersByTimeAsync(0);
+	expect(QuietSocket.all).toHaveLength(before + 1);
+	yes.stop();
+
+	const no = joining(() => Promise.resolve(false));
+	await vi.advanceTimersByTimeAsync(0);
+	dispatchEvent(new Event('online'));
+	expect(QuietSocket.all).toHaveLength(before + 1);
+	expect(no).toMatchObject({ status: 'refused', refusedReason: 'terms' });
+	no.stop();
+});

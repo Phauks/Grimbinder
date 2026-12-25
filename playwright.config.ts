@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
+import { ACCEPTED_TERMS } from './e2e/accepted-terms.ts';
 
 // Touch-first (ROADMAP.md Phase 0): every e2e test runs on an emulated phone and tablet, except
 // rule checks (Trevor, 2026-12-17: run e2e tests that only check a game rule on the phone only).
@@ -102,13 +103,15 @@ export default defineConfig({
 		screenshot: 'only-on-failure',
 		// Every test's phone has said yes to the Storyteller's sounds, so the join question
 		// (features/sound/storyteller-sounds.svelte.ts) doesn't cover the screen;
-		// e2e/storyteller-sounds.e2e.ts starts with no answer to test the question itself.
+		// e2e/storyteller-sounds.e2e.ts starts with no answer to test the question itself. It has
+		// accepted the Terms too, which joining a room asks without an account; e2e/guest-terms.e2e.ts
+		// tests that question.
 		storageState: {
 			cookies: [],
 			origins: [
 				{
 					origin: `http://localhost:${PORT}`,
-					localStorage: [{ name: 'grim-games:storyteller-sounds:v1', value: 'on' }]
+					localStorage: [{ name: 'grim-games:storyteller-sounds:v1', value: 'on' }, ACCEPTED_TERMS]
 				}
 			]
 		}

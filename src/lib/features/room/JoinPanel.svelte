@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { normaliseRoomCode, ROOM_CODE_LENGTH, scannedRoom } from '#lib/core/sync/room-code.ts';
 	import { AGES } from '#lib/core/ages.ts';
+	import { ensureTerms } from '#lib/features/account/guest-terms.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -189,9 +190,22 @@
 	/** A room vote is open: its ballot is the screen, under the room row (Trevor, 2026-10-26). */
 	const balloting = $derived(inRoom && !!view?.scriptVote);
 	$effect(() => onVoting?.(balloting));
+	/**
+	 * Someone without an account who didn't accept the Terms (guest-terms.svelte.ts): this device
+	 * never spoke to the room, which keeps any seat it had, and may accept them from here.
+	 */
+	const turnedForTerms = $derived(status === 'refused' && player?.refusedReason === 'terms');
+	$effect(() => {
+		if (!valid || !turnedForTerms || entry) return;
+		void goto(resolve('/join/[code]', { code: valid }), { replaceState: true });
+	});
+	async function readTerms() {
+		if (await ensureTerms()) openAgain();
+	}
 	// A closed or refused room is forgotten, so /play's Room tab opens on the code form.
 	$effect(() => {
-		if (valid && (status === 'refused' || status === 'closed')) forgetRoom(valid);
+		if (valid && !turnedForTerms && (status === 'refused' || status === 'closed'))
+			forgetRoom(valid);
 	});
 	// Removed by the Storyteller (plan J37): the game closes on this phone, which lands on the
 	// room's join screen, saying why, with no script or tabs (Trevor, 2026-10-31).
@@ -325,9 +339,11 @@
 		attempt++;
 	}
 
-	function enterCode(event: SubmitEvent) {
+	async function enterCode(event: SubmitEvent) {
 		event.preventDefault();
 		if (!lookup || !canJoin) return;
+		// Asked over the form, so Cancel leaves the code and its game as they are.
+		if (!(await ensureTerms()) || !lookup) return;
 		const rules = found?.joinRules;
 		if (rules && acceptedRoomRules(lookup.code)?.rules.at !== rules.rules.at) {
 			rulesGate = { code: lookup.code, ...rules, retry: false };
@@ -498,11 +514,19 @@
 											? t('room.rulesToAccept')
 											: player?.refusedReason === 'spectators'
 												? t('room.noSpectators')
-												: status === 'closed'
-													? t('room.closedByStoryteller')
-													: t('room.closedOrWrong')}
+												: turnedForTerms
+													? t('room.termsToAccept')
+													: status === 'closed'
+														? t('room.closedByStoryteller')
+														: t('room.closedOrWrong')}
 		</p>
-		{#if turnedAway}<Button onclick={openAgain}>{t('room.waiting.askAgain')}</Button>{/if}
+		{#if turnedForTerms || turnedAway}
+			<div class="again">
+				<Button onclick={turnedAway ? openAgain : readTerms}>
+					{t(turnedAway ? 'room.waiting.askAgain' : 'room.termsRead')}
+				</Button>
+			</div>
+		{/if}
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the
 	     right (Trevor, 2026-10-28). -->
@@ -766,6 +790,10 @@
 	.problem {
 		margin: 0;
 		color: var(--on-surface-muted);
+	}
+	/* As wide as its words, not the page. */
+	.again {
+		display: flex;
 	}
 	.ability {
 		margin: 0 0 var(--space-2);
