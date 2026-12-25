@@ -228,12 +228,12 @@
 					(view !== 'call' || gameCall?.call) &&
 					(view !== 'session' || session) &&
 					(view !== 'history' || history) &&
-					(view !== 'guess' || guessing) &&
 					(view !== 'night' || gameHasNights())
 			)
 			.map((view) => ({
 				value: view,
 				...faces[view],
+				hidden: view === 'guess' && !guessing,
 				count: view === 'chat' ? chatUnread : view === 'call' ? trouble : undefined,
 				warn: view === 'call'
 			}));

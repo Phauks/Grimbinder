@@ -22,11 +22,17 @@
 		subjects: { value: S; label: string; icon: IconSlot; count?: number; warn?: boolean }[];
 		/**
 		 * A subject's views, in order; one with no views shows nothing. What waits in a view is
-		 * counted on it; on a phone its subject counts it too, in the bar.
+		 * counted on it; on a phone its subject counts it too, in the bar. One that comes and goes
+		 * while the pane shows is `hidden` meanwhile, not left out (RailTabs).
 		 */
-		views: (
-			subject: S
-		) => { value: V; label: string; icon: IconSlot; count?: number; warn?: boolean }[];
+		views: (subject: S) => {
+			value: V;
+			label: string;
+			icon: IconSlot;
+			count?: number;
+			warn?: boolean;
+			hidden?: boolean;
+		}[];
 		/** The name of a subject's row of views, on a phone. */
 		viewsLabel: (subject: string) => string;
 		/** Over every view, at the top of the pane (the day's counts). */
@@ -55,8 +61,9 @@
 	const subject = $derived(
 		subjects.some((own) => own.value === choice.subject) ? choice.subject : subjects[0]?.value
 	);
+	const viewsNow = (subject: S) => views(subject).filter((view) => !view.hidden);
 	function viewIn(subject: S): V | undefined {
-		const own = views(subject).map((view) => view.value);
+		const own = viewsNow(subject).map((view) => view.value);
 		return own.includes(choice.views[subject]) ? choice.views[subject] : own[0];
 	}
 </script>
@@ -78,7 +85,7 @@
 </div>
 
 {#snippet viewsOf(subject: S)}
-	{@const own = views(subject)}
+	{@const own = viewsNow(subject)}
 	<div class="subject">
 		{#if hideLoneRail && own.length === 1}
 			{@render panel(own[0].value)}

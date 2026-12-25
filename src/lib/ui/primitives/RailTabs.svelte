@@ -25,6 +25,11 @@
 			count?: number;
 			/** The count in the accent colour, when it needs attention. */
 			warn?: boolean;
+			/**
+			 * Not there now, though it may be later. Hidden rather than left out: on Svelte 5.57 the
+			 * other tabs stop answering once one goes while the rail shows (sveltejs/svelte#19426).
+			 */
+			hidden?: boolean;
 		}[][];
 		/** Renders the panel for one view. */
 		panel: Snippet<[T]>;
@@ -61,7 +66,12 @@
 		<Tabs.List aria-label={label} {@attach moreGlow} {@attach followChosen}>
 			{#each groups as group, i (i)}
 				{#each group as view, j (view.value)}
-					<Tabs.Trigger value={view.value} data-group-start={(i > 0 && j === 0) || undefined}>
+					<Tabs.Trigger
+						value={view.value}
+						hidden={view.hidden}
+						disabled={view.hidden}
+						data-group-start={(i > 0 && j === 0) || undefined}
+					>
 						<span class="icon">
 							<Icon name={view.icon} weight={view.value === value ? 'fill' : undefined} />
 						</span><span>{view.label}</span>{#if view.count}<span class="count"
@@ -125,6 +135,9 @@
 		font-size: 0.75rem;
 		line-height: calc(1.2 * var(--line-spacing));
 		cursor: pointer;
+	}
+	.rail-tabs > :global([data-part='root'] > [data-part='list'] > [data-part='trigger'][hidden]) {
+		display: none;
 	}
 	/* Tall while the pane is, down to a tap target each on a short laptop. */
 	.rail-tabs[data-along='left']
