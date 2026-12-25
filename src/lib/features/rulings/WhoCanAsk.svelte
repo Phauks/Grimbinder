@@ -10,7 +10,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { knownGameOptions } from './known-games.ts';
-	import { MAX_KNOWN_GAMES } from './rulings-protocol.ts';
+	import { MAX_KNOWN_GAMES } from '#lib/core/protocol/rulings/rulings-protocol.ts';
 	import { rulings } from './rulings.svelte.ts';
 
 	/**

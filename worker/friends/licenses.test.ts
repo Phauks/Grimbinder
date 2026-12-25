@@ -12,7 +12,7 @@ import type {
 	GroupChangeResponse,
 	GroupMembersResponse,
 	GroupsResponse
-} from '../../src/lib/features/groups/groups-protocol.ts';
+} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import { friendGroup } from './groups.ts';
 import { reportBox } from '../report-box.ts';
 import { ADMIN_EMAIL, signedIn, testEnv, type Device } from '../testing/client.ts';

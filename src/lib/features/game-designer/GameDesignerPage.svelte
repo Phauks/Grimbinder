@@ -27,7 +27,7 @@
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
-	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
+	import { REPORT_LIMITS } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';

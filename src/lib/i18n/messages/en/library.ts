@@ -110,6 +110,7 @@ export const library = {
 	'library.add.script': 'New script',
 	'library.add.character': 'New character',
 	'library.add.game': 'New game or mode',
+	'library.add.background': 'New background',
 	'library.useArt': 'Use as your character art',
 	'library.usedArt': 'This is now your character art',
 	'library.preview': 'Preview',

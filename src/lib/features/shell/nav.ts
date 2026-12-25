@@ -24,6 +24,7 @@ export interface NavItem {
 		| '/build-script'
 		| '/build-character'
 		| '/build-game'
+		| '/build-background'
 		| '/character-analyzer'
 		| '/info-tokens'
 		| '/room-map'
@@ -89,8 +90,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		icon: 'resume',
 		items: [
 			HOME_ITEM,
-			// The Room, where people gather before the game is chosen (Trevor, 2026-12-22).
-			{ id: 'new', path: '/room', label: 'shell.navNewGame', icon: 'add' },
+			// The Room, where people gather before the game is chosen (Trevor, 2026-12-22), named for
+			// what it makes rather than New game (Trevor, 2026-12-25: "Allow creating a room with no
+			// game set").
+			{ id: 'room', path: '/room', label: 'shell.navCreateRoom', icon: 'room' },
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).
@@ -146,6 +149,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 				path: '/build-game',
 				label: 'shell.navBuildMode',
 				icon: 'buildMode'
+			},
+			// Board backgrounds made of layers (Trevor, 2026-12-25).
+			{
+				id: 'build-background',
+				path: '/build-background',
+				label: 'shell.navBuildBackground',
+				icon: 'background'
 			},
 			// Info tokens and the Character Analyzer are made or tested here too (plan M63, Trevor
 			// 2026-11-05: "characters should be moved to create", "info tokens are likely create

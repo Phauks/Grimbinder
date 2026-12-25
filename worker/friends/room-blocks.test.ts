@@ -3,7 +3,7 @@ import type {
 	FriendsResponse,
 	RoomBlocksRequest,
 	RoomBlocksResponse
-} from '../../src/lib/features/friends/friends-protocol.ts';
+} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import { STORYTELLER } from '../../src/lib/core/sync/room-voice.ts';
 import { memberId, openRoom, RoomPhone, signedIn, type Device } from '../testing/client.ts';
 

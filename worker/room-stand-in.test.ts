@@ -18,7 +18,7 @@ async function slowRoom() {
 	const { code, host } = await openRoom();
 	const state = {
 		seats: SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
-		slow: { days: 2, standIn: true }
+		slow: { days: 2, nights: 1, standIn: true }
 	} as unknown as PublicGameState;
 	host.send({ type: 'publish', gameId: GAME, state });
 	const phones: RoomPhone[] = [];
@@ -84,7 +84,7 @@ it('gives a slow game to who the players chose, and its grimoire to nobody else'
 	await claim.until(() => claim.last('transferred'), 'the room');
 	expect(claim.last('transferred')).toMatchObject({
 		grimoire: { saved: { secret: SECRET } },
-		slow: { days: 2, standIn: true }
+		slow: { days: 2, nights: 1, standIn: true }
 	});
 	for (const phone of [...phones, early, other])
 		expect(JSON.stringify(phone.messages)).not.toContain(SECRET);

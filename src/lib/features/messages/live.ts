@@ -3,7 +3,10 @@
  * the screen, and opened again after a break, waiting a little longer each time.
  */
 import { asCaller } from '#lib/features/account/account-api.ts';
-import { MESSAGES_LIVE_API, type LiveEvent } from './messages-protocol.ts';
+import {
+	MESSAGES_LIVE_API,
+	type LiveEvent
+} from '#lib/core/protocol/messages/messages-protocol.ts';
 
 const FIRST_WAIT_MS = 2000;
 const LONGEST_WAIT_MS = 60_000;

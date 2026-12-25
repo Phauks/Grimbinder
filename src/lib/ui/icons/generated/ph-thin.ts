@@ -74,6 +74,8 @@ import ph_clock_thin from '~icons/ph/clock-thin';
 import ph_clock_clockwise_thin from '~icons/ph/clock-clockwise-thin';
 import ph_clock_counter_clockwise_thin from '~icons/ph/clock-counter-clockwise-thin';
 import ph_closed_captioning_thin from '~icons/ph/closed-captioning-thin';
+import ph_cloud_thin from '~icons/ph/cloud-thin';
+import ph_cloud_fog_thin from '~icons/ph/cloud-fog-thin';
 import ph_club_thin from '~icons/ph/club-thin';
 import ph_coffee_thin from '~icons/ph/coffee-thin';
 import ph_coin_thin from '~icons/ph/coin-thin';
@@ -93,6 +95,7 @@ import ph_dice_five_thin from '~icons/ph/dice-five-thin';
 import ph_discord_logo_thin from '~icons/ph/discord-logo-thin';
 import ph_door_thin from '~icons/ph/door-thin';
 import ph_door_open_thin from '~icons/ph/door-open-thin';
+import ph_dots_nine_thin from '~icons/ph/dots-nine-thin';
 import ph_dots_three_thin from '~icons/ph/dots-three-thin';
 import ph_dots_three_circle_thin from '~icons/ph/dots-three-circle-thin';
 import ph_dots_three_vertical_thin from '~icons/ph/dots-three-vertical-thin';
@@ -132,6 +135,8 @@ import ph_git_diff_thin from '~icons/ph/git-diff-thin';
 import ph_github_logo_thin from '~icons/ph/github-logo-thin';
 import ph_globe_thin from '~icons/ph/globe-thin';
 import ph_globe_simple_thin from '~icons/ph/globe-simple-thin';
+import ph_gradient_thin from '~icons/ph/gradient-thin';
+import ph_grains_thin from '~icons/ph/grains-thin';
 import ph_grid_four_thin from '~icons/ph/grid-four-thin';
 import ph_hammer_thin from '~icons/ph/hammer-thin';
 import ph_hand_arrow_up_thin from '~icons/ph/hand-arrow-up-thin';
@@ -159,6 +164,7 @@ import ph_images_thin from '~icons/ph/images-thin';
 import ph_info_thin from '~icons/ph/info-thin';
 import ph_instagram_logo_thin from '~icons/ph/instagram-logo-thin';
 import ph_key_thin from '~icons/ph/key-thin';
+import ph_lamp_thin from '~icons/ph/lamp-thin';
 import ph_leaf_thin from '~icons/ph/leaf-thin';
 import ph_lifebuoy_thin from '~icons/ph/lifebuoy-thin';
 import ph_lightning_thin from '~icons/ph/lightning-thin';
@@ -192,6 +198,7 @@ import ph_monitor_thin from '~icons/ph/monitor-thin';
 import ph_monitor_arrow_up_thin from '~icons/ph/monitor-arrow-up-thin';
 import ph_moon_thin from '~icons/ph/moon-thin';
 import ph_moon_stars_thin from '~icons/ph/moon-stars-thin';
+import ph_mountains_thin from '~icons/ph/mountains-thin';
 import ph_note_pencil_thin from '~icons/ph/note-pencil-thin';
 import ph_notebook_thin from '~icons/ph/notebook-thin';
 import ph_notepad_thin from '~icons/ph/notepad-thin';
@@ -240,6 +247,7 @@ import ph_share_network_thin from '~icons/ph/share-network-thin';
 import ph_shield_thin from '~icons/ph/shield-thin';
 import ph_shield_check_thin from '~icons/ph/shield-check-thin';
 import ph_shield_star_thin from '~icons/ph/shield-star-thin';
+import ph_shooting_star_thin from '~icons/ph/shooting-star-thin';
 import ph_shuffle_thin from '~icons/ph/shuffle-thin';
 import ph_sidebar_simple_thin from '~icons/ph/sidebar-simple-thin';
 import ph_sign_in_thin from '~icons/ph/sign-in-thin';
@@ -268,6 +276,7 @@ import ph_stop_circle_thin from '~icons/ph/stop-circle-thin';
 import ph_storefront_thin from '~icons/ph/storefront-thin';
 import ph_subtitles_thin from '~icons/ph/subtitles-thin';
 import ph_sun_thin from '~icons/ph/sun-thin';
+import ph_sun_dim_thin from '~icons/ph/sun-dim-thin';
 import ph_sun_horizon_thin from '~icons/ph/sun-horizon-thin';
 import ph_swap_thin from '~icons/ph/swap-thin';
 import ph_tag_thin from '~icons/ph/tag-thin';
@@ -391,6 +400,8 @@ const icons: IconMap = {
 	'ph:clock-clockwise-thin': ph_clock_clockwise_thin,
 	'ph:clock-counter-clockwise-thin': ph_clock_counter_clockwise_thin,
 	'ph:closed-captioning-thin': ph_closed_captioning_thin,
+	'ph:cloud-thin': ph_cloud_thin,
+	'ph:cloud-fog-thin': ph_cloud_fog_thin,
 	'ph:club-thin': ph_club_thin,
 	'ph:coffee-thin': ph_coffee_thin,
 	'ph:coin-thin': ph_coin_thin,
@@ -410,6 +421,7 @@ const icons: IconMap = {
 	'ph:discord-logo-thin': ph_discord_logo_thin,
 	'ph:door-thin': ph_door_thin,
 	'ph:door-open-thin': ph_door_open_thin,
+	'ph:dots-nine-thin': ph_dots_nine_thin,
 	'ph:dots-three-thin': ph_dots_three_thin,
 	'ph:dots-three-circle-thin': ph_dots_three_circle_thin,
 	'ph:dots-three-vertical-thin': ph_dots_three_vertical_thin,
@@ -449,6 +461,8 @@ const icons: IconMap = {
 	'ph:github-logo-thin': ph_github_logo_thin,
 	'ph:globe-thin': ph_globe_thin,
 	'ph:globe-simple-thin': ph_globe_simple_thin,
+	'ph:gradient-thin': ph_gradient_thin,
+	'ph:grains-thin': ph_grains_thin,
 	'ph:grid-four-thin': ph_grid_four_thin,
 	'ph:hammer-thin': ph_hammer_thin,
 	'ph:hand-arrow-up-thin': ph_hand_arrow_up_thin,
@@ -476,6 +490,7 @@ const icons: IconMap = {
 	'ph:info-thin': ph_info_thin,
 	'ph:instagram-logo-thin': ph_instagram_logo_thin,
 	'ph:key-thin': ph_key_thin,
+	'ph:lamp-thin': ph_lamp_thin,
 	'ph:leaf-thin': ph_leaf_thin,
 	'ph:lifebuoy-thin': ph_lifebuoy_thin,
 	'ph:lightning-thin': ph_lightning_thin,
@@ -509,6 +524,7 @@ const icons: IconMap = {
 	'ph:monitor-arrow-up-thin': ph_monitor_arrow_up_thin,
 	'ph:moon-thin': ph_moon_thin,
 	'ph:moon-stars-thin': ph_moon_stars_thin,
+	'ph:mountains-thin': ph_mountains_thin,
 	'ph:note-pencil-thin': ph_note_pencil_thin,
 	'ph:notebook-thin': ph_notebook_thin,
 	'ph:notepad-thin': ph_notepad_thin,
@@ -557,6 +573,7 @@ const icons: IconMap = {
 	'ph:shield-thin': ph_shield_thin,
 	'ph:shield-check-thin': ph_shield_check_thin,
 	'ph:shield-star-thin': ph_shield_star_thin,
+	'ph:shooting-star-thin': ph_shooting_star_thin,
 	'ph:shuffle-thin': ph_shuffle_thin,
 	'ph:sidebar-simple-thin': ph_sidebar_simple_thin,
 	'ph:sign-in-thin': ph_sign_in_thin,
@@ -585,6 +602,7 @@ const icons: IconMap = {
 	'ph:storefront-thin': ph_storefront_thin,
 	'ph:subtitles-thin': ph_subtitles_thin,
 	'ph:sun-thin': ph_sun_thin,
+	'ph:sun-dim-thin': ph_sun_dim_thin,
 	'ph:sun-horizon-thin': ph_sun_horizon_thin,
 	'ph:swap-thin': ph_swap_thin,
 	'ph:tag-thin': ph_tag_thin,
