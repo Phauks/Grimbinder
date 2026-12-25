@@ -7,7 +7,7 @@
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
 import { readAchievementSet } from '#lib/core/achievements/index.ts';
-import { readLaurelFile } from '#lib/core/frames/index.ts';
+import { readLaurelFile, readMotionFile } from '#lib/core/frames/index.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
 import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { loadScript } from '#lib/core/data/script.ts';
@@ -24,8 +24,11 @@ import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
 import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
 import type { ThemeFile } from '#lib/core/themes/theme-file.ts';
+import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
+import type { ConverterFile } from '#lib/core/converters/converter-file.ts';
 import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
 import type { ClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
@@ -42,8 +45,10 @@ import {
 	clockKey,
 	collectionKey,
 	connectorKey,
+	converterKey,
 	gameKey,
 	laurelKey,
+	motionKey,
 	modeKey,
 	ruleKey,
 	soundKey,
@@ -162,6 +167,14 @@ function saveLaurel(file: unknown): string {
 	if (!read.ok) throw new AddError(t(`laurels.problem.${read.problem}`));
 	libraryLaurels.add(read.laurel);
 	return read.laurel.id;
+}
+
+/** A downloaded laurel motion: kept in the Library, which the Profile offers (2026-12-24). */
+function saveMotion(file: unknown): string {
+	const read = readMotionFile(file);
+	if (!read.ok) throw new AddError(t(`motions.problem.${read.problem}`));
+	libraryMotions.add(read.motion);
+	return read.motion.id;
 }
 
 /** What a kind's save is given: the checked file's context. */
@@ -289,6 +302,11 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 		key: laurelKey,
 		save: (file) => saveLaurel(file)
 	},
+	'laurel-motion': {
+		has: (ref) => libraryMotions.get(ref) !== undefined,
+		key: motionKey,
+		save: (file) => saveMotion(file)
+	},
 	theme: {
 		has: (ref) => libraryThemes.get(ref) !== undefined,
 		key: themeKey,
@@ -317,6 +335,16 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 		// Kept by its item, since its list is read through the item.
 		save: (file, { download }) =>
 			libraryConnectors.save(download.id, download.version, file as ConnectorFile)
+	},
+	converter: {
+		has: (ref) => libraryConverters.get(ref) !== undefined,
+		key: converterKey,
+		save(file) {
+			const converter = file as ConverterFile;
+			libraryConverters.add(converter);
+			return converter.id;
+		},
+		keptBy: () => libraryConverters.list
 	},
 	game: {
 		has: (ref) => customGames.all.some((g) => g.id === ref),

@@ -1,0 +1,496 @@
+{
+	"tests": [
+		{
+			"name": "plays with 6 to 30 players",
+			"source": "Two Cabins' rules: 6 to 30 players.",
+			"steps": [
+				{
+					"probe": "rooms.starts",
+					"players": 5,
+					"is": false
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 6,
+					"is": true
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 30,
+					"is": true
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 31,
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "deals the Mayor, the Dynamiter and even teams, with the Bookmaker for a player over",
+			"source": "Two Cabins' rules: as many Blue Team cards as Red Team cards, and the Bookmaker for an odd number of players.",
+			"steps": [
+				{
+					"probe": "rooms.deck",
+					"players": 8,
+					"is": {
+						"mayor": 1,
+						"dynamiter": 1,
+						"blue": 3,
+						"red": 3
+					}
+				},
+				{
+					"probe": "rooms.deck",
+					"players": 9,
+					"is": {
+						"mayor": 1,
+						"dynamiter": 1,
+						"blue": 3,
+						"red": 3,
+						"bookmaker": 1
+					}
+				},
+				{
+					"probe": "rooms.deck",
+					"players": 9,
+					"extras": ["deputy"],
+					"is": {
+						"mayor": 1,
+						"dynamiter": 1,
+						"blue": 3,
+						"red": 3,
+						"deputy": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps one of each team besides the Mayor and the Dynamiter, whatever is added",
+			"source": "Our own: each team needs someone besides the one who decides the game.",
+			"steps": [
+				{
+					"probe": "rooms.starts",
+					"players": 6,
+					"extras": ["deputy", "challenger"],
+					"is": true
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 6,
+					"extras": ["deputy", "challenger", "daredevil"],
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "three rounds send hostages by the chart",
+			"source": "Two Cabins' rules: the chart of rounds and hostages by player count.",
+			"steps": [
+				{
+					"probe": "rooms.hostages",
+					"players": 8,
+					"rounds": 3,
+					"is": [1, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 11,
+					"rounds": 3,
+					"is": [2, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 22,
+					"rounds": 3,
+					"is": [3, 2, 1]
+				}
+			]
+		},
+		{
+			"name": "five rounds are for more than ten players",
+			"source": "Two Cabins' rules: the chart of hostages for the longer game.",
+			"steps": [
+				{
+					"probe": "rooms.rounds",
+					"players": 10,
+					"is": [3]
+				},
+				{
+					"probe": "rooms.rounds",
+					"players": 11,
+					"is": [3, 5]
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 10,
+					"rounds": 5,
+					"is": false
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 12,
+					"rounds": 5,
+					"is": [2, 2, 1, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 14,
+					"rounds": 5,
+					"is": [3, 2, 2, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 18,
+					"rounds": 5,
+					"is": [4, 3, 2, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 22,
+					"rounds": 5,
+					"is": [5, 4, 3, 2, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 30,
+					"rounds": 5,
+					"is": [6, 4, 3, 2, 1]
+				}
+			]
+		},
+		{
+			"name": "each player sees their own card, and the table sees none until the end",
+			"source": "Our own: the app holds the deal in place of the cards in people’s hands.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"probe": "rooms.seat",
+					"seat": "dynamiter",
+					"at": "card",
+					"is": "dynamiter"
+				},
+				{
+					"probe": "rooms.seat",
+					"seat": "dynamiter",
+					"at": "team",
+					"is": "red"
+				},
+				{
+					"probe": "rooms.table",
+					"at": "cards",
+					"is": null
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "cards",
+					"is": ["mayor", "dynamiter", "blue", "red", "blue", "red"]
+				}
+			]
+		},
+		{
+			"name": "another player names a room’s first leader, never themselves",
+			"source": "Two Cabins' rules: in each room, a player appoints another as leader.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"probe": "rooms.refused",
+					"seat": 0,
+					"action": {
+						"type": "appoint",
+						"seat": "@0"
+					},
+					"is": "target"
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 0,
+					"action": {
+						"type": "appoint",
+						"seat": "@3"
+					},
+					"is": "target"
+				},
+				{
+					"leads": 1
+				},
+				{
+					"probe": "rooms.table",
+					"at": "leaders.0",
+					"is": "@1"
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 2,
+					"action": {
+						"type": "appoint",
+						"seat": "@0"
+					},
+					"is": "led"
+				}
+			]
+		},
+		{
+			"name": "more than half the room pointing at one player makes them its leader",
+			"source": "Two Cabins' rules: a leader is usurped when a majority of the room votes for someone else.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"begins": true
+				},
+				{
+					"leads": 1
+				},
+				{
+					"points": {
+						"seat": 0,
+						"at": 2
+					}
+				},
+				{
+					"probe": "rooms.table",
+					"at": "leaders.0",
+					"is": "@1"
+				},
+				{
+					"points": {
+						"seat": 2,
+						"at": 2
+					}
+				},
+				{
+					"probe": "rooms.table",
+					"at": "leaders.0",
+					"is": "@2"
+				}
+			]
+		},
+		{
+			"name": "the leaders trade hostages once time is up, never themselves",
+			"source": "Two Cabins' rules: when the round ends, each leader picks hostages, and may not pick themselves.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"leads": 0
+				},
+				{
+					"leads": 3
+				},
+				{
+					"begins": true
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 0,
+					"action": {
+						"type": "hostages",
+						"seats": ["@1"]
+					},
+					"is": "phase"
+				},
+				{
+					"timeUp": true
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 0,
+					"action": {
+						"type": "hostages",
+						"seats": ["@0"]
+					},
+					"is": "target"
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 1,
+					"action": {
+						"type": "hostages",
+						"seats": ["@2"]
+					},
+					"is": "leader"
+				},
+				{
+					"hostages": [1]
+				},
+				{
+					"probe": "rooms.table",
+					"at": "picks",
+					"is": null
+				},
+				{
+					"hostages": [4]
+				},
+				{
+					"probe": "rooms.table",
+					"at": "picks",
+					"is": [[1], [4]]
+				},
+				{
+					"swaps": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "rooms",
+					"is": [0, 1, 0, 1, 0, 1]
+				},
+				{
+					"probe": "rooms.table",
+					"at": "round",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "Red wins when the Dynamiter ends in the Mayor’s room",
+			"source": "Two Cabins' rules: the Red Team wins if the Mayor is in the same room as the Dynamiter at the end of the game.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"inRoom1": ["mayor", "dynamiter", 2]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "winner",
+					"is": "red"
+				},
+				{
+					"probe": "rooms.winners",
+					"is": ["@dynamiter", 3, 5]
+				}
+			]
+		},
+		{
+			"name": "Blue wins when they end apart",
+			"source": "Two Cabins' rules: the Blue Team wins if the Mayor does not end in the Dynamiter’s room.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"inRoom1": ["mayor", 3, 5]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "winner",
+					"is": "blue"
+				},
+				{
+					"probe": "rooms.winners",
+					"is": ["@mayor", 2, 4]
+				}
+			]
+		},
+		{
+			"name": "the Bookmaker says which team won before the cards are shown, and wins if right",
+			"source": "Two Cabins' rules: the Bookmaker says which team won before the cards are shown, and wins by being right.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "blue", "red", "bookmaker"],
+			"steps": [
+				{
+					"inRoom1": ["mayor", 3, 5]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "phase",
+					"is": "predict"
+				},
+				{
+					"probe": "rooms.table",
+					"at": "cards",
+					"is": null
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": "mayor",
+					"action": {
+						"type": "predict",
+						"team": "blue"
+					},
+					"is": "card"
+				},
+				{
+					"predicts": {
+						"seat": "bookmaker",
+						"side": "blue"
+					}
+				},
+				{
+					"probe": "rooms.table",
+					"at": "phase",
+					"is": "done"
+				},
+				{
+					"probe": "rooms.winners",
+					"includes": "@bookmaker"
+				}
+			]
+		},
+		{
+			"name": "the Bookmaker who is wrong loses",
+			"source": "Two Cabins' rules: the Bookmaker says which team won before the cards are shown, and wins by being right.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "blue", "red", "bookmaker"],
+			"steps": [
+				{
+					"inRoom1": ["mayor", 3, 5]
+				},
+				{
+					"ends": true
+				},
+				{
+					"predicts": {
+						"seat": "bookmaker",
+						"side": "red"
+					}
+				},
+				{
+					"probe": "rooms.winners",
+					"includes": "@bookmaker",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "the Deputy and the Drifter win with the Mayor, away from the Dynamiter",
+			"source": "Two Cabins' rules: the Deputy ends with the Mayor, the Challenger away from the Mayor, the Drifter away from the Dynamiter and the Daredevil with the Dynamiter.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "deputy", "challenger", "drifter", "daredevil"],
+			"steps": [
+				{
+					"inRoom1": ["mayor", "deputy", "challenger", "drifter", "daredevil"]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.winners",
+					"is": ["@mayor", "@blue", "@deputy", "@drifter"]
+				}
+			]
+		},
+		{
+			"name": "the Challenger and the Daredevil win with the Dynamiter, away from the Mayor",
+			"source": "Two Cabins' rules: the Deputy ends with the Mayor, the Challenger away from the Mayor, the Drifter away from the Dynamiter and the Daredevil with the Dynamiter.",
+			"cast": ["mayor", "dynamiter", "blue", "red", "deputy", "challenger", "drifter", "daredevil"],
+			"steps": [
+				{
+					"inRoom1": ["mayor"]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.winners",
+					"is": ["@mayor", "@blue", "@challenger", "@daredevil"]
+				}
+			]
+		}
+	]
+}

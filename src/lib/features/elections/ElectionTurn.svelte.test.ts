@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { seatView, startGame, tableView, type ElectionGame } from '#lib/core/elections/game.ts';
-import { electionRules } from '#lib/core/elections/rules.ts';
+import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 import ElectionTurn from './ElectionTurn.svelte';
 
-const rules = electionRules('dry-county')!;
+const rules = electionRules('dry-county');
 const picks = new SeatPicks();
 
 /** What seat 0's phone shows of a game. */

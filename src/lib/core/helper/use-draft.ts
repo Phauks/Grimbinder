@@ -10,7 +10,7 @@ import {
 	fieldsId,
 	type CharacterFields
 } from '#lib/core/rules/character-builder.ts';
-import { helperRules } from './instructions.ts';
+import { helperRules } from './draft-rules.ts';
 import { isBundledGame } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 

@@ -42,6 +42,6 @@ export class ShownLook {
 	share = (shown: PublicLook, picture?: Blob): void => {
 		this.#own = shown;
 		this.#picture = picture;
-		roomHost().showLook(this.#board().grimoire.open.game.gameId, shown, picture);
+		roomHost().table.showLook(this.#board().grimoire.open.game.gameId, shown, picture);
 	};
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FULL_OFFER, type VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
+import { cameraSize } from './call-pictures.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 
 /** Every camera track opened, to see which are still on. */
@@ -81,6 +82,21 @@ describe('the camera at the month’s data limit', () => {
 		expect(cameras).toHaveLength(0);
 		say({ type: 'voice-cameras-on' });
 		await expect.poll(live).toBe(1);
+	});
+});
+
+describe('the camera while the connection is slow', () => {
+	it('stays off when the app turns it off, and on once the person turns it on', async () => {
+		await call.join({ mic: true, camera: true });
+		const chosen = vi.spyOn(call.watch, 'cameraChosen');
+		call.mute('video', true, false);
+		await expect.poll(live).toBe(0);
+		call.mute('video', false, false);
+		await expect.poll(live).toBe(1);
+		expect(chosen).not.toHaveBeenCalled();
+		call.mute('video', true);
+		call.mute('video', false);
+		expect(chosen).toHaveBeenCalledOnce();
 	});
 });
 
@@ -220,18 +236,20 @@ describe('the camera in a game with Pro', () => {
 		call.stop();
 	});
 
-	it('opens again when the game gains Pro, letting go of the smaller one first', async () => {
+	it('grows while open when the game gains Pro', async () => {
 		view();
 		await call.join({ mic: true, camera: true });
 		say({ type: 'voice-joined' });
 		await expect.poll(() => call.status).toBe('in');
+		const grow = vi.spyOn(cameras[0], 'applyConstraints');
+		const grown = () => grow.mock.calls.map(([to]) => (to?.height as ConstrainULongRange).ideal);
 		view({ pro: true });
-		await expect.poll(heights).toEqual([480, 720]);
-		await expect.poll(live).toBe(1);
+		await expect.poll(grown).toEqual([720]);
 		// Losing Pro leaves the camera as it is: only what it sends goes back.
 		view();
 		expect(live()).toBe(1);
-		expect(heights()).toEqual([480, 720]);
+		expect(heights()).toEqual([480]);
+		expect(grown()).toEqual([720]);
 	});
 });
 
@@ -353,5 +371,81 @@ describe('a player who also hosts the room (a party game)', () => {
 		expect(sent.map((message) => message.type)).toEqual(['voice-record-me']);
 		expect(hosted.map((message) => message.type)).toEqual(['voice-record']);
 		both.stop();
+	});
+});
+
+describe('a call on the Storyteller’s own computer', () => {
+	const TURN = { urls: ['turn:relay.example:3478'], username: 'a', credential: 'b' };
+	const joins = () => sent.filter((message) => message.type === 'voice-join').length;
+	let made: RTCConfiguration[];
+	beforeEach(() => {
+		made = [];
+		const Real = RTCPeerConnection;
+		vi.stubGlobal(
+			'RTCPeerConnection',
+			class extends Real {
+				constructor(config?: RTCConfiguration) {
+					super(config);
+					made.push(config ?? {});
+				}
+			}
+		);
+	});
+	afterEach(() => void vi.unstubAllGlobals());
+	const moves = (iceServers = [TURN]) => say({ type: 'voice-ice', iceServers, locked: true });
+
+	it('lets go of the call until this person agrees, then hides their address if they want', async () => {
+		await call.join({ mic: false, camera: false });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		const before = joins();
+		moves();
+		expect(call.route.asks).toBe(true);
+		expect(call.status).toBe('ready');
+		await call.join({ mic: false, camera: false });
+		expect(joins()).toBe(before);
+
+		call.route.agree(true);
+		await call.join({ mic: false, camera: false });
+		expect(made.at(-1)?.iceTransportPolicy).toBe('relay');
+
+		// The relay is gone: they said their address stays hidden, so it is asked again.
+		moves([]);
+		expect(call.route.asks).toBe(true);
+		// On our servers nothing needs hiding.
+		say({ type: 'voice-ice', iceServers: [TURN] });
+		expect(call.route.asks).toBe(false);
+		await call.join({ mic: false, camera: false });
+		expect(made.at(-1)?.iceTransportPolicy).toBeUndefined();
+	});
+
+	it('grows the camera for HD without closing it, as the call moves', async () => {
+		call.route.agree(false);
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		const grow = vi.spyOn(cameras[0], 'applyConstraints');
+		const view = { here: 'town', rooms: [], communication: {} } as never;
+		say({ type: 'voice-view', on: true, view, names: {}, pro: true, onHost: true });
+		moves();
+		await expect.poll(joins).toBe(2);
+		await expect.poll(() => grow.mock.calls.length).toBe(1);
+		const { width, height } = cameraSize(true);
+		expect(grow.mock.calls[0][0]).toMatchObject({
+			width: { ideal: width },
+			height: { ideal: height }
+		});
+		// What joined again is the camera from before, never closed.
+		expect(cameras).toHaveLength(1);
+		expect(cameras[0].readyState).toBe('live');
+		expect(call.local?.getVideoTracks()[0]).toBe(cameras[0]);
+	});
+
+	it('is not asked about on the device that runs the room', () => {
+		const socket = { send: () => true, listenForVoice: () => () => {} } as unknown as VoiceSocket;
+		const theirs = new VoiceCall(socket, 'host', 'ANOTHER');
+		theirs.route.take({ type: 'voice-ice', iceServers: [], locked: true });
+		expect(theirs.route.onHost).toBe(true);
+		expect(theirs.route.asks).toBe(false);
 	});
 });

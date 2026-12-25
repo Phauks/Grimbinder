@@ -94,19 +94,25 @@ export class ShareCounts {
 }
 
 /**
- * Deletes a set from the Library, and from what a counted account is counted with. Offline, the
- * Achievements page does that the next time it opens.
+ * Brings what the account is counted with up to date away from the Achievements page, which does
+ * it itself: a game earned something, or a set left the Library. Nothing is sent for an account
+ * that isn't counted. Offline, the page does it the next time it opens.
  */
-export async function removeSet(id: string): Promise<void> {
-	const counted = itemOfSet(id) !== undefined && account.status === 'signed-in';
-	achievementSets.remove(id);
-	if (!counted) return;
+export async function recount(): Promise<void> {
+	if (account.status !== 'signed-in') return;
 	try {
 		if ((await askStats([])).since === null) return;
 		const games = await myGames();
-		const sets = achievementSets.list.map((set) => mySet(set, games));
+		const sets = achievementSets.counted.map((set) => mySet(set, games));
 		await sendCount({ count: 'update', sets: countedSets(sets) });
 	} catch {
 		// As above.
 	}
+}
+
+/** Deletes a set from the Library, and from what a counted account is counted with. */
+export async function removeSet(id: string): Promise<void> {
+	const fromWorkshop = itemOfSet(id) !== undefined;
+	achievementSets.remove(id);
+	if (fromWorkshop) await recount();
 }

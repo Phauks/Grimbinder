@@ -54,13 +54,6 @@ export function readAskParts(raw: unknown, path: string, issues: Issues): AskPar
 	return parts;
 }
 
-/** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */
-export function bundledAsk(raw: unknown): AskRules {
-	const read = readAsk(raw);
-	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
-	return read.rules;
-}
-
 /**
  * How many of each role a table of this size is dealt, the rest left out: as the setup's
  * rules say, or one of each where there are none.

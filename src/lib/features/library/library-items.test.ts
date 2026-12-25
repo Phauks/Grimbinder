@@ -86,12 +86,14 @@ describe('ITEM_KINDS', () => {
 		'art-pack': 'art',
 		achievements: 'achievements',
 		laurel: 'laurel',
+		'laurel-motion': 'motion',
 		'info-tokens': 'info-tokens',
 		theme: 'theme',
 		'nomination-clock': 'clock',
 		'sound-pack': 'sound',
 		background: 'background',
-		connector: 'connector'
+		connector: 'connector',
+		converter: 'converter'
 	};
 	it('lists every kind of Workshop item once', () => {
 		expect(Object.values(LISTED_AS).sort()).toEqual([...ITEM_KINDS].sort());

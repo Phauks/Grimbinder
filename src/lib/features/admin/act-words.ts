@@ -12,11 +12,13 @@ export const daysWords = (days: NonNullable<ActRequest['days']> | null): string 
 export function doneWords({
 	action,
 	days,
+	count = 1,
 	status
-}: Pick<StoredLogLine, 'action' | 'days' | 'status'>): string {
+}: Pick<StoredLogLine, 'action' | 'days' | 'count' | 'status'>): string {
 	if (action === 'key-status') {
 		return t('act.done.key-status', { status: t(`reports.status.${status ?? 'new'}`) });
 	}
+	if (action === 'give-group') return t('act.done.give-group', { count });
 	if (days === undefined) return t(`act.done.${action}`);
 	const time = daysWords(days);
 	return action === 'give-pro'
@@ -40,15 +42,18 @@ export function whyWords({ action, key = '', scopes = [], rule, reason }: Stored
 			? t('act.keyReadsWrites', { read: names(reach.read), write: names(reach.write) })
 			: t('act.keyReads', { read: names(reach.read) });
 	}
+	// Pro is given with words of thanks and no rule.
+	if (reason && !rule) return reason;
 	return reason ? `${reasonWords(rule)}: ${reason}` : reasonWords(rule);
 }
 
-/** Who or what a line of the log is about: a username of today, a room, a report or a key. */
-export function aboutWords({ accountName, room, report, key }: LogLine): string {
+/** Who or what a line of the log is about: a username of today, a group, room, report or key. */
+export function aboutWords({ accountName, groupName, room, report, key }: LogLine): string {
 	if (accountName) return accountName;
 	if (accountName !== undefined) {
 		return t(accountName === null ? 'reports.about.gone' : 'reports.noUsername');
 	}
+	if (groupName !== undefined) return groupName ?? t('reports.about.goneGroup');
 	if (room) return t('reports.about.unlisted', { code: formatRoomCode(room) });
 	return report === undefined ? (key ?? t('common.none')) : t('act.report', { id: report });
 }
@@ -59,5 +64,18 @@ export const untilWords = (until: number | null): string =>
 		: t('account.suspended.until', { date: intl.date(until) });
 
 /** How long Pro was given for, to the person it was given to. */
-export const givenWords = ({ until }: Pick<GivenPlan, 'until'>): string =>
-	until === null ? t('plans.given.always') : t('plans.given.until', { date: intl.date(until) });
+export function givenWords({
+	until,
+	group,
+	from
+}: Pick<GivenPlan, 'until' | 'group' | 'from'>): string {
+	if (from !== undefined && until !== null) {
+		return t('plans.given.gift', {
+			date: intl.date(until),
+			name: from || t('plans.gifts.friend')
+		});
+	}
+	const howLong =
+		until === null ? t('plans.given.always') : t('plans.given.until', { date: intl.date(until) });
+	return group === undefined ? howLong : t('plans.given.fromGroup', { howLong, group });
+}

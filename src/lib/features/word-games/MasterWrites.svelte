@@ -3,7 +3,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 
-	/** The category and word of the player who writes them, such as a Question Master. */
+	/** The category and word of the player who writes them, such as a Patron. */
 	interface Props {
 		/** The button once a word is typed. */
 		label: string;

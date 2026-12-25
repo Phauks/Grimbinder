@@ -1,11 +1,9 @@
 /**
- * One Night and Cheese Thief (src/lib/features/one-night): each one's setup on New game and its
+ * Before Sunup and The Pie Thief (src/lib/features/one-night): each one's setup on New game and its
  * own screen (Trevor, 2026-12-18). Role and side names, ability lines and who wins are in each
  * game's file (core/data/ruleset).
  */
 export const oneNight = {
-	'one-night.oneNight': 'One Night',
-	'one-night.cheeseThief': 'Cheese Thief',
 	'one-night.playedOn': 'Played on',
 	'one-night.on.phone': 'One device, passed around',
 	'one-night.on.phoneLine': 'Everyone takes their turns on this device.',

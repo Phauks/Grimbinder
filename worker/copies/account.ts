@@ -79,7 +79,8 @@ export async function saveAccount(
 			icon,
 			createdAt,
 			...(suspended && { suspended }),
-			...(given && { given })
+			// A group's license is the group's, and no copy holds groups.
+			...(given && !given.group && given.from === undefined && { given })
 		},
 		...(privacy ? { privacy } : {}),
 		counter: counterOf(sql),

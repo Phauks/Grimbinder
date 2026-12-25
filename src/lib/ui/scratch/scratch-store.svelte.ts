@@ -109,7 +109,7 @@ export async function removePads(base: string): Promise<void> {
 
 /**
  * What ScratchCanvas draws on: a saved scratch pad (`ScratchPadState`), or any other drawing
- * kept elsewhere, such as A Fake Artist Goes to New York's shared drawing.
+ * kept elsewhere, such as Sketchy Character's shared drawing.
  */
 export interface ScratchSurface {
 	readonly strokes: readonly ScratchStroke[];

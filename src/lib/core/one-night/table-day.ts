@@ -7,14 +7,7 @@
 import type { Actor } from '../party/types.ts';
 import { stoppedClock } from '../word-games/table.ts';
 import { withClock } from './day-clock.ts';
-import {
-	rulesOf,
-	seatsOf,
-	takeTargets,
-	type NightGame,
-	type NightPhase,
-	type RoleAt
-} from './night.ts';
+import { seatsOf, takeTargets, type NightGame, type NightPhase, type RoleAt } from './night.ts';
 import { clockView, fairVote, isPlaces, mostVoted, type ClockView } from './table-votes.ts';
 
 export type DayAction =
@@ -105,7 +98,7 @@ export function tableDay<G extends NightGame>(rules: DayRules<G>) {
 	};
 }
 
-const leastVotes = (game: NightGame): number => rulesOf(game).vote.least;
+const leastVotes = (game: NightGame): number => game.rules.vote.least;
 
 /** What every player sees of any one night game: the table, and how far it has got. */
 export interface NightTableView {

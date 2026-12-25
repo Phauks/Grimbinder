@@ -25,7 +25,7 @@
 	import { restoreScripts } from './current-script.svelte.ts';
 	import ScriptPicker from './ScriptPicker.svelte';
 	import ScriptSearchBar from './ScriptSearchBar.svelte';
-	import { storedSources } from './search-sources.ts';
+	import { storedWorkshop } from './search-sources.ts';
 	import { fetchSharedRef } from './share-codes.ts';
 	import { sharedRefFromHash } from './share.ts';
 
@@ -33,13 +33,13 @@
 	 * Search (Trevor, 2026-10-17: "Rename scripts to search"): finding what people publish. It
 	 * opens on the Workshop's games, game modes, special rules, scripts and characters (Trevor,
 	 * 2026-12-17, layout A: a table under Kind, Game and Tags drop-downs). Kind Scripts searches
-	 * the script sites too, as Search always has, under the Sources drop-down. Import is in
+	 * the script sites in the Library's connectors too, under the Sources drop-down. Import is in
 	 * the Library, where the user's own scripts live.
 	 */
 	let picker: ScriptPicker | undefined = $state();
 	let adder: ImportBox | undefined = $state();
 	let term = $state('');
-	let sources = $state(storedSources());
+	let workshop = $state(storedWorkshop());
 	let kind = $state<SearchKind>(storedSearchKind());
 	let game = $state('all');
 	let tags = $state<WorkshopTag[]>([]);
@@ -124,7 +124,7 @@
 			<ScriptSearchBar
 				part="search"
 				bind:term
-				bind:sources
+				bind:workshop
 				placeholder={scripts ? undefined : t('workshop.searchPlaceholder')}
 			/>
 			<WorkshopKindSelect value={kind} onChange={chooseKind} />
@@ -151,7 +151,7 @@
 			     (in the page, not the header, Trevor 2026-12-18), Characters by type. -->
 			{#if scripts}<ScriptSearchBar
 					part="source"
-					bind:sources
+					bind:workshop
 					onfindconnectors={() => chooseKind('connector')}
 				/>{:else}<Select
 					label={t('workshop.filter.type')}
@@ -176,7 +176,7 @@
 	<ImportBox bind:this={adder} button={false} fileGuide onsaved={() => picker?.showSaved()} />
 	<ErrorBoundary area="scripts">
 		{#if scripts}
-			<ScriptPicker bind:this={picker} bind:term bind:sources />
+			<ScriptPicker bind:this={picker} bind:term {workshop} />
 		{:else}
 			<WorkshopTable {filter} />
 		{/if}

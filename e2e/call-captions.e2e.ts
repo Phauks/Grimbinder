@@ -1,3 +1,4 @@
+import { addGameFiles } from './game-files.ts';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { joinCall, toRoomCall } from './call-service.ts';
@@ -141,7 +142,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	await joinCall(phone);
 
 	const strip = phone.getByTestId('call-captions');
-	await expect(strip).toHaveText('Nobody else captions their voice yet');
+	await expect(strip).toHaveText('Nobody else has turned on captions for their voice yet');
 	player.agreed('Storyteller');
 	await expect(strip).toHaveText('Captions on for Storyteller');
 	const before = { strip: await strip.boundingBox(), seat: await seat.boundingBox() };
@@ -171,7 +172,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	// Turned on with nothing downloaded: the strip itself offers it.
 	await download(page.getByTestId('call-captions'));
 	await expect(page.getByTestId('call-captions')).toHaveText(
-		'Nobody else captions their voice yet'
+		'Nobody else has turned on captions for their voice yet'
 	);
 	// The board gives up the strip's height: nothing of it is under the strip.
 	const top = (await page.getByTestId('call-captions').boundingBox())!.y;
@@ -189,6 +190,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	page
 }) => {
 	test.setTimeout(90_000);
+	await addGameFiles(page, 'imposter');
 	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
 	const room = await withCaptions(page);
 	await page.goto('/room');
@@ -203,7 +205,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 		.tap();
 	const strip = page.getByTestId('call-captions');
 	await expect(strip).toBeInViewport({ ratio: 0.99 });
-	await expect(strip).toHaveText('Nobody else captions their voice yet');
+	await expect(strip).toHaveText('Nobody else has turned on captions for their voice yet');
 	const box = async (of: Locator) => (await of.boundingBox())!;
 	// The table gives up the strip's height, so nobody's seat is under it.
 	const seat = await box(page.getByTestId('table-seat-0'));
@@ -245,7 +247,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	});
 	expect(kept).toBeGreaterThanOrEqual(0);
 
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await page.getByTestId('played-on').tap();
 	await page.getByRole('option', { name: /Each player’s own device/ }).tap();
 	// The same room, so its call goes on, at the game's own table.
@@ -378,7 +380,7 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	await joinCall(page);
 	page.on('request', (request) => sent.push(request.url()));
 	const strip = page.getByTestId('call-captions');
-	await expect(strip).toHaveText('Nobody else captions their voice yet');
+	await expect(strip).toHaveText('Nobody else has turned on captions for their voice yet');
 
 	const sdp = await other.evaluate(talks, voice);
 	toPage!({
@@ -393,7 +395,9 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	await expect(strip).toContainText(/Quilter .*apostle of the middle classes.*his gospel/i, {
 		timeout: 40_000
 	});
-	expect(sent.filter((url) => !/\/(captions-model\.worker|listen\.worklet)/.test(url))).toEqual([]);
+	// The app's own files carry nothing out: the captions' code, or a font first drawn just now.
+	const own = /\/(_app\/immutable\/|captions-model\.worker|listen\.worklet)/;
+	expect(sent.filter((url) => !own.test(url))).toEqual([]);
 });
 
 /** In the page that talks: plays the recording into a call connection, and gives its offer. */

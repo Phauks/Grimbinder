@@ -10,6 +10,9 @@
  *   (https://wiki.bloodontheclocktower.com/Traveller).
  */
 import type { Alignment, CharacterId, CharacterName, CharacterType } from '#lib/core/data/index.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import { isAlternateEnd } from '#lib/core/rules/game-end/end-reason.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { GameRecord, RecordSeat } from './record.ts';
@@ -99,14 +102,16 @@ export interface HistoryStats {
 	players: PlayerStats[];
 }
 
-const isTraveller = (record: GameRecord, seat: RecordSeat): boolean => {
+/** Whether the seat's character joined beyond the table, as Clocktower's Travellers do. */
+const joined = (record: GameRecord, seat: RecordSeat): boolean => {
 	const id = (seat.start ?? seat.end)?.characterId;
-	return id !== undefined && record.characters[id]?.type === 'traveller';
+	const type = id === undefined ? undefined : record.characters[id]?.type;
+	return joinsGame(rulesetById(record.game) ?? MAIN_GAME, type);
 };
 
-/** Players in the game, not counting Travellers. */
+/** Players in the game, not counting those who joined beyond the table. */
 export function playerCount(record: GameRecord): number {
-	return record.seats.filter((seat) => !isTraveller(record, seat)).length;
+	return record.seats.filter((seat) => !joined(record, seat)).length;
 }
 
 const average = (values: number[]): number | undefined =>

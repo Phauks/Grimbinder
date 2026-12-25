@@ -1,21 +1,16 @@
 /**
  * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
- * the first row, above Host): the bundled games, then the games played on their own screen with
- * no script (`table-games.ts`), then the games made on this device in the Game designer (Trevor,
- * 2026-12-17: one builder makes games and modes). A game's scripts are the collections whose scripts play it
- * (`collectionGame`); a game of one's own has those in its file, and plays a saved script too.
+ * the first row, above Host): the bundled games, then the games in this device's Library,
+ * made in the Game designer (Trevor, 2026-12-17: one builder makes games and modes) or added from
+ * the Workshop. A game's scripts are the ones in its file, and the main game's the three editions.
+ * Every game plays a saved script too.
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { playerRange } from '#lib/core/data/ruleset/ports.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import {
-	collectionGame,
-	OFFICIAL_EDITIONS,
-	SCRIPT_COLLECTIONS,
-	type LoadedScript
-} from '#lib/core/data/index.ts';
+import { OFFICIAL_EDITIONS, type LoadedScript } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
 import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
 import { itemOfGame } from '#lib/features/workshop/game-item.ts';
@@ -23,13 +18,8 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
 import { gameHostBy } from './game-host.ts';
-import {
-	collectionChoices,
-	ownGameFile,
-	ownGameScripts,
-	type ScriptChoice
-} from './script-choices.svelte.ts';
-import { FAMILY_CATEGORY, TABLE_GAMES, tableGame, type PlayerRange } from './table-games.ts';
+import { ownGameFile, ownGameScripts, type ScriptChoice } from './script-choices.svelte.ts';
+import { tableGame, type PlayerRange } from './table-games.ts';
 
 /** A game with no script, game mode or special rules: one played on its own screen. */
 export const isScriptless = (game: string): boolean => tableGame(game) !== undefined;
@@ -48,11 +38,6 @@ const fromWorkshop = (id: string): boolean => itemOfGame(id) !== undefined;
 function listedGames(): ListedGame[] {
 	return [
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name, categories: r.categories })),
-		...TABLE_GAMES.map((game) => ({
-			value: game.id,
-			label: t('modes.beta', { name: game.name }),
-			categories: [t(FAMILY_CATEGORY[game.family])]
-		})),
 		...customGames.all.map((g) => ({
 			value: ownGameValue(g.id),
 			// One from the Workshop is a game like the app's own; one made here says so.
@@ -183,29 +168,17 @@ export function ownGameOf(choice: string): Ruleset | undefined {
 export const playedAs = (loaded: LoadedScript, own: Ruleset | undefined): LoadedScript =>
 	own ? { ...loaded, meta: { ...loaded.meta, game: own, ruleset: own.id } } : loaded;
 
-/** The game a script choice plays: its own game's or collection's, else the app's main game. */
+/** The game a script choice plays: the one of one's own it names, else the app's main game. */
 export function gameOfChoice(choice: ScriptChoice): string {
 	const own = ownGameFile(choice);
-	if (own) return ownGameValue(own.id);
-	const found = SCRIPT_COLLECTIONS.find(
-		(c) =>
-			'scripts' in c &&
-			c.scripts.some((s) => choice === `collection:${'scriptId' in s ? s.scriptId : s.id}`)
-	);
-	return found ? collectionGame(found) : MAIN_GAME.id;
+	return own ? ownGameValue(own.id) : MAIN_GAME.id;
 }
 
 /** The first script a game offers, chosen when the game is picked. */
 export function firstChoiceOf(game: string): ScriptChoice | undefined {
 	if (game === BOTC.id) return OFFICIAL_EDITIONS[0].id;
 	const own = ownGameFile(game);
-	if (own) return ownGameScripts(own)[0]?.value;
-	const collection = SCRIPT_COLLECTIONS.find((c) => collectionGame(c) === game);
-	if (!collection || !('scripts' in collection)) return undefined;
-	const values = new Set(collectionChoices().map((o) => o.value));
-	return collection.scripts
-		.map((s) => `collection:${'scriptId' in s ? s.scriptId : s.id}`)
-		.find((v) => values.has(v));
+	return own && ownGameScripts(own)[0]?.value;
 }
 
 /** The script a new choice starts on: the main game's first. */

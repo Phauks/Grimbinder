@@ -30,7 +30,7 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	await expect(pane.getByRole('button', { name: 'Ask', exact: true })).toBeDisabled();
 	const people = ann.page.getByRole('dialog', { name: 'Choose people' });
 	await pane.getByTestId('ruling-choose-people').tap();
-	await expect(people).toContainText('Nobody you can ask yet.');
+	await expect(people).toContainText('There’s nobody you can ask yet.');
 	await people.getByRole('button', { name: 'Cancel' }).tap();
 
 	// Bob says yes to friends on his own page.

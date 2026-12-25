@@ -12,7 +12,7 @@
 	import { roleCharacter } from './roles.ts';
 
 	/**
-	 * The first screen of a one night game of cards, as One Night is, after New game picked the game (Trevor, 2026-12-18: New game
+	 * The first screen of a one night game of cards, as Before Sunup is, after New game picked the game (Trevor, 2026-12-18: New game
 	 * only chooses the game): how the table plays, the players (`seats`: names typed on one
 	 * phone, or who joined the room), the cards (one per player and three for the centre) and
 	 * the day clock, then the deal.

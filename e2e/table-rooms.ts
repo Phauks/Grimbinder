@@ -1,6 +1,9 @@
 import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { chooseGame } from './new-game.ts';
 
+/** What a game's screen names itself: its id, the last part of its route. */
+const screenOf = (route: string): string => route.split('/').at(-1)!;
+
 /**
  * A One Night game played on each player's own device (Trevor, 2026-12-18: "Design for
  * multiple options"): the host creates it from New game, picks "Each player's own device", and
@@ -22,7 +25,7 @@ export async function hostRoom(page: Page, game: string, route: string): Promise
 async function joinAs(phone: Page, route: string, name: string): Promise<void> {
 	await phone.getByRole('textbox', { name: 'Your name' }).fill(name);
 	await phone.getByRole('button', { name: 'Join', exact: true }).tap();
-	await expect(phone.getByTestId(`${route}-lobby`)).toContainText(name);
+	await expect(phone.getByTestId(`${screenOf(route)}-lobby`)).toContainText(name);
 }
 
 export async function phoneJoins(
@@ -55,7 +58,7 @@ export async function lookAtCards(phones: readonly Page[]): Promise<string[]> {
 
 /** Each player votes on their own phone for the player named. */
 export async function vote(phone: Page, route: string, name: string): Promise<void> {
-	await expect(phone.getByTestId(route)).toHaveAttribute('data-phase', 'day');
+	await expect(phone.getByTestId(screenOf(route))).toHaveAttribute('data-phase', 'day');
 	await phone.locator('[data-testid^="table-seat-"]').filter({ hasText: name }).tap();
 	await phone.getByTestId('vote').tap();
 }
@@ -97,6 +100,8 @@ export async function closesForEveryone(host: Page, others: readonly Page[]): Pr
 export async function playElectionShared(page: Page): Promise<void> {
 	const on = page.getByTestId('election-play-on');
 	await expect(on).toContainText("Each player's own device");
+	// The room's join code comes in above and moves the choice, which closes a list just opened.
+	await expect(page.getByTestId('room-code').first()).toHaveText(/^\d{3} \d{3}$/);
 	await on.tap();
 	await page.getByRole('option', { name: 'This device, passed around' }).tap();
 }

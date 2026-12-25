@@ -10,6 +10,7 @@ import {
 } from './library-actions.ts';
 import { pageAction } from './page-actions.ts';
 import { pickOption } from './new-game.ts';
+import { botcHas } from './script-sites.ts';
 
 // Trevor (2026-10-16): a Library tab with every script the user has saved or made, folders and
 // tags for them ("favorite", "wanna try", "stupid fun"). Trevor (2026-10-18): held like files in
@@ -625,12 +626,14 @@ test('kinds and Campaigns are one drop-down, and on a phone the list starts near
 		'Art packs',
 		'Achievements',
 		'Laurels',
+		'Laurel motions',
 		'Info token sets',
 		'Themes',
 		'Nomination clocks',
 		'Sound packs',
 		'Backgrounds',
 		'Connectors',
+		'Converters',
 		'Campaigns'
 	]);
 	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
@@ -940,49 +943,14 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 		...homebrew.slice(1),
 		...(version === '1.1.0' ? ['mayor'] : [])
 	];
-	await page.route(/\/api\/botcscripts\/search\?/, (route) =>
-		route.fulfill({
-			json: {
-				page: 1,
-				count: 1,
-				hasMore: false,
-				results: [
-					{
-						scriptId: 1900,
-						versionId: 900,
-						name: 'Storm Front',
-						version: '1.0.0',
-						author: 'Trevor',
-						type: 'Full',
-						score: 5,
-						characters: [{ id: 'chef' }, { id: 'imp' }]
-					}
-				]
-			}
-		})
-	);
-	await page.route('**/api/botcscripts/versions/1900', (route) =>
-		route.fulfill({ json: { scriptId: 1900, latest: '1.1.0', versions: ['1.1.0', '1.0.0'] } })
-	);
-	await page.route(/\/api\/botcscripts\/(version\/900|script\/1900\/1\.[01]\.0)$/, (route) => {
-		const version = route.request().url().endsWith('1.1.0') ? '1.1.0' : '1.0.0';
-		return route.fulfill({
-			json: {
-				scriptId: 1900,
-				versionId: version === '1.1.0' ? 901 : 900,
-				name: 'Storm Front',
-				version,
-				author: 'Trevor',
-				content: content(version)
-			}
-		});
+	await botcHas(page, {
+		number: 1900,
+		name: 'Storm Front',
+		found: '1.0.0',
+		versions: { '1.1.0': content('1.1.0'), '1.0.0': content('1.0.0') }
 	});
 
-	// Saved from Search at 1.0.0, searching BotC Scripts alone (the other sources aren't routed).
-	await page.addInitScript(() => {
-		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['botc']));
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
-	});
+	// Saved from Search at 1.0.0.
 	await page.goto('/scripts');
 	await page
 		.getByRole('table', { name: 'Scripts' })

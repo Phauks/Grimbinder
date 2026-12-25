@@ -50,13 +50,6 @@ export function readPlaceParts(raw: unknown, path: string, issues: Issues): Plac
 	return parts;
 }
 
-/** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */
-export function bundledPlace(raw: unknown): PlaceRules {
-	const read = readPlace(raw);
-	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
-	return read.rules;
-}
-
 /** Numbers within `MOST`, checked first so no later check loops over a huge one. */
 function checkSize({ setup, places, questions, points }: PlaceParts, add: Add): void {
 	const most = (key: string, count: number, limit: number) => {

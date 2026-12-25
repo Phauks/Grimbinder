@@ -36,7 +36,7 @@ export const rulings = {
 	'rulings.people.all': 'Ask everyone in {name}',
 	'rulings.people.done': 'Done',
 	'rulings.people.nobody':
-		'Nobody you can ask yet. Friends and groups say yes to questions on their own Rulings page.',
+		'There’s nobody you can ask yet. Friends and groups choose to take questions on their own Rulings page.',
 	'rulings.asked.people': { one: 'Asked {count} person', other: 'Asked {count} people' },
 	'rulings.asked.more': 'Ask more',
 	'rulings.answers': 'Answers',
@@ -56,7 +56,7 @@ export const rulings = {
 	'rulings.report.answerText': 'The answer: {text}',
 	'rulings.block': 'Block',
 	'rulings.block.text':
-		'You won’t get each other’s questions or answers, or see each other’s chats of two. They won’t be told, and they’ll stop being your friend.',
+		'You won’t get each other’s questions or answers, or see your private chats with each other. They won’t be told, and they’ll stop being your friend.',
 	'rulings.inbox': 'Questions',
 	'rulings.waiting': 'Waiting',
 	'rulings.answered': 'Answered',
@@ -69,12 +69,12 @@ export const rulings = {
 	'rulings.board': 'The grim, without names',
 	'rulings.who': 'Who can ask me',
 	'rulings.who.text':
-		'Storytellers can send you a question about their game. They see your name when they choose who to ask, and your answer.',
+		'Storytellers can send you a question about their game. They’ll see your name when they choose who to ask, and they’ll see your answer.',
 	'rulings.who.friends': 'Friends',
 	'rulings.who.public':
 		'Storytellers you don’t know, {age} or over. They only see your name if you answer.',
 	'rulings.who.notify': 'Notify me on this device',
-	'rulings.who.notifyFailed': 'Notifications couldn’t be turned on',
+	'rulings.who.notifyFailed': 'Couldn’t turn on notifications',
 	'rulings.push.title': 'How would you rule?',
 	'rulings.push.body': '{name} has a question about their game',
 	'rulings.push.bodyWithScript': '{name} has a question about their game of {title}',

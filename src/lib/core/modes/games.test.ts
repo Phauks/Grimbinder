@@ -11,8 +11,9 @@ import { GAME_MODES, STANDARD } from './registry.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
 import { parseGameMode } from './validate.ts';
-import { ULTIMATE_WEREWOLF } from '#lib/core/data/ruleset/ultimate-werewolf.ts';
-import { WEREWOLF } from '#lib/core/testing/games/index.ts';
+import { WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const issues = (games: unknown): string[] => {
 	const out: string[] = [];
@@ -100,10 +101,10 @@ describe('the app’s own modes and rules', () => {
 		for (const ruleset of ALL_RULESETS) expect(gameFit(STANDARD, ruleset)).toBe('fits');
 	});
 
-	it('only Standard is offered for Ultimate Werewolf', () => {
+	it('none is offered for a game they aren’t written for', () => {
 		const offered = [...GAME_MODES, ...SPECIAL_RULES].filter(
-			(f) => gameFit(f, ULTIMATE_WEREWOLF) !== 'other-game'
+			(f) => gameFit(f, BAR_THE_DOORS) !== 'other-game'
 		);
-		expect(offered.map((f) => f.id)).toEqual([STANDARD.id]);
+		expect(offered.map((f) => f.id)).toEqual([]);
 	});
 });

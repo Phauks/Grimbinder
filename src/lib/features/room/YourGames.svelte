@@ -4,8 +4,7 @@
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import ResumeGameRow from './ResumeGameRow.svelte';
-	import { forgetRoom } from './room-memory.svelte.ts';
-	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
+	import { recentPreviews } from './recent-previews.svelte.ts';
 	import { recentRooms } from './recent-rooms.ts';
 
 	/**
@@ -27,22 +26,8 @@
 	);
 	// The rooms this phone joined, read once so the list keeps its rows while each is looked up.
 	const recent = recentRooms();
-	let recentGames = $state<Record<string, GamePreview | null>>({});
-	$effect(() => {
-		if (recent.length === 0) return;
-		const abort = new AbortController();
-		for (const room of recent) {
-			fetchRoomPreview(room.code, abort.signal).then(
-				(game) => {
-					recentGames = { ...recentGames, [room.code]: game ?? null };
-					if (!game) forgetRoom(room.code);
-				},
-				() => {}
-			);
-		}
-		return () => abort.abort();
-	});
-	const shown = $derived(recent.filter((room) => recentGames[room.code] !== null));
+	const previews = recentPreviews(() => recent.map((room) => room.code));
+	const shown = $derived(recent.filter((room) => previews.of(room.code) !== null));
 </script>
 
 <!-- Opens and closes from its heading (Trevor, 2026-10-28). -->
@@ -57,7 +42,7 @@
 	{:else}
 		<ul class="recent" data-testid="recent-rooms">
 			{#each shown as room (room.code)}
-				{@const game = recentGames[room.code]}
+				{@const game = previews.of(room.code)}
 				<li>
 					<ResumeGameRow
 						name={game?.name ?? room.script}

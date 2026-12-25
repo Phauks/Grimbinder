@@ -26,18 +26,15 @@
 	import type { RoomPlayer } from './player.svelte.ts';
 	import { forgetRoom, thisPhonesRemovedProbe } from './room-memory.svelte.ts';
 	import type { joinRoom } from './join-room.ts';
-	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
+	import { acceptRoomRules, termsToAgree } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, streamedText, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
+	import type { JoinTerms } from '#lib/core/sync/room.ts';
 	import { rememberRoom } from './recent-rooms.ts';
-	import YourGames from './YourGames.svelte';
-	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
-	import PlayersOnlyGames from '#lib/features/player/PlayersOnlyGames.svelte';
-	import SavedGamesSection from '#lib/features/game/SavedGamesSection.svelte';
 	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import { finalGrimoire } from './final-grimoire.svelte.ts';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
@@ -85,8 +82,11 @@
 		joining?: typeof joinRoom;
 		/** Above the code form, in its column (Home's last game and New game, plan M69). */
 		lead?: Snippet;
-		/** Above the games to resume, in their column (Home's player card, Trevor 2026-11-06). */
-		aside?: Snippet;
+		/**
+		 * The column beside the code form: Join game's games to resume, Home's games to play. The
+		 * page brings it, as neither should download the other's.
+		 */
+		beside?: Snippet;
 	}
 
 	let {
@@ -101,7 +101,7 @@
 		entry = true,
 		joining,
 		lead,
-		aside
+		beside
 	}: Props = $props();
 
 	const valid = $derived(code === undefined ? null : normaliseRoomCode(code));
@@ -306,15 +306,17 @@
 	/*
 	 * A game in Public games with rules (Trevor picked A, 2026-12-19): the Rules sheet opens as
 	 * Join is pressed, and the room is joined once they are accepted. A phone that came by the
-	 * room's link is turned away by the room (`rules`), and the sheet opens then.
+	 * room's link is turned away by the room (`rules`), and the sheet opens then. A game tagged
+	 * Recorded or streamed asks the same way (`recorded`; Trevor, 2026-12-24: "consent before
+	 * joining").
 	 */
-	let rulesGate = $state<{ code: string; name: string; rules: JoinRules; retry: boolean }>();
+	let rulesGate = $state<JoinTerms & { code: string; retry: boolean }>();
 	let acceptingRules = $state(false);
 
-	function acceptRules(rules: JoinRules) {
+	function acceptRules(rules: JoinRules | undefined) {
 		const gate = rulesGate;
 		if (!gate) return;
-		acceptRoomRules(gate.code, rules);
+		acceptRoomRules(gate.code, { rules, recorded: gate.recorded });
 		acceptingRules = false;
 		if (!gate.retry) return openRoom(gate.code);
 		openAgain();
@@ -329,9 +331,9 @@
 	function enterCode(event: SubmitEvent) {
 		event.preventDefault();
 		if (!lookup || !canJoin) return;
-		const rules = found?.joinRules;
-		if (rules && acceptedRoomRules(lookup.code)?.rules.at !== rules.rules.at) {
-			rulesGate = { code: lookup.code, ...rules, retry: false };
+		const terms = found?.joinRules;
+		if (terms && termsToAgree(lookup.code, terms)) {
+			rulesGate = { code: lookup.code, ...terms, retry: false };
 			acceptingRules = true;
 			return;
 		}
@@ -340,7 +342,10 @@
 
 	/** The Storyteller turned this phone away at the waiting room; it may ask again. */
 	const turnedAway = $derived(status === 'refused' && player?.refusedReason === 'turned-away');
-	const turnedForRules = $derived(status === 'refused' && player?.refusedReason === 'rules');
+	const turnedForRules = $derived(
+		status === 'refused' &&
+			(player?.refusedReason === 'rules' || player?.refusedReason === 'recorded')
+	);
 	$effect(() => {
 		const room = valid;
 		if (!turnedForRules || !room) return;
@@ -497,18 +502,20 @@
 										? t('room.suspendedPublic')
 										: player?.refusedReason === 'rules'
 											? t('room.rulesToAccept')
-											: player?.refusedReason === 'spectators'
-												? t('room.noSpectators')
-												: status === 'closed'
-													? t('room.closedByStoryteller')
-													: t('room.closedOrWrong')}
+											: player?.refusedReason === 'recorded'
+												? t('room.recordedToAgree')
+												: player?.refusedReason === 'spectators'
+													? t('room.noSpectators')
+													: status === 'closed'
+														? t('room.closedByStoryteller')
+														: t('room.closedOrWrong')}
 		</p>
 		{#if turnedAway}<Button onclick={openAgain}>{t('room.waiting.askAgain')}</Button>{/if}
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the
 	     right (Trevor, 2026-10-28). -->
 	<div class="continue">
-		<div class="columns" class:split={code === undefined}>
+		<div class="columns" class:split={beside && code === undefined}>
 			<div class="entry-column">
 				{#if lead}<div class="lead">{@render lead()}</div>{/if}
 				<form class="code-form" onsubmit={enterCode}>
@@ -591,19 +598,7 @@
 					</div>
 				</form>
 			</div>
-			<!-- Joining and resuming on one page: games played above games hosted (Trevor, 2026-10-28). -->
-			{#if code === undefined}<div class="your-games">
-					{#if aside}{@render aside()}{/if}
-					<!-- Games scheduled ahead that this account posted, hosts or goes to (plan M117). -->
-					<ComingUp list="mine" />
-					<YourGames
-						onOpen={(c, town) =>
-							town ? void goto(resolve('/town/[code]', { code: c })) : openRoom(c)}
-					/>
-					<!-- Towns kept with no Storyteller (plan M55), between the two. -->
-					<PlayersOnlyGames />
-					<SavedGamesSection />
-				</div>{/if}
+			{#if beside && code === undefined}<div class="beside">{@render beside()}</div>{/if}
 		</div>
 	</div>
 	<Dialog bind:open={scanning} title={t('share.scan')}>
@@ -669,6 +664,7 @@
 	bind:open={acceptingRules}
 	name={rulesGate?.name ?? ''}
 	rules={rulesGate?.rules}
+	recorded={rulesGate?.recorded}
 	onAccept={acceptRules}
 />
 
@@ -747,7 +743,7 @@
 		justify-content: center;
 		gap: var(--space-2);
 	}
-	.your-games {
+	.beside {
 		display: grid;
 		gap: var(--space-5);
 	}

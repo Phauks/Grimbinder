@@ -12,7 +12,9 @@ import {
 	type ChatMessage,
 	type Reaction
 } from './room-chat.ts';
+import type { ChatLine } from './chat-lines.ts';
 import type { TypingChat } from './chat-typing.ts';
+import type { DeviceKeys } from './call-locks.ts';
 import { discordLink } from './call-link.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
@@ -32,9 +34,16 @@ export type VoiceClientMessage =
 	| { type: 'voice-ready' }
 	/**
 	 * Join the call: an SDP offer for its own tracks, or none to listen only; `mirrored` when
-	 * this device's camera picture is shown mirrored (`voice-mirror`).
+	 * this device's camera picture is shown mirrored (`voice-mirror`), and `locked` when it locks
+	 * all it sends (call-locks.ts).
 	 */
-	| { type: 'voice-join'; sdp?: string; tracks?: LocalTrack[]; mirrored?: true }
+	| {
+			type: 'voice-join';
+			sdp?: string;
+			tracks?: LocalTrack[];
+			mirrored?: true;
+			locked?: true;
+	  }
 	/** This device's connection to the SFU is up: the room may now send it others' tracks. */
 	| { type: 'voice-connected' }
 	/** The device's SDP answer to the room's last `voice-offer`. */
@@ -46,9 +55,17 @@ export type VoiceClientMessage =
 	| { type: 'voice-spotlight'; speaker?: string }
 	/**
 	 * Faces this device can't see now (scrolled away, or the app in the background): no camera of
-	 * theirs. With `all`, `but` is the one its small call window still shows (M186).
+	 * theirs. With `all`, `but` is the one its small call window still shows (M186). `faces`: its
+	 * connection is too slow for anyone's. `screen`: it shows the board instead of the shared screen.
 	 */
-	| { type: 'voice-unseen'; all?: true; but?: string; speakers?: string[] }
+	| {
+			type: 'voice-unseen';
+			all?: true;
+			but?: string;
+			speakers?: string[];
+			faces?: true;
+			screen?: true;
+	  }
 	/**
 	 * This device turned its camera off or back on: the room stops sending it to anyone while
 	 * off, so the others see their picture in its place (Trevor, 2026-12-17: "replace black
@@ -59,8 +76,15 @@ export type VoiceClientMessage =
 	| { type: 'voice-mic'; on: boolean }
 	/** This device sends its large picture now, as the room asked (`voice-large`). */
 	| { type: 'voice-large' }
+	/** This device's connection is too slow for all it sends (call-quality.ts), or no longer. */
+	| { type: 'voice-slow'; on: boolean }
 	/** A quick emoji on this person's own face, for those who see them now (room-reactions.ts). */
 	| { type: 'voice-react'; emoji: Reaction }
+	/**
+	 * This device shares its screen, or stops (room-screens.ts); with `member`, whoever runs the
+	 * room stops that person's.
+	 */
+	| { type: 'voice-screen'; on: boolean; member?: string }
 	/**
 	 * Mirror this device's camera picture (left and right swapped) for everyone in the call: a
 	 * camera that sends it the wrong way round. Each device flips it on screen; nothing is
@@ -91,8 +115,15 @@ export type VoiceClientMessage =
 	// The Storyteller's only:
 	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
+	/** People may share a screen in the call, or not. */
+	| { type: 'voice-screens'; on: boolean }
 	/** The call is on Discord, at `link` (call-link.ts), or back in the app with none. */
 	| { type: 'voice-discord'; link?: string }
+	/**
+	 * The program on their own computer (call-host.ts): with `on`, it carries the call from now on,
+	 * or is let go; with `test`, it tests its upload again. Answered with `call-program` either way.
+	 */
+	| { type: 'voice-program'; on?: boolean; test?: true }
 	| { type: 'voice-phase'; phase: VoicePhase }
 	| { type: 'voice-open-room'; name: string; cap?: number }
 	| { type: 'voice-close-room'; room: string }
@@ -156,10 +187,13 @@ export interface VoiceRecording {
 export type VoiceServerMessage =
 	/**
 	 * Voice isn't set up on this server (no Realtime app), the Storyteller hasn't turned it on,
-	 * the room's call has as many spectators as it takes, or this month's data is used up
-	 * (voice-limits.ts).
+	 * the room's call has as many spectators as it takes, this month's data is used up
+	 * (voice-limits.ts), or this browser can't lock what it sends.
 	 */
-	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' | 'suspended' }
+	| {
+			type: 'voice-unavailable';
+			reason: 'not-set-up' | 'off' | 'full' | 'budget' | 'suspended' | 'no-lock';
+	  }
 	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
 	| { type: 'voice-cameras-off' }
 	/** Cameras may be on: on joining, and when a new month's data brings them back. */
@@ -169,8 +203,17 @@ export type VoiceServerMessage =
 	 * game with Pro. The device answers `voice-large` once it sends it.
 	 */
 	| { type: 'voice-large'; on: boolean; hd?: true }
-	/** Where to connect: STUN and, when set up, short-lived TURN servers. */
-	| { type: 'voice-ice'; iceServers: { urls: string[]; username?: string; credential?: string }[] }
+	/**
+	 * Where to connect: STUN and, when set up, short-lived TURN servers. `locked`: the Storyteller's
+	 * own computer carries the call, so a device locks what it sends (call-locks.ts).
+	 */
+	| {
+			type: 'voice-ice';
+			iceServers: { urls: string[]; username?: string; credential?: string }[];
+			locked?: true;
+	  }
+	/** What this device locks its voice and camera with, and opens the others' with. */
+	| ({ type: 'voice-keys' } & DeviceKeys)
 	/** Joined: the SFU's answer to the device's offer, when it sent one. */
 	| { type: 'voice-joined'; sdp?: string }
 	/** People's tracks to receive: answer this offer with `voice-answer`. */
@@ -179,6 +222,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-closed'; mids: string[] }
 	/** Whose camera pictures to show mirrored (`voice-mirror`), by speaker id: all of them. */
 	| { type: 'voice-mirrors'; speakers: string[] }
+	/** Whose connection is slow (`voice-slow`), by speaker id: all of them, for a mark by their name. */
+	| { type: 'voice-slows'; speakers: string[] }
 	/** The voice room as this device may know it, with the names of the people in it. */
 	| {
 			type: 'voice-view';
@@ -195,6 +240,11 @@ export type VoiceServerMessage =
 			chat?: true;
 			/** This device may send a quick emoji reaction now. */
 			react?: true;
+			/** People may share a screen (`voice-screens`), and this device may now. */
+			screens?: true;
+			mayShare?: true;
+			/** Whose screen this device sees now, or its own. */
+			screen?: string;
 			/** The Storyteller turned the call's voice off, its video, or typed chat (VoiceState). */
 			noVoice?: true;
 			noVideo?: true;
@@ -205,6 +255,8 @@ export type VoiceServerMessage =
 			cantSend?: MediaKind[];
 			/** The game has Pro (room-pro.ts), so cameras are opened large enough for an HD face. */
 			pro?: true;
+			/** The Storyteller's own computer carries the call, not our servers (call-host.ts). */
+			onHost?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */
@@ -238,6 +290,11 @@ export type VoiceServerMessage =
 	  }
 	/** Recording (test builds): VoiceRecording. */
 	| ({ type: 'voice-recording' } & VoiceRecording)
+	/**
+	 * On connecting, the Town messages this device was meant to get while the game goes on
+	 * (worker/room-town-chat.ts), oldest first, the ones it has too.
+	 */
+	| { type: 'voice-chat-kept'; lines: ChatLine[] }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -257,10 +314,14 @@ const CLIENT_TYPES = new Set([
 	'voice-camera',
 	'voice-mic',
 	'voice-large',
+	'voice-slow',
 	'voice-react',
+	'voice-screen',
+	'voice-screens',
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
+	'voice-program',
 	'voice-phase',
 	'voice-open-room',
 	'voice-close-room',
@@ -348,9 +409,12 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	};
 }
 
+/** Microphone, camera small and large, screen, and the spare place. */
+const MAX_TRACKS = 5;
+
 function cleanTracks(raw: unknown): LocalTrack[] | null {
 	if (raw === undefined) return [];
-	if (!Array.isArray(raw) || raw.length > 4) return null;
+	if (!Array.isArray(raw) || raw.length > MAX_TRACKS) return null;
 	const tracks: LocalTrack[] = [];
 	for (const t of raw as Record<string, unknown>[]) {
 		if (typeof t !== 'object' || t === null) return null;
@@ -376,11 +440,11 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-join': {
 			const tracks = cleanTracks(m.tracks);
 			if (!tracks) return null;
-			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join' };
+			const locked = m.locked === true && { locked: true as const };
+			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join', ...locked };
 			if (!sdpOk(m.sdp, MAX_SDP)) return null;
-			return m.mirrored === true
-				? { type: 'voice-join', sdp: m.sdp as string, tracks, mirrored: true }
-				: { type: 'voice-join', sdp: m.sdp as string, tracks };
+			const mirrored = m.mirrored === true && { mirrored: true as const };
+			return { type: 'voice-join', sdp: m.sdp as string, tracks, ...mirrored, ...locked };
 		}
 		case 'voice-answer':
 			return sdpOk(m.sdp, MAX_ANSWER) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
@@ -424,6 +488,13 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const emoji = cleanReaction(m.emoji);
 			return emoji ? { type: 'voice-react', emoji } : null;
 		}
+		case 'voice-screens':
+			return typeof m.on === 'boolean' ? { type: 'voice-screens', on: m.on } : null;
+		case 'voice-screen': {
+			if (typeof m.on !== 'boolean') return null;
+			if (m.member === undefined) return { type: 'voice-screen', on: m.on };
+			return isId(m.member) ? { type: 'voice-screen', on: m.on, member: m.member } : null;
+		}
 		case 'voice-chat-pin':
 			return isId(m.id) && typeof m.on === 'boolean'
 				? { type: 'voice-chat-pin', id: m.id, on: m.on }
@@ -466,7 +537,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const speakers = m.speakers ?? [];
 			return Array.isArray(speakers) &&
 				speakers.every((s) => typeof s === 'string' && s.length <= 64)
-				? { type: 'voice-unseen', speakers: (speakers as string[]).slice(0, 40) }
+				? {
+						type: 'voice-unseen',
+						speakers: (speakers as string[]).slice(0, 40),
+						...(m.faces === true && { faces: true as const }),
+						...(m.screen === true && { screen: true as const })
+					}
 				: null;
 		}
 		case 'voice-mirror':
@@ -509,6 +585,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const link = discordLink(m.link);
 			return link ? { type: 'voice-discord', link } : null;
 		}
+		case 'voice-program':
+			return {
+				type: 'voice-program',
+				...(typeof m.on === 'boolean' && { on: m.on }),
+				...(m.test === true && { test: true as const })
+			};
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
 		case 'voice-record-me':
@@ -545,7 +627,9 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-camera',
 		'voice-mic',
 		'voice-large',
+		'voice-slow',
 		'voice-react',
+		'voice-screen',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

@@ -26,6 +26,12 @@ export interface BuildCommit {
 	commits?: number;
 }
 
+/** Roadmap plan IDs in brackets, "(M189)" or "(M148, M149)": the Roadmap reads them, people don't. */
+const PLAN_IDS = / *\((?:[A-Z]\d+[a-z]?)(?:, *[A-Z]\d+[a-z]?)*\)/g;
+
+/** A change's title as a list shows it. */
+export const shownSubject = (subject: string): string => subject.replace(PLAN_IDS, '');
+
 /**
  * One line of the list for a commit on the branch's own history, or null for a commit that
  * says nothing new (Trevor, 2026-10-20: the list was full of merge lines). A PR lands as

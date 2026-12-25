@@ -9,12 +9,12 @@ import {
 	type Action,
 	type ElectionGame
 } from './game.ts';
-import { electionRules } from './rules.ts';
+import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 
 // What the rules decide is tested beside the game's file (crooked-council.tests.json); here is what
 // each seat and the table may see, the deck, and saved games. Rules from
 // Crooked Council.
-const rules = electionRules('crooked-council')!;
+const rules = electionRules('crooked-council');
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo'];
 
 /** A fixed random so a test reads the same every run. */
@@ -123,14 +123,12 @@ describe('saved games', () => {
 		expect(readElectionGame('game')).toBeUndefined();
 	});
 
-	it('keeps the file it started with when the app does not bring the game', async () => {
+	it('keeps the file it started with', async () => {
 		const { readElectionGame } = await import('./game.ts');
 		const own = { ...rules, id: 'my-election', name: 'My election' };
 		const game = startGame(own, NAMES.slice(0, 5), seeded());
 		expect(game.rules).toEqual(own);
 		expect(readElectionGame(JSON.parse(JSON.stringify(game)))).toEqual(game);
 		expect(readElectionGame({ ...game, rules: { ...own, setup: undefined } })).toBeUndefined();
-		// A bundled game's rules come from the app, never from what was saved.
-		expect(startGame(rules, NAMES.slice(0, 5), seeded()).rules).toBeUndefined();
 	});
 });

@@ -1,5 +1,5 @@
 /**
- * Words both One Night games (One Night, Cheese Thief) put on their screens, on one phone
+ * Words both one night games (Before Sunup, The Pie Thief) put on their screens, on one phone
  * passed round and on each player's own device alike.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';

@@ -244,12 +244,14 @@ test('a camera goes out as VP9 only, its small and large pictures apart @data-ch
 		'audio mic',
 		'video cam',
 		'video cam-large',
+		'video screen',
 		'audio spare'
 	]);
-	// The large one waits until someone shows this face big.
-	expect(tracks.filter((t) => t.idle).map((t) => t.name)).toEqual(['cam-large', 'spare']);
+	// The large one waits until someone shows this face big, and the screen's until it is shared.
+	const idle = tracks.filter((t) => t.idle).map((t) => t.name);
+	expect(idle).toEqual(['cam-large', 'screen', 'spare']);
 	const formats = videoFormats(sdp);
-	expect(formats).toHaveLength(2);
+	expect(formats).toHaveLength(3);
 	for (const offered of formats) {
 		expect(offered[0]).toBe('VP9');
 		expect(offered.filter((name) => /^(vp8|av1|h26\d)$/i.test(name))).toEqual([]);
@@ -307,4 +309,46 @@ test('the call goes on from one screen to the next, joined once @data-check', as
 	expect(
 		await page.evaluate(() => (window as unknown as { mic?: MediaStreamTrack }).mic?.readyState)
 	).toBe('live');
+});
+
+// The browser's own count of the round trip stands in for the slow network; what a real one does
+// to it, and how long each step waits, is in core/sync/call-quality.ts and its test.
+test('a camera goes off by itself on a slow connection, and stays on once turned back on', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(90_000);
+	await context.grantPermissions(['microphone', 'camera']);
+	await page.addInitScript(() => {
+		Object.assign(window, { trip: 0.05 });
+		RTCPeerConnection.prototype.getStats = async () =>
+			new Map([
+				[
+					'pair',
+					{
+						type: 'candidate-pair',
+						id: 'pair',
+						timestamp: 0,
+						nominated: true,
+						currentRoundTripTime: (window as unknown as { trip: number }).trip
+					}
+				]
+			]) as unknown as RTCStatsReport;
+	});
+	await withCallService(page);
+	const setup = await openVideoCall(page);
+	await setup.getByTestId('call-camera').tap();
+	await joinCall(page);
+	const camera = page.getByTestId('call-camera').filter({ visible: true });
+	// Pressed is off.
+	await expect(camera).toHaveAttribute('aria-pressed', 'false');
+	// One look at the connection while it is good.
+	await page.waitForTimeout(5000);
+	await page.evaluate(() => Object.assign(window, { trip: 0.9 }));
+	await expect(camera).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
+	await expect(page.getByText('Your connection is slow')).toBeVisible();
+	await camera.tap();
+	await expect(camera).toHaveAttribute('aria-pressed', 'false');
+	await page.waitForTimeout(12_000);
+	await expect(camera).toHaveAttribute('aria-pressed', 'false');
 });

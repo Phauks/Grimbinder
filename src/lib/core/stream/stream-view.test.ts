@@ -6,6 +6,7 @@ import type { PublicGameState } from '../sync/public-projection.ts';
 import { join, newRoom, publish, seat, setName, type RoomState } from '../sync/room.ts';
 import { openParty, startParty } from '../sync/room-party.ts';
 import { STORYTELLER, switchCall } from '../sync/room-voice.ts';
+import { CROOKED_COUNCIL } from '#lib/core/testing/games/game-files.test-support.ts';
 import {
 	allowStreaming,
 	chooseStreamed,
@@ -95,11 +96,11 @@ describe('what the page is sent', () => {
 
 	it('works in a game with no Storyteller, without the names its table carries', () => {
 		const ids = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'];
-		let room = openParty(newRoom('host-hash'), 'crooked-council');
+		let room = openParty(newRoom('host-hash'), CROOKED_COUNCIL);
 		ids.forEach((id, i) => (room = setName(join(room, id)!, id, { name: `Name${i}` })));
 		room = startParty(
 			room,
-			{ setup: { game: 'crooked-council' }, members: ids },
+			{ setup: { game: CROOKED_COUNCIL.id }, members: ids },
 			'p1',
 			() => 0.5,
 			0

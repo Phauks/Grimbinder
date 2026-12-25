@@ -51,6 +51,8 @@ import ph_camera_plus_bold from '~icons/ph/camera-plus-bold';
 import ph_campfire_bold from '~icons/ph/campfire-bold';
 import ph_cards_bold from '~icons/ph/cards-bold';
 import ph_caret_circle_down_bold from '~icons/ph/caret-circle-down-bold';
+import ph_caret_double_left_bold from '~icons/ph/caret-double-left-bold';
+import ph_caret_double_right_bold from '~icons/ph/caret-double-right-bold';
 import ph_caret_down_bold from '~icons/ph/caret-down-bold';
 import ph_caret_left_bold from '~icons/ph/caret-left-bold';
 import ph_caret_right_bold from '~icons/ph/caret-right-bold';
@@ -187,6 +189,7 @@ import ph_microphone_slash_bold from '~icons/ph/microphone-slash-bold';
 import ph_minus_bold from '~icons/ph/minus-bold';
 import ph_minus_circle_bold from '~icons/ph/minus-circle-bold';
 import ph_monitor_bold from '~icons/ph/monitor-bold';
+import ph_monitor_arrow_up_bold from '~icons/ph/monitor-arrow-up-bold';
 import ph_moon_bold from '~icons/ph/moon-bold';
 import ph_moon_stars_bold from '~icons/ph/moon-stars-bold';
 import ph_note_pencil_bold from '~icons/ph/note-pencil-bold';
@@ -303,6 +306,8 @@ import ph_video_camera_bold from '~icons/ph/video-camera-bold';
 import ph_video_camera_slash_bold from '~icons/ph/video-camera-slash-bold';
 import ph_warning_bold from '~icons/ph/warning-bold';
 import ph_warning_circle_bold from '~icons/ph/warning-circle-bold';
+import ph_waves_bold from '~icons/ph/waves-bold';
+import ph_wind_bold from '~icons/ph/wind-bold';
 import ph_wine_bold from '~icons/ph/wine-bold';
 import ph_wrench_bold from '~icons/ph/wrench-bold';
 import ph_x_bold from '~icons/ph/x-bold';
@@ -363,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-bold': ph_campfire_bold,
 	'ph:cards-bold': ph_cards_bold,
 	'ph:caret-circle-down-bold': ph_caret_circle_down_bold,
+	'ph:caret-double-left-bold': ph_caret_double_left_bold,
+	'ph:caret-double-right-bold': ph_caret_double_right_bold,
 	'ph:caret-down-bold': ph_caret_down_bold,
 	'ph:caret-left-bold': ph_caret_left_bold,
 	'ph:caret-right-bold': ph_caret_right_bold,
@@ -499,6 +506,7 @@ const icons: IconMap = {
 	'ph:minus-bold': ph_minus_bold,
 	'ph:minus-circle-bold': ph_minus_circle_bold,
 	'ph:monitor-bold': ph_monitor_bold,
+	'ph:monitor-arrow-up-bold': ph_monitor_arrow_up_bold,
 	'ph:moon-bold': ph_moon_bold,
 	'ph:moon-stars-bold': ph_moon_stars_bold,
 	'ph:note-pencil-bold': ph_note_pencil_bold,
@@ -615,6 +623,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-bold': ph_video_camera_slash_bold,
 	'ph:warning-bold': ph_warning_bold,
 	'ph:warning-circle-bold': ph_warning_circle_bold,
+	'ph:waves-bold': ph_waves_bold,
+	'ph:wind-bold': ph_wind_bold,
 	'ph:wine-bold': ph_wine_bold,
 	'ph:wrench-bold': ph_wrench_bold,
 	'ph:x-bold': ph_x_bold,

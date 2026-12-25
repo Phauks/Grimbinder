@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		alignmentLabel,
+		gameRuleset,
+		startsOn
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character, CharacterId } from '#lib/core/data/index.ts';
@@ -9,7 +13,7 @@
 	import BluffTag from '#lib/features/bluffs/BluffTag.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import { defaultAlignment } from '#lib/core/data/index.ts';
+	import { canBluffAs } from '#lib/core/data/ruleset/ports.ts';
 	import { randomBluffs } from '#lib/features/bluffs/bluffs.ts';
 
 	interface Props {
@@ -26,7 +30,7 @@
 		warnInPlay?: boolean;
 		/**
 		 * Choosing characters not in play (the Demon's bluffs, "These characters are not in
-		 * play"): good characters only, a "Not in play only" toggle and setup's Random button,
+		 * play"): only characters that can be bluffs (`canBluffAs`), a "Not in play only" toggle and setup's Random button,
 		 * which never picks one in play. One picker for both (Trevor, 2026-10-18; good only
 		 * and the toggle, 2026-10-19).
 		 */
@@ -70,23 +74,22 @@
 
 	// Read once: the Storyteller's own choice is kept while the picker is open.
 	let hideInPlay = $state(untrack(() => hideInPlayFirst));
-	/** Good characters only; with the toggle on, none in play unless already chosen. */
 	let alignmentOnly = $state(true);
 	let query = $state('');
 	/** The search line's height, so the chosen places and each type's header pin under it. */
 	let topHeight = $state(0);
 	/** The chosen places' height: on phones each type's header pins under them too. */
 	let pinnedHeight = $state(0);
+	/** Those that can be bluffs only; with the toggle on, none in play unless already chosen. */
 	const choices = $derived(
 		(notInPlay
 			? characters.filter(
 					(c) =>
-						defaultAlignment(c.type) === 'good' &&
-						c.type !== 'traveller' &&
+						canBluffAs(gameRuleset(), c.type) &&
 						(!hideInPlay || !inPlay?.has(c.id) || selected.includes(c.id))
 				)
 			: characters
-		).filter((c) => !onlyAlignment || !alignmentOnly || defaultAlignment(c.type) === onlyAlignment)
+		).filter((c) => !onlyAlignment || !alignmentOnly || startsOn(c) === onlyAlignment)
 	);
 
 	/** A fresh random pick on every tap, from the characters listed. */

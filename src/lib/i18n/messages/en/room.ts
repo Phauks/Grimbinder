@@ -31,6 +31,8 @@ export const room = {
 	'room.lobby.game': 'Game',
 	'room.lobby.gameOn': 'A game is being played',
 	'room.lobby.choose': 'Choose game',
+	/** After the name of whoever chooses the game. */
+	'room.lobby.choosing': 'is choosing',
 	'room.lobby.change': 'Change game',
 	'room.lobby.changeTitle': 'Stop the game everyone is playing?',
 	'room.lobby.changeText': 'Everyone comes back to the Room, where you can choose another.',
@@ -67,7 +69,7 @@ export const room = {
 	'room.waiting.settingHelp': 'New people wait until you let them in.',
 	'room.waiting.view': 'Waiting',
 	'room.waiting.people': { one: '{count} person waiting', other: '{count} people waiting' },
-	'room.waiting.nobody': 'Nobody waiting',
+	'room.waiting.nobody': 'Nobody is waiting',
 	'room.waiting.withRoom': '{people}, {count} waiting',
 	'room.waiting.letIn': 'Let in',
 	'room.waiting.letAllIn': 'Let everyone in',
@@ -87,10 +89,10 @@ export const room = {
 	'room.waiting.here': 'The {Host} is here',
 	'room.waiting.talk': 'You can talk together now',
 	'room.waiting.chatWho': 'Everyone waiting and the {Host}',
-	'room.waiting.turnedAway': 'The {Host} did not let you in this time.',
+	'room.waiting.turnedAway': 'The {Host} didn’t let you in this time.',
 	'room.waiting.askAgain': 'Ask again',
 	'room.waiting.noTown':
-		'This room has its waiting room on, so no new display can join. Turn it off to add this one.',
+		'The waiting room is on, so new displays can’t join. Turn it off to add this one.',
 	// A party game's table while its room gathers players (features/table-game/PartyTable.svelte)
 	'room.party.yourName': 'Your name',
 	'room.party.join': 'Join',
@@ -159,13 +161,13 @@ export const room = {
 	'room.players.phone': 'Device: {state}',
 	'room.players.putOut': 'Remove from room',
 	'room.players.putOutConfirm': 'Remove this player from the room?',
-	'room.players.putOutBody':
-		'Their device leaves the room. They can come back with the room’s code.',
+	'room.players.putOutBody': 'They’ll leave the room, but they can come back with its code.',
 	'room.players.remove': 'Block',
 	'room.players.removeConfirm': 'Block this player from the room?',
 	'room.players.removeBody':
-		'Their device leaves the room and can’t join again this game unless you let them back in.',
-	'room.players.removeSeated': 'The game may wait for their seat: a new game goes on without them.',
+		'They’ll leave the room and can’t join this game again unless you let them back in.',
+	'room.players.removeSeated':
+		'This game may wait for their seat. A new game will go on without them.',
 	'room.players.spectator': 'Spectator',
 	'room.players.removed': 'Blocked',
 	'room.players.unblock': 'Unblock',
@@ -280,8 +282,9 @@ export const room = {
 	'room.suspendedPublic':
 		'This game is in Public games, which your account can’t join while it is suspended.',
 	'room.rulesToAccept': 'This game has rules to accept before you join.',
+	'room.recordedToAgree': 'This game may be recorded or streamed. Agree to that before you join.',
 	'room.noSpectators':
-		'This game has no spectators, and every seat is taken or the game has begun.',
+		'This game doesn’t allow spectators, and either every seat is taken or the game has started.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',
 	'room.closeRoom': 'Close room',
@@ -305,7 +308,7 @@ export const room = {
 	'room.scanNotRoom': 'That code isn’t for a room or a script.',
 	'room.gameToJoin': 'Game to join',
 	'room.lookingUp': 'Looking for the game…',
-	'room.noGame': 'No open game has this code.',
+	'room.noGame': 'There’s no open game with this code.',
 	'room.lookupFailed': 'Couldn’t look up this code.',
 	'room.noScriptYet': 'No script yet',
 	'room.tableSize': '{seats} seats, {seated} taken',
@@ -443,6 +446,7 @@ export const room = {
 	'room.scriptVote.remove': 'Remove {name}',
 	'room.scriptVote.join': 'Join to vote',
 	'room.yourName': 'Your name',
+	'room.playSounds': 'Play the {Host}’s sounds',
 	'room.editName': 'Edit your name',
 	'room.nameShared': 'Another player is called {name}',
 	'room.nameSharedDetail': 'The {Host} will see you as {name} until you change your name.',
@@ -667,5 +671,15 @@ export const room = {
 	'room.own.notLoaded': '{sites}, won’t load until you add it',
 	'room.own.copy': 'Copy the file',
 	'room.own.download': 'Download the file',
-	'room.own.loadFailed': 'Couldn’t load {name} from the room'
+	'room.own.loadFailed': 'Couldn’t load {name} from the room',
+	// Connection in Game info: this device's own.
+	'room.connection': 'Connection',
+	'room.connection.test': 'Test speed',
+	'room.connection.ping': 'Ping',
+	'room.connection.latency': 'Latency',
+	'room.connection.download': 'Download',
+	'room.connection.upload': 'Upload',
+	'room.connection.ms': 'ms',
+	'room.connection.mbps': 'Mbps',
+	'room.connection.failed': 'The speed test didn’t finish. Try again in a minute.'
 } as const;

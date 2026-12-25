@@ -8,6 +8,7 @@ import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { readCards } from '#lib/core/data/info-token-cards.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
+import type { NightSheet } from '#lib/core/data/types.ts';
 import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
 import { misdealt, MOST_PLAYERS, playerCounts } from './deal-counts.ts';
 import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
@@ -231,10 +232,11 @@ export function readGame(raw: unknown): GameRead {
 		issues.add('', 'expected an object');
 		return { ok: false, issues: issues.list };
 	}
-	const { infoTokens, fonts, ...file } = raw;
+	const { infoTokens, fonts, nightSheet, ...file } = raw;
 	const { header, rest } = readHeader(file, issues);
 	const cards = readCards(infoTokens, 'infoTokens', issues);
 	const made = readMadeFonts(fonts);
+	const sheet = readNightSheet(nightSheet, issues);
 	const parts = readGameParts(rest, '', issues, true);
 	return parts && header && issues.list.length === 0
 		? {
@@ -243,10 +245,22 @@ export function readGame(raw: unknown): GameRead {
 					...header,
 					...(cards.length ? { infoTokens: cards } : {}),
 					...(made ? { fonts: made } : {}),
+					...(sheet ? { nightSheet: sheet } : {}),
 					...parts
 				}
 			}
 		: { ok: false, issues: issues.list };
+}
+
+/** The night order a script's game carries for its characters; none when it has none. */
+function readNightSheet(raw: unknown, issues: Issues): NightSheet | undefined {
+	if (raw === undefined) return undefined;
+	const ids = (list: unknown): list is string[] =>
+		Array.isArray(list) && list.every((id) => typeof id === 'string');
+	if (isObject(raw) && ids(raw.firstNight) && ids(raw.otherNight))
+		return { firstNight: [...raw.firstNight], otherNight: [...raw.otherNight] };
+	issues.add('nightSheet', 'expected the ids that wake on the firstNight and the otherNight');
+	return undefined;
 }
 
 /** What every game's file starts with, whichever way it is played. */

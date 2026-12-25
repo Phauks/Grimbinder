@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
-	import { isRoomsGame } from '#lib/core/two-rooms/rules.ts';
 	import type {
 		TwoRoomsAction,
 		TwoRoomsSeatView,
@@ -21,8 +20,7 @@
 	import TwoRoomsSetup from './TwoRoomsSetup.svelte';
 
 	/**
-	 * The own screen of a game of two rooms played by its file (Two Rooms and a Boom, or one
-	 * someone made). With no room code it is the host's, opened from New game's Create: this
+	 * The own screen of a game of two rooms played by its file from the Library. With no room code it is the host's, opened from New game's Create: this
 	 * device's room becomes the game's lobby, the host sets the game up (Trevor, 2026-12-18: New
 	 * game only picks the game), and starts it with everyone who joined. With a code (`#code`,
 	 * from Join game) it is a player's, by the file the room sent. Everyone, the host too, plays
@@ -35,7 +33,7 @@
 	const room = partyRoom<TwoRoomsTableView, TwoRoomsSeatView>(
 		untrack(() => game),
 		() => fromLink,
-		() => (isRoomsGame(game) ? undefined : held)
+		() => held
 	);
 	const rules = $derived(room.file && 'rooms' in room.file ? room.file : held);
 

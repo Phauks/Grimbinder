@@ -2,15 +2,13 @@
 	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
 	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import type { WorkshopPage } from '#lib/core/workshop/workshop.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import { languageName } from '#lib/i18n/language-name.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import AiFact from './AiFact.svelte';
 	import AuthorLink from './AuthorLink.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
 	import { typeName } from './workshop-names.ts';
-	import { countLabel, playersText } from './workshop-text.ts';
+	import { aiText, countLabel, playersText } from './workshop-text.ts';
 
 	/** An item's facts beside its page: who made it, its game, languages, version and numbers. */
 	interface Props {
@@ -20,10 +18,8 @@
 		/** The languages it is in, its own first. */
 		languages: readonly string[];
 		gameNameOf: (game: string | undefined) => string;
-		/** What it says about AI changed. */
-		onChanged: () => Promise<void>;
 	}
-	let { page, wanted, languages, gameNameOf, onChanged }: Props = $props();
+	let { page, wanted, languages, gameNameOf }: Props = $props();
 
 	const i = $derived(page.item);
 	/** Who accepted working on it; those still invited show only in the dialog. */
@@ -85,12 +81,11 @@
 	<dt>{t('workshop.fact.downloads')}</dt>
 	<dd class="num" data-testid="workshop-downloads">{intl.number(i.downloads)}</dd>
 	<dt>{t('workshop.ai')}</dt>
-	<dd>
-		<AiFact
-			item={i}
-			mayChange={account.admin || (page.role !== undefined && !i.ai?.admin)}
-			{onChanged}
-		/>
+	<dd data-testid="workshop-ai">
+		{aiText(i.ai)}
+		{#if i.ai}
+			<span class="by">{t(i.ai.admin ? 'workshop.ai.byAdmin' : 'workshop.ai.byAuthor')}</span>
+		{/if}
 	</dd>
 	<dt>{t('workshop.fact.tags')}</dt>
 	<dd>
@@ -120,6 +115,11 @@
 	}
 	.facts dd {
 		margin: 0;
+	}
+	.by {
+		display: block;
+		color: var(--on-surface-muted);
+		font-size: 0.85em;
 	}
 	.num {
 		font-variant-numeric: tabular-nums;

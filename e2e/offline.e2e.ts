@@ -163,6 +163,43 @@ test('an update downloads only the files that changed', async ({ page, context }
 	expect(downloaded).toContain('/');
 });
 
+// Icon files' names carry no hash, so an update fetches again the stored ones whose content changed.
+test('an update fetches only the character icons that changed', async ({ page, context }) => {
+	await page.goto('/');
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+	const changed = '/data/icons/tb/imp.svg';
+	const same = '/data/icons/tb/chef.svg';
+	// The build that stored them had another picture of the Imp.
+	await page.evaluate(
+		async ({ changed, same }) => {
+			const hashes = await (await caches.match('/precache-hashes.json'))!.json();
+			const runtime = await caches.open('grim-games-runtime-v1');
+			for (const path of [changed, same]) await runtime.put(path, new Response('older'));
+			await runtime.put('/__icon-data', Response.json({ ...hashes, [changed]: 'older' }));
+		},
+		{ changed, same }
+	);
+	const downloaded: string[] = [];
+	context.on('request', (request) => {
+		if (request.serviceWorker()) downloaded.push(new URL(request.url()).pathname);
+	});
+	await page.evaluate(async () => {
+		const registration = await navigator.serviceWorker.register('/service-worker.js?icons');
+		const next = registration.installing;
+		if (!next) throw new Error('no new build found');
+		await new Promise<void>((done) =>
+			next.addEventListener('statechange', () => next.state === 'installed' && done())
+		);
+	});
+
+	expect(downloaded.filter((path) => path.startsWith('/data/icons/tb/'))).toEqual([changed]);
+	const stored = (path: string) =>
+		page.evaluate(async (path) => (await caches.match(path))!.text(), path);
+	expect(await stored(changed)).toContain('<svg');
+	expect(await stored(same)).toBe('older');
+});
+
 // Trevor (2026-10-23): updates still felt slow. Most files of an update were only renamed,
 // because a file they import changed (chunk-renames.ts); those are rebuilt from the stored copy.
 test('an update rebuilds a renamed file from its stored copy', async ({
@@ -267,7 +304,7 @@ test('a game address opens with no stored app page and no network', async ({ pag
 	}, build!);
 	await context.setOffline(true);
 	await page.goto('/game/no-such-game/setup');
-	await expect(page.getByText('There is no saved game here on this device.')).toBeVisible();
+	await expect(page.getByText("This game isn't saved on this device.")).toBeVisible();
 
 	// Nothing stored at all: a page that says so, with Try again once back online.
 	await context.setOffline(false);
@@ -283,7 +320,7 @@ test('a game address opens with no stored app page and no network', async ({ pag
 	await context.setOffline(false);
 	// Coming back online also reloads by itself, which can land before the network is up
 	// (CI, phone project); Try again is what a person taps then.
-	const game = page.getByText('There is no saved game here on this device.');
+	const game = page.getByText("This game isn't saved on this device.");
 	await expect(async () => {
 		if (await retry.isVisible()) await retry.tap({ timeout: 1000 }).catch(() => {});
 		await expect(game).toBeVisible({ timeout: 2000 });

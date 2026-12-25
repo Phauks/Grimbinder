@@ -10,6 +10,7 @@
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import SeatAvatarButton from '#lib/features/player/SeatAvatarButton.svelte';
 	import { wordsOf } from '#lib/core/sync/room-look.ts';
+	import type { CameraReportView } from '#lib/core/sync/room-voice-moderation.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
@@ -85,11 +86,11 @@
 	// 2026-12-18: "if not, continue"). Camera reports reach the Storyteller only, here. ──
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
-	/** How many players reported this one's camera, which waits for the Storyteller's verdict. */
-	const reportsOf = (memberId: string): number =>
-		call?.moderation.reports?.find((r) => r.memberId === memberId)?.count ?? 0;
-	/** Whose reported camera is open to judge. */
-	let judging = $state<string>();
+	/** This one's camera and shared screen that players reported, for the Storyteller's verdict. */
+	const reportsOf = (memberId: string): CameraReportView[] =>
+		call?.moderation.reports?.filter((r) => r.memberId === memberId) ?? [];
+	/** The reported camera or screen open to judge. */
+	let judging = $state<Pick<CameraReportView, 'memberId' | 'screen'>>();
 	const callOut = $derived(call?.moderation.all?.removed ?? []);
 	const callName = (memberId: string) => call?.names[memberId] ?? t('room.scriptVote.unnamed');
 
@@ -117,7 +118,6 @@
 	/** What can be done about the person on this device, the rarest last. */
 	function actions({ name }: Entry, member: RoomMember): MenuEntry[] {
 		const id = member.memberId;
-		const reports = reportsOf(id);
 		return [
 			// A spectator is seated from here, in any phase (Trevor, 2026-11-06, "Give a seat").
 			...(member.seatId
@@ -131,17 +131,13 @@
 						}
 					]),
 			// Judged with the camera live: Let it stand, or Turn off.
-			...(reports
-				? [
-						{
-							value: 'camera-report',
-							icon: 'reportCamera' as const,
-							label: t('voice.report.title'),
-							count: reports,
-							onSelect: () => (judging = id)
-						}
-					]
-				: []),
+			...reportsOf(id).map((report) => ({
+				value: report.screen ? 'screen-report' : 'camera-report',
+				icon: 'reportCamera' as const,
+				label: t(report.screen ? 'voice.screen.title' : 'voice.report.title'),
+				count: report.count,
+				onSelect: () => (judging = report)
+			})),
 			...callEntries(call, id),
 			...(putOut?.entries(id, name) ?? []),
 			...(grimView?.entries(id, name) ?? []).map((entry, at) => ({ ...entry, divider: !at })),
@@ -201,8 +197,8 @@
 			{#if !entry.seatId}<span class="muted">{t('room.noSeat')}</span>{/if}
 		</span>
 		{#if member}
-			{@const reports = reportsOf(member.memberId)}
-			{#if host.grimViewers.includes(member.memberId)}<span
+			{@const reports = reportsOf(member.memberId).reduce((sum, { count }) => sum + count, 0)}
+			{#if host.grimoire.viewers.includes(member.memberId)}<span
 					class="mark"
 					role="img"
 					aria-label={t('room.watch.has')}
@@ -303,7 +299,7 @@
 	onConfirm={(id, block) => void removeFromRoom(host, game, id, block)}
 />
 <GrimViewDialogs bind:this={grimView} />
-{#if call}<CameraReportDialog {call} nameOf={callName} bind:member={judging} />{/if}
+{#if call}<CameraReportDialog {call} nameOf={callName} bind:judging />{/if}
 
 <style>
 	/* One column that scrolls as a whole, its sections one under another (Trevor, 2026-11-17). */

@@ -10,13 +10,13 @@ export const faq = {
 		'No. You can run a game, or join one with its code, without signing in. You need an account for public games, friends, groups and publishing. It also keeps your games and scripts in sync on all your devices.',
 	'faq.phones': 'Does every player need a device?',
 	'faq.phones.answer':
-		"Usually not. Most games can be played in person with one device. Players who want to use their own can open this site and type the room code. There's nothing to install. {game} does need a device for each player.",
+		"Usually not. Most games can be played in person with one device. Players who want to use their own can open this site and type the room code. There's nothing to install. A game that keeps its players in two rooms does need a device for each player.",
 	'faq.host': 'Does someone have to run the game?',
 	'faq.host.answer':
 		'It depends on the game. In {newGame}, the app can run the games marked “{mark}”.',
 	'faq.online': 'Can we play online?',
 	'faq.online.answer':
-		"Yes. {newGame} opens a room. Share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead.",
+		"Yes. {newGame} opens a room. Share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead. It stays on Discord and doesn't come into the app.",
 	'faq.during': 'During a game',
 	'faq.closed': 'I closed the app or lost connection. Is my game gone?',
 	'faq.closed.answer':

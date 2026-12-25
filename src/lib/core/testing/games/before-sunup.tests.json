@@ -1,0 +1,1006 @@
+{
+	"tests": [
+		{
+			"name": "deals one card to each player and three to the centre, 3 to 10 players",
+			"source": "Before Sunup's rules: one card each and three in the centre, for 3 to 10 players; there are only so many of each card.",
+			"steps": [
+				{
+					"probe": "night.cards",
+					"players": 3,
+					"cards": {
+						"outlaw": 2,
+						"tracker": 1,
+						"settler": 3
+					},
+					"is": null
+				},
+				{
+					"probe": "night.cards",
+					"players": 3,
+					"cards": {
+						"outlaw": 2,
+						"tracker": 1,
+						"settler": 2
+					},
+					"is": "cards"
+				},
+				{
+					"probe": "night.cards",
+					"players": 3,
+					"cards": {
+						"outlaw": 2,
+						"tracker": 2,
+						"settler": 2
+					},
+					"is": "cards"
+				},
+				{
+					"probe": "night.cards",
+					"players": 2,
+					"cards": {
+						"outlaw": 2,
+						"settler": 3
+					},
+					"is": "players"
+				},
+				{
+					"probe": "night.cards",
+					"players": 11,
+					"cards": {},
+					"is": "players"
+				}
+			]
+		},
+		{
+			"name": "Outlaws see each other, and the Accomplice sees them",
+			"source": "Before Sunup's rules: the Outlaws wake together; the Accomplice then learns who they are, and they don't learn the Accomplice.",
+			"cast": ["outlaw", "outlaw", "accomplice", "settler"],
+			"steps": [
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": 0,
+					"at": "learned",
+					"is": [
+						{
+							"kind": "group",
+							"role": "outlaw",
+							"seats": [1]
+						}
+					]
+				},
+				{
+					"probe": "night.seat",
+					"seat": "accomplice",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "group",
+							"role": "outlaw",
+							"seats": [0, 1]
+						}
+					]
+				},
+				{
+					"probe": "night.seat",
+					"seat": "settler",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "nothing"
+						}
+					]
+				},
+				{
+					"probe": "night.refused",
+					"seat": 0,
+					"action": {
+						"type": "look",
+						"places": ["@centre-0"]
+					},
+					"is": "card"
+				}
+			]
+		},
+		{
+			"name": "a lone Outlaw may look at one centre card",
+			"source": "Before Sunup's rules: the only Outlaw may look at a card in the centre.",
+			"cast": ["outlaw", "settler", "settler"],
+			"steps": [
+				{
+					"centre": ["tracker", "outlaw", "barfly"]
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "outlaw",
+					"at": "look",
+					"is": {
+						"seats": [],
+						"centre": 1,
+						"optional": true
+					}
+				},
+				{
+					"looks": {
+						"by": "outlaw",
+						"cards": ["centre-1"]
+					}
+				},
+				{
+					"probe": "night.seat",
+					"seat": "outlaw",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "group",
+							"role": "outlaw",
+							"seats": []
+						},
+						{
+							"kind": "looked",
+							"cards": [
+								{
+									"place": "@centre-1",
+									"role": "outlaw"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Old Partners see each other",
+			"source": "Before Sunup's rules: the Old Partners wake together.",
+			"cast": ["old-partner", "old-partner", "settler"],
+			"steps": [
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": 1,
+					"at": "learned",
+					"is": [
+						{
+							"kind": "group",
+							"role": "old-partner",
+							"seats": [0]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "a lone Old Partner learns that the other is in the centre",
+			"source": "Before Sunup's rules: an Old Partner who sees no other Old Partner knows that card is in the centre.",
+			"cast": ["old-partner", "settler", "settler"],
+			"steps": [
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "old-partner",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "group",
+							"role": "old-partner",
+							"seats": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Tracker looks at one player's card",
+			"source": "Before Sunup's rules: the Tracker may look at one other player's card.",
+			"cast": ["tracker", "outlaw", "settler"],
+			"steps": [
+				{
+					"learn": true
+				},
+				{
+					"looks": {
+						"by": "tracker",
+						"cards": ["outlaw"]
+					}
+				},
+				{
+					"probe": "night.seat",
+					"seat": "tracker",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "looked",
+							"cards": [
+								{
+									"place": 1,
+									"role": "outlaw"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Tracker looks at two centre cards instead",
+			"source": "Before Sunup's rules: or at two of the centre cards.",
+			"cast": ["tracker", "outlaw", "settler"],
+			"steps": [
+				{
+					"centre": ["pickpocket", "glory-hound", "barfly"]
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.refused",
+					"seat": "tracker",
+					"action": {
+						"type": "look",
+						"places": ["@centre-0"]
+					},
+					"is": "target"
+				},
+				{
+					"probe": "night.refused",
+					"seat": "tracker",
+					"action": {
+						"type": "look",
+						"places": ["@outlaw", "@centre-0"]
+					},
+					"is": "target"
+				},
+				{
+					"looks": {
+						"by": "tracker",
+						"cards": ["centre-0", "centre-2"]
+					}
+				},
+				{
+					"probe": "night.seat",
+					"seat": "tracker",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "looked",
+							"cards": [
+								{
+									"place": 3,
+									"role": "pickpocket"
+								},
+								{
+									"place": 5,
+									"role": "barfly"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Pickpocket swaps with a player and sees the card they took",
+			"source": "Before Sunup's rules: the Pickpocket may swap their card with another player's, then looks at the new one.",
+			"cast": ["pickpocket", "outlaw", "settler"],
+			"steps": [
+				{
+					"swaps": {
+						"by": "pickpocket",
+						"cards": ["outlaw"]
+					}
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "pickpocket",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "took",
+							"place": 1,
+							"role": "outlaw"
+						}
+					]
+				},
+				{
+					"probe": "night.dawn",
+					"at": "0",
+					"is": "outlaw"
+				},
+				{
+					"probe": "night.dawn",
+					"at": "1",
+					"is": "pickpocket"
+				}
+			]
+		},
+		{
+			"name": "the Pickpocket may keep their card",
+			"source": "Before Sunup's rules: the swap is the Pickpocket's choice.",
+			"cast": ["pickpocket", "outlaw", "settler"],
+			"steps": [
+				{
+					"swaps": {
+						"by": "pickpocket",
+						"cards": []
+					}
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "pickpocket",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "kept"
+						}
+					]
+				},
+				{
+					"probe": "night.dawn",
+					"at": "0",
+					"is": "pickpocket"
+				}
+			]
+		},
+		{
+			"name": "the Pickpocket sees what they took, not what the Card Sharp swaps in later",
+			"source": "Before Sunup's rules: roles wake in a fixed order, the Pickpocket before the Card Sharp.",
+			"cast": ["pickpocket", "outlaw", "card-sharp", "settler"],
+			"steps": [
+				{
+					"swaps": {
+						"by": "card-sharp",
+						"cards": ["pickpocket", "settler"]
+					}
+				},
+				{
+					"swaps": {
+						"by": "pickpocket",
+						"cards": ["outlaw"]
+					}
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "pickpocket",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "took",
+							"place": 1,
+							"role": "outlaw"
+						}
+					]
+				},
+				{
+					"probe": "night.dawn",
+					"at": "0",
+					"is": "settler"
+				},
+				{
+					"probe": "night.dawn",
+					"at": "3",
+					"is": "outlaw"
+				}
+			]
+		},
+		{
+			"name": "the Card Sharp swaps two other players' cards, never their own",
+			"source": "Before Sunup's rules: the Card Sharp may swap the cards of two other players without looking.",
+			"cast": ["card-sharp", "outlaw", "settler"],
+			"steps": [
+				{
+					"probe": "night.refused",
+					"seat": "card-sharp",
+					"action": {
+						"type": "move",
+						"places": ["@card-sharp", "@outlaw"]
+					},
+					"is": "target"
+				},
+				{
+					"probe": "night.refused",
+					"seat": "card-sharp",
+					"action": {
+						"type": "move",
+						"places": ["@outlaw"]
+					},
+					"is": "target"
+				},
+				{
+					"probe": "night.refused",
+					"seat": "card-sharp",
+					"action": {
+						"type": "move",
+						"places": []
+					},
+					"is": null
+				},
+				{
+					"swaps": {
+						"by": "card-sharp",
+						"cards": ["outlaw", "settler"]
+					}
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "card-sharp",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "nothing"
+						}
+					]
+				},
+				{
+					"probe": "night.dawn",
+					"at": "1",
+					"is": "settler"
+				},
+				{
+					"probe": "night.dawn",
+					"at": "2",
+					"is": "outlaw"
+				}
+			]
+		},
+		{
+			"name": "the Barfly must swap with a centre card, and does not see it",
+			"source": "Before Sunup's rules: the Barfly swaps their card with one from the centre without looking at it.",
+			"cast": ["barfly", "settler", "settler"],
+			"steps": [
+				{
+					"centre": ["outlaw", "tracker", "glory-hound"]
+				},
+				{
+					"probe": "night.refused",
+					"seat": "barfly",
+					"action": {
+						"type": "move",
+						"places": []
+					},
+					"is": "target"
+				},
+				{
+					"probe": "night.refused",
+					"seat": "barfly",
+					"action": {
+						"type": "done"
+					},
+					"is": "choice"
+				},
+				{
+					"swaps": {
+						"by": "barfly",
+						"cards": ["centre-0"]
+					}
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "barfly",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "nothing"
+						}
+					]
+				},
+				{
+					"probe": "night.dawn",
+					"at": "0",
+					"is": "outlaw"
+				},
+				{
+					"probe": "night.dawn",
+					"at": "3",
+					"is": "barfly"
+				}
+			]
+		},
+		{
+			"name": "the Night Owl sees their own card at the end of the night",
+			"source": "Before Sunup's rules: the Night Owl wakes last and looks at their own card.",
+			"cast": ["night-owl", "card-sharp", "outlaw"],
+			"steps": [
+				{
+					"swaps": {
+						"by": "card-sharp",
+						"cards": ["night-owl", "outlaw"]
+					}
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "night-owl",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "own",
+							"role": "outlaw"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Copycat copies a card and acts as it, before anyone else",
+			"source": "Before Sunup's rules: the Copycat wakes first, looks at another player's card and does what it does at once.",
+			"cast": ["copycat", "pickpocket", "outlaw", "tracker"],
+			"steps": [
+				{
+					"copies": {
+						"by": "copycat",
+						"seat": "pickpocket"
+					}
+				},
+				{
+					"swaps": {
+						"by": "copycat",
+						"cards": ["outlaw"]
+					}
+				},
+				{
+					"swaps": {
+						"by": "pickpocket",
+						"cards": ["copycat"]
+					}
+				},
+				{
+					"learn": true
+				},
+				{
+					"looks": {
+						"by": "tracker",
+						"cards": ["outlaw"]
+					}
+				},
+				{
+					"probe": "night.seat",
+					"seat": "copycat",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "copied",
+							"seat": 1,
+							"role": "pickpocket"
+						},
+						{
+							"kind": "took",
+							"place": 2,
+							"role": "outlaw"
+						}
+					]
+				},
+				{
+					"probe": "night.seat",
+					"seat": "pickpocket",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "took",
+							"place": 0,
+							"role": "outlaw"
+						}
+					]
+				},
+				{
+					"probe": "night.seat",
+					"seat": "tracker",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "looked",
+							"cards": [
+								{
+									"place": 2,
+									"role": "pickpocket"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "a Copycat who copies an Outlaw wakes with them, so neither is alone",
+			"source": "Before Sunup's rules: a Copycat who copies an Outlaw is one, and wakes with the others.",
+			"cast": ["copycat", "outlaw", "accomplice"],
+			"steps": [
+				{
+					"copies": {
+						"by": "copycat",
+						"seat": "outlaw"
+					}
+				},
+				{
+					"learn": true
+				},
+				{
+					"probe": "night.seat",
+					"seat": "outlaw",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "group",
+							"role": "outlaw",
+							"seats": [0]
+						}
+					]
+				},
+				{
+					"probe": "night.seat",
+					"seat": "accomplice",
+					"at": "learned",
+					"is": [
+						{
+							"kind": "group",
+							"role": "outlaw",
+							"seats": [0, 1]
+						}
+					]
+				},
+				{
+					"probe": "night.refused",
+					"seat": "outlaw",
+					"action": {
+						"type": "look",
+						"places": ["@centre-0"]
+					},
+					"is": "card"
+				}
+			]
+		},
+		{
+			"name": "whoever ends with the Copycat's card is what it copied",
+			"source": "Before Sunup's rules: a card moved in the night takes what it is with it.",
+			"cast": ["copycat", "outlaw", "card-sharp", "settler"],
+			"steps": [
+				{
+					"copies": {
+						"by": "copycat",
+						"seat": "outlaw"
+					}
+				},
+				{
+					"swaps": {
+						"by": "card-sharp",
+						"cards": ["copycat", "settler"]
+					}
+				},
+				{
+					"probe": "night.dawn",
+					"at": "3",
+					"is": "outlaw"
+				},
+				{
+					"probe": "night.dawn",
+					"at": "0",
+					"is": "settler"
+				}
+			]
+		},
+		{
+			"name": "the town wins when an Outlaw dies",
+			"source": "Before Sunup's rules: the town team wins when at least one Outlaw dies.",
+			"cast": ["outlaw", "accomplice", "settler", "tracker"],
+			"steps": [
+				{
+					"day": true
+				},
+				{
+					"votedOut": ["outlaw"]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": ["town"],
+						"roles": [],
+						"winners": [2, 3]
+					}
+				}
+			]
+		},
+		{
+			"name": "the Outlaws and the Accomplice win when only the Accomplice dies",
+			"source": "Before Sunup's rules: the Outlaw team wins when no Outlaw dies, and the Accomplice's death does not stop it.",
+			"cast": ["outlaw", "accomplice", "settler", "tracker"],
+			"steps": [
+				{
+					"day": true
+				},
+				{
+					"votedOut": ["accomplice"]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": ["outlaw"],
+						"roles": [],
+						"winners": [0, 1]
+					}
+				}
+			]
+		},
+		{
+			"name": "everyone tied for the most votes dies",
+			"source": "Before Sunup's rules: the player with the most votes dies, and all of them when it is a tie.",
+			"cast": ["outlaw", "settler", "tracker", "settler"],
+			"steps": [
+				{
+					"day": true
+				},
+				{
+					"votes": ["tracker", "outlaw", "outlaw", "tracker"]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.dead",
+					"is": [0, 2]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": ["town"],
+						"roles": [],
+						"winners": [1, 2, 3]
+					}
+				}
+			]
+		},
+		{
+			"name": "no one dies when no one has two votes, and with no Outlaw in play the town wins",
+			"source": "Before Sunup's rules: no one dies when every player gets one vote; if no one is an Outlaw, the town wins by no one dying.",
+			"cast": ["settler", "tracker", "pickpocket"],
+			"steps": [
+				{
+					"centre": ["outlaw", "outlaw", "barfly"]
+				},
+				{
+					"day": true
+				},
+				{
+					"votes": [1, 2, 0]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.dead",
+					"is": []
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": ["town"],
+						"roles": [],
+						"winners": [0, 1, 2]
+					}
+				}
+			]
+		},
+		{
+			"name": "the Outlaws win when no one dies and one of them is in play",
+			"source": "Before Sunup's rules: the Outlaw team wins when a player is an Outlaw and none dies.",
+			"cast": ["outlaw", "tracker", "pickpocket"],
+			"steps": [
+				{
+					"day": true
+				},
+				{
+					"votedOut": []
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": ["outlaw"],
+						"roles": [],
+						"winners": [0]
+					}
+				}
+			]
+		},
+		{
+			"name": "with no Outlaws, the Accomplice wins if another player dies",
+			"source": "Before Sunup's rules: with no Outlaw among the players, the Accomplice wins if someone other than the Accomplice dies.",
+			"cast": ["accomplice", "settler", "tracker"],
+			"steps": [
+				{
+					"centre": ["outlaw", "outlaw", "barfly"]
+				},
+				{
+					"day": true
+				},
+				{
+					"votedOut": ["settler"]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": [],
+						"roles": ["accomplice"],
+						"winners": [0]
+					}
+				}
+			]
+		},
+		{
+			"name": "with no Outlaws, no one wins if the Accomplice dies with another player",
+			"source": "Before Sunup's rules: with no Outlaw among the players, the Accomplice must live and the town must have no one die.",
+			"cast": ["accomplice", "settler", "tracker"],
+			"steps": [
+				{
+					"centre": ["outlaw", "outlaw", "barfly"]
+				},
+				{
+					"day": true
+				},
+				{
+					"votedOut": ["accomplice", "settler"]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": [],
+						"roles": [],
+						"winners": []
+					}
+				}
+			]
+		},
+		{
+			"name": "a Glory Hound who dies wins, and the Outlaws do not",
+			"source": "Before Sunup's rules: the Glory Hound wins only by dying; the Outlaws can't win when the Glory Hound dies.",
+			"cast": ["outlaw", "glory-hound", "settler"],
+			"steps": [
+				{
+					"day": true
+				},
+				{
+					"votedOut": ["glory-hound"]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": [],
+						"roles": ["glory-hound"],
+						"winners": [1]
+					}
+				}
+			]
+		},
+		{
+			"name": "the town wins with the Glory Hound when an Outlaw dies too",
+			"source": "Before Sunup's rules: when an Outlaw dies as well as the Glory Hound, the town wins too.",
+			"cast": ["outlaw", "glory-hound", "settler"],
+			"steps": [
+				{
+					"day": true
+				},
+				{
+					"votedOut": ["outlaw", "glory-hound"]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": ["town"],
+						"roles": ["glory-hound"],
+						"winners": [1, 2]
+					}
+				}
+			]
+		},
+		{
+			"name": "a Quick Draw who dies takes another player with them",
+			"source": "Before Sunup's rules: when the Quick Draw dies, the player the Quick Draw points at dies too, however many votes they have.",
+			"cast": ["quick-draw", "outlaw", "settler"],
+			"steps": [
+				{
+					"day": true
+				},
+				{
+					"votedOut": ["quick-draw"]
+				},
+				{
+					"probe": "night.table",
+					"at": "phase",
+					"is": "takes"
+				},
+				{
+					"takes": "outlaw"
+				},
+				{
+					"probe": "night.table",
+					"at": "end.dead",
+					"is": [0, 1]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": ["town"],
+						"roles": [],
+						"winners": [0, 2]
+					}
+				}
+			]
+		},
+		{
+			"name": "your side is the card you hold at the end",
+			"source": "Before Sunup's rules: players are on the team of the card in front of them when the night ends.",
+			"cast": ["pickpocket", "outlaw", "settler"],
+			"steps": [
+				{
+					"swaps": {
+						"by": "pickpocket",
+						"cards": ["outlaw"]
+					}
+				},
+				{
+					"day": true
+				},
+				{
+					"votedOut": [1]
+				},
+				{
+					"probe": "night.table",
+					"at": "end.result",
+					"is": {
+						"sides": ["outlaw"],
+						"roles": [],
+						"winners": [0]
+					}
+				}
+			]
+		},
+		{
+			"name": "no one votes for themselves",
+			"source": "Before Sunup's rules: a vote points at another player.",
+			"cast": ["glory-hound", "outlaw", "settler"],
+			"steps": [
+				{
+					"day": true
+				},
+				{
+					"probe": "night.refused",
+					"seat": "glory-hound",
+					"action": {
+						"type": "vote",
+						"seat": "@glory-hound"
+					},
+					"is": "target"
+				}
+			]
+		}
+	]
+}

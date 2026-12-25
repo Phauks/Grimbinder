@@ -1,3 +1,10 @@
+import {
+	askRules,
+	goldRules,
+	placeRules,
+	quickRules,
+	roomsRules
+} from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	ASK_GUIDE,
@@ -6,21 +13,16 @@ import {
 	QUICK_GUIDE,
 	ROOMS_GUIDE
 } from '#lib/core/modes/format-guide.ts';
-import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
-import { BLUFF_GAMES } from '#lib/core/word-games/bluff-rules.ts';
-import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
-import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
-import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
 import { roundGame } from './round-games.ts';
 import { roundOf } from './round-screens.ts';
 import { ROUND, sectionOf } from './round-sections.ts';
 
 const KINDS = [
-	['ask', ASK_GUIDE, ASK_GAMES],
-	['place', PLACE_GUIDE, PLACE_GAMES],
-	['quick', QUICK_GUIDE, QUICK_GAMES],
-	['bluff', BLUFF_GUIDE, BLUFF_GAMES],
-	['rooms', ROOMS_GUIDE, ROOMS_GAMES]
+	['ask', ASK_GUIDE, [askRules('leading-question'), askRules('moonword')]],
+	['place', PLACE_GUIDE, [placeRules()]],
+	['quick', QUICK_GUIDE, [quickRules()]],
+	['bluff', BLUFF_GUIDE, [goldRules()]],
+	['rooms', ROOMS_GUIDE, [roomsRules()]]
 ] as const;
 
 describe('sectionOf', () => {
@@ -73,7 +75,7 @@ describe.each(KINDS)('a game of kind %s', (kind, guide, games) => {
 });
 
 describe('the rounds of a game of two rooms', () => {
-	const shown = roundGame('rooms', ROOMS_GAMES[0], { chosen: 11 });
+	const shown = roundGame('rooms', roomsRules(), { chosen: 11 });
 	const holding = (path: string) => roundOf(shown).screens.filter((s) => s.holds.test(path));
 	const ids = (path: string) => holding(path).map(({ id }) => id);
 
@@ -84,7 +86,7 @@ describe('the rounds of a game of two rooms', () => {
 			{ over: 2 },
 			{ over: 1 },
 			{ over: 1 },
-			{ meet: ['bomber', 'president'] }
+			{ meet: ['dynamiter', 'mayor'] }
 		]);
 	});
 

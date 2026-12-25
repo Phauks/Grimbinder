@@ -1,20 +1,11 @@
 /**
  * Games of two rooms as data (Trevor, 2026-12-22, the plan for every game in one format): the
  * players are split between two rooms, the rooms' leaders trade players each round, and where two
- * of them end decides which side wins. Each is a game file like any other (`data/ruleset/`), read
- * by the same checks (`read-rooms.ts`); the code names no game, side or card, so another game of
- * this shape is another file.
- *
- * Mechanics only come from each game's published rules (`source`); its text and art are not
- * copied. Names are the game's own (Trevor, 2026-12-17: "there is no need to rename or make fake
- * names").
+ * of them end decides which side wins. The app brings no game of this kind (Trevor, 2026-12-23:
+ * "All games are workshop items"): each is a file from the Library, read by the same checks as
+ * every game (`read-rooms.ts`), and the code names no game, side or card.
  */
-import {
-	bundledRooms,
-	type RoomsParts,
-	type RoomsRules
-} from '#lib/core/data/ruleset/read-rooms.ts';
-import twoRooms from '#lib/core/data/ruleset/two-rooms.json' with { type: 'json' };
+import type { RoomsParts, RoomsRules } from '#lib/core/data/ruleset/read-rooms.ts';
 
 export type { RoomsParts, RoomsRules };
 
@@ -22,17 +13,6 @@ export type { RoomsParts, RoomsRules };
 export type RoomsCard = RoomsParts['types'][number];
 /** The rounds a game may have (`rooms.plans`). */
 export type RoundPlan = RoomsParts['rooms']['plans'][number];
-
-export const ROOMS_GAMES: readonly RoomsRules[] = [twoRooms].map(bundledRooms);
-
-/** A bundled game's rules; an id the app doesn't bring is a bug in the caller. */
-export function roomsRules(id: string): RoomsRules {
-	const rules = ROOMS_GAMES.find((game) => game.id === id);
-	if (!rules) throw new Error(`unknown game of two rooms ${id}`);
-	return rules;
-}
-
-export const isRoomsGame = (id: string): boolean => ROOMS_GAMES.some((game) => game.id === id);
 
 export const cardOf = (rules: RoomsParts, id: string): RoomsCard | undefined =>
 	rules.types.find((card) => card.id === id);

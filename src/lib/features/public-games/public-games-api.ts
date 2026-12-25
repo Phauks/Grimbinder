@@ -1,5 +1,6 @@
 import {
 	PUBLIC_GAMES_API,
+	PUBLIC_GAMES_NOW_API,
 	publicGamePath,
 	publicGamePingPath,
 	type PublicGame,
@@ -7,12 +8,17 @@ import {
 } from '#lib/core/sync/public-games.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 
-/** Every listed game, soonest first (the Worker sorts them). */
-export async function listPublicGames(): Promise<PublicGame[]> {
-	const response = await fetchWithTimeout(PUBLIC_GAMES_API);
+async function readList(api: string): Promise<PublicGame[]> {
+	const response = await fetchWithTimeout(api);
 	if (!response.ok) throw new Error(`HTTP ${response.status}`);
 	return ((await response.json()) as PublicGameList).games;
 }
+
+/** Every listed game, soonest first (the Worker sorts them). */
+export const listPublicGames = (): Promise<PublicGame[]> => readList(PUBLIC_GAMES_API);
+
+/** The few with a seat to take, for Home; up to a minute old. */
+export const publicGamesNow = (): Promise<PublicGame[]> => readList(PUBLIC_GAMES_NOW_API);
 
 /** One listed game; undefined once it is no longer listed. */
 export async function loadPublicGame(code: string): Promise<PublicGame | undefined> {

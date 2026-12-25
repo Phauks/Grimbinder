@@ -1,3 +1,5 @@
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
 import { withGainedSteps } from '#lib/core/rules/abilities/gained-abilities.ts';
 import { gameOf, type Probe } from './probe.ts';
 
@@ -9,7 +11,7 @@ export const probe: Probe = {
 	args: { night: { kind: 'choice', of: ['first', 'other'] } },
 	run: (input, { night }) => {
 		const at = gameOf(input);
-		const sheet = input.data.nightSheet;
+		const sheet = nightSheetOf(rulesetOf(input.script), input.data);
 		return withGainedSteps(
 			[],
 			at.game,

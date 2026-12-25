@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * Words laid out for the whole table to see: Imposter's word grid, each word with its
-	 * place (A1 to D4), and Spyfall's list of every place.
+	 * place (A1 to D4), and Out of Place's list of every place.
 	 */
 	interface Props {
 		words: readonly string[];

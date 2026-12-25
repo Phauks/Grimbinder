@@ -33,7 +33,7 @@ export const account = {
 	'account.signIn.usernameGone':
 		'Someone just took that username. Choose another in Account settings.',
 	'account.signIn.passwordKept':
-		'This email already has an account, so you are signed in to it. Its password has not changed.',
+		"This email already has an account, so we've signed you in to it. Its password hasn't changed.",
 	'account.signIn.codeTitle': 'Check your email',
 	'account.signIn.passwordTitle': 'Enter your password',
 	'account.signIn.usePassword': 'Use my password',
@@ -77,17 +77,18 @@ export const account = {
 	'account.switch.accounts': 'Accounts',
 	'account.switch.admin': 'Admin',
 	'account.switch.signIn': 'Sign in',
-	'account.switch.signInReason': 'Your games, scripts and settings follow you to every device.',
+	'account.switch.signInReason':
+		'Your games, scripts and settings will follow you to every device.',
 	'account.switch.add': 'Add another account',
-	'account.switch.addReason': 'You stay signed in to {name} too.',
+	'account.switch.addReason': "You'll stay signed in to {name} too.",
 	'account.switch.addTitle': 'Add another account?',
 	'account.switch.title': 'Switch to {name}?',
 	'account.switch.signOutOf': 'Sign out of {name}',
 	'account.switch.signOutTitle': 'Sign out of {name}?',
 	'account.switch.signOutOfAll': 'Sign out of all',
-	'account.switch.next': 'You then use {name}, which stays signed in here.',
+	'account.switch.next': "You'll switch to {name}, which is still signed in here.",
 	'account.switch.leavesGame':
-		'{name} leaves this game and its call first. You can rejoin after switching back.',
+		'{name} will leave this game and its call first. You can rejoin after you switch back.',
 	'account.signOut': 'Sign out',
 	'account.signedOut': 'Signed out on this device',
 	'account.failed': 'Something went wrong',
@@ -146,13 +147,13 @@ export const account = {
 	'account.adult.streaming':
 		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
-		'In the forum you read and write with people you don’t know, so it is for adults.',
+		'You’ll be reading and writing with people you don’t know, so the forum is for adults only.',
 	'account.adult.publicRulings':
 		"Questions to and from the general public are between people who don't know each other, so they're for adults only.",
-	'account.adult.pro': 'Paying is a contract, so it is for adults.',
-	'account.adult.accountKeeps': 'We ask once, and your account keeps your answer.',
-	'account.adult.deviceKeeps': 'We ask once, and this device keeps your answer.',
-	'account.adult.confirm': 'I am {age} or over',
+	'account.adult.pro': "Paying for Pro is a contract, so it's for adults only.",
+	'account.adult.accountKeeps': "We'll only ask once. Your answer is saved to your account.",
+	'account.adult.deviceKeeps': "We'll only ask once. Your answer is saved on this device.",
+	'account.adult.confirm': 'I’m {age} or over',
 	'account.adult.row': '{age} or over',
 	'account.adult.said': 'Confirmed on {date}',
 	'account.adult.notSaid': 'Not confirmed yet',
@@ -259,7 +260,6 @@ export const account = {
 	'account.scripts.newerVersion': 'Newer version',
 	'account.scripts.version': 'Version {version}',
 	'account.scripts.linkChanged': 'The link has changed',
-	'account.scripts.botcScripts': 'BotC Scripts #{id}, version {version}',
 	'account.scripts.latest': 'This is the latest version.',
 	'account.scripts.updated': 'Updated to the latest version.',
 	'account.scripts.unlinked':
@@ -312,6 +312,19 @@ export const account = {
 	'account.admin.findPeople': 'Find people',
 	'account.admin.addPeople': 'Add people',
 	'account.admin.endsDiffer': 'Different end dates',
+	'account.admin.proTo': 'Who gets it',
+	'account.admin.proTo.people': 'People',
+	'account.admin.proTo.group': 'A player group',
+	'account.admin.groupCode': 'The group’s join code',
+	'account.admin.groupFacts': 'Owner: {owner}. Members: {members}',
+	'account.admin.groupAsk': 'Its owner can read you the code, or send its link.',
+	'account.admin.licenses': 'Licenses',
+	'account.admin.licensesHow': 'The group’s owner chooses who has one.',
+	'account.admin.licensesHeld': '{held} of {count} in use. {howLong}',
+	'account.admin.givenDays.keep': 'As now',
+	'account.admin.giveLicenses': { one: 'Give {count} license', other: 'Give {count} licenses' },
+	'account.admin.changeLicenses': 'Change',
+	'account.admin.takeGroupTitle': 'Take back all the licenses of {name}?',
 	'account.admin.takeAll': 'Take all back',
 	'account.admin.takeFrom': 'Take Pro back from {name}',
 	'account.admin.takeTitle': {
@@ -326,12 +339,12 @@ export const account = {
 	'account.notice.reported': 'Someone reported this.',
 	'account.notice.found': 'We found this ourselves.',
 	'account.notice.person':
-		'A person decided this. If you think we got it wrong, write to us and we will look at it again.',
+		"A person made this decision. If you think we got it wrong, write to us and we'll look at it again.",
 	'account.notice.again': 'Write to us',
 	'account.notice.ok': 'Done',
 	'account.notice.suspend': 'Your account is suspended',
 	'account.notice.suspendText':
-		'While it lasts you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the forum or the Workshop. You can still play on this device, and download or delete your account.',
+		"While you're suspended, you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the forum or the Workshop. You can still play on this device, and download or delete your account.",
 	'account.notice.lift': 'Your account is no longer suspended',
 	'account.notice.liftText':
 		'You can send messages, ask for and answer rulings, join calls, use Public games, and post in the forum and the Workshop again.',
@@ -341,12 +354,12 @@ export const account = {
 	'account.notice.remove-username': 'We removed your username',
 	'account.notice.remove-usernameText': 'You can choose another one on your Account page.',
 	'account.notice.delete-message': 'We deleted something you wrote',
-	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
+	'account.notice.delete-messageText': 'Nobody can see it any more.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
 	'account.notice.end-stream': 'We ended your stream',
 	'account.notice.end-streamText': 'The game itself goes on.',
 	'account.notice.delete-post': 'We deleted something you wrote in the forum',
-	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
+	'account.notice.delete-postText': "Nobody can see it now. Other people's replies will stay.",
 	'account.notice.put-back': 'What you wrote in the forum is back',
 	'account.notice.put-backText':
 		'People reported it, so it was hidden. An admin looked at it and found nothing that breaks our rules, and everyone in the forum can see it again.',
@@ -354,29 +367,43 @@ export const account = {
 	'account.notice.hiddenText':
 		'{count} people reported it, so only you and the admins see it for now. An admin will look at it and decide whether it comes back, and you will hear what they decide. Write to us if there is something they should know.',
 	'account.notice.delete-recordingText':
-		"It is gone from the app for everyone who was in it. If you downloaded a copy, please delete it and don't share it.",
+		"Nobody who was in it can play it in the app any more. If you downloaded a copy, please delete it and don't share it.",
 	'account.notice.end-listing': 'We took your game off Public games',
-	'account.notice.end-listingText': 'The game itself goes on.',
+	'account.notice.end-listingText': 'The game itself will continue.',
 	'account.notice.close-room': 'We closed your room',
-	'account.notice.close-roomText': 'Its game is over for everyone who was in it.',
+	'account.notice.close-roomText': 'The game has ended for everyone who was in it.',
 	'account.notice.give-pro': 'You have Pro, on us',
 	'account.notice.give-proText':
 		'Everyone in your games gets HD, and you have {size} for your Workshop items, pictures and sounds. There is nothing to pay.',
+	'account.notice.give-proGroup': 'You have Pro from {group}',
+	'account.notice.give-proGroupHow':
+		'The group’s owner and our admins can see that you have it. You can give it back on the group’s page.',
+	'account.notice.take-proGroup': 'Your Pro from {group} has ended',
+	'account.notice.trialEnds': 'Your free trial ends soon',
+	'account.notice.trialEndsText':
+		'From {date}, Pro is {price} a month before tax. If you don’t want to pay, cancel before then.',
+	'account.notice.trialUsed': 'Your free trial has ended',
+	'account.notice.trialUsedText':
+		'This card or email address has already had a free trial. Your card wasn’t charged, and you can still get Pro on the Plans page.',
+	'account.notice.give-proGift': '{name} gave you Pro',
+	'account.notice.take-proGift': 'The Pro from {name} has ended',
+	'account.notice.giftUntil': '{length}, until {date}',
+	'account.notice.giftWaits': '{length}, starting when the Pro you have now ends',
 	'account.notice.thanks': 'Thank you for',
 	'account.notice.howLong': 'How long',
 	'account.notice.take-pro': 'The Pro we gave you has ended',
-	'account.notice.take-proText': 'Your files stay. A plan you pay for yourself goes on as before.',
+	'account.notice.take-proText':
+		'Your files stay. If you pay for a plan yourself, it continues as before.',
 	'account.notice.rename-group': 'We renamed your group',
-	'account.notice.rename-groupText': 'Everyone in it sees its new name.',
+	'account.notice.rename-groupText': 'Everyone in it will see the new name.',
 	'account.notice.delete-group': 'We deleted your group',
-	'account.notice.delete-groupText':
-		'It is gone for everyone who was in it, with its chat and polls.',
+	'account.notice.delete-groupText': 'Its chat and polls were deleted for everyone who was in it.',
 	'account.notice.groupClosed': 'A group you were in was closed',
-	'account.notice.groupClosedText': '{name} was closed, and its chat and polls are gone.',
+	'account.notice.groupClosedText': '{name} was closed, and its chat and polls were deleted.',
 	'account.notice.reportActed': 'We acted on your report',
 	'account.notice.reportActedText':
 		'What you told us about in report #{id} broke our rules, and we dealt with it on {date}. We don’t say what we did about someone else’s account. Thank you for telling us.',
 	'account.notice.reportNothing': 'We looked at your report',
 	'account.notice.reportNothingText':
-		'We looked at report #{id} on {date} and found nothing that breaks our rules. Write to us if there is more we should know.'
+		'We looked at report #{id} on {date} and didn’t find anything that breaks our rules. Write to us if there’s more we should know.'
 } as const;

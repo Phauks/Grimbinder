@@ -73,7 +73,7 @@ test('an uploaded picture, then no icon', async ({ page }) => {
 	await window.getByRole('tab', { name: 'Upload' }).tap();
 	const file = window.locator('input[type="file"]');
 	await file.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('no') });
-	await expect(window.getByText('That picture couldn’t be read. Try another one.')).toBeVisible();
+	await expect(window.getByText('Couldn’t read that picture. Try another one.')).toBeVisible();
 	await file.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
 	await window.getByTestId('icon-looks').getByText('Custom').tap();
 	await expect(window.getByLabel('Custom colour')).toBeEnabled();

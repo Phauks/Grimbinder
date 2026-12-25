@@ -59,7 +59,7 @@
 	import { recordLocalVisit } from './local-town-visits.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import StorytellerSoundsAsk from '#lib/features/sound/StorytellerSoundsAsk.svelte';
+	import JoinAsk from '#lib/features/room/JoinAsk.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { scriptKey } from './notebook.ts';
@@ -334,7 +334,7 @@
 		'player',
 		() => {
 			const kept = callRoom && acceptedRoomRules(callRoom.code);
-			return kept && { rules: kept.rules, acceptedAt: kept.acceptedAt };
+			return kept?.rules && { rules: kept.rules, acceptedAt: kept.acceptedAt };
 		}
 	);
 	// Captions here spell the script's characters right.
@@ -692,7 +692,7 @@
 			{@render roomPart()}
 		</div>{/if}
 </div>
-<StorytellerSoundsAsk />
+<JoinAsk player={callRoom} />
 {#if callRoom && asksNeeds}
 	{#await import('#lib/features/room/NeedsAsk.svelte') then { default: NeedsAsk }}<NeedsAsk
 			code={callRoom?.code ?? ''}

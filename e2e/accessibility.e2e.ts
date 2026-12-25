@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { demoRoom } from './demo-room.ts';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, createGame } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openTab } from './tabs.ts';
@@ -128,6 +129,7 @@ test('Windows high contrast keeps team colours and marks the chosen tab', async 
 test('Press instead of hold shows a secret card with one tap and hides it with the next', async ({
 	page
 }) => {
+	await addGameFiles(page, 'imposter');
 	await page.goto('/');
 	await openSettingsDialog(page);
 	const dialog = page.getByRole('dialog', { name: 'Settings' });
@@ -137,7 +139,7 @@ test('Press instead of hold shows a secret card with one tap and hides it with t
 		dialog.getByRole('checkbox', { name: 'Press instead of hold', includeHidden: true })
 	).toBeChecked();
 
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await addPlayers(page, ['Ann', 'Ben', 'Cat', 'Dan']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const card = page.getByTestId('word-game-card');

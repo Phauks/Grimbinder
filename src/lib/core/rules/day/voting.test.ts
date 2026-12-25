@@ -3,7 +3,6 @@
  * (https://wiki.bloodontheclocktower.com/Rules_Explanation, Glossary "Execution").
  */
 import { describe, expect, it } from 'vitest';
-import { ULTIMATE_WEREWOLF } from '#lib/core/data/ruleset/ultimate-werewolf.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { Command } from '#lib/core/engine/index.ts';
 import { castGame, newGame, run, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
@@ -21,6 +20,7 @@ import {
 	seatsBehind,
 	type DayCount
 } from './voting.ts';
+import { BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
 describe('blockThreshold', () => {
 	it('is half the living players, rounded up', () => {
@@ -73,9 +73,9 @@ describe('teamsCounted', () => {
 	});
 
 	it('adds another team only with a player on it, dead or alive, in the order of the file', () => {
-		expect(teamsCounted(onTeams(ULTIMATE_WEREWOLF, ['good', 'evil']))).toEqual(['good', 'evil']);
+		expect(teamsCounted(onTeams(BAR_THE_DOORS, ['good', 'evil']))).toEqual(['good', 'evil']);
 		// The Tanner's team wins alone, and is counted too.
-		expect(teamsCounted(onTeams(ULTIMATE_WEREWOLF, ['other', 'vampires', 'good']))).toEqual([
+		expect(teamsCounted(onTeams(BAR_THE_DOORS, ['other', 'vampires', 'good']))).toEqual([
 			'good',
 			'evil',
 			'vampires',
@@ -84,9 +84,9 @@ describe('teamsCounted', () => {
 	});
 
 	it("uses a game's own teams, whatever they are called", () => {
-		const [first, second] = ULTIMATE_WEREWOLF.alignments;
+		const [first, second] = BAR_THE_DOORS.alignments;
 		const own = {
-			...ULTIMATE_WEREWOLF,
+			...BAR_THE_DOORS,
 			alignments: [
 				{ ...first, id: 'town' },
 				{ ...second, id: 'pack' }

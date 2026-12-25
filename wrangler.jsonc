@@ -60,7 +60,7 @@
 			{ "name": "ACCOUNT_EMAILS", "class_name": "AccountEmail" },
 			{ "name": "ACCOUNT_NAMES", "class_name": "AccountName" },
 			{ "name": "REPORTS", "class_name": "ReportBox" },
-			// Our copies of other sites' script lists (worker/mirror.ts).
+			// Unused since the script sites became Workshop connectors (worker/script-mirror.ts).
 			{ "name": "SCRIPT_MIRROR", "class_name": "ScriptMirror" },
 			// Game recaps the Storyteller shares with the players (worker/recap.ts).
 			{ "name": "RECAPS", "class_name": "SharedRecap" },
@@ -101,8 +101,8 @@
 		{ "tag": "v15", "new_sqlite_classes": ["DiscordGroup"] },
 		{ "tag": "v16", "new_sqlite_classes": ["DiscordServerGroups"] }
 	],
-	// Nightly refresh of the stored script copies (worker/mirror.ts). Previews run no
-	// schedule; there a copy is refreshed when it is asked for and over a day old.
+	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
+	// (worker/call-days.ts). Previews run no schedule.
 	"triggers": { "crons": ["17 4 * * *"] },
 	// Script share codes (worker/share.ts): per-address limits so codes can't be guessed by
 	// trying many. namespace_id is our own number; nothing to create in the dashboard
@@ -134,7 +134,10 @@
 		{ "name": "ADMIN_KEY_USES", "namespace_id": "1020", "simple": { "limit": 60, "period": 60 } },
 		// Lists and searches a Workshop connector asks another site for (worker/workshop-connector.ts),
 		// per address; an answer we still have doesn't count.
-		{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } }
+		{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } },
+		// Test speed in Game info (worker/speed.ts), per address: one test is up to 6 requests, and a
+		// household playing together shares an address.
+		{ "name": "SPEED_TESTS", "namespace_id": "1015", "simple": { "limit": 60, "period": 60 } }
 	],
 	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
 	// Cloudflare dashboard. Its former addresses, grimbinder.com and beta.grimbinder.com (Trevor,
@@ -161,6 +164,9 @@
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
 	"r2_buckets": [{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" }],
+	// The site's own state: whether it is closed for maintenance (worker/maintenance.ts). Previews
+	// have none, so a fix can be tried on one meanwhile.
+	"kv_namespaces": [{ "binding": "SITE", "id": "157322c9732f44ce8a1fd9bb1ff519f8" }],
 	// Worker Previews, made by hand with `npx wrangler preview` (see README): each Preview gets
 	// its own URL on this same Worker and its own Durable Object namespaces (the account allows
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.
@@ -221,7 +227,8 @@
 				"simple": { "limit": 300, "period": 60 }
 			},
 			{ "name": "ADMIN_KEY_USES", "namespace_id": "1020", "simple": { "limit": 60, "period": 60 } },
-			{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } }
+			{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } },
+			{ "name": "SPEED_TESTS", "namespace_id": "1015", "simple": { "limit": 60, "period": 60 } }
 		]
 	}
 }

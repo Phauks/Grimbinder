@@ -3,17 +3,27 @@
  * sends every phone when the game ends, and from the grimoire once the Storyteller shares it.
  * Nothing is kept while a game goes on, and nothing a phone was not already sent.
  */
-import { fromScript, scriptLogo, type Script } from '#lib/core/data/index.ts';
+import { takenPart, type GameTold } from '#lib/core/achievements/index.ts';
+import { fromScript, scriptLogo, type GameData, type Script } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { alignmentOf, trueCharacter, type GameId } from '#lib/core/model/index.ts';
+import {
+	alignmentOf,
+	characterLookup,
+	trueCharacter,
+	type GameId,
+	type SeatId
+} from '#lib/core/model/index.ts';
 import { readSavedGame } from '#lib/core/engine/index.ts';
+import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import { deriveGameRecord } from '#lib/core/stats/index.ts';
 import type { PublicHistory } from '#lib/core/sync/public-history.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 import type { PlayerView, SharedGrimoire } from '#lib/core/sync/room.ts';
+import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
-import { playedGameList, type PlayedGame } from './played-game-list.ts';
+import { playedGameList, playedPart, type PlayedGame } from './played-game-list.ts';
 
 /** The most kept; the oldest go first. */
 export const PLAYED_GAMES_KEPT = 200;
@@ -82,6 +92,43 @@ export function playedGameOf(
 	};
 }
 
+/**
+ * What achievements may ask of the game before its grimoire is shared: only what the town knew,
+ * and the player's own character.
+ */
+export function toldToTown(
+	{ public: table, role }: PlayerView,
+	script: Script,
+	data: Pick<GameData, 'characters'>
+): GameTold {
+	const own = role?.characterId;
+	const type = own && characterLookup(data, script).get(own)?.type;
+	return {
+		players: (table?.seats ?? []).filter((s) => !s.traveller && !s.late && !s.notInPlay).length,
+		finalThree: false,
+		ruleCharacters: table?.ruleCharacters ?? [],
+		inPlay: own ? [own] : [],
+		seat: {
+			held: own ? [{ characterId: own, ...(role.alignment && { alignment: role.alignment }) }] : [],
+			types: type ? [type] : [],
+			...(role?.alignment ? { team: role.alignment } : {})
+		}
+	};
+}
+
+/** The same from the whole game, once its grimoire is shared. */
+function toldByGrimoire(
+	grimoire: SharedGrimoire,
+	{ endedAt, winner, reason }: PlayedGame,
+	seatId: SeatId,
+	data: Pick<GameData, 'characters'>
+): GameTold {
+	const ending = { endedAt, winner, reason: reason as EndReason | undefined };
+	const record = deriveGameRecord(readSavedGame(grimoire.saved), ending, data, 'player');
+	const { players, finalThree, ruleCharacters, inPlay, seat } = takenPart(record, seatId);
+	return { players, finalThree, ruleCharacters, inPlay, seat };
+}
+
 const known = (gameId: GameId) => playedGameList.read().find((g) => g.gameId === gameId);
 
 function put(played: PlayedGame): void {
@@ -91,12 +138,19 @@ function put(played: PlayedGame): void {
 	for (const { gameId } of all.slice(0, -PLAYED_GAMES_KEPT)) void forgetStory(gameId);
 }
 
-/** The script's logo; none when the official data can't be loaded. */
-async function logoOf(script: Script): Promise<string | undefined> {
+/** The script's logo and what achievements ask; neither when the official data can't be loaded. */
+async function fromData(
+	view: PlayerView,
+	script: Script
+): Promise<{ logo?: string; told?: GameTold }> {
 	try {
-		return scriptLogo(fromScript(script, await loadOfficialData()).script);
+		const data = await loadOfficialData();
+		return {
+			logo: scriptLogo(fromScript(script, data).script),
+			told: toldToTown(view, script, data)
+		};
 	} catch {
-		return undefined;
+		return {};
 	}
 }
 
@@ -106,10 +160,16 @@ export async function keepPlayed(view: PlayerView, script: Script | undefined): 
 	if (!gameId) return;
 	const before = known(gameId);
 	if (!view.ended) return before && forgetPlayed(gameId);
-	const logo = before?.logo ?? (script && (await logoOf(script)));
-	const played = playedGameOf(view, script, before, Date.now(), logo);
+	const found = script ? await fromData(view, script) : {};
+	const played = playedGameOf(view, script, before, Date.now(), before?.logo ?? found.logo);
 	if (!played || !table) return;
-	if (JSON.stringify(played) !== JSON.stringify(before)) put(played);
+	// What the grimoire told stays, as the player's true character does.
+	const told = before?.told ?? found.told;
+	if (told) played.told = told;
+	if (JSON.stringify(played) !== JSON.stringify(before)) {
+		put(played);
+		unlocks.gameEnded(gameId, before && playedPart(before));
+	}
 	const seats = table.seats.map(({ seatId, seatNumber, playerName }) => ({
 		seatId,
 		seatNumber,
@@ -134,17 +194,17 @@ export async function keepShared(
 		return grimoire ? { ...story, grimoire } : story;
 	});
 	if (!grimoire) return;
-	const { game, characters } = OpenGame.watch(
-		await loadOfficialData(),
-		readSavedGame(grimoire.saved)
-	);
+	const data = await loadOfficialData();
+	const { game, characters } = OpenGame.watch(data, readSavedGame(grimoire.saved));
 	const { seatId } = before.me;
 	const characterId = game.seats[seatId] && trueCharacter(game, seatId, characters);
 	if (!characterId) return;
 	const alignment = alignmentOf(game, seatId);
 	const character = characters.get(characterId)?.name;
+	const now = known(gameId) ?? before;
 	put({
-		...(known(gameId) ?? before),
+		...now,
+		told: toldByGrimoire(grimoire, now, seatId, data),
 		me: {
 			seatId,
 			characterId,
@@ -152,6 +212,7 @@ export async function keepShared(
 			...(alignment ? { alignment } : {})
 		}
 	});
+	unlocks.gameEnded(gameId, playedPart(now));
 }
 
 const forgetStory = (gameId: GameId) =>

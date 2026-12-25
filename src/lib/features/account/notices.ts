@@ -1,8 +1,10 @@
 /**
  * What admins decided that a person is told about in the app (the Dec 22 admin review): their own
  * account was acted on, or a report they sent was answered. Kept with the account until they
- * press Done, but for the suspension itself, which stays as long as it lasts.
+ * press Done, but for the suspension itself, which stays as long as it lasts. Two about a free trial
+ * come from no admin.
  */
+import type { PlanOffer } from '../../core/payments/payment-provider.ts';
 import type { ReportRule } from '../reports/report-rules.ts';
 
 /** While it lasts, the account sends no messages, joins no calls and no public games. */
@@ -41,13 +43,26 @@ export type NewNotice =
 			action: ToldAction;
 			rule?: ReportRule;
 			reason?: string;
-			/** With `suspend` and `give-pro`; null for no end. */
+			/** With `suspend` and `give-pro`; null for no end, absent on a gift that waits. */
 			until?: number | null;
+			/** With `give-pro` and `take-pro`: the player group whose license it is. */
+			group?: string;
+			/** With the same two: the friend who bought it, '' once their account is gone. */
+			from?: string;
+			/** With a gift: how many months of Pro it is. */
+			months?: number;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
 			reported?: true;
 	  }
 	/** A report they sent: whether it led to anything, never what was done to someone else. */
 	| { at: number; report: number; acted: boolean }
+	/** Their free trial of Pro is about to be paid for (core/payments/trials.ts). */
+	| ({ at: number; trial: 'ends'; until: number } & Pick<
+			PlanOffer,
+			'amount' | 'currency' | 'every'
+	  >)
+	/** Their card or email address had a trial before, so the one they started has ended. */
+	| { at: number; trial: 'used' }
 	/** Reports hid a post or reply of theirs in the forum (`REPORTS_TO_HIDE`): its post's number. */
 	| { at: number; hidden: number }
 	/** A group they were in that an admin deleted, never why or whose fault. */

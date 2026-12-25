@@ -7,6 +7,7 @@ import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import AchievementsSection from './AchievementsSection.svelte';
 import CardsSection from './CardsSection.svelte';
 import ConnectorSection from './ConnectorSection.svelte';
+import ConverterSection from './ConverterSection.svelte';
 import BackgroundSection from './BackgroundSection.svelte';
 import { BackgroundView } from './background-view.svelte.ts';
 import { bundleFacts } from './bundle-facts.ts';
@@ -17,6 +18,8 @@ import type { KindPage } from './kind-view.ts';
 import LaurelSection from './LaurelSection.svelte';
 import { LaurelView } from './laurel-view.svelte.ts';
 import ThemeSection from './ThemeSection.svelte';
+import { MotionView } from './motion-view.svelte.ts';
+import MotionSection from './MotionSection.svelte';
 import { ThemeView } from './theme-view.svelte.ts';
 import { SoundView } from './sound-view.svelte.ts';
 import SoundsSection from './SoundsSection.svelte';
@@ -34,8 +37,10 @@ export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
 	'sound-pack': { view: () => new SoundView(), above: SoundsSection },
 	achievements: { below: AchievementsSection },
 	laurel: { view: () => new LaurelView(), above: LaurelSection },
+	'laurel-motion': { view: () => new MotionView(), above: MotionSection },
 	'info-tokens': { below: CardsSection },
 	theme: { view: () => new ThemeView(), above: ThemeSection },
 	'nomination-clock': { view: () => new ClockView(), above: ClockSection },
-	connector: { end: ConnectorSection }
+	connector: { end: ConnectorSection },
+	converter: { below: ConverterSection }
 };

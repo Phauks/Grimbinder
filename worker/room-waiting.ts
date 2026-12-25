@@ -292,7 +292,8 @@ function callOf(host: Parts): Parts & { sockets: CallSockets } {
 			getTags: (ws: WebSocket) => ctx.getTags(sockets.unwrap(ws)),
 			waitUntil: (work: Promise<unknown>) => ctx.waitUntil(work)
 		} as unknown as DurableObjectState,
-		// Nothing said here is recorded or streamed.
+		// Nothing said here is recorded or streamed, nor any message kept.
+		townChat: false as const,
 		env: {
 			...host.env,
 			ROOM_TRANSCRIBERS: undefined,

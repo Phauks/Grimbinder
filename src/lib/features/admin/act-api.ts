@@ -1,9 +1,13 @@
+import { MAINTENANCE_HEADER, readMaintenance } from '#lib/core/maintenance/maintenance.ts';
+import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
+import { ADMIN_GROUPS_API, type AdminGroup, type AdminGroups } from './admin-groups-protocol.ts';
 import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
 	type ActDone,
 	type ActRequest,
+	type SiteActRequest,
 	type AdminLog
 } from './act-protocol.ts';
 
@@ -21,8 +25,22 @@ export async function act(request: ActRequest): Promise<ActDone> {
 	return (await response.json()) as ActDone;
 }
 
+/** Closes the site for maintenance, changes that or opens it again; throws as `act` does. */
+export async function actOnSite(request: SiteActRequest): Promise<void> {
+	const response = await post(ADMIN_ACT_API, request);
+	if (!response.ok) throw new Error(await response.text());
+	maintenance.changed(readMaintenance(response.headers.get(MAINTENANCE_HEADER)));
+}
+
 export async function loadLog(): Promise<AdminLog> {
 	const response = await post(ADMIN_LOG_API, {});
 	if (!response.ok) throw new Error(`HTTP ${response.status}`);
 	return (await response.json()) as AdminLog;
+}
+
+/** The player groups with Pro licenses, or with `code` the one group that has it, if any. */
+export async function loadGroups(code?: string): Promise<AdminGroup[]> {
+	const response = await post(ADMIN_GROUPS_API, { code });
+	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	return ((await response.json()) as AdminGroups).groups;
 }

@@ -4,11 +4,13 @@
  * forgets everything when the local server stops, and `providers.ts` never gives it to a
  * deployed site.
  */
-import { coverFees } from '../../../src/lib/core/payments/covered-fees.ts';
+import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
 import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
+import type { FoundGift } from '../../../src/lib/core/payments/gifts.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
+	GiftOrder,
 	LastPayment,
 	Notice,
 	PaymentProvider,
@@ -16,9 +18,11 @@ import type {
 	SubscriptionState
 } from '../../../src/lib/core/payments/payment-provider.ts';
 
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_MS = 30 * DAY_MS;
 /** Made up, and near what a card payment costs. */
 const FEES = { rate: 0.071, fixed: 30 };
+const GIFT_FEES = { rate: 0.064, fixed: 30 };
 
 export class PracticePayments implements PaymentProvider {
 	readonly id = 'practice-test';
@@ -26,28 +30,37 @@ export class PracticePayments implements PaymentProvider {
 	readonly #sold = new Map<string, FoundSubscription>();
 	/** By subscription: each is paid for once, and never renews. */
 	readonly #paid = new Map<string, LastPayment>();
+	readonly #gifts = new Map<string, FoundGift>();
+	/** The card that pays, by subscription, once a notice names it. */
+	readonly #cards = new Map<string, string>();
 
-	async offers(): Promise<PlanOffer[]> {
+	offers = async () => this.#offers(FEES);
+	giftOffers = async () => this.#offers(GIFT_FEES);
+	#offers(fees: PaymentFees): PlanOffer[] {
 		return [
 			{ plan: 'monthly', amount: 500, currency: 'USD', every: 'month' as const },
 			{ plan: 'yearly', amount: 5000, currency: 'USD', every: 'year' as const }
-		].map((offer) => ({ ...offer, covering: coverFees(offer.amount, FEES) }));
+		].map((offer) => ({ ...offer, covering: coverFees(offer.amount, fees) }));
 	}
 
 	/** Paid as soon as it is asked for: the page to pay on is the way back, naming the purchase. */
-	async checkout({ accountId, plan, coversFees, returnTo }: CheckoutOrder): Promise<string> {
+	async checkout(order: CheckoutOrder): Promise<string> {
+		const { accountId, plan, coversFees, freeDays, returnTo } = order;
 		const id = crypto.randomUUID();
 		const from = Date.now();
-		const until = from + (plan === 'yearly' ? 12 : 1) * MONTH_MS;
+		const until = from + (freeDays ? freeDays * DAY_MS : (plan === 'yearly' ? 12 : 1) * MONTH_MS);
 		const { amount, currency, covering } = (await this.offers()).find((it) => it.plan === plan)!;
 		const paid = coversFees ? covering!.total : amount;
-		this.#paid.set(id, { id, paidAt: from, paid, currency, refunded: 0, from, until });
+		if (!freeDays) {
+			this.#paid.set(id, { id, paidAt: from, paid, currency, refunded: 0, from, until });
+		}
 		this.#sold.set(id, {
 			id,
 			accountId,
 			plan,
 			state: 'active',
 			paidUntil: until,
+			trial: Boolean(freeDays),
 			cancels: false,
 			coversFees,
 			customerId: undefined
@@ -55,12 +68,48 @@ export class PracticePayments implements PaymentProvider {
 		return `${returnTo}${PAID_HASH}/${id}`;
 	}
 
-	/** `{ id, state? }`, "signed" with a header; a state is what happened to it, such as `late`. */
+	async checkoutGift(asked: GiftOrder): Promise<string> {
+		const { giverId, order, plan, coversFees, paidTo } = asked;
+		const id = crypto.randomUUID();
+		const { amount, currency, covering } = (await this.giftOffers()).find(
+			(it) => it.plan === plan
+		)!;
+		this.#gifts.set(id, {
+			id,
+			giverId,
+			order,
+			months: plan === 'yearly' ? 12 : 1,
+			paidAt: Date.now(),
+			paid: coversFees ? covering!.total : amount,
+			currency,
+			refunded: 0
+		});
+		return `${paidTo}/${id}`;
+	}
+
+	async findGift(paymentId: string): Promise<FoundGift | undefined> {
+		const gift = this.#gifts.get(paymentId);
+		return gift && { ...gift };
+	}
+
+	/**
+	 * `{ id, state?, card?, paidUntil? }` or `{ gift }`, "signed" with a header. What comes with an
+	 * `id` is what happened to it, such as `late`, or the card that pays for it.
+	 */
 	async readNotice(headers: Headers, body: string): Promise<Notice> {
 		if (headers.get('Practice-Signature') !== 'practice') return { genuine: false };
-		const { id, state } = JSON.parse(body) as { id?: string; state?: SubscriptionState };
+		const { id, state, card, paidUntil, gift } = JSON.parse(body) as {
+			id?: string;
+			state?: SubscriptionState;
+			card?: string;
+			paidUntil?: number;
+			gift?: string;
+		};
+		if (gift) return { genuine: true, giftId: gift };
 		const sold = id && this.#sold.get(id);
 		if (sold && state) sold.state = state;
+		if (sold && paidUntil) sold.paidUntil = paidUntil;
+		if (sold && card) this.#cards.set(sold.id, card);
 		return { genuine: true, subscriptionId: id };
 	}
 
@@ -81,13 +130,20 @@ export class PracticePayments implements PaymentProvider {
 		if (when === 'now') sold.state = 'ended';
 	}
 
+	async cardOf(subscriptionId: string): Promise<string | undefined> {
+		return this.#cards.get(subscriptionId);
+	}
+
 	async lastPayment(subscriptionId: string): Promise<LastPayment | undefined> {
 		const payment = this.#paid.get(subscriptionId);
 		return payment && { ...payment };
 	}
 
-	async refund({ id, refunded }: LastPayment, amount: number): Promise<void> {
-		const payment = this.#paid.get(id);
+	async refund(
+		{ id, refunded }: Pick<LastPayment, 'id' | 'refunded'>,
+		amount: number
+	): Promise<void> {
+		const payment = this.#paid.get(id) ?? this.#gifts.get(id);
 		// Asked again with the payment as it was before: done already.
 		if (payment?.refunded === refunded) payment.refunded += amount;
 	}

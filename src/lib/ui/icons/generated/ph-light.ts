@@ -51,6 +51,8 @@ import ph_camera_plus_light from '~icons/ph/camera-plus-light';
 import ph_campfire_light from '~icons/ph/campfire-light';
 import ph_cards_light from '~icons/ph/cards-light';
 import ph_caret_circle_down_light from '~icons/ph/caret-circle-down-light';
+import ph_caret_double_left_light from '~icons/ph/caret-double-left-light';
+import ph_caret_double_right_light from '~icons/ph/caret-double-right-light';
 import ph_caret_down_light from '~icons/ph/caret-down-light';
 import ph_caret_left_light from '~icons/ph/caret-left-light';
 import ph_caret_right_light from '~icons/ph/caret-right-light';
@@ -187,6 +189,7 @@ import ph_microphone_slash_light from '~icons/ph/microphone-slash-light';
 import ph_minus_light from '~icons/ph/minus-light';
 import ph_minus_circle_light from '~icons/ph/minus-circle-light';
 import ph_monitor_light from '~icons/ph/monitor-light';
+import ph_monitor_arrow_up_light from '~icons/ph/monitor-arrow-up-light';
 import ph_moon_light from '~icons/ph/moon-light';
 import ph_moon_stars_light from '~icons/ph/moon-stars-light';
 import ph_note_pencil_light from '~icons/ph/note-pencil-light';
@@ -303,6 +306,8 @@ import ph_video_camera_light from '~icons/ph/video-camera-light';
 import ph_video_camera_slash_light from '~icons/ph/video-camera-slash-light';
 import ph_warning_light from '~icons/ph/warning-light';
 import ph_warning_circle_light from '~icons/ph/warning-circle-light';
+import ph_waves_light from '~icons/ph/waves-light';
+import ph_wind_light from '~icons/ph/wind-light';
 import ph_wine_light from '~icons/ph/wine-light';
 import ph_wrench_light from '~icons/ph/wrench-light';
 import ph_x_light from '~icons/ph/x-light';
@@ -363,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-light': ph_campfire_light,
 	'ph:cards-light': ph_cards_light,
 	'ph:caret-circle-down-light': ph_caret_circle_down_light,
+	'ph:caret-double-left-light': ph_caret_double_left_light,
+	'ph:caret-double-right-light': ph_caret_double_right_light,
 	'ph:caret-down-light': ph_caret_down_light,
 	'ph:caret-left-light': ph_caret_left_light,
 	'ph:caret-right-light': ph_caret_right_light,
@@ -499,6 +506,7 @@ const icons: IconMap = {
 	'ph:minus-light': ph_minus_light,
 	'ph:minus-circle-light': ph_minus_circle_light,
 	'ph:monitor-light': ph_monitor_light,
+	'ph:monitor-arrow-up-light': ph_monitor_arrow_up_light,
 	'ph:moon-light': ph_moon_light,
 	'ph:moon-stars-light': ph_moon_stars_light,
 	'ph:note-pencil-light': ph_note_pencil_light,
@@ -615,6 +623,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-light': ph_video_camera_slash_light,
 	'ph:warning-light': ph_warning_light,
 	'ph:warning-circle-light': ph_warning_circle_light,
+	'ph:waves-light': ph_waves_light,
+	'ph:wind-light': ph_wind_light,
 	'ph:wine-light': ph_wine_light,
 	'ph:wrench-light': ph_wrench_light,
 	'ph:x-light': ph_x_light,

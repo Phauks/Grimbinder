@@ -1,21 +1,23 @@
+import {
+	askRules,
+	goldRules,
+	placeRules,
+	quickRules,
+	roomsRules
+} from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import { askRules } from '#lib/core/word-games/ask-rules.ts';
-import { bluffRules } from '#lib/core/word-games/bluff-rules.ts';
-import { placeRules } from '#lib/core/word-games/place-rules.ts';
-import { quickRules } from '#lib/core/word-games/quick-rules.ts';
-import { roomsRules } from '#lib/core/two-rooms/rules.ts';
 import { readPages } from '../table/read-pages.test-support.ts';
 import type { RoundGame } from './round-games.ts';
 import { roundPages } from './round-pages.ts';
 import { roundOf } from './round-screens.ts';
 
 const GAMES: Record<string, RoundGame> = {
-	insider: { kind: 'ask', game: askRules('insider') },
-	werewords: { kind: 'ask', game: askRules('werewords') },
-	spyfall: { kind: 'place', game: placeRules('spyfall') },
-	'heads-up': { kind: 'quick', game: quickRules('heads-up') },
-	'fools-gold': { kind: 'bluff', game: bluffRules('fools-gold') },
-	'two-rooms': { kind: 'rooms', game: roomsRules('two-rooms'), plan: 0, chosen: 7 }
+	'leading-question': { kind: 'ask', game: askRules('leading-question') },
+	moonword: { kind: 'ask', game: askRules('moonword') },
+	'out-of-place': { kind: 'place', game: placeRules() },
+	'under-your-hat': { kind: 'quick', game: quickRules() },
+	'fools-gold': { kind: 'bluff', game: goldRules() },
+	'two-cabins': { kind: 'rooms', game: roomsRules(), plan: 0, chosen: 7 }
 };
 const pagesOf = (id: string, players = 7) => readPages(roundPages(GAMES[id]!, players));
 
@@ -44,27 +46,27 @@ describe('the pages of How it plays for a game played a round at a time', () => 
 	});
 
 	it('games of questions: who is dealt what, and who is named', () => {
-		const insider = pagesOf('insider');
-		expect(insider.rows('cards', 'cards')).toEqual({ Commons: '5 players', Insider: '1 player' });
-		expect(insider.cards('found')).toEqual(['finder', 'names']);
-		expect(insider.cards('missed')).toEqual(['lost']);
+		const leading = pagesOf('leading-question');
+		expect(leading.rows('cards', 'cards')).toEqual({ Regulars: '5 players', Tipster: '1 player' });
+		expect(leading.cards('found')).toEqual(['finder', 'names']);
+		expect(leading.cards('missed')).toEqual(['lost']);
 
-		const werewords = pagesOf('werewords');
-		expect(werewords.rows('cards', 'cards')).toEqual({
+		const moonword = pagesOf('moonword');
+		expect(moonword.rows('cards', 'cards')).toEqual({
 			Villagers: '4 players',
 			Seer: '1 player',
 			Werewolf: '2 players'
 		});
-		expect(werewords.step('cards', 'know-werewolves')?.title).toBe('Werewolves know each other');
-		expect(werewords.rows('questions', 'answers')['Yes and No together']).toBe('36');
-		expect(werewords.rows('found', 'names').Who).toBe('Werewolves');
-		expect(werewords.rows('missed', 'names').Who).toBe('Everyone');
+		expect(moonword.step('cards', 'know-werewolves')?.title).toBe('Werewolves know each other');
+		expect(moonword.rows('questions', 'answers')['Yes and No together']).toBe('36');
+		expect(moonword.rows('found', 'names').Who).toBe('Werewolves');
+		expect(moonword.rows('missed', 'names').Who).toBe('Everyone');
 	});
 
 	it('games of places: accusing, time running out, and points', () => {
-		const game = pagesOf('spyfall');
-		expect(game.rows('cards', 'cards')).toEqual({ Players: '6 players', Spy: '1 player' });
-		expect(game.step('accuse', 'guess')?.title).toBe('Or the Spy names the place');
+		const game = pagesOf('out-of-place');
+		expect(game.rows('cards', 'cards')).toEqual({ Locals: '6 players', Stranger: '1 player' });
+		expect(game.step('accuse', 'guess')?.title).toBe('Or the Stranger names the place');
 		expect(Object.keys(game.rows('points', 'points'))).toHaveLength(5);
 	});
 
@@ -75,13 +77,13 @@ describe('the pages of How it plays for a game played a round at a time', () => 
 	});
 
 	it('games of two rooms: hostages each round, and the cards with their own way to win', () => {
-		const game = pagesOf('two-rooms');
+		const game = pagesOf('two-cabins');
 		expect(game.ids).toEqual(['setup', 'types', 'round-0', 'round-1', 'round-2', 'end', 'over']);
 		expect(game.step('round-0', 'hostages')?.line).toBe('1 from each room, never the leader');
 		expect(game.step('end', 'same')?.title).toBe(
-			'Are the Bomber and the President in the same room?'
+			'Are the Dynamiter and the Mayor in the same room?'
 		);
 		expect(game.rows('end', 'same')).toEqual({ Yes: 'Red team wins', No: 'Blue team wins' });
-		expect(game.step('over', 'own-intern')?.line).toBe('Wins in the same room as the President');
+		expect(game.step('over', 'own-deputy')?.line).toBe('Wins in the same room as the Mayor');
 	});
 });

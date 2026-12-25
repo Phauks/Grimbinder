@@ -9,7 +9,7 @@
 		startTurn
 	} from '#lib/core/word-games/quick.ts';
 	import { quickTableView } from '#lib/core/word-games/quick-party.ts';
-	import type { QuickRules } from '#lib/core/word-games/quick-rules.ts';
+	import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 	import type { QuickStore } from './quick-games.svelte.ts';
 	import QuickFace from './QuickFace.svelte';
 	import QuickTable from './QuickTable.svelte';

@@ -51,6 +51,7 @@ import {
 	type KeySelfResponse
 } from '../../src/lib/features/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
+import { withGiverNames } from './gift-names.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
 import type { AdminsEnv } from '../admins.ts';
@@ -196,7 +197,7 @@ export async function sessionInfo(
 	auth: (Authenticated & { userId: string }) | undefined
 ): Promise<SessionInfo> {
 	return {
-		user: auth?.user ?? null,
+		user: auth ? await withGiverNames(env, auth.user) : null,
 		delivery: emailSender(env, url).delivery,
 		...(auth && (await accountType(env, url, auth.userId, auth)))
 	};
@@ -601,7 +602,7 @@ async function setPassword(
 	const changed = await user.setPasswordHash(await hashPassword(password), Date.now());
 	await user.endOtherSessions(auth.sessionId);
 	logSecurity('password-changed', { account: auth.userId });
-	return json({ user: changed! } satisfies UserResponse);
+	return json({ user: await withGiverNames(env, changed!) } satisfies UserResponse);
 }
 
 /** `PUT /api/account/username`. */
@@ -613,7 +614,9 @@ async function setUsername(
 	const name = normaliseUsername((await readBody(request))?.username);
 	if (!name) return fail(400, USERNAME_RULE);
 	const user = await claimUsername(env, auth.userId, name, auth.user.username);
-	return user ? json({ user } satisfies UserResponse) : fail(409, USERNAME_TAKEN);
+	return user
+		? json({ user: await withGiverNames(env, user) } satisfies UserResponse)
+		: fail(409, USERNAME_TAKEN);
 }
 
 /** Handles `/api/auth/*` and `/api/account/*`. Undefined for any other path. */
@@ -676,13 +679,17 @@ export async function handleAccount(
 	if (path === '/api/account/icon' && method === 'PUT') {
 		const icon = normaliseIcon((await readBody(request))?.icon);
 		if (icon === undefined) return fail(400, 'Bad icon.');
-		return json({ user: (await user.setIcon(icon))! } satisfies UserResponse);
+		return json({
+			user: await withGiverNames(env, (await user.setIcon(icon))!)
+		} satisfies UserResponse);
 	}
 	if (path === '/api/account/adult' && method === 'PUT') return setAdult(request, env, auth.userId);
 	if (path === NOTICE_SEEN_API && method === 'POST') {
 		const id = (await readBody(request))?.id;
 		if (typeof id !== 'number') return fail(400, 'Bad notice.');
-		return json({ user: (await user.moderate({ seen: id }))! } satisfies UserResponse);
+		return json({
+			user: await withGiverNames(env, (await user.moderate({ seen: id }))!)
+		} satisfies UserResponse);
 	}
 	if (path === STORYTELLER_RATING_API && method === 'GET') {
 		return json((await user.ratingProgress(Date.now())) satisfies RatingProgress);

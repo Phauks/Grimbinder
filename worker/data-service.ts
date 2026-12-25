@@ -2,9 +2,8 @@
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
  * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts), messages between
- * accounts (worker/messages/), questions about rulings (worker/rulings/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
- * the script mirror stay in each build: a room only lasts one game and its protocol can
- * differ between builds, and the mirror is a cache.
+ * accounts (worker/messages/), questions about rulings (worker/rulings/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms
+ * stay in each build: a room only lasts one game and its protocol can differ between builds.
  *
  * It has no public address: the app Worker reaches it only through the `DATA` service
  * binding and keeps the routes, cookies, rate limits and sign-in email itself.
