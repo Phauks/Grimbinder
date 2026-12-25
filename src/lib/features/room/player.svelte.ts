@@ -43,6 +43,7 @@ import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { mayLoad, trusted } from './room-answers.svelte.ts';
 import {
 	ownFilesOf,
@@ -395,6 +396,7 @@ export class RoomPlayer {
 
 	/** Sets this phone's name in the room; the Storyteller seats it (no approval, 2026-10-26). */
 	setName(name: string): boolean {
+		if (!stoppedWords.allow(name)) return false;
 		playerName.set(name);
 		return this.#socket.send({ type: 'request', name });
 	}

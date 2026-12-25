@@ -66,6 +66,7 @@ import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
+import { words } from '#lib/i18n/messages/en/words.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
@@ -157,6 +158,7 @@ export const en = {
 	...narrator,
 	...voice,
 	...stream,
+	...words,
 	...workshop,
 	...art,
 	...achievements,

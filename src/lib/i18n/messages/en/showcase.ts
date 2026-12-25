@@ -307,6 +307,9 @@ export const showcase = {
 	'showcase.blocking': 'Block someone',
 	'showcase.blockingLine':
 		'Someone you block can’t message you, what they write in a game is covered, and their Workshop items leave your lists.',
+	'showcase.stoppedWords': 'Words we stop',
+	'showcase.stoppedWordsLine':
+		'Slurs and sexual words are stopped before anyone else sees them. The Terms say which kinds.',
 	'showcase.forum': 'Forum',
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',
