@@ -7,6 +7,7 @@
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import CopyButton from '#lib/ui/share/CopyButton.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
@@ -28,6 +29,7 @@
 	const link = $derived(mine ? streamLink(call) : undefined);
 	let open = $state(false);
 	let shown = $state(false);
+	let settingUp = $state(false);
 	/** Dots in place of the link: its length says nothing. */
 	const COVER = '•'.repeat(28);
 
@@ -82,9 +84,10 @@
 					/>
 					<IconButton icon="refresh" label={t('stream.newLink')} onclick={() => void make()} />
 				</div>
-				<p>{link ? t('stream.obs') : t('stream.lost')}</p>
-				<p>{t('stream.desktop')}</p>
-				<p>{t('stream.delay')}</p>
+				<p>{link ? t('stream.desktop') : t('stream.lost')}</p>
+				<div class="set-up">
+					<Button icon="stream" onclick={() => (settingUp = true)}>{t('obs.title')}</Button>
+				</div>
 			</div>
 			<ChoiceGroup
 				label={t('stream.layout')}
@@ -120,6 +123,7 @@
 		{/if}
 	{/snippet}
 </Dialog>
+<LazyDialog load={() => import('./SetUpObsDialog.svelte')} bind:open={settingUp} {link} />
 
 <style>
 	/* No wider than the dialog, however long the link. */
@@ -145,6 +149,9 @@
 	}
 	h3 {
 		font-size: 1.05rem;
+	}
+	.set-up {
+		padding-block-start: var(--space-1);
 	}
 	.field p {
 		color: var(--on-surface-muted);
