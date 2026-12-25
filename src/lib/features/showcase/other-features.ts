@@ -200,6 +200,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-ai"]'
 			},
 			{
+				// Another site's scripts in Search, as a Workshop item (Trevor, 2026-12-24).
+				id: 'connectors',
+				icon: 'connector',
+				title: 'showcase.connectors',
+				line: 'showcase.connectorsLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
 				id: 'languages',
 				icon: 'language',
 				title: 'showcase.languages',
