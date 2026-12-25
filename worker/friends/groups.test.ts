@@ -90,3 +90,29 @@ describe('a group whose owner goes', () => {
 		expect((await groupsOf(ann))[0]).toMatchObject({ owner: true, members: 3 });
 	});
 });
+
+// Trevor, 2026-12-24: who runs a group shows before asking to join, and owners can rename it.
+describe('looking up a group and renaming it', () => {
+	it('shows its owner and size to someone with the code, and asks nothing of it', async () => {
+		const { ann, code } = await group('looked');
+		const dan = await signedIn('dan-looked@example.com', 'dan-looked');
+		expect(await (await post(dan, 'preview', { code })).json()).toEqual({
+			ok: true,
+			group: { name: 'looked', owner: 'ann-looked', members: 3 }
+		});
+		expect(await groupsOf(dan)).toEqual([]);
+		expect((await groupsOf(ann))[0].requests).toBeUndefined();
+		expect(await (await post(dan, 'preview', { code: 'ZZZZZZZZ' })).json()).toEqual({
+			ok: false,
+			reason: 'not-found'
+		});
+	});
+
+	it('takes a new name from its owner alone', async () => {
+		const { ann, bob, code } = await group('renamed');
+		expect((await post(bob, 'rename', { code, name: 'Mine now' })).status).toBe(404);
+		expect((await post(ann, 'rename', { code, name: '   ' })).status).toBe(404);
+		expect((await post(ann, 'rename', { code, name: '  Lantern   Street ' })).status).toBe(200);
+		expect((await groupsOf(bob))[0].name).toBe('Lantern Street');
+	});
+});

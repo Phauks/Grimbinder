@@ -24,6 +24,8 @@ export const DEVICE_PREFERENCES = [
 	'soundVolume',
 	'speaker',
 	'soundOutput',
+	'deviceAmbience',
+	'skippedSoundTags',
 	'timerKeepAwake',
 	'streamerMode'
 ] as const satisfies readonly (keyof Preferences)[];

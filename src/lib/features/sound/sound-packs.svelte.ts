@@ -14,6 +14,7 @@ import {
 	type SoundPack
 } from '#lib/core/sound/sound-pack.ts';
 import { DEFAULT_AMBIENCE, type AmbienceScene } from '#lib/core/sound/ambience.ts';
+import { skipsSound } from '#lib/core/sound/sound-tags.ts';
 import { SOUND_MOMENTS, type SoundMoment } from '#lib/core/sound/soundboard.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { deleteSoundPack, readSoundPacks, writeSoundPack } from './sound-pack-store.ts';
@@ -93,6 +94,11 @@ class SoundPacks {
 		const pack = named && this.pack(named.pack);
 		const sound = pack?.sounds.find((s) => s.id === named?.sound);
 		return pack && sound ? { pack, sound } : undefined;
+	}
+
+	/** Whether this device leaves out the sound `id` names, for one of its tags. */
+	skipped(id: string): boolean {
+		return skipsSound(this.sound(id)?.sound.tags, preferences.current.skippedSoundTags);
 	}
 
 	/**
