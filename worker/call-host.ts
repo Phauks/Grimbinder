@@ -40,7 +40,7 @@ import { voiceBudget } from './voice-budget.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import type { ScriptView, ServerMessage } from '../src/lib/core/sync/room-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 import { linkGame } from './room-preview.ts';
 import { namesOf } from './room-voice-roster.ts';
 import { gameName } from './link-preview.ts';

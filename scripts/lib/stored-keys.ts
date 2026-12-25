@@ -186,6 +186,18 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'the room whose call this device stays out of for now'
 	},
+	'grim-games-host': {
+		home: 'device',
+		why: 'no key: how a link starts that opens the program carrying a call'
+	},
+	'grim-games:call-on-host:v1': {
+		home: 'device',
+		why: "whether a call through the Storyteller's computer may show it this device's address"
+	},
+	'grim-games:call-program:v1': {
+		home: 'device',
+		why: 'that this computer downloaded the program that carries a call'
+	},
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:call-volumes:v1': {
 		home: 'device',

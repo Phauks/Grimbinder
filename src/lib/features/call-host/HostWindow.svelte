@@ -22,7 +22,7 @@
 
 	const on = $derived(host.status === 'hosting');
 	const low = $derived(runsLow(host));
-	const title = $derived(low ? t('call-host.low') : t(`call-host.${host.status}`));
+	const title = $derived(low ? t('call-host.low') : t(`call-host.now.${host.status}`));
 	const what = $derived.by(() => {
 		if (low) return t('call-host.low.what');
 		const code = host.code.replace(/^(\d{3})(\d{3})$/, '$1 $2');
