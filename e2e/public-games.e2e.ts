@@ -155,7 +155,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 });
 
-// Other sites and apps read the public games as schema.org Events (plan M198; Trevor, 2026-12-23).
+// Other sites and apps read the public games as schema.org Events (plan M199; Trevor, 2026-12-23).
 test(
 	'another site can read the public games',
 	{ tag: '@data-check' },

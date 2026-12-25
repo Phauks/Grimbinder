@@ -1,5 +1,5 @@
 /**
- * Public games as other sites and apps read them (plan M198; Trevor, 2026-12-23, from a Reddit
+ * Public games as other sites and apps read them (plan M199; Trevor, 2026-12-23, from a Reddit
  * post asking Clocktower apps for one shared list of open games). Each listed game goes out as a
  * schema.org Event, a format calendars, bots and search tools already read, so another app can
  * publish its own games the same way and one site can merge the lists. Joining and playing across

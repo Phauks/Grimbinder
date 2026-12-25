@@ -545,7 +545,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 			},
 			{
 				// The open games feed other sites read: the games on Join game's Public tab; the FAQ
-				// gives its address (plan M198).
+				// gives its address (plan M199).
 				id: 'open-games-feed',
 				icon: 'share',
 				title: 'showcase.openGamesFeed',
