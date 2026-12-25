@@ -78,7 +78,9 @@
 			// One alarm for each scheduled game's reminders (worker/schedule-ringer.ts).
 			{ "name": "SCHEDULE_RINGERS", "class_name": "ScheduleRinger" },
 			// Each group's posts in its Discord channel (worker/discord/group-posts.ts).
-			{ "name": "DISCORD_GROUPS", "class_name": "DiscordGroup" }
+			{ "name": "DISCORD_GROUPS", "class_name": "DiscordGroup" },
+			// The groups connected to each Discord server (worker/discord/server-groups.ts).
+			{ "name": "DISCORD_SERVERS", "class_name": "DiscordServerGroups" }
 		]
 	},
 	"migrations": [
@@ -96,7 +98,8 @@
 		{ "tag": "v12", "new_sqlite_classes": ["RoomTranscriber"] },
 		{ "tag": "v13", "new_sqlite_classes": ["AccountLine"] },
 		{ "tag": "v14", "new_sqlite_classes": ["ScheduleRinger"] },
-		{ "tag": "v15", "new_sqlite_classes": ["DiscordGroup"] }
+		{ "tag": "v15", "new_sqlite_classes": ["DiscordGroup"] },
+		{ "tag": "v16", "new_sqlite_classes": ["DiscordServerGroups"] }
 	],
 	// Nightly refresh of the stored script copies (worker/mirror.ts). Previews run no
 	// schedule; there a copy is refreshed when it is asked for and over a day old.
@@ -193,7 +196,9 @@
 				{ "name": "ROOM_TRANSCRIBERS", "class_name": "RoomTranscriber" },
 				{ "name": "ACCOUNT_LINES", "class_name": "AccountLine" },
 				{ "name": "SCHEDULE_RINGERS", "class_name": "ScheduleRinger" },
-				{ "name": "DISCORD_GROUPS", "class_name": "DiscordGroup" }
+				{ "name": "DISCORD_GROUPS", "class_name": "DiscordGroup" },
+				// The groups connected to each Discord server (worker/discord/server-groups.ts).
+				{ "name": "DISCORD_SERVERS", "class_name": "DiscordServerGroups" }
 			]
 		},
 		"ratelimits": [

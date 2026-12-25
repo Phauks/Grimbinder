@@ -55,14 +55,14 @@ export interface DiscordMessage {
 	allowed_mentions: { parse: [] };
 }
 
-const COLOURS = { open: 0x3ba55d, scheduled: 0xe8c56b, done: 0x4e5058 };
+export const COLOURS = { open: 0x3ba55d, scheduled: 0xe8c56b, done: 0x4e5058 };
 
 /** Discord's longest embed title and field. */
 const MAX_TITLE = 256;
 const MAX_FIELD = 1024;
 
 /** Discord writes the time in each reader's own time zone. */
-const time = (at: number, style: 'F' | 'R' | 't') => `<t:${Math.floor(at / 1000)}:${style}>`;
+export const time = (at: number, style: 'F' | 'R' | 't') => `<t:${Math.floor(at / 1000)}:${style}>`;
 
 /** What Discord reads as formatting, a mention or a link; the last three only where they start one. */
 const FORMATTING = /[\\*_~`|[\]<@]|^[#>-]|:(?=\/\/)/g;

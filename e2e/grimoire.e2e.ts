@@ -4,6 +4,7 @@ import { chooseExecution, toDayOne } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { withMotion } from './motion.ts';
 import {
 	addNote,
@@ -3769,6 +3770,7 @@ async function endAs(page: Page, winner: string) {
 test('History tells each game apart, in its own teams and numbers', async ({ page }) => {
 	await startGame(page);
 	await endAs(page, 'Evil');
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');

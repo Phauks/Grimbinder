@@ -331,6 +331,13 @@ export const account = {
 	'account.notice.end-listingText': 'The game itself goes on.',
 	'account.notice.close-room': 'We closed your room',
 	'account.notice.close-roomText': 'Its game is over for everyone who was in it.',
+	'account.notice.rename-group': 'We renamed your group',
+	'account.notice.rename-groupText': 'Everyone in it sees its new name.',
+	'account.notice.delete-group': 'We deleted your group',
+	'account.notice.delete-groupText':
+		'It is gone for everyone who was in it, with its chat and polls.',
+	'account.notice.groupClosed': 'A group you were in was closed',
+	'account.notice.groupClosedText': '{name} was closed, and its chat and polls are gone.',
 	'account.notice.reportActed': 'We acted on your report',
 	'account.notice.reportActedText':
 		'What you told us about in report #{id} broke our rules, and we dealt with it on {date}. We don’t say what we did about someone else’s account. Thank you for telling us.',

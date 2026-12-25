@@ -213,6 +213,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			...(role ? { role } : {}),
 			people: peopleAt(this.sql, itemPlace(id), managesItem(role)),
 			tester,
+			...(row.beta_code === null ? {} : { takesCode: true as const }),
 			...(managesItem(role) ? { betaCode: betaCodeOf(row) } : {}),
 			reviews: reviewsOf(this.sql, id, account),
 			issues: issuesOf(this.sql, id),

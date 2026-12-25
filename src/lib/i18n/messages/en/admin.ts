@@ -96,6 +96,7 @@ export const admin = {
 	'act.noEnd': 'No end',
 	'act.rule': 'Rule broken',
 	'act.asked': 'None, they asked for it',
+	'act.newName': 'New name',
 	'act.reason': "What happened (they'll see this)",
 	'act.reasonHelp':
 		'Keep it short and factual, with no names and no words from a message. It stays in the admin log for a year.',
@@ -115,6 +116,8 @@ export const admin = {
 	'act.title.put-back': 'Put this back in the forum?',
 	'act.title.end-listing': 'End the listing of {name}?',
 	'act.title.close-room': 'Close this room?',
+	'act.title.rename-group': 'Rename the group {name}?',
+	'act.title.delete-group': 'Delete the group {name}?',
 	'act.title.delete-account': "Delete {name}'s account?",
 	'act.title.nothing': 'Close this report?',
 
@@ -136,6 +139,10 @@ export const admin = {
 		'The whole recording goes, for everyone in it. A copy its owner downloaded stays with them.',
 	'act.what.end-listing': 'The game goes on, off Public games.',
 	'act.what.close-room': 'Ends the game for everyone in it.',
+	'act.what.rename-group':
+		'Everyone in it sees the new name. Its owner is told which rule was broken and why.',
+	'act.what.delete-group':
+		"This deletes it for everyone in it, with its chat and polls. This can't be undone. Its owner is told which rule was broken and why, and its members that it was closed.",
 	'act.what.delete-account':
 		"This deletes the account and everything saved to it. It can't be undone. They'll get an email that says why.",
 	'act.what.nothing':
@@ -152,6 +159,8 @@ export const admin = {
 	'act.line.put-back': 'Everyone in the forum sees it again',
 	'act.line.end-listing': 'The game goes on, off Public games',
 	'act.line.close-room': 'Ends the game for everyone',
+	'act.line.rename-group': 'Everyone in it sees the new name',
+	'act.line.delete-group': 'Its chat and polls go too',
 	'act.line.delete-account': 'Along with everything saved to it',
 	'act.line.nothing': 'Close it, because no rule was broken',
 
@@ -165,6 +174,8 @@ export const admin = {
 	'act.row.put-back': 'Put it back in the forum',
 	'act.row.end-listing': 'End the listing',
 	'act.row.close-room': 'Close the room',
+	'act.row.rename-group': 'Rename the group',
+	'act.row.delete-group': 'Delete the group',
 	'act.row.delete-account': 'Delete the account',
 	'act.row.nothing': 'Nothing to do',
 
@@ -179,6 +190,8 @@ export const admin = {
 	'act.button.put-back': 'Put back',
 	'act.button.end-listing': 'End',
 	'act.button.close-room': 'Close room',
+	'act.button.rename-group': 'Rename group',
+	'act.button.delete-group': 'Delete group',
 	'act.button.delete-account': 'Delete',
 	'act.button.nothing': 'Close',
 
@@ -194,6 +207,8 @@ export const admin = {
 	'act.done.put-back': 'Back in the forum',
 	'act.done.end-listing': 'Listing ended',
 	'act.done.close-room': 'Room closed',
+	'act.done.rename-group': 'Group renamed',
+	'act.done.delete-group': 'Group deleted',
 	'act.done.delete-account': 'Account deleted',
 	'act.done.nothing': 'Report closed, no rule broken'
 } as const;
