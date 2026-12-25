@@ -1,5 +1,6 @@
 import { walkThrough } from './night-step.ts';
 import { expect, test } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import {
 	chooseCollection,
 	chooseGame,
@@ -107,6 +108,7 @@ test('Theme > Board alone chooses which lines the board shows', async ({ page })
 
 test('the board and Game info name the game being played', async ({ page }) => {
 	// Trevor, 2026-12-17: "we need to include the game name, Werewolf, Mafia".
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');

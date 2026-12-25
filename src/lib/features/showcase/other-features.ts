@@ -548,6 +548,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/messages' }
 			},
 			{
+				id: 'answer-rulings',
+				icon: 'faq',
+				title: 'showcase.answerRulings',
+				line: 'showcase.answerRulingsLine',
+				target: { page: '/rulings' }
+			},
+			{
 				id: 'groups',
 				icon: 'groups',
 				title: 'showcase.groups',

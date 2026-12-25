@@ -71,7 +71,7 @@ test('an added card set is kept in the Library and its cards join the game’s o
 
 	// Another game has none of these cards, nor Blood on the Clocktower's.
 	await page.getByTestId('info-tokens-game').tap();
-	await page.getByRole('option', { name: 'Mafia', exact: true }).tap();
+	await page.getByRole('option', { name: 'Ultimate Werewolf', exact: true }).tap();
 	await expect(sets).toHaveText('No card sets');
 	await expect(section(page, 'Info').getByText('No info tokens', { exact: true })).toBeVisible();
 });

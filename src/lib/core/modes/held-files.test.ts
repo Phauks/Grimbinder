@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { combineRules } from './combine.ts';
 import { gameFit, gameFileRuleset } from './games.ts';
 import { gamePicks } from './held-files.ts';
@@ -13,6 +12,7 @@ import { gameRuleOf, keptSpecialRules, readGameModeFile, upgradeFile } from './k
 import { STANDARD } from './library/standard.ts';
 import { checkSharedFile } from './shared-file.ts';
 import { parseGame } from './validate.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const silent = {
 	format: 2,
@@ -110,7 +110,7 @@ describe('a game’s own modes and rules', () => {
 
 	it('still read from a game in progress, whose device may not have the game', () => {
 		const [mode, , rule] = gamePicks(read());
-		expect(readGameModeFile(mode).ok).toBe(false);
+		expect(readGameModeFile(mode).ok).toBe(true);
 		if (rule.kind !== 'special-rule') throw new Error('not a rule');
 		expect(keptSpecialRules([gameRuleOf(rule)])).toEqual([rule]);
 	});

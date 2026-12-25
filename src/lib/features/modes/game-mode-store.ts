@@ -12,7 +12,6 @@
 import type { GameId } from '#lib/core/model/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import {
-	anyGames,
 	gameModeById,
 	JINXED_PAIRS,
 	STANDARD,
@@ -51,7 +50,7 @@ const KEY = (gameId: GameId) => `grim-games:game-mode:v4:${gameId}`;
 
 /** A kept game mode stacked on the first. */
 function stackedOf(value: unknown): GameMode[] {
-	const mode = readGameModeFile(value, undefined, anyGames);
+	const mode = readGameModeFile(value);
 	return mode.ok ? [mode.mode] : [];
 }
 
@@ -87,7 +86,7 @@ export function readGameMode(gameId: GameId): GameModeRecord | undefined {
 		const r = raw as Record<string, unknown>;
 		if (typeof r.modeId !== 'string') return undefined;
 		const stacked = Array.isArray(r.stacked) ? r.stacked.flatMap(stackedOf) : [];
-		const kept = r.mode === undefined ? undefined : readGameModeFile(r.mode, undefined, anyGames);
+		const kept = r.mode === undefined ? undefined : readGameModeFile(r.mode);
 		return {
 			modeId: r.modeId,
 			...(kept?.ok && kept.mode.id === r.modeId ? { mode: kept.mode } : {}),

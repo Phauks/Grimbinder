@@ -33,6 +33,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import type { WorkshopAccess } from '#lib/core/workshop/workshop-share.ts';
 	import { accessOptions } from './access-text.ts';
+	import { itemOfGame } from './game-item.ts';
 	import AiUseField from './AiUseField.svelte';
 	import NeedsUsername from './NeedsUsername.svelte';
 	import type { PublishTests } from './publish-tests.ts';
@@ -74,11 +75,16 @@
 		file,
 		name,
 		about = '',
-		game,
-		needs = [],
+		game: forGame,
+		needs: needed = [],
 		from: downloadedAs,
 		tests
 	}: Props = $props();
+
+	/** A Workshop game is named by its item, and comes with whatever is made for it. */
+	const gameItem = $derived(forGame ? itemOfGame(forGame) : undefined);
+	const game = $derived(gameItem ?? forGame);
+	const needs = $derived([...new Set([...needed, ...(gameItem ? [gameItem] : [])])]);
 
 	/** The team a new item goes up as; empty for the account itself. */
 	let as = $state('');
