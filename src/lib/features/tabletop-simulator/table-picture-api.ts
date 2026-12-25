@@ -13,6 +13,8 @@ import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 
 /** The account has no room left for more pictures. */
 export class AccountFullError extends Error {}
+/** A suspended account puts nothing online. */
+export class SuspendedError extends Error {}
 
 /** The picture's link, or what the picture check says of one that others may not see. */
 export async function putTablePicture(
@@ -30,6 +32,7 @@ export async function putTablePicture(
 	if (response.status === PICTURE_HELD_STATUS) {
 		return { held: readPictureAnswer(await response.json()) ?? 'held' };
 	}
+	if (response.status === 403) throw new SuspendedError();
 	if (response.status === 507) throw new AccountFullError();
 	if (!response.ok) throw new Error(`HTTP ${response.status}`);
 	const { path } = (await response.json()) as TablePictureAnswer;

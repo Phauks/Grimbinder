@@ -20,7 +20,12 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { screenshot } from '#lib/ui/screenshot.ts';
-	import { AccountFullError, deleteTablePictures, putTablePicture } from './table-picture-api.ts';
+	import {
+		AccountFullError,
+		deleteTablePictures,
+		putTablePicture,
+		SuspendedError
+	} from './table-picture-api.ts';
 	import TableCard from './TableCard.svelte';
 
 	/**
@@ -109,6 +114,12 @@
 		}
 	}
 
+	function whyNot(error: unknown): string {
+		if (error instanceof AccountFullError) return t('table-export.full');
+		if (error instanceof SuspendedError) return t('table-export.suspended');
+		return t('table-export.failed');
+	}
+
 	async function save(): Promise<void> {
 		if (drawing || !(await ensureSignedIn(t('table-export.signIn')))) return;
 		const { signal } = (work = new AbortController());
@@ -148,7 +159,7 @@
 		} catch (error) {
 			if (signal.aborted) return;
 			console.error('Tabletop Simulator export', error);
-			failure = t(error instanceof AccountFullError ? 'table-export.full' : 'table-export.failed');
+			failure = whyNot(error);
 		} finally {
 			// The others stop too, once one failed.
 			work.abort();

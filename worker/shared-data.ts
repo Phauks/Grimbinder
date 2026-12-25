@@ -19,6 +19,7 @@ import type {
 	MessageAction,
 	MessagesResponse
 } from '../src/lib/core/protocol/messages/messages-protocol.ts';
+import type { TablePicture } from './table-pictures.ts';
 import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import type { MessagesAnswer, Tell } from './messages/messages.ts';
 import type { AccountDevices, NewLine } from './messages/push.ts';
@@ -100,7 +101,7 @@ export interface DataBinding {
 	/** Whether others may see a picture (worker/pictures/); missing from an older data Worker. */
 	checkPicture(bytes: ArrayBuffer, hash?: string): Promise<PictureState>;
 	/** An exported table's picture, for whoever has its link (worker/table-pictures.ts). */
-	tablePicture(folder: string, hash: string): Promise<ArrayBuffer | undefined>;
+	tablePicture(folder: string, hash: string): Promise<TablePicture | undefined>;
 	forgetRulings(account: string): Promise<void>;
 	exportRulings(account: string): Promise<object>;
 }

@@ -30,6 +30,12 @@ export function parseTablePicturePath(
 	return match ? { folder: match[1], hash: match[2] } : undefined;
 }
 
+/** The same from a link as it stands in a table's file, whichever address the site has. */
+export function parseTablePictureLink(link: string): ReturnType<typeof parseTablePicturePath> {
+	const text = link.trim();
+	return parseTablePicturePath(URL.canParse(text) ? new URL(text).pathname : text);
+}
+
 /** The hash of an upload's path; undefined for any other path. */
 export function uploadedPictureHash(pathname: string): string | undefined {
 	const match = /^\/api\/account\/table-pictures\/([0-9a-f]{64})$/.exec(pathname);

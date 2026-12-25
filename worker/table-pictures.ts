@@ -18,40 +18,62 @@ import {
 } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
 import { FILE_REFUSED } from './account/file-routes.ts';
-import { userStub, type AccountEnv } from './account/objects.ts';
+import { isSuspended, userStub, type AccountEnv } from './account/objects.ts';
 import { tablePictureKey } from './account/objects/files.ts';
 import { fail, json } from './friends/routes.ts';
 import { noStore } from './http.ts';
 import { pictureState } from './pictures/state.ts';
+import { tellOwner } from './pictures/tell-owner.ts';
+import type { ReportBoxEnv } from './report-box.ts';
+
+export interface TablePicture {
+	bytes: ArrayBuffer;
+	/** Whose it is: for an admin and the notices only, never in an answer to anyone else. */
+	account?: string;
+}
 
 /** A picture in the bucket, for whoever has its link (called over `DATA`). */
 export async function readTablePicture(
 	bucket: R2Bucket | undefined,
 	folder: string,
 	hash: string
-): Promise<ArrayBuffer | undefined> {
-	return (await bucket?.get(tablePictureKey(folder, hash)))?.arrayBuffer();
+): Promise<TablePicture | undefined> {
+	const found = await bucket?.get(tablePictureKey(folder, hash));
+	if (!found) return undefined;
+	return { bytes: await found.arrayBuffer(), account: found.customMetadata?.account };
+}
+
+/** The same, from wherever this Worker finds it. */
+export function findTablePicture(
+	env: AccountEnv,
+	{ folder, hash }: { folder: string; hash: string }
+): Promise<TablePicture | undefined> {
+	return env.DATA
+		? env.DATA.tablePicture(folder, hash)
+		: readTablePicture(env.ACCOUNT_FILES, folder, hash);
 }
 
 /** Handles `/api/table-pictures/`; undefined for any other path. */
 export async function handleTablePicture(
 	request: Request,
-	env: AccountEnv,
+	env: AccountEnv & ReportBoxEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	const wanted = parseTablePicturePath(url.pathname);
 	if (!wanted) return undefined;
 	if (request.method !== 'GET') return fail(405, 'Method not allowed');
-	const { folder, hash } = wanted;
-	const bytes = env.DATA
-		? await env.DATA.tablePicture(folder, hash)
-		: await readTablePicture(env.ACCOUNT_FILES, folder, hash);
-	const type = bytes && tablePictureType(new Uint8Array(bytes));
+	const gone = () => fail(404, 'This picture is no longer here.');
+	const found = await findTablePicture(env, wanted);
+	const type = found && tablePictureType(new Uint8Array(found.bytes));
+	if (!type) return gone();
 	// Checked each time it is served too, as an admin may have said no to it since.
-	if (!type || (await pictureState(env, bytes, hash)) !== 'fine') {
-		return fail(404, 'This picture is no longer here.');
+	const state = await pictureState(env, found.bytes, wanted.hash);
+	if (state !== 'fine') {
+		const { account } = found;
+		if (account) await tellOwner(env, wanted.hash, { account, table: true }, state);
+		return gone();
 	}
-	return new Response(bytes, {
+	return new Response(found.bytes, {
 		headers: {
 			'Content-Type': type,
 			'X-Content-Type-Options': 'nosniff',
@@ -79,6 +101,9 @@ export async function handleOwnTablePictures(
 	const hash = uploadedPictureHash(path);
 	if (!hash) return undefined;
 	if (request.method !== 'PUT') return fail(405, 'Method not allowed');
+	if (await isSuspended(env, account)) {
+		return fail(403, 'Your account is suspended, so you can’t put pictures online.');
+	}
 	const bytes = await readCappedBytes(request, MAX_TABLE_PICTURE_BYTES);
 	if (!bytes) return fail(...FILE_REFUSED['too-large']);
 	if (!tablePictureType(bytes)) return fail(415, 'Not a picture.');

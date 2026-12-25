@@ -10,6 +10,7 @@
  * count towards the same room, and stay until the account deletes them or itself.
  */
 import { sha256Hex } from '../../../src/lib/core/codes/hash.ts';
+import { tablePicturePath } from '../../../src/lib/core/tabletop-simulator/pictures.ts';
 import {
 	MAX_FILE_BYTES,
 	type FileRefusal
@@ -50,6 +51,8 @@ export class AccountFiles {
 				id INTEGER PRIMARY KEY CHECK (id = 1),
 				name TEXT NOT NULL
 			);
+			-- Folders deleted for their owner that may still hold pictures.
+			CREATE TABLE IF NOT EXISTS table_folder_gone (name TEXT PRIMARY KEY);
 		`);
 	}
 
@@ -182,20 +185,48 @@ export class AccountFiles {
 			data.byteLength
 		);
 		try {
-			await this.bucket.put(tablePictureKey(folder, hash), data);
+			// Whose it is, for an admin who must act on a picture and has only its link. No route
+			// answers with it.
+			await this.bucket.put(tablePictureKey(folder, hash), data, {
+				customMetadata: { account: this.accountId() }
+			});
 		} catch (e) {
-			this.sql.exec('DELETE FROM table_picture WHERE hash = ?', hash);
+			if (this.folder() === folder) {
+				this.sql.exec('DELETE FROM table_picture WHERE hash = ?', hash);
+			}
 			throw e;
+		}
+		if (this.folder() !== folder) {
+			// All of them were deleted meanwhile, and this one came too late to go with them.
+			await this.bucket.delete(tablePictureKey(folder, hash));
+			return { refused: 'unavailable' };
 		}
 		return { folder };
 	}
 
-	/** Deletes every table picture: tables downloaded before then show blank cards. */
-	async clearTablePictures(): Promise<void> {
+	/** Where each table picture is served from, as a path on this site. */
+	tablePictures(): string[] {
 		const folder = this.folder();
-		if (!folder) return;
-		await this.empty(tablePictureKey(folder, ''));
+		if (!folder) return [];
+		return this.sql
+			.exec<{ hash: string }>('SELECT hash FROM table_picture ORDER BY rowid')
+			.toArray()
+			.map(({ hash }) => tablePicturePath(folder, hash));
+	}
+
+	/**
+	 * Deletes every table picture: tables downloaded before then may show blank cards. The folder
+	 * goes first, so an upload still on its way finds it gone, and no later one revives old links.
+	 */
+	async clearTablePictures(): Promise<void> {
+		this.sql.exec('INSERT OR IGNORE INTO table_folder_gone SELECT name FROM table_folder');
+		this.sql.exec('DELETE FROM table_folder');
 		this.sql.exec('DELETE FROM table_picture');
+		const gone = this.sql.exec<{ name: string }>('SELECT name FROM table_folder_gone').toArray();
+		for (const { name } of gone) {
+			await this.empty(tablePictureKey(name, ''));
+			this.sql.exec('DELETE FROM table_folder_gone WHERE name = ?', name);
+		}
 	}
 
 	private async empty(prefix: string): Promise<void> {

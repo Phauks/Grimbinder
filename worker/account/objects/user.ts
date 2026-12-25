@@ -39,6 +39,7 @@ import {
 	type DocKey,
 	type DocRow
 } from './docs.ts';
+import { SITE_URL } from '../../../src/lib/core/brand.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
 import { checkKey, createKey, endAdminKeys, listKeys, updateKey, type KeyReach } from './keys.ts';
@@ -669,6 +670,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
 			oldUsernames: oldNames(this.sql, Date.now()),
+			tablePictures: this.files.tablePictures().map((path) => `${SITE_URL}${path}`),
 			helperAsks: readHelperAsks(this.sql),
 			storytellerRatings: votes.exportedVotes(this.sql, Date.now())
 		};

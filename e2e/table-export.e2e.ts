@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import { itemAction, libraryItem, libraryTable } from './library-actions.ts';
-import { signInQuietly } from './sign-in.ts';
+import { listedAdmin, signIn } from './admin.ts';
+import { newUsername, signInQuietly } from './sign-in.ts';
 
 // A game saved as a table for Tabletop Simulator (Trevor, 2026-12-25): its pictures go online,
 // as Tabletop Simulator loads them from links, and go again when their owner says so.
@@ -99,3 +101,37 @@ test(
 		expect(inside(table, 'Bag').every((token) => token.CustomImage?.ImageURL)).toBe(true);
 	}
 );
+
+test('an admin hides a picture by its link, and decides about it as a report', async ({
+	page,
+	baseURL
+}, info) => {
+	const username = newUsername();
+	await page.goto('/account');
+	await signInQuietly(page, `table-reported-${Date.now()}@example.com`, username);
+	// A picture of its own, as a removed one stays removed for everybody.
+	const bytes = Buffer.concat([await page.screenshot(), Buffer.from(username)]);
+	const hash = createHash('sha256').update(bytes).digest('hex');
+	const put = await page.request.put(`/api/account/table-pictures/${hash}`, {
+		data: bytes,
+		headers: { 'Content-Type': 'application/octet-stream', Origin: baseURL! }
+	});
+	expect(put.status(), await put.text()).toBe(200);
+	const { path } = (await put.json()) as { path: string };
+	expect((await page.request.get(path)).status()).toBe(200);
+
+	await signIn(page, listedAdmin(info, 25));
+	await page.goto('/reports');
+	await page.getByRole('button', { name: 'More actions' }).tap();
+	await page.getByRole('menuitem', { name: 'Hide a picture by its link' }).tap();
+	const asks = page.getByRole('dialog', { name: 'Hide a picture by its link' });
+	await asks.getByRole('textbox', { name: 'Link to the picture' }).fill(`${baseURL}${path}`);
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+
+	const report = page.getByRole('dialog', { name: 'A Tabletop Simulator picture' });
+	await expect(report.getByTestId('report-about')).toContainText(username);
+	expect((await page.request.get(path)).status()).toBe(404);
+	await report.getByRole('button', { name: 'Remove it' }).tap();
+	await expect(report).toContainText('An admin has already decided about this picture.');
+	expect((await page.request.get(path)).status()).toBe(404);
+});

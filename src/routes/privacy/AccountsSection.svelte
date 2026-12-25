@@ -104,6 +104,9 @@
 			game's own names and words. Tabletop Simulator loads them from links nobody can guess and that
 			don't say whose they are, but anyone who has the file or a link can see them. We keep them
 			until you delete them, with the trash can where you download a game, or delete your account.
+			Tabletop Simulator can also save copies on the computers of people who open the table, and we
+			can't delete those. We keep your account's id with each picture, so an admin can find who put
+			it online.
 		</li>
 		<li>
 			The notes you write as a player, one set for each script, with whatever you write in them,

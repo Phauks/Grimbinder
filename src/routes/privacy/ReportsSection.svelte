@@ -85,8 +85,9 @@
 		</li>
 		<li>
 			While an account is suspended it can't send messages to other accounts, ask for or answer
-			rulings, join calls, list or join public games, write in a public game's chat, or post in the
-			forum or the Workshop. You can still download your data and delete the account.
+			rulings, join calls, list or join public games, write in a public game's chat, post in the
+			forum or the Workshop, or put pictures online for Tabletop Simulator. You can still download
+			your data and delete the account.
 		</li>
 		<li>
 			We keep a log of what admins did: the id of the account, the room's code or the report's
