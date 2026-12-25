@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { intl } from '#lib/i18n/locale.svelte.ts';
-	import type { BarSpan, ChartBar } from './chart-bars.ts';
+	import type { BarSpan, ChartBar } from '#lib/core/stats/chart-bars.ts';
 
 	/**
 	 * One number over time, a bar for each day, week or month (Trevor, 2026-12-23: the Server

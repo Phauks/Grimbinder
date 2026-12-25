@@ -48,6 +48,9 @@ export const showcase = {
 	'showcase.discordCall': 'Call on Discord',
 	'showcase.discordCallLine':
 		'Keep your group’s own call: everyone in the room gets a button that opens it.',
+	'showcase.ownCall': 'Call on your own computer',
+	'showcase.ownCallLine':
+		'Get HD for free: a small program on your computer carries the call, and players install nothing.',
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character and reminders, and who has died.',
 	'showcase.stepTalk': 'Talk with who wakes',
@@ -99,10 +102,10 @@ export const showcase = {
 		'Players can talk privately in an online game’s call. Choose a seat or the Storyteller, then Private talk.',
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
-		'Read what people say in the call as text, written on your own device after one download. Everyone chooses whether to read captions, and whether their own voice is captioned.',
+		'Read what people say in the call as text, written on your own device after one download. Everyone chooses whether to read captions, which includes their own words, and whether others can caption their voice.',
 	'showcase.transcript': 'Transcript',
 	'showcase.transcriptLine':
-		'A list of what people said in the call, by night and day, that you can search. It only includes people who chose Caption my voice, and it’s deleted when you leave the game.',
+		'A list of what was said in the call, by night and day, that you can search. It has your own words and those of people who chose Caption my voice, and it’s deleted when you leave the game.',
 	'showcase.recording': 'Recording games',
 	'showcase.recordingLine':
 		'With Pro, the Storyteller can record a game. Each person chooses whether their own voice or camera is recorded, and recordings are kept for 30 days in Your recordings.',
@@ -200,6 +203,8 @@ export const showcase = {
 	'showcase.scriptRules': 'Rules in a script',
 	'showcase.scriptRulesLine':
 		'Add rules to a script in Script builder. They’ll be on in every game that uses the script.',
+	'showcase.numbers': 'Your numbers',
+	'showcase.numbersLine': 'How often your Workshop items are downloaded, day by day.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine':
 		'New versions of your Workshop items, and new items from creators you follow.',
@@ -327,6 +332,9 @@ export const showcase = {
 	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat so that everyone can find it at the top.',
+	'showcase.nameColour': 'Name colours',
+	'showcase.nameColourLine':
+		'Pick a colour for your name, so it’s easy to tell who said what in captions, chat and calls.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns, flags and details in every game, and links for friends.',
 	'showcase.friendsLine': 'Keep in touch with people you want to play with again.',

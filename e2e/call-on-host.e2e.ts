@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
-import { listedAdmin, signIn } from './admin.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { openPane } from './players.ts';
@@ -88,7 +87,6 @@ test('the Storyteller moves the call to their computer, and a player is asked fi
 				event.preventDefault();
 		});
 	});
-	await signIn(page, listedAdmin(testInfo, 15));
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -104,9 +102,14 @@ test('the Storyteller moves the call to their computer, and a player is asked fi
 
 	const call = await changeCall(page);
 	await pickPlace(page, 'Your computer');
+	const adult = page.getByRole('alertdialog');
+	await expect(adult).toContainText('Running a call on your own computer is for adults');
+	await adult.getByText('I’m 18 or over').tap();
+	await adult.getByRole('button', { name: 'Confirm' }).tap();
 	const mine = call.getByTestId('call-mine');
 	await expect(mine).toContainText('Not open');
 	await expect(mine).toContainText('Not tested yet');
+	await expect(mine).toContainText('Windows warns you the first time');
 	const save = call.getByRole('button', { name: 'Save' });
 	await expect(save).toBeDisabled();
 	const height = (await mine.boundingBox())!.height;

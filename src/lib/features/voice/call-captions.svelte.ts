@@ -1,7 +1,7 @@
 /**
- * Captions in this device's call (core/transcribe/transcribe-rules.ts): whose voices may be
- * captioned, its owner's own among them if they chose so, and the lines it heard, which this
- * device writes itself (captions/voice-listener.ts).
+ * Captions in this device's call (core/transcribe/transcribe-rules.ts): whose voices others may
+ * caption, and the lines this device heard and said, which it writes itself
+ * (captions/voice-listener.ts).
  */
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcript.ts';
@@ -34,18 +34,19 @@ export class CallCaptions {
 	readonly #send: (message: VoiceClientMessage) => void;
 	/** The room's code, which stands for the game in kept lines; none outside a room. */
 	readonly #code: string | undefined;
-	readonly #names: () => Readonly<Record<string, string>>;
+	/** The call these are of: who is in it, and who this device's owner is. */
+	readonly #call: { readonly names: Readonly<Record<string, string>>; readonly you?: string };
 	/** Writes the lines, while this device's owner reads them (follow-captions.svelte.ts). */
 	#listener: VoiceListener | undefined;
 
 	constructor(
 		send: (message: VoiceClientMessage) => void,
 		code: string | undefined,
-		names: () => Readonly<Record<string, string>>
+		call: { readonly names: Readonly<Record<string, string>>; readonly you?: string }
 	) {
 		this.#send = send;
 		this.#code = code;
-		this.#names = names;
+		this.#call = call;
 	}
 
 	/** Lets this device's own voice be captioned, or stops it, where the room has it otherwise. */
@@ -76,13 +77,17 @@ export class CallCaptions {
 		this.#listener?.names(names);
 	}
 
-	/** A line this device wrote; not of someone who took their agreement back meanwhile. */
+	/**
+	 * A line this device wrote: its owner's own, or of someone who hasn't taken their agreement
+	 * back meanwhile.
+	 */
 	wrote({ text = t('voice.captions.missed'), ...said }: Written): void {
-		if (!this.state.speakers.includes(said.speaker)) return;
+		const { speaker } = said;
+		if (speaker !== this.#call.you && !this.state.speakers.includes(speaker)) return;
 		const line = { ...said, text };
 		this.lines = [...this.lines, line].slice(-LINES_KEPT);
 		this.onLine?.(line);
-		if (this.state.kept && this.#code) keepTranscript(this.#code, [line], this.#names());
+		if (this.state.kept && this.#code) keepTranscript(this.#code, [line], this.#call.names);
 	}
 
 	/** The Storyteller's choice, on no screen yet: devices keep their lines after the game. */
@@ -93,7 +98,7 @@ export class CallCaptions {
 	receive({ kept, me, speakers }: State): void {
 		// Keeps this game's lines on this device after the game, or forgets them.
 		if (this.#code && !(kept && this.state.kept))
-			this.lines = keepingTranscript(this.#code, kept, this.lines, this.#names());
+			this.lines = keepingTranscript(this.#code, kept, this.lines, this.#call.names);
 		this.state = { kept, me, speakers };
 	}
 }

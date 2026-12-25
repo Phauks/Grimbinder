@@ -7,7 +7,7 @@ import { RETIRED_TABLE } from './copies/workshop.ts';
 import { COUNT_TABLES } from './workshop-achievements.ts';
 import { FOLLOW_TABLE } from './workshop-follows.ts';
 import { ISSUE_TABLES } from './workshop-issues.ts';
-import { LATELY_TABLE } from './workshop-lately.ts';
+import { DAILY_TABLE } from './workshop-daily.ts';
 import { PEOPLE_TABLE } from './workshop-people.ts';
 import { REVIEW_TABLE } from './workshop-reviews.ts';
 
@@ -108,7 +108,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			PRIMARY KEY (account, item)
 		);
 		CREATE INDEX IF NOT EXISTS favourite_item ON favourite (item);
-		${LATELY_TABLE}
+		${DAILY_TABLE}
 		${REVIEW_TABLE}
 		${ISSUE_TABLES}
 		${PEOPLE_TABLE}

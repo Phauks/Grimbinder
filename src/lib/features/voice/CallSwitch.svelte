@@ -98,9 +98,11 @@
 		label={t('voice.record.switch')}
 		checked={!!call?.recording.on}
 		disabled={off || !call?.recording.available || (!call.pro && !call.recording.on)}
-		note={call?.recording.available && !call.pro && !call.recording.on
-			? t('voice.record.needsPro')
-			: undefined}
+		note={call?.route.onHost
+			? t('voice.record.onHost')
+			: call?.recording.available && !call.pro && !call.recording.on
+				? t('voice.record.needsPro')
+				: undefined}
 		onChange={(on) => call?.control({ type: 'voice-record', on })}
 	/>
 	<!--

@@ -139,13 +139,13 @@ class SyncedSettings {
 			boardLooks.update(next.boardLooks);
 			stepFocus.update(next.stepFocus);
 			const here = defaultBackground.current;
-			if (here?.kind !== values.background.kind || values.background.kind !== 'image') {
-				// A picture follows with the account's others (library/media-sync.svelte.ts); until it
+			const { background } = values;
+			const apart = background.kind === 'image' || background.kind === 'layers';
+			if (here?.kind !== background.kind || !apart) {
+				// A picture or someone's own layers follow with the account's others (library/media-sync.svelte.ts); until it
 				// is here, the board is plain.
 				const choice: BackgroundChoice | undefined =
-					values.background.kind === 'none' || values.background.kind === 'image'
-						? undefined
-						: values.background;
+					background.kind === 'none' || apart ? undefined : background;
 				await mediaQuietly(backgroundRef('default'), () =>
 					choice ? saveBackground('default', choice) : clearBackground('default')
 				);

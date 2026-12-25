@@ -11,6 +11,7 @@ import type { BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { SfuError, type CloseResult, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
+	levelFor,
 	largeStarted,
 	nextRetry,
 	noteUnseen,
@@ -338,6 +339,24 @@ describe('the large picture', () => {
 		expect(sync()).toEqual([['bob', { type: 'voice-large', on: false }]]);
 		delete bob.slow;
 		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true }]]);
+	});
+
+	it('counts what someone hidden from the Storyteller’s computer is sent as data of ours', () => {
+		const { state, bob, sync } = shown();
+		sync();
+		largeStarted(bob);
+		const month = 'audio-only' as const;
+		const rules = { voice: newVoiceState(), roster, mod: undefined, level: month };
+		expect(levelFor(state, 'ann', month)).toBe(month);
+		expect([...facesShownBig(state, rules)]).toEqual([]);
+		state.onHost = 'program';
+		expect(levelFor(state, 'ann', month)).toBe('ok');
+		expect([...facesShownBig(state, rules)]).toEqual(['bob']);
+
+		state.pubs.ann.hidden = true;
+		expect(levelFor(state, 'ann', month)).toBe(month);
+		expect(levelFor(state, 'bob', month)).toBe('ok');
+		expect([...facesShownBig(state, rules)]).toEqual([]);
 	});
 
 	it('is asked of nobody whose face is only shown small, or whose camera is off', () => {

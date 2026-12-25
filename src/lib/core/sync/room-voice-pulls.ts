@@ -99,6 +99,11 @@ export interface Publication {
 	slow?: true;
 	/** It sends its screen now. */
 	screenOn?: true;
+	/**
+	 * It hides its address from the Storyteller's computer, which carries the call: what it
+	 * receives goes through Cloudflare's relay and counts as data of ours (call-host.ts).
+	 */
+	hidden?: true;
 }
 
 /** Something to ask the SFU again: when, and how often it was refused. */
