@@ -21,10 +21,17 @@ export async function tellOwner(
 ): Promise<void> {
 	if (state !== 'held' && state !== 'removed') return;
 	const at = Date.now();
+	const box = reportBox(env);
 	try {
-		if (!(await reportBox(env).firstTold(hash, account, state, at))) return;
+		// Noted first, as several people may open the picture at once.
+		if (!(await box.firstTold(hash, account, state, at))) return;
 		const named = item === undefined ? {} : { item };
-		await userStub(env, account).moderate({ tell: { at, picture: state, ...named } });
+		try {
+			await userStub(env, account).moderate({ tell: { at, picture: state, ...named } });
+		} catch (error) {
+			await box.untell(hash, account, state);
+			throw error;
+		}
 	} catch (error) {
 		console.error('Picture check: owner not told', String(error));
 	}

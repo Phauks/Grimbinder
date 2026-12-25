@@ -24,6 +24,8 @@ export const PICTURE_TABLE = `
 		bytes BLOB NOT NULL,
 		report INTEGER NOT NULL,
 		account TEXT,
+		username TEXT,
+		email TEXT,
 		at INTEGER NOT NULL
 	);
 	-- Which owners were told what became of a picture of theirs, so each hears it once.
@@ -35,6 +37,13 @@ export const PICTURE_TABLE = `
 		PRIMARY KEY (hash, account, state)
 	);
 `;
+
+/** Whose picture it was, kept with a locked one as the account may be gone by the time it matters. */
+export interface PictureSender {
+	account: string;
+	username?: string | null;
+	email?: string;
+}
 
 /** A picture an admin is asked about. */
 export interface AskedPicture {
@@ -100,13 +109,15 @@ export function decidePicture(
 	report: number,
 	decision: PictureVerdict,
 	now: number,
-	account?: string
+	sender?: PictureSender
 ): string | undefined {
 	if (decision === 'child-abuse') {
 		sql.exec(
-			`INSERT OR IGNORE INTO locked_picture (hash, type, bytes, report, account, at)
-			 SELECT hash, type, bytes, report, ?, ? FROM picture WHERE report = ? AND state = 'asked'`,
-			account ?? null,
+			`INSERT OR IGNORE INTO locked_picture (hash, type, bytes, report, account, username, email, at)
+			 SELECT hash, type, bytes, report, ?, ?, ?, ? FROM picture WHERE report = ? AND state = 'asked'`,
+			sender?.account ?? null,
+			sender?.username ?? null,
+			sender?.email ?? null,
 			now,
 			report
 		);
@@ -138,6 +149,16 @@ export function firstTold(
 			state,
 			now
 		).rowsWritten > 0
+	);
+}
+
+/** The account didn't hear it after all, so it is told the next time. */
+export function untell(sql: SqlStorage, hash: string, account: string, state: PictureState): void {
+	sql.exec(
+		'DELETE FROM picture_told WHERE hash = ? AND account = ? AND state = ?',
+		hash,
+		account,
+		state
 	);
 }
 

@@ -101,4 +101,5 @@ test('an admin sees the picture only when they choose to, and decides', async ({
 	await expect(dialog.getByText('already decided')).toBeVisible();
 	expect(decided).toEqual([{ decision: 'allow' }]);
 	await expect(dialog.getByRole('button', { name: 'Remove it' })).toBeDisabled();
+	await expect(dialog.getByRole('link', { name: 'Report child abuse' })).toBeVisible();
 });

@@ -624,9 +624,9 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		report: number,
 		decision: PictureVerdict,
 		now: number,
-		account?: string
+		sender?: pictures.PictureSender
 	): Promise<string | undefined> {
-		const hash = pictures.decidePicture(this.sql, report, decision, now, account);
+		const hash = pictures.decidePicture(this.sql, report, decision, now, sender);
 		if (hash) await this.setStatus(report, 'done');
 		return hash;
 	}
@@ -639,6 +639,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		now: number
 	): Promise<boolean> {
 		return pictures.firstTold(this.sql, hash, account, state, now);
+	}
+
+	async untell(hash: string, account: string, state: PictureState): Promise<void> {
+		pictures.untell(this.sql, hash, account, state);
 	}
 
 	async dropLockedPictures(before: number): Promise<void> {

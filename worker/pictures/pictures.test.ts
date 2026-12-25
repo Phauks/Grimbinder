@@ -16,6 +16,7 @@ import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from '../testing/cli
 import { HELD_MARK } from '../testing/picture-checker.ts';
 import { published } from '../testing/publish.ts';
 import { dropChecked, dropLocked } from './book.ts';
+import { tellOwner } from './tell-owner.ts';
 
 /** A picture's bytes: a PNG's first ones, then `rest`. */
 const png = (rest: string) =>
@@ -106,17 +107,38 @@ describe('a picture that doesn’t pass the check', () => {
 			runInDurableObject(box, (_box, { storage: { sql } }) => {
 				dropLocked(sql, before);
 				return sql
-					.exec<{ account: string; bytes: ArrayBuffer }>(
-						'SELECT account, bytes FROM locked_picture WHERE report = ?',
+					.exec<{ account: string; username: string; email: string; bytes: ArrayBuffer }>(
+						'SELECT account, username, email, bytes FROM locked_picture WHERE report = ?',
 						id
 					)
 					.toArray()
-					.map(({ account, bytes }) => ({ account, bytes: new Uint8Array(bytes) }));
+					.map(({ bytes, ...whose }) => ({ ...whose, bytes: new Uint8Array(bytes) }));
 			});
-		expect(await locked(0)).toEqual([{ account: eve.id, bytes: picture }]);
+		expect(await locked(0)).toEqual([
+			{
+				account: eve.id,
+				username: 'PicturesEve',
+				email: 'pictures-eve@example.com',
+				bytes: picture
+			}
+		]);
 		expect(await box.log(eve.id)).toEqual([]);
 		expect(await noticesOf(eve)).toMatchObject([{ picture: 'removed' }]);
 		expect(await locked(Date.now() + 1)).toEqual([]);
+	});
+
+	it('tells its owner the next time when the notice couldn’t be kept', async () => {
+		const flo = await signedIn('pictures-flo@example.com', 'PicturesFlo');
+		const fails = () => {
+			throw new Error('down');
+		};
+		const down = { idFromName: fails, idFromString: fails } as never;
+		const env = { ACCOUNT_EMAILS: testEnv.ACCOUNT_EMAILS, ACCOUNT_NAMES: testEnv.ACCOUNT_NAMES };
+		const broken = { ...env, REPORTS: testEnv.REPORTS, ACCOUNT_USERS: down };
+		await tellOwner(broken, 'flo', { account: flo.id }, 'held');
+		expect(await noticesOf(flo)).toBeUndefined();
+		await tellOwner(testEnv, 'flo', { account: flo.id }, 'held');
+		expect(await noticesOf(flo)).toMatchObject([{ picture: 'held' }]);
 	});
 
 	it('has its report closed by a decision, never by its status', async () => {

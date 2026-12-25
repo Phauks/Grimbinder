@@ -75,6 +75,10 @@
 			onclick={() => (reporting = true)}>{t('pictures.childAbuse')}</Button
 		>
 	</div>
+	<!-- Here after the decision too, as the app sends nothing itself. -->
+	<a href="https://report.cybertip.org" target="_blank" rel="noopener"
+		>{t('pictures.childAbuseWhere')}</a
+	>
 </div>
 
 <ConfirmDialog

@@ -16,6 +16,7 @@ import {
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import { readCappedBytes, readCappedJson } from '../../src/lib/core/sync/request-body.ts';
 import { isRoomImageType } from '../../src/lib/core/sync/room-images.ts';
+import { userStub } from '../account/objects.ts';
 import { getUser } from '../account/routes.ts';
 import { isAdmin } from '../admins.ts';
 import { clientAddress, noStore, text } from '../http.ts';
@@ -116,7 +117,14 @@ async function adminPicture(
 	if (!decision) return text('Bad decision', 400);
 	const now = Date.now();
 	const { account } = (await box.answering(report)) ?? {};
-	const hash = await box.decidePicture(report, decision, now, account);
+	const user =
+		account && decision === 'child-abuse' ? await userStub(env, account).profile() : undefined;
+	const hash = await box.decidePicture(
+		report,
+		decision,
+		now,
+		account ? { account, username: user?.username, email: user?.email } : undefined
+	);
 	if (!hash) return text('Not found', 404);
 	// The log's lines about an account are in its Download my data, and someone reported to the
 	// authorities must not learn it from us: that line names the report alone.
