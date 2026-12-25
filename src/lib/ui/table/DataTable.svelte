@@ -66,6 +66,7 @@
 
 <script lang="ts" generics="T, K extends string">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -128,6 +129,13 @@
 		rowSelected?: (row: T) => boolean;
 		/** What the table has none of, when it has no rows; no icon while they load or can't. */
 		none: { icon?: IconSlot; text: string };
+		/**
+		 * Its rows are on their way, in words for screen readers: while there are none, soft bars
+		 * hold their shape under the header in place of `none`.
+		 */
+		waiting?: string;
+		/** With `waiting`: a cell's bars, where one bar isn't the shape of its content. */
+		waitingCell?: Snippet<[column: DataColumn<K, T>, row: number]>;
 		testid?: string;
 		/**
 		 * Columns can be resized by dragging their header's edge; the widths are remembered on
@@ -181,6 +189,8 @@
 		rowAttrs,
 		rowSelected,
 		none,
+		waiting,
+		waitingCell,
 		testid,
 		resizeKey,
 		rowLabel,
@@ -195,6 +205,9 @@
 		hideKey,
 		controls = true
 	}: Props = $props();
+
+	/** Enough to fill a laptop's window under the header. */
+	const WAITING_ROWS = 12;
 
 	/** The row header, else the first column: it names the row, so it can't be hidden. */
 	const fixedColumn = $derived(allColumns.find((c) => c.rowHeader) ?? allColumns[0]);
@@ -386,6 +399,7 @@
 	style:--row-estimate-two-line={twoLineRowEstimate}
 	{@attach watchWidth}
 >
+	{#if waiting}<p class="visually-hidden" role="status">{waiting}</p>{/if}
 	<div
 		class="scroll"
 		{@attach moreGlow}
@@ -393,7 +407,7 @@
 		aria-label={fit === 'content' ? `${label} table` : undefined}
 		bind:this={scroller}
 	>
-		<table aria-label={label} data-testid={testid}>
+		<table aria-label={label} aria-busy={waiting ? true : undefined} data-testid={testid}>
 			<thead>
 				<tr>
 					{#each columns as column, i (column.id)}
@@ -525,7 +539,28 @@
 						{/each}
 					</tr>
 				{:else}
-					<tr class="empty"><NoneState as="td" colspan={columns.length} {...none} /></tr>
+					{#if waiting}
+						{#each { length: WAITING_ROWS }, row (row)}
+							<tr class="waiting" aria-hidden="true">
+								{#each columns as column (column.id)}
+									<td
+										data-col={column.id}
+										class:wide={column.wide}
+										class:wider={column.wider}
+										class:end={column.align === 'end'}
+										class:lead={column === kept[0]}
+										class:tail={column === secondLine.at(-1)}
+									>
+										{#if waitingCell}{@render waitingCell(column, row)}{:else}<Placeholder
+												width="60%"
+											/>{/if}
+									</td>
+								{/each}
+							</tr>
+						{/each}
+					{:else}
+						<tr class="empty"><NoneState as="td" colspan={columns.length} {...none} /></tr>
+					{/if}
 				{/each}
 				{#if paging.undrawn > 0}
 					<!-- Comes near the screen: more rows are drawn (a new watcher each time). -->

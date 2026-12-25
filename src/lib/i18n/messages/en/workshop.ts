@@ -99,6 +99,7 @@ export const workshop = {
 	'workshop.column.lineCount': '{kind} with {count} by {author}',
 	'workshop.column.updated': 'Updated',
 	'workshop.loading': 'Loading',
+	'workshop.itemPage': 'Workshop item',
 	'workshop.gone': 'Not available',
 	'workshop.notHere':
 		'This isn’t in the Workshop, or its author hasn’t shared it with you. If they added you to it, sign in to see it.',

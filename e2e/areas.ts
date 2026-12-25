@@ -402,6 +402,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'scripts.e2e.ts',
 			'sound-packs.e2e.ts',
 			'workshop.e2e.ts',
+			'workshop-loading.e2e.ts',
 			'workshop-pictures.e2e.ts'
 		],
 		features: [
