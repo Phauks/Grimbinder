@@ -45,6 +45,7 @@ export function applyAppearance(
 	root.dataset.theme = theme.id;
 	root.dataset.textAlign = prefs.textAlign;
 	root.toggleAttribute('data-letter-spacing', prefs.letterSpacing > 0);
+	root.toggleAttribute('data-roomy-text', prefs.letterSpacing > 0 || prefs.lineSpacing > 1);
 	root.style.colorScheme = theme.colorScheme;
 	// The phone's status bar (and an installed app's title bar) takes the surface colour.
 	const themeColor = root.ownerDocument.querySelector('meta[name="theme-color"]');

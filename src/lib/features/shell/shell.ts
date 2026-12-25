@@ -4,14 +4,19 @@ import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts
  * Route data that hides the sidebar. A game in progress returns
  * `{ chrome: 'game' }` from its `+layout.ts`, so a stray tap on a menu link
  * can't leave the game (Trevor, 2026-10-16). That screen's own menu offers Settings, Account
- * and Exit game instead, using the functions below.
+ * and Exit game instead, using the functions below. `none` is a page that is broadcast
+ * (/stream): no sidebar, and none of the app's own messages, prompts and dialogs either.
  */
-export type Chrome = 'app' | 'game';
+export type Chrome = 'app' | 'game' | 'none';
 
 /** Whether the sidebar shows, given the current page's route data. */
 export function showsAppShell(data: Record<string, unknown> | null | undefined): boolean {
-	return data?.chrome !== 'game';
+	return data?.chrome !== 'game' && data?.chrome !== 'none';
 }
+
+/** Whether the page is shown to viewers of a stream, so nothing of the app's may come over it. */
+export const isBroadcast = (data: Record<string, unknown> | null | undefined): boolean =>
+	data?.chrome === 'none';
 
 /**
  * A locked pass-the-phone draw (2026-10-19; draw-lock.svelte.ts) hides the

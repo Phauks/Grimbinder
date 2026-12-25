@@ -138,10 +138,11 @@ export default defineConfig({
 		// ADMIN_EMAILS: admins from the start, as Trevor is in Cloudflare (e2e/reports.e2e.ts).
 		// ADMINS_TRUST_PREVIEW_SIGN_IN: admin accounts count although local sign-in shows its code.
 		// PAYMENT_PROVIDER: the pretend one, which takes no money (worker/payments/adapters/practice.ts).
+		// STREAM_VIEW: streaming a game, as on test builds (e2e/streaming.e2e.ts).
 		// quiet-server-log: leaves out workerd's report of each browser that hung up mid-reply.
 		// --local: nothing of Cloudflare's own, which would need signing in to start at all.
 		// Both configs: the app's DATA binding needs the shared data Worker running beside it.
-		command: `npm run build && npx wrangler dev --local -c wrangler.jsonc -c wrangler.data.jsonc --port ${PORT} --ip 127.0.0.1 --var SHARE_LIMITS:off --var OTHER_SITES:off --var ADMIN_EMAILS:${ADMIN_EMAILS} --var ADMINS_TRUST_PREVIEW_SIGN_IN:on --var PAYMENT_PROVIDER:practice-test 2>&1 | node scripts/quiet-server-log.ts --run`,
+		command: `npm run build && npx wrangler dev --local -c wrangler.jsonc -c wrangler.data.jsonc --port ${PORT} --ip 127.0.0.1 --var STREAM_VIEW:on --var SHARE_LIMITS:off --var OTHER_SITES:off --var ADMIN_EMAILS:${ADMIN_EMAILS} --var ADMINS_TRUST_PREVIEW_SIGN_IN:on --var PAYMENT_PROVIDER:practice-test 2>&1 | node scripts/quiet-server-log.ts --run`,
 		url: `http://localhost:${PORT}/api/health`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000

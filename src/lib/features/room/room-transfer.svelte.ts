@@ -24,7 +24,7 @@ import { toast } from '#lib/ui/primitives/toaster.ts';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import { keepGrimoire } from './board-notes.ts';
 import { roomHost } from './host.svelte.ts';
-import { deviceKey, playerName } from './player.svelte.ts';
+import { deviceKey, playerName } from './room-memory.svelte.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 
 /** The Storyteller's side: the open transfer's code and its switches, on this device only. */

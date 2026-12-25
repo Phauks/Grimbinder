@@ -8,8 +8,6 @@ import { sidePane } from './side-pane.svelte.ts';
 class PlayersDialog {
 	/** A seat whose notes should come into view on Notes, from its note mark. */
 	seat = $state<SeatId>();
-	/** A seat whose row should open on Players. */
-	player = $state<SeatId>();
 	/** A player whose Storyteller chat should open on Chat, by member id. */
 	chatWith = $state<string>();
 	/** Count off (plan J40), from the board's ⋯. */
@@ -42,12 +40,6 @@ class PlayersDialog {
 	showSeat(seatId: SeatId): void {
 		this.seat = seatId;
 		sidePane.show('notes');
-	}
-
-	/** Opens Players on one player's row (Trevor, 2026-10-29). */
-	showPlayer(seatId: SeatId): void {
-		this.player = seatId;
-		sidePane.show('players');
 	}
 
 	/**

@@ -1,5 +1,5 @@
 /**
- * Every part a game can set, in the order the format guide and the Mode builder show them.
+ * Every part a game can set, in the order the format guide and the Game designer show them.
  * Each is one file in this folder (`part.ts`): adding a part is a new file and a line here,
  * and the reader (`read.ts`), the `Ruleset` type and the builder take it up from this list.
  */
