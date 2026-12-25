@@ -1096,7 +1096,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	);
 	await page.goto(`/workshop/${published.body.id}`);
 	await expect(page.getByTestId('connector-reaches')).toContainText('Sends what you search for');
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
@@ -1186,7 +1186,7 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 		}
 	);
 	await page.goto(`/workshop/${published.body.id}`);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.evaluate(() => {
 		localStorage.setItem('grim-games:search:kind:v1', 'script');
@@ -1267,7 +1267,7 @@ test('a connector that only names its scripts loads one when it is opened, then 
 		}
 	);
 	await page.goto(`/workshop/${published.body.id}`);
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.evaluate(() => {
 		localStorage.setItem('grim-games:search:kind:v1', 'script');
