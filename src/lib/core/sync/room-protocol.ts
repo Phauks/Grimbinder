@@ -18,6 +18,7 @@ import type { Guess, GuessResult } from './room-guesses.ts';
 import type { StandInView } from './room-stand-in.ts';
 import type { SlowGame } from './slow-game.ts';
 import type { SlowStage } from './slow-stage.ts';
+import type { SlowVotes, SlowVotesView } from './slow-votes.ts';
 import type {
 	ScriptVoteKind,
 	ScriptVoteOption,
@@ -379,6 +380,8 @@ export type ClientMessage =
 	| { type: 'take-room'; code?: string; offer?: true; name?: string }
 	/** A slow game's day or night ends at `endsAt` (epoch ms) instead; now, when that is past. */
 	| { type: 'stage-ends'; endsAt: number }
+	/** The Storyteller's device recorded the votes of the slow game's day that is over. */
+	| { type: 'slow-votes-recorded' }
 	| { type: 'close' };
 
 /** What the Storyteller's device sees. */
@@ -395,6 +398,7 @@ export interface HostView {
 	/** The ended game that feedback is on, so the device saves it with that game. */
 	feedbackGameId?: string;
 	stage?: SlowStage; // A slow game's day or night, on the room's clock (slow-stage.ts).
+	slowVotes?: SlowVotes; // Its votes, open all day (slow-votes.ts).
 	guessed?: GuessResult[]; // What spectators guessed, once the game is over (room-guesses.ts).
 	guessedGameId?: string; // The ended game those guesses are on.
 	/** The script vote's count, while one is open. */
@@ -505,6 +509,7 @@ export interface PlayerView {
 	seatingOpen?: true; // This phone may drag its own disc (plan J38).
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
 	nominationVote?: NominationVoteView; // The vote on a nomination, as this seat may see it.
+	slowVotes?: SlowVotesView; // A slow game's votes, open all day (slow-votes.ts).
 	nominate?: SeatId[]; // Whom this phone may nominate now, in a game whose players nominate.
 	nominationsClosed?: true; // The Storyteller hasn't opened today's nominations yet.
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).

@@ -1,11 +1,13 @@
 <!--
 	The questions the board asks before the game moves on (phase-flow.svelte.ts): Start game
-	with setup reminders or a starting alignment left, End night, and the day's Execution.
+	with setup reminders or a starting alignment left, End night, a slow game's day or night
+	ending early, and the day's Execution.
 -->
 <script lang="ts">
 	import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
 	import ReminderTokenRow from '#lib/features/board/ReminderTokenRow.svelte';
+	import EndStageConfirm from '#lib/features/day/EndStageConfirm.svelte';
 	import ExecutionDialog from '#lib/features/day/ExecutionDialog.svelte';
 	import type { PhaseFlow } from '#lib/features/grimoire/phase-flow.svelte.ts';
 	import AidMenu from '#lib/features/settings/AidMenu.svelte';
@@ -37,6 +39,8 @@
 		return flow.unseen.filter((seatId) => left.includes(seatId));
 	});
 </script>
+
+<EndStageConfirm />
 
 <ConfirmDialog
 	bind:open={flow.startAskOpen}
