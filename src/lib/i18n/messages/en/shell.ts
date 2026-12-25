@@ -31,6 +31,7 @@ export const shell = {
 	'shell.navSectionGames': 'Play',
 	'shell.navSectionWorkshop': 'Workshop',
 	'shell.navSectionCreate': 'Create',
+	'shell.navSectionSocial': 'Social',
 	'shell.navSectionYou': 'You',
 	'shell.navSectionApp': 'App',
 	'shell.navHome': 'Home',
