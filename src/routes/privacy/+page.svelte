@@ -93,6 +93,12 @@
 				For each script you shared with a code, a random key kept for deleting it (localStorage).
 			</li>
 			<li>
+				Up to 200 finished games you joined as a player: who won and your character, which also go
+				to your account if you sign in (localStorage), and the game's history with the players'
+				names, and its grimoire if the Storyteller shared it, which stay on this device (IndexedDB).
+				You can delete each one in <a href={resolve('/history')}>History</a>.
+			</li>
+			<li>
 				For a live room, its code, your device's key for it and the name you joined with
 				(localStorage).
 			</li>
@@ -293,7 +299,8 @@
 			Our server passes each message on and keeps none of them. Your device keeps the messages only
 			while you stay where they were said, and forgets them when you move to another room, join or
 			leave the Storyteller's call, or close the app. While you write, the people who would get your
-			message see that you are typing, not what. We don't keep that.
+			message see that you are typing, not what. We don't keep that. The same goes for a quick emoji
+			you send in a call: it shows for a few seconds and we don't keep it.
 		</p>
 		<ul>
 			<li>

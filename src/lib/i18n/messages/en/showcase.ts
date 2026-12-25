@@ -106,6 +106,9 @@ export const showcase = {
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
+	'showcase.reactions': 'Emoji reactions',
+	'showcase.reactionsLine':
+		'Send a quick emoji in the call. It shows on your face or seat for a few seconds, and nothing passes among the table at night.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
@@ -299,7 +302,7 @@ export const showcase = {
 	'showcase.analyzerLine':
 		'Look up any character, and choose a game to check it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',
-	'showcase.gamesHistoryLine': 'The games you’ve played on this device, with totals.',
+	'showcase.gamesHistoryLine': 'The games you ran and the games you played in, with totals.',
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
