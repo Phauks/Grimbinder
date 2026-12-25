@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { isSeatable } from '#lib/core/data/index.ts';
 	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
@@ -15,7 +13,7 @@
 		storedInfoTokensGame
 	} from '#lib/features/info-tokens/info-tokens-game.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
-	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 
@@ -50,8 +48,7 @@
 
 	/** Search, showing the Workshop's info token sets. */
 	function findSets() {
-		keepSearchKind('info-tokens');
-		void goto(resolve('/scripts'));
+		openSearch('info-tokens');
 	}
 </script>
 

@@ -5,15 +5,43 @@
  */
 import {
 	MAX_BUNDLE_ITEMS,
+	MAX_ITEM_NOTE,
 	readBundleFile,
 	type BundleFile,
 	type BundleItem
 } from '#lib/core/workshop/bundle-file.ts';
+import { plainText } from '#lib/core/workshop/plain-text.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 export interface Bundle extends BundleFile {
 	/** The Workshop item it is subscribed to; the user's own has none. */
 	item?: string;
+	/**
+	 * The notes only the user reads (Trevor, 2026-12-25: "Allow public or private notes"), by what
+	 * each is on: an item's id or a script's link. They are kept beside the file and never in it,
+	 * so nothing that publishes or downloads the file can carry one.
+	 */
+	privateNotes?: Record<string, string>;
+}
+
+/** A note on an item, and whether only the user reads it. */
+export interface ItemNote {
+	text: string;
+	onlyYou: boolean;
+}
+
+/** The private notes that read and are on something the collection still holds. */
+function heldNotes(
+	{ items, scripts = [] }: BundleFile,
+	raw: unknown
+): Pick<Bundle, 'privateNotes'> {
+	const notes = (raw ?? {}) as Record<string, unknown>;
+	const held = [...items.map((item) => item.id), ...scripts.map((script) => script.link)];
+	const kept = held.flatMap((key) => {
+		const note = Object.hasOwn(notes, key) && plainText(notes[key], MAX_ITEM_NOTE);
+		return note ? [[key, note] as const] : [];
+	});
+	return kept.length ? { privateNotes: Object.fromEntries(kept) } : {};
 }
 
 export const BUNDLES_KEY = 'grim-games:bundles:v1';
@@ -22,8 +50,12 @@ export const BUNDLES_KEY = 'grim-games:bundles:v1';
 export function parseBundle(raw: unknown): Bundle | undefined {
 	const got = readBundleFile(raw);
 	if (!got.ok) return undefined;
-	const { item } = raw as { item?: unknown };
-	return { ...got.file, ...(typeof item === 'string' ? { item } : {}) };
+	const { item, privateNotes } = raw as { item?: unknown; privateNotes?: unknown };
+	return {
+		...got.file,
+		...(typeof item === 'string' ? { item } : {}),
+		...heldNotes(got.file, privateNotes)
+	};
 }
 
 function read(): Bundle[] {
@@ -52,9 +84,9 @@ class Bundles {
 		return id;
 	}
 
-	/** Adds one from a file as the user's own, or replaces the one with its id. */
+	/** Adds one from a file as the user's own, or replaces the one with its id, whose private notes stay. */
 	add(file: BundleFile): void {
-		this.#put(file);
+		this.#put({ ...file, ...heldNotes(file, this.get(file.id)?.privateNotes) });
 	}
 
 	rename(id: string, name: string): void {
@@ -67,6 +99,39 @@ class Bundles {
 			const rest = bundle.items.filter((other) => other.id !== item.id);
 			if (rest.length < bundle.items.length) return { ...bundle, items: rest };
 			return rest.length < MAX_BUNDLE_ITEMS ? { ...bundle, items: [...rest, item] } : bundle;
+		});
+	}
+
+	/** The note on an item or script (its id or link) of a collection, if it has one. */
+	note(id: string, key: string): ItemNote | undefined {
+		const bundle = this.get(id);
+		const mine = bundle?.privateNotes?.[key];
+		if (mine) return { text: mine, onlyYou: true };
+		const text =
+			bundle?.items.find((item) => item.id === key)?.note ??
+			bundle?.scripts?.find((script) => script.link === key)?.note;
+		return text ? { text, onlyYou: false } : undefined;
+	}
+
+	/** Writes the note on an item or script of one of the user's own; blank text removes it. */
+	setNote(id: string, key: string, { text, onlyYou }: ItemNote): void {
+		const note = plainText(text, MAX_ITEM_NOTE);
+		const noted = <T extends { note?: string }>(entry: T): T => {
+			const next = { ...entry };
+			delete next.note;
+			return note && !onlyYou ? { ...next, note } : next;
+		};
+		this.#change(id, (bundle) => {
+			const others = { ...bundle.privateNotes };
+			delete others[key];
+			return {
+				...bundle,
+				items: bundle.items.map((item) => (item.id === key ? noted(item) : item)),
+				...(bundle.scripts
+					? { scripts: bundle.scripts.map((s) => (s.link === key ? noted(s) : s)) }
+					: {}),
+				privateNotes: note && onlyYou ? { ...others, [key]: note } : others
+			};
 		});
 	}
 
@@ -96,7 +161,9 @@ class Bundles {
 
 	#change(id: string, change: (bundle: Bundle) => Bundle): void {
 		const bundle = this.get(id);
-		if (bundle && bundle.item === undefined) this.#put(change(bundle));
+		if (!bundle || bundle.item !== undefined) return;
+		const { privateNotes, ...next } = change(bundle);
+		this.#put({ ...next, ...heldNotes(next, privateNotes) });
 	}
 
 	#put(bundle: Bundle): void {

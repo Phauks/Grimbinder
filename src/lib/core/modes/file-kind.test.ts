@@ -42,7 +42,6 @@ describe('a game mode that sets rule parts', () => {
 	it('gives them to the screens that read a rules list, as a rule of its own', () => {
 		expect(modeRule(own)).toEqual({
 			kind: 'special-rule',
-			format: 2,
 			id: 'mine',
 			name: 'Mine',
 			games: [{ id: 'botc', version: 1 }],

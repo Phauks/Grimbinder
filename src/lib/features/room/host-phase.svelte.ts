@@ -10,6 +10,8 @@ export class HostPhase {
 	#town = $state.raw(keptTown()); // Back to town's day, Town till over, a reload included.
 	/** A slow game's day or night, on the room's clock (plan M198); none in any other game. */
 	stage = $state.raw<SlowStage>();
+	/** Asks whether to end it now (EndStageConfirm, on the board). */
+	askEnd = $state(false);
 	#send: (message: ClientMessage) => boolean;
 
 	constructor(send: (message: ClientMessage) => boolean) {

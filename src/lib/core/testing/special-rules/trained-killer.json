@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "trained-killer",
 	"name": "Trained Killer",
 	"games": [
@@ -9,7 +8,6 @@
 			"version": 14
 		}
 	],
-	"about": "The Demon doesn’t choose who to attack. Each night after the first, it attacks the next living in-play character in script order.",
 	"sources": [
 		{
 			"title": "Trained Killer (Beardy on the Clocktower)",

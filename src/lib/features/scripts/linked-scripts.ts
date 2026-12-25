@@ -39,9 +39,9 @@ export function linkedSite(link: string): string {
 	);
 }
 
-/** Its author and what the collection says of it, on one line; '' when it says neither. */
-export const linkedLine = ({ author, note }: BundleScript): string =>
-	[author ?? t('scripts.linked.unknownAuthor'), note].filter(Boolean).join(' · ');
+/** The line under its name: who made it. */
+export const linkedLine = ({ author }: BundleScript): string =>
+	author ?? t('scripts.linked.unknownAuthor');
 
 /** Whether a script that came from `source` is the one at `link`, whichever version of it. */
 export function isFromLink(source: ScriptSource, link: string): boolean {

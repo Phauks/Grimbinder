@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
-	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import { nominationClocks } from './nomination-clocks.svelte.ts';
@@ -35,8 +33,7 @@
 		value: 'find',
 		label: t('nomination-clock.find'),
 		run: () => {
-			keepSearchKind('nomination-clock');
-			void goto(resolve('/scripts'));
+			openSearch('nomination-clock');
 		}
 	}}
 />

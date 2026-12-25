@@ -2015,6 +2015,8 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	page,
 	browser
 }, testInfo) => {
+	// Some 180 steps on two screens: 24 s alone, and over 30 s on a slow CI runner.
+	test.setTimeout(60_000);
 	// Trevor (2026-10-19): "only publicly known information, such as who is alive, who is
 	// dead, who has dead votes", and "players can tap a player and put what they think they are".
 	const board = await startGame(page);

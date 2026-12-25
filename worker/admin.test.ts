@@ -162,7 +162,7 @@ describe('admin routes', () => {
 describe('reports', () => {
 	const send = async (device: Device, title: string, extra: Record<string, unknown> = {}) => {
 		const answer = await device.post('/api/reports', {
-			kind: 'bug',
+			kind: 'security',
 			title,
 			body: 'What happened',
 			...extra
@@ -175,7 +175,7 @@ describe('reports', () => {
 	const safetyReports = async (device: Device) =>
 		((await (await device.post('/api/admin/status')).json()) as AdminStatus).safetyReports;
 
-	it('show another player neither what was sent with one nor those sent signed out', async () => {
+	it('are read by their sender and the admins alone', async () => {
 		const sender = await signedIn('sender@example.com', 'Sender');
 		const id = await send(sender, 'Mine', {
 			details: 'private details',
@@ -186,9 +186,7 @@ describe('reports', () => {
 		await send(new Device(), 'Signed out');
 
 		const reader = await signedIn('reader@example.com');
-		const seen = await list(reader);
-		expect(seen).toMatchObject([{ id, title: 'Mine', reporter: 'Sender' }]);
-		expect(JSON.stringify(seen)).not.toMatch(/private details|sender@example|hasScript|hasGame/);
+		expect(await list(reader)).toEqual([]);
 		expect((await reader.get(`/api/reports/${id}/script`)).status).toBe(404);
 		expect((await reader.get(`/api/reports/${id}/game`)).status).toBe(404);
 
@@ -218,12 +216,11 @@ describe('reports', () => {
 			(await list(who)).find((each) => each.id === report);
 		expect((await byId(admin, fromCat))?.message).toBeUndefined();
 		expect((await byId(admin, id))?.message).toEqual({ text: 'Something vile' });
-		// Sent as a bug, everyone signed in lists it, without the message.
-		expect(await byId(cat, id)).toMatchObject({ title: 'Vile' });
-		expect((await byId(cat, id))?.message).toBeUndefined();
+		// Sent as a bug, it is a report all the same, and nobody else's to read.
+		expect((await byId(admin, id))?.kind).toBe('removal');
+		expect(await byId(cat, id)).toBeUndefined();
 		// Who wrote it, for the admins alone.
 		expect((await byId(admin, id))?.about?.account).toMatchObject({ id: ann.id });
-		expect((await byId(cat, id))?.about).toBeUndefined();
 
 		const remove = { action: 'delete-message', rule: 'harassment', reason: 'Vile.' } as const;
 		expect((await admin.post(ADMIN_ACT_API, { ...remove, report: fromCat })).status).toBe(404);

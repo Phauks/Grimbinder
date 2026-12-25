@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "warrens",
 	"name": "The Warrens",
 	"games": [
@@ -9,7 +8,6 @@
 			"version": 14
 		}
 	],
-	"about": "While 5 or more players are alive, an evil player who nominates another living evil player swaps characters with them at once. Travellers are left out.",
 	"sources": [
 		{
 			"title": "The Warrens (Beardy on the Clocktower)",

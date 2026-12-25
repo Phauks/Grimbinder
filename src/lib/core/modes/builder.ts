@@ -11,7 +11,7 @@ import { CITE, GAME_MODE_REVISION, IDS, INSTRUCTIONS, TYPES } from './guide-fiel
 import type { GuideField, GuideSection } from './guide-fields.ts';
 import { GUIDE_TOP } from './mode-guide.ts';
 import { FILE_GUIDE_SECTIONS } from './rule-guide.ts';
-import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
+import { WHOLE_GAME_SECTIONS } from './types.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { CONTENT_FIELDS } from './game-contents.ts';
 import { currentGame } from './games.ts';
@@ -168,7 +168,6 @@ export function partFields(part: GuideSection, kind: string | undefined): GuideF
 /** A new, empty file: nothing but what every file needs. Its setup makes it a mode or a rule. */
 export function emptyFile(): Record<string, unknown> {
 	return {
-		format: GAME_MODE_FORMAT,
 		revision: GAME_MODE_REVISION,
 		id: '',
 		name: '',

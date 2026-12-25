@@ -49,12 +49,13 @@ async function closeSite(page: Page, plan?: MaintenancePlan) {
 const screen = (page: Page) => page.getByTestId('maintenance');
 const card = (page: Page) => page.getByTestId('maintenance-card');
 
+// A time past midnight carries its day ("Sat 12:11 AM"), so these tests allow one.
 test('a closed site says so over the whole app, which still opens offline', async ({ page }) => {
 	const site = await closeSite(page, planned());
 	await page.goto('/library');
 	await expect(screen(page)).toBeVisible();
 	await expect(page.getByRole('heading', { name: "We're down for maintenance" })).toBeVisible();
-	await expect(screen(page)).toContainText(/We expect to be back around \d+:\d\d/);
+	await expect(screen(page)).toContainText(/We expect to be back around (\w+ )?\d+:\d\d/);
 	await expect(screen(page)).toContainText('faster server');
 	const again = page.getByRole('button', { name: 'Try again' });
 	await again.tap();
@@ -102,7 +103,7 @@ test('people hear of it before it starts, and in an online game too', async ({ p
 	await addGameFiles(page, 'out-of-place');
 	const site = await closeSite(page, planned({ startsIn: 15 }));
 	await page.goto('/');
-	await expect(card(page)).toContainText(/Maintenance starts at \d+:\d\d/);
+	await expect(card(page)).toContainText(/Maintenance starts at (\w+ )?\d+:\d\d/);
 	await card(page).getByRole('button', { name: 'OK' }).tap();
 	await expect(card(page)).toBeHidden();
 	await page.reload();

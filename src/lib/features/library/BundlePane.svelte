@@ -4,6 +4,8 @@
 	import { MAX_BUNDLE_NAME } from '#lib/core/workshop/bundle-file.ts';
 	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import { linkedLine, linkedScripts, linkedSite } from '#lib/features/scripts/linked-scripts.ts';
+	import ItemNote from '#lib/features/workshop/ItemNote.svelte';
+	import ItemNoteDialog from '#lib/features/workshop/ItemNoteDialog.svelte';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import { bundles, type Bundle } from '#lib/features/workshop/bundles.svelte.ts';
 	import { libraryVersion } from '#lib/features/workshop/workshop-library.svelte.ts';
@@ -47,6 +49,8 @@
 	});
 	let opened = $state.raw<(typeof scripts)[number]>();
 	let opening = $state(false);
+	let writingOn = $state.raw<{ key: string; name: string }>();
+	let writing = $state(false);
 	let renaming = $state(false);
 	let publishing = $state(false);
 	let deleting = $state(false);
@@ -69,6 +73,23 @@
 	}
 </script>
 
+{#snippet noteOn(key: string)}
+	{@const note = bundles.note(bundle.id, key)}
+	{#if note}<ItemNote {note} />{/if}
+{/snippet}
+
+{#snippet writeNote(key: string, name: string)}
+	<IconButton
+		icon="notes"
+		label={t('workshop.note.title', { name })}
+		disabled={!own}
+		onclick={() => {
+			writingOn = { key, name };
+			writing = true;
+		}}
+	/>
+{/snippet}
+
 <ItemPane bind:open title={bundle.name} {inline} {actions}>
 	<div class="bundle" data-testid="library-bundle">
 		<dl><LabelRows itemKey={bundleKey(bundle.id)} /></dl>
@@ -84,7 +105,9 @@
 					}}
 				>
 					{#snippet state()}<Icon name="openInNewTab" />{linkedSite(script.link)}{/snippet}
+					{#snippet below()}{@render noteOn(script.link)}{/snippet}
 					{#snippet end()}
+						{@render writeNote(script.link, script.name)}
 						<IconButton
 							icon="close"
 							label={t('library.removeFromBundle', { name: script.name })}
@@ -107,7 +130,9 @@
 						<Icon name={have ? 'check' : 'download'} />
 						{have ? t('workshop.inLibrary') : t('workshop.notYet')}
 					{/snippet}
+					{#snippet below()}{@render noteOn(item.id)}{/snippet}
 					{#snippet end()}
+						{@render writeNote(item.id, item.name)}
 						<IconButton
 							icon="close"
 							label={t('library.removeFromBundle', { name: item.name })}
@@ -130,6 +155,8 @@
 		script={opened}
 	/>
 {/if}
+
+{#if writingOn}<ItemNoteDialog bind:open={writing} bundle={bundle.id} on={writingOn} />{/if}
 
 {#if publishing}
 	<PublishDialog

@@ -64,7 +64,7 @@
 	import { rooms } from '#lib/features/board/device-notes.ts';
 	import type { Room } from '#lib/ui/seating/rooms.ts';
 	import RoomPick from '#lib/features/room-map/RoomPick.svelte';
-	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -245,8 +245,7 @@
 	}
 	/** Search, open on the Workshop's games (Trevor, 2026-12-23: games are Workshop items). */
 	function findGames() {
-		keepSearchKind('game');
-		void goto(resolve('/scripts'));
+		openSearch('game');
 	}
 	/** A game made in the Game designer: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));

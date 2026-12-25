@@ -191,6 +191,7 @@ async function giveGroup({ env, now, act }: Acting): Done {
 async function deletePost({ env, post }: Acting): Done {
 	const account = post && (await forum(env)?.accountOf(post.n, post.reply));
 	if (!account || !(await forum(env)?.remove(post.n, post.reply))) throw new Refused(GONE, 404);
+	if (!post.reply) await reportBox(env).removePost(post.n);
 	return account;
 }
 

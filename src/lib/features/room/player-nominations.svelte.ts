@@ -39,6 +39,8 @@ class PlayerNominations {
 		if (phase?.kind !== 'day' && phase?.kind !== 'town') return 'not-day';
 		const { gameId } = game;
 		const opened =
+			// Nobody waits hours for the Storyteller to open them.
+			!!gameSettings.of(gameId).slow ||
 			(this.#opened?.gameId === gameId && this.#opened.number === phase.number) ||
 			(phase.kind === 'town' && gameSettings.of(gameId).nominationsWithTown) ||
 			todaysNominations(game).length > 0;
@@ -51,9 +53,11 @@ export const playerNominations = new PlayerNominations();
 /** The table as it is published, with whom players may nominate now. */
 export function publishedTable({ game, characters }: OpenGame, state: PublicGameState): Published {
 	const { gameId } = game;
+	const stage = playerNominations.stage(game, state.now);
+	// A slow game's room takes them with the board closed (plan M198).
 	const nominating =
-		playerNominations.gameId === gameId
-			? nominationOffer(game, state.seats, playerNominations.stage(game, state.now), characters)
+		state.slow || playerNominations.gameId === gameId
+			? nominationOffer(game, state.seats, stage, characters, !!state.slow)
 			: undefined;
 	// The Storyteller's own flags go beside the table, not in it: everyone is sent the table.
 	const flags = shownFlags(playerSettings.current.flags);

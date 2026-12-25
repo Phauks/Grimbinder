@@ -79,7 +79,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(menu.getByRole('img', { name: /Community Created Content/ })).toHaveCount(0);
 
 	await menu.getByRole('button', { name: 'Submit feedback' }).tap();
-	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
 });
 
 // Trevor (2026-12-23): the Support page and its Ko-fi link are gone; an old link opens About.
@@ -99,6 +99,8 @@ test.describe(() => {
 	// This one needs the app's service worker, which the config blocks for every other test.
 	test.use({ serviceWorkers: 'allow' });
 	test('installs as a PWA and reopens offline', async ({ page, context }) => {
+		// Storing the whole app offline takes 13 s on a CI runner, and took 28 s on a slow one.
+		test.slow();
 		const manifest = await (await page.request.get('/manifest.webmanifest')).json();
 		expect(manifest.display).toBe('standalone');
 		expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
@@ -199,7 +201,7 @@ test('the menu links the FAQ, whose button opens a report', async ({ page }) => 
 	// Answers name buttons by the app's own words for them.
 	await expect(main).toContainText('then Make Storyteller');
 	await main.getByRole('button', { name: 'Submit feedback' }).tap();
-	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
 });
 
 test('the menu links the Terms, whose button opens a report to ask for a removal', async ({

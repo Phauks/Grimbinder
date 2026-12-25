@@ -16,6 +16,8 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	page,
 	browser
 }, testInfo) => {
+	// Three sign-ins and a backup, which a busy machine can't always fit in one test's 30 seconds.
+	test.slow();
 	const unique = Date.now().toString(36);
 	const email = `${testInfo.project.name}-lost-${unique}@example.com`;
 	await signIn(page, email);

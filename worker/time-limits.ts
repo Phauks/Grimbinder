@@ -1,7 +1,7 @@
 /**
  * The nightly job that ends what is kept with a name or a person behind it (Trevor,
  * 2026-12-22, from the GDPR review; the privacy page says the same times): closed reports a
- * year after they closed, what admins did after a year, the admins' game history after two
+ * year after they closed, requests two years after they came, what admins did after a year, the admins' game history after two
  * years, forum posts two years after their last reply, ratings of a Storyteller after two years,
  * and accounts nobody used for two years, after an email. An account with items in the Workshop
  * stays, because other people use them, and so does one that is paid for. It also reminds people
@@ -28,6 +28,7 @@ const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 export async function endOldData(env: Env, now: number): Promise<void> {
 	const jobs: [string, Promise<unknown> | undefined][] = [
 		['reports', reportBox(env).dropClosed(now - YEAR_MS)],
+		['requests', reportBox(env).dropUnclosed(now - 2 * YEAR_MS)],
 		['admin log', reportBox(env).dropLog(now - YEAR_MS)],
 		['game history', gameLedger(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['forum', forum(env)?.dropBefore(now - 2 * YEAR_MS)],

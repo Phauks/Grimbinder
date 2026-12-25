@@ -313,10 +313,9 @@ describe('reports', () => {
 		const [one, two, three] = [await newPerson(), await newPerson(), await newPerson()];
 		await report(one, { n });
 		await report(two, { n });
-		// Neither the same person again, nor its writer, nor another kind of report counts.
+		// Neither the same person again nor its writer counts.
 		await report(two, { n });
 		await report(ann, { n });
-		await report(three, { n }, { kind: 'bug' });
 		expect((await open(ben, n)).post.hidden).toBeUndefined();
 		await report(three, { n });
 

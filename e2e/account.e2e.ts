@@ -459,23 +459,14 @@ test(
 		});
 		expect(JSON.stringify(data)).not.toMatch(/secret|p256dh/i);
 
-		// Someone else signed in sees the bug until the account goes, and never the reports about an
-		// item and a security problem, which only the admins and their sender read.
+		// Nobody else signed in reads any of them.
 		const other = await browser.newContext({ ...testInfo.project.use });
 		const reader = await other.newPage();
 		await signInWithCode(reader, uniqueEmail('reader'));
-		const titles = () =>
-			reader.evaluate(async () => {
-				const list = await (await fetch('/api/reports')).json();
-				return (list.reports as { title: string }[]).map((r) => r.title);
-			});
-		const seen = await titles();
-		expect(seen).toContain(title);
-		expect(seen).not.toContain(itemTitle);
-		expect(seen).not.toContain(holeTitle);
-		expect(await call('/api/account', 'DELETE', {})).toEqual({ ok: true });
-		expect(await titles()).not.toContain(title);
+		const seen = await reader.evaluate(async () => (await fetch('/api/reports')).json());
+		expect(seen.reports).toEqual([]);
 		await other.close();
+		expect(await call('/api/account', 'DELETE', {})).toEqual({ ok: true });
 		// The open report about an item stays for the admins, no longer from an account.
 		const adminContext = await browser.newContext({ ...testInfo.project.use });
 		const admin = await adminContext.newPage();

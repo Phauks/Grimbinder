@@ -60,6 +60,13 @@ describe('a stopped word', () => {
 		await refused(await publish(maker, { name: BAD }), 'name');
 		const file = [{ id: '_meta', name: 'Mine', author: BAD }, 'imp', 'chef'];
 		await refused(await publish(maker, { file }), 'file');
+		const { id } = await published(maker);
+		const items = [{ id, kind: 'script', name: 'My script', note: BAD }];
+		const collection = { format: 1, kind: 'bundle', id: 'mine', name: 'Mine', items };
+		await refused(
+			await publish(maker, { kind: 'bundle', game: undefined, needs: [id], file: collection }),
+			'note in a collection'
+		);
 	});
 
 	it('goes to nobody in a room, and only its writer is told', async () => {
