@@ -325,7 +325,7 @@ const NONE: Frame = { id: DEFAULT_FRAME, name: 'None', drawing: [] };
 
 const isColour = (raw: string): raw is LaurelColour => Object.hasOwn(LAUREL_COLOURS, raw);
 
-/** A frame's id: its form and colour, then its motion when it moves, as `vines-gold~shimmer`. */
+/** A frame's id: its form and colour, then its motion when it moves, as `vines-gold~m_turn_24____`. */
 export function frameId(form: string, colour: LaurelColour, motion: MotionId = STILL): FrameId {
 	return `${form}-${colour}${motion === STILL ? '' : `~${motion}`}`;
 }

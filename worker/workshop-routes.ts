@@ -61,6 +61,7 @@ import {
 	readShareChange
 } from '../src/lib/core/workshop/workshop-share.ts';
 import type { Named } from './workshop-people.ts';
+import { WORKSHOP_NUMBERS_API } from '../src/lib/core/workshop/workshop-numbers.ts';
 import { connectorScripts } from './workshop-connector.ts';
 import { linkedScript } from './workshop-linked.ts';
 import { fileProblem } from './workshop-check.ts';
@@ -152,6 +153,20 @@ export async function handleWorkshop(
 		return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
 	}
 
+	// A creator's numbers stay with a signed-in session, as who works on what does.
+	if (target?.action === 'numbers' || path === WORKSHOP_NUMBERS_API) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		const auth = await getUser(request, env);
+		if (!auth) return fail(401, 'Sign in first.');
+		if (!target) return json(await store.numbers(auth.userId));
+		const numbers =
+			(await store.itemNumbers(target.id, auth.userId, false)) ??
+			((await isAdmin(env, url, auth))
+				? await store.itemNumbers(target.id, auth.userId, true)
+				: undefined);
+		return numbers ? json(numbers) : fail(404, 'This is no longer in the Workshop.');
+	}
+
 	if (target?.action === 'file') {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
@@ -174,7 +189,11 @@ export async function handleWorkshop(
 		if (method !== 'POST') return fail(405, 'Method not allowed');
 		// Rate limits key on the caller's address; it is not stored or logged by us.
 		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
-		const download = await asReader((reader) => store.download(target.id, target.version, reader));
+		// Says the device already had the item, so its creator's numbers call it an update.
+		const held = (await readBody(request))?.held === true;
+		const download = await asReader((reader) =>
+			store.download(target.id, target.version, reader, held)
+		);
 		return download ? json(download) : fail(404, 'This is no longer in the Workshop.');
 	}
 

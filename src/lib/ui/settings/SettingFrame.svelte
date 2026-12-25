@@ -3,7 +3,6 @@
 	import {
 		FACE_RADIUS,
 		FRAME_FORMS,
-		FRAME_MOTIONS,
 		frameById,
 		frameChoices,
 		LAUREL_COLOUR_NAMES,
@@ -17,6 +16,7 @@
 		type MotionId,
 		STILL
 	} from '#lib/core/frames/index.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import FrameDrawing from '#lib/ui/seating/FrameDrawing.svelte';
@@ -44,7 +44,7 @@
 		face: Snippet;
 		/** The laurels in the player's Library. */
 		laurels?: readonly LaurelFile[];
-		/** The laurel motions in the player's Library, after the app's own (Trevor, 2026-12-24). */
+		/** The laurel motions in the player's Library; the app has none of its own (2026-12-25). */
 		motions?: readonly MotionFile[];
 		/** Find in Workshop, a last tile after the forms and after the motions, with its words. */
 		find?: { label: string; onclick: (kind: 'laurel' | 'laurel-motion') => void };
@@ -76,15 +76,12 @@
 	);
 	const colour = $derived(current?.colour ?? ownColour);
 	const motion = $derived(current?.motion ?? STILL);
-	/** The app's motions, then the Library's; one that is the same as another shows once. */
+	/** None, then the Library's; one that is the same as another shows once. */
 	const offered = $derived([
-		...FRAME_MOTIONS,
+		{ id: STILL, name: t('common.none') },
 		...motions
 			.map((file) => ({ id: motionId(file.motion), name: file.name }))
-			.filter(
-				({ id }, i, all) =>
-					!FRAME_MOTIONS.some((own) => own.id === id) && all.findIndex((m) => m.id === id) === i
-			)
+			.filter(({ id }, i, all) => all.findIndex((m) => m.id === id) === i)
 	]);
 	// Every form in the picked colour and motion, so a new form keeps both.
 	const forms = $derived(frameChoices(current?.colour, motion, laurels));

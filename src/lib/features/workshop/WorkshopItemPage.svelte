@@ -41,6 +41,7 @@
 	import ItemFeedback from './ItemFeedback.svelte';
 	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
+	import WorkshopNumbers from './WorkshopNumbers.svelte';
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
 	import ItemPictures from './ItemPictures.svelte';
 	import ItemReviews from './ItemReviews.svelte';
@@ -98,10 +99,10 @@
 	/** Why the page can't be shown; empty while it loads or once it has. */
 	let problem = $state('');
 	/**
-	 * Overview, then what the item is made of and what changed (round 2, Trevor 2026-12-18). Admin
-	 * is there for who works on it and the app's admins (Trevor, 2026-12-25).
+	 * Overview, then what the item is made of and what changed (round 2, Trevor 2026-12-18). Numbers
+	 * and Admin are there for who works on it and the app's admins (Trevor, 2026-12-25).
 	 */
-	type ItemTab = 'overview' | 'files' | 'reviews' | 'issues' | 'versions' | 'admin';
+	type ItemTab = 'overview' | 'files' | 'reviews' | 'issues' | 'versions' | 'numbers' | 'admin';
 	let tab = $state<ItemTab>('overview');
 	let withNeeds = $state(true);
 	let busy = $state(false);
@@ -189,7 +190,12 @@
 		{ value: 'reviews', label: t('workshop.reviews'), count: page?.reviews.count },
 		{ value: 'issues', label: t('workshop.issues'), count: page?.issues.open },
 		{ value: 'versions', label: t('workshop.versions'), count: page?.versions.length },
-		...(administers ? [{ value: 'admin' as const, label: t('workshop.admin') }] : [])
+		...(administers
+			? [
+					{ value: 'numbers' as const, label: t('workshop.numbers') },
+					{ value: 'admin' as const, label: t('workshop.admin') }
+				]
+			: [])
 	]);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
 	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
@@ -362,6 +368,8 @@
 						}
 					: undefined}
 			/>
+		{:else if which === 'numbers'}
+			<WorkshopNumbers {id} />
 		{:else if which === 'admin'}
 			<ItemAdmin
 				page={shown}

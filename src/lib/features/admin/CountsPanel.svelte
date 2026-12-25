@@ -13,8 +13,8 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import DataTable from '#lib/ui/table/DataTable.svelte';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
-	import BarChart from './BarChart.svelte';
-	import { periodBars, utcDay } from './chart-bars.ts';
+	import BarChart from '#lib/ui/charts/BarChart.svelte';
+	import { periodBars, utcDay } from '#lib/core/stats/chart-bars.ts';
 
 	/**
 	 * Games started, phones joined and errors over time, and the last 90 days by version, to tell
