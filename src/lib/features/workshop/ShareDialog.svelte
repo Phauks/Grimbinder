@@ -92,7 +92,7 @@
 			value={item.access}
 			options={accessOptions()}
 			disabled={busy}
-			onChange={(access) => void share({ access })}
+			onChange={(access) => share({ access })}
 		/>
 		<div class="two">
 			<Button
@@ -152,7 +152,7 @@
 									}
 								}
 							: undefined}
-						onChange={(to) => void people({ action: 'invite', name: person.name, role: to })}
+						onChange={(to) => people({ action: 'invite', name: person.name, role: to })}
 					/>
 				</span>
 				<IconButton

@@ -70,7 +70,7 @@
 			label={t('friends.scripts.publish')}
 			checked={!!hash && friendScripts.isPublished(hash)}
 			disabled={!script || !friendScripts.data || busy}
-			onChange={(on) => void publish(on)}
+			onChange={publish}
 		/>
 		<Button
 			icon="friends"

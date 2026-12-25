@@ -9,6 +9,7 @@
 	import { tick, type Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ClearableField from './ClearableField.svelte';
+	import { afterAnswer } from './after-answer.ts';
 
 	/**
 	 * A drop-down you can type into (Trevor, 2026-10-19: "perhaps a typable dropdown or
@@ -31,7 +32,8 @@
 		hideLabel?: boolean;
 		value?: T;
 		options: Option[];
-		onChange?: (value: T) => void;
+		/** A handler that saves or asks first returns that promise, which the choice waits for. */
+		onChange?: (value: T) => unknown;
 		/**
 		 * A last row that does something with the typed text instead of being chosen ("Find
 		 * more online"); undefined for none.
@@ -108,8 +110,7 @@
 	const held = () => (current ? [current.value] : []);
 	let arkValue = $derived(held());
 	function pick(next: string[]) {
-		change(next);
-		queueMicrotask(() => {
+		afterAnswer(change(next), () => {
 			arkValue = held();
 			if (!free) text = current?.label ?? '';
 		});
@@ -128,7 +129,7 @@
 			void tick().then(() => (text = current?.label ?? ''));
 			return;
 		}
-		onChange?.(picked as T);
+		return onChange?.(picked as T);
 	}
 </script>
 

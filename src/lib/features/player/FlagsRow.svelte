@@ -175,7 +175,7 @@
 				label={t('player.flags.friends')}
 				checked={friends}
 				disabled={everyone}
-				onChange={(on) => void showFriends(on)}
+				onChange={showFriends}
 			/>
 			<!-- Its page has to be open to everyone first ("Show my profile to everyone"). -->
 			<SettingToggle
@@ -185,7 +185,7 @@
 				note={signedIn && !playerSettings.current.publicProfile
 					? t('player.flags.everyoneNeeds')
 					: undefined}
-				onChange={(on) => void showEveryone(on)}
+				onChange={showEveryone}
 			/>
 		</div>
 	</div>

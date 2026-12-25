@@ -21,7 +21,11 @@ describe('Toggle', () => {
 		target.remove();
 	});
 
-	const show = (props: { checked: boolean; onChange: (value: boolean) => void }) => {
+	const show = (props: {
+		checked: boolean;
+		onChange: (value: boolean) => unknown;
+		fromRoom?: boolean;
+	}) => {
 		target = document.body.appendChild(document.createElement('div'));
 		toggle = mount(Toggle, { target, props: { label: 'Public', ...props } });
 		flushSync();
@@ -53,6 +57,28 @@ describe('Toggle', () => {
 		flushSync();
 		target.querySelector<HTMLElement>('[data-part="control"]')!.click();
 		await settle();
+		expect(shownOn(target)).toBe(true);
+	});
+
+	const press = async () => {
+		target.querySelector<HTMLElement>('[data-part="control"]')!.click();
+		await settle();
+	};
+
+	it('stays as pressed while the page saves, then shows what the page holds', async () => {
+		let saved = () => {};
+		show({ checked: false, onChange: () => new Promise<void>((done) => (saved = done)) });
+		await press();
+		expect(shownOn(target)).toBe(true);
+
+		saved();
+		await settle();
+		expect(shownOn(target)).toBe(false);
+	});
+
+	it('keeps the press when the answer comes from the room, a moment later', async () => {
+		show({ checked: false, onChange: () => {}, fromRoom: true });
+		await press();
 		expect(shownOn(target)).toBe(true);
 	});
 });
