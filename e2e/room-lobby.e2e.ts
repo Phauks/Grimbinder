@@ -7,8 +7,9 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import jsQR from 'jsqr';
-import { closesForEveryone } from './table-rooms.ts';
+import { closesForEveryone, toCall } from './table-rooms.ts';
 import { expectAccessible } from './accessible.ts';
+import { startRoomCall, toRoomCall } from './call-service.ts';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -60,12 +61,13 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 }, testInfo) => {
 	test.setTimeout(120_000);
 	const code = await openRoom(page, 'Ann');
-	// Online to start with, so the call is on: this device's microphone and camera are here.
-	await expect(page.getByTestId('call-controls')).toBeVisible();
 	await expect(page.getByTestId('room-place')).toContainText('Online');
 	// Share works once the room has its code, and has a name where only its icon shows.
 	await expect(page.getByRole('button', { name: 'Share', exact: true }).first()).toBeEnabled();
 	await expectAccessible(page);
+	// Voice and video on: this device's microphone and camera are here.
+	await startRoomCall(page);
+	await expect(page.getByTestId('call-controls')).toBeVisible();
 
 	const bob = await joins(browser, testInfo, code, 'Bob');
 	const cat = await joins(browser, testInfo, code, 'Cat');
@@ -239,6 +241,13 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	test.setTimeout(90_000);
 	const code = await openRoom(page, 'Ann');
 	const bob = await joins(browser, testInfo, code, 'Bob');
+	// Nobody is asked about a call until whoever runs the room turns one on (2026-12-24).
+	await expect(bob.getByTestId('room-call')).toHaveText('None');
+	for (const device of [page, bob]) {
+		await expect(device.getByTestId('call-mic')).toHaveCount(0);
+		await expect(dialog(device, 'Voice and video')).toHaveCount(0);
+	}
+	await startRoomCall(page);
 	for (const device of [page, bob]) await expect(device.getByTestId('call-mic')).toBeVisible();
 	await expect(bob.getByTestId('room-call')).toHaveText('In app');
 	await expect(bob.getByTestId('room-call-change')).toBeDisabled();
@@ -273,7 +282,7 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 		await expect(device.getByTestId('call-discord')).toHaveAttribute('href', link);
 
 	// Back in the app from the game's own call switches.
-	await page.getByTestId('call-place-open').first().tap();
+	await (await toCall(page)).getByTestId('call-place-open').tap();
 	await call.getByTestId('call-where').tap();
 	await page.getByRole('option', { name: 'In app' }).tap();
 	await save.tap();
@@ -283,6 +292,36 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	}
 });
 
+// Trevor, 2026-12-23: "we could add emoji reactions", in the place of the raised hand.
+test('a quick emoji shows on its sender for everyone, then goes', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	const button = bob.getByTestId('call-react');
+	await expect(button).toBeEnabled();
+	const box = (await button.boundingBox())!;
+	expect(box.width).toBeGreaterThanOrEqual(44);
+	expect(box.height).toBeGreaterThanOrEqual(44);
+
+	await button.tap();
+	const picker = dialog(bob, 'React');
+	// All in one line, each big enough to press.
+	const emoji = picker.getByTestId('chat-reactions').getByRole('button');
+	await expect(emoji).toHaveCount(7);
+	const tops = await emoji.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top));
+	expect(new Set(tops).size).toBe(1);
+	await picker.getByRole('button', { name: 'React with 😂' }).tap();
+	await expect(picker).toHaveCount(0);
+	const marks = [page, bob].map((device) =>
+		device.getByTestId('table-seat-1').getByTestId('reaction-mark')
+	);
+	for (const mark of marks) await expect(mark).toHaveText('😂');
+	for (const mark of marks) await expect(mark).toHaveCount(0, { timeout: 8_000 });
+});
+
 test('in person the Room has no call, and a party game starts from it', async ({
 	page,
 	browser
@@ -290,19 +329,13 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	test.setTimeout(90_000);
 	const code = await openRoom(page, 'Ann');
 	const bob = await joins(browser, testInfo, code, 'Bob');
+	await startRoomCall(page);
 	const place = page.getByTestId('room-place');
 	await place.tap();
 	await page.getByRole('option', { name: 'In person with devices' }).tap();
 	// Off for everyone, and Random seats with it: people sit where they sit.
 	await expect(page.getByRole('checkbox', { name: 'Random seats' })).toBeDisabled();
-	// A phone's Call is under Players; beside the table the rail holds every view.
-	const call = page.getByRole('tab', { name: /^Call/ });
-	if (!(await call.count()))
-		await page
-			.getByRole('tab', { name: /^Players/ })
-			.first()
-			.tap();
-	await call.tap();
+	await toRoomCall(page);
 	await expect(page.getByRole('checkbox', { name: 'Voice', exact: true })).not.toBeChecked();
 	await page
 		.getByRole('tab', { name: /^(Table|Room)$/ })

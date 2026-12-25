@@ -10,12 +10,11 @@
 	} from '#lib/core/two-rooms/two-rooms.ts';
 	import { roomsGame } from '#lib/features/modes/table-games.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
-	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
+	import PartyTable from '#lib/features/table-game/PartyTable.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import Panel from '#lib/ui/layout/Panel.svelte';
 	import { readLastSetup, saveLastSetup } from './last-setup.ts';
 	import { setupProblemText } from './rooms-text.ts';
 	import TwoRoomsPlay from './TwoRoomsPlay.svelte';
@@ -40,20 +39,18 @@
 	);
 	const rules = $derived(room.file && 'rooms' in room.file ? room.file : held);
 
-	let setup = $state(untrack(() => held && readLastSetup(held)));
+	let choices = $state(untrack(() => held && readLastSetup(held)));
 	const problem = $derived.by(() => {
 		if (room.offline) return t('room.party.offline');
-		return rules && setup && setupProblemText(rules, room.lobby.length, setup);
+		return rules && choices && setupProblemText(rules, room.lobby.length, choices);
 	});
 	function start() {
-		if (!setup) return;
-		saveLastSetup(game, setup);
-		room.start(setup);
+		if (!choices) return;
+		saveLastSetup(game, choices);
+		room.start(choices);
 	}
 	const act = (action: TwoRoomsAction) => room.act(action);
 </script>
-
-{#snippet choices()}{#if rules && setup}<TwoRoomsSetup {rules} bind:setup />{/if}{/snippet}
 
 {#if !rules}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
@@ -75,12 +72,14 @@
 			onnewgame={() => room.newGame()}
 		/>
 	{:else}
-		<Page title={rules.name} gameMenu>
-			<Panel first second={room.hosting && setup ? choices : undefined}>
-				<PartyLobby {room} testid="two-rooms" />
-			</Panel>
-			{#if room.hosting && setup}<SetupProblem {problem} onstart={start} />{/if}
-		</Page>
+		<PartyTable {room} name={rules.name} waiting={t('two-rooms.waitingStart')} testid="two-rooms">
+			{#snippet setup()}
+				{#if choices}
+					<TwoRoomsSetup {rules} bind:setup={choices} />
+					<SetupProblem {problem} onstart={start} />
+				{/if}
+			{/snippet}
+		</PartyTable>
 	{/if}
 {/if}
 

@@ -1,6 +1,7 @@
 /** What the Icon window works on: a character's picture, its other teams' pictures, its colour. */
 import {
 	ICON_COLOURS,
+	NO_TEAM_ORIGINAL,
 	TEAM_COLOUR,
 	type IconColour,
 	type ImageColour
@@ -28,11 +29,23 @@ export function lookOf(colour: ImageColour | undefined): IconLook {
 	return (named?.[0] as IconColour | undefined) ?? 'own';
 }
 
-/** What is saved for a look; `own` is the colour a look of one's own has. */
-export function colourOf(look: IconLook, own: string, strength: number): ImageColour | undefined {
+/**
+ * What is saved for a look: `own` is the colour a look of one's own has, and `plainNoTeam` keeps
+ * the picture's own colours in its team's look when there is no team.
+ */
+export function colourOf(
+	look: IconLook,
+	own: string,
+	strength: number,
+	plainNoTeam = false
+): ImageColour | undefined {
 	if (look === 'none') return undefined;
 	const colour = look === TEAM_COLOUR ? TEAM_COLOUR : look === 'own' ? own : ICON_COLOURS[look];
-	return { colour, ...(strength < 1 ? { strength } : {}) };
+	return {
+		colour,
+		...(strength < 1 ? { strength } : {}),
+		...(look === TEAM_COLOUR && plainNoTeam ? { noTeam: NO_TEAM_ORIGINAL } : {})
+	};
 }
 
 /** The icon's part of the builder's fields. */
@@ -49,12 +62,14 @@ export function withIcon(fields: CharacterFields, icon: IconFields): CharacterFi
 }
 
 /**
- * The two teams an icon is shown for: the type's own and the next one of its game, in the game's
- * order. None for a type no player has, such as a Fabled, or a game with no teams.
+ * The teams an icon is shown for: the type's own and the next one of its game, in the game's
+ * order. Undefined is no team: first for a type that starts without one (a Traveller), and alone
+ * for a type no player has, such as a Fabled, or a game with no teams.
  */
-export function iconTeams(type: CharacterType, ruleset: Ruleset): AlignmentRule[] {
-	if (typeRole(ruleset, type) === 'rule') return [];
+export function iconTeams(type: CharacterType, ruleset: Ruleset): (AlignmentRule | undefined)[] {
 	const { alignments } = ruleset;
+	if (typeRole(ruleset, type) === 'rule' || !alignments.length) return [undefined];
 	const own = alignments.findIndex((a) => a.id === defaultAlignment(type, ruleset));
-	return own > 1 ? [alignments[0], alignments[own]] : alignments.slice(0, 2);
+	if (own > 1) return [alignments[0], alignments[own]];
+	return [...(own < 0 ? [undefined] : []), ...alignments.slice(0, 2)];
 }

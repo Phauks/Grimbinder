@@ -8,11 +8,14 @@ import {
 	type LiveGameList
 } from '../src/lib/core/sync/live-games.ts';
 import { GAME_HISTORY_API, parseSince } from '../src/lib/core/sync/game-ledger.ts';
+import type { GameAlert } from '../src/lib/core/sync/game-alerts.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { gameLedger } from './game-ledger.ts';
+import type { FriendsEnv } from './friends/routes.ts';
+import { forgetListed, keepAlert, keptAlert, noteListed, tellOfGames } from './game-alerts.ts';
 import { getUser } from './account/routes.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 
 export interface LiveGamesEnv extends RoomEnv, AccountEnv, AdminsEnv {
 	LIVE_GAMES: DurableObjectNamespace<LiveGameIndex>;
@@ -24,10 +27,11 @@ export function liveGameIndex(env: { LIVE_GAMES: DurableObjectNamespace<LiveGame
 }
 
 /**
- * The codes of the open rooms (plan J31), and nothing else: each room says what it holds when
- * an admin asks, so the list is never out of date and holds no game here.
+ * The codes of the open rooms (plan J31): each room says what it holds when an admin asks, so
+ * the list is never out of date and holds no game here. Beside them, each account's game alert
+ * (worker/game-alerts.ts), told of the rooms new to Public games.
  */
-export class LiveGameIndex extends DurableObject {
+export class LiveGameIndex extends DurableObject<LiveGamesEnv & FriendsEnv> {
 	async add(code: string): Promise<void> {
 		await this.ctx.storage.put(`room:${code}`, Date.now());
 	}
@@ -35,15 +39,30 @@ export class LiveGameIndex extends DurableObject {
 	/** The room is gone: off the admins' list and Public games. */
 	async remove(code: string): Promise<void> {
 		await this.ctx.storage.delete([`room:${code}`, `public:${code}`]);
+		await forgetListed(this.ctx.storage, code, true);
 	}
 
 	/** A room in Public games (public-games.ts); it says what it holds when the list is asked. */
-	async list(code: string): Promise<void> {
+	async list(code: string, host: string): Promise<void> {
 		await this.ctx.storage.put(`public:${code}`, Date.now());
+		await noteListed(this.ctx.storage, code, host);
 	}
 
 	async unlist(code: string): Promise<void> {
 		await this.ctx.storage.delete(`public:${code}`);
+		await forgetListed(this.ctx.storage, code, false);
+	}
+
+	async alertOf(account: string): Promise<GameAlert | null> {
+		return keptAlert(this.ctx.storage, account);
+	}
+
+	async setAlert(account: string, alert: GameAlert | null): Promise<void> {
+		await keepAlert(this.ctx.storage, account, alert);
+	}
+
+	async alarm(): Promise<void> {
+		await tellOfGames(this.ctx.storage, this.env, Date.now());
 	}
 
 	/** The codes of the rooms in Public games. */

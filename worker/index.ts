@@ -15,7 +15,8 @@ import { handleBotcScripts } from './botcscripts.ts';
 import { collectionSource } from './collections.ts';
 import { handleHomebrewScripts } from './homebrew-scripts.ts';
 import { handleHomebrewWiki } from './homebrew-wiki.ts';
-import { Room, type RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
+import { Room } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
 import { handleForum } from './forum/routes.ts';
 import { handleWorkshop } from './workshop-routes.ts';
@@ -30,6 +31,7 @@ import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
 import { handleNarratorVoice, type VoiceRoutesEnv } from './voice/routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
+import { handleGameAlerts } from './game-alerts.ts';
 import { handlePublicGames } from './public-games.ts';
 import { logRefusal } from './security-log.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
@@ -46,6 +48,7 @@ import {
 } from './mirror.ts';
 import { endOldData } from './time-limits.ts';
 import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
+import { handleRulings } from './rulings/routes.ts';
 import { isWorldCupYear, worldCupSource } from './world-cups.ts';
 import { COLLECTIONS } from '../src/lib/features/scripts/collection-api.ts';
 
@@ -85,6 +88,8 @@ export interface Env
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
+	/** What a caller may have Workshop connectors ask their sites (`workshop-connector.ts`). */
+	CONNECTOR_ASKS: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
 	OTHER_SITES?: string;
 }
@@ -125,6 +130,8 @@ async function route(
 	if (recordings) return recordings;
 	const liveGames = await handleLiveGames(request, env, url);
 	if (liveGames) return liveGames;
+	const gameAlerts = await handleGameAlerts(request, env, url);
+	if (gameAlerts) return gameAlerts;
 	const publicGames = await handlePublicGames(request, env, url);
 	if (publicGames) return publicGames;
 	const adminAccounts = await handleAdminAccounts(request, env, url);
@@ -208,6 +215,8 @@ async function route(
 	if (friends) return friends;
 	const messages = await handleMessages(request, env, url, (p) => ctx.waitUntil(p));
 	if (messages) return messages;
+	const rulings = await handleRulings(request, env, url, (p) => ctx.waitUntil(p));
+	if (rulings) return rulings;
 	const payments = await handlePayments(request, env, url);
 	if (payments) return payments;
 	const helper = await handleHelper(request, env, url);

@@ -96,6 +96,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'notes' }
 			},
 			{
+				// Asking friends and groups how to rule (plan M159, Trevor 2026-12-23).
+				id: 'rulings',
+				icon: 'faq',
+				title: 'showcase.rulings',
+				line: 'showcase.rulingsLine',
+				target: { demo: 'day', view: 'rulings' }
+			},
+			{
 				id: 'history',
 				icon: 'history',
 				title: 'showcase.history',
@@ -204,6 +212,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.nightInfoLine',
 				target: { demo: 'day', view: 'night' },
 				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
+			},
+			{
+				id: 'reactions',
+				icon: 'react',
+				title: 'showcase.reactions',
+				line: 'showcase.reactionsLine',
+				target: { demo: 'day', view: 'call' }
 			},
 			{
 				// Public Town needs a room too.

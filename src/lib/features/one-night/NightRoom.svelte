@@ -6,7 +6,7 @@
 	import { seatNames } from '#lib/core/one-night/table-votes.ts';
 	import { nightGame } from '#lib/features/modes/table-games.ts';
 	import { partyRoom, type PartyRoom } from '#lib/features/room/party-room.svelte.ts';
-	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
+	import PartyTable from '#lib/features/table-game/PartyTable.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -61,21 +61,16 @@
 		/>
 	{/if}
 {:else}
-	<Page title={rules.name} gameMenu>
-		{#if room.hosting}
+	<PartyTable {room} name={rules.name} waiting={t('one-night.waitingDeal')} {testid}>
+		{#snippet setup()}
 			<NightSetup
 				{rules}
 				players={seatNames(room.lobby.map((m) => m.name))}
 				problem={room.offline ? t('room.party.offline') : undefined}
 				deal={(setup) => room.start(setup)}
-			>
-				{#snippet seats()}<PartyLobby {room} {testid} />{/snippet}
-			</NightSetup>
-		{:else}
-			<PartyLobby {room} {testid} />
-			<p class="waiting">{t('one-night.waitingDeal')}</p>
-		{/if}
-	</Page>
+			/>
+		{/snippet}
+	</PartyTable>
 {/if}
 
 <style>

@@ -7,7 +7,9 @@ import {
 	hostRoom,
 	lookAtCards,
 	openTableSession,
-	phoneJoins
+	phoneJoins,
+	toCall,
+	toTable
 } from './table-rooms.ts';
 
 /**
@@ -183,11 +185,12 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 		phones.push(await phoneJoins(browser, testInfo, 'imposter', code, name));
 	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"). CI has no
 	// call service, so the microphone and camera stay off.
-	const calls = page.getByTestId('call-switch');
+	const calls = await toCall(page);
 	await calls.getByText('Voice', { exact: true }).tap();
 	await calls.getByText('Video', { exact: true }).tap();
 	await calls.getByText('Chat', { exact: true }).tap();
-	await expect(phones[1].getByTestId('call-own-face')).toBeVisible();
+	await expect(phones[1].getByTestId('call-mic')).toBeVisible();
+	await toTable(page);
 	await page.getByText('Word grid', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	// Everyone has their microphone and camera in reach while the game is played.

@@ -91,9 +91,7 @@ export const room = {
 	'room.waiting.askAgain': 'Ask again',
 	'room.waiting.noTown':
 		'This room has its waiting room on, so no new display can join. Turn it off to add this one.',
-	// A party game's lobby (features/room/PartyLobby.svelte), the same for every game
-	'room.party.players': 'Players',
-	'room.party.roomCode': 'Room code',
+	// A party game's table while its room gathers players (features/table-game/PartyTable.svelte)
 	'room.party.yourName': 'Your name',
 	'room.party.join': 'Join',
 	'room.party.offline': 'Couldn’t open the room.',

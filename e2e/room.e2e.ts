@@ -12,7 +12,7 @@ import {
 	rewriteNote,
 	storedNotes
 } from './notes.ts';
-import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
+import { openProfile, setPlayerName, expectSettingsNamed, takeFirstSeat } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
 import {
@@ -750,6 +750,90 @@ test('Share grim after End game lets each phone step through the History in the 
 	await expect(phone.getByTestId('game-story').getByTestId('history-ended')).toContainText(
 		'Good won'
 	);
+	await phoneContext.close();
+});
+
+test("a game played on a phone is in that phone's own History, with its story", async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-23, picked every history improvement: the games someone joined as a player,
+	// not only the ones they ran.
+	// A whole game, its grimoire shared, and three visits to History.
+	test.setTimeout(90_000);
+	const board = await startGame(page, 'Robin');
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	await expectInRoom(phone);
+	await takeFirstSeat(phone, 'Ana');
+
+	// Nothing is kept while the game goes on.
+	const history = await phoneContext.newPage();
+	await history.goto('/history');
+	await expect(history.getByRole('combobox', { name: 'Your part' })).toHaveText('As Storyteller');
+
+	await page.goto(board);
+	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('button', { name: 'Choose character' }).first().tap();
+	await page
+		.getByRole('dialog', { name: /^Character for / })
+		.getByRole('button', { name: 'Washerwoman', exact: true })
+		.tap();
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+	await paneButton(page, 'Session', 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('combobox', { name: 'Winner' }).tap();
+	await page.getByRole('option', { name: 'Good', exact: true }).tap();
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(phone.getByTestId('join-status')).toHaveText('Game over: Good won');
+
+	// With no games of their own to run, History opens on the games they played in.
+	const row = history.getByTestId('played-games').getByRole('listitem');
+	await expect(async () => {
+		await history.reload();
+		await expect(row).toHaveCount(1, { timeout: 2_000 });
+	}).toPass();
+	await expect(row).toContainText('Trouble Brewing');
+	await expect(row.getByTestId('script-logo').locator('img')).toBeVisible();
+	await expect(row).toContainText(/(Good|You) won/);
+	await expect(row).toContainText('Robin');
+
+	// Once the grimoire is shared, the row knows who they were and opens to the whole story.
+	await page.getByTestId('game-over').tap();
+	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('button', { name: 'Confirm', exact: true })
+		.tap();
+	await expect(phone.getByRole('dialog', { name: 'Final grimoire' })).toBeVisible();
+	await expect(async () => {
+		await history.reload();
+		await expect(row).toContainText('You won', { timeout: 2_000 });
+	}).toPass();
+	await expect(row).toContainText('Washerwoman');
+	await row
+		.getByRole('button', { name: /Trouble Brewing/ })
+		.first()
+		.tap();
+	const story = history.getByRole('dialog', { name: 'Trouble Brewing' });
+	await expect(story.getByTestId('game-story').getByTestId('history-ended')).toContainText(
+		'Good won'
+	);
+	await history.keyboard.press('Escape');
+
+	// Deleted from this phone, with a question first.
+	await row.getByRole('button', { name: /^Delete/ }).tap();
+	await history
+		.getByRole('alertdialog', { name: 'Delete this game?' })
+		.getByRole('button', { name: 'Confirm', exact: true })
+		.tap();
+	await expect(row).toHaveCount(0);
 	await phoneContext.close();
 });
 
