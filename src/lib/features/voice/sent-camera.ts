@@ -11,6 +11,7 @@
  * The large picture goes back from HD to its usual size on a device that can't keep up with it,
  * for the rest of the call (Trevor, 2026-12-24): people look a little softer, and nothing stalls.
  */
+import type { Saving } from '#lib/core/sync/call-quality.ts';
 import { resizeCamera } from './call-media.ts';
 import { fitPictures } from './call-pictures.ts';
 import { HdWatch } from './hd-watch.ts';
@@ -52,6 +53,12 @@ export class SentCamera {
 		this.#senders = senders;
 		this.#largeSent = largeSent;
 		this.#tell = tell;
+	}
+
+	/** What is being sent now that a slow connection could go without. */
+	get using(): readonly Saving[] {
+		if (this.#call.muted.video) return [];
+		return this.#large ? ['large', 'camera'] : ['camera'];
 	}
 
 	/** The room wants the large picture too, in HD or not, or no longer (undefined). */

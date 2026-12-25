@@ -85,6 +85,21 @@ describe('the camera at the month’s data limit', () => {
 	});
 });
 
+describe('the camera while the connection is slow', () => {
+	it('stays off when the app turns it off, and on once the person turns it on', async () => {
+		await call.join({ mic: true, camera: true });
+		const chosen = vi.spyOn(call.watch, 'cameraChosen');
+		call.mute('video', true, false);
+		await expect.poll(live).toBe(0);
+		call.mute('video', false, false);
+		await expect.poll(live).toBe(1);
+		expect(chosen).not.toHaveBeenCalled();
+		call.mute('video', true);
+		call.mute('video', false);
+		expect(chosen).toHaveBeenCalledOnce();
+	});
+});
+
 describe('a camera asked for while the call is still being joined', () => {
 	/** Holds the microphone back until let go, as a slow permission prompt does. */
 	const slowMic = () => {
