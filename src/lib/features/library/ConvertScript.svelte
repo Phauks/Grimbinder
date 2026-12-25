@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { convertScript, converts } from '#lib/core/converters/convert-script.ts';
+	import { convertScript, wayFor } from '#lib/core/converters/convert-script.ts';
 	import type { GameData } from '#lib/core/data/index.ts';
 	import { loadScript } from '#lib/core/data/index.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import PairList from '#lib/features/converters/PairList.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
-	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
+	import { targetGame } from '#lib/features/converters/way-games.ts';
 	import { chooseScript, currentScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import type { ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -31,11 +31,13 @@
 
 	let { open = $bindable(false), name, json, source, data, onconverted }: Props = $props();
 
-	const offered = $derived(libraryConverters.list.filter((c) => converts(c, json)));
+	const offered = $derived(libraryConverters.list.filter((c) => wayFor(c, json)));
 	let picked = $state<string>();
 	const converter = $derived(offered.find((c) => c.id === picked) ?? offered[0]);
-	const game = $derived(converter && customGames.list.find((g) => g.id === converter.to.id));
-	const made = $derived(converter && game ? convertScript(json, converter, game) : undefined);
+	/** Which way the script goes, by the game its characters are from. */
+	const way = $derived(converter && wayFor(converter, json));
+	const game = $derived(way && targetGame(way.to.id, way.to.name));
+	const made = $derived(way && game ? convertScript(json, way, game) : undefined);
 
 	async function convert() {
 		if (!made || !data) return;
@@ -52,7 +54,7 @@
 	}
 </script>
 
-{#if converter}
+{#if converter && way}
 	<Dialog bind:open title={t('converters.title', { name })}>
 		<div class="body" data-testid="convert-script">
 			<Select
@@ -66,22 +68,22 @@
 					<section data-testid="convert-left-out">
 						<h3>{t('converters.leftOut')}</h3>
 						<p>{made.leftOut.join(', ')}</p>
-						<p class="why">{t('converters.leftOutWhy', { game: converter.to.name })}</p>
+						<p class="why">{t('converters.leftOutWhy', { game: way.to.name })}</p>
 					</section>
 				{/if}
 				{#if made.kept.length}
 					<section data-testid="convert-kept">
 						<h3>{t('converters.kept')}</h3>
 						<p>{made.kept.join(', ')}</p>
-						<p class="why">{t('converters.keptWhy')}</p>
+						<p class="why">{t('converters.keptWhy', { game: way.to.name })}</p>
 					</section>
 				{/if}
 				<section>
 					<h3>{t('converters.changed')}</h3>
-					<PairList {converter} pairs={made.changed} />
+					<PairList {way} pairs={made.changed} />
 				</section>
 			{:else}
-				<p role="status">{t('converters.needsGame', { game: converter.to.name })}</p>
+				<p role="status">{t('converters.needsGame', { game: way.to.name })}</p>
 			{/if}
 		</div>
 		{#snippet actions()}

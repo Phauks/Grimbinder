@@ -39,6 +39,11 @@ export const CONVERTER_GUIDE: FileGuide = {
 				author: authorRow(MAX_CONVERTER_AUTHOR),
 				about: aboutRow(MAX_CONVERTER_ABOUT),
 				from: { type: 'text', about: 'The name of the game its scripts are for.' },
+				fromId: {
+					type: 'text',
+					optional: true,
+					about: 'The id in that game’s own file, so scripts can be converted back to it.'
+				},
 				to: { type: 'object', about: 'The game they become scripts of.' },
 				pairs: {
 					type: 'object of ids',

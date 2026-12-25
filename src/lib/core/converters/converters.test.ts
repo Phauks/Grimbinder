@@ -5,7 +5,7 @@ import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { parseGame } from '#lib/core/modes/validate.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { convertScript, converts } from './convert-script.ts';
+import { convertScript, converts, targetOfFile, wayFor } from './convert-script.ts';
 import { readConverterFile, type ConverterFile } from './converter-file.ts';
 
 const data = committedGameData();
@@ -90,7 +90,7 @@ describe('converting a script', () => {
 	];
 
 	it('swaps each pair, keeps homebrew characters and says who it left out', () => {
-		const made = convertScript(script, file, game);
+		const made = convertScript(script, file, targetOfFile(game));
 		expect(made.changed).toEqual([
 			{ from: 'chef', to: 'counter' },
 			{ from: 'fortuneteller', to: 'reader' },
@@ -101,7 +101,10 @@ describe('converting a script', () => {
 	});
 
 	it('makes a script that loads and plays the other game, named for both', () => {
-		const { script: loaded, problems } = loadScript(convertScript(script, file, game).json, data);
+		const { script: loaded, problems } = loadScript(
+			convertScript(script, file, targetOfFile(game)).json,
+			data
+		);
 		expect(problems.filter((p) => p.severity === 'error')).toEqual([]);
 		expect(loaded?.name).toBe('Bread and circuses (Frontier)');
 		expect(loaded?.meta.author).toBe('Ann');
@@ -115,7 +118,7 @@ describe('converting a script', () => {
 	});
 
 	it('carries the night order and Interaction Overrides over to the new characters', () => {
-		const { json } = convertScript(script, file, game);
+		const { json } = convertScript(script, file, targetOfFile(game));
 		expect(json[0]).toMatchObject({ firstNight: ['dusk', 'counter', 'dawn'] });
 		expect(json).toContainEqual({
 			...homebrew,
@@ -124,9 +127,21 @@ describe('converting a script', () => {
 	});
 
 	it('gives a homebrew character another id when the game has one by that name', () => {
-		const made = convertScript([{ ...homebrew, id: 'reader', name: 'Reader' }], file, game);
+		const made = convertScript(
+			[{ ...homebrew, id: 'reader', name: 'Reader' }],
+			file,
+			targetOfFile(game)
+		);
 		expect(made.kept).toEqual(['Reader']);
 		expect(made.json[1]).toMatchObject({ id: 'reader-2' });
+	});
+
+	it('goes back by the characters the script has, to the first of two with one partner', () => {
+		const shared = { ...file, pairs: { ...file.pairs, monk: 'counter' } };
+		expect(wayFor(shared, script)?.back).toBe(false);
+		const way = wayFor(shared, ['counter', 'outlaw', 'chef']);
+		expect(way).toMatchObject({ back: true, to: { name: 'Clocktower' } });
+		expect(way?.pairs).toEqual({ counter: 'chef', outlaw: 'imp', reader: 'fortuneteller' });
 	});
 
 	it('is offered only for a script it knows a character of', () => {
