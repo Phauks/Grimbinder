@@ -65,8 +65,8 @@
 		 */
 		toggle?: { label: string; icon: IconSlot; pressed: boolean; onToggle: () => void };
 		/**
-		 * Bottom bar only: two buttons to use, not tabs, in the middle of the bar, with two tabs'
-		 * share of its width (the call's microphone and camera).
+		 * Bottom bar only: three buttons to use, not tabs, in the middle of the bar, with three tabs'
+		 * share of its width (the call's microphone, camera and React).
 		 */
 		middle?: Snippet;
 		/**
@@ -388,8 +388,8 @@
 		min-width: var(--tap-target);
 	}
 	.middle-room {
-		flex: 2 1 0;
-		min-width: calc(2 * var(--tap-target));
+		flex: 3 1 0;
+		min-width: calc(3 * var(--tap-target));
 	}
 	.middle {
 		position: absolute;
@@ -398,7 +398,7 @@
 	}
 	.middle-size {
 		flex: none;
-		width: calc(2 * var(--tap-target));
+		width: calc(3 * var(--tap-target));
 	}
 	.more {
 		flex: none;
@@ -560,6 +560,18 @@
 		gap: calc(0.25 * var(--u));
 		padding-block: var(--space-2);
 		font-size: 0.85rem;
+	}
+	/* On its icon, as a rail's (RailTabs), so the bar keeps its height when a count comes. */
+	:global(.bottom) :global([data-scope='tabs'][data-part='trigger']),
+	:global(.bottom) .face {
+		position: relative;
+	}
+	:global(.bottom) .tab-count {
+		position: absolute;
+		top: var(--space-1);
+		inset-inline-start: 55%;
+		margin: 0;
+		font-size: 0.65rem;
 	}
 	.tab-icon {
 		display: inline-flex;

@@ -95,11 +95,12 @@
 	<PageSection title="Young people">
 		<p>
 			Children can come across other people here, so what is not allowed applies to everyone,
-			everywhere in the app. You can report any message, forum post, profile, group, public game or
-			Workshop item, and block anyone who writes to you. Only friends can send you messages
-			directly, and you join a chat with several people, or a group's chat, only if you say yes.
-			Public games are for people of {AGES['public-games']} or over, and the forum for people of {AGES.forum}
-			or over.
+			everywhere in the app. You can report any message, ruling question or answer, forum post,
+			profile, group, public game or Workshop item, and block anyone who writes to you. Only friends
+			can send you messages directly, and you join a chat with several people, or a group's chat,
+			only if you say yes. Friends and groups can ask you about a ruling only if you say yes to that
+			too. Public games are for people of {AGES['public-games']} or over, and the forum for people of
+			{AGES.forum} or over.
 		</p>
 	</PageSection>
 	<PageSection title="Ask for something to be removed">

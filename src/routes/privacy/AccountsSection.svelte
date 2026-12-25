@@ -165,10 +165,11 @@
 		and expire after 10 minutes, and one email address can be sent at most 5 codes an hour. Sign-in
 		requests are limited per network address using Cloudflare's rate limiter; we do not store the
 		address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of everything
-		your account holds, or delete the account. Deleting it also removes your friends, messages, forum
-		posts, group memberships, scheduled games, Workshop items and the reports you sent. All of it is gone
-		from the app immediately and from our copies within 30 days (below). A report about a Workshop item
-		or harmful content stays until we have dealt with it, with nothing left in it that says who sent it.
+		your account holds, or delete the account. Deleting it also removes your friends, messages, rulings,
+		forum posts, group memberships, scheduled games, Workshop items and the reports you sent. All of it
+		is gone from the app immediately and from our copies within 30 days (below). A report about a Workshop
+		item or harmful content stays until we have dealt with it, with nothing left in it that says who sent
+		it.
 	</p>
 	<p>
 		An account nobody has used for two years is deleted, with everything in it. We email you 30 days
@@ -186,7 +187,8 @@
 		from {BRAND.signInEmail} through Cloudflare Email Service. We also email a code when you change your
 		email address or confirm a big change to your account, a notice when your address changes, a warning
 		before we delete an account nobody uses, and the reason if an admin suspends or deletes your account.
-		Admins also get an email when a private report arrives. We send no other email.
+		Admins also get an email when a private report arrives, or when an admin key is made or changed. We
+		send no other email.
 	</p>
 </PageSection>
 

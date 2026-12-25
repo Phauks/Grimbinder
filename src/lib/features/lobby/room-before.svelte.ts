@@ -60,17 +60,17 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 	const playing = $derived(room.hosting && !host.lobby?.open && (party || game));
 
 	/**
-	 * Voice and video on for people apart; off for a table that hears itself (they'd echo). A call
-	 * the room holds on Discord stays there for another game, and ends once people are together.
+	 * Typed chat on for people apart. Voice and video wait for whoever runs the room to turn them
+	 * on (a host, 2026-12-24: "We weren't using the feature but the app felt INSISTENT that we
+	 * call connect"), and stay as they set them for another game. All off for a table that hears
+	 * itself (they'd echo).
 	 */
 	function tuneCall(to: RoomPlace): void {
 		const say = (message: VoiceClientMessage): void => {
 			host.voiceSocket?.send(message as unknown as ClientMessage);
 		};
-		if (to !== 'online') return say({ type: 'voice-on', on: false });
-		const away = !!room.gameCall.call?.discord;
-		for (const kind of away ? (['chat'] as const) : (['audio', 'video', 'chat'] as const))
-			say({ type: 'voice-on', on: true, kind });
+		if (to === 'online') say({ type: 'voice-on', on: true, kind: 'chat' });
+		else say({ type: 'voice-on', on: false });
 	}
 	function open(to: RoomPlace, clear = false): void {
 		if (clear) host.clearGame();

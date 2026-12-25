@@ -4,25 +4,31 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { rootRem } from '#lib/ui/layout/beside.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import QrCode from '#lib/ui/primitives/QrCode.svelte';
 	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import ShareCode from '#lib/ui/share/ShareCode.svelte';
+	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { roomJoinLink } from '#lib/features/room/join-link.ts';
 
 	/**
-	 * How others join, in the middle of the Room's table: the QR code and the code under it, on
-	 * every screen (Trevor, 2026-12-23: "Joincode in room should generate QR code"). It is as big
-	 * as the space between the seats allows, and tapping it opens Share, which has it large and
-	 * the link. That is the screen's one way to Share (Trevor, 2026-12-23: a Share button beside
+	 * How others join, in the middle of the Room's table and of a party game's while it gathers
+	 * players: the QR code and the code under it, on every screen (Trevor, 2026-12-23: "Joincode
+	 * in room should generate QR code"). It is as big as the space between the seats allows, and
+	 * tapping it opens Share, which has it large and the link. That is the screen's one way to Share (Trevor, 2026-12-23: a Share button beside
 	 * all this was a duplicate); a table too full for the QR code has a Share icon by the code.
 	 */
 	interface Props {
 		code: string | undefined;
 		/** A wide table's middle, with room for large type. */
 		wide: boolean;
-		onShare: () => void;
+		/** What Share is named after: the Room, or the game gathering its players. */
+		title: string;
+		/** A line is under a phone's ring for now, such as your name: the ring is that much lower. */
+		low?: boolean;
 	}
-	let { code, wide, onShare }: Props = $props();
+	let { code, wide, title, low = false }: Props = $props();
+	let sharing = $state(false);
 
 	/** Under this many rem a QR code is too small to scan. */
 	const SCANNABLE = 4.5;
@@ -39,7 +45,7 @@
 	class:wide
 	class:full={!fits}
 	class:covered={streamerMode()}
-	data-tall-middle={!wide || undefined}
+	data-tall-middle={wide ? undefined : low ? 'low' : ''}
 >
 	<div class="room" bind:clientHeight={height}>
 		{#if code && fits}<button
@@ -47,7 +53,7 @@
 				class="qr"
 				aria-label={t('room.share')}
 				title={t('room.share')}
-				onclick={onShare}
+				onclick={() => (sharing = true)}
 				data-testid="room-qr"
 				><QrCode
 					value={roomJoinLink(code)}
@@ -59,10 +65,25 @@
 	</div>
 	<ShareCode label={t('room.joinCode')} value={code && formatRoomCode(code)} testid="room-code">
 		{#snippet action()}
-			{#if code && !fits}<IconButton icon="share" label={t('room.share')} onclick={onShare} />{/if}
+			{#if code && !fits}<IconButton
+					icon="share"
+					label={t('room.share')}
+					onclick={() => (sharing = true)}
+				/>{/if}
 		{/snippet}
 	</ShareCode>
 </div>
+
+<Dialog bind:open={sharing} title={t('room.share')} shownToPlayers>
+	<SharePanel
+		url={code && roomJoinLink(code)}
+		{title}
+		qrLabel={t('room.qrLabel')}
+		pending={t('room.openingRoom')}
+		code={{ label: t('room.joinCode'), value: code && formatRoomCode(code) }}
+		text={code && t('room.shareText', { code: formatRoomCode(code) })}
+	/>
+</Dialog>
 
 <style>
 	/* The code alone under the QR code, which says what it is for: its header is for screen

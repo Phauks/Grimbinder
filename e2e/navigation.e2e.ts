@@ -37,7 +37,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 			'Character Analyzer'
 		],
 		// History sits under You with Profile and Friends (Trevor, 2026-10-29).
-		You: ['Profile', 'Messages', 'Friends', 'History']
+		You: ['Profile', 'Messages', 'Rulings', 'Friends', 'History']
 	};
 	for (const [section, names] of Object.entries(places)) {
 		await drawer.getByRole('tab', { name: section }).tap();

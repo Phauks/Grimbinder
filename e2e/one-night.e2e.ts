@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
-import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
+import { hostRoom, phoneJoins, toCall, toTable, vote } from './table-rooms.ts';
 
 /**
  * One Night on one phone passed round (Trevor, 2026-12-18): New game only picks the game, its
@@ -179,9 +179,11 @@ test('each player plays on their own device: the night at once, then everyone vo
 	// The room's call goes on in the game (Trevor, 2026-12-22: "We want video and Audio for all
 	// games"). CI has no call service, so nobody's camera shows.
 	await expect(page.getByTestId('call-mic')).toHaveCount(0);
-	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
-	await page.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
-	await page.getByRole('button', { name: 'Deal the cards' }).tap();
+	const calls = await toCall(page);
+	await calls.getByText('Voice', { exact: true }).tap();
+	await calls.getByText('Video', { exact: true }).tap();
+	await toTable(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	for (const phone of phones) {
 		// In the bottom bar on a phone, and in the top bar where the pane is beside the table.
 		const table = phone.getByTestId('one-night');
@@ -228,5 +230,5 @@ test('each player plays on their own device: the night at once, then everyone vo
 	await expect(page.getByTestId('every-card').locator('tbody tr').nth(1)).toContainText('Alex');
 	// The host deals again from the lobby.
 	await page.getByTestId('play-again').tap();
-	await expect(page.getByRole('button', { name: 'Deal the cards' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 });
