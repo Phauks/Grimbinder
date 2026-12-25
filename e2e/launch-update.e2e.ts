@@ -219,6 +219,7 @@ test("the menu's Check for updates becomes Update now, in the same place", async
 	await button.tap();
 	await expect(page.getByText('Up to date', { exact: true })).toBeVisible();
 	await expect(button).not.toHaveCSS('transform', /matrix/);
+	await page.evaluate(() => document.fonts.ready);
 	const before = await button.boundingBox();
 
 	await sw(page, 'swFound');
