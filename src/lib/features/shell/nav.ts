@@ -23,7 +23,7 @@ export interface NavItem {
 		| '/workshop/guide'
 		| '/build-script'
 		| '/build-character'
-		| '/build-mode'
+		| '/build-game'
 		| '/character-analyzer'
 		| '/info-tokens'
 		| '/room-map'
@@ -143,8 +143,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 				icon: 'buildCharacter'
 			},
 			{
-				id: 'build-mode',
-				path: '/build-mode',
+				id: 'build-game',
+				path: '/build-game',
 				label: 'shell.navBuildMode',
 				icon: 'buildMode'
 			},

@@ -45,7 +45,7 @@ export const ICON_SLOTS = {
 	script: { label: 'Script', choices: ['ph:scroll', 'ph:book-open'] },
 	buildScript: { label: 'Script builder', choices: ['ph:hammer', 'ph:wrench'] },
 	buildCharacter: { label: 'Character builder', choices: ['ph:user-gear', 'ph:user-plus'] },
-	buildMode: { label: 'Mode builder', choices: ['ph:puzzle-piece', 'ph:sliders-horizontal'] },
+	buildMode: { label: 'Game designer', choices: ['ph:puzzle-piece', 'ph:sliders-horizontal'] },
 	/** A special rule someone added, in the Library (a game mode uses buildMode, as a character does buildCharacter). */
 	specialRule: { label: 'Special rule', choices: ['ph:stamp', 'ph:seal-check'] },
 	installApp: { label: 'Install app', choices: ['ph:device-mobile', 'ph:download-simple'] },

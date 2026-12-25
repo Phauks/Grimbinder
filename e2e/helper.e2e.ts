@@ -149,7 +149,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 	// A laptop: a tab beside the form, in the Game designer.
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await fakeHelper(page, [{ reply: 'Here is your game.', draft: STATION, byHand: [] }]);
-	await page.goto('/build-mode');
+	await page.goto('/build-game');
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
 	await page.getByRole('tab', { name: 'Helper' }).tap();
 	await field.fill('Aliens on a space station');

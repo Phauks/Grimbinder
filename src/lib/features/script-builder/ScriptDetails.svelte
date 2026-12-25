@@ -19,7 +19,7 @@
 
 	/**
 	 * The Script builder's details: the game the script is built for, first (Trevor picked a
-	 * Game drop-down first, as in the Mode builder, 2026-12-18), then its name, author, version,
+	 * Game drop-down first, as in the Game designer, 2026-12-18), then its name, author, version,
 	 * description, game mode and usual counts. The game mode and usual counts follow the game
 	 * (Trevor, 2026-12-18: Teensyville is a Clocktower mode), and a game without them has no row
 	 * for them.
@@ -71,7 +71,7 @@
 </script>
 
 <section class="details" aria-label={t('script-builder.details')}>
-	<!-- First, as in the Mode builder (Trevor picked A, 2026-12-18). -->
+	<!-- First, as in the Game designer (Trevor picked A, 2026-12-18). -->
 	<Select
 		label={t('script-builder.game')}
 		value={game}

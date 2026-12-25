@@ -57,5 +57,5 @@ export function modeAt(key: string | undefined): DesignerFile | undefined {
 	return key ? modeItems().find((i) => i.key === key)?.mode : undefined;
 }
 
-/** The file Download saves: the mode file as Share and the Mode builder write it. */
+/** The file Download saves: the mode file as Share and the Game designer write it. */
 export const modeJson = (mode: DesignerFile): unknown => JSON.parse(modeFileText(mode));

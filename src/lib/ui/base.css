@@ -19,7 +19,7 @@ html {
 	   2026-10-30), and a board sized by its width can't make the scrollbar it then removes.
 	   Phones and Macs draw the scrollbar over the page, so this takes no room there. */
 	scrollbar-gutter: stable;
-	/* A coding font, the device's own monospace, not a theme's choice: the Mode builder, where
+	/* A coding font, the device's own monospace, not a theme's choice: the Game designer, where
 	   every setting is a key of a JSON file (Trevor, 2026-11-01: "like a coding font"). */
 	--font-code: ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
 }
@@ -134,7 +134,7 @@ h3 {
 }
 
 /* Everything inside in the coding font (--font-code), controls and headings too, with none of
-   the themes' display or small-caps faces: the Mode builder and its dialogs. */
+   the themes' display or small-caps faces: the Game designer and its dialogs. */
 .code-font {
 	--font-body: var(--font-code);
 	--font-heading: var(--font-code);

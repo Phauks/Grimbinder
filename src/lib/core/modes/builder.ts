@@ -1,5 +1,5 @@
 /**
- * The Mode builder's form, drawn from the format guide itself (Trevor, 2026-10-31: "an
+ * The Game designer's form, drawn from the format guide itself (Trevor, 2026-10-31: "an
  * interactive mode creator that automatically builds and updates depending upon the actual
  * framework of the modes"; he picked a form built from the guide). Every part, kind and field
  * the guide lists (mode-guide.ts, rule-guide.ts) becomes a control here, so a part or field
