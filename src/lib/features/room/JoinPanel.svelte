@@ -5,7 +5,6 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { normaliseRoomCode, ROOM_CODE_LENGTH, scannedRoom } from '#lib/core/sync/room-code.ts';
-	import { AGES } from '#lib/core/ages.ts';
 	import { ensureTerms } from '#lib/features/account/guest-terms.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -28,6 +27,7 @@
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
 	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
+	import { refusedText } from './refused-text.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
@@ -496,29 +496,7 @@
 {#if !inRoom && entry}
 	{#if code !== undefined}
 		<p class="problem" role="alert">
-			{!valid
-				? t('room.notACode')
-				: player?.refusedReason === 'too-old'
-					? t('room.tooOld')
-					: player?.refusedReason === 'removed'
-						? t('room.removedYou')
-						: turnedAway
-							? t('room.waiting.turnedAway')
-							: player?.refusedReason === 'sign-in'
-								? t('room.signInPublic')
-								: player?.refusedReason === 'age'
-									? t('room.adultPublic', { age: AGES['public-games'] })
-									: player?.refusedReason === 'suspended'
-										? t('room.suspendedPublic')
-										: player?.refusedReason === 'rules'
-											? t('room.rulesToAccept')
-											: player?.refusedReason === 'spectators'
-												? t('room.noSpectators')
-												: turnedForTerms
-													? t('room.termsToAccept')
-													: status === 'closed'
-														? t('room.closedByStoryteller')
-														: t('room.closedOrWrong')}
+			{valid ? refusedText(player) : t('room.notACode')}
 		</p>
 		{#if turnedForTerms || turnedAway}
 			<div class="again">
