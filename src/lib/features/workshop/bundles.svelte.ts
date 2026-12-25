@@ -116,10 +116,14 @@ class Bundles {
 	/** Writes the note on an item or script of one of the user's own; blank text removes it. */
 	setNote(id: string, key: string, { text, onlyYou }: ItemNote): void {
 		const note = plainText(text, MAX_ITEM_NOTE);
-		const noted = <T extends { note?: string }>({ note: _, ...entry }: T) =>
-			({ ...entry, ...(note && !onlyYou ? { note } : {}) }) as T;
+		const noted = <T extends { note?: string }>(entry: T): T => {
+			const next = { ...entry };
+			delete next.note;
+			return note && !onlyYou ? { ...next, note } : next;
+		};
 		this.#change(id, (bundle) => {
-			const { [key]: _, ...others } = bundle.privateNotes ?? {};
+			const others = { ...bundle.privateNotes };
+			delete others[key];
 			return {
 				...bundle,
 				items: bundle.items.map((item) => (item.id === key ? noted(item) : item)),
