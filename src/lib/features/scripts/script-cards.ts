@@ -9,9 +9,9 @@ import {
 	type CharacterType,
 	type GameData
 } from '#lib/core/data/index.ts';
-import type { BotcScriptsEntry } from './botcscripts-api.ts';
+import type { ScriptEntry } from './site-scripts.ts';
 
-export interface BotcCharacter {
+export interface CardCharacter {
 	id: string;
 	name: string;
 	type: CharacterType | undefined;
@@ -19,11 +19,11 @@ export interface BotcCharacter {
 	official?: Character;
 }
 
-export interface BotcCard {
+export interface ScriptCard {
 	/** Characters by type, in the game's type order; unknown types last. */
-	groups: { type: CharacterType | undefined; characters: BotcCharacter[] }[];
+	groups: { type: CharacterType | undefined; characters: CardCharacter[] }[];
 	counts: Partial<Record<CharacterType, number>>;
-	demons: BotcCharacter[];
+	demons: CardCharacter[];
 	/** Has a character that isn't one of the official ones. */
 	homebrew: boolean;
 }
@@ -52,10 +52,10 @@ function index(data: GameData): Map<string, Character> {
 	return map;
 }
 
-export function botcCard(entries: readonly BotcScriptsEntry[], data: GameData): BotcCard {
+export function scriptCard(entries: readonly ScriptEntry[], data: GameData): ScriptCard {
 	const known = index(data);
 	const seen = new Set<string>();
-	const characters: BotcCharacter[] = entries.flatMap((entry) => {
+	const characters: CardCharacter[] = entries.flatMap((entry) => {
 		const official = known.get(looseId(entry.id));
 		const character = official
 			? { id: official.id, name: official.name, type: official.type, official }

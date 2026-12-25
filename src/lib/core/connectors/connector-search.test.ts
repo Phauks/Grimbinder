@@ -14,7 +14,7 @@ import {
 	type ScriptQuery
 } from './script-query.ts';
 
-/** BotC Scripts' own search, as its connector says it (`botcscripts-api.ts` has the same). */
+/** BotC Scripts' own search, as its connector says it. */
 const search: ConnectorSearch = {
 	page: 'page',
 	words: 'search',
