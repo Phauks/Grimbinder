@@ -14,7 +14,7 @@ test('someone buys a plan for 4 people, puts a friend on it, and the friend leav
 }, testInfo) => {
 	const payer = unique('payer');
 	const bob = await signedIn(browser, 'bob');
-	await signIn(page, listedAdmin(testInfo, 21), payer);
+	await signIn(page, listedAdmin(testInfo, 24), payer);
 	await page.goto('/friends');
 	await sendRequest(page, bob.username);
 	await bob.page.goto('/friends');
