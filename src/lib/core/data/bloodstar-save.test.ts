@@ -105,6 +105,16 @@ describe('a Bloodstar save', () => {
 		);
 	});
 
+	it('leaves no tag behind, even one hidden inside another', () => {
+		const save = {
+			...SAVE,
+			characterList: [
+				{ ...SAVE.characterList[0], almanac: { overview: '<p>A <<b>i>lamp</<b>i>.</p>' } }
+			]
+		};
+		expect(bloodstarScript(save).script[1].almanac).toEqual({ overview: 'A lamp.' });
+	});
+
 	it('takes the author from its address when it names none', () => {
 		const { script } = bloodstarScript({ ...SAVE, meta: { name: 'Harbour Nights' } });
 		expect(script[0].author).toBe('sam');

@@ -34,11 +34,20 @@ function entity(all: string, name: string): string {
 	return Number.isInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
 }
 
+/** Without its tags, taken out again until none is left (one inside another makes a new one). */
+function untagged(html: string): string {
+	let out = html;
+	let before: string;
+	do {
+		before = out;
+		out = out.replace(/<[^<>]*>/g, '');
+	} while (out !== before);
+	return out;
+}
+
 /** Almanac text is saved as HTML paragraphs. Only its plain text leaves here, a paragraph a line. */
 const plain = (v: unknown): string =>
-	text(v)
-		.replace(/<\/(p|li|div)>|<br\s*\/?>/gi, '\n')
-		.replace(/<[^<>]*>/g, '')
+	untagged(text(v).replace(/<\/(p|li|div)>|<br\s*\/?>/gi, '\n'))
 		.replace(/&(#?\w+);/g, entity)
 		.replace(/[ \t]+/g, ' ')
 		.replace(/\s*\n\s*/g, '\n')
