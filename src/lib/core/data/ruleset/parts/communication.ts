@@ -12,6 +12,10 @@ import { gamePart } from './part.ts';
 export const NIGHT_WAYS = ['voice', 'video', 'chat', 'private', 'talks'] as const;
 export type NightWay = (typeof NIGHT_WAYS)[number];
 
+/** Whom a player may message privately in a game's call. */
+export const PRIVATE_WITH = ['none', 'neighbours', 'anyone'] as const;
+export type PrivateWith = (typeof PRIVATE_WITH)[number];
+
 const channel = (what: string) =>
 	about(
 		`${what}: \`open\`, with everyone in the same room; \`call\`, only the people in the Storyteller's call; or \`off\`.`,
@@ -27,7 +31,7 @@ const phase = (when: string) =>
 			chat: channel('Typed chat'),
 			private: about(
 				'Private messages between players: `none`, `neighbours` (the players seated either side) or `anyone`. The Storyteller can always be messaged privately.',
-				oneOf(['none', 'neighbours', 'anyone'])
+				oneOf(PRIVATE_WITH)
 			)
 		})
 	);

@@ -162,15 +162,15 @@ for (const { game, path } of [
 	test(`${game}'s setup goes back to New game, with the game still picked`, async ({ page }) => {
 		await page.goto('/new');
 		await chooseGame(page, game);
-		await page.getByTestId('table-game-create').tap();
+		await page.getByTestId('create-game').tap();
 		await expect(page).toHaveURL(path);
 		await bar(page).getByRole('button', { name: 'New game' }).tap();
 		await expect(page).toHaveURL(/\/new#back$/);
-		await page.getByTestId('table-game-create').tap();
+		await page.getByTestId('create-game').tap();
 		await expect(page).toHaveURL(path);
 		await page.evaluate(() => history.back());
 		await expect(page).toHaveURL(/\/new#back$/);
-		await expect(page.getByTestId('table-game-create')).toBeVisible();
+		await expect(page.getByTestId('create-game')).toBeVisible();
 	});
 }
 

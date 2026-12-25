@@ -24,6 +24,7 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
+	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 	import PaneWindowButton from '#lib/ui/layout/PaneWindowButton.svelte';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
@@ -161,6 +162,15 @@
 				choice.hide();
 				wide = false;
 			}
+		});
+	});
+	// A chat to open from elsewhere on the screen (the Storyteller's face on the board): the pane
+	// turns to Chat first, which then opens it.
+	$effect.pre(() => {
+		if (playersDialog.chatWith === undefined || !chat || inDialog) return;
+		untrack(() => {
+			choice.show('chat');
+			tab = current();
 		});
 	});
 	function choose(chosen: Subject | 'board') {

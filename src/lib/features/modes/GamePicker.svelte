@@ -3,13 +3,8 @@
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import {
-		ALL_GAMES,
-		categoryOfGame,
-		categoryOptions,
-		gameOptions,
-		needsNoStoryteller
-	} from './game-choice.ts';
+	import GameLine from './GameLine.svelte';
+	import { ALL_GAMES, categoryOfGame, categoryOptions, gameOptions } from './game-choice.ts';
 
 	/**
 	 * New game's choice of a game: a search, then the category, which loads the list of its games
@@ -18,9 +13,11 @@
 	interface Props {
 		/** The chosen game, as `gameOptions` names it. */
 		game: string;
+		/** How many are in the Room, for the games they are too few to play; 0 when not known. */
+		people?: number;
 		onChoose: (game: string) => void;
 	}
-	let { game, onChoose }: Props = $props();
+	let { game, people, onChoose }: Props = $props();
 
 	/** The category picked here, kept while it lists the game (a room vote can change it). */
 	let pickedCategory = $state<string | undefined>();
@@ -79,22 +76,12 @@
 	>
 		{#snippet item(option)}
 			<!-- The chosen line names the chosen game, as the drop-down did. -->
-			<span data-game-name data-testid={option.value === game ? 'new-game-game' : undefined}
-				>{option.label}</span
-			>
-			{#if needsNoStoryteller(option.value)}<span class="no-storyteller"
-					>{t('modes.game.noStoryteller')}</span
-				>{/if}
+			<GameLine game={option.value} name={option.label} chosen={option.value === game} {people} />
 		{/snippet}
 	</ChoiceGroup>
 </div>
 
 <style>
-	.no-storyteller {
-		margin-inline-start: var(--space-1);
-		color: var(--on-surface-muted);
-		font-size: 0.85rem;
-	}
 	/* Room for a few games; a longer list scrolls in its box, so nothing below moves. */
 	.game-list {
 		--choice-list-height: calc(

@@ -106,6 +106,7 @@ import ph_microphone from '~icons/ph/microphone';
 import ph_microphone_slash from '~icons/ph/microphone-slash';
 import ph_minus from '~icons/ph/minus';
 import ph_minus_circle from '~icons/ph/minus-circle';
+import ph_monitor_arrow_up from '~icons/ph/monitor-arrow-up';
 import ph_moon from '~icons/ph/moon';
 import ph_moon_stars from '~icons/ph/moon-stars';
 import ph_note_pencil from '~icons/ph/note-pencil';
@@ -287,6 +288,7 @@ const icons: IconMap = {
 	'ph:microphone-slash': ph_microphone_slash,
 	'ph:minus': ph_minus,
 	'ph:minus-circle': ph_minus_circle,
+	'ph:monitor-arrow-up': ph_monitor_arrow_up,
 	'ph:moon': ph_moon,
 	'ph:moon-stars': ph_moon_stars,
 	'ph:note-pencil': ph_note_pencil,

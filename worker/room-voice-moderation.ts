@@ -10,6 +10,7 @@ import {
 	moderationNow,
 	moderationView,
 	newModeration,
+	newScreenOf,
 	type ModerationClientMessage,
 	type ModerationServerMessage,
 	type VoiceModeration
@@ -41,6 +42,13 @@ export async function forgetModeration(ctx: DurableObjectState): Promise<void> {
 	const kept = afterCall(await loadModeration(ctx));
 	if (kept) await ctx.storage.put(MODERATION_KEY, kept);
 	else await ctx.storage.delete(MODERATION_KEY);
+}
+
+/** `who` begins to share a screen: one the Storyteller let stand before says nothing of it. */
+export async function screenStarted(ctx: DurableObjectState, who: string): Promise<void> {
+	const mod = await loadModeration(ctx);
+	const next = mod && newScreenOf(mod, who);
+	if (next !== mod) await ctx.storage.put(MODERATION_KEY, next);
 }
 
 /** Tells each of `sockets` what it may know of the moderation. */

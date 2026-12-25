@@ -57,7 +57,8 @@ const SINGLE = [
 	'participants',
 	'travellers',
 	'seats',
-	'deaths'
+	'deaths',
+	'privateMessages'
 ] as const satisfies readonly (keyof CombinedSetup)[];
 
 /** Parts that are lists: every file's items, in order. */

@@ -114,7 +114,7 @@ test('a script brings its rules on, and each can be switched off and on again', 
 	await expect(rules).toHaveText('Special rules 1');
 
 	// Back brings New game back as Character selection left it.
-	await page.locator('[data-way-back]').filter({ visible: true }).first().tap();
+	await page.locator('.setup-nav [data-way-back]').filter({ visible: true }).first().tap();
 	await expect(button).toHaveText('Script rules 1');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

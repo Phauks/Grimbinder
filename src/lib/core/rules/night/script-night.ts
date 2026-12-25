@@ -4,6 +4,7 @@
  * place on the sheet, every other character of the script that acts that night. Only to read:
  * the night the Storyteller runs keeps its own steps (`boardNightSteps`).
  */
+import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
 import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Character, GameData } from '#lib/core/data/index.ts';
@@ -45,7 +46,7 @@ export function scriptNight(
 	const sheet = duskToDawn(
 		nightOrder({
 			night,
-			sheet: data.nightSheet,
+			sheet: nightSheetOf(ruleset, data),
 			official: data.byId,
 			inPlay: [...script, ...steps.flatMap((s) => s.character ?? [])],
 			players: MAX_DEALT_PLAYERS,

@@ -9,6 +9,6 @@
 	<title>{t('room.rooms.title')} · {APP_NAME}</title>
 </svelte:head>
 
-<Page title={t('room.rooms.title')} wide fill>
+<Page title={t('room.rooms.title')} wide>
 	<RoomsPage />
 </Page>

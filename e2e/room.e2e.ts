@@ -35,7 +35,8 @@ import {
 	sessionSection,
 	paneIsSheet,
 	openPane,
-	timerControls
+	timerControls,
+	storytellerSetting
 } from './players.ts';
 import { playerChat } from './storyteller-chat.ts';
 import { pickNumber } from './number-select.ts';
@@ -332,6 +333,43 @@ test('End game keeps the room open and tells its phones the game is over', async
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
 	await expectInRoom(phone);
+	await phoneContext.close();
+});
+
+test("a player's other tabs still open when the Storyteller takes History away", async ({
+	page,
+	browser
+}, testInfo) => {
+	// A tab that went after it had been opened once left every other tab dead (kept-tabs.ts).
+	const board = await startGame(page);
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	await expectInRoom(phone);
+	const opens = async (names: string[]) => {
+		for (const name of names) {
+			await openTab(phone, name);
+			await expect(phone.getByRole('tab', { name, exact: true })).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			await expect(phone.getByRole('tabpanel', { name, exact: true })).toBeVisible();
+		}
+	};
+	await opens(['History', 'Night']);
+
+	await page.goto(board);
+	await storytellerSetting(page, 'Show History to players');
+	await expect(phone.getByRole('tab', { name: 'History', exact: true })).toHaveCount(0);
+	await opens(['Script', 'Night', 'Script']);
+
+	// Turned on again, it opens as before.
+	await storytellerSetting(page, 'Show History to players');
+	await expect(phone.getByRole('tab', { name: 'History', exact: true })).toBeVisible();
+	await opens(['History', 'Script']);
 	await phoneContext.close();
 });
 

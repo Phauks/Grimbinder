@@ -5,6 +5,7 @@ import {
 	type WorkshopPage
 } from '../src/lib/core/workshop/workshop.ts';
 import { MAX_PICTURE_BYTES, picturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
+import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
 import { publish, published } from './testing/publish.ts';
 
@@ -82,7 +83,7 @@ describe("an item's pictures", () => {
 		await published(author, { id, beta: true, pictures: { pictures: [png('new')] } });
 		expect((await pageOf(id)).pictures).toEqual(before);
 		expect(await kept(id)).toBe(2);
-		await author.post(itemPath(id, 'release'), { version: 2 });
+		await author.post(itemPath(id, 'release'), { version: 2 * FIRST_VERSION });
 		const after = (await pageOf(id)).pictures ?? [];
 		expect(after).not.toEqual(before);
 		expect((await show(id, after[0])).status).toBe(200);

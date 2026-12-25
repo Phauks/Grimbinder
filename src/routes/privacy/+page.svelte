@@ -286,7 +286,10 @@
 			them on, encrypted on the way, to the devices the room allows: the people in the same room as
 			you, or in the Storyteller's call. The room decides this, not the other devices. We do not
 			record voice or video, store it, or ask Cloudflare to, unless you turn on recording of
-			yourself (below). Cloudflare sees each device's IP address to connect the call (<a
+			yourself (below). If whoever runs the room allows it, you can also share your screen, a window
+			or a tab. It goes the same way, to everyone who can see or hear you at that moment, and we
+			don't record or store it. The room holds only who is sharing, until they stop. Cloudflare sees
+			each device's IP address to connect the call (<a
 				href="https://www.cloudflare.com/privacypolicy/"
 				target="_blank"
 				rel="noreferrer">Cloudflare's privacy policy</a
