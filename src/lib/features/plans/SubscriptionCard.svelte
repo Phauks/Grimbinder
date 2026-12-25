@@ -5,6 +5,7 @@
 		CANCEL_HASH,
 		GAVE_HASH,
 		PAID_HASH,
+		THANKS_HASH,
 		type GiftsStatus,
 		type PaymentsStatus
 	} from '#lib/core/payments/payments-api.ts';
@@ -86,6 +87,9 @@
 	/** A friend's gift that waits its turn, or how many it gave. */
 	const giftsLine = $derived.by(() => {
 		const waiting = account.user?.gift;
+		if (waiting?.support) {
+			return t('plans.gifts.waitingOwn', { length: giftLength(waiting.months) });
+		}
 		if (waiting) {
 			return t('plans.gifts.waiting', {
 				length: giftLength(waiting.months),
@@ -103,9 +107,12 @@
 		let gone = false;
 		const paid = location.hash.startsWith(PAID_HASH);
 		const gave = location.hash.startsWith(GAVE_HASH);
+		const thanks = location.hash.startsWith(THANKS_HASH);
 		if (gave) toast(t('plans.gifts.paid'));
+		if (thanks) toast(t('support.paid'));
 		const cancels = location.hash === CANCEL_HASH;
-		if (paid || gave || cancels) history.replaceState(history.state, '', location.pathname);
+		if (paid || gave || thanks || cancels)
+			history.replaceState(history.state, '', location.pathname);
 		async function load(waits: readonly number[]): Promise<void> {
 			try {
 				take(await payments.status());
@@ -125,6 +132,8 @@
 			const newest = await payments.gifts().catch(() => undefined);
 			if (gone) return;
 			gifts = newest ?? gifts;
+			// The Pro it gives is the account's own.
+			if (thanks) await account.refresh().catch(() => undefined);
 			if (!waits.length) return;
 			await new Promise((done) => setTimeout(done, waits[0]));
 			if (!gone) await loadGifts(waits.slice(1));
@@ -132,7 +141,7 @@
 		void load(paid ? RECHECKS_MS : []).then(() => {
 			if (cancels && !gone && mine && !(mine.trial && mine.cancels)) void askCancel();
 		});
-		void loadGifts(gave ? RECHECKS_MS : []);
+		void loadGifts(gave || thanks ? RECHECKS_MS : []);
 		return () => (gone = true);
 	});
 

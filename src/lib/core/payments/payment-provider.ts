@@ -96,6 +96,8 @@ export interface GiftOrder {
 	plan: string;
 	/** Buy it at its `covering` price. Throws when it has none. */
 	coversFees: boolean;
+	/** Paid instead of the plan's price, for so many months: one time support (support.ts). */
+	own?: { amount: number; months: number };
 	/** Where the provider sends the person once they have paid. */
 	paidTo: string;
 	/** And when they turn back instead. */

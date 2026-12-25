@@ -21,7 +21,8 @@
 	let asked = $state.raw<Gift>();
 	let asking = $state(false);
 	let busy = $state(false);
-	const nameOf = ({ to }: Gift) => to || t('plans.gifts.unnamed');
+	const nameOf = ({ to, support }: Gift) =>
+		support ? t('plans.gifts.own') : to || t('plans.gifts.unnamed');
 
 	async function refund({ id }: Gift): Promise<void> {
 		busy = true;
@@ -36,7 +37,7 @@
 	}
 </script>
 
-<!-- What the account bought for friends, each with its refund while there still is one. -->
+<!-- What the account bought for friends or gave to support the app, each with its refund while there still is one. -->
 <BottomSheet bind:open title={t('plans.gifts')}>
 	<ul data-testid="gifts-given">
 		{#each given as gift (gift.id)}
@@ -55,7 +56,9 @@
 					{#if back !== undefined}
 						<Button
 							variant="quiet"
-							aria-label={t('plans.gifts.refundOf', { name: nameOf(gift) })}
+							aria-label={gift.support
+								? t('plans.gifts.refundOwn')
+								: t('plans.gifts.refundOf', { name: nameOf(gift) })}
 							disabled={busy}
 							onclick={() => {
 								asked = gift;
@@ -74,8 +77,8 @@
 	{@const gift = asked}
 	<ConfirmDialog
 		bind:open={asking}
-		title={t('plans.gifts.ask')}
-		description={t('plans.gifts.askText', {
+		title={t(gift.support ? 'plans.gifts.askOwn' : 'plans.gifts.ask')}
+		description={t(gift.support ? 'plans.gifts.askOwnText' : 'plans.gifts.askText', {
 			amount: money(gift.back ?? 0, gift.currency),
 			name: nameOf(gift)
 		})}

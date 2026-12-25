@@ -1,5 +1,6 @@
 import type { PlanOffer } from '#lib/core/payments/payment-provider.ts';
 import { peopleOn } from '#lib/core/payments/shared-plan.ts';
+import { isSupport } from '#lib/core/payments/support.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** An account's type is its plan (Trevor, 2026-12-23), and an admin's says so too. */
@@ -8,8 +9,9 @@ export function accountType({ admin, pro }: { admin: boolean; pro: boolean }): s
 	return admin ? t('account.you.typeAdmin', { plan }) : plan;
 }
 
-/** "Monthly plan", or "Monthly plan for 4 people". */
+/** "Monthly plan", "Monthly plan for 4 people", or "Monthly Supporter". */
 export function planName({ plan, every }: Pick<PlanOffer, 'plan' | 'every'>): string {
+	if (isSupport(plan)) return t('plans.supporter');
 	const name = every === 'year' ? t('plans.yearly') : t('plans.monthly');
 	const count = peopleOn(plan);
 	return count > 1 ? t('plans.forPeople', { plan: name, count }) : name;
