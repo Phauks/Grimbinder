@@ -5,6 +5,8 @@ export const history = {
 	'history.title': 'History',
 	'history.pageTitle': `History · ${APP_NAME}`,
 	'history.summary': 'Summary',
+	'history.stageBefore': 'Previous night or day',
+	'history.stageAfter': 'Next night or day',
 	'history.games': 'Games',
 	'history.gameLength': 'Game time',
 	'history.goodWins': 'Good won',

@@ -2,6 +2,7 @@
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import { FILE_ROOM, HELPER_ASKS, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
 	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
+	import { TRIAL_DAYS } from '#lib/core/payments/trials.ts';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
@@ -11,6 +12,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { payments, wholeMoney } from './payments-client.ts';
 	import SubscribeSheet from './SubscribeSheet.svelte';
 
@@ -20,12 +22,19 @@
 
 	let status = $state.raw<PaymentsStatus>();
 	let buying = $state(false);
+	let giving = $state(false);
+	let trying = $state(false);
 	/** What is on sale opens once it is read for the account. */
-	async function signInToBuy() {
-		if (await ensureSignedIn(t('plans.signIn'))) buying = true;
+	async function signInFor(trial: boolean) {
+		if (!(await ensureSignedIn(t('plans.signIn')))) return;
+		if (trial) trying = true;
+		else buying = true;
 	}
 	/** Nothing for someone who has Pro already. */
 	const offers = $derived(status && !status.subscribed ? status.plans : []);
+	const trialOf = $derived(
+		status?.trial === 'open' ? offers.find(({ every }) => every === 'month') : undefined
+	);
 	$effect(() => {
 		if (account.status !== 'signed-in' || !(PLANS_OPEN || account.admin)) return;
 		// Left as it is when payments can't be reached: the button stays off.
@@ -108,11 +117,22 @@
 			<!-- Always in place, and disabled while nothing is on sale. -->
 			<div class="get">
 				{#if account.status === 'signed-in'}
-					<Button variant="accent" onclick={() => (buying = true)} disabled={!offers.length}
+					<Button icon="friends" onclick={() => (giving = true)} disabled={!status?.plans.length}
+						>{t('plans.gift.title')}</Button
+					>
+					<Button onclick={() => (buying = true)} disabled={!offers.length}
 						>{status?.subscribed ? t('plans.have') : t('plans.get')}</Button
 					>
+					<Button variant="accent" onclick={() => (trying = true)} disabled={!trialOf}
+						>{status?.trial === 'full'
+							? t('plans.trial.full')
+							: t('plans.trial.title', { count: TRIAL_DAYS })}</Button
+					>
 				{:else}
-					<Button variant="accent" onclick={signInToBuy}>{t('plans.get')}</Button>
+					<Button onclick={() => signInFor(false)}>{t('plans.get')}</Button>
+					<Button variant="accent" onclick={() => signInFor(true)}
+						>{t('plans.trial.title', { count: TRIAL_DAYS })}</Button
+					>
 				{/if}
 			</div>
 			<p class="small">{t('plans.small')}</p>
@@ -122,7 +142,13 @@
 				</div>
 			{/if}
 		</div>
+		<LazyDialog load={() => import('./GiftSheet.svelte')} bind:open={giving} />
 		{#if offers.length}<SubscribeSheet bind:open={buying} {offers} />{/if}
+		<LazyDialog
+			load={() => import('./TrialSheet.svelte')}
+			bind:open={() => trying && trialOf !== undefined, (value) => (trying = value)}
+			offer={trialOf!}
+		/>
 	{:else}
 		<NoneState text={t('plans.notOpen')} />
 	{/if}
@@ -195,6 +221,7 @@
 	}
 	.get {
 		display: grid;
+		gap: var(--space-3);
 	}
 	.small {
 		font-size: 0.9rem;
@@ -202,6 +229,7 @@
 	}
 	@media (min-width: 40rem) {
 		.get {
+			grid-auto-flow: column;
 			justify-content: end;
 		}
 	}

@@ -213,3 +213,34 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await ann.context().close();
 	await ben.context().close();
 });
+
+test(
+	'someone who closed the app gets the Town messages they missed',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		// Trevor, 2026-12-24: "Messages sent in town don't arrive for everyone"; his pick "Yes, kept
+		// until the game ends". Who gets which, and when they go: worker/room-town-chat.test.ts.
+		test.setTimeout(90_000);
+		const code = await hostRoom(page);
+		const session = await openPane(page, 'Call');
+		await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+		await closePane(page);
+		const phone = await joinSeated(browser, testInfo, code, 'Ann', 1);
+		await openTab(phone, 'Chat');
+		await openChat(phone, { id: 'room' });
+		const room = phone.url();
+		await phone.goto('about:blank');
+
+		await openPane(page, 'Chat');
+		const town = await openChat(page, { id: 'room' });
+		await town.getByRole('textbox').fill('Meet by the well');
+		await town.getByRole('button', { name: 'Send', exact: true }).tap();
+		await expect(lineOf(page, 'Meet by the well')).toBeVisible();
+
+		await phone.goto(room);
+		await openTab(phone, 'Chat');
+		await openChat(phone, { id: 'room' });
+		await expect(lineOf(phone, 'Meet by the well')).toHaveCount(1);
+		await phone.context().close();
+	}
+);

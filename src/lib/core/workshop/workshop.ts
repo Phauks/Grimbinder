@@ -13,9 +13,11 @@ import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { readMotionFile } from '#lib/core/frames/motion-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
+import { readConverterFile } from '#lib/core/converters/converter-file.ts';
 import { readUpdate, type VersionUpdate } from './workshop-version.ts';
 import { type ItemPictures, MAX_PICTURES_CHARS, readPictures } from './workshop-pictures.ts';
 import { isObject } from '#lib/core/data/validate.ts';
@@ -81,10 +83,12 @@ export const WORKSHOP_TAGS = {
 	'sound-pack': [],
 	achievements: [],
 	laurel: [],
+	'laurel-motion': [],
 	'info-tokens': [],
 	theme: ['Dark', 'Light', 'Colourful', 'Calm'],
 	'nomination-clock': ['Painted', 'Simple', 'Dark', 'Light'],
-	connector: []
+	connector: [],
+	converter: []
 } as const satisfies Record<WorkshopKind, readonly string[]>;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
 
@@ -488,6 +492,7 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		facets: (file) => listed(file.achievements)
 	},
 	laurel: { fits: (file) => readLaurelFile(file).ok, anyGame: true },
+	'laurel-motion': { fits: (file) => readMotionFile(file).ok, anyGame: true },
 	'info-tokens': {
 		fits: (file) => readInfoTokenSet(file).ok,
 		facets: (file) => listed(file.cards)
@@ -498,7 +503,12 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		maxBytes: MAX_CLOCK_CHARS,
 		anyGame: true
 	},
-	connector: { fits: (file) => readConnectorFile(file).ok }
+	connector: { fits: (file) => readConnectorFile(file).ok },
+	converter: {
+		fits: (file) => readConverterFile(file).ok,
+		facets: (file) => (isObject(file.pairs) ? { count: Object.keys(file.pairs).length } : {}),
+		anyGame: true
+	}
 };
 
 /** Whether an item of `kind` fits any game, so it may name a game or none. */

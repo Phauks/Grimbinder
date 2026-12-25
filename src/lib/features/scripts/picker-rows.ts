@@ -11,6 +11,8 @@ import {
 	type GameData,
 	type LoadedScript
 } from '#lib/core/data/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import type { ScriptEntry } from './site-scripts.ts';
 import { scriptCard, looseId } from './script-cards.ts';
 import { workshopItemHref, type WorkshopItem } from '#lib/core/workshop/workshop.ts';
@@ -40,7 +42,7 @@ export interface PickerRow {
 	/** A detail under the name, e.g. the Curated section; empty for none. */
 	note: string;
 	kind: ScriptKind;
-	/** Townsfolk, Outsiders, Minions and Demons on the script. */
+	/** How many of its characters the bag deals: Clocktower's Townsfolk, Outsiders, Minions and Demons. */
 	characters: number;
 	/**
 	 * Set when the listing doesn't say which characters the script has (some sites' lists
@@ -86,7 +88,8 @@ export function pickerRow(
 	source: PickerSource,
 	note = ''
 ): PickerRow {
-	const characters = script.characters.filter((c) => PLAYABLE.includes(c.type)).length;
+	const ruleset = rulesetOf(script);
+	const characters = script.characters.filter((c) => typeRole(ruleset, c.type) === 'dealt').length;
 	const author = script.meta.author?.trim() ?? '';
 	const logo = scriptLogo(script);
 	return {

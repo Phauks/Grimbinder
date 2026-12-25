@@ -24,6 +24,7 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { slot } from '#lib/features/characters/slots.ts';
+	import { startsOn } from '#lib/features/reference/game-words.svelte.ts';
 	import CharacterPicker from '#lib/features/show/CharacterPicker.svelte';
 	import ShowToPlayer from '#lib/features/show/ShowToPlayer.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -338,7 +339,10 @@
 	<ShowToPlayer
 		bind:open={showOpen}
 		title={notInPlay}
-		characters={lookup(showing).map((character) => ({ character, alignment: 'good' as const }))}
+		characters={lookup(showing).map((character) => ({
+			character,
+			alignment: startsOn(character)
+		}))}
 	/>
 {/snippet}
 

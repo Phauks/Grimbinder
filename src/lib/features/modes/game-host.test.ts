@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { gameHostBy } from './game-host.ts';
-import { MAFIA, WEREWOLF } from '#lib/core/testing/games/index.ts';
+import { MAFIA, WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 describe('who can run a game', () => {
 	it.each([
 		['botc', 'person'],
-		['ultimate-werewolf', 'either'],
-		['crooked-council', 'app'],
-		['dry-county', 'app'],
-		['imposter', 'app']
+		[BAR_THE_DOORS.id, 'either']
 	])('%s: %s', (id, by) => expect(gameHostBy(id)).toBe(by));
 
 	it('asks a game file itself, and takes a game it does not know to need a person', () => {

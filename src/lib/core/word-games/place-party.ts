@@ -25,7 +25,6 @@ import {
 	PLACE_FORMAT,
 	placePoints,
 	placeProblem,
-	placeRulesOf,
 	stopToName,
 	startClock,
 	startPlaces,
@@ -183,7 +182,7 @@ export function placeAct(
 		case 'guess':
 			if (phase !== 'guess') return 'phase';
 			if (by !== round.odd) return 'seat';
-			return placeRulesOf(game).places.some((p) => p.name === action.place)
+			return game.rules.places.some((p) => p.name === action.place)
 				? { ...table, game: guessPlace(game, action.place) }
 				: 'place';
 	}

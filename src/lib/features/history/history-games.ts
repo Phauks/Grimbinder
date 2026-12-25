@@ -36,7 +36,7 @@ export function teamSide(game: string, team: string): TeamTone | undefined {
 
 /**
  * The teams a game's winners were on: its winning team, or the teams of the seats that won when
- * several sides won at once (One Night's village and Tanner); none when no one won.
+ * several sides won at once (Before Sunup's town and Glory Hound); none when no one won.
  */
 export function winningTeams(record: {
 	winner?: string;

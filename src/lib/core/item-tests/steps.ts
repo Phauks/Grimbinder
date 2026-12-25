@@ -77,15 +77,15 @@ export const STEPS = {
 		}
 	},
 	becomes: {
-		about: '[seat, character] or [seat, character, alignment]: the seat changes character.',
+		about: '[seat, character] or [seat, character, team]: the seat changes character.',
 		check: (value, seats) =>
 			Array.isArray(value) &&
 			(value.length === 2 || value.length === 3) &&
 			!seatProblem(value[0], seats) &&
 			!text(value[1]) &&
-			(value.length === 2 || value[2] === 'good' || value[2] === 'evil')
+			(value.length === 2 || !text(value[2]))
 				? undefined
-				: '[seat, character id] or [seat, character id, good or evil]',
+				: '[seat, character id] or [seat, character id, team id]',
 		run: (at, value) => {
 			const [seat, characterId, alignment] = value as [SeatRef, string, Alignment?];
 			return at.becomes(seat, characterId, alignment);

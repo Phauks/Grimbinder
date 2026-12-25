@@ -6,6 +6,7 @@
 import { ICONS_PATH } from '#lib/core/data/icons.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { movedGame } from '#lib/core/data/ruleset/moved-games.ts';
+import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
 import {
@@ -14,7 +15,7 @@ import {
 	ownGameOf,
 	playersOfGame
 } from '#lib/features/modes/game-choice.ts';
-import { tableGame, type PlayerRange, type TableFamily } from '#lib/features/modes/table-games.ts';
+import { tableGame, type PlayerRange } from '#lib/features/modes/table-games.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
 export interface HomeGame {
@@ -29,7 +30,7 @@ export interface HomeGame {
 	item?: string;
 }
 
-/** The app's own games that come first: one or two of each kind, so the tiles show the range. */
+/** The games that come first, by the id the app had them under: one or two of each kind. */
 const FIRST: readonly string[] = [
 	'botc',
 	'werewolf',
@@ -47,39 +48,58 @@ export const PICTURES: Readonly<Record<string, readonly string[]>> = {
 	botc: ['tb/fortuneteller', 'tb/imp', 'tb/mayor'],
 	werewolf: ['werewolf/seer', 'werewolf/werewolf', 'werewolf/villager'],
 	mafia: ['mafia/detective', 'mafia/mafioso', 'mafia/doctor'],
-	'ultimate-werewolf': [
-		'ultimate-werewolf/seer',
-		'ultimate-werewolf/werewolf',
-		'ultimate-werewolf/bodyguard'
-	],
-	'one-night': ['one-night/seer', 'one-night/werewolf', 'one-night/robber'],
-	'cheese-thief': ['cheese-thief/sleepyhead', 'cheese-thief/thief', 'cheese-thief/fallmouse']
+	'one-night': ['before-sunup/tracker', 'before-sunup/outlaw', 'before-sunup/pickpocket'],
+	'cheese-thief': ['pie-thief/farmhand', 'pie-thief/thief', 'pie-thief/patsy']
 };
 
 /** How many play each game that left the app, as its Workshop file says. */
 const MOVED_PLAYERS: Readonly<Record<string, PlayerRange>> = {
 	werewolf: { min: 6, max: 15 },
-	mafia: { min: 6, max: 15 }
+	mafia: { min: 6, max: 15 },
+	'one-night': { min: 3, max: 10 },
+	'cheese-thief': { min: 4, max: 8 },
+	'crooked-council': { min: 5, max: 10 },
+	imposter: { min: 3, max: 20 },
+	'fake-artist': { min: 3, max: 20 },
+	'two-rooms': { min: 6, max: 30 }
 };
 
-const FAMILY_ICONS: Readonly<Record<TableFamily, IconSlot>> = {
-	word: 'hide',
+const KIND_ICONS: Readonly<Record<TableKindId, IconSlot>> = {
 	election: 'vote',
 	'one-night': 'night',
-	party: 'home'
+	word: 'hide',
+	ask: 'hide',
+	place: 'hide',
+	bluff: 'hide',
+	quick: 'hide',
+	rooms: 'home'
 };
-const ICONS: Readonly<Record<string, IconSlot>> = { 'fake-artist': 'pen' };
+/** The icon of a game that left the app and has no pictures. */
+const MOVED_ICONS: Readonly<Record<string, IconSlot>> = {
+	'crooked-council': KIND_ICONS.election,
+	imposter: KIND_ICONS.word,
+	'fake-artist': 'pen',
+	'two-rooms': KIND_ICONS.rooms
+};
 
-/** A game file's own characters' pictures, its first three that have one. */
+/** A game file's own characters' pictures, or its roles', its first three that have one. */
 function ownPictures(id: string): string[] {
-	const file = customGames.list.find((g) => g.id === id);
-	return (file?.characters ?? [])
+	const file = customGames.all.find((g) => g.id === id);
+	const characters = file && 'characters' in file ? file.characters : undefined;
+	const roles = file && 'types' in file.game ? file.game.types : [];
+	return (characters ?? roles ?? [])
 		.flatMap((entry) => {
 			const image = (entry as { image?: unknown }).image;
 			const first = Array.isArray(image) ? image[0] : image;
 			return typeof first === 'string' && first ? [first] : [];
 		})
 		.slice(0, 3);
+}
+
+/** What a game in the Library shows when it has no pictures: its kind's icon. */
+function ownIcon(id: string | undefined): IconSlot {
+	const kind = tableKindOf(customGames.tables.find((g) => g.id === id)?.game);
+	return kind ? KIND_ICONS[kind] : 'grimoire';
 }
 
 const appPictures = (id: string) => (PICTURES[id] ?? []).map((icon) => `${ICONS_PATH}/${icon}.svg`);
@@ -90,7 +110,8 @@ function workshopGame(id: string): HomeGame | undefined {
 	const players = MOVED_PLAYERS[id];
 	if (!moved || !players || customGames.all.some((g) => g.id === moved.id)) return undefined;
 	const { name, item } = moved;
-	return { value: id, name, players, pictures: appPictures(id), icon: 'grimoire', item };
+	const icon = MOVED_ICONS[id] ?? 'grimoire';
+	return { value: id, name, players, pictures: appPictures(id), icon, item };
 }
 
 function homeGame(value: string): HomeGame | undefined {
@@ -105,7 +126,7 @@ function homeGame(value: string): HomeGame | undefined {
 		name: game.name,
 		players,
 		pictures: own === undefined ? appPictures(value) : ownPictures(own),
-		icon: ICONS[value] ?? (table ? FAMILY_ICONS[table.family] : 'grimoire')
+		icon: ownIcon(own)
 	};
 }
 

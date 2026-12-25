@@ -1,5 +1,5 @@
+import { roomsRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import { roomsRules } from './rules.ts';
 import {
 	inRoom,
 	roomsParty,
@@ -9,7 +9,7 @@ import {
 } from './two-rooms.ts';
 
 /**
- * How a game of two rooms moves on. What Two Rooms and a Boom itself deals, sends and counts as a
+ * How a game of two rooms moves on. What Two Cabins itself deals, sends and counts as a
  * win is in its own tests (`data/ruleset/two-rooms.tests.json`).
  */
 const {
@@ -20,7 +20,7 @@ const {
 	start,
 	tableView,
 	waitingOn
-} = roomsParty(roomsRules('two-rooms'));
+} = roomsParty(roomsRules());
 const act = (state: TwoRoomsState, by: number | 'host', action: TwoRoomsAction, now: number) =>
 	play(state, by, action, Math.random, now);
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal'];
@@ -50,9 +50,9 @@ describe('setup', () => {
 	});
 
 	it('keeps unknown extras out and needs six players', () => {
-		expect(parseSetup({ ...THREE, extras: ['intern', 'nobody'] }, 8)).toEqual({
+		expect(parseSetup({ ...THREE, extras: ['deputy', 'nobody'] }, 8)).toEqual({
 			...THREE,
-			extras: ['intern']
+			extras: ['deputy']
 		});
 		expect(parseSetup(THREE, 5)).toBeNull();
 	});
@@ -76,7 +76,7 @@ describe('start', () => {
 
 describe('a round', () => {
 	const rooms: RoomIndex[] = [0, 0, 0, 0, 1, 1, 1, 1];
-	const cards = ['president', 'blue', 'red', 'blue', 'bomber', 'red', 'blue', 'red'];
+	const cards = ['mayor', 'blue', 'red', 'blue', 'dynamiter', 'red', 'blue', 'red'];
 
 	it('lets another player name a room leader, never themselves', () => {
 		const state = game(cards, rooms);
@@ -130,9 +130,9 @@ describe('a round', () => {
 
 describe('views', () => {
 	it('shows each seat its own card only, and every card at the end', () => {
-		const state = game(['president', 'bomber', 'blue', 'red', 'blue', 'red'], [0, 1, 0, 1, 0, 1]);
-		expect(seatView(state, 1, 0)).toMatchObject({ card: 'bomber', team: 'red', room: 1 });
-		expect(JSON.stringify(tableView(state, 0))).not.toContain('bomber');
+		const state = game(['mayor', 'dynamiter', 'blue', 'red', 'blue', 'red'], [0, 1, 0, 1, 0, 1]);
+		expect(seatView(state, 1, 0)).toMatchObject({ card: 'dynamiter', team: 'red', room: 1 });
+		expect(JSON.stringify(tableView(state, 0))).not.toContain('dynamiter');
 		expect(tableView({ ...state, phase: 'done' }, 0).cards).toEqual(state.cards);
 	});
 });

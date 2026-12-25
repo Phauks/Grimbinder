@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { electionRules } from '#lib/core/elections/rules.ts';
+import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { electionPages } from './election-pages.ts';
 
-function pagesOf(id: string, players: number) {
-	const game = electionRules(id)!;
+function pagesOf(id: 'crooked-council' | 'dry-county', players: number) {
+	const game = electionRules(id);
 	const wins = game.alignments.map((team) => ({ id: team.id, name: team.name, line: 'win on 5' }));
 	const pages = electionPages(game, players, wins);
 	const steps = (page: string) => pages.find((p) => p.id === page)!.steps;

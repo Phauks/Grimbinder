@@ -64,6 +64,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'themes saved or added (kind library-item)'
 	},
 	'grim-games:laurels:v1': { home: 'synced', why: 'laurels added (kind library-item)' },
+	'grim-games:laurel-motions:v1': {
+		home: 'synced',
+		why: 'laurel motions added (kind library-item)'
+	},
 	'grim-games:backgrounds:library:v1': { home: 'synced', why: 'backgrounds added (library-item)' },
 	'grim-games-art': { home: 'synced', why: 'art packs (kind media)' },
 	'grim-games-clocks': { home: 'synced', why: 'nomination clocks (kind media)' },
@@ -83,6 +87,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:connectors:library:v1': {
 		home: 'synced',
 		why: 'connectors added (kind library-item)'
+	},
+	'grim-games:converters:library:v1': {
+		home: 'synced',
+		why: 'converters added (kind library-item)'
 	},
 	'grim-games:workshop:languages:v1': {
 		home: 'synced',
@@ -182,6 +190,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
+	'grim-games:terms-accepted:v1': {
+		home: 'device',
+		why: 'which Terms and privacy policy someone without an account accepted here'
+	},
 	'grim-games:age-said:v1': {
 		home: 'device',
 		why: 'the age someone without an account said they are at least'
@@ -191,6 +203,18 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:call-setup-closed:v1': {
 		home: 'device',
 		why: 'the room whose call this device stays out of for now'
+	},
+	'grim-games-host': {
+		home: 'device',
+		why: 'no key: how a link starts that opens the program carrying a call'
+	},
+	'grim-games:call-on-host:v1': {
+		home: 'device',
+		why: "whether a call through the Storyteller's computer may show it this device's address"
+	},
+	'grim-games:call-program:v1': {
+		home: 'device',
+		why: 'that this computer downloaded the program that carries a call'
 	},
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:call-volumes:v1': {

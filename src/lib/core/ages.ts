@@ -7,6 +7,8 @@
  */
 export const AGES = {
 	account: 13,
+	/** Joining a room without an account. */
+	guest: 13,
 	/** Voice and video in a room, with or without an account. */
 	call: 13,
 	/** Listing or joining one: the others may be strangers. */

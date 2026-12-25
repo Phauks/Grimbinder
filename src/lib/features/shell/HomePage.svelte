@@ -8,6 +8,8 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import AppName from './AppName.svelte';
+	import FirstVisit from './FirstVisit.svelte';
+	import { firstVisit } from './first-visit.svelte.ts';
 	import GameTiles from './home/GameTiles.svelte';
 	import HomeYourGames from './home/HomeYourGames.svelte';
 	import OnNow from './home/OnNow.svelte';
@@ -17,10 +19,12 @@
 	 * Home (plan M69, Trevor 2026-11-06: "want ppl to be able to type in code from home"; plan
 	 * M191, Trevor 2026-12-24, picked "B: Games lead"): the last game, New game and the room code,
 	 * then the games to play beside them, and under both what is on now, what is coming up and
-	 * this device's games. The menu's own places aren't repeated here. The app's logo is the title,
-	 * so on a phone the hamburger has its row and covers nothing; beside the sidebar, whose top is
-	 * the logo, the title is "Home" (Trevor, 2026-12-23).
+	 * this device's games. On a first visit the last two would only say None, so how a first game
+	 * goes shows instead (Trevor, 2026-12-23). The menu's own places aren't repeated here. The
+	 * app's logo is the title, so on a phone the hamburger has its row and covers nothing; beside
+	 * the sidebar, whose top is the logo, the title is "Home" (Trevor, 2026-12-23).
 	 */
+	const first = firstVisit();
 </script>
 
 <!-- Beside the sidebar the title is plain text: its top already shows the logo. -->
@@ -37,11 +41,17 @@
 >
 	<div class="home">
 		<JoinPanel lead={start} beside={games} />
-		<div class="lists">
+		<!-- Nothing until it is known, so the lists never flash up as the steps. -->
+		{#if first.current}
+			<FirstVisit />
 			<OnNow />
-			<ComingUp list="mine" />
-			<HomeYourGames />
-		</div>
+		{:else if first.current === false}
+			<div class="lists">
+				<OnNow />
+				<ComingUp list="mine" />
+				<HomeYourGames />
+			</div>
+		{/if}
 	</div>
 </Page>
 

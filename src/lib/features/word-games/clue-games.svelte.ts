@@ -7,7 +7,6 @@
 import {
 	MASTER,
 	readClues,
-	rulesOf,
 	startClues,
 	type ClueGame,
 	type ClueSetup
@@ -34,7 +33,7 @@ type Rules = WordRules | undefined;
 
 /** The file the next game plays: as it is now, or the game in play's once it is gone. */
 function rulesFor(id: string, inPlay: ClueGame | undefined): WordRules {
-	const rules = wordGame(id) ?? (inPlay && rulesOf(inPlay));
+	const rules = wordGame(id) ?? inPlay?.rules;
 	if (!rules) throw new Error(`no secret word game ${id}`);
 	return rules;
 }

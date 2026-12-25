@@ -13,6 +13,7 @@
  *   and reads their prices from `offers`.
  */
 import type { CoveredPrice } from './covered-fees.ts';
+import type { FoundGift } from './gifts.ts';
 
 /**
  * - `waiting`: nothing paid yet, or paused; it may still start.
@@ -30,8 +31,10 @@ export interface FoundSubscription {
 	/** Our name for the plan. */
 	plan: string;
 	state: SubscriptionState;
-	/** When the time paid for runs out (ms since 1970). */
+	/** When the time paid for, or free in a trial, runs out (ms since 1970). */
 	paidUntil: number;
+	/** Nothing was ever paid: its free trial runs, or the payment after it is failing (`late`). */
+	trial: boolean;
 	/** It stops at `paidUntil` instead of renewing. */
 	cancels: boolean;
 	/** It is paid at the price that covers the payment fees (covered-fees.ts). */
@@ -78,7 +81,24 @@ export interface CheckoutOrder {
 	plan: string;
 	/** Buy it at its `covering` price. Throws when it has none. */
 	coversFees: boolean;
+	/** Days that cost nothing before the first payment (trials.ts). A card is asked for all the same. */
+	freeDays?: number;
 	/** Where the provider sends the person afterwards, paid or not. */
+	returnTo: string;
+}
+
+/** One payment for some months of Pro for someone else (gifts.ts). */
+export interface GiftOrder {
+	giverId: string;
+	/** Our own id for it. The provider isn't told who it is for. */
+	order: string;
+	/** One of the provider's `plans`: paid once here, for one of its months or years. */
+	plan: string;
+	/** Buy it at its `covering` price. Throws when it has none. */
+	coversFees: boolean;
+	/** Where the provider sends the person once they have paid. */
+	paidTo: string;
+	/** And when they turn back instead. */
 	returnTo: string;
 }
 
@@ -86,8 +106,8 @@ export interface CheckoutOrder {
 export type Notice =
 	/** Not signed by the provider: refused. */
 	| { genuine: false }
-	/** Signed; `subscriptionId` is missing when it is about something else. */
-	| { genuine: true; subscriptionId?: string };
+	/** Signed; both are missing when it is about something else. */
+	| { genuine: true; subscriptionId?: string; giftId?: string };
 
 export interface PaymentProvider {
 	/**
@@ -112,13 +132,24 @@ export interface PaymentProvider {
 	coverFees(subscriptionId: string, covers: boolean): Promise<void>;
 	/** Stops renewing at the end of the time paid for, or ends it now. Done already is fine. */
 	cancel(subscriptionId: string, when: 'period-end' | 'now'): Promise<void>;
+	/**
+	 * A code for the card that pays, the same whenever that card is used; undefined when the
+	 * provider doesn't say, as with some wallets.
+	 */
+	cardOf(subscriptionId: string): Promise<string | undefined>;
 	/** The newest payment that took any money; undefined when none has. */
 	lastPayment(subscriptionId: string): Promise<LastPayment | undefined>;
 	/**
 	 * Sends `amount` of a payment back to where it came from. Asked again with the same
 	 * `payment`, it gives nothing back a second time. The subscription goes on.
 	 */
-	refund(payment: LastPayment, amount: number): Promise<void>;
+	refund(payment: Pick<LastPayment, 'id' | 'refunded'>, amount: number): Promise<void>;
+	/** The plans as gifts: the same prices, paid once, and what covering that payment's fees adds. */
+	giftOffers(): Promise<PlanOffer[]>;
+	/** Starts the payment for a gift and answers with the address of the page to pay on. */
+	checkoutGift(order: GiftOrder): Promise<string>;
+	/** The gift as it is now; undefined until it is paid for, and for any other payment. */
+	findGift(paymentId: string): Promise<FoundGift | undefined>;
 	/** A page to change the card or see receipts, from a provider that has one. */
 	managePage?(customerId: string, returnTo: string): Promise<string>;
 }

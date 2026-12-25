@@ -1,19 +1,12 @@
 /**
- * Short share links for scripts. Official editions, BotC Scripts scripts and the app's bundled
- * scripts need no storage (`#e=`, `#bs=`, `#k=`); anything else is stored on our Worker under a six-digit code (`#c=`).
+ * Short share links for scripts. Official editions and BotC Scripts scripts need no storage (`#e=`, `#bs=`); anything else is stored on our Worker under a six-digit code (`#c=`).
  * If a code can't be made (offline, or the Worker refuses), the long `#s=` link still
  * works. Design: 08-script-loading.md §5.5 and §5.7.
  */
 import { toHex } from '#lib/core/codes/hash.ts';
-import {
-	bundledScript,
-	bundledScriptKey,
-	scriptToJson,
-	type LoadedScript
-} from '#lib/core/data/index.ts';
+import { scriptToJson, type LoadedScript } from '#lib/core/data/index.ts';
 import type { SiteScript } from '#lib/core/connectors/connector-versions.ts';
 import { BOTC_SCRIPTS } from '#lib/core/connectors/known-sites.ts';
-import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { fetchJson, fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -34,6 +27,7 @@ import {
 	printedLink,
 	sharedRefFromHash,
 	sharedRefHash,
+	type LinkedRef,
 	type OfflineCode,
 	type SharePath,
 	type SharedRef
@@ -66,16 +60,10 @@ export interface ShareTarget {
 	/** No code could be made (no internet, or the Worker refused): the long link is used. */
 	fellBack?: true;
 	/**
-	 * A share hash that never expires (`#e=`, `#bs=`, `#k=` or `#s=`, never `#c=`), for a script sent
+	 * A share hash that never expires (`#e=`, `#bs=` or `#s=`, never `#c=`), for a script sent
 	 * to a friend or shown on a profile (plan F9, F10).
 	 */
 	lasting: string;
-}
-
-/** The key of the app's own script this is, when it is one (`bundled-scripts.ts`). */
-async function bundledKeyOf(saved: Shareable): Promise<string | undefined> {
-	if (saved.edition) return undefined;
-	return bundledScriptKey(saved.json, await loadOfficialData());
 }
 
 /** The script's number and version, when it is one on BotC Scripts, which a link can name. */
@@ -90,8 +78,6 @@ export async function lastingHash(saved: Shareable): Promise<string> {
 	if (saved.edition) return sharedRefHash({ kind: 'edition', edition: saved.edition });
 	const onSite = botcScriptOf(saved.source);
 	if (onSite) return sharedRefHash({ kind: 'botcscripts', ref: onSite });
-	const key = await bundledKeyOf(saved);
-	if (key) return sharedRefHash({ kind: 'bundled', key });
 	return sharedRefHash({ kind: 'inline', payload: await encodeSharedScript(saved.json) });
 }
 
@@ -207,18 +193,13 @@ export async function shareTargetFor(
 	origin: string,
 	path: SharePath = '/play'
 ): Promise<ShareTarget> {
-	const link = (ref: SharedRef) => `${origin}${path}${sharedRefHash(ref)}`;
-	const bundled = await bundledKeyOf(saved);
-	const [offline, lasting] = await Promise.all([
-		offlineCode(origin, { ...saved, bundled }),
-		lastingHash(saved)
-	]);
+	const link = (ref: LinkedRef) => `${origin}${path}${sharedRefHash(ref)}`;
+	const [offline, lasting] = await Promise.all([offlineCode(origin, saved), lastingHash(saved)]);
 	if (saved.edition) {
 		return { url: link({ kind: 'edition', edition: saved.edition }), offline, lasting };
 	}
 	const onSite = botcScriptOf(saved.source);
 	if (onSite) return { url: link({ kind: 'botcscripts', ref: onSite }), offline, lasting };
-	if (bundled) return { url: link({ kind: 'bundled', key: bundled }), offline, lasting };
 	try {
 		const code = await codeFor(saved);
 		return { url: link({ kind: 'code', code }), code, offline, lasting };
@@ -233,17 +214,8 @@ export async function fetchSharedRef(ref: SharedRef): Promise<FetchedScript> {
 	switch (ref.kind) {
 		case 'edition':
 			return { text: ref.edition, source: { kind: 'edition' } };
-		case 'bundled': {
-			const script = bundledScript(ref.key);
-			if (script) return { text: JSON.stringify(script.json), source: { kind: 'bundled' } };
-			// A community script that came with the app was named by its BotC Scripts number.
-			if (/^\d+$/.test(ref.key))
-				return fetchLinkTarget(
-					{ kind: 'connector', item: BOTC_SCRIPTS.item, number: Number(ref.key) },
-					''
-				);
+		case 'moved':
 			throw new ScriptFetchError(t('scripts.error.shareMoved'));
-		}
 		case 'botcscripts':
 			return fetchLinkTarget({ kind: 'connector', item: BOTC_SCRIPTS.item, ...ref.ref }, '');
 		case 'code':
@@ -306,7 +278,6 @@ export async function printLinkFor(saved: Shareable, origin: string): Promise<st
 	const lasting = await printedLink(origin, {
 		edition: saved.edition,
 		botcscripts: botcScriptOf(saved.source),
-		bundled: await bundledKeyOf(saved),
 		json: saved.json
 	});
 	if (lasting) return lasting;

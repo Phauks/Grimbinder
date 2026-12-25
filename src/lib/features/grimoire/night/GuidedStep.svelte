@@ -45,7 +45,7 @@
 	import AskTokens from './AskTokens.svelte';
 	import StepReminderRow from './StepReminderRow.svelte';
 	import type { PaneTokenDrag } from '#lib/features/grimoire/hosting/pane-tokens.ts';
-	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameRuleset, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import NightTextLines from '#lib/features/reference/NightTextLines.svelte';
 	import {
 		nightTextStepLines,
@@ -225,7 +225,7 @@
 		const mustBeFalse = type !== undefined && falseInfoSource(game, characters, type) !== undefined;
 		onInfoTokens(
 			ask.token,
-			character ? withChosen(ask.filled, character, mustBeFalse) : ask.filled,
+			character ? withChosen(ask.filled, character, mustBeFalse, gameRuleset()) : ask.filled,
 			ask.to
 		);
 	}

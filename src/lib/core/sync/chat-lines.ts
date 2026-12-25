@@ -1,8 +1,9 @@
 /**
  * Chat lines as a phone keeps them (Trevor, 2026-12-17: "allow responding and reacting to
  * individual lines, as well as editing previously submitted messages, and seeing a history for
- * previously submitted messages"). The room keeps none (room-chat.ts): each phone builds its own
- * lines from what reaches it, so an edit's history holds only the versions this phone saw.
+ * previously submitted messages"). Each phone builds its own lines from what reaches it, so an
+ * edit's history holds only the versions this phone saw. The room keeps only Town's, for the ones
+ * a phone missed (worker/room-town-chat.ts).
  */
 import { PRIVATE, type ChatMessage, type Reaction } from './room-chat.ts';
 
@@ -29,6 +30,24 @@ export interface ChatLine extends ChatMessage {
 /** `lines` with `message` added at the end, keeping at most `max`. */
 export function addLine(lines: readonly ChatLine[], message: ChatMessage, max: number): ChatLine[] {
 	return [...lines, message].slice(-max);
+}
+
+/**
+ * `lines` with the ones the room kept (`kept`) put in where they were said: those it missed, and
+ * those that changed since. At most `max`, the newest.
+ */
+export function catchUp(
+	lines: readonly ChatLine[],
+	kept: readonly ChatLine[],
+	max: number
+): ChatLine[] {
+	const all = new Map(lines.map((line) => [line.id, line]));
+	for (const now of kept) {
+		const had = all.get(now.id);
+		const history = had && editLine([had], now.id, now.text, now.at)[0].history;
+		all.set(now.id, { ...now, ...(history && { history }) });
+	}
+	return [...all.values()].sort((a, b) => a.at - b.at).slice(-max);
 }
 
 /** Line `id` now says `text`, its old text in its history; `lines` itself when it isn't there. */

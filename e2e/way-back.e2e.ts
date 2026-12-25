@@ -50,8 +50,8 @@ const ANY_ID: Record<string, string> = {
 	'/towns/[groupId]/review': '/towns/none/review',
 	'/u/[username]': '/u/nobody',
 	'/workshop/[id]': '/workshop/aaaaaaaaaa',
-	'/workshop/categories/[game]': '/workshop/categories/ultimate-werewolf',
-	'/workshop/categories/[game]/[kind]': '/workshop/categories/ultimate-werewolf/script',
+	'/workshop/categories/[game]': '/workshop/categories/botc',
+	'/workshop/categories/[game]/[kind]': '/workshop/categories/botc/script',
 	'/workshop/guide/[kind]': '/workshop/guide/game'
 };
 

@@ -17,7 +17,7 @@
 		ownWords: string[];
 		/** The game's own rows under the word list. */
 		children?: Snippet;
-		/** The game's own word sources after the lists, such as a Question Master who writes it. */
+		/** The game's own word sources after the lists, such as a Patron who writes it. */
 		more?: readonly { value: string; label: string }[];
 	}
 

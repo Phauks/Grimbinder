@@ -32,6 +32,7 @@ import { RoomSocket } from './room-socket.svelte.ts';
 import { travellersInPlay } from '#lib/features/player/travellers-in-play.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
+import { ensureTerms } from '#lib/features/account/guest-terms.svelte.ts';
 import { ownHostKey } from './host-storage.ts';
 import { putRoomImage } from './room-images.ts';
 import { callTownPush } from './call-town-push.svelte.ts';
@@ -165,6 +166,7 @@ export class RoomPlayer {
 		/** Joining counts once: not each time this phone comes back to the room. */
 		let joining = !recentRooms().some((room) => room.code === code);
 		rememberRoom(code);
+		const ownKey = ownHostKey(code);
 		this.#socket = new RoomSocket(
 			code,
 			{
@@ -175,7 +177,7 @@ export class RoomPlayer {
 				builtAt: buildInfo.builtAt,
 				// The listed room's rules this phone accepted, if it has any (core/join-rules).
 				...withAccepted(code),
-				...ownHostKey(code)
+				...ownKey
 			},
 			(m) => {
 				this.onMessage?.(m);
@@ -267,7 +269,11 @@ export class RoomPlayer {
 				// the room forgets its address the next time it calls.
 				if (callTownPush.address)
 					this.#socket.send({ type: 'push', address: callTownPush.address });
-			}
+			},
+			undefined,
+			// Someone without an account accepts the Terms first; the device that opened the room
+			// came in another way.
+			ownKey.host ? undefined : ensureTerms
 		);
 		const showing = () => this.#sendShowing();
 		document.addEventListener('visibilitychange', showing);
@@ -372,6 +378,11 @@ export class RoomPlayer {
 
 	get status() {
 		return this.#socket.status;
+	}
+
+	/** The trip to the room and back, in ms (Ping in Game info). */
+	get roundTrip() {
+		return this.#socket.roundTrip;
 	}
 
 	get refusedReason() {

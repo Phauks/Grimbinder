@@ -5,13 +5,18 @@ import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
 import { gameOptions } from '#lib/features/modes/game-choice.ts';
+import beforeSunup from '#lib/core/testing/games/before-sunup.game.json' with { type: 'json' };
+import crookedCouncil from '#lib/core/testing/games/crooked-council.game.json' with { type: 'json' };
+import imposter from '#lib/core/testing/games/imposter.game.json' with { type: 'json' };
+import pieThief from '#lib/core/testing/games/pie-thief.game.json' with { type: 'json' };
+import sketchyCharacter from '#lib/core/testing/games/sketchy-character.game.json' with { type: 'json' };
+import twoCabins from '#lib/core/testing/games/two-cabins.game.json' with { type: 'json' };
 import werewolfFile from '#lib/core/testing/games/werewolf.game.json' with { type: 'json' };
 import { homeGames, PICTURES } from './home-games.ts';
 
 afterEach(() => {
 	favouriteGames.show([]);
-	customGames.remove('odd-one');
-	customGames.remove(werewolfFile.id);
+	for (const { id } of [...customGames.all]) customGames.remove(id);
 });
 
 describe("Home's games", () => {
@@ -29,12 +34,15 @@ describe("Home's games", () => {
 	});
 
 	it('start with the starred ones', () => {
-		favouriteGames.set('spyfall', true);
-		expect(homeGames(9)[0].value).toBe('spyfall');
+		for (const file of [werewolfFile, imposter]) expect(customGames.add(file).ok).toBe(true);
+		favouriteGames.set(`own:${imposter.id}`, true);
+		expect(homeGames(9)[0].value).toBe(`own:${imposter.id}`);
+		favouriteGames.show(['botc']);
+		expect(homeGames(9)[0].value).toBe('botc');
 	});
 
 	it("put a game from the Library before the app's own", () => {
-		expect(customGames.add(wordFileValue('crossed-wires')).ok).toBe(true);
+		expect(customGames.add(wordFileValue()).ok).toBe(true);
 		const [first] = homeGames(9);
 		expect(first).toMatchObject({ value: 'own:odd-one', name: 'Odd One', pictures: [] });
 		expect(first.players.max).toBeGreaterThan(first.players.min);
@@ -50,6 +58,21 @@ describe("Home's games", () => {
 		expect(inLibrary[0].item).toBeUndefined();
 		expect(inLibrary[0].pictures).toHaveLength(3);
 	});
+
+	it.each([beforeSunup, pieThief, crookedCouncil, imposter, sketchyCharacter, twoCabins])(
+		'show $name as its Workshop file has it, then the one in the Library',
+		(file) => {
+			const named = () => homeGames(9).filter((game) => game.name === file.name);
+			const [{ item, icon, players, pictures }] = named();
+			expect(item).toBeTruthy();
+			expect(players).toMatchObject({ min: file.game.setup.min, max: file.game.setup.max });
+			expect(pictures.length > 0 || icon !== 'grimoire').toBe(true);
+			expect(customGames.add(file).ok).toBe(true);
+			expect(named()).toMatchObject([{ value: `own:${file.id}`, players }]);
+			expect(named()[0].item).toBeUndefined();
+			expect(named()[0].pictures).toHaveLength(pictures.length);
+		}
+	);
 
 	it('draw pictures the app has', () => {
 		for (const icon of Object.values(PICTURES).flat())

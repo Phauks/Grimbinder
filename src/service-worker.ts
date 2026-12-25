@@ -19,6 +19,7 @@ import {
 	BUILD_CACHE_PREFIX,
 	cachedOnUse,
 	HASHES_BUILD_KEY,
+	iconHashes,
 	otherBuild,
 	parseHashes,
 	precached,
@@ -91,28 +92,42 @@ const BUILD = [...immutable, ...assets].map(
 // Only what a game needs is stored at install; the rest is stored on first use.
 const ASSETS = [SHELL, ...BUILD.filter(precached)];
 
-/** Marks which icon set the runtime cache holds (`hash` of `/data/icons/index.json`). */
+/** The content hashes of the icons the runtime cache holds, as the build that stored them had. */
 const ICON_DATA_KEY = '/__icon-data';
 /** Names the precache of the build that is active, so the next build knows which it replaces. */
 const ACTIVE_BUILD_KEY = '/__active-build';
 
 /**
- * Icon file names carry no hash, so when a build brings changed icons, the icons already
- * stored are fetched again. This runs at install, which happens online.
+ * Icon file names carry no hash, so when a build brings changed icons, the ones already stored
+ * whose content changed are fetched again. This runs at install, which happens online.
  */
 async function refreshIcons(cache: Cache): Promise<void> {
-	const index = await cache.match('/data/icons/index.json');
-	if (!index) return;
-	const { hash } = (await index.json()) as { hash?: string };
+	const icons = iconHashes(await storedHashes(cache, PRECACHE_HASHES_PATH));
+	if (Object.keys(icons).length === 0) return;
 	const runtime = await caches.open(RUNTIME_CACHE);
-	const marker = await runtime.match(ICON_DATA_KEY);
-	if (marker && (await marker.text()) === hash) return;
-	const icons = (await runtime.keys())
+	const before = await storedHashes(runtime, ICON_DATA_KEY);
+	const stored = (await runtime.keys())
 		.map((request) => new URL(request.url))
-		.filter((url) => url.origin === sw.location.origin && url.pathname.startsWith('/data/icons/'))
+		.filter((url) => url.origin === sw.location.origin)
 		.map((url) => url.pathname);
-	await Promise.all(icons.map((path) => store(runtime, path)));
-	await runtime.put(ICON_DATA_KEY, new Response(hash ?? ''));
+	await Promise.all(
+		stored
+			.filter((path) => path in icons && !unchanged(path, icons, before))
+			.map(async (path) => {
+				// One that couldn't be fetched is tried again by the next build.
+				if (!(await store(runtime, path))?.ok) delete icons[path];
+			})
+	);
+	await runtime.put(ICON_DATA_KEY, Response.json(icons));
+}
+
+/** A table of content hashes kept in `cache`; empty when there is none or it can't be read. */
+async function storedHashes(cache: Cache | undefined, key: string): Promise<FileHashes> {
+	const kept = await cache
+		?.match(key)
+		.then((response) => response?.json())
+		.catch(() => ({}));
+	return parseHashes(kept);
 }
 
 /** A JSON file of this build, straight from the network; `{}` when it can't be read. */
@@ -230,12 +245,7 @@ async function precache(cache: Cache): Promise<void> {
 	const previousCache = await previousBuild().catch(() => undefined);
 	const previous = {
 		cache: previousCache,
-		hashes: parseHashes(
-			await previousCache
-				?.match(PRECACHE_HASHES_PATH)
-				.then((response) => response?.json())
-				.catch(() => ({}))
-		)
+		hashes: await storedHashes(previousCache, PRECACHE_HASHES_PATH)
 	};
 	const previousChunks = parseChunks(
 		await previousCache

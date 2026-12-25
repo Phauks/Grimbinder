@@ -1,7 +1,7 @@
 /**
  * Room chat (see src/lib/core/sync/room-chat.ts): the room passes each message to the devices
- * whose people would hear its sender now, or privately to one person, and keeps none of them.
- * For edits, reactions and pins it remembers, in memory only and never the text, who got each recent
+ * whose people would hear its sender now, or privately to one person, and keeps none of them but
+ * Town's, for people whose connection was lost (room-town-chat.ts). For edits, reactions and pins it remembers, in memory only and never the text, who got each recent
  * line, so a change reaches exactly the same people. It doesn't wait behind the voice queue
  * (room-voice.ts), whose SFU calls can take seconds.
  */
@@ -15,15 +15,22 @@ import {
 	type ChatMessage,
 	type Reaction
 } from '../src/lib/core/sync/room-chat.ts';
+import { editLine, pinLine, reactLine } from '../src/lib/core/sync/chat-lines.ts';
 import { reactionReaches } from '../src/lib/core/sync/room-reactions.ts';
 import { TypingPace, typingReaches } from '../src/lib/core/sync/chat-typing.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
+import {
+	TOWN,
+	STORYTELLER,
+	type VoiceMember,
+	type VoiceState
+} from '../src/lib/core/sync/room-voice.ts';
 import type {
 	VoiceClientMessage,
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
+import { changeTownLine, keepTownLine, keptTownLine, type ChatHost } from './room-town-chat.ts';
 
 /** Recent send times per speaker, per room: kept in memory only, like the room's other limits. */
 const paces = new WeakMap<DurableObjectState, Map<string, number[]>>();
@@ -70,12 +77,13 @@ function tell(sockets: ChatSocket[], to: Iterable<string>, message: VoiceServerM
  * (voice off, not allowed now, too fast, empty, or a line the room no longer knows). With
  * nobody else to read it, it still reaches the sender, as in any chat. The
  * spectators' chat goes to the Storyteller and every spectator, never to a seat; a private
- * message only to its two people.
+ * message only to its two people. Town's is for everyone in the room by its rules then, connected
+ * or not, but those the Storyteller took out of the call (`removed`).
  */
 export async function relayChat(
-	ctx: DurableObjectState,
+	host: ChatHost,
 	voice: VoiceState | undefined,
-	roster: VoiceMember[],
+	{ room, roster, removed }: { room: RoomState; roster: VoiceMember[]; removed: string[] },
 	sockets: ChatSocket[],
 	ws: WebSocket,
 	sender: string,
@@ -90,35 +98,47 @@ export async function relayChat(
 				: spectators
 					? 'voice-chat-spectators'
 					: 'voice-chat';
+	const { ctx } = host;
 	const refuse = () =>
 		sendText(ws, JSON.stringify({ type: 'voice-error', reason } satisfies VoiceServerMessage));
 	if (!voice) return refuse();
 	const now = Date.now();
 
 	if (message.type !== 'voice-chat') {
-		const line = lines.get(ctx)?.get(message.id);
+		const line = lines.get(ctx)?.get(message.id) ?? (await keptTownLine(host, message.id));
 		if (!line || !line.to.includes(sender)) return refuse();
 		if (message.type === 'voice-chat-edit') {
 			const text = cleanChatText(message.text);
 			if (line.from !== sender || !text || !paced(ctx, sender, now)) return refuse();
+			await changeTownLine(host, message.id, (all) => editLine(all, message.id, text, now));
 			return tell(sockets, line.to, { type: 'voice-chat-edit', id: message.id, text, at: now });
 		}
 		if (!paced(ctx, sender, now)) return refuse();
 		if (message.type === 'voice-chat-pin') {
+			await changeTownLine(host, message.id, (all) => pinLine(all, message.id, message.on));
 			return tell(sockets, line.to, { type: 'voice-chat-pin', id: message.id, on: message.on });
 		}
+		const { emoji, on } = message;
+		await changeTownLine(host, message.id, (all) => reactLine(all, message.id, sender, emoji, on));
 		return tell(sockets, line.to, {
 			type: 'voice-chat-react',
 			id: message.id,
 			from: sender,
-			emoji: message.emoji,
-			on: message.on
+			emoji,
+			on
 		});
 	}
 
 	const text = cleanChatText(message.text);
-	const everyone = [...new Set(sockets.map((s) => s.speaker))];
 	const { to: privateTo } = message;
+	const scope = privateTo ? PRIVATE : spectators ? SPECTATORS : chatScope(voice, roster, sender);
+	const online = sockets.map((s) => s.speaker);
+	const known = [STORYTELLER, ...room.members.map((m) => m.memberId)];
+	const everyone = [
+		...new Set(
+			scope === TOWN ? [...online, ...known.filter((id) => !removed.includes(id))] : online
+		)
+	];
 	const others = chatReaches(voice, roster, everyone, sender, message);
 	if (!text || !others || !paced(ctx, sender, now)) return refuse();
 	const to = [sender, ...others];
@@ -127,12 +147,13 @@ export async function relayChat(
 		from: sender,
 		text,
 		at: now,
-		scope: privateTo ? PRIVATE : spectators ? SPECTATORS : chatScope(voice, roster, sender),
+		scope,
 		...(privateTo && { to: privateTo }),
 		...(message.replyTo && { replyTo: message.replyTo })
 	};
 	remember(ctx, line.id, sender, to);
 	tell(sockets, to, { type: 'voice-chat', message: line });
+	await keepTownLine(host, room, line, to);
 }
 
 /** Recent reactions per speaker, per room, apart from their messages: in memory only. */

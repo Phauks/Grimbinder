@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
-	import { defaultAlignment } from '#lib/core/data/index.ts';
+	import { startsOn } from '#lib/features/reference/game-words.svelte.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import InfoTokenText from '#lib/features/info-tokens/InfoTokenText.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -218,7 +218,7 @@
 			<div class="single" data-testid="shown-character">
 				<CharacterToken
 					character={single}
-					alignment={characters[0].alignment ?? defaultAlignment(single.type)}
+					alignment={characters[0].alignment ?? startsOn(single)}
 					{size}
 				/>
 				<!-- The name and ability as the Script tab shows them, under the token, as the bag

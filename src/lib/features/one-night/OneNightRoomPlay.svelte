@@ -11,7 +11,7 @@
 	import RoomTable from './RoomTable.svelte';
 
 	/**
-	 * One Night on each player's own device (Trevor, 2026-12-18: "Design for multiple options").
+	 * Before Sunup on each player's own device (Trevor, 2026-12-18: "Design for multiple options").
 	 * Everyone takes their night turn at once on their own phone, so no one waits on a narrator
 	 * and the table can't see who is acting: the room makes the swaps in wake order once all are
 	 * done. Then the day clock runs, each votes on their own phone, and every card is shown. The room sends this phone its own seat only
@@ -56,7 +56,7 @@
 	{rules}
 	{room}
 	{table}
-	testid="one-night"
+	testid={rules.id}
 	{picks}
 	onpick={pickSeat}
 	dead={table.end?.dead}

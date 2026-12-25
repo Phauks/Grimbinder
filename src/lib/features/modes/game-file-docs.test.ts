@@ -60,7 +60,7 @@ describe('game files as account documents', () => {
 		const file = ok(readAnyGameFile(electionFileValue())).game;
 		const item: Item = { type: 'game', file };
 		expect(fromBody(JSON.parse(JSON.stringify(toBody(item))), {})).toEqual(item);
-		expect(fromBody({ type: 'game', file: electionFileValue('dry-county') }, {})).toBeUndefined();
+		expect(fromBody({ type: 'game', file: electionFileValue('werewolf') }, {})).toBeUndefined();
 	});
 
 	it('carries an item’s own tests, and says so when it has none', () => {

@@ -52,7 +52,7 @@ export function followHostCall(
 		() => host.listing.current?.rules && { rules: host.listing.current.rules },
 		() => {
 			const game = open()?.game.gameId;
-			return { game, phase: game ? host.playersPhase(game) : undefined };
+			return { game, phase: game ? host.phase.forPlayers(game) : undefined };
 		},
 		() => host.waiting
 	);

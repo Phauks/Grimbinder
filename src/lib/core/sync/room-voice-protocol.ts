@@ -12,7 +12,9 @@ import {
 	type ChatMessage,
 	type Reaction
 } from './room-chat.ts';
+import type { ChatLine } from './chat-lines.ts';
 import type { TypingChat } from './chat-typing.ts';
+import type { DeviceKeys } from './call-locks.ts';
 import { discordLink } from './call-link.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
@@ -32,9 +34,16 @@ export type VoiceClientMessage =
 	| { type: 'voice-ready' }
 	/**
 	 * Join the call: an SDP offer for its own tracks, or none to listen only; `mirrored` when
-	 * this device's camera picture is shown mirrored (`voice-mirror`).
+	 * this device's camera picture is shown mirrored (`voice-mirror`), and `locked` when it locks
+	 * all it sends (call-locks.ts).
 	 */
-	| { type: 'voice-join'; sdp?: string; tracks?: LocalTrack[]; mirrored?: true }
+	| {
+			type: 'voice-join';
+			sdp?: string;
+			tracks?: LocalTrack[];
+			mirrored?: true;
+			locked?: true;
+	  }
 	/** This device's connection to the SFU is up: the room may now send it others' tracks. */
 	| { type: 'voice-connected' }
 	/** The device's SDP answer to the room's last `voice-offer`. */
@@ -110,6 +119,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-screens'; on: boolean }
 	/** The call is on Discord, at `link` (call-link.ts), or back in the app with none. */
 	| { type: 'voice-discord'; link?: string }
+	/**
+	 * The program on their own computer (call-host.ts): with `on`, it carries the call from now on,
+	 * or is let go; with `test`, it tests its upload again. Answered with `call-program` either way.
+	 */
+	| { type: 'voice-program'; on?: boolean; test?: true }
 	| { type: 'voice-phase'; phase: VoicePhase }
 	| { type: 'voice-open-room'; name: string; cap?: number }
 	| { type: 'voice-close-room'; room: string }
@@ -173,10 +187,13 @@ export interface VoiceRecording {
 export type VoiceServerMessage =
 	/**
 	 * Voice isn't set up on this server (no Realtime app), the Storyteller hasn't turned it on,
-	 * the room's call has as many spectators as it takes, or this month's data is used up
-	 * (voice-limits.ts).
+	 * the room's call has as many spectators as it takes, this month's data is used up
+	 * (voice-limits.ts), or this browser can't lock what it sends.
 	 */
-	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' | 'suspended' }
+	| {
+			type: 'voice-unavailable';
+			reason: 'not-set-up' | 'off' | 'full' | 'budget' | 'suspended' | 'no-lock';
+	  }
 	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
 	| { type: 'voice-cameras-off' }
 	/** Cameras may be on: on joining, and when a new month's data brings them back. */
@@ -186,8 +203,17 @@ export type VoiceServerMessage =
 	 * game with Pro. The device answers `voice-large` once it sends it.
 	 */
 	| { type: 'voice-large'; on: boolean; hd?: true }
-	/** Where to connect: STUN and, when set up, short-lived TURN servers. */
-	| { type: 'voice-ice'; iceServers: { urls: string[]; username?: string; credential?: string }[] }
+	/**
+	 * Where to connect: STUN and, when set up, short-lived TURN servers. `locked`: the Storyteller's
+	 * own computer carries the call, so a device locks what it sends (call-locks.ts).
+	 */
+	| {
+			type: 'voice-ice';
+			iceServers: { urls: string[]; username?: string; credential?: string }[];
+			locked?: true;
+	  }
+	/** What this device locks its voice and camera with, and opens the others' with. */
+	| ({ type: 'voice-keys' } & DeviceKeys)
 	/** Joined: the SFU's answer to the device's offer, when it sent one. */
 	| { type: 'voice-joined'; sdp?: string }
 	/** People's tracks to receive: answer this offer with `voice-answer`. */
@@ -229,6 +255,8 @@ export type VoiceServerMessage =
 			cantSend?: MediaKind[];
 			/** The game has Pro (room-pro.ts), so cameras are opened large enough for an HD face. */
 			pro?: true;
+			/** The Storyteller's own computer carries the call, not our servers (call-host.ts). */
+			onHost?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */
@@ -262,6 +290,11 @@ export type VoiceServerMessage =
 	  }
 	/** Recording (test builds): VoiceRecording. */
 	| ({ type: 'voice-recording' } & VoiceRecording)
+	/**
+	 * On connecting, the Town messages this device was meant to get while the game goes on
+	 * (worker/room-town-chat.ts), oldest first, the ones it has too.
+	 */
+	| { type: 'voice-chat-kept'; lines: ChatLine[] }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -288,6 +321,7 @@ const CLIENT_TYPES = new Set([
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
+	'voice-program',
 	'voice-phase',
 	'voice-open-room',
 	'voice-close-room',
@@ -406,11 +440,11 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-join': {
 			const tracks = cleanTracks(m.tracks);
 			if (!tracks) return null;
-			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join' };
+			const locked = m.locked === true && { locked: true as const };
+			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join', ...locked };
 			if (!sdpOk(m.sdp, MAX_SDP)) return null;
-			return m.mirrored === true
-				? { type: 'voice-join', sdp: m.sdp as string, tracks, mirrored: true }
-				: { type: 'voice-join', sdp: m.sdp as string, tracks };
+			const mirrored = m.mirrored === true && { mirrored: true as const };
+			return { type: 'voice-join', sdp: m.sdp as string, tracks, ...mirrored, ...locked };
 		}
 		case 'voice-answer':
 			return sdpOk(m.sdp, MAX_ANSWER) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
@@ -551,6 +585,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const link = discordLink(m.link);
 			return link ? { type: 'voice-discord', link } : null;
 		}
+		case 'voice-program':
+			return {
+				type: 'voice-program',
+				...(typeof m.on === 'boolean' && { on: m.on }),
+				...(m.test === true && { test: true as const })
+			};
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
 		case 'voice-record-me':

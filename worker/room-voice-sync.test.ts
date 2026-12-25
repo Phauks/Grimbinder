@@ -13,6 +13,7 @@ import {
 	facesShownBig,
 	largeStarted,
 	nextRetry,
+	noteUnseen,
 	syncLarge,
 	syncOne,
 	syncStarted,
@@ -70,6 +71,22 @@ beforeEach(() => {
 afterEach(() => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
+});
+
+describe('what a device says it cannot see', () => {
+	const told = (message: Omit<Parameters<typeof noteUnseen>[2], 'type'>) => {
+		const state: SfuState = { pubs: {}, pulls: {}, pending: {}, dirty: {}, unseen: {} };
+		noteUnseen(state, 'ann', { type: 'voice-unseen', ...message });
+		return state.unseen;
+	};
+
+	it('keeps each part of it, and forgets it once the device sees everything', () => {
+		expect(told({ speakers: ['bob'] })).toEqual({ ann: { speakers: ['bob'] } });
+		expect(told({ faces: true })).toEqual({ ann: { speakers: [], faces: true } });
+		expect(told({ screen: true })).toEqual({ ann: { speakers: [], screen: true } });
+		expect(told({ all: true, but: 'bob' })).toEqual({ ann: { all: true, but: 'bob' } });
+		expect(told({})).toEqual({});
+	});
 });
 
 describe('a track the SFU did not stop', () => {

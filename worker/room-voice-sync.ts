@@ -4,7 +4,11 @@
  */
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import { allowedTracks, type VoiceModeration } from '../src/lib/core/sync/room-voice-moderation.ts';
-import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import type {
+	VoiceClientMessage,
+	VoiceServerMessage
+} from '../src/lib/core/sync/room-voice-protocol.ts';
+import type { CallLocks } from '../src/lib/core/sync/call-locks.ts';
 import {
 	CAMERA,
 	canReceive,
@@ -46,6 +50,10 @@ export interface SfuState {
 	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
+	/** The Storyteller's program that holds these sessions (call-host.ts); none on our servers. */
+	onHost?: string;
+	/** Who can open whose voice and camera there (room-voice-locks.ts). */
+	locks?: CallLocks;
 }
 
 /** Who is synced, and what decides what they may receive. */
@@ -147,6 +155,24 @@ export function largeStarted(pub: Publication): boolean {
 	pub.large.sending = true;
 	delete pub.empty?.[CAMERA.large];
 	return true;
+}
+
+/** What a device says it can't see now, which it isn't sent until it can. */
+export function noteUnseen(
+	state: SfuState,
+	speaker: string,
+	{ all, but, speakers, faces, screen }: Extract<VoiceClientMessage, { type: 'voice-unseen' }>
+): void {
+	const unseen = { ...state.unseen };
+	if (all) unseen[speaker] = { all, ...(but && { but }) };
+	else if (speakers?.length || faces || screen)
+		unseen[speaker] = {
+			speakers: speakers ?? [],
+			...(faces && { faces }),
+			...(screen && { screen })
+		};
+	else delete unseen[speaker];
+	state.unseen = unseen;
 }
 
 /** Whose face someone shows big: those a device should get the large picture of, or still does. */

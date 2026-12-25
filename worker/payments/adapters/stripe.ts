@@ -9,9 +9,11 @@
  */
 import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
 import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
+import type { FoundGift } from '../../../src/lib/core/payments/gifts.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
+	GiftOrder,
 	LastPayment,
 	Notice,
 	PaymentProvider,
@@ -25,6 +27,11 @@ const API_VERSION = '2026-12-16.endive';
 /** Stripe's own libraries refuse a signature older than this (docs.stripe.com/webhooks). */
 const NOTICE_AGE_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
+
+/** What a gift's payment carries at Stripe, by which it is known again. */
+const GIFT_FROM = 'gift_from';
+const GIFT_ORDER = 'gift_order';
+const GIFT_MONTHS = 'gift_months';
 
 /** docs.stripe.com/api/subscriptions/object: `status`. */
 const STATES: Record<string, SubscriptionState> = {
@@ -55,6 +62,8 @@ export interface StripeSettings {
 	prices: ReadonlyMap<string, StripePrices>;
 	/** What Stripe takes, for the sum behind the covering prices; without it none are offered. */
 	fees?: PaymentFees;
+	/** What it takes from one payment that isn't for a subscription. */
+	giftFees?: PaymentFees;
 	/** Sell through Managed Payments. */
 	managed: boolean;
 	/** Stands in for the network in tests. */
@@ -65,16 +74,29 @@ export interface StripeSettings {
 interface StripePrice {
 	unit_amount: number;
 	currency: string;
+	product: string;
+	tax_behavior?: string;
 	recurring: { interval: string; interval_count: number };
 }
 interface StripeSubscription {
 	id: string;
 	status: string;
 	customer: string | null;
+	trial_end: number | null;
 	cancel_at: number | null;
 	cancel_at_period_end: boolean;
 	metadata: Record<string, string>;
-	items: { data: { id: string; current_period_end: number; price: { id: string } }[] };
+	items: {
+		data: {
+			id: string;
+			current_period_start: number;
+			current_period_end: number;
+			price: { id: string };
+		}[];
+	};
+}
+interface StripeCardHolder {
+	default_payment_method: { card?: { fingerprint?: string | null } } | null;
 }
 interface StripeInvoice {
 	amount_paid: number;
@@ -84,7 +106,13 @@ interface StripeInvoice {
 	payments?: { data: { status: string; payment: { payment_intent?: string } }[] };
 }
 interface StripeIntent {
-	latest_charge: { amount_refunded: number; disputed: boolean } | null;
+	id: string;
+	status: string;
+	amount_received: number;
+	currency: string;
+	created: number;
+	metadata: Record<string, string>;
+	latest_charge: { amount_refunded: number; disputed: boolean; created: number } | null;
 }
 
 export class StripePayments implements PaymentProvider {
@@ -113,7 +141,7 @@ export class StripePayments implements PaymentProvider {
 					plan,
 					amount: price.unit_amount,
 					currency: price.currency.toUpperCase(),
-					every: price.recurring.interval === 'year' ? 'year' : 'month'
+					every: everyOf(price)
 				};
 				if (!covering) return offer;
 				const sum = coverFees(price.unit_amount, this.#settings.fees!);
@@ -130,7 +158,8 @@ export class StripePayments implements PaymentProvider {
 		);
 	}
 
-	async checkout({ accountId, plan, coversFees, returnTo }: CheckoutOrder): Promise<string> {
+	async checkout(order: CheckoutOrder): Promise<string> {
+		const { accountId, plan, coversFees, freeDays, returnTo } = order;
 		const price = this.#settings.prices.get(plan)?.[coversFees ? 'covering' : 'plain'];
 		if (!price) throw new Error(`stripe: no price for ${plan}`);
 		const session = await this.#ask<{ url: string }>('POST', '/checkout/sessions', {
@@ -140,6 +169,9 @@ export class StripePayments implements PaymentProvider {
 			// Comes back on the subscription itself, so any later answer says whose it is.
 			'subscription_data[metadata][account]': accountId,
 			'subscription_data[metadata][plan]': plan,
+			// Checkout asks for a card although nothing is due, unless told not to
+			// (docs.stripe.com/payments/checkout/free-trials).
+			...(freeDays && { 'subscription_data[trial_period_days]': String(freeDays) }),
 			success_url: `${returnTo}${PAID_HASH}`,
 			cancel_url: returnTo,
 			...(this.#settings.managed && { 'managed_payments[enabled]': 'true' })
@@ -151,11 +183,25 @@ export class StripePayments implements PaymentProvider {
 		if (!(await this.#signed(headers.get('Stripe-Signature') ?? '', body, now))) {
 			return { genuine: false };
 		}
-		const event = JSON.parse(body) as { type: string; data: { object: { id: string } } };
+		const event = JSON.parse(body) as {
+			type: string;
+			data: {
+				object: { id: string; payment_intent?: string | null; metadata?: Record<string, string> };
+			};
+		};
+		const { object } = event.data;
+		// Paid, or its money gone back or in dispute (docs.stripe.com/api/events/types). Only a gift
+		// is looked up by its payment, and `findGift` knows no other.
+		if (event.type === 'payment_intent.succeeded') {
+			return { genuine: true, ...(object.metadata?.[GIFT_ORDER] && { giftId: object.id }) };
+		}
+		if (event.type.startsWith('charge.')) {
+			return { genuine: true, ...(object.payment_intent && { giftId: object.payment_intent }) };
+		}
 		// Renewing, failing to, cancelling and ending all send one of these
 		// (docs.stripe.com/billing/subscriptions/webhooks).
 		return event.type.startsWith('customer.subscription.')
-			? { genuine: true, subscriptionId: event.data.object.id }
+			? { genuine: true, subscriptionId: object.id }
 			: { genuine: true };
 	}
 
@@ -163,13 +209,20 @@ export class StripePayments implements PaymentProvider {
 		const found = await this.#ask<StripeSubscription>('GET', subscriptionPath(subscriptionId));
 		if (!found) return undefined;
 		const item = found.items.data[0];
+		// The payment due as the trial ended hasn't come through, though Stripe has begun the time it
+		// is for.
+		const { status, trial_end: trialEnd } = found;
+		const unpaid =
+			status === 'past_due' && trialEnd !== null && trialEnd === item?.current_period_start;
+		const paidUntil = unpaid ? trialEnd : item?.current_period_end;
 		return {
 			id: found.id,
 			accountId: found.metadata.account,
 			// The price first: someone may have switched plans on Stripe's own page.
 			plan: this.#sold(item?.price.id)?.plan ?? found.metadata.plan ?? '',
-			state: STATES[found.status] ?? 'waiting',
-			paidUntil: (item?.current_period_end ?? 0) * 1000,
+			state: STATES[status] ?? 'waiting',
+			paidUntil: (paidUntil ?? 0) * 1000,
+			trial: status === 'trialing' || unpaid,
 			cancels: found.cancel_at_period_end || found.cancel_at !== null,
 			coversFees: this.#sold(item?.price.id)?.coversFees ?? false,
 			customerId: found.customer ?? undefined
@@ -200,6 +253,16 @@ export class StripePayments implements PaymentProvider {
 		}
 	}
 
+	async cardOf(subscriptionId: string): Promise<string | undefined> {
+		// The same for one card number whoever's it is, in one Stripe account
+		// (docs.stripe.com/api/payment_methods/object, `card.fingerprint`).
+		const found = await this.#ask<StripeCardHolder>(
+			'GET',
+			`${subscriptionPath(subscriptionId)}?expand[]=default_payment_method`
+		);
+		return found?.default_payment_method?.card?.fingerprint ?? undefined;
+	}
+
 	async lastPayment(subscriptionId: string): Promise<LastPayment | undefined> {
 		const query = new URLSearchParams({
 			subscription: subscriptionId,
@@ -212,10 +275,7 @@ export class StripePayments implements PaymentProvider {
 		const id = invoice?.payments?.data.find(({ status }) => status === 'paid')?.payment
 			.payment_intent;
 		if (!invoice || !id) return undefined;
-		const intent = await this.#ask<StripeIntent>(
-			'GET',
-			`/payment_intents/${encodeURIComponent(id)}?expand[]=latest_charge`
-		);
+		const intent = await this.#intent(id);
 		const charge = intent?.latest_charge;
 		const periods = invoice.lines.data.map(({ period }) => period);
 		return {
@@ -229,7 +289,10 @@ export class StripePayments implements PaymentProvider {
 		};
 	}
 
-	async refund({ id, refunded }: LastPayment, amount: number): Promise<void> {
+	async refund(
+		{ id, refunded }: Pick<LastPayment, 'id' | 'refunded'>,
+		amount: number
+	): Promise<void> {
 		await this.#ask(
 			'POST',
 			'/refunds',
@@ -240,6 +303,66 @@ export class StripePayments implements PaymentProvider {
 		);
 	}
 
+	async giftOffers(): Promise<PlanOffer[]> {
+		const fees = this.#settings.giftFees;
+		return Promise.all(
+			[...this.#settings.prices].map(async ([plan, { plain }]): Promise<PlanOffer> => {
+				const price = await this.#price(plain);
+				return {
+					plan,
+					amount: price.unit_amount,
+					currency: price.currency.toUpperCase(),
+					every: everyOf(price),
+					...(fees && { covering: coverFees(price.unit_amount, fees) })
+				};
+			})
+		);
+	}
+
+	async checkoutGift(order: GiftOrder): Promise<string> {
+		const { giverId, order: orderId, plan, coversFees, paidTo, returnTo } = order;
+		const price = await this.#price(this.#settings.prices.get(plan)?.plain ?? '');
+		const fees = coversFees ? this.#settings.giftFees : undefined;
+		if (coversFees && !fees) throw new Error('stripe: no fees to cover on a gift');
+		const amount = fees ? coverFees(price.unit_amount, fees).total : price.unit_amount;
+		const taxed = price.tax_behavior && price.tax_behavior !== 'unspecified';
+		const session = await this.#ask<{ url: string }>('POST', '/checkout/sessions', {
+			mode: 'payment',
+			// The plan's own product at its own price, only without the renewing, so nothing more has
+			// to be set up at Stripe for gifts.
+			'line_items[0][price_data][product]': price.product,
+			'line_items[0][price_data][currency]': price.currency,
+			'line_items[0][price_data][unit_amount]': String(amount),
+			...(taxed && { 'line_items[0][price_data][tax_behavior]': price.tax_behavior! }),
+			'line_items[0][quantity]': '1',
+			[`payment_intent_data[metadata][${GIFT_FROM}]`]: giverId,
+			[`payment_intent_data[metadata][${GIFT_ORDER}]`]: orderId,
+			[`payment_intent_data[metadata][${GIFT_MONTHS}]`]: String(everyOf(price) === 'year' ? 12 : 1),
+			success_url: paidTo,
+			cancel_url: returnTo,
+			...(this.#settings.managed && { 'managed_payments[enabled]': 'true' })
+		});
+		return session!.url;
+	}
+
+	async findGift(paymentId: string): Promise<FoundGift | undefined> {
+		const intent = await this.#intent(paymentId);
+		if (intent?.status !== 'succeeded') return undefined;
+		const { [GIFT_FROM]: giverId, [GIFT_ORDER]: order, [GIFT_MONTHS]: months } = intent.metadata;
+		if (!giverId || !order || !months) return undefined;
+		const charge = intent.latest_charge;
+		return {
+			id: intent.id,
+			giverId,
+			order,
+			months: Number(months),
+			paidAt: (charge?.created ?? intent.created) * 1000,
+			paid: intent.amount_received,
+			currency: intent.currency.toUpperCase(),
+			refunded: charge?.disputed ? intent.amount_received : (charge?.amount_refunded ?? 0)
+		};
+	}
+
 	async managePage(customerId: string, returnTo: string): Promise<string> {
 		const session = await this.#ask<{ url: string }>('POST', '/billing_portal/sessions', {
 			customer: customerId,
@@ -247,6 +370,10 @@ export class StripePayments implements PaymentProvider {
 		});
 		if (!session) throw new Error('stripe: no portal for this customer');
 		return session.url;
+	}
+
+	#intent(id: string): Promise<StripeIntent | undefined> {
+		return this.#ask('GET', `/payment_intents/${encodeURIComponent(id)}?expand[]=latest_charge`);
 	}
 
 	/** What a price id sells; undefined for one no longer in the settings. */
@@ -321,5 +448,8 @@ export class StripePayments implements PaymentProvider {
 		return false;
 	}
 }
+
+const everyOf = ({ recurring }: StripePrice) =>
+	recurring.interval === 'year' ? ('year' as const) : ('month' as const);
 
 const subscriptionPath = (id: string) => `/subscriptions/${encodeURIComponent(id)}`;

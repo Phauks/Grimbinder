@@ -1,7 +1,7 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
  * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens, rooms,
- * achievements sets, backgrounds, laurels, themes, collections of Workshop items and connectors, and which items came from or
+ * achievements sets, backgrounds, laurels, themes, collections of Workshop items, connectors and converters, and which items came from or
  * went to the Workshop. One kind, `library-item`, with one switch in Settings, Data. Loaded once
  * someone is signed in (account/start.ts).
  */
@@ -15,7 +15,7 @@ import {
 	type ItemLanguages
 } from '#lib/core/workshop/languages/item-languages.ts';
 import { readBetaCode } from '#lib/core/workshop/workshop-share.ts';
-import { laurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
+import { laurelFile, motionFile, readLaurelFile, readMotionFile } from '#lib/core/frames/index.ts';
 import { store, syncedStores } from '#lib/features/account/sync/synced-stores.svelte.ts';
 import { achievementSets, SETS_KEY } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { ROOMS_KEY, rooms } from '#lib/features/board/device-notes.ts';
@@ -42,12 +42,19 @@ import {
 } from '#lib/features/info-tokens/custom-tokens.ts';
 import { CARD_SETS_KEY, infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { LAURELS_KEY, libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+import { libraryMotions, MOTIONS_KEY } from '#lib/features/laurels/library-motions.svelte.ts';
 import {
 	CONNECTORS_KEY,
 	libraryConnectors,
 	parseConnector,
 	type LibraryConnector
 } from '#lib/features/scripts/library-connectors.svelte.ts';
+import type { ConverterFile } from '#lib/core/converters/converter-file.ts';
+import {
+	CONVERTERS_KEY,
+	libraryConverters,
+	parseConverter
+} from '#lib/features/converters/library-converters.svelte.ts';
 import {
 	bundles,
 	BUNDLES_KEY,
@@ -150,6 +157,18 @@ export const libraryItemsSync = syncedStores({
 			},
 			show: (list) => libraryLaurels.show(list)
 		}),
+		motion: store({
+			key: MOTIONS_KEY,
+			asked: true,
+			id: (motion) => motion.id,
+			read: () => libraryMotions.list,
+			toBody: motionFile,
+			fromBody(raw) {
+				const read = readMotionFile(raw);
+				return read.ok ? read.motion : undefined;
+			},
+			show: (list) => libraryMotions.show(list)
+		}),
 		// Settings' choice of one follows the account too (synced-values.ts), so its colours must.
 		theme: store({
 			key: THEMES_KEY,
@@ -177,6 +196,14 @@ export const libraryItemsSync = syncedStores({
 			read: () => libraryConnectors.list,
 			fromBody: parseConnector,
 			show: (list) => libraryConnectors.show(list)
+		}),
+		converter: store<ConverterFile>({
+			key: CONVERTERS_KEY,
+			asked: true,
+			id: (converter) => converter.id,
+			read: () => libraryConverters.list,
+			fromBody: parseConverter,
+			show: (list) => libraryConverters.show(list)
 		}),
 		room: store<Room>({
 			key: ROOMS_KEY,

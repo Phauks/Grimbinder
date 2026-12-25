@@ -11,7 +11,7 @@
 	import { roleName } from './roles.ts';
 
 	/**
-	 * One player's turn in the night of a game of cards (One Night): the same on one phone
+	 * One player's turn in the night of a game of cards (Before Sunup): the same on one phone
 	 * passed round and on each player's own device (Trevor, 2026-12-18: "Design for multiple
 	 * options"). It shows only what `view`, their own seat, holds, and makes their moves; the
 	 * players and centre cards it asks for are tapped round the table (`seats`, `middle`).

@@ -1,5 +1,5 @@
 /** Who a stream's page draws, and how: the seats' people joined to the media arriving. */
-import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
+import type { ElectionRules } from '#lib/core/elections/rules.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import type { ShownStream, StreamedPerson, StreamSeat } from '#lib/core/stream/stream-view.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -63,11 +63,11 @@ export function storytellerFace(
 	);
 }
 
-/** The rules of the election game being streamed, if it is one. */
+/** The rules of the election game being streamed, if it is one, as its room carries them. */
 export function rulesOf(view: ShownStream): ElectionRules | undefined {
 	if (!view.election) return undefined;
 	const file = view.party?.file;
-	return file && 'election' in file ? file : electionRules(view.party?.kind ?? '');
+	return file && 'election' in file ? file : undefined;
 }
 
 /** What an election game's board says of a seat: its leader, or who they want beside them. */

@@ -14,11 +14,9 @@ import { pick, playersProblem, type Random } from '../word-games/table.ts';
 import { dayClock } from './day-clock.ts';
 import {
 	endSeat,
-	gameOf,
 	nightResult,
 	otherSeats,
 	readShared,
-	rulesOf,
 	seatsOf,
 	tookOut,
 	votedOut,
@@ -99,7 +97,8 @@ export function startCards(
 	const dealt: Card[] = [];
 	while (deck.length) dealt.push({ role: deck.splice(pick(deck.length, random), 1)[0] });
 	return {
-		...gameOf(rules),
+		game: rules.id,
+		rules,
 		format: CARDS_FORMAT,
 		players: setup.players.map((n) => n.trim()),
 		dealt,
@@ -110,14 +109,14 @@ export function startCards(
 	};
 }
 
-const wakesOf = (game: CardGame): readonly Wake[] => cardsOf(rulesOf(game)).wakes;
+const wakesOf = (game: CardGame): readonly Wake[] => cardsOf(game.rules).wakes;
 /** What a role does in the night; none for one that never wakes. */
 const wakeOf = (game: CardGame, role: string): Wake | undefined =>
 	wakesOf(game).find((wake) => wake.role === role);
 
 export const isCentre = (game: CardGame, place: number): boolean => place >= game.players.length;
 export const centrePlaces = (game: CardGame): number[] =>
-	Array.from({ length: cardsOf(rulesOf(game)).centre }, (_, i) => game.players.length + i);
+	Array.from({ length: cardsOf(game.rules).centre }, (_, i) => game.players.length + i);
 
 /** Whether the seat was dealt a card that copies another's. */
 export const copies = (game: CardGame, seat: number): boolean =>
@@ -287,7 +286,7 @@ export const took = (game: CardGame, target: number): CardGame =>
 	tookOut(game, target, roleAtDawn(game));
 
 export function result(game: CardGame): NightResult {
-	const rules = rulesOf(game);
+	const rules = game.rules;
 	const role = roleAtDawn(game);
 	const out = new Set(game.out ?? []);
 	return nightResult(

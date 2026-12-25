@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseScript, createGame } from './new-game.ts';
 import { openMenu } from './shell.ts';
 
@@ -59,20 +60,21 @@ test('Home leads with the last game, one tap back into it', async ({ page }) => 
 });
 
 // A game played without a board comes back the same way (Trevor, 2026-12-18, from the
-// Clocktower-only audit): the word games, One Night and the election games were missing.
+// Clocktower-only audit): the word games, one night games and the election games were missing.
 test('a word game still going is the last game, and in Join game', async ({ page }) => {
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addGameFiles(page, 'imposter');
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await addPlayers(page, ['Alex', 'Bea', 'Cal']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	await expect(page.getByTestId('imposter')).toBeVisible();
+	await expect(page.getByTestId('wildheart-imposter')).toBeVisible();
 
 	await page.goto('/');
 	const last = page.getByRole('main').getByTestId('last-game');
 	await expect(last).toHaveAccessibleName('Last game: Imposter');
 	await expect(last).toContainText('3 players');
 	await last.tap();
-	await expect(page).toHaveURL(/\/imposter$/);
-	await expect(page.getByTestId('imposter')).toBeVisible();
+	await expect(page).toHaveURL(/\/word-games\/wildheart-imposter$/);
+	await expect(page.getByTestId('wildheart-imposter')).toBeVisible();
 
 	// Join game lists it with the towns kept with no Storyteller.
 	await page.goto('/join');
@@ -89,8 +91,26 @@ test('a word game still going is the last game, and in Join game', async ({ page
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(page.getByRole('main').getByTestId('last-game')).toHaveCount(0);
-	await page.goto('/imposter');
+	await page.goto('/word-games/wildheart-imposter');
 	await expect(page.getByTestId('word-game-add-player')).toBeVisible();
+});
+
+// First-time walkthrough (Trevor, 2026-12-23): a first visit was a page of None.
+test('Home says how a first game goes until this device has a name', async ({ page }) => {
+	await page.goto('/');
+	const main = page.getByRole('main');
+	const steps = main.getByTestId('first-visit');
+	await expect(steps.getByRole('listitem')).toHaveCount(3);
+	await expect(main.getByRole('heading', { name: 'On now' })).toBeVisible();
+	await expect(main.getByRole('heading', { name: 'Your games' })).toHaveCount(0);
+	await expect(main.getByRole('link', { name: 'See a game in progress' })).toHaveAttribute(
+		'href',
+		/\/features$/
+	);
+	await page.evaluate(() => localStorage.setItem('grim-games-room-name', JSON.stringify('Ann')));
+	await page.reload();
+	await expect(main.getByRole('heading', { name: 'Your games' })).toBeVisible();
+	await expect(steps).toHaveCount(0);
 });
 
 /** Home with a signed-in account's invite and group game, and a public game. */
@@ -207,13 +227,14 @@ test('nothing on Home moves as its games and lists arrive', async ({ page }) => 
 test('Your games is one list of every game but the last, and All opens Join game', async ({
 	page
 }) => {
+	await addGameFiles(page, 'imposter', 'out-of-place');
 	await page.addInitScript(() => {
 		const now = Date.now();
 		localStorage.setItem(
 			'grim-games:table-plays:v1',
 			JSON.stringify({
-				imposter: { at: now, players: 6 },
-				spyfall: { at: now - 60_000, players: 5 }
+				'wildheart-imposter': { at: now, players: 6 },
+				'wildheart-out-of-place': { at: now - 60_000, players: 5 }
 			})
 		);
 		localStorage.setItem(
@@ -233,7 +254,7 @@ test('Your games is one list of every game but the last, and All opens Join game
 	await page.goto('/');
 	await expect(page.getByRole('main').getByTestId('last-game')).toContainText('Imposter');
 	const rows = page.getByTestId('home-your-games').getByRole('listitem');
-	await expect(rows).toHaveText([/Bad Moon Rising.*Player · Storyteller: Jonas/s, /Spyfall/]);
+	await expect(rows).toHaveText([/Bad Moon Rising.*Player · Storyteller: Jonas/s, /Out of Place/]);
 	await page.getByRole('link', { name: 'All your games' }).tap();
 	await expect(page).toHaveURL(/\/join#private$/);
 	await expect(page.getByTestId('players-only-games').getByRole('link')).toHaveCount(2);

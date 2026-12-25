@@ -1,6 +1,7 @@
 import { walkThrough } from './night-step.ts';
 import { expectInRoom } from './player-status.ts';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { ACCEPTED_TERMS } from './accepted-terms.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openCogSettings, openProfile, setPlayerName } from './player-name.ts';
@@ -62,17 +63,25 @@ async function startNight(page: Page): Promise<void> {
 	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 }
 
+/** A device that accepted the Terms and has said nothing about sounds. */
+const neverAsked = (testInfo: TestInfo) => ({
+	cookies: [],
+	origins: [{ origin: testInfo.project.use.baseURL!, localStorage: [ACCEPTED_TERMS] }]
+});
+
 test('a player is asked on joining, plays nothing until they say yes, and is not asked again', async ({
 	page,
 	browser
 }, testInfo) => {
+	// A whole room, a night and a reload: about 17 seconds here, over 30 on a busy runner.
+	test.setTimeout(60_000);
 	const { code } = await roomGame(page);
 	await soundOnPhones(page);
 
 	// A phone that has never answered.
 	const phoneContext = await browser.newContext({
 		...testInfo.project.use,
-		storageState: { cookies: [], origins: [] }
+		storageState: neverAsked(testInfo)
 	});
 	const phone = await phoneContext.newPage();
 	const fetched: string[] = [];
@@ -131,7 +140,7 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 	await soundOnPhones(page);
 	const phoneContext = await browser.newContext({
 		...testInfo.project.use,
-		storageState: { cookies: [], origins: [] }
+		storageState: neverAsked(testInfo)
 	});
 	const phone = await phoneContext.newPage();
 	const fetched: string[] = [];
@@ -157,7 +166,7 @@ test('a player who has a name is asked about the sounds alone', async ({
 	await soundOnPhones(page);
 	const phoneContext = await browser.newContext({
 		...testInfo.project.use,
-		storageState: { cookies: [], origins: [] }
+		storageState: neverAsked(testInfo)
 	});
 	const phone = await phoneContext.newPage();
 	await phone.addInitScript(() =>

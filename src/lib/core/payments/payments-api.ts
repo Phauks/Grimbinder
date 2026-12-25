@@ -1,10 +1,14 @@
 /** The payments API shared by the app and the Worker (worker/payments/routes.ts). */
 import type { PlanOffer, SubscriptionState } from './payment-provider.ts';
 import type { RefundQuote } from './refunds.ts';
+import type { TrialOffer } from './trials.ts';
 
 /** `GET`: the signed-in account's `PaymentsStatus`. The whole API is 404 while payments are off. */
 export const PAYMENTS_API = '/api/payments';
-/** `POST` `{ plan, coversFees? }`: starts a purchase; answers `PaymentsPage`. */
+/**
+ * `POST` `{ plan, coversFees?, trial? }`: starts a purchase, or with `trial` the free trial that
+ * turns into it; answers `PaymentsPage`.
+ */
 export const CHECKOUT_API = `${PAYMENTS_API}/checkout`;
 /**
  * `POST` `{ coversFees }`: starts or stops covering the payment fees from the next renewal;
@@ -20,11 +24,22 @@ export const CANCEL_API = `${PAYMENTS_API}/cancel`;
 export const REFUND_API = `${PAYMENTS_API}/refund`;
 /** `POST`: the provider's page for the card and receipts; answers `PaymentsPage`. */
 export const MANAGE_API = `${PAYMENTS_API}/manage`;
+/**
+ * Pro for a friend (gifts.ts). `GET`: what can be bought and what the account bought, as
+ * `GiftsStatus`. `POST` `{ to, plan, coversFees? }`: starts the payment; answers `PaymentsPage`.
+ */
+export const GIFTS_API = `${PAYMENTS_API}/gifts`;
+/** `POST` `{ id }`: gives all of a gift's payment back and ends it; 409 once it is too late. */
+export const GIFT_REFUND_API = `${GIFTS_API}/refund`;
 /** `POST` `<this>/<provider id>`: where a provider sends its notices. */
 export const NOTICES_API = `${PAYMENTS_API}/notices/`;
 
 /** Ends the address someone comes back to once they have paid. */
 export const PAID_HASH = '#paid';
+/** The same after paying for a gift. */
+export const GAVE_HASH = '#gave';
+/** Ends the address in an email that opens "Cancel" on the Account page. */
+export const CANCEL_HASH = '#cancel-plan';
 
 export interface PaymentsStatus {
 	/** The account has the paid tier now. */
@@ -34,17 +49,41 @@ export interface PaymentsStatus {
 	 * while new purchases are off.
 	 */
 	plans: readonly PlanOffer[];
+	/** Whether they can have the free trial; missing where there are none. */
+	trial?: TrialOffer;
 	/** The newest subscription, for the account's page. */
 	subscription: {
 		plan: string;
 		state: SubscriptionState;
 		paidUntil: number;
+		/** Nothing is paid for it yet (`FoundSubscription.trial`). */
+		trial: boolean;
 		cancels: boolean;
 		/** It covers the payment fees too. */
 		coversFees: boolean;
 		/** Its provider has a page for the card and receipts. */
 		manageable: boolean;
 	} | null;
+}
+
+export interface GiftsStatus {
+	/** The plans as gifts, each paid once; none while new purchases are off. */
+	plans: readonly PlanOffer[];
+	/** What the account bought for friends, the newest first. */
+	given: readonly {
+		id: string;
+		/** The friend's username; '' when the account is gone or has none. */
+		to: string;
+		months: number;
+		paidAt: number;
+		/** In the currency's smallest unit (cents). */
+		paid: number;
+		currency: string;
+		/** All of it went back, so the gift ended. */
+		refunded: boolean;
+		/** What comes back if they ask now; missing once it is the friend's to keep. */
+		back?: number;
+	}[];
 }
 
 export interface PaymentsRefund {
