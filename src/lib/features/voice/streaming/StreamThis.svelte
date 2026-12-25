@@ -90,6 +90,7 @@
 				</div>
 			</div>
 			<ChoiceGroup
+				fromRoom
 				label={t('stream.layout')}
 				layout="joined"
 				options={STREAM_LAYOUTS.map((value) => ({ value, label: t(`stream.layout.${value}`) }))}

@@ -2,9 +2,13 @@
 export const converters = {
 	/** The two games a converter goes between: "Clocktower to Last Orders". */
 	'converters.games': '{from} to {to}',
+	/** The same for one that works both ways. */
+	'converters.gamesBoth': '{from} and {to}',
 	'converters.pairs': 'Characters',
 	'converters.how':
 		'Open a script in your Library and choose Convert. You’ll get the same script for {game}, and the one you started from stays as it is.',
+	'converters.howBoth':
+		'Open a {from} or {game} script in your Library and choose Convert. You’ll get the same script for the other game, and the one you started from stays as it is.',
 	'converters.action': 'Convert',
 	'converters.title': 'Convert {name}',
 	'converters.with': 'Converter',
@@ -12,11 +16,13 @@ export const converters = {
 		'Add {game} to your Library first. It holds the characters this script will use.',
 	'converters.changed': 'Changes',
 	'converters.kept': 'Stays the same',
-	'converters.keptWhy': 'These are the script’s own characters, so they come along as they are.',
+	'converters.keptWhy':
+		'{game} has no match for these, so they come along as the script’s own characters.',
 	'converters.leftOut': 'Left out',
 	'converters.leftOutWhy': '{game} has no character for these. You can add others in their place.',
 	/** Between a character and the one it becomes, for a screen reader. */
 	'converters.becomes': 'becomes',
+	'converters.bothWays': 'matches',
 	'converters.problem.not-converter': 'This isn’t a converter.',
 	'converters.problem.other-format': 'This converter was made for another version of the app.',
 	'converters.problem.no-id': 'The converter needs an id.',

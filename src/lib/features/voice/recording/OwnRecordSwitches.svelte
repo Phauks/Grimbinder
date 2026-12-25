@@ -32,6 +32,7 @@
 <span class="own" data-testid="record-own">
 	{#key refused}
 		<Toggle
+			fromRoom
 			label={t('voice.record.voice')}
 			checked={!!call?.recording.me}
 			disabled={!on}
@@ -39,6 +40,7 @@
 		/>
 		<!-- This device films its own camera (CameraRecording); one that can't keeps it off. -->
 		<Toggle
+			fromRoom
 			label={t('voice.record.camera')}
 			description={t('voice.record.cameraWhen')}
 			note={canFilm ? undefined : t('voice.record.cameraCant')}

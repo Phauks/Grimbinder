@@ -1,5 +1,6 @@
 import { getContext, setContext } from 'svelte';
 import type { CharacterId } from '#lib/core/data/index.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { CharacterLookup } from '#lib/core/model/index.ts';
 
 const KEY = Symbol('characters');
@@ -16,6 +17,21 @@ export function provideCharacters(lookup: () => CharacterLookup | undefined): vo
 /** The characters given by the nearest `provideCharacters`, if any. */
 export function contextCharacters(): (() => CharacterLookup | undefined) | undefined {
 	return getContext(KEY);
+}
+
+const RULESETS = Symbol('rulesets');
+
+/**
+ * Gives the characters' details opened below this component the game each comes from, when it
+ * isn't the one on screen (a converter's two games), so they read in that game's own words.
+ */
+export function provideRulesets(lookup: (game: string) => Ruleset | undefined): void {
+	setContext(RULESETS, lookup);
+}
+
+/** The games given by the nearest `provideRulesets`, if any. */
+export function contextRulesets(): ((game: string) => Ruleset | undefined) | undefined {
+	return getContext(RULESETS);
 }
 
 const SHOWN = Symbol('shown character');

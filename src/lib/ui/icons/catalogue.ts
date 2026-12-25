@@ -213,6 +213,7 @@ export const ICON_SLOTS = {
 	categories: { label: 'Categories', choices: ['ph:squares-four'] },
 	charts: { label: 'Charts', choices: ['ph:chart-bar'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
+	bothWays: { label: 'Works both ways', choices: ['ph:arrows-left-right', 'ph:swap'], later: true },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },
 	/**

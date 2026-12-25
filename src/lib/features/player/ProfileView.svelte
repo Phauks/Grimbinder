@@ -24,8 +24,8 @@
 	import StorytellerRatingRow from './StorytellerRatingRow.svelte';
 	import ProfileDetailsRows from './ProfileDetailsRows.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import AdultRow from '#lib/features/account/AdultRow.svelte';
 	import AccountCard from '#lib/features/account/AccountCard.svelte';
 	import AccountSheet from '#lib/features/account/AccountSheet.svelte';
@@ -190,8 +190,8 @@
 			label={t('player.publicProfile')}
 			description={t('player.publicProfile.who')}
 			checked={playerSettings.current.publicProfile}
-			disabled={account.status !== 'signed-in'}
-			onChange={(publicProfile) => {
+			onChange={async (publicProfile) => {
+				if (!(await ensureSignedIn(t('player.signInToShare')))) return;
 				playerSettings.update({ publicProfile });
 				// Links and flags reach everyone only at 18 or over; without that they stay with friends.
 				if (!publicProfile) return;

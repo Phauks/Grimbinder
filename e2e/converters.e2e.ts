@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addGameFiles } from './game-files.ts';
+import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { signedIn } from './friends.ts';
 import { itemAction, libraryItem } from './library-actions.ts';
@@ -13,6 +13,7 @@ const converter = {
 	id: 'village',
 	name: 'Village converter',
 	from: 'Clocktower',
+	fromId: 'botc',
 	to: { id: 'wildheart-werewolf', name: 'Werewolf' },
 	pairs: { washerwoman: 'seer', chef: 'villager', imp: 'werewolf' }
 };
@@ -43,7 +44,7 @@ test('a converter from the Library makes a script into the same one for another 
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/library');
 	const item = await addFile(page, 'Village converter', converter);
-	await expect(item).toContainText('Clocktower to Werewolf');
+	await expect(item).toContainText('Clocktower and Werewolf');
 	await expect(item.getByTestId('converter-pairs').getByRole('listitem')).toHaveCount(3);
 	await expect(item.getByTestId('converter-pairs')).toContainText('Seer');
 	await item.getByRole('button', { name: 'Close' }).tap();
@@ -78,6 +79,43 @@ test('a converter from the Library makes a script into the same one for another 
 	await expect(page.getByTestId('new-game-game')).toContainText('Werewolf');
 });
 
+// Trevor, 2026-12-25: "Converters should allow you to click into both character types, and allow
+// for two way conversion back and forth".
+test('the same converter turns a script back, and every character in the window opens', async ({
+	page
+}) => {
+	await addGameFiles(page, 'werewolf');
+	await page.goto('/library');
+	const item = await addFile(page, 'Village converter', converter);
+	await item.getByRole('button', { name: 'Close' }).tap();
+	const theirs = [
+		{ id: '_meta', name: 'Full moon', ruleset: 'wildheart-werewolf' },
+		{ id: 'seer', name: 'Seer', team: 'villager', ability: 'Each night, check a player.' },
+		{ id: 'werewolf', name: 'Werewolf', team: 'werewolf', ability: 'Each night, eat a player.' },
+		script[5]
+	];
+	const opened = await addFile(page, 'Full moon', theirs);
+	await (await itemAction(opened, 'Convert')).tap();
+	const dialog = page.getByRole('dialog', { name: 'Convert Full moon' });
+	const pairs = dialog.getByTestId('converter-pairs').getByRole('listitem');
+	await expect(pairs).toHaveCount(2);
+	for (const name of ['Seer', 'Washerwoman']) {
+		await pairs.first().getByRole('button', { name }).tap();
+		const details = page.getByRole('dialog', { name, exact: true });
+		await expect(details.getByTestId('own-summary')).toContainText(name);
+		await details.getByRole('button', { name: 'Close' }).tap();
+		await expect(details).toBeHidden();
+	}
+	await expect(
+		dialog.getByTestId('convert-kept').getByRole('button', { name: 'Lamplighter' })
+	).toBeVisible();
+	await dialog.getByRole('button', { name: 'Convert', exact: true }).tap();
+	const made = libraryItem(page, 'Full moon (Clocktower)');
+	await expect(made.getByTestId('type-counts')).toContainText('1 Demon');
+	await expect(made).toContainText('Washerwoman');
+	await expect(made).toContainText('Lamplighter');
+});
+
 test('a script’s Convert waits for the game it converts to', async ({ page }) => {
 	await page.goto('/library');
 	const item = await addFile(page, 'Village converter', converter);
@@ -94,26 +132,42 @@ test('a converter’s Workshop page lists its characters, and Download puts it i
 }) => {
 	const { page } = await signedIn(browser, 'swapper');
 	const name = `Qv${Date.now().toString(36)} converter`;
-	const file = { ...converter, name };
-	const published = await page.request.post('/api/workshop/publish', {
-		headers: { Origin: new URL(page.url()).origin },
-		data: {
-			kind: 'converter',
-			name,
-			about: '',
-			tags: [],
-			notes: 'First version.',
-			access: 'everyone',
-			ai: [],
-			needs: [],
-			file,
-			checksum: await workshopChecksum(file, undefined)
-		}
-	});
-	const { id } = (await published.json()) as { id?: string };
-	expect(id).toBeTruthy();
+	const publish = async (kind: string, itemName: string, file: unknown, needs: string[]) => {
+		const published = await page.request.post('/api/workshop/publish', {
+			headers: { Origin: new URL(page.url()).origin },
+			data: {
+				kind,
+				name: itemName,
+				about: '',
+				tags: [],
+				notes: 'First version.',
+				access: 'everyone',
+				ai: [],
+				needs,
+				file,
+				checksum: await workshopChecksum(file, undefined)
+			}
+		});
+		const { id } = (await published.json()) as { id?: string };
+		expect(id).toBeTruthy();
+		return id!;
+	};
+	const game = await publish('game', `${name} game`, WEREWOLF_FILE, []);
+	const id = await publish('converter', name, { ...converter, name }, [game]);
 	await page.goto(`/workshop/${id}`);
-	await expect(page.getByTestId('converter-pairs').getByRole('listitem')).toHaveCount(3);
+	const pairs = page.getByTestId('converter-pairs').getByRole('listitem');
+	await expect(pairs).toHaveCount(3);
+	// Both sides open, though the game isn't in the Library, each in its own game's words.
+	for (const [character, type] of [
+		['Seer', 'Villager'],
+		['Washerwoman', 'Townsfolk']
+	]) {
+		await pairs.first().getByRole('button', { name: character }).tap();
+		const details = page.getByRole('dialog', { name: character, exact: true });
+		await expect(details.getByTestId('own-summary')).toContainText(`${type} ·`);
+		await details.getByRole('button', { name: 'Close' }).tap();
+		await expect(details).toBeHidden();
+	}
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.goto('/library');
