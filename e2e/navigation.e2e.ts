@@ -43,7 +43,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 			'Character Analyzer'
 		],
 		// Everything about other people (Trevor, 2026-12-25).
-		Social: ['Messages', 'Friends', 'Groups', 'Rulings'],
+		Social: ['Messages', 'Friends', 'Groups', 'Rulings', 'Forum'],
 		// History sits under You with Profile (Trevor, 2026-10-29), and Achievements has a page of
 		// its own there (Trevor, 2026-12-24).
 		You: ['Profile', 'Achievements', 'History']

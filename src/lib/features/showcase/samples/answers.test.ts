@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AccountApiError } from '#lib/features/account/account-api.ts';
 import type { DeviceAccounts, SessionInfo } from '#lib/features/account/account-protocol.ts';
+import type { ForumList, ForumThread } from '#lib/core/forum/forum.ts';
 import type { FriendsResponse } from '#lib/features/friends/friends-protocol.ts';
 import type {
 	MessagesResponse,
@@ -59,6 +60,28 @@ describe("the Features page's sample account", () => {
 		expect(started.chats[0]).toMatchObject({ id: started.chat, people: [{ username: 'Cat' }] });
 		// The one there is with a friend, not a second.
 		expect(post<StartedChat>('/api/messages/start', { ids: ['sample-ana'] }).chat).toBe(first.id);
+	});
+
+	it('reads, searches and answers the forum, and refuses a report or a block', () => {
+		const list = (asked: object) => post<ForumList>('/api/forum/list', asked).posts;
+		expect(list({ page: 1 })[0]).toMatchObject({ board: 'news', pinned: true });
+		const [found] = list({ page: 1, search: 'take back a vote' });
+		expect(found).toMatchObject({ board: 'rulings', settled: true });
+
+		const path = `/api/forum/posts/${found.n}`;
+		const [first] = get<ForumThread>(path).replies;
+		const after = post<ForumThread>(`${path}/reply`, { text: 'Thanks', under: first.id });
+		expect(after.replies.map((one) => one.text)).toContain('Thanks');
+		expect(after.post.replies).toBe(3);
+		expect(post<ForumThread>(`${path}/settle`, { reply: null }).post.settled).toBe(false);
+
+		const started = post<ForumThread>('/api/forum/posts', {
+			board: 'general',
+			title: 'Hello',
+			text: 'New here'
+		});
+		expect(list({ page: 1, board: 'general' })).toEqual([started.post]);
+		expect(() => post(`${path}/block`, {})).toThrow(AccountApiError);
 	});
 
 	it('refuses whatever would change something real, and reads only public lists', () => {

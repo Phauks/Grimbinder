@@ -4,6 +4,7 @@ import { page } from '$app/state';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import {
 	APP_ITEMS,
+	FORUM_ITEM,
 	FRIENDS_ITEM,
 	GROUPS_ITEM,
 	HISTORY_ITEM,
@@ -12,6 +13,7 @@ import {
 	navHref,
 	PROFILE_ITEM,
 	RULINGS_ITEM,
+	type MenuItem,
 	type NavItem
 } from '#lib/features/shell/nav.ts';
 import {
@@ -36,7 +38,8 @@ const READY = 'grimbinder:lab-ready';
  * Where the frame goes: a game's board, with its pane turned to `view` (`board` closes a
  * phone's sheet), or a page of the menu.
  */
-export type FrameTarget = { gameId: string; view?: PaneView | 'board' } | { page: FramePage };
+export type FrameTarget =
+	{ gameId: string; view?: PaneView | 'board' } | { page: FramePage | MenuItem['path'] };
 
 /** A page a frame may show: the menu's, a game's own screen, or a page one of them opens. */
 export type FramePage = NavItem['path'] | GamePage | SubPage;
@@ -77,7 +80,7 @@ export type SubPage = '/account' | '/account/api-keys' | '/new' | '/achievements
 const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new', '/achievements'];
 
 /** A frame page's address. */
-export function pagePath(to: FramePage): string {
+export function pagePath(to: FramePage | MenuItem['path']): string {
 	switch (to) {
 		case '/account/api-keys':
 			return resolve('/account/api-keys');
@@ -129,6 +132,7 @@ const PAGES: ReadonlySet<string> = new Set(
 		PROFILE_ITEM,
 		MESSAGES_ITEM,
 		RULINGS_ITEM,
+		FORUM_ITEM,
 		FRIENDS_ITEM,
 		GROUPS_ITEM,
 		HISTORY_ITEM,
