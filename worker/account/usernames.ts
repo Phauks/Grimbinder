@@ -25,7 +25,7 @@ export const usernameTaken = (): Response => fail(409, 'That username is taken.'
 /** `PUT /api/account/username`. */
 export async function setUsername(
 	request: Request,
-	env: AccountEnv,
+	env: Parameters<typeof withGiverNames>[0],
 	auth: Authenticated & { userId: string }
 ): Promise<Response> {
 	const name = normaliseUsername((await readBody(request))?.username);
