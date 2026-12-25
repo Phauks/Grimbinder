@@ -12,6 +12,7 @@ import {
 	WORKSHOP_KINDS,
 	type WorkshopKind
 } from '#lib/core/workshop/workshop.ts';
+import { playsWith } from '#lib/core/workshop/workshop-version.ts';
 import type { RoomState } from './room.ts';
 
 /** One Workshop item the room's game uses, at the version it plays. */
@@ -28,7 +29,7 @@ export interface RoomNeed {
 export const MAX_ROOM_NEEDS = 30;
 /** Usernames are short; this only bounds what a room keeps. */
 const MAX_AUTHOR = 40;
-const MAX_VERSION = 100_000;
+const MAX_VERSION = 1_000_000_000;
 
 function readNeed(value: unknown): RoomNeed | undefined {
 	if (typeof value !== 'object' || value === null) return undefined;
@@ -67,12 +68,13 @@ export function setRoomNeeds(room: RoomState, needs: unknown): RoomState {
 }
 
 /**
- * Whether a player is asked about `need`: they don't have it at all, and it is neither
+ * Whether a player is asked about `need`: they don't have it, or only one too old for this game, and it is neither
  * an art pack, which phones are offered as a choice of their own (room-art.ts), nor a sound pack,
  * which plays for the session once they allow the Storyteller's sounds (room-sound-packs.ts).
- * `libraryVersion` is the version in their Library, if any; any version counts, so joining never
- * changes an item they already keep.
+ * `libraryVersion` is the version in their Library, if any: one whose first number is older than
+ * the game's needs the update (workshop-version.ts), and any other plays as it is.
  */
 export function asksFor(need: RoomNeed, libraryVersion: number | undefined): boolean {
-	return need.kind !== 'art-pack' && need.kind !== 'sound-pack' && libraryVersion === undefined;
+	if (need.kind === 'art-pack' || need.kind === 'sound-pack') return false;
+	return libraryVersion === undefined || !playsWith(libraryVersion, need.version);
 }

@@ -34,6 +34,39 @@ async function gameWithCall(page: Page) {
 	return { board, code };
 }
 
+// A tablet held upright has the narrowest bar beside the pane: with the room open and the call on,
+// the timer at its end was cut off (2026-12-24). What the pane also opens gives way instead.
+test("the Storyteller's top bar ends on the board with the call on", async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name === 'phone', 'the pane is beside the board on a tablet');
+	await gameWithCall(page);
+	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
+	await expect(bar.getByTestId('call-mic')).toBeVisible();
+	for (const width of [800, 820, 900, 1024, 1240, 1277, 1400]) {
+		await page.setViewportSize({ width, height: 1000 });
+		await expect
+			.poll(
+				() =>
+					bar.evaluate((row) => {
+						const shown = [...row.querySelectorAll('button')].filter((one) => one.offsetWidth);
+						const ends = shown.map((one) => one.getBoundingClientRect().right);
+						return Math.max(...ends) - row.getBoundingClientRect().right;
+					}),
+				`at ${width}`
+			)
+			.toBeLessThanOrEqual(0);
+		await expect(bar.getByRole('button', { name: 'Script', exact: true })).toHaveCount(
+			width < 1080 ? 0 : 1
+		);
+	}
+	// On the narrowest, the timer's Start is a press on its clock away, with the rest of it.
+	await page.setViewportSize({ width: 800, height: 1000 });
+	await expect(bar.getByRole('button', { name: 'Start timer' })).toBeHidden();
+	await bar.getByRole('button', { name: /^Day timer/ }).tap();
+	await expect(
+		page.getByRole('dialog', { name: 'Day timer' }).getByRole('button', { name: 'Start timer' })
+	).toBeVisible();
+});
+
 test('your microphone and camera are on every tab, and your face on your own seat', async ({
 	page,
 	browser

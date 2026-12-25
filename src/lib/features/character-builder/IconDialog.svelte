@@ -2,17 +2,11 @@
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import EMOJI from '#lib/core/data/icon-emoji.json';
-	import {
-		FIRST_OWN_COLOUR,
-		imageColourFor,
-		MIN_STRENGTH,
-		TEAM_COLOUR
-	} from '#lib/core/data/image-colour.ts';
+	import { FIRST_OWN_COLOUR, imageColourFor, MIN_STRENGTH } from '#lib/core/data/image-colour.ts';
 	import {
 		defaultAlignment,
 		emojiIcon,
 		emojiOfIcon,
-		teamTone,
 		type Character
 	} from '#lib/core/data/index.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -38,14 +32,16 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import SettingColor from '#lib/ui/settings/SettingColor.svelte';
 	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
-	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import {
-		colourOf,
+		colourFrom,
 		ICON_LOOKS,
 		iconTeams,
-		lookOf,
+		picksFrom,
+		shadeOf,
 		type IconFields,
-		type IconLook
+		type IconLook,
+		type IconPick,
+		type IconTeam
 	} from './icon-draft.ts';
 
 	/**
@@ -79,10 +75,13 @@
 	type Source = 'emoji' | 'upload' | 'link';
 	let source = $state<Source>('emoji');
 	let image = $state('');
-	let look = $state<IconLook>('none');
-	let own = $state<string>(FIRST_OWN_COLOUR);
+	const shownTeams = $derived(iconTeams(character.type, ruleset));
+	/** Each team's colour, in the teams' order. */
+	let picks = $state<IconPick[]>([]);
+	/** Whose colour is being chosen: every team's, or one's, by its place. */
+	const ALL = 'all';
+	let target = $state(ALL);
 	let strength = $state(1);
-	let plainNoTeam = $state(false);
 	let find = $state('');
 	let failed = $state(false);
 	let input = $state<HTMLInputElement>();
@@ -99,10 +98,9 @@
 		if (!open) return;
 		untrack(() => {
 			image = icon.image.trim();
-			look = lookOf(icon.imageColour);
-			own = look === 'own' ? icon.imageColour!.colour : FIRST_OWN_COLOUR;
+			picks = picksFrom(icon.imageColour, shownTeams);
+			target = ALL;
 			strength = icon.imageColour?.strength ?? 1;
-			plainNoTeam = !!icon.imageColour?.noTeam;
 			source = isLink(image) ? 'link' : image.startsWith('data:') ? 'upload' : 'emoji';
 			find = '';
 			built = 0;
@@ -134,50 +132,70 @@
 	const unreadable = $derived(!!image && read?.image === image && !read.pixels);
 	const colourable = $derived(!!image && !unreadable);
 	/** The colour in effect: none while the picture can't be coloured, the choice kept. */
-	const shownLook = $derived(colourable ? look : 'none');
-	const imageColour = $derived(colourOf(shownLook, own, strength, plainNoTeam));
+	const imageColour = $derived(colourable ? colourFrom(picks, shownTeams, strength) : undefined);
 
-	const shownTeams = $derived(iconTeams(character.type, ruleset));
-	const toneOf = (team: (typeof shownTeams)[number]) => teamTone(team?.id, ruleset);
-	/** One of them has no colour, so what an icon with no team shows can be chosen. */
-	const teamless = $derived(shownTeams.some((team) => !toneOf(team)));
+	/** The picks of whoever is chosen, and their one look: none when all teams are and differ. */
+	const chosen = $derived(target === ALL ? picks : picks.slice(+target, +target + 1));
+	const shownLook = $derived.by((): IconLook | '' => {
+		if (!colourable) return 'none';
+		const [first, ...rest] = chosen;
+		if (!first) return 'none';
+		return rest.every((pick) => shadeOf(pick) === shadeOf(first)) ? first.look : '';
+	});
+	const own = $derived(chosen[0]?.own ?? FIRST_OWN_COLOUR);
+	function choose(change: Partial<IconPick>) {
+		picks = picks.map((pick, i) =>
+			target === ALL || +target === i ? { ...pick, ...change } : pick
+		);
+	}
 
 	/** Its other teams' pictures stay until it gets another icon or a colour. */
 	const others = $derived(
 		image === icon.image.trim() && !imageColour ? (icon.otherImages ?? []) : []
 	);
 
-	function shownFor(team: (typeof shownTeams)[number]): Character {
+	function shownFor({ id, tone }: IconTeam): Character {
 		const plain = { ...character, imageColour: undefined };
 		if (!image) return { ...plain, image: undefined };
 		if (!imageColour) return { ...plain, image: others.length ? [image, ...others] : image };
 		// The last picture stays until the next is read, so the token never blinks.
 		if (!read?.pixels) return { ...plain, image };
-		const colour = imageColourFor(imageColour, team?.id, toneOf(team));
+		const colour = imageColourFor(imageColour, id, tone);
 		if (!colour) return { ...plain, image };
 		return { ...plain, image: colouredPicture(read.pixels, colour, imageColour.strength) };
 	}
 	const tokens = $derived(shownTeams.map((team) => ({ team, character: shownFor(team) })));
 
+	/** Too many teams for a phone's row at full size, so they are smaller. */
+	const many = $derived(!wide.current && tokens.length > 4);
+
 	/** As its type's own team sees it. */
 	const usual = $derived(
-		(tokens.find(({ team }) => team?.id === defaultAlignment(character.type, ruleset)) ?? tokens[0])
+		(tokens.find(({ team }) => team.id === defaultAlignment(character.type, ruleset)) ?? tokens[0])
 			.character
 	);
 
-	/** Each look's disc, at full strength; Team's is half one team's and half the other's. */
+	/** Each look's disc, at full strength; Team's is half one team's and half another's for all. */
 	const discs = $derived.by(() => {
 		const small = colourable ? read?.small : undefined;
-		const painted = (value: IconLook) => {
-			const colour = colourOf(value, own, 1, plainNoTeam);
-			if (!colour || !small) return image ? [image] : [];
-			const shades = shownTeams
-				.slice(-2)
-				.map((team) => imageColourFor(colour, team?.id, toneOf(team)));
-			return [...new Set(shades)].map((shade) => (shade ? colouredPicture(small, shade) : image));
+		const teams =
+			target === ALL
+				? shownTeams.filter(({ id }) => id !== undefined || shownTeams.length === 1).slice(0, 2)
+				: [shownTeams[+target]];
+		const painted = (look: IconLook) => {
+			if (look === 'none' || !small) return image ? [image] : [];
+			const colour = { colour: shadeOf({ look, own }) };
+			const shades = teams.map(({ id, tone }) => imageColourFor(colour, id, tone)!);
+			return [...new Set(shades)].map((shade) => colouredPicture(small, shade));
 		};
-		return new Map(ICON_LOOKS.map((value) => [value, painted(value)]));
+		return new Map(ICON_LOOKS.map((look) => [look, painted(look)]));
 	});
+	const teamName = ({ id }: IconTeam) =>
+		id === undefined ? t('character-builder.icon.noTeam') : alignmentLabel(id, ruleset);
+	const targets = $derived([
+		{ value: ALL, label: t('character-builder.icon.allTeams') },
+		...shownTeams.map((team, i) => ({ value: `${i}`, label: teamName(team) }))
+	]);
 	const looks = $derived(
 		ICON_LOOKS.map((value) => ({ value, label: t(`character-builder.icon.look.${value}`) }))
 	);
@@ -235,16 +253,16 @@
 </script>
 
 {#snippet preview()}
-	<div class="tokens" data-testid="icon-tokens">
+	<div class="tokens" class:many data-testid="icon-tokens">
 		{#each tokens as { team, character: shown }, i (i)}
 			<figure>
 				<CharacterToken
 					character={shown}
-					alignment={team?.id}
-					size={wide.current && tokens.length < 3 ? 92 : 64}
+					alignment={team.id}
+					size={many ? 52 : wide.current && tokens.length < 3 ? 92 : 64}
 				/>
-				{#if team || tokens.length > 1}<figcaption>
-						{team ? alignmentLabel(team.id, ruleset) : t('character-builder.icon.noTeam')}
+				{#if team.id !== undefined || tokens.length > 1}<figcaption>
+						{teamName(team)}
 					</figcaption>{/if}
 			</figure>
 		{/each}
@@ -325,14 +343,27 @@
 				</div>
 			{/snippet}
 		</Tabs>
+		{#if shownTeams.length > 1}
+			<!-- Whose colour, then the colour (Trevor picked it 2026-12-25). -->
+			<ChoiceGroup
+				label={t('character-builder.icon.colourFor')}
+				layout="row"
+				value={target}
+				options={targets}
+				disabled={!colourable}
+				onChange={(value) => (target = value)}
+				testid="icon-teams"
+			/>
+		{/if}
 		<div class="looks">
 			<ChoiceGroup
 				label={t('character-builder.icon.colour')}
+				hideLabel={shownTeams.length > 1}
 				layout="row"
-				value={shownLook}
+				value={shownLook as IconLook}
 				options={looks}
 				disabled={!colourable}
-				onChange={(value) => (look = value)}
+				onChange={(look) => choose({ look, own })}
 				testid="icon-looks"
 			>
 				{#snippet item(option)}
@@ -351,12 +382,6 @@
 			</ChoiceGroup>
 		</div>
 		<div>
-			<SettingToggle
-				label={t('character-builder.icon.plainNoTeam')}
-				checked={plainNoTeam}
-				disabled={shownLook !== TEAM_COLOUR || !teamless}
-				onChange={(on) => (plainNoTeam = on)}
-			/>
 			<SettingSlider
 				label={t('character-builder.icon.strength')}
 				value={strength}
@@ -364,7 +389,7 @@
 				max={1}
 				step={0.05}
 				defaultValue={1}
-				disabled={shownLook === 'none'}
+				disabled={!imageColour}
 				onChange={(value) => (strength = Math.round(value * 100) / 100)}
 			/>
 			<SettingColor
@@ -372,8 +397,8 @@
 				value={own}
 				custom={own !== FIRST_OWN_COLOUR}
 				disabled={shownLook !== 'own'}
-				onChange={(value) => (own = value.toLowerCase())}
-				onReset={() => (own = FIRST_OWN_COLOUR)}
+				onChange={(value) => choose({ own: value.toLowerCase() })}
+				onReset={() => choose({ own: FIRST_OWN_COLOUR })}
 			/>
 		</div>
 	</div>
@@ -428,8 +453,9 @@
 	}
 	.tokens {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: center;
-		gap: var(--space-4);
+		gap: var(--space-3) var(--space-4);
 	}
 	figure {
 		display: grid;
@@ -440,6 +466,12 @@
 	figcaption {
 		color: var(--on-surface-muted);
 		font-size: 0.85rem;
+	}
+	.many {
+		gap: var(--space-2) var(--space-1);
+	}
+	.many figcaption {
+		font-size: 0.75rem;
 	}
 	/* On a phone the tokens stay at the top while the rest scrolls under them. */
 	.pinned {

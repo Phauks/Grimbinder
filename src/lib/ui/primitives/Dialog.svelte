@@ -321,6 +321,11 @@
 			padding-top: calc(var(--space-4) + env(safe-area-inset-top));
 			padding-bottom: env(safe-area-inset-bottom);
 		}
+		/* Its actions stand off the screen's edge as they do off a panel's. */
+		:global([data-scope='dialog'][data-part='content'][data-size='full']):has(> .actions),
+		:global([data-scope='dialog'][data-part='content'][data-size='max']):has(> .actions) {
+			padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+		}
 	}
 	/* The whole screen at every width, clear of the status bar and notch as the board is. */
 	:global([data-scope='dialog'][data-part='positioner']:has([data-size='screen'])) {

@@ -45,10 +45,6 @@
 	.whole,
 	.moons {
 		display: none;
-		padding-inline: var(--space-1);
-	}
-	.whole {
-		--logo-height: calc(2.25 * var(--u));
 	}
 	.moons {
 		--logo-height: calc(1.6 * var(--u));
@@ -66,7 +62,7 @@
 	.fixed {
 		display: none;
 		flex: none;
-		width: max(8rem, calc(7.75 * var(--u)));
+		width: max(8rem, calc(8 * var(--u)));
 	}
 	@container beside (min-width: 50rem) {
 		.fixed {

@@ -84,6 +84,9 @@
 	const seatingAction = $derived(t(host.seatingOpen ? 'room.seating.lock' : 'room.seating.unlock'));
 	/** Seating's controls in this bar: on a phone, or while the pane shows another view. */
 	const arranging = $derived(seatArr.arranging && !seatingInPane());
+	/** What the pane beside the board also opens, which gives way first in a narrow bar (GameToolbar). */
+	const inPane = (what: 'script' | 'share') =>
+		sidePane.beside && !sidePane.own.out && !watching ? what : undefined;
 </script>
 
 <!-- The one row over a game's board, shared with a player's (GameToolbar). -->
@@ -156,8 +159,12 @@
 		{#if !watching}<TownPreviewButton />{/if}
 		<!-- The players' copy of the script, exactly as /play shows it (Trevor, 2026-10-16),
 		     before Share (Trevor, 2026-10-23). -->
-		<Button variant="quiet" icon="script" aria-label="Script" onclick={onScript}
-			><span class="tool-label">Script</span></Button
+		<Button
+			variant="quiet"
+			icon="script"
+			aria-label="Script"
+			data-in-pane={inPane('script')}
+			onclick={onScript}><span class="tool-label">Script</span></Button
 		>
 		<!-- Info tokens on every phone, in the room More left (Trevor, 2026-11-18). Not a
 		     spectator's. -->
@@ -174,6 +181,7 @@
 			variant="quiet"
 			icon="share"
 			aria-label="Share"
+			data-in-pane={inPane('share')}
 			onpointerenter={watching ? undefined : prepareRoom}
 			onfocus={watching ? undefined : prepareRoom}
 			onpointerdown={watching ? undefined : prepareRoom}

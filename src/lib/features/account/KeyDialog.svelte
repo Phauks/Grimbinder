@@ -11,7 +11,9 @@
 	import { accountApi } from './account-api.ts';
 	import { withIdentity } from './identity.svelte.ts';
 	import {
+		ADMIN_KEY_DAYS,
 		DEFAULT_KEY_DAYS,
+		MAX_ADMIN_KEY_DAYS,
 		KEY_NAME_MAX,
 		type AccountKey,
 		type CreateKeyResponse,
@@ -26,13 +28,15 @@
 		open: boolean;
 		/** The key to edit; a new key when undefined. */
 		editing?: AccountKey;
+		/** An admin key: it reaches the admin pages' data and nothing else, and always ends. */
+		admin?: boolean;
 		/** A key was made: its text, shown once. */
 		onMade: (made: CreateKeyResponse) => void;
 		/** A key was changed. */
 		onSaved: (info: AccountKey) => void;
 	}
 
-	let { open = $bindable(false), editing, onMade, onSaved }: Props = $props();
+	let { open = $bindable(false), editing, admin = false, onMade, onSaved }: Props = $props();
 
 	// Laid out like Cloudflare's Create token: name, permissions, the items it reaches, the
 	// addresses it works from, then its time limit, each a section of its own, toggles only
@@ -62,19 +66,24 @@
 		startsLater = !!editing?.startsAt && editing.startsAt > now;
 		startDate = startsLater && editing?.startsAt ? dateOf(editing.startsAt) : dateAfter(now, 1);
 		expires = editing ? editing.expiresAt !== null : true;
-		endDate = editing?.expiresAt ? lastDay(editing.expiresAt) : dateAfter(now, DEFAULT_KEY_DAYS);
+		endDate = editing?.expiresAt
+			? lastDay(editing.expiresAt)
+			: dateAfter(now, admin ? ADMIN_KEY_DAYS : DEFAULT_KEY_DAYS);
 		void loadMine();
 	});
 
 	const today = $derived(open ? dateOf(Date.now()) : '');
 	const scopes = $derived(scopesOf(grants));
 	const addresses = $derived(anyAddress ? null : parseAddressList(addressText));
+	/** The last date an admin key may end on. */
+	const latest = $derived(admin && open ? dateAfter(Date.now(), MAX_ADMIN_KEY_DAYS) : undefined);
 	const startsAt = $derived(startsLater ? startOfDay(startDate) : null);
 	const expiresAt = $derived(expires ? endOfDay(endDate) : null);
 	const timesOk = $derived(
 		startsAt !== undefined &&
 			expiresAt !== undefined &&
-			(expiresAt === null || expiresAt > Math.max(startsAt ?? 0, Date.now()))
+			(expiresAt === null || expiresAt > Math.max(startsAt ?? 0, Date.now())) &&
+			(latest === undefined || endDate <= latest)
 	);
 	const ready = $derived(
 		name.trim().length > 0 &&
@@ -116,29 +125,37 @@
 
 <Dialog
 	bind:open
-	title={editing ? t('api-keys.editTitle', { name: editing.name }) : t('api-keys.new')}
+	title={editing
+		? t('api-keys.editTitle', { name: editing.name })
+		: t(admin ? 'api-keys.newAdmin' : 'api-keys.new')}
 >
 	<TextField plain label={t('api-keys.name')} bind:value={name} maxlength={KEY_NAME_MAX} />
 	<section>
 		<h3>{t('api-keys.permissions')}</h3>
-		<AccessMatrix bind:grants />
+		<AccessMatrix bind:grants {admin} />
 	</section>
-	<section data-testid="key-items">
-		<h3>{t('api-keys.workshopItems')}</h3>
-		<Toggle label={t('api-keys.allItems')} checked={allItems} onChange={(on) => (allItems = on)} />
-		{#each published as item (item.id)}
-			<div class="item">
-				<Toggle
-					label={item.name}
-					checked={!allItems && items.includes(item.id)}
-					disabled={allItems}
-					onChange={(on) => pick(item.id, on)}
-				/>
-			</div>
-		{:else}
-			<NoneState icon="library" text={t('none.items')} />
-		{/each}
-	</section>
+	{#if !admin}
+		<section data-testid="key-items">
+			<h3>{t('api-keys.workshopItems')}</h3>
+			<Toggle
+				label={t('api-keys.allItems')}
+				checked={allItems}
+				onChange={(on) => (allItems = on)}
+			/>
+			{#each published as item (item.id)}
+				<div class="item">
+					<Toggle
+						label={item.name}
+						checked={!allItems && items.includes(item.id)}
+						disabled={allItems}
+						onChange={(on) => pick(item.id, on)}
+					/>
+				</div>
+			{:else}
+				<NoneState icon="library" text={t('none.items')} />
+			{/each}
+		</section>
+	{/if}
 	<section>
 		<h3>{t('api-keys.addresses')}</h3>
 		<Toggle
@@ -171,12 +188,19 @@
 			testid="key-start"
 			onChange={(value) => (startDate = value)}
 		/>
-		<Toggle label={t('api-keys.expires')} checked={expires} onChange={(on) => (expires = on)} />
+		<Toggle
+			label={t('api-keys.expires')}
+			description={admin ? t('api-keys.mostDays', { count: MAX_ADMIN_KEY_DAYS }) : undefined}
+			checked={expires}
+			disabled={admin}
+			onChange={(on) => (expires = on)}
+		/>
 		<DateField
 			label={t('api-keys.endDate')}
 			hideLabel
 			value={expires ? endDate : ''}
 			min={startsLater ? startDate : today}
+			max={latest}
 			disabled={!expires}
 			testid="key-end"
 			onChange={(value) => (endDate = value)}

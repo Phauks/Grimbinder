@@ -4,7 +4,7 @@
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
 	import { loadLog } from './act-api.ts';
 	import type { LogLine } from './act-protocol.ts';
-	import { aboutWords, doneWords, reasonWords } from './act-words.ts';
+	import { aboutWords, doneWords, whyWords } from './act-words.ts';
 
 	/** What admins did in the last year, the newest first: who, about whom, and why. */
 
@@ -52,9 +52,6 @@
 			value: (line) => time(line.at)
 		}
 	];
-	function whyWords(line: LogLine): string {
-		return line.reason ? `${reasonWords(line.rule)}: ${line.reason}` : reasonWords(line.rule);
-	}
 
 	$effect(() => {
 		loadLog().then(
