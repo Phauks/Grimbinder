@@ -46,7 +46,7 @@ export const none = {
 	'none.matches': 'No matches',
 	'none.messages': 'No messages',
 	'none.modes': 'No modes',
-	'none.needs': 'Nothing needed',
+	'none.needs': 'No dependencies',
 	'none.nominations': 'No nominations',
 	'none.notes': 'No notes',
 	'none.open': 'Nothing open',

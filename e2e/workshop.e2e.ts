@@ -19,7 +19,7 @@ import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
 import { chooseGame, pickOption } from './new-game.ts';
-import { partsOf } from './shell.ts';
+import { goTo, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
@@ -508,10 +508,9 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 
 	const { page } = await signedIn(browser, 'reader');
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['workshop']));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('searchbox').fill(mark);
 	await page
 		.getByRole('table', { name: 'Scripts' })
@@ -1099,10 +1098,9 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Sources/ }).tap();
 	await expect(
 		page.getByTestId('search-connectors').getByRole('checkbox', { name: `${mark} Lists` })
@@ -1181,10 +1179,9 @@ test('a connector that searches asks its site for the words and the next page', 
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(table.getByRole('button', { name: /^Script 1 / })).toBeVisible();
 	await expect(page.getByTestId('picker-status')).toContainText(`80 on ${mark} Search`);
@@ -1272,10 +1269,9 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const row = page
 		.getByRole('table', { name: 'Scripts' })
 		.getByRole('button', { name: /^Storm Front/ });
@@ -1292,7 +1288,7 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 	);
 
 	// A link without a version opens the latest.
-	await page.goto('/scripts');
+	await page.reload();
 	await page.getByRole('searchbox').fill('https://example.org/script/19');
 	await row.tap();
 	await expect(pane).toContainText('Mayor');
@@ -1353,10 +1349,9 @@ test('a connector that only names its scripts loads one when it is opened, then 
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(table.getByRole('button', { name: /^Rain Dance/ })).toBeVisible();
 	const row = table.getByRole('button', { name: /^Storm Front/ });
@@ -1375,8 +1370,7 @@ test('a new connector needs an https link to another site, then goes to Publish'
 	browser
 }) => {
 	const { page } = await signedIn(browser, 'maker');
-	await page.evaluate(() => localStorage.setItem('grim-games:search:kind:v1', 'script'));
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Sources/ }).tap();
 	await page.getByRole('button', { name: 'New connector' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'New connector' });
@@ -2856,4 +2850,36 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	const again = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
 	await expect(again.getByRole('combobox', { name: 'AI use' })).toBeDisabled();
 	await expect(again).toContainText('Corrected by an admin');
+});
+
+// Trevor, 2026-12-25: "Always opens on achievements, not all".
+test('a link to one kind sets Search for that visit; Back keeps it and the menu opens all', async ({
+	browser
+}, testInfo) => {
+	const name = runName('Kept Rule', testInfo);
+	const { page } = await signedIn(browser, 'searcher');
+	await post(page, '/api/workshop/publish', quietRule('kept-rule', name, []));
+	const kind = page.getByRole('combobox', { name: 'Kind' });
+	await page.goto('/achievements');
+	await page.getByRole('button', { name: 'Find sets in the Workshop' }).tap();
+	await expect(kind).toHaveText('Achievements');
+
+	await pickOption(page, kind, 'Special rules');
+	await page.getByRole('searchbox').fill(name);
+	await page.getByTestId('workshop-table').getByText(name, { exact: true }).tap();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await page.goBack();
+	await expect(kind).toHaveText('Special rules');
+	await page.goForward();
+	const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
+	await crumbs.getByRole('link', { name: 'Search' }).tap();
+	await expect(kind).toHaveText('Special rules');
+	await page.reload();
+	await expect(kind).toHaveText('Special rules');
+
+	await goTo(page, 'Workshop', 'Search');
+	await expect(kind).toHaveText('All kinds');
+	await goTo(page, 'Workshop', 'Charts');
+	await goTo(page, 'Workshop', 'Search');
+	await expect(kind).toHaveText('All kinds');
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { loadScript } from '#lib/core/data/script.ts';
@@ -81,6 +81,7 @@
 	import { knownItem } from './known-items.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { gameName } from './workshop-names.ts';
+	import { searchHref, searchKindIn, type SearchKind } from './search-kind.ts';
 	import { cantReview, kindIcon } from './workshop-text.ts';
 
 	/**
@@ -119,6 +120,11 @@
 	let replacing = $state<string | undefined>();
 	/** Writing a review, set to the Yes or No tapped to get there. */
 	let reviewing = $state(false);
+	/** The kind Search showed when the item was opened from it, for the way back. */
+	let searched = $state<SearchKind>('all');
+	afterNavigate(({ from }) => {
+		if (from?.url.pathname === resolve('/scripts')) searched = searchKindIn(from.url.hash);
+	});
 	let recommend = $state<boolean | undefined>();
 	/** A new issue is being written. */
 	let newIssue = $state(false);
@@ -439,7 +445,7 @@
 	{/snippet}
 	{#snippet subtitle()}
 		<!-- Always there, so the title doesn't move when the item arrives. -->
-		<Crumbs crumbs={[{ label: t('scripts.heading'), href: resolve('/scripts') }]}>
+		<Crumbs crumbs={[{ label: t('scripts.heading'), href: searchHref(searched) }]}>
 			{#if item}
 				<Icon name={kindIcon(item.kind)} />
 				{t(`workshop.kind.${item.kind}`)}{gameWords && ` · ${gameWords}`}

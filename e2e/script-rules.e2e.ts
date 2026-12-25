@@ -163,6 +163,6 @@ test('with no special rules, Modes and rules says No special rules and finds the
 	const dialog = await openModesAndRules(page);
 	await expect(dialog.getByTestId('special-rules')).toHaveText('No special rules');
 	await dialog.getByRole('button', { name: 'Find in Workshop' }).tap();
-	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page).toHaveURL(/\/scripts#kind=special-rule$/);
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toContainText('Special rules');
 });

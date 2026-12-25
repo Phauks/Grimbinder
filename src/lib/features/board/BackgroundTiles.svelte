@@ -18,9 +18,7 @@
 		stillDefaults,
 		type StillId
 	} from '#lib/core/backgrounds/still.ts';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { BackgroundChoice } from './backgrounds.ts';
@@ -55,8 +53,7 @@
 
 	/** Search, open on the Workshop's backgrounds. */
 	function findInWorkshop() {
-		keepSearchKind('background');
-		void goto(resolve('/scripts'));
+		openSearch('background');
 	}
 
 	function chooseStill(id: StillId) {

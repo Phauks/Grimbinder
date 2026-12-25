@@ -23,7 +23,7 @@ import {
 export const CONVERTER_GUIDE: FileGuide = {
 	about: 'A list of pairs that turns a script for one game into the same script for another.',
 	notes: [
-		'The game it converts to is a Workshop item of its own. Choose it under Needs when you publish, so people get both.',
+		'The game it converts to is a Workshop item of its own. Choose it under Dependencies when you publish, so people get both.',
 		'A script’s own characters stay as they are. A character with no pair is left out, and the app names it before anything is saved.'
 	],
 	limits: [{ name: 'Pairs', value: `1 to ${MAX_PAIRS}` }],
