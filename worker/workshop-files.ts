@@ -11,6 +11,7 @@ import {
 } from '../src/lib/core/workshop/workshop-pictures.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { putBackItems, retireFiles, type RetiredFile } from './copies/workshop.ts';
+import type { PictureOwner } from './pictures/tell-owner.ts';
 import type { ItemRow } from './workshop-item.ts';
 import { detailOf } from './workshop-share.ts';
 import { fileKey, openTables, pictureKey } from './workshop-tables.ts';
@@ -268,6 +269,8 @@ export interface ServedPicture {
 	open: boolean;
 	/** Whoever asked works on the item. */
 	theirs: boolean;
+	/** The account whose item it is, and the item's name. */
+	owner: PictureOwner;
 }
 
 export async function readPicture(
@@ -285,7 +288,8 @@ export async function readPicture(
 				type: found.type,
 				bytes: await stored.arrayBuffer(),
 				open: row.people_only === 0 && row.hidden === 0,
-				theirs
+				theirs,
+				owner: { account: row.author, item: row.name }
 			}
 		: undefined;
 }

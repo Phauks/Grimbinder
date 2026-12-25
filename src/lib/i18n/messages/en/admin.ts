@@ -226,6 +226,7 @@ export const admin = {
 	'act.done.key-revoked': 'Admin key revoked',
 	'act.done.picture-allowed': 'Allowed a picture',
 	'act.done.picture-removed': 'Removed a picture',
+	'act.done.picture-locked': 'Reported a picture as child abuse',
 	'act.done.key-status': 'Marked {status} by a key',
 	'act.byKey': 'Key: {name}',
 	'act.keyReads': 'Read: {read}',

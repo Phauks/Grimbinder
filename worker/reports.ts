@@ -244,6 +244,8 @@ export async function handleReports(
 	if (request.method === 'PATCH') {
 		const body = (await readCappedJson(request, 1000)) as { status?: unknown } | undefined;
 		if (!isReportStatus(body?.status)) return text('Bad status', 400);
+		// Closed by the decision about its picture alone (worker/pictures/routes.ts).
+		if (await box.askedPicture(id)) return text('Decide about the picture first', 409);
 		return (await box.setStatus(id, body.status))
 			? new Response(null, { status: 204, headers: noStore })
 			: text('Not found', 404);

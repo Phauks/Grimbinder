@@ -24,7 +24,10 @@ import { readFile, writeFile } from './copies/files.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
-import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
+import type {
+	PictureState,
+	PictureVerdict
+} from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 
 export interface ReportBoxEnv {
@@ -616,11 +619,30 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return pictures.askedPicture(this.sql, report);
 	}
 
-	/** Decides about a report's picture and closes it; false when there is nothing to decide. */
-	async decidePicture(report: number, allow: boolean, now: number): Promise<boolean> {
-		return (
-			pictures.decidePicture(this.sql, report, allow, now) && (await this.setStatus(report, 'done'))
-		);
+	/** Decides about a report's picture and closes it; its hash, or undefined when none waits. */
+	async decidePicture(
+		report: number,
+		decision: PictureVerdict,
+		now: number,
+		account?: string
+	): Promise<string | undefined> {
+		const hash = pictures.decidePicture(this.sql, report, decision, now, account);
+		if (hash) await this.setStatus(report, 'done');
+		return hash;
+	}
+
+	/** Whether an account hears for the first time that its picture is `state`. */
+	async firstTold(
+		hash: string,
+		account: string,
+		state: PictureState,
+		now: number
+	): Promise<boolean> {
+		return pictures.firstTold(this.sql, hash, account, state, now);
+	}
+
+	async dropLockedPictures(before: number): Promise<void> {
+		pictures.dropLocked(this.sql, before);
 	}
 
 	async dropCheckedPictures(before: number): Promise<void> {

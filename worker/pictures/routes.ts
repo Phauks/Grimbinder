@@ -7,9 +7,11 @@ import {
 	parseReportPicturePath,
 	PICTURE_ASK_API,
 	PICTURE_CHECK_API,
+	PICTURE_DECISIONS,
 	type PictureAnswer,
 	type PictureDecision,
-	type PictureState
+	type PictureState,
+	type PictureVerdict
 } from '../../src/lib/core/protocol/pictures/picture-check.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import { readCappedBytes, readCappedJson } from '../../src/lib/core/sync/request-body.ts';
@@ -21,6 +23,8 @@ import { accountById } from '../report-about.ts';
 import { reportBox } from '../report-box.ts';
 import { fromApp, tellAdmins, type ReportsEnv } from '../reports.ts';
 import { pictureState } from './state.ts';
+import { tellOwner } from './tell-owner.ts';
+import type { PictureAction } from '../../src/lib/features/admin/act-protocol.ts';
 
 export interface PictureRoutesEnv extends ReportsEnv {
 	/** Per-address limit on pictures checked (wrangler.jsonc). */
@@ -77,6 +81,12 @@ export async function handlePictures(
 	return answer('asked');
 }
 
+const LOGGED = {
+	allow: 'picture-allowed',
+	remove: 'picture-removed',
+	'child-abuse': 'picture-locked'
+} as const satisfies Record<PictureVerdict, PictureAction>;
+
 /** What a report asks an admin to look at, and the decision about it. Anyone else gets a 404. */
 async function adminPicture(
 	request: Request,
@@ -102,16 +112,16 @@ async function adminPicture(
 	if (request.method !== 'POST') return text('Method not allowed', 405);
 	if (!fromApp(request, url)) return text('This request must come from the app', 403);
 	const body = (await readCappedJson(request, 100)) as Partial<PictureDecision> | undefined;
-	if (typeof body?.allow !== 'boolean') return text('Bad decision', 400);
+	const decision = PICTURE_DECISIONS.find((each) => each === body?.decision);
+	if (!decision) return text('Bad decision', 400);
 	const now = Date.now();
-	if (!(await box.decidePicture(report, body.allow, now))) return text('Not found', 404);
 	const { account } = (await box.answering(report)) ?? {};
-	await box.addLog({
-		at: now,
-		admin: auth.userId,
-		action: body.allow ? 'picture-allowed' : 'picture-removed',
-		report,
-		...(account ? { account } : {})
-	});
+	const hash = await box.decidePicture(report, decision, now, account);
+	if (!hash) return text('Not found', 404);
+	// The log's lines about an account are in its Download my data, and someone reported to the
+	// authorities must not learn it from us: that line names the report alone.
+	const named = account && decision !== 'child-abuse' ? { account } : {};
+	await box.addLog({ at: now, admin: auth.userId, action: LOGGED[decision], report, ...named });
+	if (account && decision !== 'allow') await tellOwner(env, hash, { account }, 'removed');
 	return new Response(null, { status: 204, headers: noStore });
 }

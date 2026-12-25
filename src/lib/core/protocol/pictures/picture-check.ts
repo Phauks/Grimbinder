@@ -27,8 +27,16 @@ export interface PictureAnswer {
 	state: PictureState;
 }
 
+/**
+ * What an admin decides about a picture they were asked about. `child-abuse` hides it from
+ * everyone as `remove` does, and keeps a locked copy that no page or route opens, as US law asks
+ * of what is reported (18 USC 2258A).
+ */
+export const PICTURE_DECISIONS = ['allow', 'remove', 'child-abuse'] as const;
+export type PictureVerdict = (typeof PICTURE_DECISIONS)[number];
+
 export interface PictureDecision {
-	allow: boolean;
+	decision: PictureVerdict;
 }
 
 /** What the server answers when a picture that can't show yet is put where others would see it. */

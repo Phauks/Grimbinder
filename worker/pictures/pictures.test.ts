@@ -5,7 +5,8 @@ import {
 	PICTURE_ASK_API,
 	PICTURE_CHECK_API,
 	reportPicturePath,
-	type PictureState
+	type PictureState,
+	type PictureVerdict
 } from '../../src/lib/core/protocol/pictures/picture-check.ts';
 import { roomImagePath } from '../../src/lib/core/sync/room-images.ts';
 import { itemPath, type WorkshopPage } from '../../src/lib/core/workshop/workshop.ts';
@@ -14,7 +15,7 @@ import type { ReportList } from '../../src/lib/features/reports/reports-protocol
 import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from '../testing/client.ts';
 import { HELD_MARK } from '../testing/picture-checker.ts';
 import { published } from '../testing/publish.ts';
-import { dropChecked } from './book.ts';
+import { dropChecked, dropLocked } from './book.ts';
 
 /** A picture's bytes: a PNG's first ones, then `rest`. */
 const png = (rest: string) =>
@@ -38,8 +39,11 @@ async function newestAsk() {
 	if (!report) throw new Error('No picture waits');
 	return report;
 }
-const decide = (admin: Device, id: number, allow: boolean) =>
-	admin.post(reportPicturePath(id), { allow });
+const decide = (admin: Device, id: number, decision: PictureVerdict) =>
+	admin.post(reportPicturePath(id), { decision });
+
+/** What an account waits to be told. */
+const noticesOf = async (device: Device) => (await device.session()).user?.notices;
 
 /** Signed in once: an email asks for only a few codes an hour. */
 let admin: Device;
@@ -66,29 +70,64 @@ describe('a picture that doesn’t pass the check', () => {
 		expect(new Uint8Array(await seen.arrayBuffer())).toEqual(picture);
 		// Nobody else reaches it, or decides, the one who asked included.
 		expect((await dana.get(reportPicturePath(report.id))).status).toBe(404);
-		expect((await decide(dana, report.id, true)).status).toBe(404);
+		expect((await decide(dana, report.id, 'allow')).status).toBe(404);
 	});
 
 	it.for([
-		[true, 'fine'],
-		[false, 'removed']
+		['allow', 'fine'],
+		['remove', 'removed'],
+		['child-abuse', 'removed']
 	] as const)(
-		'allowed %s, it is %s from then on, and is no longer kept',
-		async ([allow, state]) => {
+		'decided %s, it is %s from then on, and no admin can open it',
+		async ([decision, state]) => {
 			const guest = new Device();
-			const picture = held(`guest ${state}`);
+			const picture = held(`guest ${decision}`);
 			expect(await stateOf(guest, PICTURE_ASK_API, picture)).toBe('asked');
 			const report = await newestAsk();
 			expect(report.title).toBe('Someone asked about a picture');
-			expect((await decide(admin, report.id, allow)).status).toBe(204);
+			expect((await decide(admin, report.id, decision)).status).toBe(204);
 			expect(await stateOf(guest, PICTURE_CHECK_API, picture)).toBe(state);
 			expect(await stateOf(guest, PICTURE_ASK_API, picture)).toBe(state);
 			expect((await admin.get(reportPicturePath(report.id))).status).toBe(404);
-			expect((await decide(admin, report.id, !allow)).status).toBe(404);
+			expect((await decide(admin, report.id, 'allow')).status).toBe(404);
 			const { reports } = (await (await admin.get('/api/reports')).json()) as ReportList;
 			expect(reports.find(({ id }) => id === report.id)?.status).toBe('done');
 		}
 	);
+
+	it('keeps a locked copy of child abuse for about a year, and tells nobody it was reported', async () => {
+		const eve = await signedIn('pictures-eve@example.com', 'PicturesEve');
+		const picture = held('eve');
+		await stateOf(eve, PICTURE_ASK_API, picture);
+		const { id } = await newestAsk();
+		await decide(admin, id, 'child-abuse');
+		const box = testEnv.REPORTS.get(testEnv.REPORTS.idFromName('all'));
+		const locked = (before: number) =>
+			runInDurableObject(box, (_box, { storage: { sql } }) => {
+				dropLocked(sql, before);
+				return sql
+					.exec<{ account: string; bytes: ArrayBuffer }>(
+						'SELECT account, bytes FROM locked_picture WHERE report = ?',
+						id
+					)
+					.toArray()
+					.map(({ account, bytes }) => ({ account, bytes: new Uint8Array(bytes) }));
+			});
+		expect(await locked(0)).toEqual([{ account: eve.id, bytes: picture }]);
+		expect(await box.log(eve.id)).toEqual([]);
+		expect(await noticesOf(eve)).toMatchObject([{ picture: 'removed' }]);
+		expect(await locked(Date.now() + 1)).toEqual([]);
+	});
+
+	it('has its report closed by a decision, never by its status', async () => {
+		await stateOf(new Device(), PICTURE_ASK_API, held('status'));
+		const { id } = await newestAsk();
+		const close = () =>
+			admin.fetch(`/api/reports/${id}`, { method: 'PATCH', body: { status: 'done' } });
+		expect((await close()).status).toBe(409);
+		await decide(admin, id, 'allow');
+		expect((await close()).status).toBe(204);
+	});
 
 	it('is no longer kept once its report is deleted', async () => {
 		const guest = new Device();
@@ -115,12 +154,13 @@ describe('where others would see it', () => {
 		const { item } = (await (await author.get(itemPath(id))).json()) as WorkshopPage;
 		const path = picturePath(id, item.logo ?? '');
 		expect((await new Device().get(path)).status).toBe(404);
+		expect(await noticesOf(author)).toMatchObject([{ picture: 'held', item: item.name }]);
 		const own = await author.get(path);
 		expect(own.status).toBe(200);
 		expect(own.headers.get('Cache-Control')).toBe('private, no-store');
 
 		await stateOf(author, PICTURE_ASK_API, picture);
-		await decide(admin, (await newestAsk()).id, true);
+		await decide(admin, (await newestAsk()).id, 'allow');
 		expect((await new Device().get(path)).status).toBe(200);
 	});
 
@@ -129,7 +169,7 @@ describe('where others would see it', () => {
 		const picture = held('no');
 		const { id } = await published(author, { pictures: { pictures: [dataUrl(picture)] } });
 		await stateOf(author, PICTURE_ASK_API, picture);
-		await decide(admin, (await newestAsk()).id, false);
+		await decide(admin, (await newestAsk()).id, 'remove');
 		expect((await author.get(picturePath(id, await sha256Hex(picture)))).status).toBe(404);
 	});
 
@@ -141,7 +181,11 @@ describe('where others would see it', () => {
 		const text = JSON.stringify({ picture: dataUrl(held('bob')) });
 		const body = { ref: 'picture:player', type: 'application/json', text };
 		await bob.put('/api/account/docs/media/picture-0123abcd', { baseRev: 0, body });
-		expect((await ann.get(`/api/friends/picture/${bob.id}/1`)).status).toBe(404);
+		const path = `/api/friends/picture/${bob.id}/1`;
+		expect((await ann.get(path)).status).toBe(404);
+		expect((await ann.get(path)).status).toBe(404);
+		// Told once, however many friends open it.
+		expect(await noticesOf(bob)).toMatchObject([{ picture: 'held' }]);
 	});
 
 	it('refuses one for a room, and says why', async () => {
@@ -163,7 +207,7 @@ describe('what is kept of pictures checked', () => {
 	it('goes after a while, but never what an admin decided', async () => {
 		const guest = new Device();
 		await stateOf(guest, PICTURE_ASK_API, held('kept'));
-		await decide(admin, (await newestAsk()).id, false);
+		await decide(admin, (await newestAsk()).id, 'remove');
 		await stateOf(guest, PICTURE_CHECK_API, png('old'));
 		const box = testEnv.REPORTS.get(testEnv.REPORTS.idFromName('all'));
 		const states = await runInDurableObject(box, (_box, { storage: { sql } }) => {

@@ -67,6 +67,7 @@ import { linkedScript } from './workshop-linked.ts';
 import { fileProblem } from './workshop-check.ts';
 import { handleAchievements } from './workshop-achievement-routes.ts';
 import { pictureState } from './pictures/state.ts';
+import { tellOwner } from './pictures/tell-owner.ts';
 import { refuseWords } from './stopped-words.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
@@ -427,6 +428,7 @@ async function picture(
 	const state = found && (await pictureState(env, found.bytes, hash));
 	// One the picture check held shows to who works on the item, and to nobody once an admin said no.
 	const held = state !== undefined && state !== 'fine';
+	if (found && held) await tellOwner(env, hash, found.owner, state);
 	if (state === 'removed') found = undefined;
 	else if (held) {
 		const auth = await getUser(request, env);

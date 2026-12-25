@@ -2,7 +2,10 @@
  * What the picture check said of each picture, by the hash of its bytes, kept in the ReportBox
  * beside the report that asks an admin about one. The picture itself is kept only while it waits.
  */
-import type { PictureState } from '../../src/lib/core/protocol/pictures/picture-check.ts';
+import type {
+	PictureState,
+	PictureVerdict
+} from '../../src/lib/core/protocol/pictures/picture-check.ts';
 
 export const PICTURE_TABLE = `
 	CREATE TABLE IF NOT EXISTS picture (
@@ -12,6 +15,24 @@ export const PICTURE_TABLE = `
 		report INTEGER,
 		type TEXT,
 		bytes BLOB
+	);
+	-- Pictures reported as child abuse. No route reads this: only whoever holds the Cloudflare
+	-- account can, to answer the authorities.
+	CREATE TABLE IF NOT EXISTS locked_picture (
+		hash TEXT PRIMARY KEY,
+		type TEXT NOT NULL,
+		bytes BLOB NOT NULL,
+		report INTEGER NOT NULL,
+		account TEXT,
+		at INTEGER NOT NULL
+	);
+	-- Which owners were told what became of a picture of theirs, so each hears it once.
+	CREATE TABLE IF NOT EXISTS picture_told (
+		hash TEXT NOT NULL,
+		account TEXT NOT NULL,
+		state TEXT NOT NULL,
+		at INTEGER NOT NULL,
+		PRIMARY KEY (hash, account, state)
 	);
 `;
 
@@ -70,21 +91,59 @@ export function askedPicture(
 		.toArray()[0];
 }
 
-/** An admin's decision: the picture itself goes, and what was decided stays. */
+/**
+ * An admin's decision: the picture itself goes, but for a locked copy of child abuse, and what
+ * was decided stays. The picture's hash, or undefined when none waits in `report`.
+ */
 export function decidePicture(
 	sql: SqlStorage,
 	report: number,
-	allow: boolean,
+	decision: PictureVerdict,
+	now: number,
+	account?: string
+): string | undefined {
+	if (decision === 'child-abuse') {
+		sql.exec(
+			`INSERT OR IGNORE INTO locked_picture (hash, type, bytes, report, account, at)
+			 SELECT hash, type, bytes, report, ?, ? FROM picture WHERE report = ? AND state = 'asked'`,
+			account ?? null,
+			now,
+			report
+		);
+	}
+	return sql
+		.exec<{ hash: string }>(
+			`UPDATE picture SET state = ?, at = ?, type = NULL, bytes = NULL
+			 WHERE report = ? AND state = 'asked' RETURNING hash`,
+			decision === 'allow' ? 'fine' : 'removed',
+			now,
+			report
+		)
+		.toArray()[0]?.hash;
+}
+
+/** Whether `account` has yet to hear that its picture is `state`; from now on it has. */
+export function firstTold(
+	sql: SqlStorage,
+	hash: string,
+	account: string,
+	state: PictureState,
 	now: number
 ): boolean {
-	const { rowsWritten } = sql.exec(
-		`UPDATE picture SET state = ?, at = ?, type = NULL, bytes = NULL
-		 WHERE report = ? AND state = 'asked'`,
-		allow ? 'fine' : 'removed',
-		now,
-		report
+	return (
+		sql.exec(
+			'INSERT OR IGNORE INTO picture_told (hash, account, state, at) VALUES (?, ?, ?, ?)',
+			hash,
+			account,
+			state,
+			now
+		).rowsWritten > 0
 	);
-	return rowsWritten > 0;
+}
+
+/** Forgets what was locked before `before`, when the law no longer asks for it. */
+export function dropLocked(sql: SqlStorage, before: number): void {
+	sql.exec('DELETE FROM locked_picture WHERE at < ?', before);
 }
 
 /** Forgets pictures that wait with no report left to answer them. */
@@ -95,4 +154,5 @@ export function dropUnasked(sql: SqlStorage): void {
 /** Forgets what the checker said before `before`; what an admin decided stays. */
 export function dropChecked(sql: SqlStorage, before: number): void {
 	sql.exec('DELETE FROM picture WHERE report IS NULL AND at < ?', before);
+	sql.exec('DELETE FROM picture_told WHERE at < ?', before);
 }

@@ -497,12 +497,13 @@
 			{#if allowed && RULE_REPORT_KINDS.includes(current.kind)}
 				<ReportActions report={current} onAsk={(asked) => sheet?.ask(asked, current.rule)} />
 			{/if}
-			<!-- Only admins change it; others see it in the same place, disabled. -->
+			<!-- Only admins change it; others see it in the same place, disabled. The decision about a
+			     picture closes its report. -->
 			<Select
 				label={t('reports.status')}
 				value={current.status}
 				options={statusOptions}
-				disabled={!allowed}
+				disabled={!allowed || current.kind === 'picture'}
 				onChange={(v) => changeStatus(current, v)}
 			/>
 			<dl>

@@ -51,7 +51,7 @@ export interface SiteActRequest {
 export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status';
 
 /** What was decided about a picture the check held (worker/pictures/routes.ts). */
-export type PictureAction = 'picture-allowed' | 'picture-removed';
+export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-locked';
 
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {

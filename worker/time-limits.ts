@@ -34,6 +34,8 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		['group licenses', endGroupLicenses(env, now)],
 		['trials', followTrials(env, now)],
 		['pictures checked', reportBox(env).dropCheckedPictures(now - YEAR_MS)],
+		// A year from reporting it to the authorities, which may be some days after locking it.
+		['pictures locked', reportBox(env).dropLockedPictures(now - YEAR_MS - MONTH_MS)],
 		['gifts left behind', reportBox(env).dropLeftGifts(now - MONTH_MS)],
 		['accounts', endUnusedAccounts(env, now)]
 	];

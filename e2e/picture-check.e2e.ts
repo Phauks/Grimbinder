@@ -91,8 +91,14 @@ test('an admin sees the picture only when they choose to, and decides', async ({
 	await expect(picture).toHaveCSS('filter', /blur/);
 	await dialog.getByRole('button', { name: 'Show picture' }).tap();
 	await expect(picture).toHaveCSS('filter', 'none');
+	// Child abuse is an answer of its own, which asks first.
+	await dialog.getByRole('button', { name: 'Report as child abuse' }).tap();
+	const sure = page.getByRole('alertdialog', { name: 'Report this picture as child abuse?' });
+	await sure.getByRole('button', { name: 'Cancel' }).tap();
+	expect(decided).toEqual([]);
+	await expect(dialog.getByRole('combobox', { name: 'Status' })).toBeDisabled();
 	await dialog.getByRole('button', { name: 'Allow it' }).tap();
 	await expect(dialog.getByText('already decided')).toBeVisible();
-	expect(decided).toEqual([{ allow: true }]);
+	expect(decided).toEqual([{ decision: 'allow' }]);
 	await expect(dialog.getByRole('button', { name: 'Remove it' })).toBeDisabled();
 });

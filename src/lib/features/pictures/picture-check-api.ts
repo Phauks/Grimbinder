@@ -4,7 +4,8 @@ import {
 	readPictureAnswer,
 	reportPicturePath,
 	type PictureDecision,
-	type PictureState
+	type PictureState,
+	type PictureVerdict
 } from '#lib/core/protocol/pictures/picture-check.ts';
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 
@@ -27,11 +28,11 @@ export const checkPicture = (picture: Blob) => send(PICTURE_CHECK_API, picture);
 export const askAboutPicture = (picture: Blob) => send(PICTURE_ASK_API, picture);
 
 /** An admin's answer to a report that asks about a picture. */
-export async function decidePicture(report: number, allow: boolean): Promise<void> {
+export async function decidePicture(report: number, decision: PictureVerdict): Promise<void> {
 	const response = await fetchWithTimeout(reportPicturePath(report), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ allow } satisfies PictureDecision)
+		body: JSON.stringify({ decision } satisfies PictureDecision)
 	});
 	if (!response.ok) throw new Error(await response.text());
 }

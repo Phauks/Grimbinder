@@ -16,5 +16,9 @@ export const pictures = {
 	'pictures.toCheck': 'The picture',
 	'pictures.remove': 'Remove it',
 	'pictures.allow': 'Allow it',
+	'pictures.childAbuse': 'Report as child abuse',
+	'pictures.childAbuseAsk': 'Report this picture as child abuse?',
+	'pictures.childAbuseLine':
+		'This hides the picture from everyone, you included, and locks a copy away for about a year, because the law asks for it. This can’t be undone. Then report it to the authorities yourself: the app doesn’t send it.',
 	'pictures.decided': 'An admin has already decided about this picture.'
 } as const;
