@@ -123,11 +123,11 @@ export const reports = {
 	'reports.postSent': 'The post or reply itself, so an admin can delete it',
 	'reports.recording': 'Call recording',
 	'reports.recordingSent':
-		'Which recording it is and when it started. Admins can’t hear it, so say what is wrong.',
+		'Which recording it is and when it started. Admins can’t hear it, so tell us what’s wrong.',
 	'reports.recordingDelete': 'Delete recording',
 	'reports.recordingDeleteTitle': 'Delete this recording for everyone?',
 	'reports.streamSent':
-		'Which game it is and when its stream started. Admins can’t see it, so say what is wrong.',
+		'Which game it is and when its stream started. Admins can’t see it, so tell us what’s wrong.',
 	'reports.streamEnded': 'Ended: {text}',
 	'reports.messageDeleted': 'Deleted: {text}',
 	'reports.delete': 'Delete report',

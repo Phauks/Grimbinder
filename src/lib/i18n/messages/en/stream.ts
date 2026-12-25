@@ -14,11 +14,11 @@ export const stream = {
 	'stream.agree.what':
 		'You get a link to a page made for streaming. It shows what everyone at the table can see, and never characters, notes, chats or the join code.',
 	'stream.agree.each':
-		'Each person says yes for themselves. Anyone who doesn’t is a seat number, with no voice or face.',
+		'Each person decides for themselves. Anyone who says no shows as a seat number, with no voice or face.',
 	'stream.agree.only':
 		'Stream that page only, never the app’s own screen: it shows and plays people who said no.',
 	'stream.agree.name':
-		'People about to join see that you stream the game, with your name in the game.',
+		'People about to join will see that you’re streaming the game, with the name you use in it.',
 	'stream.agree.yours':
 		'What you send out can’t be taken back. You’re responsible for your stream.',
 	'stream.agree.age': 'You need to be 18 or over.',
@@ -26,7 +26,7 @@ export const stream = {
 	'stream.yours': 'Your stream',
 	'stream.link': 'Stream link',
 	'stream.copy': 'Copy stream link',
-	'stream.copyFailed': 'Could not copy the link',
+	'stream.copyFailed': 'Couldn’t copy the link',
 	'stream.show': 'Show link',
 	'stream.hide': 'Hide link',
 	'stream.newLink': 'New link, and stop this one',
@@ -36,7 +36,7 @@ export const stream = {
 		'Mute Desktop Audio in OBS too: the app’s own sound includes people who said no.',
 	'stream.lost': 'Another of your devices made this link. Make a new one to stream from here.',
 	'stream.layout': 'Everyone shows',
-	'stream.layout.table': 'Round the table',
+	'stream.layout.table': 'Around the table',
 	'stream.layout.rows': 'Faces in rows',
 	'stream.delay': 'Set a stream delay too, so players can’t watch for clues.',
 	'stream.end': 'End stream',
@@ -46,7 +46,7 @@ export const stream = {
 	'stream.ask.body':
 		'Anyone can watch, and it may stay online. With both off, the stream shows only your place at the table, with no name or picture.',
 	'stream.ask.off':
-		'For people 18 or over. Your name and picture show with either one. Turn them off at any time in Call; what already went out can’t be taken back.',
+		'For people 18 or over. Your name and picture show if you turn on either one. You can turn them off at any time in Call, but what has already been streamed can’t be taken back.',
 	'stream.ask.others': 'Others may still say your name, and their microphones may pick you up.',
 	'stream.page.player': 'Player {number}',
 	'stream.page.players': '{count} players',

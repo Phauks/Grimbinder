@@ -95,7 +95,7 @@ export const publicGames = {
 		'Your account is suspended, so you can’t list games in Public games.',
 	'public-games.listRefusedSignIn': 'Sign in to list this game in Public games.',
 	'public-games.listRefusedInvalid': 'Give the game a name, then try again.',
-	'public-games.listOffline': 'Not connected. The listing is sent when the room is back.',
+	'public-games.listOffline': 'You’re offline. We’ll list the game when the room reconnects.',
 	'public-games.alerts': 'Game alerts',
 	'public-games.alerts.tell': 'Tell me when a game opens',
 	'public-games.alerts.games': 'Games',

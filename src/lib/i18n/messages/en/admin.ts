@@ -114,7 +114,7 @@ export const admin = {
 	'act.title.end-stream': 'End this stream?',
 	'act.title.delete-post': 'Delete what {name} wrote?',
 	'act.title.put-back': 'Put this back in the forum?',
-	'act.title.end-listing': 'End the listing of {name}?',
+	'act.title.end-listing': "End {name}'s listing?",
 	'act.title.close-room': 'Close this room?',
 	'act.title.rename-group': 'Rename the group {name}?',
 	'act.title.delete-group': 'Delete the group {name}?',
@@ -127,15 +127,16 @@ export const admin = {
 	'act.what.lift':
 		"They'll be able to send messages, ask for and answer rulings, join calls, use Public games, and post in the forum and the Workshop again.",
 	'act.what.clear-profile':
-		'Their picture, pronouns, tag-line, details, links and flags go for good.',
-	'act.what.remove-username': 'Anyone can take it. The account keeps everything else.',
-	'act.what.delete-message': 'Gone for everyone who can see it.',
+		"This deletes their picture, pronouns, tag-line, details, links and flags. This can't be undone.",
+	'act.what.remove-username':
+		'Anyone will be able to take it. Everything else in the account stays.',
+	'act.what.delete-message': 'This deletes it for everyone who can see it.',
 	'act.what.end-stream':
-		'It stops for everyone who watches, and the room’s Streaming switch goes off. The game goes on.',
+		'The stream stops for everyone watching, and the room’s Streaming switch turns off. The game continues.',
 	'act.what.delete-post':
-		'Gone for everyone in the forum. Replies by other people stay, and every report of it closes.',
+		"This deletes it for everyone in the forum and closes every report about it. Other people's replies will stay.",
 	'act.what.put-back':
-		'It broke no rule. Everyone in the forum sees it again, and every report of it closes.',
+		"It didn't break a rule. Everyone in the forum will see it again, and every report about it will close.",
 	'act.what.delete-recording':
 		"This deletes the whole recording for everyone in it. If its owner downloaded a copy, they'll still have it.",
 	'act.what.end-listing': "The game will continue, but won't be in Public games.",
@@ -143,11 +144,11 @@ export const admin = {
 	'act.what.rename-group':
 		'Everyone in it sees the new name. Its owner is told which rule was broken and why.',
 	'act.what.delete-group':
-		"This deletes it for everyone in it, with its chat and polls. This can't be undone. Its owner is told which rule was broken and why, and its members that it was closed.",
+		"This deletes the group for everyone in it, with its chat and polls. This can't be undone. We'll tell its owner which rule was broken and why, and tell its members that it was closed.",
 	'act.what.delete-account':
 		"This deletes the account and everything saved to it. It can't be undone. They'll get an email that says why.",
 	'act.what.nothing':
-		'It broke no rule. The person who sent it is told so, if they were signed in. Something hidden in the forum shows again.',
+		"It didn't break a rule. If the person who reported it was signed in, we'll tell them. If it was hidden in the forum, it will show again.",
 	'act.what.take-pro':
 		"They keep their files, and any plan they pay for themselves. They'll get a notice.",
 
@@ -157,14 +158,14 @@ export const admin = {
 	'act.line.remove-username': 'Anyone can take it',
 	'act.line.delete-message': 'Deleted for everyone who can see it',
 	'act.line.delete-recording': 'All of it, for everyone in it',
-	'act.line.end-stream': 'It stops at once, and the game goes on',
-	'act.line.delete-post': 'Gone for everyone in the forum',
-	'act.line.put-back': 'Everyone in the forum sees it again',
-	'act.line.end-listing': 'The game goes on, off Public games',
+	'act.line.end-stream': 'It stops at once, and the game continues',
+	'act.line.delete-post': 'Deleted for everyone in the forum',
+	'act.line.put-back': 'Everyone in the forum will see it again',
+	'act.line.end-listing': 'The game continues, but not in Public games',
 	'act.line.close-room': 'Ends the game for everyone',
 	'act.line.give-pro': 'Free, for a time or for good',
 	'act.line.rename-group': 'Everyone in it sees the new name',
-	'act.line.delete-group': 'Its chat and polls go too',
+	'act.line.delete-group': 'Its chat and polls are deleted too',
 	'act.line.delete-account': 'Along with everything saved to it',
 	'act.line.nothing': 'Close it, because no rule was broken',
 

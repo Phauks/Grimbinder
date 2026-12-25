@@ -309,7 +309,7 @@ export const modes = {
 	'modes.share.title': 'Share {name}',
 	'modes.share.qr': 'QR code for {name}',
 	'modes.share.making': 'Making the link',
-	'modes.share.failed': 'This mode link could not be read',
+	'modes.share.failed': 'Couldn’t read this mode link',
 	// The Game designer (Trevor, 2026-10-31): a form drawn from the format guide.
 	'modes.builder.pageTitle': 'Game designer',
 	'modes.builder.heading': 'Game designer',

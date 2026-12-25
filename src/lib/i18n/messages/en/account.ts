@@ -143,7 +143,7 @@ export const account = {
 	'account.adult.profileFlags':
 		"A flag can tell people you don't know something personal about you, so only adults can show flags to everyone. You can show them to friends at any age.",
 	'account.adult.recording':
-		'Being recorded is for adults, because a recording can be downloaded and shared.',
+		'Recordings can be downloaded and shared, so only adults can be recorded.',
 	'account.adult.streaming':
 		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
@@ -330,7 +330,7 @@ export const account = {
 	'account.notice.ok': 'Done',
 	'account.notice.suspend': 'Your account is suspended',
 	'account.notice.suspendText':
-		'While it lasts you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the forum or the Workshop. You can still play on this device, and download or delete your account.',
+		"While you're suspended, you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the forum or the Workshop. You can still play on this device, and download or delete your account.",
 	'account.notice.lift': 'Your account is no longer suspended',
 	'account.notice.liftText':
 		'You can send messages, ask for and answer rulings, join calls, use Public games, and post in the forum and the Workshop again.',
@@ -345,7 +345,7 @@ export const account = {
 	'account.notice.end-stream': 'We ended your stream',
 	'account.notice.end-streamText': 'The game itself goes on.',
 	'account.notice.delete-post': 'We deleted something you wrote in the forum',
-	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
+	'account.notice.delete-postText': "Nobody can see it now. Other people's replies will stay.",
 	'account.notice.put-back': 'What you wrote in the forum is back',
 	'account.notice.put-backText':
 		'People reported it, so it was hidden. An admin looked at it and found nothing that breaks our rules, and everyone in the forum can see it again.',
@@ -357,21 +357,21 @@ export const account = {
 	'account.notice.end-listing': 'We took your game off Public games',
 	'account.notice.end-listingText': 'The game itself will continue.',
 	'account.notice.close-room': 'We closed your room',
-	'account.notice.close-roomText': 'Its game is over for everyone who was in it.',
+	'account.notice.close-roomText': 'The game has ended for everyone who was in it.',
 	'account.notice.give-pro': 'You have Pro, on us',
 	'account.notice.give-proText':
 		'Everyone in your games gets HD, and you have {size} for your Workshop items, pictures and sounds. There is nothing to pay.',
 	'account.notice.thanks': 'Thank you for',
 	'account.notice.howLong': 'How long',
 	'account.notice.take-pro': 'The Pro we gave you has ended',
-	'account.notice.take-proText': 'Your files stay. A plan you pay for yourself goes on as before.',
+	'account.notice.take-proText':
+		'Your files stay. If you pay for a plan yourself, it continues as before.',
 	'account.notice.rename-group': 'We renamed your group',
-	'account.notice.rename-groupText': 'Everyone in it sees its new name.',
+	'account.notice.rename-groupText': 'Everyone in it will see the new name.',
 	'account.notice.delete-group': 'We deleted your group',
-	'account.notice.delete-groupText':
-		'It is gone for everyone who was in it, with its chat and polls.',
+	'account.notice.delete-groupText': 'Its chat and polls were deleted for everyone who was in it.',
 	'account.notice.groupClosed': 'A group you were in was closed',
-	'account.notice.groupClosedText': '{name} was closed, and its chat and polls are gone.',
+	'account.notice.groupClosedText': '{name} was closed, and its chat and polls were deleted.',
 	'account.notice.reportActed': 'We acted on your report',
 	'account.notice.reportActedText':
 		'What you told us about in report #{id} broke our rules, and we dealt with it on {date}. We don’t say what we did about someone else’s account. Thank you for telling us.',

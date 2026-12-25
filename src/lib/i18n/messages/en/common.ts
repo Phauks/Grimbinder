@@ -7,7 +7,7 @@ export const common = {
 	'common.close': 'Close',
 	'common.readAloud': 'Read aloud',
 	'common.stopReading': 'Stop reading',
-	'common.noVoice': 'Read aloud: this device has no voice of its own',
+	'common.noVoice': 'Read aloud needs a voice on this device',
 	'common.moreTabs': 'More tabs',
 	'common.searchShortcut': 'Search (press /)',
 	'common.searchReminders': 'Search reminders',
@@ -37,7 +37,7 @@ export const common = {
 	'common.saveNew': 'Save as new',
 	'common.copyJson': 'Copy JSON',
 	'common.gameOpening': 'Opening the game…',
-	'common.gameMissing': 'There is no saved game here on this device.',
+	'common.gameMissing': "This game isn't saved on this device.",
 	'common.gameNeedsGame':
 		'This game plays {game}, which is now a Workshop game. Add {game} to your Library from the Workshop, then open this again.',
 	'common.gameMissingGameShort': 'Needs {game} from the Workshop',
