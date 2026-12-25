@@ -109,6 +109,8 @@ describe('parsePreferences', () => {
 			},
 			soundOutput: 'phones',
 			speaker: 'abc123',
+			deviceAmbience: false,
+			skippedSoundTags: ['screams'],
 			timerKeepAwake: false,
 			timerPerPlayer: 45,
 			timerMinutes: 5,

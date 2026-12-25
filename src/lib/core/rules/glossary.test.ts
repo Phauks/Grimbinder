@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import {
 	glossaryBlock,
@@ -12,6 +11,7 @@ import {
 	type GlossarySegment,
 	typeAbout
 } from './glossary.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const GLOSSARY = rulebookTerms(BOTC);
 

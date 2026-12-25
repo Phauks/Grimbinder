@@ -58,7 +58,7 @@ export const showcase = {
 		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
 	'showcase.narrator': 'The app reads the night',
 	'showcase.narratorLine':
-		'Pick The app as Host, and it reads each step of a Werewolf night aloud while everyone plays.',
+		'Pick The app as Host, and it reads each step of the night aloud while everyone plays.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine': 'Tonight’s steps as a checklist, with what to show each player.',
 	'showcase.scriptNight': "The whole script's night order",
@@ -250,6 +250,9 @@ export const showcase = {
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',
+	'showcase.skipSounds': 'Sounds to skip',
+	'showcase.skipSoundsLine':
+		'Each device can leave out day and night sound, or sounds tagged as heartbeats, screams and more, in Settings under Sound.',
 	'showcase.soundPacks': 'Sound packs',
 	'showcase.soundPacksLine':
 		'Recordings for every moment of a game and the app, from Search or your own files. Play and edit them in Settings > Sound.',
