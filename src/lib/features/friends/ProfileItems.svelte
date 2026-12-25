@@ -14,8 +14,10 @@
 	import { fetchSharedRef } from '#lib/features/scripts/share-codes.ts';
 	import { decodeSharedScript, sharedRefFromHash } from '#lib/features/scripts/share.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
+	import { workshopGame } from '#lib/features/workshop/game-item.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
-	import { categoryName, kindIcon } from '#lib/features/workshop/workshop-text.ts';
+	import { categoryName } from '#lib/features/workshop/workshop-names.ts';
+	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -50,7 +52,8 @@
 		if (ref?.kind !== 'inline') return DEFAULT_GAME;
 		try {
 			const json = await decodeSharedScript(ref.payload);
-			return (Array.isArray(json) && scriptGame(json)) || DEFAULT_GAME;
+			const game = (Array.isArray(json) && scriptGame(json)) || DEFAULT_GAME;
+			return workshopGame(game);
 		} catch {
 			// Damaged: it is still listed, and Open says what is wrong.
 			return DEFAULT_GAME;

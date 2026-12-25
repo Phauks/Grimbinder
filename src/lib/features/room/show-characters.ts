@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game, SeatId } from '#lib/core/model/index.ts';
-import { noPhoneSeats, roleGaps, type RoleGap } from '#lib/core/sync/seat-roles.ts';
+import { noPhoneSeats, roleGaps, unseenSeats, type RoleGap } from '#lib/core/sync/seat-roles.ts';
 import { seatName } from '#lib/features/game/seat-label.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { roomHost } from './host.svelte.ts';
@@ -19,6 +19,18 @@ const GAP_TEXT = {
 /** The seats a phone sits in, connected right now or not. */
 function phoneSeats(): Set<SeatId> {
 	return new Set(roomHost().members.flatMap((m) => (m.seatId ? [m.seatId] : [])));
+}
+
+/**
+ * The seats whose player hasn't looked at the character their phone was shown (Trevor's pick,
+ * 2026-12-23), for Start game to name. None before Show characters: players who drew their tile
+ * on this device have seen theirs.
+ */
+export function notLooked(game: Game, characters: CharacterLookup): SeatId[] {
+	const host = roomHost();
+	return host.rolesShown.shownFor === game.gameId
+		? unseenSeats(game, characters, phoneSeats(), host.rolesSeen)
+		: [];
 }
 
 /**

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { publicProjection } from '#lib/core/sync/public-projection.ts';
 import { seatRoles } from '#lib/core/sync/seat-roles.ts';
 import { exileThreshold, townCounts } from '#lib/core/rules/day/voting.ts';
 import { aliveNonTravellers } from '#lib/core/rules/game-end/game-end-helpers.ts';
 import { travellersWithoutAlignment } from '#lib/core/rules/setup/traveller-alignment.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { castWith, run, testCharacters, testScript, warned } from './fixtures.test-support.ts';
 import { isLatePlayer } from './late-players.ts';
 

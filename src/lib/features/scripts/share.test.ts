@@ -178,13 +178,13 @@ describe('offline codes', () => {
 	});
 
 	it('names a bundled script by its key, as an edition is named', async () => {
-		// Trevor, 2026-12-17: "assume all ppl on latest version", so every phone has Classic Mafia.
-		const mafia = bundledScript('classic-mafia')!;
-		const code = await offlineCode(origin, { bundled: 'classic-mafia', json: mafia.json });
-		expect(code).toEqual({ url: `${origin}/play#k=classic-mafia&o=1` });
+		// Trevor, 2026-12-17: "assume all ppl on latest version", so every phone has Ultimate Werewolf.
+		const mafia = bundledScript('ultimate-werewolf')!;
+		const code = await offlineCode(origin, { bundled: 'ultimate-werewolf', json: mafia.json });
+		expect(code).toEqual({ url: `${origin}/play#k=ultimate-werewolf&o=1` });
 		const hash = new URL(code.url).hash;
 		expect(isOfflineHash(hash)).toBe(true);
-		expect(sharedRefFromHash(hash)).toEqual({ kind: 'bundled', key: 'classic-mafia' });
+		expect(sharedRefFromHash(hash)).toEqual({ kind: 'bundled', key: 'ultimate-werewolf' });
 	});
 
 	it('is not offline without the mark', () => {
@@ -203,9 +203,9 @@ describe('printed QR code links (M56)', () => {
 	});
 
 	it('prints a bundled script as its short link', async () => {
-		const werewolf = bundledScript('classic-werewolf')!;
-		expect(await printedLink(origin, { bundled: 'classic-werewolf', json: werewolf.json })).toBe(
-			`${origin}/play#k=classic-werewolf`
+		const werewolf = bundledScript('ultimate-werewolf')!;
+		expect(await printedLink(origin, { bundled: 'ultimate-werewolf', json: werewolf.json })).toBe(
+			`${origin}/play#k=ultimate-werewolf`
 		);
 	});
 

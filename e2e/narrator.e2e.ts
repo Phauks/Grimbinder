@@ -36,7 +36,7 @@ const said = (page: Page) => page.evaluate(() => (window as unknown as { said: s
 async function dealWerewolf(page: Page): Promise<string> {
 	const host = page.getByRole('combobox', { name: 'Host' });
 	const create = page.getByRole('button', { name: 'Create game' });
-	await chooseGame(page, 'Werewolf (Custom)');
+	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await host.tap();
