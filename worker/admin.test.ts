@@ -531,6 +531,76 @@ describe('what an admin does about someone', () => {
 		expect(acts.map(({ action }) => action)).toEqual(['clear-profile', 'suspend']);
 	});
 
+	it('renames or deletes a reported group, and tells its members only that it closed', async () => {
+		const admin = await theAdmin();
+		const [owner, member] = await Promise.all([
+			signedIn('group-owner@example.com', 'GroupOwner'),
+			signedIn('group-member@example.com', 'GroupMember')
+		]);
+		const made = await owner.post('/api/friends/groups/create', { name: 'Vile Table' });
+		const { code } = (await made.json()) as { code: string };
+		await member.post('/api/friends/groups/join', { code });
+		await owner.post('/api/friends/groups/approve', { code, id: member.id });
+		const report = async (title: string) => {
+			const answer = await member.post('/api/reports', {
+				kind: 'removal',
+				rule: 'harassment',
+				title,
+				body: 'Words',
+				about: { kind: 'group', id: code }
+			});
+			return ((await answer.json()) as CreatedReport).id;
+		};
+		const [first, second] = [await report('Name'), await report('Again')];
+		const groupsOf = async (who: Device) =>
+			((await (await who.get('/api/friends/groups')).json()) as { groups: unknown[] }).groups;
+
+		const rename = { action: 'rename-group', group: code, ...broke } as const;
+		expect((await member.post(ADMIN_ACT_API, { ...rename, name: 'Mine' })).status).toBe(404);
+		expect((await admin.post(ADMIN_ACT_API, rename)).status).toBe(400);
+		await act(admin, { ...rename, name: 'A Table' });
+		expect(await groupsOf(member)).toMatchObject([{ name: 'A Table' }]);
+		expect((await owner.session()).user?.notices).toMatchObject([
+			{ action: 'rename-group', ...broke }
+		]);
+
+		await act(admin, { action: 'delete-group', group: code, report: first, ...broke });
+		expect(await groupsOf(member)).toEqual([]);
+		expect(await groupsOf(owner)).toEqual([]);
+		expect((await owner.session()).user?.notices).toMatchObject([
+			{ action: 'rename-group' },
+			{ action: 'delete-group', reported: true, ...broke }
+		]);
+		// Both reports of it are answered, and the member hears nothing of why.
+		const { user } = await member.session();
+		expect(user?.notices).toMatchObject([
+			{ closedGroup: 'A Table' },
+			{ report: first, acted: true },
+			{ report: second, acted: true }
+		]);
+		expect(JSON.stringify(user)).not.toMatch(/threats|harassment/);
+		const gone = await admin.post(ADMIN_ACT_API, {
+			action: 'delete-group',
+			group: code,
+			...broke
+		});
+		expect(gone.status).toBe(404);
+	});
+
+	it('lets a suspended account start no group, and change none', async () => {
+		const admin = await theAdmin();
+		const who = await signedIn('group-rude@example.com', 'GroupRude');
+		const made = await who.post('/api/friends/groups/create', { name: 'Before' });
+		const { code } = (await made.json()) as { code: string };
+		await act(admin, suspend(who.id));
+		const create = await who.post('/api/friends/groups/create', { name: 'After' });
+		expect(create.status).toBe(403);
+		expect((await who.post('/api/friends/groups/rename', { code, name: 'Rude' })).status).toBe(403);
+		expect((await who.post('/api/friends/groups/set-rules', { code, rules: null })).status).toBe(
+			403
+		);
+	});
+
 	it('deletes a reported call recording whole, and tells whose it was', async () => {
 		const [admin, owner] = [await theAdmin(), await signedIn('recorder@example.com')];
 		const id = 'd'.repeat(64);
