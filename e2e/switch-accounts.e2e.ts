@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { NEW_PASSWORD, newUsername, previewCode, signInWithCode } from './sign-in.ts';
 import { libraryItem, openImport } from './library-actions.ts';
 import { theMenu } from './shell.ts';
@@ -108,7 +108,7 @@ test('signing out of one moves to the other, and of all signs the device out', a
 
 	accounts = await openAccounts(page, ann);
 	await expect(accounts.getByRole('listitem')).toHaveCount(1);
-	await expect(accounts.getByRole('button', { name: 'Sign out of all' })).toBeDisabled();
+	await expect(accounts.getByRole('button', { name: 'Sign out of all' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await page.reload();
 	await addAccount(page, ann, email('cat'), newUsername());
@@ -118,6 +118,51 @@ test('signing out of one moves to the other, and of all signs the device out', a
 	await page.getByRole('button', { name: 'Sign out of all' }).tap();
 	await out;
 	await expect((await theMenu(page)).getByTestId('nav-account')).toContainText('Sign in');
+});
+
+/** Each account's own picture, chosen on its Profile. */
+async function ownPicture(page: Page) {
+	await page.goto('/profile');
+	const picture = page.getByTestId('avatar-picture');
+	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
+	await page.getByRole('menuitem', { name: 'Choose a ready-made picture' }).tap();
+	const sheet = page.getByRole('dialog', { name: 'Ready-made pictures' });
+	await sheet.getByRole('button', { name: 'Fish' }).tap();
+	await expect(sheet).toBeHidden();
+	// Kept in the account before the device moves to another one.
+	await expect(async () => {
+		const media = await page.evaluate(async () => (await fetch('/api/account/docs/media')).text());
+		expect(media).toContain('picture:player');
+	}).toPass({ timeout: 20_000 });
+}
+
+/** The picture drawn and loaded in `place`, not the initials. */
+async function expectPicture(place: Locator) {
+	const face = place.getByTestId('avatar-face');
+	await expect(face).toHaveAttribute('data-picture', 'true');
+	await expect
+		.poll(() => face.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBeGreaterThan(0);
+}
+
+// Trevor, 2026-12-25: "Profile icon set in account page dies not reflect in account changer".
+test('each account shows its own picture at the foot of the menu and in the accounts', async ({
+	page
+}) => {
+	test.slow();
+	const ann = await firstAccount(page);
+	await ownPicture(page);
+	await page.goto('/');
+	await expectPicture((await theMenu(page)).getByTestId('nav-account'));
+	// Close the phone's drawer again.
+	await page.goto('/');
+	const bob = newUsername();
+	await addAccount(page, ann, email('bob'), bob);
+
+	// Ann waits now: her picture comes from her account. Bob has none of his own yet.
+	await page.goto('/');
+	const accounts = await openAccounts(page, bob);
+	await expectPicture(accounts.getByRole('listitem').filter({ hasText: ann }));
 });
 
 test('switching from a game asks first, then leaves it', async ({ page }) => {

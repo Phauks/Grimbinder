@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AchievementSet } from '#lib/core/achievements/index.ts';
+import type { Share } from '#lib/core/workshop/workshop-achievements.ts';
 import { achievementSets } from './achievement-sets.svelte.ts';
 import { inOrder, mySet, type MyAchievement } from './my-set.ts';
 
@@ -32,6 +33,18 @@ describe('the Achievements page’s order', () => {
 		expect(ids(inOrder(rows, 'newest', secret))).toBe('dabce');
 		// The hidden one is the nearest, but its place would say so.
 		expect(ids(inOrder(rows, 'nearest', secret))).toBe('ebcad');
+	});
+
+	it('puts the rarest first, and what has no share last', () => {
+		const shares: Record<string, Share> = {
+			a: { percent: 95, end: 'over' },
+			c: { percent: 5, end: 'under' },
+			d: { percent: 5, end: 'under' },
+			e: { percent: 5 }
+		};
+		const shareOf = (row: MyAchievement) => shares[row.achievement.id];
+		// The hidden one is as rare as d, but it says nothing of itself.
+		expect(ids(inOrder(rows, 'rarest', secret, shareOf))).toBe('deabc');
 	});
 
 	it('keeps a hidden achievement secret until it is earned or revealed', () => {

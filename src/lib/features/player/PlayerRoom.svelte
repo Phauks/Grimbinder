@@ -1,7 +1,7 @@
 <script lang="ts">
 	import JoinPanel from '#lib/features/room/JoinPanel.svelte';
-	import RoomRow from '#lib/features/room/RoomRow.svelte';
-	import { lastRoom } from '#lib/features/room/player.svelte.ts';
+	import { joinRoom } from '#lib/features/room/join-room.ts';
+	import { lastRoom } from '#lib/features/room/room-memory.svelte.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 
 	/**
@@ -43,7 +43,7 @@
 		onCode={enter}
 		{beside}
 		entry={initialCode !== undefined}
-		Room={RoomRow}
+		joining={joinRoom}
 		{onVoting}
 		{onSeatToPick}
 		{selectSeat}

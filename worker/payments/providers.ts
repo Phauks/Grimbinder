@@ -4,6 +4,7 @@
  * 404 and nobody can buy anything.
  */
 import { readFees } from '../../src/lib/core/payments/covered-fees.ts';
+import { givenNow, type GivenPlan } from '../../src/lib/core/payments/given-plan.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
 import {
@@ -49,6 +50,9 @@ function pricesOf(setting = ''): Map<string, StripePrices> {
 	return prices;
 }
 
+/** By address, as the sign-in codes shown on screen are (account/email.ts). */
+const isLocal = (url: URL) => url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
 /** Every provider this Worker can talk to, on sale or not. */
 export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 	const providers: PaymentProvider[] = [];
@@ -63,9 +67,7 @@ export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 			})
 		);
 	}
-	// By address, as the sign-in codes shown on screen are (account/email.ts).
-	const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-	if (local && env.PAYMENT_PROVIDER === 'practice-test') {
+	if (isLocal(url) && env.PAYMENT_PROVIDER === 'practice-test') {
 		providers.push((practice ??= new PracticePayments()));
 	}
 	return providers;
@@ -79,12 +81,26 @@ export function onSale(
 	return providers.find(({ id }) => id === env.PAYMENT_PROVIDER);
 }
 
+/**
+ * Whether what it sells is only for an admin to try: a sandbox takes card numbers anyone can look
+ * up, so on a real site they would buy Pro with no money.
+ */
+export const adminsOnly = ({ id }: Pick<PaymentProvider, 'id'>, url: URL): boolean =>
+	id.endsWith('-test') && !isLocal(url);
+
+/** An account's subscriptions, and the Pro an admin gave it. */
+export interface PlanStore extends SubscriptionStore {
+	profile(): Promise<{ given?: GivenPlan } | undefined>;
+}
+
+/** Whether the account has Pro now: given free, whether or not payments are on, or paid for. */
+export async function hasPlan(env: PaymentEnv, url: URL, account: PlanStore): Promise<boolean> {
+	if (givenNow((await account.profile())?.given, Date.now())) return true;
+	return paysNow(env, url, account);
+}
+
 /** Whether the account pays now; no while payments are switched off. */
-export async function paysNow(
-	env: PaymentEnv,
-	url: URL,
-	account: SubscriptionStore
-): Promise<boolean> {
+async function paysNow(env: PaymentEnv, url: URL, account: SubscriptionStore): Promise<boolean> {
 	const providers = paymentProviders(env, url);
 	if (!providers.length) return false;
 	const now = Date.now();
@@ -96,12 +112,8 @@ export async function paysNow(
 }
 
 /** How many bytes of pictures and sounds the account may keep, by the plan it has now. */
-export async function fileRoom(
-	env: PaymentEnv,
-	url: URL,
-	account: SubscriptionStore
-): Promise<number> {
-	return (await paysNow(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
+export async function fileRoom(env: PaymentEnv, url: URL, account: PlanStore): Promise<number> {
+	return (await hasPlan(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
 }
 
 /**

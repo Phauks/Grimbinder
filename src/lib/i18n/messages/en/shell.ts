@@ -122,6 +122,8 @@ export const shell = {
 	'shell.updateRefresh': 'Update',
 	'shell.updateNow': 'Update now',
 	'shell.updating': 'Updating',
+	'shell.updateNews': "What's new",
+	'shell.updateNewsFailed': "Couldn't load what's new",
 	'shell.updateSize': '{done} of {total}',
 	'shell.updateOpenNow': 'Open now, update later',
 	'shell.whatChanged': 'What changed',

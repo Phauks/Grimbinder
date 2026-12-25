@@ -1,5 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { forgetRoom } from './player.svelte.ts';
+import { forgetRoom } from './room-memory.svelte.ts';
 import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 
 /**
