@@ -96,7 +96,6 @@ test('a clock made from pictures is on the board and on the phones', async ({
 	await nominate(page);
 	for (const screen of [page, cat]) {
 		await expect.poll(() => styleOf(dial(screen), 'backgroundImage')).toContain('data:image/');
-		await expect.poll(() => styleOf(hand(screen), 'borderImageSource')).toContain('data:image/');
 		await expect(dial(screen)).toHaveCSS('color', 'rgb(27, 36, 64)');
 		await expect(screen.getByTestId('vote-count')).toContainText('0');
 	}
@@ -104,6 +103,9 @@ test('a clock made from pictures is on the board and on the phones', async ({
 	await cat.getByRole('button', { name: 'Raise hand' }).tap();
 	await page.getByRole('button', { name: 'Start the count' }).tap();
 	await expect(cat.getByTestId('vote-count')).toContainText('1', { timeout: 15_000 });
+	// The hand is out while it counts.
+	for (const screen of [page, cat])
+		await expect.poll(() => styleOf(hand(screen), 'borderImageSource')).toContain('data:image/');
 	await page.screenshot({ path: `test-results/clock-board-${info.project.name}.png` });
 	await cat.screenshot({ path: `test-results/clock-phone-${info.project.name}.png` });
 
