@@ -324,8 +324,12 @@ export class RoomHost {
 		this.grimoire.revealed = undefined;
 	}
 
-	/** Makes the room `code` this device's, with its new host key (Room transfer). */
-	adopt(code: string, key: string): void {
+	/**
+	 * Makes the room `code` this device's, with its new host key (Room transfer); `slowGame`'s own
+	 * when it came with one, gone to as that game opens.
+	 */
+	adopt(code: string, key: string, slowGame?: GameId): void {
+		if (slowGame) return void hostRoom.write({ code, key }, slowGame);
 		this.clearGame();
 		hostRoom.write({ code, key });
 		this.#connect({ code, key });

@@ -15,6 +15,8 @@ import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
 import type { Guess, GuessResult } from './room-guesses.ts';
+import type { StandInView } from './room-stand-in.ts';
+import type { SlowGame } from './slow-game.ts';
 import type {
 	ScriptVoteKind,
 	ScriptVoteOption,
@@ -147,6 +149,10 @@ export type ClientMessage =
 	| { type: 'feedback'; gameId: string; feedback: GameFeedback }
 	/** A spectator's guess at who is evil, for the night or day it is now (room-guesses.ts). */
 	| { type: 'guess'; gameId: string; picks: SeatId[]; lead?: SeatId }
+	/** A slow game's Storyteller is away: this spectator offers to run it, or no longer does. */
+	| { type: 'stand-in'; on: boolean }
+	/** A player agrees to the one of this name running it, or no longer does (room-stand-in.ts). */
+	| { type: 'stand-in-agree'; to: string; on: boolean }
 	/**
 	 * A player's ballot in the script vote; a new one replaces the last, and an empty one
 	 * withdraws it (Trevor, 2026-10-26).
@@ -447,6 +453,8 @@ export interface PlayerView {
 	feedback?: GameFeedback;
 	guesses?: Guess[]; // This spectator's own guesses, while it may guess (room-guesses.ts).
 	guessed?: GuessResult[]; // Every spectator's, once the game is over.
+	/** A slow game's Storyteller has been away too long (room-stand-in.ts). */
+	standIn?: StandInView;
 	/**
 	 * The game that ended, for the feedback a phone sends on it. It stays while the Storyteller
 	 * chooses the next script (Trevor, 2026-12-03: "Storyteller ended game and was picking a new
@@ -588,8 +596,8 @@ export type ServerMessage =
 	| { type: 'transfer-refused'; triesLeft: number }
 	/** To a device taking over: the Storyteller's device turned it down. */
 	| { type: 'transfer-denied' }
-	/** To the device that took over: the room is its now, with the game when it came along. */
-	| { type: 'transferred'; grimoire?: SharedGrimoire }
+	/** To the device that took over: the room is its now, with the game when it came along, `slow` for a slow one. */
+	| { type: 'transferred'; grimoire?: SharedGrimoire; slow?: SlowGame }
 	/**
 	 * To the Storyteller's old device: another device took the room over. `lobby`: someone in the
 	 * room became its Storyteller, so this device stays in it as one of its people.
