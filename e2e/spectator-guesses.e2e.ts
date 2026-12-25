@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { demoRoom, join } from './demo-room.ts';
+import { firstNight } from './first-night.ts';
+import { sitInSeat } from './player-name.ts';
 import { closePane, openPane, paneButton } from './players.ts';
 import { openTab } from './tabs.ts';
 
@@ -79,4 +81,39 @@ test('someone watching guesses who is evil, and everyone sees it once the game i
 		/^You\s*1 of 2/
 	]);
 	await expect(results.getByTestId('guess-share').first()).toContainText('Imp');
+});
+
+test('someone watching who takes a seat stops guessing, and their other tabs still open', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Guesses goes while another tab is open; the pane once stopped answering then.
+	test.setTimeout(90_000);
+	await firstNight(page);
+	await closePane(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.goto(board);
+	const mina = await join(browser, testInfo.project.use, code, 'Mina');
+	await openTab(mina, 'Guesses');
+	await expect(mina.getByTestId('guess-count')).toBeVisible();
+	await openTab(mina, 'Theme');
+	await openTab(mina, 'Grim');
+	await sitInSeat(mina, 1);
+	await openTab(mina, 'Script');
+	await expect(mina.getByRole('tab', { name: 'Script', exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(mina.getByRole('tab', { name: 'Guesses' })).toHaveCount(0);
+	for (const name of ['History', 'Script']) {
+		await openTab(mina, name);
+		await expect(mina.getByRole('tab', { name, exact: true })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(mina.getByRole('tabpanel', { name, exact: true })).toBeVisible();
+	}
 });
