@@ -192,7 +192,7 @@ test('a group link asks an account without a username for one before it joins', 
 
 test('signed out, Groups asks to sign in', async ({ page }) => {
 	await page.goto('/groups');
-	await expect(page.getByRole('heading', { name: 'Groups', level: 1 })).toBeVisible();
+	await expect(page).toHaveURL(/\/sign-in#\/groups$/);
 	await expect(page.getByText('Sign in to start or join groups.')).toBeVisible();
 });
 

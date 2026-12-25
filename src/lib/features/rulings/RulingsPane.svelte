@@ -2,9 +2,10 @@
 	import { onMount } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AskRuling from './AskRuling.svelte';
@@ -31,7 +32,11 @@
 <div class="rulings">
 	{#if account.status !== 'signed-in'}
 		<p class="line">{t('rulings.signedOut')}</p>
-		<SignInPanel />
+		<Button
+			icon="account"
+			disabled={account.status === 'checking'}
+			onclick={() => ensureSignedIn(t('rulings.signedOut'))}>{t('rulings.signIn')}</Button
+		>
 	{:else if !rulings.data}
 		<p class="line">{rulings.error || t('friends.loading')}</p>
 	{:else}

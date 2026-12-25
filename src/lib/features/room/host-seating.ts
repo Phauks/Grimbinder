@@ -60,18 +60,34 @@ export function grantSit(
 	if (wish.onto && own && commands.length) places?.swap(own, wish.onto);
 }
 
+/** Whoever sends the room what the device that runs it asks. */
+interface RoomSender {
+	send(message: ClientMessage): boolean;
+}
+
 /**
- * Removes a phone from the room for this game (plan J37). Its seat on the board loses the
+ * Takes a phone out of the room: blocked, it can't come back this game until it is let in (plan
+ * J37); otherwise its code joins it again, as a new phone. False when offline: nothing changes.
+ */
+export function putOut(host: RoomSender, memberId: string, block: boolean): boolean {
+	if (!host.send({ type: 'remove', memberId })) return false;
+	if (!block) host.send({ type: 'let-back-in', memberId });
+	return true;
+}
+
+/**
+ * Removes a phone from the room (`putOut`) and from the game. Its seat on the board loses the
  * player's name, as an undoable rename, so Unblock never seats it there again by name (Trevor,
  * 2026-10-31: "they have to rejoin all over again"). False when offline: nothing changes.
  */
 export function removeFromRoom(
-	host: { members: readonly RoomMember[]; send(message: ClientMessage): boolean },
+	host: RoomSender & { members: readonly RoomMember[] },
 	game: OpenGame,
-	memberId: string
+	memberId: string,
+	block: boolean
 ): boolean {
 	const seatId = host.members.find((m) => m.memberId === memberId)?.seatId;
-	if (!host.send({ type: 'remove', memberId })) return false;
+	if (!putOut(host, memberId, block)) return false;
 	if (seatId && game.game.seats[seatId]?.playerName) game.run({ type: 'RenameSeat', seatId });
 	return true;
 }

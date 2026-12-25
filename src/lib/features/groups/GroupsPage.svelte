@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -131,7 +131,7 @@
 				{/if}
 			</PageSection>
 		{:else}
-			<SignInPanel reason={t('groups.signedOut')} />
+			<SignInNeeded reason={t('groups.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>

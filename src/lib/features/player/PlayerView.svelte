@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScript } from '#lib/features/scripts/shown-script.ts';
 	import { PlayerDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 	import GroupGames from '#lib/features/groups/GroupGames.svelte';
 	import JoinTabs from '#lib/features/room/JoinTabs.svelte';
@@ -249,6 +250,7 @@
 		return screenTheme.show(sheetTheme(playerSettings.current.sheetBackground, preferences.theme));
 	});
 	const logo = $derived(script && scriptLogo(script));
+	const shownName = $derived(script && shownScript(script).name);
 	// A report sent from here carries the script (Trevor, 2026-10-22).
 	offerScriptToReports(() => script);
 	/** No script yet: the Scripts page no longer lists the base three, so offer them here. */
@@ -484,13 +486,13 @@
 	<!-- A game's own screen, as the Storyteller's board is: the whole window, the toolbar's ☰
 	     opening the drawer (GameLead). -->
 	<main class="game-screen">
-		<h1 class="visually-hidden">{script?.name}</h1>
+		<h1 class="visually-hidden">{shownName}</h1>
 		{@render screen(true)}
 	</main>
 {:else}
 	<!-- Print and Share stay on the title's line at every width (Trevor, 2026-10-19). -->
 	<Page
-		title={script?.name ?? (join ? t('room.joinTitle') : t('player.title'))}
+		title={shownName ?? (join ? t('room.joinTitle') : t('player.title'))}
 		titleBelow
 		actionSlots={5}
 		wide
@@ -501,7 +503,7 @@
 		<!-- The script's logo before its name, when it has one; nothing in its place otherwise
 		     (Trevor, 2026-10-23). -->
 		{#snippet lead()}
-			<ScriptName name={script?.name} {logo} size="lead" />
+			<ScriptName name={shownName} {logo} size="lead" />
 		{/snippet}
 		<!-- Players are already in a script: no Change script and no Code (Trevor, 2026-10-16).
 		     Another script loads only from a share link or QR code. Before a game is joined or a

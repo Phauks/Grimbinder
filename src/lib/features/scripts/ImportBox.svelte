@@ -60,21 +60,16 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { parseBotcScriptsRef } from './botcscripts-api.ts';
+	import { parseBotcScriptsRef } from './botcscripts-address.ts';
 	import { chooseScript } from './current-script.svelte.ts';
-	import {
-		fetchLinkTarget,
-		readScriptFile,
-		ScriptFetchError,
-		type FetchedScript
-	} from './fetch-script.ts';
+	import type { FetchedScript } from './fetch-script.ts';
+	import { ScriptFetchError } from './script-fetch-error.ts';
 	import type { Imported } from './imported.ts';
-	import { relaxJson } from './relaxed-json.ts';
+	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
 	import type { ScriptSource } from './saved-scripts.ts';
 	import TakePhotoButton from './TakePhotoButton.svelte';
 	import { isPdf } from './pdf-reader.ts';
 	import { describeFile, failureText, importLog } from './import-log.svelte.ts';
-	import ScriptCheckDialog from './ScriptCheckDialog.svelte';
 	import { resolveLink } from './script-links.ts';
 
 	/**
@@ -422,14 +417,17 @@
 		}
 	}
 
+	/** Loaded when a link or file is first given, so New game opens without it. */
+	const fetching = () => import('./fetch-script.ts');
+
 	function isLink(typed: string): boolean {
 		return /^https?:\/\//i.test(typed.trim()) || parseBotcScriptsRef(typed) !== undefined;
 	}
 
-	function fromText(typed: string): Promise<FetchedScript> {
+	async function fromText(typed: string): Promise<FetchedScript> {
 		return isLink(typed)
-			? fetchLinkTarget(resolveLink(typed), typed)
-			: Promise.resolve({ text: typed, source: { kind: 'paste' } });
+			? (await fetching()).fetchLinkTarget(resolveLink(typed), typed)
+			: { text: typed, source: { kind: 'paste' } };
 	}
 
 	async function pasteFromClipboard() {
@@ -449,7 +447,7 @@
 		if (file && (isPdf(file) || file.type.startsWith('image/'))) photo?.read(file);
 		else if (file) {
 			importLog.start(`File received: ${describeFile(file)}`);
-			void run(() => readScriptFile(file));
+			void run(async () => (await fetching()).readScriptFile(file));
 		}
 	}
 
@@ -519,7 +517,7 @@
 			return;
 		}
 		if (file) {
-			void run(() => readScriptFile(file));
+			void run(async () => (await fetching()).readScriptFile(file));
 			return;
 		}
 		const dropped = data.getData('text/uri-list').split('\n')[0] || data.getData('text/plain');
@@ -672,7 +670,8 @@
 	onconfirm={(script, source) => void save(script, source)}
 />
 
-<ScriptCheckDialog
+<LazyDialog
+	load={() => import('./ScriptCheckDialog.svelte')}
 	bind:open={checkOpen}
 	result={checking?.result}
 	onconfirm={() => {
