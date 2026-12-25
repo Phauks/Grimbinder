@@ -80,7 +80,8 @@ export type ModeSetup = { -readonly [K in FileSection]?: SectionValue<K> };
 export interface GameMode {
 	/** Absent in files written before special rules existed (Trevor, 2026-10-18). */
 	kind?: 'game-mode';
-	format: typeof GAME_MODE_FORMAT;
+	/** Left out of files written since 2026-12-25: `revision` says how to read one. */
+	format?: typeof GAME_MODE_FORMAT;
 	/** Lower-case letters, digits and dashes; unique among modes. */
 	id: string;
 	/** The name its community uses. */
@@ -219,7 +220,8 @@ export interface SwitchedParts {
 export interface SpecialRule {
 	/** Set by the parser from the file's parts (`fileKind`); a file need not say it. */
 	kind: 'special-rule';
-	format: typeof SPECIAL_RULE_FORMAT;
+	/** Left out of files written since 2026-12-25: `revision` says how to read one. */
+	format?: typeof SPECIAL_RULE_FORMAT;
 	/** Lower-case letters, digits and dashes; unique among special rules. */
 	id: string;
 	name: string;
@@ -251,7 +253,8 @@ export interface SpecialRule {
 /** What every whole game's file starts with, whichever way it is played. */
 interface GameFileHeader {
 	kind: 'game';
-	format: typeof GAME_MODE_FORMAT;
+	/** Left out of files written since 2026-12-25: `revision` says how to read one. */
+	format?: typeof GAME_MODE_FORMAT;
 	id: string;
 	name: string;
 	aliases?: string[];

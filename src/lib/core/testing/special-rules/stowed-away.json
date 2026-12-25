@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "stowed-away",
 	"name": "Stowed Away",
 	"games": [
@@ -9,7 +8,6 @@
 			"version": 14
 		}
 	],
-	"about": "Up to 2 Travellers may be in the bag, with the other counts set for that many fewer players. No one is told who the Travellers are, and exiling one counts as an execution.",
 	"sources": [
 		{
 			"title": "Stowed Away (Beardy on the Clocktower)",
@@ -23,8 +21,7 @@
 		],
 		"travellers": {
 			"inBag": 2,
-			"announced": false,
-			"instructions": "Put up to 2 Travellers in the bag, and set the player count for that many fewer players. Don’t announce who the Travellers are. Exiling a Traveller counts as an execution."
+			"announced": false
 		}
 	}
 }
