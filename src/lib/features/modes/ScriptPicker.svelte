@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import {
 		collectionGame,
 		collectionScripts,
@@ -11,7 +11,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
 	import ScriptSourceButton from '#lib/features/scripts/ScriptSourceButton.svelte';
-	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import type ImportBoxType from '#lib/features/scripts/ImportBox.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -158,11 +158,17 @@
 		);
 	}
 
-	let importer = $state<ImportBox>();
+	/** Downloads after the page: only its dialogs show here, and what is dropped on the page. */
+	const loadImporter = () => import('#lib/features/scripts/ImportBox.svelte');
+	let importer = $state<ImportBoxType>();
 	let importing = $state(false);
 	let typed = $state('');
 	async function bringIn(text: string) {
 		if (!text.trim() || importing) return;
+		if (!importer) {
+			await loadImporter();
+			await tick();
+		}
 		await importer?.importText(text);
 		// What can't be imported is in the box that opened, with the reason.
 		typed = '';
@@ -301,13 +307,13 @@
 				<IconButton
 					icon="uploadFile"
 					label={t('scripts.picker.file')}
-					disabled={importing}
+					disabled={importing || !importer}
 					onclick={() => importer?.upload()}
 				/>
 				<IconButton
 					icon="photo"
 					label={t('scripts.picker.photo')}
-					disabled={importing}
+					disabled={importing || !importer}
 					onclick={() => importer?.takePhoto()}
 				/>
 				<IconButton
@@ -393,13 +399,15 @@
 	{onimported}
 />
 {#if list}
-	<ImportBox
-		bind:this={importer}
-		bind:busy={importing}
-		button={false}
-		{onsaved}
-		onadded={onimported}
-	/>
+	{#await loadImporter() then { default: ImportBox }}
+		<ImportBox
+			bind:this={importer}
+			bind:busy={importing}
+			button={false}
+			{onsaved}
+			onadded={onimported}
+		/>
+	{/await}
 {/if}
 
 <style>
