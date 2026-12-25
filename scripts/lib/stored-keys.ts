@@ -297,6 +297,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'games without a board still going on this device'
 	},
+	'grim-games:ruling-asked:v1': {
+		home: 'device',
+		why: 'the game the open question about a ruling was asked from, for its note'
+	},
 	'grim-games:showcase:v1': { home: 'device', why: "the Features page's demo game" },
 	'grim-games:stale-build-reload': { home: 'device', why: "the app's update bookkeeping" },
 	'grim-games:sync-kinds:v1': { home: 'device', why: 'what this device syncs' },

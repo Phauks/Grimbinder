@@ -2,6 +2,8 @@
  * The script being built, kept on this device so leaving the page loses nothing. Versioned;
  * another version is not read (no migrations, CLAUDE.md).
  */
+// The Library's games, which what is read here may name.
+import '#lib/features/modes/custom-games.svelte.ts';
 import {
 	MAX_EXPECTED_COUNT,
 	type HomebrewEntries,

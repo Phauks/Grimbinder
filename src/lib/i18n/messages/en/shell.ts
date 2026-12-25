@@ -55,6 +55,7 @@ export const shell = {
 	'shell.navAccount': 'Account',
 	'shell.navFriends': 'Friends',
 	'shell.navMessages': 'Messages',
+	'shell.navRulings': 'Rulings',
 	'shell.navSectionAdmin': 'Admin',
 	'shell.navReports': 'Reports',
 	'shell.navLiveGames': 'Live games',

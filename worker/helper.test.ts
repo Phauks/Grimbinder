@@ -4,6 +4,7 @@ import {
 	type HelperResponse,
 	type HelperStatus
 } from '../src/lib/core/helper/helper.ts';
+import { WEREWOLF } from '../src/lib/core/testing/games/index.ts';
 import { HELPER_ASKS } from '../src/lib/core/payments/plans.ts';
 import { userStub } from './account/objects.ts';
 import { handleHelper } from './helper/routes.ts';
@@ -18,7 +19,7 @@ const CHARACTER = {
 };
 const ASK = {
 	kind: 'character',
-	game: 'werewolf',
+	game: 'ultimate-werewolf',
 	turns: [{ by: 'person', text: 'Someone with a lamp' }]
 };
 
@@ -70,8 +71,31 @@ it('answers with a draft the app reads, and counts the ask', async () => {
 	const [, input, options] = run.mock.calls[0];
 	expect(input.messages[0]).toMatchObject({ role: 'system' });
 	expect(input.messages[1]).toEqual({ role: 'user', content: 'Someone with a lamp' });
-	expect(options.extraHeaders).toEqual({ 'x-session-affinity': 'helper-werewolf' });
+	expect(options.extraHeaders).toEqual({ 'x-session-affinity': 'helper-ultimate-werewolf' });
 	expect(JSON.stringify(run.mock.calls)).not.toContain(ADMIN_EMAIL);
+});
+
+// The server has the app's own games and nobody's Library, so a Workshop game comes with the ask.
+it('writes for a game from the Library, sent whole, and refuses one it can not read', async () => {
+	const device = await signedIn(ADMIN_EMAIL);
+	const library = WEREWOLF;
+	const { response, run } = await ask(device, good, { ...ASK, game: library });
+	expect(((await response.json()) as HelperResponse).answer.draft).toEqual(CHARACTER);
+	const [, input] = run.mock.calls[0];
+	expect(input.messages[0].content).toContain('THE GAME: Werewolf.');
+	const harbour = { ...library, name: 'Harbour' };
+	const next = await ask(device, good, { ...ASK, game: harbour });
+	expect(next.run.mock.calls[0][1].messages[0].content).toContain('THE GAME: Harbour.');
+
+	for (const game of [
+		'werewolf',
+		{ ...library, types: [] },
+		{ ...library, about: 'x'.repeat(20_000) }
+	]) {
+		const refused = await ask(device, good, { ...ASK, game });
+		expect(refused.response.status).toBe(400);
+		expect(refused.run).not.toHaveBeenCalled();
+	}
 });
 
 it('gives the ask back when there is no answer, and never logs what was asked', async () => {
