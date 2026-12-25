@@ -55,6 +55,9 @@ export interface GiftStore {
 	keepGiftGiven(gift: KeptGift, order: string): Promise<void>;
 }
 
+/** Whether the account that made `order` was deleted before it was paid. */
+export type LeftOver = (order: string) => Promise<boolean>;
+
 /** Whether all of it went back, so nothing is left to give. */
 export const paidBack = ({ paid, refunded }: Pick<FoundGift, 'paid' | 'refunded'>): boolean =>
 	refunded >= paid;
@@ -72,16 +75,22 @@ export const canTakeBack = (
 export async function settleGift(
 	provider: PaymentProvider,
 	id: string,
-	storeOf: (accountId: string) => GiftStore
+	storeOf: (accountId: string) => GiftStore,
+	leftOver: LeftOver
 ): Promise<KeptGift | undefined> {
 	const found = await provider.findGift(id);
 	if (!found) return undefined;
 	const { giverId, order, ...payment } = found;
 	const giver = storeOf(giverId);
 	const toId = await giver.giftTo(id, order);
-	// The buyer's account is gone, and with it who this was for. The friend has it already, unless
-	// the account went while its payment page was still open: that payment is for a person to undo.
-	if (toId === undefined) return undefined;
+	if (toId === undefined) {
+		// The buyer's account is gone, and with it who this was for. The friend has it already,
+		// unless the account went while its payment page was still open.
+		if (!paidBack(found) && (await leftOver(order))) {
+			await provider.refund(found, found.paid - found.refunded);
+		}
+		return undefined;
+	}
 	const gift: KeptGift = { ...payment, toId, provider: provider.id };
 	if (paidBack(gift)) {
 		await storeOf(toId).endGift(id);
@@ -101,6 +110,7 @@ export async function takeBackGift(
 	id: string,
 	giverId: string,
 	storeOf: (accountId: string) => GiftStore,
+	leftOver: LeftOver,
 	now: number
 ): Promise<boolean> {
 	const found = await provider.findGift(id);
@@ -108,6 +118,6 @@ export async function takeBackGift(
 	// The money first, as with a plan (refunds.ts): broken off after it, the notice of the refund
 	// or another try still ends the gift.
 	await provider.refund(found, found.paid - found.refunded);
-	await settleGift(provider, id, storeOf);
+	await settleGift(provider, id, storeOf, leftOver);
 	return true;
 }

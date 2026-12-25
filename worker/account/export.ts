@@ -17,7 +17,7 @@ import { forum } from '../forum/api.ts';
 import { liveGameIndex } from '../live-games.ts';
 import { workshop } from '../workshop-api.ts';
 import { accountRecordings } from '../record/export.ts';
-import { withGiverName, withGiverNames } from './gift-names.ts';
+import { giftNames, withGiverNames } from './gift-names.ts';
 import { userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
@@ -66,12 +66,17 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		forum(env)?.written(userId),
 		accountRecordings(env.RECORDINGS, userId)
 	]);
+	const givers = await giftNames(
+		env,
+		userId,
+		account.gifts.received.map(({ from }) => from)
+	);
 	return {
 		...(account as object),
 		user: account.user && (await withGiverNames(env, account.user)),
 		gifts: {
 			given: account.gifts.given,
-			received: await Promise.all(account.gifts.received.map((gift) => withGiverName(env, gift)))
+			received: account.gifts.received.map((gift) => ({ ...gift, from: givers.get(gift.from)! }))
 		},
 		planPeople: await Promise.all(
 			account.planPeople.map(async ({ id, at }) => ({
