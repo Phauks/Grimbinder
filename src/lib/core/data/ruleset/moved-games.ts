@@ -21,6 +21,11 @@ export interface MovedGame {
 const MOVED_GAMES: Readonly<Record<string, MovedGame>> = {
 	werewolf: { name: 'Werewolf', id: 'wildheart-werewolf', item: '8jp6ct4jc3' },
 	mafia: { name: 'Mafia', id: 'wildheart-mafia', item: 'vxv9ft6j8d' },
+	'ultimate-werewolf': {
+		name: 'Bar the Doors',
+		id: 'wildheart-bar-the-doors',
+		item: 'tryxuti8y4'
+	},
 	'crooked-council': {
 		name: 'Crooked Council',
 		id: 'wildheart-crooked-council',

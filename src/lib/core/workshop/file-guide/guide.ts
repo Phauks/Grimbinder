@@ -106,7 +106,8 @@ export const aboutRow = (max: number) => ({
 });
 export const GAME_ROW = {
 	type: 'game id',
-	about: 'The game it is for, such as ultimate-werewolf. A Workshop game is named by its item id.'
+	about:
+		'The game it is for, by the id of its Workshop item, the end of its page’s address, such as 8jp6ct4jc3 for Werewolf.'
 };
 
 /** The smallest picture there is, so the example file stays short. */

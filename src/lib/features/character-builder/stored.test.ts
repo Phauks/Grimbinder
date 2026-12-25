@@ -7,6 +7,9 @@ import {
 	withGameType
 } from './draft.ts';
 import { parseSavedCharacters } from './saved-characters.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 describe('parseCharacterDraft', () => {
 	it('starts empty when missing, damaged or from a newer build', () => {
@@ -49,22 +52,20 @@ describe("a character's game", () => {
 			'fabled',
 			'loric'
 		]);
-		expect(gameTypes('ultimate-werewolf')).toContain('vampire');
+		expect(gameTypes(BAR_THE_DOORS.id)).toContain('vampire');
 	});
 
 	it("keeps the type when the game has it, else takes the game's first", () => {
 		const fields = emptyCharacterDraft().fields;
-		expect(withGameType({ ...fields, team: 'werewolf' }, 'ultimate-werewolf').team).toBe(
-			'werewolf'
-		);
-		expect(withGameType({ ...fields, team: 'minion' }, 'ultimate-werewolf').team).toBe('villager');
+		expect(withGameType({ ...fields, team: 'werewolf' }, BAR_THE_DOORS.id).team).toBe('werewolf');
+		expect(withGameType({ ...fields, team: 'minion' }, BAR_THE_DOORS.id).team).toBe('villager');
 	});
 
 	it('starts a new character for the game, and reads it back', () => {
-		const draft = emptyCharacterDraft([], 'ultimate-werewolf');
-		expect(draft.game).toBe('ultimate-werewolf');
+		const draft = emptyCharacterDraft([], BAR_THE_DOORS.id);
+		expect(draft.game).toBe(BAR_THE_DOORS.id);
 		expect(emptyCharacterDraft([], 'botc')).not.toHaveProperty('game');
-		expect(parseCharacterDraft({ ...draft }).game).toBe('ultimate-werewolf');
+		expect(parseCharacterDraft({ ...draft }).game).toBe(BAR_THE_DOORS.id);
 		expect(parseCharacterDraft({ ...draft, game: 'chess' })).not.toHaveProperty('game');
 	});
 });
@@ -89,10 +90,10 @@ describe('parseSavedCharacters', () => {
 		const parsed = parseSavedCharacters({
 			version: 1,
 			characters: [
-				{ savedId: 'a', entry, game: 'ultimate-werewolf', updatedAt: 1 },
+				{ savedId: 'a', entry, game: BAR_THE_DOORS.id, updatedAt: 1 },
 				{ savedId: 'b', entry, game: 'chess', updatedAt: 1 }
 			]
 		});
-		expect(parsed.characters.map((c) => c.game)).toEqual(['ultimate-werewolf', 'chess']);
+		expect(parsed.characters.map((c) => c.game)).toEqual([BAR_THE_DOORS.id, 'chess']);
 	});
 });

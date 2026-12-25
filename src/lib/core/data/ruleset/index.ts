@@ -8,12 +8,8 @@ import { MAIN_GAME } from './main-game.ts';
 import { libraryGame } from './moved-games.ts';
 import { readGame } from './read.ts';
 import type { Ruleset } from './types.ts';
-import { ULTIMATE_WEREWOLF } from './ultimate-werewolf.ts';
 
-const RULESETS: Readonly<Record<string, Ruleset>> = {
-	botc: BOTC,
-	'ultimate-werewolf': ULTIMATE_WEREWOLF
-};
+const RULESETS: Readonly<Record<string, Ruleset>> = { botc: BOTC };
 
 /** Every game the app plays, Blood on the Clocktower first. */
 export const ALL_RULESETS: readonly Ruleset[] = Object.values(RULESETS);

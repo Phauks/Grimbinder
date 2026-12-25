@@ -5,7 +5,7 @@
  * their profile".
  *
  * A script travels as its name and a lasting share hash: `#e=` for an edition, `#bs=` for a
- * BotC Scripts script, `#k=` for one the app has, or `#s=` with the whole script in it. Never `#c=`, whose stored copy
+ * BotC Scripts script, `#k=` for one the app came with once, or `#s=` with the whole script in it. Never `#c=`, whose stored copy
  * is deleted once nobody opens it for 30 days. Opening one is opening that share link.
  */
 import type { StorytellerRating } from '#lib/core/feedback/index.ts';

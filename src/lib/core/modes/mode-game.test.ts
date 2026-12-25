@@ -15,6 +15,7 @@ import { GAME_MODE_FORMAT, modeGame, modeScript, parseGameMode, type GameMode } 
 import {
 	addTestGames,
 	classicScript,
+	MAFIA,
 	WEREWOLF,
 	WEREWOLF_FILE
 } from '#lib/core/testing/games/index.ts';
@@ -118,13 +119,12 @@ describe('a script that carries its game', () => {
 
 	it('ignores a game that doesn’t read, with a warning, and plays the game it names', () => {
 		const loaded = loadScript(
-			withMeta({ name: 'W', ruleset: 'ultimate-werewolf', game: { id: 'werewolf' } }),
+			withMeta({ name: 'W', ruleset: MAFIA.id, game: { id: 'werewolf' } }),
 			data
 		);
 		expect(loaded.problems.map((p) => p.message).join(' ')).toContain(
 			'Ignored the game it carries'
 		);
-		expect(loaded.script?.meta.game).toBeUndefined();
-		expect(loaded.script?.meta.ruleset).toBe('ultimate-werewolf');
+		expect(loaded.script?.meta.ruleset).toBe(MAFIA.id);
 	});
 });

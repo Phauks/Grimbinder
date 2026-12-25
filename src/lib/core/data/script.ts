@@ -380,7 +380,7 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 	const meta = loadMeta(metaRaw, seen, problems);
 	markOwnCharacters(raws, meta, {
 		written: homebrewJson,
-		load: (bundled) => loadScript(bundled, data).script?.characters ?? []
+		load: (json) => loadScript(json, data).script?.characters ?? []
 	});
 
 	if (characters.length === 0) {

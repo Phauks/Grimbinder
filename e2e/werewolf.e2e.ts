@@ -50,51 +50,54 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 	await expect(page.getByText('Bootlegger')).toHaveCount(0);
 });
 
+/** New game on Bar the Doors, which every test below plays. */
+async function chooseBarTheDoors(page: Page): Promise<void> {
+	await addGameFiles(page, 'bar-the-doors');
+	await page.goto('/new');
+	await chooseGame(page, 'Bar the Doors');
+	await chooseCollection(page, 'Bar the Doors');
+	await chooseScript(page, 'Bar the Doors');
+}
+
 /**
- * Ultimate Werewolf as its own game (Trevor, 2026-12-18: every role, in stages), dealt by its
- * rulebook's table: one Werewolf for 6 to 8 players
- * (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Game Setup).
+ * Bar the Doors, our own game of many roles from the Workshop, dealt by its file's table: one
+ * Werewolf for 6 to 8 players.
  */
-test('Ultimate Werewolf starts from New game with its own roles and one Werewolf for 7', async ({
+test('Bar the Doors starts from New game with its own roles and one Werewolf for 7', async ({
 	page
 }) => {
-	await page.goto('/new');
-	await chooseGame(page, 'Ultimate Werewolf');
-	await chooseCollection(page, 'Ultimate Werewolf');
-	await chooseScript(page, 'Ultimate Werewolf');
+	await chooseBarTheDoors(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 7);
 	const table = page.getByTestId('setup-table');
-	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);
+	await expect(table.locator('tbody th')).toHaveText(['Settlers', 'Werewolves']);
 	await expect(table.locator('tbody [data-current]')).toHaveText(['6', '1']);
 	await openStep(page, 'Characters');
-	for (const name of ['Bodyguard', 'Witch', 'Lycan', 'Apprentice Seer', 'Wolf Cub', 'Minion'])
+	for (const name of ['Bodyguard', 'Witch', 'Fur Trader', "Seer's Pupil", 'Runt', 'Accomplice'])
 		await expect(
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
 		).toBeVisible();
 	await expect(page.getByTestId('custom-tag')).toHaveCount(0);
-	// The Werewolf team is one group with the Werewolves (Trevor, 2026-12-18), in the counts and
+	// The Helpers are one group with the Werewolves (Trevor, 2026-12-18), in the counts and
 	// in the character list.
 	await expect(page.getByTestId('count-werewolf-team')).toHaveCount(0);
-	for (const name of ['Wolf Cub', 'Minion'])
+	for (const name of ['Runt', 'Accomplice'])
 		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
 	await expect(page.getByTestId('count-werewolf')).toHaveText('2');
-	await expect(page.getByText('Werewolf team', { exact: true })).toHaveCount(0);
+	await expect(page.getByText('Helpers', { exact: true })).toHaveCount(0);
 });
 
 /**
- * Cupid's Lovers die together (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook,
- * Cupid): marking one Lover dead offers the other's death, and Confirm marks them dead too.
+ * The Matchmaker's Lovers die together: marking one Lover dead offers the other's death, and Confirm marks them dead too.
  */
-test("Cupid's Lovers die together: one Lover's death offers the other's", async ({ page }) => {
-	await page.goto('/new');
-	await chooseGame(page, 'Ultimate Werewolf');
-	await chooseCollection(page, 'Ultimate Werewolf');
-	await chooseScript(page, 'Ultimate Werewolf');
+test("The Matchmaker's Lovers die together: one Lover's death offers the other's", async ({
+	page
+}) => {
+	await chooseBarTheDoors(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await choose(page, 1, 'Cupid');
+	await choose(page, 1, 'Matchmaker');
 	await choose(page, 2, 'Werewolf');
 	await putReminder(page, 'Lover', 3);
 	await putReminder(page, 'Lover', 4);
@@ -111,18 +114,14 @@ test("Cupid's Lovers die together: one Lover's death offers the other's", async 
 });
 
 /**
- * End game names the game's own teams, and a player who wins on their own beside them
- * (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Tanner): the dead Tanner
- * is already picked with the Villagers once the Werewolf is dead.
+ * End game names the game's own teams, and a player who wins on their own beside them:
+ * the dead Glory Hound is already picked with the Settlers once the Werewolf is dead.
  */
-test('End game picks the Villagers and the dead Tanner', async ({ page }, testInfo) => {
-	await page.goto('/new');
-	await chooseGame(page, 'Ultimate Werewolf');
-	await chooseCollection(page, 'Ultimate Werewolf');
-	await chooseScript(page, 'Ultimate Werewolf');
+test('End game picks the Settlers and the dead Glory Hound', async ({ page }, testInfo) => {
+	await chooseBarTheDoors(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await choose(page, 1, 'Tanner');
+	await choose(page, 1, 'Glory Hound');
 	await choose(page, 2, 'Werewolf');
 	await choose(page, 3, 'Seer');
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
@@ -139,35 +138,32 @@ test('End game picks the Villagers and the dead Tanner', async ({ page }, testIn
 	await kill(2);
 	await expect(end).toBeVisible();
 	const winner = end.getByRole('combobox', { name: 'Winner' });
-	await expect(winner).toContainText(/Villagers\s*and/);
-	await expect(winner).toContainText('Tanner');
+	await expect(winner).toContainText(/Settlers\s*and/);
+	await expect(winner).toContainText('Glory Hound');
 	await end.screenshot({ path: `test-results/tanner-wins-${testInfo.project.name}.png` });
 	await winner.tap();
-	// Each team with the Tanner and without, for three teams, and Not recorded.
+	// Each team with the Glory Hound and without, for three teams, and Not recorded.
 	await expect(page.getByRole('option')).toHaveCount(7);
 	await expect(page.getByRole('option', { name: /^Vampires/ })).toHaveCount(2);
 	await page.screenshot({ path: `test-results/tanner-winners-${testInfo.project.name}.png` });
-	await page.getByRole('option', { name: /^Villagers\s*and/ }).tap();
+	await page.getByRole('option', { name: /^Settlers\s*and/ }).tap();
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(page.getByTestId('game-over')).toContainText('Villagers won');
+	await expect(page.getByTestId('game-over')).toContainText('Settlers won');
 });
 
 /**
- * Lovers on different teams win as the last two alive (the same rulebook, Lovers): End game
+ * Lovers on different teams win as the last two alive (its Matchmaker): End game
  * picks their own team, not the Werewolves, who would be as many as everyone else.
  */
 test('End game picks the Lovers when a Werewolf and a Seer are the last two', async ({ page }) => {
 	test.slow();
-	await page.goto('/new');
-	await chooseGame(page, 'Ultimate Werewolf');
-	await chooseCollection(page, 'Ultimate Werewolf');
-	await chooseScript(page, 'Ultimate Werewolf');
+	await chooseBarTheDoors(page);
 	await expect(page.getByTestId('how-to-win')).toContainText('Lovers');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await choose(page, 1, 'Werewolf');
 	await choose(page, 2, 'Seer');
-	await choose(page, 3, 'Cupid');
+	await choose(page, 3, 'Matchmaker');
 	const seats = await page.getByTestId('seat').count();
 	await putReminder(page, 'Lover', 1);
 	await putReminder(page, 'Lover', 2);
@@ -182,48 +178,44 @@ test('End game picks the Lovers when a Werewolf and a Seer are the last two', as
 	}
 	const end = page.getByRole('alertdialog', { name: 'End game?' });
 	await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText('Lovers');
-	await expect(end.getByRole('combobox', { name: 'How it ended' })).toContainText('Cupid');
+	await expect(end.getByRole('combobox', { name: 'How it ended' })).toContainText('Matchmaker');
 	await end.screenshot({ path: `test-results/lovers-win-${test.info().project.name}.png` });
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toContainText('Lovers won');
 });
 
-test('the day names the player the Enchantress silenced and the one the Old Hag sent away', async ({
+test('the day names the player the Schoolteacher hushed and the one the Coach Driver sent away', async ({
 	page
 }) => {
-	await page.goto('/new');
-	await chooseGame(page, 'Ultimate Werewolf');
-	await chooseCollection(page, 'Ultimate Werewolf');
-	await chooseScript(page, 'Ultimate Werewolf');
+	await chooseBarTheDoors(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	const cast = ['Werewolf', 'Enchantress', 'Old Hag', 'Seer'];
+	const cast = ['Werewolf', 'Schoolteacher', 'Coach Driver', 'Seer'];
 	for (const [i, name] of cast.entries()) await choose(page, i + 1, name);
 	const seats = await page.getByTestId('seat').count();
 	for (let number = cast.length + 1; number <= seats; number++)
-		await choose(page, number, 'Villager');
+		await choose(page, number, 'Settler');
 	await toDayOne(page);
-	await putReminder(page, 'Silenced', 4);
-	await putReminder(page, 'Banished', 5);
+	await putReminder(page, 'Hushed', 4);
+	await putReminder(page, 'Out Of Town', 5);
 	const day = await paneDay(page);
-	await expect(day.locator('li[data-character="enchantress"]')).toContainText(/silenced\s*Seer/i);
-	await expect(day.locator('li[data-character="oldhag"]')).toContainText(/sent away\s*Villager/i);
-	await day.locator('li[data-character="oldhag"]').scrollIntoViewIfNeeded();
+	await expect(day.locator('li[data-character="schoolteacher"]')).toContainText(/hushed\s*Seer/i);
+	await expect(day.locator('li[data-character="coachdriver"]')).toContainText(
+		/out of town\s*Settler/i
+	);
+	await day.locator('li[data-character="coachdriver"]').scrollIntoViewIfNeeded();
 	await page.screenshot({ path: `test-results/sent-away-${test.info().project.name}.png` });
 });
 
 /**
  * A third team in its own colour (Trevor, 2026-12-22, option A: "The game picks each team's
- * colour"): Ultimate Werewolf's Vampires are purple, and the alive counts, the alignment picker
+ * colour"): Bar the Doors' Vampires are purple, and the alive counts, the alignment picker
  * and End game have every team.
  */
-test('Ultimate Werewolf shows its Vampires in their own colour, everywhere a team is', async ({
+test('Bar the Doors shows its Vampires in their own colour, everywhere a team is', async ({
 	page
 }) => {
-	await page.goto('/new');
-	await chooseGame(page, 'Ultimate Werewolf');
-	await chooseCollection(page, 'Ultimate Werewolf');
-	await chooseScript(page, 'Ultimate Werewolf');
+	await chooseBarTheDoors(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await choose(page, 1, 'Seer');
@@ -234,10 +226,10 @@ test('Ultimate Werewolf shows its Vampires in their own colour, everywhere a tea
 	await expect(counts.locator('.teams').getByRole('button')).toHaveText(['1', '8/8', '1']);
 	await closePane(page);
 	await choose(page, 3, 'Vampire');
-	await choose(page, 4, 'Tanner');
+	await choose(page, 4, 'Glory Hound');
 	const purple = 'rgb(125, 63, 152)';
 
-	// The alive counts: the living first, then every team in play, the Tanner's own too (Trevor,
+	// The alive counts: the living first, then every team in play, the Glory Hound's own too (Trevor,
 	// 2026-12-23, "A. Living first, then every team"), and a tap says who is behind one.
 	await openPane(page, 'Day');
 	await expect(counts.locator('.segments').getByRole('button')).toHaveText([
@@ -247,8 +239,8 @@ test('Ultimate Werewolf shows its Vampires in their own colour, everywhere a tea
 		'1',
 		'1'
 	]);
-	await expect(counts.getByTestId('alive-other')).toHaveAccessibleName('1 other teams alive');
-	await expect(counts.getByTestId('alive-good')).toHaveAccessibleName('1 villagers alive');
+	await expect(counts.getByTestId('alive-other')).toHaveAccessibleName('1 loners alive');
+	await expect(counts.getByTestId('alive-good')).toHaveAccessibleName('1 settlers alive');
 	await expect(counts.getByTestId('alive-evil')).toHaveAccessibleName('1 werewolves alive');
 	const vampires = counts.getByTestId('alive-vampires');
 	await expect(vampires).toHaveAccessibleName('1 vampires alive');
@@ -266,7 +258,7 @@ test('Ultimate Werewolf shows its Vampires in their own colour, everywhere a tea
 		'team-purple'
 	);
 	await expect(ask.getByText('Vampires', { exact: true })).toHaveCSS('background-color', purple);
-	await expect(ask.locator('.becomes').getByRole('button')).toHaveText(['Villagers', 'Werewolves']);
+	await expect(ask.locator('.becomes').getByRole('button')).toHaveText(['Settlers', 'Werewolves']);
 	await ask.getByRole('button', { name: 'Werewolves' }).tap();
 	await expect(ask).toBeHidden();
 	await expect(sheet).toContainText('Werewolves');
@@ -281,7 +273,7 @@ test('Ultimate Werewolf shows its Vampires in their own colour, everywhere a tea
 	const end = page.getByRole('alertdialog', { name: 'End game?' });
 	await end.getByRole('combobox', { name: 'Winner' }).tap();
 	await expect(page.getByRole('option')).toHaveText([
-		'Villagers',
+		'Settlers',
 		'Werewolves',
 		'Vampires',
 		'Not recorded'
@@ -293,29 +285,26 @@ test('Ultimate Werewolf shows its Vampires in their own colour, everywhere a tea
 	await expect(over).toHaveCSS('background-color', purple);
 });
 
-/** An Ultimate Werewolf game whose first seats hold `cast` and the rest Villagers. */
+/** A game of Bar the Doors whose first seats hold `cast` and the rest Settlers. */
 async function castGame(page: Page, cast: string[]): Promise<void> {
-	await page.goto('/new');
-	await chooseGame(page, 'Ultimate Werewolf');
-	await chooseCollection(page, 'Ultimate Werewolf');
-	await chooseScript(page, 'Ultimate Werewolf');
+	await chooseBarTheDoors(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	for (const [i, name] of cast.entries()) await choose(page, i + 1, name);
 	const seats = await page.getByTestId('seat').count();
 	for (let number = cast.length + 1; number <= seats; number++)
-		await choose(page, number, 'Villager');
+		await choose(page, number, 'Settler');
 }
 
 /**
- * The Trouble Maker's day has two executions, one after the other, and the Martyr may take the
- * place of either player (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook).
+ * The Rabble-Rouser's day has two executions, one after the other, and the Loyal Friend may take
+ * the place of either player.
  */
-test('the Trouble Maker’s day goes on to a second execution, where the Martyr steps in', async ({
+test('the Rabble-Rouser’s day goes on to a second execution, where the Loyal Friend steps in', async ({
 	page
 }) => {
 	test.slow();
-	await castGame(page, ['Werewolf', 'Trouble Maker', 'Martyr', 'Seer']);
+	await castGame(page, ['Werewolf', 'Rabble-Rouser', 'Loyal Friend', 'Seer']);
 	await toDayOne(page);
 	await putReminder(page, 'Two Executions', 2);
 	await startExecution(page);
@@ -337,7 +326,7 @@ test('the Trouble Maker’s day goes on to a second execution, where the Martyr 
 	await expect(keep).not.toBeChecked();
 	await ask
 		.locator('[data-scope="switch"][data-part="root"]')
-		.filter({ hasText: 'Martyr is executed instead' })
+		.filter({ hasText: 'Loyal Friend is executed instead' })
 		.tap();
 	await page.screenshot({ path: `test-results/martyr-${test.info().project.name}.png` });
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
@@ -347,20 +336,19 @@ test('the Trouble Maker’s day goes on to a second execution, where the Martyr 
 });
 
 /**
- * The Doppelganger takes over the role and team of the player they chose when that player dies
- * (the same rulebook, Doppelganger).
+ * The Heir takes over the role and team of the player they chose when that player dies.
  */
-test('the Doppelganger is offered the role of the player they chose once that player dies', async ({
+test('the Heir is offered the role of the player they chose once that player dies', async ({
 	page
 }) => {
-	await castGame(page, ['Werewolf', 'Doppelganger', 'Seer']);
-	await putReminder(page, 'Double', 1);
+	await castGame(page, ['Werewolf', 'Heir', 'Seer']);
+	await putReminder(page, 'Benefactor', 1);
 	await boardSeat(page, 1).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
 	await page.getByRole('listbox').getByRole('option').nth(1).tap();
 	const ask = page.getByRole('alertdialog', { name: 'Change character?' });
-	await expect(ask).toContainText('Doppelganger');
+	await expect(ask).toContainText('Heir');
 	await expect(ask).toContainText('Werewolves');
 	await page.screenshot({ path: `test-results/doppelganger-${test.info().project.name}.png` });
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
@@ -373,11 +361,10 @@ test('the Doppelganger is offered the role of the player they chose once that pl
 
 /**
  * Every Werewolf role chooses the night's player with the others, so the step is there though
- * nobody was dealt a plain Werewolf (the same rulebook, Lone Wolf: "wakes with them every night
- * to choose a victim").
+ * nobody was dealt a plain Werewolf.
  */
-test('a Wolf Cub and a Lone Wolf wake together as the Werewolves', async ({ page }) => {
-	await castGame(page, ['Wolf Cub', 'Lone Wolf', 'Seer']);
+test('a Runt and a Stray wake together as the Werewolves', async ({ page }) => {
+	await castGame(page, ['Runt', 'Stray', 'Seer']);
 	await page
 		.getByRole('list', { name: 'Reminder bank' })
 		.locator('..')

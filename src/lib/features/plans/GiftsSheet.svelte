@@ -21,7 +21,7 @@
 	let asked = $state.raw<Gift>();
 	let asking = $state(false);
 	let busy = $state(false);
-	const nameOf = ({ to }: Gift) => to || t('plans.gifts.gone');
+	const nameOf = ({ to }: Gift) => to || t('plans.gifts.unnamed');
 
 	async function refund({ id }: Gift): Promise<void> {
 		busy = true;
