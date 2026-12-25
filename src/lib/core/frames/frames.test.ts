@@ -17,7 +17,6 @@ import {
 	seatFrame,
 	type Frame
 } from './frames.ts';
-import { FRAME_MOTIONS } from './motion.ts';
 
 /** A Wildheart laurel, as read from its Workshop file. */
 function laurel(id: string): LaurelFile {
@@ -32,6 +31,9 @@ const laurelId = (l: LaurelFile, colour: LaurelColour, motion = '') =>
 	`${wreathCode(l.wreath)}-${colour}${motion ? `~${motion}` : ''}`;
 
 const colours = Object.keys(LAUREL_COLOURS) as LaurelColour[];
+
+/** A motion as a frame carries it: turning, 24 seconds a round. */
+const TURN = 'm_turn_24____';
 
 describe('frames', () => {
 	it('keeps the forms the app draws, with unique ids; laurels come from the Library', () => {
@@ -56,7 +58,7 @@ describe('frames', () => {
 		expect(all[0]).toMatchObject({ id: 'none', drawing: [] });
 		// Each form in its own colour until one is picked, then all in that one.
 		expect(all.map((frame) => frame.id)).toContain('vines-green');
-		expect(frameChoices('gold', 'rotate-cw')[1].id).toBe('ring-gold~rotate-cw');
+		expect(frameChoices('gold', TURN)[1].id).toBe(`ring-gold~${TURN}`);
 		const withLaurels = frameChoices('demon', 'none', [olive]);
 		expect(withLaurels.at(-1)).toMatchObject({ id: laurelId(olive, 'demon'), name: 'Olive' });
 	});
@@ -104,9 +106,7 @@ describe('frames', () => {
 		// A laurel's id carries its wreath, so it reads on a device that never downloaded it.
 		expect(parseFrameId(laurelId(olive, 'minion'))).toBe(laurelId(olive, 'minion'));
 		expect(frameById(laurelId(olive, 'minion'))?.faceRadius).toBe(LAUREL_FACE_RADIUS);
-		expect(parseFrameId(laurelId(olive, 'gold', 'shimmer-ccw'))).toBe(
-			laurelId(olive, 'gold', 'shimmer-ccw')
-		);
+		expect(parseFrameId(laurelId(olive, 'gold', TURN))).toBe(laurelId(olive, 'gold', TURN));
 		// Sway is gone (Trevor, 2026-10-28): a laurel saved swaying is kept, still.
 		expect(parseFrameId(laurelId(olive, 'gold', 'sway'))).toBe(laurelId(olive, 'gold'));
 		expect(parseFrameId(`${laurelId(olive, 'gold')}~a~b`)).toBeUndefined();
@@ -121,25 +121,17 @@ describe('frames', () => {
 	});
 
 	it('moves only when asked, and keeps its look when the motion changes', () => {
-		expect(FRAME_MOTIONS[0].id).toBe('none');
-		// Trevor (2026-10-28): "add the additional motion settings".
-		for (const motion of ['pulse', 'breathe', 'twinkle', 'regrow', 'flicker'] as const) {
-			expect(FRAME_MOTIONS.map(({ id }) => id)).toContain(motion);
-			expect(parseFrameId(`vines-gold~${motion}`)).toBe(`vines-gold~${motion}`);
-		}
 		const still = frameById(laurelId(myrtle, 'silver')) as Frame;
 		expect(still.motion).toBeUndefined();
-		const turning = restyleFrame(still, { motion: 'rotate-ccw' });
+		const turning = restyleFrame(still, { motion: TURN });
 		expect(turning).toMatchObject({
-			id: laurelId(myrtle, 'silver', 'rotate-ccw'),
-			motion: 'rotate-ccw'
+			id: laurelId(myrtle, 'silver', TURN),
+			motion: TURN
 		});
-		expect(restyleFrame(turning, { colour: 'demon' }).id).toBe(
-			laurelId(myrtle, 'demon', 'rotate-ccw')
-		);
+		expect(restyleFrame(turning, { colour: 'demon' }).id).toBe(laurelId(myrtle, 'demon', TURN));
 		expect(restyleFrame(turning, { motion: 'none' })).toBe(still);
 		expect(restyleFrame(seatFrame('none'), { colour: 'gold' }).id).toBe('none');
-		expect(frameId('vines', 'gold', 'shimmer')).toBe('vines-gold~shimmer');
+		expect(frameId('vines', 'gold', TURN)).toBe(`vines-gold~${TURN}`);
 	});
 
 	it("shows the player's own frame, else none: there is no board default", () => {
