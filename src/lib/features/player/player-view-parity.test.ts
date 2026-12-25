@@ -52,7 +52,7 @@ describe("Storyteller's player view parity", () => {
 	it('shows the shared final grimoire and the end of the game as phones do', () => {
 		// Trevor, 2026-10-30: Share grim's final grimoire never reached the Storyteller's player
 		// view, which read only a phone's room. The board hands it the one the room sent.
-		expect(boardView).toMatch(/roomHost\(\)\.revealed|host\.revealed/);
+		expect(boardView).toMatch(/host\.grimoire\.revealed/);
 		expect(boardView).toMatch(/\bfinal\b[\s\S]*}}/);
 		expect(grim).toContain('finalGrimoireOf(town, player');
 		// "Game over" over the tabs: both sides hand the row the ended game, and the row alone

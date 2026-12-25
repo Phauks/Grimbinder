@@ -22,6 +22,7 @@ import { AGES } from '../../src/lib/core/ages.ts';
 import { mayAskToCover } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
 import { quoteFor, refundAndEnd } from '../../src/lib/core/payments/refunds.ts';
+import { TRIAL_DAYS, trialEnds, type TrialOffer } from '../../src/lib/core/payments/trials.ts';
 import {
 	currentSubscriptions,
 	pays,
@@ -33,15 +34,21 @@ import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { proveFirst } from '../account/confirm-routes.ts';
 import { isAdult, userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
+import type { EmailEnv } from '../account/email.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import type { BookEnv } from '../friends/routes.ts';
 import { noStore, text } from '../http.ts';
+import type { ReportBoxEnv } from '../report-box.ts';
 import { handleGifts, takeGiftNotice } from './gifts.ts';
 import { adminsOnly, onSale, paymentProviders, type PaymentEnv } from './providers.ts';
+import { settleTrial, trialOffer, type TrialEnv } from './trials.ts';
 
 export type PaymentRoutesEnv = AccountEnv &
 	AdminsEnv &
 	PaymentEnv &
+	TrialEnv &
+	EmailEnv &
+	ReportBoxEnv &
 	BookEnv & { PAYMENT_STARTS?: RateLimit };
 
 /** More than any provider's notice; Stripe's are a few KB. */
@@ -50,6 +57,11 @@ const MAX_NOTICE_BYTES = 256_000;
 const NO_COVERING = 'You can’t cover the fees on this plan.';
 
 const NO_SUBSCRIPTION = 'This account has no subscription.';
+
+const NO_TRIAL: Record<Exclude<TrialOffer, 'open'>, string> = {
+	used: 'You’ve had a free trial or Pro already.',
+	full: 'All of this month’s free trials have started. Try again next month.'
+};
 
 const answer = (body: PaymentsStatus | PaymentsPage | PaymentsRefund) =>
 	Response.json(body, { headers: noStore });
@@ -92,7 +104,8 @@ async function takeNotice(
 	const notice = await provider.readNotice(request.headers, body, now);
 	if (!notice.genuine) return text('Not signed', 400);
 	if (notice.subscriptionId) {
-		await refresh(provider, notice.subscriptionId, (id) => userStub(env, id));
+		const found = await refresh(provider, notice.subscriptionId, (id) => userStub(env, id));
+		if (found?.trial && found.state === 'active') await settleTrial(env, url, provider, found, now);
 	}
 	if (notice.giftId) await takeGiftNotice(env, url, provider, notice.giftId);
 	return new Response(null, { status: 204, headers: noStore });
@@ -124,7 +137,8 @@ async function handleAccountPayments(
 			currentSubscriptions(providers, user, now),
 			selling ? offersOf(selling) : []
 		]);
-		return answer(statusOf(mine, providers, plans, now));
+		const trial = selling && (await trialOffer(env, url, auth.userId, mine, now));
+		return answer({ ...statusOf(mine, providers, plans, now), trial });
 	};
 
 	const covering = async (provider: PaymentProvider, plan: string) =>
@@ -166,6 +180,7 @@ async function handleAccountPayments(
 		}
 		// Only ever from a clear yes: anything else buys the plain price.
 		const coversFees = order?.coversFees === true;
+		const trial = order?.trial === true;
 		if (coversFees && !(await covering(selling, plan))) return text(NO_COVERING, 400);
 		if (env.PAYMENT_STARTS && !(await env.PAYMENT_STARTS.limit({ key: auth.userId })).success) {
 			return text('Too many attempts. Wait a minute, then try again.', 429);
@@ -174,8 +189,23 @@ async function handleAccountPayments(
 		if (mine.some((each) => pays(each, now))) {
 			return text('This account already has a subscription.', 409);
 		}
+		if (trial) {
+			const offer = await trialOffer(env, url, auth.userId, mine, now);
+			if (offer !== 'open') return text(NO_TRIAL[offer ?? 'full'], 409);
+			const sold = (await selling.offers()).find((each) => each.plan === plan);
+			if (sold?.every !== 'month') return text('The free trial is of the monthly plan.', 400);
+			const { amount, currency, covering } = sold;
+			await user.trialAgreed({
+				at: now,
+				plan,
+				amount: coversFees && covering ? covering.total : amount,
+				currency,
+				firstPayment: trialEnds(now)
+			});
+		}
+		const freeDays = trial ? TRIAL_DAYS : undefined;
 		return answer({
-			url: await selling.checkout({ accountId: auth.userId, plan, coversFees, returnTo })
+			url: await selling.checkout({ accountId: auth.userId, plan, coversFees, freeDays, returnTo })
 		});
 	}
 	if (path === COVER_FEES_API) {
@@ -242,6 +272,7 @@ function statusOf(
 					plan: newest.plan,
 					state: newest.state,
 					paidUntil: newest.paidUntil,
+					trial: newest.trial,
 					cancels: newest.cancels,
 					coversFees: newest.coversFees,
 					manageable: Boolean(newest.customerId && provider?.managePage)

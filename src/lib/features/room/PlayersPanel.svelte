@@ -198,7 +198,7 @@
 		</span>
 		{#if member}
 			{@const reports = reportsOf(member.memberId).reduce((sum, { count }) => sum + count, 0)}
-			{#if host.grimViewers.includes(member.memberId)}<span
+			{#if host.grimoire.viewers.includes(member.memberId)}<span
 					class="mark"
 					role="img"
 					aria-label={t('room.watch.has')}

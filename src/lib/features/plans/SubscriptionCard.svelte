@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import {
+		CANCEL_HASH,
 		GAVE_HASH,
 		PAID_HASH,
 		type GiftsStatus,
@@ -12,6 +13,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
@@ -49,6 +51,10 @@
 		const date = day(mine.paidUntil);
 		if (mine.state === 'late') return t('plans.mine.late');
 		if (mine.cancels) return t('plans.mine.ends', { date });
+		if (mine.trial && offer) {
+			const price = money(priceOf(offer, mine.coversFees), offer.currency);
+			return t('plans.trial.then', { date, price });
+		}
 		if (!offer) return t('plans.mine.renews', { date });
 		return t('plans.mine.next', {
 			price: money(priceOf(offer, mine.coversFees), offer.currency),
@@ -77,7 +83,8 @@
 		const paid = location.hash.startsWith(PAID_HASH);
 		const gave = location.hash.startsWith(GAVE_HASH);
 		if (gave) toast(t('plans.gifts.paid'));
-		if (paid || gave) history.replaceState(history.state, '', location.pathname);
+		const leaving = location.hash === CANCEL_HASH;
+		if (paid || gave || leaving) history.replaceState(history.state, '', location.pathname);
 		async function load(waits: readonly number[]): Promise<void> {
 			try {
 				take(await payments.status());
@@ -101,7 +108,9 @@
 			await new Promise((done) => setTimeout(done, waits[0]));
 			if (!gone) await loadGifts(waits.slice(1));
 		}
-		void load(paid ? RECHECKS_MS : []);
+		void load(paid ? RECHECKS_MS : []).then(() => {
+			if (leaving && !gone && mine && !(mine.trial && mine.cancels)) void askCancel();
+		});
 		void loadGifts(gave ? RECHECKS_MS : []);
 		return () => (gone = true);
 	});
@@ -120,8 +129,14 @@
 	/** Asked before the sheet opens, so its amounts are there from the start. */
 	const askCancel = () =>
 		act(async () => {
-			quote = (await payments.refund()).refund;
+			// Nothing was paid for a trial, so there is nothing to give back.
+			quote = mine?.trial ? null : (await payments.refund()).refund;
 			canceling = true;
+		});
+	const endTrial = () =>
+		act(async () => {
+			take(await payments.stopRenewing());
+			toast(t('plans.trial.stopped'));
 		});
 	const cover = (covers: boolean) =>
 		act(async () => {
@@ -136,13 +151,21 @@
 <PageSection title={t('plans.mine.title')} card>
 	<div class="rows">
 		<SettingRow
-			label={mine ? planName(every) : t(given ? 'plans.pro' : 'plans.free')}
+			label={mine?.trial
+				? t('plans.trial.name')
+				: mine
+					? planName(every)
+					: t(given ? 'plans.pro' : 'plans.free')}
 			description={next}
 			descriptionTestid="account-plan"
 		>
 			{#snippet control()}
 				{#if mine}
-					<Button variant="quiet" onclick={askCancel} disabled={busy}>{t('plans.end.title')}</Button
+					<Button
+						variant="quiet"
+						onclick={askCancel}
+						disabled={busy || (mine.trial && mine.cancels)}
+						>{mine.trial ? t('plans.trial.cancel') : t('plans.end.title')}</Button
 					>
 				{:else}
 					<Button variant="quiet" href={resolve('/plans')}>{t('plans.mine.see')}</Button>
@@ -197,7 +220,15 @@
 	given={gifts?.given ?? []}
 	onDone={(newest) => (gifts = newest)}
 />
-{#if mine}
+{#if mine?.trial}
+	<ConfirmDialog
+		bind:open={canceling}
+		title={t('plans.trial.ask')}
+		description={t('plans.trial.askText', { date: day(mine.paidUntil) })}
+		danger
+		onConfirm={endTrial}
+	/>
+{:else if mine}
 	{#key quote}
 		<CancelPlanSheet bind:open={canceling} subscription={mine} {quote} onDone={take} />
 	{/key}

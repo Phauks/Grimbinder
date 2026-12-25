@@ -40,7 +40,7 @@
 		},
 		'host',
 		() => host.listing.current?.rules && { rules: host.listing.current.rules },
-		() => ({ game: gameId, phase: host.playersPhase(gameId) })
+		() => ({ game: gameId, phase: host.phase.forPlayers(gameId) })
 	);
 	watchModeration(() => gameCall.call);
 

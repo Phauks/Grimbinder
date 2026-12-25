@@ -47,7 +47,7 @@ export function tableState(
 	corner?: PublicCorner,
 	log?: GameLog
 ): PublicGameState {
-	const now = host.playersPhase(game.gameId);
+	const now = host.phase.forPlayers(game.gameId);
 	const state = publicProjection(
 		game,
 		publicTravellerTest(game, characters),
@@ -60,7 +60,7 @@ export function tableState(
 			? liveDayTimer.forPlayers(gameSettings.of(game.gameId).timerShowTime)
 			: undefined,
 		now,
-		host.lookOf(game.gameId).look,
+		host.table.lookOf(game.gameId).look,
 		// Beside Setup, the Storyteller's choice for this game (Trevor, 2026-10-28).
 		now?.kind === 'setup' ? gameSettings.of(game.gameId).setupForPlayers : undefined,
 		// Played by the Public Town and phones, never by the board (Trevor, 2026-10-30).

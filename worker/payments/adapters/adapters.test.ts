@@ -59,6 +59,8 @@ function fakeStripe() {
 				id,
 				status: 'active',
 				customer: 'cus_1',
+				trial_end: fields.get('subscription_data[trial_period_days]') ? END : null,
+				default_payment_method: { card: { fingerprint: 'print_1' } },
 				cancel_at: null,
 				cancel_at_period_end: false,
 				metadata: {
@@ -123,7 +125,7 @@ function fakeStripe() {
 				recurring: { interval, interval_count: 1 }
 			});
 		}
-		const subscription = sold.get(path.replace('/subscriptions/', ''));
+		const subscription = sold.get(path.replace(/^\/subscriptions\/|\?.*$/g, ''));
 		if (!subscription || (init.method === 'DELETE' && subscription.status === 'canceled'))
 			return Response.json({ error: { code: 'resource_missing' } }, { status: 404 });
 		if (init.method === 'DELETE') subscription.status = 'canceled';
@@ -399,6 +401,44 @@ describe('Stripe', () => {
 		await provider.checkout({ accountId: 'a', plan: 'monthly', coversFees: false, returnTo: 'x' });
 		sold.get('sub_1')!.status = status;
 		expect(await provider.find('sub_1')).toMatchObject({ state, paidUntil: END * 1000 });
+	});
+
+	it('asks for free days first, and says a trial is one until something is paid', async () => {
+		const { send, sold, calls } = fakeStripe();
+		const provider = stripe(send);
+		await provider.checkout({
+			accountId: 'a',
+			plan: 'monthly',
+			coversFees: false,
+			freeDays: 7,
+			returnTo: 'https://x/account'
+		});
+		expect(calls[0].fields.get('subscription_data[trial_period_days]')).toBe('7');
+		// Stripe asks for a card anyway, unless told to skip it.
+		expect(calls[0].fields.has('payment_method_collection')).toBe(false);
+		const subscription = sold.get('sub_1')!;
+		subscription.status = 'trialing';
+		expect(await provider.find('sub_1')).toMatchObject({ state: 'active', trial: true });
+		expect(await provider.cardOf('sub_1')).toBe('print_1');
+		// The first payment failed: the month it is for has begun at Stripe, but nobody paid for it.
+		subscription.status = 'past_due';
+		subscription.items = {
+			data: [
+				{
+					id: 'si_1',
+					current_period_start: END,
+					current_period_end: END + 30 * 86_400,
+					price: { id: 'price_m' }
+				}
+			]
+		};
+		expect(await provider.find('sub_1')).toMatchObject({
+			state: 'late',
+			trial: true,
+			paidUntil: END * 1000
+		});
+		subscription.status = 'active';
+		expect(await provider.find('sub_1')).toMatchObject({ state: 'active', trial: false });
 	});
 
 	it('names the plan by its price, so a switch on Stripe’s own page counts', async () => {
