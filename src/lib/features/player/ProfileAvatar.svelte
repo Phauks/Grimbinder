@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
 	import { ownLook } from './own-look.svelte.ts';
 

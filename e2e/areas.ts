@@ -348,7 +348,7 @@ export const E2E_AREAS: E2eArea[] = [
 		],
 		features: ['errors', 'offline', 'showcase']
 	},
-	// Scripts, the library, the script, character and mode builders, printing, reference.
+	// Scripts, the library, the script and character builders, the Game designer, printing, reference.
 	{
 		id: 'scripts',
 		name: 'Scripts and builders',
@@ -378,7 +378,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'live-scan.e2e.ts',
 			'item-tests.e2e.ts',
 			'made-fonts.e2e.ts',
-			'mode-builder.e2e.ts',
+			'game-designer.e2e.ts',
 			'photo-script.e2e.ts',
 			'print-sheet.e2e.ts',
 			'reference.e2e.ts',
@@ -404,7 +404,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-builder',
 			'helper',
 			'character-lab',
-			'mode-builder',
+			'game-designer',
 			'reference',
 			'glossary',
 			'workshop'

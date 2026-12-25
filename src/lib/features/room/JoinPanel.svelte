@@ -20,12 +20,12 @@
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
-	import type RoomRow from './RoomRow.svelte';
 	import VoteChoice from './VoteChoice.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { streamerMode } from '#lib/ui/streamer-mode.ts';
-	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
-	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
+	import type { RoomPlayer } from './player.svelte.ts';
+	import { forgetRoom, thisPhonesRemovedProbe } from './room-memory.svelte.ts';
+	import type { joinRoom } from './join-room.ts';
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
@@ -79,10 +79,10 @@
 		 */
 		selectSeat?: () => void;
 		/**
-		 * What shows once the phone is in a room. The page brings it, as Home only ever shows the
-		 * code form and shouldn't download it.
+		 * What joins a room and shows it. The page brings it (`join-room.ts`), as Home only ever
+		 * shows the code form and shouldn't download it.
 		 */
-		Room?: typeof RoomRow;
+		joining?: typeof joinRoom;
 		/** Above the code form, in its column (Home's last game and New game, plan M69). */
 		lead?: Snippet;
 		/** Above the games to resume, in their column (Home's player card, Trevor 2026-11-06). */
@@ -99,7 +99,7 @@
 		onSeatToPick,
 		selectSeat,
 		entry = true,
-		Room,
+		joining,
 		lead,
 		aside
 	}: Props = $props();
@@ -120,13 +120,14 @@
 
 	/** Bumped to open the room again, once its rules are accepted (core/join-rules). */
 	let attempt = $state(0);
+	const dropRoom = (room: RoomPlayer) => joining?.dropRoom(room);
 	$effect(() => {
-		if (!valid) return;
+		if (!valid || !joining) return;
 		void attempt;
 		// Only the code is tracked: opening the room reads settings (the avatar, the frame).
-		const p = untrack(() => useRoom(valid));
+		const p = untrack(() => joining.useRoom(valid));
 		player = p;
-		return () => releaseRoom(p);
+		return () => joining.releaseRoom(p);
 	});
 
 	// The player's avatar, frame, picture, tag-line and details go to the room as they pick
@@ -615,8 +616,8 @@
 			bind:open={transferOpen}
 			roomCode={lookup.code}
 		/>{/if}
-{:else if inRoom && player && Room}
-	<Room
+{:else if inRoom && player && joining}
+	<joining.RoomRow
 		{player}
 		{link}
 		selectSeat={askSeat}
