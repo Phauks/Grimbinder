@@ -11,7 +11,8 @@ import {
 	GIFTS_API,
 	MANAGE_API,
 	NOTICES_API,
-	REFUND_API
+	REFUND_API,
+	SHARED_API
 } from '../../src/lib/core/payments/payments-api.ts';
 import type {
 	PaymentsPage,
@@ -21,10 +22,12 @@ import type {
 import { AGES } from '../../src/lib/core/ages.ts';
 import { mayAskToCover } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
+import { peopleOn } from '../../src/lib/core/payments/shared-plan.ts';
 import { quoteFor, refundAndEnd } from '../../src/lib/core/payments/refunds.ts';
 import { TRIAL_DAYS, trialEnds, type TrialOffer } from '../../src/lib/core/payments/trials.ts';
 import {
 	currentSubscriptions,
+	ofProviders,
 	pays,
 	refresh,
 	stopRenewing,
@@ -37,10 +40,12 @@ import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/rout
 import type { EmailEnv } from '../account/email.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import type { BookEnv } from '../friends/routes.ts';
+import { followShared } from '../friends/shared-plan.ts';
 import { noStore, text } from '../http.ts';
 import type { ReportBoxEnv } from '../report-box.ts';
 import { handleGifts, takeGiftNotice } from './gifts.ts';
 import { adminsOnly, onSale, paymentProviders, type PaymentEnv } from './providers.ts';
+import { changeShared, sharedOf } from './shared.ts';
 import { settleTrial, trialOffer, type TrialEnv } from './trials.ts';
 
 export type PaymentRoutesEnv = AccountEnv &
@@ -105,6 +110,10 @@ async function takeNotice(
 	if (!notice.genuine) return text('Not signed', 400);
 	if (notice.subscriptionId) {
 		const found = await refresh(provider, notice.subscriptionId, (id) => userStub(env, id));
+		if (found && peopleOn(found.plan) > 1) {
+			const mine = ofProviders(await userStub(env, found.accountId).subscriptions(), [provider]);
+			await followShared(env, found.accountId, mine, now);
+		}
 		if (found?.trial && found.state === 'active') await settleTrial(env, url, provider, found, now);
 	}
 	if (notice.giftId) await takeGiftNotice(env, url, provider, notice.giftId);
@@ -137,8 +146,11 @@ async function handleAccountPayments(
 			currentSubscriptions(providers, user, now),
 			selling ? offersOf(selling) : []
 		]);
-		const trial = selling && (await trialOffer(env, url, auth.userId, mine, now));
-		return answer({ ...statusOf(mine, providers, plans, now), trial });
+		const [trial, shared] = await Promise.all([
+			selling && trialOffer(env, url, auth.userId, mine, now),
+			sharedOf(env, auth.userId, mine, now)
+		]);
+		return answer({ ...statusOf(mine, providers, plans, now), trial, shared });
 	};
 
 	const covering = async (provider: PaymentProvider, plan: string) =>
@@ -193,7 +205,8 @@ async function handleAccountPayments(
 			const offer = await trialOffer(env, url, auth.userId, mine, now);
 			if (offer !== 'open') return text(NO_TRIAL[offer ?? 'full'], 409);
 			const sold = (await selling.offers()).find((each) => each.plan === plan);
-			if (sold?.every !== 'month') return text('The free trial is of the monthly plan.', 400);
+			if (sold?.every !== 'month' || peopleOn(plan) > 1)
+				return text('The free trial is of the monthly plan.', 400);
 			const { amount, currency, covering } = sold;
 			await user.trialAgreed({
 				at: now,
@@ -221,6 +234,10 @@ async function handleAccountPayments(
 		await provider.coverFees(subscription.id, coversFees);
 		await refresh(provider, subscription.id, () => user);
 		return status();
+	}
+	if (path.startsWith(SHARED_API)) {
+		const mine = await currentSubscriptions(providers, user, now);
+		return (await changeShared(request, env, path, auth.userId, mine, now)) ?? status();
 	}
 	if (path === CANCEL_API) {
 		await stopRenewing(providers, user);

@@ -16,6 +16,7 @@
 		page: WorkshopPage | undefined;
 		/** The item, which a list may have brought before its page. */
 		item: WorkshopItem | undefined;
+		/** Never off once the page is here: it says why when someone can't review (Trevor, 2026-12-25). */
 		onReview: () => void;
 		onFavourite: () => void;
 		/** Adds it to one of your collections. */
@@ -35,10 +36,7 @@
 		>
 	</p>
 	<div class="buttons">
-		<Button
-			icon={page?.reviews.mine ? 'edit' : 'recommend'}
-			disabled={!page || page.role !== undefined || page.hidden}
-			onclick={onReview}
+		<Button icon={page?.reviews.mine ? 'edit' : 'recommend'} disabled={!page} onclick={onReview}
 			>{page?.reviews.mine ? t('workshop.review.yours') : t('workshop.review.button')}</Button
 		>
 		<Button

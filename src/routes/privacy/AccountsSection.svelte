@@ -180,10 +180,10 @@
 		requests are limited per network address using Cloudflare's rate limiter; we do not store the
 		address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of everything
 		your account holds, or delete the account. Deleting it also removes your friends, messages, rulings,
-		forum posts, group memberships, scheduled games, Workshop items and the reports you sent. All of it
-		is gone from the app immediately and from our copies within 30 days (below). A report about a Workshop
-		item or harmful content stays until we have dealt with it, with nothing left in it that says who sent
-		it.
+		forum posts, group memberships, scheduled games, Workshop items, the reports you sent, the recordings
+		made with your Pro plan, and what was recorded of you while you were signed in. All of it is gone
+		from the app immediately and from our copies within 30 days (below). A report about a Workshop item
+		or harmful content stays until we have dealt with it, with nothing left in it that says who sent it.
 	</p>
 	<p>
 		An account nobody has used for two years is deleted, with everything in it. We email you 30 days
