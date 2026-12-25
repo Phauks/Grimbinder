@@ -40,6 +40,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Columns from '#lib/ui/layout/Columns.svelte';
+	import CreateGame from './CreateGame.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
@@ -643,14 +644,10 @@
 				</p>
 			{/if}
 
-			<Button
-				variant="accent"
-				icon="grimoire"
+			<CreateGame
 				disabled={starting || (!!local && scriptKind !== 'one')}
 				onclick={() => (local ? local(script) : startKeepingDraft(start))}
-			>
-				{t('modes.start')}
-			</Button>
+			/>
 		{/if}
 	</div>
 </Columns>

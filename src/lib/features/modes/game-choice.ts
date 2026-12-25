@@ -6,6 +6,7 @@
  * (`collectionGame`); a game of one's own has those in its file, and plays a saved script too.
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { playerRange } from '#lib/core/data/ruleset/ports.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -16,6 +17,7 @@ import {
 	type LoadedScript
 } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
+import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
 import { itemOfGame } from '#lib/features/workshop/game-item.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
@@ -27,7 +29,7 @@ import {
 	ownGameScripts,
 	type ScriptChoice
 } from './script-choices.svelte.ts';
-import { FAMILY_CATEGORY, TABLE_GAMES, tableGame } from './table-games.ts';
+import { FAMILY_CATEGORY, TABLE_GAMES, tableGame, type PlayerRange } from './table-games.ts';
 
 /** A game with no script, game mode or special rules: one played on its own screen. */
 export const isScriptless = (game: string): boolean => tableGame(game) !== undefined;
@@ -121,6 +123,26 @@ export function gameOptions(
 export function needsNoStoryteller(game: string): boolean {
 	return gameHostBy(ownGameOf(game) ?? game) !== 'person';
 }
+
+/** How many players a game can start with, for its line in New game's list. */
+export function playersOfGame(game: string): PlayerRange | undefined {
+	const table = tableGame(game);
+	if (table) return table.players;
+	const ruleset = ownGameOf(game) ?? rulesetById(game);
+	return ruleset && playerRange(ruleset, NEW_GAME_MAX_PLAYERS);
+}
+
+/**
+ * Whether `people` in the Room are too few to play a game: one of them is its Storyteller,
+ * unless the app can run it. Never while they may only be the first to arrive.
+ */
+export function tooFewFor(game: string, people: number): boolean {
+	const players = playersOfGame(game);
+	if (!players || people < GATHERED) return false;
+	return people - (needsNoStoryteller(game) ? 0 : 1) < players.min;
+}
+/** From this many people on, a Room is a group choosing what to play. */
+const GATHERED = 3;
 
 /** The category New game shows for a game: Favourites when starred, its first, else Other games. */
 export function categoryOfGame(game: string): string {
