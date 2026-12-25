@@ -102,8 +102,7 @@ export const workshop = {
 	'workshop.gone': 'Not available',
 	'workshop.notHere':
 		'This isn’t in the Workshop, or its author hasn’t shared it with you. If they added you to it, sign in to see it.',
-		'This is not in the Workshop, or its author has not shared it with you. If you were added to it, sign in.',
-	'workshop.blocked': "You blocked this item's author, so it isn't in your lists.",
+	'workshop.blocked': 'You blocked this item’s author, so it isn’t in your lists.',
 	'workshop.blocked.show': 'Show it',
 	'workshop.sharedSignIn': 'Sign in to see items shared with you.',
 	'workshop.download': 'Add to Library',
