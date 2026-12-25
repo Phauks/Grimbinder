@@ -11,7 +11,7 @@
 
 	// Every age rule in one place (Trevor, 2026-12-22: "a consolidated space to identify age
 	// requirements", its own page, option A). A part of the app that isn't live yet gets its row
-	// when it is: the forum, being recorded and paying (core/ages.ts has their ages already).
+	// when it is: being recorded and paying (core/ages.ts has their ages already).
 	const RULES = [
 		{
 			age: AGES.account,
@@ -27,6 +27,11 @@
 			age: AGES['public-games'],
 			name: 'Public games',
 			text: 'Listing or joining one, because you may not know the other players.'
+		},
+		{
+			age: AGES.forum,
+			name: 'The forum',
+			text: 'Reading and writing in it, because you may not know the others.'
 		},
 		{
 			age: AGES['storyteller-rating'],
