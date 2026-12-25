@@ -1,6 +1,7 @@
 <script lang="ts">
 	// For CallBeside.svelte.test.ts: a board with a call whose people the test chooses.
 	import CallBeside from './CallBeside.svelte';
+	import CallBesideMiddle from './CallBesideMiddle.test-support.svelte';
 	import { followGameCall } from './game-call.svelte.ts';
 	import type { RemoteMedia, VoiceCall, VoiceSocket } from './voice-call.svelte.ts';
 
@@ -8,8 +9,12 @@
 		socket: VoiceSocket;
 		/** Who is in the call, and whether their voice or their camera arrives. */
 		people: { here: string[]; kind?: 'audio' | 'video' };
+		/** The board shows a shared screen in its middle, for those who have it there. */
+		middle?: boolean;
+		/** The board has a vote open. */
+		vote?: boolean;
 	}
-	let { socket, people }: Props = $props();
+	let { socket, people, middle = false, vote = false }: Props = $props();
 	const gameCall = followGameCall(
 		() => ({ socket, code: 'ABCDEFGHI' }),
 		'player',
@@ -30,6 +35,10 @@
 
 <div style:--u="1rem" style:inline-size="70rem">
 	{#if gameCall.call && heard(gameCall.call)}
-		<CallBeside><p data-testid="board"></p></CallBeside>
+		<CallBeside {middle}
+			><div data-testid="board" style:min-block-size="10rem">
+				<CallBesideMiddle {vote} {middle} />
+			</div></CallBeside
+		>
 	{/if}
 </div>

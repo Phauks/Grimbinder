@@ -51,8 +51,8 @@ describe('share links', () => {
 	it('reads short links: an edition, a BotC Scripts script or a share code', () => {
 		const refs: SharedRef[] = [
 			{ kind: 'edition', edition: 'tb' },
-			{ kind: 'botcscripts', ref: { kind: 'script', scriptId: 1234 } },
-			{ kind: 'botcscripts', ref: { kind: 'script', scriptId: 1234, version: '1.0.0' } },
+			{ kind: 'botcscripts', ref: { number: 1234 } },
+			{ kind: 'botcscripts', ref: { number: 1234, version: '1.0.0' } },
 			{ kind: 'code', code: '482913' },
 			{ kind: 'code', code: 'poisoned-drunk-imp-bell' },
 			{ kind: 'inline', payload: '1.abc' }
@@ -198,7 +198,7 @@ describe('printed QR code links (M56)', () => {
 	it('prints an edition or a BotC Scripts script as its short link', async () => {
 		expect(await printedLink(origin, { edition: 'tb', json: ['tb'] })).toBe(`${origin}/play#e=tb`);
 		expect(
-			await printedLink(origin, { botcscripts: { scriptId: 123, version: '1.0' }, json: [] })
+			await printedLink(origin, { botcscripts: { number: 123, version: '1.0' }, json: [] })
 		).toBe(`${origin}/play#bs=123/1.0`);
 	});
 

@@ -26,7 +26,11 @@ Changing the email or password, making or changing an API key and deleting the a
 
 ## Admins
 
-- An admin is an account whose email is in `ADMIN_EMAILS`, a setting on Cloudflare. `isAdmin` (`worker/admins.ts`) is the one check, and every admin route calls it. It answers yes only for a session that has passed the second step.
+- An admin is an account whose email is in `ADMIN_EMAILS`, a setting on Cloudflare. `isAdmin` (`worker/admins.ts`) is the one check, and every admin route calls it. It answers yes only for a session that has passed the second step, and never for an API key.
+- **Admin keys.** An admin key is the one way past that. It can only be made or changed in such a session, and reaches only what `worker/admin-keys.ts` lists: it reads the server's numbers, the lists of games without room codes or names, and feedback without who sent it, how to reach them or what they sent with it. It can change a piece of feedback's status and nothing else. Reports of harm are out of its reach.
+- An admin key ends at most 90 days after it was made or last changed, and answers 60 requests a minute. Every request checks that its account is still an admin's. Revoking it, signing out the account's other devices, a new password and a new second step each end it at once.
+- Every admin is emailed when an admin key is made or changed. The admin log keeps each key made, changed or revoked, and each status a key changed.
+- Feedback holds what people wrote, so no outside AI service reads it through a key until the privacy policy names that service. Its text may also try to give orders to an AI that reads it.
 - **Second step.** A code from an authenticator app (RFC 6238: 6 digits, a new one every 30 seconds, each good once), entered once for each sign-in. Setting it up is itself a change that needs "Confirm it's you". After 10 wrong codes in a day the app's codes stop working until the day is over.
 - **Backup codes.** Setting it up shows 10, each good once, for when the app is lost. They still work on a day when the app's codes have stopped.
 - With both the app and the codes lost, put another account's address in `ADMIN_EMAILS`.
@@ -102,7 +106,7 @@ Random values come from `crypto.getRandomValues`. A secret that may have been se
 | ----------------- | ----------------------------------------------------- | ------------------------ |
 | Have I Been Pwned | 5 of the 40 characters of a new password's SHA-1 hash | the password is accepted |
 
-The Worker also asks these for scripts and game lists, with nothing about who asked: BotC Scripts, the Homebrew Wiki, Bloodstar, and the Google documents listed in the collections. When one does not answer, the app shows our last copy or says so. A browser's own push service (Google, Apple, Mozilla or Microsoft) carries notifications, encrypted so it can't read them.
+The Worker also asks the site of a Workshop connector for its scripts, the site of a script a Workshop collection links to, and the Homebrew Wiki for characters, with nothing about who asked. When one does not answer, the app says so. A browser's own push service (Google, Apple, Mozilla or Microsoft) carries notifications, encrypted so it can't read them.
 
 Calls, email and speech to text run on Cloudflare.
 
@@ -124,4 +128,4 @@ What the OWASP list (ASVS 5.0, Level 2) asks for and we do another way, and why:
 - **Codes people type** for rooms and shares are short, and lean on the limits above.
 - **Ending a session needs no fresh proof**, so someone who sees a stranger in the list can act at once.
 - **Uploads are not scanned for viruses**: the app never runs an uploaded file, shared files are read as data by our own code, and pictures and sounds are only shown and played.
-- `/api/health` and `/api/mirror` answer anyone; they say only that the server is up and how old each copy is.
+- `/api/health` answers anyone; it says only that the server is up.

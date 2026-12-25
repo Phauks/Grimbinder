@@ -9,6 +9,7 @@
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import { boardFirst } from '#lib/features/voice/board-first.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import CharacterCard from './CharacterCard.svelte';
@@ -62,6 +63,7 @@
 	}: Props = $props();
 
 	const vote = $derived(town ? town.vote : player?.view?.nominationVote);
+	const night = $derived(!!player?.view?.nightInfo && player.view.nightInfo.kind !== 'grimoire');
 	const block = $derived(town ? town.block : player?.view?.public?.block);
 	/** Loaded before a vote opens, so its clock is there at once. */
 	const look = $derived(roomClock.of(clock.room, clock.hash));
@@ -77,6 +79,8 @@
 	const showing = $derived(characterShowing(player?.view));
 	/** The showing this player closed. */
 	let closed = $state<string>();
+	const character = $derived(!!showing && showing !== closed);
+	boardFirst(() => !!vote || night || character);
 
 	const seats = $derived(ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s) })));
 </script>
@@ -109,7 +113,7 @@
 				/>{/if}
 		{/snippet}
 	</VoteOnBoard>
-{:else if player?.view?.nightInfo && player.view.nightInfo.kind !== 'grimoire'}
+{:else if player && night}
 	<NightInfo
 		{player}
 		{pick}
@@ -120,7 +124,7 @@
 		{characterOf}
 		bind:box
 	/>
-{:else if player && showing && showing !== closed}
+{:else if player && character}
 	<CharacterCard
 		{player}
 		points={ring.points}
@@ -129,4 +133,4 @@
 		onClose={() => (closed = showing)}
 		bind:box
 	/>
-{:else if !display}<BoardCentreCall />{/if}
+{:else if !display}<BoardCentreCall points={ring.points} size={ring.size} {board} />{/if}

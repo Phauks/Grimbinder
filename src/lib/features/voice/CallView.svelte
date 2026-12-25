@@ -4,6 +4,7 @@
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import CallSwitch from './CallSwitch.svelte';
 	import type { NightTalk } from './night-talk.ts';
 	import OwnRecordSwitches from './recording/OwnRecordSwitches.svelte';
@@ -13,13 +14,16 @@
 		CAMERA_VIEWS,
 		FACE_SHAPES,
 		FACE_SIZES,
+		SCREEN_PLACES,
 		TALK_LOOKS,
 		callSettings,
 		type CameraView,
 		type FaceShape,
 		type FaceSize,
+		type ScreenPlace,
 		type TalkLook
 	} from './call-settings.svelte.ts';
+	import { screensHere } from './call-screen.svelte.ts';
 	import { callTrouble } from './call-state.ts';
 	import { callFloat } from './float/call-float.svelte.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
@@ -53,6 +57,14 @@
 	let { runs = !!gameCall?.holdsSwitches, offline = false, nominations, night }: Props = $props();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(callTrouble(call));
+	/** Allowed in the room, nobody else shares, and this device sends in the call. */
+	const canShare = $derived(
+		!!call?.screen.may && !call.screen.who && call.camera && call.status === 'in'
+	);
+	function share() {
+		if (call?.screen.own) call.screen.stop();
+		else call?.screen.share().catch(() => toast(t('voice.screen.failed')));
+	}
 	const seats = $derived(callSettings.current.view === 'seats');
 </script>
 
@@ -93,6 +105,18 @@
 					onChange={(floatOnLeave) => callSettings.update({ floatOnLeave })}
 				/>
 			{/if}
+			<!-- No phone or tablet can share its screen, so none has the button. -->
+			{#if screensHere()}<div class="share">
+					<Button
+						variant="quiet"
+						icon="shareScreen"
+						disabled={!canShare && !call?.screen.own}
+						data-testid="share-screen"
+						onclick={share}
+						>{t(call?.screen.own ? 'voice.screen.stop' : 'voice.screen.share')}</Button
+					>
+					<p>{t('voice.screen.advice')}</p>
+				</div>{/if}
 			<OwnRecordSwitches {call} withRecordings />
 			{#if call?.stream}<OwnStreamSwitches {call} />{/if}
 			<ChoiceGroup
@@ -131,6 +155,16 @@
 				}))}
 				onChange={(talkLook: TalkLook) => callSettings.update({ talkLook })}
 			/>
+			<ChoiceGroup
+				label={t('voice.screen.where')}
+				layout="joined"
+				value={callSettings.current.screen}
+				options={SCREEN_PLACES.map((place) => ({
+					value: place,
+					label: t(`voice.screen.where.${place}`)
+				}))}
+				onChange={(screen: ScreenPlace) => callSettings.update({ screen })}
+			/>
 		</div>
 	</Collapsible>
 </div>
@@ -139,5 +173,14 @@
 	.yours {
 		display: grid;
 		gap: var(--space-3);
+	}
+	.share {
+		display: grid;
+		gap: var(--space-1);
+	}
+	.share p {
+		margin: 0;
+		color: var(--on-surface-muted);
+		font-size: 0.9rem;
 	}
 </style>

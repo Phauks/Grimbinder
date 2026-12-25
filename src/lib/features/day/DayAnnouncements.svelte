@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { isCustomCharacter } from '#lib/core/data/character-type.ts';
@@ -110,8 +111,9 @@
 	 */
 	const announcers = $derived.by(() => {
 		const day = dayNumber(g);
-		const sheet = officialData.current?.nightSheet;
-		if (day === 0 || !sheet) return [];
+		const data = officialData.current;
+		if (day === 0 || !data) return [];
+		const sheet = nightSheetOf(rulesetOf(g.script), data);
 		const night: Night = day === 1 ? 'first' : 'other';
 		return afterDawn(sheet, night, game.characters.values()).flatMap((characterId) => {
 			const character = game.characters.get(characterId);

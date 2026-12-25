@@ -7,6 +7,10 @@
 	import { facesOf } from './faces-of.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import CallPanel from './CallPanel.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { fullScreenPart } from '#lib/ui/full-screen.svelte.ts';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import ScreenStage from './ScreenStage.svelte';
 	import SpotlightFace from './SpotlightFace.svelte';
 
 	/**
@@ -22,12 +26,20 @@
 	 */
 	interface Props {
 		children: Snippet;
+		/** The board's middle has room for a shared screen (ScreenMiddle), for those who choose it. */
+		middle?: boolean;
 	}
-	let { children }: Props = $props();
+	let { children, middle = false }: Props = $props();
 
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const shown = $derived(call?.on === true && callSettings.current.view === 'beside');
+	/** Someone's shared screen, over the board or in its middle, unless this device put it away. */
+	const screen = $derived(call?.on ? call.screen : undefined);
+	const inMiddle = $derived(middle && !!gameCall?.screenInMiddle);
+	/** Its full screen is open, from the middle too. */
+	const filled = $derived(!!screen?.stage && fullScreenPart.current === screen.stage);
+	const covered = $derived(!!screen?.shown && (!inMiddle || filled));
 	/** Room for two faces across, as the mockup's laptop has it; one across on a phone. */
 	const wide = new MediaQuery('min-width: 60rem', false);
 	/** The most faces one across, your own included: about what a small laptop's height shows. */
@@ -45,25 +57,52 @@
 	const column = $derived(wide.current && many);
 </script>
 
-{#if call && shown}
-	<div class="beside" data-testid="call-beside">
-		<div class="board">
-			{@render children()}
-			{#if !column}<SpotlightFace {call} />{/if}
+{#if call && screen?.shown}<ScreenStage {call} middle={inMiddle} />{/if}
+<!-- The board keeps its place and what is open on it while a screen covers it. -->
+<div class="under" class:covered>
+	{#if screen?.who && screen.away}<span class="again" data-screenshot="skip"
+			><IconButton
+				outlined
+				icon="shareScreen"
+				label={t('voice.screen.again')}
+				data-testid="shared-screen-again"
+				onclick={() => screen.leave(false)}
+			/></span
+		>{/if}
+	{#if call && shown}
+		<div class="beside" data-testid="call-beside">
+			<div class="board">
+				{@render children()}
+				{#if !column}<SpotlightFace {call} />{/if}
+			</div>
+			<aside
+				class="faces"
+				{@attach moreGlow}
+				data-screenshot="skip"
+				class:roomy={wide.current}
+				class:column
+			>
+				<CallPanel {call} layout={column ? 'column' : 'narrow'} />
+			</aside>
 		</div>
-		<aside
-			class="faces"
-			{@attach moreGlow}
-			data-screenshot="skip"
-			class:roomy={wide.current}
-			class:column
-		>
-			<CallPanel {call} layout={column ? 'column' : 'narrow'} />
-		</aside>
-	</div>
-{:else}{@render children()}{/if}
+	{:else}{@render children()}{/if}
+</div>
 
 <style>
+	/* No box of its own: the board lies in the screen as if it weren't here. */
+	.under {
+		display: contents;
+	}
+	.under.covered {
+		display: none;
+	}
+	/* Over the board's corner, taking no room from it. */
+	.again {
+		position: absolute;
+		inset-block-start: var(--space-1);
+		inset-inline-start: var(--space-1);
+		z-index: var(--z-above);
+	}
 	.beside {
 		display: flex;
 		flex: 1;

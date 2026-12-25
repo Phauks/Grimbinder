@@ -24,7 +24,7 @@
 	import ScriptName from './ScriptName.svelte';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import { MAX_FILTER_CHARACTERS } from '#lib/core/connectors/script-query.ts';
-	import BotcFilter from './BotcFilter.svelte';
+	import ScriptFilter from './ScriptFilter.svelte';
 	import {
 		chooseScript,
 		currentScript,
@@ -41,7 +41,8 @@
 	import ScriptView from './ScriptView.svelte';
 	import { targetText } from './target-text.ts';
 	import { ScriptSearch } from './script-search.svelte.ts';
-	import { storedSources, type PageSource } from './search-sources.ts';
+	import ScriptSites from './ScriptSites.svelte';
+	import { libraryConnectors } from './library-connectors.svelte.ts';
 	import {
 		findSaved,
 		matchesSaved,
@@ -61,15 +62,15 @@
 		busy?: boolean;
 		/** What is typed in the page's search box. */
 		term?: string;
-		/** The sources turned on, searched together. */
-		sources?: PageSource[];
+		/** Whether the Workshop's scripts are searched, beside the Library's connectors. */
+		workshop?: boolean;
 	}
 
 	let {
 		onchoose,
 		busy = $bindable(false),
 		term = $bindable(''),
-		sources = $bindable(storedSources())
+		workshop = true
 	}: Props = $props();
 
 	/** The row tapped; undefined shows the most recently saved script. */
@@ -110,7 +111,19 @@
 	let checkOpen = $state(false);
 
 	// The search box (toolbar) and sources (title row) live on the page (`ScriptSearchBar`).
-	const search = new ScriptSearch(() => ({ sources, term, connectors: true }));
+	const search = new ScriptSearch({
+		get workshop() {
+			return workshop;
+		},
+		get connectors() {
+			return libraryConnectors.on;
+		},
+		get term() {
+			return term;
+		}
+	});
+	/** Nothing to list and no site to search yet: the list offers the sites (Trevor, 2026-12-24). */
+	const offerSites = $derived(libraryConnectors.list.length === 0 && !term.trim() && search.bare);
 	let error = $state('');
 
 	let checking = $state.raw<{ result: ScriptLoadResult; source: ScriptSource } | undefined>();
@@ -218,7 +231,7 @@
 	});
 
 	type ColumnId = SortColumn;
-	const columns = $derived(pickerColumns(search.voted, search.botcFilters));
+	const columns = $derived(pickerColumns(search.voted, search.filters));
 	const tableSort = $derived<DataSort<ColumnId> | undefined>(
 		search.sort && {
 			column: search.sort.column,
@@ -226,7 +239,7 @@
 		}
 	);
 
-	/** Rows drawn at a time: Bloodstar lists thousands (Trevor, 2026-10-18: a paged table). */
+	/** Rows drawn at a time: some sites list thousands (Trevor, 2026-10-18: a paged table). */
 	const PAGE_ROWS = 100;
 
 	function loadMore() {
@@ -318,28 +331,32 @@
 			<!-- One fixed height for every source, so switching moves nothing below. -->
 			<div class="body">
 				<div class="table" data-testid="picker-table" bind:this={tableBox}>
-					<DataTable
-						label={t('scripts.picker.table')}
-						{columns}
-						rows={search.shown}
-						key={(listing) => listing.row.key}
-						{cell}
-						sort={tableSort}
-						{onSort}
-						{filter}
-						narrow="hide"
-						resizeKey="scripts"
-						pageSize={PAGE_ROWS}
-						bind:columnFilters
-						oncount={(count) => (search.shownCount = count)}
-						fill
-						rowSelected={isSelected}
-						moreRows={search.rest}
-						onend={loadMore}
-						none={search.pendingSources.length > 0
-							? { text: '' }
-							: { icon: 'script', text: t('none.scripts') }}
-					/>
+					{#if offerSites}
+						<ScriptSites />
+					{:else}
+						<DataTable
+							label={t('scripts.picker.table')}
+							{columns}
+							rows={search.shown}
+							key={(listing) => listing.row.key}
+							{cell}
+							sort={tableSort}
+							{onSort}
+							{filter}
+							narrow="hide"
+							resizeKey="scripts"
+							pageSize={PAGE_ROWS}
+							bind:columnFilters
+							oncount={(count) => (search.shownCount = count)}
+							fill
+							rowSelected={isSelected}
+							moreRows={search.rest}
+							onend={loadMore}
+							none={search.pending.length > 0
+								? { text: '' }
+								: { icon: 'script', text: t('none.scripts') }}
+						/>
+					{/if}
 				</div>
 
 				<!-- The count under the table; always there. A load error takes its place, so
@@ -350,7 +367,9 @@
 							{error}
 						</p>
 					{:else}
-						<p class="status" role="status" data-testid="picker-status">{search.status}</p>
+						<p class="status" role="status" data-testid="picker-status">
+							{offerSites ? '' : search.status}
+						</p>
 					{/if}
 				</div>
 			</div>
@@ -427,9 +446,9 @@
 {/snippet}
 
 {#snippet filter(column: DataColumn<ColumnId, ScriptListing>, close: () => void)}
-	<BotcFilter
+	<ScriptFilter
 		column={column.id}
-		bind:filters={search.botcFilters}
+		bind:filters={search.filters}
 		{close}
 		onchoose={(list) => {
 			close();
@@ -450,7 +469,7 @@
 			characters={pickable}
 			mode="multi"
 			types={FILTER_TYPES}
-			selected={search.botcFilters[list] as CharacterId[]}
+			selected={search.filters[list] as CharacterId[]}
 			max={MAX_FILTER_CHARACTERS}
 			onSelect={(id) => search.toggleCharacter(list, id)}
 		/>
@@ -575,6 +594,7 @@
 	.table {
 		height: var(--table-height);
 		min-height: 0;
+		overflow-y: auto;
 	}
 	.pick {
 		width: 100%;

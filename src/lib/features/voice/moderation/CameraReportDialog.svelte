@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
+	import { reportedAs, type CameraReportView } from '#lib/core/sync/room-voice-moderation.ts';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import { showPicture } from '#lib/features/voice/show-picture.svelte.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
@@ -9,7 +10,7 @@
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 
 	/**
-	 * A camera players reported, for the Storyteller only (Trevor, 2026-12-17: "Storyteller
+	 * A camera, or shared screen, players reported, for the Storyteller only (Trevor, 2026-12-17: "Storyteller
 	 * only", never the app's Reports page), opened from that person's ⋯ in Players: the camera as
 	 * it is now, when it was reported and by how many, never by whom. The Storyteller lets it
 	 * stand or turns it off; either settles it (core/sync/room-voice-moderation.ts).
@@ -17,16 +18,22 @@
 	interface Props {
 		call: VoiceCall;
 		nameOf: (member: string) => string;
-		/** Whose camera is open to judge; none closes it. */
-		member?: string;
+		/** The camera or screen open to judge; none closes it. */
+		judging?: Pick<CameraReportView, 'memberId' | 'screen'>;
 	}
-	let { call, nameOf, member = $bindable() }: Props = $props();
+	let { call, nameOf, judging = $bindable() }: Props = $props();
+
+	const keyOf = (r: typeof judging) => r && reportedAs(r.memberId, r.screen);
 
 	/** Gone once judged, here or on another of the Storyteller's devices, which closes this. */
-	const report = $derived(call.moderation.reports?.find((r) => r.memberId === member));
-	/** The camera as it arrives here now, when this device receives it. */
+	const report = $derived(call.moderation.reports?.find((r) => keyOf(r) === keyOf(judging)));
+	/** The camera or screen as it arrives here now, when this device receives it. */
 	const live = $derived(
-		call.remote.find((m) => m.speaker === report?.memberId && m.kind === 'video')?.stream
+		report?.screen
+			? call.screen.who === report.memberId
+				? call.screen.picture
+				: undefined
+			: call.remote.find((m) => m.speaker === report?.memberId && m.kind === 'video')?.stream
 	);
 	const clock = $derived(new Intl.DateTimeFormat(locale.current, { timeStyle: 'short' }));
 </script>
@@ -35,10 +42,10 @@
 	bind:open={
 		() => !!report,
 		(on) => {
-			if (!on) member = undefined;
+			if (!on) judging = undefined;
 		}
 	}
-	title={t('voice.report.title')}
+	title={t(report?.screen ? 'voice.screen.title' : 'voice.report.title')}
 >
 	{#if report}
 		<div class="opened" data-testid="camera-report-opened">
@@ -48,18 +55,24 @@
 					>{clock.format(report.at)}</time
 				>
 			</span>
-			<figure class="camera">
+			<figure class="camera" class:screen={report.screen}>
 				{#if live}
 					<video
 						autoplay
 						playsinline
 						muted
-						class:mirror={call.mirrored.includes(report.memberId)}
-						aria-label={t('voice.report.camera', { name: nameOf(report.memberId) })}
+						class:mirror={!report.screen && call.mirrored.includes(report.memberId)}
+						aria-label={t(report.screen ? 'voice.screen.now' : 'voice.report.camera', {
+							name: nameOf(report.memberId)
+						})}
 						{@attach showPicture(live)}
 					></video>
 				{:else}
-					<NoneState as="div" icon="cameraOff" text={t('none.picture')} />
+					<NoneState
+						as="div"
+						icon={report.screen ? 'shareScreen' : 'cameraOff'}
+						text={t('none.picture')}
+					/>
 				{/if}
 			</figure>
 			<p class="count">{t('voice.report.count', { count: report.count })}</p>
@@ -67,11 +80,11 @@
 	{/if}
 	{#snippet actions()}
 		{#if report}
-			{@const who = report.memberId}
+			{@const { memberId: who, screen } = report}
 			<div class="actions">
-				<Button onclick={() => call.allowCamera(who)}>{t('voice.report.allow')}</Button>
+				<Button onclick={() => call.allowCamera(who, screen)}>{t('voice.report.allow')}</Button>
 				<Button variant="danger" icon="cameraOff" onclick={() => call.moderate(who, 'camera', true)}
-					>{t('voice.report.turnOff')}</Button
+					>{t(screen ? 'voice.screen.turnOff' : 'voice.report.turnOff')}</Button
 				>
 			</div>
 		{/if}
@@ -109,7 +122,12 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-	} /* As everyone else sees it: they chose Mirror my camera. */
+	}
+	/* All of a screen, as its words may be anywhere on it. */
+	.screen video {
+		object-fit: contain;
+	}
+	/* As everyone else sees it: they chose Mirror my camera. */
 	video.mirror {
 		transform: scaleX(-1);
 	}

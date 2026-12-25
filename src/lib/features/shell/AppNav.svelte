@@ -65,15 +65,17 @@
 		:global(body:has(.pinned-bottom)) .column {
 			height: calc(100dvh - var(--app-top) - var(--pinned-room) - env(safe-area-inset-bottom));
 		}
-		/* The app's logo beside the hamburger, where the header had them, no taller than it, so the
-		   row keeps its height. */
+		/* The app's logo beside the hamburger, the same size and spot as in a game's top bar (GameLogo;
+		   Trevor, 2026-12-24), no taller than it, so the row keeps its height. */
 		.brand-row {
 			display: flex;
 			align-items: center;
-			gap: var(--space-1);
+			gap: var(--menu-gap);
 			margin-bottom: var(--space-2);
 		}
 		.brand {
+			display: flex;
+			align-items: center;
 			min-width: 0;
 			text-decoration: none;
 		}

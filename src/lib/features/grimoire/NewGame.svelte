@@ -21,6 +21,7 @@
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import CreateGame from '#lib/features/modes/CreateGame.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import GameModesPanel from '#lib/features/modes/GameModesPanel.svelte';
 	import { setupHref, startInMode } from '#lib/features/modes/start.ts';
@@ -110,6 +111,8 @@
 			names: (appRuns: boolean) => string[] | undefined;
 			/** Everyone here has their own device. */
 			devices: boolean;
+			/** How many are here, for the games they are too few to play; 0 when it can't be known. */
+			people: number;
 			/**
 			 * Whether the game can start with `runs` running it. One a person runs needs this device
 			 * to be the Storyteller's (Trevor, 2026-12-22: Clocktower "could not be run by an
@@ -527,7 +530,7 @@
 	     lines (Trevor, 2026-12-18): the category, which loads the list of its games, then the
 	     game's version. -->
 	<div class="game-pick">
-		<GamePicker {game} onChoose={chooseGame} />
+		<GamePicker {game} people={gathered?.people} onChoose={chooseGame} />
 		<!-- A Workshop game offers Latest and each version it keeps; any other game has the one
 		     version it carries, so the drop-down is shown but not choosable. -->
 		<Select
@@ -686,14 +689,11 @@
 				</PageSection>
 			{/snippet}
 			{#snippet standardStart(rules, begin, asPlayed)}
-				<Button
-					variant="accent"
-					icon="grimoire"
+				<CreateGame
 					disabled={starting}
 					onclick={() =>
 						host === 'local' ? void startPlayersOnly() : begin(() => start(rules, asPlayed))}
-					>{t('modes.start')}</Button
-				>
+				/>
 			{/snippet}
 		</GameModesPanel>
 	{/if}

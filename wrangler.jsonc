@@ -60,7 +60,7 @@
 			{ "name": "ACCOUNT_EMAILS", "class_name": "AccountEmail" },
 			{ "name": "ACCOUNT_NAMES", "class_name": "AccountName" },
 			{ "name": "REPORTS", "class_name": "ReportBox" },
-			// Our copies of other sites' script lists (worker/mirror.ts).
+			// Unused since the script sites became Workshop connectors (worker/script-mirror.ts).
 			{ "name": "SCRIPT_MIRROR", "class_name": "ScriptMirror" },
 			// Game recaps the Storyteller shares with the players (worker/recap.ts).
 			{ "name": "RECAPS", "class_name": "SharedRecap" },
@@ -101,8 +101,8 @@
 		{ "tag": "v15", "new_sqlite_classes": ["DiscordGroup"] },
 		{ "tag": "v16", "new_sqlite_classes": ["DiscordServerGroups"] }
 	],
-	// Nightly refresh of the stored script copies (worker/mirror.ts). Previews run no
-	// schedule; there a copy is refreshed when it is asked for and over a day old.
+	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
+	// (worker/call-days.ts). Previews run no schedule.
 	"triggers": { "crons": ["17 4 * * *"] },
 	// Script share codes (worker/share.ts): per-address limits so codes can't be guessed by
 	// trying many. namespace_id is our own number; nothing to create in the dashboard
@@ -130,6 +130,8 @@
 		// Phrases of the narrator's voice (worker/voice/routes.ts): a night of Ultimate Werewolf is
 		// about 60, asked for together before it starts.
 		{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } },
+		// What one admin key asks for (worker/admin-keys.ts).
+		{ "name": "ADMIN_KEY_USES", "namespace_id": "1020", "simple": { "limit": 60, "period": 60 } },
 		// Lists and searches a Workshop connector asks another site for (worker/workshop-connector.ts),
 		// per address; an answer we still have doesn't count.
 		{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } }
@@ -218,6 +220,7 @@
 				"namespace_id": "1013",
 				"simple": { "limit": 300, "period": 60 }
 			},
+			{ "name": "ADMIN_KEY_USES", "namespace_id": "1020", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } }
 		]
 	}

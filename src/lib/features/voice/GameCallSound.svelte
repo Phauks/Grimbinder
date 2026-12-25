@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TalkAskCard from './talks/TalkAskCard.svelte';
 	import CallAudio from './CallAudio.svelte';
 	import CallSetup from './CallSetup.svelte';
 	import LiveMark from './LiveMark.svelte';
@@ -9,9 +10,10 @@
 	import { gameCallOf } from './game-call.svelte.ts';
 
 	/**
-	 * The voices of the room's call for a party game's page, and its set-up: mounted once beside
-	 * its lobby and its play, so nobody drops out as one gives way to the other. Nothing with no call. The waiting room
-	 * covers the page here while the Storyteller is in it.
+	 * The voices of the room's call for a party game's page, what waits for an answer about a
+	 * private talk, and the call's set-up: mounted once beside its lobby and its play, so nobody
+	 * drops out as one gives way to the other. Nothing with no call. The waiting room covers the page
+	 * here while the Storyteller is in it.
 	 */
 	const gameCall = gameCallOf();
 </script>
@@ -21,3 +23,4 @@
 	/><LiveMark floating />{/if}
 {#if gameCall}<CallSetup {gameCall} />{/if}
 {#if gameCall?.holdsSwitches && roomHost().waiting.inside}<HostWaitingRoom />{/if}
+{#if gameCall?.call}<TalkAskCard call={gameCall.call} />{/if}

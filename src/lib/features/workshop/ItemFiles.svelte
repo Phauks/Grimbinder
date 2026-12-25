@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { ownFilePreview } from '#lib/core/sync/room-art.ts';
 	import type { WorkshopItem, WorkshopVersion } from '#lib/core/workshop/workshop.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -36,7 +37,10 @@
 	const version = $derived(picked ?? item.version);
 	const options = $derived(
 		kept.map((v) => {
-			const words = { version: v.version, date: intl.date(v.at, { dateStyle: 'medium' }) };
+			const words = {
+				version: versionLabel(v.version),
+				date: intl.date(v.at, { dateStyle: 'medium' })
+			};
 			return {
 				value: String(v.version),
 				label:

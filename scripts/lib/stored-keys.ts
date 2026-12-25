@@ -178,9 +178,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games-room-player': { home: 'device', why: "this device's player key in a room" },
 	'grim-games-room-table': { home: 'device', why: "this device's table in a room" },
 	'grim-games-room-town': { home: 'device', why: "this device's Public Town" },
-	'grim-games.bloodstar-scripts': { home: 'device', why: 'a cache of an online script list' },
-	'grim-games.collection-carousel': { home: 'device', why: 'a cache of an online list' },
-	'grim-games.homebrew-scripts': { home: 'device', why: 'a cache of an online script list' },
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
@@ -215,6 +212,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:room-needs:answered': {
 		home: 'device',
 		why: "this tab's answers about a room's Workshop items, for the session"
+	},
+	'grim-games:builds:v1': {
+		home: 'device',
+		why: 'the build this device runs and the one before, for what the Changelog marks New'
 	},
 	'grim-games:launched': {
 		home: 'device',
@@ -304,7 +305,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:scratch-pad-shape': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scratch-sizes': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scripts:quick-play': { home: 'device', why: 'the script last played here' },
-	'grim-games:scripts:source': { home: 'device', why: "Search's source on this screen" },
 	'grim-games:scripts:sources': { home: 'device', why: "Search's sources on this screen" },
 	'grim-games:search:kind:v1': { home: 'device', why: "Search's kind on this screen" },
 	'grim-games:info-tokens:game:v1': { home: 'device', why: "Info tokens' game on this screen" },

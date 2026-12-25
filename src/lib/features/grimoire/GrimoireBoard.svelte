@@ -58,6 +58,7 @@
 		isDefaultLayout,
 		isRotation,
 		boardAspect,
+		drawnLayout,
 		spotsPlaced
 	} from '#lib/ui/seating/seat-layout.ts';
 	import { rememberBoard } from '#lib/ui/seating/last-board.svelte.ts';
@@ -78,7 +79,6 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { endGameRequest } from './end-game-request.svelte.ts';
-	import BoardScriptDialog from './BoardScriptDialog.svelte';
 	import BoardSeats from './BoardSeats.svelte';
 	import BoardRules from './BoardRules.svelte';
 	import CoverButton from '#lib/features/show/CoverButton.svelte';
@@ -210,7 +210,7 @@
 	const sizing: BoardSizing = new BoardSizing((): BoardSizingContext => ({
 		game,
 		characters,
-		layout,
+		layout: () => layout,
 		spacedFor: watching ? grimoire.aspect : undefined,
 		// Shown to a player, the board looks as it does with the night closed (Trevor, 2026-10-30);
 		// beside the pane, which has the step, there is no strip to make room for.
@@ -228,7 +228,11 @@
 	const boardSize = $derived(sizing.board);
 	const fan = $derived(sizing.fan);
 	$effect(() => (board ? sizing.follow(board) : undefined));
-	const layout = $derived(seatArr.room.shown(grimoire.layout));
+	// Laid out for the board's shape without the strip, as tokens are sized.
+	const roomLayout = $derived(
+		drawnLayout(grimoire.layout, game.seating, { width, height: sizing.sizingHeight })
+	);
+	const layout = $derived(seatArr.room.shown(roomLayout));
 	/**
 	 * The walk-through strip under the board takes this much of its height (measured, as it
 	 * scales with text). Tokens are sized as if it weren't there, so starting the night only
@@ -796,7 +800,8 @@
 				{/snippet}
 			</BoardToolbar>{/if}
 		<div class="under-bar">
-			{#if toolbar}<CallBeside>{@render table()}</CallBeside>{:else}{@render table()}{/if}
+			{#if toolbar}<CallBeside middle={!watching}>{@render table()}</CallBeside
+				>{:else}{@render table()}{/if}
 			{#if !plain}<BoardInfoLine
 					{game}
 					{watching}
@@ -847,6 +852,7 @@
 			{size}
 			{chip}
 			{boardSize}
+			map={layout.map}
 			{seatArr}
 			{remDrag}
 			{hints}
@@ -1062,7 +1068,13 @@
 	<GameFeedbackSheet bind:open={feedbackOpen} {game} />
 {/if}
 
-<BoardScriptDialog bind:open={scriptOpen} {...playerView} testid="script-scroll" />
+<LazyDialog
+	load={() => import('./BoardScriptDialog.svelte')}
+	soon
+	bind:open={scriptOpen}
+	{...playerView}
+	testid="script-scroll"
+/>
 
 <!-- Over the board, so the Storyteller never leaves the game (Trevor, 2026-10-17). -->
 <Dialog bind:open={phonesOpen} title={t('room.title')} size="full" shownToPlayers>

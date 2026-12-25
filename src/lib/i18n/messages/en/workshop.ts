@@ -119,6 +119,13 @@ export const workshop = {
 	'workshop.takeDownFailed': 'Something went wrong',
 	'workshop.hide': 'Hide',
 	'workshop.unhide': 'Show again',
+	'workshop.admin': 'Admin',
+	'workshop.admin.people': 'See who works on it, or stop working on it yourself.',
+	'workshop.admin.hide': 'Hide from the Workshop',
+	'workshop.admin.hideNote':
+		'Only its author and admins can see it, and nobody can download it, until you show it again.',
+	'workshop.admin.takeDown': 'Take it down',
+	'workshop.admin.takeDownNote': 'It leaves the Workshop for good, with everything on this page.',
 	'workshop.hiddenNote':
 		'This is hidden after a report. Only its author and admins can see this page, and nobody can download it.',
 	'workshop.shareTitle': 'Share {name}',
@@ -270,6 +277,17 @@ export const workshop = {
 	'workshop.publish.testsPass': '{count} of {total} pass',
 	'workshop.publish.testsUnread': 'Left out, because the app couldn’t read them: {problem}',
 	'workshop.publish.testsTooLarge': 'Left out, because the file is too large',
+	'workshop.publish.who': 'Who needs this update?',
+	'workshop.publish.who.everyone': 'Everyone in the game',
+	'workshop.publish.who.storyteller': 'Only the {Host}',
+	'workshop.publish.who.fix': 'Nobody, it’s a fix',
+	'workshop.publish.whoNote.everyone':
+		'Players on an older version are asked to update when they join.',
+	'workshop.publish.whoNote.storyteller': 'Players can join with the version they have.',
+	'workshop.publish.whoNote.fix': 'Each Library updates when the app next opens.',
+	'workshop.update.everyone': 'Everyone in the game updates',
+	'workshop.update.storyteller': 'Only the {Host} updates',
+	'workshop.update.fix': 'A fix',
 	'workshop.publish.versionNext': 'Version {version} (was {was})',
 	'workshop.publish.confirm': 'Publish',
 	'workshop.publish.done': 'Published to the Workshop',
@@ -407,6 +425,8 @@ export const workshop = {
 	'workshop.ai.rules': 'Rules',
 	'workshop.ai.note':
 		'Choose “AI helped create it” if an AI tool wrote, drew or voiced any of it, even if you edited it afterwards. Choose “AI only added it to the app” if people made it, and AI turned it into the app’s file, settings and instructions. Spelling and grammar checks don’t count.',
+	'workshop.ai.helper':
+		'The Helper translated some of its words, so this says that AI helped with the words.',
 	'workshop.ai.byAuthor': 'Stated by the author',
 	'workshop.ai.byAdmin': 'Corrected by an admin',
 	'workshop.ai.change': 'Change AI use',

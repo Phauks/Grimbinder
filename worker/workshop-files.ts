@@ -9,10 +9,11 @@ import {
 	pictureBytes,
 	type PictureType
 } from '../src/lib/core/workshop/workshop-pictures.ts';
-import { retireFiles, type RetiredFile } from './copies/workshop.ts';
+import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
+import { putBackItems, retireFiles, type RetiredFile } from './copies/workshop.ts';
 import type { ItemRow } from './workshop-item.ts';
 import { detailOf } from './workshop-share.ts';
-import { fileKey, pictureKey } from './workshop-tables.ts';
+import { fileKey, openTables, pictureKey } from './workshop-tables.ts';
 
 /** Where the object keeps its rows and its files. */
 export interface Stores {
@@ -20,24 +21,22 @@ export interface Stores {
 	files: R2Bucket;
 }
 
-/** The kept files of an item's versions, up to version `last` and without version `but`. */
-function keptFiles(
-	sql: SqlStorage,
-	id: string,
-	last = Number.MAX_SAFE_INTEGER,
-	but = 0
-): RetiredFile[] {
-	return sql
-		.exec<{ version: number; bytes: number }>(
-			`SELECT version, bytes FROM version
-				WHERE item = ? AND version <= ? AND version <> ? AND kept = 1`,
-			id,
-			last,
-			but
-		)
-		.toArray()
-		.map(({ version, bytes }) => ({ key: fileKey(id, version), bytes }));
+interface KeptVersion {
+	version: number;
+	bytes: number;
 }
+
+/** An item's versions whose files are kept, newest first. */
+const keptVersions = (sql: SqlStorage, id: string): KeptVersion[] =>
+	sql
+		.exec<KeptVersion & Record<string, number>>(
+			'SELECT version, bytes FROM version WHERE item = ? AND kept = 1 ORDER BY version DESC',
+			id
+		)
+		.toArray();
+
+const filesOf = (id: string, versions: readonly KeptVersion[]): RetiredFile[] =>
+	versions.map(({ version, bytes }) => ({ key: fileKey(id, version), bytes }));
 
 /**
  * Older versions keep their notes; only the newest few keep their files and tests, and
@@ -47,22 +46,77 @@ export async function retireOldVersions(
 	{ storage, files }: Stores,
 	id: string,
 	author: string,
-	version: number,
 	everyones: number,
 	now: number
 ): Promise<void> {
 	const { sql } = storage;
-	const last = version - KEPT_FILES;
-	const old = keptFiles(sql, id, last, everyones);
+	const old = keptVersions(sql, id)
+		.slice(KEPT_FILES)
+		.filter(({ version }) => version !== everyones);
 	if (!old.length) return;
-	await retireFiles(storage, files, author, old, now);
-	sql.exec(
-		`UPDATE version SET kept = 0, bytes = 0, checksum = NULL
-			WHERE item = ? AND version <= ? AND version <> ?`,
-		id,
-		last,
-		everyones
-	);
+	await retireFiles(storage, files, author, filesOf(id, old), now);
+	for (const { version } of old) {
+		sql.exec(
+			'UPDATE version SET kept = 0, bytes = 0, checksum = NULL WHERE item = ? AND version = ?',
+			id,
+			version
+		);
+	}
+}
+
+/** Below this a version is a bare count, from before its number said who needs it. */
+const COUNTED = 1000;
+
+/**
+ * Gives versions that were only counted (1, 2, 3) their numbers (Trevor, 2026-12-24): the one
+ * everyone gets becomes 1.0, those before it 0.1, 0.2 and on, and a beta after it 1.1. Their
+ * files move to the new names; the old ones stay as long as a nightly copy may need them.
+ */
+export async function renumber({ storage, files }: Stores): Promise<void> {
+	const { sql } = storage;
+	const items = sql
+		.exec<{ id: string; author: string; version: number }>(
+			'SELECT id, author, version FROM item WHERE version < ?',
+			COUNTED
+		)
+		.toArray();
+	for (const { id, author, version: current } of items) {
+		const counted = sql
+			.exec<{ version: number }>('SELECT version FROM version WHERE item = ? ORDER BY version', id)
+			.toArray()
+			.map(({ version }) => version);
+		const at = counted.indexOf(current);
+		const numbers = new Map(
+			counted.map((version, i) => [
+				version,
+				i < at ? (i + 1) * COUNTED : FIRST_VERSION + (i - at) * COUNTED
+			])
+		);
+		const kept = keptVersions(sql, id);
+		await Promise.all(
+			kept.map(async ({ version }) => {
+				const stored = await files.get(fileKey(id, version));
+				if (stored) {
+					await files.put(fileKey(id, numbers.get(version)!), await stored.arrayBuffer());
+				}
+			})
+		);
+		storage.transactionSync(() => {
+			for (const [from, to] of numbers) {
+				sql.exec('UPDATE version SET version = ? WHERE item = ? AND version = ?', to, id, from);
+				sql.exec('UPDATE review SET version = ? WHERE item = ? AND version = ?', to, id, from);
+				sql.exec('UPDATE issue SET version = ? WHERE item = ? AND version = ?', to, id, from);
+				sql.exec(
+					'UPDATE issue SET closed_version = ? WHERE item = ? AND closed_version = ?',
+					to,
+					id,
+					from
+				);
+			}
+			sql.exec('UPDATE item SET version = ? WHERE id = ?', FIRST_VERSION, id);
+		});
+		await retireFiles(storage, files, author, filesOf(id, kept), Date.now());
+	}
 }
 
 /** Takes an item's own rows out, retiring everything it kept, as it is taken down. */
@@ -77,7 +131,13 @@ export async function dropItem(
 		key: pictureKey(id, hash),
 		bytes
 	}));
-	await retireFiles(storage, files, author, [...keptFiles(sql, id), ...pictures], now);
+	await retireFiles(
+		storage,
+		files,
+		author,
+		[...filesOf(id, keptVersions(sql, id)), ...pictures],
+		now
+	);
 	sql.exec('DELETE FROM item WHERE id = ?', id);
 	for (const table of ['version', 'picture', 'favourite', 'lately', 'review']) {
 		sql.exec(`DELETE FROM ${table} WHERE item = ?`, id);
@@ -224,4 +284,25 @@ export async function readPicture(
 				open: row.people_only === 0 && row.hidden === 0
 			}
 		: undefined;
+}
+
+/** Makes the Workshop's tables, and brings what an older build stored up to date. */
+export async function openStores(stores: Stores): Promise<void> {
+	await openTables(stores.storage.sql, stores.files)?.();
+	await renumber(stores);
+}
+
+/** Puts back items from a nightly copy, one from before versions had parts included. */
+export async function putBackCopied(
+	stores: Stores,
+	copies: R2Bucket,
+	path: string,
+	ids: readonly string[],
+	accounts: readonly string[]
+): Promise<string[]> {
+	const { sql } = stores.storage;
+	const keys = { fileKey, pictureKey };
+	const back = await putBackItems(copies, path, sql, stores.files, keys, ids, accounts);
+	await renumber(stores);
+	return back;
 }

@@ -203,7 +203,7 @@ test('someone turned away may ask again, and someone blocked may not', async ({
 	await page.getByRole('button', { name: 'More for Bob' }).tap();
 	await page.getByRole('menuitem', { name: 'Turn away' }).tap();
 	await expect(page.getByTestId('waiting-person')).toHaveCount(0);
-	await expect(bob.getByRole('alert')).toHaveText('The Storyteller did not let you in this time.');
+	await expect(bob.getByRole('alert')).toHaveText('The Storyteller didn’t let you in this time.');
 	await bob.getByRole('button', { name: 'Ask again' }).tap();
 	await expect(bob.getByRole('heading', { name: 'Waiting room' })).toBeVisible();
 

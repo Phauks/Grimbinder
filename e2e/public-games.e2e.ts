@@ -212,7 +212,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await visitor.page.goto(`/public-games/${code}`);
 	const needs = visitor.page.getByTestId('room-needs');
 	await expect(needs.getByRole('link', { name: new RegExp(scriptName) })).toContainText(
-		'Version 1'
+		'Version 1.0'
 	);
 	await expect(needs).toContainText('Not in your Library');
 	await visitor.page.getByTestId('public-game-join').tap();
@@ -258,7 +258,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Show your flags to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not confirmed yet');
-	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
 	await expect(answer).toContainText('Confirmed on');
 
 	await page.goto('/account');
@@ -271,7 +271,37 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(answer).toHaveText('Not confirmed yet');
 	await page.reload();
 	await expect(answer).toHaveText('Not confirmed yet');
+
+	// In the Profile too, before anything asks (Trevor, 2026-12-25: "Age should be settable under
+	// profile?").
+	await page.goto('/profile');
+	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
+	await expect(answer).toContainText('Confirmed on');
+	await page.goto('/account');
+	await expect(answer).toContainText('Confirmed on');
 	await page.context().close();
+});
+
+test('without an account, the Profile keeps the 18 or over answer on the device', async ({
+	page
+}) => {
+	await page.goto('/profile');
+	const answer = page.getByTestId('account-adult');
+	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
+	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
+	await expect(answer).toContainText('Confirmed on');
+	await page.goto('/ages');
+	await expect(answer).toContainText('Confirmed on');
+	await page.getByRole('button', { name: 'Withdraw your answer?' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Withdraw your answer?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(answer).toHaveText('Not confirmed yet');
+	await page.goto('/profile');
+	await expect(page.getByRole('button', { name: 'I’m 18 or over' })).toBeEnabled();
+	await expect(answer).toContainText('Not confirmed yet');
 });
 
 // Trevor (2026-12-23): "Allow ppl to select language of room so ppl can find rooms in their
@@ -369,5 +399,5 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	const late = await signedIn(browser, 'latecomer');
 	await adult(late.page);
 	await late.page.goto(`/join/${code}`);
-	await expect(late.page.getByRole('alert')).toContainText('This game has no spectators');
+	await expect(late.page.getByRole('alert')).toContainText('This game doesn’t allow spectators');
 });
