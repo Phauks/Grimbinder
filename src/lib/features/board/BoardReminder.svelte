@@ -18,7 +18,8 @@
 	import {
 		gameRuleType,
 		gameTeamTone,
-		gameTypeTone
+		gameTypeTone,
+		reminderWord
 	} from '#lib/features/reference/game-words.svelte.ts';
 	import { innerHeight, innerWidth } from 'svelte/reactivity/window';
 
@@ -91,7 +92,7 @@
 	}
 
 	let {
-		label,
+		label: written,
 		character,
 		size: given,
 		alignment,
@@ -113,6 +114,8 @@
 		panX = false
 	}: Props = $props();
 
+	/** Its words as the reader sees them; what it is stays the label its script gives it. */
+	const label = $derived(reminderWord(character, written));
 	const appearance = $derived(preferences.current.tokenAppearance);
 	const size = $derived(
 		given ??
@@ -165,7 +168,7 @@
 	// A token that stays where it was first put (its character's `reminderMovement.fixed`) has
 	// its word band filled in its team colour (Trevor, 2026-11-02), wherever it is drawn: on the
 	// board, in the bank, held, in a dialog (Trevor, 2026-11-03: one framework).
-	const fixed = $derived(!infinite && !more && !!character && isFixedLabel(character, label));
+	const fixed = $derived(!infinite && !more && !!character && isFixedLabel(character, written));
 	// The rim and word band follow the owner's alignment too, as the icon does, so a turned-evil
 	// Townsfolk's token is red all over (Trevor, 2026-11-06). Fabled and Loric keep their own.
 	const team = $derived(character && !gameRuleType(character.type) ? alignment : undefined);

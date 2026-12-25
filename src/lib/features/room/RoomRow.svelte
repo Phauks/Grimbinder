@@ -8,7 +8,7 @@
 	import ScriptBallot from './ScriptBallot.svelte';
 	import YourCharacter from './YourCharacter.svelte';
 	import type { RoomPlayer } from './player.svelte.ts';
-	import { roomScript } from './room-script.svelte.ts';
+	import { roomCharacters } from './room-script.svelte.ts';
 
 	/**
 	 * What JoinPanel shows once this phone is in a room: its one row over the page, and what the
@@ -47,7 +47,7 @@
 <YourCharacter
 	bind:this={yourCharacter}
 	role={view?.role}
-	characters={roomScript(player.code)?.characters}
+	characters={roomCharacters(player.code)}
 	onSeen={() => player.roleSeen()}
 />
 <PlayerCountOff {player} />
