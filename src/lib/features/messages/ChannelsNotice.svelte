@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import type { AccountChat } from './messages-protocol.ts';
+	import type { AccountChat } from '#lib/core/protocol/messages/messages-protocol.ts';
 	import { messages } from './messages.svelte.ts';
 	import MessagesPanel from './MessagesPanel.svelte';
 

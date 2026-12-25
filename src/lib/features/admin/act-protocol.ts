@@ -10,9 +10,12 @@ import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '../../core/payme
 import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
 import { TOLD_ACTIONS } from '../account/notices.ts';
 import type { KeyScope } from '../account/account-keys.ts';
-import { normaliseGroupCode, normaliseGroupName } from '../groups/groups-protocol.ts';
-import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
-import type { ReportStatus } from '../reports/reports-protocol.ts';
+import {
+	normaliseGroupCode,
+	normaliseGroupName
+} from '#lib/core/protocol/groups/groups-protocol.ts';
+import { isReportRule, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
+import type { ReportStatus } from '#lib/core/protocol/reports/reports-protocol.ts';
 import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
 import {
 	parseMaintenanceRequest,

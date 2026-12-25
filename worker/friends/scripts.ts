@@ -15,7 +15,7 @@ import {
 	type FriendScriptsResponse,
 	type ProfileResponse,
 	type SendScriptResponse
-} from '../../src/lib/features/friends/friend-scripts-protocol.ts';
+} from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { normaliseUsername, usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import { readBody } from '../account/routes.ts';
 import { nameStub, userStub } from '../account/objects.ts';

@@ -15,7 +15,7 @@ import {
 	FRIEND_ROOM_BLOCKS_API,
 	type RoomBlocksRequest,
 	type RoomBlocksResponse
-} from '#lib/features/friends/friends-protocol.ts';
+} from '#lib/core/protocol/friends/friends-protocol.ts';
 import { MAX_RECENT_ROOMS } from '#lib/features/room/recent-rooms.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 

@@ -17,7 +17,7 @@ import {
 	type RulingBoard,
 	type RulingQuestion,
 	type RulingsResponse
-} from './rulings-protocol.ts';
+} from '#lib/core/protocol/rulings/rulings-protocol.ts';
 
 let data = $state.raw<RulingsResponse>();
 let error = $state('');
