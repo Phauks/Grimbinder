@@ -6,9 +6,9 @@
  * its own loader. They carry `schemaVersion`, and another version is not read (no
  * migrations, Trevor 2026-11-10); `scriptId` and `revision` are there for 0.99 cloud sync.
  */
+import { BOTC_SCRIPTS, numberedPage } from '#lib/core/connectors/known-sites.ts';
 // The Library's games, which what is read here may name.
 import '#lib/features/modes/custom-games.svelte.ts';
-import { BLOODSTAR_ORIGIN } from './bloodstar-api.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import {
 	editionScript,
@@ -16,8 +16,6 @@ import {
 	type GameData,
 	type LoadedScript
 } from '#lib/core/data/index.ts';
-import { scriptPageUrl } from './botcscripts-address.ts';
-import { CAROUSEL_COLLECTION, collectionDocUrl, HOMEBREW_ORIGIN } from './site-addresses.ts';
 import { SCRIPT_TOOL_HOST } from './script-tool-link.ts';
 import { workshopItemHref } from '#lib/core/workshop/workshop.ts';
 import { libraryKey } from '#lib/features/library/library-labels.ts';
@@ -43,12 +41,8 @@ export type ScriptSource =
 	 */
 	| { kind: 'built'; variationOf?: VariationOf }
 	| { kind: 'file'; fileName: string }
-	/**
-	 * `page`: the script's source page when the link is a file behind one (a Carousel script's
-	 * Drive file lives in the collection doc).
-	 */
+	/** `page`: the script's source page, when the link is a file behind one. */
 	| { kind: 'link'; url: string; page?: string }
-	| { kind: 'botcscripts'; scriptId: number; version: string }
 	/** From a connector's site (Workshop item `item`), which may name its number, version and page. */
 	| {
 			kind: 'connector';
@@ -68,6 +62,16 @@ export type ScriptSource =
 	| { kind: 'game'; name: string }
 	/** Downloaded from the Workshop: item `id`, as its version `workshopVersion` (src/lib/core/workshop/). */
 	| { kind: 'workshop'; id: string; workshopVersion: number };
+
+/** Where a bundled community script is published, as its connector would say. */
+export const botcScriptSource = (number: number, version: string): ScriptSource => ({
+	kind: 'connector',
+	item: BOTC_SCRIPTS.item,
+	name: BOTC_SCRIPTS.name,
+	number,
+	version,
+	page: numberedPage(BOTC_SCRIPTS, number, version)
+});
 
 /**
  * The script a variation was made from, kept whole so what changed can still be shown after
@@ -97,6 +101,26 @@ function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const SOURCE_KINDS: readonly unknown[] = [
+	'edition',
+	'bundled',
+	'paste',
+	'photo',
+	'built',
+	'file',
+	'link',
+	'connector',
+	'share',
+	'campaign',
+	'game',
+	'workshop'
+] satisfies ScriptSource['kind'][];
+
+/** A stored source; one this app doesn't know reads as a pasted script, so the script is kept. */
+export function readSource(raw: Record<string, unknown>): ScriptSource {
+	return SOURCE_KINDS.includes(raw.kind) ? (raw as ScriptSource) : { kind: 'paste' };
+}
+
 /**
  * Reads a stored record of the current version. Undefined when it can't be read or has
  * another version (it is then left alone, not deleted).
@@ -107,7 +131,7 @@ export function readSavedScript(raw: unknown): SavedScript | undefined {
 	if (typeof raw.name !== 'string' || !Array.isArray(raw.json) || !isObject(raw.source)) {
 		return undefined;
 	}
-	return raw as unknown as SavedScript;
+	return { ...(raw as unknown as SavedScript), source: readSource(raw.source) };
 }
 
 /** Same script, whatever its source: used so loading a script again moves it to the top. */
@@ -151,18 +175,9 @@ export function describeSource(source: ScriptSource): string {
 		case 'file':
 			return source.fileName;
 		case 'link': {
-			if (source.page?.startsWith(collectionDocUrl(CAROUSEL_COLLECTION))) {
-				return t('scripts.picker.source.collection');
-			}
-			if (source.page?.startsWith(`${HOMEBREW_ORIGIN}/`))
-				return t('scripts.picker.source.homebrew');
-			if (source.page?.startsWith(`${BLOODSTAR_ORIGIN}/`))
-				return t('scripts.picker.source.bloodstar');
 			const host = new URL(source.url).hostname.replace(/^www\./, '');
 			return host === SCRIPT_TOOL_HOST ? t('scripts.from.scriptTool') : host;
 		}
-		case 'botcscripts':
-			return t('scripts.from.botcscripts', { version: source.version });
 		case 'connector':
 			return source.version
 				? t('scripts.from.connector', { name: source.name, version: source.version })
@@ -189,8 +204,6 @@ export function sourcePage(source: ScriptSource): string | undefined {
 	switch (source.kind) {
 		case 'link':
 			return source.page ?? (isSpecificPage(source.url) ? source.url : undefined);
-		case 'botcscripts':
-			return scriptPageUrl(source.scriptId, source.version || undefined);
 		case 'connector':
 			return source.page;
 		case 'workshop':
@@ -212,10 +225,8 @@ export function almanacPage(
 	// https only: it comes from the script's own file (Workshop security review W7).
 	const own = meta?.almanac?.trim();
 	if (own && outsideLink(own) && isSpecificPage(own)) return own;
-	const page = source?.kind === 'link' ? source.page : undefined;
-	return page?.startsWith(`${BLOODSTAR_ORIGIN}/`) && page.endsWith('/almanac.html')
-		? page
-		: undefined;
+	const page = source && sourcePage(source);
+	return page?.startsWith('https://') && page.endsWith('/almanac.html') ? page : undefined;
 }
 
 /** An http(s) address that points somewhere on a site, not only at the site itself. */

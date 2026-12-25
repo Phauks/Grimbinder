@@ -26,6 +26,7 @@ import {
 } from '#lib/core/modes/index.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { resolveLink } from '#lib/features/scripts/script-links.ts';
+import { botcScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 import {
 	QUICK_PLAY_ID,
 	quickPlayScript,
@@ -149,7 +150,7 @@ export function collectionChoices(): ScriptChoiceOption[] {
 				...('scriptId' in s
 					? {
 							version: s.version,
-							source: { kind: 'botcscripts', scriptId: s.scriptId, version: s.version } as const
+							source: botcScriptSource(s.scriptId, s.version)
 						}
 					: { source: { kind: 'bundled' } as const }),
 				json: s.json

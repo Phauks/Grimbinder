@@ -18,6 +18,7 @@ import { openTheme, saveTheme } from './theme.ts';
 import { chooseGame, pickOption } from './new-game.ts';
 import { partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
+import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
@@ -347,6 +348,19 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 		game: wolves.body.id
 	});
 	expect(calm.body.ok).toBe(true);
+	// Kind Scripts lists it: with nothing to list, Search offers the script sites instead.
+	const script = await post(author.page, '/api/workshop/publish', {
+		kind: 'script',
+		name: `${mark} Harvest`,
+		about: '',
+		game: 'botc',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'lister' }, 'washerwoman', 'imp']
+	});
+	expect(script.body.ok).toBe(true);
 
 	const { page } = await signedIn(browser, 'browser');
 	await page.goto('/scripts');
@@ -1021,8 +1035,6 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	});
 	await page.goto('/scripts');
 	await page.getByRole('button', { name: /^Sources/ }).tap();
-	const sources = page.getByTestId('search-sources');
-	await sources.getByRole('button', { name: 'Connectors', exact: true }).tap();
 	await expect(
 		page.getByTestId('search-connectors').getByRole('checkbox', { name: `${mark} Lists` })
 	).toBeChecked();
@@ -1040,7 +1052,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 
 // A connector that searches its site page by page (Trevor, 2026-12-24: BotC Scripts and the other
 // script sites become connectors): the words go to the site, the next page adds to the end, and
-// the site's likes, number and version show as BotC Scripts' own do.
+// the site's likes, number and version show.
 test('a connector that searches asks its site for the words and the next page', async ({
 	browser
 }) => {
@@ -2006,20 +2018,10 @@ async function linkedCup(browser: Browser) {
 		last,
 		'imp'
 	];
-	await page.route('**/api/botcscripts/script/42', (route) =>
-		route.fulfill({
-			json: {
-				scriptId: 42,
-				versionId: 900,
-				version: '1.0.0',
-				name: 'Boozling',
-				author: 'Lau',
-				content: script('Boozling', 'mayor')
-			}
-		})
-	);
-	await page.route('**/api/botcscripts/versions/42', (route) =>
-		route.fulfill({ json: { scriptId: 42, latest: '1.0.0', versions: ['1.0.0'] } })
+	// BotC Scripts isn't in the Library: the app asks its public connector.
+	const versions = { '1.0.0': script('Boozling', 'mayor') };
+	await answerSite(page, BOTC, (asked) =>
+		botcAnswer(asked, [{ number: 42, name: 'Boozling', author: 'Lau', versions }])
 	);
 	await page.route(
 		(url) => url.pathname === `/api/workshop/items/${id}/versions/1/linked`,

@@ -102,7 +102,7 @@ Random values come from `crypto.getRandomValues`. A secret that may have been se
 | ----------------- | ----------------------------------------------------- | ------------------------ |
 | Have I Been Pwned | 5 of the 40 characters of a new password's SHA-1 hash | the password is accepted |
 
-The Worker also asks these for scripts and game lists, with nothing about who asked: BotC Scripts, the Homebrew Wiki, Bloodstar, and the Google documents listed in the collections. When one does not answer, the app shows our last copy or says so. A browser's own push service (Google, Apple, Mozilla or Microsoft) carries notifications, encrypted so it can't read them.
+The Worker also asks the site of a Workshop connector for its scripts, the site of a script a Workshop collection links to, and the Homebrew Wiki for characters, with nothing about who asked. When one does not answer, the app says so. A browser's own push service (Google, Apple, Mozilla or Microsoft) carries notifications, encrypted so it can't read them.
 
 Calls, email and speech to text run on Cloudflare.
 
@@ -124,4 +124,4 @@ What the OWASP list (ASVS 5.0, Level 2) asks for and we do another way, and why:
 - **Codes people type** for rooms and shares are short, and lean on the limits above.
 - **Ending a session needs no fresh proof**, so someone who sees a stranger in the list can act at once.
 - **Uploads are not scanned for viruses**: the app never runs an uploaded file, shared files are read as data by our own code, and pictures and sounds are only shown and played.
-- `/api/health` and `/api/mirror` answer anyone; they say only that the server is up and how old each copy is.
+- `/api/health` answers anyone; it says only that the server is up.

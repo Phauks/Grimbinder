@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isFromLink, linkedLine, linkedScripts, linkedSite } from './linked-scripts.ts';
+import { botcScriptSource } from './saved-scripts.ts';
 
 const BOOZLING = 'https://www.botcscripts.com/script/173';
 const DRIVE = 'https://drive.google.com/file/d/contempt-file/view';
@@ -28,9 +29,9 @@ describe('scripts a collection links to', () => {
 	});
 
 	it('are known again by where they came from, whichever version', () => {
-		const botc = { kind: 'botcscripts', scriptId: 173, version: '2.0.0' } as const;
+		const botc = botcScriptSource(173, '2.0.0');
 		expect(isFromLink(botc, BOOZLING)).toBe(true);
-		expect(isFromLink({ ...botc, scriptId: 17 }, BOOZLING)).toBe(false);
+		expect(isFromLink(botcScriptSource(17, '2.0.0'), BOOZLING)).toBe(false);
 		expect(isFromLink(botc, DRIVE)).toBe(false);
 		expect(isFromLink({ kind: 'link', url: DRIVE }, DRIVE)).toBe(true);
 		expect(isFromLink({ kind: 'paste' }, DRIVE)).toBe(false);

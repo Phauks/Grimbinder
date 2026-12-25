@@ -201,7 +201,6 @@ export function scriptVersion(
 	meta?: { version?: string }
 ) {
 	const kind = saved?.source.kind;
-	const fromSource =
-		kind === 'botcscripts' || kind === 'connector' ? saved?.source.version : undefined;
+	const fromSource = kind === 'connector' ? saved?.source.version : undefined;
 	return fromSource || meta?.version?.trim() || undefined;
 }

@@ -3,8 +3,10 @@ import { loadScriptText, scriptToJson } from '#lib/core/data/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import {
 	almanacPage,
+	botcScriptSource,
 	describeSource,
 	readSavedScript,
+	readSource,
 	reloadSavedScript,
 	SAVED_SCRIPT_VERSION,
 	sameScript,
@@ -61,13 +63,21 @@ describe('saved scripts', () => {
 		expect(describeSource({ kind: 'link', url: 'https://www.example.com/a.json' })).toBe(
 			'example.com'
 		);
-		expect(describeSource({ kind: 'botcscripts', scriptId: 1, version: '1.2.0' })).toBe(
-			'BotC Scripts 1.2.0'
-		);
+		expect(describeSource(botcScriptSource(1, '1.2.0'))).toBe('BotC Scripts 1.2.0');
 		expect(describeSource({ kind: 'file', fileName: 'my.json' })).toBe('my.json');
 		const connector = { kind: 'connector', item: 'abc', name: 'Lists' } as const;
 		expect(describeSource(connector)).toBe('Lists');
 		expect(describeSource({ ...connector, version: '1.2.0' })).toBe('Lists 1.2.0');
+	});
+});
+
+describe('readSource', () => {
+	it('keeps a source it knows, and calls any other script pasted', () => {
+		const source = botcScriptSource(1, '1.2.0');
+		expect(readSource(source)).toEqual(source);
+		expect(readSource({ kind: 'a site no longer built in', scriptId: 1 })).toEqual({
+			kind: 'paste'
+		});
 	});
 });
 
@@ -88,6 +98,14 @@ describe('almanacPage', () => {
 				page: bloodstar
 			})
 		).toBe(bloodstar);
-		expect(almanacPage({}, { kind: 'botcscripts', scriptId: 1, version: '1' })).toBeUndefined();
+		// The same page, from Bloodstar's connector.
+		const connector = {
+			kind: 'connector',
+			item: 'abc',
+			name: 'Bloodstar',
+			page: bloodstar
+		} as const;
+		expect(almanacPage(undefined, connector)).toBe(bloodstar);
+		expect(almanacPage({}, botcScriptSource(1, '1'))).toBeUndefined();
 	});
 });

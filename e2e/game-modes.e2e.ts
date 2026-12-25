@@ -30,6 +30,7 @@ import { pickNumber } from './number-select.ts';
 import { withMotion } from './motion.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 import { addSpecialRules } from './special-rules.ts';
+import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
 // The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
 test.beforeEach(({ page }) => addSpecialRules(page));
@@ -38,6 +39,17 @@ test.beforeEach(({ page }) => addSpecialRules(page));
  * Game modes on New game (Trevor, 2026-10-17): choose a mode, inspect every part of it, and
  * restrict characters. Whale Buffet's rules: https://whalebuffet.com/.
  */
+/** BotC Scripts holds Two Towns and a Boomdandy's two scripts. */
+async function twoTownsScripts(page: Page, json: (name: string, demon: string) => unknown[]) {
+	const town = (number: number, name: string, demon: string) => ({
+		number,
+		name,
+		author: 'Ekin',
+		versions: { '1.0.0': json(name, demon) }
+	});
+	const towns = [town(6382, 'Zombuul town', 'zombuul'), town(6383, 'Leviathan town', 'leviathan')];
+	await answerSite(page, BOTC, (asked) => botcAnswer(asked, towns));
+}
 const modesPanel = (page: Page) => page.getByRole('main');
 
 /**
@@ -1179,30 +1191,12 @@ test(
 	async ({ page }) => {
 		// https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/
 		// The two scripts come from BotC Scripts through our Worker.
-		await page.route('**/api/botcscripts/**', async (route) => {
-			const zombuul = /6382/.test(route.request().url());
-			await route.fulfill({
-				json: {
-					scriptId: zombuul ? 6382 : 6383,
-					versionId: zombuul ? 1 : 2,
-					name: zombuul ? 'Zombuul town' : 'Leviathan town',
-					version: '1.0.0',
-					author: 'Ekin',
-					content: [
-						{ id: '_meta', name: zombuul ? 'Zombuul town' : 'Leviathan town', author: 'Ekin' },
-						'washerwoman',
-						'librarian',
-						'investigator',
-						'chef',
-						'mayor',
-						'saint',
-						'boomdandy',
-						'poisoner',
-						zombuul ? 'zombuul' : 'leviathan'
-					]
-				}
-			});
-		});
+		const town = (name: string, demon: string) => [
+			{ id: '_meta', name, author: 'Ekin' },
+			...['washerwoman', 'librarian', 'investigator', 'chef', 'mayor', 'saint'],
+			...['boomdandy', 'poisoner', demon]
+		];
+		await twoTownsScripts(page, town);
 		await page.goto('/new');
 		await chooseMode(page, 'Two Towns and a Boomdandy');
 		const panel = modesPanel(page);
@@ -1693,7 +1687,13 @@ test('New game shows each script’s author under its name, and its versions in 
 				scriptId: 'quick-play',
 				name: 'Byline Test',
 				json: [{ id: '_meta', name: 'Byline Test', author: 'Test Author' }, 'washerwoman', 'imp'],
-				source: { kind: 'botcscripts', scriptId: 1, version: '2.1' },
+				source: {
+					kind: 'connector',
+					item: 'gw8w3q5n24',
+					name: 'BotC Scripts',
+					number: 1,
+					version: '2.1'
+				},
 				addedAt: 1,
 				lastUsedAt: 1,
 				revision: 1
@@ -1740,33 +1740,28 @@ test('a BotC Scripts script offers every version it has, and Game info links its
 				scriptId: 'quick-play',
 				name: 'Many Versions',
 				json: [{ id: '_meta', name: 'Many Versions', author: 'Test Author' }, 'washerwoman', 'imp'],
-				source: { kind: 'botcscripts', scriptId: 7, version: '2.1' },
+				source: {
+					kind: 'connector',
+					item: 'gw8w3q5n24',
+					name: 'BotC Scripts',
+					number: 7,
+					version: '2.1'
+				},
 				addedAt: 1,
 				lastUsedAt: 1,
 				revision: 1
 			})
 		);
 	});
-	await page.route('**/api/botcscripts/versions/7', (route) =>
-		route.fulfill({ json: { scriptId: 7, latest: '2.2', versions: ['2.2', '2.1', '2.0'] } })
-	);
 	// The version arrives only when the test says, so its loading state can be seen.
 	let release = () => {};
 	const held = new Promise<void>((done) => (release = done));
-	await page.route('**/api/botcscripts/script/7/2.2', async (route) =>
-		held.then(() =>
-			route.fulfill({
-				json: {
-					scriptId: 7,
-					versionId: 70,
-					name: 'Many Versions',
-					version: '2.2',
-					author: 'Test Author',
-					content: [{ id: '_meta', name: 'Many Versions', author: 'Test Author' }, 'chef', 'imp']
-				}
-			})
-		)
-	);
+	const script = [{ id: '_meta', name: 'Many Versions', author: 'Test Author' }, 'chef', 'imp'];
+	const versions = { '2.2': script, '2.1': script, '2.0': script };
+	await answerSite(page, BOTC, async (asked) => {
+		if (asked.has('version')) await held;
+		return botcAnswer(asked, [{ number: 7, name: 'Many Versions', versions }]);
+	});
 	await page.goto('/new');
 	await chooseCustom(page);
 	const version = page.getByRole('combobox', { name: 'Script version' });
@@ -2062,20 +2057,11 @@ test('How to win opens the Script preview: each team, the game mode and the scri
 	await expect(win.getByTestId('how-to-win-mode')).toHaveCount(0);
 	// A game mode with its own way to win adds its line, in every town's preview. Its two
 	// scripts come from BotC Scripts through our Worker.
-	await page.route('**/api/botcscripts/**', async (route) => {
-		const zombuul = /6382/.test(route.request().url());
-		const name = zombuul ? 'Zombuul town' : 'Leviathan town';
-		await route.fulfill({
-			json: {
-				scriptId: zombuul ? 6382 : 6383,
-				versionId: 1,
-				name,
-				version: '1.0.0',
-				author: 'Ekin',
-				content: [{ id: '_meta', name, author: 'Ekin' }, 'mayor', zombuul ? 'zombuul' : 'leviathan']
-			}
-		});
-	});
+	await twoTownsScripts(page, (name, demon) => [
+		{ id: '_meta', name, author: 'Ekin' },
+		'mayor',
+		demon
+	]);
 	await chooseMode(page, 'Two Towns and a Boomdandy');
 	const modeLines = page.getByTestId('script-preview').getByTestId('how-to-win-mode');
 	await expect(modeLines).toHaveCount(2);
