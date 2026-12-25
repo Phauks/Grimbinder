@@ -42,14 +42,7 @@ import {
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { forgetTownChat, settleTownChat, type ChatHost } from './room-town-chat.ts';
 import { chatMessage, isChatMessage, sendTownChat } from './room-voice-chat.ts';
-import {
-	budgetOf,
-	callHostId,
-	callReady,
-	callSfu,
-	programAsked,
-	tellCallHost
-} from './call-host.ts';
+import { callHostId, callReady, callSfu, programAsked, tellCallHost } from './call-host.ts';
 import { changed } from './room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
 import { isScreenMessage, screenChange, screenView } from './room-screens.ts';
@@ -57,6 +50,7 @@ import { settleScreen, stopScreen } from '../src/lib/core/sync/room-screens.ts';
 import { sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
+	levelFor,
 	largeStarted,
 	nextRetry,
 	noteUnseen,
@@ -97,6 +91,7 @@ import {
 } from './room-transcribe.ts';
 import { checkedChoice, followRecordGame, recordReaders } from './room-record.ts';
 import { recordTakenDown as recordStopped, type TakenDown } from './room-record.ts';
+import { voiceBudget } from './voice-budget.ts';
 /** A recording still going ends with its room (room.ts forget), opening its owner's download. */
 export { recordGone } from './room-record.ts';
 
@@ -207,12 +202,12 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 	let pagesRetry: number | undefined;
 	if (voice) {
 		const roster = rosterOf(room);
-		const { level } = await budgetOf(host);
+		const { level } = await voiceBudget(host.env);
 		// Said once per change, not on every sync.
 		if (((await host.ctx.storage.get<BudgetLevel>(LEVEL_KEY)) ?? 'ok') !== level) {
 			await host.ctx.storage.put(LEVEL_KEY, level);
 			for (const speaker of Object.keys(state.pubs))
-				toSpeaker(host.ctx, speaker, LEVEL_MESSAGE[level]);
+				toSpeaker(host.ctx, speaker, LEVEL_MESSAGE[levelFor(state, speaker, level)]);
 		}
 		// Before anyone is sent more: what they get can be opened as it comes.
 		syncLocks(state, { voice, roster, mod }, (to, message) => toSpeaker(host.ctx, to, message));
@@ -532,9 +527,10 @@ async function voiceStep(
 				// A game with no voice or cameras at any time has no call (its chat still works).
 				if (!hasCall(communicationOf(voice)))
 					return send(ws, { type: 'voice-unavailable', reason: 'off' });
-				const budget = await budgetOf(host);
-				if (budget.level === 'stop')
-					return send(ws, { type: 'voice-unavailable', reason: 'budget' });
+				const budget = await voiceBudget(host.env);
+				const hidden = callHostId(ctx) !== undefined && message.hidden;
+				const level = callHostId(ctx) && !hidden ? 'ok' : budget.level;
+				if (level === 'stop') return send(ws, { type: 'voice-unavailable', reason: 'budget' });
 				// Seats and the Storyteller always get in; spectators have a limit of their own.
 				const roster = rosterOf(room);
 				const watching = (who: string) =>
@@ -568,7 +564,8 @@ async function voiceStep(
 						.filter((t) => !spare.includes(t))
 						.map((t) => (named.includes(t) ? t : { ...t, idle: true as const })),
 					...(off('mic') && { micOff: true as const }),
-					...(off(CAMERA.small) && { cameraOff: true as const })
+					...(off(CAMERA.small) && { cameraOff: true as const }),
+					...(hidden && { hidden })
 				};
 				state.pulls[speaker] = [];
 				if (message.mirrored) state.mirrored = { ...state.mirrored, [speaker]: true };
@@ -576,7 +573,7 @@ async function voiceStep(
 				send(ws, answer ? { type: 'voice-joined', sdp: answer } : { type: 'voice-joined' });
 				if (message.mirrored) tellMirrors(ctx, state);
 				// Someone joining after cameras went off is told too, or back on while they were away.
-				send(ws, LEVEL_MESSAGE[budget.level]);
+				send(ws, LEVEL_MESSAGE[level]);
 				await syncAll(host, sfu, room);
 				return;
 			}

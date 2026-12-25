@@ -35,7 +35,8 @@ export type VoiceClientMessage =
 	/**
 	 * Join the call: an SDP offer for its own tracks, or none to listen only; `mirrored` when
 	 * this device's camera picture is shown mirrored (`voice-mirror`), and `locked` when it locks
-	 * all it sends (call-locks.ts).
+	 * all it sends (call-locks.ts). `hidden`: it goes through our relay, so the Storyteller's
+	 * computer doesn't see its address.
 	 */
 	| {
 			type: 'voice-join';
@@ -43,6 +44,7 @@ export type VoiceClientMessage =
 			tracks?: LocalTrack[];
 			mirrored?: true;
 			locked?: true;
+			hidden?: true;
 	  }
 	/** This device's connection to the SFU is up: the room may now send it others' tracks. */
 	| { type: 'voice-connected' }
@@ -440,7 +442,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-join': {
 			const tracks = cleanTracks(m.tracks);
 			if (!tracks) return null;
-			const locked = m.locked === true && { locked: true as const };
+			const locked = {
+				...(m.locked === true && { locked: true as const }),
+				...(m.hidden === true && { hidden: true as const })
+			};
 			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join', ...locked };
 			if (!sdpOk(m.sdp, MAX_SDP)) return null;
 			const mirrored = m.mirrored === true && { mirrored: true as const };

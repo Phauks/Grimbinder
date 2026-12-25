@@ -30,7 +30,14 @@ export function faqGroups(): readonly QuestionGroup[] {
 					question: t('faq.host'),
 					answer: t('faq.host.answer', { newGame, mark: t('modes.game.noStoryteller') })
 				},
-				{ question: t('faq.online'), answer: t('faq.online.answer', { newGame }) }
+				{ question: t('faq.online'), answer: t('faq.online.answer', { newGame }) },
+				{
+					question: t('faq.ownCall'),
+					answer: t('faq.ownCall.answer', {
+						change: t('voice.discord.change'),
+						mine: t('voice.mine')
+					})
+				}
 			]
 		},
 		{

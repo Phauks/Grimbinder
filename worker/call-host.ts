@@ -6,8 +6,9 @@
  * by itself (`callMoved` in room-voice.ts).
  *
  * The program passes on every voice in the call, private talks too, so each device locks what it
- * sends with a key the program never gets (room-voice-locks.ts). Only admins can have a program
- * until players can see and choose whether their call runs on one (`handleCallHost`).
+ * sends with a key the program never gets (room-voice-locks.ts). Any Storyteller can use it
+ * (Trevor, 2026-12-25: "Open it to everyone now"); each player is asked before their device
+ * connects to that computer (features/voice/CallOnHost.svelte).
  */
 import {
 	ANSWER_MS,
@@ -26,9 +27,6 @@ import {
 import { BRAND } from '../src/lib/core/brand.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
-import type { AccountEnv } from './account/objects.ts';
-import { getUser } from './account/routes.ts';
-import { isAdmin, type AdminsEnv } from './admins.ts';
 import { clientAddress, noStore, text } from './http.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
 import type {
@@ -37,7 +35,6 @@ import type {
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { fromWorkflow } from './github-proof.ts';
 import { iceServers, Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
-import { voiceBudget } from './voice-budget.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import type { ScriptView, ServerMessage } from '../src/lib/core/sync/room-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
@@ -50,12 +47,12 @@ import { gameName } from './link-preview.ts';
 const INSTALLERS: Record<ProgramSystem, string> = { windows: 'exe', mac: 'dmg', linux: 'deb' };
 
 /**
- * `/api/call-host/program/<system>`: the program's installer, for admins until it is signed. The
- * workflow that builds it puts it here (.github/workflows/call-host.yml).
+ * `/api/call-host/program/<system>`: the program's installer. The workflow that builds it puts it
+ * here (.github/workflows/call-host.yml).
  */
 export async function handleCallProgram(
 	request: Request,
-	env: AccountEnv & AdminsEnv & { BUILD_FILES?: R2Bucket },
+	env: { BUILD_FILES?: R2Bucket },
 	url: URL
 ): Promise<Response | undefined> {
 	const system = PROGRAM_SYSTEMS.find((one) => programPath(one) === url.pathname);
@@ -69,8 +66,6 @@ export async function handleCallProgram(
 		return new Response(null, { status: 204 });
 	}
 	if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
-	const auth = await getUser(request, env);
-	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
 	const name = `${BRAND.fileSlug}-host.${INSTALLERS[system]}`;
 	const file = await env.BUILD_FILES?.get(key);
 	if (!file) return text('Not found', 404);
@@ -108,7 +103,7 @@ const bearer = (request: Request) =>
  */
 export async function handleCallHost(
 	request: Request,
-	env: RoomEnv & AccountEnv & AdminsEnv & LimitsEnv,
+	env: RoomEnv & LimitsEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	const match = url.pathname.match(ROUTE);
@@ -121,8 +116,6 @@ export async function handleCallHost(
 	const room = env.ROOMS.get(env.ROOMS.idFromName(code));
 	if (request.method === 'GET') return room.fetch(request);
 	if (request.method !== 'POST') return text('Method not allowed', 405);
-	const auth = await getUser(request, env);
-	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
 	const made = await room.callHostKey(await sha256Hex(key));
 	return made === undefined ? text('Not found', 404) : Response.json(made, { headers: noStore });
 }
@@ -229,12 +222,6 @@ export async function callReady(call: CallParts): Promise<VoiceServerMessage> {
 	if (!callSfu(call)) return { type: 'voice-unavailable', reason: 'not-set-up' };
 	const locked = callHostId(call.ctx) !== undefined && { locked: true as const };
 	return { type: 'voice-ice', iceServers: await iceServers(call.env), ...locked };
-}
-
-/** This month's data limit, which a call on the Storyteller's own computer doesn't use up. */
-export async function budgetOf({ ctx, env }: CallParts): ReturnType<typeof voiceBudget> {
-	const budget = await voiceBudget(env);
-	return callHostId(ctx) ? { ...budget, level: 'ok' } : budget;
 }
 
 /** A new key for the program; one connected with the old key is let go. */

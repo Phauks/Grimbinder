@@ -101,6 +101,10 @@
 				(localStorage).
 			</li>
 			<li>
+				The last room where you agreed to a call on the host's computer, and whether you hid your
+				address (localStorage).
+			</li>
+			<li>
 				For a game recap you shared, or a game result your room shared, its link and the key to
 				delete it (localStorage).
 			</li>
@@ -299,6 +303,22 @@
 				rel="noreferrer">Cloudflare's privacy policy</a
 			>). When a network blocks a direct connection, the call goes through Cloudflare's relay (TURN)
 			instead, using a password the room makes for your device that stops working after six hours.
+		</p>
+		<p>
+			Whoever runs the room can have the call go through a program on their own computer instead of
+			Cloudflare's call service. Your device asks you before it connects, and you can say no and
+			still play. Your voice, camera and shared screen are locked before they leave your device, and
+			our server gives the keys only to the devices allowed to hear or see you. The program never
+			gets them, so it can't hear or see the call.
+		</p>
+		<p>
+			That computer does see your IP address, which shows roughly where you are, and you can see its
+			address. If you choose Hide my internet address, your call goes through Cloudflare's relay
+			(TURN), and the computer sees only the relay's address. That is off unless you turn it on,
+			also in public games, where you may not know the host. We can't control what someone else's
+			computer does with an address it sees. The program is also told the join code, the game's name
+			and the names of the people in the call, to show in its window. It records and stores nothing.
+			When it stops, the call goes back to Cloudflare.
 		</p>
 		<p>
 			Room chat goes through the room to the same people who would hear you speak at that moment.

@@ -21,6 +21,8 @@ export const AGES = {
 	'profile-flags': 18,
 	/** A recording can be downloaded and shared. */
 	recording: 18,
+	/** Carrying a room's call on your own computer: every player can see its internet address. */
+	'call-host': 18,
 	/** Reading and writing in it: whoever is there may be a stranger. */
 	forum: 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
@@ -35,6 +37,7 @@ export type AdultFeature =
 	| 'profile-flags'
 	| 'recording'
 	| 'streaming'
+	| 'call-host'
 	| 'forum'
 	| 'pro';
 

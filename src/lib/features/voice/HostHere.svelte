@@ -110,6 +110,7 @@
 		</span>
 	</div>
 	<ul>
+		{#if here}<li>{t(`voice.mine.first.${system}`)}</li>{/if}
 		<li>{t('voice.mine.hd')}</li>
 		<li>{t('voice.mine.address')}</li>
 		<li>{t('voice.mine.awake')}</li>
