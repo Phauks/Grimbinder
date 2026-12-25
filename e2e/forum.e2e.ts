@@ -16,7 +16,7 @@ const newEmail = () => `forum-${crypto.randomUUID().slice(0, 12)}@example.com`;
 
 test('the forum is in the menu, and asks someone signed out to sign in', async ({ page }) => {
 	await page.goto('/');
-	await goTo(page, 'Play', 'Forum');
+	await goTo(page, 'Social', 'Forum');
 	await expect(page).toHaveURL(/\/forum$/);
 	await expect(page.getByTestId('sign-in')).toContainText(
 		'Sign in to read and write in the forum.'
@@ -28,7 +28,7 @@ test('the forum is in the menu, and asks someone signed out to sign in', async (
 test('someone starts a post, answers in it and marks what settled it', async ({ page }) => {
 	test.slow();
 	await signIn(page, newEmail());
-	await goTo(page, 'Play', 'Forum');
+	await goTo(page, 'Social', 'Forum');
 	await expect(page).toHaveURL(/\/forum$/);
 
 	// The first time, it asks for 18 or over before there is anything to read, and for the rules
@@ -175,7 +175,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	// It waits for the admins in the menu, on the forum's list and on Reports.
 	await page.goto('/account');
 	await signIn(page, listedAdmin(testInfo, 12));
-	const menu = await menuAt(page, 'Play');
+	const menu = await menuAt(page, 'Social');
 	await expect(menu.getByTestId('forum-count')).toBeVisible();
 	await menu.getByRole('link', { name: 'Forum' }).tap();
 	const age = page.getByRole('button', { name: 'Say you are 18 or over' });

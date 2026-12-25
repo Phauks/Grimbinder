@@ -57,7 +57,7 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 
 	// Bob sees it counted in the menu, and the board with its seats numbered.
 	await bob.page.goto('/');
-	const menu = await menuAt(bob.page, 'You');
+	const menu = await menuAt(bob.page, 'Social');
 	await expect(menu.getByTestId('rulings-count')).toHaveText('1');
 	await menu.getByRole('link', { name: /^Rulings/ }).tap();
 	const inbox = bob.page.getByTestId('rulings-inbox');

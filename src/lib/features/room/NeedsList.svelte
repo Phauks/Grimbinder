@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { playsWith, versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { resolve } from '$app/paths';
 	import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
@@ -21,24 +22,27 @@
 	<ul class="rows" data-testid="room-needs">
 		{#each needs as need (need.id)}
 			{@const have = libraryVersion(need.id)}
+			{@const old = have !== undefined && !playsWith(have, need.version)}
 			<ItemRow
 				icon={kindIcon(need.kind)}
 				name={need.name}
 				line={[
 					t(`workshop.kind.${need.kind}`),
 					need.author,
-					t('room.needs.version', { version: need.version })
+					t('room.needs.version', { version: versionLabel(need.version) })
 				]
 					.filter(Boolean)
 					.join(' · ')}
 				href={resolve('/workshop/[id]', { id: need.id })}
-				have={have !== undefined}
+				have={have !== undefined && !old}
 			>
 				{#snippet state()}
 					{#if have === need.version}
 						<Icon name="check" />{t('room.needs.have')}
+					{:else if have !== undefined && old}
+						{t('room.needs.haveOld', { version: versionLabel(have) })}
 					{:else if have !== undefined}
-						<Icon name="check" />{t('room.needs.haveOther', { version: have })}
+						<Icon name="check" />{t('room.needs.haveOther', { version: versionLabel(have) })}
 					{:else if need.kind === 'art-pack'}
 						{t('room.needs.offered')}
 					{:else if need.kind === 'sound-pack'}
