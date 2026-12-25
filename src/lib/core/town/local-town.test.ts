@@ -62,7 +62,7 @@ describe('local town', () => {
 
 	it('draws names, numbers and Travellers as a room sends them', () => {
 		let town = withSeatCount(emptyTown(), 5);
-		town = setTraveller(renameSeat(town, 's3', 'Jo'), 's3', 'gunslinger');
+		town = setTraveller(renameSeat(town, 's3', 'Jo'), 's3', 'quickdraw');
 		town = setDead(town, 's4', true);
 		const seats = localPublicSeats(town);
 		expect(seats[2]).toEqual({
@@ -70,7 +70,7 @@ describe('local town', () => {
 			seatNumber: 3,
 			playerName: 'Jo',
 			dead: false,
-			traveller: 'gunslinger'
+			traveller: 'quickdraw'
 		});
 		expect(seats[3]).toMatchObject({ dead: true, ghostVote: 'unused' });
 		expect(localPublicSeats(setTraveller(town, 's3', undefined))[2].traveller).toBeUndefined();
@@ -142,7 +142,7 @@ describe('local town', () => {
 		town = renameSeat(town, 's4', 'Ben');
 		town = setDead(town, 's1', true);
 		town = setVoteUsed(town, 's1', true);
-		town = setTraveller(town, 's4', 'beggar');
+		town = setTraveller(town, 's4', 'panhandler');
 		town = setOffScript(town, true);
 		town = placeSeats(town, { s4: { x: 10, y: 20 } });
 		const next = keptSeatsTown(town);

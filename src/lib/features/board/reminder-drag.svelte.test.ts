@@ -9,9 +9,9 @@ import { boardTrayPlaces } from '#lib/features/grimoire/board-tray-places.ts';
 import { TrayGestures } from './tray-gestures.svelte.ts';
 
 /** Runs in the browser project, which can't read the data files: one hand-made character. */
-const poisoner = {
-	id: 'poisoner',
-	name: 'Poisoner',
+const apothecary = {
+	id: 'apothecary',
+	name: 'Apothecary',
 	type: 'minion',
 	ability: '',
 	setup: false,
@@ -21,7 +21,7 @@ const poisoner = {
 } as unknown as Character;
 let n = 0;
 const ctx: EngineContext = {
-	characters: new Map([['poisoner', poisoner]]),
+	characters: new Map([['apothecary', apothecary]]),
 	newId: () => `id${++n}`,
 	now: () => 0,
 	random: () => 0
@@ -40,7 +40,7 @@ function game(loose = false): Game {
 		{
 			type: 'AddReminder',
 			seatId: made.session.game.seating[1],
-			reminder: { characterId: 'poisoner', label: 'Poisoned' }
+			reminder: { characterId: 'apothecary', label: 'Poisoned' }
 		},
 		ctx
 	);
@@ -162,7 +162,7 @@ describe('ReminderDragging', () => {
 			expect(dragging.drag?.overNew).toBe(true);
 			expect(dragging.drag?.target).toBeUndefined();
 			dragging.move(reminder.reminderId, g.seating[1], 20, 20, true);
-			const like = { characterId: 'poisoner', label: 'Poisoned' };
+			const like = { characterId: 'apothecary', label: 'Poisoned' };
 			expect(calls).toEqual([
 				['run', { type: 'AddGenericToken', look: { note: 'Poisoned', like } }]
 			]);

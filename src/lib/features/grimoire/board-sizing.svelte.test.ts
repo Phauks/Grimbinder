@@ -26,7 +26,7 @@ function game(): Game {
 	const first = g.seating[0];
 	const reminders = ['r1', 'r2'].map((reminderId) => ({
 		reminderId,
-		characterId: 'poisoner',
+		characterId: 'apothecary',
 		label: 'Poisoned'
 	}));
 	return { ...g, seats: { ...g.seats, [first]: { ...g.seats[first], reminders } } };

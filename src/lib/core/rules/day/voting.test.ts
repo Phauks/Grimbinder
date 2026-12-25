@@ -1,6 +1,6 @@
 /**
  * Votes needed for the block: at least half the living players
- * (https://wiki.bloodontheclocktower.com/Rules_Explanation, Glossary "Execution").
+ * (Rules Explanation, Glossary "Execution").
  */
 import { describe, expect, it } from 'vitest';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -45,7 +45,7 @@ describe('livingByTeam', () => {
 		const g = run(
 			session,
 			ctx,
-			...['imp', 'chef', 'empath', 'poisoner'].map((characterId, i): Command => ({
+			...['outlaw', 'cardcounter', 'pianoplayer', 'apothecary'].map((characterId, i): Command => ({
 				type: 'AssignCharacter',
 				seatId: seats[i],
 				characterId
@@ -97,7 +97,7 @@ describe('teamsCounted', () => {
 });
 
 describe('ghostVotesLeft', () => {
-	// https://wiki.bloodontheclocktower.com/Dead_Player: each dead player has one vote left.
+	// Dead Player: each dead player has one vote left.
 	it('counts the dead who have not spent their vote', () => {
 		const { session, ctx, seats } = newGame(5);
 		expect(ghostVotesLeft(session.game, ctx.characters)).toBe(0);
@@ -111,11 +111,11 @@ describe('ghostVotesLeft', () => {
 		expect(ghostVotesLeft(g, ctx.characters)).toBe(1);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Banshee: killed by the Demon, they vote twice on
+	// Ghost Rider: killed by the Demon, they vote twice on
 	// every nomination with no vote token; killed another way, they are like any dead player.
-	it('counts two votes, never spent, for a Banshee the Demon killed', () => {
+	it('counts two votes, never spent, for a Ghost Rider the Demon killed', () => {
 		const die = (cause: 'demon' | 'execution') =>
-			castGame(['banshee', 'chef', 'imp'], (s) => ({
+			castGame(['ghostrider', 'cardcounter', 'outlaw'], (s) => ({
 				type: 'SetDead',
 				seatId: s[0],
 				dead: true,
@@ -136,7 +136,7 @@ describe('ghostVotesLeft', () => {
 
 describe('townCounts', () => {
 	// The Storyteller's counts, worked out the same way on players' phones from the town's view
-	// (Rules_Explanation for the block, Dead_Player and Banshee for ghost votes).
+	// (Rules_Explanation for the block, Dead_Player and Ghost Rider for ghost votes).
 	it("matches the Storyteller's alive count, votes to block and ghost votes", () => {
 		const { session, ctx, seats } = newGame(7);
 		const g = run(
@@ -157,8 +157,8 @@ describe('townCounts', () => {
 		expect(town).toEqual({ alive: 5, needed: 3, total: 7, ghostVotes: 1 });
 	});
 
-	it('counts a Banshee the Demon killed as two votes, as the Storyteller does', () => {
-		const { session, ctx } = castGame(['banshee', 'chef', 'imp'], (s) => ({
+	it('counts a Ghost Rider the Demon killed as two votes, as the Storyteller does', () => {
+		const { session, ctx } = castGame(['ghostrider', 'cardcounter', 'outlaw'], (s) => ({
 			type: 'SetDead',
 			seatId: s[0],
 			dead: true,
@@ -170,10 +170,18 @@ describe('townCounts', () => {
 	});
 
 	// Glossary "Exile" and "Player": at least half of every player, alive or dead, Travellers
-	// included; the Voudon page's example has 5 of 12 supporting fail.
+	// included; the Seance Leader page's example has 5 of 12 supporting fail.
 	it('shows the players needed to exile while a living Traveller is in play', () => {
-		const cast = ['beggar', 'chef', 'empath', 'monk', 'imp', 'poisoner', 'saint'];
-		const isTraveller = (seat: { characterId?: string }) => seat.characterId === 'beggar';
+		const cast = [
+			'panhandler',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'outlaw',
+			'apothecary',
+			'folkhero'
+		];
+		const isTraveller = (seat: { characterId?: string }) => seat.characterId === 'panhandler';
 		const { session, ctx, seats } = castGame(cast, (s) => ({
 			type: 'SetDead',
 			seatId: s[1],
@@ -190,7 +198,7 @@ describe('townCounts', () => {
 
 	it("gives the Storyteller the same exile count, from the Traveller's character type", () => {
 		const { session, ctx, seats } = castGame(
-			['beggar', 'chef', 'empath', 'monk', 'imp', 'poisoner', 'saint'],
+			['panhandler', 'cardcounter', 'pianoplayer', 'deputy', 'outlaw', 'apothecary', 'folkhero'],
 			(s) => ({ type: 'SetDead', seatId: s[1], dead: true })
 		);
 		expect(exileThreshold(session.game, ctx.characters)).toBe(4);
@@ -214,7 +222,7 @@ describe('seatsBehind', () => {
 		const g = run(
 			session,
 			ctx,
-			...['imp', 'chef', 'empath', 'poisoner'].map((characterId, i): Command => ({
+			...['outlaw', 'cardcounter', 'pianoplayer', 'apothecary'].map((characterId, i): Command => ({
 				type: 'AssignCharacter',
 				seatId: seats[i],
 				characterId

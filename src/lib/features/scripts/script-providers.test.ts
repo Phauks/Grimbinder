@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botcScriptSource } from '#lib/core/testing/site-source.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { BOTC_SCRIPTS } from '#lib/core/connectors/known-sites.ts';
 import {
 	isSpecificPage,
@@ -18,14 +18,21 @@ import {
 	type ScriptListing
 } from './script-providers.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 function record(overrides: Partial<SavedScript> = {}): SavedScript {
 	return {
 		schemaVersion: SAVED_SCRIPT_VERSION,
 		scriptId: 'a',
 		name: 'Test',
-		json: [{ id: '_meta', name: 'Test' }, 'chef', 'empath', 'poisoner', 'imp', 'saint'],
+		json: [
+			{ id: '_meta', name: 'Test' },
+			'cardcounter',
+			'pianoplayer',
+			'apothecary',
+			'outlaw',
+			'folkhero'
+		],
 		source: { kind: 'paste' },
 		addedAt: 1,
 		lastUsedAt: 1,
@@ -57,7 +64,7 @@ describe('script providers', () => {
 			saved: undefined
 		};
 		expect(findSaved([saved], listing)).toBe(saved);
-		expect(findSaved([record({ json: ['chef'] })], listing)).toBeUndefined();
+		expect(findSaved([record({ json: ['cardcounter'] })], listing)).toBeUndefined();
 	});
 
 	it('matches a row of a site by script number and version', () => {
@@ -87,7 +94,14 @@ describe('source pages (Trevor, 2026-10-16: every script links to its own source
 	const page = 'https://www.botcscripts.com/script/42/1.2.0';
 
 	it('gives a script of a connector its own page, and saves it with the source', () => {
-		const json = [{ id: '_meta', name: 'Listed' }, 'chef', 'empath', 'poisoner', 'imp', 'saint'];
+		const json = [
+			{ id: '_meta', name: 'Listed' },
+			'cardcounter',
+			'pianoplayer',
+			'apothecary',
+			'outlaw',
+			'folkhero'
+		];
 		const scripts = [{ name: 'Listed', author: '', number: 42, version: '1.2.0', page, json }];
 		const [listed] = localListings(
 			{ ...context([]), connectors: [{ item: 'abc', name: 'Lists', scripts }] },
@@ -101,7 +115,11 @@ describe('source pages (Trevor, 2026-10-16: every script links to its own source
 	it('gives a saved script the page it came from', () => {
 		const saved = [
 			record({ scriptId: 'link', source: { kind: 'link', url: 'https://example.com/s.json' } }),
-			record({ scriptId: 'site', json: ['chef', 'imp'], source: botcScriptSource(42, '1.2.0') })
+			record({
+				scriptId: 'site',
+				json: ['cardcounter', 'outlaw'],
+				source: botcScriptSource(42, '1.2.0')
+			})
 		];
 		const listed = localListings(context(saved), [recentProvider]);
 		expect(listed.map((l) => l.row.page)).toEqual(['https://example.com/s.json', page]);

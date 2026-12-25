@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTimeline, isTimeline, TIMELINE_FORMAT } from './timeline.ts';
 
-const SECRET = 'Ada is the Imp, I think';
+const SECRET = 'Ada is the Outlaw, I think';
 
 /** A log as the Storyteller's device holds it: notes, written info, and an undone step. */
 const log = {
@@ -41,7 +41,7 @@ const log = {
 						kind: 'info',
 						entryId: 'e1',
 						seatId: 'a',
-						characterId: 'washerwoman',
+						characterId: 'barkeep',
 						text: SECRET,
 						reminderIds: []
 					}
@@ -102,7 +102,7 @@ describe('a recording’s timeline', () => {
 					events: [
 						{
 							type: 'DayEntryAdded',
-							entry: { kind: 'info', entryId: 'e1', seatId: 'a', characterId: 'washerwoman' }
+							entry: { kind: 'info', entryId: 'e1', seatId: 'a', characterId: 'barkeep' }
 						}
 					]
 				},

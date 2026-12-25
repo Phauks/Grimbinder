@@ -58,11 +58,11 @@
 		Reports are stored on our server (Cloudflare Durable Object storage) for the app's maintainer to
 		read. If you send one while signed in, other signed-in people can see its title and description
 		with your username on the Reports page, so leave out anything private. Reports of harmful or
-		private content, of security problems and of Workshop items are the exception: only the admins
-		and you can read them. When one of those arrives, the admins get an email with its number and
-		nothing it says. Your IP address is used to limit how many reports can be sent each minute and
-		is not stored with the report. A report is deleted a year after we close it, or sooner when
-		storage fills.
+		private content, of security problems, of words stopped by mistake and of Workshop items are the
+		exception: only the admins and you can read them. When one of those arrives, the admins get an
+		email with its number and nothing it says. Your IP address is used to limit how many reports can
+		be sent each minute and is not stored with the report. A report is deleted a year after we close
+		it, or sooner when storage fills.
 	</p>
 </PageSection>
 

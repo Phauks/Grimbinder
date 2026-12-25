@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { editionScript, toScript, type Script } from '#lib/core/data/index.ts';
 import { createGame, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup, type GenericLook } from '#lib/core/model/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { parsePlayerReminders, parsePlayerTokens } from '#lib/features/player/player-reminders.ts';
 import { bankItems, playerBankItems } from '#lib/features/board/bank-items.ts';
 
@@ -44,9 +44,9 @@ const STORYTELLER_ONLY: Record<string, string> = {
  */
 const PLAYER_TOKEN_GAPS_TODO: string[] = [];
 
-const data = committedGameData();
+const data = testGameData();
 const levScript: Script = {
-	entries: ['leviathan', 'monk', 'washerwoman', 'imp'].map((id) => ({
+	entries: ['doomsdaytrain', 'deputy', 'barkeep', 'outlaw'].map((id) => ({
 		kind: 'official' as const,
 		id
 	}))
@@ -77,7 +77,7 @@ describe("a player's reminder tray and the Storyteller's bank", () => {
 			bankCopies: new Map()
 		});
 		const phone = playerBankItems([...characters.values()], [], []);
-		// The stretch's own tokens: a character token that never runs out (the Bootlegger's)
+		// The stretch's own tokens: a character token that never runs out (the House Brew's)
 		// sits there too, in either tray only when its character is in it.
 		const generic = (items: typeof board) =>
 			items.filter((i) => i.group === 'generic' && !i.key.startsWith('bank:')).map((i) => i.key);
@@ -123,7 +123,7 @@ describe("a player's reminder tray and the Storyteller's bank", () => {
 	it("gives a player's tray every bank token feature but the Storyteller's own", () => {
 		const fields = fieldsOf(bankItemsSource, 'BankItem');
 		expect(fields.length).toBeGreaterThan(5);
-		const phone = playerBankItems(cast, ['monk'], [{ tokenId: 't', note: 'Chose' }]);
+		const phone = playerBankItems(cast, ['deputy'], [{ tokenId: 't', note: 'Chose' }]);
 		const seen = new Set(phone.flatMap((i) => Object.keys(i)));
 		for (const field of fields) {
 			if (field in STORYTELLER_ONLY) expect(seen.has(field), field).toBe(false);
@@ -141,7 +141,7 @@ describe("a player's reminder tray and the Storyteller's bank", () => {
 			symbol: '#2',
 			symbolColour: 'red',
 			symbolFill: true,
-			like: { characterId: 'monk', label: 'Safe' } as GenericLook['like'] & object,
+			like: { characterId: 'deputy', label: 'Safe' } as GenericLook['like'] & object,
 			countsUp: 'dusk'
 		};
 		expect(Object.keys(look).sort()).toEqual([...fields].sort());

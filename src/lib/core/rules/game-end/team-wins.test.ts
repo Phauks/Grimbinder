@@ -11,7 +11,19 @@ import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
 import { gameEnds } from './game-end.ts';
 
-const TWO_TYPES: Ruleset = {
+// Set once the fixtures, which read rulesets too, have loaded.
+const used = vi.hoisted(() => ({ ruleset: undefined as Ruleset | undefined }));
+
+vi.mock('#lib/core/data/ruleset/index.ts', async (original) => {
+	const actual = await original<typeof import('#lib/core/data/ruleset/index.ts')>();
+	return {
+		...actual,
+		rulesetOf: (...of: Parameters<typeof actual.rulesetOf>) =>
+			used.ruleset ?? actual.rulesetOf(...of)
+	};
+});
+
+used.ruleset = {
 	...BOTC,
 	alignments: [
 		{
@@ -24,11 +36,6 @@ const TWO_TYPES: Ruleset = {
 	]
 };
 
-vi.mock('#lib/core/data/ruleset/index.ts', async (original) => ({
-	...(await original<typeof import('#lib/core/data/ruleset/index.ts')>()),
-	rulesetOf: () => TWO_TYPES
-}));
-
 const dead =
 	(i: number) =>
 	(s: string[]): Command => ({ type: 'SetDead', seatId: s[i], dead: true, cause: 'demon' });
@@ -37,7 +44,15 @@ const goodWins = (cast: string[], ...steps: ((s: string[]) => Command)[]) =>
 	gameEnds(castGame(cast, ...steps).session.game, characters).filter((e) => e.winner === 'good');
 
 describe('a team that must remove two character types', () => {
-	const cast = ['washerwoman', 'chef', 'empath', 'monk', 'saint', 'poisoner', 'imp'];
+	const cast = [
+		'barkeep',
+		'cardcounter',
+		'pianoplayer',
+		'deputy',
+		'folkhero',
+		'apothecary',
+		'outlaw'
+	];
 
 	it('has not won while one of them lives', () => {
 		expect(goodWins(cast, dead(6))).toEqual([]);
@@ -49,7 +64,15 @@ describe('a team that must remove two character types', () => {
 	});
 
 	it('wins without a type nobody was dealt', () => {
-		const noOutsider = ['washerwoman', 'chef', 'empath', 'monk', 'mayor', 'poisoner', 'imp'];
+		const noOutsider = [
+			'barkeep',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'saloonowner',
+			'apothecary',
+			'outlaw'
+		];
 		expect(goodWins(noOutsider, dead(6))).toHaveLength(1);
 	});
 });

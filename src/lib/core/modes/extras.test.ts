@@ -3,7 +3,7 @@
  * (https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/).
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	allowedOffScript,
 	announceBounds,
@@ -17,7 +17,7 @@ import { withRules } from './combine.ts';
 import { STANDARD } from './registry.ts';
 import { specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const tb = data.characters.filter((c) => c.edition === 'tb');
 // Since 2026-10-18 a special rule, played here on Standard.
 const infinite = withRules(STANDARD, [specialRuleById('infinite-possibilities')!]);
@@ -83,12 +83,12 @@ describe('runsSection', () => {
 
 // Trevor, 2026-10-23: "Not in the script error should consider if special rule is in play".
 describe('allowedOffScript', () => {
-	const extras = ['goon', 'witch'];
+	const extras = ['turncoat', 'hexer'];
 
 	// +1: the chosen script plus exactly one off-script character (Trevor, 2026-10-22).
 	it('lets +1’s character be off the script', () => {
 		const plusOne = withRules(STANDARD, [specialRuleById('plus-one')!]);
-		expect([...allowedOffScript(plusOne, ['goon'])]).toEqual(['goon']);
+		expect([...allowedOffScript(plusOne, ['turncoat'])]).toEqual(['turncoat']);
 	});
 
 	// https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/

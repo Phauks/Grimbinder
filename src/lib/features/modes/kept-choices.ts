@@ -97,9 +97,9 @@ async function restore(kept: KeptChoices, open: Opened): Promise<void> {
 	for (const characterId of kept.removed)
 		if (inPlay.includes(characterId)) open.run({ type: 'RemoveRuleCharacter', characterId });
 	if (kept.settings) {
-		// Who runs the game is New game's own choice (Host), made again there.
-		const { narrated: _narrated, ...settings } = kept.settings;
-		void _narrated;
+		// Who runs the game and how fast it goes are New game's own choices, made again there.
+		const { narrated: _narrated, slow: _slow, ...settings } = kept.settings;
+		void [_narrated, _slow];
 		gameSettings.set(gameId, settings);
 	}
 	await open.save();

@@ -114,6 +114,7 @@
 	bind:open={choosing}
 	{wide}
 	room={roomHost().code}
+	gameId={asked.gameId}
 	picked={[]}
 	without={asked.people}
 	strangersAsked={asked.strangers}

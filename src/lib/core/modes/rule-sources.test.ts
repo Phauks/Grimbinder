@@ -6,7 +6,7 @@
  *   the next living in-play character in script order, carrying on from the furthest reached.
  * - The Warrens (https://beardytas.com/garden-of-djinn/the-warrens/): while 5 or more live, an
  *   evil player nominating a living evil player (not Travellers) swaps characters with them.
- * - The Djinn's Bargain (https://beardytas.com/garden-of-djinn/the-djinns-bargain/): a
+ * - The House Exceptions's Bargain (https://beardytas.com/garden-of-djinn/the-djinns-bargain/): a
  *   nominator may choose to die; the page bars it while only 3 live (a switch here).
  * Each rule is a rules block on a rule source (M61e), so a homebrew Fabled with the same block
  * does the same.
@@ -69,7 +69,7 @@ describe('Trained Killer', () => {
 		return at === undefined ? undefined : seats.indexOf(at);
 	};
 	// The test script's order: washerwoman, librarian, investigator, chef, empath... (fixtures).
-	const cast = ['imp', 'chef', 'empath', 'washerwoman', 'poisoner'];
+	const cast = ['outlaw', 'cardcounter', 'pianoplayer', 'barkeep', 'apothecary'];
 
 	it('starts from the top of the script, passing over the Demon', () => {
 		expect(target(cast)).toBe(3);
@@ -89,7 +89,7 @@ describe('Trained Killer', () => {
 	});
 });
 
-describe('nominations under The Warrens and The Djinn’s Bargain', () => {
+describe('nominations under The Warrens and The House Exceptions’s Bargain', () => {
 	const dead =
 		(i: number) =>
 		(s: string[]): Command => ({ type: 'SetDead', seatId: s[i], dead: true });
@@ -108,7 +108,7 @@ describe('nominations under The Warrens and The Djinn’s Bargain', () => {
 			characters
 		).map((p) => p.kind);
 	};
-	const cast = ['imp', 'poisoner', 'chef', 'empath', 'washerwoman'];
+	const cast = ['outlaw', 'apothecary', 'cardcounter', 'pianoplayer', 'barkeep'];
 
 	it('swaps an evil nominator and a living evil nominee while 5 live', () => {
 		expect(prompts(cast, 1, 0)).toEqual(['evil-swap', 'nominator-may-die']);
@@ -121,7 +121,7 @@ describe('nominations under The Warrens and The Djinn’s Bargain', () => {
 	});
 
 	it('leaves out a Traveller', () => {
-		const withTraveller = [...cast, 'scapegoat'];
+		const withTraveller = [...cast, 'fallguy'];
 		const evil = (s: string[]): Command => ({
 			type: 'SetAlignment',
 			seatId: s[5],
@@ -158,7 +158,7 @@ describe('rule sources', () => {
 		game: { ...game, rules: inPlayRules(['housefabled']) },
 		lookup: new Map([...characters, ['housefabled', fabled(rules)]])
 	});
-	const cast = ['imp', 'poisoner', 'chef', 'empath', 'washerwoman'];
+	const cast = ['outlaw', 'apothecary', 'cardcounter', 'pianoplayer', 'barkeep'];
 
 	it('reads the rules the game keeps before the files it is played with', () => {
 		const { session } = castGame(cast);

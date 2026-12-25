@@ -130,14 +130,15 @@ describe('push to talk', () => {
 		talk.choose('push');
 		expect(heard()).toBe(false);
 		talk.hold(true);
-		expect(heard()).toBe(true);
+		// The off microphone was let go of, so it takes a moment to open.
+		await expect.poll(heard).toBe(true);
 		talk.hold(false);
 		talk.choose('open');
 		expect(heard()).toBe(false);
 		callSettings.update({ mic: true });
 		talk.choose('push');
 		talk.choose('open');
-		expect(heard()).toBe(true);
+		await expect.poll(heard).toBe(true);
 	});
 });
 

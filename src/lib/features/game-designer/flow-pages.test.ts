@@ -3,11 +3,11 @@ import type { Character } from '#lib/core/data/index.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { flowPages, type PlayedWith, type SubStep } from './flow-pages.ts';
 import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const official = (...ids: string[]) => ids.map((id) => data.byId.get(id as never)!);
 const partsOf = (game: string, own: Record<string, unknown> = {}): Partial<GameParts> =>
 	partsAsPlayed(
@@ -36,7 +36,14 @@ function pagesOf(
 	};
 }
 
-const CAST: Character[] = official('washerwoman', 'monk', 'mayor', 'drunk', 'poisoner', 'imp');
+const CAST: Character[] = official(
+	'barkeep',
+	'deputy',
+	'saloonowner',
+	'impostor',
+	'apothecary',
+	'outlaw'
+);
 
 describe('the pages of How it plays', () => {
 	it('come in the order the game is played, named by its own phases', () => {
@@ -93,7 +100,9 @@ describe('the pages of How it plays', () => {
 		]);
 		expect(clocktower.step('setup', 'script').line).toBe('First Lantern');
 		expect(clocktower.step('setup', 'bluffs').line).toBe('3 not in play, shown to the Demon');
-		expect(clocktower.step('setup', 'characters').faces?.cast.map((c) => c.id)).toContain('drunk');
+		expect(clocktower.step('setup', 'characters').faces?.cast.map((c) => c.id)).toContain(
+			'impostor'
+		);
 
 		const werewolf = pagesOf(partsOf('werewolf'), { game: 'Werewolf' });
 		expect(werewolf.ids('setup')).toEqual(['rules', 'script', 'seats', 'characters']);
@@ -121,11 +130,17 @@ describe('the pages of How it plays', () => {
 			'Dusk',
 			'Minion info',
 			'Demon info',
-			'Poisoner',
-			'Washerwoman',
+			'Apothecary',
+			'Barkeep',
 			'Dawn'
 		]);
-		expect(night('other').map((s) => s.title)).toEqual(['Dusk', 'Poisoner', 'Monk', 'Imp', 'Dawn']);
+		expect(night('other').map((s) => s.title)).toEqual([
+			'Dusk',
+			'Apothecary',
+			'Deputy',
+			'Outlaw',
+			'Dawn'
+		]);
 		expect(night('first')[3].night?.text).toBeTruthy();
 		// Too few players for a team to learn itself.
 		expect(
@@ -186,8 +201,8 @@ describe('the pages of How it plays', () => {
 		]);
 		expect(clocktower.ids('over')).toEqual(['good', 'evil', 'enders']);
 		expect(clocktower.step('over', 'enders').faces?.cast.map((c) => c.id)).toEqual([
-			'mayor',
-			'imp'
+			'saloonowner',
+			'outlaw'
 		]);
 		expect(pagesOf(partsOf('werewolf')).ids('over')).not.toContain('enders');
 	});

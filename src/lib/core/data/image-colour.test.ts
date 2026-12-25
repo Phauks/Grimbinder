@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { loadScript, scriptToJson } from './script.ts';
 import { ICON_COLOURS, imageColourFor, parseImageColour } from './image-colour.ts';
 import { Issues } from './validate.ts';
@@ -83,7 +83,7 @@ describe('imageColourFor', () => {
 });
 
 describe('a script’s own character with a coloured icon', () => {
-	const data = committedGameData();
+	const data = testGameData();
 	const entry = {
 		id: 'lamplighter',
 		name: 'Lamplighter',
@@ -92,7 +92,7 @@ describe('a script’s own character with a coloured icon', () => {
 		image: '/data/icons/emoji/candle.svg'
 	};
 	const script = (imageColour: unknown) =>
-		loadScript([{ id: '_meta', name: 'Lamps' }, 'imp', { ...entry, imageColour }], data);
+		loadScript([{ id: '_meta', name: 'Lamps' }, 'outlaw', { ...entry, imageColour }], data);
 
 	it('keeps the colour when it is loaded, saved and loaded again', () => {
 		const colour = { colour: 'team', strength: 0.4, teams: { evil: 'original' } };

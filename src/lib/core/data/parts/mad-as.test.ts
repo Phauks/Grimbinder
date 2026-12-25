@@ -5,21 +5,21 @@ import { Issues } from '../validate.ts';
 describe('madAs', () => {
 	const read = (raw: unknown) => {
 		const issues = new Issues();
-		const rules = parseCharacterRules({ madAs: raw }, 'x', issues, ['Mad']);
+		const rules = parseCharacterRules({ madAs: raw }, 'x', issues, ['Bluffing']);
 		return { value: rules?.madAs, issues: issues.list };
 	};
 
 	it('reads characters the carrier may also be mad as, whatever their type (M61c)', () => {
 		expect(
-			read({ token: 'Mad', mad: 'carrier', choose: ['townsfolk'], characters: ['goblin'] })
+			read({ token: 'Bluffing', mad: 'carrier', choose: ['townsfolk'], characters: ['bluffer'] })
 		).toEqual({
-			value: { token: 'Mad', mad: 'carrier', choose: ['townsfolk'], characters: ['goblin'] },
+			value: { token: 'Bluffing', mad: 'carrier', choose: ['townsfolk'], characters: ['bluffer'] },
 			issues: []
 		});
 	});
 
 	it('rejects characters on a madness about its own player', () => {
-		const { issues } = read({ token: 'Mad', mad: 'self', characters: ['goblin'] });
+		const { issues } = read({ token: 'Bluffing', mad: 'self', characters: ['bluffer'] });
 		expect(issues).toEqual(['x.madAs.characters: only with mad "carrier"']);
 	});
 });

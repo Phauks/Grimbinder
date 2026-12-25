@@ -27,7 +27,7 @@ const lineBreak = (marked: string) => {
 
 describe('afterLineBreak', () => {
 	it('continues a bullet list with the same bullet', () => {
-		expect(lineBreak('• Ana claimed Chef\n|')).toBe('• Ana claimed Chef\n• |');
+		expect(lineBreak('• Ana claimed Card Counter\n|')).toBe('• Ana claimed Card Counter\n• |');
 		expect(lineBreak('- typed dash\n|')).toBe('- typed dash\n- |');
 		expect(lineBreak('* star\n|')).toBe('* star\n* |');
 		expect(lineBreak('+ plus\n|')).toBe('+ plus\n+ |');

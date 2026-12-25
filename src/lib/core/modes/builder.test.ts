@@ -90,13 +90,16 @@ describe('the Game designer form, drawn from the format guide', () => {
 
 describe('editing the file', () => {
 	it('sets and removes values without touching the rest', () => {
-		const file = { name: 'A', setup: { forced: { inPlay: ['imp'] } } };
-		const next = setAt(file, ['setup', 'forced', 'onScript'], ['chef']);
-		expect(next).toEqual({ name: 'A', setup: { forced: { inPlay: ['imp'], onScript: ['chef'] } } });
-		expect(file.setup.forced).toEqual({ inPlay: ['imp'] });
+		const file = { name: 'A', setup: { forced: { inPlay: ['outlaw'] } } };
+		const next = setAt(file, ['setup', 'forced', 'onScript'], ['cardcounter']);
+		expect(next).toEqual({
+			name: 'A',
+			setup: { forced: { inPlay: ['outlaw'], onScript: ['cardcounter'] } }
+		});
+		expect(file.setup.forced).toEqual({ inPlay: ['outlaw'] });
 		expect(setAt(next, ['setup', 'forced', 'inPlay'], undefined)).toEqual({
 			name: 'A',
-			setup: { forced: { onScript: ['chef'] } }
+			setup: { forced: { onScript: ['cardcounter'] } }
 		});
 		expect(setAt({ l: ['a', 'b'] }, ['l', 0], undefined)).toEqual({ l: ['b'] });
 	});
@@ -121,7 +124,7 @@ describe('telling a mode file from a script', () => {
 		expect(modeFileKind({ ...emptyFile(), setup: { counts } })).toBe('game-mode');
 		expect(modeFileKind(emptyFile())).toBe('special-rule');
 		expect(modeFileKind(electionFileValue())).toBe('game');
-		expect(modeFileKind([{ id: '_meta', name: 'S' }, 'washerwoman'])).toBeUndefined();
+		expect(modeFileKind([{ id: '_meta', name: 'S' }, 'barkeep'])).toBeUndefined();
 		expect(modeFileKind({ id: 'x', name: 'X', ability: 'Each night...' })).toBeUndefined();
 		expect(modeFileKind({ format: 1, setup: [] })).toBeUndefined();
 		expect(modeFileKind(null)).toBeUndefined();
