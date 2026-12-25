@@ -126,7 +126,7 @@ const requiredParts = (game: unknown): Record<string, unknown> =>
 /** One file of every kind and shape the format has, stamped with this revision. */
 export function sampleFiles(): Record<string, unknown>[] {
 	const own = games();
-	const wolves = own.find((game) => game.id === 'my-werewolf')!;
+	const wolves = own.find((game) => game.id === 'my-ultimate-werewolf')!;
 	const samples = [
 		...GAME_MODES,
 		...SPECIAL_RULES,

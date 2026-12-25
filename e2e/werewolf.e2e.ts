@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { chooseCollection, chooseGame, chooseScript, toBoard } from './new-game.ts';
 import { openStep } from './bag-steps.ts';
 import { choose } from './night-two.ts';
@@ -16,6 +17,7 @@ import { leaveChecklist, walkName, walkNext, walkThrough } from './night-step.ts
 test('Classic Werewolf starts from New game with two Werewolves and the rest Villagers', async ({
 	page
 }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { castGame, newGame, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import {
 	playerCounts,
 	playersLine,
 	ruleCharactersLine,
 	standardPlayerCounts
 } from './players-line.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 describe('Game info’s players', () => {
 	it('gives the standard split for the table before characters are assigned', () => {

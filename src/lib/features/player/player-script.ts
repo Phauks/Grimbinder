@@ -195,13 +195,15 @@ export function teamInfoEntry(step: NightStep): PlayerNightEntry {
 }
 
 /**
- * The version of a script: the BotC Scripts page's version when it came from there, else the
+ * The version of a script: its site's version when it came from BotC Scripts or a connector, else the
  * one in its own `_meta` (the Script builder writes it, Trevor 2026-10-18).
  */
 export function scriptVersion(
 	saved: { source: { kind: string; version?: string } } | undefined,
 	meta?: { version?: string }
 ) {
-	const fromSource = saved?.source.kind === 'botcscripts' ? saved.source.version : undefined;
+	const kind = saved?.source.kind;
+	const fromSource =
+		kind === 'botcscripts' || kind === 'connector' ? saved?.source.version : undefined;
 	return fromSource || meta?.version?.trim() || undefined;
 }

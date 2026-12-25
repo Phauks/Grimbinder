@@ -1,0 +1,102 @@
+import { expect, test, type Page } from '@playwright/test';
+import { befriend, liveRoom, signedIn } from './friends.ts';
+import { menuAt } from './shell.ts';
+
+// Asking for a ruling during a game (plan M159, Trevor 2026-12-23: "make sure people sign off, and
+// storytellers should choose who it goes out to"). Who may be asked and who sees what is in
+// worker/rulings/rulings.test.ts; these are the screens.
+
+/** Opens a view of the Storyteller's pane: in the rail beside the board, under its subject on a phone. */
+async function paneView(page: Page, view: string, subject: string) {
+	const tab = page.getByRole('tab', { name: new RegExp(`^${view}`) });
+	const bar = page.getByRole('tab', { name: new RegExp(`^${subject}`) });
+	await expect(tab.or(bar).first()).toBeVisible();
+	if (!(await tab.isVisible())) await bar.tap();
+	await tab.tap();
+}
+
+test('a Storyteller asks a friend who said yes, and rules on the answer', async ({ browser }) => {
+	test.slow();
+	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
+	await befriend(ann, bob);
+	const { board } = await liveRoom(ann.page);
+	await ann.page.goto(board);
+
+	// Nobody has said yes, so there is nobody to pick.
+	await paneView(ann.page, 'Rulings', 'More');
+	const pane = ann.page.getByTestId('pane-rulings');
+	await pane.getByLabel('Question', { exact: true }).fill('A dead player nominates. Allowed?');
+	await expect(pane.getByRole('button', { name: 'Ask', exact: true })).toBeDisabled();
+	const people = ann.page.getByRole('dialog', { name: 'Choose people' });
+	await pane.getByTestId('ruling-choose-people').tap();
+	await expect(people).toContainText('Nobody you can ask yet.');
+	await people.getByRole('button', { name: 'Cancel' }).tap();
+
+	// Bob says yes to friends on his own page.
+	await bob.page.goto('/rulings');
+	const who = bob.page.getByTestId('who-can-ask');
+	await expect(who.getByRole('checkbox', { name: 'Friends' })).not.toBeChecked();
+	await who.getByText('Friends', { exact: true }).tap();
+	await expect(who.getByRole('checkbox', { name: 'Friends' })).toBeChecked();
+
+	// Now Ann can pick Bob, who isn't ticked until she does it.
+	await pane.getByTestId('ruling-choose-people').tap();
+	const tick = people.getByRole('checkbox', { name: `Ask ${bob.username}` });
+	await expect(tick).not.toBeChecked();
+	await tick.tap();
+	await people.getByRole('button', { name: 'Done' }).tap();
+	const grim = pane.getByRole('checkbox', { name: 'Show the grim' });
+	await expect(grim).not.toBeChecked();
+	await pane.getByText('Show the grim', { exact: true }).tap();
+	await expect(grim).toBeChecked();
+	await pane.getByRole('button', { name: 'Ask 1 person' }).tap();
+	const open = pane.getByTestId('open-ruling');
+	await expect(open).toContainText('Asked 1 person');
+	await expect(open.getByTestId('ruling-no-answers')).toBeVisible();
+
+	// Bob sees it counted in the menu, and the board with its seats numbered.
+	await bob.page.goto('/');
+	const menu = await menuAt(bob.page, 'You');
+	await expect(menu.getByTestId('rulings-count')).toHaveText('1');
+	await menu.getByRole('link', { name: /^Rulings/ }).tap();
+	const inbox = bob.page.getByTestId('rulings-inbox');
+	const question = inbox.getByTestId('received-ruling');
+	const row = inbox.getByRole('button', { name: /A dead player nominates/ });
+	await expect(row).toBeVisible();
+	if (!(await question.isVisible())) await row.tap();
+	await expect(question).toContainText('Trouble Brewing · ');
+	await expect(
+		question.getByTestId('ruling-board').getByText('Seat 1', { exact: true })
+	).toBeVisible();
+	// The table alone: the game's info names its Storyteller.
+	await expect(question.getByTestId('script-title')).toHaveCount(0);
+	const send = question.getByRole('button', { name: 'Send answer' });
+	await expect(send).toBeDisabled();
+	await question.getByText('No', { exact: true }).tap();
+	await question.getByLabel('Why (optional)').fill('The dead can’t nominate.');
+	await send.tap();
+	await expect(row).toBeHidden();
+
+	// Ann gets it without a reload, rules, and finds the ruling in the game's notes.
+	const answer = open.getByTestId('ruling-answer');
+	await expect(answer).toContainText('The dead can’t nominate.');
+	await expect(answer).toContainText(bob.username);
+	await open.getByRole('radiogroup').getByText(/^No/).tap();
+	await open.getByRole('button', { name: 'Rule No' }).tap();
+	await expect(pane.getByTestId('ask-ruling')).toBeVisible();
+	await pane.getByRole('button', { name: /Asked before/ }).tap();
+	await expect(pane).toContainText('Ruled No');
+	await paneView(ann.page, 'Notes', 'Players');
+	const notes = ann.page.getByTestId('game-notes');
+	await expect(notes.getByRole('textbox', { name: 'Title' }).first()).toHaveValue('Ruling: No');
+
+	await bob.page.getByRole('tab', { name: 'Answered' }).tap();
+	await inbox.getByRole('button', { name: /A dead player nominates/ }).tap();
+	await expect(question.getByTestId('how-ruled')).toHaveText('Ruled No');
+});
+
+test('signed out, Rulings offers to sign in', async ({ page }) => {
+	await page.goto('/rulings');
+	await expect(page.getByText('Sign in to ask friends and groups')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Who can ask me' })).toBeDisabled();
+});

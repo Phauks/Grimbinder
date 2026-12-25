@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { joinCall } from './call-service.ts';
+import { joinCall, toRoomCall } from './call-service.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, createGame, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
@@ -192,9 +192,15 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
 	const room = await withCaptions(page);
 	await page.goto('/room');
+	await toRoomCall(page);
+	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
 	await download(setup);
 	await joinCall(page);
+	await page
+		.getByRole('tab', { name: /^(Table|Room)$/ })
+		.first()
+		.tap();
 	const strip = page.getByTestId('call-captions');
 	await expect(strip).toBeInViewport({ ratio: 0.99 });
 	await expect(strip).toHaveText('Nobody else captions their voice yet');
@@ -242,13 +248,9 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
 	await page.getByTestId('played-on').tap();
 	await page.getByRole('option', { name: /Each player’s own device/ }).tap();
-	// The same room, so its call goes on.
-	await expect(
-		page.getByTestId('call-switch').getByRole('checkbox', { name: 'Voice', exact: true })
-	).toBeChecked();
-	const call = page.getByTestId('table-call');
-	await expect(call.getByTestId('call-captions')).toBeVisible();
-	await expect(call.getByTestId('call-mic')).toBeVisible();
+	// The same room, so its call goes on, at the game's own table.
+	await expect(page.getByTestId('call-captions')).toBeVisible();
+	await expect(page.getByTestId('call-mic')).toBeVisible();
 });
 
 // Trevor, 2026-12-23, "A: its own Transcript tab": what was said in the call, listed in the pane
@@ -365,6 +367,8 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	// What this device sends anywhere while it listens and writes.
 	const sent: string[] = [];
 	await page.goto('/room');
+	await toRoomCall(page);
+	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
 	await download(setup);
 	await expect(setup.getByTestId('captions-download')).toContainText('On this device');

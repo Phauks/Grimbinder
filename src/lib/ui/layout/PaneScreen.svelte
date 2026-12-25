@@ -62,7 +62,7 @@
 		 * whole screen.
 		 */
 		own?: PaneWindow;
-		/** On a phone, two buttons in the middle of the bar, on every tab (the call's own). */
+		/** On a phone, the buttons in the middle of the bar, on every tab (the call's own). */
 		barMiddle?: Snippet;
 		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
 		testid?: string;
