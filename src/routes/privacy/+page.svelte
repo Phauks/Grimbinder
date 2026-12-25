@@ -32,14 +32,14 @@
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
 			in, with the messages you write to friends and groups, the questions you ask about rulings and what
-			you write in the forum. Voice and video in online play are passed on, never recorded or stored.
-			Room chat is passed on too, and only what is written to everyone in Town is kept, until the game
-			ends, for people who lost their connection (below). Your voice or camera goes on a live stream of
-			a game only if you turn that on yourself (below). If you turn on Caption my voice, the devices of
-			people who hear you can write what you say as text, and neither the sound nor the text goes to our
-			server for it (below). On test copies of the app, if you agree to be recorded, what you say is kept
-			for 30 days for the people who heard you (below). The app also counts games and errors without saying
-			who or which device they came from (below).
+			you write in the forum. Voice and video in online play are passed on, and not stored, unless you
+			agree to be recorded (below). Room chat is passed on too, and only what is written to everyone in
+			Town is kept, until the game ends, for people who lost their connection (below). Your voice or camera
+			goes on a live stream of a game only if you turn that on yourself (below). If you turn on Caption
+			my voice, the devices of people who hear you can write what you say as text, and neither the sound
+			nor the text goes to our server for it (below). If you turn on Record my voice or Record my camera
+			in a game, what is recorded of you is kept for 30 days (below). The app also counts games and errors
+			without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -99,6 +99,10 @@
 			</li>
 			<li>
 				For a live room, its code, your device's key for it and the name you joined with
+				(localStorage).
+			</li>
+			<li>
+				For a recorded game you were in, a key for playing back what you heard, for 30 days
 				(localStorage).
 			</li>
 			<li>
@@ -291,10 +295,11 @@
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
 			them on, encrypted on the way, to the devices the room allows: the people in the same room as
 			you, or in the Storyteller's call. The room decides this, not the other devices. We do not
-			record voice or video, store it, or ask Cloudflare to. If whoever runs the room allows it, you
-			can also share your screen, a window or a tab. It goes the same way, to everyone who can see
-			or hear you at that moment, and we don't record or store it. The room holds only who is
-			sharing, until they stop. Cloudflare sees each device's IP address to connect the call (<a
+			record voice or video, store it, or ask Cloudflare to, unless you turn on recording of
+			yourself (below). If whoever runs the room allows it, you can also share your screen, a window
+			or a tab. It goes the same way, to everyone who can see or hear you at that moment, and we
+			don't record or store it. The room holds only who is sharing, until they stop. Cloudflare sees
+			each device's IP address to connect the call (<a
 				href="https://www.cloudflare.com/privacypolicy/"
 				target="_blank"
 				rel="noreferrer">Cloudflare's privacy policy</a
@@ -351,15 +356,38 @@
 			closes. Anyone using it can read them there.
 		</p>
 		<p>
-			Recording is a test, offered only on test copies of the app and not on this site. It is off
-			until the Storyteller turns it on, everyone in the call sees that it is on, and your voice is
-			recorded only if you turn on Record my voice yourself. While it is on, Cloudflare's Realtime
-			service also sends your microphone to our server, which leaves out the silence, and each thing
-			you say is stored as a sound file in Cloudflare R2 storage, with who heard it live. You can
-			play back only what you heard live, and only from the device you were in the call on, which
-			keeps a key for it. You can delete everything you said from a recording at any time, and every
-			recording is deleted 30 days after it was made. The Storyteller can add the game's timeline to
-			their recording, which only they can read.
+			Recording. A Storyteller can turn on recording when someone at the table has Pro. Everyone in
+			the call sees a Recording mark. You are recorded only if you turn on Record my voice or Record
+			my camera yourself, for that game. Both start off, and you must be 18 or over. A recording can
+			also pick up anyone near a person who is recorded, such as another player in the same room,
+			even if they said no. If that was you, use Report this recording or write to us, and we delete
+			it.
+		</p>
+		<p>
+			While Record my voice is on, your microphone reaches our server, which stores what you say as
+			sound files. While Record my camera is on, your own device records your camera and sends it to
+			us. Both are kept in Cloudflare R2 storage, with the times, who heard you live, and the game's
+			timeline: who sat where, by name, the characters, and what happened when. It leaves out the
+			Storyteller's notes. We keep what each person agreed to, when, and to which wording, with the
+			recording.
+		</p>
+		<p>
+			During and after the game, everyone in the call can play back, on the device they used, what
+			they heard live, and the camera clips, which are only filmed in Town by day. After the game,
+			the Pro member whose plan was used can play and download everything recorded, including
+			private and night talks they didn't hear. They may keep or share their copy, and what they do
+			with it is their responsibility. The Storyteller can also open the game's timeline, and so can
+			the Pro member after the game.
+		</p>
+		<p>
+			You can turn recording off at any time, and delete what was recorded of you until we delete
+			the whole recording, 30 days after the game. If you are signed in, we also note which
+			recordings you are in, so that you can find and delete them on any device. That note goes
+			after 30 days too, and nobody else in the game sees it. We can't delete a copy the Pro member
+			already downloaded; ask them, or write to us if it was posted somewhere and you need help.
+			When a public game says it may be recorded or streamed, you agree to that before you join.
+			Your device remembers that you agreed for that room and tells the room when you join. This is
+			not your consent to the app recording or streaming you, which it asks for separately.
 		</p>
 	</PageSection>
 	<PageSection title="Live streams">
