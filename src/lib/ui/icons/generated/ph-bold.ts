@@ -304,6 +304,8 @@ import ph_video_camera_bold from '~icons/ph/video-camera-bold';
 import ph_video_camera_slash_bold from '~icons/ph/video-camera-slash-bold';
 import ph_warning_bold from '~icons/ph/warning-bold';
 import ph_warning_circle_bold from '~icons/ph/warning-circle-bold';
+import ph_waves_bold from '~icons/ph/waves-bold';
+import ph_wind_bold from '~icons/ph/wind-bold';
 import ph_wine_bold from '~icons/ph/wine-bold';
 import ph_wrench_bold from '~icons/ph/wrench-bold';
 import ph_x_bold from '~icons/ph/x-bold';
@@ -617,6 +619,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-bold': ph_video_camera_slash_bold,
 	'ph:warning-bold': ph_warning_bold,
 	'ph:warning-circle-bold': ph_warning_circle_bold,
+	'ph:waves-bold': ph_waves_bold,
+	'ph:wind-bold': ph_wind_bold,
 	'ph:wine-bold': ph_wine_bold,
 	'ph:wrench-bold': ph_wrench_bold,
 	'ph:x-bold': ph_x_bold,

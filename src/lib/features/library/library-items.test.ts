@@ -86,6 +86,7 @@ describe('ITEM_KINDS', () => {
 		'art-pack': 'art',
 		achievements: 'achievements',
 		laurel: 'laurel',
+		'laurel-motion': 'motion',
 		'info-tokens': 'info-tokens',
 		theme: 'theme',
 		'nomination-clock': 'clock',
