@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { bundledScript, bundledScriptKey } from './bundled-scripts.ts';
-import {
-	collectionScriptKey,
-	collectionScripts,
-	SCRIPT_COLLECTIONS
-} from './script-collections.ts';
+import { collectionScripts, SCRIPT_COLLECTIONS } from './script-collections.ts';
 import { loadScript, scriptToJson } from './script.ts';
 
 const data = committedGameData();
@@ -13,7 +9,7 @@ const data = committedGameData();
 describe('bundled scripts', () => {
 	it('finds every collection script by its key, and its key by its JSON or a saved copy', () => {
 		for (const script of SCRIPT_COLLECTIONS.flatMap(collectionScripts)) {
-			const key = collectionScriptKey(script);
+			const key = script.id;
 			expect(bundledScript(key)?.json).toEqual(script.json);
 			expect(bundledScriptKey(script.json, data)).toBe(key);
 			// A saved script is kept as loaded: defaults added, keys reordered.

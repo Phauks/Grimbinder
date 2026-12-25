@@ -1535,7 +1535,7 @@ test('a scanned code shows its game on a device that last used Public', async ({
 	await page.goto('/join/000001#pick');
 	await expect(privateTab).toHaveAttribute('aria-selected', 'true');
 	await expect(box).toHaveValue(/^000\s?001$/);
-	await expect(page.getByTestId('room-preview')).toHaveText('No open game has this code.');
+	await expect(page.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 
 	// A link to another room, pressed while Join game is open on Public.
 	await usePublic();
@@ -1566,7 +1566,7 @@ test('a phone can type a code, and wrong codes say so', async ({ page }) => {
 	await expect(join).toBeDisabled();
 	await page.getByRole('textbox', { name: 'Room Code' }).fill('000 001');
 	// No room has this code, so the page says so before anyone joins (Trevor, 2026-10-19).
-	await expect(page.getByTestId('room-preview')).toHaveText('No open game has this code.');
+	await expect(page.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 	await expect(join).toBeDisabled();
 	// With no game there is no logo, so the line sits in the middle of the box (Trevor, 2026-10-31).
 	const box = await page.getByTestId('room-preview').boundingBox();
@@ -1654,7 +1654,7 @@ test('Join game in the menu takes a typed code, with spaces, and says when no ga
 	const field = page.getByRole('textbox', { name: 'Room Code' });
 	await field.fill(' 482-913 ');
 	// No room has this code, so the screen says so in place and Enter doesn't leave it.
-	await expect(page.getByTestId('room-preview')).toHaveText('No open game has this code.');
+	await expect(page.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 	await field.press('Enter');
 	await expect(page).toHaveURL(/\/join$/);
 	await expect(field).toHaveValue('482913');
@@ -1678,7 +1678,7 @@ test('the room code goes in one box per digit, and takes no more than the code h
 	await expect(boxes).toHaveText(['4', '8', '2', '9', '1', '3']);
 	await expect(field).toHaveValue('482913');
 	// A full code is looked up; no room has this one.
-	await expect(page.getByTestId('room-preview')).toHaveText('No open game has this code.');
+	await expect(page.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 	await expect(join).toBeDisabled();
 	// Backspace steps back one box.
 	await field.press('Backspace');

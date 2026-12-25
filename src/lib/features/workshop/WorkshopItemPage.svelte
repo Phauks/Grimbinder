@@ -30,10 +30,10 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import ItemAdmin from './ItemAdmin.svelte';
 	import ItemFiles from './ItemFiles.svelte';
 	import CollectDialog from './CollectDialog.svelte';
 	import ItemFacts from './ItemFacts.svelte';
@@ -42,7 +42,6 @@
 	import ItemNeeds from './ItemNeeds.svelte';
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
 	import ItemPictures from './ItemPictures.svelte';
-	import ItemPeople from './ItemPeople.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import NewIssueDialog from './NewIssueDialog.svelte';
 	import ReviewDialog from './ReviewDialog.svelte';
@@ -64,9 +63,7 @@
 		enterBetaCode,
 		fetchItemPage,
 		releaseVersion,
-		setFavourite,
-		setHidden,
-		takeDown
+		setFavourite
 	} from './workshop-api.ts';
 	import { downloads } from './workshop-downloads.svelte.ts';
 	import {
@@ -90,8 +87,11 @@
 	let page = $state.raw<WorkshopPage | undefined>();
 	/** Why the page can't be shown; empty while it loads or once it has. */
 	let problem = $state('');
-	/** Overview, then what the item is made of and what changed (round 2, Trevor 2026-12-18). */
-	type ItemTab = 'overview' | 'files' | 'reviews' | 'issues' | 'versions';
+	/**
+	 * Overview, then what the item is made of and what changed (round 2, Trevor 2026-12-18). Admin
+	 * is there for who works on it and the app's admins (Trevor, 2026-12-25).
+	 */
+	type ItemTab = 'overview' | 'files' | 'reviews' | 'issues' | 'versions' | 'admin';
 	let tab = $state<ItemTab>('overview');
 	let withNeeds = $state(true);
 	let busy = $state(false);
@@ -105,10 +105,6 @@
 	/** The beta version about to go to everyone. */
 	let releasing = $state(0);
 	let askRelease = $state(false);
-	/** Who works on it, for those who do. */
-	let showPeople = $state(false);
-	/** Whoever manages it or an admin takes it down, after typing its name. */
-	let takingDown = $state(false);
 	/** What a download would replace in the Library, until the person says it may. */
 	let replacing = $state<string | undefined>();
 	/** Writing a review, set to the Yes or No tapped to get there. */
@@ -159,36 +155,6 @@
 
 	onMount(() => () => view?.close?.());
 
-	/** Gone for good; Search no longer lists it. */
-	async function confirmTakeDown() {
-		if (!page) return;
-		busy = true;
-		try {
-			await takeDown(page.item.id);
-			toast(t('workshop.takenDown', { name: page.item.name }));
-			await goto(resolve('/scripts'));
-		} catch (e) {
-			toast(t('workshop.takeDownFailed'), errorMessage(e));
-		} finally {
-			busy = false;
-		}
-	}
-
-	/** An admin hides it after a report, or shows it again (Trevor, 2026-12-18). */
-	async function toggleHidden() {
-		if (!page) return;
-		const hidden = !page.hidden;
-		busy = true;
-		try {
-			await setHidden(page.item.id, hidden);
-			page = { ...page, hidden };
-		} catch (e) {
-			toast(t('workshop.takeDownFailed'), errorMessage(e));
-		} finally {
-			busy = false;
-		}
-	}
-
 	const item = $derived(page?.item);
 	/** The languages it is in, its own first; none when its author never said. */
 	const languages = $derived(item?.languages ? languagesOf(item.languages) : []);
@@ -199,6 +165,7 @@
 	);
 	const words = $derived(item && itemIn(item, language));
 	const manages = $derived(managesItem(page?.role));
+	const administers = $derived(page !== undefined && (page.role !== undefined || account.admin));
 
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const beta = $derived(channel === undefined ? followsBeta(id) : channel === 'beta');
@@ -210,7 +177,8 @@
 		{ value: 'files', label: t('workshop.files') },
 		{ value: 'reviews', label: t('workshop.reviews'), count: page?.reviews.count },
 		{ value: 'issues', label: t('workshop.issues'), count: page?.issues.open },
-		{ value: 'versions', label: t('workshop.versions'), count: page?.versions.length }
+		{ value: 'versions', label: t('workshop.versions'), count: page?.versions.length },
+		...(administers ? [{ value: 'admin' as const, label: t('workshop.admin') }] : [])
 	]);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
 	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
@@ -362,6 +330,17 @@
 						}
 					: undefined}
 			/>
+		{:else if which === 'admin'}
+			<ItemAdmin
+				page={shown}
+				onHidden={(hidden) => (page = page && { ...page, hidden })}
+				onChanged={load}
+				onLeft={() => {
+					tab = 'overview';
+					page = undefined;
+					void load();
+				}}
+			/>
 		{:else}
 			{@const section = {
 				id,
@@ -500,13 +479,7 @@
 					>
 				{/if}
 			</div>
-			{#if page}<ItemFacts
-					{page}
-					{wanted}
-					{languages}
-					gameNameOf={itemGameName}
-					onChanged={load}
-				/>{/if}
+			{#if page}<ItemFacts {page} {wanted} {languages} gameNameOf={itemGameName} />{/if}
 			{#if page}
 				<ItemFeedback
 					{page}
@@ -515,30 +488,6 @@
 					onCollect={() => (collecting = true)}
 					onIssue={() => (newIssue = true)}
 				/>
-			{/if}
-			{#if page && (page.role || account.admin)}
-				<div class="manage" data-testid="workshop-manage">
-					{#if page.role === 'collaborator'}
-						<Button icon="accounts" onclick={() => (showPeople = true)}
-							>{t('workshop.people.title')}</Button
-						>
-					{/if}
-					{#if manages || account.admin}
-						<DeleteButton
-							label={t('workshop.takeDownLabel', { name: page.item.name })}
-							disabled={busy}
-							onclick={() => (takingDown = true)}
-						/>
-					{/if}
-					{#if account.admin}
-						<Button
-							icon={page.hidden ? 'show' : 'hide'}
-							disabled={busy}
-							onclick={() => void toggleHidden()}
-							>{page.hidden ? t('workshop.unhide') : t('workshop.hide')}</Button
-						>
-					{/if}
-				</div>
 			{/if}
 		</div>
 	{/snippet}
@@ -600,17 +549,6 @@
 	/>
 {/if}
 
-{#if page?.role === 'collaborator'}
-	<ItemPeople
-		bind:open={showPeople}
-		{page}
-		onLeft={() => {
-			page = undefined;
-			void load();
-		}}
-	/>
-{/if}
-
 {#if page && manages}
 	<ShareDialog
 		bind:open={sharing}
@@ -645,16 +583,6 @@
 
 <ReplaceDialog bind:name={replacing} onConfirm={() => void download(true)} />
 
-<ConfirmDialog
-	bind:open={takingDown}
-	title={t('workshop.takeDownTitle', { name: item?.name ?? '' })}
-	danger
-	disabled={busy}
-	confirmPhrase={item?.name ?? ''}
-	description={t('workshop.takeDownText')}
-	onConfirm={() => void confirmTakeDown()}
-/>
-
 <Dialog bind:open={showLink} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
 		url={shareUrl}
@@ -671,11 +599,6 @@
 		max-width: 6rem;
 		margin-inline-end: var(--space-3);
 		object-fit: contain;
-	}
-	.manage {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
 	}
 	.hidden-note {
 		display: flex;

@@ -219,6 +219,72 @@ test('an admin gives two people Pro for the same thing, and takes it back from t
 	await admin.context().close();
 });
 
+// Trevor, 2026-12-24: "Player groups as well, but we can limit number of free licenses they have".
+// Who may do what is tested in worker/friends/licenses.test.ts; here, the screens of all three.
+test('an admin gives a player group licenses, its owner gives one out, and the member gives it back', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const owner = await someone(page, testInfo);
+	const from = (at: Page) => ({ Origin: new URL(at.url()).origin });
+	const ask = async (at: Page, action: string, data: object) =>
+		(await at.request.post(`/api/friends/groups/${action}`, { headers: from(at), data })).json();
+	const { code } = await ask(page, 'create', { name: `Cafe ${owner.name}` });
+	const theirs = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+	const member = await someone(theirs, testInfo);
+	await ask(theirs, 'join', { code });
+	const { requests } = await ask(page, 'members', { code });
+	await ask(page, 'approve', { code, id: requests[0].id });
+
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 15));
+	await admin.goto('/accounts');
+	await admin.getByRole('tab', { name: 'Given Pro' }).tap();
+	const given = admin.getByTestId('given-pro');
+	await given.getByRole('button', { name: 'Give Pro', exact: true }).tap();
+	const sheet = admin.getByTestId('give-pro');
+	await sheet.getByText('A player group', { exact: true }).tap();
+	await sheet.getByRole('combobox', { name: 'What it thanks them for' }).fill('Testing');
+	await sheet.getByLabel('The group’s join code').fill(code);
+	await expect(sheet.getByTestId('give-pro-group')).toContainText(`Owner: ${owner.name}`);
+	await sheet.getByRole('button', { name: 'Give 1 license' }).tap();
+	await expect(sheet).toBeHidden();
+	const listed = given.getByRole('button', { name: `Cafe ${owner.name}` });
+	await expect(listed).toContainText('0 of 1 in use');
+
+	// The owner gives it to the member, and has none left for themselves.
+	await page.goto(`/groups/${code}`);
+	const pro = (name: string) => page.getByRole('checkbox', { name: `Pro for ${name}` });
+	const row = page
+		.getByTestId('group-members')
+		.getByRole('listitem')
+		.filter({ hasText: member.name });
+	await row.locator('[data-scope="switch"][data-part="control"]').tap();
+	await expect(page.getByTestId('group-licenses')).toContainText('1 of 1 in use');
+	await expect(pro(member.name)).toBeChecked();
+	await expect(pro(owner.name)).toBeDisabled();
+
+	// The member is told whose it is and who sees it, and gives it back on the group's page.
+	await theirs.goto(`/groups/${code}`);
+	const told = theirs.getByRole('dialog', { name: `You have Pro from Cafe ${owner.name}` });
+	await expect(told).toContainText('can see that you have it');
+	await told.getByRole('button', { name: 'Done' }).tap();
+	const mine = theirs.getByTestId('group-pro');
+	await mine.getByRole('button', { name: 'Give it back' }).tap();
+	await theirs.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(mine).toHaveCount(0);
+	await page.reload();
+	await expect(pro(member.name)).not.toBeChecked();
+
+	// The admin takes them all back.
+	await listed.tap();
+	await admin.getByRole('button', { name: 'Take all back' }).tap();
+	await admin.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(listed).toHaveCount(0);
+	await Promise.all([admin.context().close(), theirs.context().close()]);
+});
+
 test('an account that is not an admin gets no Accounts', async ({ page }, testInfo) => {
 	await signIn(page, `${testInfo.project.name}-not-admin-${Date.now().toString(36)}@example.com`);
 	expect(

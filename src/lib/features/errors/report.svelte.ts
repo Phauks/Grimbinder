@@ -3,6 +3,7 @@ import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import {
 	describeThrown,
 	isBenignBrowserError,
+	isUnansweredRequest,
 	errorKey,
 	parseErrorLog,
 	recordError,
@@ -118,6 +119,19 @@ class ErrorLog {
 export const errorLog = new ErrorLog();
 
 /**
+ * The page is being left: the browser cuts off whatever it was still downloading right after
+ * `pagehide`, and those requests fail as if the connection had. Nobody is waiting for them, so
+ * they aren't problems. A page kept for Back comes to life again with `pageshow`.
+ */
+let leaving = false;
+if (typeof window !== 'undefined') {
+	window.addEventListener('pagehide', () => (leaving = true), { capture: true });
+	window.addEventListener('pageshow', () => (leaving = false), { capture: true });
+}
+
+const cutOffByLeaving = (error: unknown): boolean => leaving && isUnansweredRequest(error);
+
+/**
  * Records a problem on this device and, unless `notify: false`, shows the small corner card
  * (never a modal, so it can't interrupt a game). Never throws.
  *
@@ -132,6 +146,7 @@ export const errorLog = new ErrorLog();
  */
 export function reportError(error: unknown, options: ReportOptions): AppError | undefined {
 	try {
+		if (cutOffByLeaving(error)) return undefined;
 		// Keep the original in the console, with its full stack, for anyone debugging.
 		console.error(`[${options.area}]`, error);
 		return errorLog.report(error, options);
@@ -157,6 +172,7 @@ export function installGlobalErrorHandlers(): void {
 	window.addEventListener('unhandledrejection', (event) => {
 		// A lazily loaded part of a build a newer one replaced (stale-build.svelte.ts).
 		if (isMissingBuildFile(event.reason)) return staleBuild.mark();
+		if (cutOffByLeaving(event.reason)) return;
 		errorLog.report(event.reason, { area: 'app', handled: false });
 	});
 }

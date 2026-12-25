@@ -119,6 +119,13 @@ export const workshop = {
 	'workshop.takeDownFailed': 'Something went wrong',
 	'workshop.hide': 'Hide',
 	'workshop.unhide': 'Show again',
+	'workshop.admin': 'Admin',
+	'workshop.admin.people': 'See who works on it, or stop working on it yourself.',
+	'workshop.admin.hide': 'Hide from the Workshop',
+	'workshop.admin.hideNote':
+		'Only its author and admins can see it, and nobody can download it, until you show it again.',
+	'workshop.admin.takeDown': 'Take it down',
+	'workshop.admin.takeDownNote': 'It leaves the Workshop for good, with everything on this page.',
 	'workshop.hiddenNote':
 		'This is hidden after a report. Only its author and admins can see this page, and nobody can download it.',
 	'workshop.shareTitle': 'Share {name}',

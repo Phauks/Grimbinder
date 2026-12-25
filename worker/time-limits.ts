@@ -14,6 +14,7 @@ import { deleteAccount } from './account/delete.ts';
 import type { Env } from './account/routes.ts';
 import { currentSubscriptions, pays } from '../src/lib/core/payments/subscriptions.ts';
 import { forum } from './forum/api.ts';
+import { friendGroup } from './friends/groups.ts';
 import { gameLedger } from './game-ledger.ts';
 import { paymentProviders } from './payments/providers.ts';
 import { reportBox } from './report-box.ts';
@@ -27,12 +28,21 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		['admin log', reportBox(env).dropLog(now - YEAR_MS)],
 		['game history', gameLedger(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['forum', forum(env)?.dropBefore(now - 2 * YEAR_MS)],
+		['group licenses', endGroupLicenses(env, now)],
 		['accounts', endUnusedAccounts(env, now)]
 	];
 	const done = await Promise.allSettled(jobs.map(([, job]) => job));
 	done.forEach((job, i) => {
 		if (job.status === 'rejected') console.error(`Time limit: ${jobs[i][0]}`, job.reason);
 	});
+}
+
+/** A group forgets its Pro licenses, and who held one, the night after they end. */
+async function endGroupLicenses(env: Env, now: number): Promise<void> {
+	const box = reportBox(env);
+	for (const code of await box.licensedGroups()) {
+		if (!(await friendGroup(env, code).licenses(now))) await box.groupLicensed(code, false);
+	}
 }
 
 async function endUnusedAccounts(env: Env, now: number): Promise<void> {
