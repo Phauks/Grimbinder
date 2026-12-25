@@ -4,6 +4,7 @@
  * camera there, and the room adds and closes the other people's tracks on it as people move,
  * night falls or the Storyteller calls someone. A phone never names what it receives.
  */
+import { screenOf } from './room-screens.ts';
 import { heardBy, type MediaKind, type VoiceMember, type VoiceState } from './room-voice.ts';
 
 /**
@@ -19,6 +20,9 @@ export const CAMERA = { small: 'cam', large: 'cam-large' } as const;
  * this is the one it is told of on joining, and the others as they start (`startedTracks`).
  */
 export const SPARE = 'spare';
+
+/** The name of the track a shared screen goes out as (room-screens.ts). */
+export const SCREEN = 'screen';
 
 const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
 
@@ -37,6 +41,8 @@ export interface Unseen {
 	all?: true;
 	but?: string;
 	speakers?: string[];
+	/** It shows the board instead of the shared screen, so gets no picture of that either. */
+	screen?: true;
 }
 
 function hidden(unseen: Unseen | undefined, speaker: string, spotlight?: string): boolean {
@@ -86,6 +92,8 @@ export interface Publication {
 	empty?: Record<string, Retry>;
 	/** Its large picture was asked for (`voice-large`), and it is `sending` it: only then is it sent on. */
 	large?: { hd: boolean; sending?: true };
+	/** It sends its screen now. */
+	screenOn?: true;
 }
 
 /** Something to ask the SFU again: when, and how often it was refused. */
@@ -109,6 +117,7 @@ export function sendsNothing(
 	const published = publication.tracks.find((t) => t.name === track);
 	if (published?.idle || (published?.kind === 'audio' && publication.micOff)) return true;
 	if (track === CAMERA.large && !publication.large?.sending) return true;
+	if (track === SCREEN && !publication.screenOn) return true;
 	const empty = publication.empty?.[track];
 	return empty !== undefined && now < empty.until;
 }
@@ -118,6 +127,7 @@ export function startedTracks(publication: Publication): PublishedTrack[] {
 	return publication.tracks.filter(({ name, kind, idle }) => {
 		if (!idle) return false;
 		if (name === CAMERA.large) return publication.large?.sending === true;
+		if (name === SCREEN) return publication.screenOn === true;
 		return !(kind === 'audio' ? publication.micOff : publication.cameraOff);
 	});
 }
@@ -206,7 +216,7 @@ export interface WantedTrack {
  * small, except the large picture of `spotlight`, the one face `listener` shows big. No camera
  * comes that `listener` can't see now (`unseen`, Trevor 2026-12-18: "I wanna reduce that"):
  * faces scrolled out of view, or every face while the app is in the background; their voices
- * still come.
+ * still come. Last, the shared screen, unless `listener` shows the board instead.
  */
 export function wantedTracks(
 	voice: VoiceState,
@@ -223,7 +233,7 @@ export function wantedTracks(
 		for (const speaker of speakers) {
 			const publication = publications[speaker];
 			if (!heard.has(speaker) || !publication.connected) continue;
-			let tracks = publication.tracks.filter((track) => track.kind === kind);
+			let tracks = publication.tracks.filter(({ name, kind: k }) => k === kind && name !== SCREEN);
 			if (kind === 'video') {
 				if (publication.cameraOff || hidden(unseen, speaker, spotlight)) continue;
 				// The small window never needs the large picture.
@@ -233,6 +243,10 @@ export function wantedTracks(
 				wanted.push({ speaker, track: track.name, sessionId: publication.sessionId });
 		}
 	}
+	const sharer = screenOf(voice, members, listener);
+	const from = sharer && sharer !== listener ? publications[sharer] : undefined;
+	if (sharer && from?.connected && from.screenOn && !unseen?.all && !unseen?.screen)
+		wanted.push({ speaker: sharer, track: SCREEN, sessionId: from.sessionId });
 	return wanted;
 }
 

@@ -5,6 +5,7 @@
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import { boardFirst } from '#lib/features/voice/board-first.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import type { PlayerGrimTown } from './player-grim-town.ts';
 	import NightInfo from './NightInfo.svelte';
@@ -48,6 +49,8 @@
 	}: Props = $props();
 
 	const vote = $derived(town ? town.vote : player?.view?.nominationVote);
+	const night = $derived(!!player?.view?.nightInfo && player.view.nightInfo.kind !== 'grimoire');
+	boardFirst(() => !!vote || night);
 	/** Loaded before a vote opens, so its clock is there at once. */
 	const look = $derived(roomClock.of(clock.room, clock.hash));
 	/** This phone's own seat. */
@@ -71,7 +74,7 @@
 			{#if player && mine}<RaiseHand {vote} {mine} onHand={(up) => player.raiseHand(up)} />{/if}
 		{/snippet}
 	</VoteOnBoard>
-{:else if player?.view?.nightInfo && player.view.nightInfo.kind !== 'grimoire'}
+{:else if player && night}
 	<NightInfo
 		{player}
 		{pick}
@@ -82,4 +85,4 @@
 		{characterOf}
 		bind:box
 	/>
-{:else if !display}<BoardCentreCall />{/if}
+{:else if !display}<BoardCentreCall points={ring.points} size={ring.size} {board} />{/if}

@@ -162,6 +162,7 @@
 		phase={ballot ? 'vote' : 'waiting'}
 		{seats}
 		{centre}
+		screenInCentre
 		{turn}
 		turnView={{ label: t('room.lobby.title'), icon: 'room' }}
 		{people}

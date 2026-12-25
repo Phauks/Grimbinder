@@ -201,6 +201,32 @@ export const voice = {
 	'voice.bar.camera': 'Camera',
 	'voice.bar.cameraOff': 'Off',
 	'voice.bar.joining': 'Joining',
+	// Sharing a screen in the call (Trevor, 2026-12-23).
+	'voice.screen.switch': 'Screen sharing',
+	'voice.screen.share': 'Share your screen',
+	'voice.screen.stop': 'Stop sharing',
+	'voice.screen.of': "{name}'s screen",
+	'voice.screen.yours': 'You are sharing your screen',
+	'voice.screen.whole': 'Everyone in the call can see your whole screen',
+	'voice.screen.loading': 'The picture is on its way',
+	'voice.screen.board': 'Show the board',
+	'voice.screen.again': 'Show the shared screen',
+	'voice.screen.stopped': 'Your screen is no longer shared',
+	'voice.screen.advice':
+		"Share a window or tab, not your whole screen, so private messages don't show.",
+	'voice.screen.report': "Report {name}'s screen",
+	'voice.screen.reported': "You reported {name}'s screen",
+	'voice.screen.ask': 'Report this screen?',
+	'voice.screen.explain':
+		'The {Host} decides whether it stays on. They are never told who reported it.',
+	'voice.screen.title': 'Reported screen',
+	'voice.screen.now': "{name}'s screen now",
+	'voice.screen.turnOff': 'Turn off screen and camera',
+	'voice.screen.failed': "Your screen couldn't be shared. Try again.",
+	'voice.screen.hide': 'Hide the shared screen',
+	'voice.screen.where': 'Shared screens',
+	'voice.screen.where.over': 'Over the board',
+	'voice.screen.where.middle': 'In the middle',
 	// A quick emoji on your face in the call (CallControls, ReactionMark).
 	'voice.react': 'React',
 	'voice.react.sent': 'Reacts with {emoji}',
@@ -250,7 +276,7 @@ export const voice = {
 	'voice.report.explain':
 		'The {Host} will look at the camera and decide if it stays on. We’ll never tell them who reported it.',
 	'voice.report.title': 'Reported camera',
-	'voice.report.list': 'Reported cameras',
+	'voice.report.list': 'Reported cameras and screens',
 	'voice.report.count': {
 		one: 'Reported by {count} player',
 		other: 'Reported by {count} players'

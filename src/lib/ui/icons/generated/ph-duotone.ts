@@ -186,6 +186,7 @@ import ph_microphone_slash_duotone from '~icons/ph/microphone-slash-duotone';
 import ph_minus_duotone from '~icons/ph/minus-duotone';
 import ph_minus_circle_duotone from '~icons/ph/minus-circle-duotone';
 import ph_monitor_duotone from '~icons/ph/monitor-duotone';
+import ph_monitor_arrow_up_duotone from '~icons/ph/monitor-arrow-up-duotone';
 import ph_moon_duotone from '~icons/ph/moon-duotone';
 import ph_moon_stars_duotone from '~icons/ph/moon-stars-duotone';
 import ph_note_pencil_duotone from '~icons/ph/note-pencil-duotone';
@@ -497,6 +498,7 @@ const icons: IconMap = {
 	'ph:minus-duotone': ph_minus_duotone,
 	'ph:minus-circle-duotone': ph_minus_circle_duotone,
 	'ph:monitor-duotone': ph_monitor_duotone,
+	'ph:monitor-arrow-up-duotone': ph_monitor_arrow_up_duotone,
 	'ph:moon-duotone': ph_moon_duotone,
 	'ph:moon-stars-duotone': ph_moon_stars_duotone,
 	'ph:note-pencil-duotone': ph_note_pencil_duotone,

@@ -11,6 +11,8 @@ function callWith(full?: number) {
 	const call = $state({
 		room: { voice: true, video: false },
 		chatOn: false,
+		on: true,
+		screen: { allowed: false },
 		recording: { available: true, on: false, full },
 		control: vi.fn()
 	});

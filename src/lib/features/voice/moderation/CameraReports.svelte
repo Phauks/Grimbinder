@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
-	import type { CameraReportView } from '#lib/core/sync/room-voice-moderation.ts';
+	import { reportedAs, type CameraReportView } from '#lib/core/sync/room-voice-moderation.ts';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import { showPicture } from '#lib/features/voice/show-picture.svelte.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
@@ -10,7 +10,7 @@
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 
 	/**
-	 * Cameras players reported, for the Storyteller only (Trevor, 2026-12-17: "Storyteller
+	 * Cameras, and shared screens, players reported, for the Storyteller only (Trevor, 2026-12-17: "Storyteller
 	 * only", never the app's Reports page), drawn as the Players inbox drew a reported picture:
 	 * a row with when and how many, opened on its own to judge. Opened,
 	 * it shows the camera as it is now, and the Storyteller lets it stand or turns it off; either
@@ -29,8 +29,9 @@
 			.filter((r) => member === undefined || r.memberId === member)
 			.toSorted((a, b) => b.at - a.at)
 	);
+	const keyOf = (r: CameraReportView) => reportedAs(r.memberId, r.screen);
 	let openId = $state<string>();
-	const opened = $derived(reports.find((r) => r.memberId === openId));
+	const opened = $derived(reports.find((r) => keyOf(r) === openId));
 	let open = $state(false);
 	$effect(() => {
 		// A camera judged, here or on another of the Storyteller's devices, closes its view.
@@ -38,7 +39,11 @@
 	});
 	/** The camera as it arrives here now, when this phone receives it. */
 	const live = $derived(
-		call.remote.find((m) => m.speaker === opened?.memberId && m.kind === 'video')?.stream
+		opened?.screen
+			? call.screen.who === opened.memberId
+				? call.screen.picture
+				: undefined
+			: call.remote.find((m) => m.speaker === opened?.memberId && m.kind === 'video')?.stream
 	);
 	const clock = $derived(new Intl.DateTimeFormat(locale.current, { timeStyle: 'short' }));
 </script>
@@ -55,7 +60,7 @@
 	<NoneState icon="reportCamera" text={t('none.reports')} />
 {:else}
 	<ul class="items" data-testid="camera-reports" aria-label={t('voice.report.list')}>
-		{#each reports as report (report.memberId)}
+		{#each reports as report (keyOf(report))}
 			<li>
 				<button
 					type="button"
@@ -63,7 +68,7 @@
 					data-member={report.memberId}
 					data-testid="camera-report"
 					onclick={() => {
-						openId = report.memberId;
+						openId = keyOf(report);
 						open = true;
 					}}
 				>
@@ -75,22 +80,28 @@
 	</ul>
 {/if}
 
-<Dialog bind:open title={t('voice.report.title')}>
+<Dialog bind:open title={t(opened?.screen ? 'voice.screen.title' : 'voice.report.title')}>
 	{#if opened}
 		<div class="opened" data-testid="camera-report-opened">
 			{@render meta(opened)}
-			<figure class="camera">
+			<figure class="camera" class:screen={opened.screen}>
 				{#if live}
 					<video
 						autoplay
 						playsinline
 						muted
-						class:mirror={call.mirrored.includes(opened.memberId)}
-						aria-label={t('voice.report.camera', { name: nameOf(opened.memberId) })}
+						class:mirror={!opened.screen && call.mirrored.includes(opened.memberId)}
+						aria-label={t(opened.screen ? 'voice.screen.now' : 'voice.report.camera', {
+							name: nameOf(opened.memberId)
+						})}
 						{@attach showPicture(live)}
 					></video>
 				{:else}
-					<NoneState as="div" icon="cameraOff" text={t('none.picture')} />
+					<NoneState
+						as="div"
+						icon={opened.screen ? 'shareScreen' : 'cameraOff'}
+						text={t('none.picture')}
+					/>
 				{/if}
 			</figure>
 			<p class="count">{t('voice.report.count', { count: opened.count })}</p>
@@ -98,11 +109,11 @@
 	{/if}
 	{#snippet actions()}
 		{#if opened}
-			{@const who = opened.memberId}
+			{@const { memberId: who, screen } = opened}
 			<div class="actions">
-				<Button onclick={() => call.allowCamera(who)}>{t('voice.report.allow')}</Button>
+				<Button onclick={() => call.allowCamera(who, screen)}>{t('voice.report.allow')}</Button>
 				<Button variant="danger" icon="cameraOff" onclick={() => call.moderate(who, 'camera', true)}
-					>{t('voice.report.turnOff')}</Button
+					>{t(screen ? 'voice.screen.turnOff' : 'voice.report.turnOff')}</Button
 				>
 			</div>
 		{/if}
@@ -172,6 +183,10 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	/* All of a screen, as its words may be anywhere on it. */
+	.screen video {
+		object-fit: contain;
 	}
 	/* As everyone else sees it: they chose Mirror my camera. */
 	video.mirror {

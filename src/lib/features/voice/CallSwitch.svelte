@@ -81,6 +81,13 @@
 		disabled={off}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'chat' })}
 	/>
+	<!-- Off until chosen: it is more to send, and a screen can show more than its owner meant. -->
+	<Toggle
+		label={t('voice.screen.switch')}
+		checked={!!call?.screen.allowed}
+		disabled={off || !call?.on}
+		onChange={(on) => call?.control({ type: 'voice-screens', on })}
+	/>
 	<!-- Recording (Trevor, 2026-12-22: "should be pro"): only where the room can record. -->
 	<Toggle
 		label={t('voice.record.switch')}

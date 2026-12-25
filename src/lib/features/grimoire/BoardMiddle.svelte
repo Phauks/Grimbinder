@@ -5,6 +5,7 @@
 	import type { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import { boardFirst } from '#lib/features/voice/board-first.svelte.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 
 	/**
@@ -23,6 +24,7 @@
 	let { game, votes, points, size, board }: Props = $props();
 	/** Read before a vote opens, so its clock is there at once. */
 	const clock = $derived(nominationClocks.active);
+	boardFirst(() => !!votes.vote);
 	const seats = $derived(
 		votes.seats.map((s) => ({
 			seatId: s.seatId,
@@ -40,4 +42,4 @@
 		press={votes.step}
 		onCancel={() => votes.close()}
 		{clock}
-	/>{:else}<BoardCentreCall />{/if}
+	/>{:else}<BoardCentreCall {points} {size} {board} />{/if}
