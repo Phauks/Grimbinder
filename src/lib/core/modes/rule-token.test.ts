@@ -49,7 +49,7 @@ describe('a special rule’s group and token', () => {
 		expect(issues({ ...houseFabled, group: 'townsfolk' })).toEqual([
 			'group: Blood on the Clocktower has no rule type townsfolk'
 		]);
-		const werewolf = rulesetById('werewolf')!;
+		const werewolf = rulesetById('ultimate-werewolf')!;
 		expect(issues({ ...houseFabled, games: [currentGame(werewolf)] })).toEqual([
 			`group: ${werewolf.name} has no rule type fabled`
 		]);

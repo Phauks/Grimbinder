@@ -116,8 +116,8 @@ export async function handleInvitePush(
 	if (request.method !== 'PUT' && request.method !== 'POST') return fail(404, 'Not found');
 	const body = await readBody(request, 4096);
 	const book = friendBook(env, accountId);
-	// Game invites unless it says another kind: each keeps its own devices.
-	const kind: PushKind = PUSH_KINDS.find((k) => k === body?.kind) ?? 'invites';
+	// Game invites unless it says otherwise: each kind keeps its own devices.
+	const kind: PushKind = PUSH_KINDS.find((known) => known === body?.kind) ?? 'invites';
 	try {
 		if (request.method === 'POST') {
 			const endpoint = endpointOf(body?.endpoint);

@@ -11,8 +11,10 @@ describe('History by game', () => {
 	});
 
 	it("names a game and its teams in that game's words", () => {
+		// One that moved to the Workshop keeps its name; its teams need the game.
 		expect(gameName('werewolf')).toBe('Werewolf');
-		expect(teamName('werewolf', 'good')).toBe('Villagers');
+		expect(teamName('werewolf', 'good')).toBe('good');
+		expect(teamName('ultimate-werewolf', 'good')).toBe('Villagers');
 		expect(teamName('botc', 'evil')).toBe('Evil');
 		// A game the app no longer plays reads as its ids.
 		expect(gameName('gone')).toBe('gone');

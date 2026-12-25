@@ -173,6 +173,22 @@ export async function hostedAccounts(
 	return [...new Set(Object.values(accounts))];
 }
 
+/**
+ * Every account in a room, now or before, for a question about its game (plan M159), which must
+ * never reach them: its players, its Storytellers, and whoever has it open to watch. Only for an
+ * account that tells its game, a co-Storyteller's too.
+ */
+export async function accountsAtTable(
+	ctx: DurableObjectState,
+	requester: string
+): Promise<string[] | undefined> {
+	const accounts = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
+	const storytellers = (await ctx.storage.get<string[]>(STORYTELLERS_KEY)) ?? [];
+	if (accounts[HOST] !== requester && !storytellers.includes(requester)) return undefined;
+	const open = ctx.getWebSockets().flatMap((socket) => socketAccount(ctx, socket) ?? []);
+	return [...new Set([...Object.values(accounts), ...storytellers, ...open])];
+}
+
 /** Who in a room is asked: the player in a seat, or the Storyteller. */
 export type SeatTarget = { seatId: string } | { storyteller: true };
 

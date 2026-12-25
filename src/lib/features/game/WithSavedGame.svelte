@@ -82,7 +82,9 @@
 					message:
 						e instanceof SavedGameError && e.problem === 'too-new'
 							? t('common.gameTooNew')
-							: errorMessage(e)
+							: e instanceof SavedGameError && e.game
+								? t('common.gameNeedsGame', { game: e.game })
+								: errorMessage(e)
 				};
 			}
 		})();
