@@ -50,7 +50,6 @@
 	const DRAW_MOST = 8;
 
 	const game = $derived(designer.electionParts);
-	const guide = (name: string) => () => designer.guideTo(`${PATH}.${name}`);
 
 	const sizes = $derived(tableSizes(game));
 	let sizeTo = $state<number>();
@@ -89,13 +88,7 @@
 	);
 </script>
 
-<BuilderRow
-	label={modeLabel('field', 'deck')}
-	name="deck"
-	path="{PATH}.deck"
-	wide
-	onGuide={guide('deck')}
->
+<BuilderRow label={modeLabel('field', 'deck')} path="{PATH}.deck" wide>
 	<div class="deck">
 		{#each policies.cards as card (card.id)}
 			<span class="count">
@@ -122,12 +115,7 @@
 		</span>
 	</div>
 </BuilderRow>
-<BuilderRow
-	label={modeLabel('field', 'upTo')}
-	name="upTo"
-	labelId="election-sizes"
-	onGuide={() => designer.guideTo(`${PATH}.tracks.powers.upTo`)}
->
+<BuilderRow label={modeLabel('field', 'upTo')} labelId="election-sizes">
 	<Select
 		label={modeLabel('field', 'upTo')}
 		labelledBy="election-sizes"
@@ -141,13 +129,7 @@
 		onValuesChange={(ends) => designer.changeElection((g) => withTableSizes(g, ends.map(Number)))}
 	/>
 </BuilderRow>
-<BuilderRow
-	label={modeLabel('field', 'tracks')}
-	name="tracks"
-	path="{PATH}.tracks"
-	wide
-	onGuide={guide('tracks')}
->
+<BuilderRow label={modeLabel('field', 'tracks')} path="{PATH}.tracks" wide>
 	<div class="board">
 		<ChoiceGroup
 			label={t('election-designer.tableSize')}

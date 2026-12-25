@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { withRoomHost } from '#lib/features/room/host-later.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -32,15 +32,16 @@
 	export function start(): void {
 		const codes = joined.map((group) => group.code).filter((code) => chosen.includes(code));
 		if (disabled || !codes.length) return;
-		const host = roomHost();
-		host.onceLinked((room, title) => {
-			for (const group of codes) {
-				groups.room({ room, group, show: true, title }).catch((e: unknown) => {
-					toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
-				});
-			}
+		void withRoomHost((host) => {
+			host.onceLinked((room, title) => {
+				for (const group of codes) {
+					groups.room({ room, group, show: true, title }).catch((e: unknown) => {
+						toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
+					});
+				}
+			});
+			host.prepare();
 		});
-		host.prepare();
 	}
 </script>
 

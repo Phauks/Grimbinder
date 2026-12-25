@@ -28,7 +28,6 @@
 	let chosen = $state<number>();
 	const players = $derived(tableShown(game, chosen));
 	const joining = $derived(dice.followers?.at[players]);
-	const guide = (name: string) => () => designer.guideTo(`${PATH}.${name}`);
 	const set = (keys: readonly string[], value: unknown) =>
 		designer.set(['game', 'night', 'dice', ...keys], value);
 
@@ -46,12 +45,7 @@
 	}
 </script>
 
-<BuilderRow
-	label={modeLabel('field', 'sides')}
-	name="sides"
-	path="{PATH}.sides"
-	onGuide={guide('sides')}
->
+<BuilderRow label={modeLabel('field', 'sides')} path="{PATH}.sides">
 	<NumberSelect
 		label={modeLabel('field', 'sides')}
 		hideLabel
@@ -62,13 +56,7 @@
 		onchange={(n) => set(['sides'], n)}
 	/>
 </BuilderRow>
-<BuilderRow
-	label={modeLabel('field', 'taker')}
-	name="taker"
-	path="{PATH}.taker"
-	labelId="night-taker"
-	onGuide={guide('taker')}
->
+<BuilderRow label={modeLabel('field', 'taker')} path="{PATH}.taker" labelId="night-taker">
 	<Select
 		label={modeLabel('field', 'taker')}
 		labelledBy="night-taker"
@@ -77,12 +65,7 @@
 		onChange={(role) => designer.changeNight((g) => withTaker(g, role))}
 	/>
 </BuilderRow>
-<BuilderRow
-	label={modeLabel('field', 'takes')}
-	name="takes"
-	path="{PATH}.takes"
-	onGuide={guide('takes')}
->
+<BuilderRow label={modeLabel('field', 'takes')} path="{PATH}.takes">
 	<TextField
 		label={modeLabel('field', 'takes')}
 		hideLabel
@@ -90,13 +73,7 @@
 		oninput={(v) => set(['takes'], v)}
 	/>
 </BuilderRow>
-<BuilderRow
-	label={modeLabel('field', 'peek')}
-	name="peek"
-	path="{PATH}.peek"
-	inline
-	onGuide={guide('peek')}
->
+<BuilderRow label={modeLabel('field', 'peek')} path="{PATH}.peek" inline>
 	<Toggle
 		label={modeLabel('field', 'peek')}
 		hideLabel
@@ -105,12 +82,7 @@
 	/>
 </BuilderRow>
 {#each ['one', 'many'] as const as word (word)}
-	<BuilderRow
-		label={modeLabel('field', `followers.${word}`)}
-		name="followers.{word}"
-		path="{PATH}.followers.{word}"
-		onGuide={guide(`followers.${word}`)}
-	>
+	<BuilderRow label={modeLabel('field', `followers.${word}`)} path="{PATH}.followers.{word}">
 		<TextField
 			label={modeLabel('field', `followers.${word}`)}
 			hideLabel
@@ -120,13 +92,7 @@
 		/>
 	</BuilderRow>
 {/each}
-<BuilderRow
-	label={t('night-designer.tables')}
-	name="followers.at"
-	path="{PATH}.followers.at"
-	wide
-	onGuide={guide('followers.at')}
->
+<BuilderRow label={t('night-designer.tables')} path="{PATH}.followers.at" wide>
 	<div class="tables">
 		<NumberSelect
 			label={t('modes.designer.players')}

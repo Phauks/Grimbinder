@@ -76,7 +76,6 @@
 
 	let editing = $state<string>();
 	let open = $state(false);
-	const guide = (name: string) => () => designer.guideTo(`game.setup.${name}`);
 	const format = (count: number) => t('modes.designer.playerCount', { count });
 </script>
 
@@ -90,12 +89,7 @@
 {/snippet}
 
 <div class="ends">
-	<BuilderRow
-		label={modeLabel('field', 'min')}
-		name="min"
-		path="game.setup.min"
-		onGuide={guide('min')}
-	>
+	<BuilderRow label={modeLabel('field', 'min')} path="game.setup.min">
 		<NumberSelect
 			label={modeLabel('field', 'min')}
 			hideLabel
@@ -106,12 +100,7 @@
 			onchange={(n) => onPlayers(n, max)}
 		/>
 	</BuilderRow>
-	<BuilderRow
-		label={modeLabel('field', 'max')}
-		name="max"
-		path="game.setup.max"
-		onGuide={guide('max')}
-	>
+	<BuilderRow label={modeLabel('field', 'max')} path="game.setup.max">
 		<NumberSelect
 			label={modeLabel('field', 'max')}
 			hideLabel
@@ -124,13 +113,7 @@
 	</BuilderRow>
 </div>
 {#if onCounts}
-	<BuilderRow
-		label={t('deal-designer.each')}
-		name="counts"
-		path="game.setup.counts"
-		wide
-		onGuide={guide('counts')}
-	>
+	<BuilderRow label={t('deal-designer.each')} path="game.setup.counts" wide>
 		<ul class="rules" data-testid="deal-rules">
 			{#each types as type (type.id)}
 				{@const rule = words(counts[type.id])}
