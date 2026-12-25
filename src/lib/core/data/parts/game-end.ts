@@ -1,4 +1,17 @@
-import { B, list, NUM, obj, oneOf, opt, optObj, T, TOKEN, typeOf, typesOf } from '../field-spec.ts';
+import {
+	B,
+	list,
+	NUM,
+	obj,
+	oneOf,
+	opt,
+	optObj,
+	presetName,
+	T,
+	TOKEN,
+	typeOf,
+	typesOf
+} from '../field-spec.ts';
 import {
 	ALIGNMENTS,
 	CHARACTER_TYPES,
@@ -281,6 +294,7 @@ const CONDITION_KEYS: readonly string[] = [
 	'wins',
 	'then',
 	'on',
+	'preset',
 	...CONDITION_FLAGS,
 	...CONDITION_COUNTS
 ];
@@ -292,7 +306,8 @@ const HOLD_CONDITION_KEYS: readonly string[] = [
 	'token',
 	'aliveAtLeast',
 	'to',
-	'spentToken'
+	'spentToken',
+	'preset'
 ];
 
 /** Reports settings an entry has but its kind doesn't take, and ones it needs but lacks. */
@@ -499,7 +514,8 @@ export const gameEnd = partWords(
 						count: opt(NUM),
 						day: opt(NUM),
 						night: opt(NUM),
-						on: opt(oneOf([...ALIGNMENTS, ...CHARACTER_TYPES]))
+						on: opt(oneOf([...ALIGNMENTS, ...CHARACTER_TYPES])),
+						preset: opt(presetName(END_PRESETS.names))
 					})
 				)
 			),
@@ -513,7 +529,8 @@ export const gameEnd = partWords(
 						token: opt(TOKEN),
 						aliveAtLeast: opt(NUM),
 						to: opt(typeOf(CHARACTER_TYPES)),
-						spentToken: opt(TOKEN)
+						spentToken: opt(TOKEN),
+						preset: opt(presetName(HOLD_PRESETS.names))
 					})
 				)
 			),

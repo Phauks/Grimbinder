@@ -67,6 +67,15 @@ test('a converter from the Library makes a script into the same one for another 
 	await expect(
 		page.getByTestId('library-table').getByRole('button', { name: /^Storm Front/ })
 	).toHaveCount(2);
+
+	// Play opens New game on the game the script was made for, not on the app's main one.
+	await page
+		.getByTestId('library-table')
+		.getByRole('button', { name: /^Storm Front \(Werewolf\)/ })
+		.tap();
+	await made.getByRole('button', { name: 'Play', exact: true }).tap();
+	await expect(page).toHaveURL(/\/new$/);
+	await expect(page.getByTestId('new-game-game')).toContainText('Werewolf');
 });
 
 test('a script’s Convert waits for the game it converts to', async ({ page }) => {

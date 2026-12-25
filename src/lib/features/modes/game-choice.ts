@@ -18,7 +18,12 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
 import { gameHostBy } from './game-host.ts';
-import { ownGameFile, ownGameScripts, type ScriptChoice } from './script-choices.svelte.ts';
+import {
+	ownGameFile,
+	ownGameScripts,
+	savedScriptGame,
+	type ScriptChoice
+} from './script-choices.svelte.ts';
 import { tableGame, type PlayerRange } from './table-games.ts';
 
 /** A game with no script, game mode or special rules: one played on its own screen. */
@@ -168,9 +173,12 @@ export function ownGameOf(choice: string): Ruleset | undefined {
 export const playedAs = (loaded: LoadedScript, own: Ruleset | undefined): LoadedScript =>
 	own ? { ...loaded, meta: { ...loaded.meta, game: own, ruleset: own.id } } : loaded;
 
-/** The game a script choice plays: the one of one's own it names, else the app's main game. */
+/**
+ * The game a script choice plays: the one of one's own it names or, saved, was made for, else
+ * the app's main game.
+ */
 export function gameOfChoice(choice: ScriptChoice): string {
-	const own = ownGameFile(choice);
+	const own = ownGameFile(choice) ?? savedScriptGame(choice);
 	return own ? ownGameValue(own.id) : MAIN_GAME.id;
 }
 

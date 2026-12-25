@@ -2,9 +2,7 @@ import { runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import type { Report } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
-import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
-	groupChatId,
 	MESSAGES_LIVE_API,
 	messageActionApi,
 	type LiveEvent
@@ -15,111 +13,51 @@ import {
 	rulingActionApi,
 	rulingReportId,
 	RULINGS_API,
-	type RulingAction,
-	type RulingAudience,
-	type RulingBoard,
-	type RulingsResponse
+	type RulingBoard
 } from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import {
 	ADMIN_EMAIL,
 	Device,
-	memberId,
 	newKey,
 	RoomPhone,
 	SITE,
 	signedIn,
 	testEnv
 } from '../testing/client.ts';
+import {
+	act,
+	agree,
+	ask,
+	audience,
+	befriend,
+	done,
+	group,
+	list,
+	liveRoom,
+	names,
+	newPerson,
+	QUESTION,
+	table
+} from '../testing/rulings.ts';
 
 /** Asking for a ruling during a game (plan M159), through the real routes and objects. */
-type Person = Device & { id: string; name: string };
-
-let people = 0;
-async function newPerson(): Promise<Person> {
-	const name = `ruler${++people}`;
-	return Object.assign(await signedIn(`${name}@example.com`, name), { name });
-}
-
-async function befriend(a: Person, b: Person): Promise<void> {
-	expect((await a.post('/api/friends/requests', { username: b.name })).status).toBe(200);
-	expect((await b.post('/api/friends/accept', { id: a.id })).status).toBe(200);
-}
-
-const act = (who: Device, action: RulingAction, body: object) =>
-	who.post(rulingActionApi(action), body);
-async function done<T = RulingsResponse>(who: Device, action: RulingAction, body: object) {
-	const answer = await act(who, action, body);
-	expect(answer.status, action).toBe(200);
-	return (await answer.json()) as T;
-}
-const list = async (who: Device) => (await (await who.get(RULINGS_API)).json()) as RulingsResponse;
-const agree = (who: Device, from = 'friends', on = true) => done(who, 'agree', { from, on });
-const audience = (who: Device, room?: string) => done<RulingAudience>(who, 'people', { room });
-const names = (found: { username: string | null }[]) => found.map(({ username }) => username);
-
-const QUESTION = {
-	text: 'The Fortune Teller is poisoned. Yes or no?',
-	picks: ['Yes', 'No'],
-	game: 'Trouble Brewing',
-	players: 8,
-	phase: { kind: 'night', number: 2 }
-};
-const ask = (who: Device, to: Person[], more: object = {}) =>
-	done(who, 'ask', { question: QUESTION, to: to.map(({ id }) => id), ...more });
-
-/** The first one's friends, every one of whom takes questions from friends. */
-async function table(count: number): Promise<Person[]> {
-	const all = await Promise.all(Array.from({ length: count }, newPerson));
-	for (const other of all.slice(1)) {
-		await befriend(all[0], other);
-		await agree(other);
-	}
-	return all;
-}
-
-/** A group whose members are all in its chat. */
-async function group(owner: Person, members: Person[]): Promise<{ code: string; chat: string }> {
-	const made = await owner.post('/api/friends/groups/create', { name: 'Cafe' });
-	const { code } = (await made.json()) as { code: string };
-	const chat = groupChatId(code);
-	for (const member of members) {
-		await member.post('/api/friends/groups/join', { code });
-		await owner.post('/api/friends/groups/approve', { code, id: member.id });
-		await member.get('/api/friends/groups');
-	}
-	for (const one of [owner, ...members]) {
-		const joined = await one.post(messageActionApi('answer'), { chat, join: true });
-		expect(joined.status).toBe(200);
-	}
-	return { code, chat };
-}
-
-/** A live room `host` tells the game of, with `players` in it. */
-async function liveRoom(host: Person, players: Person[]): Promise<string> {
-	const key = newKey();
-	const answer = await host.post('/api/rooms', { hostKeyHash: await sha256Hex(key) });
-	const { code } = (await answer.json()) as { code: string };
-	const phone = await RoomPhone.connect(code, 'host', key, host);
-	await phone.until(() => phone.last('host-view'));
-	for (const player of players) {
-		const own = newKey();
-		await RoomPhone.connect(code, 'player', own, player);
-		const id = await memberId(own);
-		await phone.until(() => JSON.stringify(phone.last('host-view')).includes(id), 'the player');
-	}
-	return code;
-}
-
 describe('saying yes to questions', () => {
 	it('is off until they do, for friends and for each group on its own', async () => {
 		const [ann, ben, cat] = await Promise.all([newPerson(), newPerson(), newPerson()]);
 		await befriend(ann, ben);
 		const { chat } = await group(ann, [cat]);
-		expect(await list(ben)).toEqual({ friends: false, groups: [], received: [], asked: [] });
+		expect(await list(ben)).toEqual({
+			friends: false,
+			public: false,
+			groups: [],
+			received: [],
+			asked: []
+		});
 		expect((await list(cat)).groups).toEqual([{ chat, name: 'Cafe', on: false }]);
 		expect(await audience(ann)).toEqual({
 			friends: [],
-			groups: [{ chat, name: 'Cafe', people: [] }]
+			groups: [{ chat, name: 'Cafe', people: [] }],
+			public: 0
 		});
 
 		expect((await agree(ben)).friends).toBe(true);
