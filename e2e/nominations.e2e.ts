@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { pickExecuted, startExecution, toDayOne, toFirstNight } from './execution.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
+import { storytellerSetting } from './players.ts';
 import { putReminder } from './reminder-bank.ts';
 import { openTab } from './tabs.ts';
 
@@ -16,23 +17,6 @@ async function startGame(page: Page) {
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
-}
-
-/** Turns a switch in Settings > Storyteller, which the game on screen takes too. */
-async function storytellerSetting(page: Page, label: string) {
-	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
-	await page
-		.getByRole('dialog', { name: APP_NAME })
-		.getByRole('button', { name: 'Settings' })
-		.tap();
-	const settings = page.getByRole('dialog', { name: 'Settings' });
-	await settings
-		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Blood on the Clocktower' })
-		.tap();
-	await settings.getByText(label, { exact: true }).tap();
-	await settings.getByRole('button', { name: 'Close' }).first().tap();
-	await expect(settings).toBeHidden();
 }
 
 async function trackNominations(page: Page) {
