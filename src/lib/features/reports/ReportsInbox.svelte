@@ -15,7 +15,8 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { applyFilters, type ColumnFilter } from '#lib/ui/table/column-filter.ts';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { copyText } from '#lib/ui/clipboard.ts';
