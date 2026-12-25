@@ -18,10 +18,12 @@ import {
 	type GiftsStatus,
 	type PaymentsPage
 } from '../../src/lib/core/payments/payments-api.ts';
+import { giftNames } from '../account/gift-names.ts';
 import { userStub } from '../account/objects.ts';
 import { readBody } from '../account/routes.ts';
 import { friendBook } from '../friends/routes.ts';
 import { noStore, text } from '../http.ts';
+import { reportBox } from '../report-box.ts';
 import { hasPlan } from './providers.ts';
 import type { PaymentRoutesEnv } from './routes.ts';
 
@@ -38,8 +40,7 @@ const storeOf =
 		};
 	};
 
-const nameOf = (env: PaymentRoutesEnv) => async (accountId: string) =>
-	(await userStub(env, accountId).profile())?.username ?? '';
+const leftOver = (env: PaymentRoutesEnv) => (order: string) => reportBox(env).giftLeftOver(order);
 
 /** A provider says something happened to a gift: both accounts follow, and the friend is told. */
 export async function takeGiftNotice(
@@ -48,7 +49,7 @@ export async function takeGiftNotice(
 	provider: PaymentProvider,
 	id: string
 ): Promise<void> {
-	const gift = await settleGift(provider, id, storeOf(env));
+	const gift = await settleGift(provider, id, storeOf(env), leftOver(env));
 	if (!gift) return;
 	const friend = userStub(env, gift.toId);
 	if (!(await friend.profile())) return;
@@ -82,9 +83,14 @@ export async function handleGifts(
 	const status = async () => {
 		const [plans, given] = await Promise.all([offers(), mine.giftsGiven()]);
 		const shown = given.filter(({ provider }) => providers.some(({ id }) => id === provider));
+		const names = await giftNames(
+			env,
+			accountId,
+			shown.map(({ toId }) => toId)
+		);
 		const answer: GiftsStatus = {
 			plans,
-			given: await Promise.all(shown.map((gift) => shownGift(env, gift, now)))
+			given: shown.map((gift) => shownGift(gift, names.get(gift.toId)!, now))
 		};
 		return Response.json(answer, { headers: noStore });
 	};
@@ -97,7 +103,7 @@ export async function handleGifts(
 		const gift = (await mine.giftsGiven()).find(({ id }) => id === body?.id);
 		const provider = providers.find(({ id }) => id === gift?.provider);
 		if (!gift || !provider) return text('We couldn’t find this gift.', 404);
-		if (!(await takeBackGift(provider, gift.id, accountId, storeOf(env), now))) {
+		if (!(await takeBackGift(provider, gift.id, accountId, storeOf(env), leftOver(env), now))) {
 			return text('This gift can’t be refunded any more.', 409);
 		}
 		return status();
@@ -134,15 +140,11 @@ export async function handleGifts(
 	return Response.json({ url: page } satisfies PaymentsPage, { headers: noStore });
 }
 
-async function shownGift(
-	env: PaymentRoutesEnv,
-	gift: KeptGift,
-	now: number
-): Promise<GiftsStatus['given'][number]> {
-	const { id, toId, months, paidAt, paid, currency, refunded } = gift;
+function shownGift(gift: KeptGift, to: string, now: number): GiftsStatus['given'][number] {
+	const { id, months, paidAt, paid, currency, refunded } = gift;
 	return {
 		id,
-		to: await nameOf(env)(toId),
+		to,
 		months,
 		paidAt,
 		paid,

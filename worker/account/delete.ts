@@ -31,6 +31,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 			userStub(env, toId).gift({ forget: userId })
 		)
 	);
+	// Those it hasn't paid for yet: a payment that still comes through goes back (payments/gifts.ts).
+	await reportBox(env).leaveGifts(await userStub(env, userId).giftOrders(), Date.now());
 	// What it wrote to others, before its friend book, which knows where, is gone.
 	await env.DATA?.forgetMessages(userId);
 	// The rulings it asked about, and its answers.

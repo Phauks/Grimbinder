@@ -31,8 +31,10 @@ export interface FoundSubscription {
 	/** Our name for the plan. */
 	plan: string;
 	state: SubscriptionState;
-	/** When the time paid for runs out (ms since 1970). */
+	/** When the time paid for, or free in a trial, runs out (ms since 1970). */
 	paidUntil: number;
+	/** Nothing was ever paid: its free trial runs, or the payment after it is failing (`late`). */
+	trial: boolean;
 	/** It stops at `paidUntil` instead of renewing. */
 	cancels: boolean;
 	/** It is paid at the price that covers the payment fees (covered-fees.ts). */
@@ -79,6 +81,8 @@ export interface CheckoutOrder {
 	plan: string;
 	/** Buy it at its `covering` price. Throws when it has none. */
 	coversFees: boolean;
+	/** Days that cost nothing before the first payment (trials.ts). A card is asked for all the same. */
+	freeDays?: number;
 	/** Where the provider sends the person afterwards, paid or not. */
 	returnTo: string;
 }
@@ -128,6 +132,11 @@ export interface PaymentProvider {
 	coverFees(subscriptionId: string, covers: boolean): Promise<void>;
 	/** Stops renewing at the end of the time paid for, or ends it now. Done already is fine. */
 	cancel(subscriptionId: string, when: 'period-end' | 'now'): Promise<void>;
+	/**
+	 * A code for the card that pays, the same whenever that card is used; undefined when the
+	 * provider doesn't say, as with some wallets.
+	 */
+	cardOf(subscriptionId: string): Promise<string | undefined>;
 	/** The newest payment that took any money; undefined when none has. */
 	lastPayment(subscriptionId: string): Promise<LastPayment | undefined>;
 	/**

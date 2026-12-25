@@ -82,10 +82,21 @@ interface StripeSubscription {
 	id: string;
 	status: string;
 	customer: string | null;
+	trial_end: number | null;
 	cancel_at: number | null;
 	cancel_at_period_end: boolean;
 	metadata: Record<string, string>;
-	items: { data: { id: string; current_period_end: number; price: { id: string } }[] };
+	items: {
+		data: {
+			id: string;
+			current_period_start: number;
+			current_period_end: number;
+			price: { id: string };
+		}[];
+	};
+}
+interface StripeCardHolder {
+	default_payment_method: { card?: { fingerprint?: string | null } } | null;
 }
 interface StripeInvoice {
 	amount_paid: number;
@@ -147,7 +158,8 @@ export class StripePayments implements PaymentProvider {
 		);
 	}
 
-	async checkout({ accountId, plan, coversFees, returnTo }: CheckoutOrder): Promise<string> {
+	async checkout(order: CheckoutOrder): Promise<string> {
+		const { accountId, plan, coversFees, freeDays, returnTo } = order;
 		const price = this.#settings.prices.get(plan)?.[coversFees ? 'covering' : 'plain'];
 		if (!price) throw new Error(`stripe: no price for ${plan}`);
 		const session = await this.#ask<{ url: string }>('POST', '/checkout/sessions', {
@@ -157,6 +169,9 @@ export class StripePayments implements PaymentProvider {
 			// Comes back on the subscription itself, so any later answer says whose it is.
 			'subscription_data[metadata][account]': accountId,
 			'subscription_data[metadata][plan]': plan,
+			// Checkout asks for a card although nothing is due, unless told not to
+			// (docs.stripe.com/payments/checkout/free-trials).
+			...(freeDays && { 'subscription_data[trial_period_days]': String(freeDays) }),
 			success_url: `${returnTo}${PAID_HASH}`,
 			cancel_url: returnTo,
 			...(this.#settings.managed && { 'managed_payments[enabled]': 'true' })
@@ -194,13 +209,20 @@ export class StripePayments implements PaymentProvider {
 		const found = await this.#ask<StripeSubscription>('GET', subscriptionPath(subscriptionId));
 		if (!found) return undefined;
 		const item = found.items.data[0];
+		// The payment due as the trial ended hasn't come through, though Stripe has begun the time it
+		// is for.
+		const { status, trial_end: trialEnd } = found;
+		const unpaid =
+			status === 'past_due' && trialEnd !== null && trialEnd === item?.current_period_start;
+		const paidUntil = unpaid ? trialEnd : item?.current_period_end;
 		return {
 			id: found.id,
 			accountId: found.metadata.account,
 			// The price first: someone may have switched plans on Stripe's own page.
 			plan: this.#sold(item?.price.id)?.plan ?? found.metadata.plan ?? '',
-			state: STATES[found.status] ?? 'waiting',
-			paidUntil: (item?.current_period_end ?? 0) * 1000,
+			state: STATES[status] ?? 'waiting',
+			paidUntil: (paidUntil ?? 0) * 1000,
+			trial: status === 'trialing' || unpaid,
 			cancels: found.cancel_at_period_end || found.cancel_at !== null,
 			coversFees: this.#sold(item?.price.id)?.coversFees ?? false,
 			customerId: found.customer ?? undefined
@@ -229,6 +251,16 @@ export class StripePayments implements PaymentProvider {
 		else {
 			await this.#ask('POST', subscriptionPath(subscriptionId), { cancel_at_period_end: 'true' });
 		}
+	}
+
+	async cardOf(subscriptionId: string): Promise<string | undefined> {
+		// The same for one card number whoever's it is, in one Stripe account
+		// (docs.stripe.com/api/payment_methods/object, `card.fingerprint`).
+		const found = await this.#ask<StripeCardHolder>(
+			'GET',
+			`${subscriptionPath(subscriptionId)}?expand[]=default_payment_method`
+		);
+		return found?.default_payment_method?.card?.fingerprint ?? undefined;
 	}
 
 	async lastPayment(subscriptionId: string): Promise<LastPayment | undefined> {

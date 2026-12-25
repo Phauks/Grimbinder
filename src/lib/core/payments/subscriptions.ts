@@ -45,24 +45,23 @@ export function ofProviders(
 	return subscriptions.filter(({ provider }) => providers.some(({ id }) => id === provider));
 }
 
-/** What the provider has for `id` now, kept with its account. */
+/** What the provider has for `id` now, kept with its account; undefined when no account has it. */
 export async function refresh(
 	provider: PaymentProvider,
 	id: string,
 	storeOf: (accountId: string) => SubscriptionStore
-): Promise<void> {
+): Promise<(KeptSubscription & { accountId: string }) | undefined> {
 	// Taken before asking, so of two answers the one asked for later is kept.
 	const askedAt = Date.now();
 	const found = await provider.find(id);
 	// Something else sold through the same provider account.
-	if (!found?.accountId) return;
+	if (!found?.accountId) return undefined;
 	const { accountId, ...subscription } = found;
-	const kept = await storeOf(accountId).keepSubscription(
-		{ ...subscription, provider: provider.id },
-		askedAt
-	);
+	const now = { ...subscription, provider: provider.id };
+	const kept = await storeOf(accountId).keepSubscription(now, askedAt);
 	// Paid for after its account was deleted: nobody could use it, or cancel it.
 	if (!kept && found.state !== 'ended') await provider.cancel(id, 'now');
+	return kept ? { ...now, accountId } : undefined;
 }
 
 /**
@@ -90,14 +89,16 @@ export async function stopRenewing(
 	providers: readonly PaymentProvider[],
 	store: SubscriptionStore
 ): Promise<void> {
-	for (const { provider, id, state, cancels } of ofProviders(
+	for (const { provider, id, state, cancels, trial } of ofProviders(
 		await store.subscriptions(),
 		providers
 	)) {
 		if (state === 'ended' || cancels) continue;
 		const from = providerOf(providers, { provider });
-		// One that never started has no paid time to wait out.
-		await from.cancel(id, state === 'waiting' ? 'now' : 'period-end');
+		// One that never started has no paid time to wait out, and nor has a trial that is over: its
+		// first payment would only be tried again.
+		const over = state === 'waiting' || (trial && state === 'late');
+		await from.cancel(id, over ? 'now' : 'period-end');
 		await refresh(from, id, () => store);
 	}
 }
