@@ -56,8 +56,12 @@ async function ask(
 }
 
 /** One sign-in for all of these: an address is sent only so many codes. */
-let signed: Device | undefined;
-const admin = async () => (signed ??= await signedIn(ADMIN_EMAIL));
+let signed: Awaited<ReturnType<typeof signedIn>> | undefined;
+async function admin() {
+	signed ??= await signedIn(ADMIN_EMAIL);
+	await signed.put('/api/account/adult', { adult: true });
+	return signed;
+}
 
 const good = () => JSON.stringify({ reply: 'Here.', character: CHARACTER, unsupported: [] });
 const left = async (device: Device) =>
@@ -128,6 +132,16 @@ it('writes with the model chosen, and with the backup when that one does not ans
 	expect(second[2].gateway).toBeUndefined();
 	expect(second[2].extraHeaders).toEqual({ 'x-session-affinity': 'helper-own-game' });
 	expect(JSON.stringify(log.mock.calls)).not.toContain('lamp');
+});
+
+it('answers nobody who has not said they are 18 or over, and counts nothing', async () => {
+	const device = await admin();
+	const before = await left(device);
+	await device.put('/api/account/adult', { adult: false });
+	const { response, run } = await ask(device, good);
+	expect(response.status).toBe(403);
+	expect(run).not.toHaveBeenCalled();
+	expect(await left(device)).toBe(before);
 });
 
 it('gives what a model declines to no other model', async () => {

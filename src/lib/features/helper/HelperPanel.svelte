@@ -12,6 +12,7 @@
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { chosenModel } from './helper-choice.svelte.ts';
 	import type { HelperTalk } from './helper-talk.svelte.ts';
 	import type { HelperLine } from './helper-line.ts';
@@ -77,8 +78,12 @@
 	});
 
 	function send() {
-		if (canAsk) void talk.ask(sending, game);
+		if (canAsk && talk.text.trim()) void ask();
 		return false;
+	}
+	/** Anyone who hasn't said they are 18 or over is asked first; what they typed stays. */
+	async function ask() {
+		if (await ensureAdult('helper')) await talk.ask(sending, game);
 	}
 	function use(at: number, it: Record<string, unknown>) {
 		const before = form;

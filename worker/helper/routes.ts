@@ -12,6 +12,7 @@ import {
 	type HelperStatus,
 	ModelDeclined
 } from '../../src/lib/core/helper/helper.ts';
+import { AGES } from '../../src/lib/core/ages.ts';
 import { askHelper, gameOfAsk, readAsk } from '../../src/lib/core/helper/ask-helper.ts';
 import {
 	HELPER_TRANSLATE_API,
@@ -112,6 +113,9 @@ export async function handleHelper(
 	if (request.method !== 'POST') return refuse('Method not allowed', 405);
 	if (!sameOriginJson(request, url)) return refuse('This request must come from the app.', 403);
 	if (!pro) return refuse('The Helper is part of Pro.', 403);
+	// Translations stay with the model Cloudflare runs, so they ask no age.
+	if (url.pathname === HELPER_API && !auth.user.adult)
+		return refuse(`The Helper is for people ${AGES.helper} or over.`, 403);
 	const job = jobOf(env, url.pathname, await readBody(request, MAX_ASK));
 	if (!job) return refuse("The Helper couldn't read that.", 400);
 	if (env.HELPER_STARTS && !(await allowed(env, env.HELPER_STARTS, auth.userId)))

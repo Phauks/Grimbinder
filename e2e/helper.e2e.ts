@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { HelperAnswer, HelperAsk } from '../src/lib/core/helper/helper.ts';
 import { listedAdmin, signIn } from './admin.ts';
+import { sayAdult } from './friends.ts';
 
 // The Helper beside the Character builder and the Game designer (Trevor, 2026-12-23, "A: Helper
 // beside the form"), for Pro. Admins only until Pro is sold. What a real model answers is not
@@ -75,6 +76,10 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
 
 	await signIn(page, listedAdmin(testInfo, 13));
+	// A server kept from an earlier run has the answer already.
+	const headers = { Origin: new URL(page.url()).origin };
+	const forgot = await page.request.put('/api/account/adult', { headers, data: { adult: false } });
+	expect(forgot.ok()).toBe(true);
 	const asked = await fakeHelper(page, [
 		'The Helper isn’t answering. Try again in a minute.',
 		{ reply: 'Here is a Guardian.', draft: GUARDIAN, byHand: ['Never the same player twice'] },
@@ -119,7 +124,15 @@ test('an admin has a character and a game written, changed and undone', async ({
 	const send = helper.getByRole('button', { name: 'Send' });
 	await expect(send).toBeDisabled();
 	await field.fill('A villager who saves someone each night');
+	// The Helper is for people 18 or over (Trevor, 2026-12-25): asked once, before the first ask.
 	await send.tap();
+	const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+	await expect(adult).toContainText('extra safeguards for anyone younger');
+	await adult.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(field).toHaveValue('A villager who saves someone each night');
+	expect(asked).toHaveLength(0);
+	await send.tap();
+	await sayAdult(page);
 	// A failed ask keeps what was typed.
 	await expect(page.getByTestId('helper-problem')).toContainText('Try again in a minute');
 	await expect(field).toHaveValue('A villager who saves someone each night');
