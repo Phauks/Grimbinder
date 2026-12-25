@@ -10,8 +10,7 @@
 		type PublicGame
 	} from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
@@ -51,7 +50,6 @@
 	let missing = $state<'gone' | 'failed'>();
 	let ping = $state<number>();
 	let now = $state(Date.now());
-	let signIn = $state(false);
 	let sharing = $state(false);
 	/** Asking about the Workshop items the game uses that this player lacks (room-needs.ts). */
 	let asking = $state(false);
@@ -96,9 +94,8 @@
 	const tags = $derived(game ? shownTags(game) : []);
 
 	async function join() {
-		await account.checked();
-		if (account.status !== 'signed-in') signIn = true;
-		else if (!(await ensureAdult('public-games'))) return;
+		if (!(await ensureSignedIn(t('public-games.signInBody')))) return;
+		if (!(await ensureAdult('public-games'))) return;
 		else if (termsToAgree(code, { rules, recorded: recorded || undefined })) accepting = true;
 		else accepted();
 	}
@@ -192,7 +189,6 @@
 	{/if}
 </Page>
 
-<SignInSheet bind:open={signIn} reason={t('public-games.signInBody')} onSignedIn={join} />
 <AcceptRulesSheet
 	bind:open={accepting}
 	name={game?.listing.name ?? ''}

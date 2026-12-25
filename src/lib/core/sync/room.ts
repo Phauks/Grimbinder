@@ -436,6 +436,7 @@ export function playerView(
 	if (nominationVote) view.nominationVote = nominationVote;
 	const nominate = nominationsFor(room, me.seatId);
 	if (nominate) view.nominate = nominate;
+	if (nominate && room.nominating?.closed === true && !room.ended) view.nominationsClosed = true;
 	const party = partyPlayerView(room, memberId, Date.now(), present);
 	if (party) view.party = party;
 	const lobby = lobbyView(room, present, memberId);

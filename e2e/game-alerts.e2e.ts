@@ -14,7 +14,8 @@ test('game alerts ask for an account, then keep the games, days and times picked
 	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
 	await stranger.goto('/join#public');
 	await stranger.getByRole('button', { name: 'Game alerts' }).tap();
-	await expect(stranger.getByRole('dialog')).toContainText('Sign in to hear when a game opens.');
+	await expect(stranger).toHaveURL(/\/sign-in#\/join/);
+	await expect(stranger.getByText('Sign in to hear when a game opens.')).toBeVisible();
 
 	const { page } = await signedIn(browser, 'alerted', { serviceWorkers: 'allow' });
 	await fakePush(page);

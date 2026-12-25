@@ -12,7 +12,7 @@
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import type { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
@@ -361,10 +361,10 @@
 
 	// A listed game takes newcomers who are signed in: the room is asked again once they are.
 	const turnedForAccount = $derived(status === 'refused' && player?.refusedReason === 'sign-in');
-	let signIn = $state(false);
 	$effect(() => {
 		// Turned away while signed in (a sign-in that has ended): asking would join again without end.
-		if (turnedForAccount && untrack(() => account.status) !== 'signed-in') signIn = true;
+		if (turnedForAccount && untrack(() => account.status) !== 'signed-in')
+			void ensureSignedIn(t('room.signInPublic')).then((ok) => ok && joinSignedIn());
 	});
 	function joinSignedIn() {
 		if (player) dropRoom(player);
@@ -667,7 +667,6 @@
 		offered
 	/>{/if}
 
-<SignInSheet bind:open={signIn} reason={t('room.signInPublic')} onSignedIn={joinSignedIn} />
 <LazyDialog
 	load={() => import('#lib/features/join-rules/AcceptRulesSheet.svelte')}
 	bind:open={acceptingRules}

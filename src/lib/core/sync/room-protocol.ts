@@ -40,7 +40,8 @@ import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type {
 	NominationOffer,
-	NominationVote,
+	NominationOutcome,
+	NominationVoteHostView,
 	NominationVoteView,
 	VoteCounting,
 	VoteWorths
@@ -250,7 +251,10 @@ export type ClientMessage =
 	| { type: 'move-nomination-vote'; voteId: string; counted: number }
 	/** Raises or lowers a hand for a player, such as one with no phone. */
 	| { type: 'nomination-hand'; voteId: string; seatId: SeatId; up: boolean }
-	| { type: 'close-nomination-vote' }
+	/** What came of it, once the votes are recorded, for every device to say. */
+	| { type: 'nomination-outcome'; voteId: string; outcome: NominationOutcome }
+	/** Closes that vote, or whichever is open. */
+	| { type: 'close-nomination-vote'; voteId?: string }
 	/** Gives exactly these members Grim view (Trevor, 2026-11-16: a switch per person). */
 	| { type: 'grim-viewers'; members: string[] }
 	/** The whole grimoire, for admins watching from Live games and a transfer bringing it. */
@@ -391,7 +395,7 @@ export interface HostView {
 	removed?: RemovedMember[]; // Phones removed from the room this game (plan J37).
 	seatingOpen?: true; // Phones may move their own seat (plan J38).
 	countOff?: CountOffView; // The count off, while one is open (plan J40).
-	nominationVote?: NominationVote; // The vote on a nomination, while one is open.
+	nominationVote?: NominationVoteHostView; // The vote on a nomination, while one is open.
 	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
 	lobby?: LobbyView; // The room before a game, and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
@@ -475,6 +479,7 @@ export interface PlayerView {
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
 	nominationVote?: NominationVoteView; // The vote on a nomination, as this seat may see it.
 	nominate?: SeatId[]; // Whom this phone may nominate now, in a game whose players nominate.
+	nominationsClosed?: true; // The Storyteller hasn't opened today's nominations yet.
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
 	lobby?: LobbyView; // The room before a game: who is here and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
