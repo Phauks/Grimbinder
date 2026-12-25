@@ -17,6 +17,8 @@ export interface GivenPlan {
 	 * kept, their username once sent out (worker/account/gift-names.ts), '' once they are gone.
 	 */
 	from?: string;
+	/** It is theirs while they are on `from`'s plan (shared-plan.ts), rather than a gift. */
+	shared?: true;
 }
 
 /** A friend's gift that starts once the account has no other Pro (gifts.ts). */

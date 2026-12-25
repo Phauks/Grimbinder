@@ -14,7 +14,8 @@
 
 	/**
 	 * Rulings (plan M159, Trevor 2026-12-23): the questions Storytellers asked you about their
-	 * games, and who may ask. Until you say yes to someone, saying so is the whole page.
+	 * games, and who may ask. Until you say yes to someone, saying so is the whole page. Someone who
+	 * said yes but not which games they know gets no questions, so the page opens by asking.
 	 */
 	const signedIn = $derived(account.status === 'signed-in');
 	const data = $derived(rulings.data);
@@ -23,9 +24,10 @@
 	let starting = $state<boolean>();
 	$effect(() => {
 		if (!data) starting = undefined;
-		else
-			starting ??=
-				!data.friends && !data.public && !data.groups.some(({ on }) => on) && !data.received.length;
+		else {
+			const agreed = data.friends || data.public || data.groups.some(({ on }) => on);
+			starting ??= agreed ? !data.games.length : !data.received.length;
+		}
 	});
 
 	onMount(() => void rulings.load());

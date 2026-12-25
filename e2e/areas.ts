@@ -76,7 +76,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'room-map.e2e.ts',
 			'scratch-pad.e2e.ts',
 			'seat-token-size.e2e.ts',
-			'stacked-blocks.e2e.ts',
 			'night-checklist.e2e.ts',
 			'night-list.e2e.ts',
 			'night-info.e2e.ts',
@@ -159,7 +158,7 @@ export const E2E_AREAS: E2eArea[] = [
 	{
 		id: 'rooms',
 		name: 'Rooms and players',
-		jobs: 2,
+		jobs: 4,
 		files: [
 			'account.e2e.ts',
 			'account-keys.e2e.ts',
@@ -196,6 +195,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'groups.e2e.ts',
 			'gift-pro.e2e.ts',
 			'pro-trial.e2e.ts',
+			'shared-plan.e2e.ts',
 			'invite-push.e2e.ts',
 			'live-games.e2e.ts',
 			'offline-share.e2e.ts',
@@ -355,7 +355,10 @@ export const E2E_AREAS: E2eArea[] = [
 			'report-offline.e2e.ts',
 			'stale-build.e2e.ts',
 			'update-prompt.e2e.ts',
-			'way-back.e2e.ts'
+			'way-back.e2e.ts',
+			// It opens pages of every area, so it runs on every PR: Home's fault on 2026-12-25 reached
+			// main because only a change to the board ran it.
+			'stacked-blocks.e2e.ts'
 		],
 		features: ['errors', 'offline', 'showcase']
 	},

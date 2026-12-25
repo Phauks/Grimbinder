@@ -25,6 +25,7 @@
 	let { game, wide }: { game: OpenGame; wide: boolean } = $props();
 
 	const draft = $derived(draftFor(game.game.gameId));
+	const facts = $derived(gameFacts(game));
 	const board = $derived(boardToSend(game));
 	const tooBig = $derived(board.length > MAX_BOARD);
 	const picks = $derived(cleanPicks(draft.picks));
@@ -46,7 +47,7 @@
 		const { gameId } = game.game;
 		try {
 			await rulings.ask(
-				{ text: draft.text, picks: picks ?? [], ...gameFacts(game) },
+				{ text: draft.text, picks: picks ?? [], ...facts },
 				{ to: draft.to.map(({ id }) => id), public: draft.strangers > 0 },
 				roomHost().code,
 				draft.grim && !tooBig ? board : undefined
@@ -117,6 +118,7 @@
 	bind:open={choosing}
 	{wide}
 	room={roomHost().code}
+	gameId={facts.gameId}
 	picked={draft.to}
 	strangers={draft.strangers}
 	confirmLabel={t('rulings.people.done')}
