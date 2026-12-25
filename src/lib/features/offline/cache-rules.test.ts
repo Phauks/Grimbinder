@@ -7,6 +7,7 @@ import {
 	otherBuild,
 	shellBuild,
 	cachedOnUse,
+	iconHashes,
 	parseHashes,
 	precached,
 	RUNTIME_CACHE,
@@ -118,6 +119,13 @@ describe('parseHashes', () => {
 	});
 });
 
+describe('iconHashes', () => {
+	it('keeps only the character icons', () => {
+		const icon = { '/data/icons/tb/imp.svg': 'a1' };
+		expect(iconHashes({ ...icon, '/data/roles.json': 'b2', build: 'v1' })).toEqual(icon);
+	});
+});
+
 const BUILD = 'v0.1.0 · abc1234 · beta · beta · built 2026-11-16T22:00:00Z';
 
 describe('shellBuild', () => {
@@ -156,7 +164,7 @@ describe('otherBuild', () => {
 describe('servedPageInstead', () => {
 	it('names the app page answered for a missing build file', () => {
 		expect(servedPageInstead('/_app/immutable/chunks/a.js', 'text/html; charset=utf-8')).toBe(true);
-		expect(servedPageInstead('/data/icons/index.json', 'text/html')).toBe(true);
+		expect(servedPageInstead('/data/roles.json', 'text/html')).toBe(true);
 	});
 
 	it('keeps the file itself, and the page where the page was asked for', () => {

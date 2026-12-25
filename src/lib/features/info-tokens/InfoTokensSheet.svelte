@@ -12,6 +12,7 @@
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { tokenTitle } from './token-title.ts';
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import { characterCardsFor } from './character-cards.ts';
 	import InfoTokenList, { QUICK_CARD_ID } from './InfoTokenList.svelte';
 	import ChainBar from './ChainBar.svelte';
@@ -192,7 +193,7 @@
 
 	/** The characters in the order shown: good above evil on the Dreamer's card. */
 	const order = (filled: FilledInfoToken | undefined, ids = filled?.characterIds ?? []) =>
-		shownOrder(filled, ids, (id) => byId.get(id)?.type);
+		shownOrder(filled, ids, (id) => byId.get(id)?.type, Math.random, gameRuleset());
 
 	/**
 	 * Opens the sheet straight at one card, as tapped in the list: a night step's own cards

@@ -331,6 +331,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/character-analyzer' }
 			},
 			{
+				// A script of one game made into the same script of another (Trevor, 2026-12-24).
+				id: 'converters',
+				icon: 'convert',
+				title: 'showcase.converters',
+				line: 'showcase.convertersLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
 				id: 'api-keys',
 				icon: 'account',
 				title: 'showcase.apiKeys',

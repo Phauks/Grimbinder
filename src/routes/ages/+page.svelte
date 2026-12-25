@@ -16,6 +16,11 @@
 			text: 'An account lets you add friends, join groups and publish in the Workshop.'
 		},
 		{
+			age: AGES.guest,
+			name: 'Join a game without an account',
+			text: 'We ask once on each device, before you join your first game.'
+		},
+		{
 			age: AGES.call,
 			name: 'Join a call',
 			text: 'Voice and video with people you know, with or without an account.'
@@ -29,6 +34,11 @@
 			age: AGES.forum,
 			name: 'The forum',
 			text: 'Reading and writing in it, because you may not know the others.'
+		},
+		{
+			age: AGES['public-rulings'],
+			name: 'Rulings with the general public',
+			text: "Asking people you don't know how to rule, or answering them. Friends and groups can ask you at any age."
 		},
 		{
 			age: AGES.recording,

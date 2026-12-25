@@ -130,11 +130,7 @@ export const STEP_FORMS: Record<StepId, EntryForm> = {
 	execute: oneField('execute', seat),
 	dusk: flagStep('dusk'),
 	newDay: flagStep('newDay'),
-	becomes: listFields('becomes', [
-		seat,
-		character,
-		field('alignment', 'team', { of: ['good', 'evil'], optional: true })
-	]),
+	becomes: listFields('becomes', [seat, character, field('alignment', 'team', { optional: true })]),
 	reminder: listFields('reminder', [seat, character, field('label', 'label')]),
 	moves: listFields('moves', [character, field('label', 'label'), seat]),
 	drunk: oneField('drunk', seat),

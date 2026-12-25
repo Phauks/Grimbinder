@@ -65,7 +65,7 @@ export const RULES: readonly Fact[] = [
 	{
 		icon: 'players',
 		name: 'Young people',
-		text: `You must be ${AGES.account} or over to make an account or join a call, ${AGES['public-games']} or over to list or join a public game, and ${AGES.forum} or over to use the forum, because you may not know the others there.`,
+		text: `You must be ${AGES.account} or over to make an account or join a call, ${AGES['public-games']} or over to list or join a public game, ${AGES['public-rulings']} or over to ask the general public about a ruling or answer them, and ${AGES.forum} or over to use the forum, because you may not know the others there.`,
 		link: { text: 'Age requirements', href: resolve('/ages') }
 	},
 	{

@@ -301,7 +301,7 @@ export const showcase = {
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':
-		'Ask friends and groups how they would rule, and choose who gets each question.',
+		'Ask friends, groups or the general public how they would rule, and choose who gets each question.',
 	'showcase.answerRulings': 'Rulings',
 	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
 	'showcase.profile': 'Profile',
@@ -323,6 +323,9 @@ export const showcase = {
 		'Hides join codes, share links, your email address and notifications while you stream your screen. Turn it on in Settings > Streaming.',
 	'showcase.sharedThemesLine':
 		'Save your colors and styles as a theme, or use one from the Workshop.',
+	'showcase.converters': 'Converters',
+	'showcase.convertersLine':
+		'Turn a script for one game into the same script for another, with a converter from the Workshop.',
 	'showcase.nominationClocks': 'Nomination clocks',
 	'showcase.nominationClocksLine':
 		'Give the voting clock your own face and hand, or use one from the Workshop.',

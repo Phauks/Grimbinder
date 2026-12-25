@@ -96,6 +96,10 @@ export const account = {
 	'account.privacy.title': 'Terms and Privacy policy',
 	'account.privacy.creating': 'To create your account, accept the Terms and Privacy policy.',
 	'account.privacy.signIn': 'Before you sign in, accept the Terms and Privacy policy.',
+	// Before joining a room without an account (Trevor, 2026-12-25).
+	'account.privacy.joinTitle': 'Before you join',
+	'account.privacy.guest':
+		'You can play without an account. You only have to accept these once on this device.',
 	'account.privacy.read': 'Read the Privacy policy',
 	'account.privacy.readTerms': 'Read the Terms',
 	'account.privacy.accept': 'I’m {age} or over and accept the Terms and Privacy policy',
@@ -148,6 +152,8 @@ export const account = {
 		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
 		'You’ll be reading and writing with people you don’t know, so the forum is for adults only.',
+	'account.adult.publicRulings':
+		"Questions to and from the general public are between people who don't know each other, so they're for adults only.",
 	'account.adult.pro': "Paying for Pro is a contract, so it's for adults only.",
 	'account.adult.accountKeeps': "We'll only ask once. Your answer is saved to your account.",
 	'account.adult.deviceKeeps': "We'll only ask once. Your answer is saved on this device.",
