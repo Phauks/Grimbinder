@@ -16,6 +16,7 @@ import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
+import { type ItemPictures, MAX_PICTURES_CHARS, readPictures } from './workshop-pictures.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
 import { isItemId } from './item-id.ts';
@@ -110,13 +111,17 @@ export const fileBytes = (file: unknown): number =>
 	new TextEncoder().encode(JSON.stringify(file)).length;
 /** The largest tests file one version may hold, in characters of JSON. */
 export const MAX_TESTS = 256_000;
-/** The longest request to publish: the largest file of any kind, its tests, words and languages. */
+/**
+ * The longest request to publish: the largest file of any kind, its tests, words, languages and
+ * pictures.
+ */
 export const maxPublish = (): number =>
 	Math.max(...WORKSHOP_KINDS.map(maxFile)) +
 	MAX_TESTS +
 	MAX_ITEM_LANGUAGES +
 	MAX_ABOUT +
 	MAX_NOTES +
+	MAX_PICTURES_CHARS +
 	10_000;
 /** The most items one account may have published. */
 export const MAX_ITEMS_PER_AUTHOR = 100;
@@ -162,6 +167,8 @@ export interface WorkshopPublish {
 	 * the file and never part of it. Left out when the author has none.
 	 */
 	tests?: unknown;
+	/** Its logo and pictures; left out, a new version keeps the item's own. */
+	pictures?: ItemPictures;
 	/**
 	 * The language it is written in and its words in others, kept beside the file as its tests
 	 * are. Left out, the item doesn't say.
@@ -202,6 +209,10 @@ export interface WorkshopItem {
 	lately?: { downloads: number; favourites: number };
 	access: WorkshopAccess;
 	needs: string[];
+	/** The hash of its logo, loaded at `picturePath`. */
+	logo?: string;
+	/** Its other pictures' hashes; not in Search's list, and left out when it never had any said. */
+	pictures?: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
 	/**
@@ -310,7 +321,9 @@ export type WorkshopPublishResult =
 				/** No space left for its file. */
 				| 'no-room'
 				| 'needs-missing'
-				| 'needs-private';
+				| 'needs-private'
+				/** A picture the Workshop couldn't read, or no longer has. */
+				| 'picture';
 	  };
 
 /** The version of an item someone gets: its newest beta when they follow it and may, else Latest. */
@@ -329,6 +342,8 @@ export type WorkshopAction =
 	| 'download'
 	| 'file'
 	| 'connector'
+	/** A script a collection links to, where only our server can ask its site. */
+	| 'linked'
 	| 'favourite'
 	| 'review'
 	| 'remove-review'
@@ -341,7 +356,7 @@ export type WorkshopAction =
 	| 'hide';
 
 /** Actions that read one version's file, the newest or a kept older one. */
-const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector'];
+const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector', 'linked'];
 
 /** A path below an item: what it does and, for a download or a look, which version. */
 export interface ItemTarget {
@@ -360,7 +375,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|ai|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector|linked)|(?:\/(download|file|connector|linked|favourite|review|remove-review|people|share|release|code|ai|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -441,9 +456,10 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		// One published holds something; an empty one stays in the Library.
 		fits: (file) => {
 			const read = readBundleFile(file);
-			return read.ok && read.file.items.length > 0;
+			return read.ok && read.file.items.length + (read.file.scripts?.length ?? 0) > 0;
 		},
-		facets: (file) => listed(file.items),
+		facets: (file) =>
+			listed([file.items, file.scripts].flatMap((list) => (Array.isArray(list) ? list : []))),
 		anyGame: true,
 		maxNeeds: MAX_BUNDLE_ITEMS,
 		needsFit: needsMatchBundle
@@ -553,6 +569,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	}
 	if (KIND_RULES[kind].needsFit?.(needs, body.file) === false) return undefined;
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
+	const pictures = body.pictures === undefined ? undefined : readPictures(body.pictures);
+	if (body.pictures !== undefined && !pictures) return undefined;
 	const languages = body.languages === undefined ? undefined : readItemLanguages(body.languages);
 	if (body.languages !== undefined && !languages) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
@@ -575,6 +593,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		needs: needs as string[],
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),
+		...(pictures ? { pictures } : {}),
 		...(languages ? { languages } : {}),
 		checksum: body.checksum,
 		...(as ? { as } : {})

@@ -9,10 +9,10 @@
 	} from '#lib/core/modes/index.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
-	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
@@ -22,15 +22,16 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { HeldPick } from '../designer.svelte.ts';
-	import { partIcon, type PieceProps } from '../designer-pieces.ts';
+	import type { PieceProps } from '../designer-pieces.ts';
+	import { stepsOfPart, STEPS } from '../steps/steps.ts';
 	import { partsSet } from '../flow-notes.ts';
 	import ContentCard from './ContentCard.svelte';
 
 	/**
 	 * The game modes and special rules a game comes with (Trevor picked B, 2026-12-22: "Modes and
 	 * rules share one section. Try on a card plays it in How it plays"): each made here, on the
-	 * designer itself, or taken from the Library. A card names the parts of the game it changes, and
-	 * any other of the game's that changes the same one; New game lists them with the game.
+	 * designer itself, or taken from the Library. A card names the steps of the game it changes, and
+	 * any other of the game's that changes the same rule; New game lists them with the game.
 	 */
 	let { designer, section, onOpen }: PieceProps = $props();
 
@@ -48,8 +49,8 @@
 	]);
 
 	const picks = $derived(designer.held.flatMap((h) => h.pick ?? []));
-	/** What each part a file changes says, warned when another of the game's changes it too. */
-	function lines(item: HeldPick): { part: string; text: string; warn: boolean }[] {
+	/** The steps a file changes, warned when another of the game's changes the same rule. */
+	function lines(item: HeldPick): { id: string; icon: IconSlot; text: string; warn: boolean }[] {
 		if (!item.pick) return [];
 		const found = clashes(STANDARD, item.pick, picks);
 		const names = (hit: (c: Clash) => boolean) =>
@@ -58,22 +59,25 @@
 				.map((c) => c.with.name)
 				.join(', ');
 		const shared = found.flatMap((c) => c.parts.map(String));
-		const parts = [...new Set([...partsSet(item.pick), ...shared])].map((part) => {
-			const others = names((c) => c.parts.map(String).includes(part));
-			const label = modeLabel('part', part);
+		const parts = [...new Set([...partsSet(item.pick), ...shared])];
+		const sides = item.pick.kind === 'special-rule' ? undefined : item.pick.game?.alignments;
+		const game = designer.gameParts.alignments;
+		const steps = STEPS.flatMap((step) => {
+			const own = parts.filter((part) => stepsOfPart(part, sides, game).includes(step));
+			if (!own.length) return [];
+			const others = names((c) => c.parts.some((part) => own.includes(String(part))));
+			const label = t(`modes.step.${step.id}`);
 			return {
-				part,
+				id: step.id,
+				icon: others ? ('warning' as const) : step.icon,
 				text: others ? t('modes.contents.alsoChanged', { part: label, others }) : label,
 				warn: others !== ''
 			};
 		});
 		const listed = names((c) => c.listed);
-		return listed
-			? [
-					...parts,
-					{ part: 'listed', text: t('modes.contents.notWith', { others: listed }), warn: true }
-				]
-			: parts;
+		if (!listed) return steps;
+		const text = t('modes.contents.notWith', { others: listed });
+		return [...steps, { id: 'listed', icon: 'warning', text, warn: true }];
 	}
 
 	let libraryOpen = $state(false);
@@ -141,9 +145,9 @@
 					<p class="about">{item.about || t('common.none')}</p>
 					<div class="foot">
 						<ul class="parts" aria-label={t('modes.contents.changes')}>
-							{#each lines(item) as line (line.part)}
+							{#each lines(item) as line (line.id)}
 								<li class:warn={line.warn}>
-									<Icon name={line.warn ? 'warning' : partIcon(line.part.replace('game.', ''))} />
+									<Icon name={line.icon} />
 									<span>{line.text}</span>
 								</li>
 							{:else}

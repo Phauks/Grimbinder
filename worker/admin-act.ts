@@ -14,6 +14,7 @@ import {
 	reportedPost,
 	type ForumPlace
 } from '../src/lib/core/forum/forum.ts';
+import { givenUntil, type GivenDays } from '../src/lib/core/payments/given-plan.ts';
 import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { type NewNotice, type ToldAction } from '../src/lib/features/account/notices.ts';
 import { isReportRule } from '../src/lib/features/reports/report-rules.ts';
@@ -85,8 +86,8 @@ async function suspend({ env, url, now, act }: Acting): Done {
 	return id;
 }
 
-const endOf = ({ days }: ActRequest, now: number): number | null =>
-	days ? now + days * DAY_MS : null;
+const endOf = ({ action, days = null }: ActRequest, now: number): number | null =>
+	action === 'give-pro' ? givenUntil(days as GivenDays, now) : days && now + days * DAY_MS;
 
 async function onRoom({ env, act }: Acting): Done {
 	const done = await roomOf(env, act.room!).byAdmin(act.action as 'end-listing' | 'close-room');
@@ -138,6 +139,13 @@ async function deleteRecording({ env, act }: Acting): Done {
 	if (!taken) throw new Refused('Recordings are off on this server', 503);
 	await box.messageDeleted(act.report!);
 	return taken.owner;
+}
+
+async function givePro({ env, now, act }: Acting): Done {
+	const { reason = '' } = act;
+	const until = endOf(act, now);
+	await userStub(env, act.account!).moderate({ give: { until, reason, at: now } });
+	return act.account;
 }
 
 async function deletePost({ env, post }: Acting): Done {
@@ -196,6 +204,11 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 		if (old !== null) await nameStub(env, usernameKey(old)).release(act.account!);
 		return act.account;
 	},
+	'give-pro': givePro,
+	'take-pro': async ({ env, act }) => {
+		await userStub(env, act.account!).moderate({ takeBack: true });
+		return act.account;
+	},
 	'delete-account': async ({ env, url, act }) => {
 		await refuseAdmin(env, url, act.account!, 'Admin accounts can’t be deleted here.');
 		if (!(await deleteAccount(env, url, act.account!))) throw new Refused(SUBSCRIPTION_KEPT, 502);
@@ -223,9 +236,10 @@ function noticeOf({ act, now, reports }: Acting): NewNotice | undefined {
 	return {
 		at: now,
 		action: action satisfies ToldAction,
-		...(rule && { rule, reason }),
+		...(rule && { rule }),
+		...(reason && { reason }),
 		...(reports.length > 0 && { reported: true }),
-		...(action === 'suspend' && { until: endOf(act, now) })
+		...((action === 'suspend' || action === 'give-pro') && { until: endOf(act, now) })
 	};
 }
 

@@ -20,6 +20,8 @@ import { publish, published } from './testing/publish.ts';
 import { deletedEmail, reportEmail, suspendedEmail } from './account/email.ts';
 import { ownedKey, peopleKey } from '../src/lib/core/record/recording.ts';
 import { RECORDING_CHAT } from '../src/lib/features/reports/reports-protocol.ts';
+import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
+import { fileRoom, hasPlan, type PaymentEnv } from './payments/providers.ts';
 import { handleAdminAct } from './admin-act.ts';
 import { localReports, reportBox } from './report-box.ts';
 import {
@@ -474,6 +476,54 @@ describe('what an admin does about someone', () => {
 		const gone = { action: 'delete-account', account: admin.id, rule: 'asked' };
 		expect((await admin.post(ADMIN_ACT_API, gone)).status).toBe(409);
 		expect((await admin.session()).user).not.toHaveProperty('suspended');
+	});
+
+	it('gives Pro free and takes it back, with payments on or off', async () => {
+		const [admin, helper] = await Promise.all([
+			theAdmin(),
+			signedIn('gives-time@example.com', 'GivesTime')
+		]);
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(helper.id));
+		const off = { ...testEnv, PAYMENT_PROVIDER: undefined };
+		const plan = async (env: PaymentEnv) => [
+			await hasPlan(env, new URL(SITE), user),
+			await fileRoom(env, new URL(SITE), user)
+		];
+		const free = [false, FILE_ROOM.free];
+		const pro = [true, FILE_ROOM.pro];
+		expect([await plan(off), await plan(testEnv)]).toEqual([free, free]);
+
+		const give = { action: 'give-pro', account: helper.id, days: 90, reason: 'Testing' } as const;
+		expect((await helper.post(ADMIN_ACT_API, give)).status).toBe(404);
+		await act(admin, give);
+		expect([await plan(off), await plan(testEnv)]).toEqual([pro, pro]);
+		const session = await helper.session();
+		expect(session.pro).toBe(true);
+		expect(session.user?.given?.reason).toBe('Testing');
+		expect(session.user!.given!.until! - Date.now()).toBeGreaterThan(89 * DAY_MS);
+		expect(session.user?.notices).toMatchObject([{ action: 'give-pro', reason: 'Testing' }]);
+		const { accounts } = (await (await admin.post(ACCOUNTS)).json()) as AdminAccountList;
+		expect(accounts.find(({ id }) => id === helper.id)).toMatchObject({
+			pro: true,
+			given: { reason: 'Testing' }
+		});
+		expect((await log(admin))[0]).toMatchObject({ ...give, accountName: 'GivesTime' });
+
+		await act(admin, { action: 'take-pro', account: helper.id });
+		expect(await plan(off)).toEqual(free);
+		expect((await helper.session()).user).not.toHaveProperty('given');
+	});
+
+	it('ends given Pro by itself, and leaves a plan someone pays for alone', async () => {
+		const admin = await theAdmin();
+		const payer = await signedIn('gives-money@example.com', 'GivesMoney');
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(payer.id));
+		await user.moderate({ give: { until: Date.now() - 1, reason: 'Testing', at: 0 } });
+		expect((await payer.session()).pro).toBe(false);
+		await goPro(payer);
+		await act(admin, { action: 'give-pro', account: payer.id, days: null, reason: 'Testing' });
+		await act(admin, { action: 'take-pro', account: payer.id });
+		expect((await payer.session()).pro).toBe(true);
 	});
 
 	it('ends a listing and closes a room, and tells who ran it', async () => {

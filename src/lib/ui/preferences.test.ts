@@ -115,6 +115,7 @@ describe('parsePreferences', () => {
 			timerPerPlayer: 45,
 			timerMinutes: 5,
 			timerShowTime: true,
+			nominationsWithTown: true,
 			setupForPlayers: 'town',
 			dayForPlayers: false,
 			coverPin: true,

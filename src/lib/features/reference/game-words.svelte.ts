@@ -33,6 +33,9 @@ import {
 	type TeamTone,
 	type TypeTone
 } from '#lib/core/data/character-type.ts';
+import type { ItemLanguages, Words } from '#lib/core/workshop/languages/item-languages.ts';
+import { reminderIn, rulesetIn } from '#lib/core/workshop/languages/shown-words.ts';
+import { readWords } from '#lib/features/scripts/shown-script.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 
@@ -43,14 +46,28 @@ export function gameRuleset(): Ruleset {
 	return active;
 }
 
+/** The words of the script on screen, in the reader's language when it is in it. */
+let words = $state.raw<Words>();
+
+/** What a character's reminder reads on screen: the script's own label, or its translation. */
+export const reminderWord = (character: Character | undefined, label: string): string =>
+	character ? reminderIn(character, label, words) : label;
+
 /**
  * Shows a screen's game in its own words while the calling component is mounted. Call it in a
- * component's script; `get` may return nothing while the game is still opening.
+ * component's script; `get` may return nothing while the game is still opening. `languages` are
+ * the script's, when the screen shows one.
  */
-export function useGameWords(get: () => Ruleset | undefined): void {
+export function useGameWords(
+	get: () => Ruleset | undefined,
+	languages?: () => ItemLanguages | undefined
+): void {
 	$effect(() => {
-		const ruleset = get();
-		if (!ruleset) return;
+		const own = get();
+		if (!own) return;
+		const read = readWords(languages?.());
+		const ruleset = rulesetIn(own, read);
+		words = read;
 		active = ruleset;
 		locale.useGame(ruleset);
 		// The game's own settings, from its Settings tab.
@@ -58,6 +75,7 @@ export function useGameWords(get: () => Ruleset | undefined): void {
 		return () => {
 			if (active !== ruleset) return;
 			active = MAIN_GAME;
+			words = undefined;
 			locale.useGame(MAIN_GAME);
 			preferences.game = MAIN_GAME.id;
 		};

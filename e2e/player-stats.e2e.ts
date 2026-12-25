@@ -6,7 +6,7 @@ import { addMafiaWithStats } from './game-files.ts';
 import { chooseCollection, chooseGame, chooseScript, pickOption } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { nameSeat } from './seat-name.ts';
-import { readJson } from './table-designer.ts';
+import { addRule, readJson } from './table-designer.ts';
 
 /**
  * Numbers a game keeps for each player, such as lives and money (Trevor, 2026-12-24: "stat values
@@ -120,10 +120,9 @@ test('the Storyteller changes players’ stats, and each device gets only what i
 test('a stat is added to a game in the Game designer', async ({ page }) => {
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');
-	await builder.getByRole('textbox', { name: /^Id/ }).fill('my-game');
 	await builder.getByRole('textbox', { name: /^Name/ }).first().fill('My Game');
+	await addRule(page, 'Set up', 'Player stats');
 	const stats = page.locator('[data-part="playerStats"]');
-	await stats.getByRole('button', { name: 'Add a stat' }).tap();
 	await stats.getByRole('button', { name: 'Add a stat' }).tap();
 	const money = page.getByTestId('stat-card').nth(1);
 	await money.getByRole('textbox', { name: 'Name' }).fill('Gold');

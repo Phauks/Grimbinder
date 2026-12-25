@@ -4,7 +4,7 @@
 	 * Storyteller here to tap where that late player sits, and the modal opens again over the
 	 * board with everything kept. Once the draw is done, the ⋯ menu starts it here (`start`).
 	 */
-	import { fromScript } from '#lib/core/data/index.ts';
+	import { shownGameScript } from '#lib/features/scripts/shown-script.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
@@ -33,7 +33,7 @@
 
 	const game = $derived(grimoire.game);
 	const script = $derived(
-		officialData.current ? fromScript(game.script, officialData.current).script : undefined
+		officialData.current ? shownGameScript(game.script, officialData.current) : undefined
 	);
 	const lookup = (id: string) =>
 		grimoire.open.characters.get(id) ?? officialData.current?.byId.get(id);

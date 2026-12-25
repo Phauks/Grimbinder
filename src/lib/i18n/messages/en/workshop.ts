@@ -59,6 +59,16 @@ export const workshop = {
 	'workshop.publish.artLinks':
 		'Art packs in the Workshop need to include their pictures, not link to them. Make the pack from picture files instead.',
 	'workshop.pictureHosts': 'Loads pictures from',
+	'workshop.pictures.logo': 'Logo',
+	'workshop.pictures.count': 'Pictures · {count} of {max}',
+	'workshop.pictures.one': 'Picture {n}',
+	'workshop.pictures.open': 'Picture {n}, full size',
+	'workshop.pictures.add': 'Add',
+	'workshop.pictures.addLogo': 'Add a logo',
+	'workshop.pictures.addPictures': 'Add pictures',
+	'workshop.pictures.remove': 'Remove {name}',
+	'workshop.pictures.scripts': 'The script’s own',
+	'workshop.pictures.unread': 'Couldn’t read this picture',
 	'workshop.kinds.sound-pack': 'Sound packs',
 	'workshop.reaches': 'What it reaches',
 	'workshop.reaches.site':
@@ -88,6 +98,7 @@ export const workshop = {
 	'workshop.gone': 'Not available',
 	'workshop.notHere':
 		'This is not in the Workshop, or its author has not shared it with you. If you were added to it, sign in.',
+	'workshop.sharedSignIn': 'Sign in to see items shared with you.',
 	'workshop.download': 'Add to Library',
 	'workshop.inLibrary': 'In your Library',
 	'workshop.update': 'Update to version {version}',
@@ -274,6 +285,8 @@ export const workshop = {
 	'workshop.publish.refused.full': 'You’ve published as many items as one account can.',
 	'workshop.publish.refused.no-room':
 		'There isn’t enough space left for it in the owner’s account.',
+	'workshop.publish.refused.picture':
+		'One of its pictures couldn’t be read. Remove it, then add it again.',
 	'workshop.publish.refused.needs-missing': 'Something it needs is no longer in the Workshop.',
 	'workshop.publish.refused.needs-private':
 		'It needs something that only people its author added can see. Change who can see that first.',

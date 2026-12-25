@@ -45,7 +45,7 @@
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import CampaignChoice from './CampaignChoice.svelte';
-	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import ImportBoxLater from '#lib/features/scripts/ImportBoxLater.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
 	import DraftSettings from './DraftSettings.svelte';
@@ -209,7 +209,7 @@
 	});
 
 	const storyteller = $derived(storytellerName.current);
-	let importer = $state<ImportBox>();
+	let importer = $state<ImportBoxLater>();
 	let picking = $state(false);
 	const mode = $derived<GameMode>(findMode(modeId) ?? STANDARD);
 	/** The game modes picked after the first, each stacked on it like a rule. */
@@ -696,9 +696,8 @@
 	onSwitch={(c) => (picks.switches = c)}
 	onadd={() => importer?.open()}
 />
-<ImportBox
+<ImportBoxLater
 	bind:this={importer}
-	button={false}
 	guide
 	onsaved={() => {
 		const saved = currentScript.saved;
