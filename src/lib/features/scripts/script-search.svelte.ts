@@ -11,11 +11,12 @@ import {
 	scriptQueryParams,
 	type ScriptQuery
 } from '#lib/core/connectors/script-query.ts';
-import { searchConnector } from '#lib/features/workshop/workshop-api.ts';
+import { linkedScript } from '#lib/core/connectors/connector-open.ts';
+import type { ConnectorPage } from '#lib/core/connectors/connector-file.ts';
+import { fetchSiteScript, searchConnector } from '#lib/features/workshop/workshop-api.ts';
+import { parseBotcScriptsRef, scriptPageUrl } from './botcscripts-address.ts';
 import {
 	EMPTY_QUERY,
-	parseBotcScriptsRef,
-	scriptPageUrl,
 	searchPath,
 	type BotcScriptsQuery,
 	type BotcScriptsSort
@@ -28,7 +29,8 @@ import { libraryConnectors, type LibraryConnector } from './library-connectors.s
 import { fetchRemote, remotePreviews } from './remote-previews.svelte.ts';
 import { worldCupScripts } from './world-cup.svelte.ts';
 import { recentScripts } from './current-script.svelte.ts';
-import { ScriptFetchError, searchBotcScripts } from './fetch-script.ts';
+import { searchBotcScripts } from './fetch-script.ts';
+import { ScriptFetchError } from './script-fetch-error.ts';
 import { filterRows, pickerRow, sortRows, type RowSort } from './picker-rows.ts';
 import { mergePages, RemoteSearch } from './remote-search.svelte.ts';
 import { describeSource } from './saved-scripts.ts';
@@ -91,8 +93,22 @@ interface SearchedConnector {
 function connectorSearch(connector: LibraryConnector): SearchedConnector[] {
 	const { item, version, file } = connector;
 	if (!file.search) return [];
+	/** A link is one script on its own site's connector, and nothing on any other. */
+	async function byLink(link: string): Promise<ConnectorPage> {
+		const found = linkedScript(file, link);
+		if (!found) return { scripts: [], count: 0, hasMore: false };
+		const { script } = await fetchSiteScript(
+			item,
+			version,
+			'id' in found ? found : { version: 'latest', ...found }
+		);
+		return { scripts: script ? [script] : [], count: script ? 1 : 0, hasMore: false };
+	}
 	const provider = connectorSearchProvider({ item, name: file.name }, file.search, (query, page) =>
-		searchConnector(item, version, query, page).catch((e: unknown) => {
+		(/^https?:\/\//i.test(query.term.trim())
+			? byLink(query.term)
+			: searchConnector(item, version, query, page)
+		).catch((e: unknown) => {
 			// The site being down or refusing is expected (`RemoteSearch`).
 			throw new ScriptFetchError(e instanceof Error ? e.message : String(e));
 		})

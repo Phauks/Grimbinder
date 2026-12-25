@@ -1,33 +1,74 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { readBundleFile } from '#lib/core/workshop/bundle-file.ts';
 	import { WORKSHOP_KINDS, type WorkshopItem } from '#lib/core/workshop/workshop.ts';
+	import {
+		linkedLine,
+		linkedScripts,
+		linkedSite,
+		type LinkedFrom
+	} from '#lib/features/scripts/linked-scripts.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
+	import { fetchItemFile } from '../workshop-api.ts';
 	import { libraryVersion } from '../workshop-library.svelte.ts';
 	import { kindIcon } from '../workshop-text.ts';
 	import type { KindSectionProps } from './kind-view.ts';
 
 	/**
 	 * What a collection holds, grouped by kind, as cards or a list, each saying whether it is in
-	 * the Library (Trevor, 2026-12-18). An item taken down since isn't listed.
+	 * the Library (Trevor, 2026-12-18). An item taken down since isn't listed. The scripts it links
+	 * to on other sites come first (Trevor, 2026-12-24), each opened from its own site.
 	 */
-	let { item, needs }: KindSectionProps = $props();
+	let { id, item, needs, hidden }: KindSectionProps = $props();
 
 	type View = 'icons' | 'list';
 	const KEY = 'grim-games:workshop:contents:v1';
 	let view = $state<View>(readStored(KEY) === 'list' ? 'list' : 'icons');
 
+	/** The scripts it links to, which only its file names; undefined until that is read. */
+	let scripts = $state.raw<ReturnType<typeof linkedScripts>>();
+	/** Its page says how much it lists, so what it holds waits for the scripts above it. */
+	const waits = $derived(!hidden && !scripts && (item.count ?? 0) > item.needs.length);
+	onMount(() => {
+		if (hidden) return;
+		fetchItemFile(id).then(
+			({ file, version }) => {
+				const read = readBundleFile(file);
+				const from: LinkedFrom = { item: id, version };
+				scripts = read.ok ? linkedScripts(read.file, from) : [];
+			},
+			// Offline or taken down: its page says so, and what the Workshop holds still shows.
+			() => (scripts = [])
+		);
+	});
+	let opened = $state.raw<ReturnType<typeof linkedScripts>[number]>();
+	let opening = $state(false);
+	function open(script: NonNullable<typeof opened>) {
+		opened = script;
+		opening = true;
+	}
+
 	const held = $derived(needs.filter((need) => item.needs.includes(need.id)));
+	/** The scripts it links to are what it is for, so they come first. */
+	const order = $derived(
+		scripts?.length ? [...new Set(['script' as const, ...WORKSHOP_KINDS])] : WORKSHOP_KINDS
+	);
 	const groups = $derived(
-		WORKSHOP_KINDS.map((kind) => ({
-			kind,
-			items: held.filter((need) => need.kind === kind)
-		})).filter((group) => group.items.length > 0)
+		order
+			.map((kind) => ({
+				kind,
+				linked: kind === 'script' ? (scripts ?? []) : [],
+				items: waits ? [] : held.filter((need) => need.kind === kind)
+			}))
+			.filter((group) => group.linked.length + group.items.length > 0)
 	);
 	const there = (need: WorkshopItem) => libraryVersion(need.id) !== undefined;
 
@@ -40,6 +81,10 @@
 {#snippet library(need: WorkshopItem)}
 	<Icon name={there(need) ? 'check' : 'download'} />
 	{there(need) ? t('workshop.inLibrary') : t('workshop.notYet')}
+{/snippet}
+
+{#snippet site(link: string)}
+	<Icon name="openInNewTab" />{linkedSite(link)}
 {/snippet}
 
 <PageSection title={t('workshop.contents')}>
@@ -67,10 +112,20 @@
 				<h3>
 					<Icon name={kindIcon(group.kind)} />
 					{t(`workshop.kinds.${group.kind}`)}
-					<span class="count">{intl.number(group.items.length)}</span>
+					<span class="count">{intl.number(group.linked.length + group.items.length)}</span>
 				</h3>
 				{#if view === 'list'}
 					<ul class="rows">
+						{#each group.linked as script (script.link)}
+							<ItemRow
+								icon={kindIcon('script')}
+								name={script.name}
+								line={linkedLine(script)}
+								onclick={() => open(script)}
+							>
+								{#snippet state()}{@render site(script.link)}{/snippet}
+							</ItemRow>
+						{/each}
 						{#each group.items as need (need.id)}
 							<ItemRow
 								icon={kindIcon(need.kind)}
@@ -85,6 +140,16 @@
 					</ul>
 				{:else}
 					<ul class="cards">
+						{#each group.linked as script (script.link)}
+							<li>
+								<button type="button" class="card" onclick={() => open(script)}>
+									<span class="icon"><Icon name={kindIcon('script')} /></span>
+									<span class="name">{script.name}</span>
+									<span class="muted">{linkedLine(script)}</span>
+									<span class="state">{@render site(script.link)}</span>
+								</button>
+							</li>
+						{/each}
 						{#each group.items as need (need.id)}
 							<li>
 								<a class="card" href={resolve('/workshop/[id]', { id: need.id })}>
@@ -99,10 +164,18 @@
 				{/if}
 			</section>
 		{:else}
-			<NoneState icon="bundle" text={t('none.items')} />
+			{#if !waits}<NoneState icon="bundle" text={t('none.items')} />{/if}
 		{/each}
 	</div>
 </PageSection>
+
+{#if opened}
+	<LazyDialog
+		load={() => import('#lib/features/scripts/LinkedScriptDialog.svelte')}
+		bind:open={opening}
+		script={opened}
+	/>
+{/if}
 
 <style>
 	.groups {
@@ -143,6 +216,12 @@
 		background: var(--surface-raised);
 		color: inherit;
 		text-decoration: none;
+	}
+	button.card {
+		width: 100%;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
 	}
 	.card:hover {
 		background: var(--surface-hover);
