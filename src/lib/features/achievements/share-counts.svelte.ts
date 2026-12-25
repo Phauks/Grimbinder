@@ -103,7 +103,7 @@ export async function recount(): Promise<void> {
 	try {
 		if ((await askStats([])).since === null) return;
 		const games = await myGames();
-		const sets = achievementSets.list.map((set) => mySet(set, games));
+		const sets = achievementSets.counted.map((set) => mySet(set, games));
 		await sendCount({ count: 'update', sets: countedSets(sets) });
 	} catch {
 		// As above.

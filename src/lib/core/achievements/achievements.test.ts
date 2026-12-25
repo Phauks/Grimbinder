@@ -13,6 +13,7 @@ import type { CharacterId, CharacterType } from '#lib/core/data/index.ts';
 import { GAME_RECORD_VERSION, type GameRecord } from '#lib/core/stats/index.ts';
 import { tableRecord } from '#lib/core/stats/table-record.ts';
 import { earned, progress } from './engine.ts';
+import { takenPart } from './taken-part.ts';
 import type { Achievement, AchievementSet, Check, TakenPart } from './types.ts';
 
 const TYPES: Record<CharacterId, CharacterType> = {
@@ -80,23 +81,23 @@ describe('earned', () => {
 	it('earns "played as" from the seat’s first or last character, never another seat’s', () => {
 		const asImp = set(one('as-imp', { kind: 'playedAs', character: 'imp' }));
 		// The Scarlet Woman became the Imp (seat s4).
-		expect(earned(asImp, [{ record: game(1, table), seatId: 's4' }])).toEqual([
+		expect(earned(asImp, [takenPart(game(1, table), 's4')])).toEqual([
 			{ id: 'as-imp', earnedAt: 1500 }
 		]);
-		expect(earned(asImp, [{ record: game(1, table), seatId: 's1' }])).toEqual([]);
+		expect(earned(asImp, [takenPart(game(1, table), 's1')])).toEqual([]);
 	});
 
 	it('dates a count by the game that completed it, in the order games ended', () => {
 		const three = one('games-3', { kind: 'gamesPlayed', count: 3, as: 'player' });
-		const games: TakenPart[] = [4, 1, 2].map((n) => ({ record: game(n, table), seatId: 's0' }));
+		const games: TakenPart[] = [4, 1, 2].map((n) => takenPart(game(n, table), 's0'));
 		expect(earned(set(three), games)).toEqual([{ id: 'games-3', earnedAt: 4500 }]);
 		expect(progress(set(three), three, games.slice(0, 2))).toEqual({ have: 2, need: 3 });
 	});
 
 	it('counts Storyteller games apart from games played', () => {
 		const told = set(one('told-1', { kind: 'gamesPlayed', count: 1, as: 'storyteller' }));
-		expect(earned(told, [{ record: game(1, table), seatId: 's0' }])).toEqual([]);
-		expect(earned(told, [{ record: { ...game(1, table), role: 'storyteller' } }])).toHaveLength(1);
+		expect(earned(told, [takenPart(game(1, table), 's0')])).toEqual([]);
+		expect(earned(told, [takenPart({ ...game(1, table), role: 'storyteller' })])).toHaveLength(1);
 	});
 
 	it('rewards being there for a Saint’s execution, whoever the player was', () => {
@@ -104,8 +105,8 @@ describe('earned', () => {
 			one('saw-saint', { kind: 'inGame', where: { endReason: 'character:saint' } })
 		);
 		const record = game(1, table, { endReason: 'character:saint' });
-		expect(earned(sawSaint, [{ record, seatId: 's1' }])).toHaveLength(1);
-		expect(earned(sawSaint, [{ record: game(2, table), seatId: 's1' }])).toEqual([]);
+		expect(earned(sawSaint, [takenPart(record, 's1')])).toHaveLength(1);
+		expect(earned(sawSaint, [takenPart(game(2, table), 's1')])).toEqual([]);
 	});
 
 	it('reads Fabled in play and player counts without Travellers', () => {
@@ -113,19 +114,19 @@ describe('earned', () => {
 			one('big-djinn', { kind: 'inGame', where: { ruleCharacter: 'djinn', minPlayers: 6 } })
 		);
 		const withDjinn = game(1, table, { ruleCharacters: ['djinn'] });
-		expect(earned(bigDjinn, [{ record: withDjinn, seatId: 's0' }])).toHaveLength(1);
+		expect(earned(bigDjinn, [takenPart(withDjinn, 's0')])).toHaveLength(1);
 		// Six seats, but one is a Traveller: five players.
 		const traveller = game(2, [...table.slice(0, 5), ['beggar']], { ruleCharacters: ['djinn'] });
-		expect(earned(bigDjinn, [{ record: traveller, seatId: 's0' }])).toEqual([]);
+		expect(earned(bigDjinn, [takenPart(traveller, 's0')])).toEqual([]);
 	});
 
 	it('counts only games of the set’s own game', () => {
 		const first = one('first', { kind: 'gamesPlayed', count: 1 });
 		const werewolf = { ...game(1, table), game: 'werewolf' };
-		expect(earned(set(first), [{ record: werewolf, seatId: 's0' }])).toEqual([]);
-		expect(
-			earned({ ...set(first), game: 'werewolf' }, [{ record: werewolf, seatId: 's0' }])
-		).toHaveLength(1);
+		expect(earned(set(first), [takenPart(werewolf, 's0')])).toEqual([]);
+		expect(earned({ ...set(first), game: 'werewolf' }, [takenPart(werewolf, 's0')])).toHaveLength(
+			1
+		);
 	});
 
 	it('reads the team a seat was on, and whether that team won', () => {
@@ -141,8 +142,8 @@ describe('earned', () => {
 			]
 		});
 		const evilWon = set(one('evil-won', { kind: 'playedTeam', team: 'evil', won: true }));
-		expect(earned(evilWon, [{ record: seats('evil'), seatId: 's0' }])).toHaveLength(1);
-		expect(earned(evilWon, [{ record: seats('good'), seatId: 's0' }])).toEqual([]);
+		expect(earned(evilWon, [takenPart(seats('evil'), 's0')])).toHaveLength(1);
+		expect(earned(evilWon, [takenPart(seats('good'), 's0')])).toEqual([]);
 	});
 });
 
@@ -168,7 +169,7 @@ describe('a game played without a board', () => {
 				game: 'crooked-council',
 				achievements: [{ id: 'a', name: 'A', check }]
 			},
-			[{ record, seatId }]
+			[takenPart(record, seatId)]
 		).length;
 
 	it('counts the role a set names by its own id', () => {
@@ -186,7 +187,7 @@ describe('a game played without a board', () => {
 			game: 'crooked-council',
 			achievements: [{ id: 'a', name: 'A', check: { kind: 'gamesPlayed' as const, count: 2 } }]
 		};
-		const games = [record, moved].map((played) => ({ record: played, seatId: '0' }));
+		const games = [record, moved].map((played) => takenPart(played, '0'));
 		expect(earned(set, games)).toHaveLength(1);
 	});
 });

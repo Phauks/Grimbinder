@@ -4,11 +4,12 @@ import type { FriendBook } from './friends/book.ts';
 import type { LiveGameIndex } from './live-games.ts';
 import type { PushEnv } from './push.ts';
 import type { RoomLedgerEnv } from './room-ledger.ts';
+import type { MaintenanceEnv } from './room-maintenance.ts';
 import type { VoiceEnv } from './room-voice.ts';
 import type { Room } from './room.ts';
 import type { DataBinding } from './shared-data.ts';
 
-export interface RoomEnv extends PushEnv, RoomLedgerEnv, VoiceEnv, DiscordEnv {
+export interface RoomEnv extends PushEnv, RoomLedgerEnv, VoiceEnv, DiscordEnv, MaintenanceEnv {
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;

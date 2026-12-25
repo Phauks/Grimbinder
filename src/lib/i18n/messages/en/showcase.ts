@@ -105,13 +105,13 @@ export const showcase = {
 		'A list of what people said in the call, by night and day, that you can search. It only includes people who chose Caption my voice, and it’s deleted when you leave the game.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
-		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
+		'Turn on I sign to keep your camera smooth while your microphone is quiet.',
 	'showcase.screens': 'Screen sharing',
 	'showcase.screensLine':
 		'Show everyone in the call your screen, or just one window, from a computer.',
 	'showcase.reactions': 'Emoji reactions',
 	'showcase.reactionsLine':
-		'Send a quick emoji in the call. It shows on your face or seat for a few seconds, and nothing passes among the table at night.',
+		'Send a quick emoji in the call. It shows on your face or seat for a few seconds, and nobody at the table sees any at night.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
@@ -123,7 +123,7 @@ export const showcase = {
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Rooms',
 	'showcase.roomMapLine':
-		'Start from a common layout or map your own room, with where every seat goes and tables of any shape.',
+		'Start from a common layout, or map your own room with tables of any shape and a place for every seat.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
@@ -145,6 +145,9 @@ export const showcase = {
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'Strong removes typing, fans and eating sounds. It runs on your own device.',
+	'showcase.slowConnection': 'Slow connections',
+	'showcase.slowConnectionLine':
+		'Signal bars by a name say whose connection is slow. Their camera goes off for a while, so their voice keeps up.',
 	'showcase.sensitivity': 'Microphone sensitivity',
 	'showcase.sensitivityLine':
 		'Set how loud you must be before the call hears you, or let Automatic follow the noise around you.',
@@ -166,7 +169,7 @@ export const showcase = {
 		'Players join on their own devices with the room code, or find a public game to join.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
-		'Set a game for a day and time and see who is going. A full one has a waiting list, and it can remind you before it starts.',
+		'Set a day and time for a game and see who’s going. A full game has a waiting list, and you can get a reminder before it starts.',
 	'showcase.gameAlerts': 'Game alerts',
 	'showcase.gameAlertsLine':
 		'Pick games, languages, days and times, and hear when a public game that suits you opens.',
@@ -282,7 +285,7 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
-		'The app updates itself as it opens and shows what’s new meanwhile. You can also open it now, or update from the menu any time.',
+		'The app updates itself as it opens and shows you what’s new while you wait. You can also open it right away, or update from the menu any time.',
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':
@@ -312,7 +315,8 @@ export const showcase = {
 	'showcase.nominationClocksLine':
 		'Give the voting clock your own face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
-	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.laurelsLine':
+		'Put a wreath from the Workshop around your seat, in any colour and with any motion.',
 	'showcase.sampleOnly': 'These are made-up people, so this does nothing here.',
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':
