@@ -22,9 +22,6 @@ import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 import {
 	LAUREL_FORMAT,
 	LAUREL_KIND,
-	MAX_LAUREL_ABOUT,
-	MAX_LAUREL_AUTHOR,
-	MAX_LAUREL_NAME,
 	WREATH_LIMITS,
 	type LaurelFile
 } from '#lib/core/frames/laurel-file.ts';
@@ -34,6 +31,14 @@ import {
 	type Wreath,
 	type WreathFruit
 } from '#lib/core/frames/laurel.ts';
+import { MAX_FRAME_ABOUT, MAX_FRAME_NAME } from '#lib/core/frames/file-head.ts';
+import { MOTION_FORMAT, MOTION_KIND, type MotionFile } from '#lib/core/frames/motion-file.ts';
+import {
+	MOTION_LIMITS,
+	MOTION_MOVES,
+	type Motion,
+	type MotionMove
+} from '#lib/core/frames/motion.ts';
 import {
 	MAX_THEME_ABOUT,
 	MAX_THEME_AUTHOR,
@@ -188,9 +193,9 @@ export const LAUREL_GUIDE: FileGuide = {
 				kind: kindRow(LAUREL_KIND),
 				format: formatRow(LAUREL_FORMAT),
 				id: ID_ROW,
-				name: nameRow(MAX_LAUREL_NAME),
-				author: authorRow(MAX_LAUREL_AUTHOR),
-				about: aboutRow(MAX_LAUREL_ABOUT),
+				name: nameRow(MAX_FRAME_NAME),
+				author: authorRow(MAX_FRAME_NAME),
+				about: aboutRow(MAX_FRAME_ABOUT),
 				wreath: { type: 'object', about: 'How the wreath is drawn.' }
 			})
 		),
@@ -272,6 +277,79 @@ export const LAUREL_GUIDE: FileGuide = {
 			shape: 'laurel',
 			fruit: { every: 3, radius: 1.2, out: 2, paint: 'dark' }
 		}
+	}
+};
+
+/** What each move takes, as the guide lists it: "pulse 1 to 10, breathe 1.5 to 20". */
+const byMove = (of: 'seconds' | 'strength' | 'count') =>
+	(Object.keys(MOTION_LIMITS) as MotionMove[])
+		.flatMap((move) => {
+			const range = MOTION_LIMITS[move][of];
+			return range ? [`${move} ${range[0]} to ${range[1]}`] : [];
+		})
+		.join(', ');
+
+export const LAUREL_MOTION_GUIDE: FileGuide = {
+	about: 'How the laurel round a player’s token moves, drawn by the app from its settings.',
+	notes: [
+		'It works with any laurel, in any colour.',
+		'The Animations setting still turns every motion off.',
+		'The limits keep a motion from flashing, which can harm people with photosensitive epilepsy.'
+	],
+	limits: [],
+	objects: [
+		one(
+			'',
+			'The motion itself.',
+			rows<MotionFile & { kind: string; format: number }>({
+				kind: kindRow(MOTION_KIND),
+				format: formatRow(MOTION_FORMAT),
+				id: ID_ROW,
+				name: nameRow(MAX_FRAME_NAME),
+				author: authorRow(MAX_FRAME_NAME),
+				about: aboutRow(MAX_FRAME_ABOUT),
+				motion: { type: 'object', about: 'How it moves.' }
+			})
+		),
+		one(
+			'motion',
+			'The move and its settings.',
+			rows<Motion>({
+				move: {
+					type: 'text',
+					about:
+						'A band of light crossing the laurel (sweep), a light going round it (orbit), the laurel turning (turn), swelling (pulse), dimming slowly (breathe), sparkling (twinkle), growing in (regrow), or glowing unevenly like a candle (flicker).',
+					values: MOTION_MOVES
+				},
+				seconds: {
+					type: 'number',
+					about: `How long one time through takes: ${byMove('seconds')}.`
+				},
+				reverse: {
+					type: 'true or false',
+					optional: true,
+					about: 'Whether a sweep, orbit or turn goes the other way.'
+				},
+				strength: {
+					type: 'number',
+					optional: true,
+					about: `How far it swells or dims, needed by these moves: ${byMove('strength')}.`
+				},
+				count: {
+					type: 'number',
+					optional: true,
+					about: `How many sparkles there are, a whole number, needed by ${byMove('count')}.`
+				},
+				glow: { type: '0 to 1', optional: true, about: 'A soft light round the laurel.' }
+			})
+		)
+	],
+	example: {
+		kind: MOTION_KIND,
+		format: MOTION_FORMAT,
+		id: 'slow-turn',
+		name: 'Slow turn',
+		motion: { move: 'turn', seconds: 60, reverse: true, glow: 0.4 }
 	}
 };
 

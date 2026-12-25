@@ -357,6 +357,8 @@ export const showcase = {
 	'showcase.nominationClocksLine':
 		'Give the voting clock your own face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
+	'showcase.motions': 'Laurel motions',
+	'showcase.motionsLine': 'Ways for your laurel to move, from the Workshop or a file of your own.',
 	'showcase.laurelsLine':
 		'Put a wreath from the Workshop around your seat, in any colour and with any motion.',
 	'showcase.sampleOnly': 'These are made-up people, so this does nothing here.',

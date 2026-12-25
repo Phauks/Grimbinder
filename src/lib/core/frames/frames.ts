@@ -24,6 +24,7 @@ import {
 	type Material,
 	type Wreath
 } from './laurel.ts';
+import { motionOfId, STILL, type Motion, type MotionId } from './motion.ts';
 import { wreathCode, wreathOfCode, type LaurelFile } from './laurel-file.ts';
 
 /** The face's radius, in the frame's 100 by 100 box, while a frame is drawn around it. */
@@ -44,42 +45,6 @@ export type FrameShape =
 	| ({ shape: 'circle'; cx: number; cy: number; r: number } & Stroke)
 	| ({ shape: 'ellipse'; cx: number; cy: number; rx: number; ry: number; rotate: number } & Stroke)
 	| ({ shape: 'path'; d: string } & Stroke);
-
-/**
- * How a frame moves (Trevor, 2026-10-28: motion in the laurel settings): a light sweeping
- * across it or round it either way, or the whole frame turning either way (sway dropped,
- * Trevor 2026-10-28: "I don't like it"), then Pulse, Breathe, Twinkle, Regrow and Flicker
- * (Trevor, 2026-10-28: "add the additional motion settings"). Plain CSS on the whole frame,
- * so a full town stays smooth; animations off keep every frame still.
- */
-export const FRAME_MOTIONS = [
-	'none',
-	'shimmer',
-	'shimmer-cw',
-	'shimmer-ccw',
-	'rotate-cw',
-	'rotate-ccw',
-	'pulse',
-	'breathe',
-	'twinkle',
-	'regrow',
-	'flicker'
-] as const;
-export type FrameMotion = (typeof FRAME_MOTIONS)[number];
-
-export const FRAME_MOTION_NAMES: Record<FrameMotion, string> = {
-	none: 'None',
-	shimmer: 'Shimmer',
-	'shimmer-cw': 'Clockwise shimmer',
-	'shimmer-ccw': 'Counter-clockwise shimmer',
-	'rotate-cw': 'Rotate clockwise',
-	'rotate-ccw': 'Rotate counter-clockwise',
-	pulse: 'Pulse',
-	breathe: 'Breathe',
-	twinkle: 'Twinkle',
-	regrow: 'Regrow',
-	flicker: 'Flicker'
-};
 
 /** A frame's shape, which any colour can be drawn in. */
 export interface FrameForm {
@@ -102,8 +67,9 @@ export interface Frame {
 	/** The form and colour it is drawn in; None has neither. */
 	form?: string;
 	colour?: LaurelColour;
-	/** How it moves; still when absent. */
-	motion?: Exclude<FrameMotion, 'none'>;
+	/** How it moves (motion.ts), by id and as its settings; still when absent. */
+	motion?: MotionId;
+	moves?: Motion;
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -358,12 +324,10 @@ export const DEFAULT_FRAME: FrameId = 'none';
 const NONE: Frame = { id: DEFAULT_FRAME, name: 'None', drawing: [] };
 
 const isColour = (raw: string): raw is LaurelColour => Object.hasOwn(LAUREL_COLOURS, raw);
-const isMotion = (raw: string): raw is FrameMotion =>
-	(FRAME_MOTIONS as readonly string[]).includes(raw);
 
 /** A frame's id: its form and colour, then its motion when it moves, as `vines-gold~shimmer`. */
-export function frameId(form: string, colour: LaurelColour, motion: FrameMotion = 'none'): FrameId {
-	return `${form}-${colour}${motion === 'none' ? '' : `~${motion}`}`;
+export function frameId(form: string, colour: LaurelColour, motion: MotionId = STILL): FrameId {
+	return `${form}-${colour}${motion === STILL ? '' : `~${motion}`}`;
 }
 
 const drawn = new Map<FrameId, Frame>();
@@ -372,8 +336,9 @@ const drawn = new Map<FrameId, Frame>();
 export function frameOf(
 	form: FrameForm,
 	colour: LaurelColour = form.colour,
-	motion: FrameMotion = 'none'
+	motion: MotionId = STILL
 ): Frame {
+	const moves = motionOfId(motion);
 	const id = frameId(form.id, colour, motion);
 	let frame = drawn.get(id);
 	// A laurel's name arrives once its file is read; the drawing is the same.
@@ -385,7 +350,7 @@ export function frameOf(
 			form: form.id,
 			colour,
 			...(form.faceRadius === undefined ? {} : { faceRadius: form.faceRadius }),
-			...(motion === 'none' ? {} : { motion })
+			...(moves ? { motion, moves } : {})
 		};
 		drawn.set(id, frame);
 	}
@@ -398,10 +363,10 @@ export function frameOf(
 export function frameById(id: FrameId | undefined): Frame | undefined {
 	if (id === undefined) return undefined;
 	if (id === DEFAULT_FRAME) return NONE;
-	const [look, raw = 'none', ...more] = id.split('~');
+	const [look, raw = STILL, ...more] = id.split('~');
 	if (more.length) return undefined;
-	// A motion no longer offered (sway, before 2026-10-28) leaves the frame still.
-	const motion = isMotion(raw) ? raw : 'none';
+	// A motion this app can't draw (sway, before 2026-10-28) leaves the frame still.
+	const motion = motionOfId(raw) ? raw : STILL;
 	const bare = formById(look);
 	if (bare) return frameOf(bare, bare.colour, motion);
 	const cut = look.lastIndexOf('-');
@@ -421,7 +386,7 @@ export function parseFrameId(raw: unknown): FrameId | undefined {
  */
 export function frameChoices(
 	colour?: LaurelColour,
-	motion: FrameMotion = 'none',
+	motion: MotionId = STILL,
 	laurels: readonly LaurelFile[] = []
 ): Frame[] {
 	const forms = [...FRAME_FORMS, ...laurels.map(laurelForm)];
@@ -431,11 +396,11 @@ export function frameChoices(
 /** The same frame in another colour or motion; None stays None. */
 export function restyleFrame(
 	frame: Frame,
-	change: { colour?: LaurelColour; motion?: FrameMotion }
+	change: { colour?: LaurelColour; motion?: MotionId }
 ): Frame {
 	const form = frame.form === undefined ? undefined : formById(frame.form);
 	if (!form) return frame;
-	return frameOf(form, change.colour ?? frame.colour, change.motion ?? frame.motion ?? 'none');
+	return frameOf(form, change.colour ?? frame.colour, change.motion ?? frame.motion ?? STILL);
 }
 
 /**
