@@ -52,7 +52,7 @@
 	<title>Age requirements · {APP_NAME}</title>
 </svelte:head>
 
-<Page title="Age requirements">
+<Page title="Age requirements" legal>
 	<Panel first>
 		<PageSection title="How old you must be" card>
 			<ul class="rules">

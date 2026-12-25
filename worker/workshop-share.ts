@@ -100,11 +100,16 @@ const DETAILS = [
 	'needs',
 	'facets',
 	'ai',
-	'languages'
+	'languages',
+	'pictures'
 ] as const;
 
-/** The details `item` is published with, in the order of `DETAILS`. */
-export const detailsOf = (item: WorkshopPublish): Details => [
+/** One of a version's details; null when it has none. */
+export const detailOf = (details: Details, name: (typeof DETAILS)[number]): string | null =>
+	details[DETAILS.indexOf(name)] ?? null;
+
+/** The details `item` is published with and its `pictures`, in the order of `DETAILS`. */
+export const detailsOf = (item: WorkshopPublish, pictures: string | null): Details => [
 	item.name,
 	item.about,
 	item.game ?? null,
@@ -113,7 +118,8 @@ export const detailsOf = (item: WorkshopPublish): Details => [
 	JSON.stringify(item.needs),
 	JSON.stringify(itemFacets(item.kind, item.file)),
 	JSON.stringify({ parts: item.ai } satisfies AiStatement),
-	item.languages ? JSON.stringify(listedLanguages(item.languages, item)) : null
+	item.languages ? JSON.stringify(listedLanguages(item.languages, item)) : null,
+	pictures
 ];
 
 /** An admin's correction of what an item says about AI stays until an admin changes it. */
@@ -160,7 +166,7 @@ export function release(
 		.toArray()[0];
 	if (!beta) return false;
 	const details = JSON.parse(beta.details) as Details;
-	const needs = JSON.parse(details[DETAILS.indexOf('needs')] ?? '[]') as string[];
+	const needs = JSON.parse(detailOf(details, 'needs') ?? '[]') as string[];
 	if (row.people_only === 0 && needsPrivate(needs, rowOf)) return false;
 	setVersion(sql, row.id, version, details, now);
 	sql.exec(

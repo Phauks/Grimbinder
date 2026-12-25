@@ -6,16 +6,7 @@
  * (Trevor, 2026-11-10).
  */
 
-import { PHONE_FRAME_PREFIX } from './phone-frame.ts';
 import { inPlace } from './storage-slot.ts';
-
-/** The key as stored: in the place of the account in use (storage-slot.ts), or a phone frame's. */
-function scoped(key: string): string {
-	// A window's name; nothing outside a browser.
-	const { name } = globalThis as { name?: unknown };
-	const frame = typeof name === 'string' && name.startsWith(PHONE_FRAME_PREFIX);
-	return frame ? `${name}:${key}` : inPlace(key);
-}
 
 const listeners = new Map<string, () => void>();
 
@@ -42,7 +33,7 @@ function tell(key: string): void {
 /** The value at `key`, as JSON, or undefined when missing, unreadable or storage is blocked. */
 export function readStored<T = unknown>(key: string): T | undefined {
 	try {
-		const raw = globalThis.localStorage?.getItem(scoped(key));
+		const raw = globalThis.localStorage?.getItem(inPlace(key));
 		return raw ? (JSON.parse(raw) as T) : undefined;
 	} catch {
 		return undefined;
@@ -53,8 +44,8 @@ export function readStored<T = unknown>(key: string): T | undefined {
 export function writeStored(key: string, value: unknown): boolean {
 	tell(key);
 	try {
-		if (value === undefined) globalThis.localStorage?.removeItem(scoped(key));
-		else globalThis.localStorage?.setItem(scoped(key), JSON.stringify(value));
+		if (value === undefined) globalThis.localStorage?.removeItem(inPlace(key));
+		else globalThis.localStorage?.setItem(inPlace(key), JSON.stringify(value));
 		return true;
 	} catch {
 		return false;
@@ -69,7 +60,7 @@ export function readParsed<T>(key: string, parse: (raw: unknown) => T): T {
 /** The text at `key` as stored (not JSON), or undefined when missing or storage is blocked. */
 export function readStoredText(key: string): string | undefined {
 	try {
-		return globalThis.localStorage?.getItem(scoped(key)) ?? undefined;
+		return globalThis.localStorage?.getItem(inPlace(key)) ?? undefined;
 	} catch {
 		return undefined;
 	}
@@ -79,8 +70,8 @@ export function readStoredText(key: string): string | undefined {
 export function writeStoredText(key: string, value: string | undefined): boolean {
 	tell(key);
 	try {
-		if (value === undefined) globalThis.localStorage?.removeItem(scoped(key));
-		else globalThis.localStorage?.setItem(scoped(key), value);
+		if (value === undefined) globalThis.localStorage?.removeItem(inPlace(key));
+		else globalThis.localStorage?.setItem(inPlace(key), value);
 		return true;
 	} catch {
 		return false;

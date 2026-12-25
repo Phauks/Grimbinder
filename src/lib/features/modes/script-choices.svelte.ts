@@ -3,6 +3,9 @@
  * the official editions, the script last played from Search, and recent custom scripts. A
  * mode with its own scripts (Two Towns) loads them from their links instead.
  */
+import { gameScriptLanguages } from '#lib/core/workshop/languages/shown-words.ts';
+import { gameKey } from '#lib/features/library/library-items.ts';
+import { itemLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import {
 	collectionScriptKey,
 	collectionScripts,
@@ -31,6 +34,7 @@ import {
 import { profileScripts } from '#lib/features/account/profile-scripts.svelte.ts';
 import {
 	reloadSavedScript,
+	withLanguages,
 	sameScript,
 	type SavedScript,
 	type ScriptSource
@@ -233,7 +237,10 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 				? loadScript(listed.json, data).script
 				: editionScript(choice, data);
 	if (!loaded) throw new Error('the chosen script could not be loaded');
-	return loaded;
+	const ofGame = own && itemLanguages.get(gameKey(own.id));
+	if (ofGame)
+		return { ...loaded, languages: gameScriptLanguages(ofGame, choice.split(':').at(-1) ?? '') };
+	return profile ? withLanguages(loaded, profile.script) : loaded;
 }
 
 /** Where a choice's script came from: a saved script's own source, or an edition. */
