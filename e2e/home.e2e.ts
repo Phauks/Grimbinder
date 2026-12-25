@@ -209,13 +209,14 @@ test('nothing on Home moves as its games and lists arrive', async ({ page }) => 
 test('Your games is one list of every game but the last, and All opens Join game', async ({
 	page
 }) => {
+	await addGameFiles(page, 'imposter', 'out-of-place');
 	await page.addInitScript(() => {
 		const now = Date.now();
 		localStorage.setItem(
 			'grim-games:table-plays:v1',
 			JSON.stringify({
-				imposter: { at: now, players: 6 },
-				spyfall: { at: now - 60_000, players: 5 }
+				'wildheart-imposter': { at: now, players: 6 },
+				'wildheart-out-of-place': { at: now - 60_000, players: 5 }
 			})
 		);
 		localStorage.setItem(
@@ -235,7 +236,7 @@ test('Your games is one list of every game but the last, and All opens Join game
 	await page.goto('/');
 	await expect(page.getByRole('main').getByTestId('last-game')).toContainText('Imposter');
 	const rows = page.getByTestId('home-your-games').getByRole('listitem');
-	await expect(rows).toHaveText([/Bad Moon Rising.*Player · Storyteller: Jonas/s, /Spyfall/]);
+	await expect(rows).toHaveText([/Bad Moon Rising.*Player · Storyteller: Jonas/s, /Out of Place/]);
 	await page.getByRole('link', { name: 'All your games' }).tap();
 	await expect(page).toHaveURL(/\/join#private$/);
 	await expect(page.getByTestId('players-only-games').getByRole('link')).toHaveCount(2);
