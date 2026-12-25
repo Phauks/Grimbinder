@@ -2,13 +2,19 @@
  * A room's chat and quick emoji on its voice sockets (relayed by room-chat.ts): who may write and read it, from
  * the call's state and what the Storyteller and the admins took from someone.
  */
-import type { VoiceState } from '../src/lib/core/sync/room-voice.ts';
+import { chatScope } from '../src/lib/core/sync/room-chat.ts';
+import { chatOn, TOWN, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import { isRemoved } from '../src/lib/core/sync/room-voice-moderation.ts';
-import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import type {
+	VoiceClientMessage,
+	VoiceServerMessage
+} from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { relayChat, relayReaction, relayTyping } from './room-chat.ts';
 import { writesSuspended } from './room-listing.ts';
+import { sendText } from './room-sockets.ts';
+import { townLinesFor, type ChatHost } from './room-town-chat.ts';
 import { loadModeration } from './room-voice-moderation.ts';
 import { rosterOf } from './room-voice-roster.ts';
 
@@ -29,7 +35,7 @@ export function isChatMessage(message: VoiceClientMessage): message is ChatMessa
 }
 
 export async function chatMessage(
-	host: { ctx: DurableObjectState; env: AccountEnv },
+	host: ChatHost & { env: AccountEnv },
 	ws: WebSocket,
 	room: RoomState,
 	sockets: { ws: WebSocket; speaker: string }[],
@@ -53,5 +59,20 @@ export async function chatMessage(
 	}
 	// Someone out of the call can't type, nor read what others type.
 	const heard = suspended || isRemoved(mod, speaker) ? undefined : voice;
-	await relayChat(host.ctx, heard, rosterOf(room), readers, ws, speaker, message);
+	const people = { room, roster: rosterOf(room), removed: mod?.removed ?? [] };
+	await relayChat(host, heard, people, readers, ws, speaker, message);
+}
+
+/** `speaker`'s device connected in Town: the messages they missed there, and any they still have. */
+export async function sendTownChat(
+	host: ChatHost,
+	voice: VoiceState | undefined,
+	room: RoomState,
+	{ ws, speaker }: { ws: WebSocket; speaker: string }
+): Promise<void> {
+	if (!voice || !chatOn(voice) || chatScope(voice, rosterOf(room), speaker) !== TOWN) return;
+	if (isRemoved(await loadModeration(host.ctx), speaker)) return;
+	const lines = await townLinesFor(host, speaker);
+	if (lines.length)
+		sendText(ws, JSON.stringify({ type: 'voice-chat-kept', lines } satisfies VoiceServerMessage));
 }

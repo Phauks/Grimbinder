@@ -10,6 +10,7 @@ import {
 	communicationOf,
 	hasCall,
 	hasMedia,
+	chatOn,
 	setMovementLocked,
 	STORYTELLER,
 	callOnDiscord,
@@ -49,7 +50,8 @@ import {
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
-import { chatMessage, isChatMessage } from './room-voice-chat.ts';
+import { forgetTownChat, settleTownChat, type ChatHost } from './room-town-chat.ts';
+import { chatMessage, isChatMessage, sendTownChat } from './room-voice-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
@@ -92,7 +94,9 @@ const SFU_KEY = 'voice-sfu';
 const MOVES_KEY = 'voice-moves';
 
 export type VoiceEnv = RealtimeEnv & TranscribeRoomEnv & AccountEnv & StreamEnv;
-export type VoiceHost = { ctx: DurableObjectState; env: VoiceEnv };
+export interface VoiceHost extends ChatHost {
+	env: VoiceEnv;
+}
 
 type Speaking = Extract<Attachment, { role: 'host' } | { role: 'player' }>;
 
@@ -455,6 +459,7 @@ async function switchedCall(
 		await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
 		await forgetModeration(ctx);
 	}
+	if (!chatOn(next)) await forgetTownChat(host);
 	// Only chat left on: phones close their connections, and the room forgets them.
 	if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
 	await tellViews(ctx, next, room);
@@ -509,6 +514,7 @@ async function voiceStep(
 				} else send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
 				const left = await welcomeToStream(host, ws, speaker, room);
 				await tellViews(ctx, voice, room);
+				await sendTownChat(host, voice, room, { ws, speaker });
 				await tellModeration(ctx, room, [{ ws, speaker }]);
 				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
 				tellMirrors(ctx, await loadSfu(ctx), ws);
@@ -724,8 +730,8 @@ export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
 	if (followed.get(host.ctx) === roster) return;
 	followed.set(host.ctx, roster);
 	host.ctx.waitUntil(
-		voiceRosterChanged(host, room).catch((error: unknown) =>
-			console.error('voice roster', String(error))
+		Promise.all([voiceRosterChanged(host, room), settleTownChat(host, room)]).catch(
+			(error: unknown) => console.error('voice roster', String(error))
 		)
 	);
 }

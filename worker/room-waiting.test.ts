@@ -1,3 +1,4 @@
+import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts';
 import type { SeatId } from '../src/lib/core/model/index.ts';
@@ -9,6 +10,7 @@ import {
 	openRoom,
 	RoomPhone,
 	signedIn,
+	testEnv,
 	type FromRoom
 } from './testing/client.ts';
 
@@ -230,6 +232,12 @@ describe('the waiting room’s chat', () => {
 		expect(heard(host)).toContain('"voice-chat-typing"');
 		expect(heard(ann)).not.toMatch(/Is this the game|It is, one minute|Bob|Cat|voice-chat-typing/);
 		for (const phone of [bob, cat]) expect(heard(phone)).not.toContain('Who is waiting');
+		// Nothing said here is kept, as Town's messages are (room-town-chat.ts).
+		const room = testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code));
+		const stored = await runInDurableObject(room, async (_room, { storage }) =>
+			JSON.stringify([...(await storage.list())])
+		);
+		expect(stored).not.toMatch(/Is this the game|It is, one minute/);
 	});
 
 	it('gets voice and cameras only while the Storyteller is there', async () => {
