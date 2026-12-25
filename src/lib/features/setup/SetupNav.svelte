@@ -17,24 +17,20 @@
 		/** Back shown but off (a step that can no longer go back without losing what was done). */
 		backDisabled?: boolean;
 		backLabel: string;
-		/** The page has the call's microphone and camera on it already (a party game's lobby). */
-		callOnPage?: boolean;
+		/**
+		 * At the foot of a table's own setup (PartyTable), not along the screen's: the table has the
+		 * call's microphone and camera already.
+		 */
+		beside?: boolean;
 		/** The step's main action, on the right. */
 		next: Snippet;
 	}
 
-	let {
-		backHref,
-		onBack,
-		backDisabled = false,
-		backLabel,
-		callOnPage = false,
-		next
-	}: Props = $props();
+	let { backHref, onBack, backDisabled = false, backLabel, beside = false, next }: Props = $props();
 
 	/** The room's call, still on from the Room while its Storyteller sets the game up. */
 	const gameCall = gameCallOf();
-	const call = $derived(!callOnPage && gameCall?.call?.reachable ? gameCall.call : undefined);
+	const call = $derived(!beside && gameCall?.call?.reachable ? gameCall.call : undefined);
 	/** Captions stay readable through the set-up, for a Storyteller who reads them. */
 	const captioned = $derived(!!call && !!gameCall?.captioned);
 
@@ -76,7 +72,7 @@
 	the step's main action on the right. In a call, your microphone and camera are between them.
 -->
 <nav
-	class="setup-nav pinned-bottom"
+	class={['setup-nav', beside ? 'beside' : 'pinned-bottom']}
 	aria-label={t('setup.nav')}
 	data-call={call ? (callRow ? 'row' : 'line') : undefined}
 	data-captions={captioned ? '' : undefined}
@@ -125,6 +121,14 @@
 		max-width: var(--page-max);
 		margin: 0 auto;
 		padding: var(--space-2) var(--page-gutter) calc(var(--space-2) + env(safe-area-inset-bottom));
+	}
+	.setup-nav.beside {
+		position: static;
+		border: 0;
+		background: none;
+	}
+	.beside .bar {
+		padding: 0;
 	}
 	.back,
 	.call,

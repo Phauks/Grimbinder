@@ -242,13 +242,9 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
 	await page.getByTestId('played-on').tap();
 	await page.getByRole('option', { name: /Each player’s own device/ }).tap();
-	// The same room, so its call goes on.
-	await expect(
-		page.getByTestId('call-switch').getByRole('checkbox', { name: 'Voice', exact: true })
-	).toBeChecked();
-	const call = page.getByTestId('table-call');
-	await expect(call.getByTestId('call-captions')).toBeVisible();
-	await expect(call.getByTestId('call-mic')).toBeVisible();
+	// The same room, so its call goes on, at the game's own table.
+	await expect(page.getByTestId('call-captions')).toBeVisible();
+	await expect(page.getByTestId('call-mic')).toBeVisible();
 });
 
 // Trevor, 2026-12-23, "A: its own Transcript tab": what was said in the call, listed in the pane
