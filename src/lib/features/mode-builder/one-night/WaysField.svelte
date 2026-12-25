@@ -20,16 +20,14 @@
 	 */
 	interface Props {
 		ways: readonly (readonly Condition[])[];
-		/** Where they are in the file (`game.alignments[0].wins`), and the format's name for them. */
+		/** Where they are in the file (`game.alignments[0].wins`). */
 		path: string;
-		name: string;
 		roles: readonly { value: string; label: string }[];
 		/** One role's own, which may ask what became of its player. */
 		own?: boolean;
 		onChange: (ways: Condition[][]) => void;
-		onGuide: () => void;
 	}
-	let { ways, path, name, roles, own = false, onChange, onGuide }: Props = $props();
+	let { ways, path, roles, own = false, onChange }: Props = $props();
 
 	const kinds = $derived(
 		(Object.keys(CONDITIONS) as ConditionKind[])
@@ -46,10 +44,8 @@
 {#each plain as way, i (i)}
 	<BuilderRow
 		label={t(i ? 'night-designer.orWhen' : 'night-designer.winsWhen')}
-		{name}
 		path="{path}[{i}]"
 		wide
-		{onGuide}
 	>
 		<div class="way">
 			{#each way as condition, n (n)}
@@ -94,7 +90,7 @@
 		</div>
 	</BuilderRow>
 {:else}
-	<BuilderRow label={t('night-designer.winsWhen')} {name} {path} wide {onGuide}>
+	<BuilderRow label={t('night-designer.winsWhen')} {path} wide>
 		<div class="add">
 			<NoneState icon="achievement" text={t('none.ways')} />
 			<Button variant="field" icon="add" onclick={addWay}>{t('night-designer.firstWay')}</Button>

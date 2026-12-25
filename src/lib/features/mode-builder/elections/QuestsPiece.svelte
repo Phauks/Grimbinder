@@ -36,13 +36,7 @@
 	const moreHere = $derived(more?.quest === at + 1);
 </script>
 
-<BuilderRow
-	label={modeLabel('field', 'sizes')}
-	name="sizes"
-	path="{PATH}.sizes"
-	wide
-	onGuide={() => designer.guideTo(`${PATH}.sizes`)}
->
+<BuilderRow label={modeLabel('field', 'sizes')} path="{PATH}.sizes" wide>
 	<div class="board">
 		<SlotTrack
 			title={questsName(game)}

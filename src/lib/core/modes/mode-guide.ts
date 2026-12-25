@@ -18,7 +18,7 @@ import {
 } from './guide-fields.ts';
 
 export const GUIDE_INTRO = [
-	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Import, or make one in the Mode builder. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
+	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Import, or make one in the Game designer. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
 	`The app labels each file from its setup. A file that sets ${WHOLE_GAME_SECTIONS.join(', ')}, or a pool other than script or script-plus-hidden, sets up the whole game, so it is a game mode: a game has one, picked on New game. Any other file only adds to a game, so it is a special rule: a game can have any number.`,
 	'When the mode and its rules, or two rules, set the same one-answer section differently, New game warns and the Storyteller decides. Lists are joined and count changes add up.',
 	'Start from a built-in mode or rule: Inspect shows its whole file.',

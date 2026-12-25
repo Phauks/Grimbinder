@@ -79,12 +79,7 @@
 	<small>{line}</small>
 {/snippet}
 
-<BuilderRow
-	label={modeLabel('field', 'centre')}
-	name="centre"
-	path="{PATH}.centre"
-	onGuide={() => designer.guideTo(`${PATH}.centre`)}
->
+<BuilderRow label={modeLabel('field', 'centre')} path="{PATH}.centre">
 	<NumberSelect
 		label={modeLabel('field', 'centre')}
 		hideLabel
@@ -95,13 +90,7 @@
 		onchange={(n) => change((g) => withCentre(g, n))}
 	/>
 </BuilderRow>
-<BuilderRow
-	label={modeLabel('field', 'wakes')}
-	name="wakes"
-	path="{PATH}.wakes"
-	wide
-	onGuide={() => designer.guideTo(`${PATH}.wakes`)}
->
+<BuilderRow label={modeLabel('field', 'wakes')} path="{PATH}.wakes" wide>
 	<div class="night">
 		<SlotTrack
 			title={t('night-designer.order')}

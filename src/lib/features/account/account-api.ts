@@ -82,7 +82,9 @@ export async function call<T>(
 	path: string,
 	method = 'GET',
 	body?: unknown,
-	headers: Record<string, string> = {}
+	headers: Record<string, string> = {},
+	/** For a call that sends or reads much more than most. */
+	timeoutMs = TIMEOUTS[path]
 ): Promise<T> {
 	if (inSampleFrame()) {
 		const { answerSample, PASS } = await import('#lib/features/showcase/samples/answers.ts');
@@ -94,7 +96,7 @@ export async function call<T>(
 	try {
 		({ response, body: data } = await fetchJson(path, {
 			method,
-			timeoutMs: TIMEOUTS[path],
+			timeoutMs,
 			credentials: 'same-origin',
 			headers: {
 				...callerHeader(path),

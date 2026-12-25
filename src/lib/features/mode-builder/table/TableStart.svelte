@@ -34,13 +34,7 @@
 	}));
 </script>
 
-<BuilderRow
-	label={t('table-designer.played')}
-	name="game"
-	path="game"
-	wide
-	onGuide={() => designer.guide({ section: kind?.id ?? TABLE_KINDS[0]!.id })}
->
+<BuilderRow label={t('table-designer.played')} path="game" wide>
 	<ChoiceGroup
 		label={t('table-designer.played')}
 		hideLabel
