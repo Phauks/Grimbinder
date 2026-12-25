@@ -88,6 +88,7 @@ test('feedback posted in the forum opens as a request, and an admin says how far
 	await openFeedback(page);
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('');
 	await form.getByRole('button', { name: 'Cancel' }).tap();
+	expect(await page.evaluate(() => localStorage.getItem('grim-games:feedback-words'))).toBeNull();
 
 	// Someone else reads the post, and nothing it was sent with.
 	const other = await member(browser);

@@ -15,6 +15,10 @@
 			one, a way to contact you.
 		</li>
 		<li>
+			If you keep a request between you and the admins, the replies you and they write under it.
+			They go when the request does.
+		</li>
+		<li>
 			The page you were on, the app version and your browser's description, listed under "See what's
 			sent" before you send.
 		</li>
