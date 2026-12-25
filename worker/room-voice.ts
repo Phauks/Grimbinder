@@ -50,8 +50,9 @@ import {
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { chatMessage, isChatMessage } from './room-voice-chat.ts';
-import { callHostId, callSfu } from './call-host.ts';
-import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
+import { budgetOf, callHostId, callReady, callSfu } from './call-host.ts';
+import { syncLocks } from './room-voice-locks.ts';
+import { sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
 	largeStarted,
@@ -63,7 +64,6 @@ import {
 } from './room-voice-sync.ts';
 import { isSuspended, type AccountEnv } from './account/objects.ts';
 import { socketAccount } from './room-accounts.ts';
-import { voiceBudget } from './voice-budget.ts';
 import { proPayer } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
@@ -156,12 +156,6 @@ async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 const sendsHd = async (ctx: DurableObjectState) =>
 	callHostId(ctx) !== undefined || (await proPayer(ctx)) !== undefined;
 
-/** This month's data limit, which a call on the Storyteller's own computer doesn't use up. */
-async function budgetOf({ ctx, env }: VoiceHost): ReturnType<typeof voiceBudget> {
-	const budget = await voiceBudget(env);
-	return callHostId(ctx) ? { ...budget, level: 'ok' } : budget;
-}
-
 /** Tells every voice socket what it may know of the voice room. */
 async function tellViews(
 	ctx: DurableObjectState,
@@ -243,6 +237,8 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 			for (const speaker of Object.keys(state.pubs))
 				toSpeaker(host.ctx, speaker, LEVEL_MESSAGE[level]);
 		}
+		// Before anyone is sent more: what they get can be opened as it comes.
+		syncLocks(state, { voice, roster, mod }, (to, message) => toSpeaker(host.ctx, to, message));
 		await Promise.all(
 			Object.entries(state.pubs).map(([speaker, pub]) =>
 				syncStarted(sfu, pub).catch((error: unknown) =>
@@ -525,7 +521,7 @@ async function voiceStep(
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 		try {
 			if (message.type === 'voice-ready') {
-				send(ws, await readyMessage(host));
+				send(ws, await callReady(host));
 				await tellViews(ctx, voice, room);
 				await tellModeration(ctx, room, [{ ws, speaker }]);
 				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
@@ -560,6 +556,8 @@ async function voiceStep(
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!hasMedia(voice)) return send(ws, { type: 'voice-unavailable', reason: 'off' });
 			if (message.type === 'voice-join') {
+				if (callHostId(ctx) && !message.locked)
+					return send(ws, { type: 'voice-unavailable', reason: 'no-lock' });
 				// Taken out of the call by the Storyteller: no joining until let back.
 				if (isRemoved(await loadModeration(ctx), speaker)) {
 					return send(ws, { type: 'voice-error', reason: 'voice-join' });
@@ -787,14 +785,7 @@ export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 		if (ours && callHostId(host.ctx)) await streamsFor(host, ours, room, true);
 		await host.ctx.storage.delete(SFU_KEY);
 		await tellViews(host.ctx, await host.ctx.storage.get<VoiceState>(VOICE_KEY), room);
-		const ready = await readyMessage(host);
+		const ready = await callReady(host);
 		for (const { ws } of voiceSockets(host.ctx)) send(ws, ready);
 	});
-}
-
-/** What a device that wants the call hears first: where to connect, or that there is no call here. */
-async function readyMessage(host: VoiceHost): Promise<VoiceServerMessage> {
-	// With no call service, room chat still works, and so does what the Storyteller held.
-	if (!callSfu(host)) return { type: 'voice-unavailable', reason: 'not-set-up' };
-	return { type: 'voice-ice', iceServers: await iceServers(host.env) };
 }

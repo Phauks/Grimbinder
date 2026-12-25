@@ -46,6 +46,7 @@ import {
 	UNAVAILABLE
 } from './call-media.ts';
 import { withoutStoryteller, withStoryteller } from './call-faces.ts';
+import { CallLock } from './call-lock.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { CallReactions } from './call-reactions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -184,6 +185,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** What sends this device's microphone and camera, to take their tracks away when off. */
 	#senders: Senders = { audio: [], video: [] };
 	#ice: RTCIceServer[] = [];
+	/** Locks what this device sends while the Storyteller's own computer carries the call. */
+	#lock: CallLock | undefined;
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
@@ -230,7 +233,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
 	#send(message: VoiceClientMessage | ModerationClientMessage): boolean {
-		return this.#socket.send(message as unknown as ClientMessage);
+		const locked = message.type === 'voice-join' && this.#lock && { locked: true };
+		return this.#socket.send({ ...message, ...locked } as unknown as ClientMessage);
 	}
 
 	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
@@ -432,6 +436,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.hush();
 		const sending = sendMedia(pc, audio, sentVideo);
 		this.#senders = sending.senders;
+		this.#lock?.lock(sending.senders);
 		await this.voice.send();
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
@@ -625,6 +630,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				kind: event.track.kind as MediaKind,
 				stream: new MediaStream([event.track])
 			};
+			this.#lock?.open(event.receiver, media.speaker, media.kind);
 			this.#tracks = arrived(this.#tracks, media, !event.track.muted);
 			event.track.addEventListener('unmute', () => {
 				if (pc === this.#pc) this.#tracks = playing(this.#tracks, mid);
@@ -680,9 +686,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			case 'voice-ice':
 				this.#ice = message.iceServers;
+				this.#lock?.stop();
+				this.#lock = message.locked && CallLock.here ? new CallLock() : undefined;
 				if (this.status === 'connecting') this.status = 'ready';
 				// Sent after every (re)connect of the room socket: the room forgot this device's session.
 				this.keeper.signal({ type: 'socket-back' });
+				return;
+			case 'voice-keys':
+				this.#lock?.keys(message);
 				return;
 			case 'voice-view': {
 				// The call is voice or video: with only chat on, phones don't connect.

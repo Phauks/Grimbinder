@@ -104,10 +104,22 @@ describe('the call on the Storyteller’s own computer', () => {
 		expect(since(player, from, 'voice-view')).toMatchObject({ onHost: true, pro: true });
 
 		const tracks = [{ mid: '0', name: 'mic', kind: 'audio' }];
+		// A browser that can't lock what it sends stays out: the program would hear it.
 		say(player, { type: 'voice-join', sdp: 'offer', tracks });
+		await player.until(() => since(player, from, 'voice-unavailable'), 'being turned down');
+		expect(player.last('voice-unavailable')).toMatchObject({ reason: 'no-lock' });
+		expect(program.asked).toEqual([]);
+		say(player, { type: 'voice-join', sdp: 'offer', tracks, locked: true });
 		await player.until(() => player.last('voice-joined'), 'joining');
 		expect(player.last('voice-joined')).toMatchObject({ sdp: 'from the program' });
 		expect(program.asked).toEqual(['/sessions/new', '/sessions/on-host-1/tracks/new']);
+
+		// Its key to lock with, which the program never sees.
+		const { own } = (await player.until(() => player.last('voice-keys'), 'its keys')) as {
+			own?: { audio: { key: string } };
+		};
+		expect(own?.audio.key).toMatch(/^[0-9a-f]{32}$/);
+		expect(JSON.stringify(program.heard)).not.toContain(own!.audio.key);
 
 		// Nothing of the room or its game: only what our call service would be asked.
 		say(host, { type: 'voice-phase', phase: 'night' });

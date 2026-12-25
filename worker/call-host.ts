@@ -5,8 +5,9 @@
  * who gets whose tracks. When it goes, the call moves to Cloudflare and every device joins again
  * by itself (`callMoved` in room-voice.ts).
  *
- * Only admins can have a key until voices are locked to the people who may hear them: the program
- * passes on every voice in the call, private talks too (`handleCallHost`).
+ * The program passes on every voice in the call, private talks too, so each device locks what it
+ * sends with a key the program never gets (room-voice-locks.ts). Only admins can have a program
+ * until players can see and choose whether their call runs on one (`handleCallHost`).
  */
 import {
 	ANSWER_MS,
@@ -24,7 +25,9 @@ import { getUser } from './account/routes.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { clientAddress, noStore, text } from './http.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
-import { Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
+import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import { iceServers, Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
+import { voiceBudget } from './voice-budget.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import type { RoomEnv } from './room.ts';
 
@@ -68,6 +71,11 @@ export async function handleCallHost(
 	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
 	const made = await room.callHostKey(await sha256Hex(key), request.method === 'POST');
 	return made === undefined ? text('Not found', 404) : Response.json(made, { headers: noStore });
+}
+
+interface CallParts {
+	ctx: DurableObjectState;
+	env: RealtimeEnv;
 }
 
 /** The program connected to a room now, and what the room still waits to hear from it. */
@@ -130,8 +138,22 @@ export function callHostId(ctx: DurableObjectState): string | undefined {
 }
 
 /** What carries the call now: the Storyteller's program, or our call service where there is one. */
-export function callSfu({ ctx, env }: { ctx: DurableObjectState; env: RealtimeEnv }) {
+export function callSfu({ ctx, env }: CallParts) {
 	return callHostId(ctx) ? connected(ctx)?.sfu : sfuOf(env);
+}
+
+/** What a device that wants the call hears first: where to connect, or that there is no call here. */
+export async function callReady(call: CallParts): Promise<VoiceServerMessage> {
+	// With no call service, room chat still works, and so does what the Storyteller held.
+	if (!callSfu(call)) return { type: 'voice-unavailable', reason: 'not-set-up' };
+	const locked = callHostId(call.ctx) !== undefined && { locked: true as const };
+	return { type: 'voice-ice', iceServers: await iceServers(call.env), ...locked };
+}
+
+/** This month's data limit, which a call on the Storyteller's own computer doesn't use up. */
+export async function budgetOf({ ctx, env }: CallParts): ReturnType<typeof voiceBudget> {
+	const budget = await voiceBudget(env);
+	return callHostId(ctx) ? { ...budget, level: 'ok' } : budget;
 }
 
 /** A new key for the program, or with `on` off, none: a program here is let go either way. */

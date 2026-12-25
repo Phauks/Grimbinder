@@ -23,6 +23,7 @@ export const UNAVAILABLE: Record<
 	off: 'The Storyteller hasn’t started voice.',
 	full: 'This call is full for spectators.',
 	suspended: 'Your account is suspended, so it can’t join calls.',
+	'no-lock': 'This browser is too old for a call on the Storyteller’s computer. Update it to join.',
 	budget: 'Voice and video are off for now: this month’s allowance is used up.'
 };
 
