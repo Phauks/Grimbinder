@@ -7,6 +7,7 @@ export function facesOf(call: VoiceCall): FacesOf {
 		remote: call.remote,
 		names: call.names,
 		pictures: call.pictures,
+		colours: call.colours,
 		seats: call.seats,
 		mirrored: call.mirrored,
 		...(call.you ? { you: call.you } : {}),

@@ -9,7 +9,7 @@ import type { BackgroundChoice } from './backgrounds.ts';
  * 2026-10-26: the shared grim keeps the same background whatever a player's own theme): its
  * background, vignette and logo. A picture of the Storyteller's own is uploaded to the room
  * (Trevor, 2026-10-26: "Images should be uploaded and shared"), which names it by its hash
- * (HostTable.showLook); until then it shows as no background.
+ * (HostTable.showLook), as a background made of layers is; until then it shows as none.
  */
 export function lookOf(choice: BackgroundChoice, looks: BoardLooks): PublicLook {
 	return {
@@ -17,7 +17,7 @@ export function lookOf(choice: BackgroundChoice, looks: BoardLooks): PublicLook 
 		...(choice.kind === 'preset'
 			? { background: choice.id, still: { id: choice.id, params: choice.params } }
 			: {}),
-		...(choice.kind === 'image' ? { background: 'image' } : {}),
+		...(choice.kind === 'image' || choice.kind === 'layers' ? { background: choice.kind } : {}),
 		...(choice.kind === 'moving'
 			? { background: 'moving', moving: { id: choice.id, params: choice.params } }
 			: {}),
@@ -36,6 +36,8 @@ export interface DrawnLook {
 	image?: string;
 	/** The Storyteller's moving background (M43), which each phone may hold still. */
 	moving?: MovingChoice;
+	/** The room's layered background, by its hash (core/sync/room-background.ts). */
+	layers?: string;
 	/** The room's nomination clock, by its hash (core/sync/room-clock.ts). */
 	clock?: string;
 	vignette?: number;
@@ -62,6 +64,7 @@ export function drawnLook(look: PublicLook | undefined): DrawnLook {
 			: {}),
 		...(background === 'image' && look.image ? { image: look.image } : {}),
 		...(background === 'moving' && look.moving ? { moving: look.moving } : {}),
+		...(background === 'layers' && look.layers ? { layers: look.layers } : {}),
 		...(look.clock ? { clock: look.clock } : {}),
 		...(look.vignette !== undefined ? { vignette: look.vignette } : {}),
 		...(look.logo !== undefined ? { logo: look.logo } : {})

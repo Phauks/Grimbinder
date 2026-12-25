@@ -14,12 +14,21 @@ import {
 	type ProfileWords
 } from '#lib/core/profile/index.ts';
 import { parseShownFlags, sameFlags } from '#lib/core/profile/flags.ts';
+import { parseNameColour } from '#lib/core/profile/name-colour.ts';
 import { isImageHash } from './room-images.ts';
 import { mayShowPicture } from './room-pictures.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
 type Look =
-	'avatar' | 'frame' | 'picture' | 'flags' | 'pronouns' | 'tagline' | 'details' | 'achievements';
+	| 'avatar'
+	| 'frame'
+	| 'picture'
+	| 'flags'
+	| 'nameColour'
+	| 'pronouns'
+	| 'tagline'
+	| 'details'
+	| 'achievements';
 
 export function lookOf(m: Pick<RoomMember, Look>): Pick<RoomMember, Look> {
 	return {
@@ -27,6 +36,7 @@ export function lookOf(m: Pick<RoomMember, Look>): Pick<RoomMember, Look> {
 		...(m.frame === undefined ? {} : { frame: m.frame }),
 		...(m.picture === undefined ? {} : { picture: m.picture }),
 		...(m.flags === undefined ? {} : { flags: m.flags }),
+		...(m.nameColour === undefined ? {} : { nameColour: m.nameColour }),
 		...wordsOf(m)
 	};
 }
@@ -54,8 +64,16 @@ export function seatWords(members: readonly RoomMember[]): Partial<Record<SeatId
 	return words;
 }
 
+/** Keeps the name colour the Storyteller's device sent with the table, or takes theirs away. */
+export function withStorytellerNameColour(room: RoomState, raw: unknown): RoomState {
+	const { storytellerNameColour: _was, ...rest } = room;
+	void _was;
+	const colour = parseNameColour(raw);
+	return colour ? { ...rest, storytellerNameColour: colour } : rest;
+}
+
 /**
- * A player's avatar, frame, picture, flags and profile words; unknown ones are dropped, as if none were
+ * A player's avatar, frame, picture, flags, name colour and profile words; unknown ones are dropped, as if none were
  * picked. The
  * picture must be the one this member uploaded (`uploaded`), and not taken away this game.
  */
@@ -67,6 +85,7 @@ export function setLook(
 		frame?: unknown;
 		picture?: unknown;
 		flags?: unknown;
+		nameColour?: unknown;
 		pronouns?: unknown;
 		tagline?: unknown;
 		details?: unknown;
@@ -81,11 +100,13 @@ export function setLook(
 	const ok = isImageHash(raw.picture) && raw.picture === uploaded;
 	const picture = ok && mayShowPicture(room, memberId) ? uploaded : undefined;
 	const flags = parseShownFlags(raw.flags);
+	const nameColour = parseNameColour(raw.nameColour);
 	const words = parseProfileWords(raw);
 	const same =
 		avatar === member.avatar &&
 		frame === member.frame &&
 		sameFlags(flags, member.flags) &&
+		nameColour === member.nameColour &&
 		words.pronouns === member.pronouns &&
 		words.tagline === member.tagline &&
 		sameDetails(words.details, member.details) &&
@@ -96,13 +117,17 @@ export function setLook(
 		frame: _f,
 		picture: _p,
 		flags: _g,
+		nameColour: _c,
 		pronouns: _n,
 		tagline: _t,
 		details: _d,
 		achievements: _h,
 		...rest
 	} = member;
-	void [_a, _f, _p, _g, _n, _t, _d, _h];
-	const updated: RoomMember = { ...rest, ...lookOf({ avatar, frame, picture, flags, ...words }) };
+	void [_a, _f, _p, _g, _c, _n, _t, _d, _h];
+	const updated: RoomMember = {
+		...rest,
+		...lookOf({ avatar, frame, picture, flags, nameColour, ...words })
+	};
 	return { ...room, members: room.members.map((m) => (m.memberId === memberId ? updated : m)) };
 }

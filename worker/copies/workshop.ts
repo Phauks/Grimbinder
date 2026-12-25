@@ -14,7 +14,7 @@ const DONE_TABLES = ['favourite', 'review', 'issue', 'reply'] as const;
 
 /** A copy made before a table was added has no rows for it. */
 type WorkshopCopy = Record<'item' | 'version', Row[]> &
-	Partial<Record<(typeof DONE_TABLES)[number] | 'person' | 'picture', Row[]>>;
+	Partial<Record<(typeof DONE_TABLES)[number] | 'person' | 'picture' | 'daily', Row[]>>;
 
 export interface ItemSummary {
 	id: string;
@@ -110,7 +110,7 @@ export async function saveWorkshop(
 		item: rowsOf(sql, 'item'),
 		version: rowsOf(sql, 'version')
 	};
-	for (const table of [...DONE_TABLES, 'person', 'picture'] as const)
+	for (const table of [...DONE_TABLES, 'person', 'picture', 'daily'] as const)
 		copy[table] = rowsOf(sql, table);
 	await writeFile(copies, path, copy);
 	return copy.item.map((row) => ({
@@ -178,6 +178,11 @@ export async function putBackItems(
 			}
 		]);
 		addRows(sql, 'picture', pictures);
+		addRows(
+			sql,
+			'daily',
+			(copy.daily ?? []).filter((row) => row.item === id)
+		);
 		addRows(sql, 'version', versions);
 		addRows(sql, 'favourite', done('favourite'));
 		addRows(sql, 'review', done('review'));

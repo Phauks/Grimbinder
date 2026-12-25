@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Layer } from '#lib/core/backgrounds/layers.ts';
 	import type { MovingChoice } from '#lib/core/backgrounds/moving.ts';
 	import { STILL_BACKGROUNDS, stillCss, type StillChoice } from '#lib/core/backgrounds/still.ts';
 	import MovingBackdrop from './moving/MovingBackdrop.svelte';
@@ -14,6 +15,8 @@
 		preset?: StillChoice;
 		/** An animated background (M43), when there is no image or still one. */
 		moving?: MovingChoice;
+		/** Someone's own layers (M201), when there is none of the others. */
+		layers?: readonly Layer[];
 		/** The vignette's strength, or undefined while it is off. */
 		vignette?: number;
 		/** Fills its positioned parent (the preview) instead of the whole screen. */
@@ -25,7 +28,8 @@
 		cover?: boolean;
 	}
 
-	let { url, preset, moving, vignette, contained = false, cover = false }: Props = $props();
+	let { url, preset, moving, layers, vignette, contained = false, cover = false }: Props = $props();
+	const drawn = $derived(!!(url || preset || moving || layers));
 </script>
 
 <!-- The whole screen, under the toolbar and the safe areas too (Trevor, 2026-10-18). -->
@@ -47,10 +51,10 @@
 		style:background={stillCss(preset)}
 		style:--dim={STILL_BACKGROUNDS[preset.id].dim}
 	></div>
-{:else if moving}
-	<MovingBackdrop choice={moving} {contained} {cover} />
+{:else if moving || layers}
+	<MovingBackdrop choice={moving} {layers} {contained} {cover} />
 {/if}
-{#if cover && (url || preset || moving)}
+{#if cover && drawn}
 	<div class="dim" data-testid="cover-dim" aria-hidden="true"></div>
 {/if}
 <!-- The vignette darkens the background towards the screen's edges, on every background
@@ -59,7 +63,7 @@
 {#if vignette !== undefined}
 	<div
 		class="vignette"
-		class:over-picture={url || preset || moving}
+		class:over-picture={drawn}
 		class:contained
 		data-testid={contained ? 'preview-vignette' : 'vignette'}
 		style:--vignette={vignette}

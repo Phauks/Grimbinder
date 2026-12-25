@@ -1,12 +1,11 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
  * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens, rooms,
- * achievements sets, backgrounds, laurels, themes, collections of Workshop items, connectors and converters, and which items came from or
+ * achievements sets, laurels, themes, collections of Workshop items, connectors and converters, and which items came from or
  * went to the Workshop. One kind, `library-item`, with one switch in Settings, Data. Loaded once
  * someone is signed in (account/start.ts).
  */
 import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/index.ts';
-import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { cardFile } from '#lib/core/data/info-token-cards.ts';
 import { readInfoTokenSet, type InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
@@ -19,10 +18,6 @@ import { laurelFile, motionFile, readLaurelFile, readMotionFile } from '#lib/cor
 import { store, syncedStores } from '#lib/features/account/sync/synced-stores.svelte.ts';
 import { achievementSets, SETS_KEY } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { ROOMS_KEY, rooms } from '#lib/features/board/device-notes.ts';
-import {
-	BACKGROUNDS_KEY,
-	libraryBackgrounds
-} from '#lib/features/board/library-backgrounds.svelte.ts';
 import {
 	parseSavedCharacters,
 	SAVED_CHARACTERS_VERSION,
@@ -133,17 +128,6 @@ export const libraryItemsSync = syncedStores({
 				return read.ok ? read.set : undefined;
 			},
 			show: (list) => achievementSets.show(list)
-		}),
-		background: store({
-			key: BACKGROUNDS_KEY,
-			asked: true,
-			id: (background) => background.id,
-			read: () => libraryBackgrounds.list,
-			fromBody(raw) {
-				const read = readBackgroundFile(raw);
-				return read.ok ? read.file : undefined;
-			},
-			show: (list) => libraryBackgrounds.show(list)
 		}),
 		laurel: store({
 			key: LAURELS_KEY,

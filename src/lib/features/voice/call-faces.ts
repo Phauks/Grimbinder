@@ -11,6 +11,8 @@ export interface CallFace {
 	id: string;
 	/** Their name in the room, as everyone else sees it on their face. */
 	name: string;
+	/** The colour they picked for their name (core/profile/name-colour.ts). */
+	colour?: string;
 	/** Their camera, while it is on and arriving. */
 	video?: MediaStream;
 	/** Their camera shows left-right swapped: yours always, as a mirror; others' when they chose it. */
@@ -30,6 +32,8 @@ export interface FacesOf {
 	remote: readonly RemoteMedia[];
 	names: Readonly<Record<string, string>>;
 	pictures: Readonly<Record<string, string>>;
+	/** The colour each picked for their name. */
+	colours?: Readonly<Record<string, string>>;
 	/** Each seated speaker's seat. */
 	seats?: Readonly<Record<string, string>>;
 	/** Who chose Mirror my camera, by speaker id. */
@@ -96,9 +100,11 @@ function faceOf(call: FacesOf, id: string): CallFace {
 	const picture = call.pictures[id];
 	const seatId = call.seats?.[id];
 	const mirrored = call.mirrored?.includes(id);
+	const colour = call.colours?.[id];
 	return {
 		id,
 		name: call.names[id] ?? '',
+		...(colour ? { colour } : {}),
 		...(picture ? { picture } : {}),
 		...(seatId ? { seatId } : {}),
 		...(mirrored ? { mirrored: true as const } : {})

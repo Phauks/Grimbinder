@@ -53,6 +53,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/charts' }
 			},
 			{
+				// A creator's downloads and favourites over time, from My items (2026-12-25).
+				id: 'numbers',
+				icon: 'charts',
+				title: 'showcase.numbers',
+				line: 'showcase.numbersLine',
+				target: { page: '/workshop/mine/numbers' }
+			},
+			{
 				// Version locking: each item on Latest or kept (2026-12-18).
 				id: 'updates',
 				icon: 'refresh',
@@ -472,6 +480,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.profile',
 				line: 'showcase.profileLine',
 				target: { page: '/profile' }
+			},
+			{
+				id: 'name-colour',
+				icon: 'appearance',
+				title: 'showcase.nameColour',
+				line: 'showcase.nameColourLine',
+				target: { page: '/profile' },
+				spot: '[data-testid="name-colour"]'
 			},
 			{
 				// Off until its Storyteller turns it on (Trevor, 2026-12-23).

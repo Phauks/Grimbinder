@@ -59,6 +59,15 @@ test('a player streams the game: agreement, link, the question and the mark for 
 	);
 	await expect(yours.getByRole('button', { name: 'End stream' })).toBeInViewport({ ratio: 1 });
 
+	// How to set up OBS, with the link to copy, then back to the stream.
+	await yours.getByRole('button', { name: 'Set up OBS' }).tap();
+	const guide = phone.getByRole('dialog', { name: 'Set up OBS' });
+	await expect(guide.getByRole('listitem')).toHaveCount(6);
+	await expect(guide.getByRole('button', { name: 'Copy stream link' })).toBeEnabled();
+	await expect(guide.getByTestId('obs-checked')).toContainText(/in OBS \d+\.\d+\.\d+ on /);
+	await guide.getByRole('button', { name: 'Done' }).tap();
+	await expect(guide).toBeHidden();
+
 	// The Storyteller is asked for their own voice and camera, both off, and sees the mark.
 	const ask = page.getByTestId('streamed-you');
 	await expect(ask.getByRole('checkbox', { name: 'Stream my voice' })).not.toBeChecked();
@@ -76,6 +85,20 @@ test('a player streams the game: agreement, link, the question and the mark for 
 	await expect(phone.getByTestId('live-mark')).toHaveCount(0);
 	await expect(page.getByTestId('live-mark')).toHaveCount(0);
 	await context.close();
+});
+
+test('the FAQ leads to setting up OBS before a game', async ({ page }) => {
+	await page.goto('/faq');
+	await page.getByRole('link', { name: 'Set up OBS' }).tap();
+	await expect(page).toHaveURL(/\/stream-setup$/);
+	const steps = page.getByTestId('obs-steps');
+	await expect(steps.getByRole('listitem')).toHaveCount(6);
+	// The link to copy comes with a game; OBS's own site is always there.
+	await expect(steps.getByRole('button', { name: 'Copy stream link' })).toHaveCount(0);
+	await expect(steps.getByRole('link', { name: 'OBS website' })).toHaveAttribute(
+		'href',
+		'https://obsproject.com'
+	);
 });
 
 test('someone reports a stream, and an admin ends it from the report', async ({

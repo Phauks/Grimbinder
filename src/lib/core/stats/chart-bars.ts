@@ -1,8 +1,11 @@
 /**
- * The bars of the Server page's charts: numbers by UTC day, as the server keeps them, put
- * together as days, weeks or months. A day the server left out counts as nothing.
+ * The bars of a chart over time (the Server page's, and a creator's Workshop numbers): numbers by
+ * UTC day, as the server keeps them, put together as days, weeks or months. A day the server left
+ * out counts as nothing.
  */
-import type { CountPeriod } from '#lib/features/errors/counts-protocol.ts';
+
+/** How far back a chart looks: a number of days, or everything there is. */
+export type BarPeriod = 7 | 30 | 90 | 365 | 'all';
 
 export type BarSpan = 'day' | 'week' | 'month';
 
@@ -60,7 +63,7 @@ export function monthBars(days: readonly DayValue[], today: string, all = true):
 /** Days for a week or a month, weeks for three months, and months beyond. */
 export function periodBars(
 	days: readonly DayValue[],
-	period: CountPeriod,
+	period: BarPeriod,
 	today: string
 ): { span: BarSpan; bars: ChartBar[] } {
 	if (period === 'all' || period === 365)

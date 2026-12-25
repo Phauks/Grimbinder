@@ -11,6 +11,7 @@ import type { KindView } from './kind-view.ts';
 
 export class BackgroundView implements KindView {
 	scene = $state.raw<BackgroundScene | undefined>();
+	#name = '';
 	readonly icon = 'boardSettings';
 
 	label = () => t('workshop.useOnBoard');
@@ -19,7 +20,9 @@ export class BackgroundView implements KindView {
 	async load(id: string, hidden: boolean): Promise<void> {
 		if (hidden) return;
 		const read = readBackgroundFile((await fetchItemFile(id)).file);
-		if (read.ok) this.scene = read.file.scene;
+		if (!read.ok) return;
+		this.#name = read.file.name;
+		this.scene = read.file.scene;
 	}
 
 	fileForDownload(file: unknown): unknown {
@@ -30,6 +33,6 @@ export class BackgroundView implements KindView {
 	async act(ensureAdded: () => Promise<boolean>): Promise<void> {
 		const scene = this.scene;
 		if (!scene || !(await ensureAdded())) return;
-		await useBackground(scene);
+		await useBackground({ name: this.#name, scene });
 	}
 }
