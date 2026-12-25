@@ -119,6 +119,7 @@
 	let list = $state<HTMLOListElement>();
 
 	const nameOf = (id: string) => speakerName(call, id);
+	const colourOf = (id: string) => call.colours?.[id];
 	const people = $derived<Mentionable[]>(chat.people.map((id) => ({ id, name: nameOf(id) })));
 	/** Everyone a line here may mention, you too, so a mention of you is marked. */
 	const named = $derived<Mentionable[]>(
@@ -369,6 +370,7 @@
 <section class="thread" aria-label={chat.title} data-testid="chat-thread" data-chat={chat.id}>
 	<ChatHead
 		title={chat.title}
+		colour={chat.colour}
 		subtitle={chat.subtitle}
 		picture={chat.with ? call.pictures[chat.with] : undefined}
 		group={chat.kind !== 'private'}
@@ -407,6 +409,7 @@
 					you={call.you}
 					people={named}
 					{nameOf}
+					{colourOf}
 					picture={call.pictures[line.from]}
 					profile={kept?.profileOf(line.from)}
 					quoted={line.replyTo ? byId.get(line.replyTo) : undefined}
@@ -554,6 +557,7 @@
 	<PinnedLines
 		lines={pins}
 		{nameOf}
+		{colourOf}
 		pictures={call.pictures}
 		profileOf={kept?.profileOf}
 		canUnpin={chat.canSend}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import NameText from '#lib/ui/primitives/NameText.svelte';
 	import CaptionsDownload from './captions/CaptionsDownload.svelte';
 	import { captionsModel } from './captions/captions-model.svelte.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
@@ -45,7 +46,15 @@
 		onscroll={scrolled}
 	>
 		{#each call.captions.lines as line (line.id)}
-			<p><strong>{call.names[line.speaker] ?? ''}</strong> {line.text}</p>
+			<p>
+				<strong
+					><NameText
+						name={call.names[line.speaker] ?? ''}
+						colour={call.colours[line.speaker]}
+					/></strong
+				>
+				{line.text}
+			</p>
 		{:else}
 			{#if captionsModel.state === 'ready'}
 				<p class="hint">

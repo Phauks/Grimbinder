@@ -18,15 +18,18 @@
 		flags?: ShownFlags;
 		/** Their connection is slow in the call: signal bars before their name. */
 		slow?: boolean;
+		/** The colour they picked for their name (core/profile/name-colour.ts), where people talk. */
+		colour?: string;
 	}
 
-	let { name, flags, slow = false }: Props = $props();
+	let { name, flags, slow = false, colour }: Props = $props();
 </script>
 
 <!-- eslint-disable grim/names-as-badges -- this is the badge -->
 <span class="player-badge" data-testid="player-badge"
-	>{#if slow}<SignalBars slow label={t('common.slowConnection')} />{/if}<span class="trim"
-		>{name}</span
+	>{#if slow}<SignalBars slow label={t('common.slowConnection')} />{/if}<span
+		class={['trim', colour && 'name-ink']}
+		style:--name-colour={colour}>{name}</span
 	><NameFlags {flags} /></span
 >
 
