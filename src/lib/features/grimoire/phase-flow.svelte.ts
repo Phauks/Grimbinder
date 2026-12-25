@@ -25,6 +25,7 @@ import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { gameStarts, nightStarts } from '#lib/features/board/device-notes.ts';
 import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.ts';
+import { notLooked } from '#lib/features/room/show-characters.ts';
 import type { ReminderHand } from '#lib/features/board/reminder-hand.svelte.ts';
 import { tonight } from '#lib/core/rules/night/board-steps.ts';
 import { pendingSetup, type TrayItem } from '#lib/features/board/setup-tray.ts';
@@ -74,6 +75,8 @@ export class PhaseFlow {
 	alignmentsLeft = $state<SetupAlignmentTask[]>([]);
 	/** Start game asked with seats still without a character (Trevor, 2026-11-01): those seats. */
 	noCharacter = $state<SeatId[]>([]);
+	/** Start game asked while players hadn't looked at the character on their phone: their seats. */
+	unseen = $state<SeatId[]>([]);
 	/** A seat's status chose Executed: during the day, the day's Execution asks with them chosen. */
 	executeChosen = $state<SeatId>();
 	/** A mad player broke madness: the character whose madness executes them (L84). */
@@ -261,17 +264,20 @@ export class PhaseFlow {
 	 * or with seats that have no character (Trevor, 2026-11-01: "i was able to start a game
 	 * with 0 characters"), asks first, listing them; Confirm starts anyway (warn, never lock).
 	 * So does a setup alignment change not yet made, such as no evil Townsfolk with the Bounty
-	 * Hunter (M22).
+	 * Hunter (M22), and players who haven't looked at the character on their phone (Trevor's
+	 * pick, 2026-12-23).
 	 */
 	startGame(): void {
 		const { game, characters } = this.#context();
 		const left = pendingSetup(game, characters);
 		const alignments = pendingSetupAlignments(game, characters);
 		const empty = game.seating.filter((id) => game.seats[id]?.characterId === undefined);
-		if (left.length > 0 || empty.length > 0 || alignments.length > 0) {
+		const unseen = notLooked(game, characters);
+		if (left.length > 0 || empty.length > 0 || alignments.length > 0 || unseen.length > 0) {
 			this.setupLeft = left;
 			this.alignmentsLeft = alignments;
 			this.noCharacter = empty;
+			this.unseen = unseen;
 			this.startAskOpen = true;
 			return;
 		}
