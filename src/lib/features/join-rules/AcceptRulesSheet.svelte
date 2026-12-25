@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
+	import type { SlowTerms } from '#lib/core/sync/slow-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -13,7 +14,9 @@
 	 * person out; Accept runs `onAccept` with the rules, whose time the server checks. A game
 	 * tagged Recorded or streamed says so first, and Accept is agreeing to it too (Trevor,
 	 * 2026-12-24: "consent before joining"); such a game may have no rules. Agreeing is never a
-	 * yes to recording or streaming this person: the app asks each of them for that itself.
+	 * yes to recording or streaming this person: the app asks each of them for that itself. A slow
+	 * game says what it keeps first (plan M198), also to people already in a room it came to
+	 * (`here`), where Cancel leaves.
 	 */
 	interface Props {
 		open?: boolean;
@@ -22,6 +25,10 @@
 		rules: JoinRules | undefined;
 		/** The game is recorded or streamed: joining agrees to it. */
 		recorded?: boolean;
+		/** What a slow game keeps, and whether someone else may come to run it. */
+		slow?: SlowTerms;
+		/** This device is in the room already: staying is the choice. */
+		here?: boolean;
 		/** Asking to join a group, which its owner answers, or joining a game. */
 		ask?: boolean;
 		busy?: boolean;
@@ -29,6 +36,7 @@
 		acceptLabel?: string;
 		/** Left out to only read them: accepted before. */
 		onAccept?: (rules: JoinRules | undefined) => void;
+		onCancel?: () => void;
 	}
 
 	let {
@@ -36,18 +44,31 @@
 		name,
 		rules,
 		recorded = false,
+		slow = {},
+		here = false,
 		ask = false,
 		busy = false,
 		acceptLabel,
-		onAccept
+		onAccept,
+		onCancel
 	}: Props = $props();
+
+	const asks = $derived(!!rules || recorded || !!slow.slow);
+	const title = $derived(
+		rules ? 'join-rules.title' : recorded ? 'join-rules.recordedTitle' : 'join-rules.slowTitle'
+	);
+	const confirm = $derived(
+		here
+			? 'join-rules.stay'
+			: ask
+				? 'join-rules.acceptAsk'
+				: recorded || !rules
+					? 'join-rules.agree'
+					: 'join-rules.accept'
+	);
 </script>
 
-<BottomSheet
-	bind:open
-	title={t(rules ? 'join-rules.title' : 'join-rules.recordedTitle')}
-	description={name}
->
+<BottomSheet bind:open title={t(title)} description={name || undefined}>
 	<div class="body" data-testid="accept-rules">
 		{#if recorded}
 			<p class="recorded" data-testid="accept-recorded">
@@ -55,14 +76,22 @@
 				<span>{t('join-rules.recorded')}</span>
 			</p>
 		{/if}
+		{#if slow.slow}
+			<div class="slow" data-testid="accept-slow">
+				<p>{t('join-rules.slow')}</p>
+				{#if slow.standIn}<p>{t('join-rules.standIn')}</p>{/if}
+			</div>
+		{/if}
 		{#if rules}<JoinRulesView {rules} />{/if}
 		{#if onAccept}
 			<ModalActions
-				onCancel={() => (open = false)}
-				onConfirm={() => (rules || recorded) && onAccept(rules)}
-				disabled={!(rules || recorded) || busy}
-				confirmLabel={acceptLabel ??
-					t(ask ? 'join-rules.acceptAsk' : recorded ? 'join-rules.agree' : 'join-rules.accept')}
+				onCancel={() => {
+					open = false;
+					onCancel?.();
+				}}
+				onConfirm={() => asks && onAccept(rules)}
+				disabled={!asks || busy}
+				confirmLabel={acceptLabel ?? t(confirm)}
 				confirmIcon="check"
 			/>
 		{/if}
@@ -73,6 +102,15 @@
 	.body {
 		display: grid;
 		gap: var(--space-4);
+	}
+
+	.slow {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.slow p {
+		margin: 0;
 	}
 
 	.recorded {

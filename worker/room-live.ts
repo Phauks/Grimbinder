@@ -13,4 +13,6 @@ export interface LiveRoom {
 	close(): Promise<void>;
 	/** The game's Pro follows who is playing (room-pro.ts), in the background. */
 	followPro(): void;
+	/** Chat was turned off, so a slow game's kept Storyteller chat goes too. */
+	chatOff(): Promise<void>;
 }

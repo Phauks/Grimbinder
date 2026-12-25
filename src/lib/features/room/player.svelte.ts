@@ -13,6 +13,7 @@ import { sameFlags, shownFlags } from '#lib/core/profile/flags.ts';
 import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import type { PlayerView, SharedGrimoire, WaitingView } from '#lib/core/sync/room.ts';
+import type { SlowTerms } from '#lib/core/sync/slow-game.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { parseTownSound } from '#lib/core/sync/room-sound.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
@@ -541,6 +542,7 @@ export class RoomPlayer {
 			| { type: 'message-edit'; id: string; text: string }
 			| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
 			| { type: 'message-pin'; id: string; on: boolean }
+			| { type: 'message-delete'; id: string }
 	): boolean {
 		return !!this.view?.twoWay && this.#socket.send(change);
 	}
@@ -553,10 +555,12 @@ export class RoomPlayer {
 	}
 }
 
-function withAccepted(code: string): { rules?: number; recorded?: true } {
+function withAccepted(code: string): { rules?: number; recorded?: true } & SlowTerms {
 	const kept = acceptedRoomRules(code);
 	return {
 		...(kept?.rules && { rules: kept.rules.at }),
-		...(kept?.recorded && { recorded: true })
+		...(kept?.recorded && { recorded: true }),
+		...(kept?.slow && { slow: true }),
+		...(kept?.standIn && { standIn: true })
 	};
 }

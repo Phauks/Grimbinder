@@ -43,7 +43,8 @@ test(
 			browser,
 			{ ...testInfo.project.use, serviceWorkers: 'allow' },
 			code,
-			'Cat'
+			'Cat',
+			{ slow: true }
 		);
 		await fakePush(phone);
 		const sent = sentToRoom(phone);

@@ -205,6 +205,30 @@ export async function speakerAccounts(
 	return storyteller ? { ...members, [STORYTELLER]: storyteller } : members;
 }
 
+/** The account of whoever writes as `speaker` in the room's chat, for the server's own checks. */
+export async function accountOfSpeaker(
+	{ storage }: Pick<DurableObjectState, 'storage'>,
+	speaker: string
+): Promise<string | undefined> {
+	const accounts = (await storage.get<Accounts>(STORAGE_KEY)) ?? {};
+	return accounts[speaker === STORYTELLER ? HOST : speaker];
+}
+
+/** `accountId` is deleted: the room no longer knows whose devices were its own. */
+export async function forgetAccount(
+	{ storage }: Pick<DurableObjectState, 'storage'>,
+	accountId: string
+): Promise<void> {
+	const accounts = (await storage.get<Accounts>(STORAGE_KEY)) ?? {};
+	const others = Object.entries(accounts).filter(([, id]) => id !== accountId);
+	await storage.put(STORAGE_KEY, Object.fromEntries(others));
+	const storytellers = (await storage.get<string[]>(STORYTELLERS_KEY)) ?? [];
+	await storage.put(
+		STORYTELLERS_KEY,
+		storytellers.filter((id) => id !== accountId)
+	);
+}
+
 /** Who in a room is asked: the player in a seat, or the Storyteller. */
 export type SeatTarget = { seatId: string } | { storyteller: true };
 

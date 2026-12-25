@@ -19,6 +19,16 @@ export interface StandIn {
 	agreed: string[];
 }
 
+/** What the room keeps for it. */
+export interface StandInRoom {
+	/** When a slow game's Storyteller was last here. */
+	storytellerLeftAt?: number;
+	/** Who offers to run it. */
+	standIn?: StandIn;
+	/** The game whose grimoire the room has a copy of; without one nobody could go on with it. */
+	standInCopy?: string;
+}
+
 /** What a player's device sees while its slow game's Storyteller has been away too long. */
 export interface StandInView {
 	/** When the Storyteller's device was last here (epoch ms). */
@@ -37,9 +47,42 @@ export interface StandInView {
 export const allowsStandIn = (room: RoomState) => !!room.public?.slow?.standIn;
 const isOver = (room: RoomState) => !!room.ended && room.ended.gameId === room.gameId;
 
-/** The Storyteller's last device left the room: noted, as a slow game goes on without them. */
+/**
+ * No device of the Storyteller's is in the room: noted the first time, as a slow game goes on
+ * without them.
+ */
 export function storytellerLeft(room: RoomState, now: number): RoomState {
-	return allowsStandIn(room) ? { ...room, storytellerLeftAt: now } : room;
+	const known = room.storytellerLeftAt !== undefined || !allowsStandIn(room);
+	return known ? room : { ...room, storytellerLeftAt: now };
+}
+
+/** The room got a copy of the grimoire, or a newer one. */
+export const withStandInCopy = (room: RoomState): RoomState =>
+	!allowsStandIn(room) || isOver(room) || !room.gameId || room.standInCopy === room.gameId
+		? room
+		: { ...room, standInCopy: room.gameId };
+
+/**
+ * The room without its copy of a grimoire nobody may take over any more: the game is over or
+ * another, or the Storyteller turned it off. The same room while the copy is still for something.
+ */
+export function withoutOldCopy(room: RoomState): RoomState {
+	const { standInCopy, standIn: _offer, ...rest } = room;
+	void _offer;
+	if (standInCopy === undefined) return room;
+	return allowsStandIn(room) && !isOver(room) && standInCopy === room.gameId ? room : rest;
+}
+
+/**
+ * The Storyteller's newest table: players were told before they joined that someone else may get
+ * the grimoire, so a game that began without that never gains it.
+ */
+export function keepStandInOff(before: RoomState, after: RoomState): RoomState {
+	const was = before.gameId === after.gameId ? before.public?.slow : undefined;
+	if (!was || was.standIn || !after.public?.slow?.standIn) return after;
+	const { standIn: _on, ...slow } = after.public.slow;
+	void _on;
+	return { ...after, public: { ...after.public, slow } };
 }
 
 /** The Storyteller is here: nobody runs the game in their place. */
@@ -54,6 +97,7 @@ export function storytellerBack(room: RoomState): RoomState {
 function awaySince(room: RoomState, now: number): number | undefined {
 	const at = room.storytellerLeftAt;
 	if (at === undefined || !allowsStandIn(room) || isOver(room)) return undefined;
+	if (room.standInCopy !== room.gameId) return undefined;
 	return now - at >= STORYTELLER_AWAY_MS ? at : undefined;
 }
 

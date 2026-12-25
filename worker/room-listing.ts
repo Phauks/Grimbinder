@@ -17,6 +17,7 @@ import {
 	type RoomState,
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
+import { agreesToSlow, slowTerms } from '../src/lib/core/sync/slow-game.ts';
 import { refusesSpectator } from '../src/lib/core/sync/room-spectators.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
 import { isSuspended, publicPlayRefusal, userStub, type AccountEnv } from './account/objects.ts';
@@ -43,7 +44,8 @@ export interface ListingRoom {
  * signed in (`sign-in`), whose account hasn't said it is 18 or over (`age`) or is suspended
  * (`suspended`), or that didn't accept the listing's rules as they are now (`rules`,
  * core/join-rules: `accepted.rules` is the time of the rules it accepted) or agree to being
- * recorded when the listing says it is (`recorded`); true when it did. Members already in the
+ * recorded when the listing says it is (`recorded`), and one new to a slow game, listed or not,
+ * that wasn't told what it keeps (`slow`); true when it did. Members already in the
  * room keep coming back.
  */
 export async function refusesNewcomer(
@@ -51,7 +53,7 @@ export async function refusesNewcomer(
 	ws: WebSocket,
 	room: RoomState,
 	memberId: string,
-	accepted: { rules?: unknown; recorded?: unknown }
+	accepted: { rules?: unknown; recorded?: unknown; slow?: unknown; standIn?: unknown }
 ): Promise<boolean> {
 	// Someone waiting was let through this when they asked: the Storyteller decides now.
 	if (room.members.some((m) => m.memberId === memberId) || isWaiting(room, memberId)) return false;
@@ -61,7 +63,21 @@ export async function refusesNewcomer(
 		return true;
 	}
 	const listing = await ctx.storage.get<PublicListing>(LISTING_KEY);
-	if (!listing) return false;
+	if (listing && (await refusesFromList(ctx, env, ws, listing, accepted))) return true;
+	if (agreesToSlow(slowTerms(room.public), accepted)) return false;
+	send(ws, { type: 'refused', reason: 'slow' });
+	closeSocket(ws, 4403, 'Slow game');
+	return true;
+}
+
+/** What a listed room asks of someone new to it. */
+async function refusesFromList(
+	ctx: DurableObjectState,
+	env: AccountEnv,
+	ws: WebSocket,
+	listing: PublicListing,
+	accepted: { rules?: unknown; recorded?: unknown }
+): Promise<boolean> {
 	const account = socketAccount(ctx, ws);
 	if (!account) {
 		send(ws, { type: 'refused', reason: 'sign-in' });
@@ -104,20 +120,22 @@ export async function listedName(storage: DurableObjectStorage): Promise<string 
 }
 
 /**
- * A listed room's name, rules and whether it is recorded, for the join screen to show before
- * joining; undefined when there is nothing to agree to.
+ * A listed room's name, rules and whether it is recorded, and what a slow game keeps, for the
+ * join screen to show before joining; undefined when there is nothing to agree to.
  */
-export async function listingJoinRules(
-	storage: DurableObjectStorage
+export async function joinTerms(
+	storage: DurableObjectStorage,
+	room: RoomState
 ): Promise<RoomPreview['joinRules']> {
 	const listing = await storage.get<PublicListing>(LISTING_KEY);
-	if (!listing) return undefined;
-	const recorded = asksRecordingConsent(listing);
-	if (!listing.rules && !recorded) return undefined;
+	const recorded = !!listing && asksRecordingConsent(listing);
+	const slow = slowTerms(room.public);
+	if (!listing?.rules && !recorded && !slow.slow) return undefined;
 	return {
-		name: listing.name,
-		...(listing.rules ? { rules: listing.rules } : {}),
-		...(recorded ? { recorded: true } : {})
+		name: listing?.name ?? '',
+		...(listing?.rules ? { rules: listing.rules } : {}),
+		...(recorded ? { recorded: true } : {}),
+		...slow
 	};
 }
 

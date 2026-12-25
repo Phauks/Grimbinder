@@ -44,7 +44,9 @@ export class HelperTalk<Form> {
 	#said = $state.raw<readonly Said[]>([]);
 	#status = $state.raw<HelperStatus>();
 	#asking = $state(false);
+	/** Why the last ask failed, kept apart from a load's: a load beside it never clears it. */
 	#problem = $state('');
+	#loadProblem = $state('');
 	/** The draft last put in the form: which one, the form before it, and the form with it. */
 	#put = $state.raw<{ at: number; before: Form; after: string }>();
 	#owner: string | undefined;
@@ -66,7 +68,7 @@ export class HelperTalk<Form> {
 		return this.#asking;
 	}
 	get problem() {
-		return this.#problem;
+		return this.#problem || this.#loadProblem;
 	}
 
 	/** Asks what this account may do; another account starts another talk. */
@@ -79,9 +81,9 @@ export class HelperTalk<Form> {
 		}
 		try {
 			this.#status = await helperStatus();
-			this.#problem = '';
+			this.#loadProblem = '';
 		} catch (error) {
-			this.#problem = problemOf(error);
+			this.#loadProblem = problemOf(error);
 		}
 	}
 
@@ -101,6 +103,7 @@ export class HelperTalk<Form> {
 		this.#said = [...before, { by: 'person', text }];
 		this.text = '';
 		this.#problem = '';
+		this.#loadProblem = '';
 		this.#asking = true;
 		try {
 			const ask: HelperAsk = {

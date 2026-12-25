@@ -10,6 +10,7 @@
 import { parsePlayersPhase, type PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import { chatRate, type Reaction } from './room-chat.ts';
 import type { RoomMember, RoomState } from './room.ts';
+import { keepsPrivateChat } from './slow-chat.ts';
 
 /**
  * A safety cap only, never shown (Trevor, 2026-10-28: "There is no need for character limit
@@ -47,8 +48,17 @@ export interface PlayerMessage {
 	history?: { text: string; at: number }[];
 	/** Who reacted with each reaction: the player's member id, or `storyteller`. */
 	reactions?: Partial<Record<Reaction, string[]>>;
+	/** Changed since it was sent, in a slow game, which keeps no old words. */
+	edited?: true;
 	/** Pinned in the chat, by either side. */
 	pinned?: true;
+	/**
+	 * Its writer's account as it was sent, in a slow game, whose messages outlast whoever holds a
+	 * seat or the game now: for the account's download and its deletion. No device is sent this.
+	 */
+	account?: string;
+	/** From before a slow game was handed to another Storyteller, who never gets it. */
+	past?: true;
 }
 
 /** A message's text, trimmed and cut to length; `null` when there is nothing to send. */
@@ -85,6 +95,23 @@ export function sendMessage(
 	return addMessage(room, memberId, raw, at, id, { consult, replyTo });
 }
 
+const charsOf = (messages: readonly PlayerMessage[]) =>
+	messages.reduce((sum, m) => sum + m.text.length, 0);
+
+/** `messages` without the oldest, as many as it takes for `memberId`'s next one of `chars` to fit. */
+function withRoomFor(
+	messages: readonly PlayerMessage[],
+	memberId: string,
+	chars: number
+): PlayerMessage[] {
+	const theirs = messages.filter((m) => m.memberId === memberId);
+	const over = new Set(theirs.slice(0, Math.max(0, theirs.length + 1 - MAX_MESSAGES_PER_MEMBER)));
+	const kept = messages.filter((m) => !over.has(m));
+	let used = charsOf(kept) + chars;
+	while (kept.length && used > MAX_ROOM_MESSAGE_CHARS) used -= kept.shift()!.text.length;
+	return kept;
+}
+
 /**
  * Adds a message to `memberId`'s chat with the Storyteller: the player's own, or with
  * `fromStoryteller` the Storyteller's. A reply only answers a message in the same chat, and one
@@ -101,11 +128,13 @@ export function addMessage(
 	const text = cleanMessage(raw) ?? '';
 	const consult = about.consult === true && !about.fromStoryteller;
 	if (!text && !consult) return room;
-	const all = room.messages ?? [];
+	// A slow game's chat goes on for weeks, so there the oldest make way.
+	const all = keepsPrivateChat(room)
+		? withRoomFor(room.messages ?? [], memberId, text.length)
+		: (room.messages ?? []);
 	const chat = all.filter((m) => m.memberId === memberId);
 	if (chat.length >= MAX_MESSAGES_PER_MEMBER) return room;
-	const used = all.reduce((sum, m) => sum + m.text.length, 0);
-	if (used + text.length > MAX_ROOM_MESSAGE_CHARS) return room;
+	if (charsOf(all) + text.length > MAX_ROOM_MESSAGE_CHARS) return room;
 	const sent = chat.filter((m) => !!m.fromStoryteller === !!about.fromStoryteller);
 	if (
 		!chatRate(
@@ -123,6 +152,12 @@ export function addMessage(
 	const phase = parsePlayersPhase(room.public?.now);
 	if (phase) message.phase = phase;
 	return { ...room, messages: [...all, message] };
+}
+
+/** Message `id` was sent by someone signed in to `account`, which a slow game's room notes. */
+export function signMessage(room: RoomState, id: string, account?: string): RoomState {
+	if (!account || !keepsPrivateChat(room) || !room.messages?.some((m) => m.id === id)) return room;
+	return { ...room, messages: room.messages.map((m) => (m.id === id ? { ...m, account } : m)) };
 }
 
 /**

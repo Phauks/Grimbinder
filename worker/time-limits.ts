@@ -76,7 +76,7 @@ async function endUnusedAccount(env: Env, id: string, now: number): Promise<void
 	const paid = await currentSubscriptions(paymentProviders(env, site), user, now);
 	if (paid.some((each) => pays(each, now))) return;
 	if (step === 'delete') {
-		// Left as it is when its subscription can't be ended: the next round tries again.
+		// Left as it is when it can't all be deleted: the next round tries again.
 		await deleteAccount(env, site, id);
 		return;
 	}

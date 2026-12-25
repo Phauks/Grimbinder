@@ -17,6 +17,12 @@ export const joinRules = {
 	'join-rules.recordedTitle': 'Recorded or streamed',
 	'join-rules.recorded':
 		'This game may be recorded or streamed. The app asks you before it records or streams your voice or camera, and you can say no. It can’t stop someone recording their own screen. Join only if you are happy with that.',
+	'join-rules.slowTitle': 'Slow game',
+	'join-rules.slow':
+		'This is a slow game. Its messages, private ones too, are kept until a week after it ends.',
+	'join-rules.standIn':
+		'If the {Host} is away for 3 days, the players can choose someone else to run the game.',
+	'join-rules.stay': 'Stay in the game',
 	'join-rules.saveFailed': 'Couldn’t save the rules. Check the connection and try again.',
 	'join-rules.changed': 'The rules have changed. Read them again before you join.',
 	'join-rules.loadFailed': 'Couldn’t load the rules. Check the connection and try again.',

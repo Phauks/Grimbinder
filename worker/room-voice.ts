@@ -28,14 +28,8 @@ import {
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { parseTalkMessage, withTalksView } from '../src/lib/core/sync/room-voice-talks.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import {
-	coloursOf,
-	namesOf,
-	picturesOf,
-	rosterOf,
-	seatsOf,
-	voiceRosterKey
-} from './room-voice-roster.ts';
+import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
+import { namesOf, rosterOf, shownOf, voiceRosterKey } from './room-voice-roster.ts';
 import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
 import { isRemoved, parseModerationMessage } from '../src/lib/core/sync/room-voice-moderation.ts';
 import {
@@ -47,8 +41,8 @@ import {
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
-import { forgetTownChat, settleTownChat, type ChatHost } from './room-town-chat.ts';
-import { chatMessage, isChatMessage, sendTownChat } from './room-voice-chat.ts';
+import { forgetChat, settleChat, type ChatHost } from './room-kept-chat.ts';
+import { chatMessage, isChatMessage, sendKeptChat } from './room-voice-chat.ts';
 import { callHostId, callReady, callSfu, programAsked, tellCallHost } from './call-host.ts';
 import { changed } from './room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
@@ -75,6 +69,8 @@ import {
 } from './room-stream.ts';
 import { serial } from './room-voice-queue.ts';
 import { isSuspended, type AccountEnv } from './account/objects.ts';
+import type { FriendsEnv } from './friends/routes.ts';
+import type { PushEnv } from './push.ts';
 import { socketAccount } from './room-accounts.ts';
 import { proPayer } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
@@ -106,9 +102,16 @@ const VOICE_KEY = 'voice';
 const SFU_KEY = 'voice-sfu';
 const MOVES_KEY = 'voice-moves';
 
-export type VoiceEnv = RealtimeEnv & TranscribeRoomEnv & AccountEnv & StreamEnv;
+export type VoiceEnv = RealtimeEnv &
+	TranscribeRoomEnv &
+	AccountEnv &
+	StreamEnv &
+	PushEnv &
+	Pick<FriendsEnv, 'FRIEND_BOOKS' | 'DATA'>;
 export interface VoiceHost extends ChatHost {
 	env: VoiceEnv;
+	/** Chat was turned off: what the room itself keeps of it goes too (slow-chat.ts). */
+	chatOff?(): Promise<void>;
 }
 
 /**
@@ -141,36 +144,25 @@ async function tellViews(
 	const pro = await sendsHd(ctx);
 	const mod = voice?.screens ? await loadModeration(ctx) : undefined;
 	const roster = rosterOf(room);
-	const names = namesOf(room);
-	const colours = coloursOf(room);
-	const pictures = picturesOf(room);
-	const seats = seatsOf(room);
+	const shown = shownOf(room);
+	const keeps = keepsPrivateChat(room);
 	await tellPages(ctx, room, voice);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
 		if (!voice) {
-			send(ws, {
-				type: 'voice-view',
-				on: false,
-				names,
-				colours,
-				pictures,
-				seats,
-				you: speaker
-			});
+			send(ws, { type: 'voice-view', on: false, ...shown, you: speaker });
 			continue;
 		}
 		const view = withTalksView(voiceView(voice, roster, speaker), voice, roster, speaker);
-		const everyone = [...new Set(voiceSockets(ctx).map((s) => s.speaker))];
+		// In a slow game, people who are away get it when they come back.
+		const away = keeps ? room.members.map((m) => m.memberId) : [];
+		const everyone = [...new Set([...voiceSockets(ctx).map((s) => s.speaker), ...away])];
 		const privateTo = messageable(voice, roster, speaker, everyone);
 		const unsent = cantSend(voice, roster, speaker);
 		send(ws, {
 			type: 'voice-view',
 			on: true,
 			view,
-			names,
-			colours,
-			pictures,
-			seats,
+			...shown,
 			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
 			...(canReact(voice, roster, speaker) && { react: true as const }),
@@ -183,7 +175,8 @@ async function tellViews(
 			...(pro && { pro: true as const }),
 			...(onHost && { onHost: true as const }),
 			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
-			...(privateTo.length > 0 && { privateTo })
+			...(privateTo.length > 0 && { privateTo }),
+			...(keeps && { keepsChat: true as const })
 		});
 	}
 }
@@ -431,7 +424,10 @@ async function switchedCall(
 		await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
 		await forgetModeration(ctx);
 	}
-	if (!chatOn(next)) await forgetTownChat(host);
+	if (!chatOn(next)) {
+		forgetChat(host);
+		await host.chatOff?.();
+	}
 	// Only chat left on: phones close their connections, and the room forgets them.
 	if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
 	if (voice && !hasMedia(next)) tellSlow(ctx, { pubs: {} });
@@ -484,7 +480,7 @@ async function voiceStep(
 				send(ws, await callReady(host));
 				const left = await welcomeToStream(host, ws, speaker, room);
 				await tellViews(ctx, voice, room);
-				await sendTownChat(host, voice, room, { ws, speaker });
+				await sendKeptChat(host, voice, room, { ws, speaker });
 				await tellModeration(ctx, room, [{ ws, speaker }]);
 				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
 				const state = await loadSfu(ctx);
@@ -723,9 +719,10 @@ export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
 	const roster = voiceRosterKey(room);
 	if (followed.get(host.ctx) === roster) return;
 	followed.set(host.ctx, roster);
+	settleChat(host, room);
 	host.ctx.waitUntil(
-		Promise.all([voiceRosterChanged(host, room), settleTownChat(host, room)]).catch(
-			(error: unknown) => console.error('voice roster', String(error))
+		voiceRosterChanged(host, room).catch((error: unknown) =>
+			console.error('voice roster', String(error))
 		)
 	);
 }

@@ -21,6 +21,8 @@ export function refusedText(player: RoomPlayer | undefined): string {
 			return t('room.rulesToAccept');
 		case 'recorded':
 			return t('room.recordedToAgree');
+		case 'slow':
+			return t('room.slowToAgree');
 		case 'spectators':
 			return t('room.noSpectators');
 		case 'terms':

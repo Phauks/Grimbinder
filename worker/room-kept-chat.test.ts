@@ -46,9 +46,13 @@ const texts = (lines: ChatLine[]) => lines.map((line) => line.text);
 
 /** What the room has in storage of Town's chat. */
 const stored = () =>
-	runInDurableObject(testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code)), async (_room, state) =>
-		JSON.stringify([...(await state.storage.list({ prefix: 'town-chat:' }))])
-	);
+	runInDurableObject(testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code)), (_room, state) => {
+		const tables = state.storage.sql
+			.exec("SELECT name FROM sqlite_master WHERE name = 'kept_chat'")
+			.toArray();
+		const rows = tables.length ? state.storage.sql.exec('SELECT * FROM kept_chat').toArray() : [];
+		return JSON.stringify(rows);
+	});
 
 beforeEach(async () => {
 	({ code, host } = await openRoom());

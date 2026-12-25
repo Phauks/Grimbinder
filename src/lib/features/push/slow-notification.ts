@@ -9,11 +9,14 @@ import { slow } from '#lib/i18n/messages/en/slow.ts';
 export function slowNotification(
 	message: SlowGamePushMessage
 ): { title: string; options: NotificationOptions } | undefined {
-	const { news } = message;
+	const { news, by } = message;
 	if (!SLOW_NEWS.includes(news)) return undefined;
 	const open = slowNewsPath(message);
 	return {
-		title: slow[`slow.push.${news}.title`],
+		title:
+			news === 'wrote' && by
+				? slow['slow.push.wrote.by'].replace('{name}', () => by)
+				: slow[`slow.push.${news}.title`],
 		options: {
 			body: slow[`slow.push.${news}.body`],
 			// One of each kind for a game: the next day's replaces the last day's.

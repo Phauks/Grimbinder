@@ -23,6 +23,8 @@ export const SLOW_NEWS = [
 	'given',
 	/** The day ends soon, and this player has voted on none of its nominations. */
 	'last-hours',
+	/** Someone wrote to this one privately: who, never what (Trevor, 2026-12-25). */
+	'wrote',
 	/** The players chose this one to run the game. */
 	'run-it',
 	'day-over',
@@ -37,7 +39,12 @@ export type SlowNews = (typeof SLOW_NEWS)[number];
 export interface SlowNotice {
 	to: string;
 	news: SlowNews;
+	/** Who wrote, by speaker id. */
+	from?: string;
 }
+
+/** Someone is told of what is written to them at most this often, whoever writes. */
+export const WROTE_EVERY_MS = 60 * 60 * 1000;
 
 const questions = (room: RoomState): NightInfo[] =>
 	(room.nightInfo ?? []).filter((i) => i.gameId === room.gameId && i.kind === 'ask');
@@ -46,12 +53,25 @@ const allIn = (room: RoomState): boolean => {
 	return asked.length > 0 && asked.every((i) => i.answer);
 };
 
+/** The Storyteller chat's new messages. Players' own are the room server's (room-slow-news.ts). */
+function written(before: RoomState, after: RoomState): SlowNotice[] {
+	const had = new Set(before.messages?.map((m) => m.id));
+	return (after.messages ?? [])
+		.filter((m) => !had.has(m.id))
+		.map(({ memberId, fromStoryteller }) =>
+			fromStoryteller
+				? { to: memberId, news: 'wrote', from: STORYTELLER }
+				: { to: STORYTELLER, news: 'wrote', from: memberId }
+		);
+}
+
 /** Who is told of what, now that `before` became `after`. */
 export function slowNews(before: RoomState, after: RoomState, now: number): SlowNotice[] {
 	const { stage } = after;
 	const was = before.stage;
-	if (!after.public?.slow || !stage || !was || was.gameId !== stage.gameId) return [];
-	const notices: SlowNotice[] = [];
+	if (!after.public?.slow) return [];
+	const notices = written(before, after);
+	if (!stage || !was || was.gameId !== stage.gameId) return notices;
 	const tell = (to: string | undefined, news: SlowNews) => to && notices.push({ to, news });
 	const players = after.members.filter((m) => m.seatId !== undefined);
 	const same = was.kind === stage.kind && was.number === stage.number;
@@ -91,6 +111,8 @@ export function slowNews(before: RoomState, after: RoomState, now: number): Slow
 export interface SlowGamePushMessage {
 	type: 'slow-game';
 	news: SlowNews;
+	/** Who wrote, by name, when they have one. */
+	by?: string;
 	/** The room's code, for a player's device to open. */
 	code?: string;
 	/** The game, for the Storyteller's device to open. */

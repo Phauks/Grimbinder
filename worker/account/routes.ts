@@ -60,7 +60,7 @@ import { allowed, type LimitsEnv } from '../rate-limits.ts';
 import { logSecurity } from '../security-log.ts';
 import type { FriendsEnv } from '../friends/routes.ts';
 import type { PaymentEnv } from '../payments/providers.ts';
-import { deleteAccount, SUBSCRIPTION_KEPT } from './delete.ts';
+import { deleteAccount } from './delete.ts';
 import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
@@ -706,7 +706,8 @@ export async function handleAccount(
 	const table = await handleOwnTablePictures(request, env, path, auth.userId, room);
 	if (table) return table;
 	if (path === '/api/account' && method === 'DELETE') {
-		if (!(await deleteAccount(env, url, auth.userId))) return fail(502, SUBSCRIPTION_KEPT);
+		const kept = await deleteAccount(env, url, auth.userId);
+		if (kept) return fail(502, kept);
 		logSecurity('account-deleted', { account: auth.userId });
 		return json({ ok: true }, 200, { 'Set-Cookie': clearActive });
 	}

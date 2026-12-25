@@ -13,11 +13,12 @@ import {
 	type ClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
-import { storytellerBack } from '../src/lib/core/sync/room-stand-in.ts';
+import { storytellerBack, storytellerLeft } from '../src/lib/core/sync/room-stand-in.ts';
 import { linkAccount, notePresence } from './room-accounts.ts';
 import { refusesNewcomer, sendListing } from './room-listing.ts';
 import type { LiveRoom } from './room-live.ts';
 import {
+	hostConnected,
 	presentMembers,
 	refuse,
 	refuseNoRoom,
@@ -104,7 +105,9 @@ async function playerHello(
 	const joined = join(room, memberId, presentMembers(live.ctx));
 	if (!joined) return refuse(ws, 'room-full', 4429, 'Room full');
 	// A phone built after the Storyteller's app tells it there is an update to look for.
-	const known = runsRoom ? setWaitingHost(joined, memberId) : joined;
+	const waits = runsRoom ? setWaitingHost(joined, memberId) : joined;
+	// The Storyteller may have gone before the game was on the table, with nothing noted then.
+	const known = hostConnected(live.ctx) ? waits : storytellerLeft(waits, Date.now());
 	const here = setNewestBuild(known, message.builtAt);
 	return welcomePlayers(live, here, [{ ws, memberId }]);
 }

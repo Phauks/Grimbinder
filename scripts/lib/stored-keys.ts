@@ -335,6 +335,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'people blocked in rooms this device joined, who have no account to block'
 	},
+	'grim-games:chat-read:v1': {
+		home: 'device',
+		why: 'how far this device read the chats of slow games it is in'
+	},
 	'grim-games:room-rules:v1': {
 		home: 'device',
 		why: 'rules accepted for rooms this device joined'

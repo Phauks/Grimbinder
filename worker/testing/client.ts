@@ -199,6 +199,8 @@ export class RoomPhone {
 			protocol?: number;
 			rules?: number;
 			recorded?: true;
+			slow?: true;
+			standIn?: true;
 			member?: string;
 		} = {}
 	): Promise<RoomPhone> {

@@ -112,6 +112,15 @@
 				)
 			: chat.lines
 	);
+	/**
+	 * A slow game's chat holds weeks of lines: the newest are drawn, and Earlier messages adds more.
+	 * An account's fetches its own (`kept.earlier`).
+	 */
+	const PAGE = 200;
+	let drawn = $state(PAGE);
+	const hidden = $derived(kept ? 0 : Math.max(0, lines.length - drawn));
+	const visible = $derived(hidden ? lines.slice(hidden) : lines);
+	const hasEarlier = $derived(kept ? !!kept.earlier : hidden > 0);
 	/** The newest first: most likely the one looked for. */
 	const pins = $derived([...(chat.pins ?? lines.filter((line) => line.pinned))].reverse());
 	/** The line a reply's quote just went to, marked for a moment. */
@@ -166,6 +175,7 @@
 			editing = undefined;
 			selected = undefined;
 			pinsOpen = false;
+			drawn = PAGE;
 		});
 	});
 	// The newest line in view as lines come in, and the chat read up to it. Only a new line moves
@@ -250,17 +260,25 @@
 	let loadingEarlier = $state(false);
 	/** The lines before the first, with the view kept on the line it was on. */
 	async function earlier(): Promise<void> {
-		if (!list || !kept?.earlier) return;
+		if (!list || !hasEarlier) return;
 		loadingEarlier = true;
 		const below = list.scrollHeight - list.scrollTop;
-		await kept.earlier();
+		if (kept) await kept.earlier?.();
+		else drawn += PAGE;
 		loadingEarlier = false;
 		await tick();
 		list.scrollTop = list.scrollHeight - below;
 	}
+	/** In a game's chat, the own line about to be deleted for everyone. */
+	let deleting = $state<ChatLine>();
+	let confirmDelete = $state(false);
+	const mayDelete = (line: ChatLine) =>
+		kept ? kept.mayDelete(line) : !!call.keepsChat && line.from === call.you;
 	function remove(line: ChatLine): void {
 		actionsOpen = false;
-		kept?.onDelete(line);
+		if (kept) return kept.onDelete(line);
+		deleting = line;
+		confirmDelete = true;
 	}
 	function block(line: ChatLine): void {
 		actionsOpen = false;
@@ -347,10 +365,10 @@
 	async function toPinned(line: ChatLine): Promise<void> {
 		pinsOpen = false;
 		const from = chat.id;
-		while (!byId.has(line.id) && kept?.earlier) {
-			const first = chat.lines[0]?.id;
+		while (!visible.some((l) => l.id === line.id) && hasEarlier) {
+			const first = visible[0]?.id;
 			await earlier();
-			if (chat.id !== from || chat.lines[0]?.id === first) return;
+			if (chat.id !== from || visible[0]?.id === first) return;
 		}
 		await tick();
 		toOriginal(line.id);
@@ -387,14 +405,14 @@
 		{@attach keepEnd}
 		{@attach moreGlow}
 	>
-		{#if kept?.earlier}
+		{#if hasEarlier}
 			<li class="earlier">
 				<Button variant="quiet" disabled={loadingEarlier} onclick={() => void earlier()}
 					>{t('voice.chat.earlier')}</Button
 				>
 			</li>
 		{/if}
-		{#each lines as line, i (line.id)}
+		{#each visible as line, i (line.id)}
 			{#if line.report && call.desk?.judge}
 				{@const pictureReport = line.report}
 				<ChatReport
@@ -405,7 +423,7 @@
 				/>
 			{:else}<ChatBubble
 					{line}
-					first={i === 0 || lines[i - 1].from !== line.from}
+					first={i === 0 || visible[i - 1].from !== line.from}
 					you={call.you}
 					people={named}
 					{nameOf}
@@ -433,7 +451,7 @@
 					blocked={isBlocked(line)}
 					onCover={cover}
 					onBlock={kept || call.blocks ? block : undefined}
-					onDelete={kept?.mayDelete(line) ? remove : undefined}
+					onDelete={mayDelete(line) ? remove : undefined}
 					onQuote={toOriginal}
 					onCard={kept?.onCard}
 					cardOver={kept?.cardOver(line)}
@@ -510,7 +528,7 @@
 					>
 				{/if}
 			{/if}
-			{#if kept?.mayDelete(line)}
+			{#if mayDelete(line)}
 				<DeleteButton label={t('voice.chat.delete')} onclick={() => remove(line)} />
 			{/if}
 		</div>
@@ -518,6 +536,15 @@
 {/if}
 
 {#if !kept}
+	<ConfirmDialog
+		bind:open={confirmDelete}
+		danger
+		title={t('messages.delete.title')}
+		description={t('messages.delete.text')}
+		onConfirm={() => {
+			if (deleting) call.remove?.(deleting.id);
+		}}
+	/>
 	<ConfirmDialog
 		bind:open={confirmBlock}
 		danger

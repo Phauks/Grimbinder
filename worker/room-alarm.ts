@@ -2,10 +2,11 @@
  * A room's one alarm. A Durable Object has a single alarm
  * (developers.cloudflare.com/durable-objects/api/alarms/), and a room with a slow game needs it
  * for two things: to be deleted once nobody has used it for long enough, and to end the day or
- * night and run players' plans on time (core/sync/slow-room.ts). Such a room keeps when it expires, so the alarm can
+ * night, run players' plans on time (core/sync/slow-room.ts) and let go of old messages. Such a room keeps when it expires, so the alarm can
  * tell which of the two it rang for.
  */
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { nextLineExpiry } from './room-kept-chat.ts';
 import { nextSlowMoment } from '../src/lib/core/sync/slow-room.ts';
 
 const EXPIRES = 'expiresAt';
@@ -18,8 +19,10 @@ export async function setRoomAlarm(
 	room: RoomState,
 	expires: number
 ): Promise<void> {
-	if (room.public?.slow) await storage.put(EXPIRES, expires);
-	await storage.setAlarm(Math.min(expires, nextSlowMoment(room) ?? expires));
+	if (!room.public?.slow) return storage.setAlarm(expires);
+	await storage.put(EXPIRES, expires);
+	const moments = [nextSlowMoment(room), nextLineExpiry(storage)];
+	await storage.setAlarm(Math.min(expires, ...moments.map((at) => at ?? expires)));
 }
 
 /** When the room expires, if its alarm rang before that; undefined once it has expired. */

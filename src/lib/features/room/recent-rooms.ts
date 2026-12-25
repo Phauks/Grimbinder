@@ -9,7 +9,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 const KEY = 'grim-games:room-recent';
 /** Slow games come on top of these: weeks of other games never push one off the list. */
 export const MAX_RECENT_ROOMS = 5;
-const MAX_SLOW_ROOMS = 20;
+export const MAX_SLOW_ROOMS = 20;
 
 export interface RecentRoom {
 	code: string;

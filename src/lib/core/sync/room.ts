@@ -30,13 +30,13 @@ import {
 	type RoomPictures
 } from './room-pictures.ts';
 import { mayMessage, withoutMessages, type PlayerMessage } from './room-messages.ts';
-import { ownChat } from './storyteller-chat.ts';
+import { deskChats, ownChat } from './storyteller-chat.ts';
 import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
 import { slowPlayView, type SlowRoomState } from './slow-room.ts';
 import { slowHostView, slowNominees } from './slow-votes.ts';
-import { standInView, type StandIn } from './room-stand-in.ts';
+import { standInView, type StandInRoom } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
@@ -123,7 +123,7 @@ export interface RoomMember {
 	game?: string;
 }
 
-export interface RoomState extends SlowRoomState {
+export interface RoomState extends SlowRoomState, StandInRoom {
 	/** The stored shape's version (room-state.ts). */
 	schemaVersion?: number;
 	/** SHA-256 (hex) of the Storyteller's host key. */
@@ -202,9 +202,6 @@ export interface RoomState extends SlowRoomState {
 	party?: RoomParty;
 	/** The room before a game: where its people are and who its Storyteller is (room-lobby.ts). */
 	lobby?: RoomLobby;
-	/** When a slow game's Storyteller was last here, and who offers to run it (room-stand-in.ts). */
-	storytellerLeftAt?: number;
-	standIn?: StandIn;
 	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
 	waiting?: RoomWaiting;
 }
@@ -306,7 +303,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	if (room.roles) view.rolesSeen = seatsSeen(room);
 	const reports = pictureReports(room);
 	if (reports.length) view.pictureReports = reports;
-	if (room.messages?.length) view.messages = room.messages;
+	const chats = deskChats(room);
+	if (chats.length) view.messages = chats;
 	if (room.spectatorsMuted) view.spectatorsMuted = true;
 	if (room.noSpectators) view.noSpectators = true;
 	if (room.removed?.length) view.removed = room.removed;

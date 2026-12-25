@@ -1,5 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
+import { agreeToSlow } from './slow-game.ts';
 
 /** The demo game on its second day (Features), with a room open: its board, and its code. */
 export async function demoRoom(page: Page): Promise<string> {
@@ -18,17 +19,18 @@ export async function demoRoom(page: Page): Promise<string> {
 
 /**
  * A phone of `name`'s in the room `code`; one that plays a file of the Storyteller's own (`trust`)
- * is asked to trust it first.
+ * is asked to trust it first, and one new to a `slow` game is told what that keeps.
  */
 export async function join(
 	browser: Browser,
 	use: object,
 	code: string,
 	name: string,
-	{ trust = false } = {}
+	{ trust = false, slow = false } = {}
 ): Promise<Page> {
 	const phone = await (await browser.newContext(use)).newPage();
 	await phone.goto(`/join/${code}`);
+	if (slow) await agreeToSlow(phone);
 	if (trust) {
 		const ask = phone.getByRole('dialog', { name: 'This game uses' });
 		// The host goes by the game's own word, such as Moderator.
