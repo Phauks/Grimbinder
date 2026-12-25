@@ -4,6 +4,7 @@ import { addGameFiles } from './game-files.ts';
 import { openCustomSheet } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { expectPageAction, pageAction } from './page-actions.ts';
+import { addGameModes } from './game-mode-files.ts';
 
 // The Script builder in Prepare (Trevor, 2026-10-16): pick official characters, see the
 // script check (jinxed pairs, no Djinn line: Trevor 2026-10-17), save into the saved scripts New game uses.
@@ -511,6 +512,7 @@ test('Official lists the base three, Carousel, or both', async ({ page }) => {
 // (13/4/4/4 from TPI's "Behind the Curtain #6"; 6/2/2/2 from the wiki's Teensyville page).
 // Teensyville is a Clocktower game mode (Trevor, 2026-12-18).
 test('the counts show what a Standard or Teensyville script usually has', async ({ page }) => {
+	await addGameModes(page);
 	await page.goto('/build-script');
 	await character(page, 'Chef').tap();
 	await expect(page.getByTestId('expected-townsfolk')).toHaveText('/13');

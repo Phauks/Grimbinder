@@ -3,7 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import type { RowPerson } from './friends-protocol.ts';
+	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import PersonAvatar from './PersonAvatar.svelte';
 
 	/**

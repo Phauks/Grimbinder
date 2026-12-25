@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
 	import { nameOf } from '#lib/features/messages/chat-view.ts';
-	import type { RulingAnswer } from './rulings-protocol.ts';
+	import type { RulingAnswer } from '#lib/core/protocol/rulings/rulings-protocol.ts';
 	import { agoText } from './rulings-text.ts';
 	import RulingMenu from './RulingMenu.svelte';
 

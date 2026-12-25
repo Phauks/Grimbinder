@@ -2,7 +2,12 @@
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import type { Conversation } from '#lib/features/voice/chat/conversations.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
-import type { AccountChat, ChatChannel, ChatPerson, OpenedChat } from './messages-protocol.ts';
+import type {
+	AccountChat,
+	ChatChannel,
+	ChatPerson,
+	OpenedChat
+} from '#lib/core/protocol/messages/messages-protocol.ts';
 
 export const nameOf = (person: Pick<ChatPerson, 'username'>): string =>
 	person.username ?? t('friends.noUsername');

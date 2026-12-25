@@ -53,7 +53,7 @@ test("the app's own logo finishes the opening, once", async ({ page }) => {
 	await expect.poll(moves).toBeGreaterThan(0);
 	await expect(title).not.toHaveAttribute('data-moving');
 	// Coming back to Home within the app is not the app opening.
-	await page.getByRole('main').getByRole('link', { name: 'New game' }).tap();
+	await page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
 	await expect(title).toBeHidden();
 	const before = await moves();
 	await page.goBack();

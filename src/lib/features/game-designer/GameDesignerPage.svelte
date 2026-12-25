@@ -3,7 +3,6 @@
 	import { closestPath } from '#lib/core/modes/builder.ts';
 	import {
 		gamePartsOf,
-		GAME_MODES,
 		clashes,
 		STANDARD,
 		wholeGamePartsOf,
@@ -28,7 +27,7 @@
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
-	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
+	import { REPORT_LIMITS } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
@@ -223,8 +222,11 @@
 				pick,
 				designer.held.flatMap((h) => h.pick ?? [])
 			);
-		const others = GAME_MODES.filter(
-			(o) => o.id !== STANDARD.id && o.games.some((g) => pick.games.some((h) => h.id === g.id))
+		const others = customModes.list.filter(
+			(o) =>
+				o.id !== pick.id &&
+				o.id !== draft.editing &&
+				o.games.some((g) => pick.games.some((h) => h.id === g.id))
 		);
 		return clashes(STANDARD, pick, others);
 	});

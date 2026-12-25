@@ -74,6 +74,8 @@ import ph_clock_fill from '~icons/ph/clock-fill';
 import ph_clock_clockwise_fill from '~icons/ph/clock-clockwise-fill';
 import ph_clock_counter_clockwise_fill from '~icons/ph/clock-counter-clockwise-fill';
 import ph_closed_captioning_fill from '~icons/ph/closed-captioning-fill';
+import ph_cloud_fill from '~icons/ph/cloud-fill';
+import ph_cloud_fog_fill from '~icons/ph/cloud-fog-fill';
 import ph_club_fill from '~icons/ph/club-fill';
 import ph_coffee_fill from '~icons/ph/coffee-fill';
 import ph_coin_fill from '~icons/ph/coin-fill';
@@ -93,6 +95,7 @@ import ph_dice_five_fill from '~icons/ph/dice-five-fill';
 import ph_discord_logo_fill from '~icons/ph/discord-logo-fill';
 import ph_door_fill from '~icons/ph/door-fill';
 import ph_door_open_fill from '~icons/ph/door-open-fill';
+import ph_dots_nine_fill from '~icons/ph/dots-nine-fill';
 import ph_dots_three_fill from '~icons/ph/dots-three-fill';
 import ph_dots_three_circle_fill from '~icons/ph/dots-three-circle-fill';
 import ph_dots_three_vertical_fill from '~icons/ph/dots-three-vertical-fill';
@@ -132,6 +135,8 @@ import ph_git_diff_fill from '~icons/ph/git-diff-fill';
 import ph_github_logo_fill from '~icons/ph/github-logo-fill';
 import ph_globe_fill from '~icons/ph/globe-fill';
 import ph_globe_simple_fill from '~icons/ph/globe-simple-fill';
+import ph_gradient_fill from '~icons/ph/gradient-fill';
+import ph_grains_fill from '~icons/ph/grains-fill';
 import ph_grid_four_fill from '~icons/ph/grid-four-fill';
 import ph_hammer_fill from '~icons/ph/hammer-fill';
 import ph_hand_arrow_up_fill from '~icons/ph/hand-arrow-up-fill';
@@ -159,6 +164,7 @@ import ph_images_fill from '~icons/ph/images-fill';
 import ph_info_fill from '~icons/ph/info-fill';
 import ph_instagram_logo_fill from '~icons/ph/instagram-logo-fill';
 import ph_key_fill from '~icons/ph/key-fill';
+import ph_lamp_fill from '~icons/ph/lamp-fill';
 import ph_leaf_fill from '~icons/ph/leaf-fill';
 import ph_lifebuoy_fill from '~icons/ph/lifebuoy-fill';
 import ph_lightning_fill from '~icons/ph/lightning-fill';
@@ -192,6 +198,7 @@ import ph_monitor_fill from '~icons/ph/monitor-fill';
 import ph_monitor_arrow_up_fill from '~icons/ph/monitor-arrow-up-fill';
 import ph_moon_fill from '~icons/ph/moon-fill';
 import ph_moon_stars_fill from '~icons/ph/moon-stars-fill';
+import ph_mountains_fill from '~icons/ph/mountains-fill';
 import ph_note_pencil_fill from '~icons/ph/note-pencil-fill';
 import ph_notebook_fill from '~icons/ph/notebook-fill';
 import ph_notepad_fill from '~icons/ph/notepad-fill';
@@ -240,6 +247,7 @@ import ph_share_network_fill from '~icons/ph/share-network-fill';
 import ph_shield_fill from '~icons/ph/shield-fill';
 import ph_shield_check_fill from '~icons/ph/shield-check-fill';
 import ph_shield_star_fill from '~icons/ph/shield-star-fill';
+import ph_shooting_star_fill from '~icons/ph/shooting-star-fill';
 import ph_shuffle_fill from '~icons/ph/shuffle-fill';
 import ph_sidebar_simple_fill from '~icons/ph/sidebar-simple-fill';
 import ph_sign_in_fill from '~icons/ph/sign-in-fill';
@@ -268,6 +276,7 @@ import ph_stop_circle_fill from '~icons/ph/stop-circle-fill';
 import ph_storefront_fill from '~icons/ph/storefront-fill';
 import ph_subtitles_fill from '~icons/ph/subtitles-fill';
 import ph_sun_fill from '~icons/ph/sun-fill';
+import ph_sun_dim_fill from '~icons/ph/sun-dim-fill';
 import ph_sun_horizon_fill from '~icons/ph/sun-horizon-fill';
 import ph_swap_fill from '~icons/ph/swap-fill';
 import ph_tag_fill from '~icons/ph/tag-fill';
@@ -391,6 +400,8 @@ const icons: IconMap = {
 	'ph:clock-clockwise-fill': ph_clock_clockwise_fill,
 	'ph:clock-counter-clockwise-fill': ph_clock_counter_clockwise_fill,
 	'ph:closed-captioning-fill': ph_closed_captioning_fill,
+	'ph:cloud-fill': ph_cloud_fill,
+	'ph:cloud-fog-fill': ph_cloud_fog_fill,
 	'ph:club-fill': ph_club_fill,
 	'ph:coffee-fill': ph_coffee_fill,
 	'ph:coin-fill': ph_coin_fill,
@@ -410,6 +421,7 @@ const icons: IconMap = {
 	'ph:discord-logo-fill': ph_discord_logo_fill,
 	'ph:door-fill': ph_door_fill,
 	'ph:door-open-fill': ph_door_open_fill,
+	'ph:dots-nine-fill': ph_dots_nine_fill,
 	'ph:dots-three-fill': ph_dots_three_fill,
 	'ph:dots-three-circle-fill': ph_dots_three_circle_fill,
 	'ph:dots-three-vertical-fill': ph_dots_three_vertical_fill,
@@ -449,6 +461,8 @@ const icons: IconMap = {
 	'ph:github-logo-fill': ph_github_logo_fill,
 	'ph:globe-fill': ph_globe_fill,
 	'ph:globe-simple-fill': ph_globe_simple_fill,
+	'ph:gradient-fill': ph_gradient_fill,
+	'ph:grains-fill': ph_grains_fill,
 	'ph:grid-four-fill': ph_grid_four_fill,
 	'ph:hammer-fill': ph_hammer_fill,
 	'ph:hand-arrow-up-fill': ph_hand_arrow_up_fill,
@@ -476,6 +490,7 @@ const icons: IconMap = {
 	'ph:info-fill': ph_info_fill,
 	'ph:instagram-logo-fill': ph_instagram_logo_fill,
 	'ph:key-fill': ph_key_fill,
+	'ph:lamp-fill': ph_lamp_fill,
 	'ph:leaf-fill': ph_leaf_fill,
 	'ph:lifebuoy-fill': ph_lifebuoy_fill,
 	'ph:lightning-fill': ph_lightning_fill,
@@ -509,6 +524,7 @@ const icons: IconMap = {
 	'ph:monitor-arrow-up-fill': ph_monitor_arrow_up_fill,
 	'ph:moon-fill': ph_moon_fill,
 	'ph:moon-stars-fill': ph_moon_stars_fill,
+	'ph:mountains-fill': ph_mountains_fill,
 	'ph:note-pencil-fill': ph_note_pencil_fill,
 	'ph:notebook-fill': ph_notebook_fill,
 	'ph:notepad-fill': ph_notepad_fill,
@@ -557,6 +573,7 @@ const icons: IconMap = {
 	'ph:shield-fill': ph_shield_fill,
 	'ph:shield-check-fill': ph_shield_check_fill,
 	'ph:shield-star-fill': ph_shield_star_fill,
+	'ph:shooting-star-fill': ph_shooting_star_fill,
 	'ph:shuffle-fill': ph_shuffle_fill,
 	'ph:sidebar-simple-fill': ph_sidebar_simple_fill,
 	'ph:sign-in-fill': ph_sign_in_fill,
@@ -585,6 +602,7 @@ const icons: IconMap = {
 	'ph:storefront-fill': ph_storefront_fill,
 	'ph:subtitles-fill': ph_subtitles_fill,
 	'ph:sun-fill': ph_sun_fill,
+	'ph:sun-dim-fill': ph_sun_dim_fill,
 	'ph:sun-horizon-fill': ph_sun_horizon_fill,
 	'ph:swap-fill': ph_swap_fill,
 	'ph:tag-fill': ph_tag_fill,

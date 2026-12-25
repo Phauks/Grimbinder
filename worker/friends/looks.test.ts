@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
-import type { FriendsResponse } from '../../src/lib/features/friends/friends-protocol.ts';
-import type { ProfileResponse } from '../../src/lib/features/friends/friend-scripts-protocol.ts';
+import type { FriendsResponse } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+import type { ProfileResponse } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import type { PublicGame } from '../../src/lib/core/sync/public-games.ts';
 import { Device, openRoom, signedIn } from '../testing/client.ts';
 

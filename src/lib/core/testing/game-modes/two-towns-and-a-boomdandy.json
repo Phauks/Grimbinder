@@ -1,0 +1,79 @@
+{
+	"format": 2,
+	"id": "two-towns-and-a-boomdandy",
+	"name": "Two Towns and a Boomdandy",
+	"games": [
+		{
+			"id": "botc",
+			"version": 15
+		}
+	],
+	"about": "Two towns play side by side, each with its own Storyteller and script. Each day some players move to the other town. The game ends if both demons are killed, or 5 days pass. If both demons have been killed, good wins; if both demons are alive, evil wins; if one demon is dead and one is alive, the evil team wins if the boomdandy is alive and in the same town as the living mayor.",
+	"sources": [
+		{
+			"title": "Two Towns and a Boomdandy Rules (Ekin)",
+			"url": "https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/"
+		}
+	],
+	"authors": [
+		{
+			"title": "Ekin",
+			"url": "https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/"
+		}
+	],
+	"setup": {
+		"pool": {
+			"kind": "per-town",
+			"scripts": [
+				{
+					"title": "Two Towns and a Boomdandy 1 (Zombuul)",
+					"url": "https://botcscripts.com/script/6382/1.0.0"
+				},
+				{
+					"title": "Two Towns and a Boomdandy 2 (Leviathan)",
+					"url": "https://botcscripts.com/script/6383/1.0.0"
+				}
+			]
+		},
+		"counts": {
+			"kind": "per-town",
+			"maxDifference": 1
+		},
+		"forced": {
+			"inPlay": ["boomdandy", "mayor"]
+		},
+		"ruleChanges": [
+			{
+				"characters": ["mayor", "leviathan"],
+				"instructions": "If the Leviathan and the Mayor are alive on day 5 and no execution occurs, good wins."
+			}
+		],
+		"information": [
+			{
+				"instructions": "When evil outnumber the living good in a town, a good player in that town learns it."
+			}
+		],
+		"daySteps": [
+			{
+				"kind": "town-representative",
+				"movesPerDay": [3, 2, 2, 1, 1],
+				"instructions": "Each day the town nominates a representative, who decides which players to send to the other town: 3 after day 1, 2 after days 2 and 3, and 1 after days 4 and 5."
+			}
+		],
+		"winConditions": {
+			"kind": "all-towns",
+			"splitTiebreak": {
+				"afterDay": 5,
+				"together": ["boomdandy", "mayor"],
+				"winner": "evil"
+			},
+			"instructions": "The game ends when both Demons are dead, and good wins, or after day 5. Then evil wins if both Demons are alive, or if one is and the living Boomdandy is in the same town as the living Mayor; otherwise good wins."
+		},
+		"towns": {
+			"count": 2,
+			"storytellers": 2,
+			"inPlay": [["boomdandy"], ["mayor"]]
+		}
+	},
+	"revision": 50
+}

@@ -1,18 +1,22 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { formatClock } from '#lib/core/rules/day/day-timer.ts';
 	import { quietLeft } from '#lib/core/rules/day/quiet-start.ts';
 	import type { QuietStart } from '#lib/core/data/parts/quiet-start.ts';
+	import { stageTimer } from '#lib/core/sync/slow-stage.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import CallTownConfirm from '#lib/features/room/CallTownConfirm.svelte';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { hold } from '#lib/ui/hold.ts';
+	import SlowTimerControls from './SlowTimerControls.svelte';
 	import TimerControls from './TimerControls.svelte';
 	import TimerSettings from './TimerSettings.svelte';
 	import { liveDayTimer } from './day-timer.svelte.ts';
-	import type { WatchedTimer } from './watched-timer.svelte.ts';
+	import { WatchedTimer } from './watched-timer.svelte.ts';
 
 	/**
 	 * The day timer (Trevor, 2026-10-17): 30 seconds per living player (a setting since
@@ -25,6 +29,9 @@
 	 * Tapping the clock opens the timer's controls (Trevor picked B, 2026-12-23): under it, with
 	 * the board in view, or a short sheet on a phone, and their cog opens its settings. Holding
 	 * the clock resets it to the time per living player (Trevor, 2026-10-19).
+	 *
+	 * In a slow game (plan M198) the room keeps the time: the clock shows the hours left of the
+	 * day or night, there is nothing to start, and its controls move the end.
 	 */
 	interface Props {
 		/** Living players, for the starting length and Reset. */
@@ -59,9 +66,17 @@
 
 	/** This device's timer, which every button works; `shown` only shows. */
 	const live = liveDayTimer;
-	const timer = $derived(shown ?? live);
+	const stage = $derived(shown ? undefined : roomHost().phase.stage);
+	const roomTimer = new WatchedTimer();
+	$effect(() => {
+		const next = stage && stageTimer(stage);
+		untrack(() => roomTimer.set(next));
+	});
+	$effect(() => () => roomTimer.stop());
+	const timer = $derived(shown ?? (stage ? roomTimer : live));
+	const slow = $derived(!!stage || !!shown?.slow);
 	$effect(() => live.follow(alive));
-	const quietMs = $derived(quiet ? quietLeft(quiet, timer.elapsed) : 0);
+	const quietMs = $derived(quiet && !slow ? quietLeft(quiet, timer.elapsed) : 0);
 	const quietText = $derived(
 		quiet && quietMs > 0
 			? {
@@ -71,7 +86,11 @@
 			: undefined
 	);
 	/** Town once it is called, until the timer is used again that day. */
-	const clock = $derived(town.called && !live.usedSinceTown ? t('day.town') : timer.clock);
+	const clock = $derived(town.called && !slow && !live.usedSinceTown ? t('day.town') : timer.clock);
+
+	const title = $derived(
+		stage ? t(stage.kind === 'night' ? 'day.slow.night' : 'day.slow.day') : t('day.timer')
+	);
 
 	let pill = $state<HTMLElement>();
 	let clockButton = $state<HTMLButtonElement>();
@@ -107,6 +126,7 @@
 	data-testid="day-timer"
 	data-running={timer.running ? '' : undefined}
 	data-done={timer.done ? '' : undefined}
+	data-slow={slow ? '' : undefined}
 >
 	<!-- Lit once the day's time is up; it never calls by itself (Trevor, 2026-10-27). -->
 	<IconButton
@@ -123,11 +143,11 @@
 		type="button"
 		class="open"
 		data-timer-open=""
-		aria-label={t('day.timerOpen', { clock })}
+		aria-label={t(slow ? 'day.slow.open' : 'day.timerOpen', { clock })}
 		aria-haspopup="dialog"
 		disabled={readOnly}
 		onclick={() => (controlsOpen = !controlsOpen)}
-		{@attach hold(() => !readOnly && live.reset(alive))}
+		{@attach hold(() => !readOnly && !slow && live.reset(alive))}
 	>
 		<!-- On the timer's top edge, so it takes no height. -->
 		{#if quietText}
@@ -135,13 +155,13 @@
 		{/if}
 		<span class="clock" role="timer" aria-live={timer.done ? 'assertive' : 'off'}>{clock}</span>
 	</button>
-	<IconButton
-		icon={timer.running ? 'timerPause' : 'timerStart'}
-		label={timer.running ? t('day.timerPause') : t('day.timerStart')}
-		data-timer-run=""
-		disabled={readOnly || (!timer.running && !timer.startable)}
-		onclick={toggle}
-	/>
+	{#if !slow}<IconButton
+			icon={timer.running ? 'timerPause' : 'timerStart'}
+			label={timer.running ? t('day.timerPause') : t('day.timerStart')}
+			data-timer-run=""
+			disabled={readOnly || (!timer.running && !timer.startable)}
+			onclick={toggle}
+		/>{/if}
 </div>
 
 <CallTownConfirm bind:open={townOpen} />
@@ -152,30 +172,38 @@
 		onclick={openSettings}
 	/>{/snippet}
 
-{#snippet controls()}<TimerControls
-		{alive}
-		{clock}
-		quiet={quiet && (quietText ?? {})}
-		canCallTown={town.can}
-		onTown={() => {
-			townOpen = true;
-			asking();
-		}}
-		onToggle={toggle}
-	/>{/snippet}
+{#snippet controls()}{#if stage}<SlowTimerControls
+			{stage}
+			timer={roomTimer}
+			canCallTown={town.can}
+			onTown={() => {
+				townOpen = true;
+				asking();
+			}}
+		/>{:else}<TimerControls
+			{alive}
+			{clock}
+			quiet={quiet && (quietText ?? {})}
+			canCallTown={town.can}
+			onTown={() => {
+				townOpen = true;
+				asking();
+			}}
+			onToggle={toggle}
+		/>{/if}{/snippet}
 
 {#if roomy.current}
 	<Popover
 		bind:open={controlsOpen}
-		title={t('day.timer')}
+		{title}
 		anchor={pill}
 		opener={clockButton}
 		placement="bottom-end"
 		wide
-		headActions={cog}>{@render controls()}</Popover
+		headActions={stage ? undefined : cog}>{@render controls()}</Popover
 	>
 {:else}
-	<BottomSheet bind:open={controlsOpen} title={t('day.timer')} actions={cog}
+	<BottomSheet bind:open={controlsOpen} {title} actions={stage ? undefined : cog}
 		>{@render controls()}</BottomSheet
 	>
 {/if}
@@ -204,6 +232,11 @@
 		font-variant-numeric: tabular-nums;
 		font-weight: 700;
 		text-align: center;
+	}
+	/* Nothing after it to keep it off the rounded edge. */
+	.timer[data-slow] .clock {
+		padding-inline-end: var(--space-3);
+		white-space: nowrap;
 	}
 	.open {
 		align-self: stretch;

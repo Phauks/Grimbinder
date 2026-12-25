@@ -245,6 +245,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="character-icon"]'
 			},
 			{
+				id: 'build-background',
+				icon: 'background',
+				title: 'showcase.buildBackground',
+				line: 'showcase.buildBackgroundLine',
+				target: { page: '/build-background' }
+			},
+			{
 				id: 'build-game',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',

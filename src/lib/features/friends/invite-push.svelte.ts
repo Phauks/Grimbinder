@@ -8,7 +8,11 @@ import { account } from '#lib/features/account/account.svelte.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { devicePush, type PushBlocked } from '#lib/features/push/device-push.svelte.ts';
 import { ACCOUNT_USES } from '#lib/features/push/push-uses.ts';
-import { FRIEND_PUSH_API, type InvitePushState, type PushKind } from './friends-protocol.ts';
+import {
+	FRIEND_PUSH_API,
+	type InvitePushState,
+	type PushKind
+} from '#lib/core/protocol/friends/friends-protocol.ts';
 
 export class AccountPush {
 	/** Whether the signed-in account notifies this device of this kind. */
