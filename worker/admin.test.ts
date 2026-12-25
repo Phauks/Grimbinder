@@ -659,26 +659,27 @@ describe('what an admin does about someone', () => {
 		const draft = { kind: 'removal', title: 'Recorded', body: 'Me', message } as const;
 		const report = (await box.add(draft, Date.now(), undefined, message))!;
 		const acting = { action: 'delete-recording', report, ...broke } as const;
-		const RECORDINGS = testEnv.COPIES!;
+		// Never deleted as if it were a line of a chat.
+		const asLine = { ...acting, action: 'delete-message' };
+		expect((await admin.post(ADMIN_ACT_API, asLine)).status).toBe(404);
+
+		const RECORDINGS = testEnv.RECORDINGS!;
+		const people = { keys: {}, names: {}, startedAt: 1, ownerAccount: owner.id };
+		await RECORDINGS.put(peopleKey(id), JSON.stringify(people));
+		await RECORDINGS.put(ownedKey(owner.id, id), '');
 		const url = new URL(ADMIN_ACT_API, SITE);
-		const remove = (bucket: R2Bucket | null = RECORDINGS) =>
+		const remove = (env = testEnv) =>
 			handleAdminAct(
 				new Request(url, {
 					method: 'POST',
 					headers: { Origin: SITE, 'Content-Type': 'application/json', Cookie: admin.cookie! },
 					body: JSON.stringify(acting)
 				}),
-				{ ...testEnv, RECORDINGS: bucket ?? undefined },
+				env,
 				url
 			);
-		// A server with no bucket keeps none, and one is never deleted as if it were a chat's line.
-		expect((await remove(null))?.status).toBe(503);
-		const asLine = { ...acting, action: 'delete-message' };
-		expect((await admin.post(ADMIN_ACT_API, asLine)).status).toBe(404);
-
-		const people = { keys: {}, names: {}, startedAt: 1, ownerAccount: owner.id };
-		await RECORDINGS.put(peopleKey(id), JSON.stringify(people));
-		await RECORDINGS.put(ownedKey(owner.id, id), '');
+		// A server with nowhere to keep recordings says so.
+		expect((await remove({ ...testEnv, RECORDINGS: undefined }))?.status).toBe(503);
 		// Its game can't be told to stop, so nothing is deleted and the admin can try again.
 		await RECORDINGS.put(peopleKey(id), JSON.stringify({ ...people, room: 'nowhere' }));
 		expect((await remove())?.status).toBe(503);

@@ -152,7 +152,12 @@
 	// must be onboarded under Email Sending first. Previews don't inherit this binding, so
 	// they keep showing the code on screen instead of sending email.
 	"send_email": [{ "name": "EMAIL" }],
-	"vars": { "ENVIRONMENT": "production", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
+	// STREAM_VIEW: streaming a game (worker/room-stream.ts).
+	"vars": {
+		"ENVIRONMENT": "production",
+		"EMAIL_FROM": "sign-in@themidnightsaloon.com",
+		"STREAM_VIEW": "on"
+	},
 	// Accounts, share codes and reports live in the shared data Worker (wrangler.data.jsonc,
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
@@ -163,8 +168,9 @@
 	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
-	// Recordings of online games (worker/room-record.ts): the bucket deletes every object after
-	// 30 days, which the privacy page promises.
+	// RECORDINGS holds recordings of online games (worker/room-record.ts) and each yes to being on
+	// a live stream (worker/stream-notes.ts). The bucket deletes every object after 30 days, as the
+	// privacy policy says: a lifecycle rule set on the bucket itself, not here.
 	"r2_buckets": [
 		{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" },
 		{ "binding": "RECORDINGS", "bucket_name": "grim-games-recordings" }
@@ -177,8 +183,6 @@
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.
 	"previews": {
 		// A preview sends real sign-in email from the same address (account/email.ts).
-		// Streaming a game (worker/room-stream.ts) is on test builds only until Trevor approves its
-		// risk assessment.
 		"vars": {
 			"ENVIRONMENT": "preview",
 			"EMAIL_FROM": "sign-in@themidnightsaloon.com",
@@ -189,7 +193,8 @@
 			{ "binding": "DATA", "service": "grim-games-data" },
 			{ "binding": "VOICE", "service": "grim-games-voice" }
 		],
-		// Test builds keep their recordings apart from the live site's, with the same 30 days.
+		// Test builds keep their recordings and stream notes apart from the live site's, with the same
+		// 30 days.
 		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
 		"durable_objects": {
 			"bindings": [

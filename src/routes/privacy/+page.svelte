@@ -34,11 +34,12 @@
 			in, with the messages you write to friends and groups, the questions you ask about rulings and what
 			you write in the forum. Voice and video in online play are passed on, and not stored, unless you
 			agree to be recorded (below). Room chat is passed on too, and only what is written to everyone in
-			Town is kept, until the game ends, for people who lost their connection (below). If you turn on
-			Caption my voice, the devices of people who hear you can write what you say as text, and neither
-			the sound nor the text goes to our server for it (below). If you turn on Record my voice or Record
-			my camera in a game, what is recorded of you is kept for 30 days (below). The app also counts games
-			and errors without saying who or which device they came from (below).
+			Town is kept, until the game ends, for people who lost their connection (below). Your voice or camera
+			goes on a live stream of a game only if you turn that on yourself (below). If you turn on Caption
+			my voice, the devices of people who hear you can write what you say as text, and neither the sound
+			nor the text goes to our server for it (below). If you turn on Record my voice or Record my camera
+			in a game, what is recorded of you is kept for 30 days (below). The app also counts games and errors
+			without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -386,6 +387,30 @@
 			When a public game says it may be recorded or streamed, you agree to that before you join.
 			Your device remembers that you agreed for that room and tells the room when you join. This is
 			not your consent to the app recording or streaming you, which it asks for separately.
+		</p>
+	</PageSection>
+	<PageSection title="Live streams">
+		<p>
+			Whoever runs a room can allow streaming. Someone in the game can then stream it to a site such
+			as Twitch or YouTube, through a page made for that. Everyone in the call sees a Live stream
+			mark. The join screen, and the game's page in Public games, say so before you join, with the
+			name in the game of whoever streams it.
+		</p>
+		<p>
+			Your voice or camera goes on that page only if you turn on Stream my voice or Stream my camera
+			yourself, for that game. Both start off, and you must be {AGES.streaming} or over. Your name and
+			picture in the game show with either one. With both off, the page shows only your seat number and
+			what the table can see of it, such as whether you are dead or how you voted.
+		</p>
+		<p>
+			Nothing goes out at night, from a private talk or from the waiting room. We don't store the
+			picture or sound. We keep a note of each yes for 30 days, with the time, the game and your
+			account if you're signed in.
+		</p>
+		<p>
+			You can turn the switches off at any time, but what already went out can't be taken back. The
+			person streaming is responsible for their stream, and the site they use has its own rules.
+			Others may still say your name, and their microphones may pick you up.
 		</p>
 	</PageSection>
 	<PageSection title="The app reads the night">
