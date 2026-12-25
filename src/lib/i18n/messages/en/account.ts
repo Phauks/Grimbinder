@@ -96,6 +96,10 @@ export const account = {
 	'account.privacy.title': 'Terms and Privacy policy',
 	'account.privacy.creating': 'To create your account, accept the Terms and Privacy policy.',
 	'account.privacy.signIn': 'Before you sign in, accept the Terms and Privacy policy.',
+	// Before joining a room without an account (Trevor, 2026-12-25).
+	'account.privacy.joinTitle': 'Before you join',
+	'account.privacy.guest':
+		'You can play without an account. You only have to accept these once on this device.',
 	'account.privacy.read': 'Read the Privacy policy',
 	'account.privacy.readTerms': 'Read the Terms',
 	'account.privacy.accept': 'I’m {age} or over and accept the Terms and Privacy policy',
@@ -377,6 +381,12 @@ export const account = {
 	'account.notice.give-proGroupHow':
 		'The group’s owner and our admins can see that you have it. You can give it back on the group’s page.',
 	'account.notice.take-proGroup': 'Your Pro from {group} has ended',
+	'account.notice.trialEnds': 'Your free trial ends soon',
+	'account.notice.trialEndsText':
+		'From {date}, Pro is {price} a month before tax. If you don’t want to pay, cancel before then.',
+	'account.notice.trialUsed': 'Your free trial has ended',
+	'account.notice.trialUsedText':
+		'This card or email address has already had a free trial. Your card wasn’t charged, and you can still get Pro on the Plans page.',
 	'account.notice.give-proGift': '{name} gave you Pro',
 	'account.notice.take-proGift': 'The Pro from {name} has ended',
 	'account.notice.giftUntil': '{length}, until {date}',

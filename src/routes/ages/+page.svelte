@@ -16,6 +16,11 @@
 			text: 'An account lets you add friends, join groups and publish in the Workshop.'
 		},
 		{
+			age: AGES.guest,
+			name: 'Join a game without an account',
+			text: 'We ask once on each device, before you join your first game.'
+		},
+		{
 			age: AGES.call,
 			name: 'Join a call',
 			text: 'Voice and video with people you know, with or without an account.'

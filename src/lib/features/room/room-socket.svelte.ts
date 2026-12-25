@@ -39,7 +39,7 @@ const PULSE_MS = 1_000;
 export class RoomSocket {
 	status = $state<RoomStatus>('connecting');
 	/** Why the room turned this device away, when `status` is `refused`. */
-	refusedReason = $state<RefusedReason>();
+	refusedReason = $state<RefusedReason | 'terms'>();
 	/** How long the room last took to answer, in ms; none before its first answer, or cut off. */
 	roundTrip = $state<number>();
 	readonly #code: string;
@@ -50,6 +50,8 @@ export class RoomSocket {
 	#ws: WebSocket | undefined;
 	#retry: ReturnType<typeof setTimeout> | undefined;
 	#attempt = 0;
+	/** Waiting for `before`: nothing connects yet, whatever wakes it. */
+	#held = false;
 	#stopped = false;
 	#unregister: () => void;
 	/** The account this connection was opened with, null for none; undefined while finding out. */
@@ -69,14 +71,16 @@ export class RoomSocket {
 
 	/**
 	 * `onOpen` runs after each hello, to resend what the room may have missed. `path` is the
-	 * room's address, for another route to it (an admin's, plan J31).
+	 * room's address, for another route to it (an admin's, plan J31). `before` is asked before
+	 * the first word to the room: false, and this device never connects (`terms`).
 	 */
 	constructor(
 		code: string,
 		hello: ClientMessage,
 		onMessage: (message: ServerMessage) => void,
 		onOpen?: () => void,
-		path = `/api/room/${code}`
+		path = `/api/room/${code}`,
+		before?: () => Promise<boolean>
 	) {
 		this.#url = `${location.origin.replace(/^http/, 'ws')}${path}`;
 		this.#code = code;
@@ -92,7 +96,8 @@ export class RoomSocket {
 		);
 		maintenance.inRoom(this, true);
 		this.#unfollow = account.onChange(this.#asAccount);
-		this.#connect();
+		if (before) void this.#hold(before);
+		else this.#connect();
 		addEventListener('online', this.#reconnectNow);
 		document.addEventListener('visibilitychange', this.#reconnectNow);
 	}
@@ -129,8 +134,19 @@ export class RoomSocket {
 		this.#ws?.close(1000);
 	}
 
-	#connect(): void {
+	async #hold(before: () => Promise<boolean>): Promise<void> {
+		this.#held = true;
+		const go = await before();
+		this.#held = false;
+		if (go) return this.#connect();
 		if (this.#stopped) return;
+		this.status = 'refused';
+		this.refusedReason = 'terms';
+		this.#stopped = true;
+	}
+
+	#connect(): void {
+		if (this.#stopped || this.#held) return;
 		const ws = new WebSocket(asCaller(this.#url));
 		this.#ws = ws;
 		this.#as = undefined;

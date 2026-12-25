@@ -15,6 +15,12 @@ export const BUNDLED_TESTS: Record<string, unknown> = import.meta.glob(
 	{ eager: true, import: 'default' }
 );
 
+/** Those of our own games on a board that are on the Workshop, by file name. */
+export const GAME_TESTS: Record<string, unknown> = import.meta.glob(
+	'/src/lib/core/testing/games/{bar-the-doors,mafia,werewolf}.tests.json',
+	{ eager: true, import: 'default' }
+);
+
 const contexts = new Map<string, ItemTestContext>();
 
 /**

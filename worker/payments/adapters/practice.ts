@@ -18,7 +18,8 @@ import type {
 	SubscriptionState
 } from '../../../src/lib/core/payments/payment-provider.ts';
 
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_MS = 30 * DAY_MS;
 /** Made up, and near what a card payment costs. */
 const FEES = { rate: 0.071, fixed: 30 };
 const GIFT_FEES = { rate: 0.064, fixed: 30 };
@@ -30,6 +31,8 @@ export class PracticePayments implements PaymentProvider {
 	/** By subscription: each is paid for once, and never renews. */
 	readonly #paid = new Map<string, LastPayment>();
 	readonly #gifts = new Map<string, FoundGift>();
+	/** The card that pays, by subscription, once a notice names it. */
+	readonly #cards = new Map<string, string>();
 
 	offers = async () => this.#offers(FEES);
 	giftOffers = async () => this.#offers(GIFT_FEES);
@@ -41,19 +44,23 @@ export class PracticePayments implements PaymentProvider {
 	}
 
 	/** Paid as soon as it is asked for: the page to pay on is the way back, naming the purchase. */
-	async checkout({ accountId, plan, coversFees, returnTo }: CheckoutOrder): Promise<string> {
+	async checkout(order: CheckoutOrder): Promise<string> {
+		const { accountId, plan, coversFees, freeDays, returnTo } = order;
 		const id = crypto.randomUUID();
 		const from = Date.now();
-		const until = from + (plan === 'yearly' ? 12 : 1) * MONTH_MS;
+		const until = from + (freeDays ? freeDays * DAY_MS : (plan === 'yearly' ? 12 : 1) * MONTH_MS);
 		const { amount, currency, covering } = (await this.offers()).find((it) => it.plan === plan)!;
 		const paid = coversFees ? covering!.total : amount;
-		this.#paid.set(id, { id, paidAt: from, paid, currency, refunded: 0, from, until });
+		if (!freeDays) {
+			this.#paid.set(id, { id, paidAt: from, paid, currency, refunded: 0, from, until });
+		}
 		this.#sold.set(id, {
 			id,
 			accountId,
 			plan,
 			state: 'active',
 			paidUntil: until,
+			trial: Boolean(freeDays),
 			cancels: false,
 			coversFees,
 			customerId: undefined
@@ -85,17 +92,24 @@ export class PracticePayments implements PaymentProvider {
 		return gift && { ...gift };
 	}
 
-	/** `{ id, state? }` or `{ gift }`, "signed" with a header; a state is what happened to it, such as `late`. */
+	/**
+	 * `{ id, state?, card?, paidUntil? }` or `{ gift }`, "signed" with a header. What comes with an
+	 * `id` is what happened to it, such as `late`, or the card that pays for it.
+	 */
 	async readNotice(headers: Headers, body: string): Promise<Notice> {
 		if (headers.get('Practice-Signature') !== 'practice') return { genuine: false };
-		const { id, state, gift } = JSON.parse(body) as {
+		const { id, state, card, paidUntil, gift } = JSON.parse(body) as {
 			id?: string;
 			state?: SubscriptionState;
+			card?: string;
+			paidUntil?: number;
 			gift?: string;
 		};
 		if (gift) return { genuine: true, giftId: gift };
 		const sold = id && this.#sold.get(id);
 		if (sold && state) sold.state = state;
+		if (sold && paidUntil) sold.paidUntil = paidUntil;
+		if (sold && card) this.#cards.set(sold.id, card);
 		return { genuine: true, subscriptionId: id };
 	}
 
@@ -114,6 +128,10 @@ export class PracticePayments implements PaymentProvider {
 		if (!sold) return;
 		sold.cancels = true;
 		if (when === 'now') sold.state = 'ended';
+	}
+
+	async cardOf(subscriptionId: string): Promise<string | undefined> {
+		return this.#cards.get(subscriptionId);
 	}
 
 	async lastPayment(subscriptionId: string): Promise<LastPayment | undefined> {

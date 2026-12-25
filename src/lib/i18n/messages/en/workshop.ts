@@ -28,6 +28,7 @@ export const workshop = {
 	'workshop.useForMoments': 'Use for game moments',
 	'workshop.usedForMoments': 'Its sounds will now play at the game moments they’re named after',
 	'workshop.kind.connector': 'Connector',
+	'workshop.kind.converter': 'Converter',
 	'workshop.kinds.all': 'All kinds',
 	'workshop.kinds.game': 'Games',
 	'workshop.kinds.game-mode': 'Game modes',
@@ -45,6 +46,7 @@ export const workshop = {
 	'workshop.kinds.nomination-clock': 'Nomination clocks',
 	'workshop.kinds.background': 'Backgrounds',
 	'workshop.kinds.connector': 'Connectors',
+	'workshop.kinds.converter': 'Converters',
 	// The File guide (Trevor, 2026-12-22): how to write a file of each kind, a page per kind.
 	'workshop.guide.title': 'File guide',
 	'workshop.guide.about': 'How to write each kind of file you can publish in the Workshop',

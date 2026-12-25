@@ -7,8 +7,10 @@ import {
 	type PaymentsPage
 } from '../../src/lib/core/payments/payments-api.ts';
 import { canTakeBack } from '../../src/lib/core/payments/gifts.ts';
+import { deleteAccount } from '../account/delete.ts';
 import { userStub } from '../account/objects.ts';
 import { friendBook } from '../friends/routes.ts';
+import { paymentProviders } from './providers.ts';
 import { goPro, signedIn, testEnv, type Device } from '../testing/client.ts';
 
 type Person = Device & { id: string };
@@ -142,6 +144,51 @@ describe('Pro for a friend', () => {
 		expect(await giftsOf(giver)).toMatchObject([{ to: '', refunded: true }]);
 	});
 
+	it('is paid back when the giver’s own account is gone before it is paid', async () => {
+		const [giver, friend] = await friends();
+		const page = await giver.post(GIFTS_API, { to: friend.id, plan: 'monthly' });
+		const id = ((await page.json()) as PaymentsPage).url.split('#gave/')[1];
+		expect(await deleteAccount(testEnv, new URL('http://localhost/'), giver.id)).toBe(true);
+		await told(friend, id);
+		const provider = paymentProviders(testEnv, new URL('http://localhost/'))[0];
+		expect(await provider.findGift(id)).toMatchObject({ paid: 500, refunded: 500 });
+		expect(await friend.session()).toMatchObject({ pro: false });
+	});
+
+	it('hides both names once either has blocked the other', async () => {
+		const [giver, friend] = await friends();
+		await give(giver, friend);
+		await friendBook(testEnv, friend.id).block(giver.id, 1);
+		await friendBook(testEnv, giver.id).blockedBy(friend.id, true);
+		expect(await giftsOf(giver)).toMatchObject([{ to: '' }]);
+		const { pro, user } = await friend.session();
+		expect(pro).toBe(true);
+		expect(user).toMatchObject({ given: { from: '' }, notices: [{ from: '' }] });
+	});
+
+	it('forgets who gave it once it is over, in the notice too', async () => {
+		const [giver, friend] = await friends();
+		const id = await give(giver, friend);
+		const kept = userStub(testEnv, friend.id);
+		await kept.use(Date.now());
+		expect((await kept.profile())!.notices).toMatchObject([{ from: giver.id }]);
+		await kept.use(Date.now() + 40 * DAY_MS);
+		expect((await kept.profile())!.notices).toMatchObject([{ from: '' }]);
+		// The gift itself stays known, so a late notice of the payment starts nothing.
+		await told(giver, id);
+		expect((await kept.profile())!.given!.from).toBe('');
+	});
+
+	it('leaves the notice of Pro an admin gave alone', async () => {
+		const { id } = await person('Aspen');
+		const kept = userStub(testEnv, id);
+		await kept.moderate({ tell: { at: 1, action: 'give-pro', reason: 'Testing' } });
+		await kept.use(Date.now());
+		const [notice] = (await kept.profile())!.notices!;
+		expect(notice).toMatchObject({ action: 'give-pro', reason: 'Testing' });
+		expect(notice).not.toHaveProperty('from');
+	});
+
 	it('keeps no name with the friend: a new username shows at once', async () => {
 		const [giver, friend] = await friends();
 		await give(giver, friend);
@@ -157,8 +204,7 @@ describe('Pro for a friend', () => {
 	it('stays with the friend when the giver’s account goes, without the name', async () => {
 		const [giver, friend] = await friends();
 		const id = await give(giver, friend);
-		await userStub(testEnv, friend.id).gift({ forget: giver.id });
-		await userStub(testEnv, giver.id).deleteAccount();
+		await deleteAccount(testEnv, new URL('http://localhost/'), giver.id);
 		await told(giver, id);
 		const { pro, user } = await friend.session();
 		expect(pro).toBe(true);

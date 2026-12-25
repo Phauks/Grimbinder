@@ -55,7 +55,9 @@ export type GiftChange =
 	/** It paid for one, by the order. */
 	| { gave: KeptGift; order: string }
 	/** This account is gone, and goes from what it gave. */
-	| { forget: string };
+	| { forget: string }
+	/** Every gift that is over forgets who gave it. */
+	| { over: number };
 
 type GiftRow = { id: string; giver_id: string; months: number; at: number; until: number | null };
 
@@ -130,8 +132,25 @@ export function changeGift(
 			currency,
 			refunded
 		);
-	} else sql.exec("UPDATE gift SET giver_id = '' WHERE giver_id = ?", change.forget);
+	} else {
+		if ('forget' in change)
+			sql.exec("UPDATE gift SET giver_id = '' WHERE giver_id = ?", change.forget);
+		else sql.exec("UPDATE gift SET giver_id = '' WHERE until <= ?", change.over);
+		// Nor does a notice nobody has closed yet still say who.
+		sql.exec(
+			`UPDATE notice SET body = json_set(body, '$.from', '')
+			 WHERE json_extract(body, '$.from') IS NOT NULL
+			   AND json_extract(body, '$.from') NOT IN (SELECT giver_id FROM gift)`
+		);
+	}
 }
+
+/** The orders not paid for yet, each by our own id for it. */
+export const giftOrders = (sql: SqlStorage): string[] =>
+	sql
+		.exec<{ id: string }>('SELECT id FROM gift_order')
+		.toArray()
+		.map(({ id }) => id);
 
 /** The account a gift is for, by its payment once that is kept, or else by its order. */
 export function giftTo(sql: SqlStorage, id: string, order: string): string | undefined {

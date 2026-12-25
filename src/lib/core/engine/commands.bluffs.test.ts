@@ -1,6 +1,16 @@
 /** Commands: bluff sets (decide/bluffs-bag.ts). */
 import { describe, expect, it } from 'vitest';
-import { newGame, refused, run, warned } from '#lib/core/model/fixtures.test-support.ts';
+import { loadScript, toScript } from '#lib/core/data/index.ts';
+import { characterLookup } from '#lib/core/model/characters.ts';
+import {
+	gameData,
+	newGame,
+	refused,
+	run,
+	testContext,
+	warned
+} from '#lib/core/model/fixtures.test-support.ts';
+import { classicScript, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
 
 const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
 
@@ -101,5 +111,20 @@ describe('bluffs', () => {
 		expect(warned(s, ctx, { type: 'SetBluffs', set: 0, characterIds: ['chef'] })).toEqual([
 			'bluff-in-play'
 		]);
+	});
+});
+
+/** Werewolf deals Villagers and Werewolves, none of them Clocktower's types. */
+describe('bluffs in a game with its own types', () => {
+	const loaded = loadScript(classicScript(WEREWOLF_FILE), gameData).script!;
+	const script = toScript(loaded);
+	const own = testContext({ characters: characterLookup(gameData, script) });
+	const { session, ctx } = newGame(names, { script, ctx: own });
+	const set = (...characterIds: string[]) =>
+		warned(session, ctx, { type: 'SetBluffs', set: 0, characterIds });
+
+	it("takes the village's characters and warns about the killers'", () => {
+		expect(set('seer', 'villager')).toEqual([]);
+		expect(set('werewolf')).toEqual(['bluff-not-good']);
 	});
 });

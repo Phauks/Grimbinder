@@ -25,7 +25,8 @@ export const ITEM_KINDS = [
 	'clock',
 	'sound',
 	'background',
-	'connector'
+	'connector',
+	'converter'
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 /** The sidebar's kind choice: every kind, or one. */
@@ -63,6 +64,8 @@ export const soundKey = (id: string) => `sound:${id}`;
 export const backgroundKey = (id: string) => `background:${id}`;
 /** A connector added from the Workshop (Trevor, 2026-12-18), by the item it came from. */
 export const connectorKey = (item: string) => `connector:${item}`;
+/** A converter added on this device (Trevor, 2026-12-24), by its id. */
+export const converterKey = (id: string) => `converter:${id}`;
 /** The Storyteller's own info tokens for one game, as a set they can share, by the game's id. */
 export const ownCardsKey = (game: string) => `own-cards:${game}`;
 

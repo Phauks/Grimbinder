@@ -6,8 +6,10 @@
  * character). The Storyteller can still change them.
  */
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { onNightKillTeam, startingAlignment } from '#lib/core/data/ruleset/ports.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import {
-	defaultAlignment,
 	type Alignment,
 	type Character,
 	type CharacterId,
@@ -318,22 +320,23 @@ export function fillCard(
 export function withChosen(
 	filled: FilledInfoToken,
 	chosen: Character,
-	mustBeFalse = false
+	mustBeFalse = false,
+	ruleset: Ruleset = MAIN_GAME
 ): FilledInfoToken {
 	if (filled.chosenAt === undefined) return filled;
 	if (mustBeFalse) return blankCard(filled);
 	const ids = [...filled.characterIds];
 	ids.splice(filled.chosenAt, 0, chosen.id);
-	const alignment = defaultAlignment(chosen.type);
+	const alignment = startingAlignment(ruleset, chosen.type);
+	// The first other team its dealt types start on: evil for good in Clocktower, and good for evil.
+	const opposite = ruleset.types.find((t) => t.alignment && t.alignment !== alignment)?.alignment;
 	return {
 		characterIds: ids,
 		upTo: filled.upTo,
 		...(filled.before ? { before: filled.before } : {}),
 		...(filled.shuffle ? { shuffle: true as const } : {}),
 		...(filled.goodFirst ? { goodFirst: true as const } : {}),
-		...(filled.othersOpposite && alignment
-			? { othersAlignment: alignment === 'good' ? ('evil' as const) : ('good' as const) }
-			: {})
+		...(filled.othersOpposite && alignment && opposite ? { othersAlignment: opposite } : {})
 	};
 }
 
@@ -397,13 +400,14 @@ export function shownOrder(
 	filled: FilledInfoToken | undefined,
 	ids: readonly CharacterId[],
 	typeOf: (id: CharacterId) => CharacterType | undefined,
-	random: () => number = Math.random
+	random: () => number = Math.random,
+	ruleset: Ruleset = MAIN_GAME
 ): CharacterId[] {
 	if (filled?.shuffle) return shuffled(ids, random);
 	if (!filled?.goodFirst) return [...ids];
 	const evil = (id: CharacterId) => {
 		const type = typeOf(id);
-		return type !== undefined && defaultAlignment(type) === 'evil';
+		return type !== undefined && onNightKillTeam(ruleset, type);
 	};
 	return [...ids.filter((id) => !evil(id)), ...ids.filter(evil)];
 }

@@ -163,7 +163,7 @@ const RULES_NOTE =
 const SEER = {
 	id: 'seer',
 	name: 'Seer',
-	team: 'villager',
+	team: 'townsfolk',
 	ability: 'Each night, choose a player: you learn if they are a Werewolf.',
 	firstNight: 2,
 	firstNightReminder: 'The Seer chooses a player. Nod or shake your head.',
@@ -179,7 +179,7 @@ export const CHARACTER_GUIDE: FileGuide = {
 	],
 	limits: [],
 	objects: entryObjects('', 'The character itself.', false),
-	example: { ...SEER, team: 'townsfolk' }
+	example: SEER
 };
 
 export const COLLECTION_GUIDE: FileGuide = {
@@ -204,7 +204,7 @@ export const COLLECTION_GUIDE: FileGuide = {
 	example: {
 		id: 'night-watch',
 		name: 'Night watch',
-		characters: [{ ...SEER, team: 'townsfolk' }]
+		characters: [SEER]
 	}
 };
 
@@ -217,7 +217,7 @@ const META = rows<Omit<ScriptMeta, 'textOff'> & { id: string }>({
 	ruleset: {
 		type: 'game id',
 		optional: true,
-		about: 'The game it plays, such as ultimate-werewolf.'
+		about: 'The id of the game it plays, for a game that comes with the app.'
 	},
 	game: {
 		type: 'object',
@@ -278,13 +278,13 @@ export const SCRIPT_GUIDE: FileGuide = {
 		...entryObjects('<character>', 'A character of its own, written out.', true)
 	],
 	example: [
-		{ id: '_meta', name: 'First hunt', author: 'You', ruleset: 'ultimate-werewolf' },
+		{ id: '_meta', name: 'First hunt', author: 'You' },
 		SEER,
 		{
 			id: 'werewolf',
 			name: 'Werewolf',
-			team: 'werewolf',
-			ability: 'Each night, the Werewolves choose a player to die.'
+			team: 'demon',
+			ability: 'Each night, choose a player: they die.'
 		}
 	]
 };

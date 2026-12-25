@@ -33,6 +33,9 @@ export const payments = {
 	status: () => unless(404, call<PaymentsStatus>(PAYMENTS_API)),
 	checkout: (plan: string, coversFees: boolean) =>
 		call<PaymentsPage>(CHECKOUT_API, 'POST', { plan, coversFees }),
+	/** Starts the free trial, which `plan` is paid for after. */
+	startTrial: (plan: string) =>
+		call<PaymentsPage>(CHECKOUT_API, 'POST', { plan, coversFees: false, trial: true }),
 	coverFees: (coversFees: boolean) => call<PaymentsStatus>(COVER_FEES_API, 'POST', { coversFees }),
 	stopRenewing: () => call<PaymentsStatus>(CANCEL_API, 'POST'),
 	refund: () => call<PaymentsRefund>(REFUND_API),

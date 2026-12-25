@@ -27,6 +27,8 @@ import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts'
 import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
 import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
 import type { ThemeFile } from '#lib/core/themes/theme-file.ts';
+import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
+import type { ConverterFile } from '#lib/core/converters/converter-file.ts';
 import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
 import type { ClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
@@ -43,6 +45,7 @@ import {
 	clockKey,
 	collectionKey,
 	connectorKey,
+	converterKey,
 	gameKey,
 	laurelKey,
 	motionKey,
@@ -332,6 +335,16 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 		// Kept by its item, since its list is read through the item.
 		save: (file, { download }) =>
 			libraryConnectors.save(download.id, download.version, file as ConnectorFile)
+	},
+	converter: {
+		has: (ref) => libraryConverters.get(ref) !== undefined,
+		key: converterKey,
+		save(file) {
+			const converter = file as ConverterFile;
+			libraryConverters.add(converter);
+			return converter.id;
+		},
+		keptBy: () => libraryConverters.list
 	},
 	game: {
 		has: (ref) => customGames.all.some((g) => g.id === ref),

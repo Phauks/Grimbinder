@@ -98709,6 +98709,1732 @@
 				"fallguy",
 				"wishseller"
 			]
+		},
+		{
+			"name": "Stagecoach Driver: learns on the first night only",
+			"cast": ["stagecoachdriver", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "stagecoachdriver"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "stagecoachdriver"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "stagecoachdriver"]
+		},
+		{
+			"name": "Fence Rider: learns on the first night only",
+			"cast": ["fencerider", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "fencerider"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "fencerider"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "fencerider", "outlaw"]
+		},
+		{
+			"name": "Paymaster: three players are shown and marked Paid",
+			"cast": ["paymaster", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "paymaster",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Paid",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Paid",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Paid",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "paymaster"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "paymaster"]
+		},
+		{
+			"name": "Pawnbroker: learns on the first night only",
+			"cast": ["pawnbroker", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "pawnbroker"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "pawnbroker"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "pawnbroker"]
+		},
+		{
+			"name": "Almanac Seller: stops waking once it has learned its characters",
+			"cast": ["almanacseller", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "almanacseller",
+					"holder": "almanacseller",
+					"is": true
+				},
+				{
+					"reminder": ["almanacseller", "almanacseller", "No Ability"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "almanacseller",
+					"holder": "almanacseller",
+					"is": false
+				}
+			],
+			"script": ["almanacseller", "apothecary", "cardcounter", "deputy", "outlaw"]
+		},
+		{
+			"name": "Process Server: wakes every night",
+			"cast": ["processserver", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "processserver"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "processserver"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "processserver"]
+		},
+		{
+			"name": "Fence Mender: a Henchman among the two makes it a yes",
+			"cast": ["fencemender", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "fencemender",
+					"character": "fencemender",
+					"choice": {
+						"seats": ["@cardcounter", "@apothecary"],
+						"yes": true
+					},
+					"is": true
+				},
+				{
+					"probe": "isTruthful",
+					"seat": "fencemender",
+					"character": "fencemender",
+					"choice": {
+						"seats": ["@cardcounter", "@apothecary"],
+						"yes": false
+					},
+					"is": false
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "fencemender", "outlaw"]
+		},
+		{
+			"name": "Fence Mender: the Beast is not a Henchman, so it makes a no",
+			"cast": ["fencemender", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "isTruthful",
+					"seat": "fencemender",
+					"character": "fencemender",
+					"choice": {
+						"seats": ["@outlaw", "@deputy"],
+						"yes": false
+					},
+					"is": true
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "fencemender", "outlaw"]
+		},
+		{
+			"name": "Fence Mender: a poisoned Fence Mender may be told anything",
+			"cast": ["fencemender", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"reminder": ["fencemender", "apothecary", "Poisoned"]
+				},
+				{
+					"probe": "isAllowed",
+					"seat": "fencemender",
+					"character": "fencemender",
+					"choice": {
+						"seats": ["@outlaw", "@deputy"],
+						"yes": true
+					},
+					"is": true
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "fencemender", "outlaw"]
+		},
+		{
+			"name": "Mind Reader: wakes every night",
+			"cast": ["mindreader", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "mindreader"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "mindreader"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "mindreader", "outlaw"]
+		},
+		{
+			"name": "Court Clerk: sleeps on the first night, and reminds you by day",
+			"cast": ["courtclerk", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "courtclerk"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "courtclerk"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "courtclerk",
+					"not": true,
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "courtclerk", "deputy", "outlaw"]
+		},
+		{
+			"name": "Vote Counter: reminds you to count by day",
+			"cast": ["votecounter", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "votecounter",
+					"includes": {
+						"text": "[votecounter · Ana] learns how often evil votes for evil: count it"
+					}
+				},
+				{
+					"dies": "votecounter"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "votecounter",
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "votecounter"]
+		},
+		{
+			"name": "Tracker: sleeps on the first night",
+			"cast": ["tracker", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "tracker"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "tracker"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "tracker"]
+		},
+		{
+			"name": "Lantern Bearer: marks whoever holds the lantern, on nights after the first",
+			"cast": ["lanternbearer", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "lanternbearer",
+					"night": "first",
+					"is": null
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "lanternbearer",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Lantern",
+									"action": "place"
+								}
+							]
+						}
+					]
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "lanternbearer", "outlaw"]
+		},
+		{
+			"name": "Lantern Bearer: reminds you who holds it once the day begins",
+			"cast": ["lanternbearer", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"reminder": ["cardcounter", "lanternbearer", "Lantern"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "lanternbearer",
+					"not": true,
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "lanternbearer", "outlaw"]
+		},
+		{
+			"name": "Mail Carrier: stops once both answers were heard",
+			"cast": ["mailcarrier", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "mailcarrier",
+					"holder": "mailcarrier",
+					"is": true
+				},
+				{
+					"reminder": ["mailcarrier", "mailcarrier", "No Ability"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "mailcarrier",
+					"holder": "mailcarrier",
+					"is": false
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "mailcarrier", "outlaw"]
+		},
+		{
+			"name": "Campfire Teller: reminds you of the visit while alive",
+			"cast": ["campfireteller", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "campfireteller",
+					"includes": {
+						"text": "[campfireteller · Ana] may visit you for a riddle"
+					}
+				},
+				{
+					"dies": "campfireteller"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "campfireteller",
+					"is": []
+				}
+			],
+			"script": ["apothecary", "campfireteller", "cardcounter", "deputy", "outlaw"]
+		},
+		{
+			"name": "Challenger: is spent once used",
+			"cast": ["challenger", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "challenger",
+					"not": true,
+					"is": []
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@challenger",
+						"characterId": "challenger",
+						"on": "@cardcounter"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@challenger.reminders",
+					"includes": {
+						"characterId": "challenger",
+						"label": "No Ability"
+					}
+				}
+			],
+			"script": ["apothecary", "cardcounter", "challenger", "deputy", "outlaw"]
+		},
+		{
+			"name": "Marshal: is spent once used",
+			"cast": ["marshal", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "marshal",
+					"not": true,
+					"is": []
+				},
+				{
+					"do": {
+						"type": "UseAbility",
+						"seatId": "@marshal",
+						"characterId": "marshal",
+						"on": "@cardcounter"
+					}
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@marshal.reminders",
+					"includes": {
+						"characterId": "marshal",
+						"label": "No Ability"
+					}
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "marshal", "outlaw"]
+		},
+		{
+			"name": "Bounty Poster: the bounty only goes on a Henchman",
+			"cast": ["bountyposter", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bountyposter",
+						"label": "Bounty"
+					},
+					"seat": "apothecary",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bountyposter",
+						"label": "Bounty"
+					},
+					"seat": "cardcounter",
+					"is": ["type"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "bountyposter",
+						"label": "Bounty"
+					},
+					"seat": "outlaw",
+					"is": ["type"]
+				}
+			],
+			"script": ["apothecary", "bountyposter", "cardcounter", "deputy", "outlaw"]
+		},
+		{
+			"name": "Recount Clerk: reminds you until the recount is used",
+			"cast": ["recountclerk", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "recountclerk",
+					"includes": {
+						"text": "[recountclerk · Ana] may call a recount"
+					}
+				},
+				{
+					"reminder": ["recountclerk", "recountclerk", "No Ability"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "recountclerk",
+					"not": true,
+					"includes": {
+						"text": "[recountclerk · Ana] may call a recount"
+					}
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "recountclerk"]
+		},
+		{
+			"name": "Musical Chairs: wakes until it has been used",
+			"cast": ["musicalchairs", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "musicalchairs",
+					"holder": "musicalchairs",
+					"is": true
+				},
+				{
+					"reminder": ["musicalchairs", "musicalchairs", "No Ability"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "musicalchairs",
+					"holder": "musicalchairs",
+					"is": false
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "musicalchairs", "outlaw"]
+		},
+		{
+			"name": "Handfasted: picks on the first day only",
+			"cast": ["handfasted", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "handfasted",
+					"includes": {
+						"text": "[handfasted · Ana] may publicly pick a player to join"
+					}
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "handfasted",
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "handfasted", "outlaw"]
+		},
+		{
+			"name": "Handfasted: either of the two may be saved from an execution",
+			"cast": ["handfasted", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"reminder": ["handfasted", "handfasted", "Joined"]
+				},
+				{
+					"reminder": ["cardcounter", "handfasted", "Joined"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "executionSavers",
+					"seat": "cardcounter",
+					"at": "0",
+					"matches": {
+						"source": {
+							"characterId": "handfasted"
+						}
+					}
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "handfasted", "outlaw"]
+		},
+		{
+			"name": "Cross Examiner: wakes until it has been used",
+			"cast": ["crossexaminer", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "crossexaminer",
+					"holder": "crossexaminer",
+					"is": true
+				},
+				{
+					"reminder": ["crossexaminer", "crossexaminer", "No Ability"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "crossexaminer",
+					"holder": "crossexaminer",
+					"is": false
+				}
+			],
+			"script": ["apothecary", "cardcounter", "crossexaminer", "deputy", "outlaw"]
+		},
+		{
+			"name": "Range Warden: only a Henchman dies to it",
+			"cast": ["rangewarden", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "rangewarden",
+						"label": "Dead"
+					},
+					"seat": "apothecary",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "rangewarden",
+						"label": "Dead"
+					},
+					"seat": "cardcounter",
+					"is": ["type"]
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "rangewarden"]
+		},
+		{
+			"name": "Last Testament: a death at night wakes them, whoever caused it",
+			"cast": ["lasttestament", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "onDeathApplies",
+					"character": "lasttestament",
+					"cause": "outlaw",
+					"is": true
+				},
+				{
+					"probe": "onDeathApplies",
+					"character": "lasttestament",
+					"cause": "execution",
+					"is": false
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "lasttestament", "outlaw"]
+		},
+		{
+			"name": "Cat with Nine Lives: may be saved from an execution, which you apply",
+			"cast": ["catwithninelives", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "executionSavers",
+					"seat": "catwithninelives",
+					"at": "0",
+					"matches": {
+						"source": {
+							"characterId": "catwithninelives"
+						}
+					}
+				}
+			],
+			"script": ["apothecary", "cardcounter", "catwithninelives", "deputy", "outlaw"]
+		},
+		{
+			"name": "Cat with Nine Lives: the Beast can still kill them",
+			"cast": ["catwithninelives", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "protection",
+					"seat": "catwithninelives",
+					"by": "demon",
+					"is": null
+				}
+			],
+			"script": ["apothecary", "cardcounter", "catwithninelives", "deputy", "outlaw"]
+		},
+		{
+			"name": "Dead Man's Hand: reminds you once they are dead",
+			"cast": ["deadmanshand", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deadmanshand",
+					"is": []
+				},
+				{
+					"dies": "deadmanshand"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "deadmanshand",
+					"not": true,
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deadmanshand", "deputy", "outlaw"]
+		},
+		{
+			"name": "Showrunner: tells the Beast on the first night, and reminds you by day",
+			"cast": ["showrunner", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"contains": "showrunner"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "showrunner"
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "showrunner",
+					"not": true,
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "showrunner"]
+		},
+		{
+			"name": "Town Elder: their vote counts as two once marked",
+			"cast": ["townelder", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "voteWorth",
+					"seat": "townelder",
+					"is": 1
+				},
+				{
+					"reminder": ["townelder", "townelder", "Votes Twice"]
+				},
+				{
+					"probe": "voteWorth",
+					"seat": "townelder",
+					"is": 2
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "townelder"]
+		},
+		{
+			"name": "Debtor: the debt is owed to someone else, and only the Debtor pays",
+			"cast": ["debtor", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "debtor",
+						"label": "Owed"
+					},
+					"seat": "cardcounter",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "debtor",
+						"label": "Owed"
+					},
+					"seat": "debtor",
+					"is": ["self"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "debtor",
+						"label": "Dead"
+					},
+					"seat": "cardcounter",
+					"is": ["not-self"]
+				}
+			],
+			"script": ["apothecary", "cardcounter", "debtor", "deputy", "outlaw"]
+		},
+		{
+			"name": "Debtor: reminds you by day while the player they owe lives",
+			"cast": ["debtor", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"reminder": ["cardcounter", "debtor", "Owed"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "debtor",
+					"not": true,
+					"is": []
+				},
+				{
+					"dies": ["cardcounter", "outlaw"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "debtor",
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "debtor", "deputy", "outlaw"]
+		},
+		{
+			"name": "Wishbone: wishes on the first day, and the wish backfires on their death",
+			"cast": ["wishbone", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "wishbone",
+					"includes": {
+						"text": "[wishbone · Ana] may publicly make a wish"
+					}
+				},
+				{
+					"reminder": ["wishbone", "wishbone", "Wish Granted"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "wishbone",
+					"is": []
+				},
+				{
+					"dies": "wishbone"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "wishbone",
+					"not": true,
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "wishbone"]
+		},
+		{
+			"name": "Loudmouth: its reminder only goes on its own player",
+			"cast": ["loudmouth", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "loudmouth",
+						"label": "No Ability"
+					},
+					"seat": "loudmouth",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "loudmouth",
+						"label": "No Ability"
+					},
+					"seat": "cardcounter",
+					"is": ["not-self"]
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "loudmouth", "outlaw"]
+		},
+		{
+			"name": "Odd One Out: reminds you at every vote while alive",
+			"cast": ["oddoneout", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "oddoneout",
+					"includes": {
+						"text": "[oddoneout · Ana] must vote when neither neighbour does"
+					}
+				},
+				{
+					"dies": "oddoneout"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "oddoneout",
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "oddoneout", "outlaw"]
+		},
+		{
+			"name": "Upside Down: their ability still works, only reversed",
+			"cast": ["upsidedown", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "abilityState",
+					"seat": "upsidedown",
+					"at": "works",
+					"is": true
+				},
+				{
+					"probe": "setupPrep",
+					"character": "upsidedown",
+					"matches": [
+						{
+							"tokens": ["Is Upside Down"]
+						}
+					]
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "upsidedown"]
+		},
+		{
+			"name": "Next in Line: may wake on any night after the first",
+			"cast": ["nextinline", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"not": true,
+					"contains": "nextinline"
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"contains": "nextinline"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "nextinline", "outlaw"]
+		},
+		{
+			"name": "Soft Touch: reminds you until it has happened",
+			"cast": ["softtouch", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "softtouch",
+					"includes": {
+						"text": "[softtouch · Ana] keeps the first evil player who would die alive"
+					}
+				},
+				{
+					"reminder": ["softtouch", "softtouch", "No Ability"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "softtouch",
+					"not": true,
+					"includes": {
+						"text": "[softtouch · Ana] keeps the first evil player who would die alive"
+					}
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "outlaw", "softtouch"]
+		},
+		{
+			"name": "Domino: only a good player falls with the neighbour",
+			"cast": ["domino", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "domino",
+						"label": "Dead"
+					},
+					"seat": "cardcounter",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "domino",
+						"label": "Dead"
+					},
+					"seat": "apothecary",
+					"is": ["alignment"]
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "domino", "outlaw"]
+		},
+		{
+			"name": "Bad Smell: marks good players only, and reminds you while they live",
+			"cast": ["badsmell", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "badsmell",
+						"label": "May Die"
+					},
+					"seat": "cardcounter",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "badsmell",
+						"label": "May Die"
+					},
+					"seat": "outlaw",
+					"is": ["alignment"]
+				},
+				{
+					"dies": "badsmell"
+				},
+				{
+					"reminder": ["cardcounter", "badsmell", "May Die"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "badsmell",
+					"not": true,
+					"is": []
+				},
+				{
+					"dies": ["cardcounter", "badsmell"]
+				},
+				{
+					"probe": "dayReminders",
+					"character": "badsmell",
+					"is": []
+				}
+			],
+			"script": ["apothecary", "badsmell", "cardcounter", "deputy", "outlaw"]
+		},
+		{
+			"name": "Broken Mirror: reminds you while it lasts",
+			"cast": ["brokenmirror", "cardcounter", "apothecary", "outlaw", "deputy"],
+			"steps": [
+				{
+					"dies": "brokenmirror"
+				},
+				{
+					"reminder": ["brokenmirror", "brokenmirror", "Reversed"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "brokenmirror",
+					"not": true,
+					"is": []
+				}
+			],
+			"script": ["apothecary", "brokenmirror", "cardcounter", "deputy", "outlaw"]
+		},
+		{
+			"name": "Ballot Stuffer: the marked vote counts for nothing",
+			"cast": ["ballotstuffer", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"reminder": ["cardcounter", "ballotstuffer", "No Vote"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "voteWorth",
+					"seat": "cardcounter",
+					"is": 0
+				},
+				{
+					"probe": "voteWorth",
+					"seat": "deputy",
+					"is": 1
+				}
+			],
+			"script": ["ballotstuffer", "cardcounter", "deputy", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Ballot Stuffer: a poisoned Ballot Stuffer takes no vote away",
+			"cast": ["ballotstuffer", "cardcounter", "apothecary", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"reminder": ["cardcounter", "ballotstuffer", "No Vote"]
+				},
+				{
+					"reminder": ["ballotstuffer", "apothecary", "Poisoned"]
+				},
+				{
+					"probe": "voteWorth",
+					"seat": "cardcounter",
+					"is": 1
+				}
+			],
+			"script": ["apothecary", "ballotstuffer", "cardcounter", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Switcheroo: marks two other living players each night",
+			"cast": ["switcheroo", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "switcheroo",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Switched",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Switched",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "switcheroo",
+						"label": "Switched"
+					},
+					"seat": "switcheroo",
+					"is": ["self"]
+				},
+				{
+					"dies": ["deputy", "outlaw"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "switcheroo",
+						"label": "Switched"
+					},
+					"seat": "deputy",
+					"is": ["life"]
+				}
+			],
+			"script": ["cardcounter", "deputy", "outlaw", "pianoplayer", "switcheroo"]
+		},
+		{
+			"name": "Ransom Note Writer: marks one player a night and reminds you by day",
+			"cast": ["ransomnotewriter", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "ransomnotewriter",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Ransom",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"reminder": ["cardcounter", "ransomnotewriter", "Ransom"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "ransomnotewriter",
+					"not": true,
+					"is": []
+				}
+			],
+			"script": ["cardcounter", "deputy", "outlaw", "pianoplayer", "ransomnotewriter"]
+		},
+		{
+			"name": "Spreading Rot: the players it reaches have no working ability",
+			"cast": ["spreadingrot", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"reminder": ["cardcounter", "spreadingrot", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cardcounter",
+					"at": "works",
+					"is": false
+				},
+				{
+					"probe": "abilityState",
+					"seat": "deputy",
+					"at": "works",
+					"is": true
+				}
+			],
+			"script": ["cardcounter", "deputy", "outlaw", "pianoplayer", "spreadingrot"]
+		},
+		{
+			"name": "Black Marketeer: reminds you of the visit while alive",
+			"cast": ["blackmarketeer", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "blackmarketeer",
+					"includes": {
+						"text": "[blackmarketeer · Ana] may visit you to trade"
+					}
+				},
+				{
+					"dies": "blackmarketeer"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "blackmarketeer",
+					"is": []
+				}
+			],
+			"script": ["blackmarketeer", "cardcounter", "deputy", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Mail Robber: wakes until it has been used",
+			"cast": ["mailrobber", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "mailrobber",
+					"holder": "mailrobber",
+					"is": true
+				},
+				{
+					"reminder": ["mailrobber", "mailrobber", "No Ability"]
+				},
+				{
+					"probe": "wakeConditionMet",
+					"character": "mailrobber",
+					"holder": "mailrobber",
+					"is": false
+				}
+			],
+			"script": ["cardcounter", "deputy", "mailrobber", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Mail Robber: swaps good players only",
+			"cast": ["mailrobber", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "mailrobber",
+						"label": "Swapped"
+					},
+					"seat": "cardcounter",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "mailrobber",
+						"label": "Swapped"
+					},
+					"seat": "outlaw",
+					"is": ["alignment"]
+				}
+			],
+			"script": ["cardcounter", "deputy", "mailrobber", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Curse from the Gallows: a good player with the curse is executed, so evil wins",
+			"cast": ["cursefromthegallows", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"dies": ["cursefromthegallows", "execution"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"reminder": ["cardcounter", "cursefromthegallows", "Gallows Curse"]
+				},
+				{
+					"execute": "cardcounter"
+				},
+				{
+					"probe": "suggestedWinner",
+					"is": "evil"
+				}
+			],
+			"script": ["cardcounter", "cursefromthegallows", "deputy", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Curse from the Gallows: nothing is said while they live",
+			"cast": ["cursefromthegallows", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "cursefromthegallows",
+					"is": []
+				}
+			],
+			"script": ["cardcounter", "cursefromthegallows", "deputy", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Bad Handshake: the poison stops an ability",
+			"cast": ["badhandshake", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "badhandshake",
+					"not": true,
+					"is": []
+				},
+				{
+					"reminder": ["cardcounter", "badhandshake", "Poisoned"]
+				},
+				{
+					"probe": "abilityState",
+					"seat": "cardcounter",
+					"at": "works",
+					"is": false
+				}
+			],
+			"script": ["badhandshake", "cardcounter", "deputy", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Smoke and Mirrors: reminds you while alive",
+			"cast": ["smokeandmirrors", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "smokeandmirrors",
+					"not": true,
+					"is": []
+				},
+				{
+					"dies": "smokeandmirrors"
+				},
+				{
+					"probe": "dayReminders",
+					"character": "smokeandmirrors",
+					"is": []
+				}
+			],
+			"script": ["cardcounter", "deputy", "outlaw", "pianoplayer", "smokeandmirrors"]
+		},
+		{
+			"name": "Bad Influence: reminds you at nominations",
+			"cast": ["badinfluence", "cardcounter", "deputy", "outlaw", "pianoplayer"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "badinfluence",
+					"includes": {
+						"text": "[badinfluence · Ana] turns whoever nominates them if they are executed"
+					}
+				}
+			],
+			"script": ["badinfluence", "cardcounter", "deputy", "outlaw", "pianoplayer"]
+		},
+		{
+			"name": "Hostage Taker: takes a hostage from the first night on",
+			"cast": ["hostagetaker", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "hostagetaker",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Hostage",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"reminder": ["cardcounter", "hostagetaker", "Hostage"]
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "dayReminders",
+					"character": "hostagetaker",
+					"not": true,
+					"is": []
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "hostagetaker", "pianoplayer"]
+		},
+		{
+			"name": "Herder: picks on the first night but kills from the second",
+			"cast": ["herder", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "herder",
+					"night": "first",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Herded",
+									"action": "place"
+								}
+							]
+						}
+					]
+				},
+				{
+					"probe": "placeholdersFor",
+					"character": "herder",
+					"night": "other",
+					"is": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Herded",
+									"action": "place"
+								}
+							]
+						}
+					]
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "herder", "pianoplayer"]
+		},
+		{
+			"name": "Branding Iron: only branded players can die to it",
+			"cast": ["brandingiron", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"reminder": ["cardcounter", "brandingiron", "Branded"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "brandingiron",
+						"label": "Dead"
+					},
+					"seat": "cardcounter",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "brandingiron",
+						"label": "Dead"
+					},
+					"seat": "deputy",
+					"is": ["with-label"]
+				}
+			],
+			"script": ["apothecary", "brandingiron", "cardcounter", "deputy", "pianoplayer"]
+		},
+		{
+			"name": "Dust Devil: kills on every night after the first",
+			"cast": ["dustdevil", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "dustdevil",
+					"night": "first",
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "dustdevil",
+					"character": "dustdevil",
+					"at": "max",
+					"is": 1
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "dustdevil", "pianoplayer"]
+		},
+		{
+			"name": "Bad Water: kills on every night after the first",
+			"cast": ["badwater", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "badwater",
+					"night": "first",
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "badwater",
+					"character": "badwater",
+					"at": "max",
+					"is": 1
+				}
+			],
+			"script": ["apothecary", "badwater", "cardcounter", "deputy", "pianoplayer"]
+		},
+		{
+			"name": "Bad Water: poisons the players beside whoever died",
+			"cast": ["badwater", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"reminder": ["deputy", "badwater", "Dead"]
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "badwater",
+						"label": "Poisoned"
+					},
+					"seat": "cardcounter",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "badwater",
+						"label": "Poisoned"
+					},
+					"seat": "apothecary",
+					"is": []
+				},
+				{
+					"probe": "reminderTargetMisses",
+					"reminder": {
+						"characterId": "badwater",
+						"label": "Poisoned"
+					},
+					"seat": "pianoplayer",
+					"is": ["neighbour"]
+				}
+			],
+			"script": ["apothecary", "badwater", "cardcounter", "deputy", "pianoplayer"]
+		},
+		{
+			"name": "Cornered Wolf: kills on every night after the first",
+			"cast": ["corneredwolf", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "corneredwolf",
+					"night": "first",
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "corneredwolf",
+					"character": "corneredwolf",
+					"at": "max",
+					"is": 2
+				}
+			],
+			"script": ["apothecary", "cardcounter", "corneredwolf", "deputy", "pianoplayer"]
+		},
+		{
+			"name": "Close Quarters: kills on every night after the first",
+			"cast": ["closequarters", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "closequarters",
+					"night": "first",
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "closequarters",
+					"character": "closequarters",
+					"at": "max",
+					"is": 2
+				}
+			],
+			"script": ["apothecary", "cardcounter", "closequarters", "deputy", "pianoplayer"]
+		},
+		{
+			"name": "Twister: kills on every night after the first",
+			"cast": ["twister", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "twister",
+					"night": "first",
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "twister",
+					"character": "twister",
+					"at": "max",
+					"is": 2
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "pianoplayer", "twister"]
+		},
+		{
+			"name": "Chain Gang: kills on every night after the first",
+			"cast": ["chaingang", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "placeholdersFor",
+					"character": "chaingang",
+					"night": "first",
+					"is": null
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "nightKill",
+					"seat": "chaingang",
+					"character": "chaingang",
+					"at": "max",
+					"is": 2
+				}
+			],
+			"script": ["apothecary", "cardcounter", "chaingang", "deputy", "pianoplayer"]
+		},
+		{
+			"name": "High Noon Devil: alive when day 4 ends, so evil wins",
+			"cast": ["highnoondevil", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEnds",
+					"dayEnded": true,
+					"is": []
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"newDay": true
+				},
+				{
+					"probe": "gameEnds",
+					"dayEnded": true,
+					"matches": [
+						{
+							"winner": "evil"
+						}
+					]
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "highnoondevil", "pianoplayer"]
+		},
+		{
+			"name": "High Noon Devil: kills nobody at night",
+			"cast": ["highnoondevil", "cardcounter", "deputy", "apothecary", "pianoplayer"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"not": true,
+					"contains": "highnoondevil"
+				}
+			],
+			"script": ["apothecary", "cardcounter", "deputy", "highnoondevil", "pianoplayer"]
 		}
 	]
 }
