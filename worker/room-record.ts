@@ -1,5 +1,5 @@
 /**
- * Recording in a room's call (hidden: test builds only; design:
+ * Recording in a room's call (Pro; design:
  * https://claude.ai/artifact/25n6EwDJzSQS6aK4qLBRkM, Trevor picked A on 2026-12-18). It rides
  * transcription's path: the SFU streams each opted-in microphone to the room's Transcriber
  * (transcribe/room-transcriber.ts), which writes each spoken line to the RECORDINGS bucket with
@@ -38,8 +38,7 @@ import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protoco
 import { sendText } from './room-sockets.ts';
 
 export interface RecordEnv {
-	ENVIRONMENT?: string;
-	/** Bound on Previews only (wrangler.jsonc `previews`): production can't record. */
+	/** The recordings bucket (wrangler.jsonc), which deletes every object after 30 days. */
 	RECORDINGS?: R2Bucket;
 }
 
@@ -56,7 +55,7 @@ export type RecordMessage = Extract<
 >;
 
 export function recordAvailable(env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown }): boolean {
-	return env.ENVIRONMENT === 'preview' && Boolean(env.RECORDINGS && env.ROOM_TRANSCRIBERS);
+	return Boolean(env.RECORDINGS && env.ROOM_TRANSCRIBERS);
 }
 
 export async function loadRecord(ctx: DurableObjectState): Promise<RecordState> {
@@ -119,6 +118,8 @@ async function switched(
 ): Promise<RecordState> {
 	const starts = on && !state.on && !state.recording && state.endedAt === undefined;
 	const owner = starts ? await proPayer(ctx) : undefined;
+	// Only a game with Pro starts one (Trevor, 2026-12-22: "should be pro"); it is its owner's.
+	if (starts && !owner) return state;
 	const used = owner && env.RECORDINGS ? await ownerUsed(env.RECORDINGS, owner) : undefined;
 	return switchRecording(state, on, randomHex(), Date.now(), owner, used);
 }

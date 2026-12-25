@@ -14,6 +14,7 @@ import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
+import { signInWithCode } from './sign-in.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
@@ -1965,9 +1966,31 @@ test('people review an item, and change or delete their review', async ({ browse
 	expect((await post(page, `/api/workshop/items/${id}/remove-review`, { review })).status).toBe(
 		404
 	);
-	// The author sees them, with nothing to write.
+	// The author sees them, with nothing to write, and hears why (Trevor, 2026-12-25: "Review
+	// button is unusable").
 	await author.page.goto(`/workshop/${id}`);
-	await expect(author.page.getByRole('button', { name: 'Review', exact: true })).toBeDisabled();
+	await author.page.getByRole('button', { name: 'Review', exact: true }).tap();
+	const why = 'You made it, and reviews come from other people.';
+	await expect(author.page.getByRole('status').getByText(why)).toBeVisible();
+	await expect(author.page.getByRole('dialog', { name: `Your review of ${name}` })).toHaveCount(0);
+	await openTab(author.page, 'Reviews');
+	await expect(author.page.getByTestId('workshop-cant-review')).toContainText(why);
+});
+
+test('Review signs a person in first, then opens their review', async ({
+	browser,
+	page
+}, testInfo) => {
+	const name = runName('Signed Out Rule', testInfo);
+	const author = await signedIn(browser, 'maker');
+	const item = await post(author.page, '/api/workshop/publish', quietRule('out-rule', name, []));
+	const address = `10.${crypto.getRandomValues(new Uint8Array(3)).join('.')}`;
+	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': address });
+	await page.goto(`/workshop/${item.body.id as string}`);
+	await page.getByRole('button', { name: 'Review', exact: true }).tap();
+	await expect(page.getByTestId('sign-in')).toContainText('Sign in to write a review.');
+	await signInWithCode(page, `review-${crypto.randomUUID().slice(0, 12)}@example.com`);
+	await expect(page.getByRole('dialog', { name: `Your review of ${name}` })).toBeVisible();
 });
 
 // Issues for an item's author (round 2, approved by Trevor 2026-12-18): anyone opens one, the

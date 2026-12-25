@@ -2,7 +2,7 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
-	import { playerRange } from '#lib/core/data/ruleset/ports.ts';
+	import { dealtRange, playerRange } from '#lib/core/data/ruleset/ports.ts';
 	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -151,7 +151,7 @@
 	 * where they are restated. A room vote's rules come with the game too.
 	 */
 	function startKeepingDraft(go: () => void) {
-		const count = modeId === STANDARD.id ? standardPlayers : players;
+		const count = modeId === STANDARD.id ? standardPlayers : total;
 		if (beforeStart && !beforeStart(count, () => startKeepingDraft(go))) return;
 		// Kept so Back from the next step brings New game back as it is now (Trevor, 2026-10-23).
 		saveDraft(
@@ -163,7 +163,7 @@
 				...(picks.off ? { rulesOff: picks.off } : {}),
 				banned: restrictions.banned,
 				allowed: restrictions.allowed,
-				modePlayers: players,
+				...(picked !== undefined ? { modePlayers: picked } : {}),
 				townScripts,
 				townPlayers,
 				draftChoices,
@@ -203,7 +203,7 @@
 		picks.off = draft.rulesOff;
 		if (draft.banned || draft.allowed)
 			restrictions = { banned: draft.banned ?? [], allowed: draft.allowed ?? [] };
-		if (draft.modePlayers) players = draft.modePlayers;
+		if (draft.modePlayers) picked = draft.modePlayers;
 		if (draft.townScripts) townScripts = draft.townScripts;
 		if (draft.townPlayers) townPlayers = draft.townPlayers;
 		if (draft.draftChoices) draftChoices = draft.draftChoices;
@@ -282,7 +282,8 @@
 	const draft = $derived(
 		played.setup.assignment?.kind === 'draft' ? played.setup.assignment : undefined
 	);
-	let players = $state(8);
+	/** The player count picked; none until one is, so each mode opens at its own (`opensAt`). */
+	let picked = $state<number>();
 	let starting = $state(false);
 	let restricting = $state(false);
 	let restrictPool = $state.raw<readonly Character[]>([]);
@@ -345,7 +346,9 @@
 	const maxPlayers = $derived(
 		split > 1 ? MAX_PLAYERS * split : (towns?.count ?? 1) > 1 ? MAX_SEATS : range.max
 	);
-	const total = $derived(Math.min(maxPlayers, Math.max(minPlayers, players)));
+	/** A new game's usual 8, or fewer where the mode's own table is smaller (Teensyville: 6). */
+	const opensAt = $derived.by(() => Math.min(8, dealtRange({ ...ruleset, ...played.game }).max));
+	const total = $derived(Math.min(maxPlayers, Math.max(minPlayers, picked ?? opensAt)));
 	/**
 	 * Separate towns each set their own count, with the setup sheet once per town (Trevor,
 	 * 2026-10-19: "show the player count setup twice to account for the two different
@@ -623,7 +626,7 @@
 						players={total}
 						min={minPlayers}
 						max={maxPlayers}
-						onChange={(n) => (players = n)}
+						onChange={(n) => (picked = n)}
 					/>
 				{/if}
 			{/if}

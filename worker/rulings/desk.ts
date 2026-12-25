@@ -12,7 +12,7 @@ const MAX_RECEIVED = 50;
 
 /**
  * One account's side of rulings (rulings-protocol.ts), by its id: whether its friends may ask it,
- * and the general public, and which questions it asked or was asked. A yes to a group's questions is kept with the group's
+ * and the general public, which games it knows, and which questions it asked or was asked. A yes to a group's questions is kept with the group's
  * chat (worker/messages/chat.ts), where leaving the chat ends it.
  */
 export class RulingDesk extends DurableObject {
@@ -33,6 +33,8 @@ export class RulingDesk extends DurableObject {
 				id INTEGER PRIMARY KEY CHECK (id = 1),
 				seen INTEGER NOT NULL
 			);
+			-- The games it says it knows, which only it is ever shown. None gets it no questions.
+			CREATE TABLE IF NOT EXISTS known (game TEXT PRIMARY KEY);
 			CREATE TABLE IF NOT EXISTS question (
 				id TEXT PRIMARY KEY,
 				mine INTEGER NOT NULL,
@@ -46,6 +48,32 @@ export class RulingDesk extends DurableObject {
 
 	async agrees(): Promise<boolean> {
 		return this.sql.exec('SELECT 1 FROM agreed').toArray().length > 0;
+	}
+
+	/** Whether its friends may ask it about `game`. */
+	async agreesTo(game: string | undefined): Promise<boolean> {
+		return (await this.agrees()) && (await this.knows(game));
+	}
+
+	/**
+	 * Whether it knows `game`. One that isn't on the Workshop is on nobody's list, so anyone who
+	 * knows some game may be asked about it.
+	 */
+	async knows(game: string | undefined): Promise<boolean> {
+		const games = await this.games();
+		return game === undefined ? games.length > 0 : games.includes(game);
+	}
+
+	async games(): Promise<string[]> {
+		return this.sql
+			.exec<{ game: string }>('SELECT game FROM known ORDER BY rowid')
+			.toArray()
+			.map(({ game }) => game);
+	}
+
+	async setGames(games: string[]): Promise<void> {
+		this.sql.exec('DELETE FROM known');
+		for (const game of games) this.sql.exec('INSERT INTO known (game) VALUES (?)', game);
 	}
 
 	async agree(on: boolean): Promise<void> {

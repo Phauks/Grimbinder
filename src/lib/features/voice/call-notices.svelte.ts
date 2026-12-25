@@ -17,7 +17,7 @@ export abstract class CallNotices extends CallChat {
 	seats = $state<Record<string, string>>({});
 	/** Who went where by day (the Storyteller's only), oldest first. */
 	moves = $state<VoiceMove[]>([]);
-	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
+	/** Recording (recordings.ts): like transcription, plus this device's listen key. */
 	recording = $state(noRecording());
 	/** The game's live stream; none on a server that can't. */
 	stream = $state.raw<StreamStatus>();

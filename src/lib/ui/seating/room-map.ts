@@ -219,6 +219,33 @@ export function spotGroups(map: RoomMap): { name: string; at: MapPoint; spots: S
 	}));
 }
 
+/**
+ * Moves every spot named `name` (a couch) by the same amount, as far as the board has room for
+ * all of them, so they keep their places beside each other.
+ */
+export function moveGroup(map: RoomMap, name: string, by: MapPoint): RoomMap {
+	const group = map.spots.filter((s) => s.name === name);
+	const within = (all: number[], step: number) =>
+		clamp(
+			step,
+			Math.min(0, GROUP_EDGE - Math.min(...all)),
+			Math.max(0, 100 - GROUP_EDGE - Math.max(...all))
+		);
+	const x = within(
+		group.map((s) => s.at.x),
+		by.x
+	);
+	const y = within(
+		group.map((s) => s.at.y),
+		by.y
+	);
+	const moved = (s: SeatSpot) => ({ ...s, at: inside({ x: s.at.x + x, y: s.at.y + y }) });
+	return { ...map, spots: map.spots.map((s) => (s.name === name ? moved(s) : s)) };
+}
+
+/** How near the board's edge a group's seats can be moved, in % of the board. */
+const GROUP_EDGE = 6;
+
 // ── Blockers ───────────────────────────────────────────────────────────────────
 
 /** A box or round shape's size when added, in units. */
